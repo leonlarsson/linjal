@@ -85,6 +85,36 @@ export const withPicture = (
 	};
 };
 
+/** What a crop on the picture changes: a pattern's own, its keyframes, or a tile's. */
+const CROP_CHANGES = ["settings.crop", "motion", "grid.ownTiles"];
+
+/**
+ * The history once a crop that began at a picture is over. Kept, all that was dragged is one step;
+ * dropped, it's as if it had never begun. Null where something else was changed meanwhile, or what
+ * it began at was undone: the steps then stay as they are.
+ */
+export const croppedSince = (
+	history: IPictureHistory,
+	from: IPatternPicture,
+	isKept: boolean,
+): IPictureHistory | null => {
+	if (history.picture === from) {
+		return history;
+	}
+	const at = history.past.lastIndexOf(from);
+	const changed = changedBetween(from, history.picture);
+	if (at < 0 || changed.some((name) => !CROP_CHANGES.includes(name))) {
+		return null;
+	}
+	const isStep = isKept && changed.length > 0;
+	return {
+		past: history.past.slice(0, isStep ? at + 1 : at),
+		picture: isStep ? history.picture : from,
+		future: [],
+		step: null,
+	};
+};
+
 /** One step back, or the same where there's none. */
 export const undone = (history: IPictureHistory): IPictureHistory => {
 	const last = history.past.at(-1);

@@ -10,6 +10,7 @@ import {
 
 import { allPlacedOf } from "#/doc/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishSheet";
+import { cropOf, placeSeenAt, seenAt } from "#/doc/patternCrop";
 import {
 	centerAt,
 	type IPlaced,
@@ -175,14 +176,29 @@ export const PatternGrips = ({
 			height: height * shownAt,
 		};
 	};
-	const placeOf = ([x, y]: TVec, list?: IPlacedList): TVec => {
+	// Cropped, the pattern's places are where they're seen now. A lamp is the
+	// picture's own.
+	const crop = cropOf(settings);
+	const cropFor = (list?: IPlacedList) => (list?.id === "lamps" ? null : crop);
+	const placeOf = (place: TVec, list?: IPlacedList): TVec => {
 		const inside = insideOf(list);
+		const [x, y] = seenAt(cropFor(list), boxOf(list), place);
 		return [inside.left + x * inside.width, inside.top + y * inside.height];
 	};
 	const shareOf = ([x, y]: TVec, list?: IPlacedList): TVec => {
 		const inside = insideOf(list);
-		return [(x - inside.left) / inside.width, (y - inside.top) / inside.height];
+		const seen: TVec = [(x - inside.left) / inside.width, (y - inside.top) / inside.height];
+		return placeSeenAt(cropFor(list), boxOf(list), seen);
 	};
+	/** A place moved by so much of the picture, as it's seen: across is across, however it's turned. */
+	const nudged = (place: TVec, by: TVec, list?: IPlacedList): TVec => {
+		const size = boxOf(list);
+		return placeSeenAt(cropFor(list), size, add(seenAt(cropFor(list), size, place), by));
+	};
+	/** Whether a place is in the picture, and not in what of the pattern is outside it. */
+	const isOnShow = (place: TVec, list?: IPlacedList) =>
+		!cropFor(list) ||
+		seenAt(cropFor(list), boxOf(list), place).every((share) => share >= 0 && share <= 1);
 	const standOf = (list: IPlacedList, item: IPlacedItem): TVec => [
 		item.x,
 		item.standIn?.(boxOf(list)) ?? item.y,
@@ -195,8 +211,10 @@ export const PatternGrips = ({
 	const middle = placeOf(center && !center.whyOff ? settings.center : [0.5, 0.5]);
 	const seen = (start: number, length: number, all: number) =>
 		(Math.max(start, 0) + Math.min(start + length, all)) / 2;
+	const isMiddleShown =
+		isInRoom(middle) && isOnShow(center && !center.whyOff ? settings.center : [0.5, 0.5]);
 	const pivotNow: TVec =
-		center && isInRoom(middle)
+		center && isMiddleShown
 			? middle
 			: [seen(area.left, area.width, room.width), seen(area.top, area.height, room.height)];
 	const arm = Math.min(
@@ -206,7 +224,7 @@ export const PatternGrips = ({
 	const isCoarse = useMediaQuery("(pointer: coarse)");
 	const nearest = isCoarse ? APART.finger : APART.mouse;
 	const farthest = Math.max(turn ? arm - nearest : arm, nearest);
-	const ownWay = wayOf(turn && !turn.whyOff ? settings.angle : REST_ANGLE);
+	const ownWay = wayOf(turn && !turn.whyOff ? settings.angle + (crop?.rotation ?? 0) : REST_ANGLE);
 	// Turned out of the room, it's reached from the other end.
 	const isFlipped =
 		!isInRoom(along(pivotNow, ownWay, arm)) && isInRoom(along(pivotNow, ownWay, -arm));
@@ -240,6 +258,7 @@ export const PatternGrips = ({
 	const [pickedKey, setPickedKey] = useState<string | null>(null);
 	const pointer = useRef<TVec | null>(null);
 	const places = things
+		.filter(({ list, item }) => isOnShow(standOf(list, item), list))
 		.map(({ list, item }) => ({
 			placed: { listId: list.id, id: item.id },
 			at: placeOf(standOf(list, item), list),
@@ -519,14 +538,15 @@ export const PatternGrips = ({
 			} else if (what === "angle" && turn && !turn.whyOff) {
 				onChange({ ...settings, angle: turnedTo(settings.angle + dx + dy) });
 			} else if (what === "center" && center && !center.whyOff) {
-				const [x, y] = settings.center;
-				onChange({ ...settings, center: centerAt([x + dx / 100, y + dy / 100]) });
+				onChange({
+					...settings,
+					center: centerAt(nudged(settings.center, [dx / 100, dy / 100])),
+				});
 			}
 			const thing = thingAt(event.target);
 			if (thing) {
 				const { list, item } = thing;
-				const [x, y] = standOf(list, item);
-				const to = placeOf([x + dx * KEY_STEP, y + dy * KEY_STEP], list);
+				const to = placeOf(nudged(standOf(list, item), [dx * KEY_STEP, dy * KEY_STEP], list), list);
 				moveThing(settings, { listId: list.id, id: item.id }, to);
 			}
 		},
@@ -600,7 +620,7 @@ export const PatternGrips = ({
 	const armEnd = turn ? arm : reach;
 	const hasArm = pull !== null || turn !== null;
 	// Out of sight there's nothing to take hold of, unless that's where it's being dragged.
-	const showsCenter = center !== null && (isInRoom(middle) || holding?.what === "center");
+	const showsCenter = center !== null && (isMiddleShown || holding?.what === "center");
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields.
 		<div

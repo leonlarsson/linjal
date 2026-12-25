@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Button, IconButton } from "./Button";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "./Menu";
 
@@ -16,6 +18,8 @@ interface IZoomControlsProps {
 	isFitted?: boolean;
 	/** What fitting fits, in the menu: "Fit picture", "Fit artboard". */
 	fitLabel: string;
+	/** What else there is to how it's looked at, at the end of the menu: what shows over it. */
+	more?: ReactNode;
 }
 
 /**
@@ -31,6 +35,7 @@ export const ZoomControls = ({
 	onFit,
 	isFitted = false,
 	fitLabel,
+	more,
 }: IZoomControlsProps) => (
 	<span className={styles.zoom}>
 		<Button variant="ghost" disabled={isFitted} onClick={onFit}>
@@ -54,6 +59,10 @@ export const ZoomControls = ({
 				<MenuItem label={fitLabel} icon="fit" onClick={onFit} />
 
 				<MenuItem label="Actual size" onClick={() => onZoomTo(1)} />
+
+				{more && <MenuSeparator />}
+
+				{more}
 			</MenuPopup>
 		</Menu>
 

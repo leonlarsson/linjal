@@ -37,6 +37,7 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patternCityThings";
+import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import {
 	bandNameOf,
@@ -229,6 +230,8 @@ import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
+import { CropFields } from "./CropFields";
+import { cropInWords } from "./CropOverlay";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -344,8 +347,9 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 		twist: 0,
 		cellGap: picture.cellGap ?? 0,
 		shadeStrength: 1,
-		// A picture shows the kind itself, not the frame round it, and not as a tile.
+		// A picture shows the kind itself, whole, not the frame round it, and not as a tile.
 		repeats: false,
+		crop: WHOLE_PATTERN,
 		finishes: [],
 		margin: 0,
 		marginPaint: null,
@@ -5402,6 +5406,23 @@ export const PatternSettings = ({
 									</OwnedFields>
 								))}
 							</PickList>
+						</Group>
+					)}
+
+					{isAll && (
+						<Group
+							title="Crop"
+							isFolding
+							isOpenAtFirst={false}
+							keywords="reposition move zoom rotate turn pan position frame"
+							summary={cropInWords(settings.crop, pictureSize)}
+						>
+							<CropFields
+								settings={settings}
+								pictureSize={pictureSize}
+								keyOf={keyOf}
+								onChange={change}
+							/>
 						</Group>
 					)}
 

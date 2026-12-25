@@ -291,8 +291,8 @@ export const GlowSchema = z.object({
 	enabled: z.boolean().default(false),
 	/** The glow's colour; null glows in the shape's own colours. */
 	color: ColorSchema.nullable().default(null),
-	/** How far it spreads. */
-	radius: z.number().min(0).max(200).default(8),
+	/** How far it spreads. Past 200 it's a pattern's, shown nearer. */
+	radius: z.number().min(0).max(2000).default(8),
 	/** How bright: 1 is the shape's own brightness once more, 2 twice. */
 	strength: z.number().min(0).max(3).default(1),
 });
@@ -3448,6 +3448,21 @@ export const PatternSchema = z.object({
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
 	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
 	finishes: FinishesSchema.default([]),
+	/**
+	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patternCrop.ts`): the
+	 * very same pattern shown nearer, turned and moved. It always covers the picture, so turned it
+	 * comes at least as near as its corners need. `x` and `y` say which part of it is on show, from
+	 * its left or top side at 0 to its right or bottom at 1; whole, there's nothing to choose from.
+	 */
+	crop: z
+		.object({
+			zoom: z.number().min(1).max(8).default(1),
+			x: z.number().min(0).max(1).default(0.5),
+			y: z.number().min(0).max(1).default(0.5),
+			/** In degrees, clockwise. Not the pattern's own `angle`, by which some are laid out anew. */
+			rotation: z.number().default(0),
+		})
+		.prefault({}),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
+	croppedSince,
 	type IPictureHistory,
 	type pageHistory,
 	redone,
@@ -38,7 +39,9 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 		};
 		const letGo = ({ isPrimary }: PointerEvent) => {
 			if (isPrimary) {
-				pointer.current = { ...pointer.current, isDown: false };
+				const { press, isOneStep } = pointer.current;
+				// A drag on the picture is over: the keys or the wheel after it are a step of their own.
+				pointer.current = { press: isOneStep ? press + 1 : press, isDown: false, isOneStep };
 			}
 		};
 		window.addEventListener("pointerdown", press, { capture: true });
@@ -62,6 +65,15 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	return {
 		picture: history.picture,
 		setPicture,
+		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
+		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
+			const over = croppedSince(history, from, isKept);
+			if (over) {
+				setHistory(over);
+			} else {
+				otherwise?.();
+			}
+		},
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
 		undo: () => setHistory(undone),

@@ -1,9 +1,12 @@
+import { matrixOfCrop } from "#/doc/patternCrop";
 import { boxInsideMargin, finestSizeIn } from "#/doc/patterns";
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	around,
 	degToRad,
+	invert,
 	length,
+	multiply,
 	rotation,
 	scaling,
 	sub,
@@ -18,11 +21,13 @@ type TSettings = IPatternPicture["settings"];
 
 /** What was changed of a pattern, and about where the picture before would be moved to match. */
 interface IMoveOf {
-	what: "size" | "angle" | "center";
+	what: "size" | "angle" | "center" | "crop";
 	/** By what's held still in it: its middle, or the corner it's laid from. */
 	moves: { about: "middle" | "corner"; move: TMatrix }[];
 	/** Far enough that what comes can tell whether it was right. */
 	isTelling: boolean;
+	/** The very same pattern, moved: it's right whatever the kind, and needs no telling. */
+	isSure?: boolean;
 }
 
 /**
@@ -37,6 +42,11 @@ export const moveBetween = (
 ): IMoveOf | null => {
 	const changed = (Object.keys(to) as (keyof TSettings)[]).filter((key) => from[key] !== to[key]);
 	const [what] = changed;
+	if (changed.length === 1 && what === "crop") {
+		const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, to.margin);
+		const move = multiply(matrixOfCrop(to.crop, box), invert(matrixOfCrop(from.crop, box)));
+		return { what, moves: [{ about: "middle", move }], isTelling: false, isSure: true };
+	}
 	if (changed.length !== 1 || (what !== "size" && what !== "angle" && what !== "center")) {
 		return null;
 	}
@@ -233,9 +243,11 @@ export const newPictureFollower = () => {
 				held.set(key, known.get(key) ?? null);
 			}
 			const by = key && held.get(key);
-			const move = change?.moves.find((one) => one.about === by)?.move;
+			const move = change?.isSure
+				? change.moves[0].move
+				: change?.moves.find((one) => one.about === by)?.move;
 			const ctx = canvas.getContext("2d");
-			if (!move || !ctx || now - lateSince < LATE_MS) {
+			if (!move || !ctx || (!change?.isSure && now - lateSince < LATE_MS)) {
 				return;
 			}
 			// Itself under it, for what it no longer reaches.
