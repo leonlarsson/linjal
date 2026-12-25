@@ -63,6 +63,22 @@ describe("a pool of workers", () => {
 		vi.useRealTimers();
 	});
 
+	it("stops one that's no longer wanted, and goes on with the next in another worker", async () => {
+		const { started, start } = fakeWorkers();
+		const pool = openWorkerPool<string, string, string>({
+			start,
+			workOf: (job) => job,
+			makeHere: async (work) => work,
+			workers: 1,
+		});
+		const [unwanted, wanted] = [pool.ask("a"), pool.ask("b")];
+		pool.stop((job) => job === "a");
+		await expect(unwanted).rejects.toBeInstanceOf(NotWantedError);
+		expect(started.map((worker) => worker.isStopped)).toEqual([true, false]);
+		started[1].answer("b made");
+		expect(await wanted).toBe("b made");
+	});
+
 	it("gives each worker one at a time, in the order they're asked for", async () => {
 		const { started, start } = fakeWorkers();
 		const pool = poolWith(start);

@@ -58,6 +58,7 @@ const KINDS = [
 	"guilloche",
 	"botanical",
 	"engraving",
+	"spectrogram",
 	"scanlines",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
@@ -91,7 +92,7 @@ const otherValue = (settings: TSettings, one: TOwnSetting) => {
 const LISTS = [
 	...["grounds", "specks", "heroes", "grids", "seams", "hems", "mends", "stripes"],
 	...["lights", "peakBands", "streaks", "shines", "finishes"],
-	...["pulses", "sways", "swells", "glows", "endDots", "falls", "cloudDecks", "shadows"],
+	...["pulses", "sways", "swells", "glows", "endDots", "falls", "cloudDecks", "shadows", "sweeps"],
 ];
 
 /** The numbers that take no keyframes. */
@@ -103,6 +104,8 @@ const NEVER_MOVING = [
 	...["fullness", "overlap", "shadows.*.sizeScale", "shadows.*.fullness"].map(
 		(path) => `botanical.${path}`,
 	),
+	// Counts, and what every cell's place hangs on.
+	...["laneCount", "colorSteps", "cellStretch"].map((path) => `spectrogram.${path}`),
 	// Counts.
 	"scanlines.lightSteps",
 	"scanlines.pixelWidth",
@@ -160,6 +163,8 @@ describe("the settings only one kind goes by", () => {
 						"engraving.lights",
 						"engraving.hatches",
 						"engraving.folds",
+						"spectrogram.voices",
+						"spectrogram.dealsVoices",
 						...["pictures", "dealsPictures", "strokes", "bands", "faults", "ghosts"].map(
 							(path) => `scanlines.${path}`,
 						),

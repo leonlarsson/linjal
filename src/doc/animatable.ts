@@ -78,6 +78,12 @@ const LEFT_OUT = [
 	"pattern.colorShares",
 	"pattern.heat.connections.*.pulseSpeed",
 	"pattern.pixelLand.things.*.count",
+	// Nor a Spectrogram's counts, and what every cell's place hangs on.
+	"pattern.spectrogram.laneCount",
+	"pattern.spectrogram.colorSteps",
+	"pattern.spectrogram.cellStretch",
+	"pattern.spectrogram.voices.*.echoes",
+	"pattern.spectrogram.voices.*.repeats",
 	// Nor whole times round a loop, what's counted, and what every stroke's place hangs on.
 	"pattern.scanlines.lightSteps",
 	"pattern.scanlines.pixelWidth",

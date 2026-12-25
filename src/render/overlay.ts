@@ -15,7 +15,7 @@ import { cornerHandlesOf } from "#/editor/cornerHandles";
 import { gizmoOf, ROOM_FOR_MIDDLE } from "#/editor/gizmo";
 import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
-import { handlePosition } from "#/editor/hitTest";
+import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
 import { type IEditorState, toScreen } from "#/editor/store";
 import { textBoxHandleOf } from "#/editor/textBoxHandle";
@@ -104,6 +104,41 @@ const outlinePath = (ctx: TContext, state: TState, scene: IScene, posed: IPosedS
 		}
 	}
 };
+
+/**
+ * The most lines of a shape outlined one by one where no two of them meet. Past that they're the
+ * rows a pattern is drawn in, and outlined they'd hide it.
+ */
+const MAX_OUTLINED_LINES = 60;
+
+const isRows = ({ shape }: IPosedShape) =>
+	shape.edges.length > MAX_OUTLINED_LINES && shape.points.length === shape.edges.length * 2;
+
+/** Outlines shapes in the accent, each as it's drawn, and those that are rows by one box round them all. */
+const outlineShapes = (
+	ctx: TContext,
+	state: TState,
+	scene: IScene,
+	shapes: IPosedShape[],
+	{ alpha, width }: { alpha: number; width: number },
+) => {
+	ctx.strokeStyle = withAlpha(canvasTokens().accent, alpha);
+	ctx.lineWidth = width;
+	const rows = shapes.filter(isRows);
+	for (const posed of rows.length > 0 ? shapes.filter((one) => !isRows(one)) : shapes) {
+		outlinePath(ctx, state, scene, posed);
+		ctx.stroke();
+	}
+	if (rows.length > 0) {
+		const { minX, minY, maxX, maxY } = boundsOfShapes(rows);
+		const [left, top] = toScreen(state.view, [minX, minY]);
+		const [right, bottom] = toScreen(state.view, [maxX, maxY]);
+		ctx.strokeRect(left, top, right - left, bottom - top);
+	}
+};
+
+/** How what's pointed at is outlined, on the canvas and from its row in the layers list. */
+const POINTED = { alpha: 0.6, width: 1.5 };
 
 const surfacePath = (ctx: TContext, state: TState, posed: IPosedShape, key: string) => {
 	const surface = posed.topology.surfaces.find((candidate) => candidate.key === key);
@@ -253,12 +288,7 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const tokens = canvasTokens();
 	const scene = sceneOf(state.doc, state.time);
 	const selected = state.selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
-	for (const posed of selected) {
-		outlinePath(ctx, state, scene, posed);
-		ctx.strokeStyle = withAlpha(tokens.accent, 0.9);
-		ctx.lineWidth = 1;
-		ctx.stroke();
-	}
+	outlineShapes(ctx, state, scene, selected, { alpha: 0.9, width: 1 });
 	const gizmo = gizmoOf(state);
 	if (!gizmo) {
 		return;
@@ -829,10 +859,7 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 			ctx.stroke();
 			ctx.lineCap = "butt";
 		} else if (!state.selection.shapeIds.includes(hover.shapeId)) {
-			outlinePath(ctx, state, scene, hovered);
-			ctx.strokeStyle = withAlpha(tokens.accent, 0.6);
-			ctx.lineWidth = 1.5;
-			ctx.stroke();
+			outlineShapes(ctx, state, scene, [hovered], POINTED);
 		}
 	}
 
@@ -858,15 +885,10 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	}
 
 	// What's pointed at in the layers list: the same outline, on every shape of a group's row.
-	for (const id of overlay.pointedIds) {
-		const pointed = scene.byId.get(id);
-		if (pointed && !state.selection.shapeIds.includes(id)) {
-			outlinePath(ctx, state, scene, pointed);
-			ctx.strokeStyle = withAlpha(tokens.accent, 0.6);
-			ctx.lineWidth = 1.5;
-			ctx.stroke();
-		}
-	}
+	const pointed = overlay.pointedIds
+		.filter((id) => !state.selection.shapeIds.includes(id))
+		.flatMap((id) => scene.byId.get(id) ?? []);
+	outlineShapes(ctx, state, scene, pointed, POINTED);
 
 	if (state.selection.editingId) {
 		drawEditing(ctx, state, overlay);

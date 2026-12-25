@@ -143,6 +143,7 @@ import {
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
+	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
@@ -162,6 +163,8 @@ import {
 	strokesIn,
 	type TScanlinesStroke,
 } from "#/doc/patternScanlinesLook";
+import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
+import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
 import {
 	changedUnderAll,
 	colorSetPatch,
@@ -179,8 +182,10 @@ import {
 	PATTERN_KINDS,
 	patternKindOf,
 	patternLineColor,
+	SIZE_LIMITS,
 	settingsUnderAll,
 	simpleSettingsOf,
+	sizeRangeIn,
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
@@ -217,6 +222,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
+import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
@@ -267,6 +273,8 @@ import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
 import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { SoundSample } from "./SoundSample";
+import { TrackPicture } from "./TrackPicture";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -320,6 +328,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				guilloche: DEFAULT_PATTERN.guilloche,
 				botanical: DEFAULT_PATTERN.botanical,
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
+				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
 				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
 			},
 			OWN_IN_PICTURE,
@@ -668,11 +677,21 @@ interface IOwnFieldProps {
 	/** The choices there are just now, where that isn't all of them. */
 	options?: { value: string; label: string }[];
 	action?: ReactNode;
+	/** What fills the track of one that's a slider. */
+	track?: ReactNode;
 	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnFieldProps) => {
+const OwnField = ({
+	setting: one,
+	value,
+	off,
+	options,
+	action,
+	track,
+	onChange,
+}: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
 	const common = {
 		label: setting.label ?? setting.name,
@@ -716,6 +735,7 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 			max={max}
 			step={step}
 			suffix={suffix}
+			track={track}
 			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
 	);
@@ -1933,6 +1953,17 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The way back from a list somebody made to what the pattern makes by itself. */
+const BackToAuto = ({ hint, onClick }: { hint: string; onClick: () => void }) => (
+	<FieldRow>
+		<Tooltip label={hint}>
+			<Button size="sm" icon="undo" onClick={onClick}>
+				Back to Auto
+			</Button>
+		</Tooltip>
+	</FieldRow>
+);
+
 /** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
 const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 	const { pixelLand } = settings;
@@ -1955,13 +1986,41 @@ const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 			/>
 
 			{!pixelLand.dealsThings && (
-				<FieldRow>
-					<Tooltip label="Drops these and lets the seed put things in the picture again.">
-						<Button size="sm" icon="undo" onClick={() => withThings(true, [])}>
-							Back to Auto
-						</Button>
-					</Tooltip>
-				</FieldRow>
+				<BackToAuto
+					hint="Drops these and lets the seed put things in the picture again."
+					onClick={() => withThings(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The sounds in a Spectrogram, as a list, and the settings of the one picked. */
+const Sounds = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, spectrogram } = settings;
+	const withVoices = (dealsVoices: boolean, voices: TSpectrogramVoice[]) =>
+		rest.onChange({ spectrogram: { ...spectrogram, dealsVoices, voices } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={spectrogram.dealsVoices ? () => null : rest.keyOf}
+				items={voicesIn(settings)}
+				path="spectrogram.voices"
+				itemSettings={VOICE_SETTINGS}
+				hint="Puts one more sound in the picture."
+				nameOf={soundNameOf}
+				textOf={({ length }) => `${inPercent(length)}% long`}
+				sampleOf={({ sound }) => <SoundSample sound={sound} colors={colors} />}
+				onItemsChange={(voices) => withVoices(false, voices)}
+			/>
+
+			{!spectrogram.dealsVoices && (
+				<BackToAuto
+					hint="Drops these and lets the seed put sounds in the picture again."
+					onClick={() => withVoices(true, [])}
+				/>
 			)}
 		</>
 	);
@@ -2450,17 +2509,6 @@ const Folds = ({ settings, ...rest }: TUnplacedProps) => {
 	);
 };
 
-/** The way back from a list somebody made to what the pattern makes by itself. */
-const BackToAuto = ({ hint, onClick }: { hint: string; onClick: () => void }) => (
-	<FieldRow>
-		<Tooltip label={hint}>
-			<Button size="sm" icon="undo" onClick={onClick}>
-				Back to Auto
-			</Button>
-		</Tooltip>
-	</FieldRow>
-);
-
 /** What's on the screen of Scanlines, as a list, and the settings of the one picked. */
 const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, scanlines } = settings;
@@ -2615,6 +2663,7 @@ const PLACED_LISTS = {
 	tunnels: Tunnels,
 	warps: Warps,
 	things: PixelThings,
+	voices: Sounds,
 	rosettes: Rosettes,
 	ribbons: Ribbons,
 	plants: Plants,
@@ -3857,6 +3906,15 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
+	// Sizes a picture this large has no room for draw the same, so the slider doesn't offer them.
+	const [leastSize, mostSize] = sizeRangeIn(settings, pictureSize);
+	const sizeStep = kind.sizeStep ?? 1;
+	const sizeHint = [
+		kind.sizeHint ?? "How large a cell is.",
+		...(leastSize > (kind.sizeRange ?? SIZE_LIMITS)[0]
+			? [`In a picture this size it goes no finer than ${round(leastSize, 1)} px.`]
+			: []),
+	].join(" ");
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
 	const anySets = colorSetsFor(kind.id);
 	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
@@ -4014,6 +4072,23 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// Its size and its count show the pattern at rest along their tracks, as the moods do, and what
+	// its kind names; every other slider is plain, or the column would be all pictures.
+	const isPictured = (path: string) => kind.pictured?.includes(path) ?? false;
+	const trackOf = (
+		at: (value: number) => Partial<TPatternSettings>,
+		[min, max]: [number, number],
+		step = 1,
+	) => (
+		<TrackPicture
+			settings={base}
+			at={(value) => ({ ...base, ...at(value) })}
+			min={min}
+			max={max}
+			step={step}
+			picture={pictureSize}
+		/>
+	);
 	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
 	const centerField = (
 		<VectorField
@@ -4058,6 +4133,15 @@ export const PatternSettings = ({
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			track={
+				one.type === "number" &&
+				isPictured(one.path) &&
+				trackOf(
+					(value) => ownPatch(base, one.path, value / (one.by ?? 1)),
+					[one.min, one.max],
+					one.step,
+				)
+			}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
@@ -4107,6 +4191,19 @@ export const PatternSettings = ({
 			keywords="sun moon cloud birds mountain island tree house boat place"
 		>
 			{placedListIn("things", !isAll)}
+		</Group>
+	);
+	const placedSounds = listOf("voices");
+	const soundsGroup = placedSounds && (
+		<Group
+			title={placedSounds.names}
+			foldId={isAll ? "spectrogram-sounds" : "spectrogram-sounds-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedSounds.items.length} in the picture`}
+			keywords="call voice glide string beat hiss signal data bird whale drum note place"
+		>
+			{placedListIn("voices", !isAll)}
 		</Group>
 	);
 	const placedPictures = listOf("pictures");
@@ -4261,12 +4358,13 @@ export const PatternSettings = ({
 							<SliderField
 								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
-								hint={kind.sizeHint ?? "How large a cell is."}
-								value={settings.size}
-								min={kind.sizeRange?.[0] ?? 6}
-								max={kind.sizeRange?.[1] ?? 300}
-								step={kind.sizeStep ?? 1}
+								hint={sizeHint}
+								value={Math.max(settings.size, leastSize)}
+								min={leastSize}
+								max={mostSize}
+								step={sizeStep}
 								suffix="px"
+								track={trackOf((size) => ({ size }), [leastSize, mostSize], sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}
@@ -4286,6 +4384,7 @@ export const PatternSettings = ({
 								max={most}
 								step={1}
 								disabled={!!leftOut("count")}
+								track={trackOf((count) => ({ count }), [fewest, most])}
 								onChange={(count) => change({ count })}
 							/>
 						)}
@@ -4305,6 +4404,8 @@ export const PatternSettings = ({
 						{!isAll && placedListIn("warps", true)}
 
 						{!isAll && thingsGroup}
+
+						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
 
@@ -4358,6 +4459,9 @@ export const PatternSettings = ({
 								max={100}
 								step={1}
 								suffix="%"
+								track={
+									isPictured("height") && trackOf((value) => ({ height: value / 100 }), [0, 100])
+								}
 								onChange={(value) => change({ height: value / 100 })}
 							/>
 						)}
@@ -4681,6 +4785,8 @@ export const PatternSettings = ({
 					)}
 
 					{isAll && thingsGroup}
+
+					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
 

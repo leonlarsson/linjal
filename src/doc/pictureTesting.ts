@@ -46,7 +46,7 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 					: ["D", outline, size * by, places, height * by];
 			}
 			if (segment[0] === "R") {
-				return ["R", segment[1].map((value) => value * by)];
+				return ["R", segment[1].map((value) => value * by), segment[2]];
 			}
 			return segment.map((value) =>
 				typeof value === "number" ? value * by : value,

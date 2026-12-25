@@ -655,6 +655,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"opArt",
 			"guilloche",
 			"engraving",
+			"spectrogram",
 			"scanlines",
 		].includes(settings.kind)
 	) {
@@ -681,7 +682,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical and Scanlines flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram and Scanlines flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -755,6 +756,12 @@ const swaying = (
 });
 
 const DRAW_SHIFT = "oneLine.drawShift";
+
+/** What Draw moves: One line's own line, or the first line that sweeps over a Spectrogram. */
+const sweepOrLine = ({ kind, spectrogram }: TSettings) => {
+	const [sweep] = spectrogram.sweeps;
+	return kind !== "spectrogram" ? DRAW_SHIFT : sweep ? `spectrogram.sweeps.${sweep.id}.at` : null;
+};
 
 const CITY_HOUR = "city.hour";
 const LAND_DAY = "pixelLand.dayShift";
@@ -919,7 +926,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 										? "Its pixels are whole px, so they'd grow in jumps."
 										: settings.kind === "guilloche"
 											? null
-											: whyNoGrowing(settings),
+											: settings.kind === "spectrogram"
+												? "At every size its cells lie elsewhere, so they can't grow a little."
+												: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -1015,9 +1024,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
 															: kind === "engraving"
 																? ENGRAVING_FLOWS[movesOf(variant)].hint
-																: kind === "scanlines"
-																	? "What's on the screen turns, or goes by."
-																	: "Its ripples, stripes or light travel on.",
+																: kind === "spectrogram"
+																	? "Time goes by, and comes round again."
+																	: kind === "scanlines"
+																		? "What's on the screen turns, or goes by."
+																		: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -1047,9 +1058,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															: 1)
 													: settings.kind === "engraving"
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-														: settings.kind === "scanlines"
-															? 8
-															: null,
+														: settings.kind === "spectrogram"
+															? 20
+															: settings.kind === "scanlines"
+																? 8
+																: null,
 			whyOff: whyNoFlow,
 		},
 		1,
@@ -1101,11 +1114,22 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		id: "draw",
 		name: "Draw",
 		hint: "The line is taken back from its start, then drawn again from end to end.",
+		hintOf: ({ kind }) =>
+			kind === "spectrogram"
+				? "A line sweeps over the picture and draws it afresh behind it."
+				: "The line is taken back from its start, then drawn again from end to end.",
 		property: DRAW_SHIFT,
-		lengthFor: (settings) => loopOf(lengthOfLine(settings) / 3600),
-		whyOff: ({ kind }) => (kind === "oneLine" ? null : "Only One line draws itself."),
-		trackFor: ({ oneLine }, duration, { speed }) =>
-			evenly(DRAW_SHIFT, oneLine.drawShift, speed, duration),
+		propertyIn: sweepOrLine,
+		lengthFor: (settings) =>
+			settings.kind === "spectrogram" ? 8 : loopOf(lengthOfLine(settings) / 3600),
+		whyOff: (settings) =>
+			settings.kind === "oneLine" || (settings.kind === "spectrogram" && sweepOrLine(settings))
+				? null
+				: "Only One line and Spectrogram draw themselves.",
+		trackFor: (settings, duration, { speed }) => {
+			const path = sweepOrLine(settings) ?? DRAW_SHIFT;
+			return evenly(path, settingValue(settings, path) as number, speed, duration);
+		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, 1);
 			return speed === null ? null : { speed, amount: 0 };

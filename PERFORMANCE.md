@@ -91,6 +91,12 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
 7. **`lightReachOf()` searched every shape for every shape,** for every shape, even ones that aren't lights (4.8 ms a frame on Neon Street). *Now:* the reaches are worked out once per shapes array (a `WeakMap`), and only for spotlights.
 8. **`pathOfGroup()` searched the groups list at every step.** *Now:* groups are found by id through an index kept per frozen groups array.
 13. **The surfaces of every shape were found, also of one that fills none.** A Guilloche is thousands of points in lines that cross everywhere, and finding the areas between them took twice as long as the rest of its display list. *Now:* `topologyOf()` finds surfaces when they're first asked for, and the display list asks only for a shape with a fill.
+23. **A moving Engraving was worked out from nothing for every frame:** Moorings is 97,000 places along its lines, and asks 160,000 times what hides one. *Now:* less than half the time, and not a digit of what's drawn differs, so links keep their version.
+    - **Rows of numbers:** a line is cut into rows the next one uses again, an ink's points and edges are made straight from them, and lines that are points in a row (`isPlainLines()`) are outlined without looking one up by its id.
+    - **It stops looking** once nothing else can change the answer. What a quick reckoning rules out by more than `SURELY` is out; what's closer is asked for exactly.
+    - **What stands still is made once** (`keptByKey()`), three pictures' of it at the most: the lines on the things under a sky that drifts, or how the cloth lies while the light goes round.
+    - **The page opens a worker's frame four times as quick:** `readPath()` takes each kind of piece by itself, 3 to 4 ms for 67,000 pieces, not 12 to 16.
+    - **Measured:** a 1920 × 1080 frame's shapes and display list, in Node on a busy computer: Moorings 345 to 160 ms, Lamplight 475 to 155, Open water 325 to 120. Played on the patterns page with every thread held to a quarter of a core (drawing left out, which a graphics card does), new pictures a second: about 3 to 6, 2.5 to 5 and 4 to 7.5. A 6-second video at 60 a second on two cores: 90 to 59 s, 104 to 67 and 78 to 51; about half of what's left is drawing and packing it.
 
 ### Per change: the interface
 
@@ -132,6 +138,10 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
     - **What it holds:** two frames ahead for each worker, 128 MB of pixels at most, each let go of once it's in the file. After an export is cancelled no worker is left, and four in a row left the memory where it was.
     - **The same frames:** GIFs, sprite sheets and animated SVGs came out the same to the byte with workers and without, and so did every frame handed to the video encoder (the video's own bytes differ from one export to the next, workers or not). Where a worker's canvas would draw otherwise it sends the list, and the page draws it (`render/workerDrawing.ts`).
     - **Measured:** 2 s of Moorings as a 1920 × 1080 video at 60 a second, in headless Chromium on four cores. The page's own thread worked 49 and 52 s before, 9 and 11 s after, and each of the three workers 14 to 18 s. By the clock it was 84 s before and 52 after, then 78 before and 82 after: other programs kept all four cores busy meanwhile, so those say little of a computer with cores to spare, and that workers save nothing on one without.
+
+### Turned
+
+23. **Tens of thousands of level rows took six times as long once they were turned** (a round Spectrogram going round, 0.3 s a frame in headless Chromium, 0.08 now): upright, a browser fills them as boxes, but at a slant thousands of them in one path cross every line of the picture. *Now:* turned rows are drawn 256 at a time (`rowPartsOf()` in `render/drawCanvas.ts`), each lot beginning with the row the last one ended on so no hairline shows between them, about three and a half times as fast. And a pattern that moves only by its own settings no longer has every point of it measured each frame for the middle of a group that isn't moved (`poseGroups()`).
 
 ## Found, not fixed
 

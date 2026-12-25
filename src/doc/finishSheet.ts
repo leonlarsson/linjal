@@ -61,6 +61,9 @@ export const finishSheetOf = (
 		? null
 		: finishSheetOver(finishedBox(pattern), pattern.finishes, pattern.colors, rest);
 
+/** What the sheet of finishes over a pattern's group goes by, unless it's kept from before. */
+export const finishIdOf = (groupId: string) => `${groupId}-finish`;
+
 /** A pattern just made, with the sheet its finishes are on, if it has any. */
 export const withFinishSheet = <T extends { shapes: TShape[]; groups: { id: string }[] }>(
 	made: T,
@@ -69,7 +72,7 @@ export const withFinishSheet = <T extends { shapes: TShape[]; groups: { id: stri
 	const top = made.groups.at(0);
 	const sheet =
 		top && made.shapes.length > 0
-			? finishSheetOf(pattern, { id: `${top.id}-finish`, groupId: top.id })
+			? finishSheetOf(pattern, { id: finishIdOf(top.id), groupId: top.id })
 			: null;
 	return sheet ? { ...made, shapes: [...made.shapes, sheet] } : made;
 };

@@ -1,7 +1,7 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
 import type { IForm, TDarkAt } from "./patternEngravingForms";
-import { HAIR } from "./patternEngravingLines";
+import { HAIR, SURELY } from "./patternEngravingLines";
 import { movesOf } from "./patternEngravingLook";
 import type { TPatternOptions } from "./patternParts";
 
@@ -47,8 +47,109 @@ export const tonedBy = ({ contrast, brightness }: TPatternOptions["engraving"]) 
 	return (dark: number) => clamp(0.5 + (dark - 0.5) * contrast - brightness * 0.5, 0, 1);
 };
 
+/** How many balls that follow each other are looked at as one first. */
+const RUN = 8;
+/** What's kept of such a run: a ball round all their middles, and the largest radius in it. */
+const PER_RUN = 5;
+
+/** The balls a form throws its shadow by, and the runs of them. */
+interface IBallRuns {
+	balls: Float64Array;
+	runs: Float64Array;
+	/** Which ball counted most where it was last asked: most often it does so again right beside. */
+	first: { shut: number; stood: number };
+}
+
+const ballRunsOf = (balls: Float64Array): IBallRuns => {
+	const count = Math.ceil(balls.length / 4 / RUN);
+	const runs = new Float64Array(count * PER_RUN);
+	for (let run = 0; run < count; run++) {
+		const [from, to] = [run * RUN * 4, Math.min((run + 1) * RUN * 4, balls.length)];
+		const middle = [0, 0, 0];
+		for (let i = from; i < to; i += 4) {
+			for (let k = 0; k < 3; k++) {
+				middle[k] += (balls[i + k] * 4) / (to - from);
+			}
+		}
+		let [wide, largest] = [0, 0];
+		for (let i = from; i < to; i += 4) {
+			const [x, y, z] = middle.map((at, k) => balls[i + k] - at);
+			wide = Math.max(wide, Math.sqrt(x * x + y * y + z * z));
+			largest = Math.max(largest, balls[i + 3]);
+		}
+		runs.set([...middle, wide * (1 + SURELY) + HAIR, largest], run * PER_RUN);
+	}
+	return { balls, runs, first: { shut: 0, stood: 0 } };
+};
+
+/**
+ * How shut in a ball leaves a place that faces a way, or 0 where it's no more than `most`, which
+ * another does already.
+ */
+const shutBy = (
+	balls: Float64Array,
+	i: number,
+	x: number,
+	y: number,
+	z: number,
+	nx: number,
+	ny: number,
+	nz: number,
+	most: number,
+) => {
+	const dx = balls[i] - x;
+	const dy = balls[i + 1] - y;
+	const dz = balls[i + 2] - z;
+	const facing = dx * nx + dy * ny + dz * nz;
+	if (facing <= 0) {
+		return 0;
+	}
+	const r = balls[i + 3];
+	// Where two things touch, a place may lie a hair inside the other: as shut in as on it.
+	const far = Math.max(dx * dx + dy * dy + dz * dz, r * r);
+	// However straight before the place it is, it shuts it in no more than that.
+	if (r * r < most * far * (1 - SURELY)) {
+		return 0;
+	}
+	return (facing * r * r) / (far * Math.sqrt(far));
+};
+
+/** How far a ball stands in the way of a light `far` off, which lies the way `ux`, `uy`, `uz`. */
+const stoodBy = (
+	balls: Float64Array,
+	i: number,
+	x: number,
+	y: number,
+	z: number,
+	ux: number,
+	uy: number,
+	uz: number,
+	far: number,
+	isOwn: boolean,
+) => {
+	const dx = balls[i] - x;
+	const dy = balls[i + 1] - y;
+	const dz = balls[i + 2] - z;
+	const r = balls[i + 3];
+	const ahead = dx * ux + dy * uy + dz * uz;
+	const past = isOwn ? ahead - r * 0.2 : ahead;
+	if (past <= 0 || ahead > far + r) {
+		return 0;
+	}
+	const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
+	const soft = r * 0.12 + ahead * 0.09;
+	if (aside >= (r + soft) * (r + soft)) {
+		return 0;
+	}
+	const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
+	// It comes into the light's way little by little.
+	const stands = Math.min(past / (r * 0.3), 1);
+	return t * t * (3 - 2 * t) * stands;
+};
+
 /** How much of the sky over a place the forms leave open, and how much of each light reaches it. */
 export const blockedBy = (forms: IForm[], shadowStrength: number) => {
+	const shades = forms.map((form) => ballRunsOf(form.shades));
 	const openAt = (
 		own: IForm | null,
 		x: number,
@@ -59,24 +160,35 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 		nz: number,
 	) => {
 		let open = 1;
-		for (const form of forms) {
-			const balls = form.shades;
+		for (let at = 0; at < forms.length; at++) {
+			const form = forms[at];
 			const { minX, maxX, minY, maxY } = form.reach;
 			const near = (maxX - minX + maxY - minY) / 2 + HAIR;
 			if (x < minX - near || x > maxX + near || y < minY - near || y > maxY + near) {
 				continue;
 			}
-			let most = 0;
-			for (let i = 0; i < balls.length; i += 4) {
-				const dx = balls[i] - x;
-				const dy = balls[i + 1] - y;
-				const dz = balls[i + 2] - z;
-				const r = balls[i + 3];
-				const facing = dx * nx + dy * ny + dz * nz;
-				if (facing > 0) {
-					// Where two things touch, a place may lie a hair inside the other: as shut in as on it.
-					const far = Math.max(dx * dx + dy * dy + dz * dz, r * r);
-					most = Math.max(most, (facing * r * r) / (far * Math.sqrt(far)));
+			const { balls, runs, first } = shades[at];
+			let most = balls.length > 0 ? shutBy(balls, first.shut, x, y, z, nx, ny, nz, 0) : 0;
+			// So many times its own radius off, a ball shuts it in less than that one does.
+			let least = 1 / Math.sqrt(most * (1 - SURELY));
+			for (let run = 0; run < runs.length; run += PER_RUN) {
+				const dx = runs[run] - x;
+				const dy = runs[run + 1] - y;
+				const dz = runs[run + 2] - z;
+				// And if the largest of these is, as near as they come, so are they all.
+				const off = runs[run + 3] + runs[run + 4] * least;
+				if (dx * dx + dy * dy + dz * dz > off * off) {
+					continue;
+				}
+				const from = (run / PER_RUN) * RUN * 4;
+				const to = Math.min(from + RUN * 4, balls.length);
+				for (let i = from; i < to; i += 4) {
+					const shut = shutBy(balls, i, x, y, z, nx, ny, nz, most);
+					if (shut > most) {
+						most = shut;
+						first.shut = i;
+						least = 1 / Math.sqrt(most * (1 - SURELY));
+					}
 				}
 			}
 			open *= 1 - Math.min(most, 1) * (form === own ? 0.75 : 1);
@@ -92,28 +204,34 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 		const uy = ly / far;
 		const uz = lz / far;
 		let seen = 1;
-		for (const form of forms) {
-			const balls = form.shades;
-			let most = 0;
-			for (let i = 0; i < balls.length; i += 4) {
-				const dx = balls[i] - x;
-				const dy = balls[i + 1] - y;
-				const dz = balls[i + 2] - z;
-				const r = balls[i + 3];
+		for (let at = 0; at < forms.length; at++) {
+			const { balls, runs, first } = shades[at];
+			const isOwn = forms[at] === own;
+			let most =
+				balls.length > 0 ? stoodBy(balls, first.stood, x, y, z, ux, uy, uz, far, isOwn) : 0;
+			// Wholly in its way is as much as anything can be.
+			for (let run = 0; run < runs.length && most < 1; run += PER_RUN) {
+				const dx = runs[run] - x;
+				const dy = runs[run + 1] - y;
+				const dz = runs[run + 2] - z;
+				const wide = runs[run + 3];
+				const largest = runs[run + 4];
 				const ahead = dx * ux + dy * uy + dz * uz;
-				const past = form === own ? ahead - r * 0.2 : ahead;
-				if (past <= 0 || ahead > far + r) {
-					continue;
-				}
 				const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
-				const soft = r * 0.12 + ahead * 0.09;
-				if (aside >= (r + soft) * (r + soft)) {
+				// How far from the way to the light the farthest of them could be and still reach it.
+				const reach = wide + largest * 1.12 + (ahead + wide) * 0.09 + HAIR;
+				if (ahead + wide < 0 || aside > reach * reach * (1 + SURELY) + HAIR) {
 					continue;
 				}
-				const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
-				// It comes into the light's way little by little.
-				const stands = Math.min(past / (r * 0.3), 1);
-				most = Math.max(most, t * t * (3 - 2 * t) * stands);
+				const from = (run / PER_RUN) * RUN * 4;
+				const to = Math.min(from + RUN * 4, balls.length);
+				for (let i = from; i < to; i += 4) {
+					const stood = stoodBy(balls, i, x, y, z, ux, uy, uz, far, isOwn);
+					if (stood > most) {
+						most = stood;
+						first.stood = i;
+					}
+				}
 			}
 			seen *= 1 - most * shadowStrength;
 		}
@@ -175,8 +293,12 @@ export const darkOn = (
 ): TDarkAt => {
 	const { openAt, reachedBy } = blockedBy(forms, engraving.shadowStrength);
 	const toned = tonedBy(engraving);
-	return (x, y, z, nx, ny, nz, shut = 0) => {
-		const open = openAt(form, x, y, z, nx, ny, nz);
+	return (x, y, z, nx, ny, nz, shut = 0, opens = null, at = 0) => {
+		const known = opens?.[at] ?? -1;
+		const open = known < 0 ? openAt(form, x, y, z, nx, ny, nz) : known;
+		if (opens) {
+			opens[at] = open;
+		}
 		let bright = AMBIENT * open;
 		for (const light of lights) {
 			const isLit = (light.x - x) * nx + (light.y - y) * ny + (light.z - z) * nz > 0;
