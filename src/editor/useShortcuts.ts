@@ -48,6 +48,7 @@ import { duplicateLinked } from "./links";
 import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { flipBlocks, nudgeBlocks } from "./pixels/blocks";
 import { usePixelBrowser } from "./pixels/browser";
+import { addFrame, stepPixelFrame } from "./pixels/frames";
 import {
 	PICK_ID,
 	PIXEL_KEYS,
@@ -142,6 +143,8 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 		},
 	],
 	["I", { name: "Eyedropper tool", callback: pickPixelTool(PICK_ID) }],
+	["Alt+N", { name: "Duplicate frame", callback: () => addFrame() }],
+	["Alt+B", { name: "Add empty frame", callback: () => addFrame(true) }],
 	["[", { name: "Smaller", callback: () => stepSize(-1) }],
 	["]", { name: "Larger", callback: () => stepSize(1) }],
 ]);
@@ -517,12 +520,12 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 	},
 	{
 		hotkey: ",",
-		callback: () => stepFrame(-1),
+		callback: () => stepPixelFrame(-1) || stepFrame(-1),
 		options: { meta: { name: "Previous frame", group: "Animation" } },
 	},
 	{
 		hotkey: ".",
-		callback: () => stepFrame(1),
+		callback: () => stepPixelFrame(1) || stepFrame(1),
 		options: { meta: { name: "Next frame", group: "Animation" } },
 	},
 	{

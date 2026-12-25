@@ -9,6 +9,7 @@ import {
 } from "#/doc/displayList";
 import { pathOfGroup } from "#/doc/groups";
 import { mirrorAxesOf } from "#/doc/operations";
+import { type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
 import { polygonsOfSurface } from "#/doc/topology";
 import { draggedFrame } from "#/editor/artboardFrame";
 import { cornerHandlesOf } from "#/editor/cornerHandles";
@@ -17,15 +18,19 @@ import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
+import { useOnionSkin } from "#/editor/pixels/frames";
+import { pictureInHand } from "#/editor/pixels/pictures";
 import { selectedOutline } from "#/editor/pixels/selection";
-import { type IEditorState, toScreen } from "#/editor/store";
+import { sceneShown } from "#/editor/shown";
+import { editor, type IEditorState, toScreen } from "#/editor/store";
 import { textBoxHandleOf } from "#/editor/textBoxHandle";
 import { pointsOfSelection } from "#/editor/tools/edit";
 import { pickedOutline } from "#/editor/tools/pixelBlocks";
 import type { IToolOverlay } from "#/editor/tools/types";
-import { withAlpha } from "#/lib/color";
+import { parseColor, withAlpha } from "#/lib/color";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
+import { pixelCanvasOf } from "./drawCanvas";
 import { canvasTokens } from "./tokens";
 
 /**
@@ -551,6 +556,73 @@ const drawBrush = (
 	ctx.restore();
 };
 
+/** The last ghosts drawn: the same pixels are drawn into again. */
+const ghosts = new Map<string, { of: IPixelPicture; under: IPixelPicture; ghost: IPixelPicture }>();
+
+/** A picture in one color, where another has nothing: it never covers what's being drawn. */
+const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: string) => {
+	const known = ghosts.get(key);
+	if (known?.of === of && known.under === under) {
+		return known.ghost;
+	}
+	const { width, height } = of;
+	const isSameSize = known?.ghost.at.length === of.at.length && known.ghost.width === width;
+	const at = isSameSize ? known.ghost.at : new Uint16Array(width * height);
+	for (let i = 0; i < at.length; i++) {
+		at[i] = under.at[i] === NOTHING && of.at[i] !== NOTHING ? 0 : NOTHING;
+	}
+	const { r, g, b } = parseColor(color);
+	const ghost: IPixelPicture = {
+		width,
+		height,
+		at,
+		table: Uint8Array.from([r, g, b]),
+		since: isSameSize
+			? { picture: known.ghost, box: { left: 0, top: 0, right: width, bottom: height } }
+			: undefined,
+	};
+	ghosts.set(key, { of, under, ghost });
+	return ghost;
+};
+
+/** The frames next to the one that's drawn on, faint, where it has nothing itself. */
+const drawOnionSkin = (ctx: TContext, state: TState) => {
+	const { showsBefore, showsAfter } = useOnionSkin.getState();
+	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
+	if (!inHand || inHand.pixels.frames.length < 2 || (!showsBefore && !showsAfter)) {
+		return;
+	}
+	const posed = sceneShown(state).byId.get(inHand.id);
+	const pixels = posed?.shape.pixels;
+	// As the document has them: the picture that's shown is another one at every move of a stroke.
+	const kept = pictureInHand(editor())?.pixels;
+	if (!posed || !pixels || !kept) {
+		return;
+	}
+	const { frames } = kept;
+	const at = frames.findIndex(({ id }) => id === posed.pixelFrameId);
+	const tokens = canvasTokens();
+	const under = pictureOf(pixels, posed.pixelFrameId);
+	const { minX, minY, maxX, maxY } = localBoundsOf(posed.shape);
+	const origin = toScreen(state.view, [0, 0]);
+	ctx.save();
+	ctx.translate(...origin);
+	ctx.scale(state.view.zoom, state.view.zoom);
+	ctx.transform(...posed.matrix);
+	ctx.imageSmoothingEnabled = false;
+	ctx.globalAlpha = 0.35;
+	for (const [key, frame, color] of [
+		["before", showsBefore ? frames[at - 1] : undefined, tokens.hot],
+		["after", showsAfter ? frames[at + 1] : undefined, tokens.accent],
+	] as const) {
+		if (frame) {
+			const ghost = ghostOf(key, pictureOf(kept, frame.id), under, color);
+			ctx.drawImage(pixelCanvasOf(ghost), minX, minY, maxX - minX, maxY - minY);
+		}
+	}
+	ctx.restore();
+};
+
 const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	const tokens = canvasTokens();
 	const onScreen = (p: TVec) => toScreen(state.view, p);
@@ -581,6 +653,8 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
 	}
+
+	drawOnionSkin(ctx, state);
 
 	const selected = selectedOutline(state);
 	if (selected.length > 0) {

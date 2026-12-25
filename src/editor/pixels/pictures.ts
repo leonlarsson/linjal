@@ -1,6 +1,7 @@
 import { matrixOfShape } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { type IPixelPicture, showPicture } from "#/doc/pixels/draw";
+import { frameAt } from "#/doc/pixels/frames";
 import { OWN_SHADE, rampRound } from "#/doc/pixels/ramps";
 import {
 	colorIdsOf,
@@ -41,7 +42,10 @@ export const pictureInHand = ({
 };
 
 /** The frame of a picture that's worked on: the one that shows. */
-export const frameInHand = (pixels: TPixels) => pixels.frames[0].id;
+export const frameInHand = (pixels: TPixels) => {
+	const { time, doc } = useEditor.getState();
+	return frameAt(pixels, time, doc.animation.duration);
+};
 
 /** About so many pixels across a new picture, unless its pixels' size is picked. */
 const USUAL_PIXELS_ACROSS = 320;
@@ -138,7 +142,7 @@ export const showInPlace = (
 	pixels: TPixels,
 	picture: IPixelPicture,
 ) => {
-	showPicture(pixels, picture);
+	showPicture(pixels, picture, frameInHand(pixels));
 	const isDrawn = ({ id, linkId }: TShape) =>
 		id === shape.id || (linkId !== null && linkId === shape.linkId);
 	useEditor.getState().setPreview({

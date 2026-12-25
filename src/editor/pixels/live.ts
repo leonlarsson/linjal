@@ -50,7 +50,8 @@ export interface IFound {
 }
 
 /** What the canvas shows in the picture's place for now, and how far that differs from it. */
-let live: { base: TPixels; picture: IPixelPicture; box: IPixelBox | null } | null = null;
+let live: { base: TPixels; frameId: string; picture: IPixelPicture; box: IPixelBox | null } | null =
+	null;
 
 /**
  * Shows `next` in the picture's place, which differs from it in the box `changed` (and in `inHand`'s
@@ -65,11 +66,12 @@ export const showLive = (
 ) => {
 	const { width, height } = next;
 	const frameId = frameInHand(next);
-	const isFirst = live?.base !== found.shape.pixels;
-	if (live?.base !== found.shape.pixels) {
+	const isFirst = live?.base !== found.shape.pixels || live.frameId !== frameId;
+	if (live?.base !== found.shape.pixels || live.frameId !== frameId) {
 		const shown = pictureOf(found.shape.pixels, frameId);
 		live = {
 			base: found.shape.pixels,
+			frameId,
 			picture: { ...shown, at: shown.at.slice(), since: undefined },
 			box: null,
 		};
@@ -98,7 +100,8 @@ export const hideLive = () => {
 
 /**
  * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in. Only
- * what `changed` covers is written again; everything else stays the same objects.
+ * what `changed` covers is written again; everything else stays the same objects. Where the layer holds
+ * an earlier frame's drawing, that's the one that's drawn on: a background is the same in all of them.
  */
 export const withPaint = (
 	pixels: TPixels,
@@ -106,8 +109,9 @@ export const withPaint = (
 	paint: IPaint,
 	changed: IPixelBox | null,
 ) => {
-	const frameId = frameInHand(pixels);
-	const sheet = sheetAt(pixels, layer, frameId);
+	const sheet = sheetAt(pixels, layer, frameInHand(pixels));
+	const frameId =
+		sheet?.frameId ?? (layer.sheets.length > 0 ? frameInHand(pixels) : pixels.frames[0].id);
 	const kept = sheet?.paint ?? [];
 	const boxes = changed ? packedPaint(paint, colorIdsOf(pixels), { kept, changed }) : kept;
 	const next: TPixels = {

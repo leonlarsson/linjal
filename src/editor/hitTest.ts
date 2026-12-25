@@ -121,7 +121,7 @@ export const hitInShape = (
 			if (
 				options.surfaces === "filled" &&
 				!paintOfSurface(shape, surface.key) &&
-				!isOnPainted(shape, local)
+				!isOnPainted(posed, local)
 			) {
 				continue;
 			}
@@ -145,9 +145,9 @@ export const pixelAt = (shape: TShape, [x, y]: TVec): TVec | null => {
 };
 
 /** Whether a place is on a painted pixel: through an empty one, what's under it is clicked. */
-const isOnPainted = (shape: TShape, local: TVec) => {
+const isOnPainted = ({ shape, pixelFrameId }: IPosedShape, local: TVec) => {
 	const at = shape.pixels && pixelAt(shape, local);
-	return !!at && !!shape.pixels && placeAt(pictureOf(shape.pixels), at) !== null;
+	return !!at && !!shape.pixels && placeAt(pictureOf(shape.pixels, pixelFrameId), at) !== null;
 };
 
 /** The shape once per copy its symmetry draws, each placed where that copy is. */

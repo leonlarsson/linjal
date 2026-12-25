@@ -192,7 +192,9 @@ test("a block is placed from the browser, then picked, moved and changed", async
 	expect(await blocks()).toHaveLength(1);
 });
 
-test("selected pixels move over the rest, are copied, and undo takes them back", async ({ page }) => {
+test("selected pixels move over the rest, are copied, and undo takes them back", async ({
+	page,
+}) => {
 	await openPixels(page);
 	await page.keyboard.press("r");
 	await drag(page, [
@@ -232,4 +234,45 @@ test("selected pixels move over the rest, are copied, and undo takes them back",
 	expect(await read(page, (s) => s.isInPixels)).toBe(true);
 	await page.keyboard.press("Escape");
 	expect(await read(page, (s) => s.isInPixels)).toBe(false);
+});
+
+test("frames are added and drawn on one by one, play, and export one after another", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await page.keyboard.press("r");
+	await drag(page, [
+		[100, 200],
+		[300, 400],
+	]);
+	await page.keyboard.press("Alt+b");
+	await drag(page, [
+		[700, 200],
+		[900, 400],
+	]);
+	const strip = page.getByRole("region", { name: "Frames" });
+	await expect(strip.getByText("Frame 2 of 2")).toBeVisible();
+	const made = await read(page, (s) => ({ doc: s.doc, time: s.time }));
+	// Two frames of an eighth of a second are the whole loop.
+	expect([made.doc.animation.duration, made.time]).toEqual([0.25, 0.125]);
+	await page.keyboard.press(",");
+	await expect(strip.getByText("Frame 1 of 2")).toBeVisible();
+	const seen = await page.evaluate(async (given) => {
+		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const at = async (doc: unknown, time: number) => {
+			const blob: Blob = await exportDoc(doc, { format: "png", scale: 1, time });
+			const canvas = new OffscreenCanvas(1280, 720);
+			const context = canvas.getContext("2d");
+			context?.drawImage(await createImageBitmap(blob), 0, 0);
+			const green = (x: number) => context?.getImageData(x, 300, 1, 1).data[1] ?? 0;
+			return [green(200) > 90, green(800) > 90];
+		};
+		return [await at(given, 0), await at(given, 0.13)];
+	}, made.doc);
+	expect(seen).toEqual([
+		[true, false],
+		[false, true],
+	]);
+	await strip.getByRole("button", { name: "Delete frame" }).click();
+	await expect(strip).toHaveCount(0);
 });

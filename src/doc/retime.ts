@@ -1,3 +1,4 @@
+import { paced } from "./pixels/frames";
 import type { TDoc } from "./schema";
 
 /** Keyframe times are kept to a thousandth of a second, so retiming twice doesn't drift. */
@@ -14,6 +15,9 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 	}
 	return {
 		...doc,
+		shapes: doc.shapes.map((shape) =>
+			shape.pixels ? { ...shape, pixels: paced(shape.pixels, factor) } : shape,
+		),
 		animation: {
 			...doc.animation,
 			duration: doc.animation.duration * factor,

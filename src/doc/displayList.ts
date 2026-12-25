@@ -64,6 +64,7 @@ import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
 import { makePattern } from "./patterns";
 import { pictureOf, recoloredPicture } from "./pixels/draw";
+import { frameAt } from "./pixels/frames";
 import { isPlainLines, walkPlainLines } from "./plainLines";
 import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import {
@@ -200,6 +201,8 @@ export interface IPosedShape {
 	masks: IPosedShape[];
 	/** The groups it's in that fade or blend as one, the outermost first. */
 	layers: IDrawLayer[];
+	/** Which of its pixel picture's frames shows. */
+	pixelFrameId?: string;
 	/** Where the lights of its facets are, when they're other shapes: in its own space, with how far each reaches there. */
 	facetLights?: IFacetLightSpot[];
 }
@@ -459,6 +462,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			index: outlineOf(topologyOf(base), shape).index,
 			masks: NO_MASKS,
 			layers: NO_LAYERS,
+			pixelFrameId: base.pixels && frameAt(base.pixels, time, doc.animation.duration),
 		};
 	});
 	poseGroups(doc, time, shapes);
@@ -1378,7 +1382,7 @@ const isPlainBox = ({ points, edges }: TShape, { corners }: IShapeIndex, box: IB
  * show), surfaces, lines and dots wholly outside it are left out before they're built.
  */
 const itemsOfShape = (
-	{ shape, topology, index, facetLights }: IPosedShape,
+	{ shape, topology, index, facetLights, pixelFrameId }: IPosedShape,
 	reach: IBounds | null = null,
 ): IDrawItem[] => {
 	const items: IDrawItem[] = [];
@@ -1628,7 +1632,7 @@ const itemsOfShape = (
 
 	// A pixel picture, over the fill (which shows where nothing's painted) and under the lines.
 	if (shape.pixels) {
-		const picture = pictureOf(shape.pixels);
+		const picture = pictureOf(shape.pixels, pixelFrameId);
 		items.push({
 			path: topology.surfaces.flatMap((surface) => pathOfSurface(surface, index)),
 			matrix: IDENTITY,

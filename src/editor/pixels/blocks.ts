@@ -13,7 +13,6 @@ import {
 	colorIdsOf,
 	isBlockLayer,
 	isPaintLayer,
-	sheetAt,
 	type TBlockLayer,
 	type TPixels,
 	type TPlacedBlock,
@@ -483,41 +482,42 @@ export const paintBlocks = () => {
 		return;
 	}
 	const ids = colorIdsOf(pixels);
-	const paint = copyOfPaint(paintOf(pixels, layer));
 	const { width, height } = pixels;
-	// From the back, as they stand.
-	for (const placed of [...blocks].reverse()) {
-		const found = blockAt(placed);
-		if (!found) {
-			continue;
-		}
-		const { image, left, top } = found;
-		image.of.forEach((of, i) => {
-			const x = left + (i % image.width);
-			const y = top + Math.floor(i / image.width);
-			if (of >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
-				const to = y * width + x;
-				paint.of[to] = of;
-				paint.shade[to] = Math.round(image.shade[i] * SHADE_PARTS);
-				paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
-				paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
-				paint.isFixed[to] = image.glows[i];
+	/** A drawing with the blocks painted on it, from the back, as they stand. */
+	const painted = (frameId: string) => {
+		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
+		for (const placed of [...blocks].reverse()) {
+			const found = blockAt(placed);
+			if (!found) {
+				continue;
 			}
-		});
-	}
+			const { image, left, top } = found;
+			image.of.forEach((of, i) => {
+				const x = left + (i % image.width);
+				const y = top + Math.floor(i / image.width);
+				if (of >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
+					const to = y * width + x;
+					paint.of[to] = of;
+					paint.shade[to] = Math.round(image.shade[i] * SHADE_PARTS);
+					paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
+					paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
+					paint.isFixed[to] = image.glows[i];
+				}
+			});
+		}
+		return packedPaint(paint, ids);
+	};
 	const picked = new Set(blocks.map(({ id }) => id));
-	const frameId = pixels.frames[0].id;
-	const painted: TPixels = {
+	const firstId = pixels.frames[0].id;
+	// They stood in every frame, so they're in every drawing the layer has.
+	const sheets = layer.sheets.some(({ frameId }) => frameId === firstId)
+		? layer.sheets
+		: [{ frameId: firstId, paint: [] }, ...layer.sheets];
+	const next: TPixels = {
 		...pixels,
 		layers: pixels.layers.map((one) =>
 			one.id === layer.id && isPaintLayer(one)
-				? {
-						...one,
-						sheets: [
-							...one.sheets.filter((sheet) => sheet.frameId !== frameId),
-							{ ...sheetAt(pixels, one, frameId), frameId, paint: packedPaint(paint, ids) },
-						],
-					}
+				? { ...one, sheets: sheets.map((sheet) => ({ ...sheet, paint: painted(sheet.frameId) })) }
 				: isBlockLayer(one)
 					? { ...one, blocks: one.blocks.filter(({ id }) => !picked.has(id)) }
 					: one,
@@ -526,7 +526,7 @@ export const paintBlocks = () => {
 	editor().commit((doc) => {
 		const known = doc.shapes.find(({ id }) => id === shape.id);
 		if (known) {
-			known.pixels = painted;
+			known.pixels = next;
 		}
 	});
 	pixelOptions().set({ layerId: layer.id, pickedBlockIds: [] });

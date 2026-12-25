@@ -28,6 +28,7 @@ import {
 	stepFrame,
 	togglePlaying,
 } from "#/editor/commands";
+import { addFrame } from "#/editor/pixels/frames";
 import { NO_SELECTION, useEditor } from "#/editor/store";
 import { setListedKeyIds, setTimelineInHand } from "#/editor/timelineInHand";
 import { hotkeyWhen } from "#/editor/typing";
@@ -50,6 +51,7 @@ import {
 	Unseen,
 	useKeepsFocus,
 } from "./kit";
+import { FrameStrip } from "./pixels/FrameStrip";
 import { useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./Timeline.module.css";
@@ -408,6 +410,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 	const commit = useEditor((s) => s.commit);
 	const doc = useEditor((s) => s.doc);
 	const pastEnd = keysPastEnd(doc);
+	const isInPixels = useEditor((s) => s.isInPixels);
 	return (
 		<div className={styles.transport}>
 			<IconButton
@@ -475,6 +478,12 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 			</Button>
 
 			<EaseMenu />
+
+			{isInPixels && (
+				<Button size="md" variant="ghost" icon="plus" onClick={() => addFrame()}>
+					Add frame
+				</Button>
+			)}
 
 			<span className={styles.spacer} />
 
@@ -572,6 +581,7 @@ export const Timeline = () => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const selectedIds = useEditor((s) => s.selection.shapeIds);
 	const isFolded = useEditor((s) => s.preferences.isTimelineFolded);
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const ruler = useRef<HTMLDivElement>(null);
 	const rows = useRef<HTMLDivElement>(null);
 	const [box, setBox] = useState<{
@@ -880,6 +890,8 @@ export const Timeline = () => {
 			<Unseen as="h2">Timeline</Unseen>
 
 			<Transport query={query} onQueryChange={setQuery} />
+
+			{isInPixels && !isFolded && <FrameStrip />}
 
 			<div
 				ref={body}

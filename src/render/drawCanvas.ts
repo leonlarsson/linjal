@@ -435,7 +435,8 @@ const changedSince = (picture: IPixelPicture, drawn: IPixelPicture) => {
 	return box;
 };
 
-const pixelCanvasOf = (picture: IPixelPicture) => {
+/** A picture on a canvas of its own, a pixel to a pixel: kept, and only what changed is put there again. */
+export const pixelCanvasOf = (picture: IPixelPicture) => {
 	const { at, width, height } = picture;
 	const known = pixelCanvases.get(at);
 	if (known?.drawn === picture) {

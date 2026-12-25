@@ -132,6 +132,9 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 		return;
 	}
 	const tool = pixelToolOf(options);
+	if (state.isPlaying) {
+		state.setPlaying(false);
+	}
 	const inHand = pictureInHand(state);
 	const found = inHand ?? newPicture(state.doc);
 	const { pixels: layered, layer } = paintLayerFor(found.pixels, options.layerId);

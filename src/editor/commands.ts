@@ -41,6 +41,7 @@ import {
 	transformPoints,
 } from "#/doc/operations";
 import { mainColorOf } from "#/doc/paint";
+import { paced } from "#/doc/pixels/frames";
 import { trackOf } from "#/doc/pose";
 import { retimed } from "#/doc/retime";
 import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/retimeKeys";
@@ -2258,6 +2259,11 @@ export const setLoopLength = (seconds: number) => {
 				for (const track of doc.animation.tracks) {
 					for (const key of track.keys) {
 						key.time = retimed(key.time, length / before);
+					}
+				}
+				for (const shape of doc.shapes) {
+					if (shape.pixels) {
+						shape.pixels = paced(shape.pixels, length / before);
 					}
 				}
 				for (const motion of doc.animation.readyMotions ?? []) {

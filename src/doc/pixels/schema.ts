@@ -65,7 +65,7 @@ export type TPixelLight = z.output<typeof PixelLightSchema>;
 export const PixelFrameSchema = z.looseObject({
 	id: IdSchema,
 	/** How long it shows. */
-	seconds: z.number().min(0.01).max(60).default(0.1),
+	seconds: z.number().min(0.01).max(60).default(0.125),
 });
 export type TPixelFrame = z.output<typeof PixelFrameSchema>;
 
@@ -163,7 +163,7 @@ export const PixelsSchema = z.looseObject({
 	lights: z.array(PixelLightSchema).max(64).default([]),
 	/** How light it is all round, 0 at night and 1 at noon. */
 	daylight: z.number().min(0).max(1).default(0.9),
-	/** The first is what shows; a picture doesn't play yet. */
+	/** One after another in time (`frames.ts`); a still picture has one. */
 	frames: z.array(PixelFrameSchema).min(1).max(1024),
 	layers: z.array(z.union([PaintLayerSchema, BlockLayerSchema, LaterLayerSchema])).max(256),
 });
@@ -220,7 +220,7 @@ export const newBlockLayer = (name: string): TBlockLayer => ({
 
 /** An empty picture: one frame, one layer, and a sun high at the right. */
 export const newPixels = (width: number, height: number): TPixels => {
-	const frame = { id: newId(), seconds: 0.1 };
+	const frame = { id: newId(), seconds: 0.125 };
 	return {
 		width,
 		height,

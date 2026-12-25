@@ -1,0 +1,162 @@
+import { create } from "zustand";
+
+import {
+	loopFor,
+	spansOf,
+	USUAL_SECONDS,
+	withFrameAdded,
+	withFrames,
+	withOwnSheet,
+} from "#/doc/pixels/frames";
+import type { TPaintLayer, TPixels } from "#/doc/pixels/schema";
+import { docMoves } from "#/doc/pose";
+import type { TDoc } from "#/doc/schema";
+import { keepOnHotReload } from "#/lib/hot";
+
+import { editor } from "../store";
+
+import { pixelOptions } from "./options";
+import {
+	frameInHand,
+	newPicture,
+	paintLayerFor,
+	pictureInHand,
+	type TPixelShape,
+} from "./pictures";
+
+/**
+ * The frames of the picture that's drawn on. The one that's worked on is the one at the playhead, so
+ * going to a frame moves the playhead there.
+ */
+
+/** Whether the frames next to the one drawn on show faintly behind it. */
+export const useOnionSkin = keepOnHotReload("onion-skin", () =>
+	create<{ showsBefore: boolean; showsAfter: boolean }>()(() => ({
+		showsBefore: true,
+		showsAfter: false,
+	})),
+);
+
+/** The shortest loop that's made for a picture's own frames. */
+const SHORTEST_LOOP = 0.25;
+
+/** Whether anything but this picture's frames moves in a document. */
+const movesOtherwise = (doc: TDoc, shapeId: string) =>
+	docMoves({ ...doc, shapes: doc.shapes.filter(({ id }) => id !== shapeId) }) ||
+	docMoves({
+		...doc,
+		shapes: doc.shapes
+			.filter(({ id }) => id === shapeId)
+			.map((shape) => ({ ...shape, pixels: undefined })),
+	});
+
+export const goToFrame = ({ pixels }: Pick<TPixelShape, "pixels">, frameId: string) => {
+	const state = editor();
+	const { duration, framesPerSecond } = state.doc.animation;
+	const span = spansOf(pixels, duration).find(({ id }) => id === frameId);
+	if (!span) {
+		return;
+	}
+	state.setPlaying(false);
+	// On one of the document's frames where one falls inside it.
+	const whole = Math.ceil(span.from * framesPerSecond - 1e-4) / framesPerSecond;
+	if (whole < span.to) {
+		state.setTime(whole);
+	} else {
+		state.setTimeBetweenFrames((span.from + span.to) / 2);
+	}
+};
+
+/** Other frames for a picture. While nothing else moves, the loop is as long as they are. */
+const changeFrames = (shape: TPixelShape, next: TPixels, frameId: string, coalesce?: string) => {
+	const isAlone = !movesOtherwise(editor().doc, shape.id);
+	editor().commit(
+		(doc) => {
+			const known = doc.shapes.find(({ id }) => id === shape.id);
+			if (known) {
+				known.pixels = next;
+			} else {
+				doc.shapes.push({ ...shape, pixels: next });
+			}
+			if (isAlone && next.frames.length > 1) {
+				doc.animation.duration = Math.min(loopFor(next, SHORTEST_LOOP), 120);
+			}
+		},
+		coalesce ? { coalesce } : undefined,
+	);
+	goToFrame({ pixels: next }, frameId);
+};
+
+const shapeHere = () => pictureInHand(editor());
+
+/** A new frame after the one in hand: the same, or with nothing on the layer that's drawn on. */
+export const addFrame = (isEmpty = false) => {
+	const inHand = shapeHere();
+	const shape = inHand ?? newPicture(editor().doc);
+	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
+	const { next, frameId } = withFrameAdded(pixels, frameInHand(pixels), layer?.id, isEmpty);
+	if (layer) {
+		pixelOptions().set({ layerId: layer.id });
+	}
+	changeFrames(shape, next, frameId);
+	if (!inHand) {
+		editor().select({ shapeIds: [shape.id] });
+	}
+};
+
+export const removeFrame = () => {
+	const shape = shapeHere();
+	if (!shape || shape.pixels.frames.length < 2) {
+		return;
+	}
+	const { frames } = shape.pixels;
+	const at = frames.findIndex(({ id }) => id === frameInHand(shape.pixels));
+	const kept = frames.filter((_, i) => i !== at);
+	changeFrames(shape, withFrames(shape.pixels, kept), kept[Math.max(at - 1, 0)].id);
+};
+
+/** Moves a frame to another place in the row. */
+export const moveFrame = (frameId: string, to: number) => {
+	const shape = shapeHere();
+	const frame = shape?.pixels.frames.find(({ id }) => id === frameId);
+	if (!shape || !frame || shape.pixels.frames[to] === frame || to < 0) {
+		return;
+	}
+	const frames = shape.pixels.frames.filter(({ id }) => id !== frameId);
+	frames.splice(to, 0, frame);
+	changeFrames(shape, withFrames(shape.pixels, frames), frameId);
+};
+
+/** How long a frame shows; of all of them, when `isAll`. */
+export const setFrameSeconds = (frameId: string, seconds: number, isAll = false) => {
+	const shape = shapeHere();
+	if (shape) {
+		const frames = shape.pixels.frames.map((frame) =>
+			isAll || frame.id === frameId ? { ...frame, seconds: seconds || USUAL_SECONDS } : frame,
+		);
+		changeFrames(
+			shape,
+			{ ...shape.pixels, frames },
+			frameId,
+			`pixels:${shape.id}:frame ${frameId}`,
+		);
+	}
+};
+
+/** Has the layer in hand hold the drawing before, or have one of its own in the frame in hand. */
+export const setOwnSheet = (shape: TPixelShape, layer: TPaintLayer, isOwn: boolean) => {
+	const frameId = frameInHand(shape.pixels);
+	changeFrames(shape, withOwnSheet(shape.pixels, layer, frameId, isOwn), frameId);
+};
+
+/** To the next frame of the picture in hand, or the one before; false when it has just one. */
+export const stepPixelFrame = (by: 1 | -1) => {
+	const shape = editor().isInPixels ? shapeHere() : null;
+	const frames = shape?.pixels.frames ?? [];
+	if (!shape || frames.length < 2) {
+		return false;
+	}
+	const at = frames.findIndex(({ id }) => id === frameInHand(shape.pixels));
+	goToFrame(shape, frames[(at + by + frames.length) % frames.length].id);
+	return true;
+};

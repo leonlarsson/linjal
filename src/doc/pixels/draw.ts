@@ -99,9 +99,15 @@ const drawPaint = (
 	}
 };
 
-/** A placed block's image and where its top left is; null while there's none to draw. */
-export const blockAt = (placed: TPlacedBlock): (IPixelBox & { image: IBlockImage }) | null => {
-	const image = blocksHere()?.imageOfPlaced(placed);
+/**
+ * A placed block's image and where its top left is; null while there's none to draw. `time` is how far
+ * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next.
+ */
+export const blockAt = (
+	placed: TPlacedBlock,
+	time = 0,
+): (IPixelBox & { image: IBlockImage }) | null => {
+	const image = blocksHere()?.imageOfPlaced(placed, time);
 	if (!image) {
 		return null;
 	}
@@ -114,10 +120,11 @@ export const blockAt = (placed: TPlacedBlock): (IPixelBox & { image: IBlockImage
 const drawBlockInto = (
 	into: IDrawnPixels,
 	placed: TPlacedBlock,
+	time: number,
 	light: ReturnType<typeof lightingOf>,
 	box: IPixelBox,
 ) => {
-	const found = blockAt(placed);
+	const found = blockAt(placed, time);
 	if (!found) {
 		return;
 	}
@@ -250,6 +257,11 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		loadBlocks().catch(() => {});
 	}
 	const light = lightingOf(lightingOfPicture(pixels));
+	const time =
+		Math.max(
+			pixels.frames.findIndex(({ id }) => id === frameId),
+			0,
+		) / pixels.frames.length;
 	for (const layer of pixels.layers) {
 		if (layerId ? layer.id !== layerId : layer.isHidden) {
 			continue;
@@ -259,7 +271,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 			drawPaint(drawn, paint, light, box);
 		} else if (isBlockLayer(layer)) {
 			for (const placed of layer.blocks) {
-				drawBlockInto(drawn, placed, light, box);
+				drawBlockInto(drawn, placed, time, light, box);
 			}
 		}
 	}
@@ -301,16 +313,17 @@ export const rememberPicture = (pixels: TPixels, picture: IPixelPicture, frameId
 };
 
 /** A stroke's pictures while it's drawn, one a move, all in the same pixels: kept by nothing else. */
-const picturesInHand = new WeakMap<TPixels, IPixelPicture>();
+const picturesInHand = new WeakMap<TPixels, { picture: IPixelPicture; frameId?: string }>();
 
-export const showPicture = (pixels: TPixels, picture: IPixelPicture) => {
-	picturesInHand.set(pixels, picture);
+export const showPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: string) => {
+	picturesInHand.set(pixels, { picture, frameId });
 };
 
 /** What a shape's pixels look like in a frame (the first unless given): kept, so it's worked out once. */
 export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
 	const key = keyOfFrame(pixels, frameId);
-	let picture = picturesInHand.get(pixels) ?? pictures.get(key);
+	const inHand = picturesInHand.get(pixels);
+	let picture = inHand?.frameId === frameId ? inHand?.picture : pictures.get(key);
 	if (!picture) {
 		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
 		if (blocksHere() || !hasBlocks(pixels)) {
