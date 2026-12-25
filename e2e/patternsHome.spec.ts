@@ -38,7 +38,7 @@ test("a newcomer works on the print right there and takes it along to the genera
 	// Looking at it leaves nothing behind.
 	expect(await kept(page)).toBeNull();
 	const open = page.getByRole("link", { name: "Open pattern generator" });
-	await expect(open).toHaveAttribute("href", /^\/patterns\/edit#\w/);
+	await expect(open).toHaveAttribute("href", /^\/patterns\/editor#\w/);
 
 	// The first presses give ready-made prints, so there's nothing to wait for.
 	const wall = () =>
@@ -61,7 +61,7 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await expect.poll(() => kept(page)).toEqual(colored);
 
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	expect(await kept(page)).toEqual(colored);
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
@@ -70,10 +70,10 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await isAt(page, "/patterns");
 	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
 		"href",
-		"/patterns/edit",
+		"/patterns/editor",
 	);
 	await page.goBack();
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 });
 
 test("the print is stretched by its side, stays so, and opens in that shape", async ({ page }) => {
@@ -109,7 +109,7 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 
 	// The picture is of that shape in the generator too, and a double click puts it back.
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	const size = await page.getByRole("button", { name: /^Custom/ }).textContent();
 	const [across = 0, down = 1] = (size?.match(/\d+/g) ?? []).map(Number);
 	expect(across / down).toBeCloseTo(narrow[0] / narrow[1], 2);
@@ -153,11 +153,11 @@ test("the start page shows a pattern of one's own at once, never another first",
 	// Patterns in the top bar elsewhere goes past it, and a reload in the generator stays there.
 	await page.goto("/patterns/cubes");
 	const patterns = page.getByRole("link", { name: "Patterns", exact: true });
-	await expect(patterns).toHaveAttribute("href", "/patterns/edit");
+	await expect(patterns).toHaveAttribute("href", "/patterns/editor");
 	await patterns.click();
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	await page.reload();
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	await expect(kindInHand(page)).toHaveText("Weave");
 });
 
@@ -188,7 +188,7 @@ test("the light over one's own print is the keyboard's to move, and a mouse on i
 	await print.hover({ position: { x: 300, y: 300 } });
 	await print.hover({ position: { x: 320, y: 320 } });
 	await print.click({ position: { x: 320, y: 320 } });
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	expect(await lightKept()).toBe(0);
 });
 
@@ -210,14 +210,19 @@ test("a pattern after the start page's address opens in the generator, however i
 		requestAnimationFrame(look);
 	});
 	await page.goto(`/patterns#${linkTo("weave")}`);
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	await expect(kindInHand(page)).toHaveText("Weave");
-	await expect.poll(() => shown).toEqual(["/patterns/edit"]);
+	await expect.poll(() => shown).toEqual(["/patterns/editor"]);
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 
 	await page.goto(`/mönster#${linkTo("cubes")}`);
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	await expect(kindInHand(page)).toHaveText("Cubes");
+
+	// The address the generator had at first.
+	await page.goto(`/patterns/edit#${linkTo("weave")}`);
+	await isAt(page, "/patterns/editor");
+	await expect(kindInHand(page)).toHaveText("Weave");
 
 	// Pasted into the address bar of the start page itself, which then isn't loaded again.
 	await page.goto("/patterns");
@@ -225,7 +230,7 @@ test("a pattern after the start page's address opens in the generator, however i
 	await page.evaluate((link) => {
 		location.hash = link;
 	}, linkTo("scales"));
-	await isAt(page, "/patterns/edit");
+	await isAt(page, "/patterns/editor");
 	await expect(kindInHand(page)).toHaveText("Scales");
 });
 

@@ -18,7 +18,7 @@ export const PATTERN_ARRIVAL_SCRIPT = `(() => {
 	const page = document.documentElement;
 	if (location.hash.length > 1) {
 		page.dataset.goesOn = "";
-		location.replace("/patterns/edit" + location.search + location.hash);
+		location.replace("/patterns/editor" + location.search + location.hash);
 		return;
 	}
 	try {

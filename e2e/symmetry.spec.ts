@@ -360,7 +360,7 @@ test("a drawing handed over opens with the next line repeating as asked for", as
 test("a drawing handed over from another page opens the same way, and is kept", async ({
 	page,
 }) => {
-	await page.goto("/patterns/edit");
+	await page.goto("/patterns/editor");
 	await page.getByRole("button", { name: "Randomize" }).first().waitFor();
 	await handOver(page);
 	await page.getByRole("link", { name: "Editor" }).click();
