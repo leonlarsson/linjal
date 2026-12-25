@@ -133,7 +133,7 @@ export const PreferencesDialog = () => {
 						toggle(
 							"opensNewOnStart",
 							"Show New document",
-							"Opens the New document window every time the app starts. Off, it goes straight to the last document.",
+							"Opens the New document window every time the editor starts. Off, it goes straight to the last document.",
 							"start launch open welcome recent templates",
 						),
 					],

@@ -36,7 +36,7 @@ export const ErrorScreen = ({ error }: ErrorComponentProps) => {
 
 					<PageButton to="/patterns">Open pattern generator</PageButton>
 
-					{!isEditor && <PageButton to="/">Go to the editor</PageButton>}
+					{!isEditor && <PageButton to="/editor">Go to the editor</PageButton>}
 
 					<ReportProblem error={error} />
 				</>

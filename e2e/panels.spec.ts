@@ -295,7 +295,7 @@ test("a first visit gets the start page, and the save status follows the work", 
 
 	// Back again later: the work is there, and nobody asks what to make.
 	await page.waitForTimeout(600);
-	await openEditor(page, "/", true);
+	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => s.doc.name)).toBe("Mine");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 	await expect(page.locator("[data-home]")).toHaveCount(0);
@@ -1611,7 +1611,7 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	await expect.poll(settings).toMatchObject({ kind: "dither", dither: { brightness: 0.01 } });
 
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	await expect
 		.poll(() => read(page, (state) => state.doc.groups.map((group) => group.pattern?.kind)))
 		.toEqual(["dither"]);
@@ -1655,7 +1655,7 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	await expect
 		.poll(() =>
 			read(page, (state) =>
@@ -1720,7 +1720,7 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	await expect
 		.poll(() => read(page, (state) => state.doc.groups.map((group) => group.pattern?.kind)))
 		.toEqual(["sashiko"]);
@@ -1774,7 +1774,7 @@ test("Ridgelines has suns and a filling under Simple, a land for each style, is 
 	await page.getByRole("button", { name: "Pause" }).click();
 
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	const opened = () =>
 		read(page, (state) =>
 			state.doc.groups.flatMap((group) =>
@@ -1868,7 +1868,7 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	await expect
 		.poll(() =>
 			read(page, (state) =>
@@ -1919,7 +1919,7 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 
 	await page.getByRole("button", { name: "Pause" }).click();
 	await page.getByRole("button", { name: "Open in editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/");
+	await page.waitForURL((url) => url.pathname === "/editor");
 	await expect
 		.poll(() =>
 			read(page, (state) =>
@@ -3658,7 +3658,7 @@ test("Share this document makes a public link that opens the document, and Stop 
 	await expect(other.getByRole("slider", { name: "Time" })).toBeVisible();
 	await other.getByRole("button", { name: "Edit a copy" }).click();
 	await expect(other.getByRole("button", { name: "Edit a copy" })).toBeHidden();
-	await expect.poll(() => new URL(other.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(other.url()).pathname).toBe("/editor");
 	expect(await other.evaluate(() => localStorage.getItem("linjal:open"))).not.toBeNull();
 
 	// Opened again, the dialog lists it as this document's; stopped, it's gone from there.
@@ -3672,7 +3672,7 @@ test("Share this document makes a public link that opens the document, and Stop 
 	await gone.goto(new URL(url).pathname);
 	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
 	await gone.getByRole("button", { name: "Go to the editor" }).click();
-	await expect.poll(() => new URL(gone.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(gone.url()).pathname).toBe("/editor");
 	await expect(gone.locator("canvas, [data-home]").first()).toBeVisible();
 });
 
@@ -3735,7 +3735,7 @@ test("a template's link opens it to be looked at: still until it's played, nothi
 	await expect(page.getByRole("button", { name: "Edit a copy" })).toBeVisible();
 	await page.getByRole("button", { name: "Close", exact: true }).click();
 	await expect.poll(() => read(page, (s) => s.doc.id)).toBe(mine);
-	await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor");
 	expect(await read(page, (s) => s.viewing)).toBeNull();
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
 

@@ -129,7 +129,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 			<TopBar
 				ref={bar}
 				keepsName={folds < 4}
-				linksToEditor
+				linksHome
 				narrow="stacked"
 				lead={
 					<>

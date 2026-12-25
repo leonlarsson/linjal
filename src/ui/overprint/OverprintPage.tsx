@@ -338,7 +338,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				<TopBar
 					ref={topBar}
 					keepsName={!isNarrow && folds < 4}
-					linksToEditor
+					linksHome
 					narrow="ends"
 					lead={
 						<>
@@ -389,7 +389,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 								isCompact={isNarrow || folds >= 4}
 								onClick={() => {
 									openOnArrival(docOfOverprint(print, { framed: true }));
-									void navigate({ to: "/" });
+									void navigate({ to: "/editor" });
 								}}
 							>
 								Open in editor

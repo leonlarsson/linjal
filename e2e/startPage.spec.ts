@@ -6,13 +6,7 @@ import { act, expect, openEditor, read, test } from "./editor";
 const keepDocs = async (page: Page, names: string[]) => {
 	for (const name of names) {
 		await openEditor(page, "/", true);
-		if (await read(page, (s) => s.isHome)) {
-			await page.getByRole("button", { name: "New", exact: true }).click();
-		} else {
-			await act(page, (s) => s.setDialog("new"));
-			await page.getByRole("button", { name: /^Create/ }).click();
-			await expect(page.getByRole("dialog")).toBeHidden();
-		}
+		await page.getByRole("button", { name: "New", exact: true }).click();
 		await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Untitled"]);
 		await act(
 			page,
@@ -73,7 +67,7 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	expect(await read(page, (s) => s.doc.shapes.length)).toBeGreaterThan(0);
 	// It's a document of one's own at once, kept without another change.
 	const name = await read(page, (s) => s.doc.name);
-	await openEditor(page, "/", true);
+	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, name]);
 });
 

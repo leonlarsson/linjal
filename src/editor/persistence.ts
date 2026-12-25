@@ -7,6 +7,7 @@ import { downloadBlob, fileNameOf } from "#/lib/download";
 import { whenIdle } from "#/lib/whenIdle";
 
 import { ask } from "./ask";
+import { hasOpenDoc, OPEN_DOC_KEY, setDocOpen } from "./docInHand";
 import {
 	clearHandles,
 	filePickers,
@@ -43,7 +44,6 @@ import { fitArtboard } from "./view";
 const PREFIX = APP_NAME.toLowerCase();
 /** Where the one document was kept before there were several: moved into a slot on arrival. */
 const OLD_DOC_KEY = `${PREFIX}:document`;
-const OPEN_KEY = `${PREFIX}:open`;
 const PREFERENCES_KEY = `${PREFIX}:preferences`;
 
 /** The file ending of a saved document. */
@@ -105,7 +105,7 @@ const saveNow = async () => {
 	let isKept = true;
 	try {
 		await writeStored(doc);
-		write(OPEN_KEY, doc.id);
+		write(OPEN_DOC_KEY, doc.id);
 	} catch {
 		isKept = false;
 	}
@@ -141,11 +141,12 @@ export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptio
 		}
 	}
 	fresh.doc = isFresh ? opened : null;
+	setDocOpen(true);
 	editor().openDoc(opened);
 	editor().setSaved({ docOnFile: opened });
 	fitArtboard();
 	if (isFresh) {
-		write(OPEN_KEY, null);
+		write(OPEN_DOC_KEY, null);
 	} else {
 		await saveNow();
 	}
@@ -163,7 +164,8 @@ export const goHome = async () => {
 	fresh.doc = blank;
 	editor().openDoc(blank);
 	editor().setSaved({ docOnFile: blank });
-	write(OPEN_KEY, null);
+	write(OPEN_DOC_KEY, null);
+	setDocOpen(false);
 	editor().setHome(true);
 };
 
@@ -209,20 +211,26 @@ export const keptDocsNow = (): IKeptDoc[] | null => {
 /** Whether any are kept here, known long before they're all read. */
 export const hasKeptDocs = async () => (await countKeptDocs()) > 0;
 
-/** Opens a document kept in this browser. */
+/** Opens a document kept in this browser, or goes on with it where it's the one open already. */
 export const openKeptDoc = async (id: string) => {
 	await saveNow();
+	if (hasOpenDoc() && editor().doc.id === id && editor().viewing === null) {
+		// Behind the start page, with its undo steps and its view.
+		editor().setHome(false);
+		return;
+	}
 	const doc = await readDoc(id).catch(() => null);
 	if (!doc) {
 		notify("Couldn't open that document", "It's still saved in this browser.", "error");
 		return;
 	}
 	fresh.doc = null;
+	setDocOpen(true);
 	editor().openDoc(doc);
 	// Whether a file has it isn't remembered between visits.
 	editor().setSaved({ docOnFile: null });
 	void showFileOf(doc.id);
-	write(OPEN_KEY, doc.id);
+	write(OPEN_DOC_KEY, doc.id);
 	fitArtboard();
 };
 
@@ -324,10 +332,11 @@ const beforeViewing: { id: string | null } = { id: null };
 /** Opens what a link asked for: to be looked at, or straight into editing. */
 const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: boolean) => {
 	const { options } = arrival;
-	beforeViewing.id = read(OPEN_KEY);
+	beforeViewing.id = read(OPEN_DOC_KEY);
 	if (isStarting) {
 		// A link to a starter opens it without asking: whoever follows one wants what it shows.
 		fresh.doc = options.isFresh ? doc : null;
+		setDocOpen(true);
 		editor().openDoc(doc);
 		editor().setSaved({ docOnFile: doc });
 		if (!options.isFresh) {
@@ -353,17 +362,18 @@ export const editViewedDoc = async () => {
 	editor().setTool("select");
 	fresh.doc = null;
 	beforeViewing.id = null;
-	leaveLinkAddress();
+	leaveLinkAddress("/editor");
 	await saveNow();
 	fitArtboard();
 };
 
 /** Close: leaves the document looked at, keeping nothing, for what was open before or the start page. */
 export const closeViewedDoc = async () => {
-	const back = beforeViewing.id;
+	const { id } = beforeViewing;
+	const back = id && (await isStored(id).catch(() => false)) ? id : null;
 	beforeViewing.id = null;
-	leaveLinkAddress();
-	if (back && (await isStored(back).catch(() => false))) {
+	leaveLinkAddress(back ? "/editor" : "/");
+	if (back) {
 		await openKeptDoc(back);
 	} else {
 		await goHome();
@@ -424,7 +434,7 @@ const moveOldDoc = async () => {
 	}
 	try {
 		await writeStored(doc);
-		write(OPEN_KEY, doc.id);
+		write(OPEN_DOC_KEY, doc.id);
 		write(OLD_DOC_KEY, null);
 	} catch {
 		// Left where it is: the next visit tries again.
@@ -459,7 +469,7 @@ export const openStored = () => {
 		if (asked) {
 			await openArrived(asked, viewing, false);
 		}
-		return editor().isHome;
+		return !hasOpenDoc();
 	});
 	return opening;
 };
@@ -500,8 +510,9 @@ const readStoredOnce = async () => {
 		await openArrived(asked, viewing, true);
 		return false;
 	}
-	const openId = read(OPEN_KEY);
+	const openId = read(OPEN_DOC_KEY);
 	if (openId === null) {
+		setDocOpen(false);
 		return true;
 	}
 	const doc = await readDoc(openId).catch(() => null);
@@ -510,9 +521,11 @@ const readStoredOnce = async () => {
 			// Never thrown away: it stays in its slot, and the user is told.
 			notify("Couldn't open your last document", "It's still saved in this browser.", "error");
 		}
+		setDocOpen(false);
 		return true;
 	}
 	fresh.doc = null;
+	setDocOpen(true);
 	editor().openDoc(doc);
 	editor().setSaved({ docOnFile: null });
 	void showFileOf(doc.id);
