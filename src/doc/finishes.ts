@@ -17,6 +17,7 @@ import {
 } from "./finishParts";
 import { misprinted, recolored } from "./finishPlates";
 import { shareSeen } from "./finishReading";
+import { screened } from "./finishScreen";
 import { noiseField } from "./patternParts";
 import type { TFinish, TFinishKind } from "./schema";
 import { SPECK_ACROSS, SPECK_TILE } from "./specks";
@@ -272,7 +273,9 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 	return cracks.length > 0 ? [...made, laid(sheet, `${finish.id}${BARE}`, cracks)] : made;
 };
 
-const OVERLAYS: { [K in Exclude<TFinishKind, "ink" | "misprint" | "glow">]: TOverlay<K> } = {
+const OVERLAYS: {
+	[K in Exclude<TFinishKind, "ink" | "misprint" | "glow" | "screen">]: TOverlay<K>;
+} = {
 	grain: grainOver,
 	light: lightOver,
 	wear: wearOver,
@@ -363,8 +366,9 @@ const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
  * them print the picture itself, so they go before the rest wherever they are in the list, since
  * light that falls on a print, or a fold in it, isn't printed: the ink first, as it says what color
- * everything is, then the plates that color is printed in. A glow is the picture's own light, over
- * what's there.
+ * everything is, then the plates that color is printed in. A screen shows what was printed, for the
+ * same reason before all that falls on its glass. A glow is the picture's own light, over what's
+ * there, or the screen's where it's shown on one.
  */
 export const withFinishes = (
 	groups: IDrawGroup[],
@@ -372,19 +376,28 @@ export const withFinishes = (
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
 	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
+	const shown = finishes.reduce(
+		(drawn, finish) =>
+			finish.kind === "screen"
+				? madeOnce([finish, sheet], drawn, () => screened(drawn, finish, sheet))
+				: drawn,
+		printed,
+	);
+	const picture = shown === printed ? groups : shown;
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
 			case "ink":
 			case "misprint":
+			case "screen":
 				return drawn;
 			case "glow":
 				return [
 					...drawn,
-					...madeOnce([finish, sheet], groups, () => glowOver(groups, finish, sheet)),
+					...madeOnce([finish, sheet], picture, () => glowOver(picture, finish, sheet)),
 				];
 			case "wear":
 			case "folds": {
-				const opacity = paperShown(finish.color, readingOf(groups, sheet).light);
+				const opacity = paperShown(finish.color, readingOf(picture, sheet).light);
 				return [
 					...drawn,
 					...overlayOf(finish, sheet).map((group) =>
@@ -395,5 +408,5 @@ export const withFinishes = (
 			default:
 				return [...drawn, ...overlayOf(finish, sheet)];
 		}
-	}, printed);
+	}, shown);
 };

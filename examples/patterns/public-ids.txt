@@ -1,8 +1,11 @@
+adagio
 afterglow
 agate
 airways
 arcade
 archipelago
+aria
+backbeat
 blocks
 canyon
 cathedral
@@ -11,6 +14,7 @@ circuit
 cloister
 conveyor
 courier
+crossing
 cutaway
 cutouts
 deckchair
@@ -24,6 +28,8 @@ duet
 dune
 dust
 ember
+fathoms
+field-notes
 fiesta
 filigree
 fireflies
@@ -47,9 +53,12 @@ kiln
 labyrinth
 lagoon
 lamplight
+last-train
 lido
 lockstep
 lodge
+long-distance
+lookout
 loom
 lotus
 mending
@@ -62,7 +71,9 @@ nectar
 needle
 night-crossing
 night-garden
+night-shift
 noodles
+off-the-air
 opal
 open-water
 parasol
@@ -81,6 +92,7 @@ rotor
 round-the-clock
 rush-hour
 sequins
+shortwave
 silk
 skyline
 sorbet
@@ -91,6 +103,7 @@ streamers
 sun-and-moon
 sundown
 survey
+sweetheart
 swell
 taffy
 tangram
@@ -104,5 +117,6 @@ valley
 volt
 vortex
 whirl
+whirlpool
 wildfire
 wildflowers

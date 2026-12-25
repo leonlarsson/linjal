@@ -16,7 +16,9 @@ import {
 } from "#/doc/patternMotion";
 import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
 import { USUAL_HEIGHT } from "#/doc/patternRidgelineWaves";
+import { roomOfScanlines } from "#/doc/patternScanlinesLook";
 import { withSkyPlacedAnew } from "#/doc/patternSky";
+import { roomOfStyle } from "#/doc/patternSpectrogramLook";
 import {
 	DEFAULT_PATTERN,
 	drawsLines,
@@ -50,7 +52,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 15;
+export const PATTERN_LINK_VERSION = 17;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -289,9 +291,13 @@ export const settingsToHeld = (settings: TPatternSettings): object => {
 		Object.entries(settings).filter(
 			([key, value]) =>
 				!(LEFT_OUT_UNCHANGED as readonly string[]).includes(key) ||
-				// What a land's peaks and a guilloche's parts are, left unsaid, goes by the style: a link says it.
+				// What a land's peaks and a guilloche's parts are and how a sound rings, left unsaid, goes by
+				// the style: a link says it.
 				(key === "ridgelines" && settings.kind === "ridgelines") ||
 				(key === "guilloche" && settings.kind === "guilloche") ||
+				(key === "spectrogram" && settings.kind === "spectrogram") ||
+				// So does what Scanlines' screen is like.
+				(key === "scanlines" && settings.kind === "scanlines") ||
 				JSON.stringify(value) !==
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
@@ -430,6 +436,12 @@ const version13To14 = (pattern: Record<string, unknown>): Record<string, unknown
 /** Version 14 to 15 added Botanical: only what's thrown changed. */
 const version14To15 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 15 to 16 added Spectrogram: again, only what's thrown changed. */
+const version15To16 = (pattern: Record<string, unknown>) => pattern;
+
+/** Version 16 to 17 added Scanlines: again, only what's thrown changed. */
+const version16To17 = (pattern: Record<string, unknown>) => pattern;
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -460,6 +472,26 @@ const withFormsSaid = (pattern: Record<string, unknown>): Record<string, unknown
 	return { ...pattern, engraving: { ...start, ...(pattern.engraving as object | undefined) } };
 };
 
+/** A Spectrogram whose link doesn't say how it rings and hums does so as its style does. */
+const withRoomSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	if (pattern.kind !== "spectrogram" || typeof (pattern.spectrogram ?? {}) !== "object") {
+		return pattern;
+	}
+	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
+	const room = roomOfStyle(variantOf({ kind: "spectrogram", variant: String(variant) }));
+	return { ...pattern, spectrogram: { ...room, ...(pattern.spectrogram as object | undefined) } };
+};
+
+/** Scanlines whose link doesn't say what its screen is like has the one its style brings along. */
+const withScreenSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
+	if (pattern.kind !== "scanlines" || typeof (pattern.scanlines ?? {}) !== "object") {
+		return pattern;
+	}
+	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
+	const screen = roomOfScanlines(variantOf({ kind: "scanlines", variant: String(variant) }));
+	return { ...pattern, scanlines: { ...screen, ...(pattern.scanlines as object | undefined) } };
+};
+
 /** Each step from a version to the next that changed what the same settings draw, in order. */
 const STEPS = [
 	version0To1,
@@ -477,6 +509,8 @@ const STEPS = [
 	version12To13,
 	version13To14,
 	version14To15,
+	version15To16,
+	version16To17,
 ];
 
 /**
@@ -491,14 +525,11 @@ const LAST_WITHOUT_KINDS = 2;
  * raises `PATTERN_LINK_VERSION` and adds its step here.
  */
 const olderToNow = (version: number, pattern: object): object =>
-	withFormsSaid(
-		withPartsSaid(
-			withLandformsSaid(
-				STEPS.slice(Math.max(version, 0)).reduce(
-					(settings, step) => step(settings),
-					pattern as Record<string, unknown>,
-				),
-			),
+	[withLandformsSaid, withPartsSaid, withFormsSaid, withRoomSaid, withScreenSaid].reduce(
+		(settings, said) => said(settings),
+		STEPS.slice(Math.max(version, 0)).reduce(
+			(settings, step) => step(settings),
+			pattern as Record<string, unknown>,
 		),
 	);
 

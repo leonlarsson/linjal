@@ -178,10 +178,8 @@ interface ISewing {
 const threadFor = (stitch: number, { strandCount }: TPatternOptions["sashiko"]) =>
 	(stitch * 0.62) / (1 + (strandCount - 1) * 0.6);
 
-const sewingOf = (
-	{ box, size: asked, lineWidth, sashiko }: TPatternOptions,
-	motifs: ISizedMotif[],
-): ISewing => {
+/** The smallest size that takes no more stitches than there may be. */
+const finestSewn = ({ box, sashiko }: TPatternOptions, motifs: ISizedMotif[]) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
 	// How many stitches the closest-sewn motif has to a square of its size.
 	const densest = Math.max(
@@ -194,7 +192,12 @@ const sewingOf = (
 			return count / Math.abs(u[0] * v[1] - u[1] * v[0]) / sized.scale ** 2;
 		}),
 	);
-	const size = Math.max(asked, Math.sqrt((area * densest * sashiko.strandCount) / MOST_STITCHES));
+	return Math.sqrt((area * densest * sashiko.strandCount) / MOST_STITCHES);
+};
+
+const sewingOf = (options: TPatternOptions, motifs: ISizedMotif[]): ISewing => {
+	const { lineWidth, sashiko } = options;
+	const size = Math.max(options.size, finestSewn(options, motifs));
 	const stitch = size * sashiko.stitchLength;
 	// A motif made smaller than the rest makes none but its own thread finer (`finerFor()`).
 	const shortest =
@@ -991,17 +994,25 @@ const threadShapes = (
 /** How a piece's motif is asked for: one recipe at one size is laid out once for all it's on. */
 const sizedKeyOf = ({ motif, motifScale }: IPiece) => `${motif} ${motifScale}`;
 
-export const sashikoIn = (options: TPatternOptions): IPatternMade => {
-	const { box, colors, sashiko, seed } = options;
-	const group = makeGroup("Sashiko");
-	const { pieces, seams } = piecesOf(options);
-	const isPieced = pieces.length > 1;
-	const sized = new Map(
+/** Each motif the pieces are sewn with, at each of the sizes it's asked for. */
+const sizedMotifsOf = (pieces: IPiece[], seed: number) =>
+	new Map(
 		pieces.map((piece): [string, ISizedMotif] => [
 			sizedKeyOf(piece),
 			{ motif: motifOf(piece.motif, seed), scale: piece.motifScale },
 		]),
 	);
+
+/** The smallest size that still makes the motifs smaller in this box. */
+export const finestSashiko = (options: TPatternOptions) =>
+	finestSewn(options, [...sizedMotifsOf(piecesOf(options).pieces, options.seed).values()]);
+
+export const sashikoIn = (options: TPatternOptions): IPatternMade => {
+	const { box, colors, sashiko, seed } = options;
+	const group = makeGroup("Sashiko");
+	const { pieces, seams } = piecesOf(options);
+	const isPieced = pieces.length > 1;
+	const sized = sizedMotifsOf(pieces, seed);
 	const sewing = sewingOf(options, [...sized.values()]);
 	const laid = new Map(
 		[...sized].map(([key, one]): [string, ILaidMotif] => {

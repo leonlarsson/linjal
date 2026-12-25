@@ -3,8 +3,9 @@ import { APP_NAME } from "#/lib/app";
 import { heldNow } from "./patternChoices";
 import type { IPatternPicture } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
-import { isApartFromLast, keyApartFromColors, noteShown, randomized } from "./patternsHome";
+import { keyApartFromColors, randomized } from "./patternsHome";
 import { type IPrint, PRINTS, pictureOfPrint, printFor, sizeAfter, type TSheet } from "./prints";
+import { isApartFromLast, noteShown } from "./randomize";
 
 /**
  * What Randomize on the patterns' start page goes through first: prints picked by eye, in an order of chance, each once. A

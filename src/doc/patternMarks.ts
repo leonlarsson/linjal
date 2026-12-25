@@ -814,6 +814,9 @@ const cellsShown = <T>(
 	return { own, cells };
 };
 
+/** The most cells of arches, however small they're asked for. */
+export const MOST_ARCHES = 900;
+
 /**
  * A grid of arches: in each cell, bands of colour round a corner, rainbows standing on the
  * cell's floor, or rings round its middle.
@@ -824,7 +827,7 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 	const group = makeGroup("Arches");
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const side = Math.max(size, Math.sqrt((width * height) / 900), 4);
+	const side = Math.max(size, Math.sqrt((width * height) / MOST_ARCHES), 4);
 	const wholeColumns = Math.max(Math.round(width / side), 1);
 	// A rainbow is a half-circle, as tall as half its width: its rows are that tall, so it
 	// fills its cell instead of being stretched up into a half-oval.
@@ -986,6 +989,9 @@ const scalesAcross = (
 	);
 };
 
+/** The most squares as wide as a scale's radius that fit the box, however small it's asked for. */
+export const MOST_SCALES = 700;
+
 /**
  * Fish scales, each a fan of rings, in rows that each overlap the one above: the wave
  * pattern drawn in rings, or each scale one flat colour.
@@ -995,7 +1001,7 @@ export const scalesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 	const group = makeGroup("Scales");
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const radius = Math.max(size, Math.sqrt((width * height) / 700), 3);
+	const radius = Math.max(size, Math.sqrt((width * height) / MOST_SCALES), 3);
 	const rings = variant === "flat" ? 1 : Math.min(Math.max(Math.round(options.count), 1), 8);
 	const shapes: TShape[] = [backdropOf(options, group.id, wrap)];
 	if (wrap) {
@@ -1167,6 +1173,9 @@ export const withOwnEnds = ({ points, edges }: ILines): ILines => {
 	);
 };
 
+/** The most tiles, however small they're asked for. */
+export const MOST_TRUCHET_TILES = 2500;
+
 /**
  * Truchet tiles: squares each holding two quarter arcs (or a diagonal, or a half filled) at
  * one of two turns, which join from tile to tile into winding lines. Orderly, the turns
@@ -1178,7 +1187,7 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 	const group = makeGroup("Truchet");
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const side = Math.max(size, Math.sqrt((width * height) / 2500), 3);
+	const side = Math.max(size, Math.sqrt((width * height) / MOST_TRUCHET_TILES), 3);
 	const grid = wrap && gridAcross(options, wrap, [side, side]);
 	const columns = grid?.columns ?? Math.max(Math.round(width / side), 1);
 	const rows = grid?.rows ?? Math.max(Math.round(height / side), 1);
@@ -1298,6 +1307,9 @@ const isNearCopy = (wrap: IWrap, of: TVec, at: TVec, reach: number) => {
 	return across < reach && across < straight - 1e-6;
 };
 
+/** The most squares as wide as two lines are apart that fit the box, however close they're asked for. */
+export const MOST_FLOW_SQUARES = 1800;
+
 /**
  * Lines that flow side by side through a field of turns, kept about as far apart as `size`
  * all along: straight as the angle when even, swirling as they get irregular.
@@ -1308,7 +1320,7 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 	const group = makeGroup("Flow");
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
-	const apart = Math.max(size, Math.sqrt((width * height) / 1800), 4);
+	const apart = Math.max(size, Math.sqrt((width * height) / MOST_FLOW_SQUARES), 4);
 	// The lines are laid out on the land at rest, and a drifting one only bends them (below), so
 	// as it moves no line drops out, comes back or takes another's color, and at a whole turn
 	// it's the very picture at rest again.

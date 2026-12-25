@@ -3,6 +3,8 @@
  * moves: a browser goes from one to the next only where they're made of the same pieces.
  */
 
+import { PILL_CURVES } from "../path";
+
 /** A number with nothing before its point when that's nothing: .5 and -.5. */
 const said = (steps: number, unit: number) => {
 	const text = String(steps / unit);
@@ -109,7 +111,14 @@ const MARK_WAYS: Record<string, { from: [number, number]; ways: [number, number]
 	},
 };
 
+const PILL = "Dpill";
+
+/** How many times as tall as wide a pill is, by what its make says; null for other marks. */
+export const tallnessOf = (make: string) =>
+	make.startsWith(PILL) ? Number(make.slice(PILL.length)) || 1 : null;
+
 const writeMarks = (pens: IPen[], make: string, unit: number) => {
+	const tallness = tallnessOf(make);
 	for (const pen of pens) {
 		const { row, words } = pen;
 		const size = row[0];
@@ -127,6 +136,25 @@ const writeMarks = (pens: IPen[], make: string, unit: number) => {
 				words.halfCircle(said(across / 2, unit), said(across, unit));
 				words.halfCircle(said(across / 2, unit), said(-across, unit));
 				words.close();
+			} else if (tallness !== null) {
+				const [r, h] = [size / 2, (size / 2) * tallness];
+				go("m", steps(x), steps(y - h));
+				const [startX, startY] = [pen.x, pen.y];
+				let [atX, atY] = [0, -1];
+				for (const curve of PILL_CURVES) {
+					const ways = curve.map((value, k) =>
+						steps(k % 2 === 0 ? (value - atX) * r : (value - atY) * h),
+					);
+					words.write(
+						"c",
+						ways.map((way) => said(way, unit)),
+					);
+					pen.x += ways[4];
+					pen.y += ways[5];
+					[atX, atY] = [curve[4], curve[5]];
+				}
+				words.close();
+				[pen.x, pen.y] = [startX, startY];
 			} else if (make === "Dcross") {
 				go("m", steps(x - size / 2), steps(y));
 				words.write("h", [said(steps(size), unit)]);

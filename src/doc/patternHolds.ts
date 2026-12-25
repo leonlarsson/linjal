@@ -125,6 +125,8 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		guilloche,
 		botanical,
 		engraving,
+		spectrogram,
+		scanlines,
 	} = to;
 	return {
 		...next,
@@ -141,6 +143,8 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		guilloche,
 		botanical,
 		engraving,
+		spectrogram,
+		scanlines,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

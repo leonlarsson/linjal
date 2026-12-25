@@ -1,0 +1,96 @@
+{
+	"name": "Off the air",
+	"note": "Six colors that would be plain by themselves, with a ring and a clock cut out of them in the dark. The rows that slide are what makes it a screen.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "torn",
+		"size": 30,
+		"colors": [
+			"#040406",
+			"#ff2a1c",
+			"#34f56e",
+			"#2430ff"
+		],
+		"seed": 4,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "bars",
+					"size": 1.05,
+					"stretch": 3,
+					"count": 8
+				},
+				{
+					"id": "p2",
+					"picture": "ring",
+					"size": 0.74,
+					"thickness": 0.14,
+					"strength": -1
+				},
+				{
+					"id": "p3",
+					"picture": "clock",
+					"size": 0.2,
+					"hour": 4,
+					"minute": 17,
+					"x": 0.5,
+					"y": 0.5,
+					"strength": -1
+				}
+			],
+			"faults": [
+				{
+					"id": "f1",
+					"y": 0.24,
+					"height": 0.1,
+					"slide": 0.1,
+					"tear": 0.7,
+					"pace": 1
+				},
+				{
+					"id": "f2",
+					"y": 0.68,
+					"height": 0.07,
+					"slide": -0.36,
+					"tear": 0.12,
+					"pace": 1
+				},
+				{
+					"id": "f3",
+					"y": 0.93,
+					"height": 0.03,
+					"slide": 0.2,
+					"tear": 0.9,
+					"pace": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "scanlines.faultShift",
+				"keys": [
+					{
+						"id": "scanlines.faultShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "scanlines.faultShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,6 +1,6 @@
 import { IDENTITY, isIdentity, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
-import { type IPen, type TPath, walkPath } from "./path";
+import { type IPen, markPath, type TPath, walkPath } from "./path";
 import { pdfNumber, refText, type TPdfRef } from "./pdfFile";
 
 /**
@@ -164,6 +164,9 @@ export class PdfContent {
 			rect: (x, y, width, height) => {
 				const { n } = this;
 				this.parts.push(`${n(x)} ${n(y)} ${n(width)} ${n(height)} re\n`);
+			},
+			pill: (x, y, width, height) => {
+				this.path(markPath("pill", x, y, width, height));
 			},
 			row: (from, to, y) => {
 				const { n } = this;

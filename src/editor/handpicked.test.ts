@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 
 import { HANDPICKED_PRESSES, pressed, printOf } from "./handpicked";
 import { patternFromLink, patternToLink } from "./patternLink";
-import { lookOfColors, PRESSES_APART } from "./patternsHome";
 import { onSheet, PRINTS, pictureOfPrint, printFor, shapeOfSheet, type TSheet } from "./prints";
+import { lookOfColors, PRESSES_APART } from "./randomize";
 
 const SHEETS: TSheet[] = ["upright", "wide"];
 
