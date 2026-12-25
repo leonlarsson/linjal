@@ -1366,7 +1366,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns/editor");
-	await expect(page.getByRole("heading", { name: "Patterns" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Generator" })).toBeVisible();
 	// Not opened by a link, so there's no link to go back to.
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
@@ -3250,7 +3250,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 }) => {
 	const bar = page
 		.getByRole("banner")
-		.filter({ has: page.getByRole("heading", { name: "Patterns" }) });
+		.filter({ has: page.getByRole("heading", { name: "Generator" }) });
 	for (const size of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 },
@@ -3270,6 +3270,18 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 	}
 	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
 	await page.waitForURL((url) => url.pathname === "/");
+});
+
+test("the generator's name is a menu of the pages to play with patterns on, and back", async ({
+	page,
+}) => {
+	await page.goto("/patterns/editor");
+	await page.getByRole("heading", { name: "Generator" }).click();
+	await page.getByRole("menuitem", { name: /^Slice/ }).click();
+	await page.waitForURL((url) => url.pathname === "/patterns/slice");
+	await page.getByRole("heading", { name: "Slice" }).click();
+	await page.getByRole("menuitem", { name: /^Generator/ }).click();
+	await page.waitForURL((url) => url.pathname === "/patterns/editor");
 });
 
 test("the Editor | Patterns switch goes between the two, back to the pattern last shown", async ({

@@ -121,6 +121,7 @@ import {
 import { PatternVariations } from "./PatternVariations";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
+import { PlayPageName } from "./PlayPageName";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink } from "./SupportLink";
@@ -1175,7 +1176,6 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	// The pattern as a link opened in this tab had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.linked);
 	const [isSharing, setIsSharing] = useState(false);
-	const isTiny = useTinyLayout();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
@@ -1422,6 +1422,9 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 		patternBrought.picture = picture;
 		void navigate({ to });
 	};
+	/** By its name in the top bar, which works for a grid too: there's no one pattern to bring then. */
+	const goToPlayPage = (to: TPlayAddress) =>
+		grid.enabled ? void navigate({ to }) : openInPlayPage(to);
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
 	const [showsHandles, setShowsHandles] = useState(readShowsHandles);
 	// The picture as it was when something on it was taken hold of, for a drag that's dropped.
@@ -1623,16 +1626,16 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 					className={styles.top}
 					lead={
 						<>
-							<h1 className={styles.title}>Patterns</h1>
-
 							<PageSwitch current="generator" />
+
+							<PlayPageName current="/patterns/editor" onPlay={goToPlayPage} />
 
 							{/* On a phone the cup is at the right of the name's row. */}
 							{isNarrow && (
 								<span className={styles.cup}>
 									{about}
 
-									<SupportLink isCompact={isTiny} />
+									<SupportLink isCompact={folds >= 2} />
 								</span>
 							)}
 						</>
