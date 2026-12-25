@@ -1,4 +1,5 @@
-import type { RefObject } from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { type RefObject, useRef } from "react";
 
 import {
 	PIECES_OFFERED,
@@ -22,6 +23,7 @@ import {
 	withPiece,
 } from "#/editor/slices";
 import type { ISliceWorld } from "#/editor/sliceWorlds";
+import { hotkeyWhen } from "#/editor/typing";
 
 import { ColorSets } from "../ColorSets";
 import {
@@ -31,10 +33,12 @@ import {
 	MenuPopup,
 	MenuRadioGroup,
 	MenuRadioItem,
+	MenuSeparator,
 	MenuTrigger,
 	Popover,
 	Segmented,
 	Tooltip,
+	useDialogInFront,
 } from "../kit";
 
 import { PieceTile, SliceShelf } from "./SliceShelf";
@@ -76,6 +80,8 @@ interface ISliceBarProps {
 	isTouch: boolean;
 	/** How many of its buttons are their icons alone, where there's no room for the words. */
 	compact: "none" | "some" | "all";
+	/** Whether the gap is chosen in Shape's menu, which leaves the shelf room in a low and narrow window. */
+	foldsGap: boolean;
 	/** For a picture that's been zoomed or moved: puts it back. */
 	onFit: (() => void) | null;
 	onPick: (picked: TSlicePicked) => void;
@@ -97,8 +103,25 @@ export const SliceBar = (props: ISliceBarProps) => {
 		onPick(null);
 		stage.current?.focus({ preventScroll: true });
 	};
+	const bar = useRef<HTMLDivElement>(null);
+	// From here too, and after a click on a button, which gives the keyboard back to the page. The
+	// picture hears it by itself, and a menu that's open closes first.
+	const lettingGo = hotkeyWhen(
+		(target) =>
+			(picked !== null || chosen !== null) &&
+			(target === document.body || !!bar.current?.contains(target as Node)),
+		() => {
+			onChoose(null);
+			letGo();
+		},
+	);
+	useHotkey("Escape", lettingGo.callback, {
+		...lettingGo.options,
+		enabled: useDialogInFront() === null,
+		meta: { name: "Let go of what's picked" },
+	});
 	return (
-		<div className={styles.bar}>
+		<div ref={bar} className={styles.bar}>
 			<div className={styles.words} role="status">
 				<p>{small}</p>
 
@@ -177,6 +200,7 @@ const WholeActions = ({
 	slice,
 	windowSize,
 	compact,
+	foldsGap,
 	onFit,
 	onChange,
 	onRandomize,
@@ -217,20 +241,24 @@ const WholeActions = ({
 				</div>
 			</Popover>
 
-			<Tooltip label="Gap between the pieces">
-				<span className={styles.gap}>
-					<Segmented
-						label="Gap"
-						size="bar"
-						value={gapIn(slice)}
-						options={[...GAPS]}
-						onChange={(value) => onChange({ ...slice, gap: SLICE_GAPS[value] })}
-					/>
-				</span>
-			</Tooltip>
+			{!foldsGap && (
+				<Tooltip label="Gap between the pieces">
+					<span className={styles.gap}>
+						<Segmented
+							label="Gap"
+							size="bar"
+							value={gapIn(slice)}
+							options={[...GAPS]}
+							onChange={(value) => onChange({ ...slice, gap: SLICE_GAPS[value] })}
+						/>
+					</span>
+				</Tooltip>
+			)}
 
 			<Menu>
-				<MenuTrigger button={{ icon: "crop", isCompact: compact !== "none" }}>Shape</MenuTrigger>
+				<MenuTrigger button={{ icon: "crop", isCompact: compact !== "none" }}>
+					{foldsGap ? "Shape and gap" : "Shape"}
+				</MenuTrigger>
 
 				<MenuPopup side="top">
 					<MenuRadioGroup
@@ -245,6 +273,30 @@ const WholeActions = ({
 							<MenuRadioItem key={value} value={value} label={label} />
 						))}
 					</MenuRadioGroup>
+
+					{foldsGap && (
+						<>
+							<MenuSeparator />
+
+							<MenuRadioGroup
+								value={gapIn(slice)}
+								onValueChange={(value) => {
+									const taken = GAPS.find((one) => one.value === value);
+									if (taken) {
+										onChange({ ...slice, gap: SLICE_GAPS[taken.value] });
+									}
+								}}
+							>
+								{GAPS.map(({ value, label }) => (
+									<MenuRadioItem
+										key={value}
+										value={value}
+										label={value === "none" ? "No gap" : `${label} gap`}
+									/>
+								))}
+							</MenuRadioGroup>
+						</>
+					)}
 				</MenuPopup>
 			</Menu>
 

@@ -264,6 +264,9 @@ const SliceInHand = ({
 	const isTiny = useTinyLayout();
 	const isPhone = useMediaQuery("(max-width: 539px)");
 	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");
+	const isLowAndNarrow = useMediaQuery(
+		"(min-width: 540px) and (max-width: 760px) and (max-height: 500px)",
+	);
 	const topBar = useRef<HTMLElement>(null);
 	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
 	const about = (
@@ -390,6 +393,7 @@ const SliceInHand = ({
 						chosen={chosen}
 						note={note}
 						isTouch={isTouch}
+						foldsGap={isLowAndNarrow}
 						compact={isLow || isTiny ? "all" : isPhone ? "some" : "none"}
 						onFit={view.isFitted ? null : view.fit}
 						onPick={setPicked}
