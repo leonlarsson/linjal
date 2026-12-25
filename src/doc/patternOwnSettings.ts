@@ -3059,7 +3059,8 @@ const PICTURE_COUNTS: [
 	["Arms", 1, 12, "spiral"],
 	["Frames", 2, 24, "tunnel"],
 	["Boxes", 1, 40, "boxes"],
-	["Lines", 2, 40, "globe", "floor", "grid"],
+	["Lines", 2, 40, "globe", "floor"],
+	["Lines", 2, 32, "grid"],
 	["Ranges", 1, 8, "hills"],
 	["Waves", 1, 40, "trace", "waves"],
 	["Turns", 1, 40, "ramp"],
@@ -3120,8 +3121,12 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 			isLeftOut: ({ picture }) => !pictures.includes(picture),
 		}),
 	),
+	percent("thickness", "Thickness", "How wide the bars are. At 50% each touches the next.", {
+		max: 50,
+		isLeftOut: ({ picture }) => picture !== "bars",
+	}),
 	percent("thickness", "Thickness", "How thick what it's made of is.", {
-		isLeftOut: ({ picture }) => THIN.includes(picture),
+		isLeftOut: ({ picture }) => THIN.includes(picture) || picture === "bars",
 	}),
 	{
 		type: "number",

@@ -1835,6 +1835,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.pictures count 29": "ef8063d2253408b8",
 	"scanlines.pictures count 6": "e2b447e382080118",
 	"scanlines.pictures count 12": "ea70766d4455db34",
+	"scanlines.pictures thickness 0.35": "e4389e934867bfe2",
+	"scanlines.pictures count 23": "6683b5bdb23c366c",
 	"scanlines.pictures thickness 0.7": "db3ccbf2f10fc3ee",
 	"scanlines.pictures angle 72": "62e790549185764b",
 	"scanlines.pictures angle 32": "b8a59e7601e1d9f6",
