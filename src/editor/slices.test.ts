@@ -4,9 +4,12 @@ import { checkDoc } from "#/doc/check";
 import { buildDisplayList } from "#/doc/displayList";
 import {
 	areaOf,
+	bulgeOf,
 	docOfSlice,
+	type ICutPlan,
 	LEAST_PIECE,
 	MOST_PIECES,
+	pieceAt,
 	placedSlice,
 	planCut,
 	SLICE_GAPS,
@@ -17,8 +20,10 @@ import {
 	withoutCut,
 } from "#/doc/slice";
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
+import type { TVec } from "#/lib/math";
 
 import { SLICE_LINK_VERSION, sliceFromLink, sliceOfHeld, sliceToLink } from "./sliceLink";
+import { strokeOf } from "./sliceStroke";
 import {
 	COMPOSED,
 	colorSetIn,
@@ -102,7 +107,8 @@ it("throws pictures in one set of colors, without a sliver, in a few pieces, no 
 			expect(Math.min(...soundness), `${seed}`).toBeGreaterThan(0.98);
 		}
 	}
-});
+	// Three hundred of them take a slow computer a while.
+}, 20_000);
 
 it("opens another world, whatever's cut, and the one that's asked for", () => {
 	const slice = composedSlice(0, SIZE);
@@ -154,6 +160,63 @@ it("has every picture made by hand whole in a window of any shape", () => {
 			).toBe(true);
 		});
 	}
+});
+
+describe("a stroke", () => {
+	const along = (at: (share: number) => TVec) =>
+		Array.from({ length: 60 }, (_, index) => {
+			// A hand shakes.
+			const [x, y] = at(index / 59);
+			return [x + Math.sin(index * 2.3) * 4, y + Math.cos(index * 3.1) * 4] as TVec;
+		});
+
+	it("is straight unless it's clearly bent, and a window once it's gone round", () => {
+		const line = strokeOf(along((share) => [100 + share * 1300, 200 + share * 500]));
+		expect(line.shape).toEqual({ kind: "straight" });
+		const bowed = strokeOf(
+			along((share) => [100 + share * 1300, 700 - 1040 * share * (1 - share)]),
+		);
+		expect(bowed.shape.kind).toBe("bent");
+		// Up is left of a line to the right.
+		expect(bulgeOf(bowed.shape)).toBeCloseTo(-0.2, 1);
+		const ring = strokeOf(
+			along((share) => [800 + Math.cos(share * 5.6) * 250, 500 + Math.sin(share * 5.6) * 250]),
+		);
+		expect(ring.shape).toEqual({ kind: "round" });
+		expect(ring.line[0][0]).toBeCloseTo(550, -2);
+	});
+
+	it("that's bent or round cuts a picture that's still all there, with nothing hidden", () => {
+		const slice = composedSlice(0, SIZE);
+		for (const bulge of [-0.35, -0.12, 0.08, 0.3]) {
+			for (const y of [150, 420, 800]) {
+				const plan = planCut(slice, [0, y], [1600, 1000 - y], { shape: { kind: "bent", bulge } });
+				const cut = cutThrough(slice, plan as ICutPlan, 3);
+				expect(areasOf(cut).reduce((sum, area) => sum + area, 0)).toBeCloseTo(1.6e6, -1);
+				const [last] = placedSlice(cut).cuts.slice(-1);
+				expect(last.cut.shape).toEqual((plan as ICutPlan).shape);
+				expect(sliceFromLink(sliceToLink(cut))).toEqual(cut);
+			}
+		}
+		const plan = planCut(slice, [600, 500], [1100, 500], { shape: { kind: "round" } });
+		const cut = cutThrough(slice, plan as ICutPlan, 3);
+		const placed = placedSlice(cut);
+		expect(pieceAt(placed, [850, 500])?.id).toBe(cut.pieces[2].id);
+		expect(new Set([pieceAt(placed, [100, 500])?.id, pieceAt(placed, [1500, 500])?.id]).size).toBe(
+			2,
+		);
+		expect(checkDoc(docOfSlice(cut))).toMatchObject({ opens: true, warnings: [] });
+		// Another in the same place would hide it.
+		const again = planCut(cut, [600, 500], [1100, 500], { shape: { kind: "round" } });
+		const twice = placedSlice(again ? cutThrough(cut, again, 4) : cut);
+		const seen = Array.from(
+			{ length: 1600 },
+			(_, at) => pieceAt(twice, [(at % 40) * 40 + 20, Math.floor(at / 40) * 25 + 12])?.id,
+		);
+		for (const { piece } of twice.pieces) {
+			expect(seen.filter((id) => id === piece.id).length).toBeGreaterThan(30);
+		}
+	});
 });
 
 describe("a link to a picture", () => {

@@ -284,11 +284,16 @@ const drawPiece = (
 	context: CanvasRenderingContext2D,
 	one: IPlacedPiece,
 	place: ISlicePlace,
-	hasGap: boolean,
+	{ hasGap, ground }: { hasGap: boolean; ground: string },
 ) => {
 	const outline = drawnOutline(one, hasGap);
 	if (outline.length < 3) {
 		return;
+	}
+	if (one.ring && hasGap) {
+		traceOutline(context, one.ring, place);
+		context.fillStyle = ground;
+		context.fill();
 	}
 	context.save();
 	traceOutline(context, outline, place);
@@ -322,7 +327,7 @@ export const drawSlice = (
 	context.fillStyle = ground.color;
 	context.fillRect(0, 0, width, height);
 	for (const one of placed.pieces) {
-		drawPiece(context, one, place, hasGap);
+		drawPiece(context, one, place, { hasGap, ground: ground.color });
 	}
 	context.restore();
 };

@@ -168,12 +168,11 @@ const wordsOf = (
 	{ slice, picked, chosen, note, isTouch }: ISliceBarProps,
 	piece: TSlicePiece | null,
 ): [small: string, large: string] => {
-	const count = slice.pieces.length;
 	if (note === "full") {
 		return ["Remove a cut to make another", `${PIECES_OFFERED} pieces, no more`];
 	}
 	if (note === "keyboard") {
-		return ["Shift turns it, Enter cuts", "Arrows move it"];
+		return ["Shift turns it, B bends it, Enter cuts", "Arrows move it"];
 	}
 	if (note === "drawing") {
 		return [chosen ? chosen.name : "Something else shows", "Let go to cut"];
@@ -188,12 +187,15 @@ const wordsOf = (
 		return [piece.pattern ? how : "This piece", nameOfPiece(piece)];
 	}
 	if (picked) {
-		return ["Drag an end to turn it", "This cut"];
+		const isWindow = slice.cuts.find(({ id }) => id === picked.id)?.shape.kind === "round";
+		return isWindow
+			? ["Drag a dot to size it", "This window"]
+			: ["Drag an end to turn it, its middle to bend it", "This cut"];
 	}
 	if (chosen) {
 		return ["The next cut opens", chosen.name];
 	}
-	return [count === 1 ? nameOfPiece(slice.pieces[0]) : `${count} pieces`, "Draw a line to cut"];
+	return ["Or a ring, for a round window", "Draw a line to cut"];
 };
 
 const WholeActions = ({

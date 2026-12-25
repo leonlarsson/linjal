@@ -9,18 +9,21 @@ import {
 	type ICutPlan,
 	type IPlacedSlice,
 	laidPattern,
+	onPicture,
 	placedSlice,
 	planCut,
 	SLICE_GAPS,
 	SlicePieceSchema,
+	type TCutShape,
 	type TSlice,
+	type TSliceCut,
 	type TSliceFrame,
 	type TSlicePiece,
 	type TSliceSize,
 	withCut,
 } from "#/doc/slice";
 import { lightnessOf, mixColors } from "#/lib/color";
-import { clamp, distance, dot, seededRandom, sub, type TVec } from "#/lib/math";
+import { clamp, distance, dot, lerpVec, scale, seededRandom, sub, type TVec } from "#/lib/math";
 
 import type { TPatternSettings } from "./patterns";
 import { type ISliceWorld, SLICE_WORLDS, settingsOfWorld, type TSliceTexture } from "./sliceWorlds";
@@ -327,6 +330,7 @@ const pickWorld = ({ random, pick }: TThrower, from: ISliceWorld[]): ISliceWorld
 
 /** How many places are looked at each way for the roomiest in an outline. */
 const LOOKED = 28;
+const MOST_SIDES = 32;
 
 const farFromSide = (at: TVec, from: TVec, to: TVec) => {
 	const way = sub(to, from);
@@ -340,7 +344,10 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 	const ys = outline.map(([, y]) => y);
 	const [left, top] = [Math.min(...xs), Math.min(...ys)];
 	const [wide, high] = [Math.max(...xs) - left, Math.max(...ys) - top];
-	const sides = outline.map((from, index) => [from, outline[(index + 1) % outline.length]]);
+	// An arc has many sides, and a few of them say as well where it is.
+	const every = Math.ceil(outline.length / MOST_SIDES);
+	const spots = outline.filter((_, index) => index % every === 0);
+	const sides = spots.map((from, index) => [from, spots[(index + 1) % spots.length]]);
 	let best = { at: [left + wide / 2, top + high / 2] as TVec, room: 0 };
 	let mostSum = 0;
 	for (let index = 0; index < LOOKED * LOOKED; index++) {
@@ -453,24 +460,31 @@ export const pieceIn = (
 	return piece;
 };
 
-/** Which outlines meet a piece's, near enough, along more than a corner. */
-const neighborsOf = ({ pieces }: IPlacedSlice, outline: TVec[]) =>
-	pieces.filter(
+/** Which outlines meet a piece's, near enough, along more than a corner, or lie round it. */
+const neighborsOf = ({ pieces, cuts }: IPlacedSlice, pieceId: string) => {
+	const outline = pieces.find(({ piece }) => piece.id === pieceId)?.outline ?? [];
+	const windows = cuts
+		.filter(({ cut }) => cut.shape.kind === "round")
+		.flatMap(({ cut }) => cut.parts)
+		.flatMap(({ of, into }) => (of === pieceId ? [into] : into === pieceId ? [of] : []));
+	return pieces.filter(
 		(other) =>
-			other.outline !== outline &&
-			other.outline.filter((at) =>
-				outline.some(
-					(from, index) => farFromSide(at, from, outline[(index + 1) % outline.length]) < 2,
-				),
-			).length +
-				outline.filter((at) =>
-					other.outline.some(
-						(from, index) =>
-							farFromSide(at, from, other.outline[(index + 1) % other.outline.length]) < 2,
+			windows.includes(other.piece.id) ||
+			(other.outline !== outline &&
+				other.outline.filter((at) =>
+					outline.some(
+						(from, index) => farFromSide(at, from, outline[(index + 1) % outline.length]) < 2,
 					),
-				).length >
-				1,
+				).length +
+					outline.filter((at) =>
+						other.outline.some(
+							(from, index) =>
+								farFromSide(at, from, other.outline[(index + 1) % other.outline.length]) < 2,
+						),
+					).length >
+					1),
 	);
+};
 
 /** Whether a world looks its best in a picture's colors. */
 export const isFor = (world: ISliceWorld, slice: Pick<TSlice, "pieces">) =>
@@ -587,7 +601,8 @@ const COMPOSED_SHARE = 0.1;
 const LAYOUTS: {
 	share: number;
 	isForWide?: boolean;
-	linesOf: (thrower: TThrower) => [TVec, TVec][];
+	hasWindow?: boolean;
+	linesOf: (thrower: TThrower) => [TVec, TVec, TCutShape?][];
 }[] = [
 	{
 		share: 0.5,
@@ -631,6 +646,30 @@ const LAYOUTS: {
 					[1, at + between(-0.18, 0.18)],
 				],
 			];
+		},
+	},
+	{
+		// One long bow from side to side.
+		share: 0.2,
+		linesOf: ({ between, random }) => {
+			const [middle, lean] = [between(0.44, 0.56), between(0.02, 0.16)];
+			const bulge = between(0.12, 0.24) * (random() < 0.5 ? -1 : 1);
+			return [
+				[
+					[middle + lean - bulge * 0.35, 0],
+					[middle - lean - bulge * 0.35, 1],
+					{ kind: "bent", bulge },
+				],
+			];
+		},
+	},
+	{
+		// A round window in the middle of it, or nearly.
+		share: 0.18,
+		hasWindow: true,
+		linesOf: ({ between }) => {
+			const [x, y, radius] = [between(0.42, 0.62), between(0.47, 0.53), between(0.3, 0.4)];
+			return [[[x, y], [x, y - radius], { kind: "round" }]];
 		},
 	},
 	{
@@ -678,12 +717,38 @@ const framedAll = (slice: TSlice): TSlice => {
 	};
 };
 
+/** Whether nothing's lost where a window lies over the middle of a world. */
+const isAlikeAllOver = ({ subject, texture }: ISliceWorld) => !subject || texture === "flowers";
+
+/** What's seen through a window in the middle of a picture: a world with something in the middle of it. */
+const inWindow = (slice: TSlice, seed: number) => {
+	const [round] = slice.pieces;
+	const ground = across(groundOf(round));
+	const seen = SLICE_WORLDS.filter(
+		(one) =>
+			!isAlikeAllOver(one) &&
+			isFor(one, slice) &&
+			one[ground] &&
+			GOES_WITH[textureOf(round)].includes(one.texture),
+	);
+	return pieceWith(pickWorld(throwerOf(seed), seen), paletteOf(slice), ground);
+};
+
 /** One throw: a hero, cut once or twice, or null where a cut spoils it. */
 const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice | null => {
 	const { random, pick } = thrower;
 	const set = pick(SLICE_COLORS);
+	const layouts = LAYOUTS.filter(({ isForWide }) => !isForWide || size.width > size.height);
+	let left = random() * layouts.reduce((sum, { share }) => sum + share, 0);
+	const layout =
+		layouts.find(({ share }) => {
+			left -= share;
+			return left < 0;
+		}) ?? layouts[0];
 	const heroes = SLICE_WORLDS.filter(
-		(one) => one.isHero && (!one.sets || one.sets.includes(set.id)),
+		(one) =>
+			(layout.hasWindow ? isAlikeAllOver(one) : one.isHero) &&
+			(!one.sets || one.sets.includes(set.id)),
 	);
 	const hero = pickWorld(thrower, heroes);
 	const ground: TSliceGround = hero.light && random() < 0.35 ? "light" : "dark";
@@ -694,21 +759,18 @@ const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice |
 		cuts: [],
 		pieces: [{ ...pieceWith(hero, set.colors, ground), id: "piece-1" }],
 	};
-	const layouts = LAYOUTS.filter(({ isForWide }) => !isForWide || size.width > size.height);
-	let left = random() * layouts.reduce((sum, { share }) => sum + share, 0);
-	const layout =
-		layouts.find(({ share }) => {
-			left -= share;
-			return left < 0;
-		}) ?? layouts[0];
 	const placeOf = placeIn(size, [random() < 0.5, random() < 0.5]);
-	for (const [from, to] of layout.linesOf(thrower)) {
-		const plan = planCut(slice, placeOf(from), placeOf(to), { isStrict: true });
+	for (const [one, other, shape] of layout.linesOf(thrower)) {
+		const [from, to] = [placeOf(one), placeOf(other)];
+		// A window is given by its middle and how far it reaches.
+		const start = shape?.kind === "round" ? sub(scale(from, 2), to) : from;
+		const plan = planCut(slice, start, to, { isStrict: true, shape });
 		const seed = Math.floor(random() * 1e6);
 		if (!plan) {
 			return null;
 		}
-		slice = cutThrough(slice, plan, seed, { idOf: idFrom(slice) });
+		const next = layout.hasWindow ? inWindow(slice, seed) : undefined;
+		slice = cutThrough(slice, plan, seed, { idOf: idFrom(slice), next });
 	}
 	return framedAll(slice);
 };
@@ -765,17 +827,21 @@ interface IComposed {
 	set: string;
 	pieces: [world: string, ground: TSliceGround][];
 	/** Each through one piece, whose right becomes the next. */
-	cuts: { of: number; line: [number, number, number, number] }[];
+	cuts: { of: number; line: [number, number, number, number]; shape: TCutShape }[];
 }
 
 const composed = (
 	set: string,
 	pieces: IComposed["pieces"],
-	...cuts: [number, number, number, number, number?][]
+	...cuts: [number, number, number, number, TCutShape?][]
 ): IComposed => ({
 	set,
 	pieces,
-	cuts: cuts.map(([a, b, c, d, of = 0]) => ({ of, line: [a, b, c, d] })),
+	cuts: cuts.map(([a, b, c, d, shape = { kind: "straight" }]) => ({
+		of: 0,
+		line: [a, b, c, d],
+		shape,
+	})),
 });
 
 export const COMPOSED: IComposed[] = [
@@ -879,6 +945,56 @@ export const COMPOSED: IComposed[] = [
 		],
 		[0.7, 0, 0.4, 1],
 	),
+	composed(
+		"coral",
+		[
+			["drapes", "dark"],
+			["sundown", "light"],
+		],
+		[0.27, 0.5, 0.73, 0.5, { kind: "round" }],
+	),
+	composed(
+		"signal",
+		[
+			["towers", "dark"],
+			["clouds", "light"],
+		],
+		[0.64, 0, 0.46, 1, { kind: "bent", bulge: 0.2 }],
+	),
+	composed(
+		"gold",
+		[
+			["patchwork", "dark"],
+			["planets", "light"],
+		],
+		[0.27, 0.5, 0.73, 0.5, { kind: "round" }],
+	),
+	composed(
+		"plum",
+		[
+			["highlands", "dark"],
+			["whirl", "light"],
+		],
+		[0, 0.62, 1, 0.52, { kind: "bent", bulge: 0.14 }],
+	),
+	composed(
+		"neon",
+		[
+			["rush", "dark"],
+			["whirl", "light"],
+			["moon", "dark"],
+		],
+		[0.62, 0, 0.4, 1],
+		[0.3, 0.5, 0.7, 0.5, { kind: "round" }],
+	),
+	composed(
+		"dusk",
+		[
+			["vine", "dark"],
+			["shell", "light"],
+		],
+		[0.28, 0.5, 0.72, 0.5, { kind: "round" }],
+	),
 ];
 
 /** One of the pictures made by hand, in a picture of any shape, or as a mirror has it. */
@@ -903,13 +1019,13 @@ export const composedSlice = (
 			...pieceWith(SLICE_WORLDS.find((one) => one.id === id) ?? SLICE_WORLDS[0], colors, ground),
 			id: `piece-${at + 1}`,
 		})),
-		cuts: cuts.map(({ of, line: [a, b, c, d] }, at) => {
+		cuts: cuts.map(({ of, line: [a, b, c, d], shape }, at) => {
 			const line = [placeOf([a, b]), placeOf([c, d])];
 			// Lying down or in a mirror, a line's right is its left.
 			const [from, to] = isTurned ? [line[1], line[0]] : line;
 			return {
 				id: `cut-${at + 1}`,
-				shape: { kind: "straight" as const },
+				shape,
 				from: asShares(from, size),
 				to: asShares(to, size),
 				parts: [{ of: `piece-${of + 1}`, into: `piece-${at + 2}` }],
@@ -918,10 +1034,36 @@ export const composedSlice = (
 	});
 };
 
+/** A cut in a picture of another shape: a window stays as large beside its shorter side. */
+const cutInSize = (cut: TSliceCut, before: TSliceSize, size: TSliceSize): TSliceCut => {
+	if (cut.shape.kind !== "round") {
+		return cut;
+	}
+	const [from, to] = [onPicture(cut.from, before), onPicture(cut.to, before)];
+	const short = Math.min(size.width, size.height);
+	const radius = ((distance(from, to) / 2) * short) / Math.min(before.width, before.height);
+	const middle = lerpVec(cut.from, cut.to, 0.5);
+	const [x, y] = onPicture(middle, size);
+	const [atX, atY] = [
+		clamp(x, radius, size.width - radius),
+		clamp(y, radius, size.height - radius),
+	];
+	return {
+		...cut,
+		from: asShares([atX - radius, atY], size),
+		to: asShares([atX + radius, atY], size),
+	};
+};
+
 /** Each pattern as it lies by itself for the outline it has now, but for those moved by hand. */
 export const inSize = (slice: TSlice, { width, height }: TSliceSize): TSlice => {
 	const own = framedAll(slice);
-	const sized = { ...slice, width, height };
+	const sized = {
+		...slice,
+		width,
+		height,
+		cuts: slice.cuts.map((cut) => cutInSize(cut, slice, { width, height })),
+	};
 	const framed = framedAll(sized);
 	return {
 		...sized,
@@ -1009,7 +1151,7 @@ export const withWorld = (
 /** A piece with the pattern of the one it was cut from, in other colors, going on over the cut. */
 export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | null => {
 	const placed = placedSlice(slice, () => 0);
-	const beside = neighborsOf(placed, outlineOf(slice, piece.id)).find(
+	const beside = neighborsOf(placed, piece.id).find(
 		(one) => one.piece.id !== piece.id && one.piece.pattern,
 	);
 	return beside ? { ...sameAcross(slice, beside.piece), id: piece.id } : null;
@@ -1019,8 +1161,7 @@ export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | n
 export const anotherPiece = (slice: TSlice, piece: TSlicePiece, seed: number): TSlicePiece => {
 	const thrower = throwerOf(seed);
 	const placed = placedSlice(slice, () => 0);
-	const mine = placed.pieces.find((one) => one.piece.id === piece.id)?.outline ?? [];
-	const round = neighborsOf(placed, mine)
+	const round = neighborsOf(placed, piece.id)
 		.sort((one, other) => areaOf(other.outline) - areaOf(one.outline))
 		.map((one) => one.piece);
 	const ground = round.length > 0 ? across(groundOf(round[0])) : groundOf(piece);

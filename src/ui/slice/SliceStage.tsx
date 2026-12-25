@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import {
+	bulgeOf,
 	FRAME_SIDE,
 	frameOfLaid,
 	hasNoSliver,
@@ -22,12 +23,16 @@ import {
 	pieceAt,
 	placedSlice,
 	planCut,
+	shapeOfBulge,
+	type TCutShape,
 	type TSlice,
 	type TSliceCut,
 	withCutAt,
 	withoutCut,
 } from "#/doc/slice";
+import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
 import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
+import { type IStroke, strokeOf } from "#/editor/sliceStroke";
 import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";
 import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { hotkeyWhen } from "#/editor/typing";
@@ -35,6 +40,7 @@ import { prefersCalm } from "#/lib/calm";
 import {
 	add,
 	clamp,
+	cross,
 	degToRad,
 	distance,
 	dot,
@@ -74,6 +80,15 @@ const NUDGE_TURN = 3;
 const CATCH_TURN = 1.5;
 /** With Shift it's one of these, in degrees. */
 const SHIFT_TURN = 15;
+/** How far a stroke goes from one of the places kept of it to the next, in px. */
+const STROKE_STEP = 4;
+/** What B makes of a line in hand, one after the other. */
+const BENDS: TCutShape[] = [
+	{ kind: "straight" },
+	{ kind: "bent", bulge: 0.2 },
+	{ kind: "bent", bulge: -0.2 },
+	{ kind: "round" },
+];
 /** How far a cut opens behind the pointer, as a share of the shorter side, and how steeply from its tip. */
 const OPENING = 0.2;
 const OPENING_STEEP = 0.5;
@@ -93,8 +108,11 @@ type TLine = [TVec, TVec];
 
 type TGesture =
 	| { kind: "press"; from: TVec; cutId: string | null; pieceId: string | null }
-	| { kind: "stroke"; from: TVec }
+	/** Where it's been, in the picture's px. */
+	| { kind: "stroke"; from: TVec; spots: TVec[] }
 	| { kind: "end"; from: TVec; cutId: string; end: 0 | 1; line: TLine }
+	/** The middle of a cut, which bends it. */
+	| { kind: "bend"; from: TVec; cutId: string; line: TLine; bulge: number }
 	| { kind: "line"; from: TVec; cutId: string; line: TLine }
 	| { kind: "slide"; from: TVec; one: IPlacedPiece }
 	| { kind: "size"; one: IPlacedPiece; pinch: IPinchStart }
@@ -142,11 +160,19 @@ const caught = (line: TLine, isHeldStraight: boolean): TLine => {
 	return Math.abs(turn - straight) < CATCH_TURN ? turnedTo(line, straight) : line;
 };
 
-const distanceToLine = (at: TVec, [from, to]: TLine) => {
-	const way = sub(to, from);
-	const share = dot(sub(at, from), way) / Math.max(dot(way, way), 1);
-	return distance(at, lerpVec(from, to, Math.min(Math.max(share, 0), 1)));
-};
+const distanceToPath = (at: TVec, path: TVec[]) =>
+	Math.min(
+		...path.slice(1).map((to, index) => {
+			const from = path[index];
+			const way = sub(to, from);
+			const share = dot(sub(at, from), way) / Math.max(dot(way, way), 1e-6);
+			return distance(at, lerpVec(from, to, clamp(share, 0, 1)));
+		}),
+	);
+
+/** The place in the middle of a cut, by which it's bent. */
+const middleOf = ({ ends, shape }: Pick<IPlacedCut, "ends" | "shape">) =>
+	courseOf(ends, bulgeOf(shape)).at(distance(...ends) / 2);
 
 /** Ids for a cut that's only being drawn, and what comes on its other side. */
 const NEXT_ID = "next";
@@ -158,6 +184,7 @@ interface IOpening {
 	cutId: string;
 	/** Its line from where the hand began, and which side of that is new: its right for 1. */
 	line: TLine;
+	shape: TCutShape;
 	side: 1 | -1;
 	/** How far along the line the tip is, in the picture's px. */
 	tip: number;
@@ -165,33 +192,45 @@ interface IOpening {
 	since: number | null;
 }
 
+/** What a cut runs along from its other end. */
+const reversed = (shape: TCutShape): TCutShape =>
+	shape.kind === "bent" ? { ...shape, bulge: -shape.bulge } : shape;
+
 /** Up quickly and slowly to rest. */
 const settling = (share: number) => 1 - (1 - share) ** 3;
 
 /** How far a cut's sides are apart so long after it's made, beside how far they part at the most. */
 const partingAt = (seconds: number) => 1.55 * Math.exp(-7 * seconds) * Math.sin(15 * seconds);
 
-const BLADE_STEPS = 24;
+const BLADE_STEPS = 40;
+/** How much of a window is open before it's let go. */
+const WINDOW_OPENING = 0.93;
+
+/** The circle a round cut is. */
+const windowIn = ([from, to]: TLine) => ({
+	middle: lerpVec(from, to, 0.5),
+	radius: distance(from, to) / 2,
+});
 
 /**
  * The part of a picture a cut has opened: like cloth behind the scissors, a point at the tip and
  * wider the further behind it. `past` is how much of the near side is in it too, for the gap.
  */
 const openedArea = (
-	{ line: [from, to], side, tip }: IOpening,
+	{ line, shape, side, tip }: IOpening,
 	{ open, steep, past }: { open: number; steep: number; past: number },
 	before: number,
 ): TVec[] => {
-	const way = normalize(sub(to, from));
-	const across: TVec = [-way[1] * side, way[0] * side];
+	const course = courseOf(line, bulgeOf(shape));
 	const spots = Array.from({ length: BLADE_STEPS + 1 }, (_, at) => {
 		const behind = ((tip + before) * at * at) / (BLADE_STEPS * BLADE_STEPS);
 		const wide = open * (1 - Math.exp((-steep * behind) / open));
-		return { on: add(from, scale(way, tip - behind)), wide };
+		const [x, y] = course.wayAt(tip - behind);
+		return { on: course.at(tip - behind), across: [-y * side, x * side] as TVec, wide };
 	});
 	return [
-		...spots.map(({ on, wide }) => add(on, scale(across, wide))),
-		...spots.map(({ on, wide }) => sub(on, scale(across, Math.min(wide, past)))).reverse(),
+		...spots.map(({ on, across, wide }) => add(on, scale(across, wide))),
+		...spots.map(({ on, across, wide }) => sub(on, scale(across, Math.min(wide, past)))).reverse(),
 	];
 };
 
@@ -218,8 +257,8 @@ export const SliceStage = ({
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const gesture = useRef<TGesture | null>(null);
 	/** The line being drawn, or the one the arrow keys move, in the picture's px. */
-	const [stroke, setStroke] = useState<TLine | null>(null);
-	const [keyLine, setKeyLine] = useState<{ line: TLine; cutId: string | null } | null>(null);
+	const [stroke, setStroke] = useState<IStroke | null>(null);
+	const [keyLine, setKeyLine] = useState<(IStroke & { cutId: string | null }) | null>(null);
 	/** The picture as a cut that's moved has it, until it's let go. */
 	const [inHand, setInHand] = useState<TSlice | null>(null);
 	const [hovered, setHovered] = useState<string | null>(null);
@@ -251,15 +290,20 @@ export const SliceStage = ({
 		}
 	}, [nexts, likeliest, slice, place, short]);
 
-	const line = stroke ?? (keyLine && !keyLine.cutId ? keyLine.line : null);
+	/** The cut that's being drawn. */
+	const draft: IStroke | null = stroke ?? (keyLine && !keyLine.cutId ? keyLine : null);
 	const plan = useMemo<ICutPlan | null>(
-		() => line && planCut(slice, line[0], line[1]),
-		[slice, line],
+		() => draft && planCut(slice, ...draft.line, { shape: draft.shape }),
+		[slice, draft],
 	);
 	/** The piece a stroke began in, whose other side is what opens however far it goes on. */
 	const beganIn = useRef<string | null>(null);
-	const nextFor = ({ of }: ICutPlan) =>
-		nexts.get(beganIn.current && of.includes(beganIn.current) ? beganIn.current : of[0]);
+	const nextFor = ({ of, shape }: ICutPlan) =>
+		nexts.get(
+			beganIn.current && (of.includes(beganIn.current) || shape.kind === "round")
+				? beganIn.current
+				: of[0],
+		);
 	const next =
 		plan &&
 		cutThrough(slice, plan, seed, { idOf: (at) => `${NEXT_ID}${at + 1}`, next: nextFor(plan) });
@@ -270,10 +314,11 @@ export const SliceStage = ({
 	/** A cut's opening, from the stroke that makes it. */
 	const openingOf = (after: TSlice, [from, to]: TLine): IOpening | null => {
 		const cut = after.cuts[after.cuts.length - 1];
-		const ends = placedSlice(after, () => 0).cuts.find((one) => one.cut.id === cut.id)?.ends;
-		if (!ends) {
+		const placedCut = placedSlice(after, () => 0).cuts.find((one) => one.cut.id === cut.id);
+		if (!placedCut) {
 			return null;
 		}
+		const { ends, shape } = placedCut;
 		const isAlong = dot(sub(ends[1], ends[0]), sub(to, from)) >= 0;
 		const own: TLine = isAlong ? ends : [ends[1], ends[0]];
 		const tip = dot(sub(to, own[0]), normalize(sub(own[1], own[0])));
@@ -282,12 +327,13 @@ export const SliceStage = ({
 			after,
 			cutId: cut.id,
 			line: own,
+			shape: isAlong ? shape : reversed(shape),
 			side: isAlong ? 1 : -1,
 			tip: Math.max(tip, 1),
 			since: null,
 		};
 	};
-	const drawing = next && line && openingOf(next, line);
+	const drawing = next && draft && openingOf(next, draft.line);
 
 	/** The cut that was just made, until it's open and its sides have settled. */
 	const made = useRef<IOpening | null>(null);
@@ -312,7 +358,7 @@ export const SliceStage = ({
 			drawSlice(context, shown, place, { placed });
 			return;
 		}
-		const { after, before, cutId, line: own, tip, since } = opening;
+		const { after, before, cutId, line: own, shape, tip, since } = opening;
 		const seconds = since === null ? 0 : (now - since) / 1000;
 		const share = settling(clamp((seconds * 1000) / OPENED_MS, 0, 1));
 		const gapOf = ({ id }: TSliceCut) =>
@@ -331,16 +377,21 @@ export const SliceStage = ({
 		const far = Math.hypot(after.width, after.height);
 		drawSlice(context, before, place);
 		context.save();
-		const area = openedArea(
-			{ ...opening, tip: lerp(tip, distance(...own) + far, share) },
-			{
-				open: lerp(OPENING * short, far * 1.5, share),
-				steep: lerp(OPENING_STEEP, 5, share),
-				past: gapOf(after.cuts[after.cuts.length - 1]),
-			},
-			// On past where it began, or a side of the picture that's aslant would keep a corner of it.
-			short,
-		);
+		const past = gapOf(after.cuts[after.cuts.length - 1]);
+		const { middle, radius } = windowIn(own);
+		const area =
+			shape.kind === "round"
+				? circleOf(middle, radius * lerp(WINDOW_OPENING, 1, share) + past)
+				: openedArea(
+						{ ...opening, tip: lerp(tip, distance(...own) + far, share) },
+						{
+							open: lerp(OPENING * short, far * 1.5, share),
+							steep: lerp(OPENING_STEEP, 5, share),
+							past,
+						},
+						// On past where it began, or a side of the picture that's aslant would keep a corner of it.
+						short,
+					);
 		traceOutline(context, area, place);
 		context.clip();
 		drawAfter();
@@ -442,6 +493,15 @@ export const SliceStage = ({
 	};
 
 	const reachOf = (event: ReactPointerEvent) => (event.pointerType === "touch" ? 2 : 1);
+	/** Whether the place that bends the picked cut is there. */
+	const middleUnder = (at: TVec, reach: number) => {
+		const cut = placed.cuts.find((one) => one.cut.id === picked?.id);
+		return cut && cut.shape.kind !== "round" && isRoomy(cut)
+			? distance(inRoom(middleOf(cut)), at) <= END_REACH * reach && cut
+			: undefined;
+	};
+	/** Whether its middle is far enough from its ends, on the screen, for a handle of its own. */
+	const isRoomy = ({ ends }: IPlacedCut) => distance(...ends) * zoom > END_REACH * 6;
 	const endUnder = (at: TVec, reach: number) => {
 		const near = placed.cuts.flatMap(({ cut, ends }) =>
 			([0, 1] as const).map((end) => ({ cut, ends, end, far: distance(inRoom(ends[end]), at) })),
@@ -457,7 +517,7 @@ export const SliceStage = ({
 	};
 	const cutUnder = (at: TVec, reach: number): IPlacedCut | undefined =>
 		placed.cuts
-			.map((one) => ({ one, far: distanceToLine(at, one.ends.map(inRoom) as TLine) }))
+			.map((one) => ({ one, far: distanceToPath(at, one.path.map(inRoom)) }))
 			.filter(({ far }) => far <= REACH * reach)
 			.sort((one, other) => one.far - other.far)[0]?.one;
 
@@ -512,6 +572,17 @@ export const SliceStage = ({
 			};
 			return;
 		}
+		const bent = middleUnder(at, reach);
+		if (bent) {
+			gesture.current = {
+				kind: "bend",
+				from: at,
+				cutId: bent.cut.id,
+				line: bent.ends,
+				bulge: bulgeOf(bent.shape),
+			};
+			return;
+		}
 		const cut = cutUnder(at, reach);
 		// A mouse sees which one it's over before it presses; a finger picks it first.
 		if (cut && (picked?.id === cut.cut.id || event.pointerType === "mouse")) {
@@ -528,8 +599,8 @@ export const SliceStage = ({
 	};
 
 	/** Moves a cut, as far as it leaves no sliver. */
-	const moveCut = (cutId: string, to: TLine) => {
-		const moved = withCutAt(slice, cutId, to);
+	const moveCut = (cutId: string, to: TLine, shape?: TCutShape) => {
+		const moved = withCutAt(slice, cutId, to, shape);
 		if (hasNoSliver(moved, slice)) {
 			setInHand(moved);
 			return true;
@@ -595,14 +666,36 @@ export const SliceStage = ({
 			onSay("moving");
 			return;
 		}
+		if (now.kind === "bend") {
+			const [from, to] = now.line;
+			const by = sub(onPicture(at), onPicture(now.from));
+			const bulge = clamp(
+				now.bulge + cross(normalize(sub(to, from)), by) / distance(from, to),
+				-MOST_BULGE,
+				MOST_BULGE,
+			);
+			moveCut(now.cutId, now.line, shapeOfBulge(Math.abs(bulge) < LEAST_BULGE * 1.5 ? 0 : bulge));
+			onSay("moving");
+			return;
+		}
 		const starts = event.pointerType === "touch" ? STROKE_START_TOUCH : STROKE_START;
 		if (now.kind === "press" && distance(at, now.from) >= starts) {
-			gesture.current = { kind: "stroke", from: now.from };
+			gesture.current = { kind: "stroke", from: now.from, spots: [onPicture(now.from)] };
 			setHovered(null);
 			onPick(null);
 		}
 		if (gesture.current?.kind === "stroke") {
-			setStroke(caught([onPicture(now.from), onPicture(at)], event.shiftKey));
+			const { spots } = gesture.current;
+			const spot = onPicture(at);
+			if (distance(spot, spots[spots.length - 1]) * zoom >= STROKE_STEP) {
+				spots.push(spot);
+			}
+			const drawn = strokeOf([...spots, spot]);
+			setStroke(
+				event.shiftKey || drawn.shape.kind === "straight"
+					? { line: caught([spots[0], spot], event.shiftKey), shape: { kind: "straight" } }
+					: drawn,
+			);
 			onSay(isFull ? "full" : "drawing");
 		}
 	};
@@ -619,7 +712,7 @@ export const SliceStage = ({
 			const cut = cutThrough(slice, through, seed, { next: nextFor(through) });
 			onCut(cut);
 			// By the keys there's no pointer: it runs along the line from its start.
-			const opening = line && openingOf(cut, stroke ? line : [line[0], line[0]]);
+			const opening = draft && openingOf(cut, stroke ? draft.line : [draft.line[0], draft.line[0]]);
 			if (opening) {
 				play(opening);
 			}
@@ -673,6 +766,7 @@ export const SliceStage = ({
 				[x0, y0],
 				[x1, y1],
 			],
+			shape: known?.shape ?? { kind: "straight" },
 		});
 		onSay(isFull && !cutId ? "full" : "keyboard");
 	};
@@ -706,7 +800,7 @@ export const SliceStage = ({
 			const isOver = [moved[0], moved[1], lerpVec(moved[0], moved[1], 0.5)].some(
 				([x, y]) => x >= 0 && y >= 0 && x <= slice.width && y <= slice.height,
 			);
-			if (keyLine.cutId ? moveCut(keyLine.cutId, moved) : isOver) {
+			if (keyLine.cutId ? moveCut(keyLine.cutId, moved, keyLine.shape) : isOver) {
 				setKeyLine({ ...keyLine, line: moved });
 			}
 		},
@@ -726,7 +820,27 @@ export const SliceStage = ({
 			hold(sizedBy(pickedPiece, by, middle));
 		}
 	};
+	/** A line in hand bent one way, then the other, then round. */
+	const bend = () => {
+		if (!keyLine) {
+			return;
+		}
+		const { cutId, shape, line } = keyLine;
+		// One that's there already stays a line or a window.
+		const bends = BENDS.filter(({ kind }) => !cutId || kind !== "round");
+		const at = bends.findIndex(
+			(one) => one.kind === shape.kind && Math.sign(bulgeOf(one)) === Math.sign(bulgeOf(shape)),
+		);
+		if (cutId && shape.kind === "round") {
+			return;
+		}
+		const to = bends[(at + 1) % bends.length];
+		if (!cutId || moveCut(cutId, line, to)) {
+			setKeyLine({ cutId, line, shape: to });
+		}
+	};
 	const keys = [
+		{ hotkey: "B" as const, name: "Bend cut", run: () => bend() },
 		{ hotkey: "=" as const, name: "Pattern larger", run: () => sizeBy(1.1) },
 		{ hotkey: "-" as const, name: "Pattern smaller", run: () => sizeBy(1 / 1.1) },
 		{
@@ -781,19 +895,34 @@ export const SliceStage = ({
 
 	const heldId =
 		keyLine?.cutId ??
-		(gesture.current?.kind === "end" || gesture.current?.kind === "line"
+		(gesture.current && "cutId" in gesture.current && gesture.current.kind !== "press"
 			? gesture.current.cutId
 			: picked?.kind === "cut"
 				? picked.id
 				: hovered);
-	const heldCut = !line && placed.cuts.find(({ cut }) => cut.id === heldId);
+	const heldCut = !draft && placed.cuts.find(({ cut }) => cut.id === heldId);
 	/** Where a stroke has yet to cut, ahead of the pointer. */
-	const aheadOf = ({ line: [from, to], tip }: IOpening): TLine => {
-		const way = normalize(sub(to, from));
-		return [add(from, scale(way, Math.min(tip, distance(from, to)))), to];
+	const aheadOf = ({ line, shape, tip }: IOpening): TVec[] => {
+		if (shape.kind === "round") {
+			const { middle, radius } = windowIn(line);
+			const rim = circleOf(middle, radius);
+			return [...rim, rim[0]];
+		}
+		const course = courseOf(line, bulgeOf(shape));
+		const long = distance(...line);
+		const from = Math.min(tip, long);
+		return [course.at(from), ...course.between(from, long), line[1]];
 	};
 	const ahead = drawing && stroke && aheadOf(drawing);
-	const drawn = drawing && !stroke ? drawing.line : line;
+	/** One by the keys, or that cuts nothing, is seen whole. */
+	const whole =
+		drawing && !stroke
+			? drawing.shape.kind === "round"
+				? aheadOf(drawing)
+				: aheadOf({ ...drawing, tip: 0 })
+			: draft?.shape.kind === "straight" || stroke
+				? draft?.line
+				: undefined;
 	const saidPiece = pickedPiece && nameOfPiece(pickedPiece.piece);
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields
@@ -805,13 +934,13 @@ export const SliceStage = ({
 			tabIndex={0}
 			aria-label={
 				keyLine
-					? "A line to cut along. The arrow keys move it, with Shift they turn it, and Enter cuts"
+					? "A line to cut along. The arrow keys move it, with Shift they turn it, B bends it, and Enter cuts"
 					: picked
 						? `${saidPiece ? `${saidPiece}, a piece of the picture. With Shift the arrow keys slide its pattern, plus and minus size it` : "A cut. Enter takes it to move"}`
 						: `Picture of ${slice.pieces.length} ${slice.pieces.length === 1 ? "piece" : "pieces"}. Enter starts a cut, and the arrow keys pick a piece or a cut`
 			}
 			data-holds={
-				line
+				draft
 					? undefined
 					: hovered
 						? "cut"
@@ -831,16 +960,26 @@ export const SliceStage = ({
 			<canvas ref={canvas} className={styles.canvas} />
 
 			<svg className={styles.over} aria-hidden>
-				{pickedPiece && pickedPiece.outline.length > 2 && !line && (
+				{pickedPiece && pickedPiece.outline.length > 2 && !draft && (
 					<Outline spots={pickedPiece.outline.map(inRoom)} />
 				)}
 
-				{heldCut && <CutLine ends={heldCut.ends.map(inRoom) as TLine} hasHandles />}
+				{heldCut && (
+					<CutLine
+						path={heldCut.path.map(inRoom)}
+						ends={heldCut.ends.map(inRoom) as TLine}
+						middle={
+							heldCut.cut.id === picked?.id && heldCut.shape.kind !== "round" && isRoomy(heldCut)
+								? inRoom(middleOf(heldCut))
+								: null
+						}
+					/>
+				)}
 
 				{ahead ? (
-					<AheadLine ends={ahead.map(inRoom) as TLine} />
+					<AheadLine path={ahead.map(inRoom)} />
 				) : (
-					drawn && <CutLine ends={drawn.map(inRoom) as TLine} hasHandles />
+					whole && <CutLine path={whole.map(inRoom)} ends={null} middle={null} />
 				)}
 			</svg>
 		</div>
@@ -858,30 +997,43 @@ const Outline = ({ spots }: { spots: TVec[] }) => {
 	);
 };
 
-/** Where a cut will go on to from the pointer. */
-const AheadLine = ({ ends: [from, to] }: { ends: TLine }) => (
-	<g>
-		<line className={styles.aheadUnder} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+const joined = (path: TVec[]) => path.map((spot) => spot.join()).join(" ");
 
-		<line className={styles.ahead} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+/** Where a cut will go on to from the pointer. */
+const AheadLine = ({ path }: { path: TVec[] }) => (
+	<g>
+		<polyline className={styles.aheadUnder} points={joined(path)} />
+
+		<polyline className={styles.ahead} points={joined(path)} />
 	</g>
 );
 
 /** How far inside a cut's end its handle is, so it's whole at the window's edge, in px. */
 const HANDLE_IN = 9;
 
-const CutLine = ({ ends: [from, to], hasHandles }: { ends: TLine; hasHandles: boolean }) => {
-	const way = scale(normalize(sub(to, from)), Math.min(HANDLE_IN, distance(from, to) / 2));
+interface ICutLineProps {
+	path: TVec[];
+	/** Where it's taken hold of to turn it or size it, and to bend it. */
+	ends: TLine | null;
+	middle: TVec | null;
+}
+
+const CutLine = ({ path, ends, middle }: ICutLineProps) => {
+	const isClosed = path.length > 2 && distance(path[0], path[path.length - 1]) < 1;
+	const inFrom = (end: TVec, next: TVec) =>
+		isClosed ? end : add(end, scale(normalize(sub(next, end)), HANDLE_IN));
 	return (
 		<g>
-			<line className={styles.under} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+			<polyline className={`${styles.cut} ${styles.under}`} points={joined(path)} />
 
-			<line className={styles.line} x1={from[0]} y1={from[1]} x2={to[0]} y2={to[1]} />
+			<polyline className={`${styles.cut} ${styles.line}`} points={joined(path)} />
 
-			{hasHandles &&
-				[add(from, way), sub(to, way)].map(([x, y], at) => (
+			{ends &&
+				[inFrom(ends[0], path[1]), inFrom(ends[1], path[path.length - 2])].map(([x, y], at) => (
 					<circle key={at === 0 ? "from" : "to"} className={styles.handle} cx={x} cy={y} r={5} />
 				))}
+
+			{middle && <circle className={styles.handle} cx={middle[0]} cy={middle[1]} r={4} />}
 		</g>
 	);
 };

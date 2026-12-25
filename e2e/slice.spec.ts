@@ -70,4 +70,24 @@ test("a cut is taken away, and a piece given another pattern or none", async ({ 
 	await expect(button(page, "Shell")).toHaveAttribute("aria-pressed", "true");
 	await button(page, "Plain color").click();
 	await expect(button(page, "Open in generator")).toBeDisabled();
+	await page.keyboard.press("Escape");
+
+	// A ring cuts a round window, and that's there to size.
+	const box = await stage(page).boundingBox();
+	if (!box) {
+		throw new Error("no picture");
+	}
+	const at = (turn: number): [number, number] => [
+		box.x + box.width / 2 + Math.cos(turn) * 150,
+		box.y + box.height / 2 + Math.sin(turn) * 150,
+	];
+	await page.mouse.move(...at(0));
+	await page.mouse.down();
+	for (let step = 1; step <= 24; step++) {
+		await page.mouse.move(...at((step / 24) * 6));
+	}
+	await page.mouse.up();
+	await pieces(page, 2);
+	await page.keyboard.press("ArrowLeft");
+	await expect(page.getByRole("status").filter({ hasText: "This window" })).toBeVisible();
 });
