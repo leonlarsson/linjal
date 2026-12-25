@@ -70,6 +70,7 @@ import {
 	Minus,
 	MousePointer,
 	MousePointer2,
+	Move,
 	MoveHorizontal,
 	PaintBucket,
 	Palette,
@@ -271,6 +272,7 @@ const ICONS = {
 	warning: TriangleExclamationPoint,
 	// The pointer shown while a number is dragged by its label.
 	scrub: MoveHorizontal,
+	move: Move,
 } satisfies Record<string, LucideIcon>;
 
 export type TIconName = keyof typeof ICONS;

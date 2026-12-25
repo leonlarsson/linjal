@@ -166,6 +166,7 @@ import {
 	patternLineColor,
 	settingsUnderAll,
 	simpleSettingsOf,
+	sizeRangeIn,
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
@@ -3825,7 +3826,7 @@ export const PatternSettings = ({
 		? "A tile that repeats has no margin or borders: they'd show between its copies."
 		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
-	const [smallest, largest] = kind.sizeRange ?? [6, 300];
+	const [leastSize, mostSize] = sizeRangeIn(settings, pictureSize);
 	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
 		moves && isAnimate && isKeyframable(settings, path) ? (
@@ -4102,12 +4103,12 @@ export const PatternSettings = ({
 								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
 								hint={kind.sizeHint ?? "How large a cell is."}
-								value={settings.size}
-								min={smallest}
-								max={largest}
+								value={Math.max(settings.size, leastSize)}
+								min={leastSize}
+								max={mostSize}
 								step={kind.sizeStep ?? 1}
 								suffix="px"
-								track={trackOf((size) => ({ size }), [smallest, largest], kind.sizeStep)}
+								track={trackOf((size) => ({ size }), [leastSize, mostSize], kind.sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}

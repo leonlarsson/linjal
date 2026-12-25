@@ -204,6 +204,15 @@ export const sizeFor = (box: IBounds, size: number, cellsPerSquare = 1) => {
 	return Math.max(size, Math.sqrt((area * cellsPerSquare) / MOST_CELLS), 2);
 };
 
+/**
+ * The largest side of a cell with which a whole number of columns and rows is what it is for this
+ * one: a hair larger, there's a column or a row less.
+ */
+export const largestAlike = (box: IBounds, side: number) => {
+	const alikeAlong = (length: number) => length / (Math.max(Math.round(length / side), 1) - 0.5);
+	return Math.min(alikeAlong(box.maxX - box.minX), alikeAlong(box.maxY - box.minY));
+};
+
 /** A place turned by an angle (in radians) about another. */
 export const turnedAbout = (at: TVec, about: TVec, turn: number): TVec => {
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];

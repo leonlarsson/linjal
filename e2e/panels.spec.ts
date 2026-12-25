@@ -2002,8 +2002,8 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	};
 	await page.getByText("All", { exact: true }).last().click();
 	const canvas = page.getByLabel("The pattern", { exact: true });
-	// Out of the mode, a click on the picture adds nothing.
-	await canvas.click();
+	// Out of the mode, a click on the picture adds nothing. (Its middle has a handle of its own.)
+	await canvas.click({ position: { x: 40, y: 40 } });
 	await page.getByRole("button", { name: "Place on picture" }).click();
 	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
 	const middle = async () => {
@@ -2233,7 +2233,7 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	await expect.poll(async () => (await shapes()).length).toBe(2);
 	const kept = await shapes();
 	await page.keyboard.press("Escape");
-	await expect(placed).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Done placing/ })).toHaveCount(0);
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
 	await expect.poll(shapes).toEqual(kept);
 	await page.getByRole("button", { name: "Remove star 2" }).click();
@@ -2456,7 +2456,7 @@ test("a ball is put in an Engraving on the picture and dragged there, stays when
 	await expect.poll(async () => (await placed())[0][0]).toBeLessThan(added[0] - 0.05);
 	const [dragged] = await placed();
 	await page.keyboard.press("Escape");
-	await expect(handle).toHaveCount(0);
+	await expect(page.getByRole("button", { name: /^Done placing/ })).toHaveCount(0);
 	await page.getByRole("button", { name: /^Shuffle/ }).click();
 	await expect.poll(async () => (await placed())[0]).toEqual(dragged);
 	const undo = page.getByRole("button", { name: "Undo", exact: true });
