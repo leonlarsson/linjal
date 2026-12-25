@@ -116,7 +116,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		}),
 		tells: () => ({
 			title: "That's how you change it",
-			text: "For more settings, press All at the bottom. To make it move, press Animate.",
+			text: "For more settings, press All at the bottom.",
 		}),
 	},
 	take: {
