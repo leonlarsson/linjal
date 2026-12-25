@@ -270,6 +270,35 @@ export const finestScreenSize = (
 			1e-6,
 	);
 
+/**
+ * Carries the color along a picture's edges on past them, so a row or a cell that an edge cuts
+ * through is as bright as the part of it that shows, and not mixed with the nothing outside.
+ */
+const carriedOut = (
+	seen: Uint8Array | Uint8ClampedArray | Float32Array,
+	{ width, height, inside }: { width: number; height: number; inside: IBounds },
+) => {
+	const firstX = clamp(Math.ceil(inside.minX - 1e-6), 0, width - 1);
+	const lastX = clamp(Math.floor(inside.maxX + 1e-6) - 1, firstX, width - 1);
+	const firstY = clamp(Math.ceil(inside.minY - 1e-6), 0, height - 1);
+	const lastY = clamp(Math.floor(inside.maxY + 1e-6) - 1, firstY, height - 1);
+	for (let y = firstY; y <= lastY; y++) {
+		const from = y * width;
+		for (let x = 0; x < firstX; x++) {
+			seen.copyWithin((from + x) * 4, (from + firstX) * 4, (from + firstX + 1) * 4);
+		}
+		for (let x = lastX + 1; x < width; x++) {
+			seen.copyWithin((from + x) * 4, (from + lastX) * 4, (from + lastX + 1) * 4);
+		}
+	}
+	for (let y = 0; y < height; y++) {
+		const nearest = clamp(y, firstY, lastY);
+		if (nearest !== y) {
+			seen.copyWithin(y * width * 4, nearest * width * 4, (nearest + 1) * width * 4);
+		}
+	}
+};
+
 export const screened = (
 	groups: IDrawGroup[],
 	finish: TScreen,
@@ -298,6 +327,16 @@ export const screened = (
 		height: rows * places,
 		matrix: multiply(toPlaces, invert(sheet.matrix)),
 		ground: sheet.ground ?? finish.screenColor,
+	});
+	carriedOut(seen, {
+		width: pixels,
+		height: rows * places,
+		inside: {
+			minX: (box.minX - x) * across,
+			minY: (box.minY - y) * down,
+			maxX: (box.maxX - x) * across,
+			maxY: (box.maxY - y) * down,
+		},
 	});
 	const look: IStrokeLook = {
 		cell: cellWidth,

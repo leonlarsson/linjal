@@ -132,11 +132,11 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
-	["screen", { kind: "screen" }, "f8b9ad1b5ac3459c"],
+	["screen", { kind: "screen" }, "c704abb60c0b8eea"],
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
-		"349e4322190c0115",
+		"17107f328b84d424",
 	],
 	[
 		"screen of strokes given by hand",
@@ -147,12 +147,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"6fe151e9bfb9d05e",
+		"fc9bd41d6016416c",
 	],
 	[
 		"screen of cells on dark paper",
 		{ kind: "screen" },
-		"02b2fb94f4c09254",
+		"4ce870d3c66dd90c",
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
