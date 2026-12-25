@@ -5,7 +5,8 @@
 	position: relative;
 	flex: 1;
 	min-height: 0;
-	overflow: hidden;
+	/* Not `hidden`, which the browser still scrolls, to bring what has the keyboard into view. */
+	overflow: clip;
 	background: var(--bg);
 	container: explore / size;
 	touch-action: none;
