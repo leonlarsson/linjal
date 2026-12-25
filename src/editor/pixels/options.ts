@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import { LETTERS } from "#/doc/pixels/letters";
 import { SHADES } from "#/doc/pixels/ramps";
 import type { TOwnColor } from "#/doc/pixels/schema";
 import {
@@ -42,7 +43,7 @@ const readIsOffered = () => {
 
 type TKeptOptions = Pick<
 	IToolOptions,
-	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled"
+	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled" | "letters"
 >;
 
 /** The block that a click puts down, as it'll be. */
@@ -116,6 +117,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		mirror: "none",
 		wraps: false,
 		isFilled: true,
+		letters: LETTERS,
 		pixelSize: null,
 		squareSide: null,
 		showsGrid: true,

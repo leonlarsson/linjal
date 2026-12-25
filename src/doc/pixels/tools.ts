@@ -1,5 +1,6 @@
 import { type IDrawnPixels, NOTHING } from "./draw";
 import { clamp, ditherAt, hashAt, seededRandom } from "./field";
+import { type ILettersInHand, LETTERS, spotsOfText } from "./letters";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "./paint";
 import { SHADES } from "./ramps";
 import { type IMask, isInMask } from "./selection";
@@ -30,6 +31,7 @@ export interface IToolOptions {
 	/** What goes off one side comes in at the other, for a tile that repeats. */
 	wraps: boolean;
 	isFilled: boolean;
+	letters: ILettersInHand;
 	seed: number;
 }
 
@@ -211,7 +213,7 @@ export const newCanvas = (
 export type TSpot = readonly [x: number, y: number];
 export type TToolGroup = "draw" | "nature" | "light" | "change";
 /** `tip` is a brush whose shape and hardness are one's own, besides its size. */
-type TOption = "size" | "tip" | "color" | "ink" | "fill";
+type TOption = "size" | "tip" | "color" | "ink" | "fill" | "text";
 
 export interface IPixelTool {
 	id: string;
@@ -474,6 +476,52 @@ export const TOOLS: readonly IPixelTool[] = [
 						c.ink(left + u, y - v);
 					}
 				}
+			}
+		},
+	},
+	{
+		id: "box",
+		name: "Isometric box",
+		group: "draw",
+		hint: "Drag from corner to corner. Shift: a cube.",
+		tags: "cube block isometric 3d tile",
+		takes: ["color"],
+		drag: (c, from, to) => {
+			const { x, y, w: across, h } = boxBetween(from, to);
+			const w = Math.max(across - (across % 2), 4);
+			const left = Math.round(x - (w - 1) / 2);
+			const [half, topHeight] = [w / 2, Math.round(w / 2)];
+			const wall = Math.max(h - topHeight, 0);
+			const top = y - topHeight - wall + 1;
+			const { of, shade, isLit } = c.options;
+			const put = (u: number, v: number, by: number) =>
+				c.put(left + u, top + v, of, clamp(shade + by, 0, SHADES - 1), 0, 0, !isLit);
+			for (let u = 0; u < w; u++) {
+				// Two along for every one down, as clean as a slanted line gets in pixels.
+				const reach = Math.floor((half - Math.abs(u + 0.5 - half) + 1) / 2 + 0.25);
+				const first = Math.max(Math.round(topHeight / 2) - reach, 0);
+				const last = Math.min(Math.round(topHeight / 2) + reach, topHeight);
+				for (let v = first; v < last; v++) {
+					put(u, v, v === last - 1 && wall > 0 ? 2 : 1);
+				}
+				for (let v = 0; v < wall; v++) {
+					put(u, last + v, u < half ? 0 : -2);
+				}
+			}
+		},
+	},
+	{
+		id: "text",
+		name: "Text",
+		group: "draw",
+		key: "T",
+		hint: "Type it in the bar, then click where it goes.",
+		tags: "letters words type font",
+		takes: ["ink", "text"],
+		drag: (c, _from, [x, y]) => {
+			const { text, face, size } = c.options.letters;
+			for (const [u, v] of spotsOfText(text, face, size)) {
+				c.ink(x + u, y + v);
 			}
 		},
 	},
@@ -950,8 +998,12 @@ export const TOOLS: readonly IPixelTool[] = [
 export const reachOf = (
 	{ id, takes }: IPixelTool,
 	{ size, shape }: Pick<IBrushTip, "size" | "shape">,
+	letters: ILettersInHand = LETTERS,
 ): TSpot[] => {
 	const spots: TSpot[] = [];
+	if (takes.includes("text")) {
+		return spotsOfText(letters.text, letters.face, letters.size);
+	}
 	if (id === "nib") {
 		for (let k = 0; k < size; k++) {
 			const q = k - Math.floor(size / 2);

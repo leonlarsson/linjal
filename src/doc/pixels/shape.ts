@@ -1,7 +1,7 @@
 import type { IBounds } from "#/lib/math";
 
 import { rectShape } from "../makers";
-import type { TShape } from "../schema";
+import type { TDoc, TShape } from "../schema";
 
 import type { TSets } from "./block";
 import { blocksHere } from "./blockLoader";
@@ -53,6 +53,37 @@ export const squareWithin = (width: number, height: number, side: number) => {
 		maxX: minX + across,
 		maxY: minY + across,
 	});
+};
+
+/**
+ * How large on the page the pixels of a drawing are, when it's pixel pictures that share one grid and
+ * nothing else, so it can be exported at so many px a pixel; null for anything else.
+ */
+export const pixelSizeIn = ({ shapes }: Pick<TDoc, "shapes">): number | null => {
+	let size: number | null = null;
+	for (const shape of shapes) {
+		if (shape.isHidden) {
+			continue;
+		}
+		const { x, y, rotation, scaleX, scaleY } = shape.transform;
+		if (!shape.pixels || rotation !== 0 || scaleX !== 1 || scaleY !== 1) {
+			return null;
+		}
+		const [xs, ys] = [shape.points.map((p) => p.x), shape.points.map((p) => p.y)];
+		const [left, top] = [Math.min(...xs), Math.min(...ys)];
+		const [across, down] = [
+			(Math.max(...xs) - left) / shape.pixels.width,
+			(Math.max(...ys) - top) / shape.pixels.height,
+		];
+		const isOnGrid = [(left + x) / across, (top + y) / across].every(
+			(at) => Math.abs(at - Math.round(at)) < 1e-6,
+		);
+		if (Math.abs(across - down) > 1e-6 || !isOnGrid || (size !== null && size !== across)) {
+			return null;
+		}
+		size = across;
+	}
+	return size !== null && size > 1 ? size : null;
 };
 
 /** Whether anything shows of a picture. */

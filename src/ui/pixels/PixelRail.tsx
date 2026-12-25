@@ -26,6 +26,7 @@ const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: "line", icon: "line" },
 	{ id: "rectangle", icon: "rect" },
 	{ id: "ellipse", icon: "ellipse" },
+	{ id: "text", icon: "text" },
 	{ id: "fill", icon: "bucket" },
 	{ id: "gradient", icon: "gradient" },
 ];

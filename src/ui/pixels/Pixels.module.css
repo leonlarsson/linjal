@@ -119,3 +119,13 @@
 	gap: 6px;
 	padding-top: 4px;
 }
+
+/* What the Text tool puts down, in the bar. */
+.words {
+	width: 180px;
+}
+
+.face {
+	flex: none;
+	min-width: 104px;
+}

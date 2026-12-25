@@ -159,7 +159,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const frameId = frameInHand(pixels);
 	const shown = pictureOf(pixels, frameId);
 	const paint = copyOfPaint(paintOf(pixels, layer, frameId));
-	const { shade, texture, isLit, mirror, wraps, isFilled } = options;
+	const { shade, texture, isLit, mirror, wraps, isFilled, letters } = options;
 	const tip = tipOf(options, tool);
 	const toolOptions: IToolOptions = {
 		// One of another picture's own colors, say.
@@ -170,6 +170,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		mirror,
 		wraps,
 		isFilled,
+		letters,
 		size: tip.size,
 		tipShape: tip.shape,
 		hardness: tip.hardness,
@@ -273,7 +274,7 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	const penAt = (hard: number | undefined) => penTip(pixelOptions(), now.options, hard);
 	const under = spotAt(doc);
 	const pen = penAt(pressure);
-	const isLine = !["rectangle", "ellipse"].includes(tool.id);
+	const isLine = !["rectangle", "ellipse", "box"].includes(tool.id);
 	// A straight part of a stroke starts where Shift was pressed, and one goes on by hand from its end.
 	const start = (tool.dab && path.at(-1)?.spot) || from;
 	const spot = isStraight ? straightened(start, under, isLine) : under;

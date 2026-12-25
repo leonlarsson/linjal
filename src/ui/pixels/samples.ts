@@ -24,6 +24,7 @@ const OPTIONS: IToolOptions = {
 	mirror: "none",
 	wraps: false,
 	isFilled: true,
+	letters: { text: "Aa", face: "tall", size: 2 },
 	seed: 5,
 };
 
@@ -101,7 +102,18 @@ const toolSample = (tool: IPixelTool, dress: TDress) =>
 			hardness: tool.hardness ?? 1,
 		};
 		if (!tool.dab) {
-			draw(pixels, paint, id, options, changesThings ? [12, 14] : [3, 5], [36, 20]);
+			const to =
+				id === "text"
+					? ([8, 6] as const)
+					: id === "box"
+						? ([34, 24] as const)
+						: ([36, 20] as const);
+			const from = changesThings
+				? ([12, 14] as const)
+				: id === "box"
+					? ([7, 2] as const)
+					: ([3, 5] as const);
+			draw(pixels, paint, id, options, from, to);
 			return;
 		}
 		const [layer] = pixels.layers;

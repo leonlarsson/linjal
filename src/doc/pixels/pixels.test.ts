@@ -10,6 +10,7 @@ import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg";
 
 import { drawPixels, NOTHING, paintOf, pictureOf, placeAt } from "./draw";
+import { LETTERS } from "./letters";
 import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";
 import { SHADES } from "./ramps";
 import { colorIdsOf, isPaintLayer, newPixels, PixelsSchema, type TPixels } from "./schema";
@@ -28,6 +29,7 @@ const OPTIONS: IToolOptions = {
 	mirror: "none",
 	wraps: false,
 	isFilled: true,
+	letters: LETTERS,
 	seed: 1,
 };
 

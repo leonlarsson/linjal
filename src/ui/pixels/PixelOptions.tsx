@@ -22,6 +22,7 @@ import { useEditor } from "#/editor/store";
 import {
 	IconButton,
 	InlineNumber,
+	InlineText,
 	LabeledSwitch,
 	Menu,
 	MenuCheckboxItem,
@@ -33,6 +34,8 @@ import {
 } from "../kit";
 
 import { usePicture } from "./usePicture";
+
+import styles from "./Pixels.module.css";
 
 const MIRRORS: { value: IToolOptions["mirror"]; label: string; name: string }[] = [
 	{ value: "none", label: "Off", name: "Mirror: off" },
@@ -135,6 +138,7 @@ export const PixelOptions = () => {
 		wraps,
 		pixelSize,
 		squareSide,
+		letters,
 		texture,
 		hasPen,
 		penChanges,
@@ -216,6 +220,41 @@ export const PixelOptions = () => {
 						suffix="%"
 						width={116}
 						onChange={(hardness) => setTip(tool, { hardness: hardness / 100 })}
+					/>
+				</>
+			)}
+
+			{tool?.takes.includes("text") && (
+				<>
+					<div className={styles.words}>
+						<InlineText
+							label="Text to put down"
+							value={letters.text}
+							onType={(text) => set({ letters: { ...letters, text } })}
+							onChange={(text) => set({ letters: { ...letters, text } })}
+						/>
+					</div>
+
+					<div className={styles.face}>
+						<Segmented
+							label="Letters"
+							value={letters.face}
+							options={[
+								{ value: "tall", label: "Tall" },
+								{ value: "small", label: "Small" },
+							]}
+							onChange={(face) => set({ letters: { ...letters, face } })}
+						/>
+					</div>
+
+					<InlineNumber
+						label="Letter size"
+						value={letters.size}
+						min={1}
+						max={16}
+						suffix="×"
+						width={116}
+						onChange={(size) => set({ letters: { ...letters, size: Math.round(size) } })}
 					/>
 				</>
 			)}

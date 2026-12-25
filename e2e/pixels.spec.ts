@@ -376,3 +376,39 @@ test("a small picture is started, its pixels are named, and its frames play whil
 	await expect(page.getByRole("button", { name: "Pause preview" })).toBeVisible();
 	expect(await read(page, (s) => [s.time, s.isPlaying])).toEqual([time, false]);
 });
+
+test("text goes where it's clicked, and exports with a px for each pixel", async ({ page }) => {
+	await openPixels(page);
+	await page.getByRole("button", { name: "Size of the picture" }).click();
+	await page.getByRole("menuitemradio", { name: "64 × 64 pixels" }).click();
+	await expect(page.getByRole("menu")).toHaveCount(0);
+	await page.keyboard.press("t");
+	await page.getByRole("textbox", { name: "Text to put down" }).fill("Åre");
+	await page.mouse.click(700, 330);
+	const { made, wanted, size } = await page.evaluate(async () => {
+		const load = (path: string) => import(/* @vite-ignore */ path);
+		const { doc } = globalThis.__editorStore.getState();
+		const { renderToCanvas } = await load("/src/render/drawCanvas.ts");
+		const { buildDisplayList } = await load("/src/doc/displayList.ts");
+		const { pictureOf } = await load("/src/doc/pixels/draw.ts");
+		const { pixelSizeIn } = await load("/src/doc/pixels/shape.ts");
+		const { pixels } = doc.shapes[0];
+		if (!pixels) {
+			throw new Error("No picture");
+		}
+		const canvas = renderToCanvas(buildDisplayList(doc, 0), 1 / pixelSizeIn(doc));
+		const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+		const { at } = pictureOf(pixels, pixels.frames[0].id);
+		const inked = (i: number) => data[i * 4 + 1] > 100;
+		return {
+			size: [canvas.width, canvas.height],
+			made: Array.from(at as Uint16Array, (_, i) => i).filter(inked),
+			wanted: Array.from(at as Uint16Array, (one, i) => (one === 0xffff ? -1 : i)).filter(
+				(i) => i >= 0,
+			),
+		};
+	});
+	expect(size).toEqual([64, 64]);
+	expect(wanted.length).toBeGreaterThan(20);
+	expect(made).toEqual(wanted);
+});
