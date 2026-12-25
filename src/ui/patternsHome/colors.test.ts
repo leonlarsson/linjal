@@ -62,11 +62,7 @@ describe("the colors of the patterns' start page", () => {
 		for (const { wall, colors } of pages) {
 			const paint = signsPaint(colors, wall);
 			const [one, two, three] = ["one", "two", "three"].map((sign) => paint[`--sign-${sign}`]);
-			const beside = [
-				...[one, two, three].map((sign) => [sign, wall]),
-				...[one, three, paint["--sign-frame"]].map((other) => [other, two]),
-				[paint["--sign-frame"], three],
-			];
+			const beside = [...[one, two, three].map((sign) => [sign, wall]), [one, two], [three, two]];
 			for (const [color, other] of beside) {
 				expect(distanceOf(color, other)).toBeGreaterThan(TOLD_APART);
 			}

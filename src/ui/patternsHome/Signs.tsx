@@ -21,15 +21,13 @@ const SIGNS = {
 	),
 	explore: (
 		<>
-			<rect x="9" y="5" width="190" height="190" />
+			<circle cx="100" cy="100" r="86" />
 
-			<rect x="37" y="33" width="134" height="134" />
+			<circle cx="100" cy="100" r="62" />
 
-			<rect x="60" y="56" width="88" height="88" />
+			<circle cx="100" cy="100" r="40" />
 
-			<rect x="78" y="74" width="52" height="52" />
-
-			<rect x="91" y="87" width="26" height="26" />
+			<circle cx="100" cy="100" r="20" />
 		</>
 	),
 	slice: (
@@ -115,8 +113,6 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 	}
 	const [first = light, second = darkOrLight(dark, (one) => isApart(one, [wall, first]))] = found;
 	const third = found[2] ?? first;
-	// The signs beside it are the second and the third: its outermost square is in neither's color.
-	const frame = darkOrLight(dark, (one) => isApart(one, [second, third]));
 	const wordsOn = (block: string) => inkOn(block, [dark, light], WORDS_LEAST);
 	return {
 		"--sign-one": first,
@@ -125,7 +121,5 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 		"--on-sign-one": wordsOn(first),
 		"--on-sign-two": wordsOn(second),
 		"--on-sign-three": wordsOn(third),
-		"--sign-dark": dark,
-		"--sign-frame": frame,
 	};
 };
