@@ -13,7 +13,8 @@
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
- *   opens, with its name in a corner.
+ *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
+ *   small and without the name, which the patterns' start page shows on a phone or a tablet.
  *
  * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
  * is taken out.
@@ -59,6 +60,9 @@ const SLICE_STILLS = [
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
+const TILES_OUT = `${ROOT}public/example-tiles/`;
+/** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
+const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
 /** What examples are made at. */
@@ -334,6 +338,24 @@ const drawnIn = (app, id, { scale, height, at }) =>
 		{ id, scale, height, at },
 	);
 
+/** An example's small picture, made of its preview. */
+const saveTile = async (card, id) => {
+	const preview = readFileSync(`${EXAMPLES_OUT}${id}.jpg`).toString("base64");
+	const small = await card.evaluate(
+		async ({ from, width, height, left, across, quality }) => {
+			const image = Object.assign(new Image(), { src: from });
+			await image.decode();
+			const canvas = Object.assign(document.createElement("canvas"), { width, height });
+			const context = canvas.getContext("2d");
+			context.imageSmoothingQuality = "high";
+			context.drawImage(image, left, 0, across, (across * height) / width, 0, 0, width, height);
+			return canvas.toDataURL("image/webp", quality);
+		},
+		{ from: `data:image/jpeg;base64,${preview}`, ...TILE },
+	);
+	writeFileSync(`${TILES_OUT}${id}.webp`, Buffer.from(small.split(",")[1], "base64"));
+};
+
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
@@ -406,10 +428,12 @@ try {
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
-	mkdirSync(EXAMPLES_OUT, { recursive: true });
-	for (const file of readdirSync(EXAMPLES_OUT)) {
-		if (!examples.some(({ id }) => file === `${id}.jpg`)) {
-			unlinkSync(`${EXAMPLES_OUT}${file}`);
+	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
+		mkdirSync(folder, { recursive: true });
+		for (const file of readdirSync(folder)) {
+			if (!examples.some(({ id }) => id === file.replace(/\.\w+$/, ""))) {
+				unlinkSync(`${folder}${file}`);
+			}
 		}
 	}
 	const card = await browser.newPage({ viewport: SIZE });
@@ -486,6 +510,13 @@ try {
 		await card.setContent(exampleCardOf({ app: name, name: title, picture, top }));
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
+		await saveTile(card, id);
+	}
+	// Those that have a preview and no small picture yet.
+	for (const { id } of examples) {
+		if (!existsSync(`${TILES_OUT}${id}.webp`)) {
+			await saveTile(card, id);
+		}
 	}
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);
