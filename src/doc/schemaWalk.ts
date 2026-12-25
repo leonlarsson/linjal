@@ -10,6 +10,8 @@ export interface ISchemaDef {
 	items?: z.ZodType[];
 	options?: z.ZodType[];
 	valueType?: z.ZodType;
+	/** What something that's changed as it's read is read as in the end. */
+	out?: z.ZodType;
 }
 
 export const defOf = (schema: z.ZodType) => schema.def as unknown as ISchemaDef;
@@ -74,6 +76,9 @@ export const numbersIn = (schema: z.ZodType, roots: Map<z.ZodType, string> = new
 				for (const item of def.items ?? []) {
 					walk(item, at("*"));
 				}
+				return;
+			case "pipe":
+				walk(def.out as z.ZodType, path);
 				return;
 			case "union":
 				for (const option of def.options ?? []) {

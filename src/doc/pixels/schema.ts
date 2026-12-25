@@ -97,7 +97,8 @@ export type TPaintBox = z.output<typeof PaintBoxSchema>;
 const PaintSchema = z
 	.array(z.union([PaintRowsSchema, PaintBoxSchema]))
 	.default([])
-	.transform((boxes): TPaintBox[] => boxes.flat());
+	.transform((boxes): TPaintBox[] => boxes.flat())
+	.pipe(z.array(PaintBoxSchema));
 
 const layerShape = {
 	id: IdSchema,
