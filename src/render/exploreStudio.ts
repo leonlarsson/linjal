@@ -55,8 +55,15 @@ interface IDrawing {
 	reject: (reason: unknown) => void;
 }
 
-/** How many pictures are kept: a few walls back and on, and the large ones of the last few. */
-const MOST_KEPT = { small: 96, large: 6 };
+/**
+ * How many pixels of pictures are kept, at 4 bytes each: a few walls back and on, and a large one
+ * or two. By their pixels and not their number, as on a fine screen each takes several times more.
+ */
+const MOST_KEPT = { small: 16e6, large: 5e6 };
+/** How many of those tried for a wall are held on to: one taken after that is drawn again. */
+const MOST_TRIED = 12;
+
+const pixelsOf = ({ width, height }: ImageBitmap) => width * height;
 
 const purposeOf = ({ what, step }: TExploreWish) =>
 	what === "six" ? `six ${wallKeyOf(step)}` : `${what} ${step.id}`;
@@ -66,7 +73,8 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		start: startPatternWorker,
 		workOf: (work) => work,
 		makeHere: (work) => (work.kind === "variation" ? makeVariation(work) : makeWhole(work)),
-		restMs: 20_000,
+		// Each holds a hundred megabytes or more, and is back in a moment.
+		restMs: 6_000,
 	});
 	const pictures = {
 		small: new Map<string, ImageBitmap>(),
@@ -117,11 +125,14 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		const kept = pictures[size];
 		kept.delete(id);
 		kept.set(id, image);
+		let pixels = [...kept.values()].reduce((sum, one) => sum + pixelsOf(one), 0);
 		for (const [oldest, old] of kept) {
-			if (kept.size <= MOST_KEPT[size]) {
+			if (pixels <= MOST_KEPT[size]) {
 				break;
 			}
-			if (!ranks.has(`${size} ${oldest}`)) {
+			// What's wanted now is never let go of, nor what has just been made.
+			if (oldest !== id && !ranks.has(`${size} ${oldest}`)) {
+				pixels -= pixelsOf(old);
 				kept.delete(oldest);
 				begun.delete(`${size} ${oldest}`);
 				old.close();
@@ -178,6 +189,11 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 				width: widths.small,
 			});
 			images.set(settings, image);
+			if (images.size > MOST_TRIED) {
+				const [[oldest, old]] = images;
+				images.delete(oldest);
+				old.close();
+			}
 			return look;
 		};
 		await pickVariations(

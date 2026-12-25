@@ -4,7 +4,7 @@ import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
-import { renderToCanvas } from "./drawCanvas";
+import { bitmapFrom, renderToCanvas } from "./drawCanvas";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
 import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
@@ -100,13 +100,13 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 
 export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
 	const list = buildDisplayList(docOfPicture(picture), 0);
-	return createImageBitmap(renderToCanvas(list, width / list.width));
+	return bitmapFrom(renderToCanvas(list, width / list.width));
 };
 
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
 	const { maxX: width, maxY: height } = options.box;
 	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
-	return createImageBitmap(renderToCanvas(list, scale));
+	return bitmapFrom(renderToCanvas(list, scale));
 };
 
 type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece;
