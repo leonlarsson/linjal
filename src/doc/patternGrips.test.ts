@@ -65,23 +65,27 @@ const drawnAt = (settings: ReturnType<typeof startingSettingsOf>, size: number) 
 describe("where a size starts", () => {
 	const sized = PATTERN_KINDS.filter(({ uses }) => uses.includes("size"));
 
-	it.each(sized.map(({ id }) => id))("is where %s begins to change", (id) => {
-		const { sizeRange, sizeStep = 1 } = patternKindOf(id);
-		const start = startingSettingsOf(id);
-		// What bends Op art goes on changing a little under the finest its figures get.
-		const settings = { ...start, opArt: { ...start.opArt, warps: [], tunnels: [] } };
-		const [least] = sizeRangeIn(settings, PICTURE);
-		const { pull } = patternGripsOf({ ...settings, size: 1 }, PICTURE);
-		expect(pull).toMatchObject({ least, value: least });
-		const atLeast = drawnAt(settings, least);
-		expect(drawnAt(settings, least + sizeStep) === atLeast).toBe(false);
-		const [usual] = sizeRange ?? SIZE_LIMITS;
-		const under = Math.ceil(finestSizeIn(settings, PICTURE) / sizeStep - 1e-6) * sizeStep;
-		if (under - sizeStep > usual) {
-			// Under it there's nothing more to have.
-			expect(drawnAt(settings, under - sizeStep) === drawnAt(settings, usual)).toBe(true);
-		}
-	}, 60_000);
+	it.each(sized.map(({ id }) => id))(
+		"is where %s begins to change",
+		(id) => {
+			const { sizeRange, sizeStep = 1 } = patternKindOf(id);
+			const start = startingSettingsOf(id);
+			// What bends Op art goes on changing a little under the finest its figures get.
+			const settings = { ...start, opArt: { ...start.opArt, warps: [], tunnels: [] } };
+			const [least] = sizeRangeIn(settings, PICTURE);
+			const { pull } = patternGripsOf({ ...settings, size: 1 }, PICTURE);
+			expect(pull).toMatchObject({ least, value: least });
+			const atLeast = drawnAt(settings, least);
+			expect(drawnAt(settings, least + sizeStep) === atLeast).toBe(false);
+			const [usual] = sizeRange ?? SIZE_LIMITS;
+			const under = Math.ceil(finestSizeIn(settings, PICTURE) / sizeStep - 1e-6) * sizeStep;
+			if (under - sizeStep > usual) {
+				// Under it there's nothing more to have.
+				expect(drawnAt(settings, under - sizeStep) === drawnAt(settings, usual)).toBe(true);
+			}
+		},
+		60_000,
+	);
 
 	it("is by the style, and by the room inside the margin", () => {
 		const poster = { ...startingSettingsOf("nuIndustrial"), variant: "poster" as const };
