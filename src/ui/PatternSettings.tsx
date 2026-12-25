@@ -221,6 +221,7 @@ import {
 	type TPatternSettings,
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
+import { thrownApart } from "#/editor/randomize";
 import { mixColors } from "#/lib/color";
 import { matchesFilter } from "#/lib/matchesFilter";
 import { round } from "#/lib/math";
@@ -4258,7 +4259,7 @@ export const PatternSettings = ({
 		<>
 			<Throws
 				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
+				onRandomize={() => throwSettings(thrownApart(base, pictureSize))}
 				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
 				onShuffle={shuffle}
 				onReset={() => {
