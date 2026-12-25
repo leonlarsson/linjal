@@ -228,14 +228,16 @@ interface IDrawOptions {
 	box?: IPixelBox;
 	/** Only this layer, hidden or not. */
 	layerId?: string;
+	/** As this frame has it; the first unless given. */
+	frameId?: string;
 	/** Paint to draw in place of a layer's own. */
 	inHand?: { layerId: string; paint: IPaint };
 }
 
-/** Draws a picture as its first frame has it. */
+/** Draws a picture as one of its frames has it. */
 export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnPixels => {
 	const { width, height } = pixels;
-	const { into, layerId, inHand } = options;
+	const { into, layerId, inHand, frameId } = options;
 	const box = options.box ?? { left: 0, top: 0, right: width, bottom: height };
 	const drawn = into ?? newDrawnPixels(width, height);
 	if (into) {
@@ -253,7 +255,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 			continue;
 		}
 		if (isPaintLayer(layer)) {
-			const paint = inHand?.layerId === layer.id ? inHand.paint : paintOf(pixels, layer);
+			const paint = inHand?.layerId === layer.id ? inHand.paint : paintOf(pixels, layer, frameId);
 			drawPaint(drawn, paint, light, box);
 		} else if (isBlockLayer(layer)) {
 			for (const placed of layer.blocks) {
@@ -278,10 +280,24 @@ export const placeAt = ({ width, height, at }: IDrawnPixels, [x, y]: readonly [n
 	return value === NOTHING ? null : value;
 };
 
-const pictures = keepLately<TPixels, IPixelPicture>(24_000_000);
+const pictures = keepLately<object, IPixelPicture>(24_000_000);
 
-export const rememberPicture = (pixels: TPixels, picture: IPixelPicture) => {
-	pictures.set(pixels, picture, picture.width * picture.height);
+const frameKeys = new WeakMap<TPixels, Map<string, object>>();
+
+/** What one frame of a picture is kept by: the picture itself for the first, which most have alone. */
+const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): object => {
+	if (frameId === pixels.frames[0].id) {
+		return pixels;
+	}
+	const keys = frameKeys.get(pixels) ?? new Map<string, object>();
+	frameKeys.set(pixels, keys);
+	const key = keys.get(frameId) ?? {};
+	keys.set(frameId, key);
+	return key;
+};
+
+export const rememberPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: string) => {
+	pictures.set(keyOfFrame(pixels, frameId), picture, picture.width * picture.height);
 };
 
 /** A stroke's pictures while it's drawn, one a move, all in the same pixels: kept by nothing else. */
@@ -291,13 +307,14 @@ export const showPicture = (pixels: TPixels, picture: IPixelPicture) => {
 	picturesInHand.set(pixels, picture);
 };
 
-/** What a shape's pixels look like: kept, so a still picture is worked out once. */
-export const pictureOf = (pixels: TPixels): IPixelPicture => {
-	let picture = picturesInHand.get(pixels) ?? pictures.get(pixels);
+/** What a shape's pixels look like in a frame (the first unless given): kept, so it's worked out once. */
+export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
+	const key = keyOfFrame(pixels, frameId);
+	let picture = picturesInHand.get(pixels) ?? pictures.get(key);
 	if (!picture) {
-		picture = { ...drawPixels(pixels), table: tableOf(pixels) };
+		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
 		if (blocksHere() || !hasBlocks(pixels)) {
-			rememberPicture(pixels, picture);
+			rememberPicture(pixels, picture, frameId);
 		}
 	}
 	return picture;

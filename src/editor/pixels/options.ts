@@ -22,6 +22,12 @@ export const PICK_ID = "pick";
 /** And putting a block down. */
 export const PLACE_ID = "place";
 
+/** And selecting pixels. */
+export const SELECT_ID = "select";
+
+/** How pixels are selected: by a box or an ellipse, by a line drawn round them, or by their color. */
+export type TSelectKind = "box" | "ellipse" | "lasso" | "color";
+
 /** Kept in this browser: whether the pixel tools are shown here at all while they're being built. */
 const OFFERED_KEY = `${APP_NAME.toLowerCase()}:pixels`;
 
@@ -51,7 +57,7 @@ export interface IBlockInHand {
 export interface IPixelOptions extends TKeptOptions {
 	/** Whether this browser shows the pixel tools: once their own address was opened in it. */
 	isOffered: boolean;
-	/** One of the pixel tools, `PICK_ID` or `PLACE_ID`. */
+	/** One of the pixel tools, `PICK_ID`, `PLACE_ID` or `SELECT_ID`. */
 	toolId: string;
 	/** What a click with the eyedropper goes back to. */
 	toolBeforePick: string;
@@ -70,6 +76,9 @@ export interface IPixelOptions extends TKeptOptions {
 	variesBlocks: boolean;
 	/** How far apart blocks come while the pointer's dragged, in their own widths. */
 	blockSpacing: number;
+	selectKind: TSelectKind;
+	/** Whether a color is selected wherever it is, and not only where it hangs together. */
+	selectsAnywhere: boolean;
 	/** The blocks picked in the picture in hand. */
 	pickedBlockIds: string[];
 	set: (options: Partial<IPixelOptions>) => void;
@@ -95,6 +104,8 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		block: null,
 		variesBlocks: true,
 		blockSpacing: 1,
+		selectKind: "box",
+		selectsAnywhere: false,
 		pickedBlockIds: [],
 		set: (options) => set(options),
 	})),
@@ -117,7 +128,11 @@ export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTo
 	toolOf(toolId);
 
 export const nameOfPixelTool = ({ toolId }: Pick<IPixelOptions, "toolId">) =>
-	toolId === PLACE_ID ? "Place block" : (toolOf(toolId)?.name ?? "Eyedropper");
+	toolId === PLACE_ID
+		? "Place block"
+		: toolId === SELECT_ID
+			? "Select pixels"
+			: (toolOf(toolId)?.name ?? "Eyedropper");
 
 /** What a tool touches the picture with. */
 export const tipOf = (

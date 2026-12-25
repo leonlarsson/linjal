@@ -2,6 +2,7 @@ import { type IDrawnPixels, NOTHING } from "./draw";
 import { clamp, ditherAt, hashAt, seededRandom } from "./field";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "./paint";
 import { SHADES } from "./ramps";
+import { type IMask, isInMask } from "./selection";
 import { textureOf } from "./textureList";
 import { texelAt } from "./textures";
 
@@ -78,6 +79,8 @@ export const newCanvas = (
 	before: IDrawnPixels,
 	colorIds: readonly string[],
 	options: IToolOptions,
+	/** Only what's in it changes. */
+	mask: IMask | null = null,
 ): ICanvas => {
 	const { width, height } = paint;
 	const seen = new Uint8Array(width * height);
@@ -103,7 +106,7 @@ export const newCanvas = (
 		const one = (a: number, b: number, fx: number, fy: number) => {
 			const u = options.wraps ? ((a % width) + width) % width : a;
 			const v = options.wraps ? ((b % height) + height) % height : b;
-			if (u >= 0 && v >= 0 && u < width && v < height) {
+			if (u >= 0 && v >= 0 && u < width && v < height && (!mask || isInMask(mask, u, v))) {
 				touch(v * width + u);
 				visit(v * width + u, fx, fy);
 			}

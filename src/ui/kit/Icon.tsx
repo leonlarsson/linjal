@@ -108,6 +108,7 @@ import {
 	Sprout,
 	Square,
 	SquareAxisDashedVertical,
+	SquareDashed,
 	SquaresExclude,
 	SquaresIntersect,
 	SquaresSubtract,
@@ -220,6 +221,7 @@ const ICONS = {
 	fit: Fullscreen,
 	maximize: Maximize2,
 	// Arranging.
+	selectPixels: SquareDashed,
 	flipH: CaretsFromAxisDashedVertical,
 	flipV: CaretsFromAxisDashedHorizontal,
 	rotateCw: RotateCw,

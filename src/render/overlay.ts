@@ -17,6 +17,7 @@ import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
+import { selectedOutline } from "#/editor/pixels/selection";
 import { type IEditorState, toScreen } from "#/editor/store";
 import { textBoxHandleOf } from "#/editor/textBoxHandle";
 import { pointsOfSelection } from "#/editor/tools/edit";
@@ -579,6 +580,24 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	ctx.stroke();
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
+	}
+
+	const selected = selectedOutline(state);
+	if (selected.length > 0) {
+		ctx.save();
+		ctx.beginPath();
+		for (const [from, to] of selected) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		// Dark and light dashes: seen on any color, and it holds still.
+		ctx.lineWidth = 1;
+		ctx.strokeStyle = tokens.bg;
+		ctx.stroke();
+		ctx.setLineDash([4, 4]);
+		ctx.strokeStyle = tokens.text;
+		ctx.stroke();
+		ctx.restore();
 	}
 
 	const picked = pickedOutline(state);

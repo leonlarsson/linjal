@@ -191,3 +191,45 @@ test("a block is placed from the browser, then picked, moved and changed", async
 	await page.keyboard.press("Control+z");
 	expect(await blocks()).toHaveLength(1);
 });
+
+test("selected pixels move over the rest, are copied, and undo takes them back", async ({ page }) => {
+	await openPixels(page);
+	await page.keyboard.press("r");
+	await drag(page, [
+		[200, 200],
+		[300, 300],
+	]);
+	await drag(page, [
+		[600, 200],
+		[700, 300],
+	]);
+	const drawn = await read(page, (s) => s.doc.shapes[0].pixels);
+	await page.keyboard.press("m");
+	await drag(page, [
+		[180, 180],
+		[320, 320],
+	]);
+	// Over the other square and on: what it passed over is still there.
+	await drag(page, [
+		[250, 250],
+		[650, 250],
+	]);
+	await drag(page, [
+		[650, 250],
+		[950, 250],
+	]);
+	expect(await read(page, (s) => s.past.length)).toBe(4);
+	await page.keyboard.press("Control+c");
+	await page.keyboard.press("Control+v");
+	await page.keyboard.press("ArrowDown");
+	await page.keyboard.press("Delete");
+	await page.keyboard.press("Control+z");
+	for (let i = 0; i < 3; i++) {
+		await page.keyboard.press("Control+z");
+	}
+	expect(await read(page, (s) => s.doc.shapes[0].pixels)).toEqual(drawn);
+	await page.keyboard.press("Escape");
+	expect(await read(page, (s) => s.isInPixels)).toBe(true);
+	await page.keyboard.press("Escape");
+	expect(await read(page, (s) => s.isInPixels)).toBe(false);
+});

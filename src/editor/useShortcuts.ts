@@ -54,9 +54,12 @@ import {
 	pickTool,
 	pixelOptions,
 	pixelToolOf,
+	SELECT_ID,
 	stepSize,
+	type TSelectKind,
 } from "./pixels/options";
 import { leavePixels } from "./pixels/pictures";
+import { nudgePixels, turnPixels } from "./pixels/selection";
 import { editor, isForBothModes, type TToolId, useEditor } from "./store";
 import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
 import { isTabForPoints } from "./tabKey";
@@ -72,7 +75,7 @@ import {
 } from "./view";
 
 const step = (dx: number, dy: number) => () => {
-	if (editor().isInPixels && nudgeBlocks(dx, dy)) {
+	if (editor().isInPixels && (nudgePixels(dx, dy) || nudgeBlocks(dx, dy))) {
 		return;
 	}
 	const { preferences } = editor();
@@ -100,6 +103,11 @@ const pickPixelTool = (id: string) => () => {
 	editor().setTool("pixels");
 };
 
+const pickSelecting = (selectKind: TSelectKind) => () => {
+	pixelOptions().set({ selectKind });
+	pickPixelTool(SELECT_ID)();
+};
+
 /** What a key does while the pixel tools are at hand, in place of what it does otherwise. */
 const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 	...[...PIXEL_KEYS].map(
@@ -109,7 +117,20 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 				{ name: `${pixelToolOf({ toolId: id })?.name} tool`, callback: pickPixelTool(id) },
 			] as const,
 	),
-	["X", { name: "Flip block", callback: flipBlocks }],
+	[
+		"X",
+		{
+			name: "Flip",
+			callback: () => {
+				if (!turnPixels("flipped")) {
+					flipBlocks();
+				}
+			},
+		},
+	],
+	["M", { name: "Select pixels tool", callback: pickSelecting("box") }],
+	["Q", { name: "Lasso tool", callback: pickSelecting("lasso") }],
+	["W", { name: "Select color tool", callback: pickSelecting("color") }],
 	[
 		"K",
 		{

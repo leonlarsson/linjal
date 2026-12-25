@@ -69,6 +69,16 @@ import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
 import { duplicateBlocks, removeBlocks } from "./pixels/blocks";
 import { pixelOptions } from "./pixels/options";
 import { enterPixels } from "./pixels/pictures";
+import {
+	copyPixels,
+	deselectPixels,
+	duplicatePixels,
+	forgetCopiedPixels,
+	invertPixels,
+	pastePixels,
+	removePixels,
+	selectAllPixels,
+} from "./pixels/selection";
 import { pointerOnCanvas } from "./pointer";
 import { soloOf } from "./shown";
 import {
@@ -99,6 +109,9 @@ export const selectAll = () => {
 	// After a press in the timeline, everything is every keyframe it lists.
 	if (isTimelineInHand()) {
 		state.setSelectedKeyIds(listedKeyIds());
+		return;
+	}
+	if (selectAllPixels()) {
 		return;
 	}
 	const editing = editedShape(state);
@@ -151,6 +164,9 @@ export const deselectAll = () => {
 		state.setSelectedKeyIds([]);
 		return;
 	}
+	if (deselectPixels()) {
+		return;
+	}
 	if (state.selection.editingId) {
 		state.select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	} else {
@@ -161,6 +177,9 @@ export const deselectAll = () => {
 };
 
 export const invertSelection = () => {
+	if (invertPixels()) {
+		return;
+	}
 	const state = editor();
 	const editing = editedShape(state);
 	if (editing) {
@@ -236,7 +255,7 @@ export const toggleEditing = () => {
 
 export const deleteSelection = () => {
 	const state = editor();
-	if (state.isInPixels && removeBlocks()) {
+	if (state.isInPixels && (removePixels() || removeBlocks())) {
 		return;
 	}
 	const { selection } = state;
@@ -310,7 +329,7 @@ export const copiesWithTracks = (shapes: TShape[], tracks: TTrack[], offset: num
 
 export const duplicateSelection = () => {
 	const state = editor();
-	if (state.isInPixels && duplicateBlocks()) {
+	if (state.isInPixels && (duplicatePixels() || duplicateBlocks())) {
 		return;
 	}
 	if (state.selection.editingId) {
@@ -394,10 +413,18 @@ export const copySelection = () => {
 	if (copySelectedKeys()) {
 		return;
 	}
+	const ofPixels = copyPixels();
+	if (ofPixels) {
+		copiedLast = "shapes";
+		ownCopyIs(ofPixels);
+		notify("Copied the selected pixels");
+		return;
+	}
 	const shapes = selectedShapes(state);
 	if (shapes.length === 0) {
 		return;
 	}
+	forgetCopiedPixels();
 	copiedLast = "shapes";
 	const ids = new Set(shapes.map((shape) => shape.id));
 	clipboard = {
@@ -427,6 +454,9 @@ export const pasteClipboard = () => {
 	const state = editor();
 	if (hasKeyClipboard()) {
 		pasteKeys();
+		return;
+	}
+	if (pastePixels()) {
 		return;
 	}
 	if (!clipboard || clipboard.shapes.length === 0) {

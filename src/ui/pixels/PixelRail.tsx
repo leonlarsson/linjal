@@ -5,7 +5,7 @@ import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
-import { PICK_ID, pickTool, usePixelOptions } from "#/editor/pixels/options";
+import { PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
@@ -143,7 +143,7 @@ const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	);
 };
 
-const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 7;
+const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 8;
 
 /** The pixel tools, where the vector ones are. */
 export const PixelRail = () => {
@@ -154,6 +154,16 @@ export const PixelRail = () => {
 	return (
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={2}>
 			<SharedTool id="select" />
+
+			<IconButton
+				icon="selectPixels"
+				label="Select pixels"
+				about="Part of the picture, to move, copy, flip or paint in."
+				shortcut="M"
+				tooltipSide="right"
+				isActive={inHand === SELECT_ID}
+				onClick={() => pick(SELECT_ID)}
+			/>
 
 			{ON_THE_RAIL.map(({ id, icon }) => (
 				<IconButton

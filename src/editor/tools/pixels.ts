@@ -10,9 +10,16 @@ import {
 	hideBlock,
 	showBlockAt,
 } from "../pixels/blocks";
-import { PLACE_ID, pixelOptions, pixelToolOf, setTip, tipOf } from "../pixels/options";
+import { PLACE_ID, pixelOptions, pixelToolOf, SELECT_ID, setTip, tipOf } from "../pixels/options";
 import { sidesRound, type TSide } from "../pixels/outline";
 import { newPicture, pictureInHand } from "../pixels/pictures";
+import {
+	beginSelecting,
+	dropSelecting,
+	endSelecting,
+	goOnSelecting,
+	isOnSelected,
+} from "../pixels/selection";
 import {
 	beginStroke,
 	dropStroke,
@@ -130,6 +137,7 @@ const endResizing = () => {
 let isPicking = false;
 
 const isPlacing = () => pixelOptions().toolId === PLACE_ID;
+const isSelecting = () => pixelOptions().toolId === SELECT_ID;
 
 /** Every pixel tool as one tool of the editor's: which of them it is, the pixel options say. */
 export const pixelsTool: ITool = {
@@ -140,6 +148,10 @@ export const pixelsTool: ITool = {
 	cursor: "crosshair",
 	takesMenuPress: isResizePress,
 	onDown: (pointer) => {
+		if (isSelecting()) {
+			beginSelecting(pointer.doc, pointer);
+			return;
+		}
 		if (isResizePress(pointer)) {
 			beginResizing(pointer);
 			return;
@@ -158,6 +170,17 @@ export const pixelsTool: ITool = {
 	onMove: (pointer, isDown) => {
 		if (resizing) {
 			goOnResizing(pointer);
+			return;
+		}
+		if (isSelecting()) {
+			if (isDown) {
+				goOnSelecting(pointer.doc, pointer.shift);
+			}
+			setOverlay({
+				hover: null,
+				brush: null,
+				cursor: !isDown && isOnSelected(pointer.doc) ? "move" : isDown ? undefined : null,
+			});
 			return;
 		}
 		if (isPlacing()) {
@@ -182,6 +205,10 @@ export const pixelsTool: ITool = {
 			setOverlay({ brush: brushAt(pointer.doc) });
 			return;
 		}
+		if (isSelecting()) {
+			endSelecting();
+			return;
+		}
 		if (isPlacing()) {
 			endPlacing();
 			return;
@@ -199,6 +226,9 @@ export const pixelsTool: ITool = {
 			endResizing();
 			return true;
 		}
+		if (isSelecting()) {
+			return dropSelecting();
+		}
 		if (isPlacing()) {
 			if (!dropPlacing()) {
 				// Put down, for the tool that picks and moves what stands there.
@@ -206,9 +236,10 @@ export const pixelsTool: ITool = {
 			}
 			return true;
 		}
-		return dropStroke();
+		return dropStroke() || dropSelecting();
 	},
 	onLeave: () => {
+		endSelecting();
 		dropStroke();
 		dropPlacing();
 		resizing = null;

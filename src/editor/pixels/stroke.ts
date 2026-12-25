@@ -2,22 +2,15 @@ import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
 import {
 	drawPixels,
 	type IDrawnPixels,
-	type IPixelPicture,
 	paintOf,
 	pictureOf,
 	placeAt,
 	rememberPaint,
-	rememberPicture,
 } from "#/doc/pixels/draw";
-import {
-	copyOfPaint,
-	type IPaint,
-	type IPixelBox,
-	packedPaint,
-	restorePaint,
-} from "#/doc/pixels/paint";
+import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
 import { SHADES } from "#/doc/pixels/ramps";
-import { colorIdsOf, sheetAt, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
+import { colorIdsOf, type TPaintLayer } from "#/doc/pixels/schema";
+import type { IMask } from "#/doc/pixels/selection";
 import {
 	type ICanvas,
 	type IPixelTool,
@@ -32,13 +25,15 @@ import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/li
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
 
+import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
+import { selectedMask } from "./mask";
 import { PICK_ID, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
 import {
 	canChange,
+	frameInHand,
 	newPicture,
 	paintLayerFor,
 	pictureInHand,
-	showInPlace,
 	type TPixelShape,
 	withColorInHand,
 } from "./pictures";
@@ -63,7 +58,8 @@ interface IStroke {
 	/** What the tool sees: the picture as it was. */
 	before: IDrawnPixels;
 	canvas: ICanvas;
-	picture: IPixelPicture;
+	/** What it keeps to: the pixels selected. */
+	mask: IMask | null;
 	/** Everything it has changed so far. */
 	changed: IPixelBox | null;
 	from: TSpot;
@@ -84,17 +80,6 @@ let stroke: IStroke | null = null;
 
 /** Where the last stroke drawn as one goes ended. */
 let lastEnd: { shapeId: string; spot: TSpot } | null = null;
-
-/** The box round two. */
-const around = (one: IPixelBox | null, other: IPixelBox | null): IPixelBox | null =>
-	one && other
-		? {
-				left: Math.min(one.left, other.left),
-				top: Math.min(one.top, other.top),
-				right: Math.max(one.right, other.right),
-				bottom: Math.max(one.bottom, other.bottom),
-			}
-		: (one ?? other);
 
 /** Which pixel of a picture a place on the page is; it can be off the picture. */
 export const pixelUnder = (
@@ -118,16 +103,11 @@ export const placeOf = (shape: TShape): TMatrix => {
 /** Puts what's been drawn so far on the canvas, by the box it changed. */
 const show = (now: IStroke) => {
 	const box = now.canvas.takeChanged();
-	if (!box) {
-		return;
+	if (box) {
+		now.changed = around(now.changed, box);
+		const { layer, paint } = now;
+		showLive(now, now.shape.pixels, now.changed, { layerId: layer.id, paint }, box);
 	}
-	now.changed = around(now.changed, box);
-	const { at, width, height, table } = now.picture;
-	const { shape, layer, paint } = now;
-	drawPixels(shape.pixels, { into: now.picture, box, inHand: { layerId: layer.id, paint } });
-	now.picture = { at, width, height, table, since: { picture: now.picture, box } };
-	const pixels: TPixels = { ...shape.pixels };
-	showInPlace(now, pixels, now.picture);
 };
 
 /** Takes the color under the pointer in hand. */
@@ -137,7 +117,7 @@ export const pickAt = (at: TVec) => {
 		return;
 	}
 	const spot = pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
-	const place = placeAt(pictureOf(shape.pixels), spot);
+	const place = placeAt(pictureOf(shape.pixels, frameInHand(shape.pixels)), spot);
 	if (place !== null) {
 		pickColor(colorIdsOf(shape.pixels)[Math.floor(place / SHADES)] ?? "leaf", place % SHADES);
 	}
@@ -161,8 +141,9 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 	const shape = { ...found, pixels: withColorInHand(layered) };
 	const { pixels } = shape;
 	const colorIds = colorIdsOf(pixels);
-	const shown = pictureOf(pixels);
-	const paint = copyOfPaint(paintOf(pixels, layer));
+	const frameId = frameInHand(pixels);
+	const shown = pictureOf(pixels, frameId);
+	const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 	const { shade, texture, isLit, mirror, wraps, isFilled } = options;
 	const tip = tipOf(options, tool);
 	const toolOptions: IToolOptions = {
@@ -179,8 +160,9 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 		hardness: tip.hardness,
 		seed: Math.floor(Math.random() * 0x7fffffff),
 	};
-	const before = tool.sees === "layer" ? drawPixels(pixels, { layerId: layer.id }) : shown;
-	const canvas = newCanvas(paint, before, colorIds, toolOptions);
+	const before = tool.sees === "layer" ? drawPixels(pixels, { layerId: layer.id, frameId }) : shown;
+	const mask = inHand ? selectedMask(inHand) : null;
+	const canvas = newCanvas(paint, before, colorIds, toolOptions, mask);
 	const inverse = invert(placeOf(shape));
 	const box = localBoundsOf(shape);
 	const from = pixelUnder(shape, inverse, box, at);
@@ -196,7 +178,7 @@ export const beginStroke = (at: TVec, isStraight = false) => {
 		colorIds,
 		before,
 		canvas,
-		picture: { ...shown, at: shown.at.slice(), since: undefined },
+		mask,
 		changed: null,
 		from,
 		last: from,
@@ -244,7 +226,7 @@ const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 	if (undone) {
 		restorePaint(now.paint, now.unpainted, undone);
 	}
-	now.canvas = newCanvas(now.paint, now.before, now.colorIds, now.options);
+	now.canvas = newCanvas(now.paint, now.before, now.colorIds, now.options, now.mask);
 	draw(now.canvas);
 	const drawn = now.canvas.takeChanged();
 	now.canvas.touch(around(undone, drawn));
@@ -300,7 +282,7 @@ export const dropStroke = () => {
 		return false;
 	}
 	stroke = null;
-	useEditor.getState().setPreview(null);
+	hideLive();
 	return true;
 };
 
@@ -319,41 +301,14 @@ export const endStroke = () => {
 		lastEnd = { shapeId: now.shape.id, spot: now.last };
 	}
 	const state = useEditor.getState();
-	const { shape, layer, changed, paint, colorIds, picture } = now;
-	const { pixels } = shape;
-	const frameId = pixels.frames[0].id;
-	const kept = sheetAt(pixels, layer, frameId)?.paint ?? [];
-	const boxes = changed ? packedPaint(paint, colorIds, { kept, changed }) : kept;
-	const isSame = boxes.length === kept.length && boxes.every((box, i) => box === kept[i]);
+	const { shape, layer, changed, paint, colorIds } = now;
+	const { next, boxes, isSame } = withPaint(shape.pixels, layer, paint, changed);
 	if (isSame && !now.isNew) {
-		state.setPreview(null);
+		hideLive();
 		return;
 	}
-	const next: TPixels = {
-		...pixels,
-		layers: pixels.layers.map((one) =>
-			one.id === layer.id
-				? {
-						...layer,
-						sheets: [
-							...layer.sheets.filter((sheet) => sheet.frameId !== frameId),
-							{ ...layer.sheets.find((sheet) => sheet.frameId === frameId), frameId, paint: boxes },
-						],
-					}
-				: one,
-		),
-	};
 	rememberPaint(boxes, paint, colorIds);
-	rememberPicture(next, picture);
-	state.commit((doc) => {
-		const known = doc.shapes.find(({ id }) => id === shape.id);
-		if (known) {
-			known.pixels = next;
-		} else {
-			doc.shapes.push({ ...shape, pixels: next });
-		}
-	});
-	state.setPreview(null);
+	commitPixels(shape, next);
 	pixelOptions().set({ layerId: layer.id });
 	if (now.isNew) {
 		state.select({ ...NO_SELECTION, shapeIds: [shape.id] });

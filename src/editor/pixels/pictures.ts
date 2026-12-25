@@ -40,6 +40,9 @@ export const pictureInHand = ({
 	return hasPixels(shape) ? shape : null;
 };
 
+/** The frame of a picture that's worked on: the one that shows. */
+export const frameInHand = (pixels: TPixels) => pixels.frames[0].id;
+
 /** About so many pixels across a new picture, unless its pixels' size is picked. */
 const USUAL_PIXELS_ACROSS = 320;
 

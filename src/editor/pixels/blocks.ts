@@ -1,7 +1,7 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { blocksHere } from "#/doc/pixels/blockLoader";
-import { blockAt, drawPixels, type IPixelPicture, paintOf, pictureOf } from "#/doc/pixels/draw";
+import { blockAt, paintOf } from "#/doc/pixels/draw";
 import {
 	copyOfPaint,
 	FACING_PARTS,
@@ -17,7 +17,6 @@ import {
 	type TBlockLayer,
 	type TPixels,
 	type TPlacedBlock,
-	tableOf,
 } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import type { TDoc } from "#/doc/schema";
@@ -27,6 +26,7 @@ import { editor, NO_SELECTION, toDoc } from "../store";
 import { requestRedraw } from "../toolOverlay";
 
 import { noteUsed } from "./browser";
+import { around, hideLive, type IFound, showLive } from "./live";
 import { type IBlockInHand, PLACE_ID, pixelOptions } from "./options";
 import {
 	blockLayerFor,
@@ -35,7 +35,6 @@ import {
 	newPicture,
 	paintLayerFor,
 	pictureInHand,
-	showInPlace,
 	type TPixelShape,
 } from "./pictures";
 import { pixelUnder, placeOf } from "./stroke";
@@ -47,16 +46,6 @@ import { pixelUnder, placeOf } from "./stroke";
  */
 
 const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
-
-const around = (one: IPixelBox | null, other: IPixelBox | null): IPixelBox | null =>
-	one && other
-		? {
-				left: Math.min(one.left, other.left),
-				top: Math.min(one.top, other.top),
-				right: Math.max(one.right, other.right),
-				bottom: Math.max(one.bottom, other.bottom),
-			}
-		: (one ?? other);
 
 /** How far blocks change a picture: where they are, and as far as their lamps light it. */
 const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
@@ -78,12 +67,6 @@ const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 	return box;
 };
 
-interface IFound {
-	shape: TPixelShape;
-	/** It isn't in the document yet. */
-	isNew: boolean;
-}
-
 /** An empty picture to place on, the same one for as long as the document is. */
 let empty: { doc: TDoc; key: string; shape: TPixelShape } | null = null;
 
@@ -99,47 +82,6 @@ const pictureToPlaceOn = (): IFound => {
 		empty = { doc, key, shape: newPicture(doc) };
 	}
 	return { shape: empty.shape, isNew: true };
-};
-
-/** What the canvas shows in the picture's place for now, and how far that differs from it. */
-let live: { base: TPixels; picture: IPixelPicture; box: IPixelBox | null } | null = null;
-
-const showLive = (found: IFound, next: TPixels, changed: IPixelBox | null) => {
-	const { width, height } = next;
-	if (live?.base !== found.shape.pixels) {
-		const shown = pictureOf(found.shape.pixels);
-		live = {
-			base: found.shape.pixels,
-			picture: { ...shown, at: shown.at.slice(), since: undefined },
-			box: null,
-		};
-	}
-	const wide = around(live.box, changed);
-	const box = wide && {
-		left: Math.max(wide.left, 0),
-		top: Math.max(wide.top, 0),
-		right: Math.min(wide.right, width),
-		bottom: Math.min(wide.bottom, height),
-	};
-	if (box && box.right > box.left && box.bottom > box.top) {
-		drawPixels(next, { into: live.picture, box });
-		live.picture = {
-			width,
-			height,
-			at: live.picture.at,
-			table: tableOf(next),
-			since: { picture: live.picture, box },
-		};
-	}
-	live.box = changed;
-	showInPlace(found, next, live.picture);
-};
-
-const hideLive = () => {
-	if (live) {
-		live = null;
-		editor().setPreview(null);
-	}
 };
 
 const withBlocks = (pixels: TPixels, layerId: string, blocks: TPlacedBlock[]): TPixels => ({

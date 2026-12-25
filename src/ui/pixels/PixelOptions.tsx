@@ -1,10 +1,21 @@
 import { leastPixelSize } from "#/doc/pixels/shape";
 import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
-import { MOST_SIZE, pixelToolOf, setTip, tipOf, usePixelOptions } from "#/editor/pixels/options";
-import { newPixelSizeOf } from "#/editor/pixels/pictures";
+import { usePixelMask } from "#/editor/pixels/mask";
+import {
+	MOST_SIZE,
+	pixelToolOf,
+	SELECT_ID,
+	setTip,
+	type TSelectKind,
+	tipOf,
+	usePixelOptions,
+} from "#/editor/pixels/options";
+import { newPixelSizeOf, type TPixelShape } from "#/editor/pixels/pictures";
+import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
 import { useEditor } from "#/editor/store";
 
 import {
+	IconButton,
 	InlineNumber,
 	LabeledSwitch,
 	Menu,
@@ -12,6 +23,7 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
+	Segmented,
 } from "../kit";
 
 import { usePicture } from "./usePicture";
@@ -26,6 +38,85 @@ const TIPS: { value: IBrushTip["shape"]; label: string; name: string }[] = [
 	{ value: "round", label: "Round", name: "Tip: round" },
 	{ value: "square", label: "Square", name: "Tip: square" },
 ];
+
+const SELECT_KINDS: { value: TSelectKind; label: string }[] = [
+	{ value: "box", label: "Box" },
+	{ value: "ellipse", label: "Ellipse" },
+	{ value: "lasso", label: "Lasso" },
+	{ value: "color", label: "Color" },
+];
+
+const NONE_SELECTED = "Select some pixels first";
+
+/** How pixels are selected, and what can be done to those that are. */
+const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
+	const { selectKind, selectsAnywhere, set } = usePixelOptions();
+	const isNone = usePixelMask((s) => s.mask === null || s.shapeId !== shape?.id);
+	const about = isNone ? NONE_SELECTED : undefined;
+	return (
+		<>
+			<Segmented
+				label="Select by"
+				value={selectKind}
+				options={SELECT_KINDS}
+				keepsLabelsWhole
+				onChange={(kind) => set({ selectKind: kind })}
+			/>
+
+			{selectKind === "color" && (
+				<LabeledSwitch
+					label="Anywhere"
+					checked={selectsAnywhere}
+					about="Selects the color wherever it is. Off, only where it hangs together from the pixel you click."
+					onChange={(next) => set({ selectsAnywhere: next })}
+				/>
+			)}
+
+			<IconButton
+				icon="flipH"
+				label="Flip horizontal"
+				about={about}
+				shortcut="X"
+				disabled={isNone}
+				onClick={() => turnPixels("flipped")}
+			/>
+
+			<IconButton
+				icon="flipV"
+				label="Flip vertical"
+				about={about}
+				disabled={isNone}
+				onClick={() => turnPixels("upended")}
+			/>
+
+			<IconButton
+				icon="rotateCw"
+				label="Rotate 90° clockwise"
+				about={about}
+				disabled={isNone}
+				onClick={() => turnPixels("turned")}
+			/>
+
+			<IconButton
+				icon="copy"
+				label="Duplicate"
+				about={about}
+				shortcut="Ctrl+D"
+				disabled={isNone}
+				onClick={duplicatePixels}
+			/>
+
+			<IconButton
+				icon="trash"
+				label="Delete"
+				about={about}
+				shortcut="Delete"
+				disabled={isNone}
+				onClick={removePixels}
+			/>
+		</>
+	);
+};
 
 /** The settings of the pixel tool in hand, in the bar over the canvas. */
 export const PixelOptions = () => {
@@ -51,6 +142,8 @@ export const PixelOptions = () => {
 					onChange={(size) => set({ pixelSize: Math.round(size) })}
 				/>
 			)}
+
+			{options.toolId === SELECT_ID && <SelectOptions shape={shape} />}
 
 			{tool && tip && tool.takes.includes("size") && (
 				<InlineNumber
