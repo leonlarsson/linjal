@@ -1,3 +1,4 @@
+import { boxInsideMargin } from "#/doc/patterns";
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
 	around,
@@ -101,23 +102,34 @@ export const newPictureFollower = () => {
 		null;
 	let lateSince = 0;
 
+	/** Draws the last picture where the canvas has the picture now, moved, or as it was for null. */
 	const put = (
 		ctx: CanvasRenderingContext2D,
 		{ whole, placing }: IWanted,
-		move: TMatrix,
+		move: TMatrix | null,
 		scale = 1,
 	) => {
 		if (!last) {
 			return;
 		}
+		// Moved, it stays inside the margin: the margin, its fill and the borders in it hold still.
+		const page = { minX: 0, minY: 0, maxX: whole.width, maxY: whole.height };
+		const { box, margin } = boxInsideMargin(page, move ? last.picture.settings.margin : 0);
+		// The margin's fill covers the px along the pattern's edge.
+		const edge = margin > 0 ? 1 : 0;
 		const { x, y, scale: size } = placing;
 		const was = last.placing;
 		ctx.save();
 		ctx.setTransform(size * scale, 0, 0, size * scale, x * scale, y * scale);
 		ctx.beginPath();
-		ctx.rect(0, 0, whole.width, whole.height);
+		ctx.rect(
+			box.minX + edge,
+			box.minY + edge,
+			box.maxX - box.minX - edge * 2,
+			box.maxY - box.minY - edge * 2,
+		);
 		ctx.clip();
-		ctx.transform(...move);
+		ctx.transform(...(move ?? IDENTITY));
 		// What was drawn last, from the canvas's px to the picture's own.
 		ctx.transform(1 / was.scale, 0, 0, 1 / was.scale, -was.x / was.scale, -was.y / was.scale);
 		ctx.drawImage(last.canvas, 0, 0);
@@ -147,17 +159,23 @@ export const newPictureFollower = () => {
 			draw();
 			return ctx.getImageData(0, 0, small.width, small.height).data;
 		};
-		const real = seen(() => ctx.drawImage(canvas, 0, 0, small.width, small.height));
+		// Made small as the others are, to the same part of a px, so what holds still is no difference.
+		const real = seen(() => {
+			ctx.save();
+			ctx.setTransform(scale, 0, 0, scale, 0, 0);
+			ctx.drawImage(canvas, 0, 0);
+			ctx.restore();
+		});
 		const still = apart(
 			real,
-			seen(() => put(ctx, wanted, IDENTITY, scale)),
+			seen(() => put(ctx, wanted, null, scale)),
 		);
 		const tried = change.moves.map(({ about: by, move }) => ({
 			by,
 			far: apart(
 				real,
 				seen(() => {
-					put(ctx, wanted, IDENTITY, scale);
+					put(ctx, wanted, null, scale);
 					put(ctx, wanted, move, scale);
 				}),
 			),
@@ -212,7 +230,7 @@ export const newPictureFollower = () => {
 				return;
 			}
 			// Itself under it, for what it no longer reaches.
-			put(ctx, wanted, IDENTITY);
+			put(ctx, wanted, null);
 			put(ctx, wanted, move);
 		},
 		/** Nothing is dragged any more. */

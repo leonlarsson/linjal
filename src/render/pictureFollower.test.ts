@@ -117,7 +117,7 @@ const canvasOf = (wide: number, tall: number) => {
 				}
 				px = next;
 			},
-			getImageData: () => ({ data: px }),
+			getImageData: () => ({ data: px.slice() }),
 		}),
 	};
 	return canvas;
@@ -129,13 +129,13 @@ describe("a slow pattern dragged larger", () => {
 	const placing = { x: 0, y: 0, scale: 1 };
 	const pictureAt = (size: number): IPatternPicture =>
 		pictureAcross({ ...start, margin, size }, whole);
-	/** A disk twice as wide as its size, inside a margin. */
+	/** A disk twice as wide as its size, inside a white margin with a border drawn in it. */
 	const drawnAt =
 		(size: number) =>
 		(x: number, y: number): number => {
 			const fromEdge = Math.min(x, y, whole.width - 1 - x, whole.height - 1 - y);
 			if (fromEdge < margin) {
-				return 255;
+				return fromEdge === 10 ? 0 : 255;
 			}
 			return Math.hypot(x - 99.5, y - 59.5) < size ? 200 : 60;
 		};
@@ -162,7 +162,14 @@ describe("a slow pattern dragged larger", () => {
 			while (frame(100 + wide, 60) === 200) {
 				wide++;
 			}
-			return { size: picture.settings.size, real: drawn.settings.size, wide };
+			const isFramed = Array.from(
+				{ length: whole.width * whole.height },
+				(_, at) => [at % whole.width, Math.floor(at / whole.width)] as const,
+			).every(([x, y]) => {
+				const isInFrame = Math.min(x, y, whole.width - 1 - x, whole.height - 1 - y) < margin;
+				return !isInFrame || frame(x, y) === drawnAt(10)(x, y);
+			});
+			return { size: picture.settings.size, real: drawn.settings.size, wide, isFramed };
 		});
 	};
 
@@ -181,5 +188,9 @@ describe("a slow pattern dragged larger", () => {
 		const last = frames.slice(-10);
 		expect(last.every(({ wide, real }) => wide > real + 1)).toBe(true);
 		expect(last.every(({ wide, size }) => Math.abs(wide - size) <= 1)).toBe(true);
+	});
+
+	it("leaves its margin and what's drawn in it where they are", () => {
+		expect(framesOf().every(({ isFramed }) => isFramed)).toBe(true);
 	});
 });
