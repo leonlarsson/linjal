@@ -61,6 +61,8 @@ export const OverprintInkSchema = z.object({
 	/** How it's turned round its middle, in degrees, and how large it is there. */
 	turn: z.number().min(-360).max(360).default(0),
 	scale: z.number().min(INK_SCALES.min).max(INK_SCALES.max).default(1),
+	/** Whether it stops at the margin, where that's not as the sheet has it (null). */
+	clipsToMargin: z.boolean().nullable().default(null),
 });
 export type TOverprintInk = z.output<typeof OverprintInkSchema>;
 
@@ -84,6 +86,8 @@ export const OverprintSchema = z
 		texture: z.number().min(0).max(1).default(0.35),
 		/** How wide the paper's bare edge is, as a share of its shorter side. */
 		margin: z.number().min(0).max(0.4).default(0.075),
+		/** Whether the inks stop there, but for one that says otherwise; off, they run out to the edge. */
+		clipsToMargin: z.boolean().default(true),
 		width: z.number().int().min(16).max(LARGEST_SIDE).default(1200),
 		height: z.number().int().min(16).max(LARGEST_SIDE).default(1600),
 	})
@@ -123,6 +127,25 @@ export const marginOf = ({
 	height,
 }: Pick<TOverprint, "margin" | "width" | "height">) => Math.round(margin * Math.min(width, height));
 
+const isBare = (color: string) => lightnessOf(color) > 0.9;
+
+/** Whether a pattern is a disc or rings in the middle of bare paper, which no margin cuts. */
+const liesFree = ({ pattern, prints }: Pick<TOverprintInk, "pattern" | "prints">) =>
+	pattern.kind === "rings" &&
+	prints === "dark" &&
+	isBare(pattern.colors[0] ?? "") &&
+	pattern.center.every((share) => share === 0.5);
+
+/**
+ * The margin an ink's plate leaves bare, as a share like the sheet's. One that isn't cut off there
+ * is made for the whole sheet, so a tiling or lines go on to the edge; what lies free inside the
+ * margin stays as large as it is.
+ */
+export const marginOfPlate = (
+	ink: Pick<TOverprintInk, "pattern" | "prints" | "clipsToMargin">,
+	print: Pick<TOverprint, "margin" | "clipsToMargin">,
+) => ((ink.clipsToMargin ?? print.clipsToMargin) || liesFree(ink) ? print.margin : 0);
+
 /** Each ink's own unevenness, wherever it is in the order. */
 const seedOfInk = (id: string) =>
 	[...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
@@ -130,14 +153,14 @@ const seedOfInk = (id: string) =>
 /** The settings a plate is made from: the pattern's own, across the plate, with nothing round it. */
 export const plateOf = (
 	ink: TOverprintInk,
-	print: Pick<TOverprint, "paper" | "margin" | "width" | "height" | "texture">,
+	print: Pick<TOverprint, "paper" | "margin" | "clipsToMargin" | "width" | "height" | "texture">,
 ) => {
 	const { width, height, texture, paper } = print;
 	const { clear } = pressOf(paper.color);
 	return {
 		...ink.pattern,
 		repeats: false,
-		margin: Math.max(marginOf(print), 1),
+		margin: Math.max(marginOf({ width, height, margin: marginOfPlate(ink, print) }), 1),
 		clipsToMargin: true,
 		marginPaint: null,
 		borders: [],
@@ -198,14 +221,18 @@ const inkOnSheet = (ink: TOverprintInk, print: TOverprint) => {
 	};
 };
 
-/** What a plate's picture goes by: all but the ink that's in it and where it lies. */
+/** What a plate's picture goes by: all but the ink that's in it and where it lies. Its margin is its own. */
 export type TPlate = Pick<TOverprintInk, "id" | "pattern" | "prints"> &
 	Pick<TOverprint, "margin" | "width" | "height" | "texture">;
 
 export const plateAlone = (
-	{ id, pattern, prints }: TOverprintInk,
-	{ margin, width, height, texture }: TOverprint,
-): TPlate => ({ id, pattern, prints, margin, width, height, texture });
+	ink: TOverprintInk,
+	print: Pick<TOverprint, "margin" | "clipsToMargin" | "width" | "height" | "texture">,
+): TPlate => {
+	const { id, pattern, prints } = ink;
+	const { width, height, texture } = print;
+	return { id, pattern, prints, margin: marginOfPlate(ink, print), width, height, texture };
+};
 
 /** A plate by itself where it belongs, printed in black on white: the darker, the more ink. */
 export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
@@ -215,7 +242,7 @@ export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
 		width: sheet.width,
 		height: sheet.height,
 		background: BackgroundSchema.parse(paper),
-		...makePattern(plateOf(ink, { ...sheet, paper })),
+		...makePattern(plateOf(ink, { ...sheet, paper, clipsToMargin: true })),
 	});
 };
 

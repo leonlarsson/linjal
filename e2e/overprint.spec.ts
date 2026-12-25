@@ -143,3 +143,21 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	await page.keyboard.press("Escape");
 	await print.click({ trial: true });
 });
+
+test("the bar's buttons are side by side on the smallest phone too", async ({ page }) => {
+	await openPrint(page, linkOf([disc("sun")]));
+	for (const width of [320, 390]) {
+		await page.setViewportSize({ width, height: 800 });
+		await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
+		const boxes = await page
+			.locator("header :is(a, button)")
+			.evaluateAll((all) =>
+				all.map((one) => one.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
+			);
+		const inOrder = boxes.sort((one, other) => one.left - other.left);
+		for (const [at, { left, right }] of inOrder.entries()) {
+			expect(left).toBeGreaterThanOrEqual(inOrder[at - 1]?.right ?? 0);
+			expect(right).toBeLessThanOrEqual(width);
+		}
+	}
+});

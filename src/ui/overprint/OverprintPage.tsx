@@ -121,11 +121,20 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	// What Another gives is thrown ahead, so it can be drawn before it's asked for.
 	const [seed, setSeed] = useState(newSeed);
 	const held = heldIds.filter((id) => print.inks.some((ink) => ink.id === id));
-	const { width, height, margin, texture } = print;
+	const { width, height, margin, clipsToMargin, texture } = print;
 	const next = useMemo(
 		() => randomOverprint(seed, { before: print, heldIds: held }),
 		// With nothing held, only the sheet it's on counts.
-		[seed, held.length > 0 ? print : null, held.join(), width, height, margin, texture],
+		[
+			seed,
+			held.length > 0 ? print : null,
+			held.join(),
+			width,
+			height,
+			margin,
+			clipsToMargin,
+			texture,
+		],
 	);
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 
@@ -298,7 +307,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						</>
 					}
 					trail={
-						<>
+						<div className={styles.actions}>
 							{!isNarrow && about}
 
 							<UndoButtons {...undoButtons} />
@@ -317,7 +326,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 								Copy link
 							</Button>
 
-							{backToLink}
+							{!isTiny && backToLink}
 
 							{!(isNarrow && (isTiny || linked)) && (
 								<SupportLink isCompact={isNarrow || folds >= 1} />
@@ -340,7 +349,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							>
 								Open in editor
 							</Button>
-						</>
+						</div>
 					}
 				/>
 
@@ -370,6 +379,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 					<div className={styles.side}>
 						<PrintPanel
 							print={print}
+							linked={linked}
 							onChange={setPicture}
 							picked={picked}
 							onPick={(id) => {

@@ -32,6 +32,8 @@ import styles from "./PrintPanel.module.css";
 
 interface IPrintPanelProps {
 	print: TOverprint;
+	/** The print the page was opened on by a link, to go back to. */
+	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
 	/** The ink whose plate and patterns are shown; none on bare paper. */
 	picked: TOverprintInk | null;
@@ -54,6 +56,7 @@ interface IPrintPanelProps {
  */
 export const PrintPanel = ({
 	print,
+	linked,
 	onChange,
 	picked,
 	onPick,
@@ -95,6 +98,7 @@ export const PrintPanel = ({
 					ink={picked}
 					name={pickedName}
 					isHeld={heldIds.includes(picked.id)}
+					hasMargin={print.margin > 0}
 					onHold={() => toggleHeld(picked.id)}
 					onRemove={() => onChange({ ...print, inks: inks.filter((ink) => ink !== picked) })}
 					onChange={change}
@@ -187,7 +191,7 @@ export const PrintPanel = ({
 						Another
 					</Button>
 
-					<PrintSettings print={print} onChange={onChange} isCompact={isStacked} />
+					<PrintSettings print={print} linked={linked} onChange={onChange} isCompact={isStacked} />
 				</div>
 
 				<BigButton color={paper.color} size="xl" disabled={inks.length === 0} onClick={onPrint}>

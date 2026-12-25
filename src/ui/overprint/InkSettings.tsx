@@ -13,12 +13,23 @@ const PRINTS_CHOICES: { value: TOverprintInk["prints"]; label: string }[] = [
 	{ value: "light", label: "Light" },
 ];
 
+export const CLIP_HINT =
+	"Cuts the pattern off where the margin starts, so nothing of it reaches into the margin.";
+
+const CLIP_CHOICES = [
+	{ value: "sheet", label: "As sheet" },
+	{ value: "on", label: "On" },
+	{ value: "off", label: "Off" },
+];
+
 interface IInkSettingsProps {
 	ink: TOverprintInk;
 	/** What the page calls it: "Blue". */
 	name: string;
 	/** Another print leaves it as it is. */
 	isHeld: boolean;
+	/** The sheet has a margin to stop at. */
+	hasMargin: boolean;
 	onHold: () => void;
 	onRemove: () => void;
 	onChange: (ink: TOverprintInk) => void;
@@ -29,6 +40,7 @@ export const InkSettings = ({
 	ink,
 	name,
 	isHeld,
+	hasMargin,
 	onHold,
 	onRemove,
 	onChange,
@@ -87,6 +99,18 @@ export const InkSettings = ({
 				options={PRINTS_CHOICES}
 				onChange={(prints) => onChange({ ...ink, prints })}
 			/>
+
+			{hasMargin && (
+				<SegmentedField
+					label="Clip to margin"
+					hint={`${CLIP_HINT} As sheet goes by the switch under More.`}
+					value={ink.clipsToMargin === null ? "sheet" : ink.clipsToMargin ? "on" : "off"}
+					options={CLIP_CHOICES}
+					onChange={(choice) =>
+						onChange({ ...ink, clipsToMargin: choice === "sheet" ? null : choice === "on" })
+					}
+				/>
+			)}
 
 			<div className={styles.buttons}>
 				<Button

@@ -52,6 +52,19 @@
 	opacity: 0;
 }
 
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* The smallest phones have just room for them. */
+@media (max-width: 374px) {
+	.actions {
+		gap: 2px;
+	}
+}
+
 /* The page's name, after the switch: it's neither of its halves. */
 .title {
 	margin: 0 0 0 6px;

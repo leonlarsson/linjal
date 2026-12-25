@@ -13,6 +13,7 @@ import {
 	OverprintSchema,
 	plateAlone,
 	type TOverprint,
+	type TOverprintInk,
 } from "#/doc/overprint";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { DocSchema } from "#/doc/schema";
@@ -199,6 +200,46 @@ test("an ink stays on the sheet, however far it's sent and however small it is",
 		expect((-0.5 - y) * print.height).toBeLessThan(reach);
 	}
 	expect(heldOnSheet(ink)).toEqual(ink);
+});
+
+describe("a margin", () => {
+	const [{ print }] = OFFERED_PRINTS;
+	const [disc, , flower] = print.inks;
+	const loose = { ...print, clipsToMargin: false };
+	const plateMargin = (ink: TOverprintInk, on: TOverprint) => plateAlone(ink, on).margin;
+
+	test("cuts the inks off unless the sheet or the ink says otherwise", () => {
+		expect(overprintOfHeld({ inks: [{ pattern: {} }] })).toMatchObject({
+			clipsToMargin: true,
+			inks: [{ clipsToMargin: null }],
+		});
+		expect(plateMargin(flower, print)).toBe(print.margin);
+		expect(plateMargin(flower, loose)).toBe(0);
+		expect(plateMargin({ ...flower, clipsToMargin: false }, print)).toBe(0);
+		expect(plateMargin({ ...flower, clipsToMargin: true }, loose)).toBe(print.margin);
+		// It lies inside the margin as it is, and is no larger for having none.
+		expect(plateMargin(disc, loose)).toBe(print.margin);
+	});
+
+	test("is the same on the plate the page lays down as in the print's document", () => {
+		for (const ink of print.inks) {
+			for (const on of [print, loose]) {
+				const { groups } = docOfPlate(plateAlone(ink, on));
+				const made = groups.find(({ pattern }) => pattern)?.pattern;
+				const inDoc = docOfOverprint({ ...on, inks: [ink] }).groups.find(({ pattern }) => pattern);
+				expect(made?.margin).toBe(inDoc?.pattern?.margin);
+			}
+		}
+	});
+
+	test("that isn't kept has a tiling go on to the sheet's edge", () => {
+		const stripes = { ...flower, pattern: { ...DEFAULT_PATTERN, kind: "stripes" as const } };
+		const reach = (on: TOverprint) => {
+			const { shapes } = docOfPlate(plateAlone(stripes, on));
+			return Math.min(...shapes.flatMap(({ points }) => points.map(({ x }) => x)));
+		};
+		expect(reach(loose)).toBeLessThan(reach(print));
+	});
 });
 
 describe("a print's link", () => {

@@ -13,6 +13,7 @@ import {
 	heldOnSheet,
 	INK_SCALES,
 	marginOf,
+	marginOfPlate,
 	pressOf,
 	type TOverprint,
 	type TOverprintInk,
@@ -490,7 +491,7 @@ export const PrintStage = ({
 		})),
 		{ target: stage, enabled: !!picked && isOnTable },
 	);
-	const inset = marginOf(print);
+	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
 	const box = picked && {
 		width: (print.width - inset * 2) * picked.scale * zoom,

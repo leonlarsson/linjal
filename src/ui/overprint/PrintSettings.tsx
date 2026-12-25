@@ -11,8 +11,10 @@ import {
 	Popover,
 	SegmentedField,
 	SliderField,
+	SwitchField,
 } from "../kit";
 
+import { CLIP_HINT } from "./InkSettings";
 import { ownPatternFor } from "./ownPattern";
 import { PrintPicture } from "./PrintPicture";
 
@@ -20,13 +22,15 @@ import styles from "./Settings.module.css";
 
 interface IPrintSettingsProps {
 	print: TOverprint;
+	/** The print the page was opened on by a link, first among those to start from. */
+	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
 	/** Its button's icon alone, where there's no room for the word. */
 	isCompact: boolean;
 }
 
 /** What isn't needed at first, behind one button: prints to start from, and the sheet itself. */
-export const PrintSettings = ({ print, onChange, isCompact }: IPrintSettingsProps) => (
+export const PrintSettings = ({ print, linked, onChange, isCompact }: IPrintSettingsProps) => (
 	<Popover
 		label="Prints and sheet"
 		side="top"
@@ -36,7 +40,7 @@ export const PrintSettings = ({ print, onChange, isCompact }: IPrintSettingsProp
 		}
 	>
 		<div className={styles.fields}>
-			<OfferedPrints print={print} onChange={onChange} />
+			<OfferedPrints print={print} linked={linked} onChange={onChange} />
 
 			<SheetFields print={print} onChange={onChange} />
 		</div>
@@ -45,11 +49,18 @@ export const PrintSettings = ({ print, onChange, isCompact }: IPrintSettingsProp
 
 type TPrintFieldsProps = Pick<IPrintSettingsProps, "print" | "onChange">;
 
-const OfferedPrints = ({ print, onChange }: TPrintFieldsProps) => {
+const OfferedPrints = ({
+	print,
+	linked,
+	onChange,
+}: TPrintFieldsProps & Pick<IPrintSettingsProps, "linked">) => {
 	const [offered] = useState(() => {
 		const own = ownPatternFor(print);
-		const ofOwn = own && { id: "own", name: "Yours", print: printAround(own, own.seed) };
-		return ofOwn ? [ofOwn, ...OFFERED_PRINTS.slice(0, -1)] : OFFERED_PRINTS;
+		const first = [
+			...(linked ? [{ id: "linked", name: "Your link", print: linked }] : []),
+			...(own ? [{ id: "own", name: "Yours", print: printAround(own, own.seed) }] : []),
+		];
+		return [...first, ...OFFERED_PRINTS].slice(0, OFFERED_PRINTS.length);
 	});
 	return (
 		<fieldset className={styles.prints}>
@@ -100,6 +111,15 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 				suffix="%"
 				onChange={(margin) => onChange({ ...print, margin: margin / 100 })}
 			/>
+
+			{print.margin > 0 && (
+				<SwitchField
+					label="Clip to margin"
+					hint={CLIP_HINT}
+					checked={print.clipsToMargin}
+					onChange={(clipsToMargin) => onChange({ ...print, clipsToMargin })}
+				/>
+			)}
 
 			<SliderField
 				label="Texture"

@@ -313,6 +313,7 @@ export const newInk = (
 	y: 0,
 	turn: 0,
 	scale: 1,
+	clipsToMargin: null,
 	...rest,
 });
 
