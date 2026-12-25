@@ -58,6 +58,7 @@ const KINDS = [
 	"guilloche",
 	"botanical",
 	"engraving",
+	"scanlines",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -102,6 +103,9 @@ const NEVER_MOVING = [
 	...["fullness", "overlap", "shadows.*.sizeScale", "shadows.*.fullness"].map(
 		(path) => `botanical.${path}`,
 	),
+	// Counts.
+	"scanlines.lightSteps",
+	"scanlines.pixelWidth",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -156,6 +160,9 @@ describe("the settings only one kind goes by", () => {
 						"engraving.lights",
 						"engraving.hatches",
 						"engraving.folds",
+						...["pictures", "dealsPictures", "strokes", "bands", "faults", "ghosts"].map(
+							(path) => `scanlines.${path}`,
+						),
 					].includes(path),
 			)
 			.sort();

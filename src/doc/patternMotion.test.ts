@@ -360,7 +360,11 @@ describe("patterns that move", () => {
 		} as TPattern;
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
-			if (["turn", "breathe", "flow", "draw", "day", "grow"].includes(preset.id)) {
+			if (
+				["turn", "breathe", "flow", "draw", "day", "grow", "roll", "fault", "flicker"].includes(
+					preset.id,
+				)
+			) {
 				continue;
 			}
 			// These move finishes, which this has none of (`render/finishes.test.ts` has them loop).

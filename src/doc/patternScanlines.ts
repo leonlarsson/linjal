@@ -1,7 +1,7 @@
 import { mixColors, parseColor } from "#/lib/color";
 import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom } from "#/lib/math";
 
-import { makeGroup, newShapeOf } from "./makers";
+import { makeGroup, newShapeOf, rectShape } from "./makers";
 import { bayerOf } from "./patternDither";
 import {
 	backdropOf,
@@ -479,6 +479,8 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 export const scanlines = (options: TPatternOptions): IPatternMade => {
 	const { box, colors } = options;
 	const group = makeGroup("Scanlines");
+	// Strokes along the edge are cut by it, as a screen's are by its frame.
+	const inside = makeGroup("Light", { parentId: group.id, isClipped: true });
 	const origin = middleOf(box);
 	const isDark = isDarkGround(colors[0]);
 	/** The very same places are the very same points, whichever layers of a stroke they're for. */
@@ -498,8 +500,10 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 		}
 		return newShapeOf({
 			name,
-			groupId: group.id,
+			groupId: inside.id,
 			points,
+			// Nothing is that bright just now.
+			isHidden: points.length === 0,
 			origin,
 			stroke: NO_STROKE,
 			fill: null,
@@ -514,5 +518,14 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 			},
 		} as unknown as Partial<TShape>);
 	});
-	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
+	const edge = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
+		name: "Edge",
+		groupId: inside.id,
+		fill: null,
+		stroke: NO_STROKE,
+	} as unknown as Partial<TShape>);
+	return {
+		shapes: [backdropOf(options, group.id), edge, ...shapes],
+		groups: [group, inside],
+	};
 };

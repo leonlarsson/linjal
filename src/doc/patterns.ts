@@ -1301,7 +1301,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		simpleOwn: ["scanlines.strokeLayout"],
 		// The dark of the glass, then a color for each stroke of a cell.
 		colorSets: [
-			{ name: "Tube", colors: ["#040406", "#ff2a1c", "#34f56e", "#2430ff"] },
+			{ name: "Color tube", colors: ["#040406", "#ff2a1c", "#34f56e", "#2430ff"] },
 			{ name: "White tube", colors: ["#050508", "#dfe7ff", "#1a20e0", "#ff4130"] },
 			{ name: "Amber tube", colors: ["#0a0502", "#ffb02e", "#c2400c"] },
 			{ name: "Green tube", colors: ["#020a06", "#63ffa0", "#0a8a58"] },

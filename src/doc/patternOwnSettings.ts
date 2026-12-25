@@ -2880,6 +2880,7 @@ const SCANLINES_GROUPS: IOwnGroup[] = [
 					{ value: "beside", label: "Side by side" },
 					{ value: "over", label: "One under another" },
 				],
+				// Each style deals its own.
 				thrown: [],
 			},
 			percent(
@@ -6574,7 +6575,7 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
 export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);
 	return ownSettingsOf(settings.kind).reduce((next, one) => {
-		if (one.type === "color") {
+		if (one.type === "color" || (one.type === "choice" && one.thrown.length === 0)) {
 			return next;
 		}
 		const share = seededRandom(throwOf ^ (seedOfText(one.path) ?? 0))();
