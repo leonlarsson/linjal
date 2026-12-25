@@ -44,3 +44,12 @@ export const PLAY_PAGES: IPlayPage[] = [
 		takesIn: "Whole, ready to be cut",
 	},
 ];
+
+/** The generator itself, which the menu of names has first. */
+export const GENERATOR_PAGE = {
+	id: "generator",
+	name: "Generator",
+	address: "/patterns/editor",
+	icon: "wand",
+	line: "Make a pattern, and change everything about it.",
+} as const satisfies Pick<IPlayPage, "name" | "icon" | "line"> & { id: string; address: string };

@@ -24,16 +24,6 @@
 	grid-column: 1 / -1;
 }
 
-/* The page's name for whoever reads it out; the switch beside the app's name shows it. */
-.title {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
 /* Its buttons take another row when the room is too narrow for one, never running off the edge. */
 .actions {
 	display: flex;
