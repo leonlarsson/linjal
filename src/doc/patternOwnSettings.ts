@@ -3022,6 +3022,9 @@ const ofNoises = { isLeftOut: (voice: TSpectrogramVoice) => !isNoise(voice) };
 const ofLined = {
 	isLeftOut: ({ sound }: TSpectrogramVoice) => sound === "hiss" || sound === "data",
 };
+/** Why nothing about a sound's lines changes it: a beat that's all breath has none. */
+const whyNoNote = ({ sound, breath }: TSpectrogramVoice) =>
+	sound === "beat" && breath >= 1 ? "At 100% Breath there's only noise, with no note in it." : null;
 const ofRepeated = {
 	whyOff: ({ repeats }: TSpectrogramVoice) => (repeats === 1 ? "It comes only once." : null),
 };
@@ -3060,15 +3063,17 @@ export const VOICE_SETTINGS: TOwnSetting<TSpectrogramVoice>[] = [
 		step: 0.05,
 		isLeftOut: ({ sound }) => sound === "hiss" || sound === "data",
 		whyOff: (voice) =>
-			voice.sound === "beat"
-				? voice.breath >= 1
-					? "At 100% Breath there's only noise, with no note in it."
-					: null
-				: isStill(voice)
-					? "Level stays on one note. Pick another Melody."
-					: null,
+			voice.sound !== "beat" && isStill(voice)
+				? "Level stays on one note. Pick another Melody."
+				: whyNoNote(voice),
 	},
-	percent("reach", "Height", "How far up and down it reaches.", { min: 1, max: 200, ...ofNoises }),
+	percent("reach", "Height", "How far up and down it reaches.", {
+		min: 1,
+		max: 200,
+		...ofNoises,
+		whyOff: ({ sound, breath }) =>
+			sound === "beat" && breath === 0 ? "At 0% Breath there's only its note." : null,
+	}),
 	percent("breath", "Breath", "How much breath there is in it, or how dense its noise is.", {
 		isUnderAll: true,
 		isLeftOut: ({ sound }) => sound === "signal",
@@ -3083,13 +3088,14 @@ export const VOICE_SETTINGS: TOwnSetting<TSpectrogramVoice>[] = [
 		max: 60,
 		step: 1,
 		...ofLined,
+		whyOff: whyNoNote,
 	},
 	percent("echoFade", "Echo fade", "How soon the higher lines fade.", {
 		ownerPath: "echoes",
 		isUnderAll: true,
 		label: "Fade",
 		...ofLined,
-		whyOff: ({ echoes }) => (echoes === 1 ? "It has one line only." : null),
+		whyOff: (voice) => (voice.echoes === 1 ? "It has one line only." : whyNoNote(voice)),
 	}),
 	percent(
 		"resonance",
@@ -3125,6 +3131,7 @@ export const VOICE_SETTINGS: TOwnSetting<TSpectrogramVoice>[] = [
 		max: 800,
 		isUnderAll: true,
 		...ofLined,
+		whyOff: whyNoNote,
 	}),
 	{
 		type: "number",
