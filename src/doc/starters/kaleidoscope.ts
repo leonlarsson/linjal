@@ -208,7 +208,14 @@ export const createKaleidoscopeDoc = (): TDoc => {
 				paint: along([0.5, 1], [0.5, 0], WHITE, MINT, `${MINT}66`),
 			},
 			glow: glow(MINT, 8, 1.2),
-			dots: { enabled: true, placement: "lineEnds", shape: "circle", size: 5, color: WHITE },
+			dots: {
+				enabled: true,
+				placement: "lineEnds",
+				shape: "circle",
+				stretch: 3,
+				size: 5,
+				color: WHITE,
+			},
 			symmetry: around(8),
 			effects: [
 				{ ...newEffect("wave"), amount: 5, angle: -90, waveLength: 90, cycleCount: 3 },

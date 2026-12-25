@@ -77,6 +77,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	pixelLand: "A land runs from the sky to the front, so top and bottom never meet.",
 	guilloche: "A guilloche is composed as one picture, whose edges never meet.",
 	engraving: "An Engraving is one lit picture, so its edges never meet.",
+	scanlines: "A screen is of one picture, whose edges never meet.",
 	dither: "A dither is of one picture, whose edges never meet.",
 };
 

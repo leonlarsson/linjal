@@ -179,11 +179,13 @@ export const shareSeen = (
 			}
 			const [far, places] =
 				segment[0] === "O" ? [segment[3], [segment[1], segment[2]]] : [segment[2] / 2, segment[3]];
+			// How many times as tall as wide each is: only a pill isn't as much of both.
+			const tall = segment[0] === "D" && segment[4] ? segment[4] / segment[2] : 1;
 			const reach = far * scaleOf(item.matrix);
 			for (let k = 0; k < places.length; k += 2) {
 				const [x, y] = applyMatrix(item.matrix, [places[k], places[k + 1]]);
-				each(x - reach, y - reach, x + reach, y + reach, (i) => {
-					if (Math.hypot(spots[i][0] - x, spots[i][1] - y) <= reach) {
+				each(x - reach, y - reach * tall, x + reach, y + reach * tall, (i) => {
+					if (Math.hypot(spots[i][0] - x, (spots[i][1] - y) / tall) <= reach) {
 						see(item, paint, i, opacity);
 					}
 				});

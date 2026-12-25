@@ -117,6 +117,8 @@ import {
 } from "./patternRepeats";
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
 import { sashikoIn } from "./patternSashiko";
+import { scanlines as scanlinesIn } from "./patternScanlines";
+import { PICTURED_SCANLINES, scanlinesLook, withScanlinesStyle } from "./patternScanlinesLook";
 import {
 	bricksIn,
 	cellsIn,
@@ -159,6 +161,7 @@ import {
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
+	ScanlinesSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -319,7 +322,7 @@ export interface IPatternKind {
 		lineWidth?: number;
 		cellGap?: number;
 		seed?: number;
-	} & Partial<Pick<TPatternOptions, "engraving">>;
+	} & Partial<Pick<TPatternOptions, "engraving" | "scanlines">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -1275,6 +1278,38 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
 		],
 	},
+	{
+		id: "scanlines",
+		name: "Scanlines",
+		family: "strewn",
+		uses: ["size"],
+		addedIn: 17,
+		sizeName: "Row height",
+		sizeHint:
+			"How tall a row of the screen is. Small is a whole picture seen from far off, large only color.",
+		variants: [
+			{ value: "closeup", label: "Close up" },
+			{ value: "dots", label: "Dots" },
+			{ value: "wireframe", label: "Wireframe" },
+			{ value: "slot", label: "Slot" },
+			{ value: "rolling", label: "Rolling" },
+			{ value: "torn", label: "Torn" },
+		],
+		randomSizes: [70, 130],
+		sizeRange: [6, 300],
+		picture: { size: 11, scanlines: PICTURED_SCANLINES },
+		simpleOwn: ["scanlines.strokeLayout"],
+		// The dark of the glass, then a color for each stroke of a cell.
+		colorSets: [
+			{ name: "Tube", colors: ["#040406", "#ff2a1c", "#34f56e", "#2430ff"] },
+			{ name: "White tube", colors: ["#050508", "#dfe7ff", "#1a20e0", "#ff4130"] },
+			{ name: "Amber tube", colors: ["#0a0502", "#ffb02e", "#c2400c"] },
+			{ name: "Green tube", colors: ["#020a06", "#63ffa0", "#0a8a58"] },
+			{ name: "Late show", colors: ["#0b0412", "#ff4d6a", "#ffb03a", "#5a35ff"] },
+			{ name: "Cold signal", colors: ["#03080f", "#7fe9ff", "#2a62ff", "#c45bff"] },
+			{ name: "Printed", colors: ["#f0eadd", "#d6402b", "#2f9d78", "#2a3fb0"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1347,7 +1382,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 				? withGuillocheStyle(settings, variant)
 				: settings.kind === "engraving"
 					? withEngravingStyle(settings, variant)
-					: { ...settings, variant };
+					: settings.kind === "scanlines"
+						? withScanlinesStyle(settings, variant)
+						: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1546,7 +1583,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 		return "cells";
 	}
 	// An Engraving's are cut to its light, each its own width.
-	if (["wash", "dither", "opArt", "pixelLand", "engraving"].includes(options.kind)) {
+	if (["wash", "dither", "opArt", "pixelLand", "engraving", "scanlines"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1706,6 +1743,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
 	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
+	scanlines: ScanlinesSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -1903,6 +1941,7 @@ export const randomPattern = (
 		guilloche: DEFAULT_PATTERN.guilloche,
 		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
+		scanlines: ScanlinesSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2005,6 +2044,9 @@ const withOwnLook = (
 	if (thrown.kind === "engraving") {
 		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "scanlines") {
+		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -2040,8 +2082,8 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
  * same; what's in a Pixel land, once somebody took hold of it; and all of a guilloche's parts, with
- * the style they're of. An Engraving's things, lights, folds and layings of lines are kept as Op
- * art's are.
+ * the style they're of. An Engraving's things, lights, folds and layings of lines, and what spoils
+ * the screen of Scanlines, are kept as Op art's are; what's on that screen as a Pixel land's things.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -2063,7 +2105,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt, botanical, engraving } = from;
+	const { opArt, botanical, engraving, scanlines } = from;
 	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
 	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
 	// A plant is of a species, so those stay with it.
@@ -2120,6 +2162,17 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
 			...(hatches.some((one) => one.isPlaced) && { hatches }),
 			...(folds.some((one) => one.isPlaced) && { folds }),
+		},
+		scanlines: {
+			...next.scanlines,
+			...(!scanlines.dealsPictures && { dealsPictures: false, pictures: scanlines.pictures }),
+			...(scanlines.strokes.length > 0 && {
+				strokes: scanlines.strokes,
+				strokeLayout: scanlines.strokeLayout,
+			}),
+			...(scanlines.bands.some((one) => one.isPlaced) && { bands: scanlines.bands }),
+			...(scanlines.faults.some((one) => one.isPlaced) && { faults: scanlines.faults }),
+			...(scanlines.ghosts.some((one) => one.isPlaced) && { ghosts: scanlines.ghosts }),
 		},
 	};
 };
@@ -3253,6 +3306,7 @@ const OTHERS: Partial<
 	guilloche: guillocheIn,
 	botanical: botanicalIn,
 	engraving: engravingIn,
+	scanlines: scanlinesIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4005,6 +4059,8 @@ const underAll = (
 			"Rims",
 		],
 		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
+		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
+		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

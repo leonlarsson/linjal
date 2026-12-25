@@ -409,6 +409,7 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 					{ value: "square", label: "Square" },
 					{ value: "diamond", label: "Diamond" },
 					{ value: "cross", label: "Cross" },
+					{ value: "pill", label: "Pill" },
 				]}
 				onChange={(shape) =>
 					target.change((look) => {
@@ -426,6 +427,22 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				disabled={!dots.enabled}
 				action={keyButton(target, "dots.size", "dot size")}
 				onChange={(size) => target.set("dots.size", size)}
+			/>
+
+			<SliderField
+				label="Length"
+				hint={
+					dots.shape === "pill"
+						? "How many times as tall as wide each dot is"
+						: "Only pills are taller than they're wide"
+				}
+				value={dots.stretch}
+				min={0.1}
+				max={12}
+				step={0.1}
+				disabled={!dots.enabled || dots.shape !== "pill"}
+				action={keyButton(target, "dots.stretch", "dot length")}
+				onChange={(stretch) => target.set("dots.stretch", stretch)}
 			/>
 
 			<ColorField

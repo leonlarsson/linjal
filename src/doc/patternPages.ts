@@ -661,6 +661,16 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(15, [22, 30, 14, 1]),
 		related: ["sashiko", "weave", "pixelLand"],
 	},
+	scanlines: {
+		slug: "scanlines",
+		word: "Scanlines",
+		paragraphs: [
+			"An old tube screen seen from close by: strokes of colored light in rows, brighter where the picture is. From across the room it's a cross, a sunset or a wireframe; up close it's only color.",
+		],
+		examples: [],
+		throws: thrownAsOf(17, [1, 2, 3, 4]),
+		related: ["dither", "pixelLand", "dots", "heatmap"],
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */

@@ -939,9 +939,9 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 		} else if (segment[0] === "O") {
 			include(segment[1], segment[2], segment[3]);
 		} else if (segment[0] === "D") {
-			const [, outline, size, spots] = segment;
+			const [, outline, size, spots, height = size] = segment;
 			// A square's corners are farther out than its sides, however it's turned.
-			const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+			const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
 			for (let i = 0; i < spots.length; i += 2) {
 				include(spots[i], spots[i + 1], radius);
 			}
@@ -1712,18 +1712,24 @@ const itemsOfShape = (
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
 		const spots: number[] = [];
+		const height = dots.shape === "pill" ? dots.size * dots.stretch : dots.size;
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
 				(dots.placement === "markedPoints" && point.isDot) ||
 				(dots.placement === "lineEnds" && (degree.get(point.id) ?? 0) <= 1);
-			if (shows && !isOutside([[point.x, point.y]], dots.size)) {
+			if (shows && !isOutside([[point.x, point.y]], Math.max(dots.size, height))) {
 				spots.push(point.x, point.y);
 			}
 		}
 		if (spots.length > 0) {
 			const outline = dots.shape === "ring" ? "circle" : dots.shape;
-			const path: TPath = [["D", outline, dots.size, Float64Array.from(spots)]];
+			const places = Float64Array.from(spots);
+			const path: TPath = [
+				outline === "pill"
+					? ["D", outline, dots.size, places, height]
+					: ["D", outline, dots.size, places],
+			];
 			const paint: TResolvedPaint = {
 				kind: "solid",
 				color: tint(dots.color ?? mainColorOf(stroke.paint), hue),

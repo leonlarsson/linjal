@@ -480,7 +480,10 @@ export type TMotionPresetId =
 	| "pulse"
 	| "grain"
 	| "light"
-	| "grow";
+	| "grow"
+	| "roll"
+	| "fault"
+	| "flicker";
 
 /**
  * One of the ways a pattern moves that's a click away. Each moves one setting, so any of them
@@ -652,6 +655,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"opArt",
 			"guilloche",
 			"engraving",
+			"scanlines",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -677,7 +681,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving and Botanical flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical and Scanlines flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -802,6 +806,9 @@ const daysFrom = (from: number, days: number, duration: number) => {
 
 /** How many turns grain goes through in a loop to be another twelve times a second. */
 const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
+
+const FLICKER = "scanlines.flickerShift";
+const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 /** The first lamp there is, and the setting that says how far across it is. */
 const firstLampOf = ({ finishes }: TSettings) => {
@@ -1008,7 +1015,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? "The lines slide along their waves, neighboring rings against each other, and light passes over them."
 															: kind === "engraving"
 																? ENGRAVING_FLOWS[movesOf(variant)].hint
-																: "Its ripples, stripes or light travel on.",
+																: kind === "scanlines"
+																	? "What's on the screen turns, or goes by."
+																	: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -1038,7 +1047,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															: 1)
 													: settings.kind === "engraving"
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
-														: null,
+														: settings.kind === "scanlines"
+															? 8
+															: null,
 			whyOff: whyNoFlow,
 		},
 		1,
@@ -1135,6 +1146,57 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					isNear(time, own[i].time) && value === own[i].value && ease === own[i].ease,
 			);
 			return isOwn && times > 0 ? { speed: times, amount: Math.round(least * 100) } : null;
+		},
+	},
+	going(
+		{
+			id: "roll",
+			name: "Roll",
+			hint: "Bands of light roll down the screen.",
+			property: "scanlines.rollShift",
+			lengthFor: () => 6,
+			whyOff: ({ kind, scanlines }) =>
+				kind !== "scanlines"
+					? "Only Scanlines has bands that roll."
+					: scanlines.bands.length === 0
+						? "Needs a band of light: add one under Bands of light, or pick the Rolling style."
+						: null,
+		},
+		1,
+	),
+	going(
+		{
+			id: "fault",
+			name: "Fault",
+			hint: "Rows that went wrong pass down the screen.",
+			property: "scanlines.faultShift",
+			lengthFor: () => 6,
+			whyOff: ({ kind, scanlines }) =>
+				kind !== "scanlines"
+					? "Only Scanlines has faults."
+					: scanlines.faults.length === 0
+						? "Needs a fault: add one under Faults, or pick the Torn style."
+						: null,
+		},
+		1,
+	),
+	{
+		id: "flicker",
+		name: "Flicker",
+		hint: "Static and uneven rows are never the same twice.",
+		property: FLICKER,
+		whyOff: ({ kind, scanlines }) =>
+			kind !== "scanlines"
+				? "Only Scanlines flickers."
+				: scanlines.noiseStrength === 0 && scanlines.flickerStrength === 0
+					? "Turn up Static or Uneven rows first: they're under All, in Picture."
+					: null,
+		// Once round every two seconds, whatever the loop's length, so it lives at one pace.
+		trackFor: ({ scanlines }, duration, { speed }) =>
+			evenly(FLICKER, scanlines.flickerShift, speed * flickerTurnsIn(duration), duration),
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, flickerTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
 	swaying(

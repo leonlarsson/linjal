@@ -808,6 +808,7 @@ const sky = (): IMade => {
 				enabled: true,
 				placement: "everyPoint",
 				shape: "circle",
+				stretch: 3,
 				size: 1.3,
 				color: "#cfd4ff99",
 			},
@@ -838,7 +839,7 @@ const sky = (): IMade => {
 					]),
 				),
 				stroke: NO_STROKE,
-				dots: { enabled: true, placement: "everyPoint", shape: "circle", size, color },
+				dots: { enabled: true, placement: "everyPoint", shape: "circle", stretch: 3, size, color },
 			}),
 		);
 	});
@@ -860,6 +861,7 @@ const sky = (): IMade => {
 					enabled: true,
 					placement: "everyPoint",
 					shape: "circle",
+					stretch: 3,
 					size: 2.4 + (cluster % 3) * 0.7,
 					color: cluster % 4 === 0 ? CYAN : cluster % 5 === 0 ? GOLD : "#ffffff",
 				},
@@ -946,6 +948,7 @@ const sky = (): IMade => {
 					enabled: true,
 					placement: "everyPoint",
 					shape: "circle",
+					stretch: 3,
 					size: 4,
 					color: `${INK}cc`,
 				},
