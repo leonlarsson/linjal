@@ -438,9 +438,9 @@
 	transition: background 100ms ease;
 }
 
-.sliderControl:hover:not([data-disabled]) .sliderThumb,
-.sliderThumb[data-dragging] {
-	background: var(--tooltip-text);
+.sliderThumb:has(:focus-visible) {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
 }
 
 /*
@@ -448,7 +448,7 @@
  * beside it, and its handle a bar across, edged dark so it's seen on any of them.
  */
 .sliderControl:has([data-pictured]) {
-	--thumb-inset: 3px;
+	--thumb-inset: 4px;
 }
 
 .sliderControl:has([data-pictured]) .sliderTrack {
@@ -464,14 +464,14 @@
 	box-sizing: content-box;
 	width: 4px;
 	height: 26px;
-	border: 1px solid var(--bg);
+	border: 2px solid var(--bg);
 	border-radius: var(--radius-sm);
 	background: var(--tooltip-text);
 }
 
-.sliderThumb:has(:focus-visible) {
-	outline: 2px solid var(--focus-ring);
-	outline-offset: 2px;
+.sliderControl:hover:not([data-disabled]) .sliderThumb,
+.sliderThumb[data-dragging] {
+	background: var(--tooltip-text);
 }
 
 /* The word at a slider's far end, in the number's place and as wide, so tracks end level. */
@@ -1069,7 +1069,7 @@
 }
 
 .pickerStripControl {
-	--thumb-inset: 3px;
+	--thumb-inset: 4px;
 	display: flex;
 	align-items: center;
 	height: 14px;

@@ -269,6 +269,44 @@ export const changedShareOf = (one: IPixels, other: IPixels) => {
 	return (changed * 4) / one.data.length;
 };
 
+/** Two pictures' light and dark go together this much where they lie in the same places, of 1. */
+const LAID_ALIKE = 0.8;
+
+/** How far each pixel's brightness is from the picture's own middle. */
+const lightIn = ({ data }: IPixels) => {
+	const light = Array.from(
+		{ length: data.length / 4 },
+		(_, i) => 0.3 * data[i * 4] + 0.59 * data[i * 4 + 1] + 0.11 * data[i * 4 + 2],
+	);
+	const mean = light.reduce((sum, one) => sum + one, 0) / light.length;
+	return light.map((one) => one - mean);
+};
+
+/**
+ * Whether two pictures drawn very small, so only where their large things lie is left of them, have
+ * those in the same places, whatever colors they're in, dark on light or light on dark. In one
+ * that's nearly even all over there's nothing to go by, so it's like no other.
+ */
+export const isLaidAlike = (one: IPixels, other: IPixels) => {
+	const [here, there] = [lightIn(one), lightIn(other)];
+	const together = (a: number[], b: number[]) =>
+		a.reduce((sum, value, i) => sum + value * b[i], 0) / a.length;
+	const [spreadHere, spreadThere] = [here, there].map((all) => Math.sqrt(together(all, all)));
+	return (
+		Math.min(spreadHere, spreadThere) > 1.5 &&
+		Math.abs(together(here, there)) / (spreadHere * spreadThere) > LAID_ALIKE
+	);
+};
+
+/** Whether there's about as much to see in each of a pattern's pieces, so none of them is a gap in it. */
+export const areAllFilled = (pieces: IPixels[]) => {
+	const spreads = pieces.map((piece) => {
+		const light = lightIn(piece);
+		return Math.sqrt(light.reduce((sum, one) => sum + one * one, 0) / light.length);
+	});
+	return Math.min(...spreads) >= 0.45 * Math.max(...spreads);
+};
+
 /** How much a pixel differs from the next one, across and down, on the average. */
 export const edgesIn = ({ data, width, height }: IPixels) => {
 	let sum = 0;

@@ -1,18 +1,19 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { withOwnScaled } from "#/doc/patternOwnSettings";
-import { patternKindOf } from "#/doc/patterns";
+import { isAngleOfColors, patternKindOf } from "#/doc/patterns";
 import {
+	areAllFilled,
 	changedShareOf,
 	edgesIn,
 	type IPicturePart,
 	type IPixels,
+	isLaidAlike,
 	isTold,
 	looksLikeMore,
 	readPicture,
 	WHOLE_PICTURE,
 } from "#/doc/pictureParts";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
-import { clamp } from "#/lib/math";
 
 import { drawDisplayList, spareCanvas } from "./drawCanvas";
 
@@ -291,12 +292,34 @@ const partsAlong = (
 	return isOnePlace ? lists.map(() => best.parts[0]) : best.parts;
 };
 
-/** The space between two slices, in the screen's px. */
-const GAP = 1;
+/** How far two slices run into each other, in the screen's px: there's no edge between them to see. */
+const MELT = 14;
+
+/**
+ * A tiling whose colors run across the picture has them run down its track instead: all of them are
+ * in each slice then, and from end to end nothing changes but the setting.
+ */
+const withColorsDown = (picture: IPatternPicture): IPatternPicture => {
+	const { settings } = picture;
+	return settings.coloring === "gradient" && isAngleOfColors(settings)
+		? { ...picture, settings: { ...settings, gradientShape: "linear", angle: 90 } }
+		: picture;
+};
+
+const isAlikeButColors = (pictures: IPatternPicture[]) => {
+	const [first, ...rest] = pictures.map(({ settings }) =>
+		JSON.stringify({ ...settings, colors: [], lineColor: null }),
+	);
+	return rest.every((one) => one === first);
+};
+
+/** A picture so small that only where its large things lie is left of it. */
+const tinyOf = (list: IDisplayList) => pixelsOf(list, WHOLE_PICTURE, { width: 24, height: 14 });
 
 const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	const count = pictures.length;
-	const slice = { width: width / count, height };
+	const apart = width / count;
+	const slice = { width: apart + MELT, height };
 	const middle = Math.floor(count / 2);
 	const sizes = pictures.map(({ settings }) => settings.size);
 	const [least, largest] = [Math.min(...sizes), Math.max(...sizes)];
@@ -304,13 +327,16 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	const isOneCount = pictures.every(
 		({ settings }) => settings.count === pictures[0].settings.count,
 	);
-	// Each slice of a tiling is a small sheet of its own, with all its colors: were they one sheet
-	// from end to end, the setting would seem to change the colors. All are as high, for the largest.
+	// Each slice of a tiling is a small sheet of its own, all as high, for the largest.
 	const high = largest * (isOneSize ? TRACK_CELLS : 1.1);
 	const areSheets = pictures.every(isSheet);
+	const isOneLayout = isAlikeButColors(pictures);
+	const wide = isOneLayout ? width : slice.width;
 	const lists = pictures.map((picture) =>
 		listOf(
-			areSheets ? sheetOf(picture, (high * slice.width) / height, high) : madeSmaller(picture),
+			areSheets
+				? sheetOf(withColorsDown(picture), (high * wide) / height, high)
+				: madeSmaller(picture),
 		),
 	);
 	const isOnePlace = isOneSize && isOneCount;
@@ -320,24 +346,65 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	canvas.width = Math.round(width * finer);
 	canvas.height = Math.round(height * finer);
 	const ctx = canvas.getContext("2d");
-	/** Draws the slices side by side, and says whether they show what they claim. */
+	/** Draws the slices side by side, each into the one before, and says whether they show what they claim. */
 	const drawSlices = (parts: IPicturePart[]) => {
 		const slices = madeToBeSeen(lists, parts, slice).map((list, i) => {
-			const from = Math.round((i * canvas.width) / count);
-			const to = Math.round(((i + 1) * canvas.width) / count) - (i < count - 1 ? GAP * finer : 0);
-			const size = { width: clamp(to - from, 1, canvas.width), height: canvas.height };
+			const size = { width: slice.width * finer, height: canvas.height };
 			const drawn = drawPart(list, parts[i], size);
-			ctx?.drawImage(drawn.canvas, from, 0);
-			const { data } = drawn.ctx.getImageData(0, 0, drawn.canvas.width, drawn.canvas.height);
-			return { data, width: drawn.canvas.width, height: drawn.canvas.height };
+			const { width: across, height: down } = drawn.canvas;
+			const { data } = drawn.ctx.getImageData(0, 0, across, down);
+			if (i > 0) {
+				const fade = drawn.ctx.createLinearGradient(0, 0, MELT * finer, 0);
+				fade.addColorStop(0, "transparent");
+				fade.addColorStop(1, "black");
+				drawn.ctx.setTransform(1, 0, 0, 1, 0, 0);
+				drawn.ctx.globalCompositeOperation = "destination-in";
+				drawn.ctx.fillStyle = fade;
+				drawn.ctx.fillRect(0, 0, across, down);
+			}
+			ctx?.drawImage(drawn.canvas, Math.round((i * apart - MELT / 2) * finer), 0);
+			return { data, width: across, height: down };
 		});
 		return claim === null || looksLikeMore(slices, claim);
 	};
-	const parts = areSheets ? lists.map(() => WHOLE_PICTURE) : partsAlong(lists, slice, isOnePlace);
-	const samePlace = lists.map(() => parts[middle]);
-	const seen = madeToBeSeen(lists, samePlace, slice);
-	if (!isTold(seen.map((list) => pixelsOf(list, parts[middle], slice)))) {
+	const seenAt = (place: IPicturePart) =>
+		madeToBeSeen(
+			lists,
+			lists.map(() => place),
+			slice,
+		).map((list) => pixelsOf(list, place, slice));
+	/**
+	 * Where the values leave everything in its place, it's one piece of the pattern from end to end,
+	 * each slice the next part of it, as long as there's something to see in all of them.
+	 */
+	const unbrokenParts = () => {
+		if (!isOneLayout) {
+			const tiny = areSheets ? [] : lists.map(tinyOf);
+			if (areSheets || tiny.some((one, i) => i > 0 && !isLaidAlike(tiny[i - 1], one))) {
+				return null;
+			}
+		}
+		const whole = areSheets ? WHOLE_PICTURE : partsAlong(lists, { width, height }, true)[middle];
+		const parts = lists.map((_, i) => ({
+			...whole,
+			x: whole.x + (whole.width * (i * apart - MELT / 2)) / width,
+			width: (whole.width * slice.width) / width,
+		}));
+		const isFair =
+			areSheets ||
+			(areAllFilled(parts.map((part) => pixelsOf(lists[count - 1], part, slice))) &&
+				(claim === null || looksLikeMore(seenAt(parts[middle]), claim)));
+		return isFair ? parts : null;
+	};
+	const unbroken = unbrokenParts();
+	const parts =
+		unbroken ?? (areSheets ? lists.map(() => WHOLE_PICTURE) : partsAlong(lists, slice, isOnePlace));
+	if (!isTold(seenAt(parts[middle]))) {
 		return null;
+	}
+	if (unbroken) {
+		drawSlices(unbroken);
+		return canvas;
 	}
 	// As much of the picture as fits says it where a closer look doesn't; if neither does, nothing.
 	const isShown = drawSlices(parts) || drawSlices(partsAlong(lists, slice, false, [1]));

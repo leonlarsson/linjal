@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	areAllFilled,
 	changeBetween,
 	changedShareOf,
+	isLaidAlike,
 	isOnlyNudged,
 	isTold,
 	looksLikeMore,
@@ -28,6 +30,31 @@ const pictureOf = (colorAt: (x: number, y: number) => TColor) => ({
 
 const checksOf = (size: number) =>
 	pictureOf((x, y) => ((Math.floor(x / size) + Math.floor(y / size)) % 2 ? WHITE : BLACK));
+
+describe("whether two pictures are laid out alike", () => {
+	const discAt = (middle: number, ink: TColor) =>
+		pictureOf((x, y) => (Math.hypot(x - middle, y - 30) < 20 ? ink : BLACK));
+
+	it("goes by where their large things lie, not by how they're drawn", () => {
+		expect(isLaidAlike(discAt(40, WHITE), discAt(40, [200, 200, 200]))).toBe(true);
+		expect(isLaidAlike(discAt(40, WHITE), discAt(40, [90, 20, 10]))).toBe(true);
+		expect(isLaidAlike(discAt(40, WHITE), discAt(90, WHITE))).toBe(false);
+	});
+
+	it("knows a pattern with a gap in it", () => {
+		expect(areAllFilled([checksOf(4), checksOf(20), checksOf(10)])).toBe(true);
+		expect(areAllFilled([checksOf(4), pictureOf(() => WHITE), checksOf(10)])).toBe(false);
+	});
+
+	it("finds nothing to go by in one that's even all over", () => {
+		expect(
+			isLaidAlike(
+				pictureOf(() => WHITE),
+				pictureOf(() => WHITE),
+			),
+		).toBe(false);
+	});
+});
 
 describe("which part of a picture stands for it", () => {
 	it("knows what is lost once it's made smaller", () => {

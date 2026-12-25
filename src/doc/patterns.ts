@@ -327,6 +327,11 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/**
+	 * The settings, by their paths, whose sliders show the pattern along their tracks as its size and
+	 * its count do. For the one or two a picture says far more of than a word, or it's all pictures.
+	 */
+	pictured?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
 	leavesOutUnused?: boolean;
 	/** The most colors it takes, where that isn't what any kind does. */
@@ -1092,6 +1097,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 14 },
 		startsWith: { stray: 0.4, height: 0.5 },
 		simpleOwn: ["city.fullness"],
+		pictured: ["height"],
 		ground: "covered",
 		// The streets, the low quarters and the parks, and from there up to the tallest towers.
 		colorSets: [
@@ -1171,6 +1177,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		// would be a field of dots, with nothing to say that they're one line.
 		startsWith: { size: 64, lineStyle: "solid" },
 		simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
+		pictured: ["oneLine.inset"],
 		leavesOutUnused: true,
 		turnsOwnColors: true,
 		keepsBackdrop: true,
