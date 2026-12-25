@@ -13,7 +13,13 @@ import {
 	type TPatternKind,
 	type TPatternOptions,
 } from "./patterns";
-import { NEAR_COUNT, pickVariations, VARIATION_COUNT, variationAt } from "./patternVariations";
+import {
+	NEAR_COUNT,
+	pickVariations,
+	type TVariationWay,
+	VARIATION_COUNT,
+	variationAt,
+} from "./patternVariations";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -232,6 +238,25 @@ describe("the six", () => {
 			expect(isNearlyBlank(look)).toBe(false);
 			expect(looks.slice(0, index).some((other) => isNearlySame(look, other))).toBe(false);
 		}
+	});
+
+	it("all differ in one thing alone when that's asked for, and none is left out", async () => {
+		const settings = randomPattern(15, "ridgelines");
+		const ask = (differsIn: TVariationWay) =>
+			pickVariations(settings, { seed: 1, hasNoShuffle: true, differsIn }, lookAt);
+		for (const one of await ask("colors")) {
+			const { colors, colorShares, lineColor } = settings;
+			expect(one?.settings.colors).not.toEqual(colors);
+			expect({ ...one?.settings, colors, colorShares, lineColor }).toEqual(settings);
+		}
+		for (const one of await ask("layout")) {
+			expect(one?.settings).toMatchObject({ kind: settings.kind, colors: settings.colors });
+		}
+		for (const one of await ask("mood")) {
+			expect(one?.step).toBeDefined();
+		}
+		const kinds = (await ask("kind")).map((one) => one?.settings.kind);
+		expect(new Set([settings.kind, ...kinds]).size).toBe(VARIATION_COUNT + 1);
 	});
 
 	it("keep the frame round the pattern", async () => {

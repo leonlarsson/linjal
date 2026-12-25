@@ -1,6 +1,11 @@
 import type { ISize } from "#/doc/artboard";
 import { motionAfterThrow, STILL, settingsAt } from "#/doc/patternMotion";
-import { type IMoodStep, type IPatternVariation, VARIATION_COUNT } from "#/doc/patternVariations";
+import {
+	type IMoodStep,
+	type IPatternVariation,
+	type TVariationWay,
+	VARIATION_COUNT,
+} from "#/doc/patternVariations";
 
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 
@@ -21,6 +26,8 @@ export interface IExploreStep {
 	mood?: IMoodStep;
 	/** Raised for another six round it. */
 	turn: number;
+	/** What its six all differ in, where that was asked for; a bit of all without it. */
+	differsIn?: TVariationWay;
 }
 
 /** The six round a pattern: undefined until it's known, null where there's nothing to put. */
@@ -29,7 +36,8 @@ export type TSix = readonly (IExploreStep | null | undefined)[];
 export const NO_SIX: TSix = Array.from({ length: VARIATION_COUNT }, () => undefined);
 
 /** What a wall is known by: the pattern and which of its sixes. */
-export const wallKeyOf = ({ id, turn }: IExploreStep) => `${id}:${turn}`;
+export const wallKeyOf = ({ id, turn, differsIn }: IExploreStep) =>
+	`${id}:${turn}${differsIn ? `-${differsIn}` : ""}`;
 
 /** The pattern as its pictures show it: still, as its loop begins. */
 export const stillOf = (picture: IPatternPicture): IPatternPicture => ({
@@ -68,6 +76,8 @@ export const stepOfVariation = (
 		change,
 		mood: step,
 		turn: 1,
+		// What someone asked for goes on being so, for as far as they go.
+		differsIn: from.differsIn,
 	};
 };
 
@@ -81,6 +91,13 @@ export const hereOf = ({ steps, at }: ITrail) => steps[at];
 
 /** On to another: what had been gone back from is let go, unless it's the very next. */
 export const trailTo = ({ steps, at }: ITrail, step: IExploreStep): ITrail => {
+	const here = steps[at];
+	if (here.id === step.id && here.turn === step.turn) {
+		// The same wall with others round it: no further in, and no way back that isn't in the menu.
+		return wallKeyOf(here) === wallKeyOf(step)
+			? { steps, at }
+			: { steps: [...steps.slice(0, at), step], at };
+	}
 	const next = steps[at + 1];
 	if (next && wallKeyOf(next) === wallKeyOf(step)) {
 		return { steps, at: at + 1 };

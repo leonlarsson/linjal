@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import type { IPatternPicture } from "#/editor/patternLink";
@@ -65,12 +65,15 @@ interface IExplorePlayerProps {
 	/** Something is in front of it, or it's on its way: it waits. */
 	isHeld: boolean;
 	onTime: (time: number) => void;
-	/** The play bar, for the page to put in its place. */
-	children: (player: ReactNode) => ReactNode;
+	/**
+	 * Where in the page's bar its play bar goes. The bar itself isn't this one's, as it's there from
+	 * wall to wall, and the keyboard stays where it is in it.
+	 */
+	slot: HTMLElement | null;
 }
 
 /** The pattern in the middle, played where it is once Play is pressed. Mounted for one alone. */
-export const ExplorePlayer = ({ picture, host, isHeld, onTime, children }: IExplorePlayerProps) => {
+export const ExplorePlayer = ({ picture, host, isHeld, onTime, slot }: IExplorePlayerProps) => {
 	const { shownPicture, loop, player, isPlaying, playhead, setHeld } = usePatternPlayback(picture);
 	const isPlayed = useRef(false);
 	isPlayed.current ||= isPlaying || playhead > 0;
@@ -79,7 +82,7 @@ export const ExplorePlayer = ({ picture, host, isHeld, onTime, children }: IExpl
 	const over = isPlayed.current ? host() : null;
 	return (
 		<>
-			{children(player)}
+			{slot && createPortal(player, slot)}
 
 			{over &&
 				createPortal(

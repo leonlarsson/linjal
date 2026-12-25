@@ -37,6 +37,7 @@ import { ExplorePlayer } from "./ExplorePlayer";
 import { ExploreStage } from "./ExploreStage";
 import { nameOfStep } from "./ExploreTile";
 import { ExploreTrail } from "./ExploreTrail";
+import { ExploreWay } from "./ExploreWay";
 import { openExploreView } from "./exploreView";
 import { FIRST_TRAIL, READY_MADE } from "./readyMade";
 import { useExploreHistory } from "./useExploreHistory";
@@ -114,9 +115,7 @@ const forgetHash = () => {
 
 const Hint = () => {
 	const isTouch = useMediaQuery("(hover: none)");
-	return isTouch
-		? "Tap a pattern to go into it, or pinch"
-		: "Point at a pattern and scroll to go into it";
+	return isTouch ? "Tap one to go into it, or pinch" : "Point at one and scroll to go into it";
 };
 
 interface IExploreBarProps {
@@ -223,6 +222,7 @@ export const ExplorePage = () => {
 	const here = hereOf(trail);
 	const [time, setTime] = useState(0);
 	const [isHeld, setHeld] = useState(false);
+	const [playerSlot, setPlayerSlot] = useState<HTMLElement | null>(null);
 
 	const isUnreadable = useRef(false);
 	const come = useRef<IPatternPicture>(null);
@@ -292,20 +292,12 @@ export const ExplorePage = () => {
 
 				<div className={styles.foot}>
 					{isInBrowser && (
-						<ExplorePlayer
-							key={wallKeyOf(here)}
-							picture={here.picture}
-							host={() =>
-								document.querySelector<HTMLElement>(
-									`[data-tile="${CSS.escape(here.id)}"] [data-played]`,
-								)
-							}
-							isHeld={isHeld || !isResting}
-							onTime={setTime}
-						>
-							{(player) => (
-								<BottomBar
-									start={
+						<>
+							<BottomBar
+								start={
+									<>
+										<ExploreWay way={here.differsIn} onWay={view.differIn} />
+
 										<p className={styles.said}>
 											{isAtStart ? (
 												<Hint />
@@ -317,19 +309,34 @@ export const ExplorePage = () => {
 												</>
 											)}
 										</p>
-									}
-									middle={player}
-									end={
-										<ExploreTrail
-											trail={trail}
-											studio={studio}
-											onBack={trail.at > 0 || isFilled ? () => view.back() : null}
-											onTravel={view.travel}
-										/>
-									}
-								/>
-							)}
-						</ExplorePlayer>
+									</>
+								}
+								middle={
+									here.picture.motion && <div ref={setPlayerSlot} className={styles.player} />
+								}
+								end={
+									<ExploreTrail
+										trail={trail}
+										studio={studio}
+										onBack={trail.at > 0 || isFilled ? () => view.back() : null}
+										onTravel={view.travel}
+									/>
+								}
+							/>
+
+							<ExplorePlayer
+								key={wallKeyOf(here)}
+								picture={here.picture}
+								host={() =>
+									document.querySelector<HTMLElement>(
+										`[data-tile="${CSS.escape(here.id)}"] [data-played]`,
+									)
+								}
+								isHeld={isHeld || !isResting}
+								onTime={setTime}
+								slot={playerSlot}
+							/>
+						</>
 					)}
 				</div>
 

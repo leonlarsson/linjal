@@ -48,9 +48,9 @@
 	object-fit: cover;
 }
 
-/* On a phone the last three. */
+/* On a phone the one before alone, so what the pattern is called has room. */
 @media (max-width: 539px) {
-	.step:nth-last-child(n + 4) {
+	.step:nth-last-child(n + 2) {
 		display: none;
 	}
 }

@@ -1,3 +1,4 @@
+import type { TVariationWay } from "#/doc/patternVariations";
 import {
 	hereOf,
 	type IExploreStep,
@@ -192,7 +193,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		const next = nextStep();
 		const pointed = sixHere().find((one) => one?.id === pointedId);
 		// Nothing is worked out on the first wall until someone moves.
-		if (!pointed && !aim && trail.steps.length === 1) {
+		if (!pointed && !aim && trail.steps.length === 1 && !here().differsIn) {
 			studio.want([]);
 			return;
 		}
@@ -696,6 +697,32 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		goTo(1, SPEED.click);
 	};
 
+	/** The wall it's at with six round it that all differ in this, or in a bit of all. */
+	const differIn = (way: TVariationWay | undefined) => {
+		if (aim && aim.kind !== "fill") {
+			if (goal > 0 && t > MOSTLY_THERE) {
+				land();
+			} else {
+				letGoOfAim();
+			}
+		}
+		const step = { ...here(), differsIn: way };
+		if (wallKeyOf(step) === wallKeyOf(here())) {
+			return;
+		}
+		if (isFilled()) {
+			// The six are out of sight, so they're simply others once it's back.
+			trail = trailTo(trail, step);
+			ask();
+			tell();
+			goTo(0, SPEED.click);
+			return;
+		}
+		letGoOfAim();
+		aimAt({ kind: "swap" }, step);
+		goTo(1, SPEED.click);
+	};
+
 	const drag = (dx: number, dy: number) => {
 		const places = placesOf(here());
 		if (!places || isFilled()) {
@@ -814,6 +841,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		press,
 		back,
 		travel,
+		differIn,
 		drag,
 		/** A drag is let go of. */
 		letGo: (isQuick: boolean) => {
