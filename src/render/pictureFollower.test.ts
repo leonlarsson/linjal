@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { startingSettingsOf } from "#/doc/patterns";
-import { applyMatrix, type TVec } from "#/lib/math";
+import { type IPatternPicture, pictureAcross } from "#/editor/patternLink";
+import { applyMatrix, IDENTITY, invert, multiply, type TMatrix, type TVec } from "#/lib/math";
 
-import { moveBetween } from "./pictureFollower";
+import { moveBetween, newPictureFollower } from "./pictureFollower";
 
 const PICTURE = { width: 1000, height: 600 };
 const start = { ...startingSettingsOf("dither"), size: 10, angle: 0, margin: 0 };
@@ -31,5 +32,154 @@ describe("a picture moved to stand in for one with other settings", () => {
 		expect(moveBetween(start, { ...start, count: 9 }, PICTURE)).toBeNull();
 		expect(moveBetween(start, { ...start, size: 20, angle: 9 }, PICTURE)).toBeNull();
 		expect(moveBetween(start, start, PICTURE)).toBeNull();
+	});
+});
+
+/**
+ * As much of a canvas as standing in asks of one, each px a gray: there's none in these tests.
+ * What's drawn comes from the px it falls on, so where a thing is seen is where it was put.
+ */
+const canvasOf = (wide: number, tall: number) => {
+	let [width, height] = [wide, tall];
+	let px = new Uint8ClampedArray(width * height);
+	let matrix: TMatrix = IDENTITY;
+	let clips: ((at: TVec) => boolean)[] = [];
+	let rect: ((at: TVec) => boolean) | null = null;
+	const saved: { matrix: TMatrix; clips: typeof clips }[] = [];
+	const canvas = {
+		get width() {
+			return width;
+		},
+		set width(to: number) {
+			width = to;
+			px = new Uint8ClampedArray(width * height);
+		},
+		get height() {
+			return height;
+		},
+		set height(to: number) {
+			height = to;
+			px = new Uint8ClampedArray(width * height);
+		},
+		at: (x: number, y: number) => px[y * width + x],
+		paint: (gray: (x: number, y: number) => number) => {
+			px = Uint8ClampedArray.from({ length: width * height }, (_, i) =>
+				gray(i % width, Math.floor(i / width)),
+			);
+		},
+		getContext: () => ({
+			save: () => {
+				saved.push({ matrix, clips });
+			},
+			restore: () => {
+				({ matrix, clips } = saved.pop() ?? { matrix: IDENTITY, clips: [] });
+			},
+			setTransform: (...to: TMatrix) => {
+				matrix = to;
+			},
+			transform: (...by: TMatrix) => {
+				matrix = multiply(matrix, by);
+			},
+			beginPath: () => {
+				rect = null;
+			},
+			rect: (x: number, y: number, wide: number, tall: number) => {
+				const back = invert(matrix);
+				rect = (at) => {
+					const [u, v] = back ? applyMatrix(back, at) : [Number.NaN, Number.NaN];
+					return u >= x && v >= y && u <= x + wide && v <= y + tall;
+				};
+			},
+			clip: () => {
+				clips = rect ? [...clips, rect] : clips;
+			},
+			clearRect: () => {
+				px.fill(0);
+			},
+			drawImage: (
+				from: ReturnType<typeof canvasOf>,
+				x: number,
+				y: number,
+				wide = from.width,
+				tall = from.height,
+			) => {
+				const back = invert(matrix);
+				const next = px.slice();
+				for (let i = 0; back && i < px.length; i++) {
+					const at: TVec = [(i % width) + 0.5, Math.floor(i / width) + 0.5];
+					const [u, v] = applyMatrix(back, at);
+					const column = Math.floor(((u - x) / wide) * from.width);
+					const row = Math.floor(((v - y) / tall) * from.height);
+					const isOn = column >= 0 && row >= 0 && column < from.width && row < from.height;
+					if (isOn && clips.every((isIn) => isIn(at))) {
+						next[i] = from.at(column, row);
+					}
+				}
+				px = next;
+			},
+			getImageData: () => ({ data: px }),
+		}),
+	};
+	return canvas;
+};
+
+describe("a slow pattern dragged larger", () => {
+	const margin = 20;
+	const whole = { width: 200, height: 120 };
+	const placing = { x: 0, y: 0, scale: 1 };
+	const pictureAt = (size: number): IPatternPicture =>
+		pictureAcross({ ...start, margin, size }, whole);
+	/** A disk twice as wide as its size, inside a margin. */
+	const drawnAt =
+		(size: number) =>
+		(x: number, y: number): number => {
+			const fromEdge = Math.min(x, y, whole.width - 1 - x, whole.height - 1 - y);
+			if (fromEdge < margin) {
+				return 255;
+			}
+			return Math.hypot(x - 99.5, y - 59.5) < size ? 200 : 60;
+		};
+	/** Every frame of a drag from 10 to 34, each real picture come 200 ms after it was asked for. */
+	const framesOf = () => {
+		const follower = newPictureFollower();
+		const shown = canvasOf(whole.width, whole.height);
+		const asked = Array.from({ length: 49 }, (_, i) => pictureAt(10 + i * 0.5));
+		let drawn = asked[0];
+		shown.paint(drawnAt(10));
+		return asked.map((picture, i) => {
+			// One at a time, as they're drawn: the next is begun when the last has come.
+			const come = asked[Math.max(Math.floor((i - 1) / 12) * 12, 0)];
+			if (come !== drawn) {
+				drawn = come;
+				shown.paint(drawnAt(come.settings.size));
+			}
+			follower.follow(
+				{ canvas: shown as unknown as HTMLCanvasElement, picture, drawn, whole, placing },
+				1000 + i * 17,
+			);
+			const frame = shown.at;
+			let wide = 0;
+			while (frame(100 + wide, 60) === 200) {
+				wide++;
+			}
+			return { size: picture.settings.size, real: drawn.settings.size, wide };
+		});
+	};
+
+	beforeAll(() => {
+		vi.stubGlobal("document", { createElement: () => canvasOf(300, 150) });
+	});
+	afterAll(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("never steps back, and is ahead of what's drawn once that has shown it can be", () => {
+		const frames = framesOf();
+		for (let i = 1; i < frames.length; i++) {
+			expect(frames[i].wide, `frame ${i}`).toBeGreaterThanOrEqual(frames[i - 1].wide);
+		}
+		const last = frames.slice(-10);
+		expect(last.every(({ wide, real }) => wide > real + 1)).toBe(true);
+		expect(last.every(({ wide, size }) => Math.abs(wide - size) <= 1)).toBe(true);
 	});
 });

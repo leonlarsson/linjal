@@ -95,6 +95,8 @@ interface IWanted {
 export const newPictureFollower = () => {
 	/** By kind, style and what's changed: what a picture is moved about, or null to leave it. */
 	const known = new Map<string, "middle" | "corner" | null>();
+	// What's gone by through one drag: another way halfway would make the picture jump.
+	const held: typeof known = new Map();
 	let last: { canvas: HTMLCanvasElement; picture: IPatternPicture; placing: IPlacing } | null =
 		null;
 	let lateSince = 0;
@@ -173,6 +175,9 @@ export const newPictureFollower = () => {
 				last?.placing.x !== placing.x ||
 				last.placing.y !== placing.y ||
 				last.placing.scale !== placing.scale;
+			if (!last) {
+				lateSince = now;
+			}
 			if (isAnother) {
 				// One that comes in time needs no standing in for.
 				if (
@@ -183,7 +188,6 @@ export const newPictureFollower = () => {
 				) {
 					judge(wanted);
 				}
-				lateSince = now;
 			}
 			if (isAnother || (isElsewhere && picture === drawn)) {
 				const kept = last?.canvas ?? document.createElement("canvas");
@@ -197,7 +201,11 @@ export const newPictureFollower = () => {
 				return;
 			}
 			const change = moveBetween(drawn.settings, picture.settings, whole);
-			const by = change && known.get(keyOf(drawn.settings, change.what));
+			const key = change && keyOf(drawn.settings, change.what);
+			if (key && known.has(key) && !held.has(key)) {
+				held.set(key, known.get(key) ?? null);
+			}
+			const by = key && held.get(key);
 			const move = change?.moves.find((one) => one.about === by)?.move;
 			const ctx = canvas.getContext("2d");
 			if (!move || !ctx || now - lateSince < LATE_MS) {
@@ -210,6 +218,7 @@ export const newPictureFollower = () => {
 		/** Nothing is dragged any more. */
 		stop: () => {
 			last = null;
+			held.clear();
 		},
 	};
 };
