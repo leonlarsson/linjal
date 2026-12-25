@@ -19,6 +19,8 @@ interface IPictureTileProps {
 	label?: string;
 	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
 	isPicked: boolean;
+	/** For one of a row the arrow keys go along, which Tab stops at once. */
+	tabIndex?: number;
 	/** Where it has an address of its own: it's a link to that as well. */
 	href?: string;
 	onPick: () => void;
@@ -33,10 +35,12 @@ export const PictureTile = ({
 	label,
 	isPicked,
 	href,
+	tabIndex,
 	onPick,
 }: IPictureTileProps) => {
 	const tile = {
 		ref,
+		tabIndex,
 		className: styles.tile,
 		"aria-label": label ?? (hidesName && typeof name === "string" ? name : undefined),
 		"aria-pressed": isPicked,

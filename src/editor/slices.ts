@@ -1,223 +1,129 @@
 import { newId } from "#/doc/ids";
-import { DEFAULT_PATTERN, patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { BackgroundSchema } from "#/doc/schema";
 import {
+	areaOf,
+	asShares,
+	FRAME_SIDE,
+	frameOfLaid,
 	type ICutPlan,
+	type IPlacedSlice,
+	laidPattern,
+	placedSlice,
 	planCut,
 	SLICE_GAPS,
+	SlicePieceSchema,
 	type TSlice,
+	type TSliceFrame,
 	type TSlicePiece,
 	type TSliceSize,
 	withCut,
 } from "#/doc/slice";
-import { labOf } from "#/lib/color";
-import { clamp, cross, distance, normalize, seededRandom, sub, type TVec } from "#/lib/math";
+import { lightnessOf, mixColors } from "#/lib/color";
+import { clamp, distance, dot, seededRandom, sub, type TVec } from "#/lib/math";
 
 import type { TPatternSettings } from "./patterns";
+import { type ISliceWorld, SLICE_WORLDS, settingsOfWorld, type TSliceTexture } from "./sliceWorlds";
 
 /**
- * What slices are made of, and what comes on the other side of a cut. A picture stays one thing
- * with breaks in it: the other side is the same pattern in other colors, turned, larger or slid
- * along the cut, or now and then a plain color. A color carries on over every cut, and all of them
- * are of one small set.
+ * How slices are composed. A cut opens another world: a pattern unlike what's beside it, on a light
+ * ground where that's on a dark one, all of it in one set of four colors, and with its subject in
+ * the middle of the piece it's seen through, so no cut takes the sun or the tower.
  */
 
-/** What can come on the other side. */
-type TBreak = "colors" | "turned" | "larger" | "slid" | "plain";
-
-export interface ISliceLook {
-	id: string;
-	name: string;
-	/** How many colors it has, and which of them each of the pattern's own is. */
-	colorCount: 2 | 3;
-	places: number[];
-	/** What looks good across a cut, beside other colors and a plain one, which always do. */
-	breaks: TBreak[];
-	/** Much goes on in it already: a random picture of it is cut once, more often with a plain side. */
-	isBusy: boolean;
-	/** Made for a picture whose shorter side is `LOOK_SIDE`. */
-	settings: TPatternSettings;
-}
-
 /** The shorter side of every picture made here, in px. */
-export const LOOK_SIDE = 1000;
+export const LOOK_SIDE = FRAME_SIDE;
 
-const inTurn = (length: number, colorCount: number) =>
-	Array.from({ length }, (_, at) => at % colorCount);
-
-const BUSY = new Set(["arcs", "domes"]);
-
-const look = (
-	id: string,
-	name: string,
-	colorCount: 2 | 3,
-	settings: Partial<TPatternSettings> & { kind: TPatternKind },
-	breaks: TBreak[] = [],
-	places = inTurn(colorCount, colorCount),
-): ISliceLook => ({
-	id,
-	name,
-	colorCount,
-	places,
-	breaks,
-	isBusy: BUSY.has(id),
-	settings: {
-		...DEFAULT_PATTERN,
-		hasLines: false,
-		stray: 0,
-		angle: 0,
-		coloring: "tiled",
-		seed: 7,
-		...settings,
-	},
-});
-
-/** The patterns put forward: large and flat, each clear from afar in two or three colors. */
-export const SLICE_LOOKS: ISliceLook[] = [
-	look("stripes", "Stripes", 2, { kind: "stripes", size: 125, angle: 90 }, ["turned", "larger"]),
-	look("slant", "Slant", 2, { kind: "stripes", size: 110, angle: 45 }, ["turned", "larger"]),
-	look("deck", "Deck chair", 3, { kind: "stripes", size: 125 }, ["turned"]),
-	look(
-		"rings",
-		"Rings",
-		2,
-		{ kind: "rings", count: 9, center: [0.42, 0.55], markShape: "circle" },
-		["slid"],
-		inTurn(9, 2),
-	),
-	look(
-		"corner",
-		"Corner",
-		2,
-		{ kind: "rings", count: 10, center: [0, 1], markShape: "circle" },
-		["slid"],
-		inTurn(10, 2),
-	),
-	look(
-		"target",
-		"Target",
-		3,
-		{ kind: "rings", count: 7, center: [0.6, 0.5], markShape: "circle" },
-		["slid"],
-		inTurn(7, 3),
-	),
-	look(
-		"disc",
-		"Disc",
-		2,
-		{ kind: "rings", count: 5, center: [0.5, 0.5], markShape: "circle" },
-		["slid"],
-		[0, 0, 0, 1, 1],
-	),
-	look("rays", "Rays", 2, { kind: "rays", count: 28, center: [0.5, 0.5] }),
-	look("sunrise", "Sunrise", 2, { kind: "rays", count: 36, center: [0.3, 1] }),
-	look("whirl", "Whirl", 2, { kind: "rays", count: 20, twist: 0.35, center: [0.45, 0.5] }),
-	look(
-		"hills",
-		"Hills",
-		2,
-		{ kind: "contours", variant: "bands", count: 6, size: 620 },
-		[],
-		inTurn(7, 2),
-	),
-	look("waves", "Waves", 3, { kind: "waves", count: 6, size: 420, height: 0.6 }, [], inTurn(7, 3)),
-	look("quarters", "Quarters", 2, { kind: "arches", variant: "corners", size: 250, count: 1 }, [
-		"larger",
-	]),
-	look("arcs", "Arcs", 3, { kind: "arches", variant: "corners", size: 334, count: 4 }),
-	look("dots", "Dots", 2, { kind: "arches", variant: "rings", size: 250, count: 1 }, ["larger"]),
-	look("domes", "Domes", 3, { kind: "arches", variant: "rainbows", size: 500, count: 4 }),
-	look("scales", "Scales", 3, { kind: "scales", size: 300, count: 3 }, ["larger"]),
-	look("swell", "Swell", 2, { kind: "opArt", variant: "stripes", size: 70 }),
-	look("checks", "Checks", 2, { kind: "squares", size: 200 }, ["larger"]),
-	look("chevrons", "Chevrons", 3, { kind: "chevrons", variant: "up", size: 140, count: 3 }),
-	look("zigzag", "Zigzag", 2, { kind: "chevrons", variant: "up", size: 120, count: 4 }, ["larger"]),
-	look("patchwork", "Patchwork", 2, { kind: "quilt", size: 334 }),
-	look("peaks", "Peaks", 3, { kind: "peaks", count: 5, size: 380, height: 0.7 }, [], inTurn(6, 3)),
-];
-
-/** The one put forward that a pattern is, or was before it was turned; none for one of the generator's own. */
-export const lookIn = (pattern: TPatternSettings) => {
-	const alikeIn = ({ settings }: ISliceLook) =>
-		(["count", "twist", "angle", "size"] as const).filter(
-			(setting) => settings[setting] === pattern[setting],
-		).length;
-	return SLICE_LOOKS.filter(
-		({ settings: { kind, variant, count } }) =>
-			kind === pattern.kind &&
-			variant === pattern.variant &&
-			(count === pattern.count || kind !== "rings"),
-	).sort((one, other) => alikeIn(other) - alikeIn(one))[0];
-};
-
-export const nameOfPiece = ({ pattern }: Pick<TSlicePiece, "pattern">) =>
-	pattern ? (lookIn(pattern)?.name ?? patternKindOf(pattern.kind).name) : "Plain color";
-
-/** Four colors that go together: a light one, a dark one and two between. */
+/** Four colors that go together: a dark one, a deep, a strong and a light one. */
 export interface ISliceColors {
 	id: string;
 	name: string;
-	colors: [light: string, dark: string, strong: string, soft: string];
+	colors: [dark: string, deep: string, strong: string, light: string];
 	/** What each is called. */
 	called: [string, string, string, string];
 }
 
-export const SLICE_COLORS: ISliceColors[] = [
-	{
-		id: "bone",
-		name: "Bone",
-		colors: ["#efe6d6", "#22303c", "#c8553d", "#e3a857"],
-		called: ["cream", "slate", "rust", "ocher"],
-	},
-	{
-		id: "cobalt",
-		name: "Cobalt",
-		colors: ["#f4f0e8", "#1d2bb0", "#ff5a3c", "#f7b5c4"],
-		called: ["ivory", "cobalt", "orange", "pink"],
-	},
-	{
-		id: "harbor",
-		name: "Harbor",
-		colors: ["#f1ece0", "#1c3557", "#3f7cac", "#e2725b"],
-		called: ["ivory", "navy", "blue", "coral"],
-	},
-	{
-		id: "moss",
-		name: "Moss",
-		colors: ["#f0ead8", "#26403a", "#7a9b76", "#e0a43a"],
-		called: ["cream", "pine", "sage", "gold"],
-	},
-	{
-		id: "plum",
-		name: "Plum",
-		colors: ["#f3e4dc", "#3a1f3d", "#b4506b", "#f0a88c"],
-		called: ["blush", "plum", "rose", "peach"],
-	},
-	{
-		id: "night",
-		name: "Night",
-		colors: ["#e9e3d5", "#14171f", "#41495a", "#d8a24a"],
-		called: ["bone", "black", "slate", "brass"],
-	},
-	{
-		id: "poster",
-		name: "Poster",
-		colors: ["#f3efe6", "#1d1d20", "#d9482b", "#e8bfae"],
-		called: ["ivory", "black", "red", "powder"],
-	},
-	{
-		id: "apricot",
-		name: "Apricot",
-		colors: ["#fbeadb", "#2d3a66", "#ef8354", "#f6c7a6"],
-		called: ["cream", "indigo", "apricot", "sand"],
-	},
-];
+const colorSet = (
+	id: string,
+	name: string,
+	colors: ISliceColors["colors"],
+	called: ISliceColors["called"],
+): ISliceColors => ({ id, name, colors, called });
 
-/** Two colors less alike than this would be one shape side by side. */
-const LEAST_APART = 0.2;
-const areApart = (one: string, other: string) => {
-	const [a, b] = [labOf(one), labOf(other)];
-	return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) >= LEAST_APART;
-};
+export const SLICE_COLORS: ISliceColors[] = [
+	colorSet(
+		"dusk",
+		"Dusk",
+		["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"],
+		["plum", "berry", "coral", "peach"],
+	),
+	colorSet(
+		"coral",
+		"Coral",
+		["#13293d", "#247ba0", "#ff6b57", "#ffe8d1"],
+		["navy", "blue", "coral", "cream"],
+	),
+	colorSet(
+		"neon",
+		"Neon",
+		["#1d1b4b", "#7a3cff", "#ff3d81", "#ffc53d"],
+		["indigo", "violet", "pink", "yellow"],
+	),
+	colorSet(
+		"ink",
+		"Red ink",
+		["#141414", "#5a5a5a", "#e0402a", "#f3ede0"],
+		["black", "gray", "red", "ivory"],
+	),
+	colorSet(
+		"sea",
+		"Sea",
+		["#04162e", "#0b4f8a", "#19b3c4", "#d6f7ea"],
+		["midnight", "blue", "turquoise", "mint"],
+	),
+	colorSet(
+		"gold",
+		"Gold",
+		["#0f2a2e", "#1f6f6b", "#e6a93b", "#f7ecd2"],
+		["pine", "teal", "gold", "cream"],
+	),
+	colorSet(
+		"ice",
+		"Ice",
+		["#0a1128", "#274690", "#8fb8ed", "#f1f7ff"],
+		["midnight", "cobalt", "sky", "white"],
+	),
+	colorSet(
+		"signal",
+		"Signal",
+		["#16264d", "#1f5fbf", "#e8432e", "#f6efe0"],
+		["navy", "blue", "red", "ivory"],
+	),
+	colorSet(
+		"plum",
+		"Plum",
+		["#1a0b2e", "#5b2a86", "#c964cf", "#ffd6f5"],
+		["plum", "violet", "orchid", "blush"],
+	),
+	colorSet(
+		"ember",
+		"Ember",
+		["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"],
+		["black", "oxblood", "orange", "gold"],
+	),
+	colorSet(
+		"forest",
+		"Forest",
+		["#0b1f17", "#1f6b47", "#7fc96b", "#f2f0c4"],
+		["pine", "green", "leaf", "cream"],
+	),
+	colorSet(
+		"clay",
+		"Clay",
+		["#2d1e17", "#a4553b", "#e0a76f", "#f6e7cf"],
+		["umber", "clay", "sand", "cream"],
+	),
+];
 
 /** A piece's colors, each once, in the order its pattern takes them. */
 export const colorsOfPiece = ({ pattern, color }: Pick<TSlicePiece, "pattern" | "color">) =>
@@ -235,7 +141,7 @@ export const colorSetIn = (slice: Pick<TSlice, "pieces">) => {
 	);
 };
 
-/** Colors in words: "Ivory and cobalt". */
+/** Colors in words: "Navy and cream". */
 export const nameOfColors = (colors: string[]) => {
 	const said = colors.map((color) => {
 		const set = SLICE_COLORS.find((one) => one.colors.includes(color));
@@ -245,9 +151,25 @@ export const nameOfColors = (colors: string[]) => {
 	return `${words[0].toUpperCase()}${words.slice(1)}`;
 };
 
-/** What a picture's colors are picked from: its set, or else its own. */
-const paletteOf = (slice: Pick<TSlice, "pieces">): string[] =>
-	colorSetIn(slice)?.colors ?? colorsOfSlice(slice);
+/** How dark a picture's darkest color is at the least, and how light its lightest, of 0 to 1. */
+const DARKEST = 0.35;
+const LIGHTEST = 0.85;
+
+/** What a picture's colors are picked from: its set, or four from dark to light made of its own. */
+const paletteOf = (slice: Pick<TSlice, "pieces">): string[] => {
+	const set = colorSetIn(slice);
+	if (set) {
+		return set.colors;
+	}
+	const own = colorsOfSlice(slice).sort((one, other) => lightnessOf(one) - lightnessOf(other));
+	const [first, last] = [own[0], own[own.length - 1]];
+	return [
+		lightnessOf(first) > DARKEST ? mixColors(first, "#0e1020", 0.75) : first,
+		own[Math.floor((own.length - 1) * 0.34)],
+		own[Math.ceil((own.length - 1) * 0.67)],
+		lightnessOf(last) < LIGHTEST ? mixColors(last, "#ffffff", 0.75) : last,
+	];
+};
 
 /** A pattern with colors in the places of others. */
 const recolored = (pattern: TPatternSettings, from: string[], to: string[]): TPatternSettings => {
@@ -259,21 +181,100 @@ const recolored = (pattern: TPatternSettings, from: string[], to: string[]): TPa
 	};
 };
 
-/** One of the patterns put forward, in colors. */
-export const dressed = ({ settings, places }: ISliceLook, colors: string[]): TPatternSettings => ({
-	...settings,
-	colors: places.map((place) => colors[place % colors.length]),
+export type TSliceGround = "dark" | "light";
+
+const across = (ground: TSliceGround): TSliceGround => (ground === "dark" ? "light" : "dark");
+
+/** Whether a piece lies on a dark ground or a light one. */
+export const groundOf = ({
+	pattern,
+	color,
+}: Pick<TSlicePiece, "pattern" | "color">): TSliceGround =>
+	lightnessOf(pattern?.colors[0] ?? color) > 0.62 ? "light" : "dark";
+
+/** A world in four colors, on the ground that's asked for where it can be. */
+export const dressed = (
+	world: ISliceWorld,
+	palette: string[],
+	ground: TSliceGround,
+): TPatternSettings => ({
+	...settingsOfWorld(world),
+	colors: (world[ground] ?? world.dark ?? world.light ?? []).map((place) => palette[place]),
+	colorShares: [],
+	lineColor: null,
 });
 
-/** What's seen between the pieces: the set's light color or its dark one, whichever they have less of. */
-export const withGround = (slice: TSlice): TSlice => {
-	const [light, dark] = colorSetIn(slice)?.colors ?? ["#f4f0e8", "#1d1d20"];
-	const colors = colorsOfSlice(slice);
-	return {
-		...slice,
-		ground: { color: colors.includes(light) && !colors.includes(dark) ? dark : light },
-	};
+const isLike = (one: TPatternSettings, other: TPatternSettings) =>
+	one.kind === other.kind && one.variant === other.variant && one.seed === other.seed;
+
+/** The one put forward that a pattern is; none for one of the generator's own. */
+export const worldIn = (pattern: TPatternSettings | null) =>
+	(pattern && SLICE_WORLDS.find((one) => isLike(settingsOfWorld(one), pattern))) || null;
+
+const TEXTURES: Partial<Record<TPatternKind, TSliceTexture>> = {
+	isometricCity: "city",
+	pixelLand: "land",
+	ridgelines: "land",
+	botanical: "flowers",
+	engraving: "engraving",
+	guilloche: "engraving",
+	nuIndustrial: "sign",
+	opArt: "illusion",
+	sashiko: "cloth",
+	weave: "cloth",
+	plaid: "cloth",
+	flow: "winding",
+	oneLine: "winding",
+	truchet: "winding",
+	heatmap: "winding",
+	contours: "bands",
+	waves: "bands",
+	peaks: "bands",
+	steps: "bands",
+	stripes: "bands",
+	rings: "bands",
+	rays: "bands",
+	wash: "bands",
 };
+const textureOf = ({ pattern }: Pick<TSlicePiece, "pattern">): TSliceTexture =>
+	pattern ? (worldIn(pattern)?.texture ?? TEXTURES[pattern.kind] ?? "tiles") : "bands";
+
+/** What each looks its best beside: something made of other marks, and of another size. */
+const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
+	land: ["city", "illusion", "winding", "engraving", "cloth", "sign"],
+	city: ["land", "bands", "engraving", "illusion", "flowers"],
+	flowers: ["engraving", "cloth", "sign", "bands", "illusion"],
+	engraving: ["flowers", "sign", "land", "bands", "city", "tiles"],
+	sign: ["engraving", "land", "flowers", "winding"],
+	illusion: ["land", "city", "flowers", "sign"],
+	winding: ["land", "flowers", "city", "sign"],
+	cloth: ["flowers", "engraving", "land", "bands"],
+	bands: ["city", "flowers", "engraving", "cloth", "illusion"],
+	tiles: ["engraving", "land", "flowers", "city"],
+};
+
+/** How often each is thrown: lands and cities are what make a cut a sight. */
+const WEIGHTS: Record<TSliceTexture, number> = {
+	land: 3,
+	city: 2.6,
+	engraving: 2,
+	illusion: 1.6,
+	flowers: 1.5,
+	sign: 1.2,
+	cloth: 1,
+	winding: 1,
+	bands: 0.9,
+	tiles: 0.8,
+};
+
+export const nameOfPiece = ({ pattern }: Pick<TSlicePiece, "pattern">) =>
+	pattern ? (worldIn(pattern)?.name ?? patternKindOf(pattern.kind).name) : "Plain color";
+
+/** What's seen between the pieces: the darkest color there is. */
+export const withGround = (slice: TSlice): TSlice => ({
+	...slice,
+	ground: { color: paletteOf(slice)[0] },
+});
 
 /** A picture in another set, each color of it in the same one's place. */
 export const inColorSet = (slice: TSlice, { colors }: ISliceColors): TSlice => {
@@ -300,210 +301,321 @@ const throwerOf = (seed: number) => {
 };
 type TThrower = ReturnType<typeof throwerOf>;
 
-/** How many colors a picture has before no more come. */
-const MOST_COLORS = 3;
-
-/** Colors for the other side: these the other way round, or one of them with one that's new. */
-const colorsAcross = ({ random, pick }: TThrower, slice: TSlice, from: string[]): string[] => {
-	const [first, ...rest] = from;
-	const turned = [...rest, first];
-	const fresh = paletteOf(slice).filter((color) => !from.includes(color));
-	if (from.length > 3 || colorsOfSlice(slice).length >= MOST_COLORS || random() > 0.55) {
-		return turned;
-	}
-	const next = fresh.length > 0 ? pick(fresh) : null;
-	const ways = next
-		? from.length === 2
-			? [
-					[from[1], next],
-					[next, from[0]],
-				]
-			: [[from[1], next, from[0]]]
-		: [];
-	const clear = ways.filter((way) =>
-		way.every((one, at) => at === 0 || areApart(way[at - 1], one)),
-	);
-	return clear.length > 0 ? pick(clear) : turned;
+/** One of these, by what it's made of first, or the many of one kind would crowd out the rest. */
+const pickWorld = ({ random, pick }: TThrower, from: ISliceWorld[]): ISliceWorld => {
+	const textures = [...new Set(from.map((one) => one.texture))];
+	let left = random() * textures.reduce((sum, one) => sum + WEIGHTS[one], 0);
+	const texture =
+		textures.find((one) => {
+			left -= WEIGHTS[one];
+			return left < 0;
+		}) ?? textures[0];
+	return pick(from.filter((one) => one.texture === texture));
 };
 
-/** How far rings go along a cut, as a share of the shorter side. */
-const SLIDE = 0.3;
+/** How many places are looked at each way for the roomiest in an outline. */
+const LOOKED = 28;
 
-const brokenBy = (
-	kind: TBreak,
-	pattern: TPatternSettings,
-	{ line: [from, to] }: Pick<ICutPlan, "line">,
+const farFromSide = (at: TVec, from: TVec, to: TVec) => {
+	const way = sub(to, from);
+	const share = clamp(dot(sub(at, from), way) / Math.max(dot(way, way), 1e-6), 0, 1);
+	return distance(at, [from[0] + way[0] * share, from[1] + way[1] * share]);
+};
+
+/** Where there's most room in an outline, and how far it is from there to its nearest side. */
+const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
+	const xs = outline.map(([x]) => x);
+	const ys = outline.map(([, y]) => y);
+	const [left, top] = [Math.min(...xs), Math.min(...ys)];
+	const [wide, high] = [Math.max(...xs) - left, Math.max(...ys) - top];
+	const sides = outline.map((from, index) => [from, outline[(index + 1) % outline.length]]);
+	let best = { at: [left + wide / 2, top + high / 2] as TVec, room: 0 };
+	let mostSum = 0;
+	for (let index = 0; index < LOOKED * LOOKED; index++) {
+		const at: TVec = [
+			left + (((index % LOOKED) + 0.5) / LOOKED) * wide,
+			top + ((Math.floor(index / LOOKED) + 0.5) / LOOKED) * high,
+		];
+		const isIn = sides.reduce(
+			(is, [a, b]) =>
+				a[1] > at[1] !== b[1] > at[1] &&
+				at[0] < ((b[0] - a[0]) * (at[1] - a[1])) / (b[1] - a[1]) + a[0]
+					? !is
+					: is,
+			false,
+		);
+		if (!isIn) {
+			continue;
+		}
+		const fars = sides.map(([a, b]) => farFromSide(at, a, b)).sort((one, other) => one - other);
+		// Along a band it's as roomy anywhere: the middle of it is where every side is far.
+		const sum = fars[0] * 3 + (fars[1] ?? 0) + (fars[2] ?? 0) * 0.5;
+		if (sum > mostSum) {
+			mostSum = sum;
+			best = { at, room: fars[0] };
+		}
+	}
+	return best;
+};
+
+/** How much of the room in a piece its subject takes, and how much larger or smaller that makes it. */
+const SUBJECT_SHARE = 0.86;
+const SUBJECT_SCALES = { min: 0.62, max: 1.7 };
+
+/**
+ * How a pattern lies best behind a piece: its subject where there's most room, as large as that
+ * holds, and one that's alike all over just as large as it looks its best.
+ */
+export const framedIn = (
+	piece: Pick<TSlicePiece, "pattern" | "patternSize">,
+	outline: TVec[],
 	size: TSliceSize,
-	isBack: boolean,
-): TPatternSettings => {
-	if (kind === "turned") {
-		return { ...pattern, angle: (pattern.angle + 90) % 180 };
+	by = 1,
+): TSliceFrame | null => {
+	const world = worldIn(piece.pattern);
+	if (!world || outline.length < 3) {
+		return null;
 	}
-	if (kind === "larger") {
-		return { ...pattern, size: pattern.size * 2 };
-	}
-	if (kind === "slid") {
-		const by = Math.min(size.width, size.height) * SLIDE * (isBack ? -1 : 1);
-		const [x, y] = normalize(sub(to, from));
-		const [cx, cy] = pattern.center;
-		return {
-			...pattern,
-			center: [clamp(cx + (x * by) / size.width, 0, 1), clamp(cy + (y * by) / size.height, 0, 1)],
+	const { width, height } = piece.patternSize;
+	const unit = Math.min(size.width, size.height) / FRAME_SIDE;
+	const { at, room } = roomiestIn(outline);
+	const { subject } = world;
+	const reach = (subject?.reach ?? 0) * Math.min(width, height) * unit;
+	const { min, max } = SUBJECT_SCALES;
+	const scale = (reach > 0 ? clamp((room * SUBJECT_SHARE) / reach, min, max) : world.scale) * by;
+	/** With the subject there at that size, or as near to it as the pattern reaches. */
+	const laidAt = (large: number) => {
+		const [x, y] = subject?.at ?? [0.5, 0.5];
+		const wanted = {
+			x: (at[0] + (0.5 - x) * width * large * unit) / size.width,
+			y: (at[1] + (0.5 - y) * height * large * unit) / size.height,
+			scale: large,
 		};
-	}
-	return pattern;
+		const laid = laidPattern({ ...piece, frame: wanted }, outline, size);
+		const off = subject
+			? distance([laid.x + x * width * laid.scale, laid.y + y * height * laid.scale], at)
+			: 0;
+		return { laid, off };
+	};
+	// Where the pattern ends too near its subject a little larger brings that into the piece.
+	const sizes = subject ? [1, 1.12, 1.25, 1.4] : [1];
+	const tried = sizes.map((larger) => laidAt(scale * larger));
+	const best =
+		tried.find(({ off }) => off < room * 0.35) ??
+		tried.reduce((one, other) => (other.off < one.off - room * 0.1 ? other : one));
+	return frameOfLaid(best.laid, piece, size);
 };
 
-/** So close to the way a pattern's own edges run, in radians, a cut leaves long splinters of it. */
-const LEAST_ACROSS = Math.PI / 9;
-/** The same for a row of tiles or a band, which a cut is out of sooner. */
-const LEAST_OFF_ROW = Math.PI / 16;
-const IN_ROWS = new Set<TPatternKind>(["chevrons", "waves", "peaks", "opArt", "scales"]);
-const IN_SQUARES = new Set<TPatternKind>(["squares", "arches", "quilt"]);
-/** And so close to where rays meet, as a share of the shorter side. */
-const LEAST_OFF_CENTER = 0.12;
+const PIECE = SlicePieceSchema.omit({ id: true, pattern: true, color: true }).parse({});
 
-/** Whether a cut runs along a pattern's own edges, near enough to leave splinters. */
-const runsAlong = (
-	{ kind, angle, center }: TPatternSettings,
-	[from, to]: [TVec, TVec],
-	{ width, height }: TSliceSize,
+/** A world as a piece, not framed yet. */
+export const pieceWith = (
+	world: ISliceWorld,
+	palette: string[],
+	ground: TSliceGround,
+): Omit<TSlicePiece, "id"> => {
+	const pattern = dressed(world, palette, ground);
+	return { ...PIECE, color: pattern.colors[0], pattern };
+};
+
+const piecesIn = new Map<string, Omit<TSlicePiece, "id">>();
+const MOST_PIECES_IN = 400;
+
+/** A world as a piece in a picture's colors, the same one each time while they're the same. */
+export const pieceIn = (
+	slice: Pick<TSlice, "pieces">,
+	world: ISliceWorld,
+	ground: TSliceGround,
 ) => {
-	const way = normalize(sub(to, from));
-	if (kind === "stripes") {
-		const turn = (angle * Math.PI) / 180;
-		return Math.abs(cross(way, [Math.cos(turn), Math.sin(turn)])) < Math.sin(LEAST_ACROSS);
+	const palette = paletteOf(slice);
+	const key = [world.id, ground, ...palette].join();
+	const known = piecesIn.get(key);
+	if (known) {
+		return known;
 	}
-	const [across, down] = way.map(Math.abs);
-	const least = Math.sin(LEAST_OFF_ROW);
-	if (IN_ROWS.has(kind)) {
-		return down < least;
+	if (piecesIn.size >= MOST_PIECES_IN) {
+		piecesIn.clear();
 	}
-	if (IN_SQUARES.has(kind)) {
-		return down < least || across < least;
-	}
-	const middle: TVec = [center[0] * width, center[1] * height];
-	return (
-		kind === "rays" &&
-		Math.abs(cross(way, sub(middle, from))) < LEAST_OFF_CENTER * Math.min(width, height)
+	const piece = pieceWith(world, palette, ground);
+	piecesIn.set(key, piece);
+	return piece;
+};
+
+/** Which outlines meet a piece's, near enough, along more than a corner. */
+const neighborsOf = ({ pieces }: IPlacedSlice, outline: TVec[]) =>
+	pieces.filter(
+		(other) =>
+			other.outline !== outline &&
+			other.outline.filter((at) =>
+				outline.some(
+					(from, index) => farFromSide(at, from, outline[(index + 1) % outline.length]) < 2,
+				),
+			).length +
+				outline.filter((at) =>
+					other.outline.some(
+						(from, index) =>
+							farFromSide(at, from, other.outline[(index + 1) % other.outline.length]) < 2,
+					),
+				).length >
+				1,
 	);
+
+/** Whether a world looks its best in a picture's colors. */
+export const isFor = (world: ISliceWorld, slice: Pick<TSlice, "pieces">) =>
+	!world.sets || world.sets.includes(colorSetIn(slice)?.id ?? "");
+
+/**
+ * A world to put beside others: none that's in the picture, nothing like its neighbors, and one the
+ * largest of them looks its best beside.
+ */
+const worldBeside = (
+	thrower: TThrower,
+	slice: TSlice,
+	beside: Pick<TSlicePiece, "pattern" | "color">[],
+	ground: TSliceGround,
+	{ wantsHero = thrower.random() < 0.55 }: { wantsHero?: boolean } = {},
+): ISliceWorld => {
+	const there = slice.pieces.map(({ pattern }) => worldIn(pattern));
+	const textures = beside.map(textureOf);
+	const free = SLICE_WORLDS.filter(
+		(one) =>
+			!there.includes(one) && isFor(one, slice) && one[ground] && !textures.includes(one.texture),
+	);
+	const fits = free.filter(
+		(one) => textures.length === 0 || GOES_WITH[textures[0]].includes(one.texture),
+	);
+	const best = fits.filter((one) => one.isHero === wantsHero);
+	const from = [best, fits, free, SLICE_WORLDS].find((ones) => ones.length > 0) ?? SLICE_WORLDS;
+	return pickWorld(thrower, from);
+};
+
+/** How often the other side is the same pattern still, in other colors, where it's one that's flat and bold. */
+const SAME_SHARE = 0.1;
+const BOLD = new Set<TSliceTexture>(["bands", "tiles", "illusion"]);
+
+/** The pattern a piece has, on the other ground, laid as it is so it goes on over the cut. */
+const sameAcross = (slice: TSlice, piece: TSlicePiece): Omit<TSlicePiece, "id"> => {
+	const from = colorsOfPiece(piece);
+	const world = worldIn(piece.pattern);
+	const pattern = world
+		? dressed(world, paletteOf(slice), across(groundOf(piece)))
+		: piece.pattern && recolored(piece.pattern, from, [...from].reverse());
+	return { ...piece, pattern };
 };
 
 /**
- * What comes on the other side of a cut through a piece. The same seed gives the same, whichever
- * way the cut goes, so it can be shown while someone's still drawing it.
+ * What a cut that starts in a piece opens, whatever its line: so it can be made ahead, and is there
+ * as the line is drawn. The same seed gives the same.
  */
-export const otherSideOf = (
+export const nextIn = (
 	slice: TSlice,
 	pieceId: string,
-	plan: ICutPlan,
 	seed: number,
+	chosen: ISliceWorld | null = null,
 ): Omit<TSlicePiece, "id"> => {
 	const thrower = throwerOf(seed);
-	const { random, pick } = thrower;
+	const chance = thrower.random();
 	const piece = slice.pieces.find(({ id }) => id === pieceId) ?? slice.pieces[0];
-	const [chance, isBack] = [random(), random() < 0.5];
-	if (!piece.pattern) {
-		// Across a plain piece the picture goes on, in colors the plain one is among.
-		const patterned = slice.pieces.filter(({ pattern }) => pattern);
-		const other = patterned.length > 0 ? pick(patterned) : null;
-		if (other?.pattern) {
-			const from = colorsOfPiece(other);
-			const across = from.includes(piece.color) ? [...from.slice(1), from[0]] : from;
-			return { color: piece.color, pattern: recolored(other.pattern, from, across) };
-		}
-		const apart = paletteOf(slice).filter((color) => areApart(color, piece.color));
-		return { pattern: null, color: apart.length > 0 ? pick(apart) : piece.color };
+	if (!chosen && piece.pattern && chance < SAME_SHARE && BOLD.has(textureOf(piece))) {
+		return sameAcross(slice, piece);
 	}
-	const { pattern } = piece;
-	const from = colorsOfPiece(piece);
-	// Through several pieces at once each only changes its colors, so the line reads as one.
-	const isAlone = plan.of.length === 1;
-	const known = lookIn(pattern);
-	const plainShare = known?.isBusy ? 0.45 : 0.2;
-	const plainCount = slice.pieces.filter((one) => !one.pattern).length;
-	if (isAlone && chance < plainShare && plainCount * 3 < slice.pieces.length) {
-		return { pattern: null, color: pick(from.slice(0, 3)) };
+	if (chosen && chosen === worldIn(piece.pattern)) {
+		return sameAcross(slice, piece);
 	}
-	const colors = colorsAcross(thrower, slice, from);
-	const breaks = isAlone ? (known?.breaks ?? []) : [];
-	const kind = breaks.length > 0 && chance > 0.55 ? pick(breaks) : "colors";
-	const isLargest = known && kind === "larger" && pattern.size > known.settings.size;
-	const asked = brokenBy(isLargest ? "colors" : kind, pattern, plan, slice, isBack);
-	const isBroken =
-		(kind !== "turned" || !runsAlong(asked, plan.line, slice)) &&
-		// Out of a corner there's nowhere to slide one way: then it's the same pattern still.
-		(kind !== "slid" || distance(asked.center, pattern.center) > SLIDE / 4);
-	const broken = isBroken ? asked : pattern;
-	// Slid or turned, it's another side without other colors too.
-	const keepsColors = (kind === "slid" || kind === "turned") && isBroken && random() < 0.4;
-	return {
-		color: piece.color,
-		pattern: keepsColors ? broken : recolored(broken, from, colors),
-	};
+	const ground = across(groundOf(piece));
+	const others = slice.pieces.filter(({ id }) => id !== piece.id);
+	const world = chosen ?? worldBeside(thrower, slice, [piece, ...others.slice(-1)], ground);
+	return pieceWith(world, paletteOf(slice), ground);
 };
 
-/** The picture with a cut through it, and what the seed gives on its other side. */
+/** The picture with a cut through it, and what the seed, or whoever chose it, opens on its other side. */
 export const cutThrough = (
 	slice: TSlice,
 	plan: ICutPlan,
 	seed: number,
-	idOf: (at: number) => string = newId,
+	{
+		idOf = newId,
+		next = nextIn(slice, plan.of[0], seed),
+	}: {
+		idOf?: (at: number) => string;
+		next?: Omit<TSlicePiece, "id">;
+	} = {},
 ): TSlice => {
-	const made = plan.of.reduce<TSlicePiece[]>((sofar, of, at) => {
-		// Each knows of those before it, or two could both bring a new color.
-		const known = { ...slice, pieces: [...slice.pieces, ...sofar] };
-		return [...sofar, { id: idOf(at), ...otherSideOf(known, of, plan, seed + at) }];
-	}, []);
-	return withGround(withCut(slice, idOf(-1), plan, made));
+	// Through several pieces it's the same behind each, so the cut opens one place and not several.
+	const others = plan.of.map((_, at) => ({ ...next, id: idOf(at) }));
+	const cut = withCut(slice, idOf(-1), plan, others);
+	const made = new Set(others.map(({ id }) => id));
+	const opened = placedSlice(cut, () => 0).pieces.filter(({ piece }) => made.has(piece.id));
+	const largest = opened.reduce((one, other) =>
+		areaOf(other.outline) > areaOf(one.outline) ? other : one,
+	);
+	// What goes on over the cut lies as it did.
+	const frame = next.frame ?? framedIn(largest.piece, largest.outline, slice);
+	return withGround({
+		...cut,
+		pieces: cut.pieces.map((piece) => (made.has(piece.id) ? { ...piece, frame } : piece)),
+	});
 };
 
-/** The places a picture's two or three colors take in a set. */
-const TWO: [number, number][] = [
-	[0, 1],
-	[1, 0],
-	[0, 2],
-	[2, 0],
-	[1, 2],
-	[1, 3],
-	[3, 1],
-	[2, 3],
-];
-const THREE: [number, number, number][] = [
-	[0, 1, 2],
-	[1, 2, 0],
-	[2, 1, 0],
-	[0, 2, 3],
-	[1, 0, 3],
-	[0, 1, 3],
-];
+/** How often one made by hand comes up among the random. */
+const COMPOSED_SHARE = 0.2;
 
-/** How a random picture is cut: each line from one place to another, in shares. */
-const LAYOUTS: { share: number; linesOf: (thrower: TThrower) => [TVec, TVec][] }[] = [
+/** How a random picture is cut: each line from one place to another, in shares, for one that's wide. */
+const LAYOUTS: {
+	share: number;
+	isForWide?: boolean;
+	linesOf: (thrower: TThrower) => [TVec, TVec][];
+}[] = [
 	{
-		share: 0.3,
-		linesOf: ({ between }) => [
-			[
-				[between(0.5, 0.78), 0],
-				[between(0.24, 0.46), 1],
-			],
-		],
+		share: 0.5,
+		linesOf: ({ between }) => {
+			const [middle, lean] = [between(0.44, 0.58), between(0.1, 0.19)];
+			return [
+				[
+					[middle + lean, 0],
+					[middle - lean, 1],
+				],
+			];
+		},
 	},
 	{
-		share: 0.16,
-		linesOf: ({ between }) => [
-			[
-				[0, between(0.55, 0.78)],
-				[1, between(0.28, 0.52)],
-			],
-		],
+		// Along it, which leaves two long strips of a tall one.
+		share: 0.12,
+		isForWide: true,
+		linesOf: ({ between }) => {
+			const [middle, lean] = [between(0.46, 0.56), between(0.1, 0.18)];
+			return [
+				[
+					[0, middle + lean],
+					[1, middle - lean],
+				],
+			];
+		},
+	},
+	{
+		// One up against another.
+		share: 0.26,
+		linesOf: ({ between }) => {
+			const [top, foot] = [between(0.55, 0.66), between(0.38, 0.48)];
+			const at = between(0.42, 0.58);
+			return [
+				[
+					[top, 0],
+					[foot, 1],
+				],
+				[
+					[top + (foot - top) * at, at],
+					[1, at + between(-0.18, 0.18)],
+				],
+			];
+		},
 	},
 	{
 		// A band across it.
-		share: 0.16,
+		share: 0.12,
 		linesOf: ({ between }) => {
-			const lean = between(-0.14, 0.14);
-			const [left, right] = [between(0.28, 0.4), between(0.62, 0.74)];
+			const lean = between(0.07, 0.13);
+			const [left, right] = [between(0.31, 0.37), between(0.65, 0.71)];
 			return [
 				[
 					[left + lean, 0],
@@ -516,124 +628,257 @@ const LAYOUTS: { share: number; linesOf: (thrower: TThrower) => [TVec, TVec][] }
 			];
 		},
 	},
-	{
-		// One up against another.
-		share: 0.18,
-		linesOf: ({ between }) => {
-			const [top, foot] = [between(0.55, 0.7), between(0.36, 0.5)];
-			const at = between(0.35, 0.65);
-			return [
-				[
-					[top, 0],
-					[foot, 1],
-				],
-				[
-					[top + (foot - top) * at, at],
-					[1, at + between(-0.2, 0.2)],
-				],
-			];
-		},
-	},
-	{
-		// A wedge, wide at one end.
-		share: 0.1,
-		linesOf: ({ between }) => {
-			const [wide, narrow] = [between(0.24, 0.34), between(0.08, 0.14)];
-			const middle = between(0.46, 0.6);
-			return [
-				[
-					[middle - wide, 1],
-					[middle - narrow, 0],
-				],
-				[
-					[middle + wide, 1],
-					[middle + narrow, 0],
-				],
-			];
-		},
-	},
-	{
-		// Right across each other.
-		share: 0.1,
-		linesOf: ({ between }) => [
-			[
-				[0, between(0.55, 0.75)],
-				[1, between(0.3, 0.5)],
-			],
-			[
-				[between(0.5, 0.72), 0],
-				[between(0.34, 0.6), 1],
-			],
-		],
-	},
 ];
 
-/** One throw: a picture uncut and then cut once or twice, or null where a cut spoils it. */
+/** A place given for a wide picture, in one of any shape: a tall one is the same lying down. */
+const placeIn =
+	({ width, height }: TSliceSize, [flipsX, flipsY] = [false, false]) =>
+	([x, y]: TVec): TVec => {
+		const [along, down]: TVec = [flipsX ? 1 - x : x, flipsY ? 1 - y : y];
+		return height > width ? [down * width, along * height] : [along * width, down * height];
+	};
+
+const idFrom = (slice: TSlice) => (at: number) =>
+	at < 0 ? `cut-${slice.cuts.length + 1}` : `piece-${slice.pieces.length + at + 1}`;
+
+/** The pieces framed anew, each for the outline it has now. */
+const framedAll = (slice: TSlice): TSlice => {
+	const outlines = new Map(
+		placedSlice(slice, () => 0).pieces.map(({ piece, outline }) => [piece.id, outline]),
+	);
+	return {
+		...slice,
+		pieces: slice.pieces.map((piece) => ({
+			...piece,
+			frame: framedIn(piece, outlines.get(piece.id) ?? [], slice),
+		})),
+	};
+};
+
+/** One throw: a hero, cut once or twice, or null where a cut spoils it. */
 const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice | null => {
 	const { random, pick } = thrower;
-	const set = pick(SLICE_COLORS).colors;
-	const shown = pick(SLICE_LOOKS);
-	const start: number[] = pick<number[]>(shown.colorCount === 2 ? TWO : THREE);
-	const colors = start.map((at) => set[at]);
+	const set = pick(SLICE_COLORS);
+	const heroes = SLICE_WORLDS.filter(
+		(one) => one.isHero && (!one.sets || one.sets.includes(set.id)),
+	);
+	const hero = pickWorld(thrower, heroes);
+	const ground: TSliceGround = hero.light && random() < 0.35 ? "light" : "dark";
 	let slice: TSlice = {
 		...size,
 		gap,
-		ground: { color: set[0] },
+		ground: { color: set.colors[0] },
 		cuts: [],
-		pieces: [{ id: "piece-1", pattern: dressed(shown, colors), color: set[0] }],
+		pieces: [{ ...pieceWith(hero, set.colors, ground), id: "piece-1" }],
 	};
-	let left = random();
+	const layouts = LAYOUTS.filter(({ isForWide }) => !isForWide || size.width > size.height);
+	let left = random() * layouts.reduce((sum, { share }) => sum + share, 0);
 	const layout =
-		LAYOUTS.find(({ share }) => {
+		layouts.find(({ share }) => {
 			left -= share;
 			return left < 0;
-		}) ?? LAYOUTS[0];
-	const [flipsX, flipsY] = [random() < 0.5, random() < 0.5];
-	const isUpright = size.height > size.width;
-	const placeOf = ([x, y]: TVec): TVec => {
-		const [across, down]: TVec = [flipsX ? 1 - x : x, flipsY ? 1 - y : y];
-		return isUpright
-			? [down * size.width, across * size.height]
-			: [across * size.width, down * size.height];
-	};
-	const lines = layout.linesOf(thrower);
-	for (const [from, to] of shown.isBusy ? lines.slice(0, 1) : lines) {
+		}) ?? layouts[0];
+	const placeOf = placeIn(size, [random() < 0.5, random() < 0.5]);
+	for (const [from, to] of layout.linesOf(thrower)) {
 		const plan = planCut(slice, placeOf(from), placeOf(to), { isStrict: true });
-		const throwSeed = Math.floor(random() * 1e6);
+		const seed = Math.floor(random() * 1e6);
 		if (!plan) {
 			return null;
 		}
-		const made = slice.pieces.length;
-		slice = cutThrough(slice, plan, throwSeed, (at) =>
-			at < 0 ? `cut-${slice.cuts.length + 1}` : `piece-${made + at + 1}`,
-		);
-		const touched = [...plan.of, ...slice.pieces.slice(made).map(({ id }) => id)];
-		const isSplintered = slice.pieces.some(
-			({ id, pattern }) => touched.includes(id) && pattern && runsAlong(pattern, plan.line, size),
-		);
-		if (isSplintered) {
-			return null;
-		}
+		slice = cutThrough(slice, plan, seed, { idOf: idFrom(slice) });
 	}
-	return slice;
+	return framedAll(slice);
 };
 
 /** Enough that one of them comes out right for any seed. */
 const MOST_THROWS = 60;
 
-/** A whole picture at random, cut once or twice: the first throw that leaves no splinters. */
+/** A whole picture at random: the first throw whose cuts leave no slivers. */
 export const randomSlice = (
 	seed: number,
-	{ size, gap = SLICE_GAPS.none }: { size: TSliceSize; gap?: number },
+	{ size, gap = SLICE_GAPS.thin }: { size: TSliceSize; gap?: number },
 ): TSlice => {
 	const thrower = throwerOf(seed);
+	if (thrower.random() < COMPOSED_SHARE) {
+		return composedSlice(Math.floor(thrower.random() * COMPOSED.length), size, gap);
+	}
 	for (let at = 0; at < MOST_THROWS; at++) {
 		const thrown = thrownSlice(thrower, size, gap);
 		if (thrown) {
 			return thrown;
 		}
 	}
-	return firstSlice(size);
+	return composedSlice(0, size, gap);
+};
+
+/** A picture made by hand: what's in its pieces, each on which ground, and its cuts as a wide picture has them. */
+interface IComposed {
+	set: string;
+	pieces: [world: string, ground: TSliceGround][];
+	/** Each through one piece, whose right becomes the next. */
+	cuts: { of: number; line: [number, number, number, number] }[];
+}
+
+const composed = (
+	set: string,
+	pieces: IComposed["pieces"],
+	...cuts: [number, number, number, number, number?][]
+): IComposed => ({
+	set,
+	pieces,
+	cuts: cuts.map(([a, b, c, d, of = 0]) => ({ of, line: [a, b, c, d] })),
+});
+
+export const COMPOSED: IComposed[] = [
+	composed(
+		"dusk",
+		[
+			["downtown", "dark"],
+			["sundown", "dark"],
+		],
+		[0.68, 0, 0.34, 1],
+	),
+	composed(
+		"coral",
+		[
+			["chain", "light"],
+			["vine", "dark"],
+		],
+		[0.4, 0, 0.66, 1],
+	),
+	composed(
+		"ink",
+		[
+			["shell", "light"],
+			["star", "dark"],
+		],
+		[0.6, 0, 0.42, 1],
+	),
+	composed(
+		"neon",
+		[
+			["highlands", "dark"],
+			["maze", "dark"],
+		],
+		[0, 0.7, 1, 0.38],
+	),
+	composed(
+		"sea",
+		[
+			["lake", "dark"],
+			["drapes", "light"],
+		],
+		[0.3, 0, 0.62, 1],
+	),
+	composed(
+		"gold",
+		[
+			["ribbons", "dark"],
+			["wildflowers", "light"],
+			["sun", "dark"],
+		],
+		[0.62, 0, 0.46, 1],
+		[0.55, 0.45, 1, 0.62],
+	),
+	composed(
+		"neon",
+		[
+			["towers", "dark"],
+			["whirl", "light"],
+		],
+		[0.36, 0, 0.6, 1],
+	),
+	composed(
+		"ice",
+		[
+			["clouds", "light"],
+			["grid", "dark"],
+		],
+		[0, 0.36, 1, 0.66],
+	),
+	composed(
+		"signal",
+		[
+			["geode", "dark"],
+			["blocks", "dark"],
+			["swell", "light"],
+		],
+		[0.64, 0, 0.38, 1],
+		[0.5, 0.5, 1, 0.36],
+	),
+	composed(
+		"plum",
+		[
+			["rosette", "dark"],
+			["patchwork", "dark"],
+		],
+		[0.66, 0, 0.44, 1],
+	),
+	composed(
+		"ember",
+		[
+			["ranges", "dark"],
+			["timepiece", "light"],
+		],
+		[0.28, 0, 0.5, 1],
+	),
+	composed(
+		"forest",
+		[
+			["moon", "dark"],
+			["shell", "light"],
+		],
+		[0.7, 0, 0.4, 1],
+	),
+];
+
+/** One of the pictures made by hand, in a picture of any shape. */
+export const composedSlice = (
+	which: number,
+	size: TSliceSize,
+	gap: number = SLICE_GAPS.thin,
+): TSlice => {
+	const { set, pieces, cuts } = COMPOSED[which % COMPOSED.length];
+	const { colors } = SLICE_COLORS.find(({ id }) => id === set) ?? SLICE_COLORS[0];
+	const placeOf = placeIn(size);
+	const isTall = size.height > size.width;
+	return framedAll({
+		width: size.width,
+		height: size.height,
+		gap,
+		ground: { color: colors[0] },
+		pieces: pieces.map(([id, ground], at) => ({
+			...pieceWith(SLICE_WORLDS.find((one) => one.id === id) ?? SLICE_WORLDS[0], colors, ground),
+			id: `piece-${at + 1}`,
+		})),
+		cuts: cuts.map(({ of, line: [a, b, c, d] }, at) => {
+			const line = [placeOf([a, b]), placeOf([c, d])];
+			// Lying down, a line's right is its left.
+			const [from, to] = isTall ? [line[1], line[0]] : line;
+			return {
+				id: `cut-${at + 1}`,
+				shape: { kind: "straight" as const },
+				from: asShares(from, size),
+				to: asShares(to, size),
+				parts: [{ of: `piece-${of + 1}`, into: `piece-${at + 2}` }],
+			};
+		}),
+	});
+};
+
+/** Each pattern as it lies by itself for the outline it has now, but for those moved by hand. */
+export const inSize = (slice: TSlice, { width, height }: TSliceSize): TSlice => {
+	const own = framedAll(slice);
+	const sized = { ...slice, width, height };
+	const framed = framedAll(sized);
+	return {
+		...sized,
+		pieces: slice.pieces.map((piece, at) =>
+			JSON.stringify(piece.frame) === JSON.stringify(own.pieces[at].frame)
+				? framed.pieces[at]
+				: piece,
+		),
+	};
 };
 
 /** How much longer than wide a picture is made at the most, or wider than long. */
@@ -646,113 +891,110 @@ export const sizeFor = (width: number, height: number): TSliceSize => {
 		: { width: LOOK_SIDE, height: Math.round(LOOK_SIDE / ratio) };
 };
 
-/** The colors a piece can take: those it has the other ways round, and others of the picture's set. */
+/** The orders four colors can be given to any pattern in, by their places from dark to light. */
+const ORDERS = [
+	[0, 1, 2, 3],
+	[3, 2, 1, 0],
+	[3, 1, 2, 0],
+	[0, 3],
+	[3, 0],
+	[0, 2, 3],
+	[3, 2, 0],
+	[2, 3],
+	[3, 2],
+	[1, 3],
+	[3, 1],
+	[0, 2],
+	[2, 0],
+	[1, 2],
+];
+
+/** The colors a piece can take: its own pattern's looks first, then others of the picture's set. */
 export const colorChoicesOf = (slice: TSlice, piece: TSlicePiece): string[][] => {
 	const palette = paletteOf(slice);
-	const count = colorsOfPiece(piece).length;
-	if (count > 3) {
-		const from = colorsOfPiece(piece);
-		return from.map((_, at) => [...from.slice(at), ...from.slice(0, at)]);
+	if (!piece.pattern) {
+		return palette.map((color) => [color]);
 	}
-	const chosen: string[][] = [];
-	const add = (colors: string[]) => {
-		if (colors.length === count) {
-			chosen.push(colors);
-			return;
-		}
-		for (const color of palette) {
-			const last = colors.at(-1);
-			if (!colors.includes(color) && (!last || areApart(last, color))) {
-				add([...colors, color]);
-			}
-		}
-	};
-	add([]);
-	return chosen;
+	const world = worldIn(piece.pattern);
+	const orders = [world?.dark, world?.light, ...ORDERS].filter((order) => order !== undefined);
+	const chosen = new Map(orders.map((order) => [order.join(), order.map((at) => palette[at])]));
+	return [...chosen.values()];
 };
 
-export const withPiece = (slice: TSlice, piece: TSlicePiece): TSlice =>
-	withGround({
-		...slice,
-		pieces: slice.pieces.map((one) => (one.id === piece.id ? piece : one)),
-	});
+export const withPiece = (slice: TSlice, piece: TSlicePiece): TSlice => ({
+	...slice,
+	pieces: slice.pieces.map((one) => (one.id === piece.id ? piece : one)),
+});
 
-/** A piece in other colors, as many as it has. */
+/** A piece in other colors of the set. */
 export const inColors = (piece: TSlicePiece, colors: string[]): TSlicePiece =>
 	piece.pattern
-		? { ...piece, pattern: recolored(piece.pattern, colorsOfPiece(piece), colors) }
+		? {
+				...piece,
+				color: colors[0],
+				pattern: { ...piece.pattern, colors, colorShares: [], lineColor: null },
+			}
 		: { ...piece, color: colors[0] };
 
-/** A piece with one of the patterns put forward, or none for a plain one, in the colors it has. */
-export const withLook = (
+/** The outline a piece has with no gap. */
+const outlineOf = (slice: TSlice, pieceId: string) =>
+	placedSlice(slice, () => 0).pieces.find(({ piece }) => piece.id === pieceId)?.outline ?? [];
+
+/** A piece with another world behind it, framed for its outline, or none for a plain color. */
+export const withWorld = (
 	slice: TSlice,
 	piece: TSlicePiece,
-	shown: ISliceLook | null,
+	world: ISliceWorld | null,
+	ground: TSliceGround = groundOf(piece),
 ): TSlicePiece => {
-	const has = colorsOfPiece(piece);
-	if (!shown) {
-		return { ...piece, pattern: null, color: has[0] };
+	if (!world) {
+		return { ...piece, pattern: null, color: colorsOfPiece(piece)[0], frame: null };
 	}
-	const colors = [...has, ...paletteOf(slice).filter((color) => !has.includes(color))];
-	return {
-		...piece,
-		color: has[0],
-		pattern: dressed(shown, colors.slice(0, shown.colorCount)),
-	};
+	const next = { ...pieceWith(world, paletteOf(slice), ground), id: piece.id };
+	return { ...next, frame: framedIn(next, outlineOf(slice, piece.id), slice) };
 };
 
-/** Another piece in one's place, that goes with the rest: one of the patterns there already, or a new one. */
+/** A piece with the pattern of the one it was cut from, in other colors, going on over the cut. */
+export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | null => {
+	const placed = placedSlice(slice, () => 0);
+	const beside = neighborsOf(placed, outlineOf(slice, piece.id)).find(
+		(one) => one.piece.id !== piece.id && one.piece.pattern,
+	);
+	return beside ? { ...sameAcross(slice, beside.piece), id: piece.id } : null;
+};
+
+/** Another world behind a piece, that goes with what's round it. */
 export const anotherPiece = (slice: TSlice, piece: TSlicePiece, seed: number): TSlicePiece => {
 	const thrower = throwerOf(seed);
-	const now = piece.pattern && lookIn(piece.pattern);
-	const calm = SLICE_LOOKS.filter((one) => one !== now && !one.isBusy);
-	const shown = thrower.random() < 0.12 && piece.pattern ? null : thrower.pick(calm);
-	const next = withLook(slice, piece, shown);
-	const choices = colorChoicesOf(slice, next);
-	return choices.length > 0 ? inColors(next, thrower.pick(choices)) : next;
+	const placed = placedSlice(slice, () => 0);
+	const mine = placed.pieces.find((one) => one.piece.id === piece.id)?.outline ?? [];
+	const round = neighborsOf(placed, mine)
+		.sort((one, other) => areaOf(other.outline) - areaOf(one.outline))
+		.map((one) => one.piece);
+	const ground = round.length > 0 ? across(groundOf(round[0])) : groundOf(piece);
+	return withWorld(slice, piece, worldBeside(thrower, slice, round, ground), ground);
 };
 
-/** A pattern of someone's own, uncut, in a picture of a size. */
+/** A pattern of someone's own, uncut, in a picture of its size. */
 export const uncut = (pattern: TPatternSettings, size: TSliceSize): TSlice =>
 	withGround({
 		...size,
-		gap: SLICE_GAPS.none,
-		ground: { color: "#f4f0e8" },
+		gap: SLICE_GAPS.thin,
+		ground: { color: "#0e0e0f" },
 		cuts: [],
-		pieces: [{ id: "piece-1", pattern, color: pattern.colors[0] }],
+		pieces: [
+			{
+				...PIECE,
+				id: "piece-1",
+				pattern,
+				patternSize: { width: size.width, height: size.height },
+				// As the generator shows it, where it leaves its ground bare.
+				color: BackgroundSchema.parse({}).color,
+			},
+		],
 	});
 
 export const nameOfSlice = ({ pieces }: Pick<TSlice, "pieces">) => {
-	const names = [...new Set(pieces.filter(({ pattern }) => pattern).map(nameOfPiece))];
-	return `${names[0] ?? "Plain color"}, ${pieces.length === 1 ? "uncut" : "cut"}`;
-};
-
-/**
- * What a newcomer sees: rays out of the middle of the foot, cut by a line. Everything in it is placed
- * from there, so it's the same picture in a room of any shape, only with more or less round it: the
- * server sends it ready-made, and nothing moves when the page draws its own.
- */
-export const firstSlice = (size: TSliceSize): TSlice => {
-	const [light, dark, strong] = SLICE_COLORS[1].colors;
-	const sunrise = SLICE_LOOKS.find(({ id }) => id === "sunrise") ?? SLICE_LOOKS[0];
-	const raysIn = (colors: string[]) => ({
-		...dressed(sunrise, colors),
-		center: [0.5, 1] as [number, number],
-	});
-	const placeOf = ([x, y]: TVec): TVec => [size.width / 2 + x, size.height + y];
-	const far = 4 * Math.max(size.width, size.height);
-	/** A line through two places, on past the edges. */
-	const through = (from: TVec, to: TVec): [TVec, TVec] => {
-		const way = normalize(sub(to, from));
-		const at = (by: number) => placeOf([from[0] + way[0] * by, from[1] + way[1] * by]);
-		return [at(-far), at(far)];
-	};
-	const plain: TSlice = uncut(raysIn([light, dark]), size);
-	const once = withCut(
-		plain,
-		"cut-1",
-		{ line: through([-300, -330], [420, -520]), of: ["piece-1"] },
-		[{ id: "piece-2", color: light, pattern: raysIn([dark, strong]) }],
-	);
-	return withGround(once);
+	const names = [...new Set(pieces.map(nameOfPiece))];
+	return names.length === 1 ? `${names[0]}, cut` : names.slice(0, 3).join(" and ");
 };

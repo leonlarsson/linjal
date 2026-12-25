@@ -1,8 +1,8 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { docOfSlice, PIECES_OFFERED, type TSlice, type TSliceSize } from "#/doc/slice";
+import { docOfSlice, type TSlice, type TSliceSize } from "#/doc/slice";
 import { patternBrought } from "#/editor/patternBrought";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
@@ -17,33 +17,25 @@ import {
 import { sliceFromLink, sliceToLink } from "#/editor/sliceLink";
 import {
 	anotherPiece,
-	firstSlice,
-	nameOfPiece,
+	composedSlice,
 	nameOfSlice,
 	randomSlice,
 	sizeFor,
 	uncut,
 	withPiece,
 } from "#/editor/slices";
+import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { keepSlicePicture } from "#/lib/keptSlice";
 import { drawSlice } from "#/render/sliceDraw";
+import { readAsAddress } from "#/render/usePictureKept";
 
 import { AboutDialog } from "../AboutDialog";
-import { BottomBar } from "../BottomBar";
 import { DocExportMenu } from "../DocExportMenu";
 import { generatorLinkTo } from "../generatorLink";
-import {
-	Button,
-	IconButton,
-	Toaster,
-	Tooltip,
-	TooltipProvider,
-	useDialogInFront,
-	ZoomControls,
-} from "../kit";
+import { Button, IconButton, Toaster, Tooltip, TooltipProvider, useDialogInFront } from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
@@ -51,12 +43,12 @@ import { TopBar } from "../TopBar";
 import { UndoButtons } from "../UndoButtons";
 import { useCopiedAddress } from "../useCopiedAddress";
 import { useFoldsToFit } from "../useFoldsToFit";
-import { useMediaQuery, useStackedLayout } from "../useMediaQuery";
+import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
 import { useHistoryOf } from "../usePictureHistory";
 import { usePictureView } from "../usePictureView";
 
+import { isShapedAs, SliceBar } from "./SliceBar";
 import { SliceStage, type TSliceNote, type TSlicePicked } from "./SliceStage";
-import { isShapedAs, SliceTools } from "./SliceTools";
 
 import pageStyles from "../PatternPage.module.css";
 import styles from "./SlicePage.module.css";
@@ -71,14 +63,13 @@ const KEEP_AFTER = 400;
 /** How wide the small picture kept of it is, in pixels. */
 const KEPT_WIDTH = 720;
 
-const ZOOMS = [0.5, 1, 2, 4];
 const ZOOM_RANGE = { min: 0.1, max: 8 };
 
 /** The room left round a picture that isn't the window's shape, in px. */
 const ROUND_PICTURE = 28;
 const ROUND_PICTURE_NARROW = 14;
 
-const pictureToKeep = (slice: TSlice) => {
+const pictureToKeep = async (slice: TSlice) => {
 	const canvas = document.createElement("canvas");
 	const scale = KEPT_WIDTH / slice.width;
 	canvas.width = KEPT_WIDTH;
@@ -88,7 +79,11 @@ const pictureToKeep = (slice: TSlice) => {
 		return "";
 	}
 	drawSlice(context, slice, { x: 0, y: 0, scale });
-	return canvas.toDataURL("image/webp", 0.85);
+	// Made beside the page's own work: the hand may be on to the next cut.
+	const made = await new Promise<Blob | null>((done) => {
+		canvas.toBlob(done, "image/webp", 0.75);
+	});
+	return made ? readAsAddress(made) : "";
 };
 
 /**
@@ -108,16 +103,9 @@ const openingIn = (size: TSliceSize): TSliceInHand & { isUnreadable: boolean } =
 		};
 	}
 	return {
-		...(inHand ?? { history: startHistory(firstSlice(size)), linked: null }),
+		...(inHand ?? { history: startHistory(composedSlice(0, size)), linked: null }),
 		isUnreadable,
 	};
-};
-
-const NOTES: Record<Exclude<TSliceNote, "rest">, string> = {
-	drawing: "Let go to cut",
-	full: `${PIECES_OFFERED} pieces is the most. Take a cut away to make another`,
-	keyboard: "Arrows move the line, with Shift they turn it. Enter cuts",
-	moving: "Let go where it should be",
 };
 
 interface ISlicePageProps {
@@ -154,7 +142,7 @@ const SliceInHand = ({
 	const navigate = useNavigate();
 	const {
 		picture: slice,
-		setPicture,
+		setPicture: setNow,
 		undoneTo,
 		redoneTo,
 		undo,
@@ -162,12 +150,20 @@ const SliceInHand = ({
 		past,
 		future,
 	} = useHistoryOf(opening.history, changedBetweenSlices, slicePage);
+	// Always the same one, so the shelf isn't drawn anew for each move of the hand.
+	const setPicture = useCallback(setNow, []);
 	const [linked, setLinked] = useState(opening.linked);
-	const [chosen, setChosen] = useState<TSlicePicked>(null);
+	const [pickedNow, setPicked] = useState<TSlicePicked>(null);
 	// What was picked may be gone since, by an undo.
 	const picked =
-		chosen && [...slice.pieces, ...slice.cuts].some(({ id }) => id === chosen.id) ? chosen : null;
+		pickedNow && [...slice.pieces, ...slice.cuts].some(({ id }) => id === pickedNow.id)
+			? pickedNow
+			: null;
 	const [seed, setSeed] = useState(newSeed);
+	/** What the next cut opens, where someone took it from the shelf. */
+	const [chosen, setChosen] = useState<ISliceWorld | null>(null);
+	/** A picked piece's pattern has the wheel before the picture's view does. */
+	const wheel = useRef<(event: WheelEvent) => boolean>(() => false);
 	const [note, setNote] = useState<TSliceNote>("rest");
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 
@@ -176,6 +172,7 @@ const SliceInHand = ({
 		name: "picture",
 		size: slice,
 		range: ZOOM_RANGE,
+		takesWheel: (event) => wheel.current(event),
 		fitIn: (room) => {
 			const [across, down] = [room.width / slice.width, room.height / slice.height];
 			if (isShapedAs(slice, { width: room.width || 1, height: room.height || 1 })) {
@@ -202,7 +199,7 @@ const SliceInHand = ({
 		const keep = () => keepSlice({ history: { past, picture: slice, future, step: null }, linked });
 		const wait = window.setTimeout(() => {
 			keep();
-			keepSlicePicture({ of: sliceToLink(slice), src: pictureToKeep(slice) });
+			void pictureToKeep(slice).then((src) => keepSlicePicture({ of: sliceToLink(slice), src }));
 		}, KEEP_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
@@ -233,7 +230,7 @@ const SliceInHand = ({
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
-				setChosen(null);
+				setPicked(null);
 			} else {
 				notifyUnreadableLink("picture");
 			}
@@ -260,6 +257,10 @@ const SliceInHand = ({
 
 	const isNarrow = useStackedLayout();
 	const isTouch = useMediaQuery("(hover: none)");
+	// A phone's bar has room for some of its words, and none held sideways.
+	const isTiny = useTinyLayout();
+	const isPhone = useMediaQuery("(max-width: 539px)");
+	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");
 	const topBar = useRef<HTMLElement>(null);
 	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
 	const about = (
@@ -267,19 +268,6 @@ const SliceInHand = ({
 	);
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const isAsLinked = linked !== null && sliceToLink(linked) === sliceToLink(slice);
-
-	const pickedPiece =
-		picked?.kind === "piece" ? slice.pieces.find(({ id }) => id === picked.id) : undefined;
-	const said =
-		note !== "rest"
-			? NOTES[note]
-			: pickedPiece
-				? nameOfPiece(pickedPiece)
-				: picked
-					? "Drag an end to turn the cut, or the line to move it"
-					: isTouch
-						? "Draw a line to cut, tap a piece to change it"
-						: "Draw a line to cut, click a piece to change it";
 
 	return (
 		<TooltipProvider>
@@ -309,12 +297,14 @@ const SliceInHand = ({
 							<div className={pageStyles.actions}>
 								{!isNarrow && about}
 
-								<UndoButtons
-									canUndo={!!undoneTo}
-									canRedo={!!redoneTo}
-									onUndo={undo}
-									onRedo={redo}
-								/>
+								<span className={styles.undo}>
+									<UndoButtons
+										canUndo={!!undoneTo}
+										canRedo={!!redoneTo}
+										onUndo={undo}
+										onRedo={redo}
+									/>
+								</span>
 
 								<Button
 									icon="link"
@@ -373,12 +363,15 @@ const SliceInHand = ({
 						view={view}
 						stage={stage}
 						seed={seed}
+						chosen={chosen}
+						wheel={wheel}
 						picked={picked}
-						onPick={setChosen}
+						onPick={setPicked}
 						onChange={setPicture}
 						onCut={(cut) => {
 							setPicture(cut);
 							setSeed(newSeed());
+							setChosen(null);
 						}}
 						onShown={onShown}
 						onSay={setNote}
@@ -386,57 +379,35 @@ const SliceInHand = ({
 				</main>
 
 				<div className={styles.foot}>
-					<BottomBar
-						start={
-							<p className={styles.said} role="status">
-								{said}
-							</p>
+					<SliceBar
+						slice={slice}
+						windowSize={windowSize}
+						stage={stage}
+						picked={picked}
+						chosen={chosen}
+						note={note}
+						isTouch={isTouch}
+						compact={isLow || isTiny ? "all" : isPhone ? "some" : "none"}
+						onFit={view.isFitted ? null : view.fit}
+						onPick={setPicked}
+						onChoose={setChosen}
+						onChange={setPicture}
+						onRandomize={() => {
+							const { width, height } = isShapedAs(slice, windowSize) ? windowSize : slice;
+							setPicture(randomSlice(newSeed(), { size: { width, height }, gap: slice.gap }));
+							setPicked(null);
+							setChosen(null);
+						}}
+						onAnother={(piece) =>
+							setPicture(withPiece(slice, anotherPiece(slice, piece, newSeed())))
 						}
-						middle={
-							<div className={styles.tools}>
-								<SliceTools
-									slice={slice}
-									windowSize={windowSize}
-									picked={picked}
-									onPick={setChosen}
-									onChange={setPicture}
-									onRandomize={() => {
-										const size = isShapedAs(slice, windowSize) ? windowSize : slice;
-										setPicture(
-											randomSlice(newSeed(), {
-												size: { width: size.width, height: size.height },
-												gap: slice.gap,
-											}),
-										);
-										setChosen(null);
-									}}
-									onAnother={(piece) =>
-										setPicture(withPiece(slice, anotherPiece(slice, piece, newSeed())))
-									}
-									onOpen={({ pattern }) => {
-										if (pattern) {
-											const { width, height } = slice;
-											void navigate(
-												generatorLinkTo({ settings: pattern, grid: DEFAULT_GRID, width, height }),
-											);
-										}
-									}}
-									isCompact={isNarrow}
-								/>
-							</div>
-						}
-						end={
-							<ZoomControls
-								zoom={view.zoom}
-								levels={ZOOMS}
-								fitLabel="Fit picture"
-								isFitted={view.isFitted}
-								onFit={view.fit}
-								onZoomTo={view.zoomTo}
-								onZoomIn={view.zoomIn}
-								onZoomOut={view.zoomOut}
-							/>
-						}
+						onOpen={({ pattern, patternSize }) => {
+							if (pattern) {
+								void navigate(
+									generatorLinkTo({ settings: pattern, grid: DEFAULT_GRID, ...patternSize }),
+								);
+							}
+						}}
 					/>
 				</div>
 			</div>

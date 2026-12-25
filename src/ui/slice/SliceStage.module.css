@@ -12,8 +12,12 @@
 	-webkit-user-select: none;
 }
 
-.stage[data-holds] {
+.stage[data-holds="cut"] {
 	cursor: move;
+}
+
+.stage[data-holds="pattern"] {
+	cursor: grab;
 }
 
 .stage:focus-visible::after {
@@ -59,4 +63,16 @@
 	fill: var(--accent-contrast);
 	stroke: var(--accent);
 	stroke-width: 1.5;
+}
+
+.aheadUnder {
+	stroke: var(--accent-contrast);
+	stroke-width: 3;
+	opacity: 0.6;
+}
+
+.ahead {
+	stroke: var(--divider);
+	stroke-width: 1;
+	stroke-dasharray: 5 5;
 }

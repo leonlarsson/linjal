@@ -9,5 +9,5 @@ export const {
 } = keptStill({
 	name: "slice",
 	stillId: "slice-still",
-	style: "inset:0;width:100%;height:100%;translate:none;object-fit:contain",
+	style: "object-fit:contain",
 });

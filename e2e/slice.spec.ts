@@ -8,7 +8,7 @@ const openSlice = async (page: Page) => {
 	await expect(page.locator("#slice-still")).toHaveCount(0, { timeout: 30_000 });
 };
 
-const stage = (page: Page) => page.getByRole("group", { name: /piece|cut/ });
+const stage = (page: Page) => page.getByRole("main").getByRole("group");
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const pieces = (page: Page, count: number) =>
 	expect(stage(page)).toHaveAccessibleName(new RegExp(`^Picture of ${count} pieces`));
@@ -57,16 +57,17 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 		.toBe(2);
 });
 
-test("a cut is taken away, and a piece made plain", async ({ page }) => {
+test("a cut is taken away, and a piece given another pattern or none", async ({ page }) => {
 	await openSlice(page);
 	await stage(page).focus();
 	// The pieces come first, then the cuts.
 	await page.keyboard.press("ArrowLeft");
 	await button(page, "Remove cut").click();
+	await expect(stage(page)).toBeFocused();
 	await expect(stage(page)).toHaveAccessibleName(/^Picture of 1 piece/);
 	await stage(page).click();
-	await button(page, "Pattern").click();
+	await button(page, "Shell").click();
+	await expect(button(page, "Shell")).toHaveAttribute("aria-pressed", "true");
 	await button(page, "Plain color").click();
-	await page.keyboard.press("Escape");
 	await expect(button(page, "Open in generator")).toBeDisabled();
 });

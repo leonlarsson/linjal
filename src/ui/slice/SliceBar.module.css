@@ -1,0 +1,123 @@
+.bar {
+	display: grid;
+	grid-template-columns: 252px minmax(0, 1fr) auto;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: 76px;
+	padding: 0 14px 0 20px;
+	border-top: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+.words {
+	min-width: 0;
+}
+
+.words p {
+	margin: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 1.3;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.words .large {
+	margin-top: 1px;
+	color: var(--text);
+	font-size: 26px;
+	font-weight: 600;
+	letter-spacing: -0.035em;
+	line-height: 1.2;
+}
+
+.shelf {
+	min-width: 0;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding-left: 8px;
+}
+
+.gap {
+	display: flex;
+}
+
+.swatches {
+	display: flex;
+	width: 52px;
+	height: 14px;
+	overflow: hidden;
+	border-radius: 2px;
+}
+
+.swatches i {
+	flex: 1;
+}
+
+.sets {
+	--set-columns: 3;
+	--set-gap: 8px;
+
+	width: 216px;
+	padding: 4px;
+}
+
+.choices {
+	--shelf-tile: 72px;
+
+	display: grid;
+	grid-template-columns: repeat(4, 72px);
+	gap: 8px;
+	padding: 4px;
+}
+
+/* The shelf on a row of its own, across the window. */
+@media (max-width: 1100px) and (min-height: 501px), (max-width: 539px) {
+	.bar {
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 6px 0;
+		padding: 10px 14px;
+	}
+
+	.shelf {
+		grid-row: 2;
+		grid-column: 1 / -1;
+		margin: 0 -14px;
+	}
+}
+
+/* A phone: what there is to do in reach of a thumb, under it all. */
+@media (max-width: 700px) and (min-height: 501px), (max-width: 539px) {
+	.bar {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.actions {
+		grid-row: 3;
+		justify-content: space-between;
+		padding: 0;
+	}
+}
+
+/* A phone held sideways: one low row. */
+@media (min-width: 540px) and (max-height: 500px) {
+	.bar {
+		grid-template-columns: 168px minmax(0, 1fr) auto;
+		min-height: 54px;
+		padding: 0 10px 0 14px;
+	}
+
+	.words .large {
+		font-size: 17px;
+		letter-spacing: -0.02em;
+	}
+
+	.shelf {
+		--shelf-tile: 52px;
+	}
+}

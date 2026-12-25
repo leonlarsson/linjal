@@ -47,6 +47,8 @@ interface IPictureViewOptions {
 	isBusy?: () => boolean;
 	/** It's only looked at as it is: neither the wheel, the keys nor fingers zoom or move it. */
 	isStill?: boolean;
+	/** Hears of the wheel first: true when what's under the pointer has taken it. */
+	takesWheel?: (event: WheelEvent) => boolean;
 }
 
 /**
@@ -56,7 +58,7 @@ interface IPictureViewOptions {
  */
 export const usePictureView = (
 	stage: RefObject<HTMLElement | null>,
-	{ size, fitIn, range, name, keepsIn, isBusy, isStill = false }: IPictureViewOptions,
+	{ size, fitIn, range, name, keepsIn, isBusy, isStill = false, takesWheel }: IPictureViewOptions,
 ) => {
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [view, setView] = useState(FITTED);
@@ -101,7 +103,7 @@ export const usePictureView = (
 	const onWheel = useRef<(event: WheelEvent) => void>(() => {});
 	onWheel.current = (event) => {
 		event.preventDefault();
-		if (isStill || isBusy?.()) {
+		if (isStill || isBusy?.() || takesWheel?.(event)) {
 			return;
 		}
 		const asked = wheelAsks(event);

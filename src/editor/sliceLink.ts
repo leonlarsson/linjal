@@ -36,14 +36,22 @@ const shortened = (pattern: TPatternSettings) => {
 	);
 };
 
-/** A picture as the end of a link (what follows `/patterns/slice#`). */
+const UNSAID_SIZE = JSON.stringify(SlicePieceSchema.shape.patternSize.parse(undefined));
+
+/** A picture as the end of a link (what follows `/patterns/slice#`), without what goes without saying. */
 export const sliceToLink = (slice: TSlice) =>
 	heldToLink({
 		v: SLICE_LINK_VERSION,
 		...slice,
-		pieces: slice.pieces.map(({ pattern, ...piece }) =>
-			pattern ? { ...piece, patternV: PATTERN_LINK_VERSION, pattern: shortened(pattern) } : piece,
+		cuts: slice.cuts.map(({ shape, ...cut }) =>
+			shape.kind === "straight" ? cut : { ...cut, shape },
 		),
+		pieces: slice.pieces.map(({ pattern, patternSize, frame, ...piece }) => ({
+			...piece,
+			...(JSON.stringify(patternSize) === UNSAID_SIZE ? {} : { patternSize }),
+			...(frame && { frame }),
+			...(pattern && { patternV: PATTERN_LINK_VERSION, pattern: shortened(pattern) }),
+		})),
 	});
 
 /** What a piece's pattern is taken to be of where a link doesn't say: the version slices began with. */

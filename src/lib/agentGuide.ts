@@ -98,34 +98,46 @@ export const EXAMPLE_OVERPRINT = {
 	],
 };
 
-/** And of the slice page: rings in ivory and navy, cut by a line and in coral beyond it. */
+/** And of the slice page: a city, cut by a line with a sun over hills beyond it. */
 export const EXAMPLE_SLICE = {
 	// `SLICE_LINK_VERSION`, and in each piece the generator's version its pattern is written for.
 	v: 1,
 	width: 1600,
 	height: 1000,
-	cuts: [{ id: "cut", from: [0.62, 0], to: [0.4, 1], parts: [{ of: "rings", into: "beyond" }] }],
+	gap: 0.008,
+	ground: { color: "#2a0f3d" },
+	cuts: [{ id: "cut", from: [0.68, 0], to: [0.34, 1], parts: [{ of: "city", into: "hills" }] }],
 	pieces: [
 		{
-			id: "rings",
+			id: "city",
+			color: "#2a0f3d",
 			patternV: EXAMPLE_PATTERN.v,
 			pattern: {
-				kind: "rings",
-				count: 8,
-				stray: 0,
-				center: [0.42, 0.55],
-				colors: Array.from({ length: 8 }, (_, ring) => (ring % 2 ? "#1c3557" : "#f1ece0")),
+				kind: "isometricCity",
+				variant: "metropolis",
+				seed: 4,
+				size: 62,
+				height: 0.6,
+				colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"],
 			},
 		},
 		{
-			id: "beyond",
+			id: "hills",
+			color: "#2a0f3d",
+			frame: { x: 0.32, y: 0.5, scale: 1 },
 			patternV: EXAMPLE_PATTERN.v,
 			pattern: {
-				kind: "rings",
-				count: 8,
-				stray: 0,
-				center: [0.42, 0.55],
-				colors: Array.from({ length: 8 }, (_, ring) => (ring % 2 ? "#e2725b" : "#1c3557")),
+				kind: "ridgelines",
+				variant: "range",
+				seed: 11,
+				count: 40,
+				size: 300,
+				colors: ["#2a0f3d", "#9b2f6f", "#f0745a", "#ffd8a8"],
+				ridgelines: {
+					landFill: "flat",
+					roomAbove: 0.46,
+					orbs: [{ id: "sun", size: 0.5, x: 0.45, y: 0.33, shine: 0 }],
+				},
 			},
 		},
 	],
@@ -187,9 +199,9 @@ is ${origin}/patterns/overprint#${patternLinkOf(EXAMPLE_OVERPRINT)}
 
 ## To cut a pattern in two (a line drawn across it, and something else on its other side)
 
-Link to ${origin}/patterns/slice for one to cut by hand, or put a picture after \`${origin}/patterns/slice#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_SLICE.v}), \`width\` and \`height\` in px (1600 by 1000 unless given), \`gap\` (how far apart the pieces are, a share of the shorter side: 0, or 0.008 for a thin line and 0.032 for a wide one), \`ground\` (\`{ "color" }\`, what's seen in the gap), \`pieces\` and \`cuts\`. A piece has an \`id\`, a \`pattern\` (settings as above, across the whole picture, of which its piece is seen) with \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}), or a plain \`color\` alone. The first piece is the picture before it's cut. Then each cut, in order, is a line \`from\` one place \`to\` another (shares of the width and height; it goes on past them), and \`parts\` says which pieces it goes through: what's to its right, seen along it from \`from\`, comes off the piece \`of\` and is the piece \`into\`. Each piece but the first comes off once.
+Link to ${origin}/patterns/slice for one to cut by hand, or put a picture after \`${origin}/patterns/slice#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_SLICE.v}), \`width\` and \`height\` in px (1600 by 1000 unless given), \`gap\` (how far apart the pieces are, a share of the shorter side: 0, or 0.008 for a thin line and 0.032 for a wide one), \`ground\` (\`{ "color" }\`, what's seen in the gap), \`pieces\` and \`cuts\`. A piece has an \`id\`, a \`pattern\` (settings as above) with \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}), and a \`color\`, which is what's under it where it leaves its ground bare and all there is of a plain one. A pattern is made \`patternSize\` large (\`{ "width": 1600, "height": 1000 }\` unless given) and lies across the whole picture, or where \`frame\` says: its middle at \`x\` and \`y\` (shares of the picture), \`scale\` times its size where the picture's shorter side is 1000; its piece is seen of it, and it's brought in so far that it fills that. The first piece is the picture before it's cut. Then each cut, in order, is a line \`from\` one place \`to\` another (shares of the width and height; it goes on past them), and \`parts\` says which pieces it goes through: what's to its right, seen along it from \`from\`, comes off the piece \`of\` and is the piece \`into\`. Each piece but the first comes off once. A cut's \`shape\` is \`{ "kind": "straight" }\`, and needn't be written.
 
-Keep it calm: one large flat pattern with a break in it, not several patterns. Give the other side the same settings in other colors, with one color carried over the cut, or turned, or slid along it; now and then a plain color. Three colors in all and one or two cuts are enough. For example, rings that go on in other colors:
+A cut opens another world: put two patterns side by side that are nothing like each other (a city and a range of hills, an engraving and flowers, op art and a map), one of them the hero and the other calmer, in the same four colors from dark to light, one on a dark ground and the other on a light one where that shows the cut. Keep the sun, the tower or the flower whole, well inside its piece, with \`frame\`. One or two cuts are enough. For example, a city cut by a sun over hills:
 
 \`\`\`json
 ${JSON.stringify(EXAMPLE_SLICE, null, 2)}

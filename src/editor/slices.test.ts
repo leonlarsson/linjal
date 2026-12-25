@@ -19,10 +19,21 @@ import {
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
 
 import { SLICE_LINK_VERSION, sliceFromLink, sliceOfHeld, sliceToLink } from "./sliceLink";
-import { colorsOfSlice, cutThrough, firstSlice, randomSlice, SLICE_LOOKS, uncut } from "./slices";
+import {
+	COMPOSED,
+	colorSetIn,
+	composedSlice,
+	cutThrough,
+	inSize,
+	nextIn,
+	randomSlice,
+	uncut,
+	worldIn,
+} from "./slices";
+import { SLICE_WORLDS, settingsOfWorld } from "./sliceWorlds";
 
 const SIZE = { width: 1600, height: 1000 };
-const whole = uncut(SLICE_LOOKS[0].settings, SIZE);
+const whole = uncut(settingsOfWorld(SLICE_WORLDS[0]), SIZE);
 
 const areasOf = (slice: TSlice) =>
 	placedSlice(slice, () => 0).pieces.map(({ outline }) => areaOf(outline));
@@ -57,7 +68,7 @@ describe("a picture that's cut", () => {
 
 	it("is a document that opens as it should, each piece cut off by its outline", () => {
 		for (const gap of [SLICE_GAPS.none, SLICE_GAPS.wide]) {
-			const slice = { ...firstSlice(SIZE), gap };
+			const slice = { ...composedSlice(0, SIZE), gap };
 			const doc = docOfSlice(slice);
 			const { opens, warnings } = checkDoc(doc);
 			expect({ opens, warnings }).toEqual({ opens: true, warnings: [] });
@@ -66,26 +77,62 @@ describe("a picture that's cut", () => {
 			expect(patterns.every(({ isClipped }) => isClipped)).toBe(true);
 			// Whole, or each shape's own cut would show the one behind it as a hairline along the line.
 			const cuts = new Set(patterns.map(({ id }) => `${id}:cut`));
-			for (const { clips, layers } of buildDisplayList(doc, 0).groups) {
-				expect(clips).toBeUndefined();
-				expect(layers?.filter(({ id }) => cuts.has(id))).toHaveLength(1);
+			for (const { clips = [], layers = [] } of buildDisplayList(doc, 0).groups) {
+				const [cut, ...others] = layers.filter(({ id }) => cuts.has(id));
+				expect(others).toEqual([]);
+				expect(cut.clips).toHaveLength(1);
+				// What a pattern cuts off by itself, its own lands and houses, is another matter.
+				expect(clips).not.toContainEqual(cut.clips?.[0]);
 			}
 		}
 	});
 });
 
-it("throws pictures in three colors at the most, without a sliver, in a few pieces", () => {
+it("throws pictures in one set of colors, without a sliver, in a few pieces, no two alike", () => {
 	for (const size of [SIZE, { width: 1000, height: 2100 }]) {
 		for (let seed = 0; seed < 150; seed++) {
 			const slice = randomSlice(seed, { size });
 			expect(SliceSchema.safeParse(slice).success).toBe(true);
-			expect(colorsOfSlice(slice).length, `${seed}`).toBeLessThanOrEqual(3);
+			expect(colorSetIn(slice), `${seed}`).toBeDefined();
 			expect(slice.pieces.length, `${seed}`).toBeGreaterThan(1);
 			expect(slice.pieces.length, `${seed}`).toBeLessThanOrEqual(4);
 			const outlines = placedSlice(slice, () => 0).pieces.map(({ outline }) => outline);
 			const soundness = outlines.map((outline) => soundnessOf(outline, size));
 			expect(Math.min(...soundness), `${seed}`).toBeGreaterThan(0.98);
 		}
+	}
+});
+
+it("opens another world, whatever's cut, and the one that's asked for", () => {
+	const slice = composedSlice(0, SIZE);
+	const [first] = slice.pieces;
+	for (let seed = 0; seed < 60; seed++) {
+		expect(nextIn(slice, first.id, seed).pattern?.colors[0]).not.toBe(first.pattern?.colors[0]);
+	}
+	const shell = SLICE_WORLDS.find(({ id }) => id === "shell") ?? null;
+	expect(worldIn(nextIn(slice, first.id, 1, shell).pattern)).toBe(shell);
+});
+
+it("fits its patterns to another shape of picture, but for those moved by hand", () => {
+	const slice = composedSlice(0, SIZE);
+	const tall = inSize(slice, { width: 1000, height: 1600 });
+	expect(tall.pieces[0].frame).not.toEqual(slice.pieces[0].frame);
+	const frame = { x: 0.61, y: 0.52, scale: 1.4 };
+	const moved = { ...slice, pieces: [{ ...slice.pieces[0], frame }, slice.pieces[1]] };
+	expect(inSize(moved, { width: 1000, height: 1600 }).pieces[0].frame).toEqual(frame);
+});
+
+it("has every picture made by hand whole in a window of any shape", () => {
+	for (const size of [SIZE, { width: 1000, height: 1580 }, { width: 2800, height: 1000 }]) {
+		COMPOSED.forEach((_, which) => {
+			const slice = composedSlice(which, size);
+			expect(SliceSchema.safeParse(slice).success).toBe(true);
+			const outlines = placedSlice(slice, () => 0).pieces.map(({ outline }) => outline);
+			expect(
+				outlines.every((outline) => outline.length > 2),
+				`${which}`,
+			).toBe(true);
+		});
 	}
 });
 

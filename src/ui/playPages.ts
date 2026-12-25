@@ -40,7 +40,7 @@ export const PLAY_PAGES: IPlayPage[] = [
 		name: "Slice",
 		address: "/patterns/slice",
 		icon: "cut",
-		line: "Draw a line across a pattern to cut it in two.",
+		line: "Draw a line across a pattern, and another opens there.",
 		takesIn: "Whole, ready to be cut",
 	},
 ];

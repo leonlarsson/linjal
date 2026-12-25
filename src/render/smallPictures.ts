@@ -37,6 +37,8 @@ export interface IWholeWork {
 	picture: IPatternPicture;
 	/** How wide to draw it, in pixels. */
 	width: number;
+	/** See-through where the pattern leaves its ground bare, for one that's laid on something. */
+	isSeeThrough?: boolean;
 }
 
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
@@ -98,8 +100,16 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
-export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
-	const list = buildDisplayList(docOfPicture(picture), 0);
+export const makeWhole = ({
+	picture,
+	width,
+	isSeeThrough = false,
+}: IWholeWork): Promise<ImageBitmap> => {
+	const doc = docOfPicture(picture);
+	const list = buildDisplayList(
+		isSeeThrough ? { ...doc, background: { ...doc.background, isTransparent: true } } : doc,
+		0,
+	);
 	return bitmapFrom(renderToCanvas(list, width / list.width));
 };
 

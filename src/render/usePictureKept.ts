@@ -36,7 +36,8 @@ const IN_SET = { sizes: [{ width: 120, quality: 0.7 }], mostLetters: 10_000 };
 /** Once everything shown has rested this long, so it's written once and not after each picture. */
 const REST_MS = 400;
 
-const readAsAddress = (blob: Blob) =>
+/** A file as an address that holds all of it. */
+export const readAsAddress = (blob: Blob) =>
 	new Promise<string>((resolve, reject) => {
 		const reader = new FileReader();
 		reader.onload = () => resolve(String(reader.result));

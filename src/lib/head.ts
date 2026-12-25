@@ -94,10 +94,10 @@ export const sliceHead = () =>
 	pageHead({
 		title: "Slice",
 		description:
-			"Draw a line across a pattern and it's cut there: the other side takes other colors, turns, grows or goes plain. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
+			"Draw a line across a pattern and another opens on its other side: a city meets a mountain range, a shell a starburst. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
 		path: "/patterns/slice",
 		image: {
 			path: "/og-slice.jpg",
-			alt: "Patterns cut by straight lines, each side in other colors: a sunrise, rings, stripes and dots",
+			alt: "A sun over hills and a city of tall houses, side by side along one slanting cut",
 		},
 	});

@@ -1,10 +1,11 @@
 import { z } from "zod";
 
+import { parseColor } from "#/lib/color";
 import { add, clamp, cross, distance, dot, normalize, scale, sub, type TVec } from "#/lib/math";
 
 import { LARGEST_SIDE } from "./artboard";
 import { newDocOf, polylineShape } from "./makers";
-import { makePattern } from "./patterns";
+import { makePattern, patternKindOf } from "./patterns";
 import {
 	BackgroundSchema,
 	ColorSchema,
@@ -19,8 +20,8 @@ import {
  * piece. The cuts are kept in the order they were made, each with the pieces it went through and
  * what came on its other side, so any of them can be moved or taken away later.
  *
- * Every piece's pattern is made for the whole picture and only shows inside its piece, so the same
- * settings in two of them carry on over the cut.
+ * A piece is a window: its pattern lies behind it, larger than what shows, and can be slid and sized
+ * there. It's made at a size of its own, so it's the same one whatever shape the picture has.
  */
 
 /** The most pieces a picture can hold; the page stops at `PIECES_OFFERED`. */
@@ -42,9 +43,14 @@ const IdSchema = z.string().regex(/^[\w-]{1,24}$/);
 
 const PlaceSchema = z.tuple([z.number().min(-4).max(5), z.number().min(-4).max(5)]);
 
-/** A straight cut, through one piece or several in a row. */
+/** What a cut runs along: a line that goes on straight past its two places. */
+const CutShapeSchema = z.discriminatedUnion("kind", [z.object({ kind: z.literal("straight") })]);
+export type TCutShape = z.output<typeof CutShapeSchema>;
+
+/** A cut, through one piece or several in a row. */
 export const SliceCutSchema = z.object({
 	id: IdSchema,
+	shape: CutShapeSchema.default({ kind: "straight" }),
 	/** Two places on its line, as shares of the picture's width and height. */
 	from: PlaceSchema,
 	to: PlaceSchema,
@@ -53,10 +59,31 @@ export const SliceCutSchema = z.object({
 });
 export type TSliceCut = z.output<typeof SliceCutSchema>;
 
+/**
+ * Where a pattern lies behind its piece: its middle, as shares of the picture, and how many of the
+ * picture's px one of its own is, where the picture's shorter side is `FRAME_SIDE`.
+ */
+export const SliceFrameSchema = z.object({
+	x: z.number().min(-20).max(20).default(0.5),
+	y: z.number().min(-20).max(20).default(0.5),
+	scale: z.number().min(0.02).max(20).default(1),
+});
+export type TSliceFrame = z.output<typeof SliceFrameSchema>;
+export const FRAME_SIDE = 1000;
+
+const SideSchema = z.number().int().min(16).max(LARGEST_SIDE);
+
 export const SlicePieceSchema = z.object({
 	id: IdSchema,
 	/** Null for a plain piece, in `color`. */
 	pattern: PatternSchema.omit({ box: true }).nullable().default(null),
+	/** The size its pattern is made at. */
+	patternSize: z
+		.object({ width: SideSchema.default(1600), height: SideSchema.default(1000) })
+		.prefault({}),
+	/** Null lays it across the whole picture. */
+	frame: SliceFrameSchema.nullable().default(null),
+	/** What's under its pattern, seen where that leaves its ground bare, and all there is of a plain one. */
 	color: ColorSchema.default("#efe6d6"),
 });
 export type TSlicePiece = z.output<typeof SlicePieceSchema>;
@@ -90,8 +117,8 @@ export const SliceSchema = z
 		gap: z.number().min(0).max(0.2).default(SLICE_GAPS.none),
 		/** What's seen between them. */
 		ground: z.object({ color: ColorSchema.default("#f4f0e8") }).prefault({}),
-		width: z.number().int().min(16).max(LARGEST_SIDE).default(1600),
-		height: z.number().int().min(16).max(LARGEST_SIDE).default(1000),
+		width: SideSchema.default(1600),
+		height: SideSchema.default(1000),
 	})
 	.refine(isWhole, "Each cut goes through pieces that are there, and makes one that isn't yet");
 export type TSlice = z.output<typeof SliceSchema>;
@@ -200,6 +227,8 @@ export interface IPlacedPiece {
 	outline: TVec[];
 	/** With no gap, how it's drawn: on past its outline where the next pieces cover that. */
 	seated: TVec[];
+	/** Where its pattern lies behind it, which a gap that opens doesn't move. */
+	laid: ILaidPattern;
 }
 
 export interface IPlacedCut {
@@ -260,8 +289,16 @@ export const placedSlice = (
 	return {
 		pieces: order.flatMap((id) => {
 			const piece = slice.pieces.find((one) => one.id === id);
+			const under = seated.get(id) ?? [];
 			return piece
-				? [{ piece, seated: seated.get(id) ?? [], outline: outlines.get(id) ?? [] }]
+				? [
+						{
+							piece,
+							seated: under,
+							outline: outlines.get(id) ?? [],
+							laid: laidPattern(piece, under, slice),
+						},
+					]
 				: [];
 		}),
 		cuts,
@@ -374,8 +411,9 @@ export const withCut = (
 	{ line, of }: ICutPlan,
 	others: TSlicePiece[],
 ): TSlice => {
-	const cut = {
+	const cut: TSliceCut = {
 		id,
+		shape: { kind: "straight" },
 		from: asShares(line[0], slice),
 		to: asShares(line[1], slice),
 		parts: of.map((one, at) => ({ of: one, into: others[at].id })),
@@ -427,12 +465,76 @@ export const hasNoSliver = (slice: TSlice, before: TSlice) => {
 export const drawnOutline = ({ seated, outline }: IPlacedPiece, hasGap: boolean) =>
 	hasGap ? outline : seated;
 
-/** A piece as shapes: its pattern in a group cut off by its outline, or that outline filled. */
-const pieceInDoc = (
-	{ id, pattern, color }: TSlicePiece,
+/** How far an outline reaches, in px. */
+export const boxOf = (outline: TVec[]) => {
+	const across = outline.map(([x]) => x);
+	const down = outline.map(([, y]) => y);
+	return {
+		left: Math.min(...across),
+		top: Math.min(...down),
+		right: Math.max(...across),
+		foot: Math.max(...down),
+	};
+};
+
+/** Where a piece's pattern has its corner on the picture, in px, and how many of them one of its own is. */
+export interface ILaidPattern {
+	x: number;
+	y: number;
+	scale: number;
+}
+
+/**
+ * How a piece's pattern lies behind it: as its frame says, or as near to that as still leaves
+ * pattern everywhere in the piece.
+ */
+export const laidPattern = (
+	{ frame, patternSize }: Pick<TSlicePiece, "frame" | "patternSize">,
 	outline: TVec[],
 	{ width, height }: TSliceSize,
+): ILaidPattern => {
+	const { left, top, right, foot } =
+		frame && outline.length > 2 ? boxOf(outline) : { left: 0, top: 0, right: width, foot: height };
+	const [middleX, middleY] = frame ? [frame.x * width, frame.y * height] : [width / 2, height / 2];
+	const scale = Math.max(
+		frame ? (frame.scale * Math.min(width, height)) / FRAME_SIDE : 0,
+		(right - left) / patternSize.width,
+		(foot - top) / patternSize.height,
+	);
+	const [wide, high] = [patternSize.width * scale, patternSize.height * scale];
+	return {
+		x: clamp(middleX - wide / 2, right - wide, left),
+		y: clamp(middleY - high / 2, foot - high, top),
+		scale,
+	};
+};
+
+/** The frame a pattern has that lies like this. */
+export const frameOfLaid = (
+	{ x, y, scale }: ILaidPattern,
+	{ patternSize }: Pick<TSlicePiece, "patternSize">,
+	{ width, height }: TSliceSize,
+): TSliceFrame => ({
+	x: shareOf(x + (patternSize.width * scale) / 2, width),
+	y: shareOf(y + (patternSize.height * scale) / 2, height),
+	scale: shareOf(scale * FRAME_SIDE, Math.min(width, height)),
+});
+
+/** Whether a pattern is there all over its box, so that nothing's seen under it. */
+const isGrounded = ({ kind, margin }: NonNullable<TSlicePiece["pattern"]>, [first]: TShape[]) =>
+	margin === 0 &&
+	(patternKindOf(kind).family === "mesh" ||
+		(first?.points.length === 4 &&
+			first.edges.length === 4 &&
+			first.fill?.kind === "solid" &&
+			parseColor(first.fill.color).a === 1));
+
+/** A piece as shapes: its pattern in a group cut off by its outline, or that outline filled. */
+const pieceInDoc = (
+	{ piece, laid: { x, y, scale: by } }: IPlacedPiece,
+	outline: TVec[],
 ): { shapes: TShape[]; groups: TGroup[] } => {
+	const { id, pattern, color, patternSize } = piece;
 	const shape = polylineShape(outline, true);
 	const bare = {
 		...shape,
@@ -448,16 +550,28 @@ const pieceInDoc = (
 	const made = makePattern({
 		...pattern,
 		repeats: false,
-		box: { minX: 0, minY: 0, maxX: width, maxY: height },
+		box: { minX: 0, minY: 0, maxX: patternSize.width, maxY: patternSize.height },
 	});
 	// The same pattern is often in two pieces, and its shapes are named by its settings alone.
 	const own = (name: string) => `${id}-${name}`;
 	const [top] = made.groups;
 	return {
 		shapes: [
-			{ ...bare, fill: null, groupId: own(top.id) },
+			// What cuts it off is what's under it too, so that's cut off with it.
+			{
+				...bare,
+				fill: isGrounded(pattern, made.shapes) ? null : { kind: "solid", color },
+				groupId: own(top.id),
+			},
 			...made.shapes.map((one) => ({
 				...one,
+				transform: {
+					...one.transform,
+					x: x + (one.transform.x + one.origin[0]) * by - one.origin[0],
+					y: y + (one.transform.y + one.origin[1]) * by - one.origin[1],
+					scaleX: one.transform.scaleX * by,
+					scaleY: one.transform.scaleY * by,
+				},
 				id: own(one.id),
 				groupId: one.groupId && own(one.groupId),
 			})),
@@ -475,7 +589,7 @@ const pieceInDoc = (
 export const docOfSlice = (slice: TSlice): TDoc => {
 	const { width, height, ground, gap } = slice;
 	const placed = placedSlice(slice).pieces.filter(({ outline }) => outline.length > 2);
-	const pieces = placed.map((one) => pieceInDoc(one.piece, drawnOutline(one, gap > 0), slice));
+	const pieces = placed.map((one) => pieceInDoc(one, drawnOutline(one, gap > 0)));
 	return newDocOf({
 		name: "Slice",
 		width,
