@@ -67,7 +67,7 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 	expect(await read(page, (s) => s.doc.shapes.length)).toBeGreaterThan(0);
 	// It's a document of one's own at once, kept without another change.
 	const name = await read(page, (s) => s.doc.name);
-	await openEditor(page, "/", true);
+	await openEditor(page, "/editor", true);
 	expect(await read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, name]);
 });
 
