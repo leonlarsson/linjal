@@ -125,6 +125,12 @@ import {
 } from "./patternRepeats";
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
 import { finestSashiko, sashikoIn } from "./patternSashiko";
+import { finestSoundSize, spectrogramIn } from "./patternSpectrogram";
+import {
+	PICTURED_SPECTROGRAM,
+	spectrogramLook,
+	withSpectrogramStyle,
+} from "./patternSpectrogramLook";
 import {
 	bricksIn,
 	cellsIn,
@@ -169,6 +175,7 @@ import {
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
+	SpectrogramSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -329,7 +336,7 @@ export interface IPatternKind {
 		lineWidth?: number;
 		cellGap?: number;
 		seed?: number;
-	} & Partial<Pick<TPatternOptions, "engraving">>;
+	} & Partial<Pick<TPatternOptions, "engraving" | "spectrogram">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -1337,6 +1344,42 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
 		],
 	},
+	{
+		id: "spectrogram",
+		name: "Spectrogram",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 16,
+		sizeName: "Cell size",
+		sizeHint: "How large a cell of sound is. Smaller is finer.",
+		variants: [
+			{ value: "voice", label: "Voice" },
+			{ value: "birdsong", label: "Birdsong" },
+			{ value: "whale", label: "Whale" },
+			{ value: "drums", label: "Drums" },
+			{ value: "strings", label: "Strings" },
+			{ value: "radio", label: "Radio" },
+		],
+		randomSizes: [3, 5],
+		sizeRange: [2, 24],
+		sizeStep: 0.5,
+		finestSize: ({ box, ...settings }) =>
+			finestSoundSize(settings, { width: box.maxX - box.minX, height: box.maxY - box.minY }),
+		picture: { size: 1.5, spectrogram: PICTURED_SPECTROGRAM },
+		simpleOwn: ["spectrogram.layout", "spectrogram.drawnAs"],
+		// The ground, then from the quietest to the loudest.
+		colorSets: [
+			{
+				name: "Furnace",
+				colors: ["#05030f", "#2b0f4d", "#8a1f63", "#e2553a", "#fbb03c", "#fff6cf"],
+			},
+			{ name: "Deep water", colors: ["#030a14", "#08304a", "#0d6f86", "#4fc1ae", "#e9fbd8"] },
+			{ name: "Night call", colors: ["#07060d", "#1f2358", "#4b56c9", "#a9b8ff", "#ffffff"] },
+			{ name: "Red heat", colors: ["#0a0406", "#4d0d1f", "#c2262e", "#ff8a2b", "#fff3b0"] },
+			{ name: "Soot on paper", colors: ["#f3ecdc", "#d9cdb8", "#8c8378", "#3a3634", "#121113"] },
+			{ name: "Dial", colors: ["#04070c", "#0b2b4f", "#126b8f", "#27c07d", "#f2e85c", "#fffbe0"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1409,7 +1452,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 				? withGuillocheStyle(settings, variant)
 				: settings.kind === "engraving"
 					? withEngravingStyle(settings, variant)
-					: { ...settings, variant };
+					: settings.kind === "spectrogram"
+						? withSpectrogramStyle(settings, variant)
+						: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1608,7 +1653,7 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 		return "cells";
 	}
 	// An Engraving's are cut to its light, each its own width.
-	if (["wash", "dither", "opArt", "pixelLand", "engraving"].includes(options.kind)) {
+	if (["wash", "dither", "opArt", "pixelLand", "engraving", "spectrogram"].includes(options.kind)) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1768,6 +1813,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
 	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
+	spectrogram: SpectrogramSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -1986,6 +2032,7 @@ export const randomPattern = (
 		guilloche: DEFAULT_PATTERN.guilloche,
 		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
+		spectrogram: SpectrogramSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2088,6 +2135,9 @@ const withOwnLook = (
 	if (thrown.kind === "engraving") {
 		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "spectrogram") {
+		return spectrogramLook(settings, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -2122,7 +2172,7 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * and its waves and rims once someone changed one;
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
- * same; what's in a Pixel land, once somebody took hold of it; and all of a guilloche's parts, with
+ * same; what's in a Pixel land and the sounds of a Spectrogram, once somebody took hold of one; and all of a guilloche's parts, with
  * the style they're of. An Engraving's things, lights, folds and layings of lines are kept as Op
  * art's are.
  */
@@ -2203,6 +2253,15 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
 			...(hatches.some((one) => one.isPlaced) && { hatches }),
 			...(folds.some((one) => one.isPlaced) && { folds }),
+		},
+		spectrogram: {
+			...next.spectrogram,
+			// Placed in so many rows, they stay in as many.
+			...(!from.spectrogram.dealsVoices && {
+				dealsVoices: false,
+				voices: from.spectrogram.voices,
+				laneCount: from.spectrogram.laneCount,
+			}),
 		},
 	};
 };
@@ -3329,6 +3388,7 @@ const OTHERS: Partial<
 	guilloche: guillocheIn,
 	botanical: botanicalIn,
 	engraving: engravingIn,
+	spectrogram: spectrogramIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3643,14 +3703,24 @@ const carriedShape = (shape: TShape, made: TShape): ICarried | null => {
 	if (count === 0 || shape.points.length !== count) {
 		return null;
 	}
-	const { x, y, rotation: degrees, scaleX, scaleY } = shape.transform;
-	const turn = { rotation: degrees, scaleX, scaleY };
+	// What it's made with (a sound that has gone by a little) is no move of it.
+	const own = made.transform;
+	const turn = {
+		rotation: shape.transform.rotation - own.rotation,
+		scaleX: shape.transform.scaleX / (own.scaleX || 1),
+		scaleY: shape.transform.scaleY / (own.scaleY || 1),
+	};
 	const matrix = matrixOfTurn(turn);
-	const onPage = multiply(translation(x, y), around(shape.origin, matrix));
+	const placed = ({ transform, origin }: TShape) =>
+		multiply(translation(transform.x, transform.y), around(origin, matrixOfTurn(transform)));
+	const [onPage, atFirst] = [placed(shape), placed(made)];
 	const moves = Array.from({ length: Math.min(PLACES_ASKED, count) }, (_, i): TVec => {
 		const at = Math.floor((i * count) / Math.min(PLACES_ASKED, count));
 		const now = applyMatrix(onPage, [shape.points[at].x, shape.points[at].y]);
-		const then = applyToDirection(matrix, [made.points[at].x, made.points[at].y]);
+		const then = applyToDirection(
+			matrix,
+			applyMatrix(atFirst, [made.points[at].x, made.points[at].y]),
+		);
 		return [now[0] - then[0], now[1] - then[1]];
 	});
 	const middle = (axis: 0 | 1) =>
@@ -3744,10 +3814,20 @@ const doneTo = (pattern: TPatternOptions, shapes: TShape[]): IDoneTo => {
 	return done;
 };
 
-/** The transform that carries a shape just made to where the pattern has been moved. */
-const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
-	const at = applyToDirection(matrixOfTurn(turn), origin);
-	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
+/**
+ * The transform that carries a shape just made to where the pattern has been moved, over the one
+ * it's made with, where it has one.
+ */
+const transformCarried = ({ turn, by }: ICarried, origin: TVec, own?: TTransform): TTransform => {
+	const place: TVec = [origin[0] + (own?.x ?? 0), origin[1] + (own?.y ?? 0)];
+	const at = applyToDirection(matrixOfTurn(turn), place);
+	return {
+		x: at[0] + by[0] - origin[0],
+		y: at[1] + by[1] - origin[1],
+		rotation: turn.rotation + (own?.rotation ?? 0),
+		scaleX: turn.scaleX * (own?.scaleX ?? 1),
+		scaleY: turn.scaleY * (own?.scaleY ?? 1),
+	};
 };
 
 /**
@@ -3968,7 +4048,9 @@ export const withPatternRemade = (
 				: idOf(nameOf(shape), before?.id ?? null),
 			groupId: ownGroupId,
 			facets: lit,
-			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
+			transform: carried
+				? transformCarried(carried, shape.origin, shape.transform)
+				: shape.transform,
 			// Hidden (Solo hides what it leaves out) or locked, it stays so.
 			isHidden: wasHidden || shape.isHidden,
 			isLocked: same?.isLocked ?? (isLocked || shape.isLocked),
@@ -4184,6 +4266,7 @@ const underAll = (
 			"Rims",
 		],
 		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
+		[settings.kind === "spectrogram", !settings.spectrogram.dealsVoices, "Sounds"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],

@@ -661,6 +661,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(15, [22, 30, 14, 1]),
 		related: ["sashiko", "weave", "pixelLand"],
 	},
+	spectrogram: {
+		slug: "spectrogram",
+		word: "Spectrogram",
+		paragraphs: [
+			"Sound as a picture, time across and pitch upward: voices with their glowing echoes, birdsong, whales, drums, strings and a radio dial.",
+		],
+		examples: [
+			{ id: "aria" },
+			{ id: "fathoms" },
+			{ id: "field-notes" },
+			{ id: "backbeat" },
+			{ id: "adagio" },
+			{ id: "shortwave" },
+		],
+		throws: thrownAsOf(16, [8, 10, 5]),
+		related: ["heatmap", "ridgelines", "dither"],
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */

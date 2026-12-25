@@ -188,6 +188,48 @@ const keptPathOf = (path: TPath): Path2D | null => {
 	return shape;
 };
 
+/**
+ * Level rows drawn turned are slanted lines, and a browser takes several times as long over
+ * thousands of those in one path as over a few hundred at a time.
+ */
+const ROWS_AT_ONCE = 256;
+const rowParts = new WeakMap<TPath, Path2D[]>();
+
+/**
+ * An outline of many level rows in parts, for where it's turned; null for any other. Each begins
+ * with the row the one before it ended on, so that nothing shows between the two.
+ */
+const rowPartsOf = (path: TPath): Path2D[] | null => {
+	const [first] = path;
+	if (path.length !== 1 || first[0] !== "R" || typeof Path2D === "undefined") {
+		return null;
+	}
+	const rows = first[1];
+	const size = ROWS_AT_ONCE * 3;
+	if (rows.length < size * 2) {
+		return null;
+	}
+	const known = rowParts.get(path);
+	if (known) {
+		return known;
+	}
+	const parts: Path2D[] = [];
+	for (let from = 0; from < rows.length; ) {
+		const to = Math.min(from + size, rows.length);
+		const part = new Path2D();
+		traceRows(part, rows.subarray(from, to));
+		parts.push(part);
+		let next = to;
+		while (to < rows.length && next > from && rows[next - 1] === rows[to - 1]) {
+			next -= 3;
+		}
+		// A row longer than a part goes on where that ended.
+		from = next > from ? next : to;
+	}
+	rowParts.set(path, parts);
+	return parts;
+};
+
 const trace = (ctx: TContext, path: TPath) => {
 	ctx.beginPath();
 	for (const segment of path) {
@@ -361,11 +403,14 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.stroke();
 };
 
+/** Whether a path is level rows that touch: lines apart from each other would only get bolder. */
+const hasRowsThatMeet = ([first]: TPath) => first?.[0] === "R" && first[2];
+
 /**
  * Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. `depth` is
  * how many of the groups drawn as one that it's in are being drawn already.
  */
-const hasSmallRows = (
+export const hasSmallRows = (
 	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
 	view: TMatrix,
 	depth: number,
@@ -384,7 +429,7 @@ const hasSmallRows = (
 		(layers?.length ?? 0) <= depth &&
 		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
 		isOpaque(stroke.paint) &&
-		items[0].path[0]?.[0] === "R"
+		hasRowsThatMeet(items[0].path)
 	);
 };
 
@@ -513,7 +558,13 @@ const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = f
 		ctx.miterLimit = MITER_LIMIT;
 		ctx.setLineDash(dash ?? []);
 		ctx.lineDashOffset = dashOffset;
-		if (kept) {
+		const isTurned = Math.abs(matrix[1]) > 1e-9 || Math.abs(matrix[2]) > 1e-9;
+		const parts = isTurned && !dash && isOpaque(paint) ? rowPartsOf(item.path) : null;
+		if (parts) {
+			for (const part of parts) {
+				ctx.stroke(part);
+			}
+		} else if (kept) {
 			ctx.stroke(kept);
 		} else {
 			ctx.stroke();

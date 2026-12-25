@@ -1,0 +1,49 @@
+{
+	"name": "Fathoms",
+	"note": "A disc larger than the picture, so the long calls run off its edges and come back. The clicks, all straight lines to the middle, hold the curves together.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 18,
+		"size": 4,
+		"colors": [
+			"#030a14",
+			"#08304a",
+			"#0d6f86",
+			"#4fc1ae",
+			"#e9fbd8"
+		],
+		"variant": "whale",
+		"spectrogram": {
+			"tailLength": 0.2,
+			"noiseStrength": 0.4,
+			"layout": "round",
+			"roundSize": 1.72,
+			"holeSize": 0.16
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 40,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 40,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

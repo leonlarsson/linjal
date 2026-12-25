@@ -1,0 +1,25 @@
+{
+	"name": "Shortwave",
+	"note": "A radio dial: stations that never stop, one that taps, blocks of data, and a tone that slides across them. Flat shapes and one curve.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 4,
+		"size": 4,
+		"colors": [
+			"#04070c",
+			"#0b2b4f",
+			"#126b8f",
+			"#27c07d",
+			"#f2e85c",
+			"#fffbe0"
+		],
+		"variant": "radio",
+		"spectrogram": {
+			"tailLength": 0,
+			"noiseStrength": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

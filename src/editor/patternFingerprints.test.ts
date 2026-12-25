@@ -30,6 +30,7 @@ import {
 	ROSETTE_SETTINGS,
 	SPECIES_SETTINGS,
 	type TOwnSetting,
+	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
 } from "#/doc/patternOwnSettings";
@@ -55,6 +56,8 @@ import {
 	PixelLandSchema,
 	RidgelinesSchema,
 	SashikoSchema,
+	SPECTROGRAM_SOUNDS,
+	SpectrogramSchema,
 	type TEase,
 	WeaveSchema,
 } from "#/doc/schema";
@@ -1738,17 +1741,125 @@ const FINGERPRINTS: Record<string, string> = {
 	"engraving.folds depth 1.4": "efa45441265c22b0",
 	"engraving.folds angle 36": "0b4e50e8e8361b2f",
 	"engraving.folds wander 0.7": "93d297e10efbad3d",
-	"grid seed 1": "b8298f3c5c11b511",
-	"grid seed 7": "b2c32c0fcae4bc15",
-	"grid seed 99": "d4f3c98411d6486d",
+	"grid seed 1": "0facf279e925ffe9",
+	"grid seed 7": "515742635ea00ca2",
+	"grid seed 99": "d4b78a8e10fc6939",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "8a6a5ab5190edef3",
 	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
+	"spectrogram seed 1": "dce79c0de05d5354",
+	"spectrogram seed 4242": "3d2038084be321e1",
+	"spectrogram voice gradient": "dce79c0de05d5354",
+	"spectrogram birdsong gradient": "54f5074872d8b093",
+	"spectrogram whale gradient": "3c3f23b8c007371b",
+	"spectrogram drums gradient": "c35b59ddff91f8ce",
+	"spectrogram strings gradient": "661b80aedd4afd68",
+	"spectrogram radio gradient": "c7d11019f078b56c",
+	"spectrogram marks mixed": "dce79c0de05d5354",
+	"spectrogram gradient linear": "dce79c0de05d5354",
+	"spectrogram gradient radial": "dce79c0de05d5354",
+	"spectrogram gradient conic": "dce79c0de05d5354",
+	"spectrogram gradient spiral": "dce79c0de05d5354",
+	"spectrogram lines solid": "dce79c0de05d5354",
+	"spectrogram lines dashed": "dce79c0de05d5354",
+	"spectrogram lines dotted": "dce79c0de05d5354",
+	"spectrogram shares gradient": "dce79c0de05d5354",
+	"spectrogram ends low": "dce79c0de05d5354",
+	"spectrogram ends high": "bfdc18b8367feae3",
+	"spectrogram.layout straight": "f93d40fce30d5652",
+	"spectrogram.layout round": "ce63842a59f9053a",
+	"spectrogram.laneCount 6": "91d2c945c59285b7",
+	"spectrogram.pitchStretch 0.7": "519c4e38a2b86dcc",
+	"spectrogram.drawnAs cells": "f93d40fce30d5652",
+	"spectrogram.drawnAs lines": "4656057cc1cb657b",
+	"spectrogram.drawnAs dots": "b4a041e5756d585c",
+	"spectrogram.contrast 0.7": "d75e49dfe7cfa09c",
+	"spectrogram.brightness 0.4": "af1555d2d3aca2ed",
+	"spectrogram.colorSteps 17": "b073561196c037cb",
+	"spectrogram.cellStretch 8.5": "528a84060e9ebf98",
+	"spectrogram.glowStrength 2.1": "91887ef2194c19eb",
+	"spectrogram.frayStrength 1.4": "d2d62391e044a2e2",
+	"spectrogram.tailLength 0.35": "f1a93aae90afe824",
+	"spectrogram.noiseStrength 0.7": "29740e9f459999b5",
+	"spectrogram.sweeps.*.at 0.7": "d81ef4382054de7c",
+	"spectrogram.sweeps.*.fade 0.7": "88bb24f13dcf9c58",
+	"spectrogram.sweeps.*.strength 0.7": "1ff30986f67da9b3",
+	"spectrogram call as cells": "f93d40fce30d5652",
+	"spectrogram call round as cells": "ce63842a59f9053a",
+	"spectrogram call as lines": "c70ccc616ae7331c",
+	"spectrogram call round as lines": "ee1eae65e6f77ddb",
+	"spectrogram call as dots": "dc7c6601d2d4b3b5",
+	"spectrogram call round as dots": "289e7290479674a9",
+	"spectrogram voice as cells": "a59a441f88685a9d",
+	"spectrogram voice round as cells": "c8d3597d774f877c",
+	"spectrogram voice as lines": "b6c4a2f6cc54caeb",
+	"spectrogram voice round as lines": "a311648cd3fd556c",
+	"spectrogram voice as dots": "23fcda248c3f5be6",
+	"spectrogram voice round as dots": "f728efe9a9c74052",
+	"spectrogram glide as cells": "d70eaaac3e539668",
+	"spectrogram glide round as cells": "5710c61255b0753f",
+	"spectrogram glide as lines": "ede5ea7e8816bfb6",
+	"spectrogram glide round as lines": "998babddd2e6a60b",
+	"spectrogram glide as dots": "89959bf9b3e7b75d",
+	"spectrogram glide round as dots": "1f39ddc40c4fc6e6",
+	"spectrogram string as cells": "7f161f81b1823865",
+	"spectrogram string round as cells": "21c2d746a8db205f",
+	"spectrogram string as lines": "e36a445f5315f071",
+	"spectrogram string round as lines": "946fa35afeedf6e0",
+	"spectrogram string as dots": "4214a80c7e5d3a9c",
+	"spectrogram string round as dots": "6e39624d6ac66aaf",
+	"spectrogram beat as cells": "74fa2a0f961fa34c",
+	"spectrogram beat round as cells": "d3f25cfdc101864f",
+	"spectrogram beat as lines": "8a727b8d7094468d",
+	"spectrogram beat round as lines": "1513d9674d7b23ed",
+	"spectrogram beat as dots": "0d2c7047b4eca174",
+	"spectrogram beat round as dots": "69a69ffe4cfd9d45",
+	"spectrogram hiss as cells": "7ff2beb16c5e7573",
+	"spectrogram hiss round as cells": "fd44823e198f0932",
+	"spectrogram hiss as lines": "eb3a3f692968de71",
+	"spectrogram hiss round as lines": "c3e78b04707c0202",
+	"spectrogram hiss as dots": "d098c5f6947ae5d2",
+	"spectrogram hiss round as dots": "f7c70c57db32d76b",
+	"spectrogram signal as cells": "dba017d198bdad0b",
+	"spectrogram signal round as cells": "2a18bab84ddcbbd5",
+	"spectrogram signal as lines": "20922b90efbc53c4",
+	"spectrogram signal round as lines": "367c1a0b806fc839",
+	"spectrogram signal as dots": "e47329ab0c722ec1",
+	"spectrogram signal round as dots": "f265eeca7059a5ef",
+	"spectrogram data as cells": "7ae50ad93ddabbfb",
+	"spectrogram data round as cells": "8826445b3205eed5",
+	"spectrogram data as lines": "62cad33ecdfc2c56",
+	"spectrogram data round as lines": "4ac9e1855f6c0605",
+	"spectrogram data as dots": "9c12f48cf076e982",
+	"spectrogram data round as dots": "596465a636df1a7b",
+	"spectrogram.roundSize 1.84": "807728aaa3fa52af",
+	"spectrogram.holeSize 0.63": "fce83e8487cf66c6",
+	"spectrogram.voices strength 1.4": "ab576c4295e1889d",
+	"spectrogram.voices length 0.7": "cc6726eff9ed16e8",
+	"spectrogram.voices curve level": "8547924ff6a236d1",
+	"spectrogram.voices curve arch": "f93d40fce30d5652",
+	"spectrogram.voices curve slide": "fb3f8a95fd12af07",
+	"spectrogram.voices curve hook": "f80826c26f67e13a",
+	"spectrogram.voices curve wave": "ceaa69eebb60b6b3",
+	"spectrogram.voices curve song": "cfa08fabbbbdc000",
+	"spectrogram.voices bend 1.2000000000000002": "0aec1d1907ff9882",
+	"spectrogram.voices reach 1.4": "d1e464bbc8b3feca",
+	"spectrogram.voices breath 0.7": "1d2b987ffd502424",
+	"spectrogram.voices echoes 42": "5018defd3a7c879f",
+	"spectrogram.voices echoFade 0.7": "e7bcd8597ff25993",
+	"spectrogram.voices resonance 0.7": "f93d40fce30d5652",
+	"spectrogram.voices wobble 0.7": "ab6b1cded928ff9b",
+	"spectrogram.voices wobblePace 8.5": "e93d6fedee5140d2",
+	"spectrogram.voices thickness 5.69": "d0c76ba7510c8e89",
+	"spectrogram.voices repeats 45": "00b4e1ea4d33995a",
+	"spectrogram.voices repeatGap 0.67": "2058054e5b1c468d",
+	"spectrogram.voices x 0.7": "fd06e056594c434d",
+	"spectrogram.voices y 0.7": "a3b4af926430d0d6",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 15;
+const FINGERPRINTS_VERSION = 16;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -2026,6 +2137,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			stripes: [{ id: "t1", share: 0.4 }],
 		}),
 	}),
+	...(kind === "spectrogram" && withSounds()),
 	...(kind === "botanical" && {
 		size: 60,
 		// Partway through a breeze: at rest, how strong it is shows nothing.
@@ -2242,6 +2354,9 @@ const LAND_ITEMS = (
 /** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
+	if (/^spectrogram\.(round|hole)Size$/.test(path)) {
+		return withSounds({}, { layout: "round" });
+	}
 	if (/\.lights\.\*\.(tint|tone)$/.test(path)) {
 		// Only a light that's on has a color.
 		const [light] = settings.ridgelines.lights;
@@ -2390,6 +2505,44 @@ const ENGRAVED_ITEMS = (
 		return { setting, item: `engraving.${list}`, id, showing };
 	}),
 );
+
+/** A Spectrogram of two sounds of one's own, the second with all there is to set, a line partway over it. */
+const withSounds = (voice: object = {}, own: object = {}): TPatternSettings => ({
+	...DEFAULT_PATTERN,
+	kind: "spectrogram",
+	size: 12,
+	spectrogram: SpectrogramSchema.parse({
+		dealsVoices: false,
+		voices: [
+			{ id: "v1", sound: "call", x: 0.25, y: 0.7, length: 0.3, curve: "song", bend: 0.5 },
+			{
+				id: "v2",
+				x: 0.6,
+				y: 0.75,
+				length: 0.4,
+				curve: "arch",
+				bend: 0.8,
+				breath: 0.4,
+				echoes: 6,
+				wobble: 0.3,
+				repeats: 2,
+				...voice,
+			},
+		],
+		sweeps: [{ id: "s1", at: 0.4 }],
+		...own,
+	}),
+});
+
+/** The settings of each sound in a Spectrogram, set on the second: a sound that goes by them. */
+const SOUND_ITEMS = VOICE_SETTINGS.map((setting) => {
+	const sound = SPECTROGRAM_SOUNDS.find((one) => {
+		const voice = withSounds({ sound: one }).spectrogram.voices[1];
+		return !setting.isLeftOut?.(voice) && !setting.whyOff?.(voice);
+	});
+	const showing = (patch: object) => withSounds({ sound, ...patch });
+	return { setting, item: "spectrogram.voices", id: "v2", showing };
+});
 
 const ENGRAVED_STYLES = ["spheres", "drapery", "shells", "knots", "rings", "clouds", "sea"];
 
@@ -2938,16 +3091,30 @@ const PICTURES: [string, IPatternPicture][] = [
 			colors: ["#10151f", "#e9e2cf"],
 		}),
 	]),
+	// Each sound there is drawn each way, laid out straight, in rows and round.
+	...SPECTROGRAM_SOUNDS.flatMap((sound) =>
+		(["cells", "lines", "dots"] as const).flatMap((drawnAs, i) => [
+			one(
+				`spectrogram ${sound} as ${drawnAs}`,
+				withSounds({ sound }, { drawnAs, laneCount: 1 + i }),
+			),
+			one(
+				`spectrogram ${sound} round as ${drawnAs}`,
+				withSounds({ sound }, { drawnAs, layout: "round" }),
+			),
+		]),
+	),
 	...(["forms", "lights", "hatches", "folds"] as const).map((list) =>
 		one(`engraving without ${list}`, engraved("shells", { [list]: [] })),
 	),
-	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS].flatMap(({ setting, item, showing }) =>
-		(setting.type === "choice"
-			? setting.options.map((option) => option.value)
-			: setting.type === "number"
-				? [ownFarOf(setting)]
-				: []
-		).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
+	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS, ...SOUND_ITEMS].flatMap(
+		({ setting, item, showing }) =>
+			(setting.type === "choice"
+				? setting.options.map((option) => option.value)
+				: setting.type === "number"
+					? [ownFarOf(setting)]
+					: []
+			).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
 	),
 	...PART_SETTINGS.flatMap(({ list, setting }) =>
 		(setting.type === "choice"
@@ -3228,6 +3395,13 @@ const VERSION_14_GRIDS: [number, string][] = [
 	[1, "acb6b2bbd05dc1a0"],
 	[7, "f16cf61f39ab5e9d"],
 	[99, "5650a15bf5fe9caa"],
+];
+
+/** Grids of version 15 links, as they drew then: with Botanical, before Spectrogram. */
+const VERSION_15_GRIDS: [number, string][] = [
+	[1, "b8298f3c5c11b511"],
+	[7, "b2c32c0fcae4bc15"],
+	[99, "d4f3c98411d6486d"],
 ];
 
 /**
@@ -4937,6 +5111,96 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"flowShift and a day of pixelLand city at 0.15": "e1c057ad00f344b3",
 	"flowShift and a day of pixelLand city at 0.4": "eac983179539252b",
 	"flowShift and a day of pixelLand city at 0.85": "e1c057ad00f344b3",
+	"kind spectrogram at 0.15": "ebd328ed1162b42b",
+	"kind spectrogram at 0.4": "cdd1150823e31d80",
+	"kind spectrogram at 0.85": "ebd328ed1162b42b",
+	"setting spectrogram.roundSize at 0.15": "a3c498ffad616b24",
+	"setting spectrogram.roundSize at 0.4": "79d86d1f6b99296f",
+	"setting spectrogram.roundSize at 0.85": "a3c498ffad616b24",
+	"setting spectrogram.holeSize at 0.15": "8a262fcce5bf4f35",
+	"setting spectrogram.holeSize at 0.4": "6318027c13e162f4",
+	"setting spectrogram.holeSize at 0.85": "8a262fcce5bf4f35",
+	"setting spectrogram.pitchStretch at 0.15": "ce19aeba9ef958e4",
+	"setting spectrogram.pitchStretch at 0.4": "93f359d3af0c3a76",
+	"setting spectrogram.pitchStretch at 0.85": "ce19aeba9ef958e4",
+	"setting spectrogram.contrast at 0.15": "d8745481a8b9115e",
+	"setting spectrogram.contrast at 0.4": "b2521c9bef730304",
+	"setting spectrogram.contrast at 0.85": "d8745481a8b9115e",
+	"setting spectrogram.brightness at 0.15": "a5be32f38920eb1e",
+	"setting spectrogram.brightness at 0.4": "c762bc8193781955",
+	"setting spectrogram.brightness at 0.85": "a5be32f38920eb1e",
+	"setting spectrogram.glowStrength at 0.15": "bfd92b151493f0ca",
+	"setting spectrogram.glowStrength at 0.4": "c4e9d858ded9d2b9",
+	"setting spectrogram.glowStrength at 0.85": "bfd92b151493f0ca",
+	"setting spectrogram.frayStrength at 0.15": "94a111f6d7529137",
+	"setting spectrogram.frayStrength at 0.4": "966db2bb9cca6117",
+	"setting spectrogram.frayStrength at 0.85": "94a111f6d7529137",
+	"setting spectrogram.tailLength at 0.15": "f32fdd84dcc2a9e9",
+	"setting spectrogram.tailLength at 0.4": "d4a4ed5f3557bcbc",
+	"setting spectrogram.tailLength at 0.85": "f32fdd84dcc2a9e9",
+	"setting spectrogram.noiseStrength at 0.15": "d95a98408ebdf3aa",
+	"setting spectrogram.noiseStrength at 0.4": "199bdaa1836815cc",
+	"setting spectrogram.noiseStrength at 0.85": "d95a98408ebdf3aa",
+	"setting spectrogram.sweeps.*.at at 0.15": "aee9a4af0a721751",
+	"setting spectrogram.sweeps.*.at at 0.4": "2086bcd5119449d6",
+	"setting spectrogram.sweeps.*.at at 0.85": "aee9a4af0a721751",
+	"setting spectrogram.sweeps.*.fade at 0.15": "e83c130de1249b2e",
+	"setting spectrogram.sweeps.*.fade at 0.4": "114183ab263408e7",
+	"setting spectrogram.sweeps.*.fade at 0.85": "e83c130de1249b2e",
+	"setting spectrogram.sweeps.*.strength at 0.15": "f350f52042e6150d",
+	"setting spectrogram.sweeps.*.strength at 0.4": "1ff30986f67da9b3",
+	"setting spectrogram.sweeps.*.strength at 0.85": "f350f52042e6150d",
+	"flowShift spectrogram straight at 0.15": "d169aced4a3690a7",
+	"flowShift spectrogram straight at 0.4": "d428f54174474ccc",
+	"flowShift spectrogram straight at 0.85": "d169aced4a3690a7",
+	"sweep spectrogram straight at 0.15": "33c70768ba957cb2",
+	"sweep spectrogram straight at 0.4": "cb8e1ef9efad1d31",
+	"sweep spectrogram straight at 0.85": "33c70768ba957cb2",
+	"flowShift spectrogram round at 0.15": "7be2b2723f55b17b",
+	"flowShift spectrogram round at 0.4": "818c6857cc54483e",
+	"flowShift spectrogram round at 0.85": "7be2b2723f55b17b",
+	"sweep spectrogram round at 0.15": "e704dd3f25412805",
+	"sweep spectrogram round at 0.4": "1997e576e2910ca5",
+	"sweep spectrogram round at 0.85": "e704dd3f25412805",
+	"setting spectrogram.voices strength at 0.15": "0475aaaf34d16ad1",
+	"setting spectrogram.voices strength at 0.4": "5cca2c3c754e2b72",
+	"setting spectrogram.voices strength at 0.85": "0475aaaf34d16ad1",
+	"setting spectrogram.voices length at 0.15": "d82a1670159132c6",
+	"setting spectrogram.voices length at 0.4": "3416e221ce83901b",
+	"setting spectrogram.voices length at 0.85": "d82a1670159132c6",
+	"setting spectrogram.voices bend at 0.15": "84b45031cd544980",
+	"setting spectrogram.voices bend at 0.4": "2c850f441d4a0058",
+	"setting spectrogram.voices bend at 0.85": "84b45031cd544980",
+	"setting spectrogram.voices reach at 0.15": "c36977bb9568b86c",
+	"setting spectrogram.voices reach at 0.4": "c1930eee26a39240",
+	"setting spectrogram.voices reach at 0.85": "c36977bb9568b86c",
+	"setting spectrogram.voices breath at 0.15": "51e134695b7371f9",
+	"setting spectrogram.voices breath at 0.4": "08925c08cb46f67a",
+	"setting spectrogram.voices breath at 0.85": "51e134695b7371f9",
+	"setting spectrogram.voices echoFade at 0.15": "54744f8711d7f10e",
+	"setting spectrogram.voices echoFade at 0.4": "7fc4b2818e89a772",
+	"setting spectrogram.voices echoFade at 0.85": "54744f8711d7f10e",
+	"setting spectrogram.voices resonance at 0.15": "8a320e1cd57df3f9",
+	"setting spectrogram.voices resonance at 0.4": "22372080a5ad3931",
+	"setting spectrogram.voices resonance at 0.85": "8a320e1cd57df3f9",
+	"setting spectrogram.voices wobble at 0.15": "cdd5effa171f00b1",
+	"setting spectrogram.voices wobble at 0.4": "13989a0354d595b5",
+	"setting spectrogram.voices wobble at 0.85": "cdd5effa171f00b1",
+	"setting spectrogram.voices wobblePace at 0.15": "8816e8e174b71c9a",
+	"setting spectrogram.voices wobblePace at 0.4": "2b166435f5a78a02",
+	"setting spectrogram.voices wobblePace at 0.85": "8816e8e174b71c9a",
+	"setting spectrogram.voices thickness at 0.15": "f93d40fce30d5652",
+	"setting spectrogram.voices thickness at 0.4": "9b90477c3eaf6426",
+	"setting spectrogram.voices thickness at 0.85": "f93d40fce30d5652",
+	"setting spectrogram.voices repeatGap at 0.15": "4aee77ca7e34f088",
+	"setting spectrogram.voices repeatGap at 0.4": "2058054e5b1c468d",
+	"setting spectrogram.voices repeatGap at 0.85": "4aee77ca7e34f088",
+	"setting spectrogram.voices x at 0.15": "e546160a56e9458b",
+	"setting spectrogram.voices x at 0.4": "7b23f599fb9088b6",
+	"setting spectrogram.voices x at 0.85": "e546160a56e9458b",
+	"setting spectrogram.voices y at 0.15": "9c1022aa81a79648",
+	"setting spectrogram.voices y at 0.4": "a3b4af926430d0d6",
+	"setting spectrogram.voices y at 0.85": "9c1022aa81a79648",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -5222,11 +5486,24 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			motion: outAndBack({ [`heat.points.p1.${part}`]: [0.3, 0.9] }),
 		},
 	]),
+	...(["straight", "round"] as const).flatMap((layout): (typeof MOVING)[number][] => [
+		[
+			`flowShift spectrogram ${layout}`,
+			{ pattern: withSounds({}, { layout }), motion: outAndBack({ flowShift: [0, 0.7] }) },
+		],
+		[
+			`sweep spectrogram ${layout}`,
+			{
+				pattern: withSounds({}, { layout }),
+				motion: outAndBack({ "spectrogram.sweeps.s1.at": [0, 0.8] }),
+			},
+		],
+	]),
 	...ENGRAVED_STYLES.map((variant): (typeof MOVING)[number] => [
 		`flowShift engraving ${variant}`,
 		{ pattern: engraved(variant), motion: outAndBack({ flowShift: [0, 0.7] }) },
 	]),
-	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS].flatMap(
+	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS, ...SOUND_ITEMS].flatMap(
 		({ setting, item, id, showing }): (typeof MOVING)[number][] =>
 			setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
 				? [
@@ -5659,6 +5936,7 @@ describe("what links draw", () => {
 				[12, VERSION_12_GRIDS],
 				[13, VERSION_13_GRIDS],
 				[14, VERSION_14_GRIDS],
+				[15, VERSION_15_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

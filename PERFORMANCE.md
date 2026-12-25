@@ -137,6 +137,10 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
     - **The same frames:** GIFs, sprite sheets and animated SVGs came out the same to the byte with workers and without, and so did every frame handed to the video encoder (the video's own bytes differ from one export to the next, workers or not). Where a worker's canvas would draw otherwise it sends the list, and the page draws it (`render/workerDrawing.ts`).
     - **Measured:** 2 s of Moorings as a 1920 × 1080 video at 60 a second, in headless Chromium on four cores. The page's own thread worked 49 and 52 s before, 9 and 11 s after, and each of the three workers 14 to 18 s. By the clock it was 84 s before and 52 after, then 78 before and 82 after: other programs kept all four cores busy meanwhile, so those say little of a computer with cores to spare, and that workers save nothing on one without.
 
+### Turned
+
+23. **Tens of thousands of level rows took six times as long once they were turned** (a round Spectrogram going round, 0.3 s a frame in headless Chromium, 0.08 now): upright, a browser fills them as boxes, but at a slant thousands of them in one path cross every line of the picture. *Now:* turned rows are drawn 256 at a time (`rowPartsOf()` in `render/drawCanvas.ts`), each lot beginning with the row the last one ended on so no hairline shows between them, about three and a half times as fast. And a pattern that moves only by its own settings no longer has every point of it measured each frame for the middle of a group that isn't moved (`poseGroups()`).
+
 ## Found, not fixed
 
 - **A fine weave misprinted in its own inks is slow to draw sharp**, away from the page, and its SVG is large (15 MB, against 1.5 without): each plate is the whole picture again, in other colors. In three inks (`inks: "three"`) the picture is drawn once and laid down three times, about twice as fast, and its SVG is 1.9 MB.
