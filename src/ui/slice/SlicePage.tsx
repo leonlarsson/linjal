@@ -31,6 +31,7 @@ import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { keepSlicePicture } from "#/lib/keptSlice";
 import { drawSlice, wantPictures } from "#/render/sliceDraw";
+import { isSmallDevice } from "#/render/smallDevice";
 import { readAsAddress } from "#/render/usePictureKept";
 
 import { AboutDialog } from "../AboutDialog";
@@ -63,8 +64,9 @@ const newSeed = () => Math.floor(Math.random() * 1e9);
 const KEEP_AFTER = 400;
 const KEEP_PICTURE_AFTER = 1800;
 
-/** How wide the small picture kept of it is, in pixels. */
-const KEPT_WIDTH = 720;
+/** How wide the picture kept of it is, in pixels: what a reload shows until it's drawn. */
+const KEPT_WIDTH = 1800;
+const KEPT_WIDTH_ON_SMALL = 900;
 
 const ZOOM_RANGE = { min: 0.1, max: 8 };
 
@@ -74,8 +76,9 @@ const ROUND_PICTURE_NARROW = 14;
 
 const pictureToKeep = async (slice: TSlice) => {
 	const canvas = document.createElement("canvas");
-	const scale = KEPT_WIDTH / slice.width;
-	canvas.width = KEPT_WIDTH;
+	const width = isSmallDevice() ? KEPT_WIDTH_ON_SMALL : KEPT_WIDTH;
+	const scale = width / slice.width;
+	canvas.width = width;
 	canvas.height = Math.round(slice.height * scale);
 	const context = canvas.getContext("2d");
 	if (!context) {

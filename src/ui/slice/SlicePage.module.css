@@ -67,7 +67,12 @@
 	pointer-events: none;
 }
 
-.still > :not(.room) {
+/* The bars themselves are there by then. */
+.still[data-awake] {
+	background: none;
+}
+
+.still[data-awake] > :not(.room) {
 	visibility: hidden;
 }
 

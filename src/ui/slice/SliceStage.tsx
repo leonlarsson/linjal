@@ -240,7 +240,7 @@ const EMPTY: IInHand = {
  */
 export const SliceStage = ({
 	slice,
-	view: { room, view, zoom, left, top, moveTo, placeOf: inStage, fingers },
+	view: { room, view, isFitted, zoom, left, top, moveTo, placeOf: inStage, fingers },
 	drawsPinch,
 	stage,
 	seed,
@@ -258,6 +258,7 @@ export const SliceStage = ({
 	const still = useRef<HTMLCanvasElement>(null);
 	const moving = useRef<HTMLCanvasElement>(null);
 	const over = useRef<SVGSVGElement>(null);
+	const [opened] = useState(slice);
 	const gesture = useRef<TGesture | null>(null);
 	const hand = useRef<IInHand>(EMPTY);
 	const take = (more: Partial<IInHand>) => {
@@ -447,7 +448,7 @@ export const SliceStage = ({
 			still.current.style.visibility = "";
 		}
 		putAway();
-		if (isShownFine(slice)) {
+		if (isShownFine(slice) || slice !== opened) {
 			onShown();
 		}
 	};
@@ -465,6 +466,10 @@ export const SliceStage = ({
 		}
 		const at = pinched ?? viewed;
 		const found = draft && find(draft, stroke ? PLANNING_MS : undefined);
+		if (draft || held || pinched || !isFitted) {
+			// The hand is on the picture itself, so none may lie over it.
+			onShown();
+		}
 		const isCalm = prefersCalm();
 		if (made.current) {
 			const { opening, since } = made.current;
