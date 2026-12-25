@@ -39,7 +39,11 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 	const path = (one: TPath): TPath =>
 		one.map((segment): TSegment => {
 			if (segment[0] === "D") {
-				return ["D", segment[1], segment[2] * by, segment[3].map((value) => value * by)];
+				const [, outline, size, spots, height] = segment;
+				const places = spots.map((value) => value * by);
+				return height === undefined
+					? ["D", outline, size * by, places]
+					: ["D", outline, size * by, places, height * by];
 			}
 			if (segment[0] === "R") {
 				return ["R", segment[1].map((value) => value * by), segment[2]];

@@ -5,6 +5,7 @@ import {
 	IDENTITY,
 	invert,
 	multiply,
+	round,
 	scaleOf,
 	type TMatrix,
 	type TVec,
@@ -16,6 +17,7 @@ import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../path";
 import type { TBlend } from "../schema";
 
 import { withPlainGradients } from "./gradients";
+import { tallnessOf } from "./pathWords";
 import { cornersOf, FEWEST_STRIPES, isOneCell, STRAIGHT, WholeMove } from "./wholeMove";
 
 /**
@@ -150,7 +152,9 @@ const shotOf = (given: TPath): IShot => {
 		const row = new Float64Array(mark[3].length + 1);
 		row[0] = mark[2];
 		row.set(mark[3], 1);
-		return { make: `D${mark[1]}`, row };
+		// A pill's make says how many times as tall as wide it is.
+		const tall = mark[4] === undefined ? "" : String(round(mark[4] / mark[2], 4));
+		return { make: `D${mark[1]}${tall}`, row };
 	}
 	// Marks among other pieces, or of several sizes, a piece at a time; level lines likewise.
 	const path = withRowsDrawnOut(withMarksDrawnOut(given));
@@ -454,7 +458,8 @@ export const boxOfShot = ({ make, row }: IShot) => {
 		maxY = Math.max(maxY, y + reach);
 	};
 	if (make.startsWith("D")) {
-		const reach = row[0] / (make === "Dsquare" ? Math.SQRT2 : 2);
+		const reach =
+			(row[0] / (make === "Dsquare" ? Math.SQRT2 : 2)) * Math.max(tallnessOf(make) ?? 1, 1);
 		for (let i = 1; i < row.length; i += 2) {
 			include(row[i], row[i + 1], reach);
 		}

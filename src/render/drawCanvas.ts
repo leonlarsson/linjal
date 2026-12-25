@@ -8,7 +8,7 @@ import {
 } from "#/doc/displayList";
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/grain";
 import type { TResolvedPaint } from "#/doc/paint";
-import type { TMarkOutline, TPath } from "#/doc/path";
+import { PILL_HANDLES, type TMarkOutline, type TPath } from "#/doc/path";
 import type { TBlend } from "#/doc/schema";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/specks";
 import { parseColor } from "#/lib/color";
@@ -82,7 +82,10 @@ const BLEND_OPERATION: Record<TBlend, GlobalCompositeOperation> = {
  * instead of every point anew: a tapered pattern's outlines are a hundred thousand points.
  */
 const KEPT_PATH_PIECES = 256;
+/** Rounded marks no wider than this on the canvas are drawn with straight sides, in half the time. */
+const SMALL_MARK = 3.5;
 const keptPaths = new WeakMap<TPath, Path2D>();
+const keptSmallPaths = new WeakMap<TPath, Path2D>();
 
 /** Marks alike ("D") onto a path or the canvas, each its own outline. */
 const traceMarks = (
@@ -90,8 +93,39 @@ const traceMarks = (
 	outline: TMarkOutline,
 	size: number,
 	spots: Float64Array,
+	height = size,
+	isSmall = false,
 ) => {
 	const r = size / 2;
+	if (outline === "pill" && isSmall) {
+		// Eight straight sides, which nobody can tell from its curves at this size.
+		const [across, up, h] = [r * 0.42, height * 0.36, height / 2];
+		for (let i = 0; i < spots.length; i += 2) {
+			const [x, y] = [spots[i], spots[i + 1]];
+			onto.moveTo(x - across, y - h);
+			onto.lineTo(x + across, y - h);
+			onto.lineTo(x + r, y - up);
+			onto.lineTo(x + r, y + up);
+			onto.lineTo(x + across, y + h);
+			onto.lineTo(x - across, y + h);
+			onto.lineTo(x - r, y + up);
+			onto.lineTo(x - r, y - up);
+		}
+		return;
+	}
+	if (outline === "pill") {
+		const h = height / 2;
+		const [across, up] = [r * PILL_HANDLES.across, h * PILL_HANDLES.up];
+		for (let i = 0; i < spots.length; i += 2) {
+			const [x, y] = [spots[i], spots[i + 1]];
+			onto.moveTo(x, y - h);
+			onto.bezierCurveTo(x + across, y - h, x + r, y - up, x + r, y);
+			onto.bezierCurveTo(x + r, y + up, x + across, y + h, x, y + h);
+			onto.bezierCurveTo(x - across, y + h, x - r, y + up, x - r, y);
+			onto.bezierCurveTo(x - r, y - up, x - across, y - h, x, y - h);
+		}
+		return;
+	}
 	for (let i = 0; i < spots.length; i += 2) {
 		const [x, y] = [spots[i], spots[i + 1]];
 		if (outline === "square") {
@@ -128,7 +162,7 @@ const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
  */
 const LOOPS_AT_ONCE = 32;
 
-const tracePath2D = (path: TPath) => {
+const tracePath2D = (path: TPath, isSmall = false) => {
 	const whole = new Path2D();
 	let piece = whole;
 	let loops = 0;
@@ -159,7 +193,7 @@ const tracePath2D = (path: TPath) => {
 				piece.arc(segment[1], segment[2], segment[3], 0, TAU);
 				break;
 			case "D":
-				traceMarks(piece, segment[1], segment[2], segment[3]);
+				traceMarks(piece, segment[1], segment[2], segment[3], segment[4], isSmall);
 				break;
 			case "R":
 				traceRows(piece, segment[1]);
@@ -173,17 +207,20 @@ const tracePath2D = (path: TPath) => {
 };
 
 /** The path as a kept `Path2D` when it's large and the canvas has them, else null (trace it). */
-const keptPathOf = (path: TPath): Path2D | null => {
+const keptPathOf = (path: TPath, scale = 1): Path2D | null => {
 	const [first] = path;
+	const isSmall =
+		first?.[0] === "D" && first[1] === "pill" && first[2] * scale < SMALL_MARK && path.length === 1;
+	const paths = isSmall ? keptSmallPaths : keptPaths;
 	const pieces =
 		first?.[0] === "D" ? first[3].length : first?.[0] === "R" ? first[1].length : path.length;
 	if (pieces < KEPT_PATH_PIECES || typeof Path2D === "undefined") {
 		return null;
 	}
-	let shape = keptPaths.get(path);
+	let shape = paths.get(path);
 	if (!shape) {
-		shape = tracePath2D(path);
-		keptPaths.set(path, shape);
+		shape = tracePath2D(path, isSmall);
+		paths.set(path, shape);
 	}
 	return shape;
 };
@@ -251,7 +288,7 @@ const trace = (ctx: TContext, path: TPath) => {
 				ctx.arc(segment[1], segment[2], segment[3], 0, TAU);
 				break;
 			case "D":
-				traceMarks(ctx, segment[1], segment[2], segment[3]);
+				traceMarks(ctx, segment[1], segment[2], segment[3], segment[4]);
 				break;
 			case "R":
 				traceRows(ctx, segment[1]);
@@ -535,7 +572,7 @@ const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = f
 	if (item.clip) {
 		clipTo(ctx, item.clip);
 	}
-	const kept = keptPathOf(item.path);
+	const kept = keptPathOf(item.path, scaleOf(matrix));
 	if (!kept) {
 		trace(ctx, item.path);
 	}
@@ -620,8 +657,8 @@ const reachOf = (
 			} else if (segment[0] === "O") {
 				include(segment[1], segment[2], segment[3]);
 			} else if (segment[0] === "D") {
-				const [, outline, size, spots] = segment;
-				const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+				const [, outline, size, spots, height = size] = segment;
+				const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
 				for (let i = 0; i < spots.length; i += 2) {
 					include(spots[i], spots[i + 1], radius);
 				}

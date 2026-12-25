@@ -29,6 +29,21 @@ describe("many marks as one entry", () => {
 	});
 });
 
+describe("many rounded strokes as one entry", () => {
+	const pills: TPath = [["D", "pill", 4, Float64Array.from([10, 20, 30, 20]), 12]];
+	const plain = [...markPath("pill", 10, 20, 4, 12), ...markPath("pill", 30, 20, 4, 12)];
+
+	it("moves, turns and grows as the plain outlines do", () => {
+		expect(transformPath(pills, [0, 2, -2, 0, 5, 7])).toEqual(
+			transformPath(plain, [0, 2, -2, 0, 5, 7]),
+		);
+	});
+
+	it("is written to SVG as one stroke each", () => {
+		expect(pathToSvg(pills).match(/[Mm]/g)).toHaveLength(2);
+	});
+});
+
 describe("many level lines as one entry", () => {
 	const rows: TPath = [["R", Float32Array.from([2, 10, 4, 6, 7, 8]), false]];
 	const plain: TPath = [
