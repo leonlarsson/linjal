@@ -3,11 +3,17 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStor
 
 import { patternKindOf } from "#/doc/patterns";
 import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore";
-import { keptTrail, keyOfTrail } from "#/editor/exploreInHand";
+import { keptTrail } from "#/editor/exploreInHand";
 import { patternBrought } from "#/editor/patternBrought";
-import { type IPatternPicture, patternFromLink, patternToLink } from "#/editor/patternLink";
+import {
+	DEFAULT_GRID,
+	type IPatternPicture,
+	patternFromLink,
+	patternToLink,
+	tileAloneOf,
+} from "#/editor/patternLink";
 import { readKeptSoon } from "#/editor/persistence";
-import { notifyUnreadableLink } from "#/editor/toasts";
+import { notify, notifyUnreadableLink } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
@@ -74,20 +80,30 @@ const openExplore = () => {
 	};
 };
 
-const trailTowards = (picture: IPatternPicture): ITrail => ({
-	steps: [...FIRST_TRAIL.steps, stepOf(`brought-${seedOfText(patternToLink(picture))}`, picture)],
-	at: 1,
-});
+/** The trail to a picture that's come from elsewhere. Of a grid it's the first of its patterns. */
+const trailTowards = (come: IPatternPicture): ITrail => {
+	const picture = come.grid.enabled
+		? { ...come, settings: tileAloneOf(come, 0), grid: DEFAULT_GRID, motion: undefined }
+		: come;
+	return {
+		steps: [...FIRST_TRAIL.steps, stepOf(`brought-${seedOfText(patternToLink(picture))}`, picture)],
+		at: 1,
+	};
+};
 
-/** The wall it opens on: a pattern that's come with it, or where someone was; else the first. */
-const openingTrail = (): ITrail | null => {
-	const first = FIRST_TRAIL.steps[0];
-	const come = patternBrought.picture ?? patternFromLink(window.location.hash, first.picture);
-	if (come) {
-		return trailTowards(come);
+const linkedPicture = () => patternFromLink(window.location.hash, FIRST_TRAIL.steps[0].picture);
+
+/** Explore starts from one pattern, so of a grid it takes one, and says so. */
+const sayIfGrid = (come: IPatternPicture | null) => {
+	if (come?.grid.enabled) {
+		notify("That was a grid of patterns", "Explore starts from one, so this is its first.");
 	}
+};
+
+/** The trail someone was on, at the wall that's where the browser is in its history. */
+const trailWhereLeft = (): ITrail | null => {
 	const key = window.history.state?.exploreAt;
-	return typeof key === "string" && key !== keyOfTrail(FIRST_TRAIL) ? keptTrail(key, first) : null;
+	return typeof key === "string" ? keptTrail(key, FIRST_TRAIL.steps[0]) : null;
 };
 
 const forgetHash = () => {
@@ -209,15 +225,17 @@ export const ExplorePage = () => {
 	const [isHeld, setHeld] = useState(false);
 
 	const isUnreadable = useRef(false);
+	const come = useRef<IPatternPicture>(null);
 	// The server only knows the first wall, so that's where it starts, and it's elsewhere, if it is
 	// to be, before it's seen (`EXPLORE_ARRIVAL_SCRIPT` hides the wall until then).
 	useLayoutEffect(() => {
-		const opening = openingTrail();
+		come.current ??= patternBrought.picture ?? linkedPicture();
 		patternBrought.picture = null;
+		const opening = come.current ? trailTowards(come.current) : trailWhereLeft();
 		if (opening) {
 			view.openAt(opening);
 		}
-		isUnreadable.current ||= window.location.hash.length > 1 && !opening?.at;
+		isUnreadable.current ||= window.location.hash.length > 1 && !come.current;
 		forgetHash();
 		document.getElementById(EXPLORE_ARRIVAL_ID)?.remove();
 	}, [view]);
@@ -237,14 +255,17 @@ export const ExplorePage = () => {
 			isUnreadable.current = false;
 			notifyUnreadableLink("pattern");
 		}
+		sayIfGrid(come.current);
+		come.current = null;
 		// A link pasted into the address bar of this page, which doesn't load it again.
 		const arrive = () => {
 			if (window.location.hash.length < 2) {
 				return;
 			}
-			const picture = patternFromLink(window.location.hash, FIRST_TRAIL.steps[0].picture);
+			const picture = linkedPicture();
 			if (picture) {
 				view.openAt(trailTowards(picture));
+				sayIfGrid(picture);
 			} else {
 				notifyUnreadableLink("pattern");
 			}
