@@ -706,9 +706,13 @@ export const SliceStage = ({
 	};
 	useEffect(() => () => window.clearTimeout(wheeled.current?.rests), []);
 	wheel.current = (event) => {
+		if (gesture.current) {
+			// A wheel that's still rolling out as a drag begins would size the picture under it.
+			return true;
+		}
 		const at = inStage(event);
 		const now = pickedPiece();
-		if (!now?.piece.pattern || gesture.current || !isOnPicked(at)) {
+		if (!now?.piece.pattern || !isOnPicked(at)) {
 			return false;
 		}
 		const asked = wheelAsks(event);
@@ -758,8 +762,10 @@ export const SliceStage = ({
 			return;
 		}
 		stage.current?.setPointerCapture(event.pointerId);
-		settle();
 		const at = inStage(event);
+		// With what the wheel made of it a moment ago, which the page hasn't taken over yet.
+		const inHand = pickedPiece();
+		settle();
 		const isTouch = event.pointerType === "touch";
 		if (isTouch) {
 			touches.current.set(event.pointerId, at);
@@ -819,8 +825,8 @@ export const SliceStage = ({
 			gesture.current = { kind: "line", from: at, cutId: cut.cut.id, line: cut.ends };
 			return;
 		}
-		if (!cut && pickedNow?.piece.pattern && isOnPicked(at)) {
-			gesture.current = { kind: "slide", from: at, one: pickedNow };
+		if (!cut && inHand?.piece.pattern && isOnPicked(at)) {
+			gesture.current = { kind: "slide", from: at, one: inHand };
 			return;
 		}
 		const pieceId = pieceAt(placed, onPicture(at))?.id ?? null;
