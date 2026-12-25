@@ -242,11 +242,12 @@ const textureOf = ({ pattern }: Pick<TSlicePiece, "pattern">): TSliceTexture =>
 /** What each looks its best beside: something made of other marks, and of another size. */
 const GOES_WITH: Record<TSliceTexture, TSliceTexture[]> = {
 	land: ["city", "illusion", "winding", "engraving", "cloth", "sign"],
-	city: ["land", "bands", "engraving", "illusion", "flowers"],
+	// Never flowers: both are small and busy all over.
+	city: ["land", "bands", "engraving", "illusion"],
 	flowers: ["engraving", "cloth", "sign", "bands", "illusion"],
 	engraving: ["flowers", "sign", "land", "bands", "city", "tiles"],
 	sign: ["engraving", "land", "flowers", "winding"],
-	illusion: ["land", "city", "flowers", "sign"],
+	illusion: ["land", "city", "flowers"],
 	winding: ["land", "flowers", "city", "sign"],
 	cloth: ["flowers", "engraving", "land", "bands"],
 	bands: ["city", "flowers", "engraving", "cloth", "illusion"],
@@ -558,7 +559,7 @@ export const cutThrough = (
 };
 
 /** How often one made by hand comes up among the random. */
-const COMPOSED_SHARE = 0.2;
+const COMPOSED_SHARE = 0.1;
 
 /** How a random picture is cut: each line from one place to another, in shares, for one that's wide. */
 const LAYOUTS: {
