@@ -20,6 +20,9 @@ import appCss from "../styles.css?url";
 /** The last thing in a page as sent. */
 const PAGE_END_ID = "page-end";
 
+/** How long a page may be held back for its end, in ms. */
+const LONGEST_HELD = 2000;
+
 export const Route = createRootRoute({
 	head: () => ({
 		meta: [
@@ -61,6 +64,10 @@ export const Route = createRootRoute({
 			},
 		],
 		scripts: [
+			// A connection that stalls or drops midway never sends the end: what has come is shown then.
+			{
+				children: `setTimeout(() => { if (document.readyState === "loading") document.querySelector('link[rel="expect"]')?.removeAttribute("blocking"); }, ${LONGEST_HELD});`,
+			},
 			{
 				children: `document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "${APP_CHROME_COLOR}");`,
 			},
