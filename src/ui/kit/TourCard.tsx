@@ -24,6 +24,8 @@ interface ITourCardProps {
 	stepCount: number;
 	/** What the step asks for was done: a green tick, and Next is the main thing to press. */
 	isDone: boolean;
+	/** The step asks for nothing, so there's nothing to skip: Next is the main thing to press at once. */
+	isOnlyTold?: boolean;
 	/** The controls it's about, as they are now: outlined while it shows. */
 	pointsAt: () => HTMLElement[];
 	/** Others its words name, outlined too; the card stays where it is. */
@@ -63,6 +65,7 @@ export const TourCard = ({
 	step,
 	stepCount,
 	isDone,
+	isOnlyTold = false,
 	pointsAt,
 	alsoOutlines,
 	side,
@@ -188,8 +191,8 @@ export const TourCard = ({
 			<div className={styles.foot}>
 				<span className={styles.count}>{`${step} of ${stepCount}`}</span>
 
-				<Button size="sm" variant={isDone ? "primary" : "secondary"} onClick={onNext}>
-					{step === stepCount ? "Done" : isDone ? "Next" : "Skip"}
+				<Button size="sm" variant={isDone || isOnlyTold ? "primary" : "secondary"} onClick={onNext}>
+					{step === stepCount ? "Done" : isDone || isOnlyTold ? "Next" : "Skip"}
 				</Button>
 			</div>
 		</section>

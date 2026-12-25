@@ -36,8 +36,8 @@ interface ITourStep {
 	pointsAt: () => HTMLElement[];
 	/** Where a change to the pattern completes it, if not just at what it points at. */
 	takesIn?: () => HTMLElement[];
-	/** It changes nothing in the pattern: a press of its button completes it. */
-	isDoneByPress?: boolean;
+	/** It only says what's there: nobody has to copy or save something to go on. */
+	isOnlyTold?: boolean;
 	side: "beside" | "under";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
@@ -125,20 +125,17 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 	share: {
 		id: "share",
 		pointsAt: () => marked("share"),
-		isDoneByPress: true,
+		isOnlyTold: true,
 		side: "under",
 		asks: () => ({
 			title: "Share it with a link",
-			text: "Copy link gives you a link that opens this pattern, just as it is now.",
-		}),
-		tells: () => ({
-			title: "Now paste it anywhere",
-			text: "Whoever opens the link sees this pattern, and can change a copy of their own.",
+			text: "Copy link gives you a link that opens this pattern. The arrow beside it has more ways, like a short link.",
 		}),
 	},
 	save: {
 		id: "save",
 		pointsAt: () => marked("save"),
+		isOnlyTold: true,
 		side: "under",
 		asks: () => ({
 			title: "Save it",
@@ -207,20 +204,9 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 			const held = within().find((one) => target instanceof Node && one.contains(target));
 			heldMark.current = held ? (held.dataset.tour ?? null) : null;
 		};
-		const press = ({ target }: Event) => {
-			// The first button of it is the one meant: the rest are other ways, in a menu.
-			const pressed = step
-				.pointsAt()
-				.find((one) => target instanceof Node && one.querySelector("button")?.contains(target));
-			if (step.isDoneByPress && pressed) {
-				setDoneWith(step.id);
-			}
-		};
-		window.addEventListener("click", press, { capture: true });
 		window.addEventListener("pointerdown", note, { capture: true });
 		window.addEventListener("focusin", note, { capture: true });
 		return () => {
-			window.removeEventListener("click", press, { capture: true });
 			window.removeEventListener("pointerdown", note, { capture: true });
 			window.removeEventListener("focusin", note, { capture: true });
 		};
@@ -255,6 +241,7 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 				step: at + 1,
 				stepCount: order.length,
 				isDone: doneWith !== null,
+				isOnlyTold: step.isOnlyTold,
 				pointsAt: step.pointsAt,
 				alsoOutlines: doneWith === null ? undefined : step.thenOutlines,
 				side: step.side,

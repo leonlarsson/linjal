@@ -23,8 +23,7 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await next.click();
 	await tour.getByRole("button", { name: "Skip" }).click();
 	await tour.getByRole("button", { name: "Skip" }).click();
-	await page.getByRole("button", { name: "Copy link", exact: true }).click();
-	await expect(tour).toContainText("paste it anywhere");
+	await expect(tour).toContainText("more ways, like a short link");
 	await next.click();
 	await expect(tour).toContainText("Export saves it");
 	await tour.getByRole("button", { name: "End the tour" }).click();
