@@ -49,6 +49,8 @@ interface ISliderFieldProps {
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** What fills the track, for one that shows its values as pictures; not while it's greyed. */
+	track?: ReactNode;
 }
 
 /** A slider with a small number box: drag the slider or the label, or type an exact value. */
@@ -63,6 +65,7 @@ export const SliderField = ({
 	action,
 	disabled,
 	hint,
+	track,
 }: ISliderFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
@@ -115,6 +118,8 @@ export const SliderField = ({
 							<Slider.Track className={styles.sliderTrack}>
 								<Slider.Indicator className={styles.sliderIndicator} />
 
+								{!disabled && track}
+
 								<Thumb aria-label={name} getAriaValueText={valueTextWith(suffix)} />
 							</Slider.Track>
 						</Slider.Control>
@@ -142,6 +147,8 @@ interface IBetweenFieldProps {
 	onChange: (value: number) => void;
 	disabled?: boolean;
 	hint?: ReactNode;
+	/** What fills the track, as a `SliderField`'s. */
+	track?: ReactNode;
 }
 
 /**
@@ -149,7 +156,15 @@ interface IBetweenFieldProps {
  * filled in, since neither end is more than the other. The words are where a slider's label and
  * its number are, so it lines up with the sliders round it.
  */
-export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBetweenFieldProps) => {
+export const BetweenField = ({
+	from,
+	to,
+	value,
+	onChange,
+	disabled,
+	hint,
+	track,
+}: IBetweenFieldProps) => {
 	const name = `${from} to ${to.toLowerCase()}`;
 	const filter = useFieldFilter(name);
 	const percent = Math.round(clamp(value, 0, 1) * 100);
@@ -176,6 +191,8 @@ export const BetweenField = ({ from, to, value, onChange, disabled, hint }: IBet
 					>
 						<Slider.Control className={styles.sliderControl}>
 							<Slider.Track className={styles.sliderTrack}>
+								{!disabled && track}
+
 								<Thumb
 									aria-label={name}
 									getAriaValueText={() => `${percent}% ${to.toLowerCase()}`}

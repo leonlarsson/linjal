@@ -16,7 +16,7 @@ import {
 } from "#/lib/math";
 
 import { finishSettingName } from "./finishSettings";
-import { isSameUnfinished, withFinishSheet } from "./finishSheet";
+import { finishIdOf, isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
@@ -39,6 +39,7 @@ import {
 	withGuillocheStyle,
 } from "./patternGuillocheLook";
 import { heatmapIn } from "./patternHeat";
+import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
 import {
 	archesIn,
@@ -334,6 +335,11 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/**
+	 * The settings, by their paths, whose sliders show the pattern along their tracks as its size and
+	 * its count do. For the one or two a picture says far more of than a word, or it's all pictures.
+	 */
+	pictured?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
 	leavesOutUnused?: boolean;
 	/** The most colors it takes, where that isn't what any kind does. */
@@ -1104,6 +1110,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 14 },
 		startsWith: { stray: 0.4, height: 0.5 },
 		simpleOwn: ["city.fullness"],
+		pictured: ["height"],
 		ground: "covered",
 		// The streets, the low quarters and the parks, and from there up to the tallest towers.
 		colorSets: [
@@ -1183,6 +1190,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		// would be a field of dots, with nothing to say that they're one line.
 		startsWith: { size: 64, lineStyle: "solid" },
 		simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
+		pictured: ["oneLine.inset"],
 		leavesOutUnused: true,
 		turnsOwnColors: true,
 		keepsBackdrop: true,
@@ -3670,6 +3678,10 @@ const asMade = new WeakMap<TPatternOptions, TShape[]>();
 /** What was done to a pattern in a document since it was made. */
 interface IDoneTo {
 	shapes: TShape[];
+	/** What its settings make, in their order. */
+	made: TShape[];
+	/** For each of its shapes, its place among those; null for one that isn't of them. */
+	madeAt: (number | null)[];
 	/** How it has been moved, null when it's where it was made. */
 	carried: ICarried | null;
 	/** Which of its shapes were hidden by hand (or by Solo), by place: a kind hides some itself. */
@@ -3684,10 +3696,15 @@ const doneKnown = new WeakMap<TPatternOptions, IDoneTo>();
  * have; null when it's where it was made. It's read off its points and not its transforms alone,
  * since resizing the artboard moves the settings' box along with the shapes.
  */
-const carriedAmong = (made: TShape[], shapes: TShape[]): ICarried | null => {
+const carriedAmong = (
+	made: TShape[],
+	shapes: TShape[],
+	madeAt: (number | null)[],
+): ICarried | null => {
 	const found = new Map<string, { carried: ICarried; times: number }>();
 	for (const [i, shape] of shapes.entries()) {
-		const carried = made[i] ? carriedShape(shape, made[i]) : null;
+		const at = madeAt[i];
+		const carried = at === null ? null : carriedShape(shape, made[at]);
 		if (carried) {
 			const { turn, by } = carried;
 			const key = [turn.rotation, turn.scaleX, turn.scaleY, by[0], by[1]]
@@ -3724,13 +3741,15 @@ const doneTo = (pattern: TPatternOptions, shapes: TShape[]): IDoneTo => {
 		made = makePattern(pattern).shapes;
 		asMade.set(pattern, made);
 	}
+	const madeAt = placesAsMade(shapes, made);
 	const hidden = new Set<number>();
 	for (const [i, shape] of shapes.entries()) {
-		if (shape.isHidden && !made[i]?.isHidden) {
+		const at = madeAt[i];
+		if (shape.isHidden && !(at !== null && made[at].isHidden)) {
 			hidden.add(i);
 		}
 	}
-	const done = { shapes, carried: carriedAmong(made, shapes), hidden };
+	const done = { shapes, made, madeAt, carried: carriedAmong(made, shapes, madeAt), hidden };
 	doneKnown.set(pattern, done);
 	return done;
 };
@@ -3766,7 +3785,7 @@ const withFinishesRemade = (
 	options: TPatternOptions,
 ): TShapesAndGroups => {
 	const old = patternShapesOf(doc, group);
-	const { carried, hidden } = doneTo(pattern, old);
+	const { made, madeAt, carried, hidden } = doneTo(pattern, old);
 	const under = old.filter((shape) => !shape.finish);
 	const before = old.find((shape) => shape.finish);
 	const isHidden = old.every((shape) => shape.isHidden)
@@ -3775,14 +3794,22 @@ const withFinishesRemade = (
 	const { shapes } = withFinishSheet({ shapes: under, groups: [group] }, options);
 	const sheets = shapes.slice(under.length).map((sheet) => ({
 		...sheet,
+		id: before?.id ?? sheet.id,
 		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
 		isHidden,
 		isLocked: before?.isLocked ?? sheet.isLocked,
 	}));
 	const fresh = [...under, ...sheets];
+	const madeUnder = made.filter((shape) => !shape.finish);
 	const wasHidden = new Set([...hidden].map((i) => old[i].id));
 	doneKnown.set(options, {
 		shapes: fresh,
+		made: [...madeUnder, ...shapes.slice(under.length)],
+		// The sheet lies over the rest, so their places are the same without it.
+		madeAt: [
+			...madeAt.filter((_, i) => !old[i].finish),
+			...sheets.map((_, i) => madeUnder.length + i),
+		],
 		carried,
 		hidden: new Set(
 			[...fresh.keys()].filter((i) => (fresh[i].finish ? isHidden : wasHidden.has(fresh[i].id))),
@@ -3817,12 +3844,78 @@ export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | 
 	return size === 0 ? "none" : shapes.every((shape) => shape.isHidden) ? "all" : "some";
 };
 
+const hasOtherColors = (before: TPatternOptions, now: TPatternOptions) =>
+	before.colorOffset !== now.colorOffset || before.colors.join() !== now.colors.join();
+
+/**
+ * For each shape just made, the place of the one it is among those the settings before made, or
+ * null for one that's new.
+ */
+const placesTaken = (
+	old: TShape[],
+	fresh: TShape[],
+	before: TPatternOptions | null,
+	now: TPatternOptions,
+): (number | null)[] => {
+	const isRecolored = !before || hasOtherColors(before, now);
+	const places = pairedPlaces(old, fresh, isRecolored);
+	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
+	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
+	const isSameStyle = before?.kind === now.kind && before.variant === now.variant;
+	if (isSameStyle ? !isRecolored : countOf(old) !== countOf(fresh)) {
+		return places;
+	}
+	// What's numbered by its color (Thread 2) has another number once the colors have turned, and
+	// another kind has other names: those left are each other, in order.
+	const taken = new Set(places);
+	const left = [...old.keys()].filter((i) => !taken.has(i));
+	const withoutNumber = ({ name }: TShape) => (isSameStyle ? name.replace(/[\d.]+/g, "") : "");
+	const namesLeft = left.map((one) => withoutNumber(old[one]));
+	return places.map((place, i) => {
+		if (place !== null) {
+			return place;
+		}
+		const at = namesLeft.indexOf(withoutNumber(fresh[i]));
+		if (at < 0) {
+			return null;
+		}
+		namesLeft.splice(at, 1);
+		return left.splice(at, 1)[0];
+	});
+};
+
+/** The ids a pattern's groups go by in a document, by the ids they were just made with. */
+const pairedInner = (
+	doc: TShapesAndGroups,
+	groupId: string,
+	innerIds: Set<string>,
+	{ groups: [top, ...fresh] }: IPatternMade,
+): Map<string, string> => {
+	const inner = doc.groups.filter((one) => innerIds.has(one.id));
+	const left = [...inner];
+	const idOf = newIdsIn(
+		groupId,
+		doc.groups.map((one) => one.id),
+	);
+	const ids = new Map([[top.id, groupId]]);
+	const kept = fresh.map(({ name }) => {
+		const at = left.findIndex((one) => one.name === name);
+		return at < 0 ? null : left.splice(at, 1)[0].id;
+	});
+	// As many as there were, one of another name was renamed.
+	const isAsMany = inner.length === fresh.length;
+	for (const [i, { id, name }] of fresh.entries()) {
+		ids.set(id, idOf(name, kept[i] ?? (isAsMany ? (left.shift()?.id ?? null) : null)));
+	}
+	return ids;
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was, and
- * hidden or locked if it was. A mesh keeps its shape's id and its facets' lights, so what
- * lights it and what's keyframed on it carry over. `shown` is how much of one that repeats is
- * made, as for `makePattern()`.
+ * hidden or locked if it was. What takes a shape's place keeps its id and its facets' lights, so
+ * what lights it, what's keyframed on it and what's selected carry over, though others come or go
+ * (`pairedPlaces()`). `shown` is how much of one that repeats is made, as for `makePattern()`.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
@@ -3857,27 +3950,42 @@ export const withPatternRemade = (
 		}
 	}
 	const gone = new Set(old.map((shape) => shape.id));
-	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
-	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
-	const isAsMany = countOf(old) === countOf(made.shapes);
+	// Told by what the settings before make, and not by the shapes themselves: anyone can rename
+	// those, as a copy is, or give them other colors, and the settings say the same all along.
+	const placeOf = new Map(
+		(done?.madeAt ?? [...old.keys()]).flatMap((at, i) => (at === null ? [] : [[at, i]])),
+	);
+	const wasMade = done?.made ?? old;
+	const places = placesTaken(wasMade, made.shapes, group.pattern, options);
+	const nameOf = callingBySize(wasMade, made.shapes);
+	const idOf = newIdsIn(
+		groupId,
+		doc.shapes.map((shape) => shape.id),
+	);
+	// The groups inside it stay the ones they are as well, so one that's stepped into still is.
+	const inner = pairedInner(doc, groupId, innerIds, made);
 	const isAllHidden = Boolean(done?.hidden.size) && old.every((shape) => shape.isHidden);
 	const isLocked = old.length > 0 && old.every((shape) => shape.isLocked);
 	const hidden = new Set<number>();
 	const fresh = made.shapes.map((shape, i) => {
-		const before = isAsMany ? old.at(i) : undefined;
+		const at = places[i];
+		const place = at === null ? undefined : placeOf.get(at);
+		const before = place === undefined ? undefined : old[place];
 		const lit =
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
-		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
-		const same = before?.name === shape.name ? before : undefined;
-		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(i));
+		const ownGroupId = shape.groupId && (inner.get(shape.groupId) ?? shape.groupId);
+		const same = at !== null && wasMade[at].name === shape.name ? before : undefined;
+		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(place as number));
 		if (wasHidden) {
 			hidden.add(i);
 		}
 		return {
 			...shape,
-			id: before?.id ?? shape.id,
+			id: shape.finish
+				? (before?.id ?? finishIdOf(groupId))
+				: idOf(nameOf(shape), before?.id ?? null),
 			groupId: ownGroupId,
 			facets: lit,
 			transform: carried
@@ -3889,7 +3997,8 @@ export const withPatternRemade = (
 		};
 	});
 	// What was done to it needn't be worked out again from the shapes just made so.
-	doneKnown.set(options, { shapes: fresh, carried, hidden });
+	const madeAt = [...fresh.keys()];
+	doneKnown.set(options, { shapes: fresh, made: made.shapes, madeAt, carried, hidden });
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
 	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));
 	const place = at < 0 ? rest.length : at;
@@ -3901,9 +4010,11 @@ export const withPatternRemade = (
 				.map((one) =>
 					one.id === groupId ? { ...one, name: madeTop.name, pattern: options } : one,
 				),
-			...madeInner.map((one) =>
-				one.parentId === madeTop.id ? { ...one, parentId: groupId } : one,
-			),
+			...madeInner.map((one) => ({
+				...one,
+				id: inner.get(one.id) ?? one.id,
+				parentId: one.parentId && (inner.get(one.parentId) ?? one.parentId),
+			})),
 		],
 	};
 };
