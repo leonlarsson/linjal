@@ -264,9 +264,24 @@
 	}
 }
 
-/* The narrowest (a small phone held sideways), and a phone's with the tiles: its icon alone, the
-   size still read out. */
-@container bottom-bar (max-width: 350px) {
+/* What's done on the picture, by its icon alone where the bar is narrow: its tooltip says what it
+   is, and its name is still read out. */
+@container bottom-bar (max-width: 860px) {
+	.controls button:has(.actionName) {
+		gap: 0;
+	}
+
+	.actionName {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+/* A phone's: its icon alone, the size still read out. */
+@container bottom-bar (max-width: 410px) {
 	.controls button:has(.sizeNumbers) {
 		gap: 0;
 	}
@@ -280,7 +295,7 @@
 	}
 }
 
-@container bottom-bar (max-width: 410px) {
+@container bottom-bar (max-width: 450px) {
 	.controls[data-has-tiles] button:has(.sizeNumbers) {
 		gap: 0;
 	}
@@ -291,12 +306,6 @@
 		height: 1px;
 		overflow: hidden;
 		clip-path: inset(50%);
-	}
-}
-
-@container bottom-bar (max-width: 310px) {
-	.controls[data-has-tiles] button:has(.sizeNumbers) {
-		padding: 0 4px;
 	}
 }
 

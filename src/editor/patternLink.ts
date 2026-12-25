@@ -269,9 +269,9 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 
 /**
  * Settings a link leaves out where they're as every pattern starts: the groups only other kinds
- * go by, how it repeats and its finishes, so the link of one without them is as it always was.
+ * go by, how it repeats, its finishes and its crop, so the link of one without them is as it always was.
  */
-const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes"] as const;
+const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes", "crop"] as const;
 
 /** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
 const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {

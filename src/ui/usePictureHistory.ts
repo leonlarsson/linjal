@@ -38,7 +38,9 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 		};
 		const letGo = ({ isPrimary }: PointerEvent) => {
 			if (isPrimary) {
-				pointer.current = { ...pointer.current, isDown: false };
+				const { press, isOneStep } = pointer.current;
+				// A drag on the picture is over: the keys or the wheel after it are a step of their own.
+				pointer.current = { press: isOneStep ? press + 1 : press, isDown: false, isOneStep };
 			}
 		};
 		window.addEventListener("pointerdown", press, { capture: true });

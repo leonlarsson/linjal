@@ -14,6 +14,7 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { allPlacedOf } from "#/doc/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishSheet";
 import { newDocOf } from "#/doc/makers";
+import { cropOf, whyNoCrop } from "#/doc/patternCrop";
 import {
 	motionAfterThrow,
 	type TPatternMotion,
@@ -24,6 +25,7 @@ import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import {
+	boxInsideMargin,
 	DEFAULT_PATTERN,
 	makePattern,
 	PATTERN_KINDS,
@@ -141,6 +143,7 @@ import {
 } from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
+import { type IReposition, RepositionBar, RepositionOverlay } from "./RepositionOverlay";
 import { ShareDialog } from "./ShareDialog";
 import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
@@ -153,6 +156,7 @@ import { usePictureHistory } from "./usePictureHistory";
 import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
+import { zoomOfWheel } from "./wheel";
 
 import styles from "./PatternPage.module.css";
 
@@ -431,6 +435,8 @@ interface IPreviewProps {
 	placing?: IPlacingOnPicture;
 	/** The pattern (or a grid's picked tile) can be taken hold of on it, and what a drag there changes. */
 	grips?: Pick<IPatternGripsProps, "settings" | "onChange" | "onHold" | "onPick">;
+	/** The pattern (or a grid's picked tile) is being repositioned in its picture. */
+	reposition?: IReposition;
 	/** It's a tile that repeats: how many of its copies are looked at. */
 	tiles?: ITilesLook;
 }
@@ -446,6 +452,7 @@ const Preview = ({
 	isHeld,
 	placing,
 	grips,
+	reposition,
 	tiles: tilesLook,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
@@ -536,17 +543,12 @@ const Preview = ({
 			event.preventDefault();
 			const box = element.getBoundingClientRect();
 			const at = { x: event.clientX - box.left, y: event.clientY - box.top };
-			const isMouseWheel =
-				event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
 			const { zoomAt: zoomNow, held: holdNow, view: viewNow } = latest.current;
-			if (event.ctrlKey || event.metaKey) {
-				zoomNow(at, Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)));
-			} else if (isMouseWheel && !event.shiftKey) {
-				zoomNow(at, Math.exp(-event.deltaY * 0.0018));
+			const { factor, by } = zoomOfWheel(event);
+			if (factor === null) {
+				setView(holdNow({ ...viewNow, x: viewNow.x - by[0], y: viewNow.y - by[1] }));
 			} else {
-				const dx = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
-				const dy = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
-				setView(holdNow({ ...viewNow, x: viewNow.x - dx, y: viewNow.y - dy }));
+				zoomNow(at, factor);
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
@@ -717,7 +719,7 @@ const Preview = ({
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const drawn = isPainted ? painter.paintedNow()?.picture : list && pictureOfList(list);
-		if (!isGripped || !shown || !drawn || loop || isGrid || copies) {
+		if (!(isGripped || reposition) || !shown || !drawn || loop || isGrid || copies) {
 			follower.current.stop();
 			return;
 		}
@@ -757,6 +759,13 @@ const Preview = ({
 						height: frame.height / 3,
 					}
 				: frame;
+	/** What's inside the pattern's margin, which it's repositioned in, and where that's shown. */
+	const cropRoom = useMemo(() => {
+		const { width, height } = gripSize;
+		const margin = (picked ? tiles[pickedTile ?? 0] : picture.settings).margin;
+		const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
+		return { box, size: { width: box.maxX - box.minX, height: box.maxY - box.minY } };
+	}, [gripSize.width, gripSize.height, picture, pickedTile]);
 	/**
 	 * A finger lands on the picture, or on something over it. True where it's the only one; a second
 	 * makes it a pinch, which zooms and moves the picture, whatever the first was on.
@@ -803,6 +812,8 @@ const Preview = ({
 	return (
 		<div className={styles.preview}>
 			{placing && <PlacingBar placing={placing} />}
+
+			{reposition && <RepositionBar reposition={reposition} size={cropRoom.size} />}
 
 			<div
 				ref={stage}
@@ -883,7 +894,7 @@ const Preview = ({
 						const x = (event.clientX - bounds.left - left) / zoom;
 						const y = (event.clientY - bounds.top - top) / zoom;
 						if (placing) {
-							const at = shareInPicture(placing.margin, whole, [x, y]);
+							const at = shareInPicture(placing, whole, [x, y]);
 							if (at) {
 								placing.onAdd(...at);
 							}
@@ -944,7 +955,7 @@ const Preview = ({
 					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
 				</div>
 
-				{grips && gripArea && !placing && room.width > 0 && (
+				{grips && gripArea && !placing && !reposition && room.width > 0 && (
 					<PatternGrips
 						// Another tile is another pattern: nothing of how the last one lay is kept.
 						key={pickedTile ?? "one"}
@@ -956,6 +967,19 @@ const Preview = ({
 						onHold={(isHeldNow, isDropped) => {
 							setIsGripped(isHeldNow);
 							grips.onHold(isHeldNow, isDropped);
+						}}
+					/>
+				)}
+
+				{reposition && gripArea && room.width > 0 && (
+					<RepositionOverlay
+						reposition={reposition}
+						size={cropRoom.size}
+						frame={{
+							left: gripArea.left + (cropRoom.box.minX * gripArea.width) / gripSize.width,
+							top: gripArea.top + (cropRoom.box.minY * gripArea.height) / gripSize.height,
+							width: (cropRoom.size.width * gripArea.width) / gripSize.width,
+							height: (cropRoom.size.height * gripArea.height) / gripSize.height,
 						}}
 					/>
 				)}
@@ -994,6 +1018,41 @@ const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
 	fitsInCanvas(whole.width * scale, whole.height * scale);
 
 /** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
+const isRepositionTrack = ({ property }: { property: string }) => property.startsWith("crop.");
+
+/** A picture with its pattern (or a tile's) in it as another had it, whatever else has changed since. */
+const withRepositionOf = (
+	from: IPatternPicture,
+	picture: IPatternPicture,
+	tile: number | null,
+): IPatternPicture => {
+	const { settings, grid, motion } = picture;
+	if (tile !== null) {
+		const was = tileSettingsOf(from.grid, tile);
+		const own = { ...tileSettingsOf(grid, tile), crop: was.crop };
+		const { [tile]: _own, ...others } = grid.ownTiles;
+		// One that was the grid's own throw is that again.
+		const isThrown = !from.grid.ownTiles[tile] && JSON.stringify(own) === JSON.stringify(was);
+		return {
+			...picture,
+			grid: { ...grid, ownTiles: isThrown ? others : { ...others, [tile]: own } },
+		};
+	}
+	return {
+		...picture,
+		settings: { ...settings, crop: from.settings.crop },
+		...(motion && {
+			motion: {
+				...motion,
+				tracks: [
+					...motion.tracks.filter((track) => !isRepositionTrack(track)),
+					...(from.motion?.tracks.filter(isRepositionTrack) ?? []),
+				],
+			},
+		}),
+	};
+};
+
 const nameOfPicture = (picture: IPatternPicture) =>
 	picture.grid.enabled
 		? "Grid"
@@ -1536,6 +1595,7 @@ const OwnPatternPage = () => {
 					// Light falls on all of the picture, its margin too where it's filled.
 					margin:
 						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
+					crop: placedList.id === "lamps" ? null : cropOf(shownSettings),
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
 					adding,
@@ -1675,6 +1735,34 @@ const OwnPatternPage = () => {
 		},
 		onPick: pickPlace,
 	};
+	// Repositioned on the picture itself: how it was when that began, to be put back to.
+	const [repositionedFrom, setRepositionedFrom] = useState<IPatternPicture | null>(null);
+	const inHand = tileSettings ?? shownSettings;
+	const repositionOff =
+		grid.enabled && tile === null
+			? "Click a pattern in the picture to reposition it."
+			: whyNoCrop(inHand);
+	const endReposition = () => {
+		setRepositionedFrom(null);
+		setHeld(false);
+	};
+	useEffect(() => {
+		if (repositionedFrom) {
+			endReposition();
+		}
+	}, [grid.enabled, tile, settings.kind, view, placingIn, repositionOff === null]);
+	const reposition: IReposition | undefined =
+		repositionedFrom && !repositionOff
+			? {
+					crop: inHand.crop,
+					onChange: (crop) => grips.onChange({ ...inHand, crop }),
+					onDone: endReposition,
+					onCancel: () => {
+						setPicture(withRepositionOf(repositionedFrom, picture, tile));
+						endReposition();
+					},
+				}
+			: undefined;
 	// Each of the variations is shown as one tile.
 	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
@@ -1683,6 +1771,7 @@ const OwnPatternPage = () => {
 	const pictureControls = (
 		<div
 			className={styles.controls}
+			data-is-crowded=""
 			data-has-tiles={tilesShown ? "" : undefined}
 			data-moves={player ? "" : undefined}
 		>
@@ -1777,13 +1866,38 @@ const OwnPatternPage = () => {
 							size="sm"
 							icon="hand"
 							isActive={showsHandles}
-							isCompact={hasUndoInColumn}
 							onClick={() => {
 								setShowsHandles(!showsHandles);
 								rememberShowsHandles(!showsHandles);
 							}}
 						>
-							Handles
+							<span className={styles.actionName}>Handles</span>
+						</Button>
+					</span>
+				</Tooltip>
+			)}
+
+			{(grid.enabled || view === "one") && (
+				<Tooltip label="Move, zoom and turn the whole pattern in its picture, as a photo in its frame. It stays the same pattern, where the handles change it.">
+					<span className={styles.shows}>
+						<Button
+							size="sm"
+							icon="crop"
+							isActive={!!reposition}
+							disabled={!!repositionOff}
+							disabledReason={repositionOff ?? undefined}
+							onClick={() => {
+								if (reposition) {
+									endReposition();
+									return;
+								}
+								setPlacingIn(null);
+								setRepositionedFrom(picture);
+								// A pattern that moves waits where it is meanwhile.
+								setHeld(true);
+							}}
+						>
+							<span className={styles.actionName}>Reposition</span>
 						</Button>
 					</span>
 				</Tooltip>
@@ -2134,6 +2248,7 @@ const OwnPatternPage = () => {
 							isHeld={isHeld}
 							placing={placing}
 							grips={showsHandles && (tile !== null || !grid.enabled) ? grips : undefined}
+							reposition={reposition}
 							tiles={tilesLook}
 						/>
 					)}

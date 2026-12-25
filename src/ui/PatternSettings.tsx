@@ -37,6 +37,7 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patternCityThings";
+import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import {
 	bandNameOf,
@@ -256,6 +257,8 @@ import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./Patt
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
+import { RepositionFields } from "./RepositionFields";
+import { cropInWords } from "./RepositionOverlay";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { SoundSample } from "./SoundSample";
 import { TrackPicture } from "./TrackPicture";
@@ -326,8 +329,9 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 		twist: 0,
 		cellGap: picture.cellGap ?? 0,
 		shadeStrength: 1,
-		// A picture shows the kind itself, not the frame round it, and not as a tile.
+		// A picture shows the kind itself, whole, not the frame round it, and not as a tile.
 		repeats: false,
+		crop: WHOLE_PATTERN,
 		finishes: [],
 		margin: 0,
 		marginPaint: null,
@@ -5164,6 +5168,23 @@ export const PatternSettings = ({
 									</OwnedFields>
 								))}
 							</PickList>
+						</Group>
+					)}
+
+					{isAll && (
+						<Group
+							title="Reposition"
+							isFolding
+							isOpenAtFirst={false}
+							keywords="crop move zoom rotate turn pan position frame"
+							summary={cropInWords(settings.crop, pictureSize)}
+						>
+							<RepositionFields
+								settings={settings}
+								pictureSize={pictureSize}
+								keyOf={keyOf}
+								onChange={change}
+							/>
 						</Group>
 					)}
 

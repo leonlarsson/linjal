@@ -1,0 +1,161 @@
+/* Over all of the picture's room: a drag anywhere in it moves the pattern. */
+.overlay {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+.surface {
+	position: absolute;
+	inset: 0;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.overlay[data-holding] .surface {
+	cursor: grabbing;
+}
+
+.surface:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+}
+
+/* What the pattern is moved in: its edge, and while it moves, thirds to place things by. */
+.frame {
+	position: absolute;
+	box-sizing: border-box;
+	outline: 1px solid var(--accent);
+	pointer-events: none;
+}
+
+.frame > span {
+	position: absolute;
+	opacity: 0;
+	background: var(--text);
+	transition: opacity 120ms ease;
+}
+
+.overlay[data-holding] .frame > span {
+	opacity: 0.4;
+}
+
+.frame > span:nth-child(-n + 2) {
+	top: 0;
+	bottom: 0;
+	left: 33.333%;
+	width: 1px;
+}
+
+.frame > span:nth-child(2) {
+	left: 66.667%;
+}
+
+.frame > span:nth-child(n + 3) {
+	top: 33.333%;
+	right: 0;
+	left: 0;
+	height: 1px;
+}
+
+.frame > span:nth-child(4) {
+	top: 66.667%;
+}
+
+/* From the middle to the handle that turns it: a light line between dark edges, on any picture. */
+.arm {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: visible;
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1.5;
+	pointer-events: none;
+}
+
+.arm .edge {
+	stroke: var(--bg);
+	stroke-width: 4;
+}
+
+.arm circle {
+	stroke-dasharray: 2 5;
+	stroke-linecap: round;
+}
+
+/* A mark in a larger place to press. Not a kit button. */
+.grip {
+	all: unset;
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin: -16px 0 0 -16px;
+	color: var(--text);
+	cursor: grab;
+	touch-action: none;
+}
+
+.grip::before {
+	position: absolute;
+	inset: 4px;
+	box-sizing: border-box;
+	border: 1.5px solid var(--text);
+	border-radius: 50%;
+	outline: 1px solid var(--bg);
+	background: var(--surface);
+	content: "";
+}
+
+.grip > svg {
+	position: relative;
+}
+
+.grip:hover::before {
+	inset: 3px;
+	background: var(--surface-raised);
+}
+
+.grip[data-held] {
+	color: var(--accent-contrast);
+	cursor: grabbing;
+}
+
+.grip[data-held]::before {
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+}
+
+.grip:focus-visible::before {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+}
+
+/* Moved or zoomed, the pattern is what's looked at. */
+.overlay:is([data-holding="move"], [data-holding="pinch"]) :is(.grip, .arm) {
+	opacity: 0;
+}
+
+/* How it is now, in the bar over the picture. */
+.now {
+	color: var(--text);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse) {
+	.grip {
+		width: 44px;
+		height: 44px;
+		margin: -22px 0 0 -22px;
+	}
+
+	.grip::before,
+	.grip:hover::before {
+		inset: 8px;
+	}
+}
