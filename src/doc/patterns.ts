@@ -291,6 +291,17 @@ export const colorSetPatch = (
 	pixelLand: { ...pixelLand, ...NO_LAND_COLORS, ...landColors },
 });
 
+/**
+ * A pattern whatever its colors: alike for two that differ in nothing else. All of them are given
+ * the same two, any two, so it never goes by which set happens to be at hand.
+ */
+export const apartFromColors = <TSettings extends Omit<TPatternOptions, "box">>(
+	settings: TSettings,
+): TSettings => ({
+	...settings,
+	...colorSetPatch(settings, { colors: ["#000000", "#ffffff"] }),
+});
+
 /** The settings a kind can start with a value of its own for (`startsWith`). */
 type TStartingSetting =
 	| "size"

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
-import { Brand } from "./Brand";
+import { Brand, type IBrandProps } from "./Brand";
 
 import styles from "./TopBar.module.css";
 
@@ -18,7 +18,7 @@ export type TTopBarNarrow = "inline" | "ends" | "stacked";
 interface ITopBarProps {
 	ref?: Ref<HTMLElement>;
 	/** Keeps the app's name beside the mark in a narrow window. */
-	keepsName?: boolean;
+	keepsName?: IBrandProps["keepsName"];
 	/** Makes the mark and name the way to the editor, on a page other than the editor's. */
 	linksToEditor?: boolean;
 	/** After the mark and name: the page switch, the menus. */

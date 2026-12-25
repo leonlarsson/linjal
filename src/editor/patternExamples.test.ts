@@ -10,6 +10,7 @@ import { freshTopologyOf } from "#/doc/topology";
 import { APP_URL } from "#/lib/app";
 
 import { addressOfExample, exampleOfAddress } from "./exampleLinks";
+import { mixedExamples } from "./exampleList";
 import {
 	EXAMPLE_SIZE,
 	exampleInHand,
@@ -17,7 +18,6 @@ import {
 	type IPatternExample,
 	type IPatternExampleFile,
 	MOVING_EXAMPLES,
-	mixedExamples,
 	PATTERN_EXAMPLES,
 	rowOfExamples,
 } from "./patternExamples";

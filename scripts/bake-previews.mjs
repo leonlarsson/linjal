@@ -2,15 +2,19 @@
 /**
  * Writes the pictures links are previewed with, 1200 × 630:
  *
+ * - public/og-patterns.jpg for the patterns' start page: its name beside a city and the page's own
+ *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
- *   opens, with its name in a corner.
+ *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
+ *   small and without the name, which the patterns' start page shows on a phone or a tablet.
  *
  * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
  * is taken out.
  *
  *   node scripts/bake-previews.mjs                 those that are missing
+ *   node scripts/bake-previews.mjs patterns        the start page's again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -30,7 +34,12 @@ import { chromium } from "@playwright/test";
 
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
+const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
+const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
+const TILES_OUT = `${ROOT}public/example-tiles/`;
+/** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
+const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 const SIZE = { width: 1200, height: 630 };
 /** What examples are made at. */
@@ -58,6 +67,9 @@ const TRIES_OF_EXAMPLE = [
 	...[26, 22, 18].map((quality) => ({ quality, most: 85_000 })),
 ];
 
+/** One picture that stands for all of them, and is sent the most: finer than the rest. */
+const TRIES_OF_START_PAGE = [88, 82, 76, 70, 64].map((quality) => ({ quality, most: 200_000 }));
+
 const asked = process.argv.slice(2);
 const font = readFileSync(
 	`${ROOT}node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`,
@@ -66,9 +78,9 @@ const font = readFileSync(
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
 /**
- * How a card looks, in the manner of `public/og-patterns.png`: the words on near black, the picture
- * beside them, further to the right where what to see in it (`focus`, from the left) would lie under them,
- * and to the left, as far as it still fills the card, where that lies at its right.
+ * How a card looks: the words on near black and the picture beside them, further to the right where
+ * what to see in it (`focus`, from the left) would lie under them, and to the left, as far as it
+ * still fills the card, where that lies at its right.
  */
 const besideOf = (focus) => {
 	const moved = Math.max(-0.2, 0.5 - focus) * 1000;
@@ -83,24 +95,69 @@ const acrossOf = ({ left, top }) => `
 	img { left: ${left}px; top: ${top}px; }
 	.shade { background: linear-gradient(90deg, #050608f0 0, #050608d0 300px, #05060870 540px, #05060800 800px); }`;
 
-const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
-<style>
+const WORDS = `
 	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
 	* { margin: 0; box-sizing: border-box; }
 	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
-	img { position: absolute; }
-	.shade { position: absolute; inset: 0; }
-	${looks}
 	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
 	.app { display: flex; align-items: center; gap: 20px; margin-left: -5px; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
 	.app svg { width: 58px; height: 58px; }
 	.app span { margin-left: -12px; color: #a9adb5; font-weight: 500; }
 	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
-	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }
+	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }`;
+
+const wordsOf = ({ app, under = "Patterns", word, line = "Free vector<br>pattern generator" }) =>
+	`<div class="words"><div class="app">${mark}${app}<span>${under}</span></div><h1>${word}</h1><p>${line}</p></div>`;
+
+const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
+<style>
+	${WORDS}
+	img { position: absolute; }
+	.shade { position: absolute; inset: 0; }
+	${looks}
 </style>
 <img src="${picture}">
 <div class="shade"></div>
-<div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free wallpaper and<br>background generator</p></div>`;
+${wordsOf({ app, word })}`;
+
+/** A long name is set smaller, so it stays on the dark. */
+const fitName = (card, most = 430) =>
+	card.evaluate(async (widest) => {
+		await document.fonts.ready;
+		const title = document.querySelector("h1");
+		title.style.fontSize = `${Math.min(88, (88 * widest) / title.offsetWidth)}px`;
+	}, most);
+
+/** The large one on the start page's card, by its throw. */
+const LARGE_ON_CARD = { kind: "isometricCity", seed: 33, asOf: 15 };
+
+/** Beside it: kinds as unlike each other as they come. */
+const KINDS_ON_CARD = [
+	"nuIndustrial",
+	"contours",
+	"guilloche",
+	"botanical",
+	"opArt",
+	"pixelLand",
+	"heatmap",
+	"weave",
+];
+
+const readyMade = (path) =>
+	`data:image/webp;base64,${readFileSync(`${START_PAGE_PICTURES}${path}.webp`).toString("base64")}`;
+
+/** The start page's card: its name, and the pictures it opens with side by side up to the edges. */
+const startPageCardOf = ({ app, large }) => `<!doctype html>
+<style>
+	${WORDS}
+	.tiles { position: absolute; top: 0; right: 0; bottom: 0; left: 500px; display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); gap: 8px; }
+	.tiles img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+	.tiles img:first-child { grid-area: 1 / 1 / 3 / 3; object-position: 78% 50%; }
+</style>
+<div class="tiles">${[large, ...KINDS_ON_CARD.map((kind) => readyMade(`kinds/${kind}`))]
+	.map((src) => `<img src="${src}">`)
+	.join("")}</div>
+${wordsOf({ app, under: "", word: "Pattern<br>generator", line: "An infinite art<br>machine, free" })}`;
 
 /** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
@@ -152,6 +209,24 @@ const drawnIn = (app, id, { scale, height, at }) =>
 		{ id, scale, height, at },
 	);
 
+/** An example's small picture, made of its preview. */
+const saveTile = async (card, id) => {
+	const preview = readFileSync(`${EXAMPLES_OUT}${id}.jpg`).toString("base64");
+	const small = await card.evaluate(
+		async ({ from, width, height, left, across, quality }) => {
+			const image = Object.assign(new Image(), { src: from });
+			await image.decode();
+			const canvas = Object.assign(document.createElement("canvas"), { width, height });
+			const context = canvas.getContext("2d");
+			context.imageSmoothingQuality = "high";
+			context.drawImage(image, left, 0, across, (across * height) / width, 0, 0, width, height);
+			return canvas.toDataURL("image/webp", quality);
+		},
+		{ from: `data:image/jpeg;base64,${preview}`, ...TILE },
+	);
+	writeFileSync(`${TILES_OUT}${id}.webp`, Buffer.from(small.split(",")[1], "base64"));
+};
+
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
@@ -200,12 +275,13 @@ try {
 		};
 	});
 	const addressed = [
+		"patterns",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 	if (unknown.length > 0) {
-		throw new Error(`Neither a kind's page nor an example: ${unknown.join(", ")}`);
+		throw new Error(`Neither the start page, a kind's nor an example: ${unknown.join(", ")}`);
 	}
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
@@ -220,14 +296,30 @@ try {
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
-	mkdirSync(EXAMPLES_OUT, { recursive: true });
-	for (const file of readdirSync(EXAMPLES_OUT)) {
-		if (!examples.some(({ id }) => file === `${id}.jpg`)) {
-			unlinkSync(`${EXAMPLES_OUT}${file}`);
+	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
+		mkdirSync(folder, { recursive: true });
+		for (const file of readdirSync(folder)) {
+			if (!examples.some(({ id }) => id === file.replace(/\.\w+$/, ""))) {
+				unlinkSync(`${folder}${file}`);
+			}
 		}
 	}
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
+	if (isWanted("patterns", START_PAGE_OUT)) {
+		const large = await app.evaluate(async ({ kind, seed, asOf }) => {
+			const { randomPattern } = await import("/src/doc/patterns.ts");
+			const { docOfPicture, pictureAcross } = await import("/src/editor/patternLink.ts");
+			const { buildDisplayList } = await import("/src/doc/displayList.ts");
+			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const size = { width: 1920, height: 1080 };
+			const doc = docOfPicture(pictureAcross(randomPattern(seed, kind, asOf), size));
+			return renderToCanvas(buildDisplayList(doc, 0), 1).toDataURL("image/png");
+		}, LARGE_ON_CARD);
+		await card.setContent(startPageCardOf({ app: name, large }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, START_PAGE_OUT));
+	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
@@ -241,12 +333,7 @@ try {
 				})
 			: besideOf(focus[0]);
 		await card.setContent(cardOf({ app: name, word, picture, looks }));
-		await card.evaluate(async () => {
-			await document.fonts.ready;
-			// A long name is set smaller, so it stays on the dark.
-			const title = document.querySelector("h1");
-			title.style.fontSize = `${Math.min(88, (88 * 430) / title.offsetWidth)}px`;
-		});
+		await fitName(card);
 		// One across the whole card stays where it was put.
 		const tries = scale ? TRIES.filter(({ zoom }) => zoom === 1) : TRIES;
 		sizes.push(await savedAt(card, tries, file));
@@ -264,6 +351,13 @@ try {
 		await card.setContent(exampleCardOf({ app: name, name: title, picture, top }));
 		await card.evaluate(() => document.fonts.ready);
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
+		await saveTile(card, id);
+	}
+	// Those that have a preview and no small picture yet.
+	for (const { id } of examples) {
+		if (!existsSync(`${TILES_OUT}${id}.webp`)) {
+			await saveTile(card, id);
+		}
 	}
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);

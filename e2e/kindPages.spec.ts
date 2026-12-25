@@ -25,7 +25,7 @@ const keptKind = (page: Page) =>
 const isAt = (page: Page, path: string) =>
 	expect(page).toHaveURL((url) => url.pathname === path && url.hash === "");
 
-test("a kind's page says what it is, links to the others, and an unknown one is the generator", async ({
+test("a kind's page says what it is, links to the others, and an unknown one is the start page", async ({
 	request,
 	browser,
 }) => {
@@ -50,12 +50,12 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
 	await page.goto("/patterns");
-	await page.getByRole("link", { name: "Herringbone patterns" }).click();
+	await page.getByRole("link", { name: "Herringbone", exact: true }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Herringbone");
 	await expect(page.getByText(/^Herringbone as on a parquet floor/)).toBeVisible();
 	await expect(page.getByRole("link", { name: "Make your own", exact: true })).toHaveAttribute(
 		"href",
-		/^\/patterns#\w/,
+		/^\/patterns\/edit#\w/,
 	);
 	const others = page.getByRole("navigation", { name: "Other kinds" });
 	await others.getByRole("link").nth(1).click();
@@ -124,7 +124,7 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	expect(await keptKind(page)).toBe("triangles");
 	await isDrawn(page);
 	await page.getByRole("link", { name: "Make your own", exact: true }).click();
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/edit");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Loom/ }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -137,7 +137,7 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	// Back is the page again, and each picture on it opens as it's shown.
 	await page.goBack();
 	await page.getByRole("link", { name: "Make your own from Fireflies" }).click();
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/edit");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Fireflies/ }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -165,7 +165,7 @@ test("Copy link's menu has the link to the kind's page, greyed for a grid", asyn
 test("the generator's address and title never change, whatever is done there", async ({ page }) => {
 	await page.goto("/");
 	await page.goto(`/patterns#${linkTo("triangles")}`);
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/edit");
 	const visited: string[] = [];
 	page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
 	await patternKind(page, "Hexagons").click();
@@ -174,7 +174,7 @@ test("the generator's address and title never change, whatever is done there", a
 	await undo(page).click();
 	await page.getByText("Grid", { exact: true }).click();
 	await expect.poll(() => keptKind(page)).not.toBe("triangles");
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/edit");
 	await expect(page).toHaveTitle("Pattern generator — Linjal");
 	expect(visited).toEqual([]);
 	await page.goBack();
@@ -183,7 +183,7 @@ test("the generator's address and title never change, whatever is done there", a
 
 test("a pattern after a kind's address opens in the generator", async ({ page }) => {
 	await page.goto(`/patterns/weave#${linkTo("squares")}`);
-	await isAt(page, "/patterns");
+	await isAt(page, "/patterns/edit");
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 });
@@ -265,7 +265,7 @@ test("two tabs each come back to their own, and a new one opens on the one last 
 	await expect.poll(() => keptKind(other)).toBe("squares");
 
 	const fresh = await context.newPage();
-	await fresh.goto("/patterns");
+	await fresh.goto("/patterns/edit");
 	await expect(kindInHand(fresh)).toHaveText("Squares");
 	await expect(undo(fresh)).toBeDisabled();
 });

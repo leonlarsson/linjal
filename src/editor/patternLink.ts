@@ -183,6 +183,14 @@ export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 	return made;
 };
 
+/** A pattern for a picture so many times as large, looking as it did: what's measured in pixels grows. */
+export const grownBy = (settings: TPatternSettings, growth: number): TPatternSettings => ({
+	...withOwnScaled(settings, growth),
+	size: Math.round(settings.size * growth),
+	lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
+	margin: Math.round(settings.margin * growth),
+});
+
 /**
  * A tile's pattern as the one pattern across the whole picture, looking as it does in its
  * tile: everything measured in pixels grows by as much as the picture is larger than the tile.
@@ -194,12 +202,9 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 		picture.height / (tile.maxY - tile.minY),
 	);
 	return {
-		...withOwnScaled(settings, growth),
+		...grownBy(settings, growth),
 		// They're of the whole picture, whatever is on it.
 		finishes: picture.settings.finishes,
-		size: Math.round(settings.size * growth),
-		lineWidth: Math.round(settings.lineWidth * growth * 2) / 2,
-		margin: Math.round(settings.margin * growth),
 	};
 };
 

@@ -247,3 +247,17 @@ export const lightnessOf = (color: string) => toOklab(parseColor(color))[0];
 
 /** Black or white, whichever reads on top of `color`. */
 export const contrastOn = (color: string) => (lightnessOf(color) > 0.62 ? "#000000" : "#ffffff");
+
+/** How much light a colour gives, from 0 to 1. To the last digit as it is: patterns that are kept pick their inks by it. */
+const luminanceOf = (color: string) => {
+	const { r, g, b } = parseColor(color);
+	const linear = (value: number) =>
+		value / 255 <= 0.04 ? value / 3294 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+};
+
+/** How well one colour can be read on another, from 1 to 21 (WCAG 2.2). */
+export const contrastOf = (one: string, other: string) => {
+	const [a, b] = [luminanceOf(one) + 0.05, luminanceOf(other) + 0.05];
+	return Math.max(a, b) / Math.min(a, b);
+};

@@ -36,6 +36,14 @@ export interface IFileWork {
 	width: number;
 }
 
+/** The pattern in hand, all of it, as the patterns' start page shows it. */
+export interface IWholeWork {
+	kind: "whole";
+	picture: IPatternPicture;
+	/** How wide to draw it, in pixels. */
+	width: number;
+}
+
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
 export interface ISwatchWork {
 	kind: "swatch";
@@ -51,6 +59,7 @@ export interface ISwatchWork {
 export type TPictureWork =
 	| IVariationWork
 	| IFileWork
+	| IWholeWork
 	| ISwatchWork
 	| IFrameWork
 	| IPieceWork
@@ -78,6 +87,11 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
+export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
+	const list = buildDisplayList(docOfPicture(picture), 0);
+	return createImageBitmap(renderToCanvas(list, width / list.width));
+};
+
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
 	const { maxX: width, maxY: height } = options.box;
 	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
@@ -95,6 +109,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "file":
 			return [await makeFile(work), []];
+		case "whole": {
+			const image = await makeWhole(work);
+			return [image, [image]];
+		}
 		case "swatch": {
 			const image = await makeSwatch(work);
 			return [image, [image]];

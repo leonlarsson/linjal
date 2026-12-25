@@ -2,8 +2,9 @@ import { lettersOf, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { APP_NAME } from "#/lib/app";
 import { colorWordsOf } from "#/lib/colorWords";
 
+import { mixedExamples } from "./exampleList";
 import type { IShownExample } from "./kindShowcase";
-import { type IPatternExample, mixedExamples, PATTERN_EXAMPLES } from "./patternExamples";
+import { type IPatternExample, PATTERN_EXAMPLES } from "./patternExamples";
 
 /*
  * Every example has an address, `/patterns/examples/<id>`, which shows it alone to be looked at.

@@ -19,6 +19,8 @@ interface IResizeHandleProps {
 	min: number;
 	max: number;
 	onChange: (value: number) => void;
+	/** Told once it's as large as it was meant to be: the drag is let go of, or a key was pressed. */
+	onDone?: () => void;
 	/** Double-click, or Home: back to the size it started with. */
 	onReset?: () => void;
 }
@@ -34,6 +36,7 @@ export const ResizeHandle = ({
 	min,
 	max,
 	onChange,
+	onDone,
 	onReset,
 }: IResizeHandleProps) => {
 	const handle = useRef<HTMLDivElement>(null);
@@ -43,8 +46,19 @@ export const ResizeHandle = ({
 	// Towards the left or the top is a smaller coordinate, and a larger panel for those edges.
 	const direction = edge === "left" || edge === "top" ? -1 : 1;
 	const set = (next: number) => onChange(Math.round(Math.min(Math.max(next, min), max)));
-	const larger = () => set(value + KEY_STEP);
-	const smaller = () => set(value - KEY_STEP);
+	const step = (by: number) => {
+		set(value + by);
+		onDone?.();
+	};
+	const larger = () => step(KEY_STEP);
+	const smaller = () => step(-KEY_STEP);
+	const letGo = () => {
+		if (drag.current) {
+			drag.current = null;
+			setDragging(false);
+			onDone?.();
+		}
+	};
 
 	useHotkeys(
 		[
@@ -87,14 +101,8 @@ export const ResizeHandle = ({
 					set(drag.current.value + (at - drag.current.from) * direction);
 				}
 			}}
-			onPointerUp={() => {
-				drag.current = null;
-				setDragging(false);
-			}}
-			onPointerCancel={() => {
-				drag.current = null;
-				setDragging(false);
-			}}
+			onPointerUp={letGo}
+			onPointerCancel={letGo}
 			onDoubleClick={() => onReset?.()}
 		/>
 	);

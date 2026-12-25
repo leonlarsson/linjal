@@ -21,7 +21,6 @@ import { HomeBar } from "./home/HomeBar";
 import { LastDocument } from "./home/LastDocument";
 import { NewRow } from "./home/NewRow";
 import { OtherDocuments } from "./home/OtherDocuments";
-import { PatternKinds } from "./home/PatternKinds";
 import { StillPatternTile } from "./home/StillPatternTile";
 import { Templates } from "./home/Templates";
 import { hasKeptLines, type ILineEcho, useDrawnLines } from "./home/useDrawnLines";
@@ -179,7 +178,7 @@ const QUESTION_GONE_MS = 400;
 /**
  * The start page: what the editor shows when no document is open (a first visit, the open document
  * deleted, File → Close). A place to draw or the last document, a row of ways to start, the other
- * documents, the templates and the pattern generator.
+ * documents, and the templates.
  */
 export const HomeScreen = () => {
 	const { kept, hasAny, read } = useKeptDocs();
@@ -226,8 +225,6 @@ export const HomeScreen = () => {
 
 						<div className={styles.below}>
 							<Templates />
-
-							<PatternKinds />
 						</div>
 					</>
 				)}

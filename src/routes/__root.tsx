@@ -1,7 +1,7 @@
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import interCss from "@fontsource-variable/inter?url";
 import monoCss from "@fontsource-variable/jetbrains-mono?url";
-import { createRootRoute, HeadContent, Scripts, useMatches } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import {
@@ -13,9 +13,15 @@ import {
 	APP_TAGLINE_OUTSIDE,
 	APP_URL,
 } from "#/lib/app";
-import { WithoutScripts } from "#/ui/WithoutScripts";
+import { useIsPageToRead, WithoutScripts } from "#/ui/WithoutScripts";
 
 import appCss from "../styles.css?url";
+
+/** The last thing in a page as sent. */
+const PAGE_END_ID = "page-end";
+
+/** How long a page may be held back for its end, in ms. */
+const LONGEST_HELD = 2000;
 
 export const Route = createRootRoute({
 	head: () => ({
@@ -58,11 +64,20 @@ export const Route = createRootRoute({
 			},
 		],
 		scripts: [
+			// A connection that stalls or drops midway never sends the end: what has come is shown then.
+			{
+				children: `setTimeout(() => { if (document.readyState === "loading") document.querySelector('link[rel="expect"]')?.removeAttribute("blocking"); }, ${LONGEST_HELD});`,
+			},
 			{
 				children: `document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "${APP_CHROME_COLOR}");`,
 			},
 		],
 		links: [
+			// Nothing is painted until the page is there to its end, by when a script the router puts
+			// after its contents has scrolled it to where it was. A browser may otherwise show a part of
+			// a page, at its top, for a moment when it's loaded again. Those that don't know this go on
+			// without it.
+			{ rel: "expect", href: `#${PAGE_END_ID}`, blocking: "render" },
 			// The interface's font, asked for with the page instead of once its stylesheet is read.
 			{ rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
 			{ rel: "stylesheet", href: interCss },
@@ -78,11 +93,10 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
 	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
-	const isToRead = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
-	});
+	const isToRead = useIsPageToRead();
 	return (
-		<html lang="en" data-scrolls={isToRead || undefined}>
+		// A script in a page's head may say something here first (`lib/patternArrival.ts`).
+		<html lang="en" data-scrolls={isToRead || undefined} suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>
@@ -93,6 +107,8 @@ function RootDocument({ children }: { children: ReactNode }) {
 				<WithoutScripts />
 
 				<Scripts />
+
+				<span id={PAGE_END_ID} hidden />
 			</body>
 		</html>
 	);

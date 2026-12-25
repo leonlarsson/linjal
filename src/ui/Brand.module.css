@@ -50,3 +50,10 @@ a.brand:focus-visible {
 		display: none;
 	}
 }
+
+/* As `useTinyLayout()` has it. */
+@media (max-width: 374px) {
+	.brand[data-keeps-name="unlessTiny"] .name {
+		display: none;
+	}
+}

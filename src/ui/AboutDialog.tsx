@@ -1,5 +1,3 @@
-import { openPatternPage } from "#/editor/persistence";
-import { useEditor } from "#/editor/store";
 import { APP_MAKER, APP_NAME, APP_REPO_URL, APP_SOCIAL_URL, APP_TAGLINE } from "#/lib/app";
 import { APP_VERSION, reportUrlOf, versionWords } from "#/lib/version";
 
@@ -12,7 +10,7 @@ import styles from "./AboutDialog.module.css";
 interface IAboutDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Goes to the patterns page; left out on that page, which is already there. */
+	/** Opens the pattern generator; left out on the patterns' own pages, which are the way to it. */
 	onOpenPatterns?: () => void;
 }
 
@@ -86,21 +84,3 @@ export const AboutDialog = ({ open, onOpenChange, onOpenPatterns }: IAboutDialog
 		</div>
 	</Dialog>
 );
-
-/** The same in the editor and on its start page, where the Help menu, the bar and Ctrl+K open it. */
-export const EditorAboutDialog = () => {
-	const isOpen = useEditor((s) => s.dialog === "about");
-	const setDialog = useEditor((s) => s.setDialog);
-	const openPatterns = () => {
-		// Closed first, or it'd still be open on the way back.
-		setDialog(null);
-		void openPatternPage();
-	};
-	return (
-		<AboutDialog
-			open={isOpen}
-			onOpenChange={(open) => setDialog(open ? "about" : null)}
-			onOpenPatterns={openPatterns}
-		/>
-	);
-};

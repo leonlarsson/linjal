@@ -1,0 +1,236 @@
+.signs {
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	height: var(--signs);
+}
+
+.mode {
+	all: unset;
+	position: relative;
+	box-sizing: border-box;
+	overflow: hidden;
+	background: var(--block);
+	color: var(--words);
+	cursor: pointer;
+}
+
+.mode[data-is-coming] {
+	cursor: default;
+}
+
+.mode:focus-visible {
+	outline: 3px solid currentColor;
+	outline-offset: -6px;
+}
+
+.mode:nth-child(1) {
+	--block: var(--sign-one);
+	--words: var(--on-sign-one);
+}
+
+.mode:nth-child(2) {
+	--block: var(--sign-two);
+	--words: var(--on-sign-two);
+}
+
+.mode:nth-child(3) {
+	--block: var(--sign-three);
+	--words: var(--on-sign-three);
+}
+
+.name {
+	position: absolute;
+	top: 14px;
+	left: 18px;
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.04em;
+}
+
+/* Larger than its block, so it's cut off by it. */
+.sign {
+	position: absolute;
+	top: -14%;
+	right: -14px;
+	height: 128%;
+}
+
+.sign circle,
+.sign rect,
+.sign path {
+	transform-box: view-box;
+	transform-origin: 50% 50%;
+	transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sign[data-sign="overprint"] {
+	mix-blend-mode: multiply;
+}
+
+.sign circle {
+	mix-blend-mode: multiply;
+	fill: var(--ground);
+}
+
+.sign circle:nth-child(1) {
+	fill: var(--sign-two);
+}
+
+.sign circle:nth-child(3) {
+	fill: var(--sign-three);
+}
+
+a.mode:is(:hover, :focus-visible) .sign circle:nth-child(1) {
+	transform: translate(16px, 20px);
+}
+
+a.mode:is(:hover, :focus-visible) .sign circle:nth-child(2) {
+	transform: translate(-24px, 8px);
+}
+
+a.mode:is(:hover, :focus-visible) .sign circle:nth-child(3) {
+	transform: translate(4px, -26px);
+}
+
+.sign rect {
+	fill: var(--sign-dark);
+}
+
+.sign rect:nth-child(1) {
+	fill: var(--sign-frame);
+}
+
+.sign rect:nth-child(2) {
+	fill: var(--ground);
+}
+
+.sign rect:nth-child(3) {
+	fill: var(--sign-one);
+}
+
+.sign rect:nth-child(4) {
+	fill: var(--sign-three);
+}
+
+.sign rect:nth-child(5) {
+	fill: var(--sign-dark);
+}
+
+a.mode:is(:hover, :focus-visible) .sign rect {
+	transform: scale(1.5);
+}
+
+.sign path {
+	fill: var(--ground);
+}
+
+.sign path:nth-child(2) {
+	fill: var(--on-sign-three);
+}
+
+a.mode:is(:hover, :focus-visible) .sign path:nth-child(1) {
+	transform: translate(-16px, 12px);
+}
+
+a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
+	transform: translate(16px, -12px);
+}
+
+.about {
+	position: absolute;
+	top: 46px;
+	left: 18px;
+	max-width: 190px;
+	font-size: 15px;
+	letter-spacing: -0.01em;
+	line-height: 1.35;
+	text-align: left;
+	text-wrap: balance;
+}
+
+/* A label the other way round from its sign, so it's what's seen first after the name. */
+.coming {
+	position: absolute;
+	bottom: 16px;
+	left: 18px;
+	padding: 5px 9px;
+	background: var(--words);
+	color: var(--block);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 16px;
+	white-space: nowrap;
+}
+
+@media (min-width: 761px) and (max-width: 1240px) {
+	.sign {
+		right: -62px;
+	}
+}
+
+/* Too narrow for the words beside it. */
+@media (min-width: 761px) and (max-width: 1000px) {
+	.sign {
+		top: auto;
+		right: -26px;
+		bottom: -30px;
+		height: 62%;
+	}
+}
+
+@media (max-width: 760px) {
+	.name {
+		top: 9px;
+		left: 11px;
+		font-size: 17px;
+	}
+
+	.about {
+		display: none;
+	}
+
+	.coming {
+		top: 36px;
+		bottom: auto;
+		left: 11px;
+		padding: 3px 6px;
+		font-size: 12px;
+	}
+
+	.sign {
+		top: auto;
+		right: -16px;
+		bottom: -22px;
+		height: 84%;
+	}
+}
+
+/* A phone on its side: it's the names that show at the foot of the first screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+	.name {
+		top: 9px;
+		font-size: 18px;
+	}
+
+	.about {
+		display: none;
+	}
+
+	.coming {
+		top: 36px;
+		bottom: auto;
+		padding: 3px 6px;
+		font-size: 12px;
+	}
+
+	.sign {
+		right: -50px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sign :is(circle, rect, path) {
+		transition: none;
+	}
+}

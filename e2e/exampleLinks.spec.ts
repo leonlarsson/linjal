@@ -25,17 +25,15 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	// In the generator just as it came, which has the link to its page too.
 	await page.getByRole("button", { name: "More ways to share" }).click();
 	await expect(page.getByRole("menuitem", { name: /^Copy link to “Canyon”/ })).toBeEnabled();
-	expect(new URL(page.url()).pathname).toBe("/patterns");
+	expect(new URL(page.url()).pathname).toBe("/patterns/edit");
 });
 
 test("an example's tile is a link to its page, and a plain click still puts it in hand", async ({
 	page,
 	context,
 }) => {
-	// An address that means no example goes to all of them.
-	await page.goto("/patterns/examples/nope");
-	const gallery = page.getByRole("dialog", { name: "Examples" });
-	await expect(gallery).toBeVisible();
+	await page.goto("/patterns/edit");
+	const gallery = await openExamples(page);
 	const tile = gallery.getByRole("button", { name: /^Volt,/ });
 	await expect(tile).toHaveAttribute("href", "/patterns/examples/volt");
 	const opened = context.waitForEvent("page");
@@ -51,9 +49,4 @@ test("an example's tile is a link to its page, and a plain click still puts it i
 	const inHand = row.getByRole("button", { name: /^Volt/ });
 	await expect(inHand).toHaveAttribute("aria-pressed", "true");
 	await expect(inHand).toHaveAttribute("href", "/patterns/examples/volt");
-	// The gallery opens by itself once, not each time the page is loaded again.
-	await page.reload();
-	await openExamples(page);
-	await page.keyboard.press("Escape");
-	await expect(gallery).toHaveCount(0);
 });

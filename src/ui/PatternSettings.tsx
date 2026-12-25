@@ -214,7 +214,7 @@ import {
 } from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/announce";
-import { holdNothing } from "#/editor/patternChoices";
+import { holdNothing, newThrow } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -222,7 +222,9 @@ import {
 	type TPatternSettings,
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
+import { thrownApart } from "#/editor/randomize";
 import { mixColors } from "#/lib/color";
+import { matchesFilter } from "#/lib/matchesFilter";
 import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
@@ -246,7 +248,6 @@ import {
 	MenuItem,
 	MenuPopup,
 	MenuTrigger,
-	matchesFilter,
 	OwnedFields,
 	PanelFilter,
 	PictureTile,
@@ -3233,9 +3234,6 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 		</PickList>
 	);
 };
-/** A seed for a throw of everything. */
-const newThrow = () => Math.floor(Math.random() * 1e9);
-
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
 	{ value: "all", label: "All" },
@@ -4265,7 +4263,7 @@ export const PatternSettings = ({
 		<>
 			<Throws
 				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
+				onRandomize={() => throwSettings(thrownApart(base, pictureSize))}
 				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
 				onShuffle={shuffle}
 				onReset={() => {

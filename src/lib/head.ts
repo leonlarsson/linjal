@@ -5,9 +5,20 @@ const TITLE_SEPARATOR = " — ";
 
 /** The patterns page's own preview picture, which a pattern's share link shows too. */
 export const PATTERNS_PREVIEW_IMAGE = {
-	path: "/og-patterns.png",
-	alt: "Linjal Patterns. A free background and wallpaper generator",
+	path: "/og-patterns.jpg",
+	alt: "Linjal's pattern generator: a city at night, a contour map, plants, woven cane and others, side by side",
 };
+
+/**
+ * What the patterns say of themselves, on their start page and in the generator alike: the start
+ * page's own line, with the word people search for.
+ */
+export const patternsHead = (kindCount: number) => ({
+	title: "Pattern generator",
+	description: `An infinite art machine. Generate vector art and wallpapers from ${kindCount} kinds of pattern, each yours to change and set in motion. Free, in your browser. Save as PNG, SVG, GIF or video.`,
+	path: "/patterns",
+	image: PATTERNS_PREVIEW_IMAGE,
+});
 
 interface IPageHead {
 	/** The page's own name, given before the app's, or nothing for the app's first page. */

@@ -141,7 +141,7 @@ test("every control of every page and dialog has a name", async ({ page }) => {
 	}
 
 	await showsAllPatternSettings(page, "animate");
-	for (const path of ["/patterns", "/patterns/weave"]) {
+	for (const path of ["/patterns/edit", "/patterns/weave", "/patterns"]) {
 		await page.goto(path);
 		await page.locator("h1").waitFor();
 		await page.locator("canvas").first().waitFor();
