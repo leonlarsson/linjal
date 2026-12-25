@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { colorSetPatch, type IColorSet, PATTERN_COLOR_SETS } from "#/doc/patterns";
+import { colorSetPatch, type IColorSet } from "#/doc/patterns";
 import { type IPicturePart, isOnlyNudged } from "#/doc/pictureParts";
 import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
@@ -200,19 +200,12 @@ const keepTrack = (key: string, image: ImageBitmap | null) => {
 	}
 };
 
-/** A pattern but for its colors and what lies over all of it. */
-const uncoloredOf = (settings: TPatternSettings) => ({
-	...settings,
-	finishes: [],
-	...colorSetPatch(settings, PATTERN_COLOR_SETS[0]),
-});
-
 /**
- * Whether tracks of one pattern can stay until those of another are drawn: as for the color sets,
- * where only amounts have changed or it was shuffled, whatever its colors.
+ * Whether tracks of one pattern can stay until those of another are drawn: where only amounts have
+ * changed or it was shuffled. Not in other colors: a heavy pattern's would be the old ones for long.
  */
-const canStay = (before: TPatternSettings, now: TPatternSettings) => {
-	const [was, is] = [uncoloredOf(before), uncoloredOf(now)];
+export const canStay = (before: TPatternSettings, now: TPatternSettings) => {
+	const [was, is] = [before, now].map((settings) => ({ ...settings, finishes: [] }));
 	return isOnlyNudged(was, is) || JSON.stringify({ ...was, seed: is.seed }) === JSON.stringify(is);
 };
 
