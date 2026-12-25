@@ -1,6 +1,8 @@
-/* The print's room, and under it a line of words that lies over the end of that room. */
+/* The print's room, and under it a line of words and the zoom that lies over the end of that room.
+   The line is a bottom bar to the zoom's controls, which show as much as it has room for. */
 .preview {
 	position: relative;
+	container: bottom-bar / inline-size;
 	min-width: 0;
 	min-height: 0;
 }
@@ -163,10 +165,11 @@
 .line {
 	position: absolute;
 	inset: auto 0 0;
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(max-content, 1fr);
 	align-items: center;
-	justify-content: center;
 	height: 46px;
+	padding: 0 8px;
 	pointer-events: none;
 	transition: opacity 200ms;
 }
@@ -184,16 +187,34 @@
 }
 
 .hint {
+	grid-column: 2;
 	margin: 0;
+	overflow: hidden;
 	color: var(--text-muted);
 	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hint + * {
+	justify-self: end;
+}
+
+/* Where the sheet has less room round it (`ROUND_SHEET_NARROW`), the line is no taller than that. */
+@container bottom-bar (max-width: 539px) {
+	.line {
+		height: 32px;
+		padding: 0 2px 0 8px;
+	}
+}
+
+@container bottom-bar (max-width: 339px) {
+	.onSheet {
+		display: none;
+	}
 }
 
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
-	.line {
-		height: 40px;
-	}
-
 	.frame::before {
 		inset: -8px;
 	}
