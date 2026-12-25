@@ -1,6 +1,23 @@
-import { createRouter as createTanStackRouter, type ParsedLocation } from "@tanstack/react-router";
+import {
+	createRouter as createTanStackRouter,
+	type ErrorComponentProps,
+	lazyRouteComponent,
+	type ParsedLocation,
+} from "@tanstack/react-router";
+import { Suspense } from "react";
 
+import { whenIdle } from "./lib/whenIdle";
 import { routeTree } from "./routeTree.gen";
+
+// Apart from the first script every page waits for, and fetched soon after it: once something has
+// broken, it may be because nothing more can be fetched.
+const LazyErrorScreen = lazyRouteComponent(() => import("./ui/ErrorScreen"), "ErrorScreen");
+
+const AnyErrorScreen = (props: ErrorComponentProps) => (
+	<Suspense fallback={null}>
+		<LazyErrorScreen {...props} />
+	</Suspense>
+);
 
 let isAwake = false;
 
@@ -21,7 +38,12 @@ export const getRouter = () => {
 		scrollRestoration,
 		defaultPreload: "intent",
 		defaultPreloadStaleTime: 0,
+		defaultErrorComponent: AnyErrorScreen,
 	});
+
+	if (typeof window !== "undefined") {
+		whenIdle(() => void LazyErrorScreen.preload?.());
+	}
 
 	return router;
 };

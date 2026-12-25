@@ -1,0 +1,8 @@
+/* As the picture is: its room, and the line under it. */
+.broken {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr) auto;
+	min-width: 0;
+	min-height: 0;
+	overflow: auto;
+}
