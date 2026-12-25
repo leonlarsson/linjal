@@ -13,6 +13,8 @@ import {
 	heldOnSheet,
 	INK_SCALES,
 	marginOf,
+	marginOfPlate,
+	pressOf,
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/overprint";
@@ -22,7 +24,6 @@ import { clamp, type TVec } from "#/lib/math";
 import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";
 import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/printPicture";
 
-import { BottomBar } from "../BottomBar";
 import { useArrows, ZoomControls } from "../kit";
 import { usePictureView } from "../usePictureView";
 
@@ -32,8 +33,8 @@ import styles from "./PrintStage.module.css";
 const PLATE_WIDTHS = [480, 720, 960, 1280, 1760, 2400];
 
 /** The room left round a sheet that's fitted, in px; `PrintStill` leaves as much. */
-const ROUND_SHEET = 28;
-const ROUND_SHEET_NARROW = 14;
+const ROUND_SHEET = 32;
+const ROUND_SHEET_NARROW = 16;
 
 const ZOOMS = [0.25, 0.5, 1, 2, 4];
 const ZOOM_RANGE = { min: 0.1, max: 12 };
@@ -47,6 +48,17 @@ const CATCH_TURN = 3;
 const REACH = 6;
 /** What an arrow key slides an ink by, in the sheet's units. */
 const NUDGE = 4;
+
+/** How the press goes, in ms: a moment of bare paper, then each ink rolled on and a pause after it. */
+const PRESS_WAIT = 350;
+const ROLL = 1050;
+const ROLL_PAUSE = 240;
+/** How tall the roller's line of wet ink is, in the sheet's units. */
+const ROLLER = 14;
+
+/** Being worked on, going through the press, or done and on the wall. */
+export type TPrintStage = "table" | "press" | "wall";
+
 type TDrag =
 	| { kind: "view"; from: TVec; x: number; y: number; hasMoved: boolean }
 	| { kind: "slide"; from: TVec; ink: TOverprintInk; hasMoved: boolean }
@@ -61,6 +73,9 @@ interface IPrintStageProps {
 	onChange: (print: TOverprint) => void;
 	/** The first whole picture is on the canvas, so what stood in for it can go. */
 	onShown: () => void;
+	stage: TPrintStage;
+	/** So many inks are down, or on their way; `isDone` once the last one is. */
+	onPressed: (count: number, isDone: boolean) => void;
 }
 
 const withInk = (print: TOverprint, ink: TOverprintInk): TOverprint => ({
@@ -79,7 +94,7 @@ const slidTo = (ink: TOverprintInk, x: number, y: number) =>
 	});
 
 /** What the line under the print says: what's under way, or what there is to do. */
-const noteOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
+const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	if (ink && kind === "turn") {
 		return `Turned ${ink.turn}°`;
 	}
@@ -89,13 +104,16 @@ const noteOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	if (ink && kind === "slide" && ink.x === 0 && ink.y === 0) {
 		return "Where it belongs";
 	}
-	return "Drag an ink to slide it";
+	return "Take hold of any ink on the sheet and slide it.";
 };
+
+/** Slow at both ends, as a roller is. */
+const eased = (share: number) => (share < 0.5 ? 2 * share ** 2 : 1 - (2 - 2 * share) ** 2 / 2);
 
 /**
  * The print, as large as there's room for: an ink is slid by dragging it, and the one that's picked
  * has handles to size and turn it by. The wheel and two fingers zoom, and a drag on bare paper moves
- * the sheet, as on every picture here.
+ * the sheet, as on every picture here. Printed, its inks go down one by one, and it hangs framed.
  */
 export const PrintStage = ({
 	print,
@@ -104,8 +122,11 @@ export const PrintStage = ({
 	onPick,
 	onChange,
 	onShown,
+	stage: phase,
+	onPressed,
 }: IPrintStageProps) => {
 	const stage = useRef<HTMLDivElement>(null);
+	const isOnTable = phase === "table";
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const {
 		room,
@@ -133,6 +154,7 @@ export const PrintStage = ({
 			);
 		},
 		isBusy: () => drag.current !== null,
+		isStill: !isOnTable,
 	});
 	const sharpness = Math.min(window.devicePixelRatio || 1, 2);
 
@@ -185,7 +207,7 @@ export const PrintStage = ({
 	const rest = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
 	useLayoutEffect(() => {
 		const context = canvas.current?.getContext("2d");
-		if (!canvas.current || !context || !shown || room.width === 0) {
+		if (!canvas.current || !context || !shown || room.width === 0 || phase === "press") {
 			return;
 		}
 		if (canvas.current.width !== pixels.width || canvas.current.height !== pixels.height) {
@@ -221,6 +243,73 @@ export const PrintStage = ({
 		}
 		onShown();
 	});
+
+	// The press: all of the inks before one, and that one down to where the roller is.
+	const placeNow = useRef(place);
+	placeNow.current = place;
+	useLayoutEffect(() => {
+		if (!isOnTable) {
+			fit();
+		}
+	}, [isOnTable]);
+	useEffect(() => {
+		const [element, context] = [canvas.current, canvas.current?.getContext("2d")];
+		if (phase !== "press" || !element || !context) {
+			return;
+		}
+		const { inks, width, height, paper } = print;
+		const under = document.createElement("canvas");
+		let underKey = "";
+		let counted = 0;
+		let frame = 0;
+		let start: number | null = null;
+		const roll = (now: number) => {
+			start ??= now + PRESS_WAIT;
+			const turn = Math.max(now - start, 0) / (ROLL + ROLL_PAUSE);
+			const rolling = Math.floor(turn);
+			if (rolling >= inks.length) {
+				onPressed(inks.length, true);
+				return;
+			}
+			if (now >= start && counted <= rolling) {
+				counted = rolling + 1;
+				onPressed(counted, false);
+			}
+			const { x, y, scale } = placeNow.current;
+			const key = JSON.stringify([x, y, scale, rolling, element.width, element.height]);
+			if (key !== underKey) {
+				underKey = key;
+				under.width = element.width;
+				under.height = element.height;
+				const onto = under.getContext("2d");
+				if (onto) {
+					drawPaper(onto, print, placeNow.current);
+					drawInks(onto, print, inks.slice(0, rolling), placeNow.current);
+				}
+			}
+			context.setTransform(1, 0, 0, 1, 0, 0);
+			context.clearRect(0, 0, element.width, element.height);
+			context.drawImage(under, 0, 0);
+			const down = eased(Math.min(((turn - rolling) * (ROLL + ROLL_PAUSE)) / ROLL, 1));
+			if (down > 0) {
+				const ink = inks[rolling];
+				context.save();
+				context.beginPath();
+				context.rect(x, y, width * scale, height * scale * down);
+				context.clip();
+				drawInks(context, print, [ink], placeNow.current);
+				if (down < 1) {
+					context.globalCompositeOperation = pressOf(paper.color).blend;
+					context.fillStyle = ink.color;
+					context.fillRect(x, y + (height * down - ROLLER) * scale, width * scale, ROLLER * scale);
+				}
+				context.restore();
+			}
+			frame = requestAnimationFrame(roll);
+		};
+		frame = requestAnimationFrame(roll);
+		return () => cancelAnimationFrame(frame);
+	}, [phase]);
 
 	const onSheet = ([x, y]: TVec): TVec => [(x - left) / zoom, (y - top) / zoom];
 	const isOnSheet = ([x, y]: TVec) => x >= 0 && y >= 0 && x <= print.width && y <= print.height;
@@ -294,6 +383,13 @@ export const PrintStage = ({
 
 	const press = (event: ReactPointerEvent, kind?: "size" | "turn") => {
 		if (event.button !== 0) {
+			return;
+		}
+		if (!isOnTable) {
+			// A press on it while it's printed has it done at once.
+			if (phase === "press") {
+				onPressed(print.inks.length, true);
+			}
 			return;
 		}
 		const at = inStage(event);
@@ -377,7 +473,7 @@ export const PrintStage = ({
 			);
 		}
 	};
-	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked });
+	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked && isOnTable });
 	const remove = hotkeyWhen(
 		() => true,
 		() => {
@@ -393,23 +489,26 @@ export const PrintStage = ({
 			callback: remove.callback,
 			options: { ...remove.options, meta: { name: "Remove ink" } },
 		})),
-		{ target: stage, enabled: !!picked },
+		{ target: stage, enabled: !!picked && isOnTable },
 	);
-	const inset = marginOf(print);
+	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
+	const sheet = { width: print.width * zoom, height: print.height * zoom };
 	const box = picked && {
 		width: (print.width - inset * 2) * picked.scale * zoom,
 		height: (print.height - inset * 2) * picked.scale * zoom,
 		at: middleOf(picked),
 	};
-	const cursor = isDragging
-		? isDragging === "view" || isDragging === "slide"
-			? "grabbing"
-			: undefined
-		: isOverInk
-			? "grab"
-			: "default";
+	const cursor = !isOnTable
+		? "default"
+		: isDragging
+			? isDragging === "view" || isDragging === "slide"
+				? "grabbing"
+				: undefined
+			: isOverInk
+				? "grab"
+				: "default";
 	return (
-		<div className={styles.preview}>
+		<div className={styles.preview} data-stage={phase}>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields */}
 			<div
 				ref={stage}
@@ -419,8 +518,8 @@ export const PrintStage = ({
 				tabIndex={0}
 				aria-label={
 					picked
-						? `Print. The arrow keys slide ${nameOfPattern(picked.pattern).toLowerCase()}`
-						: "Print"
+						? `Sheet. The arrow keys slide ${nameOfPattern(picked.pattern).toLowerCase()}`
+						: "Sheet"
 				}
 				style={{ cursor } as CSSProperties}
 				data-dragging={isDragging ?? undefined}
@@ -430,11 +529,18 @@ export const PrintStage = ({
 				onPointerCancel={(event) => release(event, true)}
 				onPointerLeave={() => setIsOverInk(false)}
 			>
-				<canvas ref={canvas} className={styles.canvas} />
+				<div
+					className={styles.sheet}
+					style={{ transformOrigin: `${left + sheet.width / 2}px ${top + sheet.height / 2}px` }}
+				>
+					<div className={styles.frame} style={{ left, top, ...sheet }} />
 
-				{box && picked && room.width > 0 && (
+					<canvas ref={canvas} className={styles.canvas} />
+				</div>
+
+				{box && picked && isOnTable && room.width > 0 && (
 					<div
-						className={styles.frame}
+						className={styles.plate}
 						aria-hidden
 						style={{
 							width: box.width,
@@ -467,9 +573,10 @@ export const PrintStage = ({
 				)}
 			</div>
 
-			<BottomBar
-				start={<span className={styles.note}>{noteOf(isDragging, inHand)}</span>}
-				end={
+			<div className={styles.line} data-zoomed={!isFitted || undefined} inert={!isOnTable}>
+				{isFitted ? (
+					<p className={styles.hint}>{hintOf(isDragging, inHand)}</p>
+				) : (
 					<ZoomControls
 						zoom={zoom}
 						levels={ZOOMS}
@@ -480,8 +587,8 @@ export const PrintStage = ({
 						onZoomIn={zoomIn}
 						onZoomOut={zoomOut}
 					/>
-				}
-			/>
+				)}
+			</div>
 		</div>
 	);
 };

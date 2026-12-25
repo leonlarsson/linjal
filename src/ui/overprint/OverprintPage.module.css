@@ -1,0 +1,103 @@
+/* A sheet on a dark table with what it's made of beside it; printed, it hangs on a light wall. */
+.page {
+	display: flex;
+	flex-direction: column;
+	width: 100vw;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--bg);
+}
+
+.shop {
+	position: relative;
+	display: grid;
+	flex: 1;
+	grid-template-columns: minmax(0, 1fr) min(396px, 46vw);
+	column-gap: 24px;
+	min-height: 0;
+	overflow: hidden;
+	isolation: isolate;
+}
+
+/* The wall, there from the start and dark until something is on its way to hang there. */
+.shop::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background: var(--wall);
+	opacity: 0;
+	transition: opacity 900ms;
+}
+
+.shop:not([data-stage="table"], [data-still])::before {
+	opacity: 1;
+}
+
+.side {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+	min-height: 0;
+	padding: 22px 36px 22px 0;
+}
+
+.side > :first-child {
+	transition: opacity 260ms;
+}
+
+.shop:not([data-stage="table"], [data-still]) .side > :first-child {
+	opacity: 0;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* The smallest phones have just room for them. */
+@media (max-width: 374px) {
+	.actions {
+		gap: 2px;
+	}
+}
+
+/* The page's name, after the switch: it's neither of its halves. */
+.title {
+	margin: 0 0 0 6px;
+	color: var(--text);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+/* In a hand: the sheet on top, and what there is to choose under it. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.shop {
+		grid-template-rows: minmax(0, 1fr) auto;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.side {
+		padding: 0 0 14px;
+	}
+
+	/* Only read out: the bar has no room for it. */
+	.title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.shop::before,
+	.side > :first-child {
+		transition: none;
+	}
+}

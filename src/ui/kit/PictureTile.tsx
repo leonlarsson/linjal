@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 
 import { AddressButton } from "./AddressButton";
 import { releaseFocusAfterPointerClick } from "./focus";
+import { Tooltip } from "./Tooltip";
 
 import styles from "./PictureTile.module.css";
 
@@ -10,8 +11,10 @@ interface IPictureTileProps {
 	ref?: Ref<HTMLButtonElement>;
 	/** The picture, as wide as the tile and of its own height. */
 	children: ReactNode;
-	/** The words under it, unless the picture says it all: it then needs a `label`. */
-	name?: string;
+	/** The words under it. */
+	name: ReactNode;
+	/** Shows the picture alone, for many small ones: its name is its tooltip. */
+	hidesName?: boolean;
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
@@ -26,6 +29,7 @@ export const PictureTile = ({
 	ref,
 	children,
 	name,
+	hidesName,
 	label,
 	isPicked,
 	href,
@@ -34,17 +38,17 @@ export const PictureTile = ({
 	const tile = {
 		ref,
 		className: styles.tile,
-		"aria-label": label,
+		"aria-label": label ?? (hidesName && typeof name === "string" ? name : undefined),
 		"aria-pressed": isPicked,
 		children: (
 			<>
 				<span className={styles.picture}>{children}</span>
 
-				{name && <span className={styles.name}>{name}</span>}
+				{!hidesName && <span className={styles.name}>{name}</span>}
 			</>
 		),
 	};
-	return href ? (
+	const button = href ? (
 		<AddressButton {...tile} href={href} onPick={onPick} />
 	) : (
 		<BaseButton
@@ -55,4 +59,5 @@ export const PictureTile = ({
 			}}
 		/>
 	);
+	return hidesName ? <Tooltip label={name}>{button}</Tooltip> : button;
 };

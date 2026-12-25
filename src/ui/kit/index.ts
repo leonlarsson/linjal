@@ -4,6 +4,7 @@
  */
 
 export { AddressButton } from "./AddressButton";
+export { BigButton } from "./BigButton";
 export {
 	Button,
 	IconButton,

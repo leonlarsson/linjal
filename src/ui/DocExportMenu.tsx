@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/toasts";
+import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { copyAsPng } from "#/render/copyPng";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
@@ -27,13 +28,15 @@ interface IDocExportMenuProps {
 	docNow: () => TDoc;
 	size: { width: number; height: number };
 	isCompact?: boolean;
+	/** About the app, last in the menu where the bar has no room for it. */
+	onAbout?: () => void;
 }
 
 /**
  * Export, a menu for a still picture: PNG at three sizes, SVG, a copy for the clipboard, and on
  * paper. Overprint's and Slice's.
  */
-export const DocExportMenu = ({ docNow, size, isCompact }: IDocExportMenuProps) => {
+export const DocExportMenu = ({ docNow, size, isCompact, onAbout }: IDocExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const [isPrinting, setIsPrinting] = useState(false);
@@ -111,6 +114,8 @@ export const DocExportMenu = ({ docNow, size, isCompact }: IDocExportMenuProps) 
 					<MenuSeparator />
 
 					<SupportMenuItem />
+
+					{onAbout && <MenuItem label={`About ${APP_NAME}`} onClick={onAbout} />}
 				</MenuPopup>
 			</Menu>
 

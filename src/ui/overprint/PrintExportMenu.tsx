@@ -1,17 +1,16 @@
-import { docOfOverprint, type TOverprint } from "#/doc/overprint";
-import { nameOfOverprint } from "#/editor/overprints";
+import type { TOverprint } from "#/doc/overprint";
 
 import { DocExportMenu } from "../DocExportMenu";
+
+import { docToSave } from "./usePrintSaving";
 
 interface IPrintExportMenuProps {
 	print: TOverprint;
 	isCompact?: boolean;
+	/** About the app, last in the menu where the bar has no room for it. */
+	onAbout?: () => void;
 }
 
-export const PrintExportMenu = ({ print, isCompact }: IPrintExportMenuProps) => (
-	<DocExportMenu
-		docNow={() => ({ ...docOfOverprint(print), name: nameOfOverprint(print) })}
-		size={print}
-		isCompact={isCompact}
-	/>
+export const PrintExportMenu = ({ print, ...rest }: IPrintExportMenuProps) => (
+	<DocExportMenu docNow={() => docToSave(print)} size={print} {...rest} />
 );
