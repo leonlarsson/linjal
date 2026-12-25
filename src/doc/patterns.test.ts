@@ -205,6 +205,20 @@ describe("patterns", () => {
 		expect(old.every(({ hasLines }) => hasLines)).toBe(true);
 	});
 
+	it("draws its longest dashes on the thickest contours", () => {
+		const { shapes } = makePattern(
+			optionsFor({
+				kind: "contours",
+				count: 12,
+				lineWidth: 40,
+				lineStyle: "dashed",
+				lineDashScale: 4,
+				lineGapScale: 4,
+			}),
+		);
+		expect(Math.max(...shapes.map(({ stroke }) => stroke.dashLength))).toBeGreaterThan(1000);
+	});
+
 	it("fades every kind's lines by Line opacity, and draws every so many contours heavier", () => {
 		const strokesOf = (patch: Partial<TPatternOptions>) =>
 			makePattern(optionsFor(patch)).shapes.filter((shape) => shape.stroke.enabled);
