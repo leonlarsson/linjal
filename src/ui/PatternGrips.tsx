@@ -16,7 +16,7 @@ import type { IPlacedItem, IPlacedList } from "#/doc/patternOwnSettings";
 import { isRepeating } from "#/doc/patternRepeats";
 import { boxInsideMargin } from "#/doc/patterns";
 import type { TPatternSettings } from "#/editor/patterns";
-import { clamp, type TVec } from "#/lib/math";
+import { add, angleOf, clamp, degToRad, radToDeg, rotate, scale, type TVec } from "#/lib/math";
 
 import { Icon, useArrows, useKeepsFocus } from "./kit";
 import { calledOf, DRAG_START, KEY_STEP } from "./PlaceHandles";
@@ -73,15 +73,9 @@ const SHOWN_MS = 2200;
 /** With more things than this on the picture, they're only taken hold of by Place on picture. */
 const MOST_THINGS = 16;
 
-const degreesOf = ([x, y]: TVec) => (Math.atan2(y, x) * 180) / Math.PI;
-const wayOf = (degrees: number): TVec => [
-	Math.cos((degrees * Math.PI) / 180),
-	Math.sin((degrees * Math.PI) / 180),
-];
-const along = (from: TVec, way: TVec, by: number): TVec => [
-	from[0] + way[0] * by,
-	from[1] + way[1] * by,
-];
+const degreesOf = (way: TVec) => radToDeg(angleOf(way));
+const wayOf = (degrees: number): TVec => rotate([1, 0], degToRad(degrees));
+const along = (from: TVec, way: TVec, by: number): TVec => add(from, scale(way, by));
 /** What a placed thing's grip goes by on the page. */
 const keyOf = ({ listId, id }: IPlaced) => `${listId} ${id}`;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -164,12 +158,12 @@ export const PatternGrips = ({
 	/** The same where it's shown in the room. */
 	const insideOf = (list?: IPlacedList) => {
 		const { left, top, width, height } = boxOf(list);
-		const scale = area.width / picture.width;
+		const shownAt = area.width / picture.width;
 		return {
-			left: area.left + left * scale,
-			top: area.top + top * scale,
-			width: width * scale,
-			height: height * scale,
+			left: area.left + left * shownAt,
+			top: area.top + top * shownAt,
+			width: width * shownAt,
+			height: height * shownAt,
 		};
 	};
 	const placeOf = ([x, y]: TVec, list?: IPlacedList): TVec => {

@@ -88,12 +88,13 @@ import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanv
 import type { TWantedExport } from "#/render/exportFormat";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
 import type { IPatternLoop } from "#/render/patternLoop";
+import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
 import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
 import { usePainter } from "#/render/usePainter";
-import { usePatternList } from "#/render/usePatternList";
+import { pictureOfList, usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
@@ -709,6 +710,29 @@ const Preview = ({
 		copies?.layout,
 		copies?.showsEdges,
 	]);
+	// Dragged on the picture, a pattern that takes long to draw is moved as it was last meanwhile.
+	// After every drawing, and after each change that has none yet.
+	const follower = useRef(newPictureFollower());
+	const [isGripped, setIsGripped] = useState(false);
+	useLayoutEffect(() => {
+		const shown = canvas.current;
+		const drawn = isPainted ? painter.paintedNow()?.picture : list && pictureOfList(list);
+		if (!isGripped || !shown || !drawn || loop || isGrid || copies) {
+			follower.current.stop();
+			return;
+		}
+		follower.current.follow({
+			canvas: shown,
+			picture,
+			drawn,
+			whole,
+			placing: {
+				x: Math.round(left * sharpness),
+				y: Math.round(top * sharpness),
+				scale: zoom * sharpness,
+			},
+		});
+	});
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
 	// The pattern that's taken hold of: the one there is, a grid's picked tile, or the tile in the
@@ -929,6 +953,10 @@ const Preview = ({
 						area={gripArea}
 						room={room}
 						onFinger={landFinger}
+						onHold={(isHeldNow, isDropped) => {
+							setIsGripped(isHeldNow);
+							grips.onHold(isHeldNow, isDropped);
+						}}
 					/>
 				)}
 			</div>

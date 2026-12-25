@@ -47,7 +47,9 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	const setPicture = (picture: IPatternPicture) => {
 		const hand = {
 			...pointer.current,
-			isInField: document.activeElement?.matches("input, textarea, [role=slider]") ?? false,
+			isInField:
+				document.activeElement?.matches("input, textarea, [role=slider], [data-one-step] *") ??
+				false,
 		};
 		setHistory((now) => withPicture(now, picture, hand));
 	};
