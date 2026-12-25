@@ -157,7 +157,6 @@ import {
 	colorsFor,
 	DEFAULT_PATTERN,
 	drawsOwnLines,
-	finestSizeIn,
 	type IColorSet,
 	lineSwitchNameOf,
 	linesAreOn,
@@ -168,8 +167,10 @@ import {
 	PATTERN_KINDS,
 	patternKindOf,
 	patternLineColor,
+	SIZE_LIMITS,
 	settingsUnderAll,
 	simpleSettingsOf,
+	sizeRangeIn,
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
@@ -3731,13 +3732,12 @@ export const PatternSettings = ({
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
 	// Sizes a picture this large has no room for draw the same, so the slider doesn't offer them.
-	const finestSize = pictureSize && kind.finestSize ? finestSizeIn(settings, pictureSize) : 0;
-	const [leastSize, sizeStep] = [kind.sizeRange?.[0] ?? 6, kind.sizeStep ?? 1];
-	const smallestSize = Math.max(leastSize, Math.floor(finestSize / sizeStep) * sizeStep);
+	const [leastSize, mostSize] = sizeRangeIn(settings, pictureSize);
+	const sizeStep = kind.sizeStep ?? 1;
 	const sizeHint = [
 		kind.sizeHint ?? "How large a cell is.",
-		...(finestSize > leastSize
-			? [`In a picture this size it goes no finer than ${round(finestSize, 1)} px.`]
+		...(leastSize > (kind.sizeRange ?? SIZE_LIMITS)[0]
+			? [`In a picture this size it goes no finer than ${round(leastSize, 1)} px.`]
 			: []),
 	].join(" ");
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
@@ -3882,7 +3882,6 @@ export const PatternSettings = ({
 		? "A tile that repeats has no margin or borders: they'd show between its copies."
 		: null;
 	const [fewest, most] = kind.countRange ?? [1, 16];
-	const largestSize = kind.sizeRange?.[1] ?? 300;
 	// Under Animate, a number setting has a diamond that keyframes it.
 	const keyOf = (path: string, name: string) =>
 		moves && isAnimate && isKeyframable(settings, path) ? (
@@ -4172,12 +4171,12 @@ export const PatternSettings = ({
 								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
 								hint={sizeHint}
-								value={settings.size}
-								min={smallestSize}
-								max={largestSize}
+								value={Math.max(settings.size, leastSize)}
+								min={leastSize}
+								max={mostSize}
 								step={sizeStep}
 								suffix="px"
-								track={trackOf((size) => ({ size }), [smallestSize, largestSize], sizeStep)}
+								track={trackOf((size) => ({ size }), [leastSize, mostSize], sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}

@@ -23,6 +23,8 @@ export interface IHand {
 	isDown: boolean;
 	/** Whether a field has the keyboard: what's typed or stepped in it is one step. */
 	isInField: boolean;
+	/** Whether what's held changes several settings at once: whichever they are, it's one drag. */
+	isOneStep?: boolean;
 }
 
 /** How many steps back it goes. */
@@ -53,12 +55,13 @@ export const changedBetween = (from: IPatternPicture, to: IPatternPicture) => [
 
 /**
  * The history with a new picture in it. A drag, or a field typed in, is one step for as long as it
- * goes on changing the same setting; a click is always a step of its own, so each Shuffle is.
+ * goes on changing the same setting (whatever it changes, for one that `isOneStep`); a click is
+ * always a step of its own, so each Shuffle is.
  */
 export const withPicture = (
 	history: IPictureHistory,
 	picture: IPatternPicture,
-	{ press, isDown, isInField }: IHand,
+	{ press, isDown, isInField, isOneStep }: IHand,
 ): IPictureHistory => {
 	const changed = changedBetween(history.picture, picture);
 	if (changed.length === 0) {
@@ -67,8 +70,8 @@ export const withPicture = (
 	const { step } = history;
 	const goesOn =
 		step?.press === press &&
-		(isDown || isInField) &&
-		changed.some((name) => step.changed.includes(name));
+		((isDown && isOneStep) ||
+			((isDown || isInField) && changed.some((name) => step.changed.includes(name))));
 	const before = history.past.at(-1);
 	if (goesOn && before && changedBetween(before, picture).length === 0) {
 		// Back where it began (a field's own Ctrl+Z, a slider put back): there's no step to undo.

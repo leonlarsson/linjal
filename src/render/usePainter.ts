@@ -8,6 +8,7 @@ import { startPatternWorker } from "./startPatternWorker";
 
 /** What the page shows of a picture drawn elsewhere. */
 export interface IPainted {
+	picture: IPatternPicture;
 	/** How large the picture is, in its own pixels. */
 	width: number;
 	height: number;
@@ -76,6 +77,7 @@ export const usePainter = (): IPainter => {
 			const isSameSize = before?.width === of.whole.width && before.height === of.whole.height;
 			painted.current = {
 				...of.whole,
+				picture: of.picture,
 				window,
 				whole: isWholeIn(of, of.whole, of.placing) ? window : isSameSize ? before.whole : null,
 			};

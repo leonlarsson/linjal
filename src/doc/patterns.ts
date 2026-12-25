@@ -46,6 +46,10 @@ import {
 	confettiIn,
 	contoursIn,
 	flowIn,
+	MOST_ARCHES,
+	MOST_FLOW_SQUARES,
+	MOST_SCALES,
+	MOST_TRUCHET_TILES,
 	ownLinePaint,
 	patternStrokeOf,
 	placedLine,
@@ -54,13 +58,14 @@ import {
 	truchetIn,
 	withOwnEnds,
 } from "./patternMarks";
-import { nuIndustrialIn } from "./patternNuIndustrial";
+import { finestNuIndustrial, nuIndustrialIn } from "./patternNuIndustrial";
 import { oneLineIn } from "./patternOneLine";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import { opArtIn } from "./patternOpArt";
 import { opArtLook, withOpArtStyle } from "./patternOpArtLook";
 import {
+	type IPictureSize,
 	MOTIF_OPTIONS,
 	ownItemName,
 	ownSettingName,
@@ -78,6 +83,7 @@ import {
 	cutBy,
 	type IPatternMade,
 	joined,
+	largestAlike,
 	MOST_CELLS,
 	markColorsOf,
 	markOutline,
@@ -106,6 +112,7 @@ import {
 	pixelLandLook,
 	type TLandColors,
 } from "./patternPixelLook";
+import { screenPlaceOf } from "./patternPixelScreen";
 import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
 import { LAND_STEPS } from "./patternPixelTime";
 import {
@@ -117,7 +124,7 @@ import {
 	withWholeDashes,
 } from "./patternRepeats";
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
-import { sashikoIn } from "./patternSashiko";
+import { finestSashiko, sashikoIn } from "./patternSashiko";
 import { finestSoundSize, spectrogramIn } from "./patternSpectrogram";
 import {
 	PICTURED_SPECTROGRAM,
@@ -129,6 +136,7 @@ import {
 	cellsIn,
 	chevronsIn,
 	cubesIn,
+	finestPenrose,
 	herringboneIn,
 	type IMesh,
 	penroseIn,
@@ -137,6 +145,7 @@ import {
 } from "./patternTilings";
 import { weaveIn } from "./patternWeave";
 import { WEAVE_STYLES } from "./patternWeaveDrafts";
+import { finestWeave } from "./patternWeaveLays";
 import { withWeaveLook } from "./patternWeaveLooks";
 import {
 	copiesShown,
@@ -381,11 +390,8 @@ export interface IPatternKind {
 	 * finer than that allows: below that size (`finestSizeIn()`) it draws the same.
 	 */
 	cellsPerSquare?: number;
-	/** That size itself, for a kind with room for another number of them. */
-	finestSize?: (
-		settings: Pick<TPatternOptions, "seed" | "variant" | "spectrogram">,
-		area: { width: number; height: number },
-	) => number;
+	/** That smallest size itself, in px, for a kind it isn't a number of cells that decides it for. */
+	finestSize?: (options: TPatternOptions) => number;
 	/**
 	 * Which way a mood (`doc/patternMoods.ts`) moves this kind's settings, where it isn't the way it
 	 * moves them on most: 1 up with it, -1 down, 0 not at all.
@@ -415,6 +421,37 @@ const ONLY_KEYS = "Only the Keys style is made of keys.";
 /** Why a Botanical style takes no angle. */
 const NO_PLANT_WAY = "Only Trailing, Foliage and Scattered grow at an angle.";
 
+/**
+ * How far apart the points of shards are at the least. Joining is slow for a great many points, so
+ * they're fewer than in the even meshes.
+ */
+const finestShard = (box: TPatternOptions["box"]) => sizeFor(box, 2, 2) * 1.6;
+
+/** The most dots made, however small and close they're asked for. */
+const MOST_DOTS = 1600;
+/** The most bends along a layer, however short they're asked for. */
+const MOST_BENDS = 200;
+
+/** The least a patch of a color wash reaches, as a share of the box's longer side. */
+const LEAST_WASH = 0.05;
+
+/** Each patch of a color wash: how large it's thrown beside the others, and where its middle is. */
+const washPatchesOf = ({ count, seed }: TPatternOptions) => {
+	const random = seededRandom(seed);
+	return Array.from({ length: Math.min(Math.max(Math.round(count), 1), 24) }, () => ({
+		grown: 0.7 + random() * 0.6,
+		center: [random(), random()] as TVec,
+	}));
+};
+
+/** The smallest size that still changes a patch of a color wash: that of the one thrown largest. */
+const finestWash = (options: TPatternOptions) => {
+	const { box } = options;
+	const longer = Math.max(box.maxX - box.minX, box.maxY - box.minY);
+	const largest = Math.max(...washPatchesOf(options).map(({ grown }) => grown));
+	return (longer * LEAST_WASH) / (largest * 4);
+};
+
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
 		id: "triangles",
@@ -439,7 +476,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Splinters",
 		family: "mesh",
 		uses: MESH_USES,
-		cellsPerSquare: 20.5,
+		// Its shards are half as large, in whole columns and rows.
+		finestSize: ({ box }) => Math.floor(largestAlike(box, finestShard(box)) * 2),
 		randomSizes: [60, 160],
 		picture: { size: 44 },
 	},
@@ -552,7 +590,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: ["size", "angle", "center", "coloring"],
 		sizeHint: "How long a rhomb's side is.",
-		cellsPerSquare: 1.6,
+		finestSize: finestPenrose,
 		randomSizes: [24, 80],
 		picture: { size: 14 },
 		// Turned or moved, it's as orderly as it was.
@@ -589,6 +627,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -605,6 +644,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -621,6 +661,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [30, 100],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -671,6 +712,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "flat", label: "Flat" },
 		],
 		ground: "covered",
+		cellsPerSquare: MOST_CELLS / MOST_SCALES,
 		randomSizes: [24, 80],
 		randomCounts: [2, 5],
 		picture: { size: 16, count: 3 },
@@ -693,6 +735,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "rings", label: "Rings" },
 		],
 		ground: "covered",
+		cellsPerSquare: MOST_CELLS / MOST_ARCHES,
 		randomSizes: [50, 160],
 		randomCounts: [2, 6],
 		picture: { size: 26, count: 3 },
@@ -705,6 +748,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		uses: ["count", "size"],
 		countName: "Patches",
 		countRange: [1, 16],
+		finestSize: finestWash,
 		randomSizes: [50, 120],
 		randomCounts: [3, 8],
 		picture: { size: 26, count: 4 },
@@ -767,7 +811,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		heightName: "Growth",
 		heightHint: "How much the dots grow along the angle: at 0% they're all one size.",
 		markShapes: ["circle", "square", "diamond", "hexagon", "star", "cross"],
-		cellsPerSquare: 2.5,
+		cellsPerSquare: MOST_CELLS / MOST_DOTS,
 		ground: "page",
 		randomSizes: [12, 36],
 		picture: { size: 18 },
@@ -855,6 +899,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { angle: "Only Arcs and Lines use it: the way their colors run." },
 			},
 		],
+		cellsPerSquare: MOST_CELLS / MOST_TRUCHET_TILES,
 		randomSizes: [20, 70],
 		picture: { size: 14 },
 	},
@@ -870,6 +915,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "even", label: "Even" },
 			{ value: "tapered", label: "Tapered" },
 		],
+		cellsPerSquare: MOST_CELLS / MOST_FLOW_SQUARES,
 		randomSizes: [10, 36],
 		picture: { size: 8 },
 	},
@@ -1016,7 +1062,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
 			},
 		],
-		cellsPerSquare: 7.7,
+		finestSize: finestNuIndustrial,
 		randomSizes: [70, 150],
 		picture: { size: 17 },
 		simpleOwn: ["nuIndustrial.fullness"],
@@ -1070,6 +1116,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		addedIn: 5,
 		sizeHint: "How large the motif is.",
 		variants: MOTIF_OPTIONS,
+		finestSize: finestSashiko,
 		randomSizes: [90, 180],
 		picture: { size: 46, lineWidth: 1.7 },
 		// Upright, in thread that shows.
@@ -1135,6 +1182,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		strayHint: "How much the strands differ in width, as those woven by hand do.",
 		gapHint: "How much of each strand's place is left open, where the first color shows.",
 		variants: WEAVE_STYLES,
+		finestSize: finestWeave,
 		randomSizes: [12, 116],
 		picture: { size: 13 },
 		startsWith: { angle: 0, stray: 0, cellGap: 0.06 },
@@ -1214,6 +1262,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		heightHint: "How high the land rises. Each thing put in it has a size of its own.",
 		variants: LAND_STYLES,
 		sizeRange: [2, 60],
+		finestSize: ({ box }) => screenPlaceOf(box, 0).cell,
 		randomSizes: [3, 8],
 		randomCounts: [2, 4],
 		picture: { size: 2, count: 3 },
@@ -1314,7 +1363,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		randomSizes: [3, 5],
 		sizeRange: [2, 24],
 		sizeStep: 0.5,
-		finestSize: finestSoundSize,
+		finestSize: ({ box, ...settings }) =>
+			finestSoundSize(settings, { width: box.maxX - box.minX, height: box.maxY - box.minY }),
 		picture: { size: 1.5, spectrogram: PICTURED_SPECTROGRAM },
 		simpleOwn: ["spectrogram.layout", "spectrogram.drawnAs"],
 		// The ground, then from the quietest to the loudest.
@@ -1834,17 +1884,34 @@ export const randomColors = (seed: number): string[] => {
 	);
 };
 
+/** What a pattern goes by, whatever box it fills. */
+type TUnboxed = Omit<TPatternOptions, "box">;
+
 /** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
-export const finestSizeIn = (
-	settings: Omit<TPatternOptions, "box">,
-	{ width, height }: { width: number; height: number },
-) => {
+export const finestSizeIn = (settings: TUnboxed, { width, height }: IPictureSize) => {
 	const { cellsPerSquare, finestSize } = patternKindOf(settings.kind);
-	if (finestSize) {
-		const inside = (length: number) => Math.max(length - settings.margin * 2, 1);
-		return finestSize(settings, { width: inside(width), height: inside(height) });
-	}
-	return cellsPerSquare ? Math.sqrt((width * height * cellsPerSquare) / MOST_CELLS) : 0;
+	const whole = { minX: 0, minY: 0, maxX: width, maxY: height };
+	const { box } = boxInsideMargin(whole, isRepeating(settings) ? 0 : settings.margin);
+	return (
+		finestSize?.({ ...settings, box, variant: variantOf(settings) }) ??
+		(cellsPerSquare ? sizeFor(box, 0, cellsPerSquare) : 0)
+	);
+};
+
+/** What any kind's size goes between, unless its entry says otherwise. */
+export const SIZE_LIMITS: [number, number] = [6, 300];
+
+/**
+ * What a pattern's size goes between in its slider and on its picture: from the first step that
+ * still changes something. A size kept from before may be smaller, and draws what the least does.
+ */
+export const sizeRangeIn = (settings: TUnboxed, picture: IPictureSize): [number, number] => {
+	const { sizeRange, sizeStep = 1 } = patternKindOf(settings.kind);
+	const [least, most] = sizeRange ?? SIZE_LIMITS;
+	const finest = Math.ceil(finestSizeIn(settings, picture) / sizeStep - 1e-6) * sizeStep;
+	const from = Math.max(least, finest);
+	// A huge picture's finest can be past what's usual: there's still room over it.
+	return [from, Math.max(most, from * 2)];
 };
 
 /** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
@@ -2697,8 +2764,7 @@ const raysIn = (options: TPatternOptions): IMesh => {
 
 const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
-	// Joining is slow for a great many points, so fewer here than in the even meshes.
-	const side = Math.max(sizeFor(box, size, 2), sizeFor(box, 2, 2) * 1.6);
+	const side = Math.max(sizeFor(box, size, 2), finestShard(box));
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const columns = Math.max(Math.round(width / side), 1);
@@ -2904,7 +2970,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const layers = Math.min(Math.max(Math.round(options.count), 1), isLines ? 60 : 24);
 	const width = box.maxX - box.minX;
 	const tall = box.maxY - box.minY;
-	const bends = Math.min(Math.max(Math.round(width / Math.max(options.size, 4)), 1), 200);
+	const bends = Math.min(Math.max(Math.round(width / Math.max(options.size, 4)), 1), MOST_BENDS);
 	const name = PATTERN_KINDS.find((one) => one.id === kind)?.name ?? "Layers";
 	const group = makeGroup(name);
 	const thrown = Array.from({ length: wrap ? 0 : layers }, (_, layer): TLayer => {
@@ -3094,9 +3160,6 @@ const ringsIn = (options: TPatternOptions): IPatternMade => {
 	return { shapes, groups: [group] };
 };
 
-/** The most dots made, however small and close they're asked for. */
-const MOST_DOTS = 1600;
-
 /**
  * Dots in rows, every other row half a step along, growing and changing colour along the
  * angle as in a halftone. One shape for each step of colour.
@@ -3226,21 +3289,18 @@ const blobsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
  */
 const washIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const { box, colors } = options;
-	const random = seededRandom(options.seed);
-	const patches = Math.min(Math.max(Math.round(options.count), 1), 24);
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const group = makeGroup("Color wash");
 	const others = markColorsOf(colors);
-	const shapes = Array.from({ length: patches }, (_, patch) => {
+	const shapes = washPatchesOf(options).map(({ grown, center: gradientCenter }, patch) => {
 		const color = others[patch % others.length];
 		const name = `Patch ${patch + 1}`;
 		// `size` is a patch's reach, given as a share of the box's longer side.
 		const reach = Math.min(
-			Math.max((options.size * 4 * (0.7 + random() * 0.6)) / Math.max(width, height), 0.05),
+			Math.max((options.size * 4 * grown) / Math.max(width, height), LEAST_WASH),
 			1.5,
 		);
-		const gradientCenter: TVec = [random(), random()];
 		const patchIn = (
 			[x, y, wide, tall]: [number, number, number, number],
 			fill: { gradientCenter: TVec; gradientRadius: number },
