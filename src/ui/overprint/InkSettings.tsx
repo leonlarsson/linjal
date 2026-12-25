@@ -31,7 +31,6 @@ interface IInkSettingsProps {
 	/** The sheet has a margin to stop at. */
 	hasMargin: boolean;
 	onHold: () => void;
-	onRemove: () => void;
 	onChange: (ink: TOverprintInk) => void;
 }
 
@@ -42,7 +41,6 @@ export const InkSettings = ({
 	isHeld,
 	hasMargin,
 	onHold,
-	onRemove,
 	onChange,
 }: IInkSettingsProps) => (
 	<Popover
@@ -145,10 +143,6 @@ export const InkSettings = ({
 					onClick={onHold}
 				>
 					Hold
-				</Button>
-
-				<Button size="sm" icon="trash" block onClick={onRemove}>
-					Remove ink
 				</Button>
 			</div>
 		</div>

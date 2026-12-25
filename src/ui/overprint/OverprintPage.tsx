@@ -258,6 +258,12 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 					setIsInHand(true);
 				}
 			},
+	const removePicked = () => {
+		if (picked) {
+			setPicture({ ...print, inks: print.inks.filter((ink) => ink !== picked) });
+			setIsInHand(false);
+		}
+	};
 			options: { enabled: hasKeys && isOnTable, meta: { name: `Pick ink ${hotkey}` } },
 		})),
 		{
@@ -272,6 +278,12 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				enabled: hasKeys && isOnTable && print.inks.length > 0,
 				meta: { name: "Print it" },
 			},
+		// The ink that's outlined beside the sheet, wherever it was picked.
+		...(["Delete", "Backspace"] as const).map((hotkey) => ({
+			hotkey,
+			callback: removePicked,
+			options: { enabled: hasKeys && isOnTable && !!picked, meta: { name: "Remove ink" } },
+		})),
 		},
 		{
 			hotkey: "Escape",
@@ -421,6 +433,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 							print={print}
 							stage={stage}
 							downCount={stage === "table" ? 0 : downCount}
+							onRemove={removePicked}
 							onChange={setPicture}
 							onChangeIt={() => setStage("table")}
 							onAnother={another}
@@ -435,6 +448,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
 
+							isAnyHeld={held.length > 0}
 			<Toaster />
 		</TooltipProvider>
 	);

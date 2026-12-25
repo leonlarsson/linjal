@@ -89,7 +89,7 @@
 }
 
 /* One or two of them are no larger than three are. */
-.inOrder:not(:has(> button:nth-child(3))) {
+.inOrder:has(> button):not(:has(> button:nth-child(3))) {
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 

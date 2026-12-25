@@ -1,4 +1,3 @@
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import {
 	type CSSProperties,
 	type PointerEvent as ReactPointerEvent,
@@ -21,7 +20,6 @@ import {
 	type TOverprintInk,
 } from "#/doc/overprint";
 import { nameOfPattern } from "#/editor/overprints";
-import { hotkeyWhen } from "#/editor/typing";
 import { clamp, type TVec } from "#/lib/math";
 import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";
 import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/printPicture";
@@ -492,23 +490,6 @@ export const PrintStage = ({
 		}
 	};
 	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked && isOnTable });
-	const remove = hotkeyWhen(
-		() => true,
-		() => {
-			if (picked) {
-				onChange({ ...print, inks: print.inks.filter(({ id }) => id !== picked.id) });
-				onPick(null);
-			}
-		},
-	);
-	useHotkeys(
-		(["Delete", "Backspace"] as const).map((hotkey) => ({
-			hotkey,
-			callback: remove.callback,
-			options: { ...remove.options, meta: { name: "Remove ink" } },
-		})),
-		{ target: stage, enabled: !!picked && isOnTable },
-	);
 	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
 	// Every print hangs framed: one that's saved without a frame, in the plain one it could have.
