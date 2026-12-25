@@ -23,6 +23,7 @@ import {
 	posesAt,
 	type TAim,
 } from "./exploreMotion";
+import { wheelTurns } from "./exploreWheel";
 
 /**
  * Explore's camera: which wall it's at, what it's on the way to and how far along, moved by the
@@ -112,9 +113,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	let frame = 0;
 	let lastFrame = 0;
 	let settling: ReturnType<typeof setTimeout> | undefined;
-	/** When the wheel is heard again, and when it was last turned. */
-	let pausedUntil = 0;
-	let lastWheel = 0;
+	const turns = wheelTurns();
 	let restsFrom = 0;
 	let resting: ReturnType<typeof setTimeout> | undefined;
 	let stage: HTMLElement | null = null;
@@ -406,7 +405,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		});
 		goal = 0;
 		comeTo();
-		pausedUntil = performance.now() + PAUSE_AT_WALL;
+		turns.pause(performance.now() + PAUSE_AT_WALL);
 		repoint();
 		ask();
 		tell();
@@ -414,7 +413,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 
 	/** Back on the wall it was leaving, or come out to it, at rest. */
 	const stayHere = () => {
-		pausedUntil = performance.now() + PAUSE_AT_WALL;
+		turns.pause(performance.now() + PAUSE_AT_WALL);
 		comeTo();
 		aim = null;
 		toward = null;
@@ -457,7 +456,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				stayHere();
 			} else if (t === goal && goal === 1) {
 				// It fills the window: the same scroll goes no further, only another one.
-				pausedUntil = Number.POSITIVE_INFINITY;
+				turns.pause(Number.POSITIVE_INFINITY);
 				comeTo();
 				ask();
 				tell();
@@ -590,7 +589,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		}
 		if (aim?.kind === "fill" && t === 1 && goal === 1 && zoomBy > 1) {
 			turn();
-			pausedUntil = performance.now() + PAUSE_AT_WALL * 2;
+			turns.pause(performance.now() + PAUSE_AT_WALL * 2);
 			goTo(0, SPEED.settle);
 			return;
 		}
@@ -601,14 +600,9 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	};
 
 	const wheel = (zoomBy: number) => {
-		const now = performance.now();
-		const isNewTurn = now - lastWheel > 160;
-		lastWheel = now;
-		// What's left of the last turn (a trackpad glides on) isn't one of its own.
-		if (now < pausedUntil && !isNewTurn) {
+		if (!turns.isAsked(Math.abs(Math.log(zoomBy)), performance.now())) {
 			return;
 		}
-		pausedUntil = 0;
 		const wasFilled = isFilled();
 		zoom(zoomBy, SPEED.wheel);
 		clearTimeout(settling);
@@ -757,7 +751,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		openAt: (next: ITrail) => {
 			trail = next;
 			stayHere();
-			pausedUntil = 0;
+			turns.resume();
 			restsFrom = 0;
 			tell();
 		},
