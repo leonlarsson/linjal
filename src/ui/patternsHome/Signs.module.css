@@ -10,6 +10,8 @@
 	position: relative;
 	box-sizing: border-box;
 	overflow: hidden;
+	background: var(--block);
+	color: var(--words);
 	cursor: pointer;
 }
 
@@ -23,18 +25,18 @@
 }
 
 .mode:nth-child(1) {
-	background: var(--sign-one);
-	color: var(--on-sign-one);
+	--block: var(--sign-one);
+	--words: var(--on-sign-one);
 }
 
 .mode:nth-child(2) {
-	background: var(--sign-two);
-	color: var(--on-sign-two);
+	--block: var(--sign-two);
+	--words: var(--on-sign-two);
 }
 
 .mode:nth-child(3) {
-	background: var(--sign-three);
-	color: var(--on-sign-three);
+	--block: var(--sign-three);
+	--words: var(--on-sign-three);
 }
 
 .name {
@@ -147,12 +149,18 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 	text-wrap: balance;
 }
 
+/* A label the other way round from its sign, so it's what's seen first after the name. */
 .coming {
 	position: absolute;
-	bottom: 14px;
+	bottom: 16px;
 	left: 18px;
+	padding: 5px 9px;
+	background: var(--words);
+	color: var(--block);
 	font-size: 13px;
-	font-weight: 600;
+	font-weight: 700;
+	line-height: 16px;
+	white-space: nowrap;
 }
 
 @media (min-width: 761px) and (max-width: 1240px) {
@@ -183,9 +191,10 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 	}
 
 	.coming {
-		top: 31px;
+		top: 36px;
 		bottom: auto;
 		left: 11px;
+		padding: 3px 6px;
 		font-size: 12px;
 	}
 
@@ -209,8 +218,9 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 	}
 
 	.coming {
-		top: 33px;
+		top: 36px;
 		bottom: auto;
+		padding: 3px 6px;
 		font-size: 12px;
 	}
 
