@@ -85,6 +85,9 @@ const inkedLines = (inks: IInk[], box: IBounds): TInked => {
 	return lines;
 };
 
+/** As wide as a stroke can be: past it, a line of a very large picture is as wide as that. */
+const WIDEST_STROKE = 200;
+
 /** The lines of inks laid over each other, each point with its share of the widest line's width. */
 const linesOf = (inks: IInk[], box: IBounds): TInked => {
 	const points: TPoint[] = [];
@@ -95,7 +98,7 @@ const linesOf = (inks: IInk[], box: IBounds): TInked => {
 			widest = Math.max(widest, knots[k]);
 		}
 	}
-	widest = hundredths(widest + 0.005);
+	widest = Math.min(hundredths(widest + 0.005), WIDEST_STROKE);
 	let numbered = 0;
 	for (const { knots, ends, lines } of inks) {
 		let k = 0;

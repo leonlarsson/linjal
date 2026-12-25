@@ -366,6 +366,12 @@ describe("Engraving", () => {
 		}
 	});
 
+	it("draws lines as wide as a stroke can be, and no wider, in the largest pictures", () => {
+		const box = { minX: 0, minY: 0, maxX: 8192, maxY: 5000 };
+		const { shapes } = makePattern({ ...inStyle("clouds"), size: 300, box });
+		expect(Math.max(...shapes.map(({ stroke }) => stroke.width))).toBe(200);
+	});
+
 	it("has its lines once, and the same ones in other colors", () => {
 		const settings = { ...inStyle("rings"), box: BOX };
 		const [ground, ink, ...others] = settings.colors;
