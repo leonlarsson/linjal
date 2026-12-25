@@ -26,8 +26,8 @@ export interface IPageThrow {
 }
 
 /**
- * An example for the picture a link is previewed with, laid across all of it under the words, which
- * stand at the left: one that's told from others when it's as small as in a chat.
+ * An example for the picture a link is previewed with, beside the page's name: one that's told from
+ * others when it's as small as in a chat.
  */
 export interface IPagePreview {
 	id: string;
@@ -36,7 +36,7 @@ export interface IPagePreview {
 	/** What's in the middle of the preview, as shares of the example's width and height. */
 	focus: [x: number, y: number];
 	/**
-	 * How large it is there, to its own 1920 × 1080: at least 0.63, to reach across. Pixel art keeps
+	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom. Pixel art keeps
 	 * its pixels square and sharp where each comes to a whole number of the preview's.
 	 */
 	scale: number;

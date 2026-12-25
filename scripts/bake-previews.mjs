@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures links are previewed with, 1200 × 630 (the pages' own twice that):
+ * Writes the pictures links are previewed with, 2400 × 1260 (an example's 1200 × 630), all but the
+ * examples' laid out by the one template in `previewTemplate.mjs`:
  *
  * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
  *   documents, and public/og-patterns.jpg, og-overprint.jpg, og-explore.jpg and og-slice.jpg for the
@@ -8,8 +9,8 @@
  * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
  *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
  *   sends;
- * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
- *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
+ * - public/og-patterns/<slug>.jpg for the page about each kind: its name in its own colors, beside
+ *   the example the page opens with or one the preview has of its own (`doc/patternPages.ts`);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
  *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
  *   small and without the name, which the patterns' start page shows on a phone or a tablet.
@@ -41,6 +42,14 @@ import {
 } from "node:fs";
 import { chromium } from "@playwright/test";
 
+import {
+	ART_LEFT,
+	cardColorsOf,
+	fitCard,
+	previewCard,
+	CARD_SIZE as SIZE,
+} from "./previewTemplate.mjs";
+
 const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
 const ART = `${ROOT}scripts/preview-art/`;
@@ -61,19 +70,12 @@ const TILES_OUT = `${ROOT}public/example-tiles/`;
 /** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-const SIZE = { width: 1200, height: 630 };
 /** What examples are made at. */
 const EXAMPLE = { width: 1920, height: 1080 };
-const MOST_BYTES = 60_000;
-/** How finely it's saved: as finely as fits, and a pattern too fine for any is seen closer up. */
-const QUALITIES = [88, 82, 76, 70, 64, 58];
-const ZOOMS = [1, 1.25, 1.5, 1.75, 2];
-/** Hair-thin lines all over take more the closer they're seen: those are shown whole, less finely. */
-const MOST_BYTES_OF_LINES = 85_000;
-const QUALITIES_OF_LINES = [58, 54, 50, 46, 42, 38, 34, 30, 27, 24];
-const TRIES = [
-	...ZOOMS.flatMap((zoom) => QUALITIES.map((quality) => ({ zoom, quality, most: MOST_BYTES }))),
-	...QUALITIES_OF_LINES.map((quality) => ({ zoom: 1, quality, most: MOST_BYTES_OF_LINES })),
+/** A kind's is as large as a page's own, and there are many: smaller files, but for the finest. */
+const TRIES_OF_KIND = [
+	...[88, 84, 80, 76, 72, 68, 64].map((quality) => ({ quality, most: 300_000 })),
+	...[64, 58, 52].map((quality) => ({ quality, most: 580_000 })),
 ];
 
 /**
@@ -98,15 +100,14 @@ const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality)
 }));
 
 /**
- * The pages with a picture of their own: the art (2400 × 1260, its left side left empty), what's
- * written on it and in what color. Those within the patterns say so beside the app's name, and the
- * app's own has its name large.
+ * The pages with art of their own, by its file in scripts/preview-art/ (2400 × 1260, its left side
+ * left empty), and what's written on it; `previewTemplate.mjs` says the rest. A page that a pattern
+ * can stand for needs no art: see how the kinds' cards are made of an example.
  */
 const PAGE_CARDS = [
 	{
 		id: "home",
 		file: "og",
-		ink: "#ffe9c7",
 		line: "Free vector art editor<br>and pattern generator",
 	},
 	{
@@ -119,7 +120,6 @@ const PAGE_CARDS = [
 	{
 		id: "patterns",
 		file: "og-patterns",
-		ink: "#ffe9c7",
 		word: "Pattern<br>generator",
 		line: "An infinite art machine, free",
 	},
@@ -127,106 +127,29 @@ const PAGE_CARDS = [
 		id: "overprint",
 		file: "og-overprint",
 		ink: "#14204d",
-		under: "Patterns",
+		within: "Patterns",
 		word: "Overprint",
 		line: "Print one pattern<br>over another",
 	},
 	{
 		id: "explore",
 		file: "og-explore",
-		ink: "#ffe9c7",
-		under: "Patterns",
+		within: "Patterns",
 		word: "Explore",
 		line: "Go into a pattern and<br>find more like it",
 	},
 	{
 		id: "slice",
 		file: "og-slice",
-		ink: "#ffe9c7",
-		under: "Patterns",
+		within: "Patterns",
 		word: "Slice",
 		line: "Cut one pattern open<br>with another",
 	},
 ];
 
 const asked = process.argv.slice(2);
-const font = readFileSync(
-	`${ROOT}node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`,
-).toString("base64");
 /** The mark without the dark tile it stands on as an icon, which would show over a picture. */
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
-
-/**
- * How a card looks: the words on near black and the picture beside them, further to the right where
- * what to see in it (`focus`, from the left) would lie under them, and to the left, as far as it
- * still fills the card, where that lies at its right.
- */
-const besideOf = (focus) => {
-	const moved = Math.max(-0.2, 0.5 - focus) * 1000;
-	const [dark, dim, clear] = moved > 0 ? [280 + moved, 340 + moved, 480 + moved] : [400, 500, 700];
-	return `
-	img { top: 0; left: ${280 + moved}px; height: 630px; transform: scale(var(--zoom, 1)); transform-origin: ${focus * 100}% 50%; }
-	.shade { background: linear-gradient(90deg, #050608 ${dark}px, #050608e0 ${dim}px, #05060800 ${clear}px); }`;
-};
-
-/** Or, for a page with a preview of its own, that picture across all of it, darker under the words. */
-const acrossOf = ({ left, top }) => `
-	img { left: ${left}px; top: ${top}px; }
-	.shade { background: linear-gradient(90deg, #050608f0 0, #050608d0 300px, #05060870 540px, #05060800 800px); }`;
-
-const WORDS = `
-	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
-	* { margin: 0; box-sizing: border-box; }
-	body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #050608; color: #fff; font-family: Inter; }
-	.words { position: absolute; left: 85px; top: 50%; transform: translateY(-50%); }
-	.app { display: flex; align-items: center; gap: 20px; margin-left: -5px; font-size: 42px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-	.app svg { width: 58px; height: 58px; }
-	.app span { margin-left: -12px; color: #a9adb5; font-weight: 500; }
-	h1 { width: max-content; margin: 26px 0 28px; font-size: 88px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; }
-	p { color: #e4e6ea; font-size: 34px; line-height: 1.3; }`;
-
-const wordsOf = ({ app, word }) =>
-	`<div class="words"><div class="app">${mark}${app}<span>Patterns</span></div><h1>${word}</h1><p>Free vector<br>pattern generator</p></div>`;
-
-/** The mark in the color of the words beside it. */
-const markInInk = mark.replace(/(stroke|fill)="#[0-9a-fA-F]{3,6}"/g, '$1="currentColor"');
-
-/** A page's card: its words at the left of its art, the page's name as large as fits there. */
-const pageCardOf = ({ app, id, ink, word, under, line }) => `<!doctype html>
-<style>
-	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
-	* { margin: 0; box-sizing: border-box; }
-	body { position: relative; width: 1200px; height: 630px; overflow: hidden; color: ${ink}; font-family: Inter; letter-spacing: -0.02em; }
-	img { position: absolute; width: 1200px; }
-	.app { position: absolute; left: 56px; top: 48px; display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 600; }
-	.app svg { width: ${word ? 46 : 78}px; height: ${word ? 46 : 78}px; }
-	.app span { margin-left: -3px; font-weight: 400; }
-	.words { position: absolute; left: 56px; bottom: 50px; }
-	h1 { margin-left: -5px; font-size: 108px; line-height: 0.96; font-weight: 600; letter-spacing: -0.055em; }
-	p { margin-top: 18px; font-size: 30px; line-height: 1.3; }
-</style>
-<img src="data:image/webp;base64,${readFileSync(`${ART}${id}.webp`).toString("base64")}">
-<div class="app">${markInInk}${word ? app : ""}${under ? `<span>${under}</span>` : ""}</div>
-<div class="words"><h1>${word ?? app}</h1><p>${line}</p></div>`;
-
-const cardOf = ({ app, word, picture, looks }) => `<!doctype html>
-<style>
-	${WORDS}
-	img { position: absolute; }
-	.shade { position: absolute; inset: 0; }
-	${looks}
-</style>
-<img src="${picture}">
-<div class="shade"></div>
-${wordsOf({ app, word })}`;
-
-/** A long name is set smaller, so it stays on the dark. */
-const fitName = (card, most = 430) =>
-	card.evaluate(async (widest) => {
-		await document.fonts.ready;
-		const title = document.querySelector("h1");
-		title.style.fontSize = `${Math.min(88, (88 * widest) / title.offsetWidth)}px`;
-	}, most);
 
 /** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
@@ -349,8 +272,7 @@ const saveTile = async (card, id) => {
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
-	for (const { zoom = 1, quality, most } of tries) {
-		await card.evaluate((to) => document.body.style.setProperty("--zoom", to), zoom);
+	for (const { quality, most } of tries) {
 		bytes = await card.screenshot({ type: "jpeg", quality });
 		if (bytes.length <= most) {
 			break;
@@ -370,7 +292,7 @@ try {
 		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
 		return {
 			name: APP_NAME,
@@ -382,6 +304,7 @@ try {
 					slug,
 					word: patternKindOf(kind).name,
 					id: example.id,
+					colors: pictureOfExample(example).settings.colors,
 					focus,
 					at: own ? (own.at ?? 0) : opensAt,
 					scale: own?.scale,
@@ -437,27 +360,40 @@ try {
 		} else if (page.id === "slice") {
 			await saveSliceStills(app);
 		}
-		await pageCard.setContent(pageCardOf({ app: name, ...page }));
-		await pageCard.evaluate(() => document.fonts.ready);
+		const art = `data:image/webp;base64,${readFileSync(`${ART}${page.id}.webp`).toString("base64")}`;
+		await pageCard.setContent(previewCard({ app: name, art, ...page }));
+		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
-	for (const { slug, word, id, focus, at, scale } of pages) {
+	for (const { slug, word, id, colors, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
 			continue;
 		}
-		const picture = await drawnIn(app, id, { scale, height: 1260, at });
-		const looks = scale
-			? acrossOf({
-					left: Math.round(600 - focus[0] * EXAMPLE.width * scale),
-					top: Math.round(315 - focus[1] * EXAMPLE.height * scale),
-				})
-			: besideOf(focus[0]);
-		await card.setContent(cardOf({ app: name, word, picture, looks }));
-		await fitName(card);
-		// One across the whole card stays where it was put.
-		const tries = scale ? TRIES.filter(({ zoom }) => zoom === 1) : TRIES;
-		sizes.push(await savedAt(card, tries, file));
+		// As tall as the card, or as large as its own preview says, its focus in the middle of what's
+		// seen of it as far as it still fills that.
+		const shown = scale ?? SIZE.height / EXAMPLE.height;
+		const picture = await drawnIn(app, id, { scale: shown * PAGE_SCALE, at });
+		const [left, top] = [
+			[SIZE.width - ART_LEFT, EXAMPLE.width, focus[0]],
+			[SIZE.height, EXAMPLE.height, focus[1]],
+		].map(([room, size, middle]) =>
+			Math.round(Math.min(0, Math.max(room - size * shown, room / 2 - middle * size * shown))),
+		);
+		const style = `left: ${left}px; top: ${top}px; width: ${EXAMPLE.width * shown}px`;
+		await pageCard.setContent(
+			previewCard({
+				app: name,
+				within: "Patterns",
+				word,
+				line: "Free vector<br>pattern generator",
+				picture,
+				style,
+				...cardColorsOf(colors),
+			}),
+		);
+		await fitCard(pageCard);
+		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
 	}
 	for (const { id, name: title, at, focus } of examples) {
 		const file = `${EXAMPLES_OUT}${id}.jpg`;
