@@ -25,15 +25,21 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	// after, so what a field does as it's let go is still part of the drag.
 	const pointer = useRef({ press: 0, isDown: false, isOneStep: false });
 	useEffect(() => {
-		const press = ({ target }: PointerEvent) => {
+		const press = ({ target, isPrimary }: PointerEvent) => {
+			// A second finger makes a pinch of what the first began: it's still the same press.
+			if (!isPrimary) {
+				return;
+			}
 			pointer.current = {
 				press: pointer.current.press + 1,
 				isDown: true,
 				isOneStep: target instanceof Element && target.closest("[data-one-step]") !== null,
 			};
 		};
-		const letGo = () => {
-			pointer.current = { ...pointer.current, isDown: false };
+		const letGo = ({ isPrimary }: PointerEvent) => {
+			if (isPrimary) {
+				pointer.current = { ...pointer.current, isDown: false };
+			}
 		};
 		window.addEventListener("pointerdown", press, { capture: true });
 		window.addEventListener("pointerup", letGo);
