@@ -137,14 +137,7 @@ export const createPrismDoc = (): TDoc => {
 			widthProfile: [],
 		},
 		glow: { enabled: true, color: null, radius: 10, strength: 1 },
-		dots: {
-			enabled: true,
-			placement: "lineEnds",
-			shape: "circle",
-			stretch: 3,
-			size: 7,
-			color: AMBER,
-		},
+		dots: { enabled: true, placement: "lineEnds", shape: "circle", size: 7, color: AMBER },
 		effects: [{ ...newEffect("travel"), amount: 0.45 }],
 	});
 	for (const point of signal.points) {

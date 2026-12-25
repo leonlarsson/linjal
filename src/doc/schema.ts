@@ -300,6 +300,8 @@ export type TGlow = z.output<typeof GlowSchema>;
 
 export const DotShapeSchema = z.enum(["circle", "square", "diamond", "ring", "cross", "pill"]);
 export type TDotShape = z.output<typeof DotShapeSchema>;
+/** How many times as tall as wide a pill is to begin with. */
+export const PILL_STRETCH = 3;
 
 /** Markers drawn on a shape's points. */
 export const DotsSchema = z.object({
@@ -309,8 +311,8 @@ export const DotsSchema = z.object({
 	shape: DotShapeSchema.default("circle"),
 	/** A dot's diameter, or how wide a pill is. */
 	size: z.number().min(0.5).max(200).default(6),
-	/** How many times as tall as wide a pill is. */
-	stretch: z.number().min(0.1).max(20).default(3),
+	/** How many times as tall as wide a pill is, `PILL_STRETCH` where it's not said. */
+	stretch: z.number().min(0.1).max(20).optional(),
 	/** The dots' colour; null uses the stroke's. */
 	color: ColorSchema.nullable().default(null),
 });

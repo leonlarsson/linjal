@@ -60,19 +60,20 @@ import {
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
 import { poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
-import type {
-	TBackground,
-	TBlend,
-	TDoc,
-	TEdge,
-	TFinishSheet,
-	TFollow,
-	TGroup,
-	TPaint,
-	TPoint,
-	TShape,
-	TTrail,
-	TTransform,
+import {
+	PILL_STRETCH,
+	type TBackground,
+	type TBlend,
+	type TDoc,
+	type TEdge,
+	type TFinishSheet,
+	type TFollow,
+	type TGroup,
+	type TPaint,
+	type TPoint,
+	type TShape,
+	type TTrail,
+	type TTransform,
 } from "./schema";
 import { looseStampSpots, stampMatrix, stampSpots } from "./stamps";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./textOnPath";
@@ -1712,7 +1713,7 @@ const itemsOfShape = (
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
 		const spots: number[] = [];
-		const height = dots.shape === "pill" ? dots.size * dots.stretch : dots.size;
+		const height = dots.shape === "pill" ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||

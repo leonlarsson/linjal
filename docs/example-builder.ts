@@ -63,14 +63,7 @@ export const build = (): TDoc => {
 		name: "Stars",
 		points: Array.from({ length: 90 }, () => makePoint([random() * WIDTH, random() * (SEA - 60)])),
 		stroke: stroke("#dfe8ff", 1),
-		dots: {
-			enabled: true,
-			placement: "everyPoint",
-			shape: "circle",
-			stretch: 3,
-			size: 2.2,
-			color: "#dfe8ff",
-		},
+		dots: { enabled: true, placement: "everyPoint", shape: "circle", size: 2.2, color: "#dfe8ff" },
 		effects: [{ ...newEffect("fade"), amount: 0.35, cycleCount: 4 }],
 	});
 	shapes.push(stars);

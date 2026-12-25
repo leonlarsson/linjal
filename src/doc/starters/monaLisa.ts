@@ -871,14 +871,7 @@ export const createMonaLisaDoc = (): TDoc => {
 		origin: middle,
 		stroke: strokeOf(`${WIRE}59`, 0.9),
 		glow: { enabled: true, color: null, radius: 6, strength: 0.7 },
-		dots: {
-			enabled: true,
-			placement: "everyPoint",
-			shape: "circle",
-			stretch: 3,
-			size: 2.2,
-			color: `${ICE}99`,
-		},
+		dots: { enabled: true, placement: "everyPoint", shape: "circle", size: 2.2, color: `${ICE}99` },
 		effects: [tremble()],
 	});
 

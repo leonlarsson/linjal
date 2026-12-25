@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
 
 import { mainColorOf } from "#/doc/paint";
-import type { TDots, TGlow, TKeyValue, TPaint, TStamps, TStroke } from "#/doc/schema";
+import {
+	PILL_STRETCH,
+	type TDots,
+	type TGlow,
+	type TKeyValue,
+	type TPaint,
+	type TStamps,
+	type TStroke,
+} from "#/doc/schema";
 import { profileIdOf, type TWidthStop, WIDTH_PROFILES } from "#/doc/widthProfile";
 import { useEditor } from "#/editor/store";
 
@@ -414,6 +422,9 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				onChange={(shape) =>
 					target.change((look) => {
 						look.dots.shape = shape;
+						if (shape === "pill") {
+							look.dots.stretch ??= PILL_STRETCH;
+						}
 					}, "dots-shape")
 				}
 			/>
@@ -436,7 +447,7 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 						? "How many times as tall as wide each dot is"
 						: "Only pills are taller than they're wide"
 				}
-				value={dots.stretch}
+				value={dots.stretch ?? PILL_STRETCH}
 				min={0.1}
 				max={12}
 				step={0.1}
