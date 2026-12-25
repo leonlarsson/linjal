@@ -50,7 +50,7 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await page.getByRole("tab", { name: "Tilings" }).click();
 	await page.getByRole("button", { name: "Squares", exact: true }).click();
 	const before = await kept(page);
-	const slider = page.getByRole("slider", { name: "Size" });
+	const slider = page.getByRole("slider", { name: "Size", exact: true });
 	const box = await slider.locator("xpath=..").boundingBox();
 	if (!box) {
 		throw new Error("no Size slider");

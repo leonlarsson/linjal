@@ -2002,8 +2002,8 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	};
 	await page.getByText("All", { exact: true }).last().click();
 	const canvas = page.getByLabel("The pattern", { exact: true });
-	// Out of the mode, a click on the picture adds nothing.
-	await canvas.click();
+	// Out of the mode, a click on the picture adds nothing. (Its middle has a handle of its own.)
+	await canvas.click({ position: { x: 40, y: 40 } });
 	await page.getByRole("button", { name: "Place on picture" }).click();
 	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
 	const middle = async () => {
