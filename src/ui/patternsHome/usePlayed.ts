@@ -87,6 +87,8 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		isLeft: false,
 		/** The keyboard has moved it, so a mouse lying over it doesn't until that's done. */
 		isByKeys: false,
+		/** What was played has just been kept, so the picture that comes into hand is the one being drawn. */
+		isKept: false,
 	});
 
 	const settingsAt = ({ x, y }: IPlace) => {
@@ -270,6 +272,7 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 			const kept = { ...current.picture, settings: settingsAt(current.target) };
 			current.played = null;
 			current.picture = kept;
+			current.isKept = true;
 			window.clearTimeout(current.settle);
 			draw(kept.settings, fullWidth());
 			hand.change(kept);
@@ -278,11 +281,16 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 
 	useEffect(() => {
 		const { current } = run;
-		if (current.picture === hand.picture && current.asked > 0) {
+		if (current.isKept && current.picture === hand.picture) {
+			current.isKept = false;
 			Object.assign(current, { axes, now: start, target: start });
 			setTarget(start);
 			return;
 		}
+		// Whatever's still being drawn is of another picture: it's never shown, nor begun on.
+		window.clearTimeout(current.settle);
+		current.shown = current.asked;
+		pool.letGo(() => true);
 		Object.assign(current, {
 			picture: hand.picture,
 			axes,
@@ -291,22 +299,21 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 			played: null,
 			isLeft: false,
 			isByKeys: false,
+			isKept: false,
 		});
 		setTarget(start);
 		if (isReady) {
-			current.shown = current.asked + 1;
-			current.asked += 1;
 			setDrawn(false);
 			current.isHidden = true;
 			return;
 		}
-		window.clearTimeout(current.settle);
 		draw(hand.picture.settings, fullWidth());
 	}, [hand.picture, isReady]);
 	useEffect(
 		() => () => {
 			cancelAnimationFrame(run.current.fade);
 			window.clearTimeout(run.current.settle);
+			pool.letGo(() => true);
 		},
 		[],
 	);
