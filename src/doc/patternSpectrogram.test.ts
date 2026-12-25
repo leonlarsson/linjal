@@ -18,7 +18,12 @@ import {
 	withPatternAdded,
 	withPatternRemade,
 } from "./patterns";
-import { SPECTROGRAM_SOUNDS, SpectrogramVoiceSchema, type TPattern } from "./schema";
+import {
+	MOST_SPECTROGRAM_VOICES,
+	SPECTROGRAM_SOUNDS,
+	SpectrogramVoiceSchema,
+	type TPattern,
+} from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 
@@ -37,6 +42,28 @@ const drawn = (settings: TSettings) =>
 	JSON.stringify(makePattern({ ...settings, box: BOX }).shapes, (key, value) =>
 		["id", "groupId", "a", "b"].includes(key) ? undefined : value,
 	);
+
+const COUNTED = ["exp", "sqrt", "log", "sin", "floor", "round", "min", "max", "atan2"] as const;
+
+/** What something makes, and how often it reaches for `Math`: how much work it is on any computer. */
+const countingWork = <T>(make: () => T) => {
+	const kept = COUNTED.map((name) => [name, Math[name]] as const);
+	let calls = 0;
+	for (const [name, real] of kept) {
+		Object.assign(Math, {
+			[name]: (...values: [number, number]) => {
+				calls++;
+				return real(...values);
+			},
+		});
+	}
+	try {
+		const made = make();
+		return { made, calls };
+	} finally {
+		Object.assign(Math, Object.fromEntries(kept));
+	}
+};
 
 /** What its field could give it, from one end to the other. */
 const valuesOf = <T>(one: TOwnSetting<T>) =>
@@ -77,7 +104,9 @@ describe("Spectrogram", () => {
 		(sound) => {
 			const plain = { ...newVoice(spectrogramOf(), "v1", sound), x: 0.4, y: 0.7 };
 			const held = (voice: typeof plain) => spectrogramOf({ dealsVoices: false, voices: [voice] });
-			for (const more of [{}, { echoes: 6, repeats: 3, wobble: 0.5, bend: 1, breath: 0.5 }]) {
+			const full = { echoes: 6, repeats: 3, wobble: 0.5, bend: 1 };
+			const breaths = [0, 0.5, 1].map((breath) => ({ ...full, breath }));
+			for (const more of [{}, ...breaths, { ...full, echoes: 1, breath: 1 }]) {
 				const voice = SpectrogramVoiceSchema.parse({ ...plain, ...more });
 				const now = drawn(held(voice));
 				const bad = VOICE_SETTINGS.filter((one) => {
@@ -162,6 +191,59 @@ describe("Spectrogram", () => {
 		expect(sound === "beat" || Math.max(...off) < 0.02).toBe(true);
 	});
 
+	// Links come from anywhere, so nothing they can hold may take a page down.
+	it.each([
+		["far wider than high", 8000, 16],
+		["far higher than wide", 16, 8000],
+		["as wide as high", 1600, 1600],
+		["all but margin, in rows", 800, 10],
+	] as const)(
+		"takes a bounded amount of work, whatever it's given: %s",
+		(_, maxX, maxY) => {
+			const box = { minX: 0, minY: 0, maxX, maxY };
+			for (const layout of ["straight", "round"] as const) {
+				for (const sound of ["voice", "beat", "hiss"] as const) {
+					const voice = { sound, echoes: 60, thickness: 8, reach: 2, breath: 0.9, x: 0.5 };
+					const voices = Array.from({ length: MOST_SPECTROGRAM_VOICES }, (_, i) =>
+						SpectrogramVoiceSchema.parse({ ...voice, id: `v${i}`, length: 1, y: i / 39 }),
+					);
+					const own = { layout, voices, dealsVoices: false, roundSize: 2.5, holeSize: 0 };
+					const look = { colorSteps: 24, frayStrength: 2, glowStrength: 3, cellStretch: 0.5 };
+					const laneCount = maxX === maxY ? 1 : 8;
+					const settings = spectrogramOf({ ...own, ...look, laneCount }, { size: 1 });
+					const { made, calls } = countingWork(() => makePattern({ ...settings, box }));
+					const points = made.shapes.reduce((sum, shape) => sum + shape.points.length, 0);
+					// A usual one takes some 5 million, and draws some 100,000 points.
+					expect(calls).toBeLessThan(70e6);
+					expect(points).toBeLessThan(1_600_000);
+				}
+			}
+		},
+		60_000,
+	);
+
+	it("runs on into itself as it goes by, so nothing shows where the two meet", () => {
+		const voices = [SpectrogramVoiceSchema.parse({ id: "v1", sound: "signal", length: 1 })];
+		const settings = { ...spectrogramOf({ dealsVoices: false, voices }), box: BOX, flowShift: 0.3 };
+		const [first, ...rest] = makePattern(settings).shapes.filter(
+			({ name }) => name === "Loudness 1",
+		);
+		expect(rest).toHaveLength(1);
+		const [ends, starts] = [first, rest[0]].map(({ points, transform }) =>
+			points.map(({ x, y }) => ({ x: x + transform.x, y })),
+		);
+		const seam = 0.7 * 480;
+		const beginning = starts.filter(({ x }, i) => i % 2 === 0 && Math.abs(x - seam) < 1e-6);
+		expect(beginning.length).toBeGreaterThan(0);
+		for (const { y } of beginning) {
+			const reaches = ends.some((one, i) => i % 2 === 1 && one.y === y && one.x > seam + 1);
+			expect(reaches).toBe(true);
+		}
+		// At rest it ends where the picture does.
+		const still = makePattern({ ...settings, flowShift: 0 }).shapes;
+		expect(Math.max(...still.flatMap(({ points }) => points.map(({ x }) => x)))).toBe(480);
+	});
+
 	it("goes by without being made again, and stays where it was moved to in a document", () => {
 		const still = { ...spectrogramOf(), box: BOX };
 		const going = { ...still, flowShift: 0.25 };
@@ -169,7 +251,8 @@ describe("Spectrogram", () => {
 			makePattern(options).shapes.filter(({ name }) => name.startsWith("Loudness"));
 		const [first] = linesOf(still);
 		const [gone] = linesOf(going);
-		expect(gone.edges).toBe(first.edges);
+		expect(gone.edges).toBe(linesOf({ ...still, flowShift: 0.6 })[0].edges);
+		expect(linesOf(still)[0].edges).toBe(first.edges);
 		expect(gone.transform.x).toBeCloseTo(-0.25 * 480);
 		expect(drawn({ ...still, flowShift: 1 })).toBe(drawn(still));
 		const added = withPatternAdded(newDoc(), going, false);

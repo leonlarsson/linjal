@@ -37,6 +37,8 @@ const LINE = 0.0042;
 const THINNEST = 0.62;
 /** Energy below this can't be seen at any setting. */
 const SILENT = 1e-7;
+/** The most specks across: a picture many times as wide as it's tall would have no end of them. */
+const MOST_SPECKS_ACROSS = 2000;
 
 const smooth = (share: number) => {
 	const t = clamp(share, 0, 1);
@@ -171,7 +173,8 @@ const characterOf = (voice: TSpectrogramVoice, seed: number) => {
 			strength: lerp(least, most, random()),
 			at: Array.from({ length: steps + 1 }, () => lerp(from, to, random())),
 		})),
-		lines: Array.from({ length: voice.echoes }, () => ({
+		// A noise has none, and mustn't be another noise with another number of them.
+		lines: Array.from({ length: isNoise(voice) ? 1 : voice.echoes }, () => ({
 			strength: random(),
 			starts: random(),
 			ends: random(),
@@ -390,6 +393,35 @@ const NOISES: TSpectrogramVoice["sound"][] = ["beat", "hiss", "data"];
 /** Whether a voice is a noise, with no pitch to bend: it has a reach up and down instead. */
 export const isNoise = ({ sound }: Pick<TSpectrogramVoice, "sound">) => NOISES.includes(sound);
 
+/**
+ * How many times over the cells of a grid are gone through, about, to lay these voices in it: each
+ * line of one with its glow, its breath, a noise's cloud. That's what a picture takes to make.
+ */
+export const loadOf = (
+	voices: TSpectrogramVoice[],
+	{ columns, rows }: Pick<ISoundGrid, "columns" | "rows">,
+	{ glowStrength }: Pick<TSoundLook, "glowStrength">,
+) =>
+	voices.reduce((sum, voice) => {
+		const { sound, breath, echoes, repeats } = voice;
+		const linesOf = (thickness: number) => {
+			const own = Math.max(LINE * thickness * rows, THINNEST);
+			const reach = own * Math.max(3.2, 10 * Math.min(glowStrength, 1.6));
+			// Placing a line takes as long as some twelve cells of it.
+			return echoes * (Math.min((reach * 2 + 2) / rows, 1) + 12 / rows);
+		};
+		// A stretch is a column at the least.
+		const length = Math.max(voice.length, repeats / columns);
+		if (isNoise(voice)) {
+			const hasNote = sound === "beat" && breath < 1;
+			// Each cell of a hiss, which fades at both its ends, takes twice what a drum's does.
+			const cloud = sound === "hiss" ? 3 : 1.6;
+			return sum + length * (cloud + (hasNote ? 2.2 * linesOf(voice.thickness * 2.2) : 0));
+		}
+		const hasAir = breath > 0 && echoes > 3 && sound !== "signal";
+		return sum + length * (linesOf(voice.thickness * 1.15) + (hasAir ? 4 : 0));
+	}, 0);
+
 /** How many of its bends a voice has gone at a share of its time: its pitch there is 2 to that many. */
 export const bendsAt = (voice: TSpectrogramVoice, seed: number, share: number) =>
 	bentAt(voice.curve, share, characterOf(voice, seed).song);
@@ -444,9 +476,19 @@ const specksOf = (seed: number, { columns, rows }: ISoundGrid, across: number, u
 	const random = seededRandom(seed);
 	const count = across * (up + 2);
 	const [re, im] = [new Float32Array(count), new Float32Array(count)];
+	// Few rows look at few of the lines of specks; the rest only have their throws taken.
+	const isSeen = new Uint8Array(up + 2);
+	for (let r = 0; r < rows; r++) {
+		const line = Math.floor(((r + 0.5) / rows) * up);
+		isSeen.fill(1, line, line + 2);
+	}
 	for (let i = 0; i < count; i++) {
-		const size = Math.sqrt(-Math.log(1 - random()));
-		const turn = random() * TAU;
+		const [near, round] = [random(), random()];
+		if (isSeen[Math.floor(i / across)] === 0) {
+			continue;
+		}
+		const size = Math.sqrt(-Math.log(1 - near));
+		const turn = round * TAU;
 		re[i] = size * Math.cos(turn);
 		im[i] = size * Math.sin(turn);
 	}
@@ -525,7 +567,7 @@ export const loudnessIn = (
 	letRing(room, look.tailLength);
 	const { tone, breath, gust } = room;
 	// Breath is torn into long flat streaks, gusts into short specks.
-	const across = (many: number) => Math.max(Math.round(many * grid.aspect), 6);
+	const across = (many: number) => clamp(Math.round(many * grid.aspect), 6, MOST_SPECKS_ACROSS);
 	const streaks = specksOf(seed * 613 + 91, grid, across(42), 230);
 	const specks = specksOf(seed * 613 + 92, grid, across(118), 160);
 	const range = 10 ** (4.7 - 2.6 * look.contrast);

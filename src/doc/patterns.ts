@@ -377,7 +377,7 @@ export interface IPatternKind {
 	cellsPerSquare?: number;
 	/** That size itself, for a kind with room for another number of them. */
 	finestSize?: (
-		settings: Pick<TPatternOptions, "spectrogram">,
+		settings: Pick<TPatternOptions, "seed" | "variant" | "spectrogram">,
 		area: { width: number; height: number },
 	) => number;
 	/**
@@ -1828,7 +1828,7 @@ export const randomColors = (seed: number): string[] => {
 
 /** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
 export const finestSizeIn = (
-	settings: Pick<TPatternOptions, "kind" | "margin" | "spectrogram">,
+	settings: Omit<TPatternOptions, "box">,
 	{ width, height }: { width: number; height: number },
 ) => {
 	const { cellsPerSquare, finestSize } = patternKindOf(settings.kind);
