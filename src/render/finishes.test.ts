@@ -520,7 +520,7 @@ describe("finishes", () => {
 	});
 
 	test("a color keeps its hue on a screen, whatever its cells and strokes are", () => {
-		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		const box = { minX: 0, minY: 0, maxX: 240, maxY: 135 };
 		const comesTo = (color: string, more: object) => {
 			const sheet: IFinishSheet = {
 				id: "sheet",
@@ -531,11 +531,11 @@ describe("finishes", () => {
 				ground: color,
 				layers: [],
 			};
-			const field = [laid(sheet, "field", [filled(rectPath(0, 0, 1920, 1080), color)])];
+			const field = [laid(sheet, "field", [filled(rectPath(0, 0, 240, 135), color)])];
 			const made = withFinishes(field, [finishOf("screen", more)], sheet);
 			// Its middle, finely enough for strokes to be told apart, and all of that together.
-			const [width, height] = [600, 400];
-			const matrix: TMatrix = [2, 0, 0, 2, -1600, -900];
+			const [width, height] = [300, 160];
+			const matrix: TMatrix = [2, 0, 0, 2, -90, -55];
 			const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });
 			const sum = [0, 0, 0];
 			for (let i = 0; i < seen.length; i += 4) {
