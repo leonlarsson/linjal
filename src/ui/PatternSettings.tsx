@@ -2045,6 +2045,7 @@ interface IFinishesProps {
 /** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
 const FinishRows = ({
 	settings,
+	pictureSize,
 	swatches,
 	isAnimate = false,
 	places,
@@ -2064,7 +2065,7 @@ const FinishRows = ({
 			<PickList
 				label="Finishes"
 				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
-				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print."
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, and a screen right after it, wherever they are in the list."
 				add={
 					<PlacingButtons
 						list={list}
@@ -2110,7 +2111,7 @@ const FinishRows = ({
 											name={finishNameOf(finish)}
 											path="finishes"
 											item={picked}
-											settings={finishSettingsOf(picked, isAnimate)}
+											settings={finishSettingsOf(picked, isAnimate, pictureSize)}
 											keyOf={keyOf}
 											onChange={(next) => put(withItem(finishes, next))}
 										/>

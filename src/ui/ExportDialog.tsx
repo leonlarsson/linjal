@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { hasScreenFinish } from "#/doc/finishSettings";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
@@ -743,6 +744,13 @@ export const ExportDocDialog = ({
 										Exports as MP4, or WebM where the browser can't make MP4.
 										{doc.background.isTransparent &&
 											" Video can't be transparent, so the background color is filled in."}
+									</Hint>
+								)}
+
+								{(format.id === "gif" || format.id === "animatedSvg") && hasScreenFinish(doc) && (
+									<Hint>
+										The Screen finish makes {format.id === "gif" ? "a GIF" : "an animated SVG"}{" "}
+										large. {canExportVideo() && "A video is smaller."}
 									</Hint>
 								)}
 
