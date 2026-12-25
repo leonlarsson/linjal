@@ -14,6 +14,8 @@ export const {
 	last: lastSlice,
 	opening: openingSlice,
 	keep: keepSlice,
+	linkInHand: sliceLinkInHand,
+	startAnew: startSliceAnew,
 } = playInHand<TSlice>({
 	name: "slicePage",
 	key: SLICE_KEY,

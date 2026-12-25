@@ -1,6 +1,9 @@
+import { forgetHash } from "#/lib/forgetHash";
 import { keepOnHotReload } from "#/lib/hot";
 
+import { patternBrought } from "./patternBrought";
 import { arrivedAt, type IPictureHistory, startHistory } from "./pictureHistory";
+import { linkIfAny, setAside, stepsWithout } from "./startAnew";
 import { type ITabSteps, keepStepsIn, readStepsIn } from "./tabSteps";
 
 interface IPlayInHandOptions<T> {
@@ -74,5 +77,25 @@ export const playInHand = <T extends object>({
 		}
 		keepStepsIn(stepsKey, inHand, toLink);
 	};
-	return { page, last, opening, keep };
+	/** The link of the picture the page has, or had when it broke. */
+	const linkInHand = () => {
+		const inHand = now();
+		return inHand && linkIfAny(inHand.history.picture, toLink);
+	};
+	/**
+	 * The way out for a page whose picture can't be drawn, as `startWithNewPattern()` is for a
+	 * pattern: the first of these that isn't that one takes its place, those before it stay an undo
+	 * away, and its link is set aside.
+	 */
+	const startAnew = (pictures: [T, ...T[]]) => {
+		const broken = linkInHand();
+		setAside(`${key}SetAside`, broken);
+		const picture = pictures.find((one) => toLink(one) !== broken) ?? pictures[0];
+		const steps = stepsWithout(broken, now() ?? { history: null, linked: null }, picture, toLink);
+		Object.assign(page, steps);
+		patternBrought.picture = null;
+		keep(steps);
+		forgetHash();
+	};
+	return { page, last, opening, keep, linkInHand, startAnew };
 };

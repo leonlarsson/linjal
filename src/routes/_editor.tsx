@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { AppShell } from "#/ui/AppShell";
+import { EditorErrorScreen } from "#/ui/EditorErrorScreen";
 
 // The editor, for its own address and the links it opens (/template/<id>, /d/<id>): one route
 // around them all, so going from a link back to / (Edit a copy, Close) leaves the editor as it is
@@ -10,6 +11,7 @@ import { AppShell } from "#/ui/AppShell";
 export const Route = createFileRoute("/_editor")({
 	ssr: "data-only",
 	component: EditorPage,
+	errorComponent: EditorErrorScreen,
 });
 
 function EditorPage() {

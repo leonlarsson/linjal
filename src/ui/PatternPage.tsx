@@ -25,7 +25,7 @@ import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
 import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
 import { addressOfExample } from "#/editor/exampleLinks";
-import { firstPattern } from "#/editor/firstPatterns";
+import { FIRST_SIZE, firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { patternBrought } from "#/editor/patternBrought";
 import {
@@ -64,6 +64,7 @@ import {
 	startHistory,
 } from "#/editor/pictureHistory";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
+import { startWithNewPattern } from "#/editor/startAnew";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { SHARE_KINDS } from "#/lib/shares";
@@ -118,6 +119,7 @@ import {
 	Throws,
 } from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
+import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
@@ -216,8 +218,7 @@ const openingOf = (): IOpening => {
 	const fallback = {
 		settings: firstPattern(),
 		grid: DEFAULT_GRID,
-		width: SIZES[0].width,
-		height: SIZES[0].height,
+		...FIRST_SIZE,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
 	const inHand = patternInHand(fallback);
@@ -347,7 +348,12 @@ const drawGrid = (
 	const drawSome = () => {
 		const start = performance.now();
 		while (waiting.length > 0 && performance.now() - start < FRAME_BUDGET_MS) {
-			waiting.shift()?.();
+			try {
+				waiting.shift()?.();
+			} catch (error) {
+				// One tile that can't be drawn stays empty, and the others are drawn all the same.
+				console.error(error);
+			}
 		}
 		if (waiting.length > 0) {
 			frame = requestAnimationFrame(drawSome);
@@ -1069,6 +1075,13 @@ export const PatternView = ({
 		startsAt,
 	);
 	const { look, control } = useTilesLook(picture);
+	const controls = (
+		<>
+			<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>
+
+			{look && control}
+		</>
+	);
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -1114,22 +1127,18 @@ export const PatternView = ({
 				</ViewNote>
 
 				<main className={styles.viewMain}>
-					<Preview
-						picture={shownPicture}
-						pickedTile={null}
-						controls={
-							<>
-								<span className={styles.viewSize}>{`${whole.width} × ${whole.height}`}</span>
-
-								{look && control}
-							</>
-						}
-						player={player}
-						loop={loop}
-						isPlaying={isPlaying}
-						isHeld={isHeld}
-						tiles={look}
-					/>
+					<PictureBoundary picture={shownPicture} controls={controls} player={player}>
+						<Preview
+							picture={shownPicture}
+							pickedTile={null}
+							controls={controls}
+							player={player}
+							loop={loop}
+							isPlaying={isPlaying}
+							isHeld={isHeld}
+							tiles={look}
+						/>
+					</PictureBoundary>
 				</main>
 			</div>
 
@@ -1143,11 +1152,22 @@ interface IPatternPageProps {
 	sharedId?: string;
 }
 
-export const PatternPage = ({ sharedId }: IPatternPageProps) =>
-	sharedId ? <SharedPatternView id={sharedId} /> : <OwnPatternPage />;
+export const PatternPage = ({ sharedId }: IPatternPageProps) => {
+	// Each start over is a page of its own, which opens as a visit does.
+	const [start, setStart] = useState(0);
+	const startAnew = () => {
+		startWithNewPattern();
+		setStart(start + 1);
+	};
+	return sharedId ? (
+		<SharedPatternView id={sharedId} />
+	) : (
+		<OwnPatternPage key={start} onStartAnew={startAnew} />
+	);
+};
 
 /** The generator: the settings beside the picture, kept in this browser as it changes. */
-const OwnPatternPage = () => {
+const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy, endCrop } =
@@ -1923,41 +1943,48 @@ const OwnPatternPage = () => {
 				</aside>
 
 				<main className={styles.main}>
-					{view === "variations" && !grid.enabled ? (
-						<PatternVariations
-							picture={shownPicture}
-							loop={loop}
-							settings={settings}
-							onTake={takeVariation}
-							earlier={earlier}
-							later={later}
-							onStep={({ picture: to, by }) => step(to, () => stepBy(by))}
-							controls={pictureControls}
-							player={player}
-						/>
-					) : (
-						<Preview
-							picture={shownPicture}
-							pickedTile={tile}
-							onPickTile={setPickedTile}
-							controls={pictureControls}
-							player={player}
-							loop={loop}
-							isPlaying={isPlaying}
-							isHeld={isHeld}
-							placing={placing}
-							grips={showsHandles && (tile !== null || !grid.enabled) ? grips : undefined}
-							cropping={cropping}
-							handles={{
-								areShown: showsHandles,
-								onChange: (shows) => {
-									setShowsHandles(shows);
-									rememberShowsHandles(shows);
-								},
-							}}
-							tiles={tilesLook}
-						/>
-					)}
+					<PictureBoundary
+						picture={shownPicture}
+						controls={pictureControls}
+						player={player}
+						onStartAnew={onStartAnew}
+					>
+						{view === "variations" && !grid.enabled ? (
+							<PatternVariations
+								picture={shownPicture}
+								loop={loop}
+								settings={settings}
+								onTake={takeVariation}
+								earlier={earlier}
+								later={later}
+								onStep={({ picture: to, by }) => step(to, () => stepBy(by))}
+								controls={pictureControls}
+								player={player}
+							/>
+						) : (
+							<Preview
+								picture={shownPicture}
+								pickedTile={tile}
+								onPickTile={setPickedTile}
+								controls={pictureControls}
+								player={player}
+								loop={loop}
+								isPlaying={isPlaying}
+								isHeld={isHeld}
+								placing={placing}
+								grips={showsHandles && (tile !== null || !grid.enabled) ? grips : undefined}
+								cropping={cropping}
+								handles={{
+									areShown: showsHandles,
+									onChange: (shows) => {
+										setShowsHandles(shows);
+										rememberShowsHandles(shows);
+									},
+								}}
+								tiles={tilesLook}
+							/>
+						)}
+					</PictureBoundary>
 				</main>
 			</div>
 

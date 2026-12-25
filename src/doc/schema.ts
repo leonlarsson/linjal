@@ -186,9 +186,9 @@ export const StrokeSchema = z.object({
 	cap: z.enum(["butt", "round", "square"]).default("round"),
 	join: z.enum(["miter", "round", "bevel"]).default("round"),
 	/** Length of each dash; 0 draws a solid line. */
-	dashLength: z.number().min(0).max(1000).default(0),
+	dashLength: z.number().min(0).max(5000).default(0),
 	/** The space between dashes; 0 uses the dash's own length. */
-	dashGap: z.number().min(0).max(1000).default(0),
+	dashGap: z.number().min(0).max(5000).default(0),
 	/** Slides the dashes along the line. Animate it for marching dashes. */
 	dashOffset: z.number().default(0),
 	/** Where the visible part of the line starts and ends, as shares of its whole length. */

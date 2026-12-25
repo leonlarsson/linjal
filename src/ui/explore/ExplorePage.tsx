@@ -3,7 +3,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStor
 
 import { patternKindOf } from "#/doc/patterns";
 import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore";
-import { keptTrail } from "#/editor/exploreInHand";
+import { trailWhereLeft } from "#/editor/exploreInHand";
 import { patternBrought } from "#/editor/patternBrought";
 import {
 	DEFAULT_GRID,
@@ -17,6 +17,7 @@ import { notify, notifyUnreadableLink } from "#/editor/toasts";
 import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
+import { forgetHash } from "#/lib/forgetHash";
 import { seedOfText } from "#/lib/seedText";
 import { openExploreStudio } from "#/render/exploreStudio";
 
@@ -98,18 +99,6 @@ const linkedPicture = () => patternFromLink(window.location.hash, FIRST_TRAIL.st
 const sayIfGrid = (come: IPatternPicture | null) => {
 	if (come?.grid.enabled) {
 		notify("That was a grid of patterns", "Explore starts from one, so this is its first.");
-	}
-};
-
-/** The trail someone was on, at the wall that's where the browser is in its history. */
-const trailWhereLeft = (): ITrail | null => {
-	const key = window.history.state?.exploreAt;
-	return typeof key === "string" ? keptTrail(key, FIRST_TRAIL.steps[0]) : null;
-};
-
-const forgetHash = () => {
-	if (window.location.hash) {
-		window.history.replaceState(window.history.state, "", window.location.pathname);
 	}
 };
 
@@ -231,7 +220,9 @@ export const ExplorePage = () => {
 	useLayoutEffect(() => {
 		come.current ??= patternBrought.picture ?? linkedPicture();
 		patternBrought.picture = null;
-		const opening = come.current ? trailTowards(come.current) : trailWhereLeft();
+		const opening = come.current
+			? trailTowards(come.current)
+			: trailWhereLeft(FIRST_TRAIL.steps[0]);
 		if (opening) {
 			view.openAt(opening);
 		}

@@ -28,6 +28,7 @@ import {
 import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
+import { forgetHash } from "#/lib/forgetHash";
 import { keepSlicePicture } from "#/lib/keptSlice";
 import { readAsAddress } from "#/lib/readAsAddress";
 import { drawSlice, onceShownFine, wantPictures } from "#/render/sliceDraw";
@@ -258,9 +259,7 @@ const SliceInHand = ({
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
 		// The address stays the page's own; Copy link is where a picture's link is made.
-		if (window.location.hash) {
-			window.history.replaceState(window.history.state, "", window.location.pathname);
-		}
+		forgetHash();
 	}, []);
 	useEffect(() => {
 		slicePage.linked = linked;
@@ -311,7 +310,7 @@ const SliceInHand = ({
 			} else {
 				notifyUnreadableLink("picture");
 			}
-			window.history.replaceState(window.history.state, "", window.location.pathname);
+			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
 		return () => window.removeEventListener("hashchange", arrive);

@@ -1,13 +1,15 @@
 import { APP_NAME } from "#/lib/app";
+import { forgetHash } from "#/lib/forgetHash";
 
 import { hereOf, type IExploreStep, type ITrail, wallKeyOf } from "./explore";
+import { patternBrought } from "./patternBrought";
 import { heldOfLink, type IPatternPicture, patternToLink, pictureOfHeld } from "./patternLink";
 
 /**
  * Where someone has been in Explore, kept for as long as the tab is: a reload, or the browser's
  * Back to it, is on the same wall. A new visit starts on the first one.
  */
-const TRAIL_KEY = `${APP_NAME.toLowerCase()}:exploreTrail`;
+export const TRAIL_KEY = `${APP_NAME.toLowerCase()}:exploreTrail`;
 
 /** A step with its pattern as its link holds it. */
 type TKeptStep = Omit<IExploreStep, "picture"> & { held?: unknown };
@@ -45,6 +47,23 @@ export const keptTrail = (key: string, first: IExploreStep): ITrail | null => {
 	} catch {
 		return null;
 	}
+};
+
+/** The trail someone was on, at the wall that's where the browser is in its history. */
+export const trailWhereLeft = (first: IExploreStep): ITrail | null => {
+	const key = window.history.state?.exploreAt;
+	return typeof key === "string" ? keptTrail(key, first) : null;
+};
+
+/** Lets go of the trail, so the page starts over on its first wall: the way out for one that broke. */
+export const startOver = () => {
+	try {
+		window.sessionStorage.removeItem(TRAIL_KEY);
+	} catch {
+		// A browser that keeps nothing starts over by itself.
+	}
+	patternBrought.picture = null;
+	forgetHash();
 };
 
 export const keyOfTrail = (trail: ITrail) => wallKeyOf(hereOf(trail));
