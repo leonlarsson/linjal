@@ -30,7 +30,7 @@ describe("many marks as one entry", () => {
 });
 
 describe("many level lines as one entry", () => {
-	const rows: TPath = [["R", Float32Array.from([2, 10, 4, 6, 7, 8])]];
+	const rows: TPath = [["R", Float32Array.from([2, 10, 4, 6, 7, 8]), false]];
 	const plain: TPath = [
 		["M", 2, 4],
 		["L", 10, 4],

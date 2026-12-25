@@ -6,7 +6,8 @@ import { round, type TVec } from "#/lib/math";
  * "D" is many marks alike: their outline, how large they are, and where each one's middle is, two
  * numbers a mark in one array, so a picture of twenty thousand specks is one entry, light to
  * keep and quick to hand from a worker to the page. "R" is many level lines (pixel art's rows),
- * three numbers a line: where it starts and ends across, and how far down it is.
+ * three numbers a line: where it starts and ends across, and how far down it is. The last of it says
+ * whether some lie right under others and touch, as pixel art's do, or all are lines by themselves.
  */
 export type TMarkOutline = "circle" | "square" | "diamond" | "cross";
 
@@ -17,7 +18,7 @@ export type TSegment =
 	| ["Z"]
 	| ["O", number, number, number]
 	| ["D", TMarkOutline, number, Float64Array]
-	| ["R", Float32Array];
+	| ["R", Float32Array, boolean];
 
 export type TPath = TSegment[];
 

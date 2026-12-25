@@ -2017,7 +2017,7 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
-	return meets || edges.length >= MANY_ROWS ? [["R", rows]] : null;
+	return meets || edges.length >= MANY_ROWS ? [["R", rows, meets]] : null;
 };
 
 /**

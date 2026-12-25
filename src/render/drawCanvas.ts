@@ -403,11 +403,14 @@ const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	ctx.stroke();
 };
 
+/** Whether a path is level rows that touch: lines apart from each other would only get bolder. */
+const hasRowsThatMeet = ([first]: TPath) => first?.[0] === "R" && first[2];
+
 /**
  * Whether a group is pixel art's rows and nothing else, each now less than a pixel tall. `depth` is
  * how many of the groups drawn as one that it's in are being drawn already.
  */
-const hasSmallRows = (
+export const hasSmallRows = (
 	{ items, glow, opacity, blend, clips, layers }: IDrawGroup,
 	view: TMatrix,
 	depth: number,
@@ -426,7 +429,7 @@ const hasSmallRows = (
 		(layers?.length ?? 0) <= depth &&
 		stroke.width * scaleOf(multiply(view, items[0].matrix)) < 1 - 1e-6 &&
 		isOpaque(stroke.paint) &&
-		items[0].path[0]?.[0] === "R"
+		hasRowsThatMeet(items[0].path)
 	);
 };
 
