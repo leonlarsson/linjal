@@ -3268,7 +3268,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 		}
 	}
 	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
-	await page.waitForURL((url) => url.pathname === "/editor");
+	await page.waitForURL((url) => url.pathname === "/");
 });
 
 test("the Editor | Patterns switch goes between the two, back to the pattern last shown", async ({
@@ -3293,7 +3293,7 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	});
 	await page.waitForTimeout(600);
 	await pages.getByRole("link", { name: "Editor" }).click();
-	await page.waitForURL((url) => url.pathname === "/editor");
+	await page.waitForURL((url) => url.pathname === "/");
 	const back = page.getByRole("navigation", { name: "Pages" });
 	await expect(back.getByText("Editor")).toHaveAttribute("aria-current", "page");
 	// Neither way loads the page again: something left on it is still there after.
@@ -3308,7 +3308,7 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 		.getByRole("navigation", { name: "Pages" })
 		.getByRole("link", { name: "Editor" })
 		.click();
-	await page.waitForURL((url) => url.pathname === "/editor");
+	await page.waitForURL((url) => url.pathname === "/");
 	expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed)).toBe(true);
 	expect(await page.evaluate(() => (window as { emptyFrames?: number }).emptyFrames)).toBe(0);
 });
@@ -3672,7 +3672,7 @@ test("Share this document makes a public link that opens the document, and Stop 
 	await gone.goto(new URL(url).pathname);
 	await expect(gone.getByText("This link doesn't open")).toBeVisible({ timeout: 20_000 });
 	await gone.getByRole("button", { name: "Go to the editor" }).click();
-	await expect.poll(() => new URL(gone.url()).pathname).toBe("/");
+	await expect.poll(() => new URL(gone.url()).pathname).toBe("/editor");
 	await expect(gone.locator("canvas, [data-home]").first()).toBeVisible();
 });
 
