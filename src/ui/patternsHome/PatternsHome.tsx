@@ -19,7 +19,6 @@ import { stripOf } from "./ColorStrip";
 import { ExampleTiles } from "./ExampleTiles";
 import { KindTiles } from "./KindTiles";
 import { MODES } from "./modes";
-import { PlayTiles } from "./PlayTiles";
 import { PrintRoom } from "./PrintRoom";
 import { Signs, signsPaint } from "./Signs";
 import { useInHand } from "./useInHand";
@@ -92,8 +91,6 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 				<KindTiles />
 
 				<ExampleTiles examples={examples} />
-
-				<PlayTiles />
 			</div>
 		</div>
 	);
