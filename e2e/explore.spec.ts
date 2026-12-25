@@ -64,6 +64,32 @@ test("has only what's asked for round a pattern, from there on in", async ({ pag
 	await expectAt(page, WALL);
 });
 
+test("keeps what the six differ in, and all that's further in, on the way forward again", async ({
+	page,
+}) => {
+	await open(page);
+	await page.locator("[data-tile='wall-prism']").click();
+	await expectAt(page, "wall-prism");
+	await page.getByRole("button", { name: /differ in/ }).click();
+	await page.getByRole("menuitemradio", { name: "Colors" }).click();
+	const near = page.locator("[data-tile^='wall-prism:'][data-tile$='-colors/1']");
+	await expect(near).toBeVisible({ timeout: 20_000 });
+	await expectAt(page, "wall-prism");
+	const id = (await near.getAttribute("data-tile")) ?? "";
+	await near.click();
+	await expectAt(page, id);
+	await page.goBack();
+	await expectAt(page, "wall-prism");
+	await page.goBack();
+	await expectAt(page, WALL);
+	await page.goForward();
+	await expectAt(page, "wall-prism");
+	await expect(page.getByRole("button", { name: "differ in: Colors" })).toBeVisible();
+	await expect(page.locator(`[data-tile='${id}']`)).toBeVisible();
+	await page.goForward();
+	await expectAt(page, id);
+});
+
 test("starts from the generator's pattern, and hands back the one that's gone to", async ({
 	page,
 }) => {
