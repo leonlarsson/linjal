@@ -64,6 +64,8 @@ const toneAt = (tones: ITone[], share: number) => {
 	return tones.at(-1)?.at ?? 0;
 };
 
+/** A picture whose tones all lie within this is of one color. */
+const ONE_COLOR = 0.02;
 /** Tones no further apart than this are one, or so great a share of all there is where that's less. */
 const ALIKE = 0.05;
 const ALIKE_SHARE = 0.2;
@@ -92,9 +94,13 @@ export const coversOf = (
 	const tones = colors
 		.map(({ color, share }) => ({ at: placeOf(color), share: share / whole }))
 		.sort((one, other) => one.at - other.at);
-	const [light, dark] = [toneAt(tones, 0.004), toneAt(tones, 0.996)];
+	let [light, dark] = [toneAt(tones, 0.004), toneAt(tones, 0.996)];
+	if (dark - light < ONE_COLOR && bare <= BARE_GROUND) {
+		// So few marks on a ground are still what there is to print, not a stray tone to pass over.
+		[light, dark] = [tones[0].at, tones[tones.length - 1].at];
+	}
 	const reach = dark - light;
-	if (reach < 0.02) {
+	if (reach < ONE_COLOR) {
 		// One color alone: all of it prints, on whatever is bare.
 		return () => (bare > BARE_GROUND || prints !== "auto" ? 1 : USUAL_COVER);
 	}
