@@ -20,45 +20,17 @@
 	pointer-events: none;
 }
 
-/* A wide room: the near three in a column at the left, those further off at the right, both as tall
-   as the one in the middle. */
+/* Where one of the wall's pictures is. The near three are its column 0, those further off its
+   column 1, each from the top; what that comes to is each room's own, below. */
 .place {
-	--edge: 28px;
-	--apart: 26px;
-	--gap: 22px;
-	--middle-height: min(
-		(100cqw - 2 * var(--edge) - 2 * var(--apart) + 4 / 3 * var(--shape) * var(--gap)) /
-		(5 / 3 * var(--shape)),
-		100cqh -
-		2 *
-		var(--edge)
-	);
-	--middle-width: calc(var(--middle-height) * var(--shape));
-	--small-height: calc((var(--middle-height) - 2 * var(--gap)) / 3);
-	--small-width: calc(var(--small-height) * var(--shape));
 	--middle-left: calc((100cqw - var(--middle-width)) / 2);
 	--middle-top: calc((100cqh - var(--middle-height)) / 2);
 	--column: 0;
 	--row: 0;
 
 	position: absolute;
-	left: calc(
-		var(--middle-left) -
-		var(--apart) -
-		var(--small-width) +
-		var(--column) *
-		(var(--middle-width) + var(--small-width) + 2 * var(--apart))
-	);
-	top: calc(var(--middle-top) + var(--row) * (var(--small-height) + var(--gap)));
 	width: var(--small-width);
 	height: var(--small-height);
-}
-
-.place[data-spot="middle"] {
-	left: var(--middle-left);
-	top: var(--middle-top);
-	width: var(--middle-width);
-	height: var(--middle-height);
 }
 
 .place:is([data-spot="1"], [data-spot="4"]) {
@@ -73,9 +45,53 @@
 	--column: 1;
 }
 
+/* A wide room is filled from edge to edge, so the wall is seen to go on: two at either side, as
+   large as it takes to reach the edges, and one over and one under the middle one, as large as that.
+   All six are cut off by the window. */
+@container explore (min-aspect-ratio: 1001 / 1000) {
+	.place {
+		--gap: clamp(12px, 1.5cqw, 30px);
+		--middle-width: min(58cqw, 66cqh * var(--shape));
+		--middle-height: calc(var(--middle-width) / var(--shape));
+		--small-height: max(
+			(100cqh - var(--gap)) /
+			2,
+			(var(--middle-left) - var(--gap) + 8px) /
+			var(--shape)
+		);
+		--small-width: calc(var(--small-height) * var(--shape));
+
+		left: calc(
+			var(--middle-left) -
+			var(--gap) -
+			var(--small-width) +
+			var(--column) *
+			(var(--middle-width) + var(--small-width) + 2 * var(--gap))
+		);
+		top: calc(
+			50cqh -
+			var(--gap) /
+			2 -
+			var(--small-height) +
+			var(--row) *
+			(var(--small-height) + var(--gap))
+		);
+	}
+
+	.place:is([data-spot="2"], [data-spot="5"]) {
+		left: var(--middle-left);
+		top: calc(var(--middle-top) + (2 * var(--column) - 1) * (var(--middle-height) + var(--gap)));
+		width: var(--middle-width);
+		height: var(--middle-height);
+	}
+}
+
 /* A room taller than it's wide: the near three over it, the others under. */
 @container explore (max-aspect-ratio: 1 / 1) {
 	.place {
+		--edge: 28px;
+		--apart: 26px;
+		--gap: 22px;
 		--middle-width: min(
 			100cqw -
 			2 *
@@ -138,6 +154,14 @@
 			(var(--small-height) + var(--gap))
 		);
 	}
+}
+
+/* After the rooms, which it goes by whichever it is. */
+.place[data-spot="middle"] {
+	left: var(--middle-left);
+	top: var(--middle-top);
+	width: var(--middle-width);
+	height: var(--middle-height);
 }
 
 .tile {

@@ -28,15 +28,17 @@ const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /** How wide each is, in pixels, and how finely it's saved. */
 const SIZES = {
-	small: { width: 640, quality: 0.82 },
+	small: { width: 960, quality: 0.78 },
 	large: { width: 1600, quality: 0.84 },
-	relative: { width: 480, quality: 0.78 },
+	relative: { width: 800, quality: 0.72 },
 };
+/** How wide a variation is drawn to be judged: another width would pick others. */
+const LOOK_WIDTH = 480;
 
 /** Run in the app's page: one of the seven, drawn, and the six round it. */
 const wallIn = (app, id) =>
 	app.evaluate(
-		async ({ example: wanted, sizes }) => {
+		async ({ example: wanted, sizes, lookWidth }) => {
 			const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 			const { heldOfLink, patternToLink } = await import("/src/editor/patternLink.ts");
 			const { pickVariations } = await import("/src/doc/patternVariations.ts");
@@ -54,7 +56,7 @@ const wallIn = (app, id) =>
 			};
 			const lookAt = async (settings) => {
 				const { picture: one } = stepOfVariation(from, { settings, change: "" }, 0);
-				return (await drawVariation(stillOf(one), sizes.relative.width)).look;
+				return (await drawVariation(stillOf(one), lookWidth)).look;
 			};
 			const six = await pickVariations(
 				picture.settings,
@@ -82,7 +84,7 @@ const wallIn = (app, id) =>
 				relatives,
 			};
 		},
-		{ example: id, sizes: SIZES },
+		{ example: id, sizes: SIZES, lookWidth: LOOK_WIDTH },
 	);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });

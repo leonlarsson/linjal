@@ -16,11 +16,21 @@
 				"lineWidth": 1,
 				"lineColor": null,
 				"lineStyle": "solid",
-				"colors": ["#fde2c8", "#e8b7a4", "#b98299", "#735a86", "#33335f", "#12142e"],
+				"colors": [
+					"#fde2c8",
+					"#e8b7a4",
+					"#b98299",
+					"#735a86",
+					"#33335f",
+					"#12142e"
+				],
 				"margin": 0,
 				"variant": "",
 				"markShape": "mixed",
-				"center": [0.5, 0.5],
+				"center": [
+					0.5,
+					0.5
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 9,
@@ -73,11 +83,20 @@
 				"lineWidth": 1.5,
 				"lineColor": "#f1f5f9",
 				"lineStyle": "solid",
-				"colors": ["#020b16", "#06264a", "#0c4a7a", "#2f86b8", "#a9dcf0"],
+				"colors": [
+					"#020b16",
+					"#06264a",
+					"#0c4a7a",
+					"#2f86b8",
+					"#a9dcf0"
+				],
 				"margin": 0,
 				"variant": "",
 				"markShape": "mixed",
-				"center": [0.5, 0.5],
+				"center": [
+					0.5,
+					0.5
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 5,
@@ -195,7 +214,10 @@
 				"margin": 0,
 				"variant": "",
 				"markShape": "mixed",
-				"center": [0.5, 0.5],
+				"center": [
+					0.5,
+					0.5
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 4,
@@ -270,11 +292,18 @@
 				"lineWidth": 1,
 				"lineColor": null,
 				"lineStyle": "solid",
-				"colors": ["#15203a", "#22355e", "#5f86c9"],
+				"colors": [
+					"#15203a",
+					"#22355e",
+					"#5f86c9"
+				],
 				"margin": 0,
 				"variant": "stripes",
 				"markShape": "mixed",
-				"center": [0.5, 0.5],
+				"center": [
+					0.5,
+					0.5
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 1,
@@ -456,11 +485,20 @@
 				"lineWidth": 1,
 				"lineColor": null,
 				"lineStyle": "solid",
-				"colors": ["#ffe9c7", "#ff9a5a", "#d1345b", "#4a1450", "#14082a"],
+				"colors": [
+					"#ffe9c7",
+					"#ff9a5a",
+					"#d1345b",
+					"#4a1450",
+					"#14082a"
+				],
 				"margin": 0,
 				"variant": "",
 				"markShape": "mixed",
-				"center": [0.72, 0.25],
+				"center": [
+					0.72,
+					0.25
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 12,
@@ -528,7 +566,10 @@
 				"margin": 0,
 				"variant": "",
 				"markShape": "circle",
-				"center": [0.5, 0.55],
+				"center": [
+					0.5,
+					0.55
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 3,
@@ -603,11 +644,19 @@
 				"lineWidth": 1,
 				"lineColor": null,
 				"lineStyle": "solid",
-				"colors": ["#0c1024", "#ffd9a0", "#ff7a59", "#8d3cff"],
+				"colors": [
+					"#0c1024",
+					"#ffd9a0",
+					"#ff7a59",
+					"#8d3cff"
+				],
 				"margin": 0,
 				"variant": "switchback",
 				"markShape": "mixed",
-				"center": [0.5, 0.5],
+				"center": [
+					0.5,
+					0.5
+				],
 				"twist": 0,
 				"cellGap": 0,
 				"seed": 1,

@@ -247,8 +247,11 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		measured.set(key, places);
 		const pixels = Math.min(window.devicePixelRatio || 1, 2);
 		studio.setWidths({
-			// Fine enough to come a good way closer before the large one is there.
-			small: Math.min(Math.max(Math.round(six[0].width * pixels * 1.9), 320), 960),
+			// Fine enough to come a good way closer, or all of it, before the large one is there.
+			small: Math.min(
+				Math.max(Math.round(Math.min(six[0].width * 1.9, middle.width) * pixels), 320),
+				1280,
+			),
 			large: Math.min(Math.round(fillOf(places).width * pixels), 2560),
 		});
 		return places;
@@ -556,7 +559,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				: aim?.kind === "six"
 					? places.middle.width / places.six[aim.place].width
 					: 2.5;
-		return Math.log(zoomBy) / Math.log(Math.max(whole, 1.3));
+		// One nearly as large as the middle one takes as much of a scroll to go into as a small one.
+		return Math.log(zoomBy) / Math.log(Math.max(whole, aim?.kind === "six" ? 2.8 : 1.3));
 	};
 
 	/** Closer or further by so many times, as the wheel or two fingers ask. */

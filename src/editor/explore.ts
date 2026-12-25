@@ -6,7 +6,7 @@ import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 
 /**
  * Explore: walls within walls. A wall is one pattern, large, with six round it, each a step away:
- * the near ones at its left and those further off at its right (`doc/patternVariations.ts`). Going
+ * three near it and three further off (`doc/patternVariations.ts`). Going
  * to one of the six makes it the large one of a wall of its own, for as long as someone likes.
  * Where it's been is a trail, which is gone back along the way it was come.
  */

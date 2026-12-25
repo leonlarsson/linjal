@@ -83,6 +83,33 @@ describe("moving between two of Explore's walls", () => {
 		}
 	});
 
+	it("comes closer on the way to one nearly as large, whose own six close in from outside", () => {
+		const wide: IWallPlaces = {
+			...PLACES,
+			six: [
+				{ x: -71, y: 206, width: 706 },
+				{ x: -71, y: 624, width: 706 },
+				{ x: 720, y: -73, width: 830 },
+				{ x: 1511, y: 206, width: 706 },
+				{ x: 1511, y: 624, width: 706 },
+				{ x: 720, y: 903, width: 830 },
+			],
+		};
+		for (const place of wide.six.keys()) {
+			const aim = { kind: "six", place } as const;
+			isAt(posesAt(wide, aim, 0).six[place], wide.six[place]);
+			isAt(posesAt(wide, aim, 1).six[place], wide.middle);
+			const halfway = posesAt(wide, aim, 0.5);
+			expect(halfway.six[place].width).toBeGreaterThan(wide.middle.width * 1.05);
+			// Never one over another: those left behind are gone as the new ones come.
+			const { middle, next } = posesAt(wide, aim, 0.6);
+			expect(middle.opacity).toBeLessThan(0.01);
+			expect(Math.abs(next[2].y - posesAt(wide, aim, 0.6).six[place].y)).toBeGreaterThan(
+				(next[2].width + posesAt(wide, aim, 0.6).six[place].width) / 2 / SHAPE,
+			);
+		}
+	});
+
 	it("fills the window with the one in the middle, and leaves nothing bare", () => {
 		const { middle, six } = posesAt(PLACES, { kind: "fill" }, 1);
 		isAt(middle, fillOf(PLACES));

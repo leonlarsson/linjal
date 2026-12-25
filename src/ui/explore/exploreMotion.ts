@@ -2,9 +2,9 @@ import type { ISize } from "#/doc/artboard";
 
 /**
  * Where everything on Explore's walls is while it moves between two of them, worked out from how
- * far along it is (0 on the wall it leaves, 1 on the one it comes to). Going in is a plain zoom
- * round one fixed point, as if the wall came closer: the pattern gone to grows to the middle, the
- * others pass by at the edges, and its own six come out from behind it. Going out is the same
+ * far along it is (0 on the wall it leaves, 1 on the one it comes to). Going in is as if
+ * the wall came closer: the pattern gone to grows to the middle, the others pass by at the edges, and
+ * its own six come out from behind it. Going out is the same
  * backwards. Nothing here is drawn or measured, only counted.
  */
 
@@ -70,12 +70,23 @@ export const zoomedBetween = (from: IPlace, to: IPlace, t: number): IPlace => {
 	};
 };
 
+/**
+ * How much closer it comes on the way to one of the six than where it ends. On a wide wall they're
+ * nearly as large as the one in the middle, and without this going in would be only a slide.
+ */
+const SWELL = 0.32;
 /** How much further off than the zoom alone takes them those left behind go, so they clear the room. */
 const PASSING = 0.45;
-/** How much closer to the one they're round the six start, tucked in behind it. */
-const TUCKED = 0.5;
+/**
+ * How far out the six of the next wall start, beside where they end. Small ones are tucked in behind
+ * the one they're round. Large ones would lie over each other there, so they close in from outside.
+ */
+const STARTS_OUT = { small: 0.5, large: 1.16 };
 /** How much larger a wall that's swapped for another gets as it goes. */
 const SWAP_ZOOM = 2;
+
+/** How nearly as large as the middle one the six are: 1 for as large, 0 for half that or less. */
+const largenessOf = ({ middle, six }: IWallPlaces) => clamp(2 - middle.width / six[0].width);
 
 /** `other` is the wall it's swapped for, whose pictures may be of another shape. */
 export const posesAt = (
@@ -101,11 +112,14 @@ export const posesAt = (
 			: aim.kind === "six"
 				? middle
 				: { ...middle, width: middle.width * SWAP_ZOOM };
-	const now = zoomedBetween(from, to, t);
+	const straight = zoomedBetween(from, to, t);
+	const swell =
+		aim.kind === "six" ? SWELL * largenessOf(places) * Math.sin(Math.PI * clamp(t)) ** 2 : 0;
+	const now = { ...straight, width: straight.width * (1 + swell) };
 	const scale = now.width / from.width;
 	const passed = 1 + PASSING * between(t, 0, 1);
 	const isFilling = aim.kind === "fill";
-	const gone = isFilling ? between(t, 0.35, 0.95) : between(t, 0.12, 0.6);
+	const gone = isFilling ? between(t, 0.35, 0.95) : between(t, 0.12, 0.58);
 	/** One left behind: as far from the one gone to as the zoom puts it, and further. */
 	const leftBehind = (one: IPlace): IPose => ({
 		x: now.x + (one.x - from.x) * scale * passed,
@@ -118,7 +132,9 @@ export const posesAt = (
 	const { middle: nextMiddle, six: nextSix } = isSwap ? other : places;
 	const round = isSwap ? nextMiddle : now;
 	const share = isSwap ? 0.7 + 0.3 * between(t, 0, 1) : now.width / middle.width;
-	const out = TUCKED + (1 - TUCKED) * between(t, 0.35, 1);
+	const start =
+		STARTS_OUT.small + (STARTS_OUT.large - STARTS_OUT.small) * largenessOf(isSwap ? other : places);
+	const out = start + (1 - start) * between(t, 0.35, 1);
 	return {
 		// The very picture that's going into stays whole all the way.
 		middle: isFilling
@@ -135,7 +151,7 @@ export const posesAt = (
 					x: round.x + (one.x - nextMiddle.x) * share * out,
 					y: round.y + (one.y - nextMiddle.y) * share * out,
 					width: one.width * share,
-					opacity: between(t, 0.4, 0.85),
+					opacity: between(t, 0.48, 0.9),
 				})),
 		swapped: isSwap ? { ...nextMiddle, opacity: between(t, 0.1, 0.7) } : null,
 	};

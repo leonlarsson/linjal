@@ -38,10 +38,10 @@ test("goes into a pattern by the wheel, a click and the keys, and out again the 
 	await expect(page.locator("[data-tile='wall-prism:1/2']")).toBeVisible({ timeout: 20_000 });
 
 	await page.keyboard.press("ArrowRight");
-	await expect(page.locator("[data-tile='wall-prism:1/4']")).toBeFocused();
+	await expect(page.locator("[data-tile='wall-prism:1/3']")).toBeFocused();
 	await page.keyboard.press("Enter");
-	await expectAt(page, "wall-prism:1/4");
-	await expect(page.locator("[data-tile='wall-prism:1/4']")).toBeFocused();
+	await expectAt(page, "wall-prism:1/3");
+	await expect(page.locator("[data-tile='wall-prism:1/3']")).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expectAt(page, "wall-prism");
 	await page.keyboard.press("Escape");
