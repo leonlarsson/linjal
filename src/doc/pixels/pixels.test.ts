@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "../check";
 import { buildDisplayList } from "../displayList";
+import { plainIssues } from "../issues";
 import { newDocOf } from "../makers";
 import { startMotionSvg } from "../motionSvg";
 import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg";
 
-import { drawPixels, paintOf, pictureOf, placeAt } from "./draw";
+import { drawPixels, NOTHING, paintOf, pictureOf, placeAt } from "./draw";
 import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";
 import { SHADES } from "./ramps";
-import { colorIdsOf, isPaintLayer, newPixels, type TPixels } from "./schema";
+import { colorIdsOf, isPaintLayer, newPixels, PixelsSchema, type TPixels } from "./schema";
 import { pixelShape, pixelsAcross } from "./shape";
 import { TEXTURES } from "./textureList";
 import { drawOnce, type IToolOptions, newCanvas, reachOf, TOOLS, toolOf } from "./tools";
@@ -215,5 +216,47 @@ describe("a brush's tip", () => {
 				}
 			}
 		}
+	});
+});
+
+describe("paint written as rows", () => {
+	const withRows = (rows: string[]) => ({
+		width: 3,
+		height: 2,
+		frames: [{ id: "f1" }],
+		layers: [
+			{
+				id: "l1",
+				kind: "paint",
+				sheets: [
+					{
+						frameId: "f1",
+						paint: [{ x: 1, rows, marks: { r: "bloom 4", w: { color: "light", shade: 7 } } }],
+					},
+				],
+			},
+		],
+	});
+
+	it("is packed as it's read, each character the color it stands for", () => {
+		const pixels = PixelsSchema.parse(withRows(["r.", "rw"]));
+		const picture = pictureOf(pixels);
+		const ids = colorIdsOf(pixels);
+		const nameAt = (i: number) => {
+			const value = picture.at[i];
+			return value === NOTHING ? "" : `${ids[Math.floor(value / SHADES)]} ${value % SHADES}`;
+		};
+		expect([0, 1, 2, 3, 4, 5].map(nameAt)).toEqual(["", "bloom 4", "", "", "bloom 4", "light 7"]);
+		// Kept packed, and read back the same.
+		expect(PixelsSchema.parse(pixels)).toEqual(pixels);
+	});
+
+	it("says which character stands for nothing it was told of", () => {
+		const read = PixelsSchema.safeParse(withRows(["rx"]));
+		expect(
+			plainIssues(read.error?.issues ?? [])
+				.map(({ message }) => message)
+				.join(),
+		).toContain('"x"');
 	});
 });

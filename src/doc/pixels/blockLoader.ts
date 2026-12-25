@@ -60,7 +60,11 @@ export const blocksForUnknown = async (input: unknown) => {
 };
 
 /** Has them here if a document needs them. */
-export const blocksFor = async ({ shapes }: Pick<TDoc, "shapes">) => {
+export const blocksFor = async ({
+	shapes,
+}: {
+	shapes: Pick<TDoc["shapes"][number], "pixels">[];
+}) => {
 	if (shapes.some(({ pixels }) => pixels && hasBlocks(pixels))) {
 		await loadBlocks();
 	}

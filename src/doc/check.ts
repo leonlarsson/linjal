@@ -8,6 +8,7 @@ import {
 	surfaceOfProperty,
 } from "./animatable";
 import { matrixOfShape } from "./displayList";
+import { plainIssues } from "./issues";
 import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
@@ -284,11 +285,12 @@ export const checkDoc = (input: unknown): IDocCheck => {
 	}
 	const parsed = DocSchema.safeParse(input);
 	if (!parsed.success) {
-		const errors = parsed.error.issues
+		const issues = plainIssues(parsed.error.issues);
+		const errors = issues
 			.slice(0, MAX_LISTED)
 			.map((issue) => `${issue.path.join(".") || "(the document)"}: ${issue.message}`);
-		if (parsed.error.issues.length > MAX_LISTED) {
-			errors.push(`… and ${parsed.error.issues.length - MAX_LISTED} more.`);
+		if (issues.length > MAX_LISTED) {
+			errors.push(`… and ${issues.length - MAX_LISTED} more.`);
 		}
 		// The one mistake that isn't a mistake: the editor gives a document without an id one.
 		const onlyId = parsed.error.issues.every((issue) => issue.path.join(".") === "id");

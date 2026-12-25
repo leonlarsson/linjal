@@ -11,6 +11,7 @@ import {
 	SHADES,
 	type TColor,
 } from "./ramps";
+import { PaintRowsSchema } from "./written";
 
 /**
  * A pixel picture: what a shape holds in `pixels`, as a text holds its words in `text`. It's laid
@@ -92,6 +93,12 @@ export const PaintBoxSchema = z.looseObject({
 });
 export type TPaintBox = z.output<typeof PaintBoxSchema>;
 
+/** A sheet's paint: boxes, or some of them written as rows of characters, which are packed as they're read. */
+const PaintSchema = z
+	.array(z.union([PaintRowsSchema, PaintBoxSchema]))
+	.default([])
+	.transform((boxes): TPaintBox[] => boxes.flat());
+
 const layerShape = {
 	id: IdSchema,
 	name: z.string().max(80).default(""),
@@ -106,9 +113,7 @@ const layerShape = {
 const PaintLayerSchema = z.looseObject({
 	...layerShape,
 	kind: z.literal("paint"),
-	sheets: z
-		.array(z.looseObject({ frameId: IdSchema, paint: z.array(PaintBoxSchema).default([]) }))
-		.default([]),
+	sheets: z.array(z.looseObject({ frameId: IdSchema, paint: PaintSchema })).default([]),
 });
 export type TPaintLayer = z.output<typeof PaintLayerSchema>;
 
@@ -149,7 +154,8 @@ const LaterLayerSchema = z.looseObject({
 	kind: z
 		.string()
 		.max(24)
-		.refine((kind) => kind !== "paint" && kind !== "blocks"),
+		// Given up there, so what's said to be wrong with a painted layer is what's wrong with its paint.
+		.refine((kind) => kind !== "paint" && kind !== "blocks", { abort: true }),
 });
 
 export const PixelsSchema = z.looseObject({
