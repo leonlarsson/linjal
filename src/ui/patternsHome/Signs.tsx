@@ -21,13 +21,23 @@ const SIGNS = {
 	),
 	explore: (
 		<>
-			<circle cx="100" cy="100" r="86" />
+			<rect x="-51" y="-23" width="96" height="78" />
 
-			<circle cx="100" cy="100" r="62" />
+			<rect x="54" y="-23" width="92" height="78" />
 
-			<circle cx="100" cy="100" r="40" />
+			<rect x="155" y="-23" width="96" height="78" />
 
-			<circle cx="100" cy="100" r="20" />
+			<rect x="-51" y="64" width="96" height="72" />
+
+			<rect x="54" y="64" width="92" height="72" />
+
+			<rect x="155" y="64" width="96" height="72" />
+
+			<rect x="-51" y="145" width="96" height="78" />
+
+			<rect x="54" y="145" width="92" height="78" />
+
+			<rect x="155" y="145" width="96" height="78" />
 		</>
 	),
 	slice: (

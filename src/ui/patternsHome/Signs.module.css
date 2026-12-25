@@ -58,6 +58,7 @@
 }
 
 .sign circle,
+.sign rect,
 .sign path {
 	transform-box: view-box;
 	transform-origin: 50% 50%;
@@ -82,16 +83,12 @@
 	fill: var(--sign-three);
 }
 
-/* One in another. */
-.sign[data-sign="explore"] circle:nth-child(odd) {
+/* A wall of pictures, the one in the middle to go into. */
+.sign rect {
 	fill: var(--ground);
 }
 
-.sign[data-sign="explore"] circle:nth-child(2) {
-	fill: var(--sign-three);
-}
-
-.sign[data-sign="explore"] circle:nth-child(4) {
+.sign rect:nth-child(5) {
 	fill: var(--sign-one);
 }
 
@@ -108,7 +105,7 @@ a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(
 }
 
 /* Gone into. */
-a.mode:is(:hover, :focus-visible) .sign[data-sign="explore"] circle {
+a.mode:is(:hover, :focus-visible) .sign rect {
 	transform: scale(1.3);
 }
 
@@ -168,6 +165,10 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 		bottom: -30px;
 		height: 62%;
 	}
+
+	.sign[data-sign="explore"] {
+		bottom: -56px;
+	}
 }
 
 @media (max-width: 760px) {
@@ -195,6 +196,11 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 		bottom: -22px;
 		height: 84%;
 	}
+
+	/* It reaches up to the name otherwise, being as tall as there's room for. */
+	.sign[data-sign="explore"] {
+		bottom: -44px;
+	}
 }
 
 /* A phone on its side: it's the names that show at the foot of the first screen. */
@@ -221,7 +227,7 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sign :is(circle, path) {
+	.sign :is(circle, rect, path) {
 		transition: none;
 	}
 }
