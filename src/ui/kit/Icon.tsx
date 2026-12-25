@@ -117,6 +117,7 @@ import {
 	Trash,
 	Triangle,
 	TriangleExclamationPoint,
+	Tv,
 	Type,
 	Undo2,
 	Ungroup,
@@ -261,6 +262,7 @@ const ICONS = {
 	spray: SprayCan,
 	eraser: Eraser,
 	folds: FoldedMap,
+	screen: Tv,
 	// Panels and status.
 	layers: Layers,
 	timeline: ChartNoAxesGantt,

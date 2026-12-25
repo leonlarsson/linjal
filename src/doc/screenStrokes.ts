@@ -210,3 +210,129 @@ export const layersOfStep = (
 		};
 	});
 };
+
+/** What becomes of a brightness: lifted or lowered, and its dark and light parted. */
+export const toneBy = ({ brightness, contrast }: { brightness: number; contrast: number }) => {
+	const lifted = 2 ** (-brightness * 1.4);
+	const hard = (contrast - 0.5) * 2;
+	return (light: number) => {
+		const t = lifted === 1 ? light : light ** lifted;
+		const curve = t * t * (3 - 2 * t);
+		return clamp(t + (curve - t) * (hard > 0 ? hard * 1.6 : hard), 0, 1);
+	};
+};
+
+/** Light is added on a dark ground, and on a light one strokes take some of it away. */
+export const isDarkGround = (color: string) => {
+	const { r, g, b } = parseColor(color);
+	return r * 0.3 + g * 0.59 + b * 0.11 < 140;
+};
+
+/** How many layers a stroke has at the most, and how wide it is before it has each, in px. */
+const LAYER_WIDTHS = [0, 4, 9];
+/** How many steps of light halos come in, and how bright a stroke is from which it has one. */
+const HALO_STEPS = 3;
+const HALO_FROM = 0.3;
+const thousandths = (value: number) => Math.round(value * 1000) / 1000;
+
+/**
+ * How much of a stroke's color its halo has where a cell's strokes stand side by side, by how high
+ * a row is: a great deal in fine rows, which have to add up to white from afar, and little in
+ * coarse ones, whose colors are there to be seen pure.
+ */
+export const haloShareAt = (row: number) => lerp(2, 0.45, clamp((row - 20) / 90, 0, 1));
+
+/** One lot of strokes that are as wide, as long and as bright as each other, in px. */
+export interface IScreenMarks {
+	name: string;
+	color: string;
+	/** Its color is mixed with what's under it, as light is, and doesn't cover it. */
+	isMixed: boolean;
+	width: number;
+	length: number;
+	/** Where each one's middle is, one place after the other. */
+	spots: number[];
+}
+
+/** How many layers a screen's strokes have, `row` px to a row: more, the wider the widest is. */
+export const layerCountOf = (strokes: ICellStroke[], cell: number, row: number, unit = 1) => {
+	const widest = Math.max(...strokes.map(({ width }) => width)) * cell * row;
+	return LAYER_WIDTHS.filter((from) => widest >= from * unit).length;
+};
+
+interface IMarksLook {
+	strokes: ICellStroke[];
+	look: IStrokeLook;
+	/** How high a row is, in px. */
+	row: number;
+	ground: string;
+	heat: number;
+	fade: number;
+	/** How much of its color a stroke's halo has; null where there are to be none, however set. */
+	halo: number | null;
+	/** Whether strokes add to what's under them, and don't cover it. */
+	isMixed: boolean;
+	/** How long a px is, where a picture is made larger than it's thought of. */
+	unit?: number;
+}
+
+/**
+ * What strokes are drawn as, the lowest first: each step's in its layers, then the halos of the
+ * bright ones. `placed` is where each step's are, in px. There are as many lots whatever is lit.
+ */
+export const strokeMarks = (
+	made: IStrokeStep[],
+	placed: number[][],
+	{ strokes, look, row, ground, heat, fade, halo, isMixed, unit = 1 }: IMarksLook,
+): IScreenMarks[] => {
+	const lots: IScreenMarks[] = [];
+	const isAdded = isDarkGround(ground);
+	const layers = layerCountOf(strokes, look.cell, row, unit);
+	for (let layer = 0; layer < LAYER_WIDTHS.length; layer++) {
+		made.forEach(({ stroke, step }, i) => {
+			const { width, length } = sizeOfStep(look, strokes[stroke], step);
+			const drawn = layersOfStep(strokes[stroke], {
+				ground,
+				laid: isMixed ? (isAdded ? "added" : "taken") : "over",
+				isLight: !isAdded,
+				light: lightOfStep(step, look.steps),
+				count: layers,
+				heat,
+				fade,
+			})[layer];
+			lots.push({
+				name: layer === 0 ? "Strokes" : "Light",
+				isMixed,
+				color: drawn?.color ?? strokes[stroke].color,
+				width: thousandths(width * row * (drawn?.width ?? 1)),
+				length: thousandths(length * row * (drawn?.length ?? 1)),
+				spots: drawn ? placed[i] : [],
+			});
+		});
+	}
+	if (halo !== null) {
+		strokes.forEach(({ color }, stroke) => {
+			for (let level = 0; level < HALO_STEPS; level++) {
+				const lit = lerp(HALO_FROM, 1, (level + 1) / HALO_STEPS);
+				const isIn = (step: number) => {
+					const light = lightOfStep(step, look.steps);
+					return light <= lit + 1e-9 && light > lit - (1 - HALO_FROM) / HALO_STEPS;
+				};
+				lots.push({
+					name: "Halo",
+					isMixed: true,
+					color: isAdded
+						? mixColors("#000000", color, clamp(halo * lit, 0, 1))
+						: mixColors("#ffffff", color, clamp(halo * 0.6 * lit, 0, 1)),
+					width: thousandths(look.cell * row * 1.15),
+					length: thousandths(look.longest * row * 1.1),
+					spots:
+						halo > 0
+							? made.flatMap((one, i) => (one.stroke === stroke && isIn(one.step) ? placed[i] : []))
+							: [],
+				});
+			}
+		});
+	}
+	return lots;
+};

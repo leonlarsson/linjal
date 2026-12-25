@@ -709,6 +709,50 @@ export const FoldsFinishSchema = FinishIdSchema.extend({
 	seed: z.number().int().min(0).max(9999).default(1),
 });
 
+/** One stroke of light in each cell of a screen. */
+export const ScreenFinishStrokeSchema = z.object({
+	id: ItemIdSchema,
+	color: ColorSchema.default("#e8f0ff"),
+	/** Where in the cell it stands, and how wide it is, as shares of the cell. */
+	x: z.number().min(0).max(1).default(0.5),
+	width: z.number().min(0.05).max(2).default(0.33),
+	/** How much lower than its row it hangs, in rows. */
+	drop: z.number().min(-1).max(1).default(0),
+	strength: z.number().min(0).max(1.5).default(1),
+});
+
+/** The picture shown on an old tube screen: drawn again in short upright strokes of light. */
+export const ScreenFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("screen"),
+	/** How high a row is. */
+	size: z.number().min(5).max(200).default(13),
+	/** Strokes of red, green and blue that make every color between them, or of one color alone. */
+	tube: z.enum(["color", "mono"]).default("color"),
+	/** What one color alone is. */
+	tubeColor: ColorSchema.default("#9dffb8"),
+	/** The glass where there's no light. */
+	screenColor: ColorSchema.default("#030305"),
+	/** How wide a cell is, in rows. */
+	cellWidth: z.number().min(0.15).max(1).default(0.36),
+	/** How much lower each color sits than the last, in rows. */
+	fringeDrop: z.number().min(0).max(0.6).default(0.14),
+	/** How much lower every other cell sits: 1 is half a row. */
+	stagger: z.number().min(0).max(1).default(0),
+	/** How much longer and wider a bright stroke is than a dim one. */
+	swell: z.number().min(0).max(1).default(0.6),
+	brightness: z.number().min(-1).max(1).default(0.15),
+	contrast: z.number().min(0).max(1).default(0.68),
+	/** How much the glass glows where the picture is dark. */
+	screenGlow: z.number().min(0).max(1).default(0.04),
+	/** How far bright strokes light the glass round them. */
+	halo: z.number().min(0).max(1).default(0.4),
+	/**
+	 * Strokes of its own in place of the tube's. On a color tube those that can make red, green and
+	 * blue between them show the picture's colors; any others all show how light it is.
+	 */
+	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -716,6 +760,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	LightFinishSchema,
 	WearFinishSchema,
 	FoldsFinishSchema,
+	ScreenFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];
