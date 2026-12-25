@@ -158,7 +158,8 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		kind: "dither",
 		variant: "orbs",
 		size: 13,
-		count: 1,
+		// One light alone falls off the sheet as often as not, and leaves nothing to print.
+		count: 3,
 		markShape: "circle",
 	}),
 	plate("spiral", "Spiral", "marks", {

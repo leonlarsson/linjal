@@ -2,18 +2,22 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
+import { colorsSeen } from "#/doc/finishReading";
 import {
 	docOfOverprint,
+	docOfPlate,
 	FARTHEST,
 	heldOnSheet,
 	INK_SCALES,
 	isDarkPaper,
 	OverprintSchema,
+	plateAlone,
 	type TOverprint,
 } from "#/doc/overprint";
 import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
 import { DocSchema } from "#/doc/schema";
 import { agentIndex, EXAMPLE_OVERPRINT } from "#/lib/agentGuide";
+import { lightnessOf } from "#/lib/color";
 
 import {
 	FIRST_PATTERN_VERSION,
@@ -28,6 +32,7 @@ import {
 	inkToAdd,
 	nameOfOverprint,
 	OFFERED_PRINTS,
+	PLATE_PATTERNS,
 	patternForPlate,
 	platePatternIn,
 	printAround,
@@ -104,6 +109,31 @@ describe("a random print", () => {
 		}
 	});
 });
+
+/** How much of its sheet a plate prints, from 0 to 1. */
+const coverOf = (plate: ReturnType<typeof plateAlone>) => {
+	const { groups } = buildDisplayList(docOfPlate(plate), 0);
+	const bounds = { minX: 0, minY: 0, maxX: plate.width, maxY: plate.height };
+	return colorsSeen(groups, bounds).colors.reduce(
+		(sum, { color, share }) => sum + share * (1 - lightnessOf(color)),
+		0,
+	);
+};
+
+test.each(PLATE_PATTERNS)(
+	"$name prints neither next to nothing nor a slab",
+	{ timeout: 30_000 },
+	({ settings }) => {
+		const [{ print }] = OFFERED_PRINTS;
+		for (let i = 0; i < 15; i++) {
+			const sheet = turnedSheet(print, i % 3 === 2 ? "landscape" : "portrait");
+			const pattern = { ...settings, seed: i * 41_233 + 13 };
+			const cover = coverOf(plateAlone({ ...print.inks[0], pattern }, sheet));
+			expect(cover, `seed ${pattern.seed}`).toBeGreaterThan(0.03);
+			expect(cover, `seed ${pattern.seed}`).toBeLessThan(0.7);
+		}
+	},
+);
 
 test.each(OFFERED_PRINTS)(
 	"$name can be printed, in every set of inks and on every sheet",

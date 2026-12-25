@@ -144,4 +144,28 @@ describe("one ink", () => {
 		expect(coverOf(drawn[0].color)).toBeGreaterThan(0.2);
 		expect(coverOf(drawn[1].color)).toBe(1);
 	});
+
+	test.each([
+		["dark marks on a pale ground", "#f6f2e8", "#17181c"],
+		["pale marks on a dark ground", "#17181c", "#f6f2e8"],
+	])("prints a few %s, and not the ground", (_, ground, mark) => {
+		for (const share of [0.0005, 0.002, 0.0039, 0.0041, 0.02]) {
+			const coverOf = coversOf(
+				[
+					{ color: ground, share: 1 - share },
+					{ color: mark, share },
+				],
+				0,
+				"auto",
+			);
+			expect(coverOf(ground)).toBe(0);
+			expect(coverOf(mark)).toBe(1);
+		}
+	});
+
+	test("prints all of what's of one color, with a mark or two in it, on nothing", () => {
+		const shapes = { color: "#d98a4e", share: 0.998 };
+		const coverOf = coversOf([shapes, { color: "#17181c", share: 0.002 }], 0.5, "auto");
+		expect(coverOf(shapes.color)).toBe(1);
+	});
 });
