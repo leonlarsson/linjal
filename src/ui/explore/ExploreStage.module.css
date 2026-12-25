@@ -198,6 +198,9 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	/* The player is the page's, not the picture's, so what's done to its canvas would never reach
+	   the picture it lies on. */
+	pointer-events: none;
 }
 
 .tile:focus-visible .picture {

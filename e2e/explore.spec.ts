@@ -65,3 +65,16 @@ test("starts from the generator's pattern, and hands back the one that's gone to
 	await page.getByRole("button", { name: "Open in generator" }).click();
 	await expect(page).toHaveURL(/\/patterns\/edit/);
 });
+
+test("plays the one in the middle when asked, and still takes a click on it", async ({ page }) => {
+	await open(page);
+	await page.locator("[data-tile='wall-swell']").click();
+	await expectAt(page, "wall-swell");
+	await page.getByRole("button", { name: "Play" }).click();
+	const inMiddle = page.locator("[data-tile='wall-swell']");
+	await expect.poll(async () => (await inMiddle.boundingBox())?.width).toBeLessThan(1000);
+	// By its place, as the picture that plays lies over it.
+	const box = await inMiddle.boundingBox();
+	await page.mouse.click((box?.x ?? 0) + 200, (box?.y ?? 0) + 100);
+	await expect(inMiddle).toHaveAttribute("data-filled", { timeout: 20_000 });
+});

@@ -46,9 +46,9 @@ const openExplore = () => {
 		}
 	};
 	let version = 0;
-	const studio = openExploreStudio(READY_MADE, () => {
+	const studio = openExploreStudio(READY_MADE, (made) => {
 		version += 1;
-		view.made();
+		view.made(made);
 	});
 	const view = openExploreView({
 		studio,
@@ -196,7 +196,13 @@ export const ExplorePage = () => {
 		() => view.shown,
 	);
 	const version = useSyncExternalStore(explore.listen, explore.versionNow, explore.versionNow);
-	const { trail, tiles, isResting, isFilled, pointedId } = shown;
+	const { tiles, isResting, isFilled, pointedId } = shown;
+	// The bars are of the wall it last rested at: they change once it's come to another.
+	const rested = useRef(shown.trail);
+	if (isResting) {
+		rested.current = shown.trail;
+	}
+	const trail = rested.current;
 	const here = hereOf(trail);
 	const [time, setTime] = useState(0);
 	const [isHeld, setHeld] = useState(false);

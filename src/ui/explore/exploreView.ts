@@ -6,10 +6,11 @@ import {
 	type TSix,
 	trailAt,
 	trailTo,
+	wallKeyOf,
 } from "#/editor/explore";
 import { spanOf } from "#/editor/pinch";
 import type { TVec } from "#/lib/math";
-import type { TExploreStudio, TExploreWish } from "#/render/exploreStudio";
+import type { TExploreMade, TExploreStudio, TExploreWish } from "#/render/exploreStudio";
 
 import {
 	draggedTo,
@@ -76,6 +77,12 @@ const LEAST_DRAGGED = 0.2;
 const WHEEL_REST = 130;
 /** At each wall it waits for a new scroll, or this long, so none is flown past. */
 const PAUSE_AT_WALL = 320;
+/**
+ * How long after it has come somewhere it's said to rest, in ms. What waits for that (the finest
+ * picture, the bars, the browser's history) takes longer than a frame, and would be seen as a
+ * hitch while the last of the way is still gone.
+ */
+const RESTS_AFTER = 180;
 /** How far out past the first wall it gives before it comes back. */
 const GIVE = 0.07;
 /** How long a picture takes to come up once it's made, and what's left of a jump to go, in ms. */
@@ -108,6 +115,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	/** When the wheel is heard again, and when it was last turned. */
 	let pausedUntil = 0;
 	let lastWheel = 0;
+	let restsFrom = 0;
+	let resting: ReturnType<typeof setTimeout> | undefined;
 	let stage: HTMLElement | null = null;
 	const elements = new Map<string, HTMLElement>();
 	const measured = new Map<string, IWallPlaces>();
@@ -143,7 +152,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		);
 	};
 
-	const isResting = () => !aim || (aim.kind === "fill" && t === 1 && goal === 1);
+	const isResting = () =>
+		performance.now() >= restsFrom && (!aim || (aim.kind === "fill" && t === 1 && goal === 1));
 
 	const tell = () => {
 		shown = {
@@ -161,6 +171,13 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (shown.isResting !== isResting() || shown.isFilled !== isFilled()) {
 			tell();
 		}
+	};
+
+	const comeTo = () => {
+		restsFrom = performance.now() + RESTS_AFTER;
+		clearTimeout(resting);
+		// A little over, as a timer may be early.
+		resting = setTimeout(tell, RESTS_AFTER + 4);
 	};
 
 	/** What there is to draw, what's nearest first. */
@@ -374,6 +391,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			velocity = 0;
 		});
 		goal = 0;
+		comeTo();
 		pausedUntil = performance.now() + PAUSE_AT_WALL;
 		repoint();
 		ask();
@@ -383,6 +401,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	/** Back on the wall it was leaving, or come out to it, at rest. */
 	const stayHere = () => {
 		pausedUntil = performance.now() + PAUSE_AT_WALL;
+		comeTo();
 		aim = null;
 		toward = null;
 		t = 0;
@@ -425,6 +444,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			} else if (t === goal && goal === 1) {
 				// It fills the window: the same scroll goes no further, only another one.
 				pausedUntil = Number.POSITIVE_INFINITY;
+				comeTo();
 				ask();
 				tell();
 			}
@@ -723,6 +743,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			trail = next;
 			stayHere();
 			pausedUntil = 0;
+			restsFrom = 0;
+			tell();
 		},
 		resized: () => {
 			measured.clear();
@@ -730,11 +752,21 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			wake();
 			write(performance.now(), 0);
 		},
-		/** Something was made: a picture, or which six there are. */
-		made: () => {
+		/**
+		 * Something was made. On the way somewhere the page is only drawn again for what shows there:
+		 * the rest waits until it's come.
+		 */
+		made: (made: TExploreMade) => {
 			ask();
-			tell();
-			wake();
+			const walls = [here(), nextStep()].flatMap((step) => (step ? [wallKeyOf(step)] : []));
+			const isShown =
+				made.what === "six"
+					? walls.includes(made.wall)
+					: made.what === "small" && shown.tiles.some(({ step }) => step.id === made.id);
+			if (!aim || isShown) {
+				tell();
+				wake();
+			}
 		},
 		point: (at: TVec | null) => {
 			pointer = at;
@@ -797,6 +829,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		},
 		close: () => {
 			clearTimeout(settling);
+			clearTimeout(resting);
 			cancelAnimationFrame(frame);
 		},
 	};

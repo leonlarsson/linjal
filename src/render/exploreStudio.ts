@@ -31,6 +31,9 @@ export type TExploreWish =
 	| { what: TPictureSize; step: IExploreStep }
 	| { what: "six"; step: IExploreStep };
 
+/** What's just been made: a picture of a step, by its id, or more of the six on a wall, by its key. */
+export type TExploreMade = { what: TPictureSize; id: string } | { what: "six"; wall: string };
+
 /** What's there ready-made: a picture's address, and the six round a pattern. */
 export interface IReadyMade {
 	addressOf: (step: IExploreStep, size: TPictureSize) => string | undefined;
@@ -58,7 +61,7 @@ const MOST_KEPT = { small: 96, large: 6 };
 const purposeOf = ({ what, step }: TExploreWish) =>
 	what === "six" ? `six ${wallKeyOf(step)}` : `${what} ${step.id}`;
 
-export const openExploreStudio = (readyMade: IReadyMade, onMade: () => void) => {
+export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExploreMade) => void) => {
 	const pool = openWorkerPool<TWork, TWork, TMade>({
 		start: startPatternWorker,
 		workOf: (work) => work,
@@ -124,7 +127,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: () => void) => 
 				old.close();
 			}
 		}
-		onMade();
+		onMade({ what: size, id });
 	};
 
 	const fetched = async (address: string) => {
@@ -160,7 +163,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: () => void) => 
 		const ready = await readyMade.sixOf(step);
 		if (ready) {
 			sixes.set(key, ready);
-			onMade();
+			onMade({ what: "six", wall: key });
 			return;
 		}
 		const { picture, mood, turn } = step;
@@ -194,7 +197,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: () => void) => 
 					begun.add(`small ${taken.id}`);
 					keep("small", taken.id, image);
 				}
-				onMade();
+				onMade({ what: "six", wall: key });
 			},
 		);
 		for (const image of images.values()) {
