@@ -86,7 +86,8 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 		return [Math.round(width), Math.round(height)];
 	};
 	const [wide, tall] = await boxOf();
-	const words = await page.getByRole("heading", { level: 1 }).boundingBox();
+	const headline = page.getByRole("heading", { level: 1 });
+	const words = await headline.boundingBox();
 
 	const side = page.getByRole("separator", { name: "Width of the picture" });
 	const { x = 0, y = 0, width = 0 } = (await side.boundingBox()) ?? {};
@@ -96,7 +97,7 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	await page.mouse.up();
 	const narrow = [wide - 250, tall];
 	expect(await boxOf()).toEqual(narrow);
-	expect(await page.getByRole("heading", { level: 1 }).boundingBox()).toEqual(words);
+	expect(await headline.boundingBox()).toEqual(words);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
 
 	// Another pattern, and the page loaded again, leave it that shape.
@@ -122,6 +123,21 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	// To the whole px, where it was a share of one more.
 	const offBy = async () => Math.abs((await boxOf())[0] - (wide - 16));
 	await expect.poll(offBy).toBeLessThanOrEqual(1);
+
+	// Made lower it moves nothing else, and it's as wide as it was.
+	const [before] = await boxOf();
+	const banner = page.getByRole("region", { name: "Pattern generator" });
+	const around = async () => [await banner.boundingBox(), await headline.boundingBox()];
+	const still = await around();
+	await page.mouse.move(x + width / 2 + 300, y);
+	await page.mouse.down();
+	for (let down = 20; down <= 200; down += 20) {
+		await page.mouse.move(x + width / 2 + 300, y + down);
+		expect(await around()).toEqual(still);
+	}
+	await page.mouse.up();
+	expect(await boxOf()).toEqual([before, tall - 200]);
+	expect(await around()).toEqual(still);
 });
 
 test("the start page shows a pattern of one's own at once, never another first", async ({

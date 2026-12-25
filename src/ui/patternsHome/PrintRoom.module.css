@@ -256,6 +256,8 @@
 		--print-height: min(var(--print-share), 900px, var(--beside) / 1.18);
 
 		grid-template-columns: var(--words) minmax(0, 1fr);
+		/* As tall as the print hangs by itself, so one that's made lower moves nothing. */
+		grid-template-rows: minmax(var(--print-height), auto);
 		column-gap: var(--gap);
 	}
 
