@@ -41,6 +41,8 @@ const hasHold = ({ across }: IAxes) => across.kind === "place" || across.path ==
 interface IPlayedOptions {
 	/** There's a ready-made picture of what's in hand, so nothing is drawn of it until it's played. */
 	isReady: boolean;
+	/** That picture is on its way: what's on show stays until it's there. */
+	isComing: boolean;
 	/** Told each picture as it's shown, before it is, and what it's of. */
 	onShow: (image: ImageBitmap, settings: TPatternSettings) => void;
 }
@@ -50,7 +52,7 @@ interface IPlayedOptions {
  * times a second as this pattern can be, the last fading into the next where that's few, and
  * finely once the hand rests. Nothing's drawn while nothing changes.
  */
-export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) => {
+export const usePlayed = (hand: TInHand, { isReady, isComing, onShow }: IPlayedOptions) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const { settings, grid, motion } = hand.picture;
 	const axes = useMemo(() => axesOf(settings), [settings]);
@@ -69,7 +71,7 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		null,
 	);
 	// In a grid there's nothing to take hold of, and what has keyframes goes by those.
-	const isHeldByHand = hasHold(axes) && !grid.enabled && !motion?.tracks.length;
+	const isHeldByHand = hasHold(axes) && !isComing && !grid.enabled && !motion?.tracks.length;
 	const run = useRef({
 		now: start,
 		target: start,
@@ -305,10 +307,10 @@ export const usePlayed = (hand: TInHand, { isReady, onShow }: IPlayedOptions) =>
 		if (isReady) {
 			setDrawn(false);
 			current.isHidden = true;
-			return;
+		} else if (!isComing) {
+			draw(hand.picture.settings, fullWidth());
 		}
-		draw(hand.picture.settings, fullWidth());
-	}, [hand.picture, isReady]);
+	}, [hand.picture, isReady, isComing]);
 	useEffect(
 		() => () => {
 			cancelAnimationFrame(run.current.fade);

@@ -1,11 +1,12 @@
 import { useHydrated } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 import { noteStartedOn } from "#/editor/handpicked";
 import { type IPrint, PRINTS, pictureOfPrint } from "#/editor/prints";
 import { readPrintOfVisit } from "#/lib/keptLook";
 
-import { printFilesOf } from "./pictures";
+import { pictureReady } from "./pictureReady";
+import { PRINT_SIZES, printFilesOf } from "./pictures";
 import { wordsOn } from "./walls";
 
 /** Where the browser keeps nothing, for as long as the page is open. */
@@ -52,4 +53,52 @@ export const hang = (print: IPrint): IHung => {
 	const made = { print, files: printFilesOf(print), ink: wordsOn(print.wall, colors) };
 	hung.set(print.id, made);
 	return made;
+};
+
+const fetching = new Set<string>();
+const fetched = new Set<string>();
+const heardBy = new Set<() => void>();
+
+const onFetched = (hear: () => void) => {
+	heardBy.add(hear);
+	return () => {
+		heardBy.delete(hear);
+	};
+};
+
+/** Fetches a print's picture, once, for the size it hangs in. */
+export const fetchPrint = ({ files }: IHung) => {
+	if (!fetching.has(files)) {
+		fetching.add(files);
+		void pictureReady({ sizes: PRINT_SIZES, srcset: files }).then(() => {
+			fetched.add(files);
+			for (const hear of [...heardBy]) {
+				hear();
+			}
+		});
+	}
+};
+
+/**
+ * Whether a print's picture is still on its way: till it's there, what was on the wall stays, and
+ * the wall with it. The one the page begins on is in its place already.
+ */
+export const useIsComing = (hung: IHung | null, isKnown: boolean) => {
+	const files = hung?.files ?? "";
+	const isFetched = useSyncExternalStore(
+		onFetched,
+		() => fetched.has(files),
+		() => false,
+	);
+	const [first, setFirst] = useState<string | null>(null);
+	if (isKnown && first === null) {
+		setFirst(files);
+	}
+	const isComing = first !== null && files !== "" && files !== first && !isFetched;
+	useEffect(() => {
+		if (hung && isComing) {
+			fetchPrint(hung);
+		}
+	}, [files, isComing]);
+	return isComing;
 };

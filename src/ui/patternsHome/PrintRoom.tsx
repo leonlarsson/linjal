@@ -22,9 +22,12 @@ import { PlayedSliders } from "./PlayedSliders";
 import { PRINT_SIZES } from "./pictures";
 import type { TInHand } from "./useInHand";
 import { usePlayed } from "./usePlayed";
-import { hang, type IHung } from "./usePrint";
+import { fetchPrint, hang, type IHung } from "./usePrint";
 
 import styles from "./PrintRoom.module.css";
+
+/** How long after a print is there the next one is fetched, in ms: once the page has settled. */
+const NEXT_AFTER = 100;
 
 /** The print the next press gives is fetched before it, once the one on show is there. */
 const useNextFetched = ({ picture }: TInHand, isWanted: boolean) => {
@@ -33,15 +36,20 @@ const useNextFetched = ({ picture }: TInHand, isWanted: boolean) => {
 		if (!next) {
 			return;
 		}
-		const wait = window.setTimeout(() => {
-			const image = new Image();
-			image.sizes = PRINT_SIZES;
-			image.srcset = hang(next).files;
-			image.decode().catch(() => {
-				// It's fetched when it's hung, then.
-			});
-		}, 400);
-		return () => window.clearTimeout(wait);
+		let wait = 0;
+		const begin = () => {
+			wait = window.setTimeout(() => fetchPrint(hang(next)), NEXT_AFTER);
+		};
+		// While the page itself is loading, what's on it comes first.
+		if (document.readyState === "complete") {
+			begin();
+		} else {
+			window.addEventListener("load", begin, { once: true });
+		}
+		return () => {
+			window.clearTimeout(wait);
+			window.removeEventListener("load", begin);
+		};
 	}, [picture, isWanted]);
 };
 
@@ -81,6 +89,8 @@ interface IPrintRoomProps {
 	hand: TInHand;
 	/** The ready-made print that's in hand, or null for any other pattern. */
 	hung: IHung | null;
+	/** That print's picture is on its way (and `hung` null till it's there). */
+	isComing: boolean;
 	/** How it looked the last time it was here, until it's drawn. */
 	before: IKeptLook | null;
 	sets: IKeptSets;
@@ -96,6 +106,7 @@ interface IPrintRoomProps {
 export const PrintRoom = ({
 	hand,
 	hung,
+	isComing,
 	before,
 	sets,
 	onShow,
@@ -107,7 +118,7 @@ export const PrintRoom = ({
 	const isReady = hung !== null || !isKnown;
 	const { canvas, axes, target, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = usePlayed(
 		hand,
-		{ isReady, onShow },
+		{ isReady, isComing, onShow },
 	);
 	const { files, copy, leaving, hasLeft } = useHungPictures(hung, before, hand, isDrawn);
 	useLayoutEffect(() => onDrawn(drawn), [drawn]);

@@ -23,7 +23,7 @@ import { PrintRoom } from "./PrintRoom";
 import { Signs, signsPaint } from "./Signs";
 import { useInHand } from "./useInHand";
 import { useLookKept } from "./useLookKept";
-import { hang, usePrint } from "./usePrint";
+import { hang, useIsComing, usePrint } from "./usePrint";
 import { useLookBefore, useWall } from "./useWall";
 
 import styles from "./PatternsHome.module.css";
@@ -40,7 +40,9 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 	const hand = useInHand(pictureOfPrint(print));
 	const { picture, isKept, isAsOffered, isKnown } = hand;
 	const own = useMemo(() => (isKept ? printOf(picture) : null), [isKept, picture]);
-	const hung = own ? hang(own) : isAsOffered ? hang(print) : null;
+	const wanted = own ? hang(own) : isAsOffered ? hang(print) : null;
+	const isComing = useIsComing(wanted, isKnown);
+	const hung = isComing ? null : wanted;
 	const before = useLookBefore(hand);
 	const { wall, ink, colors, onShow } = useWall(hand, hung, before?.paint["--ground"]);
 	const paint = useMemo(
@@ -75,6 +77,7 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 			<PrintRoom
 				hand={hand}
 				hung={hung}
+				isComing={isComing}
 				before={before}
 				sets={sets}
 				onShow={onShow}
