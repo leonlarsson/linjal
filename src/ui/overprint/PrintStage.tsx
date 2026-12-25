@@ -10,21 +10,21 @@ import {
 } from "react";
 
 import {
-	FARTHEST,
+	heldOnSheet,
 	INK_SCALES,
 	marginOf,
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/overprint";
-import { patternKindOf } from "#/doc/patterns";
-import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
-import { hotkeyWhen, unlessTyping } from "#/editor/typing";
+import { nameOfPattern } from "#/editor/overprints";
+import { hotkeyWhen } from "#/editor/typing";
 import { clamp, type TVec } from "#/lib/math";
 import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";
 import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/printPicture";
 
 import { BottomBar } from "../BottomBar";
-import { useArrows, useDialogInFront, ZoomControls } from "../kit";
+import { useArrows, ZoomControls } from "../kit";
+import { usePictureView } from "../usePictureView";
 
 import styles from "./PrintStage.module.css";
 
@@ -37,7 +37,6 @@ const ROUND_SHEET_NARROW = 14;
 
 const ZOOMS = [0.25, 0.5, 1, 2, 4];
 const ZOOM_RANGE = { min: 0.1, max: 12 };
-const ZOOM_STEP = 1.25;
 
 /** How far the pointer goes before a press is a drag, in px. */
 const DRAG_START = 3;
@@ -48,20 +47,8 @@ const CATCH_TURN = 3;
 const REACH = 6;
 /** What an arrow key slides an ink by, in the sheet's units. */
 const NUDGE = 4;
-/** Of a sheet dragged away, so much stays in view, in px. */
-const KEPT_IN_VIEW = 64;
-
-/** How the sheet is looked at: fitted (no zoom), or so many px to a unit; and how far off the middle. */
-interface ISheetView {
-	zoom: number | null;
-	x: number;
-	y: number;
-}
-
-const FITTED: ISheetView = { zoom: null, x: 0, y: 0 };
-
 type TDrag =
-	| { kind: "view"; from: TVec; view: ISheetView; hasMoved: boolean }
+	| { kind: "view"; from: TVec; x: number; y: number; hasMoved: boolean }
 	| { kind: "slide"; from: TVec; ink: TOverprintInk; hasMoved: boolean }
 	| { kind: "size" | "turn"; from: TVec; ink: TOverprintInk; hasMoved: boolean };
 
@@ -83,9 +70,13 @@ const withInk = (print: TOverprint, ink: TOverprintInk): TOverprint => ({
 
 const rounded = (value: number, to: number) => Math.round(value / to) * to;
 
-/** A share of the sheet, to a tenth of a percent, and never so far that the plate is off the paper. */
-const slid = (share: number) =>
-	Number(clamp(rounded(share, 0.001), -FARTHEST, FARTHEST).toFixed(3));
+/** An ink slid to a place, to a tenth of a percent of the sheet, some of it always on the paper. */
+const slidTo = (ink: TOverprintInk, x: number, y: number) =>
+	heldOnSheet({
+		...ink,
+		x: Number(rounded(x, 0.001).toFixed(3)),
+		y: Number(rounded(y, 0.001).toFixed(3)),
+	});
 
 /** What the line under the print says: what's under way, or what there is to do. */
 const noteOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
@@ -116,21 +107,34 @@ export const PrintStage = ({
 }: IPrintStageProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const [room, setRoom] = useState({ width: 0, height: 0, sharpness: 1 });
-	useLayoutEffect(() => {
-		if (!stage.current) {
-			return;
-		}
-		const observer = new ResizeObserver(([{ contentRect }]) =>
-			setRoom({
-				width: contentRect.width,
-				height: contentRect.height,
-				sharpness: Math.min(window.devicePixelRatio || 1, 2),
-			}),
-		);
-		observer.observe(stage.current);
-		return () => observer.disconnect();
-	}, []);
+	const {
+		room,
+		view,
+		zoom,
+		left,
+		top,
+		isFitted,
+		moveTo,
+		placeOf: inStage,
+		zoomTo,
+		zoomIn,
+		zoomOut,
+		fit,
+		fingers,
+	} = usePictureView(stage, {
+		name: "print",
+		size: print,
+		range: ZOOM_RANGE,
+		fitIn: ({ width, height }) => {
+			const round = (width < 540 ? ROUND_SHEET_NARROW : ROUND_SHEET) * 2;
+			return Math.max(
+				Math.min((width - round) / print.width, (height - round) / print.height),
+				0.02,
+			);
+		},
+		isBusy: () => drag.current !== null,
+	});
+	const sharpness = Math.min(window.devicePixelRatio || 1, 2);
 
 	// While an ink is in someone's hand, where it is is the stage's own: the page hears of it once,
 	// when it's let go, so nothing else is worked out meanwhile.
@@ -139,39 +143,8 @@ export const PrintStage = ({
 	const [isDragging, setIsDragging] = useState<TDrag["kind"] | null>(null);
 	const held = inHand ? withInk(print, inHand) : print;
 
-	const [view, setView] = useState<ISheetView>(FITTED);
-	const round = room.width < 540 ? ROUND_SHEET_NARROW : ROUND_SHEET;
-	const fitted = Math.max(
-		Math.min((room.width - round * 2) / print.width, (room.height - round * 2) / print.height),
-		0.02,
-	);
-	const zoom = view.zoom ?? fitted;
-	const left = room.width / 2 + view.x - (print.width * zoom) / 2;
-	const top = room.height / 2 + view.y - (print.height * zoom) / 2;
-	/** Keeps some of the sheet in view. */
-	const kept = (next: ISheetView): ISheetView => {
-		const scale = next.zoom ?? fitted;
-		const farX = Math.max((room.width + print.width * scale) / 2 - KEPT_IN_VIEW, 0);
-		const farY = Math.max((room.height + print.height * scale) / 2 - KEPT_IN_VIEW, 0);
-		return { ...next, x: clamp(next.x, -farX, farX), y: clamp(next.y, -farY, farY) };
-	};
-	/** Zooms with a place in the stage staying where it is: its middle, unless given. */
-	const zoomTo = (to: number, at: TVec = [room.width / 2, room.height / 2]) => {
-		setView((now) => {
-			const from = now.zoom ?? fitted;
-			const next = clamp(to, ZOOM_RANGE.min, ZOOM_RANGE.max);
-			const [dx, dy] = [at[0] - room.width / 2, at[1] - room.height / 2];
-			return kept({
-				zoom: next,
-				x: dx - ((dx - now.x) * next) / from,
-				y: dy - ((dy - now.y) * next) / from,
-			});
-		});
-	};
-
 	// The plates as fine as they're looked at, once the zoom has rested; and small, for what's
 	// pointed at.
-	const { sharpness } = room;
 	const largest = Math.max(1, ...print.inks.map(({ scale }) => scale));
 	const wantedWidth = print.width * zoom * sharpness * Math.min(largest, 1.5);
 	const [restedWidth, setRestedWidth] = useState(0);
@@ -249,10 +222,6 @@ export const PrintStage = ({
 		onShown();
 	});
 
-	const inStage = ({ clientX, clientY }: { clientX: number; clientY: number }): TVec => {
-		const box = stage.current?.getBoundingClientRect();
-		return [clientX - (box?.left ?? 0), clientY - (box?.top ?? 0)];
-	};
 	const onSheet = ([x, y]: TVec): TVec => [(x - left) / zoom, (y - top) / zoom];
 	const isOnSheet = ([x, y]: TVec) => x >= 0 && y >= 0 && x <= print.width && y <= print.height;
 	const inkUnder = (at: TVec) => {
@@ -298,12 +267,12 @@ export const PrintStage = ({
 	): TOverprintInk => {
 		if (kind === "slide") {
 			const caught = (share: number, side: number) =>
-				!isFree && Math.abs(share * side * zoom) < CATCH ? 0 : slid(share);
-			return {
-				...ink,
-				x: caught(ink.x + (at[0] - from[0]) / zoom / print.width, print.width),
-				y: caught(ink.y + (at[1] - from[1]) / zoom / print.height, print.height),
-			};
+				!isFree && Math.abs(share * side * zoom) < CATCH ? 0 : share;
+			return slidTo(
+				ink,
+				caught(ink.x + (at[0] - from[0]) / zoom / print.width, print.width),
+				caught(ink.y + (at[1] - from[1]) / zoom / print.height, print.height),
+			);
 		}
 		const middle = middleOf(ink);
 		const [was, is] = [from, at].map((one): TVec => [one[0] - middle[0], one[1] - middle[1]]);
@@ -311,7 +280,7 @@ export const PrintStage = ({
 			const by = Math.hypot(...is) / Math.max(Math.hypot(...was), 1);
 			const scale = clamp(ink.scale * by, INK_SCALES.min, INK_SCALES.max);
 			const isWhole = !isFree && Math.abs(scale - 1) < 0.02;
-			return { ...ink, scale: isWhole ? 1 : Number(scale.toFixed(3)) };
+			return heldOnSheet({ ...ink, scale: isWhole ? 1 : Number(scale.toFixed(3)) });
 		}
 		const by = ((Math.atan2(is[1], is[0]) - Math.atan2(was[1], was[0])) * 180) / Math.PI;
 		const turn = ((((ink.turn + by + 180) % 360) + 360) % 360) - 180;
@@ -323,52 +292,29 @@ export const PrintStage = ({
 		};
 	};
 
-	const fingers = useRef(new Map<number, TVec>());
-	const pinch = useRef<IPinchStart | null>(null);
-
 	const press = (event: ReactPointerEvent, kind?: "size" | "turn") => {
 		if (event.button !== 0) {
 			return;
 		}
 		const at = inStage(event);
 		stage.current?.setPointerCapture(event.pointerId);
-		if (event.pointerType === "touch") {
-			fingers.current.set(event.pointerId, at);
-			if (fingers.current.size === 2) {
-				// A second finger makes it a pinch of the sheet, whatever the first was on.
-				letGo(true);
-				drag.current = null;
-				setIsDragging(null);
-				pinch.current = {
-					...spanOf(fingers.current),
-					zoom,
-					offset: [room.width / 2 + view.x, room.height / 2 + view.y],
-				};
-				return;
-			}
-			if (pinch.current) {
-				return;
-			}
+		if (fingers.landed(event)) {
+			// A second finger makes it a pinch of the sheet, whatever the first was on.
+			letGo(true);
+			drag.current = null;
+			setIsDragging(null);
+			return;
 		}
 		const picked = held.inks.find(({ id }) => id === pickedId);
 		const ink = kind ? picked : inkUnder(at);
 		drag.current = !ink
-			? { kind: "view", from: at, view, hasMoved: false }
+			? { kind: "view", from: at, x: view.x, y: view.y, hasMoved: false }
 			: { kind: kind ?? "slide", from: at, ink, hasMoved: false };
 	};
 
 	const move = (event: ReactPointerEvent) => {
 		const at = inStage(event);
-		if (fingers.current.has(event.pointerId)) {
-			fingers.current.set(event.pointerId, at);
-		}
-		if (pinch.current) {
-			if (fingers.current.size >= 2) {
-				const { zoom: next, offset } = pinchedTo(pinch.current, fingers.current, ZOOM_RANGE);
-				setView(
-					kept({ zoom: next, x: offset[0] - room.width / 2, y: offset[1] - room.height / 2 }),
-				);
-			}
+		if (fingers.pinched(event)) {
 			return;
 		}
 		const now = drag.current;
@@ -386,24 +332,14 @@ export const PrintStage = ({
 			setIsDragging(now.kind);
 		}
 		if (now.kind === "view") {
-			setView(
-				kept({
-					zoom,
-					x: now.view.x + at[0] - now.from[0],
-					y: now.view.y + at[1] - now.from[1],
-				}),
-			);
+			moveTo(now.x + at[0] - now.from[0], now.y + at[1] - now.from[1]);
 			return;
 		}
 		hold(draggedTo(now, at, event.ctrlKey || event.metaKey || event.altKey));
 	};
 
 	const release = (event: ReactPointerEvent, isDropped = false) => {
-		fingers.current.delete(event.pointerId);
-		if (pinch.current) {
-			if (fingers.current.size === 0) {
-				pinch.current = null;
-			}
+		if (fingers.lifted(event)) {
 			return;
 		}
 		const now = drag.current;
@@ -426,37 +362,18 @@ export const PrintStage = ({
 		}
 	};
 
-	// The wheel zooms towards the pointer; heard by hand, since React's own can't stop the page's.
-	const wheel = useRef<(event: WheelEvent) => void>(() => {});
-	wheel.current = (event) => {
-		event.preventDefault();
-		if (drag.current) {
-			return;
-		}
-		const asked = wheelAsks(event);
-		if ("zoomBy" in asked) {
-			zoomTo(zoom * asked.zoomBy, inStage(event));
-		} else {
-			const [dx, dy] = asked.moveBy;
-			setView((now) => kept({ zoom, x: now.x + dx, y: now.y + dy }));
-		}
-	};
-	useEffect(() => {
-		const element = stage.current;
-		const listen = (event: WheelEvent) => wheel.current(event);
-		element?.addEventListener("wheel", listen, { passive: false });
-		return () => element?.removeEventListener("wheel", listen);
-	}, []);
-
 	const picked = held.inks.find(({ id }) => id === pickedId);
 	const slidBy = (dx: number, dy: number) => {
 		if (picked) {
 			onChange(
-				withInk(print, {
-					...picked,
-					x: slid(picked.x + (dx * NUDGE) / print.width),
-					y: slid(picked.y + (dy * NUDGE) / print.height),
-				}),
+				withInk(
+					print,
+					slidTo(
+						picked,
+						picked.x + (dx * NUDGE) / print.width,
+						picked.y + (dy * NUDGE) / print.height,
+					),
+				),
 			);
 		}
 	};
@@ -478,21 +395,6 @@ export const PrintStage = ({
 		})),
 		{ target: stage, enabled: !!picked },
 	);
-	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
-	const keys = [
-		{ hotkey: "Mod+0", name: "Fit print", run: () => setView(FITTED) },
-		{ hotkey: "Mod+1", name: "Actual size", run: () => zoomTo(1) },
-		{ hotkey: "Mod+=", name: "Zoom in", run: () => zoomTo(zoom * ZOOM_STEP) },
-		{ hotkey: "Mod+-", name: "Zoom out", run: () => zoomTo(zoom / ZOOM_STEP) },
-	] as const;
-	useHotkeys(
-		keys.map(({ hotkey, name, run }) => {
-			const { callback, options } = unlessTyping(run);
-			return { hotkey, callback, options: { ...options, meta: { name } } };
-		}),
-		{ enabled: useDialogInFront() === null },
-	);
-
 	const inset = marginOf(print);
 	const box = picked && {
 		width: (print.width - inset * 2) * picked.scale * zoom,
@@ -517,7 +419,7 @@ export const PrintStage = ({
 				tabIndex={0}
 				aria-label={
 					picked
-						? `Print. The arrow keys slide ${patternKindOf(picked.pattern.kind).name.toLowerCase()}`
+						? `Print. The arrow keys slide ${nameOfPattern(picked.pattern).toLowerCase()}`
 						: "Print"
 				}
 				style={{ cursor } as CSSProperties}
@@ -573,10 +475,10 @@ export const PrintStage = ({
 						levels={ZOOMS}
 						fitLabel="Fit print"
 						isFitted={isFitted}
-						onFit={() => setView(FITTED)}
-						onZoomTo={(to) => zoomTo(to)}
-						onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
-						onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
+						onFit={fit}
+						onZoomTo={zoomTo}
+						onZoomIn={zoomIn}
+						onZoomOut={zoomOut}
 					/>
 				}
 			/>

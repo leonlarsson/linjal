@@ -34,6 +34,7 @@
 }
 
 .main {
+	container: print-still / inline-size;
 	display: flex;
 	flex-direction: column;
 	min-width: 0;
@@ -67,7 +68,8 @@
 	}
 }
 
-@media (max-width: 539px) {
+/* By its own width, as the page's: on a phone on its side the settings are beside it. */
+@container print-still (max-width: 539px) {
 	.room {
 		padding: 14px;
 	}
