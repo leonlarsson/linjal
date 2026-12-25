@@ -16,7 +16,7 @@ import type { TPatternSettings } from "#/editor/patterns";
 
 import { Button, SliderField } from "./kit";
 
-interface IRepositionFieldsProps {
+interface ICropFieldsProps {
 	settings: TPatternSettings;
 	/** The whole picture's size, which the margin comes off. */
 	pictureSize: IFrameSize;
@@ -25,12 +25,7 @@ interface IRepositionFieldsProps {
 }
 
 /** How the whole pattern is moved, zoomed and turned in its picture, as numbers. */
-export const RepositionFields = ({
-	settings,
-	pictureSize,
-	keyOf,
-	onChange,
-}: IRepositionFieldsProps) => {
+export const CropFields = ({ settings, pictureSize, keyOf, onChange }: ICropFieldsProps) => {
 	const { crop } = settings;
 	const off = whyNoCrop(settings);
 	const { box } = boxInsideMargin(
@@ -45,7 +40,7 @@ export const RepositionFields = ({
 	const placeField = (axis: "x" | "y", hint: string) => (
 		<SliderField
 			label={CROP_NAMES[axis]}
-			action={keyOf(`crop.${axis}`, `reposition ${CROP_NAMES[axis].toLowerCase()}`)}
+			action={keyOf(`crop.${axis}`, `crop ${CROP_NAMES[axis].toLowerCase()}`)}
 			hint={off ?? nothingOutside ?? hint}
 			value={Math.round(crop[axis] * 1000) / 10}
 			min={0}
@@ -60,7 +55,7 @@ export const RepositionFields = ({
 		<>
 			<SliderField
 				label={CROP_NAMES.zoom}
-				action={keyOf("crop.zoom", "reposition zoom")}
+				action={keyOf("crop.zoom", "crop zoom")}
 				hint={
 					off ??
 					"How near the whole pattern is shown, its lines with it. It stays the same pattern: Size makes another of it. Turned, it's as near as its corners need."
@@ -76,7 +71,7 @@ export const RepositionFields = ({
 
 			<SliderField
 				label={CROP_NAMES.rotation}
-				action={keyOf("crop.rotation", "reposition rotation")}
+				action={keyOf("crop.rotation", "crop rotation")}
 				hint={
 					off ??
 					"Turns the whole pattern in its picture, as it is. Angle, where a pattern has one, lays it out anew."
@@ -100,7 +95,7 @@ export const RepositionFields = ({
 				disabled={JSON.stringify(crop) === JSON.stringify(WHOLE_PATTERN)}
 				onClick={() => change(WHOLE_PATTERN)}
 			>
-				Reset position
+				Reset crop
 			</Button>
 		</>
 	);

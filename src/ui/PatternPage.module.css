@@ -264,14 +264,25 @@
 	}
 }
 
-/* What's done on the picture, by its icon alone where the bar is narrow: its tooltip says what it
-   is, and its name is still read out. */
+/* How near it's cropped goes first, then the word: its icon and tooltip say what it is. */
+@container bottom-bar (max-width: 700px) {
+	.cropShown {
+		display: none;
+	}
+}
+
 @container bottom-bar (max-width: 860px) {
-	.controls button:has(.actionName) {
+	.controls[data-has-tiles] .cropShown {
+		display: none;
+	}
+}
+
+@container bottom-bar (max-width: 380px) {
+	.controls[data-has-tiles] button:has(.actionName) {
 		gap: 0;
 	}
 
-	.actionName {
+	.controls[data-has-tiles] .actionName {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -295,7 +306,7 @@
 	}
 }
 
-@container bottom-bar (max-width: 450px) {
+@container bottom-bar (max-width: 590px) {
 	.controls[data-has-tiles] button:has(.sizeNumbers) {
 		gap: 0;
 	}

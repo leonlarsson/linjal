@@ -1462,7 +1462,7 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		...Object.fromEntries(left),
 		kind: id,
 		...ownScaleOf(id),
-		// It was one pattern that was repositioned: another is seen whole first.
+		// It was one pattern that was cropped: another is seen whole first.
 		...("crop" in settings && { crop: WHOLE_PATTERN }),
 	};
 	const { colors: held } = settings;
@@ -1735,7 +1735,7 @@ export const patternSettingName = (
 		return `Color ${Number(second) + 1}`;
 	}
 	if (first === "crop") {
-		return `Reposition ${CROP_NAMES[second as keyof typeof CROP_NAMES]?.toLowerCase()}`;
+		return `Crop ${CROP_NAMES[second as keyof typeof CROP_NAMES]?.toLowerCase()}`;
 	}
 	const names: Record<string, string> = {
 		size: kind.sizeName ?? "Size",
@@ -3517,7 +3517,7 @@ const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShap
 
 /**
  * What a pattern's own shapes are cut off by: the box inside its margin, when it's clipped to
- * that or repositioned in it, or the tile, when it repeats and what crosses an edge is drawn whole.
+ * that or cropped in it, or the tile, when it repeats and what crosses an edge is drawn whole.
  */
 const clipOf = (
 	options: TPatternOptions,
@@ -3719,7 +3719,7 @@ const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade
 let lastWhole: { key: string; made: IPatternMade } | null = null;
 
 /**
- * A pattern repositioned in its picture: made whole, as ever, and then its shapes brought nearer,
+ * A pattern cropped in its picture: made whole, as ever, and then its shapes brought nearer,
  * turned and moved, inside what holds still (`doc/patternCrop.ts`). The whole one is kept, so while only
  * where it's cropped changes (a drag, a slow push in) nothing has to be made again.
  */
@@ -4417,7 +4417,7 @@ const underAll = (
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],
-		[!isRepeating(settings), cropOf(settings) !== null, "Reposition"],
+		[!isRepeating(settings), cropOf(settings) !== null, "Crop"],
 	];
 	return all.filter(([applies]) => applies).map(([, isChanged, name]) => ({ name, isChanged }));
 };

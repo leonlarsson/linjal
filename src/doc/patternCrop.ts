@@ -19,7 +19,7 @@ import { isRepeating } from "./patternRepeats";
 import type { TPattern, TShape } from "./schema";
 
 /**
- * A pattern repositioned in its picture, as a photo is in its frame: it's made for the whole
+ * A pattern's crop: which part of it shows in the picture, as with a photo in its frame: it's made for the whole
  * picture as ever, from the same settings and seed, and then shown nearer, turned and moved.
  * Nothing of it is thrown or laid out again, so what's on show is the very same pattern, and as
  * it's made of lines it's as sharp however near. The margin, what fills it, the borders and the
@@ -55,7 +55,7 @@ const DRAGGED_ZOOM = 1.6;
 const LEAST_SIDE = 0.3;
 const MIDDLE: TVec = [0.5, 0.5];
 
-/** Why a pattern can't be repositioned, or null where it can. */
+/** Why a pattern can't be cropped, or null where it can. */
 export const whyNoCrop = (
 	settings: Pick<TPattern, "kind" | "repeats" | "variant">,
 ): string | null =>
@@ -187,6 +187,64 @@ export const draggedCrop = (crop: TCrop, size: IFrameSize, from: TVec, to: TVec)
 	const near = needed > zoom * 1.0005 ? round(needed, 3) : crop.zoom;
 	return holding({ ...crop, zoom: near }, size, inShares(place, size), to);
 };
+
+/** A corner of the picture, as shares of it: 0 its left or top side, 1 its right or bottom one. */
+export type TCropCorner = readonly [0 | 1, 0 | 1];
+
+/** A place of the picture as it's seen, once it's drawn in or out to a share of itself from a corner. */
+const pulledPlace = ([x, y]: TVec, corner: TCropCorner, share: number): TVec => {
+	const [heldX, heldY] = [1 - corner[0], 1 - corner[1]];
+	return [heldX + (x - heldX) * share, heldY + (y - heldY) * share];
+};
+
+/** How far a corner of the picture can be pulled out before it's past the pattern's own edge. */
+export const mostPulled = (crop: TCrop, size: IFrameSize, corner: TCropCorner): number => {
+	const isInside = (share: number) =>
+		(
+			[
+				[0, 0],
+				[1, 0],
+				[0, 1],
+				[1, 1],
+			] as const
+		).every((one) =>
+			placeSeenAt(crop, size, pulledPlace([...one], corner, share)).every(
+				(at) => at >= -1e-4 && at <= 1.0001,
+			),
+		);
+	let [least, most] = [1, zoomOfCrop(crop, size)];
+	if (isInside(most)) {
+		return most;
+	}
+	for (let i = 0; i < 20; i++) {
+		const middle = (least + most) / 2;
+		if (isInside(middle)) {
+			least = middle;
+		} else {
+			most = middle;
+		}
+	}
+	return least;
+};
+
+/**
+ * A crop to the part a corner was pulled to, the corner across from it held still: a `part` of the
+ * picture, seen as large as `share` of it, which is all of it once it fills the picture.
+ */
+export const pulledCrop = (
+	crop: TCrop,
+	size: IFrameSize,
+	corner: TCropCorner,
+	part: number,
+	share = 1,
+): TCrop =>
+	cropWith(
+		crop,
+		size,
+		{ zoom: (zoomOfCrop(crop, size) * share) / part },
+		pulledPlace(MIDDLE, corner, part),
+		pulledPlace(MIDDLE, corner, share),
+	);
 
 /** A pattern's shapes as they're cropped in the box they were made for, over any turn or move they're made with. */
 export const croppedShapes = (shapes: TShape[], crop: TCrop, box: TBox): TShape[] => {

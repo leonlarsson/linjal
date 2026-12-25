@@ -1,0 +1,252 @@
+/* Over all of the picture's room: a drag anywhere in it moves the pattern. */
+.overlay,
+.around,
+.shade,
+.surface {
+	position: absolute;
+	inset: 0;
+}
+
+.overlay {
+	overflow: hidden;
+}
+
+/* The rest of the pattern, in place of whatever else is round the picture. */
+.around {
+	background: var(--bg);
+	pointer-events: none;
+}
+
+.around > canvas {
+	position: absolute;
+	opacity: 0;
+	transform-origin: 0 0;
+	transition: opacity 160ms ease;
+}
+
+.around > canvas[data-drawn] {
+	opacity: 1;
+}
+
+.shade {
+	opacity: 0.66;
+	background: var(--bg);
+	pointer-events: none;
+}
+
+.surface {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+.overlay[data-holding] .surface {
+	cursor: grabbing;
+}
+
+.surface:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+}
+
+/* What the pattern is cropped to: its edge, light between dark lines on any picture, and thirds to
+   place things by. */
+.frame {
+	position: absolute;
+	box-sizing: border-box;
+	border: 1px solid var(--text);
+	outline: 1px solid var(--bg);
+}
+
+.frame > span {
+	position: absolute;
+	opacity: 0.22;
+	background: var(--text);
+	pointer-events: none;
+	transition: opacity 120ms ease;
+}
+
+.overlay[data-holding] .frame > span {
+	opacity: 0.5;
+}
+
+.frame > span:nth-of-type(-n + 2) {
+	top: 0;
+	bottom: 0;
+	left: 33.333%;
+	width: 1px;
+}
+
+.frame > span:nth-of-type(2) {
+	left: 66.667%;
+}
+
+.frame > span:nth-of-type(n + 3) {
+	top: 33.333%;
+	right: 0;
+	left: 0;
+	height: 1px;
+}
+
+.frame > span:nth-of-type(4) {
+	top: 66.667%;
+}
+
+/* A corner to pull in or out: an angle round the outside of the frame, in a larger place to press. */
+.corner {
+	--reach: 14px;
+	position: absolute;
+	width: calc(var(--reach) * 2);
+	height: calc(var(--reach) * 2);
+	cursor: nwse-resize;
+	touch-action: none;
+}
+
+.corner:is([data-corner="1,0"], [data-corner="0,1"]) {
+	cursor: nesw-resize;
+}
+
+.corner[data-corner^="0"] {
+	left: calc(var(--reach) * -1);
+}
+
+.corner[data-corner^="1"] {
+	right: calc(var(--reach) * -1);
+}
+
+.corner[data-corner$="0"] {
+	top: calc(var(--reach) * -1);
+}
+
+.corner[data-corner$="1"] {
+	bottom: calc(var(--reach) * -1);
+}
+
+/* Light on a dark one a px larger, so it shows on any picture. */
+.corner::before,
+.corner::after {
+	--thick: 4px;
+	--rim: 0px;
+	position: absolute;
+	box-sizing: border-box;
+	width: calc(20px + var(--rim) * 2);
+	height: calc(20px + var(--rim) * 2);
+	border: 0 solid var(--text);
+	content: "";
+}
+
+.corner::before {
+	--thick: 6px;
+	--rim: 1px;
+	border-color: var(--bg);
+}
+
+.corner[data-corner^="0"]::before,
+.corner[data-corner^="0"]::after {
+	left: calc(var(--reach) - 4px - var(--rim));
+	border-left-width: var(--thick);
+}
+
+.corner[data-corner^="1"]::before,
+.corner[data-corner^="1"]::after {
+	right: calc(var(--reach) - 4px - var(--rim));
+	border-right-width: var(--thick);
+}
+
+.corner[data-corner$="0"]::before,
+.corner[data-corner$="0"]::after {
+	top: calc(var(--reach) - 4px - var(--rim));
+	border-top-width: var(--thick);
+}
+
+.corner[data-corner$="1"]::before,
+.corner[data-corner$="1"]::after {
+	bottom: calc(var(--reach) - 4px - var(--rim));
+	border-bottom-width: var(--thick);
+}
+/* What to do, until it's been done. */
+.words {
+	position: absolute;
+	left: 50%;
+	width: max-content;
+	max-width: calc(100% - 20px);
+	margin: 0;
+	padding: 2px 8px;
+	border-radius: var(--radius-sm);
+	background: var(--tooltip-bg);
+	outline: 1px solid var(--tooltip-border);
+	color: var(--tooltip-text);
+	font-size: 12px;
+	line-height: 16px;
+	pointer-events: none;
+	transform: translateX(-50%);
+	transition: opacity 160ms ease;
+}
+
+.words[data-done] {
+	opacity: 0;
+}
+
+/* ------------------------------------------------------------ the line under it */
+
+.settings {
+	display: flex;
+	flex: 1;
+	justify-content: center;
+	gap: 20px;
+	min-width: 0;
+}
+
+.setting {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	max-width: 280px;
+	color: var(--text-muted);
+	font-size: 11px;
+}
+
+.value {
+	flex: none;
+	min-width: 5ch;
+	color: var(--text);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+.icon {
+	display: none;
+}
+
+/* On a phone the two of them share a row, each by its icon. */
+@container bottom-bar (max-width: 520px) {
+	.settings {
+		gap: 12px;
+	}
+
+	.icon {
+		display: grid;
+	}
+
+	.label {
+		display: none;
+	}
+}
+
+@media (pointer: coarse) {
+	.corner {
+		--reach: 22px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.around > canvas,
+	.frame > span,
+	.words {
+		transition: none;
+	}
+}

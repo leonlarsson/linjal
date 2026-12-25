@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { IPatternPicture } from "#/editor/patternLink";
 import {
+	croppedSince,
 	type IPictureHistory,
 	type pageHistory,
 	redone,
@@ -64,6 +65,15 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	return {
 		picture: history.picture,
 		setPicture,
+		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
+		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
+			const over = croppedSince(history, from, isKept);
+			if (over) {
+				setHistory(over);
+			} else {
+				otherwise?.();
+			}
+		},
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
 		undo: () => setHistory(undone),

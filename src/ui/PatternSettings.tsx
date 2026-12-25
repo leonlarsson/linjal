@@ -228,6 +228,8 @@ import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
+import { CropFields } from "./CropFields";
+import { cropInWords } from "./CropOverlay";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -272,8 +274,6 @@ import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./Patt
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
-import { RepositionFields } from "./RepositionFields";
-import { cropInWords } from "./RepositionOverlay";
 import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { SoundSample } from "./SoundSample";
@@ -5413,13 +5413,13 @@ export const PatternSettings = ({
 
 					{isAll && (
 						<Group
-							title="Reposition"
+							title="Crop"
 							isFolding
 							isOpenAtFirst={false}
-							keywords="crop move zoom rotate turn pan position frame"
+							keywords="reposition move zoom rotate turn pan position frame"
 							summary={cropInWords(settings.crop, pictureSize)}
 						>
-							<RepositionFields
+							<CropFields
 								settings={settings}
 								pictureSize={pictureSize}
 								keyOf={keyOf}

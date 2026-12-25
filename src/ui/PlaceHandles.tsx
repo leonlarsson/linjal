@@ -28,7 +28,7 @@ export interface IPlacingOnPicture {
 	list: IPlacedList;
 	/** The pattern's margin: a place is a share of what's inside it. */
 	margin: number;
-	/** How the pattern is repositioned in the picture: its places are where they're seen now. */
+	/** How the pattern is cropped in the picture: its places are where they're seen now. */
 	crop: TCrop | null;
 	pickedId: string | null;
 	onPick: (id: string) => void;

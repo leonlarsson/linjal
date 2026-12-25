@@ -6,6 +6,7 @@ import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 import {
 	arrivedAt,
 	changedBetween,
+	croppedSince,
 	historyFor,
 	type IHand,
 	type IPictureHistory,
@@ -207,4 +208,31 @@ it("a pattern arrived at is a step of its own, even in the middle of a drag", ()
 	expect(arrived.picture.height).toBe(500);
 	expect(undone(arrived).picture).toBe(dragged.picture);
 	expect(redone(undone(arrived)).picture).toBe(arrived.picture);
+});
+
+describe("a crop on the picture", () => {
+	const crop = (zoom: number) => ({ crop: { zoom, x: 0.5, y: 0.5, rotation: 0 } });
+
+	it("is one step once it's done, however many it took", () => {
+		const dragged = changedBy([{ size: 50 }, click(1)], [crop(2), drag(2)], [crop(3), drag(3)]);
+		const from = dragged.past[1];
+		const done = croppedSince(dragged, from, true);
+		expect(done?.picture).toBe(dragged.picture);
+		expect(done?.past).toEqual([START, from]);
+	});
+
+	it("leaves nothing to undo once it's canceled, or where it ends as it began", () => {
+		const dragged = changedBy([crop(2), drag(1)], [crop(3), drag(2)]);
+		expect(croppedSince(dragged, START, false)).toEqual(startHistory(START));
+		const back = withPicture(dragged, withSettings(dragged, { crop: START.settings.crop }), {
+			...click(3),
+		});
+		expect(croppedSince(back, START, true)).toEqual(startHistory(START));
+	});
+
+	it("keeps the steps where something else was changed meanwhile", () => {
+		const both = changedBy([crop(2), drag(1)], [{ size: 50 }, click(2)]);
+		expect(croppedSince(both, START, true)).toBeNull();
+		expect(croppedSince(both, START, false)).toBeNull();
+	});
 });

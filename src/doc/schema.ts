@@ -3449,7 +3449,7 @@ export const PatternSchema = z.object({
 	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
 	finishes: FinishesSchema.default([]),
 	/**
-	 * How it's repositioned in its picture, as a photo in its frame (`doc/patternCrop.ts`): the
+	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patternCrop.ts`): the
 	 * very same pattern shown nearer, turned and moved. It always covers the picture, so turned it
 	 * comes at least as near as its corners need. `x` and `y` say which part of it is on show, from
 	 * its left or top side at 0 to its right or bottom at 1; whole, there's nothing to choose from.

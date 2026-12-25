@@ -176,7 +176,7 @@ export const PatternGrips = ({
 			height: height * shownAt,
 		};
 	};
-	// Repositioned in its picture, the pattern's places are where they're seen now. A lamp is the
+	// Cropped, the pattern's places are where they're seen now. A lamp is the
 	// picture's own.
 	const crop = cropOf(settings);
 	const cropFor = (list?: IPlacedList) => (list?.id === "lamps" ? null : crop);
