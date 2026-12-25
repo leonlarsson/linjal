@@ -302,9 +302,9 @@ export const inkSetOf = (id: string) => INK_SETS.find((one) => one.id === id) ??
 export const newInk = (
 	pattern: TPatternSettings,
 	color: string,
-	rest: Partial<TOverprintInk> = {},
+	{ id = newId(), ...rest }: Partial<TOverprintInk> = {},
 ): TOverprintInk => ({
-	id: newId(),
+	id,
 	pattern,
 	color,
 	strength: 1,
