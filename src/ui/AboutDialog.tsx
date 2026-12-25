@@ -12,13 +12,23 @@ interface IAboutDialogProps {
 	onOpenChange: (open: boolean) => void;
 	/** Opens the pattern generator; left out on the patterns' own pages, which are the way to it. */
 	onOpenPatterns?: () => void;
+	/** Starts the pattern generator's tour, on its own page. */
+	onShowAround?: () => void;
+	/** Why the tour can't start just now. */
+	whyNoTour?: string;
 }
 
 /**
  * What the app is and its pattern generator, which version this is, who makes it, and where to
  * report a problem or ask for a feature. The same on every page.
  */
-export const AboutDialog = ({ open, onOpenChange, onOpenPatterns }: IAboutDialogProps) => (
+export const AboutDialog = ({
+	open,
+	onOpenChange,
+	onOpenPatterns,
+	onShowAround,
+	whyNoTour,
+}: IAboutDialogProps) => (
 	<Dialog
 		open={open}
 		onOpenChange={onOpenChange}
@@ -64,6 +74,12 @@ export const AboutDialog = ({ open, onOpenChange, onOpenPatterns }: IAboutDialog
 				</p>
 
 				{onOpenPatterns && <Button onClick={onOpenPatterns}>Open pattern generator</Button>}
+
+				{onShowAround && (
+					<Button onClick={onShowAround} disabled={!!whyNoTour} disabledReason={whyNoTour}>
+						Show me around
+					</Button>
+				)}
 			</section>
 
 			<div className={styles.end}>

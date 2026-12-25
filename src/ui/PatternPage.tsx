@@ -100,6 +100,7 @@ import {
 	Toaster,
 	Tooltip,
 	TooltipProvider,
+	TourCard,
 	Unseen,
 	useArrows,
 	useDialogInFront,
@@ -133,6 +134,7 @@ import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
+import { usePatternTour } from "./usePatternTour";
 import { usePictureHistory } from "./usePictureHistory";
 import { type TFinger, usePictureView } from "./usePictureView";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
@@ -208,6 +210,8 @@ interface IOpening {
 	linked: IPatternPicture | null;
 	/** Where the playhead begins, in seconds: where the page it was picked on showed it. */
 	startsAt: number;
+	/** New to the generator: nobody had a pattern here before, and no one's link brought them. */
+	isNewcomer: boolean;
 }
 
 /**
@@ -227,12 +231,15 @@ const openingOf = (): IOpening => {
 	if (fromLink) {
 		// One picked on another page of the site is no link to go back to: undo has all there was.
 		const { isOfferedPattern, opensAt = 0 } = window.history.state ?? {};
+		// Pressed before that page's scripts ran, it was loaded as any link is, from this site.
+		const isFromHere = document.referrer.startsWith(`${window.location.origin}/`);
 		const isLink = !isOfferedPattern;
 		return {
 			history: historyFor(fromLink, { history }),
 			fromLink,
 			linked: isLink ? fromLink : null,
 			startsAt: opensAt * (fromLink.motion?.duration ?? 0),
+			isNewcomer: !inHand && (!isLink || isFromHere),
 		};
 	}
 	return {
@@ -240,6 +247,7 @@ const openingOf = (): IOpening => {
 		fromLink,
 		linked: inHand?.linked ?? null,
 		startsAt: 0,
+		isNewcomer: !inHand || !!window.history.state?.isNewHere,
 	};
 };
 
@@ -1233,6 +1241,11 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 			setTime(0);
 		}
 	};
+	const tour = usePatternTour({
+		settings,
+		isNewcomer: opening.isNewcomer,
+		hasBrought: opening.fromLink !== null || !!window.history.state?.isNewHere,
+	});
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1257,6 +1270,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 		onUndo: () => step(undoneTo, undo),
 		onRedo: () => step(redoneTo, redo),
 	};
+	const hasDialog = useDialogInFront() !== null;
 	const undoKey = unlessTyping(undoButtons.onUndo);
 	const redoKey = unlessTyping(undoButtons.onRedo);
 	useHotkeys(
@@ -1269,7 +1283,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 			},
 			{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
 		],
-		{ enabled: useDialogInFront() === null },
+		{ enabled: !hasDialog },
 	);
 	const changeSettings = (next: TPatternSettings) =>
 		setPicture({
@@ -1647,61 +1661,63 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 							{/* Where the actions fill their row, they're beside the throws. */}
 							{!hasUndoInColumn && <UndoButtons {...undoButtons} />}
 
-							<SplitButton
-								icon="link"
-								isDone={isCopied}
-								isCompact={folds >= 2}
-								onClick={() => void copyLink()}
-								moreLabel="More ways to share"
-								menu={
-									<>
-										<MenuItem
-											label="Share this pattern…"
-											icon="link"
-											description="A short link anyone can open"
-											onClick={() => setIsSharing(true)}
-										/>
+							<span className={styles.toured} data-tour="take">
+								<SplitButton
+									icon="link"
+									isDone={isCopied}
+									isCompact={folds >= 2}
+									onClick={() => void copyLink()}
+									moreLabel="More ways to share"
+									menu={
+										<>
+											<MenuItem
+												label="Share this pattern…"
+												icon="link"
+												description="A short link anyone can open"
+												onClick={() => setIsSharing(true)}
+											/>
 
-										<MenuItem
-											label={`Copy link to the ${kindName ?? "kind's"} page`}
-											icon="file"
-											description={
-												kindName
-													? `What ${kindName} can be, not this exact pattern`
-													: "A grid holds many kinds, so it has no page"
-											}
-											disabled={!kindInHand}
-											onClick={() =>
-												kindInHand &&
-												void copyAddress(
-													addressOfKind(kindInHand),
-													`It shows what ${kindName} can be, not this exact pattern.`,
-												)
-											}
-										/>
+											<MenuItem
+												label={`Copy link to the ${kindName ?? "kind's"} page`}
+												icon="file"
+												description={
+													kindName
+														? `What ${kindName} can be, not this exact pattern`
+														: "A grid holds many kinds, so it has no page"
+												}
+												disabled={!kindInHand}
+												onClick={() =>
+													kindInHand &&
+													void copyAddress(
+														addressOfKind(kindInHand),
+														`It shows what ${kindName} can be, not this exact pattern.`,
+													)
+												}
+											/>
 
-										<MenuItem
-											label={`Copy link to ${example ? `“${example.name}”` : "the example"}`}
-											icon="image"
-											description={
-												example
-													? "This example's own page, previewed with its picture"
-													: "Once an example is in hand, just as it came"
-											}
-											disabled={!example}
-											onClick={() =>
-												example &&
-												void copyAddress(
-													addressOfExample(example),
-													"Anyone who opens it sees this example.",
-												)
-											}
-										/>
-									</>
-								}
-							>
-								Copy link
-							</SplitButton>
+											<MenuItem
+												label={`Copy link to ${example ? `“${example.name}”` : "the example"}`}
+												icon="image"
+												description={
+													example
+														? "This example's own page, previewed with its picture"
+														: "Once an example is in hand, just as it came"
+												}
+												disabled={!example}
+												onClick={() =>
+													example &&
+													void copyAddress(
+														addressOfExample(example),
+														"Anyone who opens it sees this example.",
+													)
+												}
+											/>
+										</>
+									}
+								>
+									Copy link
+								</SplitButton>
+							</span>
 
 							{linkedPicture &&
 								// Where the actions have little room, the arrow alone.
@@ -1727,12 +1743,14 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 
 							{!isNarrow && <SupportLink isCompact={folds >= 1} />}
 
-							<PatternExportMenu
-								picture={picture}
-								time={playhead}
-								isCompact={folds >= 3}
-								onHold={setHeld}
-							/>
+							<span className={styles.toured} data-tour="take">
+								<PatternExportMenu
+									picture={picture}
+									time={playhead}
+									isCompact={folds >= 3}
+									onHold={setHeld}
+								/>
+							</span>
 
 							<SplitButton
 								variant="primary"
@@ -1756,6 +1774,13 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 						</div>
 					}
 				/>
+
+				{/* Beside what it's about, and out of the way of anything done on the picture. */}
+				{tour.card && !grid.enabled && !cropping && !placing && !hasDialog && (
+					<TourCard {...tour.card} side={isNarrow ? "bottom" : tour.card.side}>
+						{tour.card.text}
+					</TourCard>
+				)}
 
 				<aside className={styles.side}>
 					<ResizeHandle
@@ -1991,7 +2016,15 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 				</main>
 			</div>
 
-			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />
+			<AboutDialog
+				open={isAboutOpen}
+				onOpenChange={setIsAboutOpen}
+				onShowAround={() => {
+					setIsAboutOpen(false);
+					tour.start();
+				}}
+				whyNoTour={grid.enabled ? "For one pattern, not a grid" : undefined}
+			/>
 
 			<ShareDialog
 				kind="pattern"

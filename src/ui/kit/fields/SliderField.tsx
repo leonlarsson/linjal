@@ -77,6 +77,7 @@ export const SliderField = ({
 		<BaseNumberField.Root
 			id={id}
 			className={styles.field}
+			data-slider-field=""
 			{...filter}
 			value={value}
 			min={min}
