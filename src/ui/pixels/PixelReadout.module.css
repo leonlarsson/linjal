@@ -1,0 +1,25 @@
+.readout {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.place {
+	color: var(--text);
+}
+
+.color {
+	width: 10px;
+	height: 10px;
+	border: 1px solid var(--border-strong);
+}
+
+/* No pointer hovers over a phone. */
+@media (max-width: 900px) {
+	.readout {
+		display: none;
+	}
+}

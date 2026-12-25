@@ -40,13 +40,12 @@ import {
 } from "../kit";
 
 import { BlockPanel, useBlocksShown } from "./BlockPanel";
+import { nameOfMaterial } from "./colorNames";
 import { Sample } from "./Sample";
 import { pictureOfPalette, pictureOfTexture } from "./samples";
 import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
-
-const nameOfMaterial = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /** Every color there is, a row each from dark to light. */
 const Colors = ({ pixels }: { pixels: TPixels }) => {

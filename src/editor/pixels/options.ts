@@ -78,6 +78,10 @@ export interface IPixelOptions extends TKeptOptions {
 	ownColor: TOwnColor | null;
 	/** How large a new picture's pixels are, in the page's px; null goes by the artboard. */
 	pixelSize: number | null;
+	/** A new picture as a square so many pixels a side, in the middle; null goes across the artboard. */
+	squareSide: number | null;
+	/** Lines between the pixels, numbered, once they're large enough on the screen. */
+	showsGrid: boolean;
 	/** The palette of a new picture. */
 	paletteId: string;
 	/** The layer painted on; null, or one that isn't there, is the topmost. */
@@ -113,6 +117,8 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		wraps: false,
 		isFilled: true,
 		pixelSize: null,
+		squareSide: null,
+		showsGrid: true,
 		paletteId: "morning",
 		layerId: null,
 		block: null,

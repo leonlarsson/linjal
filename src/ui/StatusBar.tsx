@@ -9,6 +9,7 @@ import { toolOf } from "#/editor/tools";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
 import { Button, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
+import { PixelReadout } from "./pixels/PixelReadout";
 
 import styles from "./StatusBar.module.css";
 
@@ -122,6 +123,8 @@ export const StatusBar = () => {
 						? TIMELINE_HINT
 						: `${isRepeating ? SYMMETRY_HINT : ""}${tool === "pixels" ? pixelHint : toolOf(tool).hint}`)}
 			</span>
+
+			{tool === "pixels" && <PixelReadout />}
 
 			<Tooltip
 				label="Artboard size"

@@ -10,7 +10,12 @@ import {
 	tipOf,
 	usePixelOptions,
 } from "#/editor/pixels/options";
-import { newPixelSizeOf, type TPixelShape } from "#/editor/pixels/pictures";
+import {
+	newPixelSizeOf,
+	SQUARE_SIDES,
+	setNewPictureSize,
+	type TPixelShape,
+} from "#/editor/pixels/pictures";
 import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
 import { useEditor } from "#/editor/store";
 
@@ -122,7 +127,18 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 /** The settings of the pixel tool in hand, in the bar over the canvas. */
 export const PixelOptions = () => {
 	const options = usePixelOptions();
-	const { set, isFilled, isLit, mirror, wraps, pixelSize, texture, hasPen, penChanges } = options;
+	const {
+		set,
+		isFilled,
+		isLit,
+		mirror,
+		wraps,
+		pixelSize,
+		squareSide,
+		texture,
+		hasPen,
+		penChanges,
+	} = options;
 	const doc = useEditor((s) => s.doc);
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
@@ -133,6 +149,27 @@ export const PixelOptions = () => {
 	return (
 		<>
 			{!shape && (
+				<Menu>
+					<MenuTrigger label="Size of the picture">
+						{squareSide === null ? "Artboard size" : `${squareSide} × ${squareSide}`}
+					</MenuTrigger>
+
+					<MenuPopup>
+						<MenuRadioGroup
+							value={String(squareSide ?? 0)}
+							onValueChange={(side) => setNewPictureSize(Number(side) || null)}
+						>
+							<MenuRadioItem value="0" label="Across the artboard" />
+
+							{SQUARE_SIDES.map((side) => (
+								<MenuRadioItem key={side} value={String(side)} label={`${side} × ${side} pixels`} />
+							))}
+						</MenuRadioGroup>
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{!shape && squareSide === null && (
 				<InlineNumber
 					label="Pixel size"
 					value={newPixelSizeOf(doc, pixelSize)}

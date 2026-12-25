@@ -31,6 +31,7 @@ import { parseColor, withAlpha } from "#/lib/color";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
 import { pixelCanvasOf } from "./drawCanvas";
+import { drawPixelGrid } from "./pixelGrid";
 import { canvasTokens } from "./tokens";
 
 /**
@@ -1072,5 +1073,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	if (state.tool === "artboard") {
 		drawArtboardFrame(ctx, state);
 	}
+	drawPixelGrid(ctx, state);
 	drawToolOverlay(ctx, state, overlay);
 };

@@ -13,6 +13,7 @@ import {
 import { PLACE_ID, pixelOptions, pixelToolOf, SELECT_ID, setTip, tipOf } from "../pixels/options";
 import { sidesRound, type TSide } from "../pixels/outline";
 import { newPicture, pictureInHand } from "../pixels/pictures";
+import { pointAtPixel } from "../pixels/pointer";
 import {
 	beginSelecting,
 	dropSelecting,
@@ -168,6 +169,7 @@ export const pixelsTool: ITool = {
 		}
 	},
 	onMove: (pointer, isDown) => {
+		pointAtPixel(resizing ? null : pointer.doc);
 		if (resizing) {
 			goOnResizing(pointer);
 			return;
@@ -217,6 +219,7 @@ export const pixelsTool: ITool = {
 		endStroke();
 	},
 	onOut: () => {
+		pointAtPixel(null);
 		hideBlock();
 		setOverlay({ brush: null });
 	},
@@ -239,6 +242,7 @@ export const pixelsTool: ITool = {
 		return dropStroke() || dropSelecting();
 	},
 	onLeave: () => {
+		pointAtPixel(null);
 		endSelecting();
 		dropStroke();
 		dropPlacing();

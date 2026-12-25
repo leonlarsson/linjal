@@ -59,6 +59,11 @@ const withoutKeys = (): ICommand[] => [
 					group: "Arrange" as const,
 					run: () => editor().setDialog("turnIntoPixels"),
 				},
+				{
+					name: "Pixel grid",
+					group: "View" as const,
+					run: () => pixelOptions().set({ showsGrid: !pixelOptions().showsGrid }),
+				},
 			]
 		: []),
 	{ name: "Scatter dots…", group: "Arrange", run: () => editor().setDialog("scatter") },

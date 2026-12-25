@@ -42,6 +42,19 @@ export const pixelsAcross = (width: number, height: number, pixelSize: number) =
 	});
 };
 
+/** An empty square picture in the middle of a page, its pixels as large as fit, whole px where they can be. */
+export const squareWithin = (width: number, height: number, side: number) => {
+	const fits = Math.min(width, height) / side;
+	const across = (fits >= 1 ? Math.floor(fits) : fits) * side;
+	const [minX, minY] = [Math.round((width - across) / 2), Math.round((height - across) / 2)];
+	return pixelShape(newPixels(side, side), {
+		minX,
+		minY,
+		maxX: minX + across,
+		maxY: minY + across,
+	});
+};
+
 /** Whether anything shows of a picture. */
 export const isPainted = ({ layers }: TPixels) =>
 	layers.some((layer) => isBlockLayer(layer) && !layer.isHidden && layer.blocks.length > 0) ||

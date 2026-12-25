@@ -223,6 +223,8 @@ test("selected pixels move over the rest, are copied, and undo takes them back",
 	expect(await read(page, (s) => s.past.length)).toBe(4);
 	await page.keyboard.press("Control+c");
 	await page.keyboard.press("Control+v");
+	// What the system's clipboard holds is asked first, so the paste comes a moment after the key.
+	await page.evaluate(() => new Promise((done) => setTimeout(done, 50)));
 	await page.keyboard.press("ArrowDown");
 	await page.keyboard.press("Delete");
 	await page.keyboard.press("Control+z");
@@ -346,4 +348,31 @@ test("a drawing is turned into pixels, moving where it moves, and stays under it
 	expect(made.frames).toBeGreaterThan(8);
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
+});
+
+test("a small picture is started, its pixels are named, and its frames play while it's drawn on", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await page.getByRole("button", { name: "Size of the picture" }).click();
+	await page.getByRole("menuitemradio", { name: "32 × 32 pixels" }).click();
+	const middle = await read(page, (s) => ({
+		x: s.view.x + (s.doc.width / 2 + 2) * s.view.zoom,
+		y: s.view.y + (s.doc.height / 2 + 2) * s.view.zoom,
+	}));
+	const canvas = await page.locator("canvas").first().boundingBox();
+	await page.mouse.click((canvas?.x ?? 0) + middle.x, (canvas?.y ?? 0) + middle.y);
+	const sizes = await read(page, (s) => [
+		s.doc.shapes[0].pixels?.width,
+		s.doc.width === s.doc.height,
+	]);
+	expect(sizes).toEqual([32, true]);
+	await expect(page.getByText("16, 16", { exact: true })).toBeVisible();
+	await expect(page.getByText(/^Leaf 5, #/)).toBeVisible();
+
+	await page.getByRole("button", { name: "Add frame" }).first().click();
+	const time = await read(page, (s) => s.time);
+	await page.getByRole("button", { name: "Play preview" }).click();
+	await expect(page.getByRole("button", { name: "Pause preview" })).toBeVisible();
+	expect(await read(page, (s) => [s.time, s.isPlaying])).toEqual([time, false]);
 });

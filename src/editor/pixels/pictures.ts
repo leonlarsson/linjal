@@ -14,11 +14,13 @@ import {
 	type TPixelLayer,
 	type TPixels,
 } from "#/doc/pixels/schema";
-import { leastPixelSize, pixelsAcross } from "#/doc/pixels/shape";
+import { leastPixelSize, pixelsAcross, squareWithin } from "#/doc/pixels/shape";
 import type { TDoc, TShape } from "#/doc/schema";
 
+import { setArtboardSize } from "../artboard";
 import { type IEditorState, NO_SELECTION, useEditor } from "../store";
 import { notify } from "../toasts";
+import { fitArtboard } from "../view";
 
 import { pickColor, pixelOptions } from "./options";
 
@@ -61,10 +63,11 @@ export const newPixelSizeOf = (
 
 /** An empty picture across the artboard, not in the document yet. */
 export const newPicture = (doc: TDoc): TPixelShape => {
-	const made = pixelsAcross(
-		doc.width,
-		doc.height,
-		newPixelSizeOf(doc, pixelOptions().pixelSize),
+	const { squareSide, pixelSize } = pixelOptions();
+	const made = (
+		squareSide === null
+			? pixelsAcross(doc.width, doc.height, newPixelSizeOf(doc, pixelSize))
+			: squareWithin(doc.width, doc.height, squareSide)
 	) as TPixelShape;
 	const names = new Set(doc.shapes.map(({ name }) => name));
 	let count = 1;
@@ -76,6 +79,29 @@ export const newPicture = (doc: TDoc): TPixelShape => {
 		name: count === 1 ? made.name : `${made.name} ${count}`,
 		pixels: { ...made.pixels, paletteId: pixelOptions().paletteId },
 	};
+};
+
+/** The small sizes a new picture can have, as a sprite or an icon has: so many pixels a side. */
+export const SQUARE_SIDES = [16, 32, 48, 64, 128];
+
+/** How large on the page, about, a small picture that's all there is on it is made. */
+const SQUARE_ON_PAGE = 640;
+
+/**
+ * What a new picture's size is from now on. With nothing drawn yet the artboard takes a small
+ * picture's shape, so that's all an export holds; else it goes in the middle of the artboard.
+ */
+export const setNewPictureSize = (side: number | null) => {
+	const { doc } = useEditor.getState();
+	const { set } = pixelOptions();
+	if (side === null || doc.shapes.length > 0) {
+		set({ squareSide: side });
+		return;
+	}
+	const pixelSize = Math.floor(SQUARE_ON_PAGE / side);
+	setArtboardSize({ width: side * pixelSize, height: side * pixelSize }, false);
+	set({ squareSide: side });
+	fitArtboard();
 };
 
 /** The layer in hand: the one picked, or the topmost. One this version can't read never is. */

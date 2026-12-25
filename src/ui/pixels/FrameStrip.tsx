@@ -19,6 +19,7 @@ import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
 
+import { FramePreview } from "./FramePreview";
 import { usePicture } from "./usePicture";
 
 import styles from "./FrameStrip.module.css";
@@ -107,6 +108,8 @@ export const FrameStrip = () => {
 	}
 	return (
 		<section className={styles.strip} aria-label="Frames">
+			<FramePreview pixels={pixels} shown={shown} />
+
 			<div className={styles.bar}>
 				<span className={styles.count}>
 					Frame {at + 1} of {frames.length}
@@ -196,6 +199,15 @@ export const FrameStrip = () => {
 						</button>
 					);
 				})}
+
+				<div className={styles.add}>
+					<IconButton
+						icon="plus"
+						label="Add frame"
+						about="Another frame after the one in hand, as that one is."
+						onClick={() => addFrame()}
+					/>
+				</div>
 			</div>
 		</section>
 	);

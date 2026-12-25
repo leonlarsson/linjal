@@ -8,6 +8,7 @@ import { type IPixelTool, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
 import {
 	BROWSER_WIDTHS,
+	closeBrowserIfNarrow,
 	type TBrowserTab,
 	toggleFavorite,
 	usePixelBrowser,
@@ -119,7 +120,10 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 				name={one.label}
 				label={one.versionCount > 1 ? `${one.label}, ${one.versionCount} versions` : one.label}
 				isPicked={isPicked}
-				onPick={() => takeBlock(one.block, one.version)}
+				onPick={() => {
+					takeBlock(one.block, one.version);
+					closeBrowserIfNarrow();
+				}}
 			>
 				<BlockPicture look={look} pixels={pixels} />
 			</PictureTile>
@@ -256,7 +260,10 @@ const Things = <TThing extends IThing>({
 					key={thing.id}
 					name={thing.name}
 					isPicked={isPicked(thing)}
-					onPick={() => onPick(thing)}
+					onPick={() => {
+						onPick(thing);
+						closeBrowserIfNarrow();
+					}}
 				>
 					<Sample url={pictureOf(thing)} />
 				</PictureTile>

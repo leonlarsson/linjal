@@ -75,7 +75,7 @@ import {
 	saveDocAs,
 	saveDocToFile,
 } from "#/editor/persistence";
-import { usePixelOptions } from "#/editor/pixels/options";
+import { pixelOptions, usePixelOptions } from "#/editor/pixels/options";
 import {
 	openReadyMotions,
 	useReadyMotionsCommandName,
@@ -659,6 +659,8 @@ const PointsMenu = () => {
 };
 
 const ViewMenu = () => {
+	const offersPixels = usePixelOptions((s) => s.isOffered);
+	const showsPixelGrid = usePixelOptions((s) => s.showsGrid);
 	const isSolo = useEditor((s) => s.soloIds !== null);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
 	const hasGuides = useEditor((s) => s.doc.guides.length > 0);
@@ -704,6 +706,14 @@ const ViewMenu = () => {
 				checked={preferences.showsExtras}
 				onCheckedChange={(showsExtras) => set({ showsExtras })}
 			/>
+
+			{offersPixels && (
+				<MenuCheckboxItem
+					label="Pixel grid"
+					checked={showsPixelGrid}
+					onCheckedChange={(showsGrid) => pixelOptions().set({ showsGrid })}
+				/>
+			)}
 
 			<MenuCheckboxItem
 				label="Rulers"

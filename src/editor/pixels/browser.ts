@@ -53,6 +53,10 @@ const readKept = (): Partial<IKept> => {
 	}
 };
 
+/** Whether the window is too narrow for the browser to stay beside the canvas. */
+const isNarrow = () =>
+	typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
+
 export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 	create<IPixelBrowser>()((set, get) => ({
 		isOpen: true,
@@ -61,6 +65,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 		favorites: [],
 		recent: [],
 		...readKept(),
+		...(isNarrow() && { isOpen: false }),
 		set: (changes) => {
 			set(changes);
 			const { set: _, ...kept } = get();
@@ -88,4 +93,11 @@ export const toggleFavorite = (name: string) => {
 			? favorites.filter((one) => one !== name)
 			: [...favorites, name],
 	});
+};
+
+/** In a narrow window, puts the browser away once something in it is picked, so the canvas shows. */
+export const closeBrowserIfNarrow = () => {
+	if (isNarrow()) {
+		usePixelBrowser.getState().set({ isOpen: false });
+	}
 };
