@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 import { allPlacedOf } from "./finishSettings";
+import { MOST_CROP_ZOOM } from "./patternCrop";
 import {
 	centerAt,
 	patternGripsOf,
@@ -19,6 +21,7 @@ import {
 	startingSettingsOf,
 	whyNoAngle,
 } from "./patterns";
+import { ShapeSchema } from "./schema";
 
 const PICTURE = { width: 1920, height: 1080 };
 
@@ -86,6 +89,19 @@ describe("where a size starts", () => {
 		},
 		60_000,
 	);
+
+	it("and where it ends, every kind can be drawn, however near it's shown", () => {
+		const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
+		for (const { id } of sized) {
+			const settings = startingSettingsOf(id);
+			const [, size] = sizeRangeIn(settings, PICTURE);
+			for (const zoom of [1, MOST_CROP_ZOOM]) {
+				const crop = { ...settings.crop, zoom };
+				const { shapes } = makePattern({ ...settings, size, crop, box });
+				expect(z.array(ShapeSchema).safeParse(shapes).error, `${id} ×${zoom}`).toBeUndefined();
+			}
+		}
+	});
 
 	it("is by the style, and by the room inside the margin", () => {
 		const poster = { ...startingSettingsOf("nuIndustrial"), variant: "poster" as const };
