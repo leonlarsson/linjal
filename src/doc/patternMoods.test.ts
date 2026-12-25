@@ -158,10 +158,13 @@ describe("what the moods do", () => {
 });
 
 describe("how fine a kind gets", () => {
-	const declared = PATTERN_KINDS.filter((kind) => kind.cellsPerSquare !== undefined);
+	// Those drawn with fewer points the larger their cells; `patternGrips.test.ts` looks at every kind.
+	const declared = PATTERN_KINDS.filter(
+		({ id, cellsPerSquare }) => cellsPerSquare !== undefined || id === "spectrogram",
+	);
 
 	it.each(declared.map(({ id }) => id))("%s is as fine as its size says from there up", (kind) => {
-		const finest = finestSizeIn(kind, PICTURE);
+		const finest = finestSizeIn(randomPattern(3, kind), PICTURE);
 		const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
 		const cellsAt = (size: number) => {
 			const { shapes } = makePattern({ ...randomPattern(3, kind), size, stray: 0, box });

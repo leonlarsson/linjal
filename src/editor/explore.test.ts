@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { variationAt } from "#/doc/patternVariations";
+
 import {
 	type ITrail,
 	idAt,
@@ -14,7 +16,7 @@ import {
 import relatives from "./exploreRelatives.json";
 import wall from "./exploreWall.json";
 import { PATTERN_EXAMPLES, pictureOfExample } from "./patternExamples";
-import { patternToLink, pictureOfHeld } from "./patternLink";
+import { heldOfLink, patternToLink, pictureOfHeld } from "./patternLink";
 
 const pictureOf = (id: string) => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
@@ -54,6 +56,19 @@ describe("the trail through Explore", () => {
 		expect(trailTo(asked, next).at).toBe(2);
 	});
 
+	it("shows a cropped pattern as it was cropped, in others of its colors too", () => {
+		const crop = { zoom: 3, x: 0.2, y: 0.6, rotation: 15 };
+		const cropped = { ...a.picture, settings: { ...a.picture.settings, crop } };
+		const come = pictureOfHeld(heldOfLink(patternToLink(cropped)), b.picture);
+		expect(come?.settings.crop).toEqual(crop);
+		for (const place of [0, 1, 2]) {
+			const options = { seed: 1, hasNoShuffle: true, differsIn: "colors" } as const;
+			const variation = variationAt(cropped.settings, options, place, 0);
+			const step = stepOfVariation(stepOf("cropped", cropped), variation, place);
+			expect(stillOf(step.picture).settings.crop).toEqual(crop);
+		}
+	});
+
 	it("goes to variations as large as what they're of, that still move where it does", () => {
 		const [first] = [{ settings: { ...b.picture.settings, seed: 5 }, change: "Another layout" }];
 		const { picture } = stepOfVariation(b, first, 3);
@@ -69,7 +84,8 @@ describe("the ready-made walls: `node scripts/bake-explore.mjs` makes them again
 	it.each(wall)("has $id as the example is now, with its pictures", ({ id, held }) => {
 		const picture = pictureOf(id);
 		const kept = pictureOfHeld(held, picture);
-		expect(kept && patternToLink(kept)).toBe(patternToLink(picture));
+		// A grid that isn't shown says which kinds there were when it was made: nothing here goes by it.
+		expect(kept && patternToLink({ ...kept, grid: picture.grid })).toBe(patternToLink(picture));
 		const round = relatives[id as keyof typeof relatives];
 		expect(round).toHaveLength(6);
 		for (const [place, one] of round.entries()) {

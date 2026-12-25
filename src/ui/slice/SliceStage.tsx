@@ -32,7 +32,7 @@ import {
 	withoutCut,
 } from "#/doc/slice";
 import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
-import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
+import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { type IStroke, strokeOf } from "#/editor/sliceStroke";
 import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";
 import type { ISliceWorld } from "#/editor/sliceWorlds";
@@ -64,6 +64,7 @@ import { useSharpSlice } from "#/render/sliceSharp";
 
 import { useArrows } from "../kit";
 import type { IPicturePlace, usePictureView } from "../usePictureView";
+import { zoomOfWheel } from "../wheel";
 
 import { drawOver, SliceOver } from "./SliceOver";
 import {
@@ -715,13 +716,12 @@ export const SliceStage = ({
 		if (!now?.piece.pattern || !isOnPicked(at)) {
 			return false;
 		}
-		const asked = wheelAsks(event);
-		if ("zoomBy" in asked) {
-			hold(sizedBy(now, asked.zoomBy, onPicture(at)));
+		const { factor, by } = zoomOfWheel(event);
+		if (factor !== null) {
+			hold(sizedBy(now, factor, onPicture(at)));
 		} else {
 			const { x, y, scale: size } = now.laid;
-			const [dx, dy] = asked.moveBy;
-			hold(withLaid(now, { x: x + dx / zoom, y: y + dy / zoom, scale: size }));
+			hold(withLaid(now, { x: x - by[0] / zoom, y: y - by[1] / zoom, scale: size }));
 		}
 		return true;
 	};

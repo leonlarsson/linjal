@@ -1,31 +1,27 @@
 import { STILL, type TPatternMotion, withDuration } from "#/doc/patternMotion";
-import {
-	DEFAULT_PATTERN,
-	PATTERN_FAMILIES,
-	PATTERN_KINDS,
-	patternKindOf,
-	type TPatternFamily,
-	type TPatternKind,
-	variantOf,
-} from "#/doc/patterns";
+import { DEFAULT_PATTERN, PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
 import { BackgroundSchema } from "#/doc/schema";
-import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 
+import {
+	groupedBy,
+	type IListable,
+	inKindOrder,
+	searchWordsOf,
+	spreadTogether,
+	styleNameOf,
+} from "./exampleList";
 import { nameOfExample } from "./exampleNames";
 import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
 /** A pattern to start from, still or moving: one click puts it in hand to change. */
-export interface IPatternExample {
+export interface IPatternExample extends IListable {
 	/** Its file's name in `examples/patterns/`, and the end of its address: public, so it's for good. */
 	id: string;
 	/** Ids that lead to it as well: what it was called before, and those of examples taken out for it. */
 	formerIds: string[];
-	name: string;
 	/** What makes it work, for whoever makes the next one; the README lists it. */
 	note: string;
-	kind: TPatternKind;
-	family: TPatternFamily;
 	kindName: string;
 	/** Its style's name, where its kind has several, or nothing. */
 	styleName: string;
@@ -33,8 +29,6 @@ export interface IPatternExample {
 	seconds: number;
 	/** The color it lies on, to show while its picture is made. */
 	groundColor: string;
-	/** Everything a search finds it by. */
-	words: string;
 	/** Read from its file when first asked for, so a long list costs nothing to have. */
 	settings: TPatternSettings;
 	motion: TPatternMotion;
@@ -73,14 +67,11 @@ export const groundColorOf = ({ kind, colors }: Pick<TPatternSettings, "kind" | 
 export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExample => {
 	const kind = PATTERN_KINDS.find((one) => one.id === file.pattern?.kind)?.id ?? "triangles";
 	const entry = patternKindOf(kind);
-	const family = PATTERN_FAMILIES.find((one) => one.id === entry.family) ?? PATTERN_FAMILIES[0];
-	const variant = variantOf({ kind, variant: file.pattern?.variant ?? "" });
-	const styleName = entry.variants?.find((one) => one.value === variant)?.label ?? "";
+	const variant = file.pattern?.variant;
 	const colors = file.pattern?.colors ?? DEFAULT_PATTERN.colors;
 	const seconds = file.motion?.tracks?.length ? (file.motion.duration ?? STILL.duration) : 0;
 	const name = nameOfExample(id, file.name);
-	// Marks and lines lie on the first color; what covers the picture is made of them all.
-	const covering = family.id === "strewn" || family.id === "lines" ? colors.slice(0, 1) : colors;
+	const moves = seconds > 0;
 	let read: Pick<IPatternExample, "settings" | "motion"> | null = null;
 	const reading = () => {
 		if (!read) {
@@ -99,23 +90,16 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 		note: file.note ?? "",
 		formerIds: file.formerIds ?? [],
 		kind,
-		family: family.id,
+		family: entry.family,
 		kindName: entry.name,
-		styleName,
+		styleName: styleNameOf({ kind, variant }),
 		seconds,
+		moves,
 		groundColor: groundColorOf({ kind, colors }),
-		words: [
-			name,
-			entry.name,
-			styleName,
-			family.name,
-			seconds > 0 ? "still moving" : "still",
-			file.pattern?.repeats && "repeats",
-			toneWordOf(covering),
-			...colorWordsOf(colors),
-		]
-			.filter(Boolean)
-			.join(" "),
+		words: searchWordsOf({
+			...{ name, kind, variant, colors, moves },
+			repeats: file.pattern?.repeats,
+		}),
 		get settings() {
 			return reading().settings;
 		},
@@ -125,40 +109,11 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 	};
 };
 
-const placeOfKind = (kind: TPatternKind) => PATTERN_KINDS.findIndex((one) => one.id === kind);
-
 /** Examples from their files, by each one's path: in the order the kinds are shown in, by name within a kind. */
 export const examplesOf = (files: Record<string, IPatternExampleFile>): IPatternExample[] =>
-	Object.entries(files)
-		.map(([path, file]) => exampleOf(path.replace(/^.*\/|\.json$/g, ""), file))
-		.sort(
-			(one, other) =>
-				placeOfKind(one.kind) - placeOfKind(other.kind) ||
-				(one.name < other.name ? -1 : one.name > other.name ? 1 : 0),
-		);
-
-/** Several lists as one, each spread evenly along it, so none has its own all in one place. */
-const spreadTogether = <T>(lists: T[][]): T[] =>
-	lists
-		.flatMap((list, place) =>
-			list.map((item, index) => ({ item, at: (index + 0.5) / list.length, place })),
-		)
-		.sort((one, other) => one.at - other.at || one.place - other.place)
-		.map(({ item }) => item);
-
-const groupedBy = <T, TKey>(items: T[], keyOf: (item: T) => TKey): T[][] => {
-	const groups = new Map<TKey, T[]>();
-	for (const item of items) {
-		groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
-	}
-	return [...groups.values()];
-};
-
-/** Examples as a wall to look along: families and their kinds spread through it, never one kind after another. */
-export const mixedExamples = (examples: IPatternExample[]): IPatternExample[] =>
-	spreadTogether(
-		groupedBy(examples, (one) => one.family).map((family) =>
-			spreadTogether(groupedBy(family, (one) => one.kind)),
+	inKindOrder(
+		Object.entries(files).map(([path, file]) =>
+			exampleOf(path.replace(/^.*\/|\.json$/g, ""), file),
 		),
 	);
 

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-import { colorSetsFor, type IColorSet, patternKindOf } from "#/doc/patterns";
+import { colorSetsFor, colorsFor, type IColorSet, patternKindOf } from "#/doc/patterns";
 import type { TPatternSettings } from "#/editor/patterns";
 import { useColorSetPictures } from "#/render/usePatternPieces";
 
@@ -61,7 +61,14 @@ export const PatternColorSets = ({
 				</>
 			)}
 
-			<ColorSets sets={any} colors={colors} onPick={onPick} hasRandom pictures={pictures} />
+			<ColorSets
+				sets={any}
+				colors={colors}
+				// Colors made up on the spot are put in the kind's own order, as a set is.
+				onPick={(picked, set) => onPick(set ? picked : colorsFor(kind.id, picked), set)}
+				hasRandom
+				pictures={pictures}
+			/>
 		</div>
 	);
 };

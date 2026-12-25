@@ -2,10 +2,11 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { type ReactElement, type ReactNode, useId, useState } from "react";
 
 import { APP_NAME } from "#/lib/app";
+import { matchesFilter } from "#/lib/matchesFilter";
 
 import { Switch } from "./fields/Switch";
 import { Icon, type TIconName } from "./Icon";
-import { matchesFilter, PanelFilter, usePanelFilter } from "./PanelFilter";
+import { PanelFilter, usePanelFilter } from "./PanelFilter";
 import { Tooltip } from "./Tooltip";
 
 import styles from "./Section.module.css";

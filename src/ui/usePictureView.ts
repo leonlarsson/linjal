@@ -8,11 +8,12 @@ import {
 	useState,
 } from "react";
 
-import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
+import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { unlessTyping } from "#/editor/typing";
 import { clamp, type TVec } from "#/lib/math";
 
 import { useDialogInFront } from "./kit";
+import { zoomOfWheel } from "./wheel";
 
 /** How a picture is looked at: fitted (no zoom), or so many px to a unit; and how far off the middle. */
 export interface IPictureView {
@@ -25,6 +26,9 @@ interface ISize {
 	width: number;
 	height: number;
 }
+
+/** What's asked of a finger that lands. */
+export type TFinger = Pick<PointerEvent, "pointerId" | "pointerType" | "clientX" | "clientY">;
 
 const FITTED: IPictureView = { zoom: null, x: 0, y: 0 };
 
@@ -54,6 +58,8 @@ interface IPictureViewOptions {
 	 * anew until the fingers are off: only then is the view another. Left out, it is all the while.
 	 */
 	drawsPinch?: (place: IPicturePlace) => void;
+	/** For something done to it that wants it seen so in the room; after, it's looked at as before. */
+	seenAs?: (room: ISize) => IPictureView;
 }
 
 /** Where a picture's corner is in its room, and how many px to one of its units. */
@@ -78,12 +84,14 @@ export const usePictureView = (
 		keepsIn,
 		isBusy,
 		isStill = false,
+		seenAs,
 		takesWheel,
 		drawsPinch,
 	}: IPictureViewOptions,
 ) => {
 	const [room, setRoom] = useState({ width: 0, height: 0 });
-	const [view, setView] = useState(FITTED);
+	const [lookedFrom, setView] = useState(FITTED);
+	const view = seenAs?.(room) ?? lookedFrom;
 	const fitted = fitIn(room);
 	const zoom = view.zoom ?? fitted;
 	/** The view with some of the picture kept in the room. */
@@ -128,12 +136,11 @@ export const usePictureView = (
 		if (isStill || isBusy?.() || takesWheel?.(event)) {
 			return;
 		}
-		const asked = wheelAsks(event);
-		if ("zoomBy" in asked) {
-			zoomTo((now) => now * asked.zoomBy, placeOf(event));
+		const { factor, by } = zoomOfWheel(event);
+		if (factor === null) {
+			setView((now) => held({ zoom: now.zoom, x: now.x - by[0], y: now.y - by[1] }));
 		} else {
-			const [dx, dy] = asked.moveBy;
-			setView((now) => held({ zoom: now.zoom, x: now.x + dx, y: now.y + dy }));
+			zoomTo((now) => now * factor, placeOf(event));
 		}
 	};
 	// Measured before the page is first painted, so the picture is there from its first frame.
@@ -174,7 +181,7 @@ export const usePictureView = (
 	/** Two fingers: as they were, and where the picture was, when the second landed. */
 	const pinch = useRef<IPinchStart | null>(null);
 	/** Hears of a finger landing: true when it's one of a pinch, and does nothing else. */
-	const landed = (event: ReactPointerEvent) => {
+	const landed = (event: TFinger) => {
 		if (event.pointerType !== "touch" || isStill) {
 			return false;
 		}
@@ -209,6 +216,19 @@ export const usePictureView = (
 		}
 	};
 	useEffect(() => () => cancelAnimationFrame(pinchFrame.current), []);
+	/**
+	 * For a stage with more than the picture on it: hears of every finger, whatever it's on, before
+	 * what it's on does, so one on a handle is part of a pinch too.
+	 */
+	const onStage = {
+		onPointerMoveCapture: (event: ReactPointerEvent) => {
+			if (fingers.current.has(event.pointerId)) {
+				fingers.current.set(event.pointerId, placeOf(event));
+			}
+		},
+		onPointerUpCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
+		onPointerCancelCapture: ({ pointerId }: ReactPointerEvent) => fingers.current.delete(pointerId),
+	};
 	/** Hears of the pointer moving: true while it's a pinch, which zooms and moves the picture. */
 	const pinched = (event: ReactPointerEvent) => {
 		if (fingers.current.has(event.pointerId)) {
@@ -258,6 +278,6 @@ export const usePictureView = (
 		zoomIn,
 		zoomOut,
 		fit,
-		fingers: { landed, pinched, lifted },
+		fingers: { landed, pinched, lifted, onStage, ids: () => [...fingers.current.keys()] },
 	};
 };

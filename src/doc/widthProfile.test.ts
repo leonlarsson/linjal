@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import type { TVec } from "#/lib/math";
+import { seededRandom, type TVec } from "#/lib/math";
 
 import { buildDisplayList } from "./displayList";
 import { newDoc, newShape } from "./makers";
 import { splitEdge } from "./network";
+import { polygonPath } from "./path";
 import { outlineOfShapeStroke, windingAt } from "./stroker";
 import { displayListToSvg } from "./svg";
-import { profiledPolygons, profileIdOf, WIDTH_PROFILES, widthShareAt } from "./widthProfile";
+import {
+	profiledOutline,
+	profiledPolygons,
+	profileIdOf,
+	WIDTH_PROFILES,
+	widthShareAt,
+} from "./widthProfile";
 
 const straight = (from: TVec, to: TVec) => ({
 	curves: [[from, from, to, to] as [TVec, TVec, TVec, TVec]],
@@ -269,6 +276,33 @@ describe("a line whose points say how wide it is", () => {
 			expect(Math.abs(off - 5)).toBeLessThan(0.15);
 		}
 		expect(bent(0.02).length).toBeLessThan(8);
+	});
+
+	it("has one outline, whichever of the two ways it's asked for", () => {
+		const random = seededRandom(7);
+		const at = (): TVec => [random() * 200, random() * 200];
+		for (const cap of ["butt", "round", "square"] as const) {
+			for (const join of ["miter", "round", "bevel"] as const) {
+				const chains = Array.from({ length: 40 }, (_, k) => {
+					// Sharp turns, smooth ones, straight pieces and ones no longer than nothing.
+					const ends = Array.from({ length: 2 + (k % 5) }, at);
+					const curves = ends.slice(1).map((to, i): [TVec, TVec, TVec, TVec] => {
+						const from = ends[i];
+						return (k + i) % 4 === 0
+							? [from, from, to, to]
+							: (k + i) % 7 === 0
+								? [from, from, from, from]
+								: [from, at(), at(), to];
+					});
+					const shares = ends.map(() => (random() < 0.2 ? 0 : random()));
+					return { curves, shares, isClosed: false };
+				});
+				const stroke = { width: 9, stops: [], cap, join };
+				const polygons = profiledPolygons(chains, stroke);
+				expect(polygons.length).toBeGreaterThan(30);
+				expect(profiledOutline(chains, stroke)).toEqual(polygons.flatMap(polygonPath));
+			}
+		}
 	});
 
 	it("is what Outline stroke follows", () => {

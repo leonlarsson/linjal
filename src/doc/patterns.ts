@@ -16,8 +16,9 @@ import {
 } from "#/lib/math";
 
 import { finishSettingName } from "./finishSettings";
-import { isSameUnfinished, withFinishSheet } from "./finishSheet";
+import { finishIdOf, isSameUnfinished, withFinishSheet } from "./finishSheet";
 import { membersOf } from "./groups";
+import { newId } from "./ids";
 import { makeEdge, makeGroup, makePoint, newShapeOf, rectShape } from "./makers";
 import { colorOfGradientAt, type TGradientPaint } from "./paint";
 import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./patternAcross";
@@ -28,6 +29,7 @@ import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
 import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
+import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop";
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
@@ -39,12 +41,17 @@ import {
 	withGuillocheStyle,
 } from "./patternGuillocheLook";
 import { heatmapIn } from "./patternHeat";
+import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
 import {
 	archesIn,
 	confettiIn,
 	contoursIn,
 	flowIn,
+	MOST_ARCHES,
+	MOST_FLOW_SQUARES,
+	MOST_SCALES,
+	MOST_TRUCHET_TILES,
 	ownLinePaint,
 	patternStrokeOf,
 	placedLine,
@@ -53,13 +60,14 @@ import {
 	truchetIn,
 	withOwnEnds,
 } from "./patternMarks";
-import { nuIndustrialIn } from "./patternNuIndustrial";
+import { finestNuIndustrial, nuIndustrialIn } from "./patternNuIndustrial";
 import { oneLineIn } from "./patternOneLine";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { ONE_LINE_COLORS, withOneLineLook } from "./patternOneLineLooks";
 import { opArtIn } from "./patternOpArt";
 import { opArtLook, withOpArtStyle } from "./patternOpArtLook";
 import {
+	type IPictureSize,
 	MOTIF_OPTIONS,
 	ownItemName,
 	ownSettingName,
@@ -77,6 +85,7 @@ import {
 	cutBy,
 	type IPatternMade,
 	joined,
+	largestAlike,
 	MOST_CELLS,
 	markColorsOf,
 	markOutline,
@@ -105,6 +114,7 @@ import {
 	pixelLandLook,
 	type TLandColors,
 } from "./patternPixelLook";
+import { screenPlaceOf } from "./patternPixelScreen";
 import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
 import { LAND_STEPS } from "./patternPixelTime";
 import {
@@ -116,12 +126,26 @@ import {
 	withWholeDashes,
 } from "./patternRepeats";
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
-import { sashikoIn } from "./patternSashiko";
+import { finestSashiko, sashikoIn } from "./patternSashiko";
+import { scanlines as scanlinesIn } from "./patternScanlines";
+import {
+	lightsFrom,
+	PICTURED_SCANLINES,
+	scanlinesLook,
+	withScanlinesStyle,
+} from "./patternScanlinesLook";
+import { finestSoundSize, spectrogramIn } from "./patternSpectrogram";
+import {
+	PICTURED_SPECTROGRAM,
+	spectrogramLook,
+	withSpectrogramStyle,
+} from "./patternSpectrogramLook";
 import {
 	bricksIn,
 	cellsIn,
 	chevronsIn,
 	cubesIn,
+	finestPenrose,
 	herringboneIn,
 	type IMesh,
 	penroseIn,
@@ -130,6 +154,7 @@ import {
 } from "./patternTilings";
 import { weaveIn } from "./patternWeave";
 import { WEAVE_STYLES } from "./patternWeaveDrafts";
+import { finestWeave } from "./patternWeaveLays";
 import { withWeaveLook } from "./patternWeaveLooks";
 import {
 	copiesShown,
@@ -159,6 +184,8 @@ import {
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
+	ScanlinesSchema,
+	SpectrogramSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -330,7 +357,7 @@ export interface IPatternKind {
 		lineWidth?: number;
 		cellGap?: number;
 		seed?: number;
-	} & Partial<Pick<TPatternOptions, "engraving">>;
+	} & Partial<Pick<TPatternOptions, "engraving" | "spectrogram" | "scanlines">>;
 	/**
 	 * The one amount the Simple settings show (`simpleSettingsOf()`): its size, or how many there
 	 * are where that's what tells one from another. Left out, its size if it has one.
@@ -338,6 +365,11 @@ export interface IPatternKind {
 	simpleAmount?: "size" | "count";
 	/** The settings of its own that Simple shows too, by their paths. */
 	simpleOwn?: string[];
+	/**
+	 * The settings, by their paths, whose sliders show the pattern along their tracks as its size and
+	 * its count do. For the one or two a picture says far more of than a word, or it's all pictures.
+	 */
+	pictured?: string[];
 	/** Its panel leaves out what does nothing just now, where others show it greyed. */
 	leavesOutUnused?: boolean;
 	/** The most colors it takes, where that isn't what any kind does. */
@@ -379,6 +411,8 @@ export interface IPatternKind {
 	 * finer than that allows: below that size (`finestSizeIn()`) it draws the same.
 	 */
 	cellsPerSquare?: number;
+	/** That smallest size itself, in px, for a kind it isn't a number of cells that decides it for. */
+	finestSize?: (options: TPatternOptions) => number;
 	/**
 	 * Which way a mood (`doc/patternMoods.ts`) moves this kind's settings, where it isn't the way it
 	 * moves them on most: 1 up with it, -1 down, 0 not at all.
@@ -408,6 +442,37 @@ const ONLY_KEYS = "Only the Keys style is made of keys.";
 /** Why a Botanical style takes no angle. */
 const NO_PLANT_WAY = "Only Trailing, Foliage and Scattered grow at an angle.";
 
+/**
+ * How far apart the points of shards are at the least. Joining is slow for a great many points, so
+ * they're fewer than in the even meshes.
+ */
+const finestShard = (box: TPatternOptions["box"]) => sizeFor(box, 2, 2) * 1.6;
+
+/** The most dots made, however small and close they're asked for. */
+const MOST_DOTS = 1600;
+/** The most bends along a layer, however short they're asked for. */
+const MOST_BENDS = 200;
+
+/** The least a patch of a color wash reaches, as a share of the box's longer side. */
+const LEAST_WASH = 0.05;
+
+/** Each patch of a color wash: how large it's thrown beside the others, and where its middle is. */
+const washPatchesOf = ({ count, seed }: TPatternOptions) => {
+	const random = seededRandom(seed);
+	return Array.from({ length: Math.min(Math.max(Math.round(count), 1), 24) }, () => ({
+		grown: 0.7 + random() * 0.6,
+		center: [random(), random()] as TVec,
+	}));
+};
+
+/** The smallest size that still changes a patch of a color wash: that of the one thrown largest. */
+const finestWash = (options: TPatternOptions) => {
+	const { box } = options;
+	const longer = Math.max(box.maxX - box.minX, box.maxY - box.minY);
+	const largest = Math.max(...washPatchesOf(options).map(({ grown }) => grown));
+	return (longer * LEAST_WASH) / (largest * 4);
+};
+
 export const PATTERN_KINDS: IPatternKind[] = [
 	{
 		id: "triangles",
@@ -432,7 +497,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Splinters",
 		family: "mesh",
 		uses: MESH_USES,
-		cellsPerSquare: 20.5,
+		// Its shards are half as large, in whole columns and rows.
+		finestSize: ({ box }) => Math.floor(largestAlike(box, finestShard(box)) * 2),
 		randomSizes: [60, 160],
 		picture: { size: 44 },
 	},
@@ -545,7 +611,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "mesh",
 		uses: ["size", "angle", "center", "coloring"],
 		sizeHint: "How long a rhomb's side is.",
-		cellsPerSquare: 1.6,
+		finestSize: finestPenrose,
 		randomSizes: [24, 80],
 		picture: { size: 14 },
 		// Turned or moved, it's as orderly as it was.
@@ -582,6 +648,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -598,6 +665,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [40, 140],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -614,6 +682,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 40],
 		variants: LAYER_VARIANTS,
 		ground: "covered",
+		finestSize: ({ box }) => (box.maxX - box.minX) / MOST_BENDS,
 		randomSizes: [30, 100],
 		randomCounts: [3, 8],
 		picture: { size: 18, count: 4 },
@@ -664,6 +733,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "flat", label: "Flat" },
 		],
 		ground: "covered",
+		cellsPerSquare: MOST_CELLS / MOST_SCALES,
 		randomSizes: [24, 80],
 		randomCounts: [2, 5],
 		picture: { size: 16, count: 3 },
@@ -686,6 +756,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "rings", label: "Rings" },
 		],
 		ground: "covered",
+		cellsPerSquare: MOST_CELLS / MOST_ARCHES,
 		randomSizes: [50, 160],
 		randomCounts: [2, 6],
 		picture: { size: 26, count: 3 },
@@ -698,6 +769,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		uses: ["count", "size"],
 		countName: "Patches",
 		countRange: [1, 16],
+		finestSize: finestWash,
 		randomSizes: [50, 120],
 		randomCounts: [3, 8],
 		picture: { size: 26, count: 4 },
@@ -760,7 +832,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		heightName: "Growth",
 		heightHint: "How much the dots grow along the angle: at 0% they're all one size.",
 		markShapes: ["circle", "square", "diamond", "hexagon", "star", "cross"],
-		cellsPerSquare: 2.5,
+		cellsPerSquare: MOST_CELLS / MOST_DOTS,
 		ground: "page",
 		randomSizes: [12, 36],
 		picture: { size: 18 },
@@ -848,6 +920,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { angle: "Only Arcs and Lines use it: the way their colors run." },
 			},
 		],
+		cellsPerSquare: MOST_CELLS / MOST_TRUCHET_TILES,
 		randomSizes: [20, 70],
 		picture: { size: 14 },
 	},
@@ -863,6 +936,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "even", label: "Even" },
 			{ value: "tapered", label: "Tapered" },
 		],
+		cellsPerSquare: MOST_CELLS / MOST_FLOW_SQUARES,
 		randomSizes: [10, 36],
 		picture: { size: 8 },
 	},
@@ -1009,7 +1083,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 				leavesOut: { cellGap: "Only Panels and Icons have a gap." },
 			},
 		],
-		cellsPerSquare: 7.7,
+		finestSize: finestNuIndustrial,
 		randomSizes: [70, 150],
 		picture: { size: 17 },
 		simpleOwn: ["nuIndustrial.fullness"],
@@ -1063,6 +1137,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		addedIn: 5,
 		sizeHint: "How large the motif is.",
 		variants: MOTIF_OPTIONS,
+		finestSize: finestSashiko,
 		randomSizes: [90, 180],
 		picture: { size: 46, lineWidth: 1.7 },
 		// Upright, in thread that shows.
@@ -1103,6 +1178,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		picture: { size: 14 },
 		startsWith: { stray: 0.4, height: 0.5 },
 		simpleOwn: ["city.fullness"],
+		pictured: ["height"],
 		ground: "covered",
 		// The streets, the low quarters and the parks, and from there up to the tallest towers.
 		colorSets: [
@@ -1127,6 +1203,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		strayHint: "How much the strands differ in width, as those woven by hand do.",
 		gapHint: "How much of each strand's place is left open, where the first color shows.",
 		variants: WEAVE_STYLES,
+		finestSize: finestWeave,
 		randomSizes: [12, 116],
 		picture: { size: 13 },
 		startsWith: { angle: 0, stray: 0, cellGap: 0.06 },
@@ -1182,6 +1259,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		// would be a field of dots, with nothing to say that they're one line.
 		startsWith: { size: 64, lineStyle: "solid" },
 		simpleOwn: ["oneLine.thickness", "oneLine.endDots.*.size", "oneLine.coloring"],
+		pictured: ["oneLine.inset"],
 		leavesOutUnused: true,
 		turnsOwnColors: true,
 		keepsBackdrop: true,
@@ -1205,6 +1283,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		heightHint: "How high the land rises. Each thing put in it has a size of its own.",
 		variants: LAND_STYLES,
 		sizeRange: [2, 60],
+		finestSize: ({ box }) => screenPlaceOf(box, 0).cell,
 		randomSizes: [3, 8],
 		randomCounts: [2, 4],
 		picture: { size: 2, count: 3 },
@@ -1286,6 +1365,75 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Night blue", colors: ["#0d1b33", "#f0e6c8", "#7fb0d8"] },
 		],
 	},
+	{
+		id: "spectrogram",
+		name: "Spectrogram",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 16,
+		sizeName: "Cell size",
+		sizeHint: "How large a cell of sound is. Smaller is finer.",
+		variants: [
+			{ value: "voice", label: "Voice" },
+			{ value: "birdsong", label: "Birdsong" },
+			{ value: "whale", label: "Whale" },
+			{ value: "drums", label: "Drums" },
+			{ value: "strings", label: "Strings" },
+			{ value: "radio", label: "Radio" },
+		],
+		randomSizes: [3, 5],
+		sizeRange: [2, 24],
+		sizeStep: 0.5,
+		finestSize: ({ box, ...settings }) =>
+			finestSoundSize(settings, { width: box.maxX - box.minX, height: box.maxY - box.minY }),
+		picture: { size: 1.5, spectrogram: PICTURED_SPECTROGRAM },
+		simpleOwn: ["spectrogram.layout", "spectrogram.drawnAs"],
+		// The ground, then from the quietest to the loudest.
+		colorSets: [
+			{
+				name: "Furnace",
+				colors: ["#05030f", "#2b0f4d", "#8a1f63", "#e2553a", "#fbb03c", "#fff6cf"],
+			},
+			{ name: "Deep water", colors: ["#030a14", "#08304a", "#0d6f86", "#4fc1ae", "#e9fbd8"] },
+			{ name: "Night call", colors: ["#07060d", "#1f2358", "#4b56c9", "#a9b8ff", "#ffffff"] },
+			{ name: "Red heat", colors: ["#0a0406", "#4d0d1f", "#c2262e", "#ff8a2b", "#fff3b0"] },
+			{ name: "Soot on paper", colors: ["#f3ecdc", "#d9cdb8", "#8c8378", "#3a3634", "#121113"] },
+			{ name: "Dial", colors: ["#04070c", "#0b2b4f", "#126b8f", "#27c07d", "#f2e85c", "#fffbe0"] },
+		],
+	},
+	{
+		id: "scanlines",
+		name: "Scanlines",
+		family: "strewn",
+		uses: ["size"],
+		addedIn: 17,
+		sizeName: "Row height",
+		sizeHint:
+			"How tall a row of the screen is. Small is a whole picture seen from far off, large only color.",
+		variants: [
+			{ value: "closeup", label: "Close up" },
+			{ value: "dots", label: "Dots" },
+			{ value: "wireframe", label: "Wireframe" },
+			{ value: "slot", label: "Slot" },
+			{ value: "rolling", label: "Rolling" },
+			{ value: "torn", label: "Torn" },
+		],
+		randomSizes: [70, 130],
+		sizeRange: [6, 300],
+		picture: { size: 11, scanlines: PICTURED_SCANLINES },
+		simpleOwn: ["scanlines.strokeLayout"],
+		// The dark of the glass, then a color for each stroke of a cell.
+		colorSets: [
+			{ name: "Color tube", colors: ["#040406", "#ff2a1c", "#34f56e", "#2430ff"] },
+			{ name: "White tube", colors: ["#050508", "#dfe7ff", "#1a20e0", "#ff4130"] },
+			{ name: "Amber tube", colors: ["#0a0502", "#ffb02e", "#c2400c"] },
+			{ name: "Green tube", colors: ["#020a06", "#63ffa0", "#0a8a58"] },
+			{ name: "Late show", colors: ["#0b0412", "#ff4d6a", "#ffb03a", "#5a35ff"] },
+			{ name: "Cold signal", colors: ["#03080f", "#7fe9ff", "#2a62ff", "#c45bff"] },
+			{ name: "Printed", colors: ["#f0eadd", "#d6402b", "#2f9d78", "#2a3fb0"] },
+		],
+		takesColors: lightsFrom,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1320,7 +1468,14 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 	const left = Object.entries(patternKindOf(settings.kind).startsWith ?? {})
 		.filter(([key, value]) => settings[key as TStartingSetting] === value)
 		.map(([key]) => [key, DEFAULT_PATTERN[key as TStartingSetting]]);
-	const next = { ...settings, ...Object.fromEntries(left), kind: id, ...ownScaleOf(id) };
+	const next = {
+		...settings,
+		...Object.fromEntries(left),
+		kind: id,
+		...ownScaleOf(id),
+		// It was one pattern that was cropped: another is seen whole first.
+		...("crop" in settings && { crop: WHOLE_PATTERN }),
+	};
 	const { colors: held } = settings;
 	if (held && (patternKindOf(id).takesColors || patternKindOf(settings.kind).takesColors)) {
 		// A set goes over as the set it is, however the kind before had it.
@@ -1358,7 +1513,11 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 				? withGuillocheStyle(settings, variant)
 				: settings.kind === "engraving"
 					? withEngravingStyle(settings, variant)
-					: { ...settings, variant };
+					: settings.kind === "spectrogram"
+						? withSpectrogramStyle(settings, variant)
+						: settings.kind === "scanlines"
+							? withScanlinesStyle(settings, variant)
+							: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1557,7 +1716,11 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 		return "cells";
 	}
 	// An Engraving's are cut to its light, each its own width.
-	if (["wash", "dither", "opArt", "pixelLand", "engraving"].includes(options.kind)) {
+	if (
+		["wash", "dither", "opArt", "pixelLand", "engraving", "spectrogram", "scanlines"].includes(
+			options.kind,
+		)
+	) {
 		return "none";
 	}
 	if (drawsLines(options)) {
@@ -1581,6 +1744,9 @@ export const patternSettingName = (
 	const [first, second] = path.split(".");
 	if (first === "colors") {
 		return `Color ${Number(second) + 1}`;
+	}
+	if (first === "crop") {
+		return `Crop ${CROP_NAMES[second as keyof typeof CROP_NAMES]?.toLowerCase()}`;
 	}
 	const names: Record<string, string> = {
 		size: kind.sizeName ?? "Size",
@@ -1717,9 +1883,12 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
 	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
+	spectrogram: SpectrogramSchema.parse({}),
+	scanlines: ScanlinesSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
+	crop: WHOLE_PATTERN,
 };
 
 /** What each outline a mark can take is called. */
@@ -1787,13 +1956,34 @@ export const randomColors = (seed: number): string[] => {
 	);
 };
 
-/** The smallest size that still changes a kind's picture in a box this large, 0 where any does. */
-export const finestSizeIn = (
-	kind: TPatternKind,
-	{ width, height }: { width: number; height: number },
-) => {
-	const { cellsPerSquare } = patternKindOf(kind);
-	return cellsPerSquare ? Math.sqrt((width * height * cellsPerSquare) / MOST_CELLS) : 0;
+/** What a pattern goes by, whatever box it fills. */
+type TUnboxed = Omit<TPatternOptions, "box">;
+
+/** The smallest size that still changes a pattern in a picture this large, 0 where any does. */
+export const finestSizeIn = (settings: TUnboxed, { width, height }: IPictureSize) => {
+	const { cellsPerSquare, finestSize } = patternKindOf(settings.kind);
+	const whole = { minX: 0, minY: 0, maxX: width, maxY: height };
+	const { box } = boxInsideMargin(whole, isRepeating(settings) ? 0 : settings.margin);
+	return (
+		finestSize?.({ ...settings, box, variant: variantOf(settings) }) ??
+		(cellsPerSquare ? sizeFor(box, 0, cellsPerSquare) : 0)
+	);
+};
+
+/** What any kind's size goes between, unless its entry says otherwise. */
+export const SIZE_LIMITS: [number, number] = [6, 300];
+
+/**
+ * What a pattern's size goes between in its slider and on its picture: from the first step that
+ * still changes something. A size kept from before may be smaller, and draws what the least does.
+ */
+export const sizeRangeIn = (settings: TUnboxed, picture: IPictureSize): [number, number] => {
+	const { sizeRange, sizeStep = 1 } = patternKindOf(settings.kind);
+	const [least, most] = sizeRange ?? SIZE_LIMITS;
+	const finest = Math.ceil(finestSizeIn(settings, picture) / sizeStep - 1e-6) * sizeStep;
+	const from = Math.max(least, finest);
+	// A huge picture's finest can be past what's usual: there's still room over it.
+	return [from, Math.max(most, from * 2)];
 };
 
 /** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
@@ -1914,10 +2104,13 @@ export const randomPattern = (
 		guilloche: DEFAULT_PATTERN.guilloche,
 		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
+		spectrogram: SpectrogramSchema.parse({}),
+		scanlines: ScanlinesSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
 		finishes: [],
+		crop: WHOLE_PATTERN,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }
@@ -2016,6 +2209,12 @@ const withOwnLook = (
 	if (thrown.kind === "engraving") {
 		return engravingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
+	if (thrown.kind === "spectrogram") {
+		return spectrogramLook(settings, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "scanlines") {
+		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
 	}
@@ -2050,9 +2249,10 @@ const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
  * and its waves and rims once someone changed one;
  * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
  * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
- * same; what's in a Pixel land, once somebody took hold of it; and all of a guilloche's parts, with
- * the style they're of. An Engraving's things, lights, folds and layings of lines are kept as Op
- * art's are.
+ * same; what's in a Pixel land and the sounds of a Spectrogram, once somebody took hold of one; and
+ * all of a guilloche's parts, with the style they're of. An Engraving's things, lights, folds and
+ * layings of lines, and what spoils the screen of Scanlines, are kept as Op art's are; what's on
+ * that screen as a Pixel land's things.
  */
 export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
 	const next = withHotspotsOf(from, to);
@@ -2074,7 +2274,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		}),
 		...(areas.length > 0 && { areas }),
 	};
-	const { opArt, botanical, engraving } = from;
+	const { opArt, botanical, engraving, scanlines } = from;
 	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
 	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
 	// A plant is of a species, so those stay with it.
@@ -2131,6 +2331,26 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
 			...(hatches.some((one) => one.isPlaced) && { hatches }),
 			...(folds.some((one) => one.isPlaced) && { folds }),
+		},
+		spectrogram: {
+			...next.spectrogram,
+			// Placed in so many rows, they stay in as many.
+			...(!from.spectrogram.dealsVoices && {
+				dealsVoices: false,
+				voices: from.spectrogram.voices,
+				laneCount: from.spectrogram.laneCount,
+			}),
+		},
+		scanlines: {
+			...next.scanlines,
+			...(!scanlines.dealsPictures && { dealsPictures: false, pictures: scanlines.pictures }),
+			...(scanlines.strokes.length > 0 && {
+				strokes: scanlines.strokes,
+				strokeLayout: scanlines.strokeLayout,
+			}),
+			...(scanlines.bands.some((one) => one.isPlaced) && { bands: scanlines.bands }),
+			...(scanlines.faults.some((one) => one.isPlaced) && { faults: scanlines.faults }),
+			...(scanlines.ghosts.some((one) => one.isPlaced) && { ghosts: scanlines.ghosts }),
 		},
 	};
 };
@@ -2633,8 +2853,7 @@ const raysIn = (options: TPatternOptions): IMesh => {
 
 const shardsIn = ({ box, size, stray, seed }: TPatternOptions) => {
 	const random = seededRandom(seed);
-	// Joining is slow for a great many points, so fewer here than in the even meshes.
-	const side = Math.max(sizeFor(box, size, 2), sizeFor(box, 2, 2) * 1.6);
+	const side = Math.max(sizeFor(box, size, 2), finestShard(box));
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const columns = Math.max(Math.round(width / side), 1);
@@ -2840,7 +3059,7 @@ const layersIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const layers = Math.min(Math.max(Math.round(options.count), 1), isLines ? 60 : 24);
 	const width = box.maxX - box.minX;
 	const tall = box.maxY - box.minY;
-	const bends = Math.min(Math.max(Math.round(width / Math.max(options.size, 4)), 1), 200);
+	const bends = Math.min(Math.max(Math.round(width / Math.max(options.size, 4)), 1), MOST_BENDS);
 	const name = PATTERN_KINDS.find((one) => one.id === kind)?.name ?? "Layers";
 	const group = makeGroup(name);
 	const thrown = Array.from({ length: wrap ? 0 : layers }, (_, layer): TLayer => {
@@ -3030,9 +3249,6 @@ const ringsIn = (options: TPatternOptions): IPatternMade => {
 	return { shapes, groups: [group] };
 };
 
-/** The most dots made, however small and close they're asked for. */
-const MOST_DOTS = 1600;
-
 /**
  * Dots in rows, every other row half a step along, growing and changing colour along the
  * angle as in a halftone. One shape for each step of colour.
@@ -3162,21 +3378,18 @@ const blobsIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
  */
 const washIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
 	const { box, colors } = options;
-	const random = seededRandom(options.seed);
-	const patches = Math.min(Math.max(Math.round(options.count), 1), 24);
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const group = makeGroup("Color wash");
 	const others = markColorsOf(colors);
-	const shapes = Array.from({ length: patches }, (_, patch) => {
+	const shapes = washPatchesOf(options).map(({ grown, center: gradientCenter }, patch) => {
 		const color = others[patch % others.length];
 		const name = `Patch ${patch + 1}`;
 		// `size` is a patch's reach, given as a share of the box's longer side.
 		const reach = Math.min(
-			Math.max((options.size * 4 * (0.7 + random() * 0.6)) / Math.max(width, height), 0.05),
+			Math.max((options.size * 4 * grown) / Math.max(width, height), LEAST_WASH),
 			1.5,
 		);
-		const gradientCenter: TVec = [random(), random()];
 		const patchIn = (
 			[x, y, wide, tall]: [number, number, number, number],
 			fill: { gradientCenter: TVec; gradientRadius: number },
@@ -3264,6 +3477,8 @@ const OTHERS: Partial<
 	guilloche: guillocheIn,
 	botanical: botanicalIn,
 	engraving: engravingIn,
+	spectrogram: spectrogramIn,
+	scanlines: scanlinesIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -3313,7 +3528,7 @@ const frameShapes = (options: TPatternOptions, margin: number, box: TBox): TShap
 
 /**
  * What a pattern's own shapes are cut off by: the box inside its margin, when it's clipped to
- * that, or the tile, when it repeats and what crosses an edge is drawn whole.
+ * that or cropped in it, or the tile, when it repeats and what crosses an edge is drawn whole.
  */
 const clipOf = (
 	options: TPatternOptions,
@@ -3324,7 +3539,8 @@ const clipOf = (
 	if (wrap) {
 		return { name: "Tile", box: wrap.shown };
 	}
-	return options.clipsToMargin && margin > 0 ? { name: "Margin", box } : null;
+	const isCut = cropOf(options) !== null || (options.clipsToMargin && margin > 0);
+	return isCut ? { name: "Margin", box } : null;
 };
 
 /**
@@ -3510,9 +3726,58 @@ const unfinishedPattern = (options: TPatternOptions, shown?: TBox): IPatternMade
 	};
 };
 
+/** The pattern that was cropped last as it is whole, in the group that cuts it off, by its settings. */
+let lastWhole: { key: string; made: IPatternMade } | null = null;
+
+/**
+ * A pattern cropped in its picture: made whole, as ever, and then its shapes brought nearer,
+ * turned and moved, inside what holds still (`doc/patternCrop.ts`). The whole one is kept, so while only
+ * where it's cropped changes (a drag, a slow push in) nothing has to be made again.
+ */
+const croppedPattern = (options: TPatternOptions, crop: TPatternOptions["crop"]): IPatternMade => {
+	// The frame is made below, and doesn't make another pattern of it.
+	const whole = { ...options, marginPaint: null, borders: [], finishes: [] };
+	const key = JSON.stringify({ ...whole, crop: null });
+	if (lastWhole?.key !== key) {
+		lastWhole = { key, made: unfinishedPattern(whole) };
+	}
+	const { shapes, groups } = lastWhole.made;
+	if (shapes.length === 0) {
+		return { shapes: [], groups: [] };
+	}
+	const { box, margin } = boxInsideMargin(options.box, options.margin);
+	// Its own ids each time: two of them can be in one document.
+	const ids = new Map(groups.map(({ id }) => [id, newId()]));
+	const own = (id: string | null) => (id === null ? null : (ids.get(id) ?? id));
+	const [edge, ...rest] = shapes;
+	const [top] = groups;
+	return {
+		shapes: [
+			{ ...edge, id: newId(), groupId: own(edge.groupId) },
+			...croppedShapes(rest, crop, box).map((shape) => ({
+				...shape,
+				id: newId(),
+				groupId: own(shape.groupId),
+			})),
+			...frameShapes(options, margin, box).map((shape) => ({ ...shape, groupId: own(top.id) })),
+		],
+		groups: groups.map((group) => ({
+			...group,
+			id: own(group.id) as string,
+			parentId: own(group.parentId),
+			pattern: group.pattern && options,
+		})),
+	};
+};
+
 /** The shapes of a pattern, the lowest first with its finishes over them, and the group they're in. */
-export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade =>
-	withFinishSheet(unfinishedPattern(options, shown), options);
+export const makePattern = (options: TPatternOptions, shown?: TBox): IPatternMade => {
+	const crop = cropOf(options);
+	return withFinishSheet(
+		crop ? croppedPattern(options, crop) : unfinishedPattern(options, shown),
+		options,
+	);
+};
 
 type TShapesAndGroups = Pick<TDoc, "shapes" | "groups">;
 
@@ -3578,14 +3843,24 @@ const carriedShape = (shape: TShape, made: TShape): ICarried | null => {
 	if (count === 0 || shape.points.length !== count) {
 		return null;
 	}
-	const { x, y, rotation: degrees, scaleX, scaleY } = shape.transform;
-	const turn = { rotation: degrees, scaleX, scaleY };
+	// What it's made with (a sound that has gone by a little) is no move of it.
+	const own = made.transform;
+	const turn = {
+		rotation: shape.transform.rotation - own.rotation,
+		scaleX: shape.transform.scaleX / (own.scaleX || 1),
+		scaleY: shape.transform.scaleY / (own.scaleY || 1),
+	};
 	const matrix = matrixOfTurn(turn);
-	const onPage = multiply(translation(x, y), around(shape.origin, matrix));
+	const placed = ({ transform, origin }: TShape) =>
+		multiply(translation(transform.x, transform.y), around(origin, matrixOfTurn(transform)));
+	const [onPage, atFirst] = [placed(shape), placed(made)];
 	const moves = Array.from({ length: Math.min(PLACES_ASKED, count) }, (_, i): TVec => {
 		const at = Math.floor((i * count) / Math.min(PLACES_ASKED, count));
 		const now = applyMatrix(onPage, [shape.points[at].x, shape.points[at].y]);
-		const then = applyToDirection(matrix, [made.points[at].x, made.points[at].y]);
+		const then = applyToDirection(
+			matrix,
+			applyMatrix(atFirst, [made.points[at].x, made.points[at].y]),
+		);
 		return [now[0] - then[0], now[1] - then[1]];
 	});
 	const middle = (axis: 0 | 1) =>
@@ -3603,6 +3878,10 @@ const asMade = new WeakMap<TPatternOptions, TShape[]>();
 /** What was done to a pattern in a document since it was made. */
 interface IDoneTo {
 	shapes: TShape[];
+	/** What its settings make, in their order. */
+	made: TShape[];
+	/** For each of its shapes, its place among those; null for one that isn't of them. */
+	madeAt: (number | null)[];
 	/** How it has been moved, null when it's where it was made. */
 	carried: ICarried | null;
 	/** Which of its shapes were hidden by hand (or by Solo), by place: a kind hides some itself. */
@@ -3617,10 +3896,15 @@ const doneKnown = new WeakMap<TPatternOptions, IDoneTo>();
  * have; null when it's where it was made. It's read off its points and not its transforms alone,
  * since resizing the artboard moves the settings' box along with the shapes.
  */
-const carriedAmong = (made: TShape[], shapes: TShape[]): ICarried | null => {
+const carriedAmong = (
+	made: TShape[],
+	shapes: TShape[],
+	madeAt: (number | null)[],
+): ICarried | null => {
 	const found = new Map<string, { carried: ICarried; times: number }>();
 	for (const [i, shape] of shapes.entries()) {
-		const carried = made[i] ? carriedShape(shape, made[i]) : null;
+		const at = madeAt[i];
+		const carried = at === null ? null : carriedShape(shape, made[at]);
 		if (carried) {
 			const { turn, by } = carried;
 			const key = [turn.rotation, turn.scaleX, turn.scaleY, by[0], by[1]]
@@ -3657,22 +3941,36 @@ const doneTo = (pattern: TPatternOptions, shapes: TShape[]): IDoneTo => {
 		made = makePattern(pattern).shapes;
 		asMade.set(pattern, made);
 	}
+	const madeAt = placesAsMade(shapes, made);
 	const hidden = new Set<number>();
 	for (const [i, shape] of shapes.entries()) {
-		if (shape.isHidden && !made[i]?.isHidden) {
+		const at = madeAt[i];
+		if (shape.isHidden && !(at !== null && made[at].isHidden)) {
 			hidden.add(i);
 		}
 	}
-	const done = { shapes, carried: carriedAmong(made, shapes), hidden };
+	const done = { shapes, made, madeAt, carried: carriedAmong(made, shapes, madeAt), hidden };
 	doneKnown.set(pattern, done);
 	return done;
 };
 
-/** The transform that carries a shape just made to where the pattern has been moved. */
-const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
-	const at = applyToDirection(matrixOfTurn(turn), origin);
-	return { x: at[0] + by[0] - origin[0], y: at[1] + by[1] - origin[1], ...turn };
+/**
+ * The transform that carries a shape just made to where the pattern has been moved, over the one
+ * it's made with, where it has one.
+ */
+const transformCarried = ({ turn, by }: ICarried, origin: TVec, own?: TTransform): TTransform => {
+	const place: TVec = [origin[0] + (own?.x ?? 0), origin[1] + (own?.y ?? 0)];
+	const at = applyToDirection(matrixOfTurn(turn), place);
+	return {
+		x: at[0] + by[0] - origin[0],
+		y: at[1] + by[1] - origin[1],
+		rotation: turn.rotation + (own?.rotation ?? 0),
+		scaleX: turn.scaleX * (own?.scaleX ?? 1),
+		scaleY: turn.scaleY * (own?.scaleY ?? 1),
+	};
 };
+
+const AT_REST: TTransform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 
 /**
  * A pattern just made, moved, turned and resized as one: `turn` round the page's corner, then `by`.
@@ -3686,7 +3984,7 @@ export const carriedPattern = (
 	...made,
 	shapes: made.shapes.map((shape) => ({
 		...shape,
-		transform: transformCarried({ turn, by }, shape.origin),
+		transform: transformCarried({ turn, by }, shape.origin, shape.transform),
 	})),
 });
 
@@ -3705,7 +4003,7 @@ const withFinishesRemade = (
 	options: TPatternOptions,
 ): TShapesAndGroups => {
 	const old = patternShapesOf(doc, group);
-	const { carried, hidden } = doneTo(pattern, old);
+	const { made, madeAt, carried, hidden } = doneTo(pattern, old);
 	const under = old.filter((shape) => !shape.finish);
 	const before = old.find((shape) => shape.finish);
 	const isHidden = old.every((shape) => shape.isHidden)
@@ -3714,14 +4012,22 @@ const withFinishesRemade = (
 	const { shapes } = withFinishSheet({ shapes: under, groups: [group] }, options);
 	const sheets = shapes.slice(under.length).map((sheet) => ({
 		...sheet,
-		transform: carried ? transformCarried(carried, sheet.origin) : sheet.transform,
+		id: before?.id ?? sheet.id,
+		transform: carried ? transformCarried(carried, sheet.origin, sheet.transform) : sheet.transform,
 		isHidden,
 		isLocked: before?.isLocked ?? sheet.isLocked,
 	}));
 	const fresh = [...under, ...sheets];
+	const madeUnder = made.filter((shape) => !shape.finish);
 	const wasHidden = new Set([...hidden].map((i) => old[i].id));
 	doneKnown.set(options, {
 		shapes: fresh,
+		made: [...madeUnder, ...shapes.slice(under.length)],
+		// The sheet lies over the rest, so their places are the same without it.
+		madeAt: [
+			...madeAt.filter((_, i) => !old[i].finish),
+			...sheets.map((_, i) => madeUnder.length + i),
+		],
 		carried,
 		hidden: new Set(
 			[...fresh.keys()].filter((i) => (fresh[i].finish ? isHidden : wasHidden.has(fresh[i].id))),
@@ -3745,6 +4051,20 @@ export const transformOfPattern = (doc: TShapesAndGroups, group: TGroup): TTrans
 	return carried && transformCarried(carried, [0, 0]);
 };
 
+/** A pattern's shapes in a document where its settings make them, however it has been moved since. */
+export const uncarriedShapesOf = (doc: TShapesAndGroups, group: TGroup): TShape[] => {
+	const shapes = patternShapesOf(doc, group);
+	const done = group.pattern && doneTo(group.pattern, shapes);
+	if (!done?.carried) {
+		return shapes;
+	}
+	const { made, madeAt } = done;
+	return shapes.map((shape, i) => {
+		const at = madeAt[i];
+		return { ...shape, transform: at === null ? AT_REST : made[at].transform };
+	});
+};
+
 /** How much of a pattern in a document was hidden since it was made, by hand or by Solo. */
 export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | "some" | "all" => {
 	const shapes = patternShapesOf(doc, group);
@@ -3756,12 +4076,78 @@ export const hiddenOfPattern = (doc: TShapesAndGroups, group: TGroup): "none" | 
 	return size === 0 ? "none" : shapes.every((shape) => shape.isHidden) ? "all" : "some";
 };
 
+const hasOtherColors = (before: TPatternOptions, now: TPatternOptions) =>
+	before.colorOffset !== now.colorOffset || before.colors.join() !== now.colors.join();
+
+/**
+ * For each shape just made, the place of the one it is among those the settings before made, or
+ * null for one that's new.
+ */
+const placesTaken = (
+	old: TShape[],
+	fresh: TShape[],
+	before: TPatternOptions | null,
+	now: TPatternOptions,
+): (number | null)[] => {
+	const isRecolored = !before || hasOtherColors(before, now);
+	const places = pairedPlaces(old, fresh, isRecolored);
+	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
+	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
+	const isSameStyle = before?.kind === now.kind && before.variant === now.variant;
+	if (isSameStyle ? !isRecolored : countOf(old) !== countOf(fresh)) {
+		return places;
+	}
+	// What's numbered by its color (Thread 2) has another number once the colors have turned, and
+	// another kind has other names: those left are each other, in order.
+	const taken = new Set(places);
+	const left = [...old.keys()].filter((i) => !taken.has(i));
+	const withoutNumber = ({ name }: TShape) => (isSameStyle ? name.replace(/[\d.]+/g, "") : "");
+	const namesLeft = left.map((one) => withoutNumber(old[one]));
+	return places.map((place, i) => {
+		if (place !== null) {
+			return place;
+		}
+		const at = namesLeft.indexOf(withoutNumber(fresh[i]));
+		if (at < 0) {
+			return null;
+		}
+		namesLeft.splice(at, 1);
+		return left.splice(at, 1)[0];
+	});
+};
+
+/** The ids a pattern's groups go by in a document, by the ids they were just made with. */
+const pairedInner = (
+	doc: TShapesAndGroups,
+	groupId: string,
+	innerIds: Set<string>,
+	{ groups: [top, ...fresh] }: IPatternMade,
+): Map<string, string> => {
+	const inner = doc.groups.filter((one) => innerIds.has(one.id));
+	const left = [...inner];
+	const idOf = newIdsIn(
+		groupId,
+		doc.groups.map((one) => one.id),
+	);
+	const ids = new Map([[top.id, groupId]]);
+	const kept = fresh.map(({ name }) => {
+		const at = left.findIndex((one) => one.name === name);
+		return at < 0 ? null : left.splice(at, 1)[0].id;
+	});
+	// As many as there were, one of another name was renamed.
+	const isAsMany = inner.length === fresh.length;
+	for (const [i, { id, name }] of fresh.entries()) {
+		ids.set(id, idOf(name, kept[i] ?? (isAsMany ? (left.shift()?.id ?? null) : null)));
+	}
+	return ids;
+};
+
 /**
  * A document with a pattern's group made again from other settings: everything in it but a
  * clipped group's mask is replaced, where it was, moved, turned and resized as it was, and
- * hidden or locked if it was. A mesh keeps its shape's id and its facets' lights, so what
- * lights it and what's keyframed on it carry over. `shown` is how much of one that repeats is
- * made, as for `makePattern()`.
+ * hidden or locked if it was. What takes a shape's place keeps its id and its facets' lights, so
+ * what lights it, what's keyframed on it and what's selected carry over, though others come or go
+ * (`pairedPlaces()`). `shown` is how much of one that repeats is made, as for `makePattern()`.
  */
 export const withPatternRemade = (
 	doc: TShapesAndGroups,
@@ -3796,37 +4182,55 @@ export const withPatternRemade = (
 		}
 	}
 	const gone = new Set(old.map((shape) => shape.id));
-	// The sheet its finishes are on comes last, and says nothing of how many the rest are.
-	const countOf = (shapes: TShape[]) => shapes.filter((shape) => !shape.finish).length;
-	const isAsMany = countOf(old) === countOf(made.shapes);
+	// Told by what the settings before make, and not by the shapes themselves: anyone can rename
+	// those, as a copy is, or give them other colors, and the settings say the same all along.
+	const placeOf = new Map(
+		(done?.madeAt ?? [...old.keys()]).flatMap((at, i) => (at === null ? [] : [[at, i]])),
+	);
+	const wasMade = done?.made ?? old;
+	const places = placesTaken(wasMade, made.shapes, group.pattern, options);
+	const nameOf = callingBySize(wasMade, made.shapes);
+	const idOf = newIdsIn(
+		groupId,
+		doc.shapes.map((shape) => shape.id),
+	);
+	// The groups inside it stay the ones they are as well, so one that's stepped into still is.
+	const inner = pairedInner(doc, groupId, innerIds, made);
 	const isAllHidden = Boolean(done?.hidden.size) && old.every((shape) => shape.isHidden);
 	const isLocked = old.length > 0 && old.every((shape) => shape.isLocked);
 	const hidden = new Set<number>();
 	const fresh = made.shapes.map((shape, i) => {
-		const before = isAsMany ? old.at(i) : undefined;
+		const at = places[i];
+		const place = at === null ? undefined : placeOf.get(at);
+		const before = place === undefined ? undefined : old[place];
 		const lit =
 			before && shape.facets.enabled && before.facets.enabled
 				? { ...shape.facets, lightIds: before.facets.lightIds, lightTint: before.facets.lightTint }
 				: shape.facets;
-		const ownGroupId = shape.groupId === madeTop.id ? groupId : shape.groupId;
-		const same = before?.name === shape.name ? before : undefined;
-		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(i));
+		const ownGroupId = shape.groupId && (inner.get(shape.groupId) ?? shape.groupId);
+		const same = at !== null && wasMade[at].name === shape.name ? before : undefined;
+		const wasHidden = isAllHidden || (same !== undefined && done?.hidden.has(place as number));
 		if (wasHidden) {
 			hidden.add(i);
 		}
 		return {
 			...shape,
-			id: before?.id ?? shape.id,
+			id: shape.finish
+				? (before?.id ?? finishIdOf(groupId))
+				: idOf(nameOf(shape), before?.id ?? null),
 			groupId: ownGroupId,
 			facets: lit,
-			transform: carried ? transformCarried(carried, shape.origin) : shape.transform,
+			transform: carried
+				? transformCarried(carried, shape.origin, shape.transform)
+				: shape.transform,
 			// Hidden (Solo hides what it leaves out) or locked, it stays so.
 			isHidden: wasHidden || shape.isHidden,
 			isLocked: same?.isLocked ?? (isLocked || shape.isLocked),
 		};
 	});
 	// What was done to it needn't be worked out again from the shapes just made so.
-	doneKnown.set(options, { shapes: fresh, carried, hidden });
+	const madeAt = [...fresh.keys()];
+	doneKnown.set(options, { shapes: fresh, made: made.shapes, madeAt, carried, hidden });
 	const at = doc.shapes.findIndex((shape) => gone.has(shape.id));
 	const rest = doc.shapes.filter((shape) => !gone.has(shape.id));
 	const place = at < 0 ? rest.length : at;
@@ -3838,9 +4242,11 @@ export const withPatternRemade = (
 				.map((one) =>
 					one.id === groupId ? { ...one, name: madeTop.name, pattern: options } : one,
 				),
-			...madeInner.map((one) =>
-				one.parentId === madeTop.id ? { ...one, parentId: groupId } : one,
-			),
+			...madeInner.map((one) => ({
+				...one,
+				id: inner.get(one.id) ?? one.id,
+				parentId: one.parentId && (inner.get(one.parentId) ?? one.parentId),
+			})),
 		],
 	};
 };
@@ -4032,9 +4438,13 @@ const underAll = (
 			"Rims",
 		],
 		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
+		[settings.kind === "spectrogram", !settings.spectrogram.dealsVoices, "Sounds"],
+		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
+		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],
 		[!isRepeating(settings), settings.borders.length > 0, "Borders"],
+		[!isRepeating(settings), cropOf(settings) !== null, "Crop"],
 	];
 	return all.filter(([applies]) => applies).map(([, isChanged, name]) => ({ name, isChanged }));
 };

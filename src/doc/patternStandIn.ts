@@ -7,7 +7,12 @@ import { BARE_GROUND, shareSeen } from "./finishReading";
 import { groupIdsUnder, membersOf, pathOfGroup } from "./groups";
 import { makeGroup, newDocOf, polylineShape } from "./makers";
 import { movingPatternsOf } from "./patternMotion";
-import { hiddenOfPattern, patternShapesOf, transformOfPattern } from "./patterns";
+import {
+	hiddenOfPattern,
+	patternShapesOf,
+	transformOfPattern,
+	uncarriedShapesOf,
+} from "./patterns";
 import { tracksOfShape } from "./pose";
 import type { TDoc, TGroup, TShape, TTransform } from "./schema";
 
@@ -59,11 +64,8 @@ export const patternMadeAt = (
 ): Pick<TDoc, "shapes" | "groups"> => {
 	const own = posed.groups.find((one) => one.id === group.id) ?? group;
 	const under = groupIdsUnder(posed, group.id);
-	const isMoved = transformOfPattern(posed, own) !== null;
 	return {
-		shapes: patternShapesOf(posed, own).map((shape) =>
-			isMoved ? { ...shape, transform: AT_REST } : shape,
-		),
+		shapes: uncarriedShapesOf(posed, own),
 		groups: posed.groups
 			.filter((one) => under.has(one.id))
 			.map((one) => (one.id === group.id ? makeGroup(one.name, { id: one.id }) : one)),

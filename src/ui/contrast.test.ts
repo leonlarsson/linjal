@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { type IRgba, parseColor } from "#/lib/color";
+import { contrastOf, type IRgba, parseColor, toHex } from "#/lib/color";
 
 /** The colors of `src/styles.css`, as they are without a preference of the system's. */
 const tokens = Object.fromEntries(
@@ -25,14 +25,6 @@ const rgbaOf = (name: string): IRgba => {
 	return { r, g, b, a };
 };
 
-const lightOf = ({ r, g, b }: IRgba) => {
-	const [red, green, blue] = [r, g, b].map((channel) => {
-		const share = channel / 255;
-		return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-	});
-	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-};
-
 /** `over` laid on `under`, as a see-through ground is. */
 const laidOn = (over: IRgba, under: IRgba): IRgba => ({
 	r: over.r * over.a + under.r * (1 - over.a),
@@ -44,8 +36,7 @@ const laidOn = (over: IRgba, under: IRgba): IRgba => ({
 /** How much a color stands out from a ground, or from several laid on each other, the lowest first (WCAG 2.2). */
 const contrast = (color: string, ...grounds: string[]) => {
 	const ground = grounds.map(rgbaOf).reduce((under, over) => laidOn(over, under));
-	const lights = [lightOf(rgbaOf(color)), lightOf(ground)];
-	return (Math.max(...lights) + 0.05) / (Math.min(...lights) + 0.05);
+	return contrastOf(toHex({ ...rgbaOf(color), a: 1 }), toHex(ground));
 };
 
 const PANELS = ["bg", "surface", "surface-raised", "surface-sunken"];

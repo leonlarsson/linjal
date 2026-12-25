@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
+import { plantColorsOf } from "./patternBotanicalLooks";
 import { NOTHING_HELD, withHeld } from "./patternHolds";
 import { PATTERN_MOTIONS } from "./patternMotion";
 import {
@@ -63,6 +64,16 @@ describe("a Botanical pattern", () => {
 			gardenOf(optionsOf({ seed }), undefined);
 		}
 		expect(drawn(optionsOf())).toBe(first);
+	});
+
+	it("takes a set with two colors alike", () => {
+		for (const colors of [
+			["#12352c", "#e6eed9", "#e6eed9"],
+			["#f0e4d2", "#3f9088", "#3f9088"],
+			["#f0e4d2", "#b3241d", "#b3241d", "#b3241d"],
+		]) {
+			expect(plantColorsOf(colors)).toHaveLength(6);
+		}
 	});
 
 	it.each(STYLES)("sways and is back at a whole turn: %s", { timeout: 60_000 }, (variant) => {

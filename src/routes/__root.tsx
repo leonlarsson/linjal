@@ -1,7 +1,7 @@
 import interFont from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import interCss from "@fontsource-variable/inter?url";
 import monoCss from "@fontsource-variable/jetbrains-mono?url";
-import { createRootRoute, HeadContent, Scripts, useMatches } from "@tanstack/react-router";
+import { createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import {
@@ -13,7 +13,7 @@ import {
 	APP_TAGLINE_OUTSIDE,
 	APP_URL,
 } from "#/lib/app";
-import { WithoutScripts } from "#/ui/WithoutScripts";
+import { useIsPageToRead, WithoutScripts } from "#/ui/WithoutScripts";
 
 import appCss from "../styles.css?url";
 
@@ -93,10 +93,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
 	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
-	const isToRead = useMatches({
-		select: (matches) =>
-			matches.some(({ routeId }) => routeId === "/patterns" || routeId === "/patterns_/$kind"),
-	});
+	const isToRead = useIsPageToRead();
 	return (
 		// A script in a page's head may say something here first (`lib/patternArrival.ts`).
 		<html lang="en" data-scrolls={isToRead || undefined} suppressHydrationWarning>
