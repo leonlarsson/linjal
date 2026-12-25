@@ -176,6 +176,19 @@ Links are public and other apps make them, so what's in the data now stays.
 - Light is more than darker and lighter: lamps, lit windows, beacons and headlights each come on in their own time, and lamplight on a dark street needs more orange than looks right by itself, or it turns to gray.
 - Look at every color set at four hours on one sheet. A light tuned on one set is wrong on the next.
 
+**Marks of light**
+- **Work the light out first, then draw it.** A Scanlines lays its pictures into a raster of light and only then makes strokes of it. So ghosts, bands and torn rows are a line or two each, a new picture is one short function, and what draws the strokes knows nothing of patterns.
+- **Colors may never steer the deal.** Scanlines first dealt by how many colors there were, so choosing a color set turned three triangles into waves. Deal the scene from the seed alone, let each thing name its color by its place, and test a hundred seeds in every set for the very same scene. A thing somebody moved then follows the colors too.
+- **Look at every set any pattern takes, not only its own.** They run from dark to bright, so a kind that's drawn in its first color is dull in half of them: give it a `takesColors`.
+- **A slider ends where the drawing does.** A count that goes on to 40 while the shape stops at 12 is a dead stretch; the test that tries a setting at both ends doesn't see it.
+- **Compare the SVG with the canvas in a picture,** by how light each is: added light inside a mask was nearly black in one and right in the other.
+- **Side by side is a third of the light each.** Red, green and blue strokes next to each other look olive from afar, however pure they are. The brightest step has to be the color's full strength, and a faint halo over the whole cell brings them to white. Close by that same halo makes pastels of them, so let it go as the marks grow, and look at both distances after every change.
+- **A dim ground over everything is noise at fit zoom.** What's fine texture close by is gray from afar. Keep it at a tenth or less, and see that black is still black.
+- **Letters read as a logo, and one bar as a mistake.** Give a throw things that are something by themselves (a heart, a globe, a clock), and letters only so large that the edges cut them.
+- **Things of one kind want an order.** Boxes strewn over a screen were clutter; the same boxes on a square of plots, the tallest in the middle, are a town.
+- **An empty step is a hidden shape.** Dropping it would change how many shapes there are while it moves, and leaving it shown is a shape that draws nothing, which the checker complains about.
+- **What reaches past the edge goes in a clipped group,** with the box as its mask.
+
 **Settings**
 - Every setting must change the picture or say why not (`whyOff`), in every style, and at both ends of the settings beside it: Thickness did nothing once Breath was at 100%, and a test that tried 50% never saw it. While you build, try them all in every style and state with a probe: it finds a dozen mistakes the first time. What stays as a test is only the few looks that between them reach every reason there is, each style in one of them: every style in every state took five minutes of each run and found nothing more.
 - An amount only adds as it goes up, and moving one thing moves nothing else. Take a place whether or not it's filled, and keep what a large mark covers apart from the grid the rest is laid out on. Test it: every point at 30% is still there at 60%.

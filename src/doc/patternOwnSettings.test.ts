@@ -59,6 +59,7 @@ const KINDS = [
 	"botanical",
 	"engraving",
 	"spectrogram",
+	"scanlines",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -105,6 +106,9 @@ const NEVER_MOVING = [
 	),
 	// Counts, and what every cell's place hangs on.
 	...["laneCount", "colorSteps", "cellStretch"].map((path) => `spectrogram.${path}`),
+	// Counts.
+	"scanlines.lightSteps",
+	"scanlines.pixelWidth",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -161,6 +165,9 @@ describe("the settings only one kind goes by", () => {
 						"engraving.folds",
 						"spectrogram.voices",
 						"spectrogram.dealsVoices",
+						...["pictures", "dealsPictures", "strokes", "bands", "faults", "ghosts"].map(
+							(path) => `scanlines.${path}`,
+						),
 					].includes(path),
 			)
 			.sort();

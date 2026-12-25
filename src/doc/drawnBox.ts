@@ -154,19 +154,19 @@ const boxOfMarks = (path: TPath, matrix: TMatrix, half: number): IBounds => {
 		if (segment[0] === "O") {
 			box = unionBounds(box, roundBox([segment[1], segment[2]], segment[3] + half, matrix));
 		} else if (segment[0] === "D") {
-			const [, outline, size, spots] = segment;
-			const r = size / 2;
+			const [, outline, size, spots, height = size] = segment;
+			const [r, h] = [size / 2, height / 2];
 			// Every mark is alike, so each reaches as far from its middle as one at 0, 0 does.
 			const one =
 				outline === "circle"
 					? roundBox([0, 0], r + half, matrix)
 					: boxOfPoints(
-							outline === "square"
+							outline === "square" || outline === "pill"
 								? [
-										[-r - half, -r - half],
-										[r + half, -r - half],
-										[r + half, r + half],
-										[-r - half, r + half],
+										[-r - half, -h - half],
+										[r + half, -h - half],
+										[r + half, h + half],
+										[-r - half, h + half],
 									]
 								: [
 										[-r - half, 0],

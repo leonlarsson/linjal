@@ -1,0 +1,71 @@
+{
+	"name": "Long distance",
+	"note": "A globe of wire that leaves its own ghosts behind as it turns. White on a warm dark, with the fringe of each stroke as the only strong color.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "rolling",
+		"size": 30,
+		"colors": [
+			"#0b0412",
+			"#ff4d6a",
+			"#ffb03a",
+			"#5a35ff"
+		],
+		"seed": 3,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "globe",
+					"size": 0.86,
+					"count": 7,
+					"thickness": 0.9,
+					"angle": -18
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 24,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "scanlines.rollShift",
+				"keys": [
+					{
+						"id": "scanlines.rollShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "scanlines.rollShift-1",
+						"time": 24,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

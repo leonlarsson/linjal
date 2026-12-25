@@ -90,6 +90,7 @@ import {
 	fieldListOf,
 	foldListOf,
 	freeIdIn,
+	ghostListOf,
 	HATCH_SETTINGS,
 	HOTSPOT_SETTINGS,
 	hatchListOf,
@@ -124,10 +125,16 @@ import {
 	ribbonIdOf,
 	rimListOf,
 	SASHIKO_MOTIFS_GROUP,
+	SCREEN_BAND_SETTINGS,
+	SCREEN_FAULT_SETTINGS,
+	SCREEN_GHOST_SETTINGS,
+	SCREEN_PICTURE_SETTINGS,
+	SCREEN_STROKE_SETTINGS,
 	SPECIES_SETTINGS,
 	STRIPE_SETTINGS,
 	speciesListOf,
 	speciesNameOf,
+	strokeListOf,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
@@ -148,6 +155,14 @@ import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
+import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
+import {
+	lightColorOf,
+	pictureNameOf,
+	picturesIn,
+	strokesIn,
+	type TScanlinesStroke,
+} from "#/doc/patternScanlinesLook";
 import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
 import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
 import {
@@ -256,6 +271,7 @@ import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./Patt
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
+import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { SoundSample } from "./SoundSample";
 import { TrackPicture } from "./TrackPicture";
@@ -313,6 +329,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				botanical: DEFAULT_PATTERN.botanical,
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
 				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
+				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -1346,6 +1363,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
+	/** What one's color is on Auto, where that goes by which one it is. */
+	autoColorOf?: (item: T) => string;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
 	/** Which one is picked, where the picture has several handles to each. */
@@ -1367,6 +1386,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	nameOf,
 	textOf,
 	sampleOf,
+	autoColorOf,
 	whole,
 	idOf = (id) => id,
 	moreOf,
@@ -1423,7 +1443,13 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 								name={name.toLowerCase()}
 								path={path}
 								item={picked}
-								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
+								settings={itemSettings
+									.filter((one) => !isFolded || !one.isUnderAll)
+									.map((one) =>
+										one.type === "color" && autoColorOf
+											? { ...one, autoColor: autoColorOf(picked) }
+											: one,
+									)}
 								whole={whole}
 								keyOf={keyOf}
 								onChange={changeItem}
@@ -1927,7 +1953,7 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** The way back from a list somebody made to what the seed deals. */
+/** The way back from a list somebody made to what the pattern makes by itself. */
 const BackToAuto = ({ hint, onClick }: { hint: string; onClick: () => void }) => (
 	<FieldRow>
 		<Tooltip label={hint}>
@@ -2482,6 +2508,148 @@ const Folds = ({ settings, ...rest }: TUnplacedProps) => {
 	);
 };
 
+/** What's on the screen of Scanlines, as a list, and the settings of the one picked. */
+const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	const withPictures = (dealsPictures: boolean, pictures: TScanlinesPicture[]) =>
+		rest.onChange({ scanlines: { ...scanlines, dealsPictures, pictures } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={scanlines.dealsPictures ? () => null : rest.keyOf}
+				items={picturesIn(settings)}
+				path="scanlines.pictures"
+				itemSettings={SCREEN_PICTURE_SETTINGS}
+				hint="Puts one more thing on the screen."
+				nameOf={pictureNameOf}
+				textOf={({ picture, letter, size }) =>
+					`${picture === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
+				}
+				autoColorOf={(picture) => lightColorOf({ ...picture, color: null }, settings)}
+				sampleOf={(picture) => (
+					<ScreenPictureSample
+						picture={{ ...picture, color: lightColorOf(picture, settings) }}
+						colors={colors}
+					/>
+				)}
+				onItemsChange={(pictures) => withPictures(false, pictures)}
+			/>
+
+			{!scanlines.dealsPictures && (
+				<BackToAuto
+					hint="Drops these and lets the seed put pictures on the screen again."
+					onClick={() => withPictures(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The bands of light on a screen, as a list, and the settings of the one picked. */
+const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={scanlines.bands}
+			path="scanlines.bands"
+			itemSettings={SCREEN_BAND_SETTINGS}
+			hint="Puts one more band of light over the screen."
+			nameOf={() => "Band"}
+			textOf={({ height, strength }) =>
+				`${inPercent(height)}% tall, ${strength < 0 ? "dark" : "light"}`
+			}
+			sampleOf={() => <LineSample path="M3 5H25M3 8H25M3 9H25M3 10H25M3 11H25" colors={colors} />}
+			onItemsChange={(bands) => rest.onChange({ scanlines: { ...scanlines, bands } })}
+		/>
+	);
+};
+
+/** The rows of a screen that went wrong, as a list, and the settings of the one picked. */
+const ScreenFaults = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={scanlines.faults}
+			path="scanlines.faults"
+			itemSettings={SCREEN_FAULT_SETTINGS}
+			hint="Spoils a few more rows of the screen."
+			nameOf={() => "Fault"}
+			textOf={({ height, slide }) => `${inPercent(height)}% tall, slid ${inPercent(slide)}%`}
+			sampleOf={() => <LineSample path="M4 3H18M4 6H18M10 9H24M7 12H21" colors={colors} />}
+			onItemsChange={(faults) => rest.onChange({ scanlines: { ...scanlines, faults } })}
+		/>
+	);
+};
+
+/** What's left of earlier pictures on a screen, as a list, and the settings of the one picked. */
+const ScreenGhosts = ({ settings, ...rest }: TUnplacedProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={ghostListOf(settings)}
+			items={scanlines.ghosts}
+			whole={settings}
+			path="scanlines.ghosts"
+			itemSettings={SCREEN_GHOST_SETTINGS}
+			hint="Leaves one more earlier picture on the screen, fading."
+			nameOf={() => "Ghost"}
+			textOf={({ strength }) => `${inPercent(strength)}% bright`}
+			sampleOf={() => <LineSample path="M9 3H17V11H9ZM12 5H20V13H12Z" colors={colors} />}
+			onItemsChange={(ghosts) => rest.onChange({ scanlines: { ...scanlines, ghosts } })}
+		/>
+	);
+};
+
+/** The strokes of a cell, the colors' own or somebody's, as a list, and the settings of the one picked. */
+const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
+	const { colors, scanlines } = settings;
+	const withStrokes = (strokes: TScanlinesStroke[]) =>
+		rest.onChange({ scanlines: { ...scanlines, strokes } });
+	const isAuto = scanlines.strokes.length === 0;
+	const strokes = strokesIn(settings);
+	/** The color a stroke has by its place, where it has none of its own. */
+	const autoColorOf = ({ id }: TScanlinesStroke) => {
+		const at = strokes.findIndex((one) => one.id === id);
+		return colors[1 + (at % Math.max(colors.length - 1, 1))] ?? colors[0];
+	};
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				list={strokeListOf(settings)}
+				keyOf={isAuto ? () => null : rest.keyOf}
+				items={strokes}
+				path="scanlines.strokes"
+				itemSettings={SCREEN_STROKE_SETTINGS}
+				autoColorOf={autoColorOf}
+				hint="Gives each cell one more stroke."
+				nameOf={() => "Stroke"}
+				textOf={({ width, drop }) => `${inPercent(width)}% wide, ${inPercent(drop)}% lower`}
+				sampleOf={(stroke) => (
+					<LineSample
+						path={`M${8 + stroke.x * 12} 2V14`}
+						colors={colors}
+						ink={stroke.color ?? autoColorOf(stroke)}
+					/>
+				)}
+				onItemsChange={withStrokes}
+			/>
+
+			{!isAuto && (
+				<BackToAuto
+					hint="Drops these and gives each cell a stroke of each of the pattern's colors again."
+					onClick={() => withStrokes([])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	forms: EngravingForms,
@@ -2498,6 +2666,9 @@ const PLACED_LISTS = {
 	rosettes: Rosettes,
 	ribbons: Ribbons,
 	plants: Plants,
+	pictures: ScreenPictures,
+	bands: ScreenBands,
+	faults: ScreenFaults,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -3381,6 +3552,9 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	grain: "spray",
 	light: "sun",
 	grow: "sprout",
+	roll: "arrowDown",
+	fault: "scissors",
+	flicker: "zap",
 };
 
 /** How long a loop can be, in seconds. */
@@ -4028,6 +4202,19 @@ export const PatternSettings = ({
 			{placedListIn("voices", !isAll)}
 		</Group>
 	);
+	const placedPictures = listOf("pictures");
+	const picturesGroup = placedPictures && (
+		<Group
+			title={placedPictures.names}
+			foldId={isAll ? "scanlines-pictures" : "scanlines-pictures-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedPictures.items.length} on the screen`}
+			keywords="screen sun moon ball globe cross star heart letter boxes wireframe floor grid hills trace bars place"
+		>
+			{placedListIn("pictures", !isAll)}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -4215,6 +4402,8 @@ export const PatternSettings = ({
 						{!isAll && thingsGroup}
 
 						{!isAll && soundsGroup}
+
+						{!isAll && picturesGroup}
 
 						{!isAll && placedListIn("rosettes", true)}
 
@@ -4594,6 +4783,56 @@ export const PatternSettings = ({
 					{isAll && thingsGroup}
 
 					{isAll && soundsGroup}
+
+					{isAll && picturesGroup}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={strokeListOf(settings).names}
+							foldId="scanlines-cell"
+							isFolding
+							isOpenAtFirst={false}
+							keywords="cell triad phosphor red green blue subpixel mask color drop"
+						>
+							<CellStrokes settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={listOf("bands")?.names ?? ""}
+							foldId="scanlines-bands"
+							isFolding
+							isOpenAtFirst={settings.scanlines.bands.length > 0}
+							keywords="roll rolling bar hum light dark place"
+						>
+							{placedListIn("bands")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={listOf("faults")?.names ?? ""}
+							foldId="scanlines-faults"
+							isFolding
+							isOpenAtFirst={settings.scanlines.faults.length > 0}
+							keywords="glitch tear slide shift lost color broken signal tracking place"
+						>
+							{placedListIn("faults")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={ghostListOf(settings).names}
+							foldId="scanlines-ghosts"
+							isFolding
+							isOpenAtFirst={settings.scanlines.ghosts.length > 0}
+							keywords="afterglow trail burn-in echo double image"
+						>
+							<ScreenGhosts settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
 
 					{isAll && kind.id === "opArt" && (
 						<Group

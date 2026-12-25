@@ -1,0 +1,31 @@
+{
+	"name": "Crossing",
+	"note": "So close that there are eight rows to the whole picture. It reads as white from across the room and as red, green and blue from a chair.",
+	"v": 17,
+	"pattern": {
+		"kind": "scanlines",
+		"variant": "closeup",
+		"size": 120,
+		"colors": [
+			"#040406",
+			"#ff2a1c",
+			"#34f56e",
+			"#2430ff"
+		],
+		"seed": 1,
+		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "cross",
+					"size": 1.1,
+					"thickness": 0.55,
+					"angle": 45
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
