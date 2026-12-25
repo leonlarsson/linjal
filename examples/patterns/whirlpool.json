@@ -14,6 +14,27 @@
 		],
 		"seed": 453,
 		"scanlines": {
+			"dealsPictures": false,
+			"pictures": [
+				{
+					"id": "p1",
+					"picture": "spiral",
+					"size": 1.278,
+					"count": 3,
+					"inks": [
+						1,
+						3
+					]
+				},
+				{
+					"id": "p2",
+					"picture": "ball",
+					"size": 0.383,
+					"inks": [
+						1
+					]
+				}
+			],
 			"cellWidth": 0.4,
 			"stagger": 1,
 			"fringeDrop": 0.08,
