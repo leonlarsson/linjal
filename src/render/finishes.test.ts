@@ -297,6 +297,13 @@ describe("finishes", () => {
 		}
 	});
 
+	test("one ink is printed before the plates, wherever the two are in the list", () => {
+		const [ink, plates] = [finishOf("ink", {}), { ...finishOf("misprint", {}), id: "f2" }];
+		expect(drawn([plates, ink])).toBe(drawn([ink, plates]));
+		expect(drawn([ink, plates])).not.toBe(drawn([ink]));
+		expect(drawn([ink, plates])).not.toBe(drawn([plates]));
+	});
+
 	test("a second of every kind shows, and a list takes no more than it holds", () => {
 		for (const kind of KINDS) {
 			const one = [newFinish([], kind)];
