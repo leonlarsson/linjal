@@ -16,6 +16,7 @@ import {
 	marginOf,
 	marginOfPlate,
 	pressOf,
+	savedSizeOf,
 	type TOverprint,
 	type TOverprintInk,
 } from "#/doc/overprint";
@@ -53,7 +54,7 @@ const NUDGE = 4;
 const PRESS_WAIT = 350;
 const ROLL = 1050;
 const ROLL_PAUSE = 240;
-/** How large the sheet hangs beside how it lay, less with a wide frame, which needs the room. */
+/** How large the sheet hangs beside how it lay: one with a frame round it already had less room. */
 const HUNG = 0.9;
 const HUNG_FRAMED = 0.945;
 /** How tall the roller's line of wet ink is, in the sheet's units. */
@@ -136,6 +137,8 @@ export const PrintStage = ({
 	const stage = useRef<HTMLDivElement>(null);
 	const isOnTable = phase === "table";
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const isFramed = print.frames.length > 0;
+	const saved = savedSizeOf(print);
 	const {
 		room,
 		view,
@@ -157,7 +160,7 @@ export const PrintStage = ({
 		fitIn: ({ width, height }) => {
 			const round = (width < 540 ? ROUND_SHEET_NARROW : ROUND_SHEET) * 2;
 			return Math.max(
-				Math.min((width - round) / print.width, (height - round) / print.height),
+				Math.min((width - round) / saved.width, (height - round) / saved.height),
 				0.02,
 			);
 		},
@@ -492,12 +495,12 @@ export const PrintStage = ({
 	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked && isOnTable });
 	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
-	// Every print hangs framed: one that's saved without a frame, in the plain one it could have.
+	// Every print hangs framed: one that's saved without a frame, in the plain one it could have,
+	// which isn't there until then.
 	const frames = framesRound({
 		...print,
-		frames: print.frames.length > 0 ? print.frames : [FIRST_FRAME],
+		frames: isFramed ? print.frames : [FIRST_FRAME],
 	});
-	const outside = ((frames.at(-1)?.to ?? 0) * 2) / Math.min(print.width, print.height);
 	const box = picked && {
 		width: (print.width - inset * 2) * picked.scale * zoom,
 		height: (print.height - inset * 2) * picked.scale * zoom,
@@ -513,7 +516,7 @@ export const PrintStage = ({
 				? "grab"
 				: "default";
 	return (
-		<div className={styles.preview} data-stage={phase}>
+		<div className={styles.preview} data-stage={phase} data-framed={isFramed || undefined}>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields */}
 			<div
 				ref={stage}
@@ -539,7 +542,7 @@ export const PrintStage = ({
 					style={
 						{
 							transformOrigin: `${left + sheet.width / 2}px ${top + sheet.height / 2}px`,
-							"--hung": Math.min(HUNG, HUNG_FRAMED / (1 + outside)),
+							"--hung": isFramed ? HUNG_FRAMED : HUNG,
 						} as CSSProperties
 					}
 				>
