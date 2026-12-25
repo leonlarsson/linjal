@@ -1,0 +1,93 @@
+import { useEffect, useRef } from "react";
+
+import type { TOverprint } from "#/doc/overprint";
+import { inksSaidOf, nameOfOverprint } from "#/editor/overprints";
+import { fitsInCanvas } from "#/render/exports";
+
+import { BigButton, Button } from "../kit";
+
+import { InkCircles } from "./InkCircles";
+import type { TPrintStage } from "./PrintStage";
+import { usePrintSaving } from "./usePrintSaving";
+
+import styles from "./PrintLabel.module.css";
+
+interface IPrintLabelProps {
+	print: TOverprint;
+	stage: TPrintStage;
+	/** How many of its inks are down. */
+	downCount: number;
+	onChangeIt: () => void;
+	onAnother: () => void;
+}
+
+/** Beside the print on the wall, as in a gallery: what it is, what it's made with, and a way to have it. */
+export const PrintLabel = ({
+	print,
+	stage,
+	downCount,
+	onChangeIt,
+	onAnother,
+}: IPrintLabelProps) => {
+	const { save, making, isDone } = usePrintSaving(print);
+	const main = useRef<HTMLButtonElement>(null);
+	const isOnWall = stage === "wall";
+	// The button that was pressed is gone, and with it what the keyboard was on.
+	useEffect(() => {
+		if (isOnWall) {
+			main.current?.focus({ preventScroll: true });
+		}
+	}, [isOnWall]);
+	const scale = fitsInCanvas(print.width * 2, print.height * 2) ? 2 : 1;
+	return (
+		<section
+			className={styles.label}
+			data-stage={stage}
+			aria-label="Finished print"
+			aria-hidden={stage === "table"}
+			inert={!isOnWall}
+		>
+			<div className={styles.inks}>
+				<InkCircles print={print} downCount={downCount} />
+			</div>
+
+			<div className={styles.words}>
+				<h2>{nameOfOverprint(print)}</h2>
+
+				<p>
+					{inksSaidOf(print)}
+
+					<br />
+
+					{`${print.width * scale} × ${print.height * scale} px`}
+				</p>
+
+				<div className={styles.save}>
+					<BigButton ref={main} isBusy={making === "png"} onClick={() => void save("png", scale)}>
+						{making === "png" ? "Making it…" : isDone("png") ? "Saved" : "Save"}
+					</BigButton>
+				</div>
+
+				<div className={styles.others}>
+					<Button
+						variant="ghost"
+						size="lg"
+						block
+						isBusy={making === "svg"}
+						onClick={() => void save("svg")}
+					>
+						As SVG
+					</Button>
+
+					<Button variant="ghost" size="lg" block onClick={onChangeIt}>
+						Change it
+					</Button>
+
+					<Button variant="ghost" size="lg" block onClick={onAnother}>
+						Another
+					</Button>
+				</div>
+			</div>
+		</section>
+	);
+};

@@ -1,66 +1,52 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { docOfOverprint, type TOverprint } from "#/doc/overprint";
-import { nameOfOverprint } from "#/editor/overprints";
-import { notify } from "#/editor/toasts";
-import { downloadBlob, fileNameOf } from "#/lib/download";
+import type { TOverprint } from "#/doc/overprint";
+import { APP_NAME } from "#/lib/app";
 import { copyAsPng } from "#/render/copyPng";
-import { exportDoc, fitsInCanvas } from "#/render/exports";
+import { fitsInCanvas } from "#/render/exports";
 
 import { ExportDocDialog } from "../ExportDialog";
-import {
-	Menu,
-	MenuItem,
-	MenuPopup,
-	MenuSeparator,
-	MenuTrigger,
-	useDialogInFront,
-	useDone,
-} from "../kit";
+import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, useDialogInFront } from "../kit";
 import { SupportMenuItem } from "../SupportLink";
 import { usePrintKey } from "../usePrintKey";
+
+import { docToSave, usePrintSaving } from "./usePrintSaving";
 
 const PNG_SCALES = [1, 2, 4];
 
 interface IPrintExportMenuProps {
 	print: TOverprint;
 	isCompact?: boolean;
+	/** About the app, last in the menu where the bar has no room for it. */
+	onAbout?: () => void;
 }
 
 /** Export, a menu: PNG at three sizes, SVG, a copy for the clipboard, and on paper. */
-export const PrintExportMenu = ({ print, isCompact }: IPrintExportMenuProps) => {
-	const { isDone, markDone } = useDone();
-	const [isMaking, setIsMaking] = useState(false);
+export const PrintExportMenu = ({ print, isCompact, onAbout }: IPrintExportMenuProps) => {
+	const { save, making, isDone, markDone } = usePrintSaving(print);
+	const [isCopying, setIsCopying] = useState(false);
 	const [isPrinting, setIsPrinting] = useState(false);
-	const docNow = () => ({ ...docOfOverprint(print), name: nameOfOverprint(print) });
+	const isMaking = isCopying || making !== null;
+	const docNow = () => docToSave(print);
 	usePrintKey(useDialogInFront() === null ? () => setIsPrinting(true) : null);
-	const save = async (format: "png" | "svg", scale = 1) => {
-		setIsMaking(true);
-		try {
-			const doc = docNow();
-			downloadBlob(
-				await exportDoc(doc, { format, scale, time: 0 }),
-				`${fileNameOf(doc.name)}.${format}`,
-			);
-			markDone("export", `${format.toUpperCase()} saved`);
-		} catch {
-			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
-		}
-		setIsMaking(false);
-	};
 	const copy = async () => {
-		setIsMaking(true);
+		setIsCopying(true);
 		if (await copyAsPng(docNow(), { time: 0 })) {
 			markDone("export");
 		}
-		setIsMaking(false);
+		setIsCopying(false);
 	};
 	return (
 		<>
 			<Menu>
 				<MenuTrigger
-					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
+					button={{
+						icon: "download",
+						isDone: ["export", "png", "svg"].some(isDone),
+						isBusy: isMaking,
+						isCompact,
+					}}
 				>
 					Export
 				</MenuTrigger>
@@ -108,6 +94,8 @@ export const PrintExportMenu = ({ print, isCompact }: IPrintExportMenuProps) => 
 					<MenuSeparator />
 
 					<SupportMenuItem />
+
+					{onAbout && <MenuItem label={`About ${APP_NAME}`} onClick={onAbout} />}
 				</MenuPopup>
 			</Menu>
 

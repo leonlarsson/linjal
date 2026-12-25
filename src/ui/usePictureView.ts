@@ -45,6 +45,8 @@ interface IPictureViewOptions {
 	keepsIn?: (view: IPictureView, zoom: number) => IPictureView;
 	/** Something of the picture's is in someone's hand: the wheel waits. */
 	isBusy?: () => boolean;
+	/** It's only looked at as it is: neither the wheel, the keys nor fingers zoom or move it. */
+	isStill?: boolean;
 }
 
 /**
@@ -54,7 +56,7 @@ interface IPictureViewOptions {
  */
 export const usePictureView = (
 	stage: RefObject<HTMLElement | null>,
-	{ size, fitIn, range, name, keepsIn, isBusy }: IPictureViewOptions,
+	{ size, fitIn, range, name, keepsIn, isBusy, isStill = false }: IPictureViewOptions,
 ) => {
 	const [room, setRoom] = useState({ width: 0, height: 0 });
 	const [view, setView] = useState(FITTED);
@@ -99,7 +101,7 @@ export const usePictureView = (
 	const onWheel = useRef<(event: WheelEvent) => void>(() => {});
 	onWheel.current = (event) => {
 		event.preventDefault();
-		if (isBusy?.()) {
+		if (isStill || isBusy?.()) {
 			return;
 		}
 		const asked = wheelAsks(event);
@@ -140,7 +142,7 @@ export const usePictureView = (
 			const { callback, options } = unlessTyping(run);
 			return { hotkey, callback, options: { ...options, meta: { name: meta } } };
 		}),
-		{ enabled: useDialogInFront() === null },
+		{ enabled: useDialogInFront() === null && !isStill },
 	);
 
 	/** The fingers on the picture, where each is in the room. */
@@ -149,7 +151,7 @@ export const usePictureView = (
 	const pinch = useRef<IPinchStart | null>(null);
 	/** Hears of a finger landing: true when it's one of a pinch, and does nothing else. */
 	const landed = (event: ReactPointerEvent) => {
-		if (event.pointerType !== "touch") {
+		if (event.pointerType !== "touch" || isStill) {
 			return false;
 		}
 		fingers.current.set(event.pointerId, placeOf(event));

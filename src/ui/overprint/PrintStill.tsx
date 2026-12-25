@@ -1,10 +1,8 @@
 import { PRINT_STILL_ID } from "#/lib/keptPrint";
 
-import { BottomBar } from "../BottomBar";
-
 import offered from "./offered.webp";
 
-import pageStyles from "../PatternPage.module.css";
+import pageStyles from "./OverprintPage.module.css";
 import styles from "./PrintStill.module.css";
 
 interface IPrintStillProps {
@@ -20,11 +18,9 @@ interface IPrintStillProps {
  */
 export const PrintStill = ({ isOverPage }: IPrintStillProps) => (
 	<div className={`${pageStyles.page} ${styles.still}`} data-over={isOverPage || undefined}>
-		<div className={`${pageStyles.top} ${styles.top}`} />
+		<div className={styles.top} />
 
-		<div className={pageStyles.side} />
-
-		<div className={styles.main}>
+		<div className={pageStyles.shop} data-still="">
 			<div className={styles.room}>
 				<img
 					id={PRINT_STILL_ID}
@@ -34,7 +30,7 @@ export const PrintStill = ({ isOverPage }: IPrintStillProps) => (
 				/>
 			</div>
 
-			<BottomBar />
+			<div className={styles.choices} />
 		</div>
 	</div>
 );

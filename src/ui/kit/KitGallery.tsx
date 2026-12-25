@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 
 import { notify } from "#/editor/toasts";
 
+import { BigButton } from "./BigButton";
 import { Button, IconButton, IconButtonGroup, LinkButton, PageButton } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog } from "./Dialog";
@@ -330,6 +331,18 @@ const ButtonsBlock = () => {
 						<span className={styles.tilePicture} />
 					</PictureTile>
 				))}
+			</Row>
+
+			<Row caption="Big buttons, for a page of few things">
+				<BigButton color="#f6ecd6" size="xl" onClick={() => {}}>
+					Print
+				</BigButton>
+
+				<BigButton onClick={() => {}}>Save</BigButton>
+
+				<BigButton color="#3563cf" size="md" isActive onClick={() => {}}>
+					Blue
+				</BigButton>
 			</Row>
 
 			<Row caption="Tooltip, Kbd">
