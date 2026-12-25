@@ -1,5 +1,5 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/displayList";
-import type { TPath, TSegment } from "#/doc/path";
+import type { TPath } from "#/doc/path";
 
 /**
  * How a worker hands the page a display list: each outline goes over once, as plain numbers. Most
@@ -17,15 +17,13 @@ import type { TPath, TSegment } from "#/doc/path";
 
 type TNumbers = Float64Array<ArrayBuffer> | Float32Array<ArrayBuffer>;
 
-/** An outline as numbers: each piece its kind's place in `KINDS`, then its coordinates. */
+/** An outline as numbers: each piece its kind (`MOVES` and the rest), then its coordinates. */
 type TFlatPath = TNumbers;
 
 /** Marks alike and level rows are a run of numbers already, so an outline of those goes over as it is. */
 type TKeptPath = TFlatPath | TPath;
 
-const KINDS = ["M", "L", "C", "Z", "O"] as const;
-/** How many coordinates a piece of each kind has. */
-const COUNTS = [2, 2, 6, 0, 3];
+const [MOVES, LINES, CURVES, CLOSES, CIRCLES] = [0, 1, 2, 3, 4];
 
 export interface ISentList {
 	/** The list with every outline left out, and only the place in the list before of a group that was in it. */
@@ -84,25 +82,59 @@ const swapInGroup = (group: IDrawGroup, swap: TSwap): IDrawGroup => ({
 	items: swapInItems(group.items, swap),
 });
 
+// Both say each kind by itself: a moving picture has tens of thousands of pieces a frame, and a loop
+// over whatever a piece holds takes several times as long.
 const writePath = (path: TPath, numbers: number[]) => {
 	for (const segment of path) {
-		numbers.push(KINDS.indexOf(segment[0] as (typeof KINDS)[number]));
-		for (let i = 1; i < segment.length; i++) {
-			numbers.push(segment[i] as number);
+		switch (segment[0]) {
+			case "M":
+				numbers.push(MOVES, segment[1], segment[2]);
+				break;
+			case "L":
+				numbers.push(LINES, segment[1], segment[2]);
+				break;
+			case "C":
+				numbers.push(
+					CURVES,
+					segment[1],
+					segment[2],
+					segment[3],
+					segment[4],
+					segment[5],
+					segment[6],
+				);
+				break;
+			case "Z":
+				numbers.push(CLOSES);
+				break;
+			case "O":
+				numbers.push(CIRCLES, segment[1], segment[2], segment[3]);
+				break;
 		}
 	}
 };
 
 const readPath = (numbers: TFlatPath): TPath => {
 	const path: TPath = [];
-	for (let at = 0; at < numbers.length; ) {
-		const kind = numbers[at];
-		const segment: (string | number)[] = [KINDS[kind]];
-		for (let i = 1; i <= COUNTS[kind]; i++) {
-			segment.push(numbers[at + i]);
+	let at = 0;
+	const next = () => numbers[at++];
+	while (at < numbers.length) {
+		switch (next()) {
+			case MOVES:
+				path.push(["M", next(), next()]);
+				break;
+			case LINES:
+				path.push(["L", next(), next()]);
+				break;
+			case CURVES:
+				path.push(["C", next(), next(), next(), next(), next(), next()]);
+				break;
+			case CLOSES:
+				path.push(["Z"]);
+				break;
+			default:
+				path.push(["O", next(), next(), next()]);
 		}
-		path.push(segment as unknown as TSegment);
-		at += COUNTS[kind] + 1;
 	}
 	return path;
 };
