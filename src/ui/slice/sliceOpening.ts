@@ -9,42 +9,23 @@ import {
 	type TSliceCut,
 } from "#/doc/slice";
 import { circleOf, courseOf } from "#/doc/sliceCourse";
-import {
-	add,
-	clamp,
-	distance,
-	dot,
-	lerp,
-	lerpVec,
-	normalize,
-	scale,
-	sub,
-	type TVec,
-} from "#/lib/math";
-import {
-	clipRound,
-	drawSlice,
-	type ISlicePlace,
-	traceOutline,
-	washPiece,
-} from "#/render/sliceDraw";
+import { clamp, distance, dot, lerp, lerpVec, normalize, sub, type TVec } from "#/lib/math";
+import { clipRound, drawLine, drawSlice, type ISlicePlace, washPiece } from "#/render/sliceDraw";
 
 /**
- * How a cut opens: a wedge behind the pointer, with all of each new piece washed over what's there,
- * so it's plain what the cut takes; and let go all the way, its sides parting.
+ * How a cut is seen: its line behind the pointer, and all of each new piece washed over what's
+ * there, so it's plain what the cut takes; and let go, its sides parting.
  */
 
 type TLine = [TVec, TVec];
 
-/** How far a cut opens behind the pointer, as a share of the shorter side, and how steeply from its tip. */
-const OPENING = 0.2;
-const OPENING_STEEP = 0.5;
-/** Let go, it opens all the way in so long, in ms, */
+/** Let go, a cut is all there in so long, in ms, */
 const OPENED_MS = 300;
 /** while its sides part, as far as this share of the shorter side, and settle. */
 const PARTING = 0.034;
 export const PARTING_MS = 760;
-const BLADE_STEPS = 40;
+/** The line a cut leaves behind the pointer is at least this wide, in the canvas's px. */
+const THINNEST_CUT = 1.5;
 /** How far an arc's sides may be off it while it moves, in the picture's px: nobody sees that then. */
 const OFF_MOVING = 0.3;
 /** How much of what's there a new piece hides before it's let go: its color, and over that its pattern. */
@@ -54,8 +35,6 @@ const WASHED = 0.65;
 const WASH_MS = 180;
 /** of which one frame is this much at the most, as the last may have been long ago. */
 const LONGEST_FRAME = 40;
-/** How much of a window is open before it's let go. */
-const WINDOW_OPENING = 0.93;
 
 /** A cut that opens: the picture with it, and how far along its line the knife is. */
 export interface IOpening {
@@ -121,26 +100,16 @@ const windowIn = ([from, to]: TLine) => ({
 	radius: distance(from, to) / 2,
 });
 
-/**
- * The part of a picture a cut has opened: like cloth behind the scissors, a point at the tip and
- * wider the further behind it. `past` is how much of the near side is in it too, for the gap.
- */
-const openedArea = (
-	{ line, shape, side, tip }: IOpening,
-	{ open, steep, past }: { open: number; steep: number; past: number },
-	before: number,
-): TVec[] => {
+/** Where a cut has been so far, `tip` px along it: all round, for a window. */
+const cutSoFar = ({ line, shape }: IOpening, tip: number): TVec[] => {
+	if (shape.kind === "round") {
+		const { middle, radius } = windowIn(line);
+		const rim = circleOf(middle, radius);
+		return [...rim, rim[0]];
+	}
 	const course = courseOf(line, bulgeOf(shape));
-	const spots = Array.from({ length: BLADE_STEPS + 1 }, (_, at) => {
-		const behind = ((tip + before) * at * at) / (BLADE_STEPS * BLADE_STEPS);
-		const wide = open * (1 - Math.exp((-steep * behind) / open));
-		const [x, y] = course.wayAt(tip - behind);
-		return { on: course.at(tip - behind), across: [-y * side, x * side] as TVec, wide };
-	});
-	return [
-		...spots.map(({ on, across, wide }) => add(on, scale(across, wide))),
-		...spots.map(({ on, across, wide }) => sub(on, scale(across, Math.min(wide, past)))).reverse(),
-	];
+	const to = Math.min(tip, distance(...line));
+	return [course.at(0), ...course.between(0, to), course.at(to)];
 };
 
 /** Where a stroke has yet to cut, ahead of the pointer. */
@@ -169,7 +138,7 @@ interface IWash {
 export interface ICutShown {
 	opening: IOpening;
 	placed: IPlacedSlice;
-	/** How much there is of the wedge, which goes again where the line cuts nothing. */
+	/** How much there is of its line, which goes again where the line cuts nothing. */
 	share: number;
 	washes: Map<string, IWash>;
 	/** When it was last drawn, and how long after it was let go; null while it's in a hand. */
@@ -244,19 +213,17 @@ export const shownNext = (
 export const isSettled = ({ share, washes }: ICutShown) =>
 	share === 1 && [...washes.values()].every((wash) => wash.share === 1);
 
-/** Draws what a cut has opened and all it takes, and nothing else, over the picture before it. */
+/** Draws the cut as far as it has come and all it takes, and nothing else, over the picture before it. */
 export const drawOpening = (
 	context: CanvasRenderingContext2D,
 	{ opening, placed, share: there, washes, since }: ICutShown,
 	place: ISlicePlace,
 ) => {
-	const { after, line, shape, tip, changed } = opening;
-	const short = Math.min(after.width, after.height);
+	const { after, line, tip, changed } = opening;
 	const share = settling(clamp((since ?? 0) / OPENED_MS, 0, 1));
 	const hasGap = after.gap > 0 || since !== null;
 	for (const { one, round, share: come } of washes.values()) {
 		washPiece(context, one, place, after, {
-			// Let go, it's soon all there is, so nothing jumps where the wedge hasn't come yet.
 			veil: lerp(VEIL, 1, share) * come,
 			strength: lerp(WASHED, 1, share) * come,
 			round,
@@ -266,30 +233,23 @@ export const drawOpening = (
 	if (there === 0) {
 		return;
 	}
-	const past = gapIn(opening, since)(after.cuts[after.cuts.length - 1]);
-	const { middle, radius } = windowIn(line);
-	const far = Math.hypot(after.width, after.height);
-	const area =
-		shape.kind === "round"
-			? circleOf(middle, radius * lerp(WINDOW_OPENING, 1, share) + past)
-			: openedArea(
-					{ ...opening, tip: lerp(tip, distance(...line) + far, share) },
-					{
-						open: lerp(OPENING * short, far * 1.5, share),
-						steep: lerp(OPENING_STEEP, 5, share),
-						past,
-					},
-					// On past where it began, or a side of the picture that's aslant would keep a corner of it.
-					short,
-				);
-	// Those over all that's cut: drawn again, a hairline of what's under would show along the wedge.
 	const cutPieces = opening.before.pieces.filter(({ piece }) => changed.has(piece.id));
 	const windows = cutPieces.slice(-1).flatMap(({ piece }) => windowsOver(opening, piece.id));
 	context.save();
 	clipRound(context, windows, place, after);
-	traceOutline(context, area, place);
-	context.clip();
-	context.globalAlpha = there;
-	drawSlice(context, after, place, { placed, hasGap, isMoving: true, only: changed });
+	drawLine(context, cutSoFar(opening, lerp(tip, distance(...line), share)), place, after, {
+		color: after.ground.color,
+		// Pieces with no gap between them are parted by a thin line for as long as they're being cut.
+		width: Math.max(
+			gapIn(opening, since)(after.cuts[after.cuts.length - 1]) * place.scale,
+			THINNEST_CUT * (1 - share),
+		),
+		strength: there,
+	});
+	if (since !== null) {
+		// Let go, both sides come as they'll be, and part.
+		context.globalAlpha = share;
+		drawSlice(context, after, place, { placed, hasGap, isMoving: true, only: changed });
+	}
 	context.restore();
 };

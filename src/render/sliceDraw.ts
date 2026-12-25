@@ -470,6 +470,32 @@ export const clipRound = (
 	}
 };
 
+/** Draws a line on a picture and no further, its width in the canvas's px. */
+export const drawLine = (
+	context: CanvasRenderingContext2D,
+	spots: TVec[],
+	{ x, y, scale }: ISlicePlace,
+	size: TSliceSize,
+	{ color, width, strength }: { color: string; width: number; strength: number },
+) => {
+	context.save();
+	context.beginPath();
+	context.rect(x, y, size.width * scale, size.height * scale);
+	context.clip();
+	context.beginPath();
+	for (const spot of spots) {
+		context.lineTo(x + spot[0] * scale, y + spot[1] * scale);
+	}
+	context.globalAlpha = strength;
+	context.strokeStyle = color;
+	context.lineWidth = width;
+	context.lineJoin = "round";
+	// Past its end, so a side that's aslant has no corner left there.
+	context.lineCap = "square";
+	context.stroke();
+	context.restore();
+};
+
 interface IWashLook {
 	/** How much of what's under it the piece's color hides, and over that its pattern. */
 	veil: number;
