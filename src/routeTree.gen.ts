@@ -23,6 +23,7 @@ import { Route as ApiStartersRouteImport } from './routes/api/starters'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
 import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
+import { Route as PatternsEditorRouteImport } from './routes/patterns_.editor'
 import { Route as PatternsOverprintRouteImport } from './routes/patterns_.overprint'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
@@ -102,6 +103,11 @@ const PatternsEditRoute = PatternsEditRouteImport.update({
   path: '/patterns/edit',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsEditorRoute = PatternsEditorRouteImport.update({
+  id: '/patterns_/editor',
+  path: '/patterns/editor',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatternsOverprintRoute = PatternsOverprintRouteImport.update({
   id: '/patterns_/overprint',
   path: '/patterns/overprint',
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
+  '/patterns/editor': typeof PatternsEditorRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/p/$id': typeof PIdRoute
   '/patterns/$kind': typeof PatternsKindRoute
   '/patterns/edit': typeof PatternsEditRoute
+  '/patterns/editor': typeof PatternsEditorRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/p/$id': typeof PIdRoute
   '/patterns_/$kind': typeof PatternsKindRoute
   '/patterns_/edit': typeof PatternsEditRoute
+  '/patterns_/editor': typeof PatternsEditorRoute
   '/patterns_/overprint': typeof PatternsOverprintRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
+    | '/patterns/editor'
     | '/patterns/overprint'
     | '/d/$id'
     | '/template/$id'
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns/$kind'
     | '/patterns/edit'
+    | '/patterns/editor'
     | '/patterns/overprint'
     | '/d/$id'
     | '/template/$id'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/p/$id'
     | '/patterns_/$kind'
     | '/patterns_/edit'
+    | '/patterns_/editor'
     | '/patterns_/overprint'
     | '/_editor/'
     | '/_editor/d/$id'
@@ -319,6 +331,7 @@ export interface RootRouteChildren {
   PIdRoute: typeof PIdRoute
   PatternsKindRoute: typeof PatternsKindRoute
   PatternsEditRoute: typeof PatternsEditRoute
+  PatternsEditorRoute: typeof PatternsEditorRoute
   PatternsOverprintRoute: typeof PatternsOverprintRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
@@ -425,6 +438,13 @@ declare module '@tanstack/react-router' {
       path: '/patterns/edit'
       fullPath: '/patterns/edit'
       preLoaderRoute: typeof PatternsEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns_/editor': {
+      id: '/patterns_/editor'
+      path: '/patterns/editor'
+      fullPath: '/patterns/editor'
+      preLoaderRoute: typeof PatternsEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/patterns_/overprint': {
@@ -554,6 +574,7 @@ const rootRouteChildren: RootRouteChildren = {
   PIdRoute: PIdRoute,
   PatternsKindRoute: PatternsKindRoute,
   PatternsEditRoute: PatternsEditRoute,
+  PatternsEditorRoute: PatternsEditorRoute,
   PatternsOverprintRoute: PatternsOverprintRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
