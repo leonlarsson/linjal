@@ -38,8 +38,8 @@ import { displayListToSvg } from "#/doc/svg";
 import type { IPatternPicture } from "#/editor/patternLink";
 import { docOfPicture, GridSchema, patternFromLink, patternToLink } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
-import { lightnessOf, parseColor } from "#/lib/color";
-import { IDENTITY } from "#/lib/math";
+import { labOf, lightnessOf, parseColor, toHex } from "#/lib/color";
+import { IDENTITY, type TMatrix } from "#/lib/math";
 
 import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
@@ -132,11 +132,11 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
-	["screen", { kind: "screen" }, "905876dcb71131c4"],
+	["screen", { kind: "screen" }, "f8b9ad1b5ac3459c"],
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
-		"c9db767a41994295",
+		"8516e9764b106d95",
 	],
 	[
 		"screen of strokes given by hand",
@@ -147,12 +147,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"c565b68b0ecdcf69",
+		"0330a65e7d241993",
 	],
 	[
 		"screen of cells on dark paper",
 		{ kind: "screen" },
-		"a0b9e2b59df4e0e8",
+		"02b2fb94f4c09254",
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
@@ -519,6 +519,59 @@ describe("finishes", () => {
 		}
 	});
 
+	test("a color keeps its hue on a screen, whatever its cells and strokes are", () => {
+		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		const comesTo = (color: string, more: object) => {
+			const sheet: IFinishSheet = {
+				id: "sheet",
+				box,
+				unit: 1,
+				matrix: IDENTITY,
+				colors: [],
+				ground: color,
+				layers: [],
+			};
+			const field = [laid(sheet, "field", [filled(rectPath(0, 0, 1920, 1080), color)])];
+			const made = withFinishes(field, [finishOf("screen", more)], sheet);
+			// Its middle, finely enough for strokes to be told apart, and all of that together.
+			const [width, height] = [600, 400];
+			const matrix: TMatrix = [2, 0, 0, 2, -1600, -900];
+			const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });
+			const sum = [0, 0, 0];
+			for (let i = 0; i < seen.length; i += 4) {
+				for (let k = 0; k < 3; k++) {
+					sum[k] += (seen[i + k] * 255) / (width * height);
+				}
+			}
+			return toHex({ r: sum[0], g: sum[1], b: sum[2], a: 1 });
+		};
+		const own = [
+			{ id: "s1", color: "#ff3020", x: 0.2, width: 0.4 },
+			{ id: "s2", color: "#30e040", x: 0.5, width: 0.25, drop: 0.2 },
+			{ id: "s3", color: "#3050ff", x: 0.8, width: 0.35, drop: 0.1 },
+		];
+		for (const more of [
+			{},
+			{ cellWidth: 0.7 },
+			{ stagger: 1, fringeDrop: 0.4 },
+			{ strokes: own },
+		]) {
+			for (const color of [
+				"#ffffff",
+				"#f3ead6",
+				"#808080",
+				"#e0ac8c",
+				"#8ec5ea",
+				"#c8321e",
+				"#e0b45a",
+			]) {
+				const [, a, b] = labOf(color);
+				const [, seenA, seenB] = labOf(comesTo(color, more));
+				expect(Math.hypot(a - seenA, b - seenB)).toBeLessThan(0.025);
+			}
+		}
+	});
+
 	test("evenly lined gray stays gray on a screen, and in one tone", () => {
 		const box = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
 		const sheet: IFinishSheet = {
@@ -539,24 +592,24 @@ describe("finishes", () => {
 			[finishOf("screen", { fringeDrop: 0 })],
 			sheet,
 		);
-		const strokes = made.find(({ shapeId }) => shapeId.endsWith("-strokes"));
-		// How many strokes there are of each width, in each of the three colors.
-		const counts = new Map<number, number[]>();
-		for (const { path } of strokes?.items ?? []) {
-			const [mark] = path;
-			if (mark[0] === "D") {
-				const inside = Array.from(mark[3]).filter((x, i) => i % 2 === 0 && x > 20 && x < 460);
-				if (inside.length > 0) {
-					counts.set(mark[2], [...(counts.get(mark[2]) ?? []), inside.length]);
+		// A place across all of each row, which is 13 high: they lie from the middle out.
+		const [width, height] = [800, 20];
+		const matrix: TMatrix = [2, 0, 0, 1 / 13, -80, 10 - 135 / 13];
+		const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });
+		const tones = Array.from({ length: height - 2 }, (_, row) => {
+			const sum = [0, 0, 0];
+			for (let x = 0; x < width; x++) {
+				for (let k = 0; k < 3; k++) {
+					sum[k] += (seen[((row + 1) * width + x) * 4 + k] * 255) / width;
 				}
 			}
+			return labOf(toHex({ r: sum[0], g: sum[1], b: sum[2], a: 1 }));
+		});
+		for (const [, a, b] of tones) {
+			expect(Math.hypot(a, b)).toBeLessThan(0.015);
 		}
-		for (const ofEach of counts.values()) {
-			expect(new Set(ofEach).size).toBe(1);
-			expect(ofEach.length).toBe(3);
-		}
-		const wide = [...counts.keys()];
-		expect(Math.max(...wide) / Math.min(...wide)).toBeLessThan(1.35);
+		const lights = tones.map(([light]) => light);
+		expect(Math.max(...lights) - Math.min(...lights)).toBeLessThan(0.12);
 	});
 
 	test("a screen's halos are one layer of light, on a dark glass and on a light one", () => {

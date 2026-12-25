@@ -254,6 +254,12 @@ export interface IScreenMarks {
 	spots: number[];
 }
 
+/** How many layers a screen's strokes have, `row` px to a row: more, the wider the widest is. */
+export const layerCountOf = (strokes: ICellStroke[], cell: number, row: number, unit = 1) => {
+	const widest = Math.max(...strokes.map(({ width }) => width)) * cell * row;
+	return LAYER_WIDTHS.filter((from) => widest >= from * unit).length;
+};
+
 interface IMarksLook {
 	strokes: ICellStroke[];
 	look: IStrokeLook;
@@ -281,8 +287,7 @@ export const strokeMarks = (
 ): IScreenMarks[] => {
 	const lots: IScreenMarks[] = [];
 	const isAdded = isDarkGround(ground);
-	const widest = Math.max(...strokes.map(({ width }) => width)) * look.cell * row;
-	const layers = LAYER_WIDTHS.filter((from) => widest >= from * unit).length;
+	const layers = layerCountOf(strokes, look.cell, row, unit);
 	for (let layer = 0; layer < LAYER_WIDTHS.length; layer++) {
 		made.forEach(({ stroke, step }, i) => {
 			const { width, length } = sizeOfStep(look, strokes[stroke], step);

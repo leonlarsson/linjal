@@ -746,7 +746,10 @@ export const ScreenFinishSchema = FinishIdSchema.extend({
 	screenGlow: z.number().min(0).max(1).default(0.04),
 	/** How far bright strokes light the glass round them. */
 	halo: z.number().min(0).max(1).default(0.4),
-	/** Strokes of its own in place of the tube's; every one shows how light the picture is. */
+	/**
+	 * Strokes of its own in place of the tube's. On a color tube those that can make red, green and
+	 * blue between them show the picture's colors; any others all show how light it is.
+	 */
 	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
 });
 

@@ -1,4 +1,4 @@
-import { mixColors, parseColor, toHex } from "#/lib/color";
+import { toHex } from "#/lib/color";
 import { clamp, type IBounds, invert, lerp, multiply, type TMatrix } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem } from "./displayList";
@@ -6,6 +6,7 @@ import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./fi
 import type { TPath } from "./path";
 import { lightOfPicture } from "./pictureLight";
 import type { TFinish } from "./schema";
+import { haloOver, type IScreenCell, rgbOf, screenColorsOf } from "./screenColors";
 import { newScreenView, type TScreenLight } from "./screenLight";
 import {
 	haloShareAt,
@@ -14,6 +15,7 @@ import {
 	type IStrokeLook,
 	type IStrokeStep,
 	isDarkGround,
+	layerCountOf,
 	lightOfStep,
 	sizeOfStep,
 	strokeMarks,
@@ -39,10 +41,7 @@ const placesIn = (rows: number) => clamp(Math.round(240 / rows), 3, 4);
  */
 const FINE_SEEN = 0.9;
 /** How many steps of brightness its strokes come in. */
-const STEPS = 20;
-
-/** How many steps of light a cell's halo comes in: every one a stroke has, or fewer for each of three. */
-const haloStepsFor = (parts: number) => (parts === 1 ? STEPS : 8);
+const STEPS = 32;
 
 /** The colors a color screen's strokes are, a cell after the other. */
 const TUBE = ["#ff1a0e", "#20f252", "#2030ff"];
@@ -64,21 +63,54 @@ const cellOf = ({ tube, tubeColor, strokes, fringeDrop }: TScreen): ICellStroke[
 			}));
 };
 
-/** How much further apart a color's red, green and blue are taken: strokes side by side pale it. */
-const VIVID = 1.45;
+/** How pale the middle of the brightest strokes gets, and how dark their ends. */
+const HEAT = 0.5;
+const FADE = 0.7;
 
 const lightIn = (r: number, g: number, b: number) => 0.3 * r + 0.59 * g + 0.11 * b;
-const vivid = (own: number, light: number) => clamp(light + (own - light) * VIVID, 0, 1);
 
-/** How much of a color each channel shows: red, green and blue apart, or how light it is. */
-const channelsOf = ({ tube, strokes }: TScreen): ((r: number, g: number, b: number) => number)[] =>
-	strokes.length === 0 && tube === "color"
-		? [
-				(r, g, b) => vivid(r, lightIn(r, g, b)),
-				(r, g, b) => vivid(g, lightIn(r, g, b)),
-				(r, g, b) => vivid(b, lightIn(r, g, b)),
-			]
-		: Array.from({ length: Math.max(strokes.length, 1) }, () => lightIn);
+/**
+ * How bright each stroke is for a color of the picture. Those of a color tube, and any others that
+ * can, make that color between them, brighter or darker as the screen is set but of the same hue;
+ * those that can't all show how light it is.
+ */
+const lightsFor = (cell: IScreenCell, { tube, screenGlow }: TScreen) => {
+	const { look, strokes } = cell;
+	const colors = tube === "color" ? screenColorsOf(cell) : null;
+	if (!colors) {
+		return null;
+	}
+	const least = screenGlow * 0.5;
+	// White is less light than the picture's, so its colors are as much further from gray.
+	const vivid = Math.min(1 / colors.white, 1.25);
+	// Much of a picture is one color after the same one.
+	let last = [-1, -1, -1];
+	let lights: number[] = [];
+	return {
+		// Their light is as it's to be drawn, so nothing more is done to it.
+		look: { ...look, glow: 0, toneOf: (light: number) => light },
+		strokes: strokes.map((stroke) => ({ ...stroke, strength: 1 })),
+		lightsOf: (shown: number[]) => {
+			const [r, g, b] = shown;
+			if (r === last[0] && g === last[1] && b === last[2]) {
+				return lights;
+			}
+			last = shown;
+			const own = lightIn(r, g, b);
+			const light = least + (1 - least) * own;
+			const apart = (1 - least) * vivid;
+			const red = Math.max(light + (r - own) * apart, 0);
+			const green = Math.max(light + (g - own) * apart, 0);
+			const blue = Math.max(light + (b - own) * apart, 0);
+			const times = Math.min(
+				look.toneOf(light) / Math.max(light, 1e-4),
+				1 / Math.max(red, green, blue, 1e-4),
+			);
+			lights = colors.lightsOf(red * times, green * times, blue * times);
+			return lights;
+		},
+	};
+};
 
 /**
  * The halo of each cell, in the color its strokes' light makes together, as bars in rows: cells
@@ -88,32 +120,37 @@ const channelsOf = ({ tube, strokes }: TScreen): ((r: number, g: number, b: numb
  */
 const halosOf = (
 	made: IStrokeStep[],
-	{ tube, strokes: own, screenColor }: TScreen,
+	{ screenColor }: TScreen,
 	{
 		strokes,
 		look,
 		cells,
 		rows,
 		share,
-	}: { strokes: ICellStroke[]; look: IStrokeLook; cells: number; rows: number; share: number },
+		isAlike,
+	}: {
+		strokes: ICellStroke[];
+		look: IStrokeLook;
+		cells: number;
+		rows: number;
+		share: number;
+		/** Whether its strokes are all as bright as each other, so one stands for them. */
+		isAlike: boolean;
+	},
 ) => {
-	// Strokes that all show how light it is are as bright as each other, so one stands for them.
-	const parts =
-		own.length === 0 && tube === "color" ? strokes.map((stroke) => [stroke]) : [strokes];
-	const steps = haloStepsFor(parts.length);
-	const levels = new Uint16Array(cells * rows);
+	const parts = isAlike ? 1 : strokes.length;
+	const steps = look.steps + 1;
+	const levels = new Uint32Array(cells * rows);
 	for (const { spots, stroke, step } of made) {
-		if (stroke >= parts.length) {
+		if (stroke >= parts) {
 			continue;
 		}
-		// Closer together in the dark, or a dim color would turn into another.
-		const level = Math.round(Math.sqrt(lightOfStep(step, look.steps)) * steps);
 		const { x, drop } = strokes[stroke];
 		for (let i = 0; i < spots.length; i += 2) {
 			const cell = clamp(Math.round(spots[i] / look.cell - x), 0, cells - 1);
 			const lower = cell % 2 === 1 ? look.stagger : 0;
 			const row = clamp(Math.round(spots[i + 1] - 0.5 - drop - lower), 0, rows - 1);
-			levels[row * cells + cell] += level * (steps + 1) ** stroke;
+			levels[row * cells + cell] += (step + 1) * steps ** stroke;
 		}
 	}
 	const drop = strokes.reduce((sum, stroke) => sum + stroke.drop, 0) / strokes.length;
@@ -136,24 +173,19 @@ const halosOf = (
 		at += count - 1;
 	}
 	const isDark = isDarkGround(screenColor);
+	const colors = strokes.map(({ color, strength }) => ({ rgb: rgbOf(color), strength }));
 	return [...lots.keys()]
 		.sort((a, b) => a - b)
 		.map((level) => {
-			// How much light is left of white once each has added its own, or taken some away.
-			const left = { r: 1, g: 1, b: 1 };
-			parts.forEach((part, index) => {
-				const lit = ((Math.floor(level / (steps + 1) ** index) % (steps + 1)) / steps) ** 2;
-				for (const { color, strength } of part) {
-					const amount = clamp(share * (isDark ? 1 : 0.6) * lit * strength, 0, 1);
-					const { r, g, b } = parseColor(mixColors(isDark ? "#000000" : "#ffffff", color, amount));
-					left.r *= isDark ? 1 - r / 255 : r / 255;
-					left.g *= isDark ? 1 - g / 255 : g / 255;
-					left.b *= isDark ? 1 - b / 255 : b / 255;
-				}
+			const lights = strokes.map((_, i) => {
+				const step = Math.floor(level / steps ** (isAlike ? 0 : i)) % steps;
+				return step === 0 ? 0 : lightOfStep(step - 1, look.steps);
 			});
-			const shown = (value: number) => (isDark ? 1 - value : value) * 255;
-			const color = toHex({ r: shown(left.r), g: shown(left.g), b: shown(left.b), a: 1 });
-			return { color, bars: lots.get(level) ?? [] };
+			const [r, g, b] = haloOver(colors, lights, share, isDark);
+			return {
+				color: toHex({ r: r * 255, g: g * 255, b: b * 255, a: 1 }),
+				bars: lots.get(level) ?? [],
+			};
 		});
 };
 
@@ -251,15 +283,6 @@ export const screened = (
 		matrix: multiply(toPlaces, invert(sheet.matrix)),
 		ground: sheet.ground ?? finish.screenColor,
 	});
-	const channels = channelsOf(finish);
-	const light: TScreenLight = channels.map(() => new Float32Array(pixels * rows));
-	for (let at = 0; at < pixels * rows; at++) {
-		const from = (Math.floor(at / pixels) * places * pixels + (at % pixels)) * 4;
-		const shown = colorOfRow(seen, from, pixels * 4, places);
-		for (let i = 0; i < channels.length; i++) {
-			light[i][at] = channels[i](shown[0], shown[1], shown[2]);
-		}
-	}
 	const look: IStrokeLook = {
 		cell: cellWidth,
 		stagger: stagger / 2,
@@ -271,7 +294,30 @@ export const screened = (
 		glow: finish.screenGlow * 0.5,
 		toneOf: toneBy(finish),
 	};
-	const made = strokesOf(view, light, strokes, look);
+	const share = finish.halo * haloShareAt(row / unit);
+	const colors = lightsFor(
+		{
+			strokes,
+			look,
+			ground: finish.screenColor,
+			count: layerCountOf(strokes, cellWidth, row, unit),
+			heat: HEAT,
+			fade: FADE,
+			halo: share,
+		},
+		finish,
+	);
+	const light: TScreenLight = strokes.map(() => new Float32Array(pixels * rows));
+	for (let at = 0; at < pixels * rows; at++) {
+		const from = (Math.floor(at / pixels) * places * pixels + (at % pixels)) * 4;
+		const shown = colorOfRow(seen, from, pixels * 4, places);
+		const lights = colors?.lightsOf(shown);
+		const plain = lights ? 0 : lightIn(shown[0], shown[1], shown[2]);
+		for (let i = 0; i < strokes.length; i++) {
+			light[i][at] = lights ? lights[i] : plain;
+		}
+	}
+	const made = strokesOf(view, light, colors?.strokes ?? strokes, colors?.look ?? look);
 	/** Where marks are on the page, without those wholly past its edges. */
 	const placedOf = (spots: number[], reachX: number, reachY: number) => {
 		const kept: number[] = [];
@@ -297,38 +343,39 @@ export const screened = (
 		look,
 		row,
 		ground: finish.screenColor,
-		heat: 0.5,
-		fade: 0.7,
+		heat: HEAT,
+		fade: FADE,
 		halo: null,
 		isMixed: false,
 		unit,
 	}).filter(({ spots }) => spots.length > 0);
-	const share = finish.halo * haloShareAt(row / unit);
 	// A little over their edges, so no hairline shows between one and the next.
 	const over = 0.04 * row;
 	const halos =
 		share > 0
-			? halosOf(made, finish, { strokes, look, cells, rows, share }).map(({ color, bars }) => {
-					const path: TPath = [];
-					for (let i = 0; i < bars.length; i += 3) {
-						const left = Math.max(x + bars[i] * row - over, box.minX);
-						const right = Math.min(x + (bars[i] + bars[i + 2]) * row + over, box.maxX);
-						const top = Math.max(y + (bars[i + 1] - 0.5) * row - over, box.minY);
-						const bottom = Math.min(y + (bars[i + 1] + 0.5) * row + over, box.maxY);
-						if (left < right && top < bottom) {
-							path.push(
-								...boxPath({
-									minX: thousandths(left),
-									minY: thousandths(top),
-									maxX: thousandths(right),
-									maxY: thousandths(bottom),
-								}),
-							);
+			? halosOf(made, finish, { strokes, look, cells, rows, share, isAlike: !colors }).map(
+					({ color, bars }) => {
+						const path: TPath = [];
+						for (let i = 0; i < bars.length; i += 3) {
+							const left = Math.max(x + bars[i] * row - over, box.minX);
+							const right = Math.min(x + (bars[i] + bars[i + 2]) * row + over, box.maxX);
+							const top = Math.max(y + (bars[i + 1] - 0.5) * row - over, box.minY);
+							const bottom = Math.min(y + (bars[i + 1] + 0.5) * row + over, box.maxY);
+							if (left < right && top < bottom) {
+								path.push(
+									...boxPath({
+										minX: thousandths(left),
+										minY: thousandths(top),
+										maxX: thousandths(right),
+										maxY: thousandths(bottom),
+									}),
+								);
+							}
 						}
-					}
-					// Nonzero: where two bars overlap is lit as well.
-					return filled(path, color, true);
-				})
+						// Nonzero: where two bars overlap is lit as well.
+						return filled(path, color, true);
+					},
+				)
 			: [];
 	const itemOf = (mark: Pick<IScreenMarks, "color" | "width" | "length" | "spots">): IDrawItem =>
 		filled([["D", "pill", mark.width, Float64Array.from(mark.spots), mark.length]], mark.color);
