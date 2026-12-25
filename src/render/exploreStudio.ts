@@ -11,10 +11,11 @@ import {
 } from "#/editor/explore";
 import type { IPatternPicture } from "#/editor/patternLink";
 
+import { workersFor } from "./smallDevice";
 import { type IVariationWork, type IWholeWork, makeVariation, makeWhole } from "./smallPictures";
 import { startPatternWorker } from "./startPatternWorker";
 import type { IVariationPicture } from "./variationPicture";
-import { openWorkerPool, WORKERS } from "./workerPool";
+import { openWorkerPool } from "./workerPool";
 
 /**
  * Where Explore's pictures come from, and the six round each pattern: ready-made ones for the first
@@ -65,16 +66,22 @@ const MOST_TRIED = 12;
 
 const pixelsOf = ({ width, height }: ImageBitmap) => width * height;
 
+/** How many pictures a worker draws before a fresh one takes its place, between two walls. */
+const MOST_EACH = 40;
+
 const purposeOf = ({ what, step }: TExploreWish) =>
 	what === "six" ? `six ${wallKeyOf(step)}` : `${what} ${step.id}`;
 
 export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExploreMade) => void) => {
+	const workers = workersFor(typeof navigator === "undefined" ? {} : navigator);
 	const pool = openWorkerPool<TWork, TWork, TMade>({
 		start: startPatternWorker,
 		workOf: (work) => work,
 		makeHere: (work) => (work.kind === "variation" ? makeVariation(work) : makeWhole(work)),
 		// Each holds a hundred megabytes or more, and is back in a moment.
 		restMs: 6_000,
+		workers,
+		mostEach: MOST_EACH,
 	});
 	const pictures = {
 		small: new Map<string, ImageBitmap>(),
@@ -90,7 +97,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 	let isClosed = false;
 
 	const pump = () => {
-		while (making < WORKERS && !isClosed) {
+		while (making < workers && !isClosed) {
 			let next = -1;
 			let first = Number.POSITIVE_INFINITY;
 			for (const [index, { purpose }] of waiting.entries()) {
@@ -101,6 +108,12 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 				}
 			}
 			if (next < 0) {
+				// Unless what has just been made asks for more at once.
+				setTimeout(() => {
+					if (making === 0) {
+						pool.renew();
+					}
+				});
 				return;
 			}
 			const [{ work, resolve, reject }] = waiting.splice(next, 1);

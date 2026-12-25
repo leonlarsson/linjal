@@ -37,6 +37,12 @@ interface IPoolOptions<TJob, TWork, TMade> {
 	workers?: number;
 	/** How long the workers are kept once nothing's left to make, in ms; until it's closed, left out. */
 	restMs?: number;
+	/**
+	 * How many each may make before a fresh one takes its place, when `renew()` is called or at the
+	 * latest once it has made twice as many; as many as it likes, left out. What a worker has once
+	 * taken for a picture it seldom gives back.
+	 */
+	mostEach?: number;
 }
 
 export interface IWorkerPool<TJob, TMade> {
@@ -44,6 +50,8 @@ export interface IWorkerPool<TJob, TMade> {
 	ask: (job: TJob) => Promise<TMade>;
 	/** Lets go of those that haven't begun and are no longer wanted, and says how many there were. */
 	letGo: (isUnwanted: (job: TJob) => boolean) => number;
+	/** A good moment for fresh workers: nothing's waited for. */
+	renew: () => void;
 	close: () => void;
 }
 
@@ -61,10 +69,13 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	makeHere,
 	workers: mostWorkers = WORKERS,
 	restMs,
+	mostEach = Number.POSITIVE_INFINITY,
 }: IPoolOptions<TJob, TWork, TMade>): IWorkerPool<TJob, TMade> => {
 	const waiting: IAsked<TJob, TMade>[] = [];
 	/** What each worker is on, null when it's free. */
 	const workers = new Map<Worker, IAsked<TJob, TMade> | null>();
+	/** How many each has made. */
+	const madeBy = new WeakMap<Worker, number>();
 	/** How many there may be: one fewer for each that couldn't, until the page makes them itself. */
 	let most = mostWorkers;
 	/** Whether a worker has made one yet: then what one can't make is no fault of the workers. */
@@ -102,6 +113,13 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 		pump();
 	};
 
+	/** A fresh one in a worker's place, on its way at once so it's there when it's needed. */
+	const replace = (worker: Worker) => {
+		workers.delete(worker);
+		worker.terminate();
+		addWorker();
+	};
+
 	const addWorker = (): Worker | null => {
 		try {
 			const worker = start();
@@ -121,6 +139,11 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 				} else {
 					canWorkersMake = true;
 					asked.resolve(data.made);
+				}
+				const made = (madeBy.get(worker) ?? 0) + 1;
+				madeBy.set(worker, made);
+				if (made >= mostEach * 2) {
+					replace(worker);
 				}
 				pump();
 			};
@@ -184,7 +207,16 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 		return count;
 	};
 
+	const renew = () => {
+		for (const [worker, asked] of [...workers]) {
+			if (asked === null && (madeBy.get(worker) ?? 0) >= mostEach) {
+				replace(worker);
+			}
+		}
+	};
+
 	return {
+		renew,
 		ask: (job) =>
 			new Promise((resolve, reject) => {
 				if (isClosed) {
