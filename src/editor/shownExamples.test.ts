@@ -5,7 +5,7 @@ import { patternKindOf } from "#/doc/patterns";
 import { listExamples } from "../../scripts/listExamples";
 
 import { PATTERN_EXAMPLES } from "./patternExamples";
-import { EXAMPLES_SHOWN, type IListedExample, pickExamples } from "./shownExamples";
+import { EXAMPLES_SHOWN, type IListedExample, nextExamples, pickExamples } from "./shownExamples";
 
 const LISTED: IListedExample[] = listExamples();
 
@@ -45,6 +45,24 @@ describe("the examples on the patterns' start page", () => {
 		}
 		// Every one has its turn.
 		expect(seen.size).toBe(LISTED.length);
+	});
+
+	it("all have been shown before any comes back, and then not within five presses", () => {
+		const random = dealtFrom(4);
+		const at = new Map<string, number>();
+		let before: IListedExample[] = [];
+		for (let press = 0; press < 120; press++) {
+			const { picked, shownNow } = nextExamples(LISTED, before, random);
+			before = shownNow;
+			expect(new Set(picked).size).toBe(EXAMPLES_SHOWN);
+			for (const { id } of picked) {
+				expect(press - (at.get(id) ?? Number.NEGATIVE_INFINITY)).toBeGreaterThan(5);
+				at.set(id, press);
+			}
+			if (press === Math.ceil(LISTED.length / EXAMPLES_SHOWN) - 1) {
+				expect(at.size).toBe(LISTED.length);
+			}
+		}
 	});
 
 	it("are as many as there can be where they're all alike", () => {

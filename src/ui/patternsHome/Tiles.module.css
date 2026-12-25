@@ -47,6 +47,8 @@
 }
 
 .action {
+	display: flex;
+	gap: 8px;
 	margin-left: auto;
 }
 
@@ -54,6 +56,12 @@
 	.kinds {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 12px 8px;
+	}
+
+	/* Too wide beside the title, so they're under the line below it. */
+	.actions {
+		order: 2;
+		margin-left: 0;
 	}
 
 	.examples {

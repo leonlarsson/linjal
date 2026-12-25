@@ -44,7 +44,7 @@ test("a newcomer works on the print right there and takes it along to the genera
 	const wall = () =>
 		page.locator("[data-settled]").evaluate((home) => home.style.getPropertyValue("--ground"));
 	const before = await wall();
-	await page.getByRole("button", { name: "Randomize" }).click();
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
 	await expect.poll(wall).not.toBe(before);
 	await expect.poll(() => kept(page)).not.toBeNull();
 	const { kind } = (await kept(page)) ?? {};
@@ -55,7 +55,7 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await expect(page.getByRole("button", { name: "Ember" })).toHaveAttribute("aria-pressed", "true");
 	const colored = await kept(page);
 	expect(colored?.kind).toBe(kind);
-	await page.getByRole("button", { name: "Randomize" }).click();
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
 	await expect.poll(() => kept(page)).not.toEqual(colored);
 	await page.getByRole("button", { name: "Undo" }).click();
 	await expect.poll(() => kept(page)).toEqual(colored);
@@ -187,6 +187,16 @@ test("the examples are others at each load, and the same after a look at one and
 	await page.reload();
 	await expect(examples).toHaveCount(4);
 	expect(await examples.allTextContents()).not.toEqual(first);
+	// Randomize puts others there, which are those a look at one comes back to.
+	await isReady(page);
+	const loaded = await examples.allTextContents();
+	await page.getByRole("button", { name: "Randomize examples" }).click();
+	await expect(examples).not.toHaveText(loaded);
+	const others = await examples.allTextContents();
+	await examples.first().click();
+	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await page.goBack();
+	await expect(examples).toHaveText(others);
 	// The server sends them, so none is shown only to be swapped for another.
 	const html = await (await request.get("/patterns")).text();
 	expect(html.match(/<img[^>]*src="\/og-examples\//g)).toHaveLength(4);
