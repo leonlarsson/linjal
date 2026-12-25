@@ -66,6 +66,8 @@ describe("the ready-made walls: `node scripts/bake-explore.mjs` makes them again
 			expect(near).toMatchObject({ width: picture.width, height: picture.height });
 			expect(existsSync(fileOf(`relatives/${id}-${place}`))).toBe(true);
 		}
-		expect(existsSync(fileOf(`wall/${id}`)) && existsSync(fileOf(`wall/${id}-large`))).toBe(true);
+		expect(existsSync(fileOf(`wall/${id}-640`)) && existsSync(fileOf(`wall/${id}-2400`))).toBe(
+			true,
+		);
 	});
 });

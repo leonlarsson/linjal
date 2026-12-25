@@ -203,7 +203,7 @@ const wallOf = ({ width, height }) => {
 	];
 	const wall = JSON.parse(readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"));
 	const pictures = wall.map(({ id }, index) => {
-		const file = readFileSync(`${WALL_PICTURES}${id}-large.webp`).toString("base64");
+		const file = readFileSync(`${WALL_PICTURES}${id}-1600.webp`).toString("base64");
 		const { x, y, ...size } = places[index];
 		return `<img src="data:image/webp;base64,${file}" style="left: ${x}px; top: ${y}px; width: ${size.width}px; height: ${size.height}px">`;
 	});

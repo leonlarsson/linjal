@@ -37,10 +37,12 @@ export const ExploreTile = memo(
 			view.register(id, button.current);
 			return () => view.register(id, null);
 		}, [view, id]);
-		// The page is sent with these: the browser takes the size that fits, and keeps to it.
+		// The page is sent with these: the browser takes the width that fits, and keeps to it.
 		const [ready] = useState(() => wallPictureOf(step));
 		const [sizes] = useState(
-			spot === "middle" ? "(max-width: 760px) 95vw, 58vw" : "(max-width: 760px) 46vw, 18vw",
+			spot === "middle"
+				? "(orientation: portrait) 95vw, 58vw"
+				: "(orientation: portrait) and (max-width: 599px) 46vw, (orientation: portrait) 32vw, 58vw",
 		);
 		// The fine picture takes a moment to lay down, so it waits for the view to rest.
 		const fine = useRef<ImageBitmap>(undefined);
@@ -74,7 +76,7 @@ export const ExploreTile = memo(
 							<img
 								className={styles.image}
 								src={ready.small}
-								srcSet={`${ready.small} 640w, ${ready.large} 1600w`}
+								srcSet={ready.srcSet}
 								sizes={sizes}
 								alt=""
 								draggable={false}

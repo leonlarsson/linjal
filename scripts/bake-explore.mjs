@@ -4,7 +4,7 @@
  * someone goes somewhere: the seven patterns of its first wall, and the six round each of them.
  *
  * - src/editor/exploreWall.json and src/ui/explore/pictures/wall/: the seven, the one in the middle
- *   first, small and large;
+ *   first, at a few widths;
  * - src/editor/exploreRelatives.json and src/ui/explore/pictures/relatives/: what's round each.
  *
  *   node scripts/bake-explore.mjs
@@ -26,19 +26,25 @@ const ROOT = new URL("../", import.meta.url).pathname;
 const PICTURES = `${ROOT}src/ui/explore/pictures/`;
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
-/** How wide each is, in pixels, and how finely it's saved. */
-const SIZES = {
-	small: { width: 960, quality: 0.78 },
-	large: { width: 1600, quality: 0.84 },
-	relative: { width: 800, quality: 0.72 },
-};
+/**
+ * How wide each of the seven is saved, in pixels, and how finely: for a phone's small ones, a
+ * window, a wide window or a phone's middle one, and a fine screen. The browser takes the one that
+ * fits (`readyMade.ts`).
+ */
+const WALL_SIZES = [
+	{ width: 640, quality: 0.78 },
+	{ width: 1120, quality: 0.8 },
+	{ width: 1600, quality: 0.82 },
+	{ width: 2400, quality: 0.8 },
+];
+const RELATIVE_SIZE = { width: 800, quality: 0.72 };
 /** How wide a variation is drawn to be judged: another width would pick others. */
 const LOOK_WIDTH = 480;
 
 /** Run in the app's page: one of the seven, drawn, and the six round it. */
 const wallIn = (app, id) =>
 	app.evaluate(
-		async ({ example: wanted, sizes, lookWidth }) => {
+		async ({ example: wanted, wallSizes, relativeSize, lookWidth }) => {
 			const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 			const { heldOfLink, patternToLink } = await import("/src/editor/patternLink.ts");
 			const { pickVariations } = await import("/src/doc/patternVariations.ts");
@@ -74,17 +80,21 @@ const wallIn = (app, id) =>
 					change: step.change,
 					mood: step.mood,
 					held: heldOf(step.picture),
-					src: await drawnAs(step.picture, sizes.relative),
+					src: await drawnAs(step.picture, relativeSize),
 				});
 			}
-			return {
-				held: heldOf(picture),
-				small: await drawnAs(picture, sizes.small),
-				large: await drawnAs(picture, sizes.large),
-				relatives,
-			};
+			const drawn = [];
+			for (const size of wallSizes) {
+				drawn.push({ width: size.width, src: await drawnAs(picture, size) });
+			}
+			return { held: heldOf(picture), drawn, relatives };
 		},
-		{ example: id, sizes: SIZES, lookWidth: LOOK_WIDTH },
+		{
+			example: id,
+			wallSizes: WALL_SIZES,
+			relativeSize: RELATIVE_SIZE,
+			lookWidth: LOOK_WIDTH,
+		},
 	);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
@@ -97,8 +107,9 @@ try {
 	const relatives = {};
 	for (const id of WALL) {
 		const made = await wallIn(app, id);
-		save(`wall/${id}`, made.small);
-		save(`wall/${id}-large`, made.large);
+		for (const { width, src } of made.drawn) {
+			save(`wall/${id}-${width}`, src);
+		}
 		made.relatives.forEach((one, place) => {
 			save(`relatives/${id}-${place}`, one.src);
 		});

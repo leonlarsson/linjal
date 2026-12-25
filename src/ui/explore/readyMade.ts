@@ -40,11 +40,23 @@ const FIRST: IExploreStep = { ...middle, turn: 0 };
 
 export const FIRST_TRAIL: ITrail = { steps: [FIRST], at: 0 };
 
-/** The pictures of one on the first wall, which the page is sent with. */
+/** How wide the first wall's pictures are saved, in pixels (`WALL_SIZES` in the script). */
+const WIDTHS = [640, 1120, 1600, 2400];
+
+/**
+ * The pictures of one on the first wall, which the page is sent with: a small one, a large one, and
+ * all of them for the browser to take the one that fits.
+ */
 export const wallPictureOf = ({ id }: IExploreStep) => {
 	const name = ON_WALL.exec(id)?.[1];
-	const small = name && fileOf(`wall/${name}`);
-	return small ? { small, large: fileOf(`wall/${name}-large`) } : null;
+	const files = WIDTHS.map((width) => fileOf(`wall/${name}-${width}`));
+	return files[0]
+		? {
+				small: files[0],
+				large: files[files.length - 1],
+				srcSet: files.map((file, index) => `${file} ${WIDTHS[index]}w`).join(", "),
+			}
+		: null;
 };
 
 const sixOf = async (from: IExploreStep, name: string): Promise<TSix> => {
