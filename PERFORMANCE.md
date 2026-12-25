@@ -96,7 +96,7 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
     - **It stops looking** once nothing else can change the answer. What a quick reckoning rules out by more than `SURELY` is out; what's closer is asked for exactly.
     - **What stands still is made once** (`keptByKey()`), three pictures' of it at the most: the lines on the things under a sky that drifts, or how the cloth lies while the light goes round.
     - **The page opens a worker's frame four times as quick:** `readPath()` takes each kind of piece by itself, 3 to 4 ms for 67,000 pieces, not 12 to 16.
-    - **Measured:** a 1920 × 1080 frame's shapes and display list, in Node on a busy computer: Moorings 345 to 160 ms, Lamplight 475 to 155, Open water 325 to 120. Played on the patterns page with every thread held to a quarter of a core (drawing left out, which a graphics card does), new pictures a second: about 3 to 6, 2.5 to 5 and 4 to 6.5.
+    - **Measured:** a 1920 × 1080 frame's shapes and display list, in Node on a busy computer: Moorings 345 to 160 ms, Lamplight 475 to 155, Open water 325 to 120. Played on the patterns page with every thread held to a quarter of a core (drawing left out, which a graphics card does), new pictures a second: about 3 to 6, 2.5 to 5 and 4 to 7.5. A 6-second video at 60 a second on two cores: 90 to 59 s, 104 to 67 and 78 to 51; about half of what's left is drawing and packing it.
 
 ### Per change: the interface
 
