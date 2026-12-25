@@ -25,14 +25,14 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	// In the generator just as it came, which has the link to its page too.
 	await page.getByRole("button", { name: "More ways to share" }).click();
 	await expect(page.getByRole("menuitem", { name: /^Copy link to “Canyon”/ })).toBeEnabled();
-	expect(new URL(page.url()).pathname).toBe("/patterns/edit");
+	expect(new URL(page.url()).pathname).toBe("/patterns/editor");
 });
 
 test("an example's tile is a link to its page, and a plain click still puts it in hand", async ({
 	page,
 	context,
 }) => {
-	await page.goto("/patterns/edit");
+	await page.goto("/patterns/editor");
 	const gallery = await openExamples(page);
 	const tile = gallery.getByRole("button", { name: /^Volt,/ });
 	await expect(tile).toHaveAttribute("href", "/patterns/examples/volt");

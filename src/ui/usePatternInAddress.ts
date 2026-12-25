@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-const GENERATOR = "/patterns/edit";
+const GENERATOR = "/patterns/editor";
 
 /**
  * Goes on to the generator with a pattern that's come after the address's `#` while a page of the

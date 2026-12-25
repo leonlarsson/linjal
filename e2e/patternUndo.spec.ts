@@ -99,7 +99,7 @@ test("on a phone Undo and Redo are beside the throws, and nothing in the bars is
 }) => {
 	for (const width of [390, 360, 320]) {
 		await page.setViewportSize({ width, height: 780 });
-		await page.goto("/patterns/edit");
+		await page.goto("/patterns/editor");
 		await page.getByRole("button", { name: /^Random(ize)?$/ }).click();
 		await expect(undo(page)).toBeEnabled();
 		for (const name of ["Undo", "Redo", "Search every setting"]) {

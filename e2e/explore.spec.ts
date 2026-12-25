@@ -93,7 +93,7 @@ test("keeps what the six differ in, and all that's further in, on the way forwar
 test("starts from the generator's pattern, and hands back the one that's gone to", async ({
 	page,
 }) => {
-	await page.goto("/patterns/edit");
+	await page.goto("/patterns/editor");
 	await page.getByRole("button", { name: "More ways to go on" }).click({ timeout: 30_000 });
 	await page.getByRole("menuitem", { name: /Open in Explore/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/explore$/);
@@ -103,7 +103,7 @@ test("starts from the generator's pattern, and hands back the one that's gone to
 	await near.click();
 	await expect.poll(() => middle(page), { timeout: 20_000 }).toMatch(/\/0$/);
 	await page.getByRole("button", { name: "Open in generator" }).click();
-	await expect(page).toHaveURL(/\/patterns\/edit/);
+	await expect(page).toHaveURL(/\/patterns\/editor/);
 });
 
 test("plays the one in the middle when asked, and still takes a click on it", async ({ page }) => {

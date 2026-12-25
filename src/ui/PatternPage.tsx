@@ -1026,7 +1026,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
 			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
 			onClose={close}
-			onEdit={() => void navigate({ to: "/patterns/edit", hash: patternToLink(picture) })}
+			onEdit={() => void navigate({ to: "/patterns/editor", hash: patternToLink(picture) })}
 		/>
 	);
 };
