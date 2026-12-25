@@ -205,7 +205,6 @@ import { mixColors } from "#/lib/color";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
-import { ColorSets } from "./ColorSets";
 import { ColorShares } from "./ColorShares";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
@@ -245,6 +244,7 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
 import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
@@ -555,6 +555,9 @@ const LAMP_NAMES = { pool: "Pool", sheen: "Band", window: "Window" };
 
 /** What a search finds the presets by. */
 const PRESET_WORDS = ["Motion presets Still", ...PATTERN_MOTIONS.map((one) => one.name)].join(" ");
+
+/** The picture's size where nobody says: a common screen's. */
+const PICTURE_SIZE = { width: 1920, height: 1080 };
 
 interface ISearchableProps {
 	/** What a search finds it by: its name and the names of what's in it. */
@@ -2102,7 +2105,7 @@ export const Finishes = (props: IFinishesProps) => {
 					<Searchable words={LOOK_WORDS}>
 						<FinishLooks
 							settings={base}
-							pictureSize={pictureSize ?? { width: 1920, height: 1080 }}
+							pictureSize={pictureSize ?? PICTURE_SIZE}
 							onChange={onLook}
 						/>
 					</Searchable>
@@ -3641,7 +3644,7 @@ export const PatternSettings = ({
 	moves,
 	places,
 	undo,
-	pictureSize,
+	pictureSize = PICTURE_SIZE,
 	isTile = false,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
@@ -4264,29 +4267,13 @@ export const PatternSettings = ({
 
 						{isAll && uses("angle") && !kind.leavesOutUnused && angleField}
 
-						<Field label="Color set" hint="Swaps all the colors for a set that goes together.">
+						<Searchable words="Color set">
 							<div className={styles.setsColumn}>
-								{/* The colors this kind was made for come first, and what any kind takes after. */}
-								{kind.colorSets && (
-									<>
-										<span className={styles.motionLabel}>Made for {kind.name}</span>
-
-										<ColorSets
-											sets={kind.colorSets}
-											colors={settings.colors}
-											label={`Made for ${kind.name}`}
-											onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
-										/>
-
-										<span className={styles.motionLabel}>For any pattern</span>
-									</>
-								)}
-
-								<ColorSets
-									sets={anySets}
+								<PatternColorSets
+									settings={base}
 									colors={settings.colors}
+									pictureSize={pictureSize}
 									onPick={(colors, set) => change(colorSetPatch(settings, set ?? { colors }))}
-									hasRandom
 								/>
 
 								{/* Under Simple, colors no set has (a link's, or changed under All) are named here,
@@ -4308,7 +4295,7 @@ export const PatternSettings = ({
 									</div>
 								)}
 							</div>
-						</Field>
+						</Searchable>
 
 						{isAll && (
 							<>

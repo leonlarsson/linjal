@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { FINISH_LOOKS, lookOfFinishes } from "#/doc/finishLooks";
 import { finishNameOf, type IFinishColor } from "#/doc/finishSettings";
@@ -6,6 +6,7 @@ import type { TFinish, TFinishKind } from "#/doc/schema";
 import type { TPatternSettings } from "#/editor/patterns";
 import { NO_LOOK, useLookPictures } from "#/render/useLookPictures";
 
+import { ImageCanvas } from "./ImageCanvas";
 import { ColorField, Icon, type TIconName, Tooltip } from "./kit";
 
 import styles from "./PatternFinishes.module.css";
@@ -15,21 +16,6 @@ export const finishSummaryOf = (finishes: TFinish[]) =>
 	finishes.length === 0
 		? "None"
 		: (lookOfFinishes(finishes)?.name ?? finishes.map(finishNameOf).join(", "));
-
-const Picture = ({ image }: { image: ImageBitmap | undefined }) => {
-	const canvas = useRef<HTMLCanvasElement>(null);
-	useLayoutEffect(() => {
-		const shown = canvas.current;
-		// One let go of since has no size, and what was drawn from it stays.
-		if (!shown || !image || image.width === 0) {
-			return;
-		}
-		shown.width = image.width;
-		shown.height = image.height;
-		shown.getContext("2d")?.drawImage(image, 0, 0);
-	}, [image]);
-	return <canvas ref={canvas} className={styles.picture} />;
-};
 
 interface IFinishLooksProps {
 	/** The pattern at rest, which each look is shown on. */
@@ -56,7 +42,7 @@ export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksPro
 						aria-pressed={id === inUse}
 						onClick={() => onChange(finishes)}
 					>
-						<Picture image={pictures.get(id)} />
+						<ImageCanvas image={pictures.get(id)} className={styles.picture} />
 
 						<span className={styles.name}>{name}</span>
 					</button>

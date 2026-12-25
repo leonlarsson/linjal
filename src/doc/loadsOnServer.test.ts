@@ -22,6 +22,7 @@ describe("the code the server loads", () => {
 				import("./patterns"),
 				import("./displayList"),
 				import("../lib/agentGuide"),
+				import("../editor/exampleLinks"),
 			]);
 			expect(starters.STARTERS.length).toBeGreaterThan(0);
 			expect(patterns.PATTERN_KINDS.length).toBeGreaterThan(0);

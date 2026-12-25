@@ -22,6 +22,18 @@
 	cursor: pointer;
 }
 
+/* With a picture of the pattern in hand in each: tall enough to know it by. */
+.sets[data-for-pictures] .set {
+	height: auto;
+	aspect-ratio: 8 / 5;
+}
+
+.picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 .set > span {
 	flex: 1;
 }

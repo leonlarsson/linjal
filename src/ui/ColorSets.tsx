@@ -1,5 +1,7 @@
 import { type IColorSet, randomColors } from "#/doc/patterns";
+import { colorSetKey } from "#/render/usePatternPieces";
 
+import { ImageCanvas } from "./ImageCanvas";
 import { Icon, Tooltip } from "./kit";
 
 import styles from "./ColorSets.module.css";
@@ -14,11 +16,27 @@ interface IColorSetsProps {
 	label?: string;
 	/** Ends on a throw of the dice: colors made up on the spot that go together. */
 	hasRandom?: boolean;
+	/**
+	 * What each set does, as a picture by its `colorSetKey()`, shown in its chip in place of the
+	 * colors once there is one. The chips are then taller, whether or not there is.
+	 */
+	pictures?: ReadonlyMap<string, ImageBitmap>;
 }
 
 /** Color sets to take whole, each a chip of its colors side by side, six to a row. */
-export const ColorSets = ({ sets, colors, onPick, label, hasRandom }: IColorSetsProps) => (
-	<fieldset className={styles.sets} aria-label={label}>
+export const ColorSets = ({
+	sets,
+	colors,
+	onPick,
+	label,
+	hasRandom,
+	pictures,
+}: IColorSetsProps) => (
+	<fieldset
+		className={styles.sets}
+		aria-label={label}
+		data-for-pictures={pictures ? "" : undefined}
+	>
 		{sets.map((set) => (
 			<Tooltip key={set.name} label={set.name}>
 				<button
@@ -28,9 +46,11 @@ export const ColorSets = ({ sets, colors, onPick, label, hasRandom }: IColorSets
 					aria-pressed={set.colors.join() === colors.join()}
 					onClick={() => onPick(set.colors, set)}
 				>
-					{set.colors.map((color) => (
-						<span key={color} style={{ background: color }} />
-					))}
+					{pictures?.has(colorSetKey(set)) ? (
+						<ImageCanvas image={pictures.get(colorSetKey(set))} className={styles.picture} />
+					) : (
+						set.colors.map((color) => <span key={color} style={{ background: color }} />)
+					)}
 				</button>
 			</Tooltip>
 		))}
