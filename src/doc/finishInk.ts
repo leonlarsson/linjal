@@ -2,10 +2,10 @@ import { labOf, parseColor, type TLab, toHex } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
 import type { IDrawGroup } from "./displayList";
-import { boundsOnPage, type IFinishSheet } from "./finishParts";
+import { boundsOnPage, boxPath, filled, grownBox, type IFinishSheet, laid } from "./finishParts";
 import { recolored } from "./finishPlates";
 import { BARE_GROUND, colorsSeen, type ISeenColor } from "./finishReading";
-import type { TFinish } from "./schema";
+import type { TFinish, TPattern } from "./schema";
 
 /**
  * One ink: a picture of any colors as the plate that would print it in a single ink, every color a
@@ -64,8 +64,11 @@ const toneAt = (tones: ITone[], share: number) => {
 	return tones.at(-1)?.at ?? 0;
 };
 
-/** Tones no further apart than this are taken for one when what there's most of is looked for. */
+/** Tones no further apart than this are one, or so great a share of all there is where that's less. */
 const ALIKE = 0.05;
+const ALIKE_SHARE = 0.2;
+/** A tone at the paper's end that there's this much of is paper, for someone who says what prints. */
+const IS_PAPER = 0.08;
 /** A tone there's this much of is a ground, whichever tones there are to either side of it. */
 const IS_GROUND = 0.3;
 /** How thick a coat what's furthest past the ground gets, before it's bent. */
@@ -95,15 +98,24 @@ export const coversOf = (
 		// One color alone: all of it prints, on whatever is bare.
 		return () => (bare > BARE_GROUND || prints !== "auto" ? 1 : USUAL_COVER);
 	}
-	const amountNear = (at: number) =>
-		tones.reduce((sum, tone) => sum + (Math.abs(tone.at - at) <= ALIKE ? tone.share : 0), 0);
-	const most = tones.reduce(
-		(best, { at }) => {
-			const amount = amountNear(at);
-			return amount > best.amount + 1e-9 ? { at, amount } : best;
-		},
-		{ at: light, amount: 0 },
-	);
+	const alike = Math.min(ALIKE, reach * ALIKE_SHARE);
+	const near = (at: number, within: number) =>
+		tones.filter((tone) => Math.abs(tone.at - at) <= within + 1e-9);
+	const amountNear = (at: number, within: number) =>
+		near(at, within).reduce((sum, { share }) => sum + share, 0);
+	/** Of some tones, the one there's most of within so little of it. */
+	const mostOf = (some: ITone[], within: number) =>
+		some.reduce(
+			(best, { at }) => {
+				const amount = amountNear(at, within);
+				return amount > best.amount + 1e-9 ? { at, amount } : best;
+			},
+			{ at: light, amount: 0 },
+		);
+	// Where there's most of the picture, and there the very tone there's most of: that's the ground,
+	// and what's a little to either side of it is still ground.
+	const { at: amongMost, amount } = mostOf(tones, alike);
+	const most = { at: mostOf(near(amongMost, alike), 0).at, amount };
 	const middle = tones.reduce((sum, { at, share }) => sum + at * share, 0);
 	const isGround = bare <= BARE_GROUND && most.amount > IS_GROUND;
 	const printsDark =
@@ -114,12 +126,17 @@ export const coversOf = (
 			: prints === "dark";
 	const full = printsDark ? dark : light;
 	const edge = printsDark ? light : dark;
-	const clear = isGround && Math.abs(full - most.at) > reach * 0.4 ? most.at : edge;
+	const hasPaper = prints !== "auto" && amountNear(edge, alike) >= IS_PAPER;
+	const leavesGround = isGround && !hasPaper && Math.abs(full - most.at) > reach * 0.4;
+	const clear = leavesGround ? most.at : edge;
+	const none = leavesGround ? alike : 0;
 	// A coat can't be thinner than none, so what lies past the ground is a thin one of its own:
 	// left as paper too it would be lost.
 	const thicknessAt = (at: number) => {
-		const coat = (at - clear) / (full - clear);
-		return coat >= 0 ? Math.min(coat, 1) : Math.min(Math.abs(at - clear) / reach, 1) * PAST_GROUND;
+		const far = Math.max(Math.abs(at - clear) - none, 0);
+		return at > clear === full > clear
+			? Math.min(far / (Math.abs(full - clear) - none), 1)
+			: Math.min(far / reach, 1) * PAST_GROUND;
 	};
 	const printed = tones
 		.map(({ at, share }) => ({ at: thicknessAt(at), share }))
@@ -166,21 +183,84 @@ const coatOf = (paper: string, ink: string, cover: number, alpha: number) => {
 	});
 };
 
-/** The picture with every color in it as thick a coat of the one ink as it comes to. */
+/** What a picture is judged by for its one ink: its colors, how much there is of each, and what's bare. */
+export interface IInkReading {
+	colors: ISeenColor[];
+	bare: number;
+}
+
+export const inkReadingOf = (groups: IDrawGroup[], sheet: IFinishSheet): IInkReading => {
+	const { colors, bare } = colorsSeen(groups, boundsOnPage(sheet));
+	return { colors: withUnseen(colors, groups), bare };
+};
+
+/**
+ * The picture with every color in it as thick a coat of the one ink as it comes to, on its paper.
+ * One that moves is judged as it is at rest (`sheet.atRest`), so a color is the same coat all
+ * through its loop: judged frame by frame, what's paper and what's ink would change places.
+ */
 export const inOneInk = (
 	groups: IDrawGroup[],
-	{ color: ink, paperColor, strength, prints }: TInk,
+	{ id, color: ink, paperColor, strength, prints }: TInk,
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
-	const { colors, bare } = colorsSeen(groups, boundsOnPage(sheet));
-	const coverOf = coversOf(withUnseen(colors, groups), bare, prints);
+	const { colors, bare } = sheet.atRest ?? inkReadingOf(groups, sheet);
+	const coverOf = coversOf(colors, bare, prints);
 	const known = new Map<string, string>();
-	return recolored(groups, (color) => {
-		let made = known.get(color);
-		if (!made) {
-			made = coatOf(paperColor, ink, coverOf(color) * strength, parseColor(color).a);
-			known.set(color, made);
-		}
-		return made;
-	});
+	return [
+		laid(sheet, `${id}-paper`, [filled(boxPath(grownBox(sheet.box, 1)), paperColor)]),
+		...recolored(groups, (color) => {
+			let made = known.get(color);
+			if (!made) {
+				made = coatOf(paperColor, ink, coverOf(color) * strength, parseColor(color).a);
+				known.set(color, made);
+			}
+			return made;
+		}),
+	];
 };
+
+/** A pattern's settings with no finishes, as they are without their keyframes. */
+export type TAtRest = Omit<TPattern, "box">;
+
+/**
+ * An ink finish as a moving pattern's settings have it at a time: it takes along what the pattern
+ * is at rest, wherever that frame is made and drawn. It's no part of a document or a link.
+ */
+type TPosedInk = TInk & { atRest?: TAtRest };
+
+export const atRestOf = (finishes: TFinish[]): TAtRest | null =>
+	finishes.reduce<TAtRest | null>(
+		(found, finish) =>
+			found ?? (finish.kind === "ink" ? ((finish as TPosedInk).atRest ?? null) : null),
+		null,
+	);
+
+/** What each pattern is at rest, made once for all the frames of its loop. */
+const restOf = new WeakMap<object, TAtRest>();
+
+/** Settings as they are at a time, their ink told of what they are at rest. */
+export const withInkAtRest = <T extends TAtRest>(posed: T, settings: T): T => {
+	if (posed === settings || !settings.finishes.some(({ kind }) => kind === "ink")) {
+		return posed;
+	}
+	const { box: _, ...own } = settings as T & Partial<TPattern>;
+	const atRest = restOf.get(settings) ?? ({ ...own, finishes: [] } as unknown as TAtRest);
+	restOf.set(settings, atRest);
+	return {
+		...posed,
+		finishes: posed.finishes.map((one) => (one.kind === "ink" ? { ...one, atRest } : one)),
+	};
+};
+
+/** Settings without that again, for when they're kept: an edit made on a frame starts from it. */
+export const withoutInkAtRest = <T extends Pick<TPattern, "finishes">>(settings: T): T =>
+	atRestOf(settings.finishes)
+		? {
+				...settings,
+				finishes: settings.finishes.map((one) => {
+					const { atRest: _, ...rest } = one as TPosedInk;
+					return rest as TFinish;
+				}),
+			}
+		: settings;

@@ -179,6 +179,6 @@ describe("a print's link", () => {
 			/-?\d+\.\d+(e-?\d+)?/g,
 			(number) => `${Math.round(Number(number) * 100) / 100 || 0}`,
 		);
-		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe("1970d726b61483c5");
+		expect(createHash("sha256").update(drawn).digest("hex").slice(0, 16)).toBe("083bf048b911003f");
 	});
 });

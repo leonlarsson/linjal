@@ -113,7 +113,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		},
 		"5048f360879b40ec",
 	],
-	["one ink", { kind: "ink" }, "0b1822f6445c54aa"],
+	["one ink", { kind: "ink" }, "b318c0023f51a5c5"],
 	// What goes by the picture itself: the paper under it, how much it shines and how dark it is.
 	[
 		"misprint of cells on dark paper",
