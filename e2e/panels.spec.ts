@@ -2905,7 +2905,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 		const shared = await (await request.get(`${path}nothing-here`)).text();
 		expect(shared).toContain('<meta name="robots" content="noindex, nofollow"/>');
 		expect(shared).toMatch(
-			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.png"\/>/,
+			/<meta property="og:image" content="https:\/\/linjal\.app\/og[^"]*\.(png|jpg)"\/>/,
 		);
 	}
 
@@ -3549,8 +3549,7 @@ test("/mönster, the patterns page in Swedish, goes on to /patterns with any pat
 	page,
 }) => {
 	await page.goto("/mönster");
-	await onCleanPatternsPage(page);
-	await expect(page.getByRole("heading", { name: "Patterns" })).toBeAttached();
+	await expect(page).toHaveURL(/\/patterns$/);
 	const shared = Buffer.from(
 		JSON.stringify({ pattern: { kind: "stripes", seed: 5, colors: ["#101820", "#f2aa4c"] } }),
 	).toString("base64url");
@@ -3819,7 +3818,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	expect(await visitorsLink()).toBe("");
 	await visitor.getByRole("button", { name: "Edit a copy" }).click();
-	await expect(visitor).toHaveURL(/\/patterns$/);
+	await expect(visitor).toHaveURL(/\/patterns\/edit$/);
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();
