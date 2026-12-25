@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { SlicePieceSchema, SliceSchema, type TSlice, type TSlicePiece } from "#/doc/slice";
+import {
+	SlicePieceSchema,
+	SliceSchema,
+	type TSlice,
+	type TSlicePiece,
+	type TSliceSize,
+} from "#/doc/slice";
 
 import {
 	heldOfLink,
@@ -36,7 +42,15 @@ const shortened = (pattern: TPatternSettings) => {
 	);
 };
 
-const UNSAID_SIZE = JSON.stringify(SlicePieceSchema.shape.patternSize.parse(undefined));
+/**
+ * How large a piece's pattern is made where a link doesn't say: as large as the picture it lies
+ * across, or with a place of its own the usual size.
+ */
+const unsaidSizeOf = ({ frame }: { frame?: unknown }, picture: TSliceSize): TSliceSize =>
+	frame ? SlicePieceSchema.shape.patternSize.parse(undefined) : picture;
+
+const isSameSize = (one: TSliceSize, other: TSliceSize) =>
+	one.width === other.width && one.height === other.height;
 
 /** A picture as the end of a link (what follows `/patterns/slice#`), without what goes without saying. */
 export const sliceToLink = (slice: TSlice) =>
@@ -48,7 +62,7 @@ export const sliceToLink = (slice: TSlice) =>
 		),
 		pieces: slice.pieces.map(({ pattern, patternSize, frame, ...piece }) => ({
 			...piece,
-			...(JSON.stringify(patternSize) === UNSAID_SIZE ? {} : { patternSize }),
+			...(isSameSize(patternSize, unsaidSizeOf({ frame }, slice)) ? {} : { patternSize }),
 			...(frame && { frame }),
 			...(pattern && { patternV: PATTERN_LINK_VERSION, pattern: shortened(pattern) }),
 		})),
@@ -89,7 +103,17 @@ export const sliceOfHeld = (parsed: unknown): TSlice | null => {
 	const held = withStoredColors(parsed) as Record<string, unknown> & { pieces: unknown[] };
 	// With one of its pieces gone it isn't the picture that was sent: the schema turns it away.
 	const slice = SliceSchema.safeParse({ ...held, pieces: held.pieces.map(pieceOfHeld) });
-	return slice.success ? slice.data : null;
+	if (!slice.success) {
+		return null;
+	}
+	const { width, height, pieces } = slice.data;
+	const saysSize = (at: number) => "patternSize" in (held.pieces[at] as object);
+	return {
+		...slice.data,
+		pieces: pieces.map((piece, at) =>
+			saysSize(at) ? piece : { ...piece, patternSize: unsaidSizeOf(piece, { width, height }) },
+		),
+	};
 };
 
 export const sliceFromLink = (link: string) => sliceOfHeld(heldOfLink(link));

@@ -144,6 +144,16 @@ describe("a link to a picture", () => {
 		}
 	});
 
+	it("that says nothing of where a pattern lies has it across the picture, as large as that", () => {
+		const { cuts, ground, ...held } = EXAMPLE_SLICE;
+		const [{ frame, ...piece }] = held.pieces;
+		const slice = sliceOfHeld({ ...held, width: 1900, pieces: [piece] }) as TSlice;
+		const [{ laid }] = placedSlice(slice).pieces;
+		expect(slice.pieces[0].patternSize).toEqual({ width: 1900, height: 1000 });
+		expect(laid).toEqual({ x: 0, y: 0, scale: 1 });
+		expect(sliceFromLink(sliceToLink(slice))).toEqual(slice);
+	});
+
 	it("written by a program is read, as the guide for programs has it", () => {
 		const index = agentIndex("https://example.com", [], []);
 		const [, link] = index.match(/\/patterns\/slice#([\w-]+)/) ?? [];
