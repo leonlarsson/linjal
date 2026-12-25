@@ -5,6 +5,7 @@ import { inksSaidOf, nameOfOverprint } from "#/editor/overprints";
 import { fitsInCanvas } from "#/render/exports";
 
 import { BigButton, Button } from "../kit";
+import { useMediaQuery } from "../useMediaQuery";
 
 import { InkCircles } from "./InkCircles";
 import type { TPrintStage } from "./PrintStage";
@@ -32,6 +33,8 @@ export const PrintLabel = ({
 	const { save, making, isDone } = usePrintSaving(print);
 	const main = useRef<HTMLButtonElement>(null);
 	const isOnWall = stage === "wall";
+	const isLow = useMediaQuery("(max-height: 600px)");
+	const other = { variant: "ghost", size: isLow ? "md" : "lg", block: !isLow } as const;
 	// The button that was pressed is gone, and with it what the keyboard was on.
 	useEffect(() => {
 		if (isOnWall) {
@@ -52,15 +55,17 @@ export const PrintLabel = ({
 			</div>
 
 			<div className={styles.words}>
-				<h2>{nameOfOverprint(print)}</h2>
+				<div className={styles.about}>
+					<h2>{nameOfOverprint(print)}</h2>
 
-				<p>
-					{inksSaidOf(print)}
+					<p>
+						{inksSaidOf(print)}
 
-					<br />
+						<br />
 
-					{`${print.width * scale} × ${print.height * scale} px`}
-				</p>
+						{`${print.width * scale} × ${print.height * scale} px`}
+					</p>
+				</div>
 
 				<div className={styles.save}>
 					<BigButton ref={main} isBusy={making === "png"} onClick={() => void save("png", scale)}>
@@ -69,21 +74,15 @@ export const PrintLabel = ({
 				</div>
 
 				<div className={styles.others}>
-					<Button
-						variant="ghost"
-						size="lg"
-						block
-						isBusy={making === "svg"}
-						onClick={() => void save("svg")}
-					>
+					<Button {...other} isBusy={making === "svg"} onClick={() => void save("svg")}>
 						As SVG
 					</Button>
 
-					<Button variant="ghost" size="lg" block onClick={onChangeIt}>
+					<Button {...other} onClick={onChangeIt}>
 						Change it
 					</Button>
 
-					<Button variant="ghost" size="lg" block onClick={onAnother}>
+					<Button {...other} onClick={onAnother}>
 						Another
 					</Button>
 				</div>

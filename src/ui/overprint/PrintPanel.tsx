@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/overprint";
 import { randomPattern } from "#/doc/patterns";
@@ -68,6 +68,17 @@ export const PrintPanel = ({
 	isReady,
 }: IPrintPanelProps) => {
 	const { inks, paper } = print;
+	const main = useRef<HTMLButtonElement>(null);
+	const wasInert = useRef(isInert);
+	// Back from the wall, the button the keyboard was on is gone: it goes on from Print.
+	useEffect(() => {
+		const { activeElement } = document;
+		const isLost = activeElement === document.body || activeElement?.closest("[inert]");
+		if (wasInert.current && !isInert && isLost) {
+			main.current?.focus({ preventScroll: true });
+		}
+		wasInert.current = isInert;
+	}, [isInert]);
 	const names = namesOfInks(print);
 	const pickedName = picked ? names[inks.indexOf(picked)] : "";
 	const isStacked = useStackedLayout();
@@ -194,7 +205,13 @@ export const PrintPanel = ({
 					<PrintSettings print={print} linked={linked} onChange={onChange} isCompact={isStacked} />
 				</div>
 
-				<BigButton color={paper.color} size="xl" disabled={inks.length === 0} onClick={onPrint}>
+				<BigButton
+					ref={main}
+					color={paper.color}
+					size="xl"
+					disabled={inks.length === 0}
+					onClick={onPrint}
+				>
 					Print
 				</BigButton>
 			</div>
@@ -230,9 +247,10 @@ interface IPlateProps {
 /** What one ink prints, by itself on the paper as it lies on the sheet. */
 const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProps) => {
 	const alone = useMemo(() => ({ ...print, inks: [ink] }), [print, ink]);
-	const label = `${name} ink: ${nameOfPattern(ink.pattern).toLowerCase()}${isHeld ? ", held" : ""}`;
+	const pattern = nameOfPattern(ink.pattern);
+	const label = `${name} ink: ${pattern.toLowerCase()}${isHeld ? ", held" : ""}`;
 	const said = (
-		<>
+		<span className={styles.said} data-bar={isBar || undefined}>
 			{name}
 
 			{isHeld && (
@@ -240,7 +258,9 @@ const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProp
 					<Icon name="lock" size={11} />
 				</span>
 			)}
-		</>
+
+			<span className={styles.prints}>{pattern}</span>
+		</span>
 	);
 	return isBar ? (
 		<BigButton color={ink.color} size="md" isActive={isPicked} label={label} onClick={onPick}>

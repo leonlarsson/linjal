@@ -157,10 +157,13 @@ export const plateOf = (
 ) => {
 	const { width, height, texture, paper } = print;
 	const { clear } = pressOf(paper.color);
+	const margin = marginOf({ width, height, margin: marginOfPlate(ink, print) });
+	// A pattern is only cut off at a margin, so one without has it just outside the sheet.
+	const past = margin > 0 ? 0 : 1;
 	return {
 		...ink.pattern,
 		repeats: false,
-		margin: Math.max(marginOf({ width, height, margin: marginOfPlate(ink, print) }), 1),
+		margin: margin + past,
 		clipsToMargin: true,
 		marginPaint: null,
 		borders: [],
@@ -188,7 +191,7 @@ export const plateOf = (
 					]
 				: []),
 		]),
-		box: { minX: 0, minY: 0, maxX: width, maxY: height },
+		box: { minX: -past, minY: -past, maxX: width + past, maxY: height + past },
 	};
 };
 

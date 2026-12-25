@@ -12,6 +12,7 @@
 	flex-direction: column;
 	justify-content: center;
 	gap: 26px;
+	padding: 4px 0;
 	color: var(--wall-text);
 	opacity: 0;
 	transition: opacity 400ms;
@@ -26,10 +27,14 @@
 }
 
 .inks {
+	flex: none;
 	width: 148px;
 }
 
 .words {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
 	opacity: 0;
 	translate: 0 8px;
 	transition:
@@ -40,6 +45,18 @@
 .label[data-stage="wall"] .words {
 	opacity: 1;
 	translate: 0;
+}
+
+/* Of a print of many inks this is what gives way, never the buttons under it. */
+.about {
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.save,
+.others {
+	flex: none;
 }
 
 .words h2 {
@@ -69,10 +86,46 @@
 	margin-top: 8px;
 }
 
+/* A phone lying down, or a low window: all of it smaller, so Save and what's after it are in view. */
+@media (max-height: 600px) {
+	.label {
+		gap: 14px;
+	}
+
+	.inks {
+		width: 64px;
+	}
+
+	.words h2 {
+		font-size: 30px;
+	}
+
+	.words p {
+		margin-top: 8px;
+		font-size: 13px;
+	}
+
+	.save {
+		margin-top: 14px;
+	}
+
+	.others {
+		justify-content: space-between;
+		margin-top: 4px;
+	}
+}
+
+@media (max-height: 380px) {
+	.inks {
+		display: none;
+	}
+}
+
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.label {
 		inset: 0 18px 14px;
 		justify-content: flex-end;
+		padding: 0;
 	}
 
 	.inks {

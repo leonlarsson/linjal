@@ -127,13 +127,27 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	const wall = page.getByRole("region", { name: "Finished print" });
 	const save = wall.getByRole("button", { name: /^Saved?$/ });
 	await print.click();
+	await expect(page.getByText(/^Printing: red and blue/i)).toBeAttached();
+	// A phone lying down, turned while the inks go on: the sheet keeps its shape.
+	await page.setViewportSize({ width: 568, height: 320 });
+	const stretch = () =>
+		page
+			.locator("canvas")
+			.first()
+			.evaluate((canvas: HTMLCanvasElement) =>
+				Math.abs(canvas.width / canvas.height / (canvas.clientWidth / canvas.clientHeight) - 1),
+			);
+	await expect.poll(stretch).toBeLessThan(0.02);
 	await expect(save).toBeFocused({ timeout: 15_000 });
+	for (const name of ["As SVG", "Change it", "Another"]) {
+		await expect(wall.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+	}
 	await expect(wall.getByText(/^Red and blue on/)).toBeVisible();
 	const saved = page.waitForEvent("download");
 	await save.click();
 	expect((await saved).suggestedFilename()).toBe("Disc.png");
 	await wall.getByRole("button", { name: "Change it" }).click();
-	await expect(print).toBeEnabled();
+	await expect(print).toBeFocused();
 	await expect(save).toHaveCount(0);
 
 	// With less motion asked for, it hangs there at once.
@@ -141,13 +155,19 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	await page.keyboard.press("p");
 	await expect(save).toBeFocused({ timeout: 1_000 });
 	await page.keyboard.press("Escape");
-	await print.click({ trial: true });
+	await expect(print).toBeFocused();
 });
 
-test("the bar's buttons are side by side on the smallest phone too", async ({ page }) => {
+test("the bar's buttons are side by side on the smallest phone too, and on one lying down", async ({
+	page,
+}) => {
 	await openPrint(page, linkOf([disc("sun")]));
-	for (const width of [320, 390]) {
-		await page.setViewportSize({ width, height: 800 });
+	for (const [width, height] of [
+		[320, 800],
+		[390, 800],
+		[570, 450],
+	]) {
+		await page.setViewportSize({ width, height });
 		await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
 		const boxes = await page
 			.locator("header :is(a, button)")
