@@ -103,7 +103,15 @@ export const FINISH_LOOKS: IFinishLook[] = [
 		},
 	]),
 	look("terminal", "Green screen", "Shown on a tube of one color, darker towards the corners.", [
-		{ id: "screen1", kind: "screen", tube: "mono", size: 12, cellWidth: 0.4, contrast: 0.6 },
+		{
+			id: "screen1",
+			kind: "screen",
+			tube: "mono",
+			size: 12,
+			cellWidth: 0.4,
+			brightness: 0.25,
+			contrast: 0.45,
+		},
 		{
 			id: "light1",
 			kind: "light",

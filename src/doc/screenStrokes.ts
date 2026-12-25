@@ -230,6 +230,9 @@ export const isDarkGround = (color: string) => {
 
 /** How many layers a stroke has at the most, and how wide it is before it has each, in px. */
 const LAYER_WIDTHS = [0, 4, 9];
+/** How many steps of light halos come in, and how bright a stroke is from which it has one. */
+const HALO_STEPS = 3;
+const HALO_FROM = 0.3;
 const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /**
@@ -263,9 +266,6 @@ interface IMarksLook {
 	halo: number | null;
 	/** Whether strokes add to what's under them, and don't cover it. */
 	isMixed: boolean;
-	/** How many steps of light halos come in, and how bright a stroke is from which it has one. */
-	haloSteps?: number;
-	haloFrom?: number;
 	/** How long a px is, where a picture is made larger than it's thought of. */
 	unit?: number;
 }
@@ -277,19 +277,7 @@ interface IMarksLook {
 export const strokeMarks = (
 	made: IStrokeStep[],
 	placed: number[][],
-	{
-		strokes,
-		look,
-		row,
-		ground,
-		heat,
-		fade,
-		halo,
-		haloSteps = 3,
-		haloFrom = 0.3,
-		isMixed,
-		unit = 1,
-	}: IMarksLook,
+	{ strokes, look, row, ground, heat, fade, halo, isMixed, unit = 1 }: IMarksLook,
 ): IScreenMarks[] => {
 	const lots: IScreenMarks[] = [];
 	const isAdded = isDarkGround(ground);
@@ -319,11 +307,11 @@ export const strokeMarks = (
 	}
 	if (halo !== null) {
 		strokes.forEach(({ color }, stroke) => {
-			for (let level = 0; level < haloSteps; level++) {
-				const lit = lerp(haloFrom, 1, (level + 1) / haloSteps);
+			for (let level = 0; level < HALO_STEPS; level++) {
+				const lit = lerp(HALO_FROM, 1, (level + 1) / HALO_STEPS);
 				const isIn = (step: number) => {
 					const light = lightOfStep(step, look.steps);
-					return light <= lit + 1e-9 && light > lit - (1 - haloFrom) / haloSteps;
+					return light <= lit + 1e-9 && light > lit - (1 - HALO_FROM) / HALO_STEPS;
 				};
 				lots.push({
 					name: "Halo",

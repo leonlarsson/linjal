@@ -131,11 +131,11 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
-	["screen", { kind: "screen" }, "f47c76f14941a880"],
+	["screen", { kind: "screen" }, "1cfa67f71bbdf675"],
 	[
 		"screen of one color",
 		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
-		"a2715bc855d0b204",
+		"a82106a9bd347fa7",
 	],
 	[
 		"screen of strokes given by hand",
@@ -146,12 +146,12 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
 			],
 		},
-		"7f00fba8fdd4e955",
+		"da05e924fc932055",
 	],
 	[
 		"screen of cells on dark paper",
 		{ kind: "screen" },
-		"f7a27f87c3ff8e40",
+		"045b50ce81064ed8",
 		{ kind: "squares", colors: DARK },
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
@@ -490,6 +490,18 @@ describe("finishes", () => {
 			expect(marks).toBeGreaterThan(0);
 			// Each has at most three layers.
 			expect(marks).toBeLessThan(200_000);
+		}
+	});
+
+	test("a screen's halos are one layer of light, on a dark glass and on a light one", () => {
+		for (const [screenColor, blend] of [
+			["#08080c", "screen"],
+			["#f2ead8", "multiply"],
+		]) {
+			const list = listOfPicture(pictureOf([finishOf("screen", { screenColor, halo: 0.5 })]));
+			const blended = list.groups.filter((group) => group.blend !== "normal");
+			expect(blended.map((group) => group.blend)).toEqual([blend]);
+			expect(blended[0].items.length).toBeGreaterThan(1);
 		}
 	});
 
