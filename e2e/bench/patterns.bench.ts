@@ -8,7 +8,7 @@ import { test } from "@playwright/test";
 const kinds = (process.env.BENCH_KINDS ?? "hexagons,scales,arches,bricks").split(",");
 
 test("patterns", async ({ page }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page.waitForTimeout(1200);
 	const rows: string[] = [];
 	for (const kind of kinds) {
@@ -20,7 +20,7 @@ test("patterns", async ({ page }) => {
 		}, kind);
 		await page.goto(`/patterns#${link}`);
 		await page.waitForTimeout(1500);
-		await page.getByRole("slider", { name: "Size" }).first().focus();
+		await page.getByRole("slider", { name: "Size", exact: true }).focus();
 		const result = await page.evaluate(async () => {
 			const slider = document.activeElement as HTMLElement;
 			const canvas = document.querySelector(
@@ -67,7 +67,7 @@ test("patterns", async ({ page }) => {
  * random throws, the least of three: the slowest first, to see which one a change made slow.
  */
 test("kinds", async ({ page }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page.waitForTimeout(1200);
 	const rows = await page.evaluate(async () => {
 		const { docOfPicture, DEFAULT_GRID } = await import("/src/editor/patternLink.ts" as string);
@@ -106,7 +106,7 @@ test("kinds", async ({ page }) => {
 
 /** Six color sets picked in a row, each family's kinds in view: how long the page can't answer. */
 test("colors", async ({ page }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	await page.waitForTimeout(2000);
 	const rows: string[] = [];
 	for (const family of ["Tilings", "Layers", "Scattered", "Lines"]) {

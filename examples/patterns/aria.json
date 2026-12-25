@@ -1,0 +1,97 @@
+{
+	"name": "Aria",
+	"note": "Two held notes and the breath before each. The echoes bend together, so one melody fills the whole height, and the dark between them is what makes it read as a voice.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 3,
+		"size": 3.5,
+		"colors": [
+			"#05030f",
+			"#2b0f4d",
+			"#8a1f63",
+			"#e2553a",
+			"#fbb03c",
+			"#fff6cf"
+		],
+		"variant": "voice",
+		"spectrogram": {
+			"dealsVoices": false,
+			"tailLength": 0.05,
+			"noiseStrength": 0.15,
+			"voices": [
+				{
+					"id": "v1",
+					"sound": "hiss",
+					"x": 0.045,
+					"y": 0.28,
+					"length": 0.05,
+					"reach": 0.7,
+					"breath": 0.35
+				},
+				{
+					"id": "v2",
+					"sound": "voice",
+					"x": 0.33,
+					"y": 0.957,
+					"length": 0.48,
+					"curve": "song",
+					"bend": 0.9,
+					"echoes": 34,
+					"echoFade": 0.1,
+					"resonance": 0.9,
+					"breath": 0.4,
+					"wobble": 0.12,
+					"wobblePace": 1.6,
+					"strength": 1.05
+				},
+				{
+					"id": "v3",
+					"sound": "hiss",
+					"x": 0.625,
+					"y": 0.2,
+					"length": 0.035,
+					"reach": 0.5,
+					"breath": 0.25
+				},
+				{
+					"id": "v4",
+					"sound": "voice",
+					"x": 0.79,
+					"y": 0.95,
+					"length": 0.26,
+					"curve": "arch",
+					"bend": 0.75,
+					"echoes": 30,
+					"echoFade": 0.1,
+					"resonance": 0.9,
+					"breath": 0.35
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

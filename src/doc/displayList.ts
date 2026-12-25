@@ -61,19 +61,20 @@ import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
 import { isPlainLines, walkPlainLines } from "./plainLines";
 import { poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
-import type {
-	TBackground,
-	TBlend,
-	TDoc,
-	TEdge,
-	TFinishSheet,
-	TFollow,
-	TGroup,
-	TPaint,
-	TPoint,
-	TShape,
-	TTrail,
-	TTransform,
+import {
+	PILL_STRETCH,
+	type TBackground,
+	type TBlend,
+	type TDoc,
+	type TEdge,
+	type TFinishSheet,
+	type TFollow,
+	type TGroup,
+	type TPaint,
+	type TPoint,
+	type TShape,
+	type TTrail,
+	type TTransform,
 } from "./schema";
 import { looseStampSpots, stampMatrix, stampSpots } from "./stamps";
 import { measurePath, outlineAlong, sizedCurves, type TMeasuredPath } from "./textOnPath";
@@ -852,7 +853,10 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 		let middle: TVec = [0, 0];
 		const isMoved =
 			!isAtRest(group.transform) ||
-			tracksOfShape(doc, group.id).some((track) => track.property !== "opacity");
+			// A pattern's own settings make its shapes again, and move the group nowhere.
+			tracksOfShape(doc, group.id).some(
+				({ property }) => property !== "opacity" && !property.startsWith("pattern."),
+			);
 		if (asOne.length > 0 || isMoved) {
 			const corners: TVec[] = [];
 			for (const posed of shapes) {
@@ -940,9 +944,9 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 		} else if (segment[0] === "O") {
 			include(segment[1], segment[2], segment[3]);
 		} else if (segment[0] === "D") {
-			const [, outline, size, spots] = segment;
+			const [, outline, size, spots, height = size] = segment;
 			// A square's corners are farther out than its sides, however it's turned.
-			const radius = (size / 2) * (outline === "square" ? Math.SQRT2 : 1);
+			const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
 			for (let i = 0; i < spots.length; i += 2) {
 				include(spots[i], spots[i + 1], radius);
 			}
@@ -1741,18 +1745,24 @@ const itemsOfShape = (
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
 		const spots: number[] = [];
+		const height = dots.shape === "pill" ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
 				(dots.placement === "markedPoints" && point.isDot) ||
 				(dots.placement === "lineEnds" && (degree.get(point.id) ?? 0) <= 1);
-			if (shows && !isOutside([[point.x, point.y]], dots.size)) {
+			if (shows && !isOutside([[point.x, point.y]], Math.max(dots.size, height))) {
 				spots.push(point.x, point.y);
 			}
 		}
 		if (spots.length > 0) {
 			const outline = dots.shape === "ring" ? "circle" : dots.shape;
-			const path: TPath = [["D", outline, dots.size, Float64Array.from(spots)]];
+			const places = Float64Array.from(spots);
+			const path: TPath = [
+				outline === "pill"
+					? ["D", outline, dots.size, places, height]
+					: ["D", outline, dots.size, places],
+			];
 			const paint: TResolvedPaint = {
 				kind: "solid",
 				color: tint(dots.color ?? mainColorOf(stroke.paint), hue),
@@ -2008,6 +2018,8 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 
 /** Fewer lines than this are drawn as any others are. */
 const FEWEST_ROWS = 24;
+/** This many are worth packing though none lies right under another. */
+const MANY_ROWS = 400;
 
 /**
  * Kept by the lines they're of: a moving picture hands on those that stay as they are, and what's
@@ -2041,12 +2053,12 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
-	return meets ? [["R", rows]] : null;
+	return meets || edges.length >= MANY_ROWS ? [["R", rows, meets]] : null;
 };
 
 /**
  * A shape that's nothing but level lines, each with two points of its own, some right under others
- * as pixel art's rows are: where each starts, ends and lies, in one array, or null for any other
+ * as pixel art's rows are, or very many of them: where each starts, ends and lies, in one array, or null for any other
  * shape. A moving picture keeps every frame it has made, and tens of thousands of lines weigh a
  * tenth as much so.
  */

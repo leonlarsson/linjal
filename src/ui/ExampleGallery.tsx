@@ -1,4 +1,3 @@
-import { useHotkey, useHotkeys } from "@tanstack/react-hotkeys";
 import {
 	memo,
 	type RefObject,
@@ -9,23 +8,16 @@ import {
 	useState,
 } from "react";
 
-import { PATTERN_FAMILIES, type TPatternFamily } from "#/doc/patterns";
 import { addressOfExample } from "#/editor/exampleLinks";
-import { type IPatternExample, mixedExamples } from "#/editor/patternExamples";
+import { ALL_EXAMPLES, examplesFound, type ILookedFor } from "#/editor/exampleList";
+import type { IPatternExample } from "#/editor/patternExamples";
 import { keepOnHotReload } from "#/lib/hot";
 
+import { ExampleFilters, NoExampleFound } from "./ExampleFilters";
 import { ExamplePicture, saidOfExample } from "./ExamplePicture";
-import {
-	AddressButton,
-	Button,
-	Dialog,
-	Hint,
-	LabeledSwitch,
-	matchesFilter,
-	SearchField,
-	Tabs,
-} from "./kit";
+import { AddressButton, Dialog, Hint } from "./kit";
 import { heldWords, useHeld } from "./PatternHolds";
+import { useExampleKeys } from "./useExampleKeys";
 import { useIsNear } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
 
@@ -34,37 +26,14 @@ import styles from "./ExampleGallery.module.css";
 /** How long the pointer rests on a moving example before it plays, so passing over many plays none. */
 const REST_MS = 120;
 
-type TFamilyShown = TPatternFamily | "all";
-
-interface ILooking {
-	family: TFamilyShown;
-	/** Only those that can play: each is a still picture too, so there's no asking for the others. */
-	isMovingOnly: boolean;
-	query: string;
+interface ILooking extends ILookedFor {
 	scrollTop: number;
 }
 
-const FIRST_LOOK: ILooking = { family: "all", isMovingOnly: false, query: "", scrollTop: 0 };
+const FIRST_LOOK: ILooking = { ...ALL_EXAMPLES, scrollTop: 0 };
 
 /** What was looked at last, for as long as the page is open: opened again to try the next, it's still there. */
 const kept = keepOnHotReload("example-gallery", () => ({ ...FIRST_LOOK }));
-
-const FAMILY_TABS: { value: TFamilyShown; label: string }[] = [
-	{ value: "all", label: "All kinds" },
-	...PATTERN_FAMILIES.map(({ id, name }) => ({ value: id, label: name })),
-];
-
-/** The examples a look at the gallery shows: all kinds mixed as on a wall, a family's or a search's by kind. */
-const shownIn = (examples: IPatternExample[], { family, isMovingOnly, query }: ILooking) => {
-	const wanted = query.trim().toLowerCase();
-	const found = examples.filter(
-		(one) =>
-			(family === "all" || one.family === family) &&
-			(!isMovingOnly || one.seconds > 0) &&
-			matchesFilter(one.words, wanted),
-	);
-	return family === "all" && wanted === "" ? mixedExamples(found) : found;
-};
 
 interface ITileProps {
 	example: IPatternExample;
@@ -140,15 +109,13 @@ interface IGalleryProps {
 const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 	const [looking, setLooking] = useState<ILooking>(kept);
 	const [playing, setPlaying] = useState<string | null>(null);
-	const [stop, setStop] = useState<string | null>(inHand?.id ?? null);
 	const scroller = useRef<HTMLDivElement>(null);
 	const search = useRef<HTMLInputElement>(null);
 	const isCalm = useMediaQuery("(prefers-reduced-motion: reduce)");
 	// The wall follows the filters a moment behind, so a word typed over hundreds shows at once.
-	const shown = shownIn(examples, useDeferredValue(looking));
-	// Tab stops at the example last held, or the first where that isn't shown.
-	const stopId = shown.some((one) => one.id === stop) ? stop : shown[0]?.id;
-	const look = (patch: Partial<ILooking>) => {
+	const shown = examplesFound(examples, useDeferredValue(looking));
+	const { stopId, onStop } = useExampleKeys({ wall: scroller, search, shown, first: inHand?.id });
+	const look = (patch: Partial<ILookedFor>) => {
 		const next = { ...looking, ...patch, scrollTop: 0 };
 		Object.assign(kept, next);
 		setLooking(next);
@@ -160,70 +127,15 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 		scroller.current?.scrollTo({ top: kept.scrollTop });
 	}, []);
 
-	const tiles = () => [
-		...(scroller.current?.querySelectorAll<HTMLElement>("[data-example]") ?? []),
-	];
-	const hold = (tile: HTMLElement | undefined) => {
-		tile?.focus({ preventScroll: true });
-		tile?.scrollIntoView({ block: "nearest" });
-	};
-	const step = (by: number) => {
-		const all = tiles();
-		const at = all.indexOf(document.activeElement as HTMLElement);
-		hold(all[at + by]);
-	};
-	/** How many there are across: those as high as the first. */
-	const across = () => {
-		const all = tiles();
-		const below = all.findIndex((tile) => tile.offsetTop > all[0].offsetTop);
-		return below === -1 ? all.length : below;
-	};
-	useHotkeys(
-		[
-			{ hotkey: "ArrowLeft", callback: () => step(-1), options: { meta: { name: "Previous" } } },
-			{ hotkey: "ArrowRight", callback: () => step(1), options: { meta: { name: "Next" } } },
-			{ hotkey: "ArrowUp", callback: () => step(-across()), options: { meta: { name: "Up" } } },
-			{ hotkey: "ArrowDown", callback: () => step(across()), options: { meta: { name: "Down" } } },
-			{ hotkey: "Home", callback: () => hold(tiles()[0]), options: { meta: { name: "First" } } },
-			{ hotkey: "End", callback: () => hold(tiles().at(-1)), options: { meta: { name: "Last" } } },
-		],
-		{ target: scroller },
-	);
-	// Down out of the search, to what it found.
-	useHotkey("ArrowDown", () => hold(tiles()[0]), {
-		target: search,
-		ignoreInputs: false,
-		meta: { name: "To the examples" },
-	});
-
 	return (
 		<div className={styles.gallery}>
-			<div className={styles.filters}>
-				<div className={styles.families}>
-					<Tabs value={looking.family} tabs={FAMILY_TABS} onChange={(family) => look({ family })} />
-				</div>
-
-				<div className={styles.motions}>
-					<LabeledSwitch
-						label="Moving only"
-						about="Every example is a still picture until it's played. These have a motion to play."
-						checked={looking.isMovingOnly}
-						onChange={(isMovingOnly) => look({ isMovingOnly })}
-					/>
-				</div>
-
-				<div className={styles.search}>
-					<SearchField
-						isBoxed
-						label="Search the examples"
-						placeholder="Name, kind or color"
-						value={looking.query}
-						note={`${shown.length} of ${examples.length}`}
-						inputRef={search}
-						onChange={(query) => look({ query })}
-					/>
-				</div>
-			</div>
+			<ExampleFilters
+				lookedFor={looking}
+				onChange={look}
+				count={shown.length}
+				total={examples.length}
+				search={search}
+			/>
 
 			<div
 				ref={scroller}
@@ -244,16 +156,12 @@ const Gallery = ({ examples, inHand, onPick }: IGalleryProps) => {
 								scroller={scroller}
 								onPick={onPick}
 								onPlay={play}
-								onStop={setStop}
+								onStop={onStop}
 							/>
 						))}
 					</fieldset>
 				) : (
-					<div className={styles.none}>
-						<Hint>No examples match.</Hint>
-
-						<Button onClick={() => look(FIRST_LOOK)}>Show all examples</Button>
-					</div>
+					<NoExampleFound onChange={look} />
 				)}
 			</div>
 		</div>

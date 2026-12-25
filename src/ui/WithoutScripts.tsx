@@ -5,6 +5,13 @@ import { APP_NAME, APP_REPO_URL } from "#/lib/app";
 
 import styles from "./WithoutScripts.module.css";
 
+/** Whether it's one of the pages to read, which the server draws whole: it says all there is itself. */
+export const useIsPageToRead = () =>
+	useMatches({
+		select: (matches) =>
+			matches.some(({ routeId }) => routeId === "/_patterns" || routeId === "/patterns_/$kind"),
+	});
+
 /** What the page's head says under `name`: the innermost route's, as the head itself takes it. */
 const useHeadText = (name: "title" | "description" | "twitter:image") =>
 	useMatches({
@@ -21,18 +28,16 @@ const useHeadText = (name: "title" | "description" | "twitter:image") =>
  * What a page says where its scripts don't run: its name and what it is, and where else to go.
  * Almost every page here is made in the browser, so without this the server sends an empty one,
  * which is all that many search engines and link readers ever see. A browser that runs the page
- * never shows it. The pattern generator's links to the page about each kind; those say it all
- * themselves, so there's nothing to add there.
+ * never shows it. The pattern generator's links to the page about each kind; those pages and the
+ * patterns' start page say it all themselves, so there's nothing to add there.
  */
 export const WithoutScripts = () => {
 	const title = useHeadText("title");
 	const description = useHeadText("description");
 	const isOfPatterns = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns"),
+		select: (matches) => matches.some((match) => match.routeId === "/patterns_/edit"),
 	});
-	const saysItself = useMatches({
-		select: (matches) => matches.some((match) => match.routeId === "/patterns_/$kind"),
-	});
+	const saysItself = useIsPageToRead();
 	// An example is its picture, which the server has ready-made: the one its link is previewed with.
 	const isPicture = useMatches({
 		select: (matches) => matches.some((match) => match.routeId === "/patterns_/examples/$id"),

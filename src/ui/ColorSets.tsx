@@ -18,10 +18,23 @@ interface IColorSetsProps {
 	hasRandom?: boolean;
 	/**
 	 * What each set does, as a picture by its `colorSetKey()`, shown in its chip in place of the
-	 * colors once there is one. The chips are then taller, whether or not there is.
+	 * colors once there is one: drawn just now, or the address of a ready-made one. The chips are
+	 * then taller, whether or not there is.
 	 */
-	pictures?: ReadonlyMap<string, ImageBitmap>;
+	pictures?: ReadonlyMap<string, ImageBitmap | string>;
 }
+
+/** What a chip shows: the pattern in its colors, or until there's a picture of that the colors alone. */
+const Shown = ({ set, picture }: { set: IColorSet; picture?: ImageBitmap | string }) => {
+	if (typeof picture === "string") {
+		return <img className={styles.picture} src={picture} alt="" draggable={false} />;
+	}
+	return picture ? (
+		<ImageCanvas image={picture} className={styles.picture} />
+	) : (
+		set.colors.map((color) => <span key={color} style={{ background: color }} />)
+	);
+};
 
 /** Color sets to take whole, each a chip of its colors side by side, six to a row. */
 export const ColorSets = ({
@@ -46,11 +59,7 @@ export const ColorSets = ({
 					aria-pressed={set.colors.join() === colors.join()}
 					onClick={() => onPick(set.colors, set)}
 				>
-					{pictures?.has(colorSetKey(set)) ? (
-						<ImageCanvas image={pictures.get(colorSetKey(set))} className={styles.picture} />
-					) : (
-						set.colors.map((color) => <span key={color} style={{ background: color }} />)
-					)}
+					<Shown set={set} picture={pictures?.get(colorSetKey(set))} />
 				</button>
 			</Tooltip>
 		))}

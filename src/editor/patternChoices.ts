@@ -10,6 +10,7 @@ import { keepOnHotReload } from "#/lib/hot";
 
 const HELD_KEY = `${APP_NAME.toLowerCase()}:pattern-holds`;
 const VIEW_KEY = `${APP_NAME.toLowerCase()}:pattern-view`;
+const HANDLES_KEY = `${APP_NAME.toLowerCase()}:pattern-handles`;
 
 const keptHeld = (): THeld => {
 	try {
@@ -25,6 +26,9 @@ const shared = keepOnHotReload("patternHeld", () => ({
 	held: null as THeld | null,
 	listeners: new Set<() => void>(),
 }));
+
+/** A seed for a throw of everything. */
+export const newThrow = () => Math.floor(Math.random() * 1e9);
 
 /** What throws leave alone now, nothing at first. */
 export const heldNow = (): THeld => {
@@ -71,6 +75,23 @@ export const readPatternView = (): TPatternView => {
 export const rememberPatternView = (view: TPatternView) => {
 	try {
 		localStorage.setItem(VIEW_KEY, view);
+	} catch {
+		// Kept for this visit only, by whoever holds it.
+	}
+};
+
+/** Whether the pattern has handles on its picture: it does, unless someone put them away. */
+export const readShowsHandles = () => {
+	try {
+		return localStorage.getItem(HANDLES_KEY) !== "off";
+	} catch {
+		return true;
+	}
+};
+
+export const rememberShowsHandles = (shows: boolean) => {
+	try {
+		localStorage.setItem(HANDLES_KEY, shows ? "on" : "off");
 	} catch {
 		// Kept for this visit only, by whoever holds it.
 	}

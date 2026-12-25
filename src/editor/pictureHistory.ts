@@ -23,6 +23,8 @@ export interface IHand {
 	isDown: boolean;
 	/** Whether a field has the keyboard: what's typed or stepped in it is one step. */
 	isInField: boolean;
+	/** Whether what's held changes several settings at once: whichever they are, it's one drag. */
+	isOneStep?: boolean;
 }
 
 /** How many steps back it goes. */
@@ -53,12 +55,13 @@ export const changedBetween = (from: IPatternPicture, to: IPatternPicture) => [
 
 /**
  * The history with a new picture in it. A drag, or a field typed in, is one step for as long as it
- * goes on changing the same setting; a click is always a step of its own, so each Shuffle is.
+ * goes on changing the same setting (whatever it changes, for one that `isOneStep`); a click is
+ * always a step of its own, so each Shuffle is.
  */
 export const withPicture = (
 	history: IPictureHistory,
 	picture: IPatternPicture,
-	{ press, isDown, isInField }: IHand,
+	{ press, isDown, isInField, isOneStep }: IHand,
 ): IPictureHistory => {
 	const changed = changedBetween(history.picture, picture);
 	if (changed.length === 0) {
@@ -67,8 +70,8 @@ export const withPicture = (
 	const { step } = history;
 	const goesOn =
 		step?.press === press &&
-		(isDown || isInField) &&
-		changed.some((name) => step.changed.includes(name));
+		((isDown && isOneStep) ||
+			((isDown || isInField) && changed.some((name) => step.changed.includes(name))));
 	const before = history.past.at(-1);
 	if (goesOn && before && changedBetween(before, picture).length === 0) {
 		// Back where it began (a field's own Ctrl+Z, a slider put back): there's no step to undo.
@@ -79,6 +82,36 @@ export const withPicture = (
 		picture,
 		future: [],
 		step: { press, changed: goesOn ? [...new Set([...step.changed, ...changed])] : changed },
+	};
+};
+
+/** What a crop on the picture changes: a pattern's own, its keyframes, or a tile's. */
+const CROP_CHANGES = ["settings.crop", "motion", "grid.ownTiles"];
+
+/**
+ * The history once a crop that began at a picture is over. Kept, all that was dragged is one step;
+ * dropped, it's as if it had never begun. Null where something else was changed meanwhile, or what
+ * it began at was undone: the steps then stay as they are.
+ */
+export const croppedSince = (
+	history: IPictureHistory,
+	from: IPatternPicture,
+	isKept: boolean,
+): IPictureHistory | null => {
+	if (history.picture === from) {
+		return history;
+	}
+	const at = history.past.lastIndexOf(from);
+	const changed = changedBetween(from, history.picture);
+	if (at < 0 || changed.some((name) => !CROP_CHANGES.includes(name))) {
+		return null;
+	}
+	const isStep = isKept && changed.length > 0;
+	return {
+		past: history.past.slice(0, isStep ? at + 1 : at),
+		picture: isStep ? history.picture : from,
+		future: [],
+		step: null,
 	};
 };
 

@@ -451,9 +451,9 @@ const DrawChapter = () => (
 				cube's faces), so no two neighbors are alike. <b>Randomize</b>, in the dialog, is a whole
 				new pattern: its kind, its colors and every setting, and <b>Remix</b> throws new colors and
 				settings for the same kind. <b>Patterns</b>, beside the app's name at the top (or{" "}
-				<b>File → Patterns page</b>), is the same generator by itself, with a large picture to save
-				as PNG or SVG and a link that holds the pattern. <Kbd>Ctrl+Z</Kbd> takes back a throw you
-				didn't mean, there and in the editor.
+				<b>File → Patterns page</b>), leads to the same generator by itself, with a large picture to
+				save as PNG or SVG and a link that holds the pattern. <Kbd>Ctrl+Z</Kbd> takes back a throw
+				you didn't mean, there and in the editor.
 			</p>
 
 			<p>

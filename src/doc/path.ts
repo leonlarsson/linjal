@@ -4,11 +4,12 @@ import { round, type TVec } from "#/lib/math";
  * A path as the display list keeps it: move, line, cubic curve, close, and "O", a whole circle
  * by its centre and radius (dots and halftones are thousands of them, so it gets its own letter).
  * "D" is many marks alike: their outline, how large they are, and where each one's middle is, two
- * numbers a mark in one array, so a picture of twenty thousand specks is one entry, light to
+ * numbers a mark in one array (and how tall each is, for a "pill"), so a picture of twenty thousand specks is one entry, light to
  * keep and quick to hand from a worker to the page. "R" is many level lines (pixel art's rows),
- * three numbers a line: where it starts and ends across, and how far down it is.
+ * three numbers a line: where it starts and ends across, and how far down it is. The last of it says
+ * whether some lie right under others and touch, as pixel art's do, or all are lines by themselves.
  */
-export type TMarkOutline = "circle" | "square" | "diamond" | "cross";
+export type TMarkOutline = "circle" | "square" | "diamond" | "cross" | "pill";
 
 export type TSegment =
 	| ["M", number, number]
@@ -16,8 +17,8 @@ export type TSegment =
 	| ["C", number, number, number, number, number, number]
 	| ["Z"]
 	| ["O", number, number, number]
-	| ["D", TMarkOutline, number, Float64Array]
-	| ["R", Float32Array];
+	| ["D", TMarkOutline, number, Float64Array, height?: number]
+	| ["R", Float32Array, boolean];
 
 export type TPath = TSegment[];
 
@@ -34,8 +35,29 @@ export const polygonPath = (points: TVec[]): TPath => [
 	["Z"],
 ];
 
-/** The outline of one mark, `size` across, round its middle. */
-export const markPath = (outline: TMarkOutline, x: number, y: number, size: number): TPath => {
+/**
+ * How a pill's side runs from its tip to its widest: how far across the first of the curve's
+ * handles is and how far up the second, as shares of half its width and height. Its sides are all
+ * but straight and its ends taper.
+ */
+export const PILL_HANDLES = { across: 0.7, up: 0.9 };
+
+/** The four curves round a pill, from its top, as shares of half its width and height. */
+export const PILL_CURVES = [
+	[PILL_HANDLES.across, -1, 1, -PILL_HANDLES.up, 1, 0],
+	[1, PILL_HANDLES.up, PILL_HANDLES.across, 1, 0, 1],
+	[-PILL_HANDLES.across, 1, -1, PILL_HANDLES.up, -1, 0],
+	[-1, -PILL_HANDLES.up, -PILL_HANDLES.across, -1, 0, -1],
+] as const;
+
+/** The outline of one mark, `size` across and, for a pill, `height` tall, round its middle. */
+export const markPath = (
+	outline: TMarkOutline,
+	x: number,
+	y: number,
+	size: number,
+	height = size,
+): TPath => {
 	const r = size / 2;
 	switch (outline) {
 		case "circle":
@@ -51,6 +73,24 @@ export const markPath = (outline: TMarkOutline, x: number, y: number, size: numb
 				["M", x, y - r],
 				["L", x, y + r],
 			];
+		case "pill": {
+			const h = height / 2;
+			// Left open: a fill closes it, and closing thousands in one path is slow to draw.
+			return [
+				["M", x, y - h],
+				...PILL_CURVES.map(
+					([x1, y1, x2, y2, x3, y3]): TSegment => [
+						"C",
+						x + x1 * r,
+						y + y1 * h,
+						x + x2 * r,
+						y + y2 * h,
+						x + x3 * r,
+						y + y3 * h,
+					],
+				),
+			];
+		}
 	}
 };
 
@@ -79,9 +119,9 @@ export const withMarksDrawnOut = (path: TPath): TPath =>
 				if (segment[0] !== "D") {
 					return [segment];
 				}
-				const [, outline, size, spots] = segment;
+				const [, outline, size, spots, height] = segment;
 				return Array.from({ length: spots.length / 2 }, (_, i) =>
-					markPath(outline, spots[i * 2], spots[i * 2 + 1], size),
+					markPath(outline, spots[i * 2], spots[i * 2 + 1], size, height),
 				).flat();
 			})
 		: path;
@@ -130,6 +170,8 @@ export interface IPen {
 	circle: (x: number, y: number, r: number) => void;
 	/** A rectangle among many alike, by its corner: every file format has a short way to say one. */
 	rect: (x: number, y: number, width: number, height: number) => void;
+	/** A pill among many alike, by its middle: most of what says one is the same for each. */
+	pill: (x: number, y: number, width: number, height: number) => void;
 	/** A level line among many alike. */
 	row: (from: number, to: number, y: number) => void;
 }
@@ -157,10 +199,12 @@ export const walkPath = (path: TPath, pen: IPen) => {
 				pen.circle(segment[1], segment[2], segment[3]);
 				break;
 			case "D": {
-				const [, outline, size, spots] = segment;
+				const [, outline, size, spots, height = size] = segment;
 				for (let i = 0; i < spots.length; i += 2) {
 					if (outline === "square") {
 						pen.rect(spots[i] - size / 2, spots[i + 1] - size / 2, size, size);
+					} else if (outline === "pill") {
+						pen.pill(spots[i], spots[i + 1], size, height);
 					} else {
 						walkPath(markPath(outline, spots[i], spots[i + 1], size), pen);
 					}
@@ -182,6 +226,25 @@ export const walkPath = (path: TPath, pen: IPen) => {
 export const pathToSvg = (path: TPath, decimals = 2) => {
 	const n = (value: number) => String(round(value, decimals));
 	const parts: string[] = [];
+	const pillWays = new Map<string, string>();
+	/** The way round a pill from its top, each curve told from where the last one ended. */
+	const pillWay = (width: number, height: number) => {
+		const key = `${width} ${height}`;
+		let way = pillWays.get(key);
+		if (way === undefined) {
+			let [atX, atY] = [0, -1];
+			way = "";
+			for (const curve of PILL_CURVES) {
+				const steps = curve.map((value, i) =>
+					n(i % 2 === 0 ? ((value - atX) * width) / 2 : ((value - atY) * height) / 2),
+				);
+				way += `c${steps.join(" ")}`;
+				[atX, atY] = [curve[4], curve[5]];
+			}
+			pillWays.set(key, way);
+		}
+		return way;
+	};
 	walkPath(path, {
 		move: (x, y) => parts.push(`M${n(x)} ${n(y)}`),
 		line: (x, y) => parts.push(`L${n(x)} ${n(y)}`),
@@ -194,6 +257,8 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 			),
 		rect: (x, y, width, height) =>
 			parts.push(`M${n(x)} ${n(y)}h${n(width)}v${n(height)}h${n(-width)}Z`),
+		pill: (x, y, width, height) =>
+			parts.push(`M${n(x)} ${n(y - height / 2)}${pillWay(width, height)}`),
 		row: (from, to, y) => parts.push(`M${n(from)} ${n(y)}H${n(to)}`),
 	});
 	return parts.join("");

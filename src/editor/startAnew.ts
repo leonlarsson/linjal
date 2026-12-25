@@ -1,8 +1,8 @@
 import { APP_NAME } from "#/lib/app";
 
 import { FIRST_SIZE, firstPattern } from "./firstPatterns";
+import { lastPatternLink, rememberPattern } from "./patternInHand";
 import { type IPatternPicture, patternToLink, pictureAcross } from "./patternLink";
-import { lastPatternLink, rememberPatternPage } from "./persistence";
 import { MOST_STEPS, pageHistory, startHistory } from "./pictureHistory";
 import { keepTabSteps } from "./tabSteps";
 
@@ -54,7 +54,7 @@ export const startWithNewPattern = () => {
 	};
 	pageHistory.linked = linked && isWhole(linked) ? linked : null;
 	keepTabSteps();
-	rememberPatternPage(patternToLink(picture));
+	rememberPattern(patternToLink(picture));
 	if (window.location.hash) {
 		window.history.replaceState(window.history.state, "", window.location.pathname);
 	}

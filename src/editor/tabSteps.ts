@@ -1,4 +1,4 @@
-import { APP_NAME } from "#/lib/app";
+import { TAB_STEPS_KEY } from "#/lib/patternArrival";
 
 import { type IPatternPicture, patternFromLink, patternToLink } from "./patternLink";
 import { type IPictureHistory, MOST_STEPS, pageHistory } from "./pictureHistory";
@@ -6,11 +6,8 @@ import { type IPictureHistory, MOST_STEPS, pageHistory } from "./pictureHistory"
 /**
  * The patterns page's undo steps, kept for as long as the tab is, so loading the page again loses
  * nothing: each picture as its link, the one in hand and those nearest it. The browser itself
- * keeps only the pattern last shown (`rememberPatternPage()`), which is what a new tab opens on.
+ * keeps only the pattern last shown (`rememberPattern()`), which is what a new tab opens on.
  */
-
-/** Under the app's name, as everything it keeps is, so Delete everything finds it. */
-export const TAB_STEPS_KEY = `${APP_NAME.toLowerCase()}:patternSteps`;
 
 /**
  * How many letters of links the steps may take. A browser keeps about five million for a tab; a

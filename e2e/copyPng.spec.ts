@@ -109,7 +109,7 @@ test("the export dialog copies the frame and scale picked in it, and only a PNG"
 });
 
 test("a pattern is copied as a PNG from its Export menu", async ({ page }) => {
-	await page.goto("/patterns");
+	await page.goto("/patterns/edit");
 	const trigger = page.getByRole("button", { name: "Export", exact: true });
 	await expect(async () => {
 		await trigger.click();

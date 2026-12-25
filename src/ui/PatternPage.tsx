@@ -14,6 +14,7 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { allPlacedOf } from "#/doc/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishSheet";
 import { newDocOf } from "#/doc/makers";
+import { cropOf, whyNoCrop } from "#/doc/patternCrop";
 import {
 	motionAfterThrow,
 	type TPatternMotion,
@@ -24,6 +25,7 @@ import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import {
+	boxInsideMargin,
 	DEFAULT_PATTERN,
 	makePattern,
 	PATTERN_KINDS,
@@ -34,9 +36,16 @@ import type { TDoc } from "#/doc/schema";
 import { addressOfExample } from "#/editor/exampleLinks";
 import { FIRST_SIZE, firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
-import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
+import {
+	readPatternView,
+	readShowsHandles,
+	rememberPatternView,
+	rememberShowsHandles,
+	type TPatternView,
+} from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import { patternInHand } from "#/editor/patternInHand";
 import {
 	DEFAULT_GRID,
 	docOfPicture,
@@ -47,6 +56,7 @@ import {
 	MOST_PICTURE_SIDE,
 	patternFromLink,
 	patternToLink,
+	pictureAcross,
 	remixedGrid,
 	shuffledGrid,
 	tileAloneOf,
@@ -54,12 +64,7 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import { readSettingsMode, type TPatternSettings } from "#/editor/patterns";
-import {
-	lastPatternLink,
-	openOnArrival,
-	readKeptSoon,
-	rememberPatternPage,
-} from "#/editor/persistence";
+import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import {
 	historyFor,
 	type IPictureHistory,
@@ -70,7 +75,6 @@ import {
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { startWithNewPattern } from "#/editor/startAnew";
-import { type ITabSteps, readTabSteps, tabStepsKeeper } from "#/editor/tabSteps";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
@@ -83,15 +87,17 @@ import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanv
 import type { TWantedExport } from "#/render/exportFormat";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
 import type { IPatternLoop } from "#/render/patternLoop";
+import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
 import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
 import { usePainter } from "#/render/usePainter";
-import { usePatternList } from "#/render/usePatternList";
+import { pictureOfList, usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
+import { CropBar, CropOverlay, cropInWords, cropRoomAround, type ICropping } from "./CropOverlay";
 import { ExportDocDialog } from "./ExportDialog";
 import {
 	Button,
@@ -99,6 +105,7 @@ import {
 	Hint,
 	IconButton,
 	Menu,
+	MenuCheckboxItem,
 	MenuItem,
 	MenuPopup,
 	MenuSeparator,
@@ -124,6 +131,7 @@ import {
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
+import { type IPatternGripsProps, PatternGrips } from "./PatternGrips";
 import {
 	Finishes,
 	type IPatternMoves,
@@ -143,11 +151,13 @@ import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { useCopiedAddress } from "./useCopiedAddress";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from "./useMediaQuery";
+import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
+import { zoomOfWheel } from "./wheel";
 
 import styles from "./PatternPage.module.css";
 
@@ -234,11 +244,8 @@ const openingOf = (): IOpening => {
 		...FIRST_SIZE,
 	};
 	const fromLink = patternFromLink(window.location.hash, fallback);
-	const inTab: ITabSteps | null = pageHistory.history
-		? { history: pageHistory.history, linked: pageHistory.linked }
-		: readTabSteps(fallback);
-	const last = inTab ? null : patternFromLink(lastPatternLink(), fallback);
-	const history = inTab?.history ?? (last && startHistory(last));
+	const inHand = patternInHand(fallback);
+	const history = inHand?.history ?? null;
 	if (fromLink) {
 		// One picked on another page of the site is no link to go back to: undo has all there was.
 		const { isOfferedPattern, opensAt = 0 } = window.history.state ?? {};
@@ -253,7 +260,7 @@ const openingOf = (): IOpening => {
 	return {
 		history: history ?? startHistory(fallback),
 		fromLink,
-		linked: inTab?.linked ?? null,
+		linked: inHand?.linked ?? null,
 		startsAt: 0,
 	};
 };
@@ -428,6 +435,12 @@ interface IPreviewProps {
 	isHeld: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
+	/** The pattern (or a grid's picked tile) can be taken hold of on it, and what a drag there changes. */
+	grips?: Pick<IPatternGripsProps, "settings" | "onChange" | "onHold" | "onPick">;
+	/** The pattern (or a grid's picked tile) is being cropped, which is all that's done meanwhile. */
+	cropping?: ICropping;
+	/** Where the pattern has handles: whether they show, which is set in the zoom's menu. */
+	handles?: { areShown: boolean; onChange: (areShown: boolean) => void };
 	/** It's a tile that repeats: how many of its copies are looked at. */
 	tiles?: ITilesLook;
 }
@@ -442,6 +455,9 @@ const Preview = ({
 	isPlaying,
 	isHeld,
 	placing,
+	grips,
+	cropping,
+	handles,
 	tiles: tilesLook,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
@@ -458,7 +474,7 @@ const Preview = ({
 	/** Two fingers: as they were, and where the picture was, when the second landed. */
 	const pinch = useRef<IPinchStart | null>(null);
 	const [room, setRoom] = useState({ width: 0, height: 0 });
-	const [view, setView] = useState(FITTED);
+	const [lookedFrom, setView] = useState(FITTED);
 	const own = wholeSizeOf(picture);
 	// A tile with its copies is looked at as one picture of three by three, or as one without end.
 	const copies = tilesLook && tilesLook.shown !== "one" ? tilesLook : null;
@@ -476,6 +492,28 @@ const Preview = ({
 				),
 		0.001,
 	);
+	const isGrid = picture.grid.enabled;
+	const tiles = isGrid ? gridTilesOf(picture) : [];
+	const pickedPattern = pickedTile === null ? undefined : tiles[pickedTile];
+	const picked = pickedPattern?.box;
+	/** While it's cropped, the picture (or the tile) is seen whole with room round it; then as before. */
+	const viewToCrop = (): IPictureView => {
+		const box = picked ?? { minX: 0, minY: 0, maxX: whole.width, maxY: whole.height };
+		const around = cropRoomAround(room);
+		const at = Math.max(
+			Math.min(
+				(room.width - around * 2) / (box.maxX - box.minX),
+				(room.height - around * 2) / (box.maxY - box.minY),
+			),
+			0.001,
+		);
+		return {
+			zoom: at,
+			x: ((whole.width - box.minX - box.maxX) / 2) * at,
+			y: ((whole.height - box.minY - box.maxY) / 2) * at,
+		};
+	};
+	const view = cropping ? viewToCrop() : lookedFrom;
 	const zoom = view.zoom ?? fit;
 	const shownWidth = whole.width * zoom;
 	const shownHeight = whole.height * zoom;
@@ -532,17 +570,12 @@ const Preview = ({
 			event.preventDefault();
 			const box = element.getBoundingClientRect();
 			const at = { x: event.clientX - box.left, y: event.clientY - box.top };
-			const isMouseWheel =
-				event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
 			const { zoomAt: zoomNow, held: holdNow, view: viewNow } = latest.current;
-			if (event.ctrlKey || event.metaKey) {
-				zoomNow(at, Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)));
-			} else if (isMouseWheel && !event.shiftKey) {
-				zoomNow(at, Math.exp(-event.deltaY * 0.0018));
+			const { factor, by } = zoomOfWheel(event);
+			if (factor === null) {
+				setView(holdNow({ ...viewNow, x: viewNow.x - by[0], y: viewNow.y - by[1] }));
 			} else {
-				const dx = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
-				const dy = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
-				setView(holdNow({ ...viewNow, x: viewNow.x - dx, y: viewNow.y - dy }));
+				zoomNow(at, factor);
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
@@ -551,24 +584,28 @@ const Preview = ({
 			element.removeEventListener("wheel", onWheel);
 		};
 	}, []);
-	useHotkeys([
-		{
-			hotkey: "Mod+0",
-			callback: () => setView(FITTED),
-			options: { meta: { name: "Fit picture" } },
-		},
-		{ hotkey: "Mod+1", callback: () => zoomTo(1), options: { meta: { name: "Actual size" } } },
-		{
-			hotkey: "Mod+=",
-			callback: () => zoomTo(zoom * ZOOM_STEP),
-			options: { meta: { name: "Zoom in" } },
-		},
-		{
-			hotkey: "Mod+-",
-			callback: () => zoomTo(zoom / ZOOM_STEP),
-			options: { meta: { name: "Zoom out" } },
-		},
-	]);
+	useHotkeys(
+		[
+			{
+				hotkey: "Mod+0",
+				callback: () => setView(FITTED),
+				options: { meta: { name: "Fit picture" } },
+			},
+			{ hotkey: "Mod+1", callback: () => zoomTo(1), options: { meta: { name: "Actual size" } } },
+			{
+				hotkey: "Mod+=",
+				callback: () => zoomTo(zoom * ZOOM_STEP),
+				options: { meta: { name: "Zoom in" } },
+			},
+			{
+				hotkey: "Mod+-",
+				callback: () => zoomTo(zoom / ZOOM_STEP),
+				options: { meta: { name: "Zoom out" } },
+			},
+		],
+		// They zoom the pattern then (`CropOverlay`).
+		{ enabled: !cropping },
+	);
 	useArrows(canvas, {
 		name: "Move view",
 		onMove: (dx, dy) =>
@@ -577,7 +614,6 @@ const Preview = ({
 	// Another number of tiles is another picture: seen whole first.
 	const tilesShown = tilesLook?.shown;
 	useEffect(() => setView(FITTED), [tilesShown]);
-	const isGrid = picture.grid.enabled;
 	// Each copy on whole pixels of the screen, so the picture of nine is a hair off its size.
 	const sharpness = window.devicePixelRatio;
 	const tile = copies && wholeTile(own, zoom * sharpness, copies.layout);
@@ -706,8 +742,93 @@ const Preview = ({
 		copies?.layout,
 		copies?.showsEdges,
 	]);
-	const tiles = isGrid ? gridTilesOf(picture) : [];
-	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
+	// Dragged on the picture, a pattern that takes long to draw is moved as it was last meanwhile.
+	// After every drawing, and after each change that has none yet.
+	const follower = useRef(newPictureFollower());
+	const [isGripped, setIsGripped] = useState(false);
+	useLayoutEffect(() => {
+		const shown = canvas.current;
+		const drawn = isPainted ? painter.paintedNow()?.picture : list && pictureOfList(list);
+		if (!(isGripped || cropping) || !shown || !drawn || loop || isGrid || copies) {
+			follower.current.stop();
+			return;
+		}
+		follower.current.follow({
+			canvas: shown,
+			picture,
+			drawn,
+			whole,
+			placing: {
+				x: Math.round(left * sharpness),
+				y: Math.round(top * sharpness),
+				scale: zoom * sharpness,
+			},
+		});
+	});
+	// The pattern that's taken hold of: the one there is, a grid's picked tile, or the tile in the
+	// middle of its copies.
+	const gripSize = picked
+		? { width: picked.maxX - picked.minX, height: picked.maxY - picked.minY }
+		: own;
+	const gripArea = picked
+		? {
+				left: frame.left + picked.minX * zoom,
+				top: frame.top + picked.minY * zoom,
+				width: gripSize.width * zoom,
+				height: gripSize.height * zoom,
+			}
+		: isGrid
+			? null
+			: copies
+				? {
+						left: frame.left + frame.width / 3,
+						top: frame.top + frame.height / 3,
+						width: frame.width / 3,
+						height: frame.height / 3,
+					}
+				: frame;
+	/** What's inside the pattern's margin, which it's cropped to, and where that's shown. */
+	const cropRoom = useMemo(() => {
+		const { width, height } = gripSize;
+		const margin = (picked ? tiles[pickedTile ?? 0] : picture.settings).margin;
+		const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
+		return { box, size: { width: box.maxX - box.minX, height: box.maxY - box.minY } };
+	}, [gripSize.width, gripSize.height, picture, pickedTile]);
+	/** The pattern that's cropped as a picture of its own: a tile is one, as large as it is there. */
+	const patternToCrop = useMemo(() => {
+		if (!pickedPattern) {
+			return pictureAcross(picture.settings, own);
+		}
+		const { box: _place, ...settings } = pickedPattern;
+		return pictureAcross({ ...settings, finishes: [] }, gripSize);
+	}, [picture, pickedTile]);
+	/**
+	 * A finger lands on the picture, or on something over it. True where it's the only one; a second
+	 * makes it a pinch, which zooms and moves the picture, whatever the first was on.
+	 */
+	const landFinger = (event: Pick<PointerEvent, "pointerId" | "clientX" | "clientY">) => {
+		const shown = canvas.current;
+		if (!shown) {
+			return true;
+		}
+		const box = shown.getBoundingClientRect();
+		fingers.current.set(event.pointerId, [event.clientX - box.left, event.clientY - box.top]);
+		if (fingers.current.size === 1) {
+			return true;
+		}
+		if (fingers.current.size === 2) {
+			for (const id of fingers.current.keys()) {
+				shown.setPointerCapture(id);
+			}
+			pinch.current = {
+				...spanOf(fingers.current),
+				zoom,
+				offset: [room.width / 2 + view.x, room.height / 2 + view.y],
+			};
+			drag.current = null;
+		}
+		return false;
+	};
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
 	const tileButtons = useRef<HTMLDivElement>(null);
@@ -728,7 +849,20 @@ const Preview = ({
 		<div className={styles.preview}>
 			{placing && <PlacingBar placing={placing} />}
 
-			<div ref={stage} className={styles.stage} data-holds-canvas="">
+			<div
+				ref={stage}
+				className={styles.stage}
+				data-holds-canvas=""
+				// Where each finger is, whatever it's on: heard before what it's on hears of it.
+				onPointerMoveCapture={({ pointerId, clientX, clientY, currentTarget }) => {
+					if (fingers.current.has(pointerId)) {
+						const box = currentTarget.getBoundingClientRect();
+						fingers.current.set(pointerId, [clientX - box.left, clientY - box.top]);
+					}
+				}}
+				onPointerUpCapture={({ pointerId }) => fingers.current.delete(pointerId)}
+				onPointerCancelCapture={({ pointerId }) => fingers.current.delete(pointerId)}
+			>
 				<canvas
 					ref={canvas}
 					className={styles.picture}
@@ -743,37 +877,15 @@ const Preview = ({
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
-						if (event.pointerType === "touch") {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							// A second finger makes it a pinch: it zooms and moves, and picks no tile.
-							if (fingers.current.size === 2) {
-								pinch.current = {
-									...spanOf(fingers.current),
-									zoom,
-									offset: [room.width / 2 + view.x, room.height / 2 + view.y],
-								};
-								drag.current = null;
-								return;
-							}
-							if (fingers.current.size > 2 || pinch.current) {
-								return;
-							}
+						if (event.pointerType === "touch" && !landFinger(event)) {
+							return;
 						}
 						drag.current = { fromX: event.clientX, fromY: event.clientY, view, moved: false };
 					}}
 					onPointerMove={(event) => {
 						const pinched = pinch.current;
-						if (event.pointerType === "touch" && fingers.current.has(event.pointerId)) {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							if (pinched && fingers.current.size >= 2) {
+						if (pinched) {
+							if (fingers.current.size >= 2 && fingers.current.has(event.pointerId)) {
 								// Placed by the picture's middle, which is what the view's x and y move.
 								const { zoom: next, offset } = pinchedTo(pinched, fingers.current, ZOOM_RANGE);
 								setView(
@@ -783,10 +895,7 @@ const Preview = ({
 										y: offset[1] - room.height / 2,
 									}),
 								);
-								return;
 							}
-						}
-						if (pinched) {
 							return;
 						}
 						const grabbed = drag.current;
@@ -802,7 +911,6 @@ const Preview = ({
 						setView(held({ zoom, x: grabbed.view.x + dx, y: grabbed.view.y + dy }));
 					}}
 					onPointerUp={(event) => {
-						fingers.current.delete(event.pointerId);
 						// What's left of a pinch, until every finger is off, is neither a drag nor a pick.
 						if (pinch.current) {
 							if (fingers.current.size === 0) {
@@ -820,7 +928,7 @@ const Preview = ({
 						const x = (event.clientX - bounds.left - left) / zoom;
 						const y = (event.clientY - bounds.top - top) / zoom;
 						if (placing) {
-							const at = shareInPicture(placing.margin, whole, [x, y]);
+							const at = shareInPicture(placing, whole, [x, y]);
 							if (at) {
 								placing.onAdd(...at);
 							}
@@ -831,8 +939,7 @@ const Preview = ({
 						);
 						onPickTile?.(index < 0 ? null : index);
 					}}
-					onPointerCancel={(event) => {
-						fingers.current.delete(event.pointerId);
+					onPointerCancel={() => {
 						if (fingers.current.size === 0) {
 							pinch.current = null;
 						}
@@ -881,24 +988,69 @@ const Preview = ({
 
 					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
 				</div>
+
+				{grips && gripArea && !placing && !cropping && room.width > 0 && (
+					<PatternGrips
+						// Another tile is another pattern: nothing of how the last one lay is kept.
+						key={pickedTile ?? "one"}
+						{...grips}
+						picture={gripSize}
+						area={gripArea}
+						room={room}
+						onFinger={landFinger}
+						onHold={(isHeldNow, isDropped) => {
+							setIsGripped(isHeldNow);
+							grips.onHold(isHeldNow, isDropped);
+						}}
+					/>
+				)}
+
+				{cropping && gripArea && room.width > 0 && (
+					<CropOverlay
+						cropping={cropping}
+						picture={patternToCrop}
+						room={room}
+						whole={gripArea}
+						size={cropRoom.size}
+						frame={{
+							left: gripArea.left + (cropRoom.box.minX * gripArea.width) / gripSize.width,
+							top: gripArea.top + (cropRoom.box.minY * gripArea.height) / gripSize.height,
+							width: (cropRoom.size.width * gripArea.width) / gripSize.width,
+							height: (cropRoom.size.height * gripArea.height) / gripSize.height,
+						}}
+					/>
+				)}
 			</div>
 
-			<BottomBar
-				start={controls}
-				middle={player}
-				end={
-					<ZoomControls
-						zoom={zoom}
-						levels={ZOOMS}
-						onZoomTo={zoomTo}
-						onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
-						onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
-						onFit={() => setView(FITTED)}
-						isFitted={isFitted}
-						fitLabel="Fit picture"
-					/>
-				}
-			/>
+			{cropping ? (
+				<CropBar cropping={cropping} size={cropRoom.size} />
+			) : (
+				<BottomBar
+					start={controls}
+					middle={player}
+					end={
+						<ZoomControls
+							zoom={zoom}
+							levels={ZOOMS}
+							onZoomTo={zoomTo}
+							onZoomIn={() => zoomTo(zoom * ZOOM_STEP)}
+							onZoomOut={() => zoomTo(zoom / ZOOM_STEP)}
+							onFit={() => setView(FITTED)}
+							isFitted={isFitted}
+							fitLabel="Fit picture"
+							more={
+								handles && (
+									<MenuCheckboxItem
+										label="Show handles"
+										checked={handles.areShown}
+										onCheckedChange={handles.onChange}
+									/>
+								)
+							}
+						/>
+					}
+				/>
+			)}
 		</div>
 	);
 };
@@ -916,6 +1068,41 @@ const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
 	fitsInCanvas(whole.width * scale, whole.height * scale);
 
 /** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
+const isCropTrack = ({ property }: { property: string }) => property.startsWith("crop.");
+
+/** A picture with its pattern (or a tile's) in it as another had it, whatever else has changed since. */
+const withCropOf = (
+	from: IPatternPicture,
+	picture: IPatternPicture,
+	tile: number | null,
+): IPatternPicture => {
+	const { settings, grid, motion } = picture;
+	if (tile !== null) {
+		const was = tileSettingsOf(from.grid, tile);
+		const own = { ...tileSettingsOf(grid, tile), crop: was.crop };
+		const { [tile]: _own, ...others } = grid.ownTiles;
+		// One that was the grid's own throw is that again.
+		const isThrown = !from.grid.ownTiles[tile] && JSON.stringify(own) === JSON.stringify(was);
+		return {
+			...picture,
+			grid: { ...grid, ownTiles: isThrown ? others : { ...others, [tile]: own } },
+		};
+	}
+	return {
+		...picture,
+		settings: { ...settings, crop: from.settings.crop },
+		...(motion && {
+			motion: {
+				...motion,
+				tracks: [
+					...motion.tracks.filter((track) => !isCropTrack(track)),
+					...(from.motion?.tracks.filter(isCropTrack) ?? []),
+				],
+			},
+		}),
+	};
+};
+
 const nameOfPicture = (picture: IPatternPicture) =>
 	picture.grid.enabled
 		? "Grid"
@@ -1168,7 +1355,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
 			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
 			onClose={close}
-			onEdit={() => void navigate({ to: "/patterns", hash: patternToLink(picture) })}
+			onEdit={() => void navigate({ to: "/patterns/edit", hash: patternToLink(picture) })}
 		/>
 	);
 };
@@ -1312,7 +1499,7 @@ export const PatternPage = ({ sharedId }: IPatternPageProps) => {
 const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	const navigate = useNavigate();
 	const [opening] = useState(openingOf);
-	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy } =
+	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, stepBy, endCrop } =
 		usePictureHistory(opening.history, pageHistory);
 	// The pattern as a link opened in this tab had it, so changes can be taken back to it.
 	const [linkedPicture, setLinkedPicture] = useState(opening.linked);
@@ -1457,6 +1644,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 					// Light falls on all of the picture, its margin too where it's filled.
 					margin:
 						placedList.id === "lamps" ? unfinishedMarginOf(shownSettings) : shownSettings.margin,
+					crop: placedList.id === "lamps" ? null : cropOf(shownSettings),
 					pickedId: pickedPlaceIds[placedList.id] ?? null,
 					onPick: (id) => pickPlace(placedList.id, id),
 					adding,
@@ -1490,33 +1678,14 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 			// A browser that keeps nothing still resizes for this visit.
 		}
 	};
-	// The pattern in view is kept in this browser, so a later visit opens on it, and the address
-	// stays clean: a link that brought one is taken off once it's applied.
+	usePatternKept({ past, picture, future, linked: linkedPicture });
+	// The address stays clean: a link that brought a pattern is taken off once it's applied.
 	// Copy link makes the link to send.
 	useEffect(() => {
-		rememberPatternPage(patternToLink(picture));
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
 	}, [picture]);
-	// All the examples are opened once (`PatternExamples`), not each time the page is loaded again.
-	useEffect(() => {
-		if (window.history.state?.opensExamples) {
-			const { opensExamples: _done, ...state } = window.history.state;
-			window.history.replaceState(state, "", window.location.pathname);
-		}
-	}, []);
-	// The steps to it are kept for the tab, so loading the page again comes back to them.
-	const keeper = useRef<ReturnType<typeof tabStepsKeeper> | null>(null);
-	useEffect(() => {
-		const made = tabStepsKeeper();
-		keeper.current = made;
-		return made.stop;
-	}, []);
-	useEffect(() => {
-		pageHistory.linked = linkedPicture;
-		keeper.current?.soon();
-	}, [past, picture, future, linkedPicture]);
 	const kindInHand = kindOfPicture(picture);
 	const kindName = kindInHand && patternKindOf(kindInHand).name;
 	// An example just as it came has a page of its own.
@@ -1579,6 +1748,67 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 		void navigate({ to: "/" });
 	};
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
+	const [showsHandles, setShowsHandles] = useState(readShowsHandles);
+	// The picture as it was when something on it was taken hold of, for a drag that's dropped.
+	const heldFrom = useRef<IPatternPicture | null>(null);
+	const grips: IPreviewProps["grips"] = {
+		settings: tileSettings ?? shownSettings,
+		onChange: tile === null ? changeSettings : (next) => setTile(tile, next),
+		// A pattern that moves waits where it is meanwhile, and goes on from there.
+		onHold: (isHeldNow, isDropped) => {
+			setHeld(isHeldNow);
+			if (isHeldNow) {
+				heldFrom.current = picture;
+			} else if (isDropped && heldFrom.current) {
+				setPicture(heldFrom.current);
+			}
+		},
+		onPick: pickPlace,
+	};
+	// Cropped on the picture itself: how it was when that began, to be put back to.
+	const [croppedFrom, setCroppedFrom] = useState<IPatternPicture | null>(null);
+	const cropButton = useRef<HTMLButtonElement>(null);
+	const inHand = tileSettings ?? shownSettings;
+	const cropOff =
+		!grid.enabled && view === "variations"
+			? "Variations show six patterns at once. Pick One to crop yours."
+			: grid.enabled && tile === null
+				? "Click a pattern in the picture to crop it"
+				: whyNoCrop(inHand);
+	const stopCropping = () => {
+		setCroppedFrom(null);
+		setHeld(false);
+	};
+	useEffect(() => {
+		if (croppedFrom) {
+			stopCropping();
+		}
+	}, [grid.enabled, tile, settings.kind, view, placingIn, cropOff === null]);
+	const cropping: ICropping | undefined =
+		croppedFrom && !cropOff
+			? {
+					crop: inHand.crop,
+					onChange: (crop) => grips.onChange({ ...inHand, crop }),
+					onDone: () => {
+						endCrop(croppedFrom, true);
+						stopCropping();
+					},
+					onCancel: () => {
+						endCrop(croppedFrom, false, () => setPicture(withCropOf(croppedFrom, picture, tile)));
+						stopCropping();
+					},
+				}
+			: undefined;
+	// The keyboard goes back to the button that began it, which was away meanwhile.
+	const isCropping = cropping !== undefined;
+	const wasCropping = useRef(false);
+	useEffect(() => {
+		if (wasCropping.current && !isCropping && document.activeElement === document.body) {
+			cropButton.current?.focus({ preventScroll: true });
+		}
+		wasCropping.current = isCropping;
+	}, [isCropping]);
+	const crop = cropOff ? null : cropOf(inHand);
 	// Each of the variations is shown as one tile.
 	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
@@ -1587,6 +1817,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 	const pictureControls = (
 		<div
 			className={styles.controls}
+			data-is-crowded=""
 			data-has-tiles={tilesShown ? "" : undefined}
 			data-moves={player ? "" : undefined}
 		>
@@ -1652,6 +1883,32 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 				</div>
 			</Popover>
 
+			<Tooltip label="Choose the part of the pattern that shows: move, zoom and turn it. The picture keeps its size.">
+				<span className={styles.shows}>
+					<Button
+						ref={cropButton}
+						size="sm"
+						icon="crop"
+						disabled={!!cropOff}
+						disabledReason={cropOff ?? undefined}
+						onClick={() => {
+							setPlacingIn(null);
+							setCroppedFrom(picture);
+							// A pattern that moves waits where it is meanwhile.
+							setHeld(true);
+						}}
+					>
+						<span className={styles.actionName}>Crop</span>
+
+						{crop && (
+							<span className={styles.cropShown}>
+								{` · ${cropInWords(crop, tile === null ? picture : fullTileOf(picture))}`}
+							</span>
+						)}
+					</Button>
+				</span>
+			</Tooltip>
+
 			<Tooltip label="One pattern, that pattern among six variations to choose from, or a grid of tiles with a different one in each">
 				<span className={styles.shows}>
 					<Segmented
@@ -1693,7 +1950,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 						<>
 							<h1 className={styles.title}>Patterns</h1>
 
-							<PageSwitch current="patterns" />
+							<PageSwitch current="generator" />
 
 							{/* On a phone the cup is at the right of the name's row. */}
 							{isNarrow && (
@@ -2024,6 +2281,15 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 								isPlaying={isPlaying}
 								isHeld={isHeld}
 								placing={placing}
+								grips={showsHandles && (tile !== null || !grid.enabled) ? grips : undefined}
+								cropping={cropping}
+								handles={{
+									areShown: showsHandles,
+									onChange: (shows) => {
+										setShowsHandles(shows);
+										rememberShowsHandles(shows);
+									},
+								}}
 								tiles={tilesLook}
 							/>
 						)}

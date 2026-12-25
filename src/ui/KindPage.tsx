@@ -1,4 +1,4 @@
-import { Link, useHydrated, useLocation, useNavigate } from "@tanstack/react-router";
+import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
@@ -14,6 +14,7 @@ import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
+import { ByWidth } from "./ByWidth";
 import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
 import { Button, PageButton, TooltipProvider } from "./kit";
@@ -23,6 +24,7 @@ import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useIsNear, useIsSeen } from "./useIsNear";
 import { useMediaQuery } from "./useMediaQuery";
+import { usePatternInAddress } from "./usePatternInAddress";
 import { usePatternPlayback } from "./usePatternPlayback";
 
 import styles from "./KindPage.module.css";
@@ -233,12 +235,6 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
  */
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const isInBrowser = useHydrated();
-	const navigate = useNavigate();
-	// Not the hash of a link just followed from here, which is on the address before this goes.
-	const hash = useLocation({
-		select: ({ pathname, hash }) => (pathname.startsWith("/patterns/") ? hash : ""),
-	});
-	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const [isOn, setOn] = useState(false);
 	const hero = useRef<HTMLDivElement>(null);
@@ -252,12 +248,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const moves = opening.example.seconds > 0;
 	// It's still until Play is pressed, however quick the computer. Then it plays while it's seen.
 	const isPlaying = moves && isOn && isHeroSeen;
-	// A pattern after the # is for the generator, which these addresses once were.
-	useEffect(() => {
-		if (hash) {
-			void navigate({ to: "/patterns", hash, replace: true });
-		}
-	}, [hash]);
+	usePatternInAddress();
 	return (
 		<TooltipProvider>
 			<div className={styles.bar}>
@@ -266,7 +257,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					linksToEditor
 					narrow="ends"
 					lead={<PageSwitch current={null} />}
-					trail={<SupportLink isCompact={isSmall} />}
+					trail={<ByWidth phone={<SupportLink isCompact />} wide={<SupportLink />} />}
 				/>
 			</div>
 
@@ -325,7 +316,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 								Other kinds
 							</h2>
 
-							<PageButton to="/patterns">Open pattern generator</PageButton>
+							<PageButton to="/patterns/edit">Open pattern generator</PageButton>
 						</div>
 
 						<div className={styles.kinds}>

@@ -155,6 +155,50 @@ const GLOWING = {
 	},
 };
 
+/** A light that goes over a picture inside a mask, and adds to what's under both. */
+const MASKED = {
+	id: "masked",
+	width: 480,
+	height: 270,
+	shapes: [
+		["under", 0, 0, 480, 270, "#203060", "normal"],
+		["mask", 90, 40, 300, 190, "#402010", "normal"],
+		["light", 60, 80, 200, 110, "#20a050", "screen"],
+	].map(([id, x, y, width, height, color, blend]) => {
+		const [left, top, right, foot] = [x, y, Number(x) + Number(width), Number(y) + Number(height)];
+		const corners = [
+			[left, top],
+			[right, top],
+			[right, foot],
+			[left, foot],
+		];
+		return {
+			id,
+			blend,
+			groupId: id === "under" ? null : "masked",
+			points: corners.map(([x, y], i) => ({ id: `p${i}`, x, y })),
+			edges: corners.map((_, i) => ({ id: `e${i}`, a: `p${i}`, b: `p${(i + 1) % 4}` })),
+			fill: { kind: "solid", color },
+		};
+	}),
+	groups: [{ id: "masked", isClipped: true }],
+	animation: {
+		duration: 2,
+		tracks: [
+			{
+				id: "going",
+				shapeId: "light",
+				property: "transform.x",
+				keys: [
+					{ id: "k0", time: 0, value: 0 },
+					{ id: "k1", time: 1, value: 160 },
+					{ id: "k2", time: 2, value: 0 },
+				],
+			},
+		],
+	},
+};
+
 const SMALL: Pick<ISource, "size"> = { size: [480, 270] };
 
 /** Specks fall a little differently in a browser's own picture of them. */
@@ -165,6 +209,7 @@ for (const [name, source, mostBytes, mostOff = 1] of [
 	["the Light Show template", { starter: "light-show" }, 1_200_000],
 	["a pattern that turns", { example: "rotor" }, 40_000],
 	["a shape that glows and fades at once", { doc: GLOWING }, 5_000],
+	["a light that blends inside a mask", { doc: MASKED }, 5_000],
 	["a city by night", { example: "round-the-clock", ...SMALL }, 4_000_000],
 	["rows of pixels", { example: "night-crossing", ...SMALL }, 1_000_000],
 	[

@@ -1,5 +1,6 @@
 import { clamp } from "#/lib/math";
 
+import { finestScreenSize } from "./finishScreen";
 import {
 	freeIdIn,
 	type IItemList,
@@ -15,6 +16,7 @@ import {
 	FinishLampSchema,
 	FinishSchema,
 	MOST_FINISHES,
+	type TDoc,
 	type TFinish,
 	type TFinishKind,
 	type TPattern,
@@ -36,6 +38,8 @@ export interface IFinishColor {
 	name: string;
 	hint: string;
 	auto?: string;
+	/** Whether the finish has no use for it as it is, so it isn't shown. */
+	isLeftOut?: (finish: TFinish) => boolean;
 }
 
 interface IFinishKind<K extends TFinishKind> {
@@ -217,6 +221,52 @@ const KINDS: { [K in TFinishKind]: IFinishKind<K> } = {
 		throws: "Shuffle cracks",
 		textOf: ({ columns, rows }) => `${columns} × ${rows}`,
 	},
+	screen: {
+		name: "Screen",
+		hint: "Shows the picture as a screen does from close by, in short upright strokes of light.",
+		settings: [
+			amount(
+				"size",
+				"Row height",
+				"How high a row of strokes is. It grows with the picture, so it looks the same at every size.",
+				[6, 120, 1],
+			),
+			{
+				type: "choice",
+				path: "tube",
+				name: "Light",
+				hint: "Red, green and blue strokes that make every color between them, or strokes of one color.",
+				options: [
+					{ value: "color", label: "RGB" },
+					{ value: "mono", label: "One color" },
+				],
+				thrown: [],
+			},
+			share("fringeDrop", "Color drop", "How much lower each color sits than the last.", {
+				max: 60,
+				isLeftOut: ({ tube }) => tube === "mono",
+			}),
+			share("brightness", "Brightness", "How bright the screen is set.", { min: -100 }),
+			share("contrast", "Contrast", "How far light and dark are parted."),
+			share("screenGlow", "Screen glow", "How much the glass glows where the picture is dark."),
+			share("halo", "Halo", "How far bright strokes light the glass round them."),
+			share("swell", "Swell", "How much longer and wider a bright stroke is than a dim one."),
+			share("cellWidth", "Cell width", "How wide a cell of strokes is, next to a row's height.", {
+				min: 15,
+			}),
+			share("stagger", "Stagger", "How much lower every other cell sits: 100% is half a row."),
+		],
+		colors: [
+			{
+				path: "tubeColor",
+				name: "Light color",
+				hint: "The color of the strokes.",
+				isLeftOut: (finish) => finish.kind === "screen" && finish.tube === "color",
+			},
+			{ path: "screenColor", name: "Glass color", hint: "The screen where there's no light." },
+		],
+		textOf: ({ size, tube }) => `${size} high${tube === "mono" ? ", one color" : ""}`,
+	},
 };
 
 const FINISH_KINDS = Object.keys(KINDS) as TFinishKind[];
@@ -227,11 +277,35 @@ const kindOf = (kind: TFinishKind) => KINDS[kind] as unknown as IFinishKind<TFin
 export const finishNameOf = ({ kind }: Pick<TFinish, "kind">) => KINDS[kind].name;
 export const finishTextOf = (finish: TFinish) => kindOf(finish.kind).textOf(finish);
 export const finishThrowOf = ({ kind }: TFinish) => KINDS[kind].throws;
-export const finishColorsOf = ({ kind }: TFinish) => KINDS[kind].colors;
+export const finishColorsOf = (finish: TFinish) =>
+	KINDS[finish.kind].colors.filter((one) => !one.isLeftOut?.(finish));
 
-/** What a finish is set by: those that only move something, where motion is set alone. */
-export const finishSettingsOf = ({ kind }: TFinish, showsMotion: boolean): TOwnSetting<TFinish>[] =>
-	kindOf(kind).settings.filter((one) => showsMotion || !one.isForMotion) as TOwnSetting<TFinish>[];
+/**
+ * What a finish is set by: those that only move something, where motion is set alone. On a picture
+ * of a size, a screen's rows start at the finest there can be on it.
+ */
+export const finishSettingsOf = (
+	finish: TFinish,
+	showsMotion: boolean,
+	pictureSize?: { width: number; height: number },
+): TOwnSetting<TFinish>[] => {
+	const all = kindOf(finish.kind).settings.filter((one) => showsMotion || !one.isForMotion);
+	const shown =
+		finish.kind === "screen" && pictureSize
+			? all.map((one) =>
+					one.type === "number" && one.path === "size"
+						? { ...one, min: Math.max(one.min, finestScreenSize(finish, pictureSize)) }
+						: one,
+				)
+			: all;
+	return shown as TOwnSetting<TFinish>[];
+};
+
+/** Whether anything in a document is shown on a screen, all new in every frame. */
+export const hasScreenFinish = ({ shapes }: Pick<TDoc, "shapes">) =>
+	shapes.some(
+		({ finish, isHidden }) => !isHidden && finish?.finishes.some(({ kind }) => kind === "screen"),
+	);
 
 /** What a search finds the finishes by: their names and those of their settings. */
 export const FINISH_WORDS = FINISH_KINDS.flatMap((kind) => [
@@ -285,12 +359,14 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 				? { columns: 3, rows: 3 }
 				: kind === "glow"
 					? { reach: 160 }
-					: {};
+					: kind === "screen"
+						? { size: 60 }
+						: {};
 	return FinishSchema.parse({
 		...KINDS[kind].startsWith,
 		...more,
 		...(kind === "light" && { lamps: [newLamp([])] }),
-		...(kind !== "glow" && { seed: alike.length + 1 }),
+		...(kind !== "glow" && kind !== "screen" && { seed: alike.length + 1 }),
 		id: freeIdIn(finishes, kind),
 		kind,
 	});

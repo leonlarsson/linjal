@@ -423,12 +423,8 @@ export const quiltIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 
 const GOLDEN = (1 + Math.sqrt(5)) / 2;
 
-/**
- * A Penrose tiling of thick and thin rhombs, which never repeats: ten triangles round the
- * middle halved again and again in the golden ratio, and each two that share a long side
- * made one rhomb.
- */
-export const penroseIn = ({ box, size, angle, center }: TPatternOptions): IMesh => {
+/** How far out from its middle a Penrose tiling begins, and how often that's halved for its size. */
+const halvingOf = ({ box, size, center }: Pick<TPatternOptions, "box" | "size" | "center">) => {
 	const middle = atShareOf(box, center);
 	const far =
 		(Math.max(
@@ -439,6 +435,23 @@ export const penroseIn = ({ box, size, angle, center }: TPatternOptions): IMesh 
 	const edge = sizeFor(box, size, 1.6);
 	// Each halving makes the rhombs a golden ratio smaller and about 2.6 times as many.
 	const halvings = Math.min(Math.max(Math.ceil(Math.log(far / edge) / Math.log(GOLDEN)), 1), 11);
+	return { middle, far, halvings };
+};
+
+/** The largest size a Penrose tiling is still at its finest at: one more and it's halved once less. */
+export const finestPenrose = (options: TPatternOptions) => {
+	const { far, halvings } = halvingOf({ ...options, size: 0 });
+	return Math.floor(far / GOLDEN ** (halvings - 1));
+};
+
+/**
+ * A Penrose tiling of thick and thin rhombs, which never repeats: ten triangles round the
+ * middle halved again and again in the golden ratio, and each two that share a long side
+ * made one rhomb.
+ */
+export const penroseIn = (options: TPatternOptions): IMesh => {
+	const { box, angle } = options;
+	const { middle, far, halvings } = halvingOf(options);
 	type TTriangle = [number, TVec, TVec, TVec];
 	const turn = degToRad(angle);
 	let triangles: TTriangle[] = Array.from({ length: 10 }, (_, i): TTriangle => {

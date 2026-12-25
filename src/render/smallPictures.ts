@@ -5,7 +5,14 @@ import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { renderToCanvas } from "./drawCanvas";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
-import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
+import {
+	type IPiece,
+	type IPieceWork,
+	type ITrack,
+	type ITrackWork,
+	makePiece,
+	makeTrack,
+} from "./patternPieces";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -29,6 +36,14 @@ export interface IFileWork {
 	width: number;
 }
 
+/** The pattern in hand, all of it, as the patterns' start page shows it. */
+export interface IWholeWork {
+	kind: "whole";
+	picture: IPatternPicture;
+	/** How wide to draw it, in pixels. */
+	width: number;
+}
+
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
 export interface ISwatchWork {
 	kind: "swatch";
@@ -41,7 +56,14 @@ export interface ISwatchWork {
  * What a pool is asked to make: one of those, a frame of a pattern that plays (`patternFrame.ts`),
  * or a piece of the pattern in hand for its settings (`patternPieces.ts`).
  */
-export type TPictureWork = IVariationWork | IFileWork | ISwatchWork | IFrameWork | IPieceWork;
+export type TPictureWork =
+	| IVariationWork
+	| IFileWork
+	| IWholeWork
+	| ISwatchWork
+	| IFrameWork
+	| IPieceWork
+	| ITrackWork;
 
 export const makeVariation = ({ picture, width }: IVariationWork): Promise<IVariationPicture> =>
 	drawVariation(picture, width);
@@ -65,13 +87,18 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	return blob;
 };
 
+export const makeWhole = ({ picture, width }: IWholeWork): Promise<ImageBitmap> => {
+	const list = buildDisplayList(docOfPicture(picture), 0);
+	return createImageBitmap(renderToCanvas(list, width / list.width));
+};
+
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
 	const { maxX: width, maxY: height } = options.box;
 	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
 	return createImageBitmap(renderToCanvas(list, scale));
 };
 
-type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece;
+type TMadePicture = IVariationPicture | Blob | ImageBitmap | IMadeFrame | IPiece | ITrack;
 
 /** Makes one, and says which parts of it are handed to the page instead of copied. */
 const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]> => {
@@ -82,6 +109,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "file":
 			return [await makeFile(work), []];
+		case "whole": {
+			const image = await makeWhole(work);
+			return [image, [image]];
+		}
 		case "swatch": {
 			const image = await makeSwatch(work);
 			return [image, [image]];
@@ -93,6 +124,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		case "piece": {
 			const piece = await makePiece(work);
 			return [piece, [piece.image]];
+		}
+		case "track": {
+			const track = await makeTrack(work);
+			return [track, track.image ? [track.image] : []];
 		}
 	}
 };

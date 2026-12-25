@@ -3,6 +3,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { addressOfKind, kindOfSlug, PATTERN_KIND_PAGES, previewOfKind } from "#/doc/patternPages";
 import { APP_NAME } from "#/lib/app";
 import { pageHead } from "#/lib/head";
+import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
 import { KindPage } from "#/ui/KindPage";
 
 // A page about each kind of pattern: /patterns/weave shows what a weave can be, and leads to the
@@ -29,12 +30,16 @@ export const Route = createFileRoute("/patterns_/$kind")({
 			word,
 			paragraphs: [description],
 		} = PATTERN_KIND_PAGES[kind];
-		return pageHead({
-			title: `${word} pattern generator`,
-			description: `${description} Free, saved as PNG or SVG.`,
-			path: addressOfKind(kind),
-			image: { path: previewOfKind(kind), alt: `${word} pattern generator, ${APP_NAME}` },
-		});
+		return {
+			...pageHead({
+				title: `${word} pattern generator`,
+				description: `${description} Free, saved as PNG or SVG.`,
+				path: addressOfKind(kind),
+				image: { path: previewOfKind(kind), alt: `${word} pattern generator, ${APP_NAME}` },
+			}),
+			// A pattern after the # is for the generator, which these addresses once were.
+			scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }],
+		};
 	},
 	component: KindRoute,
 });

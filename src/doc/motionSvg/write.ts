@@ -1852,9 +1852,6 @@ export class MotionWriter {
 		const inside = yield* isOne ? this.allBuilt(runs[0]) : this.allMoved(runs);
 		let holder = node("g", [], saidOnce(inside));
 		this.putFade(holder, group, isSeen);
-		if (group.blend !== "normal") {
-			holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[group.blend]}`);
-		}
 		if (group.glow) {
 			holder.attributes.set("filter", `url(#${this.glowId(group, group.glow, isUnseen)})`);
 		}
@@ -1863,6 +1860,10 @@ export class MotionWriter {
 			const track = isFramed ? stillTrack(one) : one;
 			const id = this.clipIdOf(track, this.tolerance, isUnseen);
 			holder = node("g", [["clip-path", `url(#${id})`]], [holder]);
+		}
+		// The outermost blends: a mask around it would leave it nothing to blend with.
+		if (group.blend !== "normal") {
+			holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[group.blend]}`);
 		}
 		return [holder];
 	}

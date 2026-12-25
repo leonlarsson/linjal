@@ -18,6 +18,16 @@ import { startPatternWorker } from "./startPatternWorker";
 
 type TFrames = ReturnType<typeof newLoopFrames<IKeptList>>;
 
+/** What each list was made from, for whoever has to know what's shown while the next is made. */
+const madeFrom = new WeakMap<IDisplayList, IPatternPicture>();
+export const pictureOfList = (list: IDisplayList) => madeFrom.get(list);
+
+const listFrom = (picture: IPatternPicture, made?: IKeptList | null) => {
+	const list = made ? openedList(made) : listOfPicture(picture);
+	madeFrom.set(list, picture);
+	return list;
+};
+
 const workerOf = (): Worker | null => {
 	try {
 		return startPatternWorker();
@@ -89,7 +99,7 @@ export const usePatternList = (
 		isWaiting.current = isIdle;
 	}
 	const [list, setList] = useState<IDisplayList | null>(() =>
-		isGrid || isWaiting.current ? null : listOfPicture(picture),
+		isGrid || isWaiting.current ? null : listFrom(picture),
 	);
 	const workers = useRef<Worker[]>([]);
 	/** What each worker is making (its id and when it began), and the latest picture asked for. */
@@ -111,7 +121,7 @@ export const usePatternList = (
 	const shownPlace = useRef(-1);
 	/** One pattern's list made at once, when there's none yet: the first after a grid. */
 	const madeNow = useMemo(
-		() => (!isGrid && !isWaiting.current && list === null ? listOfPicture(picture) : null),
+		() => (!isGrid && !isWaiting.current && list === null ? listFrom(picture) : null),
 		[isGrid, isIdle, list, picture],
 	);
 
@@ -234,7 +244,7 @@ export const usePatternList = (
 				asked.current.delete(id);
 				if (picture && id > shown.current) {
 					shown.current = id;
-					setList(list ? openedList(list) : () => listOfPicture(picture));
+					setList(list ? listFrom(picture, list) : () => listFrom(picture));
 				}
 			}
 			pump();
@@ -276,7 +286,7 @@ export const usePatternList = (
 		if (workers.current.length === 0) {
 			shown.current = id;
 			latest.current = null;
-			setList(() => listOfPicture(picture));
+			setList(() => listFrom(picture));
 			return;
 		}
 		pump();

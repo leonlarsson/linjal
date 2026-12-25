@@ -1,5 +1,12 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import { type ReactElement, type ReactNode, useState } from "react";
+import {
+	type CSSProperties,
+	createContext,
+	type ReactElement,
+	type ReactNode,
+	useContext,
+	useState,
+} from "react";
 
 import { keysText } from "./Kbd";
 
@@ -16,6 +23,19 @@ export const TooltipProvider = ({ children }: { children: ReactNode }) => {
 		</BaseTooltip.Provider>
 	);
 };
+
+interface ITooltipColors {
+	background: string;
+	text: string;
+	/** For the key and the second line. */
+	quiet: string;
+}
+
+/**
+ * The colors of the tooltips on a page that isn't in the app's own, which on one as dark as theirs
+ * would be lost and on a bright one not be the page's. Null is the app's.
+ */
+export const TooltipColors = createContext<ITooltipColors | null>(null);
 
 interface ITooltipProps {
 	/** What the tooltip says. */
@@ -44,6 +64,13 @@ export const Tooltip = ({
 	onDismiss,
 }: ITooltipProps) => {
 	const [isPointedAt, setIsPointedAt] = useState(false);
+	const colors = useContext(TooltipColors);
+	const paint = colors && {
+		"--tooltip-bg": colors.background,
+		"--tooltip-border": colors.background,
+		"--tooltip-text": colors.text,
+		"--text-muted-lit": colors.quiet,
+	};
 	return (
 		<BaseTooltip.Root
 			disableHoverablePopup
@@ -59,7 +86,7 @@ export const Tooltip = ({
 
 			<BaseTooltip.Portal>
 				<BaseTooltip.Positioner className={styles.positioner} side={side} sideOffset={6}>
-					<BaseTooltip.Popup className={styles.popup}>
+					<BaseTooltip.Popup className={styles.popup} style={(paint ?? undefined) as CSSProperties}>
 						<span className={styles.line}>
 							<span>{label}</span>
 

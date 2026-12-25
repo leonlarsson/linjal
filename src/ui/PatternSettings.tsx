@@ -38,6 +38,7 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patternCityThings";
+import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import {
 	bandNameOf,
@@ -91,6 +92,7 @@ import {
 	fieldListOf,
 	foldListOf,
 	freeIdIn,
+	ghostListOf,
 	HATCH_SETTINGS,
 	HOTSPOT_SETTINGS,
 	hatchListOf,
@@ -125,10 +127,16 @@ import {
 	ribbonIdOf,
 	rimListOf,
 	SASHIKO_MOTIFS_GROUP,
+	SCREEN_BAND_SETTINGS,
+	SCREEN_FAULT_SETTINGS,
+	SCREEN_GHOST_SETTINGS,
+	SCREEN_PICTURE_SETTINGS,
+	SCREEN_STROKE_SETTINGS,
 	SPECIES_SETTINGS,
 	STRIPE_SETTINGS,
 	speciesListOf,
 	speciesNameOf,
+	strokeListOf,
 	type TChosenMotif,
 	type TConnection,
 	type THotspot,
@@ -137,6 +145,7 @@ import {
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
+	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
 	WEAVE_STRIPES_GROUP,
@@ -148,6 +157,16 @@ import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
+import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
+import {
+	lightColorOf,
+	pictureNameOf,
+	picturesIn,
+	strokesIn,
+	type TScanlinesStroke,
+} from "#/doc/patternScanlinesLook";
+import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
+import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
 import {
 	changedUnderAll,
 	colorSetPatch,
@@ -165,8 +184,10 @@ import {
 	PATTERN_KINDS,
 	patternKindOf,
 	patternLineColor,
+	SIZE_LIMITS,
 	settingsUnderAll,
 	simpleSettingsOf,
+	sizeRangeIn,
 	startingSettingsOf,
 	type TPatternColoring,
 	type TPatternKind,
@@ -194,7 +215,7 @@ import {
 } from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/announce";
-import { holdNothing } from "#/editor/patternChoices";
+import { holdNothing, newThrow } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -202,11 +223,16 @@ import {
 	type TPatternSettings,
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
+import { thrownApart } from "#/editor/randomize";
 import { mixColors } from "#/lib/color";
+import { matchesFilter } from "#/lib/matchesFilter";
+import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
+import { CropFields } from "./CropFields";
+import { cropInWords } from "./CropOverlay";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -223,7 +249,6 @@ import {
 	MenuItem,
 	MenuPopup,
 	MenuTrigger,
-	matchesFilter,
 	OwnedFields,
 	PanelFilter,
 	PictureTile,
@@ -251,7 +276,10 @@ import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./Patt
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
 import { RepeatFields } from "./RepeatFields";
+import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
+import { SoundSample } from "./SoundSample";
+import { TrackPicture } from "./TrackPicture";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -308,6 +336,8 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				guilloche: DEFAULT_PATTERN.guilloche,
 				botanical: DEFAULT_PATTERN.botanical,
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
+				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
+				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -321,8 +351,9 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 		twist: 0,
 		cellGap: picture.cellGap ?? 0,
 		shadeStrength: 1,
-		// A picture shows the kind itself, not the frame round it, and not as a tile.
+		// A picture shows the kind itself, whole, not the frame round it, and not as a tile.
 		repeats: false,
+		crop: WHOLE_PATTERN,
 		finishes: [],
 		margin: 0,
 		marginPaint: null,
@@ -655,11 +686,21 @@ interface IOwnFieldProps {
 	/** The choices there are just now, where that isn't all of them. */
 	options?: { value: string; label: string }[];
 	action?: ReactNode;
+	/** What fills the track of one that's a slider. */
+	track?: ReactNode;
 	onChange: (value: unknown) => void;
 }
 
 /** The field of a setting only one kind goes by, made from its entry in the list of them. */
-const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnFieldProps) => {
+const OwnField = ({
+	setting: one,
+	value,
+	off,
+	options,
+	action,
+	track,
+	onChange,
+}: IOwnFieldProps) => {
 	const setting = one as TOwnSetting<never>;
 	const common = {
 		label: setting.label ?? setting.name,
@@ -703,6 +744,7 @@ const OwnField = ({ setting: one, value, off, options, action, onChange }: IOwnF
 			max={max}
 			step={step}
 			suffix={suffix}
+			track={track}
 			onChange={(next) => onChange(Math.round((next / by) * 1e6) / 1e6)}
 		/>
 	);
@@ -1330,6 +1372,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
+	/** What one's color is on Auto, where that goes by which one it is. */
+	autoColorOf?: (item: T) => string;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
 	/** Which one is picked, where the picture has several handles to each. */
@@ -1351,6 +1395,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	nameOf,
 	textOf,
 	sampleOf,
+	autoColorOf,
 	whole,
 	idOf = (id) => id,
 	moreOf,
@@ -1407,7 +1452,13 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 								name={name.toLowerCase()}
 								path={path}
 								item={picked}
-								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
+								settings={itemSettings
+									.filter((one) => !isFolded || !one.isUnderAll)
+									.map((one) =>
+										one.type === "color" && autoColorOf
+											? { ...one, autoColor: autoColorOf(picked) }
+											: one,
+									)}
 								whole={whole}
 								keyOf={keyOf}
 								onChange={changeItem}
@@ -1911,6 +1962,17 @@ const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The way back from a list somebody made to what the pattern makes by itself. */
+const BackToAuto = ({ hint, onClick }: { hint: string; onClick: () => void }) => (
+	<FieldRow>
+		<Tooltip label={hint}>
+			<Button size="sm" icon="undo" onClick={onClick}>
+				Back to Auto
+			</Button>
+		</Tooltip>
+	</FieldRow>
+);
+
 /** What's in a Pixel land, the seed's own or somebody's, as a list, and the settings of the one picked. */
 const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 	const { pixelLand } = settings;
@@ -1933,13 +1995,41 @@ const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 			/>
 
 			{!pixelLand.dealsThings && (
-				<FieldRow>
-					<Tooltip label="Drops these and lets the seed put things in the picture again.">
-						<Button size="sm" icon="undo" onClick={() => withThings(true, [])}>
-							Back to Auto
-						</Button>
-					</Tooltip>
-				</FieldRow>
+				<BackToAuto
+					hint="Drops these and lets the seed put things in the picture again."
+					onClick={() => withThings(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The sounds in a Spectrogram, as a list, and the settings of the one picked. */
+const Sounds = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, spectrogram } = settings;
+	const withVoices = (dealsVoices: boolean, voices: TSpectrogramVoice[]) =>
+		rest.onChange({ spectrogram: { ...spectrogram, dealsVoices, voices } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={spectrogram.dealsVoices ? () => null : rest.keyOf}
+				items={voicesIn(settings)}
+				path="spectrogram.voices"
+				itemSettings={VOICE_SETTINGS}
+				hint="Puts one more sound in the picture."
+				nameOf={soundNameOf}
+				textOf={({ length }) => `${inPercent(length)}% long`}
+				sampleOf={({ sound }) => <SoundSample sound={sound} colors={colors} />}
+				onItemsChange={(voices) => withVoices(false, voices)}
+			/>
+
+			{!spectrogram.dealsVoices && (
+				<BackToAuto
+					hint="Drops these and lets the seed put sounds in the picture again."
+					onClick={() => withVoices(true, [])}
+				/>
 			)}
 		</>
 	);
@@ -1964,6 +2054,7 @@ interface IFinishesProps {
 /** The finishes in the order they're laid on, the settings of the one picked, and the lamps there are. */
 const FinishRows = ({
 	settings,
+	pictureSize,
 	swatches,
 	isAnimate = false,
 	places,
@@ -1983,7 +2074,7 @@ const FinishRows = ({
 			<PickList
 				label="Finishes"
 				keywords={finishes.length === 0 ? FINISH_WORDS : ""}
-				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print."
+				hint="What's done to the whole picture once it's drawn, each to what those above it left. A misprint always comes first, since the rest happens to the print, and a screen right after it, wherever they are in the list."
 				add={
 					<PlacingButtons
 						list={list}
@@ -2029,7 +2120,7 @@ const FinishRows = ({
 											name={finishNameOf(finish)}
 											path="finishes"
 											item={picked}
-											settings={finishSettingsOf(picked, isAnimate)}
+											settings={finishSettingsOf(picked, isAnimate, pictureSize)}
 											keyOf={keyOf}
 											onChange={(next) => put(withItem(finishes, next))}
 										/>
@@ -2427,6 +2518,148 @@ const Folds = ({ settings, ...rest }: TUnplacedProps) => {
 	);
 };
 
+/** What's on the screen of Scanlines, as a list, and the settings of the one picked. */
+const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	const withPictures = (dealsPictures: boolean, pictures: TScanlinesPicture[]) =>
+		rest.onChange({ scanlines: { ...scanlines, dealsPictures, pictures } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={scanlines.dealsPictures ? () => null : rest.keyOf}
+				items={picturesIn(settings)}
+				path="scanlines.pictures"
+				itemSettings={SCREEN_PICTURE_SETTINGS}
+				hint="Puts one more thing on the screen."
+				nameOf={pictureNameOf}
+				textOf={({ picture, letter, size }) =>
+					`${picture === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
+				}
+				autoColorOf={(picture) => lightColorOf({ ...picture, color: null }, settings)}
+				sampleOf={(picture) => (
+					<ScreenPictureSample
+						picture={{ ...picture, color: lightColorOf(picture, settings) }}
+						colors={colors}
+					/>
+				)}
+				onItemsChange={(pictures) => withPictures(false, pictures)}
+			/>
+
+			{!scanlines.dealsPictures && (
+				<BackToAuto
+					hint="Drops these and lets the seed put pictures on the screen again."
+					onClick={() => withPictures(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
+/** The bands of light on a screen, as a list, and the settings of the one picked. */
+const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={scanlines.bands}
+			path="scanlines.bands"
+			itemSettings={SCREEN_BAND_SETTINGS}
+			hint="Puts one more band of light over the screen."
+			nameOf={() => "Band"}
+			textOf={({ height, strength }) =>
+				`${inPercent(height)}% tall, ${strength < 0 ? "dark" : "light"}`
+			}
+			sampleOf={() => <LineSample path="M3 5H25M3 8H25M3 9H25M3 10H25M3 11H25" colors={colors} />}
+			onItemsChange={(bands) => rest.onChange({ scanlines: { ...scanlines, bands } })}
+		/>
+	);
+};
+
+/** The rows of a screen that went wrong, as a list, and the settings of the one picked. */
+const ScreenFaults = ({ settings, ...rest }: IOrbsProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={scanlines.faults}
+			path="scanlines.faults"
+			itemSettings={SCREEN_FAULT_SETTINGS}
+			hint="Spoils a few more rows of the screen."
+			nameOf={() => "Fault"}
+			textOf={({ height, slide }) => `${inPercent(height)}% tall, slid ${inPercent(slide)}%`}
+			sampleOf={() => <LineSample path="M4 3H18M4 6H18M10 9H24M7 12H21" colors={colors} />}
+			onItemsChange={(faults) => rest.onChange({ scanlines: { ...scanlines, faults } })}
+		/>
+	);
+};
+
+/** What's left of earlier pictures on a screen, as a list, and the settings of the one picked. */
+const ScreenGhosts = ({ settings, ...rest }: TUnplacedProps) => {
+	const { colors, scanlines } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			list={ghostListOf(settings)}
+			items={scanlines.ghosts}
+			whole={settings}
+			path="scanlines.ghosts"
+			itemSettings={SCREEN_GHOST_SETTINGS}
+			hint="Leaves one more earlier picture on the screen, fading."
+			nameOf={() => "Ghost"}
+			textOf={({ strength }) => `${inPercent(strength)}% bright`}
+			sampleOf={() => <LineSample path="M9 3H17V11H9ZM12 5H20V13H12Z" colors={colors} />}
+			onItemsChange={(ghosts) => rest.onChange({ scanlines: { ...scanlines, ghosts } })}
+		/>
+	);
+};
+
+/** The strokes of a cell, the colors' own or somebody's, as a list, and the settings of the one picked. */
+const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
+	const { colors, scanlines } = settings;
+	const withStrokes = (strokes: TScanlinesStroke[]) =>
+		rest.onChange({ scanlines: { ...scanlines, strokes } });
+	const isAuto = scanlines.strokes.length === 0;
+	const strokes = strokesIn(settings);
+	/** The color a stroke has by its place, where it has none of its own. */
+	const autoColorOf = ({ id }: TScanlinesStroke) => {
+		const at = strokes.findIndex((one) => one.id === id);
+		return colors[1 + (at % Math.max(colors.length - 1, 1))] ?? colors[0];
+	};
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				list={strokeListOf(settings)}
+				keyOf={isAuto ? () => null : rest.keyOf}
+				items={strokes}
+				path="scanlines.strokes"
+				itemSettings={SCREEN_STROKE_SETTINGS}
+				autoColorOf={autoColorOf}
+				hint="Gives each cell one more stroke."
+				nameOf={() => "Stroke"}
+				textOf={({ width, drop }) => `${inPercent(width)}% wide, ${inPercent(drop)}% lower`}
+				sampleOf={(stroke) => (
+					<LineSample
+						path={`M${8 + stroke.x * 12} 2V14`}
+						colors={colors}
+						ink={stroke.color ?? autoColorOf(stroke)}
+					/>
+				)}
+				onItemsChange={withStrokes}
+			/>
+
+			{!isAuto && (
+				<BackToAuto
+					hint="Drops these and gives each cell a stroke of each of the pattern's colors again."
+					onClick={() => withStrokes([])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The lists of things placed on the picture that every kind with them shows alike. */
 const PLACED_LISTS = {
 	forms: EngravingForms,
@@ -2439,9 +2672,13 @@ const PLACED_LISTS = {
 	tunnels: Tunnels,
 	warps: Warps,
 	things: PixelThings,
+	voices: Sounds,
 	rosettes: Rosettes,
 	ribbons: Ribbons,
 	plants: Plants,
+	pictures: ScreenPictures,
+	bands: ScreenBands,
+	faults: ScreenFaults,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -3001,9 +3238,6 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 		</PickList>
 	);
 };
-/** A seed for a throw of everything. */
-const newThrow = () => Math.floor(Math.random() * 1e9);
-
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
 	{ value: "all", label: "All" },
@@ -3328,6 +3562,9 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	grain: "spray",
 	light: "sun",
 	grow: "sprout",
+	roll: "arrowDown",
+	fault: "scissors",
+	flicker: "zap",
 };
 
 /** How long a loop can be, in seconds. */
@@ -3675,6 +3912,15 @@ export const PatternSettings = ({
 	};
 	const simple = simpleSettingsOf(kind);
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
+	// Sizes a picture this large has no room for draw the same, so the slider doesn't offer them.
+	const [leastSize, mostSize] = sizeRangeIn(settings, pictureSize);
+	const sizeStep = kind.sizeStep ?? 1;
+	const sizeHint = [
+		kind.sizeHint ?? "How large a cell is.",
+		...(leastSize > (kind.sizeRange ?? SIZE_LIMITS)[0]
+			? [`In a picture this size it goes no finer than ${round(leastSize, 1)} px.`]
+			: []),
+	].join(" ");
 	const isSetInUse = ({ colors }: IColorSet) => colors.join() === settings.colors.join();
 	const anySets = colorSetsFor(kind.id);
 	const isOwnColors = ![...(kind.colorSets ?? []), ...anySets].some(isSetInUse);
@@ -3832,6 +4078,23 @@ export const PatternSettings = ({
 				}}
 			/>
 		) : undefined;
+	// Its size and its count show the pattern at rest along their tracks, as the moods do, and what
+	// its kind names; every other slider is plain, or the column would be all pictures.
+	const isPictured = (path: string) => kind.pictured?.includes(path) ?? false;
+	const trackOf = (
+		at: (value: number) => Partial<TPatternSettings>,
+		[min, max]: [number, number],
+		step = 1,
+	) => (
+		<TrackPicture
+			settings={base}
+			at={(value) => ({ ...base, ...at(value) })}
+			min={min}
+			max={max}
+			step={step}
+			picture={pictureSize}
+		/>
+	);
 	// Two settings that are the pattern's own on some kinds and only its coloring's on others.
 	const centerField = (
 		<VectorField
@@ -3876,6 +4139,15 @@ export const PatternSettings = ({
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
 			action={keyOf(ownPathIn(settings, one.path), one.name.toLowerCase())}
+			track={
+				one.type === "number" &&
+				isPictured(one.path) &&
+				trackOf(
+					(value) => ownPatch(base, one.path, value / (one.by ?? 1)),
+					[one.min, one.max],
+					one.step,
+				)
+			}
 			onChange={(value) => change(ownPatch(settings, one.path, value))}
 		/>
 	);
@@ -3927,6 +4199,32 @@ export const PatternSettings = ({
 			{placedListIn("things", !isAll)}
 		</Group>
 	);
+	const placedSounds = listOf("voices");
+	const soundsGroup = placedSounds && (
+		<Group
+			title={placedSounds.names}
+			foldId={isAll ? "spectrogram-sounds" : "spectrogram-sounds-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedSounds.items.length} in the picture`}
+			keywords="call voice glide string beat hiss signal data bird whale drum note place"
+		>
+			{placedListIn("voices", !isAll)}
+		</Group>
+	);
+	const placedPictures = listOf("pictures");
+	const picturesGroup = placedPictures && (
+		<Group
+			title={placedPictures.names}
+			foldId={isAll ? "scanlines-pictures" : "scanlines-pictures-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedPictures.items.length} on the screen`}
+			keywords="screen sun moon ball globe cross star heart letter boxes wireframe floor grid hills trace bars place"
+		>
+			{placedListIn("pictures", !isAll)}
+		</Group>
+	);
 	// A weave's own structure, drawn crossing by crossing.
 	const draftFields = kind.id === "weave" && (
 		<WeaveDraft
@@ -3969,7 +4267,7 @@ export const PatternSettings = ({
 		<>
 			<Throws
 				settings={settings}
-				onRandomize={() => throwSettings(thrownFrom(base, newThrow(), held, false, pictureSize))}
+				onRandomize={() => throwSettings(thrownApart(base, pictureSize))}
 				onRemix={() => throwSettings(thrownFrom(base, newThrow(), held, true, pictureSize), true)}
 				onShuffle={shuffle}
 				onReset={() => {
@@ -4071,12 +4369,13 @@ export const PatternSettings = ({
 							<SliderField
 								label={kind.sizeName ?? "Size"}
 								action={keyOf("size", "size")}
-								hint={kind.sizeHint ?? "How large a cell is."}
-								value={settings.size}
-								min={kind.sizeRange?.[0] ?? 6}
-								max={kind.sizeRange?.[1] ?? 300}
-								step={kind.sizeStep ?? 1}
+								hint={sizeHint}
+								value={Math.max(settings.size, leastSize)}
+								min={leastSize}
+								max={mostSize}
+								step={sizeStep}
 								suffix="px"
+								track={trackOf((size) => ({ size }), [leastSize, mostSize], sizeStep)}
 								onChange={(size) => change({ size })}
 							/>
 						)}
@@ -4096,6 +4395,7 @@ export const PatternSettings = ({
 								max={most}
 								step={1}
 								disabled={!!leftOut("count")}
+								track={trackOf((count) => ({ count }), [fewest, most])}
 								onChange={(count) => change({ count })}
 							/>
 						)}
@@ -4115,6 +4415,10 @@ export const PatternSettings = ({
 						{!isAll && placedListIn("warps", true)}
 
 						{!isAll && thingsGroup}
+
+						{!isAll && soundsGroup}
+
+						{!isAll && picturesGroup}
 
 						{!isAll && placedListIn("rosettes", true)}
 
@@ -4166,6 +4470,9 @@ export const PatternSettings = ({
 								max={100}
 								step={1}
 								suffix="%"
+								track={
+									isPictured("height") && trackOf((value) => ({ height: value / 100 }), [0, 100])
+								}
 								onChange={(value) => change({ height: value / 100 })}
 							/>
 						)}
@@ -4489,6 +4796,58 @@ export const PatternSettings = ({
 					)}
 
 					{isAll && thingsGroup}
+
+					{isAll && soundsGroup}
+
+					{isAll && picturesGroup}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={strokeListOf(settings).names}
+							foldId="scanlines-cell"
+							isFolding
+							isOpenAtFirst={false}
+							keywords="cell triad phosphor red green blue subpixel mask color drop"
+						>
+							<CellStrokes settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={listOf("bands")?.names ?? ""}
+							foldId="scanlines-bands"
+							isFolding
+							isOpenAtFirst={settings.scanlines.bands.length > 0}
+							keywords="roll rolling bar hum light dark place"
+						>
+							{placedListIn("bands")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={listOf("faults")?.names ?? ""}
+							foldId="scanlines-faults"
+							isFolding
+							isOpenAtFirst={settings.scanlines.faults.length > 0}
+							keywords="glitch tear slide shift lost color broken signal tracking place"
+						>
+							{placedListIn("faults")}
+						</Group>
+					)}
+
+					{isAll && kind.id === "scanlines" && (
+						<Group
+							title={ghostListOf(settings).names}
+							foldId="scanlines-ghosts"
+							isFolding
+							isOpenAtFirst={settings.scanlines.ghosts.length > 0}
+							keywords="afterglow trail burn-in echo double image"
+						>
+							<ScreenGhosts settings={settings} keyOf={keyOf} onChange={change} />
+						</Group>
+					)}
 
 					{isAll && kind.id === "opArt" && (
 						<Group
@@ -5056,6 +5415,23 @@ export const PatternSettings = ({
 									</OwnedFields>
 								))}
 							</PickList>
+						</Group>
+					)}
+
+					{isAll && (
+						<Group
+							title="Crop"
+							isFolding
+							isOpenAtFirst={false}
+							keywords="reposition move zoom rotate turn pan position frame"
+							summary={cropInWords(settings.crop, pictureSize)}
+						>
+							<CropFields
+								settings={settings}
+								pictureSize={pictureSize}
+								keyOf={keyOf}
+								onChange={change}
+							/>
 						</Group>
 					)}
 

@@ -29,6 +29,7 @@ import {
 	writeStored,
 } from "./library";
 import { docOfLinkInAddress, leaveLinkAddress } from "./linkArrival";
+import { lastPatternLink } from "./patternInHand";
 import { editor, type IPreferences, type IViewing, useEditor } from "./store";
 import { notify } from "./toasts";
 import { fitArtboard } from "./view";
@@ -264,51 +265,34 @@ export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 	});
 };
 
-/** The pattern last shown on the patterns page (its link, after the `#`), kept in this browser. */
-const PATTERN_PAGE_KEY = `${PREFIX}:patternPage`;
+/** The patterns' start page, or the generator, which may be given a pattern by its link. */
+export interface IPatternsPlace {
+	to: "/patterns" | "/patterns/edit";
+	link?: string;
+}
 
 /**
- * Keeps the pattern the patterns page shows, as its link: the page's address stays clean, so
- * this is what a reload or a later visit opens on.
+ * How the patterns pages are gone to: the router's own navigation, handed over by the editor, so
+ * nothing is loaded again; before that, the browser's.
  */
-export const rememberPatternPage = (link: string) => {
-	try {
-		window.localStorage.setItem(PATTERN_PAGE_KEY, link);
-	} catch {
-		// A browser that keeps nothing opens the page on a new pattern instead.
-	}
+const patternPage: { go: (place: IPatternsPlace) => void } = {
+	go: ({ to, link }) => window.location.assign(link ? `${to}#${link}` : to),
 };
 
-/** The pattern last shown on the patterns page, as its link (what follows a `#`), or "" for none. */
-export const lastPatternLink = () => {
-	try {
-		const link = window.localStorage.getItem(PATTERN_PAGE_KEY) ?? "";
-		return /^[\w-]+$/.test(link) ? link : "";
-	} catch {
-		return "";
-	}
-};
-
-/**
- * How the patterns page is gone to: the router's own navigation, handed over by the editor, so
- * the page isn't loaded again; before that, the browser's.
- */
-const patternPage: { go: (link: string) => void } = {
-	go: (link) => window.location.assign(link ? `/patterns#${link}` : "/patterns"),
-};
-
-export const setPatternPageGoer = (go: (link: string) => void) => {
+export const setPatternPageGoer = (go: (place: IPatternsPlace) => void) => {
 	patternPage.go = go;
 };
 
 /**
- * Leaves the editor for the pattern page, once what's open is kept: the page is another
- * route, and coming back finds the document as it was left. The page shows the pattern it
- * showed last, or the one a link holds (`patternToLink()`).
+ * Leaves the editor for the patterns, once what's open is kept: they're other routes, and coming
+ * back finds the document as it was left. Someone with a pattern in hand goes on with it in the
+ * generator, and anyone else is shown the start page, unless it's said where to.
  */
-export const openPatternPage = async (link = "") => {
+export const openPatternPage = async (
+	place: IPatternsPlace = { to: lastPatternLink() ? "/patterns/edit" : "/patterns" },
+) => {
 	await saveNow();
-	patternPage.go(link);
+	patternPage.go(place);
 };
 
 /** A document a link asked for, waiting for the editor to start, and whether it's to be looked at. */

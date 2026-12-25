@@ -291,15 +291,20 @@ export const GlowSchema = z.object({
 	enabled: z.boolean().default(false),
 	/** The glow's colour; null glows in the shape's own colours. */
 	color: ColorSchema.nullable().default(null),
-	/** How far it spreads. */
-	radius: z.number().min(0).max(200).default(8),
+	/** How far it spreads. Past 200 it's a pattern's, shown nearer. */
+	radius: z.number().min(0).max(2000).default(8),
 	/** How bright: 1 is the shape's own brightness once more, 2 twice. */
 	strength: z.number().min(0).max(3).default(1),
 });
 export type TGlow = z.output<typeof GlowSchema>;
 
-export const DotShapeSchema = z.enum(["circle", "square", "diamond", "ring", "cross"]);
+export const DotShapeSchema = z.enum(["circle", "square", "diamond", "ring", "cross", "pill"]);
 export type TDotShape = z.output<typeof DotShapeSchema>;
+/** How many times as tall as wide a pill is to begin with. */
+export const PILL_STRETCH = 3;
+
+/** The most it can be: a stroke of a screen seen close by is as thin as a hair and very long. */
+export const MOST_PILL_STRETCH = 400;
 
 /** Markers drawn on a shape's points. */
 export const DotsSchema = z.object({
@@ -307,8 +312,10 @@ export const DotsSchema = z.object({
 	/** Which points get one: every point, only those marked as dots, or only where a line ends. */
 	placement: z.enum(["everyPoint", "markedPoints", "lineEnds"]).default("everyPoint"),
 	shape: DotShapeSchema.default("circle"),
-	/** A dot's diameter. */
+	/** A dot's diameter, or how wide a pill is. */
 	size: z.number().min(0.5).max(200).default(6),
+	/** How many times as tall as wide a pill is, `PILL_STRETCH` where it's not said. */
+	stretch: z.number().min(0.1).max(MOST_PILL_STRETCH).optional(),
 	/** The dots' colour; null uses the stroke's. */
 	color: ColorSchema.nullable().default(null),
 });
@@ -702,6 +709,50 @@ export const FoldsFinishSchema = FinishIdSchema.extend({
 	seed: z.number().int().min(0).max(9999).default(1),
 });
 
+/** One stroke of light in each cell of a screen. */
+export const ScreenFinishStrokeSchema = z.object({
+	id: ItemIdSchema,
+	color: ColorSchema.default("#e8f0ff"),
+	/** Where in the cell it stands, and how wide it is, as shares of the cell. */
+	x: z.number().min(0).max(1).default(0.5),
+	width: z.number().min(0.05).max(2).default(0.33),
+	/** How much lower than its row it hangs, in rows. */
+	drop: z.number().min(-1).max(1).default(0),
+	strength: z.number().min(0).max(1.5).default(1),
+});
+
+/** The picture shown on an old tube screen: drawn again in short upright strokes of light. */
+export const ScreenFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("screen"),
+	/** How high a row is. */
+	size: z.number().min(5).max(200).default(13),
+	/** Strokes of red, green and blue that make every color between them, or of one color alone. */
+	tube: z.enum(["color", "mono"]).default("color"),
+	/** What one color alone is. */
+	tubeColor: ColorSchema.default("#9dffb8"),
+	/** The glass where there's no light. */
+	screenColor: ColorSchema.default("#030305"),
+	/** How wide a cell is, in rows. */
+	cellWidth: z.number().min(0.15).max(1).default(0.36),
+	/** How much lower each color sits than the last, in rows. */
+	fringeDrop: z.number().min(0).max(0.6).default(0.14),
+	/** How much lower every other cell sits: 1 is half a row. */
+	stagger: z.number().min(0).max(1).default(0),
+	/** How much longer and wider a bright stroke is than a dim one. */
+	swell: z.number().min(0).max(1).default(0.6),
+	brightness: z.number().min(-1).max(1).default(0.15),
+	contrast: z.number().min(0).max(1).default(0.68),
+	/** How much the glass glows where the picture is dark. */
+	screenGlow: z.number().min(0).max(1).default(0.04),
+	/** How far bright strokes light the glass round them. */
+	halo: z.number().min(0).max(1).default(0.4),
+	/**
+	 * Strokes of its own in place of the tube's. On a color tube those that can make red, green and
+	 * blue between them show the picture's colors; any others all show how light it is.
+	 */
+	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -709,6 +760,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	LightFinishSchema,
 	WearFinishSchema,
 	FoldsFinishSchema,
+	ScreenFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];
@@ -966,6 +1018,8 @@ export const PATTERN_KIND_IDS = [
 	"guilloche",
 	"botanical",
 	"engraving",
+	"spectrogram",
+	"scanlines",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
@@ -2379,6 +2433,312 @@ export const EngravingSchema = z.object({
 	horizon: z.number().min(0).max(1).default(0.42),
 });
 
+/** The sounds a Spectrogram can hold. */
+export const SPECTROGRAM_SOUNDS = [
+	"call",
+	"voice",
+	"glide",
+	"string",
+	"beat",
+	"hiss",
+	"signal",
+	"data",
+] as const;
+
+/** One sound in a Spectrogram: where it is in time and pitch, and what it's like. */
+export const SpectrogramVoiceSchema = z.object({
+	id: ItemIdSchema,
+	sound: z.enum(SPECTROGRAM_SOUNDS).default("call"),
+	/** Where its middle is, as a share of the way across. */
+	x: z.number().min(0).max(1).default(0.5),
+	/** How far down its lowest line is, or the middle of a noise: low notes are at the bottom. */
+	y: z.number().min(0).max(1).default(0.8),
+	/** How long it lasts, as a share of the picture's width, all its repeats together. */
+	length: z.number().min(0.005).max(1).default(0.3),
+	/** The way its pitch goes, and by how many octaves: below 0 the other way up. */
+	curve: z.enum(["level", "arch", "slide", "hook", "wave", "song"]).default("arch"),
+	bend: z.number().min(-3).max(3).default(0.4),
+	/** How far it trembles up and down as it goes, and how many times in a tenth of the picture. */
+	wobble: z.number().min(0).max(1).default(0),
+	wobblePace: z.number().min(0.2).max(12).default(2),
+	/** How many lines it has over each other, itself with them, and how soon the higher ones fade. */
+	echoes: z.number().int().min(1).max(60).default(1),
+	echoFade: z.number().min(0).max(1).default(0.4),
+	/** How much louder some of its lines are than others. */
+	resonance: z.number().min(0).max(1).default(0.7),
+	/** How much breath there is between its lines, or how dense a noise is. */
+	breath: z.number().min(0).max(1).default(0.3),
+	/** How far up and down a noise reaches, as a share of the height. */
+	reach: z.number().min(0.01).max(2).default(0.4),
+	/** How many times it comes, and how much of the time between is silent. */
+	repeats: z.number().int().min(1).max(64).default(1),
+	repeatGap: z.number().min(0).max(0.95).default(0.4),
+	/** How thick its lines are, and how loud it is. */
+	thickness: z.number().min(0.3).max(8).default(1),
+	strength: z.number().min(0).max(2).default(1),
+});
+
+/** The most sounds there can be in one. */
+export const MOST_SPECTROGRAM_VOICES = 40;
+
+/** A line that goes over a Spectrogram and lights what it passes, which fades until it's back. */
+export const SpectrogramSweepSchema = z.object({
+	id: ItemIdSchema,
+	/** Where it is, in ways across: at a whole number it's off the picture, which is whole then. */
+	at: z.number().min(-100).max(100).default(0),
+	/** How much of the picture has faded ahead of it. */
+	fade: z.number().min(0).max(1).default(0.45),
+	/** How strong the line itself is. */
+	strength: z.number().min(0).max(1).default(0.8),
+});
+
+/** What only a Spectrogram goes by: the sounds in it, and how loudness is drawn. */
+export const SpectrogramSchema = z.object({
+	/** The seed puts the sounds in, until somebody takes hold of one: then they're `voices`. */
+	dealsVoices: z.boolean().default(true),
+	voices: z
+		.array(SpectrogramVoiceSchema)
+		.max(MOST_SPECTROGRAM_VOICES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** How loudness is drawn: cells of a color, lines that swell with it, or dots. */
+	drawnAs: z.enum(["cells", "lines", "dots"]).default("cells"),
+	/** Time runs straight across with pitch upward, or round a middle with pitch outward. */
+	layout: z.enum(["straight", "round"]).default("straight"),
+	/** How large a round one is, as a share of the shorter side, and how much of that the middle is. */
+	roundSize: z.number().min(0.3).max(2.5).default(0.92),
+	holeSize: z.number().min(0).max(0.9).default(0.28),
+	/** How many recordings lie over each other, or inside each other in a round one. */
+	laneCount: z.number().int().min(1).max(8).default(1),
+	/** How much more room low notes have than high ones: 0 none, 1 as much as in music. */
+	pitchStretch: z.number().min(0).max(1).default(0),
+	/** How many times as long as it's tall a cell is. */
+	cellStretch: z.number().min(0.5).max(12).default(1),
+	/** How many colors loudness is drawn in, from the quietest to the loudest. */
+	colorSteps: z.number().int().min(2).max(24).default(14),
+	/** How far apart quiet and loud are, and how much of the quiet shows at all. */
+	contrast: z.number().min(0).max(1).default(0.5),
+	brightness: z.number().min(-1).max(1).default(0),
+	/** How far lines glow, up and down. */
+	glowStrength: z.number().min(0).max(3).default(1),
+	/** How torn lines and noises are, from smooth at 0. */
+	frayStrength: z.number().min(0).max(2).default(1),
+	/** How long sounds go on ringing after they end, as a share of the width. */
+	tailLength: z.number().min(0).max(0.5).default(0.04),
+	/** How much noise there is where nothing sounds. */
+	noiseStrength: z.number().min(0).max(1).default(0.15),
+	sweeps: z
+		.array(SpectrogramSweepSchema)
+		.max(6)
+		.refine(hasOwnIds, OWN_IDS)
+		.default(() => [SpectrogramSweepSchema.parse({ id: "s1" })]),
+});
+
+/** What can be on the screen of Scanlines. */
+export const SCANLINES_PICTURES = [
+	"sun",
+	"moon",
+	"ball",
+	"ring",
+	"globe",
+	"cross",
+	"polygon",
+	"star",
+	"heart",
+	"letter",
+	"spiral",
+	"tunnel",
+	"boxes",
+	"floor",
+	"hills",
+	"trace",
+	"waves",
+	"ramp",
+	"bars",
+	"slashes",
+	"stars",
+	"clock",
+	"grid",
+] as const;
+
+/** One picture on a screen: what it is, where, and how it's lit. */
+export const ScanlinesPictureSchema = z.object({
+	id: ItemIdSchema,
+	picture: z.enum(SCANLINES_PICTURES).default("sun"),
+	/** Where its middle is, as shares of the screen across and down. */
+	x: z.number().min(0).max(1).default(0.5),
+	y: z.number().min(0).max(1).default(0.5),
+	/** How tall it is, as a share of the screen's shorter side, and how many times as wide as tall. */
+	size: z.number().min(0.02).max(4).default(0.6),
+	stretch: z.number().min(0.1).max(10).default(1),
+	/** How far it's turned, in degrees. */
+	angle: z.number().min(-360).max(360).default(0),
+	/** How many of what it's made of: a sun's bars, a star's points, boxes, waves. */
+	count: z.number().int().min(1).max(40).default(6),
+	/** How thick its lines are or how much of it is there, 0.5 as it is by itself. */
+	thickness: z.number().min(0).max(1).default(0.5),
+	/** How bright it is; below 0 it takes light away from what's behind it. */
+	strength: z.number().min(-1).max(1.5).default(1),
+	/** How much darker it gets towards its foot, or below 0 towards its top. */
+	fade: z.number().min(-1).max(1).default(0),
+	/** A color of its own; null lights it in its inks. */
+	color: ColorSchema.nullable().default(null),
+	/**
+	 * Which of the pattern's colors light it, 1 the first after the ground, so it goes along when
+	 * they change; none is all of them.
+	 */
+	inks: z.array(z.number().int().min(1).max(8)).max(8).default([]),
+	/** Its light adds to what's behind it, rather than covering that. */
+	addsLight: z.boolean().default(false),
+	/** Which letter or digit, where it's one. */
+	letter: z
+		.string()
+		.regex(/^[A-Z0-9]$/)
+		.default("A"),
+	/** The time a clock shows. */
+	hour: z.number().int().min(0).max(23).default(12),
+	minute: z.number().int().min(0).max(59).default(0),
+	/** How many times it turns, or goes by, while the pattern flows once. */
+	pace: z.number().int().min(-8).max(8).default(1),
+});
+
+/** The most pictures there can be on one screen. */
+export const MOST_SCANLINES_PICTURES = 24;
+
+/** The most strokes a cell can have, and the most of each thing that spoils a screen. */
+export const MOST_SCANLINES_STROKES = 8;
+export const MOST_SCANLINES_BANDS = 8;
+
+/** One of the strokes of light each cell of a screen has. */
+export const ScanlinesStrokeSchema = z.object({
+	id: ItemIdSchema,
+	/** Null takes the pattern's own color in its place. */
+	color: ColorSchema.nullable().default(null),
+	/** Where in the cell it stands, and how wide it is, as shares of the cell. */
+	x: z.number().min(0).max(1).default(0.5),
+	width: z.number().min(0.05).max(2).default(0.5),
+	/** How much lower than the row it hangs, in rows. */
+	drop: z.number().min(-1).max(1).default(0),
+	/** How bright it is. */
+	strength: z.number().min(0).max(1.5).default(1),
+});
+
+/** A band of light that rolls over a screen. */
+export const ScanlinesBandSchema = z.object({
+	id: ItemIdSchema,
+	/** Where its lower edge is, and how tall it is, as shares of the screen's height. */
+	y: z.number().min(0).max(1).default(0.5),
+	height: z.number().min(0.02).max(1).default(0.3),
+	/** How much brighter it is; below 0 it's a band of dark. */
+	strength: z.number().min(-1).max(1).default(0.5),
+	/** How many times it goes down the screen while the pattern rolls once; below 0 up it. */
+	pace: z.number().int().min(-8).max(8).default(1),
+	/** Put there or changed by somebody, so a throw leaves it alone. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** Rows of a screen that went wrong: slid to a side, torn, or a color short. */
+export const ScanlinesFaultSchema = z.object({
+	id: ItemIdSchema,
+	/** Where its middle is, and how tall it is, as shares of the screen's height. */
+	y: z.number().min(0).max(1).default(0.5),
+	height: z.number().min(0.005).max(1).default(0.12),
+	/** How far its rows are slid, as a share of the screen's width. */
+	slide: z.number().min(-1).max(1).default(0.08),
+	/** How unlike each other its rows are: 0 leans as one, 1 is torn row by row. */
+	tear: z.number().min(0).max(1).default(0.5),
+	/** Which stroke of a cell its rows lose, 0 for none. */
+	lostStroke: z.number().int().min(0).max(8).default(0),
+	/** How many times it goes down the screen while the pattern's faults pass once. */
+	pace: z.number().int().min(-8).max(8).default(1),
+	/** Put there or changed by somebody, so a throw leaves it alone. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** An earlier picture that hasn't quite left the screen. */
+export const ScanlinesGhostSchema = z.object({
+	id: ItemIdSchema,
+	/** How far from the picture it is, in shares of the screen. */
+	x: z.number().min(-1).max(1).default(0.03),
+	y: z.number().min(-1).max(1).default(0),
+	/** How long ago it was, as a share of a turn of what flows. */
+	lag: z.number().min(0).max(1).default(0.03),
+	strength: z.number().min(0).max(1).default(0.35),
+	/** Put there or changed by somebody, so a throw leaves it alone. */
+	isPlaced: z.boolean().default(false),
+});
+
+/** What only Scanlines goes by: what's on the screen, and the strokes of light it's drawn with. */
+export const ScanlinesSchema = z.object({
+	/** The seed puts the pictures on, until somebody takes hold of one: then they're `pictures`. */
+	dealsPictures: z.boolean().default(true),
+	pictures: z
+		.array(ScanlinesPictureSchema)
+		.max(MOST_SCANLINES_PICTURES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** The strokes of a cell stand beside each other, one color each, or one hangs out under another. */
+	strokeLayout: z.enum(["beside", "over"]).default("beside"),
+	/** The strokes of a cell; with none, one of each of the pattern's colors. */
+	strokes: z
+		.array(ScanlinesStrokeSchema)
+		.max(MOST_SCANLINES_STROKES)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** How wide a cell is, as a share of a row's height. */
+	cellWidth: z.number().min(0.12).max(1.5).default(0.3),
+	/** How much lower every other cell sits, 1 for half a row. */
+	stagger: z.number().min(0).max(1).default(0),
+	/** How much lower each color of a cell sits than the last, in rows. */
+	fringeDrop: z.number().min(0).max(0.6).default(0.2),
+	/** How wide and how long strokes are, 1 as they are by themselves. */
+	strokeWidth: z.number().min(0.3).max(2).default(1),
+	strokeLength: z.number().min(0.3).max(1.6).default(1),
+	/** How much smaller a dim stroke is than a bright one. */
+	swell: z.number().min(0).max(1).default(0.55),
+	/** How dark the ends of a stroke are, and how pale the middle of a bright one. */
+	tipFade: z.number().min(0).max(1).default(0.7),
+	heat: z.number().min(0).max(1).default(0.5),
+	/** How far bright strokes light the glass round them. */
+	halo: z.number().min(0).max(1).default(0.3),
+	/** How much the whole screen glows by itself. */
+	screenGlow: z.number().min(0).max(1).default(0.08),
+	brightness: z.number().min(-1).max(1).default(0),
+	contrast: z.number().min(0).max(1).default(0.5),
+	/** How wide a pixel of the picture is, in cells: 0 as fine as the cells are. */
+	pixelWidth: z.number().min(0).max(12).default(0),
+	/** How much of the shading is broken into dots, for a picture with pixels of its own. */
+	ditherStrength: z.number().min(0).max(1).default(0),
+	/** How soft an edge is, in cells. */
+	softness: z.number().min(0).max(6).default(1.2),
+	/** How many steps of brightness strokes come in. */
+	lightSteps: z.number().int().min(2).max(16).default(8),
+	/** How round the glass is, and how dark towards its edges. */
+	bulge: z.number().min(0).max(1).default(0),
+	edgeFade: z.number().min(0).max(1).default(0.15),
+	noiseStrength: z.number().min(0).max(1).default(0),
+	flickerStrength: z.number().min(0).max(1).default(0),
+	bands: z
+		.array(ScanlinesBandSchema)
+		.max(MOST_SCANLINES_BANDS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	faults: z
+		.array(ScanlinesFaultSchema)
+		.max(MOST_SCANLINES_BANDS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	ghosts: z
+		.array(ScanlinesGhostSchema)
+		.max(MOST_SCANLINES_BANDS)
+		.refine(hasOwnIds, OWN_IDS)
+		.default([]),
+	/** How far the bands have rolled, the faults passed and the static flickered, in whole turns. */
+	rollShift: z.number().min(-100).max(100).default(0),
+	faultShift: z.number().min(-100).max(100).default(0),
+	flickerShift: z.number().min(-100).max(100).default(0),
+});
+
 /** What only a Dither goes by: how its picture is lit, and how that's broken into specks. */
 export const DitherSchema = z.object({
 	/** Which specks go on first as the tone rises: an ordered grid, a screen of dots or lines, noise, or error passed on from speck to speck. */
@@ -3072,6 +3432,10 @@ export const PatternSchema = z.object({
 	botanical: BotanicalSchema.prefault({}),
 	/** What only Engraving goes by. */
 	engraving: EngravingSchema.prefault({}),
+	/** What only a Spectrogram goes by. */
+	spectrogram: SpectrogramSchema.prefault({}),
+	/** What only Scanlines goes by. */
+	scanlines: ScanlinesSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.
@@ -3084,6 +3448,21 @@ export const PatternSchema = z.object({
 	repeatLayout: z.enum(["straight", "halfDrop", "brick"]).default("straight"),
 	/** What's done to the whole picture once it's made, in order: grain, a misprint, light. */
 	finishes: FinishesSchema.default([]),
+	/**
+	 * Which part of it shows in its picture, as with a photo in its frame (`doc/patternCrop.ts`): the
+	 * very same pattern shown nearer, turned and moved. It always covers the picture, so turned it
+	 * comes at least as near as its corners need. `x` and `y` say which part of it is on show, from
+	 * its left or top side at 0 to its right or bottom at 1; whole, there's nothing to choose from.
+	 */
+	crop: z
+		.object({
+			zoom: z.number().min(1).max(8).default(1),
+			x: z.number().min(0).max(1).default(0.5),
+			y: z.number().min(0).max(1).default(0.5),
+			/** In degrees, clockwise. Not the pattern's own `angle`, by which some are laid out anew. */
+			rotation: z.number().default(0),
+		})
+		.prefault({}),
 });
 export type TPattern = z.output<typeof PatternSchema>;
 

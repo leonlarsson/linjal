@@ -44,6 +44,8 @@ export interface IWorkerPool<TJob, TMade> {
 	ask: (job: TJob) => Promise<TMade>;
 	/** Lets go of those that haven't begun and are no longer wanted, and says how many there were. */
 	letGo: (isUnwanted: (job: TJob) => boolean) => number;
+	/** The same for those that have: a worker can't be told to stop, so it goes, and another starts. */
+	stop: (isUnwanted: (job: TJob) => boolean) => void;
 	close: () => void;
 }
 
@@ -184,6 +186,18 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 		return count;
 	};
 
+	const stop = (isUnwanted: (job: TJob) => boolean) => {
+		letGo(isUnwanted);
+		for (const [worker, asked] of [...workers]) {
+			if (asked && isUnwanted(asked.job)) {
+				workers.delete(worker);
+				worker.terminate();
+				asked.reject(new NotWantedError());
+			}
+		}
+		pump();
+	};
+
 	return {
 		ask: (job) =>
 			new Promise((resolve, reject) => {
@@ -195,6 +209,7 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 				pump();
 			}),
 		letGo,
+		stop,
 		close: () => {
 			isClosed = true;
 			clearTimeout(rest);

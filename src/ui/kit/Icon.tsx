@@ -70,6 +70,7 @@ import {
 	Minus,
 	MousePointer,
 	MousePointer2,
+	Move,
 	MoveHorizontal,
 	PaintBucket,
 	Palette,
@@ -116,6 +117,7 @@ import {
 	Trash,
 	Triangle,
 	TriangleExclamationPoint,
+	Tv,
 	Type,
 	Undo2,
 	Ungroup,
@@ -260,6 +262,7 @@ const ICONS = {
 	spray: SprayCan,
 	eraser: Eraser,
 	folds: FoldedMap,
+	screen: Tv,
 	// Panels and status.
 	layers: Layers,
 	timeline: ChartNoAxesGantt,
@@ -271,6 +274,7 @@ const ICONS = {
 	warning: TriangleExclamationPoint,
 	// The pointer shown while a number is dragged by its label.
 	scrub: MoveHorizontal,
+	move: Move,
 } satisfies Record<string, LucideIcon>;
 
 export type TIconName = keyof typeof ICONS;
