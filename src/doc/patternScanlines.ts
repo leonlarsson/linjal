@@ -88,7 +88,7 @@ const toLight = (color: string) => {
 	return [r, g, b].map((one) => (one / 255) * (one / 255));
 };
 
-/** How much of each stroke's light makes a color, the strongest of them all there is. */
+/** How much of each stroke's light makes a color: a dark one little of any. */
 export const sharesOfColor = (color: string, strokes: string[]) => {
 	const wanted = toLight(color);
 	const parts = strokes.map(toLight);
@@ -104,7 +104,11 @@ export const sharesOfColor = (color: string, strokes: string[]) => {
 		}
 	}
 	const most = Math.max(...shares);
-	return shares.map((share) => (most > 0 ? Math.round((share / most) * 100) / 100 : 1));
+	const parted = shares.map((share) => (most > 0 ? share / most : 1));
+	// How bright the strokes are in those shares, all lit, and how much of that the color is.
+	const full = [0, 1, 2].map((k) => parts.reduce((sum, part, i) => sum + part[k] * parted[i], 0));
+	const level = Math.min(Math.max(...wanted) / Math.max(...full, 1e-6), 1);
+	return parted.map((share) => Math.round(Math.sqrt(share * level) * 100) / 100);
 };
 
 /** Where a thing that goes down the screen is, off it at both ends of its way. */
