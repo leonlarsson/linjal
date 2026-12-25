@@ -143,7 +143,8 @@
 
 .random {
 	padding: 0 20px;
-	border: 2px solid currentColor;
+	/* Not in the words' color, which turns to the wall's under the pointer: it'd look smaller. */
+	border: 2px solid var(--ink);
 	color: var(--ink);
 }
 
