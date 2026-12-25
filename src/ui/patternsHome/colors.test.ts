@@ -38,6 +38,8 @@ describe("the colors of the patterns' start page", () => {
 			const ink = wordsOn(wall, colors);
 			expect(contrastOf(wall, ink)).toBeGreaterThanOrEqual(READABLE);
 			expect(contrastOf(wall, mixColors(ink, wall, 0.16))).toBeGreaterThanOrEqual(READABLE);
+			// Its tooltips, which are the other way round.
+			expect(contrastOf(ink, mixColors(wall, ink, 0.16))).toBeGreaterThanOrEqual(READABLE);
 			const paint = signsPaint(colors, wall);
 			for (const sign of ["one", "two", "three"]) {
 				const contrast = contrastOf(paint[`--sign-${sign}`], paint[`--on-sign-${sign}`]);

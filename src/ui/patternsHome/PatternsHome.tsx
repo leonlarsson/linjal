@@ -5,11 +5,12 @@ import { printOf } from "#/editor/handpicked";
 import { pictureOfPrint } from "#/editor/prints";
 import type { IListedExample } from "#/editor/shownExamples";
 import { APP_NAME } from "#/lib/app";
+import { mixColors } from "#/lib/color";
 import { KEPT_LOOK_SCRIPT } from "#/lib/keptLook";
 
 import { AboutDialog } from "../AboutDialog";
 import { ByWidth } from "../ByWidth";
-import { Button, IconButton, TooltipProvider } from "../kit";
+import { Button, IconButton, TooltipColors, TooltipProvider } from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
@@ -58,6 +59,12 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const before = useLookBefore(hand);
 	const { paint, isHeld, onShow } = useWall(hand, hung, before?.paint);
 	const wall = paint["--ground"];
+	const ink = paint["--ink"];
+	// The other way round from the wall, so one is seen on any.
+	const tooltips = useMemo(
+		() => ({ background: ink, text: wall, quiet: mixColors(wall, ink, 0.16) }),
+		[ink, wall],
+	);
 	const sets = stripOf(hand.sets, hand.shownColors);
 	const [drawn, setDrawn] = useState<ImageBitmap | null>(null);
 	useLookKept(hand, { hung, drawn, wall, paint, sets });
@@ -74,40 +81,45 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const [isSent] = useState(!useHydrated());
 	const [comesToExamples] = useState(lookedFor !== undefined);
 	return (
-		<div
-			className={styles.walls}
-			style={paint as CSSProperties}
-			data-unknown={!isKnown || undefined}
-			data-held={isHeld || undefined}
-			data-settled={isSettled || undefined}
-			data-has-signs={MODES.length > 0 || undefined}
-			suppressHydrationWarning
-		>
-			<PrintRoom
-				hand={hand}
-				sheet={sheet}
-				hung={hung}
-				isComing={isComing}
-				before={before}
-				sets={sets}
-				onShow={onShow}
-				onDrawn={setDrawn}
+		<TooltipColors value={tooltips}>
+			<div
+				className={styles.walls}
+				style={paint as CSSProperties}
+				data-unknown={!isKnown || undefined}
+				data-held={isHeld || undefined}
+				data-settled={isSettled || undefined}
+				data-has-signs={MODES.length > 0 || undefined}
+				suppressHydrationWarning
 			>
-				{isSent && (
-					<script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: KEPT_LOOK_SCRIPT }} />
-				)}
-			</PrintRoom>
+				<PrintRoom
+					hand={hand}
+					sheet={sheet}
+					hung={hung}
+					isComing={isComing}
+					before={before}
+					sets={sets}
+					onShow={onShow}
+					onDrawn={setDrawn}
+				>
+					{isSent && (
+						<script
+							suppressHydrationWarning
+							dangerouslySetInnerHTML={{ __html: KEPT_LOOK_SCRIPT }}
+						/>
+					)}
+				</PrintRoom>
 
-			{MODES.length > 0 && <Signs modes={MODES} />}
+				{MODES.length > 0 && <Signs modes={MODES} />}
 
-			<div className={styles.below}>
-				<KindTiles />
+				<div className={styles.below}>
+					<KindTiles />
 
-				<ExampleTiles examples={examples} search={lookedFor} />
+					<ExampleTiles examples={examples} search={lookedFor} />
 
-				{comesToExamples && <ComeToExamples isSent={isSent} />}
+					{comesToExamples && <ComeToExamples isSent={isSent} />}
+				</div>
 			</div>
-		</div>
+		</TooltipColors>
 	);
 };
 
