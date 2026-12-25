@@ -384,6 +384,11 @@ export interface IPatternKind {
 	 */
 	colorSets?: IColorSet[];
 	/**
+	 * It's a picture of something, whose colors run evenly from one to the next: in any others it
+	 * looks broken, so none are suggested for it but those made for it.
+	 */
+	suitsOwnColorsAlone?: boolean;
+	/**
 	 * The colors of a set any kind takes, in an order of its own: where the place of each says what
 	 * it's for, as a leaf or a petal.
 	 */
@@ -1293,6 +1298,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		ground: "covered",
 		mostColors: MOST_PIXEL_COLORS,
 		colorSets: PIXEL_COLOR_SETS,
+		suitsOwnColorsAlone: true,
 	},
 	{
 		id: "guilloche",

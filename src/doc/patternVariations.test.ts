@@ -166,6 +166,30 @@ describe("the six", () => {
 		}
 	});
 
+	it("keep a picture of something in colors made for it, whichever it had", () => {
+		const own = new Set(
+			PATTERN_KINDS.find(({ id }) => id === "pixelLand")?.colorSets?.map(
+				({ colors }) => `${colors}`,
+			),
+		);
+		const land = { ...randomPattern(6, "pixelLand"), colors: ["#190612", "#db0608", "#f5c509"] };
+		const throws = Array.from({ length: 40 }, (_, seed) => seed);
+		const recolored = throws.map((seed) =>
+			variationAt(land, { seed, differsIn: "colors" }, seed % VARIATION_COUNT, 0),
+		);
+		const fromAnother = throws
+			.map((seed) => variationAt({ ...land, kind: "triangles" }, { seed, differsIn: "kind" }, 0, 0))
+			.filter(({ settings }) => settings.kind === "pixelLand");
+		for (const { settings } of [...recolored, ...fromAnother]) {
+			expect(own).toContain(`${settings.colors}`);
+		}
+		// Held, they go along all the same.
+		const held = { ...NOTHING_HELD, colors: true };
+		for (const seed of throws) {
+			expect(variationAt(land, { seed, held }, 5, 0).settings.colors).toEqual(land.colors);
+		}
+	});
+
 	it("keep motifs chosen by hand, and offer no style those make nothing of", () => {
 		const cloth = randomPattern(6, "sashiko");
 		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];

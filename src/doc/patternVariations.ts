@@ -122,6 +122,17 @@ const strongestFirst = (colors: string[]) => {
 	return [first, ...rest];
 };
 
+/** The pattern, in colors made for its kind where only those suit it. */
+const inColorsThatSuit = (settings: TSettings, random: () => number): TSettings => {
+	const { colorSets = [], suitsOwnColorsAlone } = patternKindOf(settings.kind);
+	const isSuited =
+		!suitsOwnColorsAlone ||
+		colorSets.some(({ colors }) => colors.join() === settings.colors.join());
+	return isSuited
+		? settings
+		: { ...settings, ...colorSetPatch(settings, pickFrom(colorSets, random)) };
+};
+
 /** How many ways of arranging it anew the first place looks at before it takes the best of them. */
 const SHUFFLE_TRIES = 4;
 
@@ -192,14 +203,15 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			const sets = [
 				...(kind.colorSets ?? []),
 				...(kind.colorSets ?? []),
-				...colorSetsFor(kind.id),
-				...PATTERN_COLOR_SETS.map((set) => ({
+				...(kind.suitsOwnColorsAlone ? [] : colorSetsFor(kind.id)),
+				...(kind.suitsOwnColorsAlone ? [] : PATTERN_COLOR_SETS).map((set) => ({
 					...set,
 					colors: colorsFor(kind.id, [...set.colors].reverse()),
 				})),
 			].filter(
 				({ colors }) =>
-					!isSame(colors) && (!keepsGround || labOf(colors[0])[0] > 0.6 === isGroundLight),
+					!isSame(colors) &&
+					(!keepsGround || kind.suitsOwnColorsAlone || labOf(colors[0])[0] > 0.6 === isGroundLight),
 			);
 			const set =
 				sets.length === 0
@@ -218,7 +230,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	const otherHues: TStep = (random) => {
 		const labs = settings.colors.map(labOf);
 		const strongest = Math.max(...labs.map(([, a, b]) => Math.hypot(a, b)));
-		if (held.colors || strongest < 0.06) {
+		if (held.colors || kind.suitsOwnColorsAlone || strongest < 0.06) {
 			return null;
 		}
 		const turn = (Math.PI / 180) * (60 + random() * 240);
@@ -229,7 +241,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 
 	/** The same colors with another of them for the ground. */
 	const turnedRound: TStep = () =>
-		held.colors || settings.colors.length < 2
+		held.colors || kind.suitsOwnColorsAlone || settings.colors.length < 2
 			? null
 			: {
 					settings: { ...settings, colors: [...settings.colors].reverse(), colorShares: [] },
@@ -335,10 +347,13 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			}
 			const kept = withHeld(settings, thrown, { ...held, colors: held.colors || keepsColors });
 			return {
-				settings: withFrameOf(settings, kept),
+				settings: withFrameOf(settings, held.colors ? kept : inColorsThatSuit(kept, random)),
 				change: patternKindOf(thrown.kind).name,
 			};
 		};
+
+	const thrownAnew = (random: () => number) =>
+		thrownFrom(settings, Math.floor(random() * 1e9), held, true, picture);
 
 	/** The same kind with its colors and layout both thrown. */
 	const remix: TStep = (random) =>
@@ -347,7 +362,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			: {
 					settings: withFrameOf(
 						settings,
-						thrownFrom(settings, Math.floor(random() * 1e9), held, true, picture),
+						held.colors ? thrownAnew(random) : inColorsThatSuit(thrownAnew(random), random),
 					),
 					change: "Remixed",
 				};
