@@ -26,6 +26,9 @@ const shared = keepOnHotReload("patternHeld", () => ({
 	listeners: new Set<() => void>(),
 }));
 
+/** A seed for a throw of everything. */
+export const newThrow = () => Math.floor(Math.random() * 1e9);
+
 /** What throws leave alone now, nothing at first. */
 export const heldNow = (): THeld => {
 	shared.held ??= keptHeld();

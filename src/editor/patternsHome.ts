@@ -11,7 +11,7 @@ import {
 	type TPatternKind,
 } from "#/doc/patterns";
 
-import { heldNow } from "./patternChoices";
+import { heldNow, newThrow } from "./patternChoices";
 import { type IPatternPicture, pictureAcross } from "./patternLink";
 import type { TPatternSettings } from "./patterns";
 
@@ -135,8 +135,7 @@ export const randomized = (picture: IPatternPicture): IPatternPicture => {
 	if (grid.enabled) {
 		return { ...picture, grid: { ...grid, seed: grid.seed + 1, ownTiles: {} } };
 	}
-	const seed = Math.floor(Math.random() * 1e9);
-	const thrown = thrownFrom(settings, seed, heldNow(), false, { width, height });
+	const thrown = thrownFrom(settings, newThrow(), heldNow(), false, { width, height });
 	return motion.tracks.length === 0
 		? { ...picture, settings: thrown }
 		: {

@@ -193,7 +193,7 @@ import {
 } from "#/doc/patternWeaveStripes";
 import { HeatSchema, type TFinish } from "#/doc/schema";
 import { announce } from "#/editor/announce";
-import { holdNothing } from "#/editor/patternChoices";
+import { holdNothing, newThrow } from "#/editor/patternChoices";
 import type { IPatternExample } from "#/editor/patternExamples";
 import {
 	readSettingsMode,
@@ -2997,9 +2997,6 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 		</PickList>
 	);
 };
-/** A seed for a throw of everything. */
-const newThrow = () => Math.floor(Math.random() * 1e9);
-
 const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "simple", label: "Simple" },
 	{ value: "all", label: "All" },
