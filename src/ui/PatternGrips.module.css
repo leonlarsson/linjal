@@ -1,0 +1,209 @@
+/* Over the picture's room, letting the pointer through to the picture but where a grip is. */
+.grips {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	opacity: 0;
+	transition: opacity 160ms ease;
+}
+
+.grips[data-awake],
+.grips[data-keyed] {
+	opacity: 1;
+}
+
+/* From the middle out: a light line between dark edges, so it shows on any picture. */
+.arm {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: visible;
+	fill: none;
+	stroke: var(--text);
+	stroke-width: 1.5;
+}
+
+.arm .edge {
+	stroke: var(--bg);
+	stroke-width: 4;
+}
+
+.arm circle {
+	stroke-dasharray: 2 5;
+	stroke-linecap: round;
+}
+
+.arm .hub {
+	fill: var(--text);
+	stroke: var(--bg);
+	stroke-dasharray: none;
+}
+
+/* Each is a mark that says what it does, in a larger place to press. Not kit buttons. */
+.grip,
+.thing {
+	all: unset;
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	margin: -16px 0 0 -16px;
+	color: var(--text);
+	cursor: move;
+	touch-action: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+}
+
+/* Only once they're seen: a press on the bare picture moves the picture. */
+.grips[data-awake] :is(.grip, .thing) {
+	pointer-events: auto;
+}
+
+.grip::before,
+.thing::before {
+	position: absolute;
+	inset: 4px;
+	box-sizing: border-box;
+	border-radius: 50%;
+	content: "";
+}
+
+.grip::before {
+	border: 1.5px solid var(--text);
+	outline: 1px solid var(--bg);
+	background: var(--surface);
+}
+
+.grip > svg,
+.along {
+	position: relative;
+}
+
+.along {
+	display: grid;
+}
+
+.grip[role="slider"] {
+	cursor: grab;
+}
+
+.grip[role="slider"][data-held] {
+	cursor: grabbing;
+}
+
+/* What's placed on the picture: a ring round its place, open so that what's under it is seen. */
+.thing::before {
+	inset: 8px;
+	border: 2px solid var(--text);
+	outline: 1px solid var(--bg);
+}
+
+.grip:hover::before {
+	inset: 3px;
+	background: var(--surface-raised);
+}
+
+.thing:hover::before {
+	inset: 6px;
+}
+
+.grip[data-held],
+.thing[data-held] {
+	z-index: 1;
+	color: var(--accent-contrast);
+}
+
+.grip[data-held]::before,
+.thing[data-held]::before {
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+}
+
+/* While one's held the picture is what's looked at: the others are out of the way. */
+.grips[data-holding] :is(.grip, .thing):not([data-held]),
+.grips[data-holding] .arm {
+	opacity: 0;
+}
+
+.grips:is([data-holding="size"], [data-holding="angle"]) .arm {
+	opacity: 1;
+}
+
+/* It does nothing just now, and says why once it's pointed at. */
+.grip[aria-disabled] {
+	color: var(--text-faint);
+	cursor: not-allowed;
+}
+
+.grip[aria-disabled]::before {
+	inset: 4px;
+	border-color: var(--text-faint);
+	background: var(--surface);
+}
+
+/* On a dark ground of its own, since it lies over a pattern of any color. */
+.grip:focus-visible::before,
+.thing:focus-visible::before {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px var(--divider);
+}
+
+/* What it is and what it's at. A thing on the picture says so once it's pointed at. */
+.words {
+	position: absolute;
+	width: max-content;
+	max-width: 220px;
+	padding: 2px 6px;
+	border-radius: var(--radius-sm);
+	background: var(--tooltip-bg);
+	outline: 1px solid var(--tooltip-border);
+	color: var(--tooltip-text);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	line-height: 16px;
+	pointer-events: none;
+}
+
+.thing:not(:hover, [data-held], :focus-visible) > .words {
+	display: none;
+}
+
+.grip[aria-disabled] > .words {
+	color: var(--text-muted-lit);
+}
+
+.grip:hover,
+.thing:hover {
+	z-index: 1;
+}
+
+/* Under a finger: more room to press, and the words over the fingertip. */
+@media (pointer: coarse) {
+	.grip,
+	.thing {
+		width: 44px;
+		height: 44px;
+		margin: -22px 0 0 -22px;
+	}
+
+	.grip::before,
+	.grip:hover::before,
+	.grip[aria-disabled]::before {
+		inset: 8px;
+	}
+
+	.thing::before,
+	.thing:hover::before {
+		inset: 13px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.grips {
+		transition: none;
+	}
+}

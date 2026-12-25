@@ -23,10 +23,14 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	}, [history, kept]);
 	// Whose hands a change is in. Heard on the window: down before any field hears of it, and up
 	// after, so what a field does as it's let go is still part of the drag.
-	const pointer = useRef({ press: 0, isDown: false });
+	const pointer = useRef({ press: 0, isDown: false, isOneStep: false });
 	useEffect(() => {
-		const press = () => {
-			pointer.current = { press: pointer.current.press + 1, isDown: true };
+		const press = ({ target }: PointerEvent) => {
+			pointer.current = {
+				press: pointer.current.press + 1,
+				isDown: true,
+				isOneStep: target instanceof Element && target.closest("[data-one-step]") !== null,
+			};
 		};
 		const letGo = () => {
 			pointer.current = { ...pointer.current, isDown: false };
