@@ -10,8 +10,8 @@ interface IPictureTileProps {
 	ref?: Ref<HTMLButtonElement>;
 	/** The picture, as wide as the tile and of its own height. */
 	children: ReactNode;
-	/** The words under it. */
-	name: string;
+	/** The words under it, unless the picture says it all: it then needs a `label`. */
+	name?: string;
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
@@ -40,7 +40,7 @@ export const PictureTile = ({
 			<>
 				<span className={styles.picture}>{children}</span>
 
-				<span className={styles.name}>{name}</span>
+				{name && <span className={styles.name}>{name}</span>}
 			</>
 		),
 	};

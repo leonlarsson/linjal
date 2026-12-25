@@ -1,0 +1,100 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	width: 100vw;
+	height: 100dvh;
+	overflow: clip;
+	background: var(--bg);
+}
+
+/* The bars' room is there before they are, so the picture is where it'll stay from the first paint. */
+.top {
+	box-sizing: border-box;
+	flex: none;
+	min-height: calc(var(--app-row-height) + 1px);
+	background: var(--panel-header);
+}
+
+.main {
+	display: flex;
+	flex: 1;
+	min-height: 0;
+}
+
+.foot {
+	box-sizing: border-box;
+	flex: none;
+	min-height: var(--app-row-height);
+	background: var(--panel-header);
+}
+
+/* Its buttons on a row of their own, as `TopBar` has them there. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.top {
+		min-height: calc(var(--app-row-height) + 34px);
+	}
+}
+
+/* The foot's tools on a row of their own, as `BottomBar` has them there. */
+@media (max-width: 800px) {
+	.foot {
+		min-height: calc(2 * var(--app-row-height) - 9px);
+	}
+}
+
+.said {
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tools {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* The picture the server sends, over the page until that has drawn its own. */
+.still {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.still > :not(.room) {
+	visibility: hidden;
+}
+
+.room {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow: clip;
+	container-type: size;
+}
+
+/* Its shorter side is a third of this one's, which goes on past the room from the middle of the
+   foot, so what's in it is where the page will have it in a room of any shape. */
+.offered {
+	position: absolute;
+	bottom: 0;
+	left: 50%;
+	width: 300cqmin;
+	height: 300cqmin;
+	translate: -50%;
+}
+
+/* Where nothing will run, the page says itself what it is (`WithoutScripts`). */
+@media (scripting: none) {
+	.still {
+		display: none;
+	}
+}

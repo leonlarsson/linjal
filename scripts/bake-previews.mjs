@@ -8,7 +8,9 @@
  *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
  * - public/og-explore.jpg for Explore: its name beside the wall it opens on
  *   (`scripts/bake-explore.mjs` makes that);
- * - src/ui/patternsHome/pictures/play/ for the row of those two on the patterns' start page;
+ * - public/og-slice.jpg for the slice page: its name beside the picture it opens on, and with it
+ *   src/ui/slice/offered.svg, that picture, which the server sends;
+ * - src/ui/patternsHome/pictures/play/ for the row of those three on the patterns' start page;
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -21,6 +23,7 @@
  *   node scripts/bake-previews.mjs patterns        the start page's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
  *   node scripts/bake-previews.mjs explore         Explore's again
+ *   node scripts/bake-previews.mjs slice           the slice page's again
  *   node scripts/bake-previews.mjs play            the start page's row again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
@@ -45,6 +48,8 @@ const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
 const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
 const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
+const SLICE_OUT = `${ROOT}public/og-slice.jpg`;
+const SLICE_STILL_OUT = `${ROOT}src/ui/slice/offered.svg`;
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
 const PLAY_OUT = `${START_PAGE_PICTURES}play/`;
 const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
@@ -223,7 +228,19 @@ const exploreCardOf = ({ app }) => `<!doctype html>
 ${wallOf({ width: 1130, height: 630 })}
 ${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
 
-/** The start page's two: prints side by side, and the wall, each going on past the edges. */
+/** The slice page's card: its name on the dark, and the picture cut off beside it by one more line. */
+const sliceCardOf = ({ app, picture }) => `<!doctype html>
+<style>
+	${WORDS}
+	.picture { position: absolute; right: 0; top: 0; height: 630px; clip-path: polygon(130px 0, 100% 0, 100% 100%, 0 100%); }
+</style>
+<img class="picture" src="${picture}">
+${wordsOf({ app, word: "Slice", line: "Draw a line, and<br>a pattern is cut there" })}`;
+
+/**
+ * The start page's three: prints side by side, the wall, and a picture that's cut, each going on
+ * past the edges.
+ */
 const PLAY_CARDS = {
 	overprint: {
 		size: { width: 1500, height: 660 },
@@ -236,7 +253,23 @@ const PLAY_CARDS = {
 		size: { width: 1000, height: 660 },
 		contentOf: () => wallOf({ width: 1000, height: 660 }),
 	},
+	slice: {
+		size: { width: 1000, height: 660 },
+		contentOf: ({ slice }) => `<img src="${slice}" style="display: block; width: 1000px">`,
+	},
 };
+
+/** Run in the app's page: the slice page's first picture as SVG, in a size of its own. */
+const firstSliceIn = (app, size) =>
+	app.evaluate(async (of) => {
+		const { firstSlice } = await import("/src/editor/slices.ts");
+		const { docOfSlice } = await import("/src/doc/slice.ts");
+		const { buildDisplayList } = await import("/src/doc/displayList.ts");
+		const { displayListToSvg } = await import("/src/doc/svg.ts");
+		return displayListToSvg(buildDisplayList(docOfSlice(firstSlice(of)), 0));
+	}, size);
+
+const svgSource = (svg) => `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 
 /** Run in the app's page: an offered print as a data URL, so wide. */
 const printIn = (app, id, width, type) =>
@@ -356,6 +389,7 @@ try {
 		"patterns",
 		"overprint",
 		"explore",
+		"slice",
 		"play",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
@@ -406,7 +440,17 @@ try {
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
 	}
+	if (isWanted("slice", SLICE_OUT)) {
+		// Large enough for a window of any shape: it's placed by the middle of its foot.
+		const still = await firstSliceIn(app, { width: 3000, height: 3000 });
+		const picture = svgSource(await firstSliceIn(app, { width: 1200, height: 1000 }));
+		await card.setContent(sliceCardOf({ app: name, picture }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, SLICE_OUT));
+		writeFileSync(SLICE_STILL_OUT, still);
+	}
 	if (isWanted("play", PLAY_OUT)) {
+		const slice = svgSource(await firstSliceIn(app, { width: 1515, height: 1000 }));
 		const prints = [];
 		for (const id of ["noon", "poppy", "signal"]) {
 			prints.push(await printIn(app, id, 880, "image/png"));
@@ -416,7 +460,7 @@ try {
 		for (const [id, { size, contentOf }] of Object.entries(PLAY_CARDS)) {
 			await wide.setViewportSize(size);
 			await wide.setContent(
-				`<!doctype html><style>body { margin: 0; background: #101011; }</style>${contentOf({ prints })}`,
+				`<!doctype html><style>body { margin: 0; background: #101011; }</style>${contentOf({ prints, slice })}`,
 			);
 			const png = await wide.screenshot();
 			// The browser writes webp from a canvas, not from a page.

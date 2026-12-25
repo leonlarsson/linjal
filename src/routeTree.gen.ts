@@ -24,6 +24,7 @@ import { Route as PatternsKindRouteImport } from './routes/patterns_.$kind'
 import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
 import { Route as PatternsExploreRouteImport } from './routes/patterns_.explore'
 import { Route as PatternsOverprintRouteImport } from './routes/patterns_.overprint'
+import { Route as PatternsSliceRouteImport } from './routes/patterns_.slice'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
@@ -108,6 +109,11 @@ const PatternsOverprintRoute = PatternsOverprintRouteImport.update({
   path: '/patterns/overprint',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsSliceRoute = PatternsSliceRouteImport.update({
+  id: '/patterns_/slice',
+  path: '/patterns/slice',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorDIdRoute = EditorDIdRouteImport.update({
   id: '/d/$id',
   path: '/d/$id',
@@ -169,6 +175,7 @@ export interface FileRoutesByFullPath {
   '/patterns/edit': typeof PatternsEditRoute
   '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
+  '/patterns/slice': typeof PatternsSliceRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
@@ -193,6 +200,7 @@ export interface FileRoutesByTo {
   '/patterns/edit': typeof PatternsEditRoute
   '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
+  '/patterns/slice': typeof PatternsSliceRoute
   '/': typeof EditorIndexRoute
   '/d/$id': typeof EditorDIdRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/patterns_/edit': typeof PatternsEditRoute
   '/patterns_/explore': typeof PatternsExploreRoute
   '/patterns_/overprint': typeof PatternsOverprintRoute
+  '/patterns_/slice': typeof PatternsSliceRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
   '/_editor/template/$id': typeof EditorTemplateIdRoute
@@ -248,6 +257,7 @@ export interface FileRouteTypes {
     | '/patterns/edit'
     | '/patterns/explore'
     | '/patterns/overprint'
+    | '/patterns/slice'
     | '/d/$id'
     | '/template/$id'
     | '/api/starters/$id'
@@ -272,6 +282,7 @@ export interface FileRouteTypes {
     | '/patterns/edit'
     | '/patterns/explore'
     | '/patterns/overprint'
+    | '/patterns/slice'
     | '/'
     | '/d/$id'
     | '/template/$id'
@@ -298,6 +309,7 @@ export interface FileRouteTypes {
     | '/patterns_/edit'
     | '/patterns_/explore'
     | '/patterns_/overprint'
+    | '/patterns_/slice'
     | '/_editor/'
     | '/_editor/d/$id'
     | '/_editor/template/$id'
@@ -325,6 +337,7 @@ export interface RootRouteChildren {
   PatternsEditRoute: typeof PatternsEditRoute
   PatternsExploreRoute: typeof PatternsExploreRoute
   PatternsOverprintRoute: typeof PatternsOverprintRoute
+  PatternsSliceRoute: typeof PatternsSliceRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
   PatternsExamplesIdRoute: typeof PatternsExamplesIdRoute
@@ -440,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatternsOverprintRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patterns_/slice': {
+      id: '/patterns_/slice'
+      path: '/patterns/slice'
+      fullPath: '/patterns/slice'
+      preLoaderRoute: typeof PatternsSliceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_editor/d/$id': {
       id: '/_editor/d/$id'
       path: '/d/$id'
@@ -548,6 +568,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatternsEditRoute: PatternsEditRoute,
   PatternsExploreRoute: PatternsExploreRoute,
   PatternsOverprintRoute: PatternsOverprintRoute,
+  PatternsSliceRoute: PatternsSliceRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
   PatternsExamplesIdRoute: PatternsExamplesIdRoute,

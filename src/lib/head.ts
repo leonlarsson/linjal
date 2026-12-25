@@ -88,3 +88,16 @@ export const exploreHead = () =>
 			alt: "A pattern of hills at dusk, large, with six others round it: waves, cubes, triangles, rings and lines",
 		},
 	});
+
+/** What Slice says of itself. */
+export const sliceHead = () =>
+	pageHead({
+		title: "Slice",
+		description:
+			"Draw a line across a pattern and it's cut there: the other side takes other colors, turns, grows or goes plain. Free, in your browser. Save as PNG or SVG, or open it in the editor.",
+		path: "/patterns/slice",
+		image: {
+			path: "/og-slice.jpg",
+			alt: "Patterns cut by straight lines, each side in other colors: a sunrise, rings, stripes and dots",
+		},
+	});

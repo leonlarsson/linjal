@@ -1,9 +1,9 @@
 import type { TIconName } from "./kit";
 
-export type TPlayAddress = "/patterns/overprint" | "/patterns/explore";
+export type TPlayAddress = "/patterns/overprint" | "/patterns/explore" | "/patterns/slice";
 
 interface IPlayPage {
-	id: "overprint" | "explore";
+	id: "overprint" | "explore" | "slice";
 	name: string;
 	address: TPlayAddress;
 	icon: TIconName;
@@ -34,5 +34,13 @@ export const PLAY_PAGES: IPlayPage[] = [
 		icon: "zoomIn",
 		line: "Go into a pattern, and find others like it round it.",
 		takesIn: "With others like it round it",
+	},
+	{
+		id: "slice",
+		name: "Slice",
+		address: "/patterns/slice",
+		icon: "cut",
+		line: "Draw a line across a pattern to cut it in two.",
+		takesIn: "Whole, ready to be cut",
 	},
 ];

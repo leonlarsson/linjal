@@ -98,6 +98,39 @@ export const EXAMPLE_OVERPRINT = {
 	],
 };
 
+/** And of the slice page: rings in ivory and navy, cut by a line and in coral beyond it. */
+export const EXAMPLE_SLICE = {
+	// `SLICE_LINK_VERSION`, and in each piece the generator's version its pattern is written for.
+	v: 1,
+	width: 1600,
+	height: 1000,
+	cuts: [{ id: "cut", from: [0.62, 0], to: [0.4, 1], parts: [{ of: "rings", into: "beyond" }] }],
+	pieces: [
+		{
+			id: "rings",
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "rings",
+				count: 8,
+				stray: 0,
+				center: [0.42, 0.55],
+				colors: Array.from({ length: 8 }, (_, ring) => (ring % 2 ? "#1c3557" : "#f1ece0")),
+			},
+		},
+		{
+			id: "beyond",
+			patternV: EXAMPLE_PATTERN.v,
+			pattern: {
+				kind: "rings",
+				count: 8,
+				stray: 0,
+				center: [0.42, 0.55],
+				colors: Array.from({ length: 8 }, (_, ring) => (ring % 2 ? "#e2725b" : "#1c3557")),
+			},
+		},
+	],
+};
+
 /** The short index a language model reads first: what the app is and where the rest is. */
 export const agentIndex = (origin: string, starterIds: string[], kindSlugs: string[]) =>
 	`# ${APP_NAME}
@@ -151,6 +184,18 @@ ${JSON.stringify(EXAMPLE_OVERPRINT, null, 2)}
 \`\`\`
 
 is ${origin}/patterns/overprint#${patternLinkOf(EXAMPLE_OVERPRINT)}
+
+## To cut a pattern in two (a line drawn across it, and something else on its other side)
+
+Link to ${origin}/patterns/slice for one to cut by hand, or put a picture after \`${origin}/patterns/slice#\`, as JSON in base64url like a pattern's: \`v\` (${EXAMPLE_SLICE.v}), \`width\` and \`height\` in px (1600 by 1000 unless given), \`gap\` (how far apart the pieces are, a share of the shorter side: 0, or 0.008 for a thin line and 0.032 for a wide one), \`ground\` (\`{ "color" }\`, what's seen in the gap), \`pieces\` and \`cuts\`. A piece has an \`id\`, a \`pattern\` (settings as above, across the whole picture, of which its piece is seen) with \`patternV\`, the version they're written for (${EXAMPLE_PATTERN.v}), or a plain \`color\` alone. The first piece is the picture before it's cut. Then each cut, in order, is a line \`from\` one place \`to\` another (shares of the width and height; it goes on past them), and \`parts\` says which pieces it goes through: what's to its right, seen along it from \`from\`, comes off the piece \`of\` and is the piece \`into\`. Each piece but the first comes off once.
+
+Keep it calm: one large flat pattern with a break in it, not several patterns. Give the other side the same settings in other colors, with one color carried over the cut, or turned, or slid along it; now and then a plain color. Three colors in all and one or two cuts are enough. For example, rings that go on in other colors:
+
+\`\`\`json
+${JSON.stringify(EXAMPLE_SLICE, null, 2)}
+\`\`\`
+
+is ${origin}/patterns/slice#${patternLinkOf(EXAMPLE_SLICE)}
 
 ## What it can be saved as
 
