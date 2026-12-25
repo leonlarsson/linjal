@@ -1,0 +1,17 @@
+/* As if what's in them stood there by itself. */
+.wide,
+.phone {
+	display: contents;
+}
+
+@media (max-width: 600px) {
+	.wide {
+		display: none;
+	}
+}
+
+@media (min-width: 600.02px) {
+	.phone {
+		display: none;
+	}
+}

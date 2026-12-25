@@ -14,6 +14,7 @@ import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples
 import { drawDisplayList } from "#/render/drawCanvas";
 import { usePatternList } from "#/render/usePatternList";
 
+import { ByWidth } from "./ByWidth";
 import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
 import { Button, PageButton, TooltipProvider } from "./kit";
@@ -234,7 +235,6 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
  */
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	const isInBrowser = useHydrated();
-	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
 	const [isOn, setOn] = useState(false);
 	const hero = useRef<HTMLDivElement>(null);
@@ -257,7 +257,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 					linksToEditor
 					narrow="ends"
 					lead={<PageSwitch current={null} />}
-					trail={<SupportLink isCompact={isSmall} />}
+					trail={<ByWidth phone={<SupportLink isCompact />} wide={<SupportLink />} />}
 				/>
 			</div>
 

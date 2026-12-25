@@ -4,11 +4,11 @@ import type { IListedExample } from "#/editor/shownExamples";
 import { APP_NAME } from "#/lib/app";
 
 import { AboutDialog } from "../AboutDialog";
+import { ByWidth } from "../ByWidth";
 import { Button, IconButton, TooltipProvider } from "../kit";
 import { PageSwitch } from "../PageSwitch";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
-import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
 import { usePatternInAddress } from "../usePatternInAddress";
 
 import { ExampleTiles } from "./ExampleTiles";
@@ -24,37 +24,38 @@ import styles from "./PatternsHome.module.css";
  */
 export const PatternsHome = ({ examples }: { examples: IListedExample[] }) => {
 	const [isAboutOpen, setAboutOpen] = useState(false);
-	const isSmall = useMediaQuery("(max-width: 600px)");
-	const isTiny = useTinyLayout();
 	usePatternInAddress();
 	return (
 		<TooltipProvider>
 			<div className={styles.bar}>
 				<TopBar
-					keepsName={!isTiny}
+					keepsName="unlessTiny"
 					linksToEditor
 					narrow="ends"
 					lead={<PageSwitch current="patterns" />}
 					trail={
-						isSmall ? (
-							<>
-								<SupportLink isCompact />
+						<ByWidth
+							phone={
+								<>
+									<SupportLink isCompact />
 
-								<IconButton
-									icon="info"
-									label={`About ${APP_NAME}`}
-									onClick={() => setAboutOpen(true)}
-								/>
-							</>
-						) : (
-							<>
-								<Button variant="ghost" onClick={() => setAboutOpen(true)}>
-									About
-								</Button>
+									<IconButton
+										icon="info"
+										label={`About ${APP_NAME}`}
+										onClick={() => setAboutOpen(true)}
+									/>
+								</>
+							}
+							wide={
+								<>
+									<Button variant="ghost" onClick={() => setAboutOpen(true)}>
+										About
+									</Button>
 
-								<SupportLink />
-							</>
-						)
+									<SupportLink />
+								</>
+							}
+						/>
 					}
 				/>
 			</div>

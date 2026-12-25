@@ -19,9 +19,12 @@ const Mark = () => (
 	</svg>
 );
 
-interface IBrandProps {
-	/** Keeps the name beside the mark in a narrow window, where it's otherwise the mark alone. */
-	keepsName?: boolean;
+export interface IBrandProps {
+	/**
+	 * Keeps the name beside the mark in a narrow window, where it's otherwise the mark alone:
+	 * `unlessTiny` says that on the smallest phones there's no room for it.
+	 */
+	keepsName?: boolean | "unlessTiny";
 	/** Makes it the way to the editor, where the page is another than the editor's. */
 	linksToEditor?: boolean;
 }
