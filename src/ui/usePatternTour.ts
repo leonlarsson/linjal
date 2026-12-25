@@ -131,9 +131,9 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 	},
 };
 
-/** Someone with nothing in hand starts with a throw; one who brought a pattern, with that. */
+/** Someone with nothing in hand starts with a throw; one who brought a pattern keeps it at first. */
 const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "take"];
-const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = ["remix", "change", "kinds", "randomize", "take"];
+const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = ["change", "remix", "kinds", "randomize", "take"];
 
 interface IPatternTourOptions {
 	settings: TPatternSettings;
@@ -145,20 +145,22 @@ interface IPatternTourOptions {
 
 /**
  * The tour of the pattern generator: a few things to do, on one's own pattern, each done when the
- * pattern changes by the control it's about. It's offered once, and started again from About.
+ * pattern changes by the control it's about. It's offered once, by
+ * a welcome that says what this place is, and started again from About.
  */
 export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTourOptions) => {
-	// How they came is asked once: it may be gone from the address at the next render.
+	// Started again from About, it begins as for anyone.
 	const [order, setOrder] = useState(hasBrought ? ORDER_FOR_ONE_BROUGHT : ORDER);
-	const [at, setAt] = useState<number | null>(() => (isNewcomer && !wasToured() ? 0 : null));
+	const [isWelcomed, setIsWelcomed] = useState(() => isNewcomer && !wasToured());
+	const [at, setAt] = useState<number | null>(null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
 	const step = at === null ? null : STEPS[order[at]];
 	const isOn = step !== null;
 	useEffect(() => {
-		if (isOn) {
+		if (isOn || isWelcomed) {
 			rememberToured();
 		}
-	}, [isOn]);
+	}, [isOn, isWelcomed]);
 	const [randomizeName, setRandomizeName] = useState("Randomize");
 	useEffect(() => {
 		if (!isOn) {
@@ -204,6 +206,15 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 	};
 	const kindName = patternKindOf(settings.kind).name;
 	return {
+		/** What greets a newcomer: the tour starts, or doesn't, from there. */
+		welcome: isWelcomed && {
+			stepCount: order.length,
+			onStart: () => {
+				setIsWelcomed(false);
+				goTo(0);
+			},
+			onSkip: () => setIsWelcomed(false),
+		},
 		card: step &&
 			at !== null && {
 				...((doneWith && step.tells?.(kindName, doneWith)) || step.asks(kindName, randomizeName)),

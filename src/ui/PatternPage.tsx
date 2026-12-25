@@ -120,6 +120,7 @@ import {
 	Throws,
 } from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
+import { PatternWelcome } from "./PatternWelcome";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
@@ -1240,11 +1241,11 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 			setTime(0);
 		}
 	};
-	const tour = usePatternTour({
-		settings,
-		isNewcomer: opening.isNewcomer,
-		hasBrought: opening.fromLink !== null || !!window.history.state?.isNewHere,
-	});
+	// Asked once: it's gone from the address at the next render.
+	const [hasBrought] = useState(
+		() => opening.fromLink !== null || !!window.history.state?.isNewHere,
+	);
+	const tour = usePatternTour({ settings, isNewcomer: opening.isNewcomer, hasBrought });
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1773,6 +1774,10 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 				/>
 
 				{/* Beside what it's about, and out of the way of anything done on the picture. */}
+				{tour.welcome && (
+					<PatternWelcome {...tour.welcome} brought={hasBrought ? shownPicture : null} />
+				)}
+
 				{tour.card && !grid.enabled && !cropping && !placing && !hasDialog && (
 					<TourCard
 						{...tour.card}
