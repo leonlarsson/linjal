@@ -3774,12 +3774,18 @@ const placesTaken = (
 	// another kind has other names: those left are each other, in order.
 	const taken = new Set(places);
 	const left = [...old.keys()].filter((i) => !taken.has(i));
-	const withoutNumber = ({ name }: TShape) => name.replace(/[\d.]+/g, "");
+	const withoutNumber = ({ name }: TShape) => (isSameStyle ? name.replace(/[\d.]+/g, "") : "");
+	const namesLeft = left.map((one) => withoutNumber(old[one]));
 	return places.map((place, i) => {
-		const at = left.findIndex(
-			(one) => !isSameStyle || withoutNumber(old[one]) === withoutNumber(fresh[i]),
-		);
-		return place ?? (at < 0 ? null : left.splice(at, 1)[0]);
+		if (place !== null) {
+			return place;
+		}
+		const at = namesLeft.indexOf(withoutNumber(fresh[i]));
+		if (at < 0) {
+			return null;
+		}
+		namesLeft.splice(at, 1);
+		return left.splice(at, 1)[0];
 	});
 };
 

@@ -4,7 +4,7 @@ import { newShape } from "./makers";
 import { copyOfShape } from "./operations";
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { makePattern, randomPattern, withPatternRemade } from "./patterns";
-import type { TShape } from "./schema";
+import { FinishesSchema, type TShape } from "./schema";
 
 /** Shapes by a letter each for their name and color, as in "L red". */
 const shapesOf = (...kinds: string[]) =>
@@ -69,6 +69,22 @@ describe("which shape is which when a pattern is made again", () => {
 		expect(placesAsMade([c, a, mine, d], made)).toEqual([2, 0, 1, 3]);
 		// Its points edited, it's the one between those beside it; another's shape is none of them.
 		expect(placesAsMade([a, outlined(99), c, d, outlined(7)], made)).toEqual([0, 1, 2, 3, null]);
+	});
+
+	it("never takes the sheet its finishes are on for a backdrop that was deleted", () => {
+		const settings = {
+			...randomPattern(3, "waves"),
+			box: { minX: 0, minY: 0, maxX: 640, maxY: 360 },
+			finishes: FinishesSchema.parse([{ id: "g", kind: "grain" }]),
+		};
+		const { shapes, groups } = makePattern(settings);
+		expect(shapes.at(-1)?.finish).toBeDefined();
+		const [backdrop, ...rest] = shapes;
+		expect(backdrop.name).toBe("Backdrop");
+		const doc = { shapes: rest, groups };
+		const again = withPatternRemade(doc, groups[0].id, { ...settings, size: settings.size * 1.2 });
+		expect(new Set(again.shapes.map(({ id }) => id)).size).toBe(again.shapes.length);
+		expect(again.shapes.at(-1)?.id).toBe(rest.at(-1)?.id);
 	});
 
 	it("keeps the threads the threads as their colors turn, though they're called by them", () => {

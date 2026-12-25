@@ -120,14 +120,17 @@ export const pairedPlaces = (
 /** How many of a shape's points say which it is. */
 const POINTS_ASKED = 5;
 
-/** What a shape's outline looks like, wherever the shape has been put and whatever it's called. */
-const outlineOf = ({ points, edges }: TShape) => {
+/**
+ * What a shape's outline looks like, wherever the shape has been put and whatever it's called. The
+ * sheet its finishes are on is as large as its backdrop, and never is it.
+ */
+const outlineOf = ({ points, edges, finish }: TShape) => {
 	const asked = Math.min(POINTS_ASKED, points.length);
 	const offsets = Array.from({ length: asked }, (_, i) => {
 		const { x, y } = points[Math.floor((i * points.length) / asked)];
 		return `${(x - points[0].x).toFixed(1)} ${(y - points[0].y).toFixed(1)}`;
 	});
-	return [points.length, edges.length, ...offsets].join();
+	return [finish ? "finish" : "", points.length, edges.length, ...offsets].join();
 };
 
 /**
