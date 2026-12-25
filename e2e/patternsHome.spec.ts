@@ -182,6 +182,55 @@ test("the examples are others at each load, and the same after a look at one and
 	expect(html.match(/<img[^>]*src="\/og-examples\//g)).toHaveLength(4);
 });
 
+test("loaded again further down, it's painted whole, there, and with one's own pattern in it", async ({
+	page,
+}) => {
+	await page.goto(`/patterns#${linkTo("scales")}`);
+	await expect.poll(async () => (await kept(page))?.kind).toBe("scales");
+	await page.goto("/patterns");
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() => {
+					const of = (name: string) =>
+						Object.entries(localStorage).find(([key]) => key.endsWith(name))?.[1];
+					const picture = JSON.parse(of(":patternPicture") ?? "null");
+					return (
+						picture?.of === of(":patternPage") && picture.sets.every(([, src]: string[]) => src)
+					);
+				}),
+			{ timeout: 30_000 },
+		)
+		.toBe(true);
+	await page.addInitScript(() => {
+		const painted = { places: [] as string[], picture: "" };
+		Object.assign(window, { painted });
+		const look = () => {
+			const picture = document.querySelector("#pattern-in-hand");
+			painted.picture ||= picture ? getComputedStyle(picture, "::before").backgroundImage : "none";
+			const place = `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`;
+			if (painted.places.at(-1) !== place) {
+				painted.places.push(place);
+			}
+			requestAnimationFrame(look);
+		};
+		requestAnimationFrame(look);
+	});
+	await page.evaluate(() => scrollTo(0, 1e6));
+	const place = await page.evaluate(
+		() => `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,
+	);
+	for (let time = 0; time < 5; time++) {
+		await page.reload();
+		await isReady(page);
+		const painted = await page.evaluate(
+			() => (window as unknown as { painted: { places: string[]; picture: string } }).painted,
+		);
+		expect(painted.places).toEqual([place]);
+		expect(painted.picture).toContain("data:image/webp");
+	}
+});
+
 test("a set of colors that has its picture keeps it, and its place, whichever is pressed", async ({
 	page,
 }) => {

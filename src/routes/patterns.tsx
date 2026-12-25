@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { pageHead, patternsHead } from "#/lib/head";
+import { KEPT_PICTURE_SCRIPT } from "#/lib/keptPicture";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
 import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/patterns")({
 	},
 	head: () => ({
 		...pageHead(patternsHead(Object.keys(PATTERN_KIND_PAGES).length)),
-		scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }],
+		scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }, { children: KEPT_PICTURE_SCRIPT }],
 	}),
 	component: PatternsRoute,
 });

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { type IColorSet, PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
 import { patternInHand } from "#/editor/patternInHand";
-import { type IPatternPicture, wholeSizeOf } from "#/editor/patternLink";
+import { type IPatternPicture, patternToLink, wholeSizeOf } from "#/editor/patternLink";
 import {
 	colorsShownIn,
 	homeColorSets,
@@ -16,7 +16,9 @@ import {
 } from "#/editor/patternsHome";
 import { pageHistory, startHistory } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
+import { dropKeptPicture, KEPT_PICTURE_ID, KEPT_SETS_ID, readKeptPicture } from "#/lib/keptPicture";
 import { colorSetKey, useColorSetPictures } from "#/render/usePatternPieces";
+import { usePictureKept } from "#/render/usePictureKept";
 import { useWholePicture } from "#/render/useWholePicture";
 
 import { ColorSets } from "../ColorSets";
@@ -82,7 +84,8 @@ const useHomeColorSets = (
  * there, and the way to every setting, which takes it along. It's the visitor's own where they have
  * one in hand, and otherwise one picked by eye, theirs from the first press. The server sends the
  * picked one; whether there's another is known in the browser, before anything is drawn
- * (`lib/patternArrival.ts`).
+ * (`lib/patternArrival.ts`), and until this has it, small pictures of it are shown that were kept
+ * beside it (`lib/keptPicture.ts`).
  */
 export const Hero = () => {
 	const isInBrowser = useHydrated();
@@ -91,6 +94,8 @@ export const Hero = () => {
 	const [isKnown, setKnown] = useState(isInBrowser);
 	/** Whether what's shown is the visitor's to keep: theirs before, or since they pressed something. */
 	const [isKept, setKept] = useState(inHand !== null);
+	/** Small pictures of the sets of colors, kept from when the page was open before, and of what. */
+	const [setsBefore, setSetsBefore] = useState<{ of: string; sets: [string, string][] }>();
 	const { picture, setPicture, undoneTo, redoneTo, undo, redo, past, future, goOnFrom } =
 		usePictureHistory(inHand?.history ?? startHistory(offered), isKept ? pageHistory : undefined);
 	useLayoutEffect(() => {
@@ -102,6 +107,9 @@ export const Hero = () => {
 			goOnFrom(found.history);
 			setInHand(found);
 			setKept(true);
+			const { picture: shown } = found.history;
+			const sets = readKeptPicture(patternToLink(shown))?.sets.filter(([, src]) => src);
+			setSetsBefore(sets && { of: keyApartFromColors(shown), sets });
 		}
 		setKnown(true);
 	}, []);
@@ -109,7 +117,8 @@ export const Hero = () => {
 
 	const { settings, grid } = picture;
 	const shownColors = colorsShownIn(picture);
-	const isOffered = keyApartFromColors(picture) === keyApartFromColors(offered);
+	const pattern = keyApartFromColors(picture);
+	const isOffered = pattern === keyApartFromColors(offered);
 	const isAsOffered = isOffered && shownColors.join() === offered.settings.colors.join();
 	const whole = wholeSizeOf(picture);
 	const shape = whole.width / whole.height;
@@ -127,6 +136,32 @@ export const Hero = () => {
 		CHIP,
 		isKnown && !isReadyMade && !grid.enabled,
 	);
+	const setPictures = new Map<string, ImageBitmap | string>(
+		isReadyMade ? readyMade : setsBefore?.of === pattern ? setsBefore.sets : [],
+	);
+	for (const [key, image] of isReadyMade ? [] : drawnSets) {
+		setPictures.set(key, image);
+	}
+	const drawnOrOffered = isAsOffered ? OFFERED_FILES[1].src : drawn.image;
+	usePictureKept({
+		picture,
+		image: isKept && !drawn.isWaiting ? drawnOrOffered : null,
+		fills: isFilling,
+		isGrid: grid.enabled,
+		sets: grid.enabled
+			? []
+			: sets.map((set) => [colorSetKey(set), setPictures.get(colorSetKey(set))]),
+		setInUse: sets.findIndex(({ colors }) => colors.join() === shownColors.join()),
+	});
+	/** There's a small picture of it meanwhile, so nothing need say that it's being drawn. */
+	const isSeenSmall = setsBefore !== undefined && picture === inHand?.history.picture;
+	const isDrawn = drawn.image !== null;
+	useEffect(() => {
+		if (isDrawn) {
+			dropKeptPicture();
+		}
+		return dropKeptPicture;
+	}, [isDrawn]);
 	const change = (next: IPatternPicture) => {
 		setKept(true);
 		setPicture(next);
@@ -139,9 +174,8 @@ export const Hero = () => {
 		{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
 	]);
 	// What's in hand is there when the generator opens; the picked one goes along in the address.
-	const link = isKept
-		? { to: "/patterns/edit" as const, activeOptions: { exact: true } }
-		: generatorLinkTo(offered);
+	const toInHand = { to: "/patterns/edit" as const, activeOptions: { exact: true } };
+	const link = isKept ? toInHand : generatorLinkTo(offered);
 	const name = grid.enabled ? "Grid" : patternKindOf(settings.kind).name;
 	return (
 		<section
@@ -174,21 +208,35 @@ export const Hero = () => {
 					</div>
 
 					{!grid.enabled && (
-						<div className={styles.sets}>
+						<div id={KEPT_SETS_ID} className={styles.sets}>
+							{/* Those of one's own pattern are others, not the same ones in other places. */}
 							<ColorSets
+								key={inHand ? "own" : "offered"}
 								label="Colors"
 								sets={sets}
 								colors={shownColors}
-								pictures={isReadyMade ? readyMade : drawnSets}
+								pictures={setPictures}
 								onPick={(_, set) => set && change(withColorSet(picture, set))}
 							/>
 						</div>
 					)}
 
 					<div className={styles.acts}>
-						<PageButton {...link} variant="primary" size="lg">
-							{inHand ? "Continue" : "Open pattern generator"}
-						</PageButton>
+						{(!isKnown || !inHand) && (
+							<span className={styles.forNew}>
+								<PageButton {...link} variant="primary" size="lg">
+									Open pattern generator
+								</PageButton>
+							</span>
+						)}
+
+						{(!isKnown || inHand) && (
+							<span className={styles.forOwn}>
+								<PageButton {...toInHand} variant="primary" size="lg">
+									Continue
+								</PageButton>
+							</span>
+						)}
 
 						<Button size="lg" icon="dice" onClick={() => change(randomized(picture))}>
 							Randomize
@@ -199,9 +247,10 @@ export const Hero = () => {
 
 			<Link
 				{...link}
+				id={KEPT_PICTURE_ID}
 				ref={box}
 				className={styles.picture}
-				style={{ background: isFilling ? shownColors[0] : undefined }}
+				style={{ background: isFilling && !grid.enabled ? shownColors[0] : undefined }}
 				aria-label={`Open this pattern: ${name}`}
 				draggable={false}
 				data-fills={isFilling || undefined}
@@ -222,7 +271,7 @@ export const Hero = () => {
 
 				{drawn.image && <ImageCanvas image={drawn.image} className={styles.drawn} />}
 
-				{drawn.isWaiting && (
+				{drawn.isWaiting && !isSeenSmall && (
 					<span className={styles.busy}>
 						<Icon name="loader" size={16} />
 					</span>

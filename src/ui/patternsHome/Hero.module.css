@@ -7,9 +7,45 @@
 	background: var(--divider);
 }
 
-/* Somebody's own pattern is in hand, and it isn't known here yet: the picked one isn't shown first. */
-:global(html[data-has-pattern]) .hero[data-unknown] :is(.work, .picture) {
+/* Somebody's own pattern is in hand, and it isn't known here yet: the picked one isn't shown first.
+   In its place, and until it's drawn, are the small pictures kept of it, where there are any
+   (`lib/keptPicture.ts` gives each place its own as `--kept`). */
+:global(html[data-has-pattern]) .hero[data-unknown] :is(.picture, .sets img) {
 	visibility: hidden;
+}
+
+:global(html[data-kept-picture]) .picture::before,
+:global(html[data-has-pattern]) .hero[data-unknown] .picture::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--surface-sunken) var(--kept, none) center / var(--kept-fit, cover) no-repeat;
+	pointer-events: none;
+	visibility: visible;
+}
+
+:global(html[data-kept-picture]) .sets button {
+	background: var(--kept, none) center / cover no-repeat;
+}
+
+:global(html[data-has-pattern]) .hero[data-unknown] .sets button {
+	outline: var(--kept-ring, 1px solid var(--border-strong));
+	outline-offset: var(--kept-ring-offset, -1px);
+}
+
+:global(html[data-kept-picture="grid"]) .hero[data-unknown] :is(.label, .sets) {
+	display: none;
+}
+
+/* The way on, for someone new and for someone with a pattern: the page as sent has both. */
+.forNew,
+.forOwn {
+	display: contents;
+}
+
+:global(html[data-has-pattern]) .hero[data-unknown] .forNew,
+:global(html:not([data-has-pattern])) .hero[data-unknown] .forOwn {
+	display: none;
 }
 
 .panel {
@@ -75,7 +111,7 @@
 	margin-top: 24px;
 }
 
-.acts > :first-child {
+.acts a {
 	flex: 1;
 }
 
