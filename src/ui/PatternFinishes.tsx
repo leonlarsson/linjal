@@ -11,11 +11,13 @@ import { ColorField, Icon, type TIconName, Tooltip } from "./kit";
 
 import styles from "./PatternFinishes.module.css";
 
-/** A pattern's finishes in a few words: the look they are, or what they are, or None. */
+const namesOf = (finishes: TFinish[]) => finishes.map(finishNameOf).join(", ");
+
+/** A pattern's finishes in a few words, as their tile is named: a look, Custom and what's in it, or None. */
 export const finishSummaryOf = (finishes: TFinish[]) =>
 	finishes.length === 0
 		? "None"
-		: (lookOfFinishes(finishes)?.name ?? finishes.map(finishNameOf).join(", "));
+		: (lookOfFinishes(finishes)?.name ?? `Custom (${namesOf(finishes)})`);
 
 interface IFinishLooksProps {
 	/** The pattern at rest, which each look is shown on. */
@@ -36,7 +38,7 @@ export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksPro
 	const all = [
 		{ id: NO_LOOK, name: "None", hint: "The pattern as it is.", finishes: [] },
 		...(isOwn
-			? [{ id: OWN_LOOK, name: "Yours", hint: `${finishSummaryOf(given)}.`, finishes: given }]
+			? [{ id: OWN_LOOK, name: "Custom", hint: `Set by hand: ${namesOf(given)}.`, finishes: given }]
 			: []),
 		...FINISH_LOOKS,
 	];
