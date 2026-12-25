@@ -3,10 +3,42 @@ import { APP_NAME, APP_URL } from "./app";
 /** Between a page's name and the app's in its title: a spaced dash, not a dot. */
 const TITLE_SEPARATOR = " — ";
 
+/** A preview picture in `public/`: 1200 × 630, or twice that for a page that stands for itself. */
+export interface IPreviewImage {
+	path: string;
+	/** What it shows. */
+	alt: string;
+	isLarge?: boolean;
+}
+
+/** What a page's head says of its picture. */
+export const previewMeta = ({ path, alt, isLarge = false }: IPreviewImage) => [
+	{ property: "og:image", content: `${APP_URL}${path}` },
+	{ property: "og:image:width", content: isLarge ? "2400" : "1200" },
+	{ property: "og:image:height", content: isLarge ? "1260" : "630" },
+	{ property: "og:image:alt", content: alt },
+	{ name: "twitter:image", content: `${APP_URL}${path}` },
+];
+
+/** The app's own preview picture, for its start page and any page without one of its own. */
+export const APP_PREVIEW_IMAGE = {
+	path: "/og.jpg",
+	isLarge: true,
+	alt: `${APP_NAME}, a free vector art editor and pattern generator: a sun, half of it drawn in lines and points, half filled with patterns`,
+};
+
+/** The editor's, which templates and shared documents show too. */
+export const EDITOR_PREVIEW_IMAGE = {
+	path: "/og-editor.jpg",
+	isLarge: true,
+	alt: `${APP_NAME}'s editor: a glass prism selected, and light going through it in every color`,
+};
+
 /** The patterns page's own preview picture, which a pattern's share link shows too. */
 export const PATTERNS_PREVIEW_IMAGE = {
 	path: "/og-patterns.jpg",
-	alt: "Linjal's pattern generator: a city at night, a contour map, plants, woven cane and others, side by side",
+	isLarge: true,
+	alt: `${APP_NAME}'s pattern generator: a sun cut in strips, each another pattern: a city, a weave, a shell, a harbor and leaves`,
 };
 
 /**
@@ -28,8 +60,8 @@ interface IPageHead {
 	description: string;
 	/** The page's path, from the slash. */
 	path: string;
-	/** A preview picture of the page's own (a 1200 × 630 file in `public/`) and what it shows. */
-	image?: { path: string; alt: string };
+	/** A preview picture of the page's own. */
+	image?: IPreviewImage;
 }
 
 /**
@@ -51,13 +83,7 @@ export const pageHead = ({ title, wholeTitle, description, path, image }: IPageH
 			{ property: "og:url", content: url },
 			{ name: "twitter:title", content: fullTitle },
 			{ name: "twitter:description", content: description },
-			...(image
-				? [
-						{ property: "og:image", content: `${APP_URL}${image.path}` },
-						{ property: "og:image:alt", content: image.alt },
-						{ name: "twitter:image", content: `${APP_URL}${image.path}` },
-					]
-				: []),
+			...(image ? previewMeta(image) : []),
 		],
 		links: [{ rel: "canonical", href: url }],
 	};
@@ -72,7 +98,8 @@ export const overprintHead = () =>
 		path: "/patterns/overprint",
 		image: {
 			path: "/og-overprint.jpg",
-			alt: "Prints made of patterns in see-through inks laid over each other: a poppy over two suns, rays, waves and dots",
+			isLarge: true,
+			alt: "A framed print of a red ring over blue rays, darker where the two inks cross",
 		},
 	});
 
@@ -85,7 +112,8 @@ export const exploreHead = () =>
 		path: "/patterns/explore",
 		image: {
 			path: "/og-explore.jpg",
-			alt: "A pattern of hills at dusk, large, with six others round it: waves, cubes, triangles, rings and lines",
+			isLarge: true,
+			alt: "A pattern of a lake at sunset, large, with others round it: cubes, fans, a weave, waves and dots",
 		},
 	});
 
@@ -98,6 +126,7 @@ export const sliceHead = () =>
 		path: "/patterns/slice",
 		image: {
 			path: "/og-slice.jpg",
-			alt: "A sun over hills and a city of tall houses, side by side along one slanting cut",
+			isLarge: true,
+			alt: "A lake at sunset and a city of tall houses, side by side along one slanting cut",
 		},
 	});
