@@ -1,6 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import { useLayoutEffect, useState } from "react";
+import { Link, useHydrated } from "@tanstack/react-router";
+import { useLayoutEffect, useRef, useState } from "react";
 
+import { examplesFound, type ILookedFor } from "#/editor/exampleList";
 import {
 	type IListedExample,
 	LISTED_EXAMPLES,
@@ -9,40 +10,62 @@ import {
 	shownExamples,
 } from "#/editor/shownExamples";
 
+import { ExampleFilters, NoExampleFound } from "../ExampleFilters";
 import { Button, PageButton, Unseen } from "../kit";
+import { useExampleKeys } from "../useExampleKeys";
 
 import { pictureReady } from "./pictureReady";
+import { type IExamplesSearch, useExamplesWall } from "./useExamplesWall";
 
 import shelf from "../home/Shelf.module.css";
 import styles from "./Tiles.module.css";
 
+/** Up to how wide a window they're small enough for the small pictures; `Tiles.module.css` has it too. */
+const SMALL = "(max-width: 1100px)";
+
 const previewOf = ({ id }: IListedExample) => `/og-examples/${id}.jpg`;
+const smallOf = ({ id }: IListedExample) => `/example-tiles/${id}.webp`;
+
+interface IExampleTileProps {
+	example: IListedExample;
+	/** One of many: its picture is fetched once it's near. */
+	isLazy: boolean;
+	tabIndex?: number;
+	onFocus?: () => void;
+}
 
 /**
- * An example by its own preview, which it has for links to it, so there's nothing to make for this.
- * Its ground is there before that is.
+ * An example by its own preview, which it has for links to it, or a small one of it. Its ground is
+ * there before that is.
  */
-const ExampleTile = ({ example }: { example: IListedExample }) => (
+const ExampleTile = ({ example, isLazy, ...ofLink }: IExampleTileProps) => (
 	<li>
 		<Link
+			{...ofLink}
 			to="/patterns/examples/$id"
 			params={{ id: example.id }}
-			className={shelf.tile}
+			className={`${shelf.tile} ${styles.example}`}
+			data-example={example.id}
 			draggable={false}
 		>
 			<span
 				className={`${shelf.picture} ${styles.room}`}
 				style={{ backgroundColor: example.colors[0] }}
 			>
-				<img
-					className={styles.preview}
-					src={previewOf(example)}
-					width={1200}
-					height={630}
-					alt=""
-					decoding="sync"
-					draggable={false}
-				/>
+				<picture>
+					<source media={SMALL} srcSet={smallOf(example)} type="image/webp" />
+
+					<img
+						className={styles.preview}
+						loading={isLazy ? "lazy" : undefined}
+						src={previewOf(example)}
+						width={1200}
+						height={630}
+						alt=""
+						decoding={isLazy ? "async" : "sync"}
+						draggable={false}
+					/>
+				</picture>
 			</span>
 
 			<span className={shelf.name}>{example.name}</span>
@@ -50,14 +73,38 @@ const ExampleTile = ({ example }: { example: IListedExample }) => (
 	</li>
 );
 
+/** The ids of those in the row the wall grew from here, which stay where they were. */
+const row: { stays: string[] } = { stays: [] };
+
+/** All those looked for, the ones that were there already still first while nothing is. */
+const wallOf = (lookedFor: ILookedFor, first: string[]) => {
+	const found = examplesFound(LISTED_EXAMPLES, lookedFor);
+	const isAll = found.length === LISTED_EXAMPLES.length && lookedFor.family === "all";
+	const stay = isAll ? first.flatMap((id) => found.filter((one) => one.id === id)) : [];
+	return [...stay, ...found.filter((one) => !stay.includes(one))];
+};
+
+interface IExampleTilesProps {
+	examples: IListedExample[];
+	/** What the address looks for among all of them, or nothing while only a few are out. */
+	search?: IExamplesSearch;
+}
+
 /**
  * A few finished patterns, others each time the page is loaded or at a press, each a link to its own
- * page, and the way to all of them.
+ * page. Show all grows the row into a wall of every one, with what to find one by.
  */
-export const ExampleTiles = ({ examples: sent }: { examples: IListedExample[] }) => {
+export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => {
 	const [examples, setExamples] = useState(sent);
 	const [isBusy, setBusy] = useState(false);
-	const [hasChanged, setChanged] = useState(false);
+	const [said, setSaid] = useState("");
+	const { isOpen, lookedFor, look, toggle } = useExamplesWall(search);
+	const shown = isOpen ? wallOf(lookedFor, row.stays) : examples;
+	const list = useRef<HTMLUListElement>(null);
+	const field = useRef<HTMLInputElement>(null);
+	const { stopId, onStop } = useExampleKeys({ wall: list, search: field, shown, enabled: isOpen });
+	// Before the scripts run the arrow keys do nothing, so each is a stop of its own.
+	const hasKeys = useHydrated() && isOpen;
 	useLayoutEffect(() => {
 		noteLoadedWith(sent);
 		// The page may be come back to before it's told of those a press here gave last.
@@ -66,11 +113,22 @@ export const ExampleTiles = ({ examples: sent }: { examples: IListedExample[] })
 	const randomize = async () => {
 		setBusy(true);
 		const others = otherExamples();
+		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOf;
 		// Those there stay until the others can take their place at one time.
-		await Promise.all(others.map((one) => pictureReady({ src: previewOf(one) })));
+		await Promise.all(others.map((one) => pictureReady({ src: fileOf(one) })));
 		setExamples(others);
-		setChanged(true);
+		setSaid(`Other examples: ${others.map(({ name }) => name).join(", ")}`);
 		setBusy(false);
+	};
+	const showAll = () => {
+		row.stays = examples.map(({ id }) => id);
+		setSaid("");
+		toggle();
+	};
+	const find = (patch: Partial<ILookedFor>) => {
+		const count = examplesFound(LISTED_EXAMPLES, { ...lookedFor, ...patch }).length;
+		setSaid(`${count} of ${LISTED_EXAMPLES.length} examples`);
+		look(patch);
 	};
 	return (
 		<section className={shelf.section} aria-labelledby="examples">
@@ -82,30 +140,67 @@ export const ExampleTiles = ({ examples: sent }: { examples: IListedExample[] })
 				<p className={shelf.about}>Finished patterns to look at, and to make your own.</p>
 
 				<div className={`${styles.action} ${styles.actions}`}>
-					<Button
-						icon="dice"
-						aria-label="Randomize examples"
-						aria-controls="some-examples"
-						isBusy={isBusy}
-						onClick={randomize}
-					>
-						Randomize
-					</Button>
+					{!isOpen && (
+						<Button
+							icon="dice"
+							aria-label="Randomize examples"
+							aria-controls="some-examples"
+							isBusy={isBusy}
+							onClick={randomize}
+						>
+							Randomize
+						</Button>
+					)}
 
-					<PageButton to="/patterns/examples">Show all {LISTED_EXAMPLES.length}</PageButton>
+					<Button
+						aria-expanded={isOpen}
+						aria-controls="some-examples"
+						onClick={isOpen ? toggle : showAll}
+					>
+						{isOpen ? "Show fewer" : `Show all ${LISTED_EXAMPLES.length}`}
+					</Button>
 				</div>
+
+				{/* Without scripts neither does anything, but all of them have a page. */}
+				<noscript>
+					<style>{`.${styles.actions}, .${styles.filters} { display: none; }`}</style>
+
+					{!isOpen && (
+						<PageButton to="/patterns/examples">Show all {LISTED_EXAMPLES.length}</PageButton>
+					)}
+				</noscript>
 			</div>
 
-			<ul id="some-examples" className={styles.examples}>
-				{examples.map((example) => (
-					<ExampleTile key={example.id} example={example} />
-				))}
-			</ul>
+			{isOpen && (
+				<div className={styles.filters}>
+					<ExampleFilters
+						lookedFor={lookedFor}
+						onChange={find}
+						count={shown.length}
+						total={LISTED_EXAMPLES.length}
+						search={field}
+					/>
+				</div>
+			)}
+
+			<div className={styles.wall} data-open={isOpen || undefined}>
+				<ul id="some-examples" ref={list} className={styles.examples}>
+					{shown.map((example) => (
+						<ExampleTile
+							key={example.id}
+							example={example}
+							isLazy={isOpen}
+							tabIndex={hasKeys && example.id !== stopId ? -1 : undefined}
+							onFocus={() => onStop(example.id)}
+						/>
+					))}
+				</ul>
+
+				{shown.length === 0 && <NoExampleFound onChange={find} />}
+			</div>
 
 			<span role="status">
-				<Unseen>
-					{hasChanged ? `Other examples: ${examples.map(({ name }) => name).join(", ")}` : ""}
-				</Unseen>
+				<Unseen>{said}</Unseen>
 			</span>
 		</section>
 	);

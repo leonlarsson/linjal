@@ -233,6 +233,66 @@ test("the examples are others at each load, and the same after a look at one and
 	expect(html.match(/<img[^>]*src="\/og-examples\//g)).toHaveLength(4);
 });
 
+test("all the examples open where the few are, are found there, and Back finds them as they were", async ({
+	page,
+	request,
+}) => {
+	const examples = page.locator("#some-examples").getByRole("link");
+	const region = page.getByRole("region", { name: "Examples" });
+	const tab = (name: string) => region.getByRole("tab", { name });
+	await page.goto("/patterns");
+	await isReady(page);
+	const few = await examples.allTextContents();
+	await region.getByRole("button", { name: /^Show all \d+$/ }).click();
+	await isAt(page, "/patterns/examples");
+	const total = await examples.count();
+	expect(total).toBeGreaterThan(100);
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+	// The row grew: what was in it is where it was, and there's nothing to throw.
+	expect((await examples.allTextContents()).slice(0, few.length)).toEqual(few);
+	await expect(page.getByRole("button", { name: "Randomize examples" })).toHaveCount(0);
+
+	await tab("Lines").click();
+	await region.getByRole("switch", { name: "Moving only" }).click();
+	await expect(examples.filter({ hasText: "Canyon" })).toHaveCount(1);
+	await region.getByRole("textbox", { name: "Search the examples" }).fill("orange");
+	await expect(region.getByRole("status")).toHaveText(new RegExp(`^\\d+ of ${total} examples$`));
+	await expect(page).toHaveURL(/family=lines&moving=true&q=orange$/);
+	const found = await examples.allTextContents();
+	expect(found.length).toBeLessThan(total / 4);
+	// By the keyboard: down out of the search, along, and into one.
+	await page.keyboard.press("ArrowDown");
+	await expect(examples.first()).toBeFocused();
+	await page.keyboard.press("ArrowRight");
+	await expect(examples.nth(1)).toBeFocused();
+	await expect(region.locator("a[tabindex='-1']")).toHaveCount(found.length - 1);
+	const { y } = await page.evaluate(() => ({ y: window.scrollY }));
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/patterns\/examples\/\w/);
+	await page.goBack();
+	await expect(examples).toHaveText(found);
+	await expect(tab("Lines")).toHaveAttribute("aria-selected", "true");
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+
+	// Nothing found, and the way out of it; then the few again, where the page is.
+	await region.getByRole("textbox", { name: "Search the examples" }).fill("nothing like this");
+	await region.getByRole("button", { name: "Show all examples" }).click();
+	await expect(examples).toHaveCount(total);
+	await region.getByRole("button", { name: "Show fewer" }).click();
+	await expect(examples).toHaveText(few);
+	await isAt(page, "/patterns");
+
+	// It has an address, sent whole and with what's looked for; one that means no example goes to it.
+	const html = await (await request.get("/patterns/examples?family=lines")).text();
+	expect(html).toContain("<title>Pattern examples");
+	expect(html).toContain('href="/patterns/examples/canyon"');
+	expect(html).not.toContain('href="/patterns/examples/volt"');
+	await page.goto("/patterns/examples/nope");
+	await isAt(page, "/patterns/examples");
+	await expect(examples).toHaveCount(total);
+	await expect(region.getByRole("heading", { name: "Examples" })).toBeInViewport();
+});
+
 /** Writes down what's painted of the page while it's loaded: where it is and how it looks, each once. */
 const watchPaint = (page: Page) =>
 	page.addInitScript(() => {

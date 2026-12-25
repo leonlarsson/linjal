@@ -16,11 +16,13 @@ import { TopBar } from "../TopBar";
 import { usePatternInAddress } from "../usePatternInAddress";
 
 import { stripOf } from "./ColorStrip";
+import { ComeToExamples } from "./ComeToExamples";
 import { ExampleTiles } from "./ExampleTiles";
 import { KindTiles } from "./KindTiles";
 import { MODES } from "./modes";
 import { PrintRoom } from "./PrintRoom";
 import { Signs } from "./Signs";
+import type { IExamplesSearch } from "./useExamplesWall";
 import { useInHand } from "./useInHand";
 import { useLookKept } from "./useLookKept";
 import { hang, useIsComing, usePrint } from "./usePrint";
@@ -32,10 +34,12 @@ interface IPatternsHomeProps {
 	/** The print the server picked for someone with no pattern here, by its id. */
 	print: string;
 	examples: IListedExample[];
+	/** What the address looks for among all the examples, or nothing while only a few are out. */
+	lookedFor?: IExamplesSearch;
 }
 
 /** All of the page, in the colors of what's on its wall. */
-const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
+const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const print = usePrint(sent);
 	const hand = useInHand(pictureOfPrint(print));
 	const { picture, isKept, isAsOffered, isKnown } = hand;
@@ -60,6 +64,7 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 	}, [isHeld]);
 	// One made here knows what's in hand. The page as sent has a script that puts it there.
 	const [isSent] = useState(!useHydrated());
+	const [comesToExamples] = useState(lookedFor !== undefined);
 	return (
 		<div
 			className={styles.walls}
@@ -89,7 +94,9 @@ const Walls = ({ print: sent, examples }: IPatternsHomeProps) => {
 			<div className={styles.below}>
 				<KindTiles />
 
-				<ExampleTiles examples={examples} />
+				<ExampleTiles examples={examples} search={lookedFor} />
+
+				{comesToExamples && <ComeToExamples isSent={isSent} />}
 			</div>
 		</div>
 	);

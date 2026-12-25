@@ -6,8 +6,6 @@ declare module "@tanstack/react-router" {
 		isOfferedPattern?: boolean;
 		/** How far into its loop an offered one that moves was shown, 0 to 1: it opens there, still. */
 		opensAt?: number;
-		/** The generator opens with all the examples to choose from over it. */
-		opensExamples?: boolean;
 	}
 }
 

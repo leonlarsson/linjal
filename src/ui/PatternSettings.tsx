@@ -202,6 +202,7 @@ import {
 	type TPatternSettingsMode,
 } from "#/editor/patterns";
 import { mixColors } from "#/lib/color";
+import { matchesFilter } from "#/lib/matchesFilter";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { BottomBar } from "./BottomBar";
@@ -222,7 +223,6 @@ import {
 	MenuItem,
 	MenuPopup,
 	MenuTrigger,
-	matchesFilter,
 	OwnedFields,
 	PanelFilter,
 	PictureTile,

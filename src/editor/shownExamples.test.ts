@@ -4,10 +4,17 @@ import { patternKindOf } from "#/doc/patterns";
 
 import { listExamples } from "../../scripts/listExamples";
 
+import type { IListable } from "./exampleList";
 import { PATTERN_EXAMPLES } from "./patternExamples";
-import { EXAMPLES_SHOWN, type IListedExample, nextExamples, pickExamples } from "./shownExamples";
+import {
+	EXAMPLES_SHOWN,
+	type IListedExample,
+	listedFrom,
+	nextExamples,
+	pickExamples,
+} from "./shownExamples";
 
-const LISTED: IListedExample[] = listExamples();
+const LISTED = listedFrom(listExamples());
 
 /** Numbers that look random and are the same each time. */
 const dealtFrom = (seed: number) => {
@@ -19,12 +26,11 @@ const dealtFrom = (seed: number) => {
 };
 
 describe("the examples on the patterns' start page", () => {
-	it("are picked from every one there is, each as its file has it", () => {
-		const known = PATTERN_EXAMPLES.map(({ id, name, kind, seconds }) => ({
-			...{ id, name, kind },
-			moves: seconds > 0,
-		})).sort((one, other) => (one.id < other.id ? -1 : 1));
-		expect(LISTED.map(({ id, name, kind, moves }) => ({ id, name, kind, moves }))).toEqual(known);
+	it("are picked from every one there is, found by the same words and in the same order as in the gallery", () => {
+		const listed = ({ id, name, kind, family, moves, words }: IListable) => ({
+			...{ id, name, kind, family, moves, words },
+		});
+		expect(LISTED.map(listed)).toEqual(PATTERN_EXAMPLES.map(listed));
 	});
 
 	it("are unlike each other, and two at most move", () => {

@@ -1,23 +1,31 @@
-import { patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns";
 import { APP_NAME } from "#/lib/app";
 import { colorWordsOf } from "#/lib/colorWords";
+
+import type { listExamples } from "../../scripts/listExamples";
+
+import { type IListable, inKindOrder, searchWordsOf } from "./exampleList";
 
 /**
  * The few examples the patterns' start page shows, others each time the page is loaded. They're
  * picked from a list that knows only this much of each, since the examples themselves are too much
  * to load for a row of them: `scripts/listExamples.ts` makes it, so a new one is in it by itself.
  */
-export interface IListedExample {
-	/** Its file's name in `examples/patterns/`, and the end of its address. */
-	id: string;
-	name: string;
-	kind: TPatternKind;
+export interface IListedExample extends IListable {
 	colors: string[];
-	/** Whether it's one that moves, though it's shown still. */
-	moves: boolean;
 }
 
-export const LISTED_EXAMPLES: IListedExample[] = import.meta.env?.VITE_EXAMPLES ?? [];
+/** Every example as the build lists it, with what it's found by. */
+export const listedFrom = (list: ReturnType<typeof listExamples>): IListedExample[] =>
+	inKindOrder(
+		list.map(({ variant, repeats, ...example }) => ({
+			...example,
+			family: patternKindOf(example.kind).family,
+			words: searchWordsOf({ ...example, variant, repeats }),
+		})),
+	);
+
+export const LISTED_EXAMPLES = listedFrom(import.meta.env?.VITE_EXAMPLES ?? []);
 
 /** How many are shown: a row, or two by two on a phone. */
 export const EXAMPLES_SHOWN = 4;
@@ -25,7 +33,7 @@ const MOST_MOVING = 2;
 
 const NEUTRAL = ["black", "gray", "white"];
 
-const familyOf = ({ kind }: IListedExample) => patternKindOf(kind).family;
+const familyOf = ({ family }: IListedExample) => family;
 
 /** What color it is at a glance: what marks and lines lie on, or the first real color of the rest. */
 const mainColorOf = (example: IListedExample) => {
