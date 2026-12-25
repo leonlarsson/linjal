@@ -2,6 +2,7 @@ import { lightnessOf, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, degToRad, mod, seededRandom, type TVec } from "#/lib/math";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
+import { inOneInk } from "./finishInk";
 import { lightOver } from "./finishLight";
 import {
 	boundsOnPage,
@@ -271,7 +272,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 	return cracks.length > 0 ? [...made, laid(sheet, `${finish.id}${BARE}`, cracks)] : made;
 };
 
-const OVERLAYS: { [K in Exclude<TFinishKind, "misprint" | "glow">]: TOverlay<K> } = {
+const OVERLAYS: { [K in Exclude<TFinishKind, "ink" | "misprint" | "glow">]: TOverlay<K> } = {
 	grain: grainOver,
 	light: lightOver,
 	wear: wearOver,
@@ -348,15 +349,18 @@ export const withFinishes = (
 ): IDrawGroup[] => {
 	const printed = finishes.reduce(
 		(drawn, finish) =>
-			finish.kind === "misprint"
-				? madeOnce([finish, sheet], drawn, () =>
-						misprinted(drawn, finish, sheet, readingOf(drawn, sheet).bare),
-					)
-				: drawn,
+			finish.kind === "ink"
+				? madeOnce([finish, sheet], drawn, () => inOneInk(drawn, finish, sheet))
+				: finish.kind === "misprint"
+					? madeOnce([finish, sheet], drawn, () =>
+							misprinted(drawn, finish, sheet, readingOf(drawn, sheet).bare),
+						)
+					: drawn,
 		groups,
 	);
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
+			case "ink":
 			case "misprint":
 				return drawn;
 			case "glow":

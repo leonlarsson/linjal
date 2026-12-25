@@ -124,12 +124,14 @@ interface ISplitButtonProps {
 	isBusy?: boolean;
 	/** Its main part's icon alone, as a `Button`'s `isCompact`. */
 	isCompact?: boolean;
+	/** The one main action of its place, as a `Button`'s. */
+	variant?: "secondary" | "primary";
 }
 
 /**
  * A button with more choices beside it: a click on its main part does the quick, usual thing
  * (Copy link), and the arrow at its end, a part of its own parted by a line, opens a menu of
- * the rest (Share this pattern…). Looks like the kit's secondary `Button`.
+ * the rest (Share this pattern…). Looks like the kit's secondary `Button`, or its primary one.
  */
 export const SplitButton = ({
 	children,
@@ -140,16 +142,28 @@ export const SplitButton = ({
 	isDone,
 	isBusy,
 	isCompact,
+	variant = "secondary",
 }: ISplitButtonProps) => {
 	return (
 		<div className={styles.split}>
-			<Button icon={icon} isDone={isDone} isBusy={isBusy} isCompact={isCompact} onClick={onClick}>
+			<Button
+				variant={variant}
+				icon={icon}
+				isDone={isDone}
+				isBusy={isBusy}
+				isCompact={isCompact}
+				onClick={onClick}
+			>
 				{children}
 			</Button>
 
 			<BaseMenu.Root>
 				<Tooltip label={moreLabel}>
-					<BaseMenu.Trigger className={styles.splitMore} aria-label={moreLabel}>
+					<BaseMenu.Trigger
+						className={styles.splitMore}
+						data-variant={variant}
+						aria-label={moreLabel}
+					>
 						<Icon name="chevronDown" size={12} />
 					</BaseMenu.Trigger>
 				</Tooltip>

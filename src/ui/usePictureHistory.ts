@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { IPatternPicture } from "#/editor/patternLink";
 import {
+	changedBetween,
 	type IPictureHistory,
-	type pageHistory,
 	redone,
 	stepped,
 	undone,
-	withPicture,
+	withStep,
 } from "#/editor/pictureHistory";
 
-/**
- * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
- * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
- */
-export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHistory) => {
+/** `usePictureHistory()` for any kind of picture, given what there is to change in one. */
+export const useHistoryOf = <TPicture>(
+	opening: IPictureHistory<TPicture>,
+	changedOf: (from: TPicture, to: TPicture) => string[],
+	kept?: { history: IPictureHistory<TPicture> | null },
+) => {
 	const [history, setHistory] = useState(opening);
 	useEffect(() => {
 		if (kept) {
@@ -40,20 +40,20 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 			window.removeEventListener("pointercancel", letGo);
 		};
 	}, []);
-	const setPicture = (picture: IPatternPicture) => {
+	const setPicture = (picture: TPicture) => {
 		const hand = {
 			...pointer.current,
 			isInField: document.activeElement?.matches("input, textarea, [role=slider]") ?? false,
 		};
-		setHistory((now) => withPicture(now, picture, hand));
+		setHistory((now) => withStep(now, picture, hand, changedOf));
 	};
 	return {
 		picture: history.picture,
 		setPicture,
 		undoneTo: history.past.at(-1),
 		redoneTo: history.future[0],
-		undo: () => setHistory(undone),
-		redo: () => setHistory(redone),
+		undo: () => setHistory(undone<TPicture>),
+		redo: () => setHistory(redone<TPicture>),
 		/** The pictures before this one, the latest last, and those gone back from, the next first. */
 		past: history.past,
 		future: history.future,
@@ -63,3 +63,12 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 		goOnFrom: setHistory,
 	};
 };
+
+/**
+ * A pattern being made (the patterns page's picture, the dialog's settings), with the steps it
+ * took to get there to undo and redo. Given somewhere to keep them, they're there next time.
+ */
+export const usePictureHistory = (
+	opening: IPictureHistory,
+	kept?: { history: IPictureHistory | null },
+) => useHistoryOf(opening, changedBetween, kept);

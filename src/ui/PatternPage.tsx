@@ -34,6 +34,7 @@ import type { TDoc } from "#/doc/schema";
 import { addressOfExample } from "#/editor/exampleLinks";
 import { firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
+import { patternBrought } from "#/editor/patternBrought";
 import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/patternExamples";
@@ -63,7 +64,7 @@ import {
 	pageHistory,
 	startHistory,
 } from "#/editor/pictureHistory";
-import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
+import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
@@ -133,6 +134,7 @@ import { SupportLink, SupportMenuItem } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { useCopiedAddress } from "./useCopiedAddress";
 import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternKept } from "./usePatternKept";
@@ -518,17 +520,13 @@ const Preview = ({
 			event.preventDefault();
 			const box = element.getBoundingClientRect();
 			const at = { x: event.clientX - box.left, y: event.clientY - box.top };
-			const isMouseWheel =
-				event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
 			const { zoomAt: zoomNow, held: holdNow, view: viewNow } = latest.current;
-			if (event.ctrlKey || event.metaKey) {
-				zoomNow(at, Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)));
-			} else if (isMouseWheel && !event.shiftKey) {
-				zoomNow(at, Math.exp(-event.deltaY * 0.0018));
+			const asked = wheelAsks(event);
+			if ("zoomBy" in asked) {
+				zoomNow(at, asked.zoomBy);
 			} else {
-				const dx = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX;
-				const dy = event.shiftKey && event.deltaX === 0 ? 0 : event.deltaY;
-				setView(holdNow({ ...viewNow, x: viewNow.x - dx, y: viewNow.y - dy }));
+				const [dx, dy] = asked.moveBy;
+				setView(holdNow({ ...viewNow, x: viewNow.x + dx, y: viewNow.y + dy }));
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
@@ -1080,21 +1078,6 @@ const ExportMenu = ({ picture, name, time = 0, isCompact, onHold }: IExportMenuP
 	);
 };
 
-/** Copies an address on this site, and says so: it leaves nothing else to see, so its button ticks. */
-const useCopiedAddress = () => {
-	const { isDone, markDone } = useDone();
-	const copyAddress = async (address: string, whatItOpens: string) => {
-		try {
-			await navigator.clipboard.writeText(`${window.location.origin}${address}`);
-			markDone("link");
-			notify("Link copied", whatItOpens);
-		} catch {
-			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
-		}
-	};
-	return { copyAddress, isCopied: isDone("link") };
-};
-
 /** Where a shared pattern's link stands while it's read. */
 interface ISharedArrival {
 	picture: IPatternPicture | null;
@@ -1553,6 +1536,10 @@ const OwnPatternPage = () => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
 	};
+	const openInOverprint = () => {
+		patternBrought.picture = picture;
+		void navigate({ to: "/patterns/overprint" });
+	};
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
 	// Each of the variations is shown as one tile.
 	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
@@ -1774,9 +1761,28 @@ const OwnPatternPage = () => {
 								onHold={setHeld}
 							/>
 
-							<Button variant="primary" icon="edit" isCompact={folds >= 4} onClick={openInEditor}>
+							<SplitButton
+								variant="primary"
+								icon="edit"
+								isCompact={folds >= 4}
+								onClick={openInEditor}
+								moreLabel="More ways to go on"
+								menu={
+									<MenuItem
+										label="Open in Overprint"
+										icon="droplet"
+										description={
+											grid.enabled
+												? "For one pattern, not a grid"
+												: "Printed in one ink, over others"
+										}
+										disabled={grid.enabled}
+										onClick={openInOverprint}
+									/>
+								}
+							>
 								Open in editor
-							</Button>
+							</SplitButton>
 						</div>
 					}
 				/>

@@ -1,0 +1,136 @@
+.column {
+	display: contents;
+}
+
+/* One button for all of the row, and beside it, where the top bar has no room, undo and redo. */
+.throw {
+	display: flex;
+	grid-column: 1 / -1;
+	gap: 6px;
+}
+
+.undo {
+	display: flex;
+	gap: 2px;
+}
+
+/* The sections go out to the column's edges, as the generator's do. */
+.section {
+	margin: 0 -10px;
+}
+
+.sets {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.prints {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.ink {
+	display: flex;
+	flex-direction: column;
+	border-radius: var(--radius-md);
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding-right: 4px;
+	border-radius: var(--radius-sm);
+}
+
+.ink[data-picked] .row {
+	background: var(--selected);
+}
+
+.pick {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	height: 44px;
+	padding: 0 4px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.pick:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.pick:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+}
+
+.sample {
+	display: grid;
+	flex: none;
+	width: 36px;
+	height: 36px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	align-content: center;
+}
+
+.name {
+	flex: 1;
+	overflow: hidden;
+	color: var(--text);
+	font-size: 12px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chip {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-right: 4px;
+	border-radius: var(--radius-pill);
+	outline: 1px solid var(--border-strong);
+}
+
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 8px 0 10px;
+}
+
+.pattern {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+
+.shelf {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: min(392px, calc(100vw - 40px));
+}
+
+.plates {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 8px;
+	max-height: min(430px, 50vh);
+	padding: 2px;
+	overflow-y: auto;
+}
+
+.plate {
+	min-width: 0;
+}

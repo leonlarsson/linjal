@@ -40,3 +40,21 @@ export const pinchedTo = (
 		],
 	};
 };
+
+/**
+ * What the wheel asks of a picture's view: to zoom by a factor (a mouse's wheel, or a trackpad's
+ * pinch, which comes with Ctrl), or to move by so many px (two fingers on a trackpad, or Shift).
+ */
+export const wheelAsks = (event: WheelEvent): { zoomBy: number } | { moveBy: TVec } => {
+	const isMouseWheel =
+		event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+	if (event.ctrlKey || event.metaKey) {
+		return { zoomBy: Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)) };
+	}
+	if (isMouseWheel && !event.shiftKey) {
+		return { zoomBy: Math.exp(-event.deltaY * 0.0018) };
+	}
+	return event.shiftKey && event.deltaX === 0
+		? { moveBy: [-event.deltaY, 0] }
+		: { moveBy: [-event.deltaX, -event.deltaY] };
+};

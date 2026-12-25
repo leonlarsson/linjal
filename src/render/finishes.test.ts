@@ -38,7 +38,7 @@ import { lightnessOf, parseColor } from "#/lib/color";
 import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
 
-const KINDS: TFinishKind[] = ["grain", "misprint", "glow", "light", "wear", "folds"];
+const KINDS: TFinishKind[] = ["grain", "misprint", "glow", "light", "wear", "folds", "ink"];
 
 const pictureOf = (finishes: TFinish[], more: Partial<IPatternPicture> = {}): IPatternPicture => ({
 	width: 480,
@@ -113,6 +113,7 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		},
 		"5048f360879b40ec",
 	],
+	["one ink", { kind: "ink" }, "0b1822f6445c54aa"],
 	// What goes by the picture itself: the paper under it, how much it shines and how dark it is.
 	[
 		"misprint of cells on dark paper",
@@ -163,8 +164,11 @@ describe("finishes", () => {
 	});
 
 	test.each(KINDS)("every setting of %s changes the picture", (kind) => {
-		// A light's own are worked in the texture that has them all.
-		const start = finishOf(kind, kind === "light" ? { texture: "dots" } : {});
+		// A light's own are worked in the texture that has them all, and an ink from what Auto isn't here.
+		const start = finishOf(
+			kind,
+			kind === "light" ? { texture: "dots" } : kind === "ink" ? { prints: "light" } : {},
+		);
 		const before = drawn([start]);
 		const others = (settings: TOwnSetting<never>[], colors: { path: string }[], of: object) => [
 			...settings.map((setting) => {
@@ -173,10 +177,11 @@ describe("finishes", () => {
 					setting.type === "choice"
 						? setting.options.find(({ value }) => value !== now)?.value
 						: setting.type === "number"
-							? // A third of its range on, which is no whole turn of what comes round again.
+							? // A third of its range on, which is no whole turn of what comes round again, or
+								// back where that's past its end.
 								(now as number) +
-								((setting.max - setting.min) / 3 / (setting.by ?? 1)) * 0.31 +
-								1e-3
+								(((setting.max - setting.min) / 3 / (setting.by ?? 1)) * 0.31 + 1e-3) *
+									((now as number) * (setting.by ?? 1) >= setting.max ? -1 : 1)
 							: !now;
 				return [setting.path, setting.path === "columns" || setting.path === "rows" ? 3 : next];
 			}),

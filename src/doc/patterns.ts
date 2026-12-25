@@ -3675,6 +3675,22 @@ const transformCarried = ({ turn, by }: ICarried, origin: TVec): TTransform => {
 };
 
 /**
+ * A pattern just made, moved, turned and resized as one: `turn` round the page's corner, then `by`.
+ * It's as if someone had done it by hand, so it stays there when it's made again.
+ */
+export const carriedPattern = (
+	made: IPatternMade,
+	turn: ICarried["turn"],
+	by: TVec,
+): IPatternMade => ({
+	...made,
+	shapes: made.shapes.map((shape) => ({
+		...shape,
+		transform: transformCarried({ turn, by }, shape.origin),
+	})),
+});
+
+/**
  * What a pattern's group holds that making it again replaces, bottom first: all but a clipped
  * group's mask, which stays the shape it is.
  */

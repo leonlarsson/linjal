@@ -1,0 +1,133 @@
+/* The print's room and the line under it. */
+.preview {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+.stage {
+	position: relative;
+	flex: 1;
+	min-width: 0;
+	min-height: 0;
+	overflow: hidden;
+	outline: none;
+	touch-action: none;
+	user-select: none;
+}
+
+.stage:focus-visible::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+	pointer-events: none;
+}
+
+.canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* The picked ink's plate: there while someone points at the print, and gone while it's dragged or
+   just looked at. */
+.frame {
+	position: absolute;
+	outline: 1px solid var(--accent);
+	pointer-events: none;
+}
+
+.stage[data-dragging="slide"] .frame,
+.stage[data-dragging="view"] .frame {
+	opacity: 0;
+}
+
+@media (hover: hover) {
+	.stage:not(:hover, :focus-visible, [data-dragging]) .frame {
+		opacity: 0;
+	}
+}
+
+.corner,
+.knob {
+	position: absolute;
+	width: 10px;
+	height: 10px;
+	margin: -5px;
+	background: var(--accent-contrast);
+	outline: 1px solid var(--accent);
+	pointer-events: auto;
+	touch-action: none;
+}
+
+/* What a finger can take hold of is larger than what's seen. */
+.corner::before,
+.knob::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+}
+
+@media (pointer: coarse) {
+	.corner::before,
+	.knob::before {
+		inset: -16px;
+	}
+}
+
+.corner[data-corner="nw"] {
+	left: 0;
+	top: 0;
+	cursor: nwse-resize;
+}
+
+.corner[data-corner="ne"] {
+	left: 100%;
+	top: 0;
+	cursor: nesw-resize;
+}
+
+.corner[data-corner="sw"] {
+	left: 0;
+	top: 100%;
+	cursor: nesw-resize;
+}
+
+.corner[data-corner="se"] {
+	left: 100%;
+	top: 100%;
+	cursor: nwse-resize;
+}
+
+/* Inside the plate's top edge, so it's never out of the stage with a sheet that fills it. */
+.knob {
+	left: 50%;
+	top: 22px;
+	border-radius: var(--radius-pill);
+	cursor: grab;
+}
+
+.knob::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	bottom: 100%;
+	width: 1px;
+	height: 17px;
+	background: var(--accent);
+}
+
+.note {
+	color: var(--text-muted);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+@container bottom-bar (max-width: 420px) {
+	.note {
+		display: none;
+	}
+}

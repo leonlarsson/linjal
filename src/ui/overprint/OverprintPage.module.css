@@ -1,0 +1,8 @@
+/* The page's name, after the switch: it's neither of its halves. */
+.title {
+	margin: 0 0 0 6px;
+	color: var(--text);
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+}

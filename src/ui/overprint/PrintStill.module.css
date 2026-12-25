@@ -1,0 +1,74 @@
+.still {
+	--side-width: 352px;
+
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+}
+
+/* Where nothing will take its place, the page says so itself (`WithoutScripts`). */
+@media (scripting: none) {
+	.still {
+		display: none;
+	}
+}
+
+/* Once the page is there, only the picture is this one's. */
+.still[data-over],
+.still[data-over] > :not(.main) {
+	border-color: transparent;
+	background: none;
+}
+
+.still[data-over] footer {
+	visibility: hidden;
+}
+
+/* The top bar is a row tall, and on a phone its buttons take another. */
+.top {
+	box-sizing: border-box;
+	min-height: var(--app-row-height);
+	border-bottom: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+.main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}
+
+/* As much room round it as the page leaves (`ROUND_SHEET`). */
+.room {
+	display: grid;
+	flex: 1;
+	min-height: 0;
+	padding: 28px;
+	place-items: center;
+}
+
+.picture {
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	object-fit: contain;
+}
+
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.top {
+		min-height: calc(var(--app-row-height) + 34px);
+	}
+
+	.main {
+		order: -1;
+	}
+}
+
+@media (max-width: 539px) {
+	.room {
+		padding: 14px;
+	}
+}
