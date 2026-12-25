@@ -211,8 +211,14 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
+			// Some styles bring colors and a size of their own, unless those are held.
+			const styled = {
+				...withVariant(settings, value),
+				...(held.colors && { colors: settings.colors }),
+				...(held.layout && { size: settings.size }),
+			};
 			return {
-				settings: withSkyPlacedAnew(withVariant(settings, value), picture),
+				settings: withSkyPlacedAnew(styled, picture),
 				change: label,
 			};
 		}

@@ -665,7 +665,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "scanlines",
 		word: "Scanlines",
 		paragraphs: [
-			"An old tube screen seen from close by: strokes of colored light in rows, brighter where the picture is. From across the room it's a cross, a sunset or a wireframe; up close it's only color.",
+			"An old tube screen seen from close by: upright strokes of light in rows, a sunset or a town from afar and nothing but color up close.",
 		],
 		examples: [
 			{ id: "crossing" },

@@ -1342,6 +1342,8 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	/** What's said of one after its name. */
 	textOf: (item: T) => string;
 	sampleOf: (item: T) => ReactNode;
+	/** What one's color is on Auto, where that goes by which one it is. */
+	autoColorOf?: (item: T) => string;
 	/** The pattern they're in, for settings of theirs that may do nothing because of the rest of it. */
 	whole?: TPatternSettings;
 	/** Which one is picked, where the picture has several handles to each. */
@@ -1363,6 +1365,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	nameOf,
 	textOf,
 	sampleOf,
+	autoColorOf,
 	whole,
 	idOf = (id) => id,
 	moreOf,
@@ -1419,7 +1422,13 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 								name={name.toLowerCase()}
 								path={path}
 								item={picked}
-								settings={itemSettings.filter((one) => !isFolded || !one.isUnderAll)}
+								settings={itemSettings
+									.filter((one) => !isFolded || !one.isUnderAll)
+									.map((one) =>
+										one.type === "color" && autoColorOf
+											? { ...one, autoColor: autoColorOf(picked) }
+											: one,
+									)}
 								whole={whole}
 								keyOf={keyOf}
 								onChange={changeItem}
@@ -2546,23 +2555,30 @@ const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
 	const withStrokes = (strokes: TScanlinesStroke[]) =>
 		rest.onChange({ scanlines: { ...scanlines, strokes } });
 	const isAuto = scanlines.strokes.length === 0;
+	const strokes = strokesIn(settings);
+	/** The color a stroke has by its place, where it has none of its own. */
+	const autoColorOf = ({ id }: TScanlinesStroke) => {
+		const at = strokes.findIndex((one) => one.id === id);
+		return colors[1 + (at % Math.max(colors.length - 1, 1))] ?? colors[0];
+	};
 	return (
 		<>
 			<PlacedRows
 				{...rest}
 				list={strokeListOf(settings)}
 				keyOf={isAuto ? () => null : rest.keyOf}
-				items={strokesIn(settings)}
+				items={strokes}
 				path="scanlines.strokes"
 				itemSettings={SCREEN_STROKE_SETTINGS}
+				autoColorOf={autoColorOf}
 				hint="Gives each cell one more stroke."
 				nameOf={() => "Stroke"}
 				textOf={({ width, drop }) => `${inPercent(width)}% wide, ${inPercent(drop)}% lower`}
-				sampleOf={({ x, color }) => (
+				sampleOf={(stroke) => (
 					<LineSample
-						path={`M${8 + x * 12} 2V14`}
+						path={`M${8 + stroke.x * 12} 2V14`}
 						colors={colors}
-						ink={color ?? colors[1] ?? colors[0]}
+						ink={stroke.color ?? autoColorOf(stroke)}
 					/>
 				)}
 				onItemsChange={withStrokes}
