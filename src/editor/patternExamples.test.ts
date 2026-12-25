@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { copyOfShape } from "#/doc/operations";
 import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patternMotion";
 import { paintPixelLand } from "#/doc/patternPixelLand";
 import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
@@ -181,9 +182,15 @@ describe("the moving pattern examples", () => {
 				const ids = shapes.map((shape) => shape.id);
 				expect(new Set(ids).size).toBe(ids.length);
 				expect(groups.map((group) => group.id)).toEqual(doc.groups.map((group) => group.id));
+				// Dots in several sizes are a shape to a size, and each size keeps its own.
+				const sizesOf = (of: string) =>
+					new Set(
+						shapes.flatMap(({ name, dots }) => (name === of && dots.enabled ? dots.size : [])),
+					);
 				const byName = new Map<string, string[]>();
-				for (const shape of shapes) {
-					byName.set(shape.name, [...(byName.get(shape.name) ?? []), shape.id]);
+				for (const { id, name, dots } of shapes) {
+					const key = sizesOf(name).size > 1 ? `${name} of ${dots.size.toFixed(1)}` : name;
+					byName.set(key, [...(byName.get(key) ?? []), id]);
 				}
 				return byName;
 			};
@@ -200,6 +207,28 @@ describe("the moving pattern examples", () => {
 			}
 			// Another time, and in a worker, they're made anew.
 			expect(idsAt(0.31, structuredClone(doc))).toEqual(moments[2]);
+		},
+	);
+
+	// Whatever they're called, since anyone can rename a shape, and a copy is called one.
+	it.each(MOVING_EXAMPLES.map((one) => one.id))(
+		"%s keeps the same ids when it's duplicated and its shapes are renamed",
+		{ timeout: 60_000 },
+		(name) => {
+			const picture = pictureOf(name);
+			const doc = docOfPicture({ ...(picture ?? FALLBACK), width: 480, height: 270 });
+			const [renamed, ...rest] = doc.shapes.map((shape) => copyOfShape(shape));
+			const copies = [{ ...renamed, name: "Mine" }, ...rest];
+			const groups = doc.groups.map((group) => ({ ...group, name: `${group.name} copy` }));
+			const copy = { ...doc, shapes: copies, groups };
+			const idOfCopy = new Map(doc.shapes.map((shape, i) => [shape.id, copies[i].id]));
+			const time = 0.31 * doc.animation.duration;
+			const ids = withPatternsAt(doc, time).shapes.map(({ id }) => idOfCopy.get(id) ?? id);
+			const posed = withPatternsAt(copy, time);
+			expect(posed.shapes.map(({ id }) => id)).toEqual(ids);
+			expect(posed.groups.map(({ id }) => id)).toEqual(groups.map(({ id }) => id));
+			// Most of them were there: a few come only as it moves.
+			expect(ids.filter((id) => copies.some((shape) => shape.id === id)).length).toBeGreaterThan(0);
 		},
 	);
 

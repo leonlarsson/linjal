@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { newShape } from "./makers";
-import { newIdsIn, pairedPlaces } from "./patternIds";
+import { copyOfShape } from "./operations";
+import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
+import { makePattern, randomPattern, withPatternRemade } from "./patterns";
+import type { TShape } from "./schema";
 
 /** Shapes by a letter each for their name and color, as in "L red". */
 const shapesOf = (...kinds: string[]) =>
@@ -37,6 +40,48 @@ describe("which shape is which when a pattern is made again", () => {
 			shapesOf(...Array.from({ length: count }, () => "Dot #111111"), "Edge #222222"),
 		);
 		expect(pairedPlaces(many, more, false).slice(1998)).toEqual([1998, 1999, null, 2000]);
+	});
+
+	it("knows dots by their size where sizes come and go, and not where they've all grown", () => {
+		const dotsOf = (...sizes: number[]) =>
+			sizes.map((size) => {
+				const shape = newShape({ name: "Dots", fill: null });
+				return { ...shape, dots: { ...shape.dots, enabled: true, size } };
+			});
+		const before = dotsOf(2, 4, 6, 10, 12);
+		expect(pairedPlaces(before, dotsOf(6, 8, 10, 12), false)).toEqual([2, null, 3, 4]);
+		expect(pairedPlaces(before, dotsOf(3, 5, 7, 11, 13), false)).toEqual([0, 1, 2, 3, 4]);
+		const [eight] = dotsOf(8);
+		expect(callingBySize(before, [...dotsOf(6, 10), eight])(eight)).toBe("Dots 8.00");
+		expect(callingBySize(before, dotsOf(3, 5))(eight)).toBe("Dots");
+	});
+
+	it("knows a pattern's shapes by their outlines, whatever they're called and wherever they are", () => {
+		const outlined = (width: number) => {
+			const points = [0, width, width * 2].map((x, i) => ({ id: `p${i}`, x, y: i * 3 }));
+			return newShape({ name: "Leaf", points: points as TShape["points"] });
+		};
+		const made = [10, 20, 30, 40].map(outlined);
+		const [a, b, c, d] = made.map((shape) => copyOfShape(shape));
+		const mine = { ...b, name: "Mine", transform: { ...b.transform, x: 50, rotation: 30 } };
+		expect(placesAsMade([a, mine, c, d], made)).toEqual([0, 1, 2, 3]);
+		expect(placesAsMade([a, c, d], made)).toEqual([0, 2, 3]);
+		expect(placesAsMade([c, a, mine, d], made)).toEqual([2, 0, 1, 3]);
+		// Its points edited, it's the one between those beside it; another's shape is none of them.
+		expect(placesAsMade([a, outlined(99), c, d, outlined(7)], made)).toEqual([0, 1, 2, 3, null]);
+	});
+
+	it("keeps the threads the threads as their colors turn, though they're called by them", () => {
+		const box = { minX: 0, minY: 0, maxX: 640, maxY: 360 };
+		for (const seed of [6, 7, 8]) {
+			const settings = { ...randomPattern(seed, "sashiko"), box };
+			const made = makePattern(settings);
+			const turned = { ...settings, colorOffset: 0.2 };
+			const { shapes } = withPatternRemade(made, made.groups[0].id, turned);
+			const ids = new Set(shapes.map(({ id }) => id));
+			const kept = made.shapes.filter(({ id }) => ids.has(id));
+			expect(kept.length).toBe(Math.min(shapes.length, made.shapes.length));
+		}
 	});
 
 	it("gives new ones the same ids every time, and none that's taken", () => {

@@ -21,11 +21,27 @@ const colorsOf = ({ fill, stroke, dots }: TShape) =>
 
 const widthOf = ({ stroke }: TShape) => (stroke.enabled ? stroke.width : 0);
 
+const dotSizesOf = (shapes: TShape[]) =>
+	new Set(shapes.flatMap(({ dots }) => (dots.enabled ? [dots.size.toFixed(2)] : [])));
+
+/**
+ * A shape's name, with its dots' size where that tells it from others of its name: where most sizes
+ * are there both before and now, each is a shape that comes and goes, and none has grown.
+ */
+export const callingBySize = (old: TShape[], fresh: TShape[]) => {
+	const [before, now] = [dotSizesOf(old), dotSizesOf(fresh)];
+	const kept = [...now].filter((size) => before.has(size)).length;
+	const isTelling = kept > 1 && kept * 2 > Math.min(before.size, now.size);
+	return ({ name, dots }: TShape) =>
+		isTelling && dots.enabled ? `${name} ${dots.size.toFixed(2)}` : name;
+};
+
 /** How alike two shapes are, 0 where one can't be the other. */
 const likenessIn = (old: TShape[], fresh: TShape[], isRecolored: boolean) => {
+	const nameOf = callingBySize(old, fresh);
 	const looksOf = (shapes: TShape[]) =>
 		shapes.map((shape) => ({
-			name: shape.name,
+			name: nameOf(shape),
 			colors: isRecolored ? "" : colorsOf(shape),
 			width: widthOf(shape),
 		}));
@@ -65,7 +81,8 @@ export const pairedPlaces = (
 	fresh: TShape[],
 	isRecolored: boolean,
 ): (number | null)[] => {
-	if (old.length === fresh.length && old.every(({ name }, i) => name === fresh[i].name)) {
+	const nameOf = callingBySize(old, fresh);
+	if (old.length === fresh.length && old.every((shape, i) => nameOf(shape) === nameOf(fresh[i]))) {
 		return fresh.map((_, i) => i);
 	}
 	const [rows, columns] = [old.length, fresh.length];
@@ -95,6 +112,50 @@ export const pairedPlaces = (
 			j++;
 		} else {
 			i++;
+		}
+	}
+	return places;
+};
+
+/** How many of a shape's points say which it is. */
+const POINTS_ASKED = 5;
+
+/** What a shape's outline looks like, wherever the shape has been put and whatever it's called. */
+const outlineOf = ({ points, edges }: TShape) => {
+	const asked = Math.min(POINTS_ASKED, points.length);
+	const offsets = Array.from({ length: asked }, (_, i) => {
+		const { x, y } = points[Math.floor((i * points.length) / asked)];
+		return `${(x - points[0].x).toFixed(1)} ${(y - points[0].y).toFixed(1)}`;
+	});
+	return [points.length, edges.length, ...offsets].join();
+};
+
+/**
+ * For each shape a pattern holds in a document, its place among those its settings make; null for
+ * one that isn't of them. Told by their outlines, which stay when they're renamed, copied, put in
+ * another order or some are deleted. One whose points were edited is the one after the last.
+ */
+export const placesAsMade = (shapes: TShape[], made: TShape[]): (number | null)[] => {
+	const outlines = shapes.map(outlineOf);
+	const placesOf = new Map<string, number[]>();
+	const places = shapes.map((): number | null => null);
+	for (const [at, shape] of made.entries()) {
+		const outline = outlineOf(shape);
+		if (outlines[at] === outline) {
+			places[at] = at;
+		} else {
+			placesOf.set(outline, [...(placesOf.get(outline) ?? []), at]);
+		}
+	}
+	for (const [i, outline] of outlines.entries()) {
+		places[i] ??= placesOf.get(outline)?.shift() ?? null;
+	}
+	const taken = new Set(places);
+	for (const i of places.keys()) {
+		const next = (places[i - 1] ?? -1) + 1;
+		if (places[i] === null && next < made.length && !taken.has(next)) {
+			places[i] = next;
+			taken.add(next);
 		}
 	}
 	return places;
