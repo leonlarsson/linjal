@@ -5,6 +5,8 @@ import { patternBrought } from "#/editor/patternBrought";
 import { lastSlice, slicePage } from "#/editor/sliceInHand";
 import { SLICE_STILL_ID } from "#/lib/keptSlice";
 
+import broad from "./pictures/broad.webp";
+import broadLarge from "./pictures/broad-large.webp";
 import square from "./pictures/square.webp";
 import tall from "./pictures/tall.webp";
 import tallest from "./pictures/tallest.webp";
@@ -28,6 +30,7 @@ const inTwoSizes = (small: string, large: string) => `${small} 1500w, ${large} 2
 /** The first picture for a window of any shape: the first of these that's for it. */
 const STILLS = [
 	{ media: "(min-aspect-ratio: 11 / 5)", src: inTwoSizes(widest, widestLarge) },
+	{ media: "(min-aspect-ratio: 203 / 100)", src: inTwoSizes(broad, broadLarge) },
 	{ media: "(min-aspect-ratio: 7 / 4)", src: inTwoSizes(wider, widerLarge) },
 	{ media: "(min-aspect-ratio: 7 / 5)", src: inTwoSizes(wide, wideLarge) },
 	{ media: "(min-aspect-ratio: 1 / 1)", src: square },

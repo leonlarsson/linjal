@@ -53,6 +53,7 @@ const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
 /** The rooms the slice page's first picture is made for, and how wide its files are, in pixels. */
 const SLICE_STILLS = [
 	{ name: "widest", width: 2700, height: 1000, widths: [1500, 2600] },
+	{ name: "broad", width: 2400, height: 1000, widths: [1500, 2600] },
 	{ name: "wider", width: 2170, height: 1000, widths: [1500, 2600] },
 	{ name: "wide", width: 1850, height: 1000, widths: [1500, 2600] },
 	{ name: "square", width: 1350, height: 1000, widths: [1200] },
