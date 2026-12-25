@@ -34,7 +34,13 @@ import type { TDoc } from "#/doc/schema";
 import { addressOfExample } from "#/editor/exampleLinks";
 import { firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
-import { readPatternView, rememberPatternView, type TPatternView } from "#/editor/patternChoices";
+import {
+	readPatternView,
+	readShowsHandles,
+	rememberPatternView,
+	rememberShowsHandles,
+	type TPatternView,
+} from "#/editor/patternChoices";
 import { straightTileOf } from "#/editor/patternCss";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import { patternInHand } from "#/editor/patternInHand";
@@ -77,12 +83,13 @@ import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanv
 import type { TWantedExport } from "#/render/exportFormat";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
 import type { IPatternLoop } from "#/render/patternLoop";
+import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
 import { drawRested, type IPlacing, newRestedDrawing, putMoved } from "#/render/restedDrawing";
 import { drawTiled, type IKeptTile, type ITiling, wholeTile } from "#/render/tiledPicture";
 import { canvasTokens } from "#/render/tokens";
 import { usePainter } from "#/render/usePainter";
-import { usePatternList } from "#/render/usePatternList";
+import { pictureOfList, usePatternList } from "#/render/usePatternList";
 
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
@@ -118,6 +125,7 @@ import {
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
+import { type IPatternGripsProps, PatternGrips } from "./PatternGrips";
 import {
 	Finishes,
 	type IPatternMoves,
@@ -414,6 +422,8 @@ interface IPreviewProps {
 	isHeld: boolean;
 	/** Hotspots or orbs are placed on it: a click adds one, and each has a handle. */
 	placing?: IPlacingOnPicture;
+	/** The pattern (or a grid's picked tile) can be taken hold of on it, and what a drag there changes. */
+	grips?: Pick<IPatternGripsProps, "settings" | "onChange" | "onHold" | "onPick">;
 	/** It's a tile that repeats: how many of its copies are looked at. */
 	tiles?: ITilesLook;
 }
@@ -428,6 +438,7 @@ const Preview = ({
 	isPlaying,
 	isHeld,
 	placing,
+	grips,
 	tiles: tilesLook,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
@@ -692,8 +703,80 @@ const Preview = ({
 		copies?.layout,
 		copies?.showsEdges,
 	]);
+	// Dragged on the picture, a pattern that takes long to draw is moved as it was last meanwhile.
+	// After every drawing, and after each change that has none yet.
+	const follower = useRef(newPictureFollower());
+	const [isGripped, setIsGripped] = useState(false);
+	useLayoutEffect(() => {
+		const shown = canvas.current;
+		const drawn = isPainted ? painter.paintedNow()?.picture : list && pictureOfList(list);
+		if (!isGripped || !shown || !drawn || loop || isGrid || copies) {
+			follower.current.stop();
+			return;
+		}
+		follower.current.follow({
+			canvas: shown,
+			picture,
+			drawn,
+			whole,
+			placing: {
+				x: Math.round(left * sharpness),
+				y: Math.round(top * sharpness),
+				scale: zoom * sharpness,
+			},
+		});
+	});
 	const tiles = isGrid ? gridTilesOf(picture) : [];
 	const picked = pickedTile === null ? undefined : tiles[pickedTile]?.box;
+	// The pattern that's taken hold of: the one there is, a grid's picked tile, or the tile in the
+	// middle of its copies.
+	const gripSize = picked
+		? { width: picked.maxX - picked.minX, height: picked.maxY - picked.minY }
+		: own;
+	const gripArea = picked
+		? {
+				left: frame.left + picked.minX * zoom,
+				top: frame.top + picked.minY * zoom,
+				width: gripSize.width * zoom,
+				height: gripSize.height * zoom,
+			}
+		: isGrid
+			? null
+			: copies
+				? {
+						left: frame.left + frame.width / 3,
+						top: frame.top + frame.height / 3,
+						width: frame.width / 3,
+						height: frame.height / 3,
+					}
+				: frame;
+	/**
+	 * A finger lands on the picture, or on something over it. True where it's the only one; a second
+	 * makes it a pinch, which zooms and moves the picture, whatever the first was on.
+	 */
+	const landFinger = (event: Pick<PointerEvent, "pointerId" | "clientX" | "clientY">) => {
+		const shown = canvas.current;
+		if (!shown) {
+			return true;
+		}
+		const box = shown.getBoundingClientRect();
+		fingers.current.set(event.pointerId, [event.clientX - box.left, event.clientY - box.top]);
+		if (fingers.current.size === 1) {
+			return true;
+		}
+		if (fingers.current.size === 2) {
+			for (const id of fingers.current.keys()) {
+				shown.setPointerCapture(id);
+			}
+			pinch.current = {
+				...spanOf(fingers.current),
+				zoom,
+				offset: [room.width / 2 + view.x, room.height / 2 + view.y],
+			};
+			drag.current = null;
+		}
+		return false;
+	};
 	const isFitted = view.zoom === null && view.x === 0 && view.y === 0;
 	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
 	const tileButtons = useRef<HTMLDivElement>(null);
@@ -714,7 +797,20 @@ const Preview = ({
 		<div className={styles.preview}>
 			{placing && <PlacingBar placing={placing} />}
 
-			<div ref={stage} className={styles.stage} data-holds-canvas="">
+			<div
+				ref={stage}
+				className={styles.stage}
+				data-holds-canvas=""
+				// Where each finger is, whatever it's on: heard before what it's on hears of it.
+				onPointerMoveCapture={({ pointerId, clientX, clientY, currentTarget }) => {
+					if (fingers.current.has(pointerId)) {
+						const box = currentTarget.getBoundingClientRect();
+						fingers.current.set(pointerId, [clientX - box.left, clientY - box.top]);
+					}
+				}}
+				onPointerUpCapture={({ pointerId }) => fingers.current.delete(pointerId)}
+				onPointerCancelCapture={({ pointerId }) => fingers.current.delete(pointerId)}
+			>
 				<canvas
 					ref={canvas}
 					className={styles.picture}
@@ -729,37 +825,15 @@ const Preview = ({
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
-						if (event.pointerType === "touch") {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							// A second finger makes it a pinch: it zooms and moves, and picks no tile.
-							if (fingers.current.size === 2) {
-								pinch.current = {
-									...spanOf(fingers.current),
-									zoom,
-									offset: [room.width / 2 + view.x, room.height / 2 + view.y],
-								};
-								drag.current = null;
-								return;
-							}
-							if (fingers.current.size > 2 || pinch.current) {
-								return;
-							}
+						if (event.pointerType === "touch" && !landFinger(event)) {
+							return;
 						}
 						drag.current = { fromX: event.clientX, fromY: event.clientY, view, moved: false };
 					}}
 					onPointerMove={(event) => {
 						const pinched = pinch.current;
-						if (event.pointerType === "touch" && fingers.current.has(event.pointerId)) {
-							const box = event.currentTarget.getBoundingClientRect();
-							fingers.current.set(event.pointerId, [
-								event.clientX - box.left,
-								event.clientY - box.top,
-							]);
-							if (pinched && fingers.current.size >= 2) {
+						if (pinched) {
+							if (fingers.current.size >= 2 && fingers.current.has(event.pointerId)) {
 								// Placed by the picture's middle, which is what the view's x and y move.
 								const { zoom: next, offset } = pinchedTo(pinched, fingers.current, ZOOM_RANGE);
 								setView(
@@ -769,10 +843,7 @@ const Preview = ({
 										y: offset[1] - room.height / 2,
 									}),
 								);
-								return;
 							}
-						}
-						if (pinched) {
 							return;
 						}
 						const grabbed = drag.current;
@@ -788,7 +859,6 @@ const Preview = ({
 						setView(held({ zoom, x: grabbed.view.x + dx, y: grabbed.view.y + dy }));
 					}}
 					onPointerUp={(event) => {
-						fingers.current.delete(event.pointerId);
 						// What's left of a pinch, until every finger is off, is neither a drag nor a pick.
 						if (pinch.current) {
 							if (fingers.current.size === 0) {
@@ -817,8 +887,7 @@ const Preview = ({
 						);
 						onPickTile?.(index < 0 ? null : index);
 					}}
-					onPointerCancel={(event) => {
-						fingers.current.delete(event.pointerId);
+					onPointerCancel={() => {
 						if (fingers.current.size === 0) {
 							pinch.current = null;
 						}
@@ -867,6 +936,22 @@ const Preview = ({
 
 					{placing && <PlaceHandles placing={placing} width={whole.width} height={whole.height} />}
 				</div>
+
+				{grips && gripArea && !placing && room.width > 0 && (
+					<PatternGrips
+						// Another tile is another pattern: nothing of how the last one lay is kept.
+						key={pickedTile ?? "one"}
+						{...grips}
+						picture={gripSize}
+						area={gripArea}
+						room={room}
+						onFinger={landFinger}
+						onHold={(isHeldNow, isDropped) => {
+							setIsGripped(isHeldNow);
+							grips.onHold(isHeldNow, isDropped);
+						}}
+					/>
+				)}
 			</div>
 
 			<BottomBar
@@ -1554,6 +1639,23 @@ const OwnPatternPage = () => {
 		void navigate({ to: "/" });
 	};
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
+	const [showsHandles, setShowsHandles] = useState(readShowsHandles);
+	// The picture as it was when something on it was taken hold of, for a drag that's dropped.
+	const heldFrom = useRef<IPatternPicture | null>(null);
+	const grips: IPreviewProps["grips"] = {
+		settings: tileSettings ?? shownSettings,
+		onChange: tile === null ? changeSettings : (next) => setTile(tile, next),
+		// A pattern that moves waits where it is meanwhile, and goes on from there.
+		onHold: (isHeldNow, isDropped) => {
+			setHeld(isHeldNow);
+			if (isHeldNow) {
+				heldFrom.current = picture;
+			} else if (isDropped && heldFrom.current) {
+				setPicture(heldFrom.current);
+			}
+		},
+		onPick: pickPlace,
+	};
 	// Each of the variations is shown as one tile.
 	const tilesShown = grid.enabled || view === "one" ? tilesControl : null;
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
@@ -1648,6 +1750,25 @@ const OwnPatternPage = () => {
 			</Tooltip>
 
 			{tilesShown}
+
+			{(grid.enabled || view === "one") && (
+				<Tooltip label="Handles on the picture: size, turn and move the pattern right there">
+					<span className={styles.shows}>
+						<Button
+							size="sm"
+							icon="hand"
+							isActive={showsHandles}
+							isCompact={hasUndoInColumn}
+							onClick={() => {
+								setShowsHandles(!showsHandles);
+								rememberShowsHandles(!showsHandles);
+							}}
+						>
+							Handles
+						</Button>
+					</span>
+				</Tooltip>
+			)}
 		</div>
 	);
 
@@ -1993,6 +2114,7 @@ const OwnPatternPage = () => {
 							isPlaying={isPlaying}
 							isHeld={isHeld}
 							placing={placing}
+							grips={showsHandles && (tile !== null || !grid.enabled) ? grips : undefined}
 							tiles={tilesLook}
 						/>
 					)}

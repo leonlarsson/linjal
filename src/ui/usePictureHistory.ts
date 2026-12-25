@@ -23,13 +23,23 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	}, [history, kept]);
 	// Whose hands a change is in. Heard on the window: down before any field hears of it, and up
 	// after, so what a field does as it's let go is still part of the drag.
-	const pointer = useRef({ press: 0, isDown: false });
+	const pointer = useRef({ press: 0, isDown: false, isOneStep: false });
 	useEffect(() => {
-		const press = () => {
-			pointer.current = { press: pointer.current.press + 1, isDown: true };
+		const press = ({ target, isPrimary }: PointerEvent) => {
+			// A second finger makes a pinch of what the first began: it's still the same press.
+			if (!isPrimary) {
+				return;
+			}
+			pointer.current = {
+				press: pointer.current.press + 1,
+				isDown: true,
+				isOneStep: target instanceof Element && target.closest("[data-one-step]") !== null,
+			};
 		};
-		const letGo = () => {
-			pointer.current = { ...pointer.current, isDown: false };
+		const letGo = ({ isPrimary }: PointerEvent) => {
+			if (isPrimary) {
+				pointer.current = { ...pointer.current, isDown: false };
+			}
 		};
 		window.addEventListener("pointerdown", press, { capture: true });
 		window.addEventListener("pointerup", letGo);
@@ -43,7 +53,9 @@ export const usePictureHistory = (opening: IPictureHistory, kept?: typeof pageHi
 	const setPicture = (picture: IPatternPicture) => {
 		const hand = {
 			...pointer.current,
-			isInField: document.activeElement?.matches("input, textarea, [role=slider]") ?? false,
+			isInField:
+				document.activeElement?.matches("input, textarea, [role=slider], [data-one-step] *") ??
+				false,
 		};
 		setHistory((now) => withPicture(now, picture, hand));
 	};
