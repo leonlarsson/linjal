@@ -563,11 +563,16 @@ export const PatternGrips = ({
 		onLostPointerCapture: () => letGo(true),
 	});
 	/**
-	 * What a grip is called and what it's at, beside it: to the left of the arm as it goes, so its
-	 * neighbours on it aren't covered, or over what's held by a finger; and inside the room.
+	 * What a grip is called and what it's at, once it's pointed at or held: beside it, to the left of
+	 * the arm as it goes, so its neighbours on it aren't covered, or over what's held by a finger;
+	 * and inside the room.
 	 */
 	const wordsOf = (key: string, [x, y]: TVec, words: string, arm: TVec | null) => {
-		const isUnderFinger = isCoarse && holding?.key === key;
+		const isHeld = holding?.key === key;
+		if (!isHeld && pointed !== key) {
+			return null;
+		}
+		const isUnderFinger = isCoarse && isHeld;
 		const [toX, toY]: TVec = !arm || isUnderFinger ? [0, y < 64 ? 1 : -1] : [arm[1], -arm[0]];
 		const off = isUnderFinger ? 34 : GRIP / 2 + 4;
 		// About as wide as the words are, which is near enough to keep them in sight.
@@ -654,10 +659,7 @@ export const PatternGrips = ({
 					{wordsOf(
 						"center",
 						middle,
-						pointed !== "center"
-							? "Center"
-							: (center.whyOff ??
-									`Center ${settings.center.map((share) => percent(share)).join(", ")}`),
+						center.whyOff ?? `Center ${settings.center.map((share) => percent(share)).join(", ")}`,
 						hasArm ? way : null,
 					)}
 				</button>
@@ -681,12 +683,7 @@ export const PatternGrips = ({
 						<Icon name="scrub" size={14} />
 					</span>
 
-					{wordsOf(
-						"size",
-						sizeAt,
-						(pointed === "size" && pull.whyOff) || `${pull.name} ${pull.value}${pull.suffix}`,
-						way,
-					)}
+					{wordsOf("size", sizeAt, pull.whyOff ?? `${pull.name} ${pull.value}${pull.suffix}`, way)}
 				</button>
 			)}
 
@@ -706,12 +703,7 @@ export const PatternGrips = ({
 				>
 					<Icon name="rotateCw" size={14} />
 
-					{wordsOf(
-						"angle",
-						angleAt,
-						(pointed === "angle" && turn.whyOff) || `Angle ${settings.angle}°`,
-						way,
-					)}
+					{wordsOf("angle", angleAt, turn.whyOff ?? `Angle ${settings.angle}°`, way)}
 				</button>
 			)}
 		</div>

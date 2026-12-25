@@ -162,7 +162,7 @@
 	box-shadow: 0 0 0 5px var(--divider);
 }
 
-/* What it is and what it's at. A thing on the picture says so once it's pointed at. */
+/* What it is and what it's at. */
 .words {
 	position: absolute;
 	width: max-content;
@@ -176,10 +176,6 @@
 	font-variant-numeric: tabular-nums;
 	line-height: 16px;
 	pointer-events: none;
-}
-
-.thing:not(:hover, [data-held], :focus-visible) > .words {
-	display: none;
 }
 
 .grip[aria-disabled] > .words {
