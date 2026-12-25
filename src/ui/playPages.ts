@@ -7,7 +7,7 @@ interface IPlayPage {
 	name: string;
 	address: TPlayAddress;
 	icon: TIconName;
-	/** What it is, in a line. */
+	/** What one does there, in a few words: the menu is as wide as the longest. */
 	line: string;
 	/** What it does with a pattern the generator hands it. */
 	takesIn: string;
@@ -24,7 +24,7 @@ export const PLAY_PAGES: IPlayPage[] = [
 		name: "Overprint",
 		address: "/patterns/overprint",
 		icon: "droplet",
-		line: "Patterns printed over each other in see-through inks.",
+		line: "Print one over another",
 		takesIn: "Printed in one ink, over others",
 	},
 	{
@@ -32,7 +32,7 @@ export const PLAY_PAGES: IPlayPage[] = [
 		name: "Explore",
 		address: "/patterns/explore",
 		icon: "zoomIn",
-		line: "Go into a pattern, and find others like it round it.",
+		line: "Find more like it",
 		takesIn: "With others like it round it",
 	},
 	{
@@ -40,7 +40,7 @@ export const PLAY_PAGES: IPlayPage[] = [
 		name: "Slice",
 		address: "/patterns/slice",
 		icon: "cut",
-		line: "Draw a line across a pattern, and another opens there.",
+		line: "Cut one open with another",
 		takesIn: "Whole, ready to be cut",
 	},
 ];
@@ -51,5 +51,5 @@ export const GENERATOR_PAGE = {
 	name: "Generator",
 	address: "/patterns/editor",
 	icon: "wand",
-	line: "Make a pattern, and change everything about it.",
+	line: "Make your own pattern",
 } as const satisfies Pick<IPlayPage, "name" | "icon" | "line"> & { id: string; address: string };
