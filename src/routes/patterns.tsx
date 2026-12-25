@@ -15,6 +15,11 @@ export const Route = createFileRoute("/patterns")({
 			throw redirect({ to: "/patterns/edit", hash, state, replace: true });
 		}
 	},
+	// Which examples it shows, others at each load. Asked for here, so other pages don't load the list.
+	loader: async () => {
+		const { shownExamples } = await import("#/editor/shownExamples");
+		return { examples: shownExamples() };
+	},
 	head: () => ({
 		...pageHead(patternsHead(Object.keys(PATTERN_KIND_PAGES).length)),
 		scripts: [{ children: PATTERN_ARRIVAL_SCRIPT }],
@@ -23,5 +28,6 @@ export const Route = createFileRoute("/patterns")({
 });
 
 function PatternsRoute() {
-	return <PatternsHome />;
+	const { examples } = Route.useLoaderData();
+	return <PatternsHome examples={examples} />;
 }

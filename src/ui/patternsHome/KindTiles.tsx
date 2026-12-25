@@ -54,8 +54,8 @@ export const KindTiles = () => {
 									width={540}
 									height={338}
 									alt=""
-									loading="lazy"
-									decoding="async"
+									// Those that aren't shown yet aren't asked for either.
+									loading={index < FIRST_KINDS.length ? undefined : "lazy"}
 									draggable={false}
 								/>
 							</span>

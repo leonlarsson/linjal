@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import type { IListedExample } from "#/editor/shownExamples";
 import { APP_NAME } from "#/lib/app";
 
 import { AboutDialog } from "../AboutDialog";
@@ -21,7 +22,7 @@ import styles from "./PatternsHome.module.css";
  * examples. The server sends all of it, so it reads the same without scripts. Every picture that
  * isn't the visitor's own is ready-made, and nothing moves.
  */
-export const PatternsHome = () => {
+export const PatternsHome = ({ examples }: { examples: IListedExample[] }) => {
 	const [isAboutOpen, setAboutOpen] = useState(false);
 	const isSmall = useMediaQuery("(max-width: 600px)");
 	const isTiny = useTinyLayout();
@@ -64,7 +65,7 @@ export const PatternsHome = () => {
 				<div className={styles.below}>
 					<KindTiles />
 
-					<ExampleTiles />
+					<ExampleTiles examples={examples} />
 				</div>
 			</main>
 

@@ -85,25 +85,28 @@ const readLastShown = (): IListedExample[] => {
 
 let shown: IListedExample[] | null = null;
 
+/** Keeps which are shown, for as long as the tab is open: those the server sent, or picked here. */
+export const keepShownExamples = (examples: IListedExample[]) => {
+	shown = examples;
+	try {
+		window.sessionStorage.setItem(LAST_SHOWN_KEY, JSON.stringify(examples.map(({ id }) => id)));
+	} catch {
+		// Then coming back from another page may find others.
+	}
+};
+
 /**
- * What's shown now: the same for as long as the page is open, and after a look at an example and
- * back, even if that one's page was loaded again meanwhile. `isFirstPage` says that it's the start
- * page itself the browser has loaded: then they're others than last time, unless that was by going back.
+ * What to show. The server picks others for each load of the page and sends them with it, so
+ * they're there from the first paint. In the browser, where the page is come to from another, it's
+ * those shown last, even if that other page was loaded again meanwhile.
  */
-export const shownExamples = (isFirstPage: boolean): IListedExample[] => {
+export const shownExamples = (): IListedExample[] => {
+	if (typeof window === "undefined") {
+		return pickExamples(LISTED_EXAMPLES);
+	}
 	if (!shown) {
 		const last = readLastShown();
-		const [arrival] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-		const isAsLeft = !isFirstPage || arrival?.type === "back_forward";
-		shown =
-			isAsLeft && last.length === EXAMPLES_SHOWN
-				? last
-				: pickExamples(LISTED_EXAMPLES.filter((one) => !last.includes(one)));
-		try {
-			window.sessionStorage.setItem(LAST_SHOWN_KEY, JSON.stringify(shown.map(({ id }) => id)));
-		} catch {
-			// Then coming back from another page may find others.
-		}
+		keepShownExamples(last.length === EXAMPLES_SHOWN ? last : pickExamples(LISTED_EXAMPLES));
 	}
-	return shown;
+	return shown ?? [];
 };

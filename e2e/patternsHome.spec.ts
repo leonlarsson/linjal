@@ -157,41 +157,29 @@ test("Show all shows every kind, and coming back finds them out", async ({ page 
 
 test("the examples are others at each load, and the same after a look at one and back", async ({
 	page,
+	request,
 }) => {
-	// Every row there ever was, by its names; one with nothing in it yet is "".
-	await page.addInitScript(() => {
-		const rows: string[] = [];
-		Object.assign(window, { rows });
-		const look = () => {
-			const list = document.querySelector("#some-examples");
-			const row = list && [...list.children].map((one) => one.textContent?.trim()).join("");
-			if (row !== null && rows.at(-1) !== row) {
-				rows.push(row);
-			}
-			requestAnimationFrame(look);
-		};
-		look();
-	});
 	const examples = page.locator("#some-examples").getByRole("link");
 	await page.goto("/patterns");
 	await expect(examples).toHaveCount(4);
 	const first = await examples.allTextContents();
-	// Their room and then them: none is shown to be swapped for another.
-	expect(await page.evaluate(() => (window as unknown as { rows: string[] }).rows)).toEqual([
-		"",
-		first.join(""),
-	]);
-
 	await examples.first().click();
 	await expect(page).toHaveURL(/\/patterns\/examples\//);
 	await page.goBack();
-	expect(await examples.allTextContents()).toEqual(first);
+	await expect(examples).toHaveText(first);
+	// That example's page loaded again, and then back.
+	await examples.first().click();
+	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await page.reload();
+	await page.goBack();
+	await expect(examples).toHaveText(first);
 
 	await page.reload();
 	await expect(examples).toHaveCount(4);
-	for (const name of await examples.allTextContents()) {
-		expect(first).not.toContain(name);
-	}
+	expect(await examples.allTextContents()).not.toEqual(first);
+	// The server sends them, so none is shown only to be swapped for another.
+	const html = await (await request.get("/patterns")).text();
+	expect(html.match(/<img[^>]*src="\/og-examples\//g)).toHaveLength(4);
 });
 
 test("a set of colors that has its picture keeps it, and its place, whichever is pressed", async ({
