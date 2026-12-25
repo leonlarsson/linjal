@@ -33,18 +33,37 @@ const PLAYED_MS = 170;
 /** How long a hand that stretches it is still before it has stopped, in ms. */
 const REST_MS = 120;
 
-/** The middle of a picture, small. */
+/** How finely two drawings are looked at, and in how many squares a side they're compared. */
+const LOOK_PIXELS = 256;
+const LOOK_SQUARES = 32;
+
+/** The middle of a picture as the average colors of its squares: read off it any coarser, thin lines come and go. */
 const middleOf = (image: CanvasImageSource & { width: number; height: number }, shape: number) => {
-	const canvas = Object.assign(document.createElement("canvas"), { width: 32, height: 32 });
+	const size = { width: LOOK_PIXELS, height: LOOK_PIXELS };
+	const canvas = Object.assign(document.createElement("canvas"), size);
 	const context = canvas.getContext("2d", { willReadFrequently: true });
+	const squares = new Float32Array(LOOK_SQUARES * LOOK_SQUARES * 3);
+	if (!context) {
+		return squares;
+	}
 	const wide = Math.min(image.width, image.height * shape);
-	context?.drawImage(
+	context.imageSmoothingQuality = "high";
+	context.drawImage(
 		image,
 		(image.width - wide) / 2,
 		(image.height - wide / shape) / 2,
-		...([wide, wide / shape, 0, 0, 32, 32] as const),
+		...([wide, wide / shape, 0, 0, LOOK_PIXELS, LOOK_PIXELS] as const),
 	);
-	return context?.getImageData(0, 0, 32, 32).data ?? new Uint8ClampedArray(4096);
+	const { data } = context.getImageData(0, 0, LOOK_PIXELS, LOOK_PIXELS);
+	const side = LOOK_PIXELS / LOOK_SQUARES;
+	for (let at = 0; at < data.length; at += 4) {
+		const [x, y] = [(at / 4) % LOOK_PIXELS, Math.floor(at / 4 / LOOK_PIXELS)];
+		const square = (Math.floor(y / side) * LOOK_SQUARES + Math.floor(x / side)) * 3;
+		for (let channel = 0; channel < 3; channel++) {
+			squares[square + channel] += data[at + channel] / side ** 2;
+		}
+	}
+	return squares;
 };
 
 /** Whether a pattern laid out for a size that's all but the same has other shapes: they'd flicker as it's stretched. */
@@ -55,9 +74,9 @@ const isAnother = (before: HTMLCanvasElement, after: ImageBitmap) => {
 	let [apart, own] = [0, 1];
 	one.forEach((value, at) => {
 		apart += Math.abs(value - other[at]);
-		own += at % 4 === 3 ? 0 : Math.abs(value - mean);
+		own += Math.abs(value - mean);
 	});
-	return apart / own > 0.35;
+	return apart / own > 0.17;
 };
 
 interface IPlace {
