@@ -1,5 +1,6 @@
 import type { TOverprint } from "#/doc/overprint";
 import { APP_NAME } from "#/lib/app";
+import { forgetHash } from "#/lib/forgetHash";
 import { keepOnHotReload } from "#/lib/hot";
 import { PRINT_KEY } from "#/lib/keptPrint";
 
@@ -7,7 +8,7 @@ import { overprintFromLink, overprintToLink } from "./overprintLink";
 import { firstOverprint, OFFERED_PRINTS } from "./overprints";
 import { patternBrought } from "./patternBrought";
 import { arrivedAt, changedIn, type IPictureHistory, startHistory } from "./pictureHistory";
-import { forgetHash, linkIfAny, setAside, stepsWithout } from "./startAnew";
+import { linkIfAny, setAside, stepsWithout } from "./startAnew";
 import { type ITabSteps, keepStepsIn, readStepsIn } from "./tabSteps";
 
 /**

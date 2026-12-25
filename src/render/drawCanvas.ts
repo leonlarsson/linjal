@@ -1825,3 +1825,18 @@ export const renderToCanvas = (list: IDisplayList, scale: number): HTMLCanvasEle
 	}
 	return canvas;
 };
+
+/**
+ * What's on a canvas made for this alone, as a picture to hand over; the canvas is left empty. One
+ * that's only let go of keeps its pixels until the browser next clears up, which a worker that
+ * draws a picture after another may not do before hundreds of megabytes have gathered.
+ */
+export const bitmapFrom = async (canvas: HTMLCanvasElement): Promise<ImageBitmap> => {
+	const image =
+		"transferToImageBitmap" in canvas
+			? (canvas as unknown as OffscreenCanvas).transferToImageBitmap()
+			: await createImageBitmap(canvas);
+	canvas.width = 0;
+	canvas.height = 0;
+	return image;
+};

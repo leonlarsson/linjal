@@ -1,4 +1,5 @@
 import { APP_NAME } from "#/lib/app";
+import { forgetHash } from "#/lib/forgetHash";
 
 import { FIRST_SIZE, firstPattern } from "./firstPatterns";
 import { lastPatternLink, rememberPattern } from "./patternInHand";
@@ -29,13 +30,6 @@ export const setAside = (key: string, link: string | null) => {
 		}
 	} catch {
 		// A browser that keeps nothing has nothing to set it aside in.
-	}
-};
-
-/** Takes a link that's been opened off the address, or it would be opened again. */
-export const forgetHash = () => {
-	if (window.location.hash) {
-		window.history.replaceState(window.history.state, "", window.location.pathname);
 	}
 };
 

@@ -2,7 +2,7 @@ import { keepOnHotReload } from "#/lib/hot";
 
 import type { IPatternPicture } from "./patternLink";
 
-/** A pattern the generator hands to the overprint page, which makes a print round it as it opens. */
+/** A pattern the generator hands to Overprint or Explore, which start from it as they open. */
 export const patternBrought = keepOnHotReload("patternBrought", () => ({
 	picture: null as IPatternPicture | null,
 }));

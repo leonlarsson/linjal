@@ -6,6 +6,8 @@
  *   ready-made pictures of its kinds (`scripts/bake-start-page.mjs` makes those);
  * - public/og-overprint.jpg for the overprint page: its name beside three of its prints, and with it
  *   src/ui/overprint/offered.webp, the print it opens on, which the server sends;
+ * - public/og-explore.jpg for Explore: its name beside the wall it opens on
+ *   (`scripts/bake-explore.mjs` makes that);
  * - public/og-patterns/<slug>.jpg for the page about each kind: its name beside the example the page
  *   opens with, or over one of the preview's own (`doc/patternPages.ts` has all three);
  * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
@@ -18,6 +20,7 @@
  *   node scripts/bake-previews.mjs                 those that are missing
  *   node scripts/bake-previews.mjs patterns        the start page's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
+ *   node scripts/bake-previews.mjs explore         Explore's again
  *   node scripts/bake-previews.mjs weave rings     these kinds' again
  *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
  *   node scripts/bake-previews.mjs --all           every one again
@@ -39,8 +42,10 @@ const ROOT = new URL("../", import.meta.url).pathname;
 const OUT = `${ROOT}public/og-patterns/`;
 const START_PAGE_OUT = `${ROOT}public/og-patterns.jpg`;
 const OVERPRINT_OUT = `${ROOT}public/og-overprint.jpg`;
+const EXPLORE_OUT = `${ROOT}public/og-explore.jpg`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const START_PAGE_PICTURES = `${ROOT}src/ui/patternsHome/pictures/`;
+const WALL_PICTURES = `${ROOT}src/ui/explore/pictures/wall/`;
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
 /** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
@@ -181,6 +186,47 @@ const overprintCardOf = ({ app, prints }) => `<!doctype html>
 	.join("")}</div>
 ${wordsOf({ app, under: "Patterns", word: "Overprint", line: "Patterns in<br>see-through inks" })}`;
 
+/** Explore's first wall as the page has it in a window this large (`ExploreStage.module.css`). */
+const wallOf = ({ width, height }) => {
+	const gap = width * 0.017;
+	const middle = { width: width * 0.58, height: (width * 0.58 * 9) / 16 };
+	const left = (width - middle.width) / 2;
+	const top = (height - middle.height) / 2;
+	const small = { height: (height - gap) / 2, width: (((height - gap) / 2) * 16) / 9 };
+	const beside = (y) => [
+		{ ...small, x: left - gap - small.width, y },
+		{ ...small, x: left + middle.width + gap, y },
+	];
+	const over = { ...middle, x: left, y: top - gap - middle.height };
+	const under = { ...middle, x: left, y: top + middle.height + gap };
+	const [upper, lower] = [beside(0), beside(small.height + gap)];
+	const places = [
+		{ ...middle, x: left, y: top },
+		...[upper[0], lower[0], over],
+		...[upper[1], lower[1], under],
+	];
+	const wall = JSON.parse(readFileSync(`${ROOT}src/editor/exploreWall.json`, "utf8"));
+	const pictures = wall.map(({ id }, index) => {
+		const file = readFileSync(`${WALL_PICTURES}${id}-1600.webp`).toString("base64");
+		const { x, y, ...size } = places[index];
+		return `<img src="data:image/webp;base64,${file}" style="left: ${x}px; top: ${y}px; width: ${size.width}px; height: ${size.height}px">`;
+	});
+	return `<style>
+		.wall { position: absolute; top: 0; width: ${width}px; height: ${height}px; overflow: hidden; }
+		.wall img { position: absolute; }
+	</style>
+	<div class="wall">${pictures.join("")}</div>`;
+};
+
+/** Explore's card: its name, and its wall going on past the right edge. */
+const exploreCardOf = ({ app }) => `<!doctype html>
+<style>
+	${WORDS}
+	.wall { left: 500px; }
+</style>
+${wallOf({ width: 1130, height: 630 })}
+${wordsOf({ app, word: "Explore", line: "Go into a pattern,<br>find others like it" })}`;
+
 /** Run in the app's page: an offered print as a data URL, so wide. */
 const printIn = (app, id, width, type) =>
 	app.evaluate(
@@ -314,12 +360,13 @@ try {
 	const addressed = [
 		"patterns",
 		"overprint",
+		"explore",
 		...pages.map(({ slug }) => slug),
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
 	if (unknown.length > 0) {
-		throw new Error(`Neither the start page, a kind's nor an example: ${unknown.join(", ")}`);
+		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
 	}
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
@@ -368,6 +415,11 @@ try {
 		await card.setContent(overprintCardOf({ app: name, prints }));
 		await fitName(card, 360);
 		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, OVERPRINT_OUT));
+	}
+	if (isWanted("explore", EXPLORE_OUT)) {
+		await card.setContent(exploreCardOf({ app: name }));
+		await fitName(card, 360);
+		sizes.push(await savedAt(card, TRIES_OF_START_PAGE, EXPLORE_OUT));
 	}
 	for (const { slug, word, id, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;

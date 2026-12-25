@@ -13,8 +13,20 @@ import {
 	type TPatternKind,
 	type TPatternOptions,
 } from "./patterns";
-import { NEAR_COUNT, pickVariations, VARIATION_COUNT, variationAt } from "./patternVariations";
-import { type IPictureLook, lookDistance, lookOfPixels } from "./pictureLook";
+import {
+	NEAR_COUNT,
+	pickVariations,
+	type TVariationWay,
+	VARIATION_COUNT,
+	variationAt,
+} from "./patternVariations";
+import {
+	type IPictureLook,
+	isNearlyBlank,
+	isNearlySame,
+	lookDistance,
+	lookOfPixels,
+} from "./pictureLook";
 
 type TSettings = Omit<TPatternOptions, "box">;
 
@@ -154,6 +166,30 @@ describe("the six", () => {
 		}
 	});
 
+	it("keep a picture of something in colors made for it, whichever it had", () => {
+		const own = new Set(
+			PATTERN_KINDS.find(({ id }) => id === "pixelLand")?.colorSets?.map(
+				({ colors }) => `${colors}`,
+			),
+		);
+		const land = { ...randomPattern(6, "pixelLand"), colors: ["#190612", "#db0608", "#f5c509"] };
+		const throws = Array.from({ length: 40 }, (_, seed) => seed);
+		const recolored = throws.map((seed) =>
+			variationAt(land, { seed, differsIn: "colors" }, seed % VARIATION_COUNT, 0),
+		);
+		const fromAnother = throws
+			.map((seed) => variationAt({ ...land, kind: "triangles" }, { seed, differsIn: "kind" }, 0, 0))
+			.filter(({ settings }) => settings.kind === "pixelLand");
+		for (const { settings } of [...recolored, ...fromAnother]) {
+			expect(own).toContain(`${settings.colors}`);
+		}
+		// Held, they go along all the same.
+		const held = { ...NOTHING_HELD, colors: true };
+		for (const seed of throws) {
+			expect(variationAt(land, { seed, held }, 5, 0).settings.colors).toEqual(land.colors);
+		}
+	});
+
 	it("keep motifs chosen by hand, and offer no style those make nothing of", () => {
 		const cloth = randomPattern(6, "sashiko");
 		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
@@ -200,6 +236,51 @@ describe("the six", () => {
 		expect(first).not.toBeNull();
 		expect(first?.change).not.toBe("Shuffled");
 		expect(first?.settings.kind).toBe("hexagons");
+	});
+
+	it("are all steps away for going somewhere, never the same settings only thrown again", () => {
+		const settings = randomPattern(8, "triangles");
+		const first = (hasNoShuffle: boolean) =>
+			variationAt(settings, { seed: 1, hasNoShuffle }, 0, 0)?.change;
+		expect(first(false)).toBe("Shuffled");
+		expect(first(true)).not.toBe("Shuffled");
+	});
+
+	it("lead nowhere dull when going somewhere: none nearly blank, none the same to the eye", async () => {
+		const settings = randomPattern(3, "flow");
+		// Every flow is one dark color but for a thread, as thin lines on black are from afar.
+		const dimly = async (one: TSettings) => {
+			const look = await lookAt(one);
+			return one.kind === "flow" && one.seed % 3 > 0
+				? { ...look, contrast: 0.02, blocks: look.blocks.map((value) => value * 0.02) }
+				: look;
+		};
+		const six = await pickVariations(settings, { seed: 4, hasNoShuffle: true }, dimly);
+		const looks = await Promise.all(six.flatMap((one) => (one ? [dimly(one.settings)] : [])));
+		expect(looks).toHaveLength(VARIATION_COUNT);
+		for (const [index, look] of looks.entries()) {
+			expect(isNearlyBlank(look)).toBe(false);
+			expect(looks.slice(0, index).some((other) => isNearlySame(look, other))).toBe(false);
+		}
+	});
+
+	it("all differ in one thing alone when that's asked for, and none is left out", async () => {
+		const settings = randomPattern(15, "ridgelines");
+		const ask = (differsIn: TVariationWay) =>
+			pickVariations(settings, { seed: 1, hasNoShuffle: true, differsIn }, lookAt);
+		for (const one of await ask("colors")) {
+			const { colors, colorShares, lineColor } = settings;
+			expect(one?.settings.colors).not.toEqual(colors);
+			expect({ ...one?.settings, colors, colorShares, lineColor }).toEqual(settings);
+		}
+		for (const one of await ask("layout")) {
+			expect(one?.settings).toMatchObject({ kind: settings.kind, colors: settings.colors });
+		}
+		for (const one of await ask("mood")) {
+			expect(one?.step).toBeDefined();
+		}
+		const kinds = (await ask("kind")).map((one) => one?.settings.kind);
+		expect(new Set([settings.kind, ...kinds]).size).toBe(VARIATION_COUNT + 1);
 	});
 
 	it("keep the frame round the pattern", async () => {

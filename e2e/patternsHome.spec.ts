@@ -81,15 +81,15 @@ test("the signs lead to the pages that are there, and say of the rest that they'
 }) => {
 	await page.goto("/patterns");
 	await isReady(page);
-	for (const name of ["Explore", "Slice"]) {
-		await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toHaveCount(0);
+	await expect(page.getByRole("link", { name: /^Slice/ })).toHaveCount(0);
+	await expect(page.getByText("Coming soon")).toHaveCount(1);
+	for (const name of ["Overprint", "Explore"]) {
+		await page.getByRole("link", { name: new RegExp(`^${name}:`) }).click();
+		await isAt(page, `/patterns/${name.toLowerCase()}`);
+		await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+		await page.goBack();
+		await isAt(page, "/patterns");
 	}
-	await expect(page.getByText("Coming soon")).toHaveCount(2);
-	await page.getByRole("link", { name: /^Overprint/ }).click();
-	await isAt(page, "/patterns/overprint");
-	await expect(page.getByRole("heading", { level: 1, name: "Overprint" })).toBeVisible();
-	await page.goBack();
-	await isAt(page, "/patterns");
 });
 
 test("the print is stretched by its side, stays so, and opens in that shape", async ({ page }) => {

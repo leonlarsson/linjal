@@ -20,7 +20,7 @@ import {
 import { patternBrought } from "#/editor/patternBrought";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
-import { notify } from "#/editor/toasts";
+import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
@@ -39,6 +39,7 @@ import {
 	useDialogInFront,
 } from "../kit";
 import { PageSwitch } from "../PageSwitch";
+import { PlayPageName } from "../PlayPageName";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { UndoButtons } from "../UndoButtons";
@@ -74,13 +75,6 @@ const openingOf = () => {
 		),
 	};
 };
-
-const sayUnreadable = () =>
-	notify(
-		"There's no print in that link",
-		"Part of it may be missing. Ask for it again, or copy all of it.",
-		"error",
-	);
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
 
@@ -211,7 +205,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	useEffect(() => {
 		if (isUnreadable.current) {
 			isUnreadable.current = false;
-			sayUnreadable();
+			notifyUnreadableLink("print");
 		}
 	}, []);
 	// A link pasted into the address bar of this page, which doesn't load it again.
@@ -226,7 +220,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 				setLinked(arrived);
 				setStage("table");
 			} else {
-				sayUnreadable();
+				notifyUnreadableLink("print");
 			}
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		};
@@ -350,7 +344,11 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						<>
 							<PageSwitch current={null} />
 
-							<h1 className={styles.title}>Overprint</h1>
+							{isNarrow ? (
+								<h1 className={styles.title}>Overprint</h1>
+							) : (
+								<PlayPageName current="/patterns/overprint" />
+							)}
 						</>
 					}
 					trail={

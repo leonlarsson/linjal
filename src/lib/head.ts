@@ -75,3 +75,16 @@ export const overprintHead = () =>
 			alt: "Prints made of patterns in see-through inks laid over each other: a poppy over two suns, rays, waves and dots",
 		},
 	});
+
+/** What Explore says of itself. */
+export const exploreHead = () =>
+	pageHead({
+		title: "Explore patterns",
+		description:
+			"Point at a pattern and go into it, and find others like it all round, for as far as you like. Take any of them with you. Free, in your browser. Save as PNG, SVG, GIF or video.",
+		path: "/patterns/explore",
+		image: {
+			path: "/og-explore.jpg",
+			alt: "A pattern of hills at dusk, large, with six others round it: waves, cubes, triangles, rings and lines",
+		},
+	});

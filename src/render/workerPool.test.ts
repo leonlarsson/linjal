@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { workersFor } from "./smallDevice";
 import { type IPoolReply, type IPoolRequest, NotWantedError, openWorkerPool } from "./workerPool";
 
 /** A worker that answers when the test says so. */
@@ -93,6 +94,35 @@ describe("a pool of workers", () => {
 		await Promise.allSettled(asked);
 	});
 
+	it("puts a fresh worker in the place of one that has made many, when it's a good moment", async () => {
+		const { started, start } = fakeWorkers();
+		const pool = openWorkerPool<string, string, string>({
+			start,
+			workOf: (job) => job,
+			makeHere: async (work) => work,
+			workers: 1,
+			mostEach: 2,
+		});
+		const make = async (job: string) => {
+			const asked = pool.ask(job);
+			started.at(-1)?.answer(job);
+			await asked;
+		};
+		await make("a");
+		pool.renew();
+		expect(started).toHaveLength(1);
+		await make("b");
+		expect(started).toHaveLength(1);
+		pool.renew();
+		expect(started.map(({ isStopped }) => isStopped)).toEqual([true, false]);
+		// With no good moment it's done anyway, once it has made twice as many.
+		for (const job of ["c", "d", "e", "f"]) {
+			await make(job);
+		}
+		expect(started.map(({ isStopped }) => isStopped)).toEqual([true, true, false]);
+		pool.close();
+	});
+
 	it("starts as many as it's told it may, and hands over what it's told to", async () => {
 		const { started, start } = fakeWorkers();
 		const pixels = new Uint8Array(4).buffer;
@@ -175,4 +205,11 @@ describe("a pool of workers", () => {
 		expect(await second).toBe("b made");
 		pool.close();
 	});
+});
+
+it("goes by the machine for how many workers there may be", () => {
+	expect(workersFor({ deviceMemory: 8, hardwareConcurrency: 8 })).toBe(3);
+	expect(workersFor({ deviceMemory: 8, hardwareConcurrency: 4 })).toBe(2);
+	expect(workersFor({ hardwareConcurrency: 12 })).toBe(2);
+	expect(workersFor({ deviceMemory: 2, hardwareConcurrency: 8 })).toBe(1);
 });

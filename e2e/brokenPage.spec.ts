@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { TRAIL_KEY } from "#/editor/exploreInHand";
 import { APP_NAME } from "#/lib/app";
 import { PRINT_KEY } from "#/lib/keptPrint";
 
@@ -26,7 +27,7 @@ const breakOver = (page: Page, key: string, kept: string) =>
 			const Real = window.ResizeObserver;
 			window.ResizeObserver = class extends Real {
 				constructor(callback: ResizeObserverCallback) {
-					if (localStorage.getItem(where) === broken) {
+					if ([localStorage, sessionStorage].some((kept) => kept.getItem(where) === broken)) {
 						throw new Error("What's kept broke the page");
 					}
 					super(callback);
@@ -37,8 +38,12 @@ const breakOver = (page: Page, key: string, kept: string) =>
 	);
 
 /** What a page to play on keeps under a key, once it's there. */
-const keptUnder = async (page: Page, key: string) => {
-	const read = () => page.evaluate((from) => localStorage.getItem(from), key);
+const keptUnder = async (
+	page: Page,
+	key: string,
+	where: "localStorage" | "sessionStorage" = "localStorage",
+) => {
+	const read = () => page.evaluate(([at, from]) => window[at].getItem(from), [where, key] as const);
 	await expect.poll(read, { timeout: 30_000 }).toBeTruthy();
 	return (await read()) ?? "";
 };
@@ -115,6 +120,22 @@ test("a print that breaks Overprint can be left, and doesn't come back", async (
 	await expect.poll(() => keptUnder(page, PRINT_KEY)).not.toBe(broken);
 	await page.reload();
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
+	await expect(stopped).toBeHidden();
+});
+
+test("walls that break Explore can be left for the first one", async ({ page }) => {
+	await page.goto(`/patterns/explore#${linkOf(5, ["#0b0b10", "#e0b341"])}`);
+	const trail = await keptUnder(page, TRAIL_KEY, "sessionStorage");
+	await breakOver(page, TRAIL_KEY, trail);
+	await page.reload();
+	const stopped = page.getByText("Explore stopped working");
+	await expect(stopped).toBeVisible();
+	await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+	await page.getByRole("button", { name: "Start over" }).click();
+	await expect(stopped).toBeHidden();
+	await expect(page.getByText(/scroll to go into it/)).toBeVisible();
+	await page.reload();
+	await expect(page.getByText(/scroll to go into it/)).toBeVisible();
 	await expect(stopped).toBeHidden();
 });
 

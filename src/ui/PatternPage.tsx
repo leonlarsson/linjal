@@ -1,4 +1,4 @@
-import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import {
 	type CSSProperties,
@@ -23,16 +23,7 @@ import {
 } from "#/doc/patternMotion";
 import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
-import { isRepeating } from "#/doc/patternRepeats";
-import {
-	boxInsideMargin,
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	patternKindOf,
-	variantOf,
-} from "#/doc/patterns";
-import type { TDoc } from "#/doc/schema";
+import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
 import { addressOfExample } from "#/editor/exampleLinks";
 import { FIRST_SIZE, firstPattern } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
@@ -44,7 +35,6 @@ import {
 	rememberShowsHandles,
 	type TPatternView,
 } from "#/editor/patternChoices";
-import { straightTileOf } from "#/editor/patternCss";
 import { exampleInHand, PATTERN_EXAMPLES } from "#/editor/patternExamples";
 import { patternInHand } from "#/editor/patternInHand";
 import {
@@ -75,16 +65,10 @@ import {
 } from "#/editor/pictureHistory";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { startWithNewPattern } from "#/editor/startAnew";
-import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
-import { downloadBlob, fileNameOf } from "#/lib/download";
 import { SHARE_KINDS } from "#/lib/shares";
-import { copyAsCss } from "#/render/copyCss";
-import { copyAsPng } from "#/render/copyPng";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
-import type { TWantedExport } from "#/render/exportFormat";
-import { exportDoc, fitsInCanvas } from "#/render/exports";
 import type { IPatternLoop } from "#/render/patternLoop";
 import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
@@ -97,18 +81,13 @@ import { pictureOfList, usePatternList } from "#/render/usePatternList";
 import { AboutDialog } from "./AboutDialog";
 import { BottomBar } from "./BottomBar";
 import { CropBar, CropOverlay, cropInWords, cropRoomAround, type ICropping } from "./CropOverlay";
-import { ExportDocDialog } from "./ExportDialog";
 import {
 	Button,
 	ColorField,
 	Hint,
 	IconButton,
-	Menu,
 	MenuCheckboxItem,
 	MenuItem,
-	MenuPopup,
-	MenuSeparator,
-	MenuTrigger,
 	Popover,
 	pressWithoutFocus,
 	ResizeHandle,
@@ -124,12 +103,12 @@ import {
 	Unseen,
 	useArrows,
 	useDialogInFront,
-	useDone,
 	VectorField,
 	ZoomControls,
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
 import { PageSwitch } from "./PageSwitch";
+import { fitsInPng, nameOfPicture, PatternExportMenu } from "./PatternExportMenu";
 import { type IPatternGripsProps, PatternGrips } from "./PatternGrips";
 import {
 	Finishes,
@@ -142,8 +121,9 @@ import {
 import { PatternVariations } from "./PatternVariations";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
+import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
-import { SupportLink, SupportMenuItem } from "./SupportLink";
+import { SupportLink } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
@@ -154,7 +134,6 @@ import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
 import { usePictureHistory } from "./usePictureHistory";
 import { type TFinger, usePictureView } from "./usePictureView";
-import { usePrintKey } from "./usePrintKey";
 import { sharedByLinkWords, ViewNote } from "./ViewNote";
 import { MOST_IN_RUN } from "./variationLayout";
 
@@ -187,7 +166,6 @@ const SIZE_OPTIONS = [
 ];
 
 /** The PNG sizes offered in the Export menu, as many times the picture's own. */
-const PNG_SCALES = [1, 2, 4];
 
 /** The picture is never drawn on screen with more pixels than this: a preview, not the export. */
 const MOST_PREVIEW_PIXELS = 12_000_000;
@@ -939,11 +917,6 @@ const Preview = ({
 /** The grid's own settings, which its Reset puts back; its tiles' patterns are left as they are. */
 const GRID_LAYOUT = ["columns", "rows", "gap", "backgroundColor"] as const;
 
-/** A canvas only goes so large: the PNG sizes past that are greyed in the Export menu. */
-const fitsInPng = (whole: { width: number; height: number }, scale: number) =>
-	fitsInCanvas(whole.width * scale, whole.height * scale);
-
-/** What a picture is called where it's listed or shown: the kind of pattern, or a grid. */
 const isCropTrack = ({ property }: { property: string }) => property.startsWith("crop.");
 
 /** A picture with its pattern (or a tile's) in it as another had it, whatever else has changed since. */
@@ -977,184 +950,6 @@ const withCropOf = (
 			},
 		}),
 	};
-};
-
-const nameOfPicture = (picture: IPatternPicture) =>
-	picture.grid.enabled
-		? "Grid"
-		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
-
-interface IExportMenuProps {
-	picture: IPatternPicture;
-	/** What the file is called, where the pattern has a name of its own; its kind without one. */
-	name?: string;
-	/** The moment a still is of, for a pattern that moves: the playhead. */
-	time?: number;
-	/** Its icon alone, where the bar has no room for the word. */
-	isCompact?: boolean;
-	/** Holds the picture's playing while the dialog is open, so it takes nothing from an export. */
-	onHold: (isHeld: boolean) => void;
-}
-
-/**
- * Export, a menu of PNG at one, two or four times the size, SVG, Copy as CSS and Copy as PNG, on
- * the patterns page and on a shared pattern's view alike. It turns while the picture is made and ticks once
- * it's saved or copied.
- */
-const ExportMenu = ({ picture, name, time = 0, isCompact, onHold }: IExportMenuProps) => {
-	const { isDone, markDone } = useDone();
-	const [isMaking, setIsMaking] = useState(false);
-	const whole = wholeSizeOf(picture);
-	const moves = !picture.grid.enabled && (picture.motion?.tracks.length ?? 0) > 0;
-	const docNow = () => ({ ...docOfPicture(picture), ...(name && { name }) });
-	// Paper and a moving pattern's loop are picked in the editor's own dialog, made for them.
-	const [exported, setExported] = useState<{ doc: TDoc; wants: TWantedExport } | null>(null);
-	const openDialog = (wants: TWantedExport) => {
-		onHold(true);
-		setExported({ doc: docNow(), wants });
-	};
-	usePrintKey(useDialogInFront() === null ? () => openDialog("print") : null);
-	const save = async (format: "png" | "svg", scale = 1, doc: TDoc = docNow()) => {
-		setIsMaking(true);
-		try {
-			const blob = await exportDoc(doc, { format, scale, time });
-			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
-			markDone("export", `${format.toUpperCase()} saved`);
-		} catch {
-			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
-		}
-		setIsMaking(false);
-	};
-	const copy = async (copying: Promise<boolean>) => {
-		setIsMaking(true);
-		if (await copying) {
-			markDone("export");
-		}
-		setIsMaking(false);
-	};
-	// One that repeats is exported as its tile; laid half a tile on, a straight one is two of them.
-	const { settings, grid } = picture;
-	const repeats = !grid.enabled && isRepeating({ ...settings, variant: variantOf(settings) });
-	const straight =
-		repeats && settings.repeatLayout !== "straight"
-			? {
-					width: whole.width * (settings.repeatLayout === "halfDrop" ? 2 : 1),
-					height: whole.height * (settings.repeatLayout === "brick" ? 2 : 1),
-				}
-			: null;
-	return (
-		<>
-			<Menu>
-				<MenuTrigger
-					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
-				>
-					Export
-				</MenuTrigger>
-
-				<MenuPopup align="end">
-					{PNG_SCALES.map((scale) => (
-						<MenuItem
-							key={scale}
-							label={scale === 1 ? "PNG" : `PNG at ${scale}×`}
-							description={
-								fitsInPng(whole, scale)
-									? `${repeats ? "One tile, " : ""}${whole.width * scale} × ${whole.height * scale} px`
-									: "Larger than a browser can make"
-							}
-							disabled={!fitsInPng(whole, scale)}
-							onClick={() => void save("png", scale)}
-						/>
-					))}
-
-					<MenuSeparator />
-
-					<MenuItem
-						label="SVG"
-						description={
-							repeats ? "One tile, sharp at any size" : "Lines and shapes, sharp at any size"
-						}
-						onClick={() => void save("svg")}
-					/>
-
-					{straight && (
-						<MenuItem
-							label="PNG of a straight tile"
-							description={
-								fitsInPng(straight, 1)
-									? `${straight.width} × ${straight.height} px, for what lays tiles in a grid`
-									: "Larger than a browser can make"
-							}
-							disabled={!fitsInPng(straight, 1)}
-							onClick={() =>
-								void save("png", 1, {
-									...straightTileOf(picture, time),
-									name: name ?? nameOfPicture(picture),
-								})
-							}
-						/>
-					)}
-
-					<MenuSeparator />
-
-					<MenuItem
-						label="Copy as CSS"
-						description={
-							repeats
-								? "A background that repeats, to paste into a rule"
-								: "A background, to paste into a rule"
-						}
-						onClick={() =>
-							void copy(copyAsCss(picture, { name: name ?? nameOfPicture(picture), time }))
-						}
-					/>
-
-					<MenuItem
-						label="Copy as PNG"
-						description={
-							fitsInPng(whole, 1)
-								? "To paste into a chat or another app"
-								: "Larger than a browser can make"
-						}
-						disabled={!fitsInPng(whole, 1)}
-						onClick={() => void copy(copyAsPng(docNow(), { time }))}
-					/>
-
-					<MenuSeparator />
-
-					<MenuItem
-						label="Print…"
-						description="PDF, or your printer, on paper of any size"
-						shortcut={formatForDisplay("Mod+P")}
-						onClick={() => openDialog("print")}
-					/>
-
-					{/* Greyed while it's still: Motion, in the settings, makes it move. */}
-					<MenuItem
-						label="Export animation…"
-						description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
-						disabled={!moves}
-						onClick={() => openDialog("animation")}
-					/>
-
-					<MenuSeparator />
-
-					<SupportMenuItem />
-				</MenuPopup>
-			</Menu>
-
-			{exported && (
-				<ExportDocDialog
-					doc={exported.doc}
-					time={time}
-					wants={exported.wants}
-					onClose={() => {
-						onHold(false);
-						setExported(null);
-					}}
-				/>
-			)}
-		</>
-	);
 };
 
 /** Where a shared pattern's link stands while it's read. */
@@ -1312,7 +1107,7 @@ export const PatternView = ({
 								Copy link
 							</Button>
 
-							<ExportMenu
+							<PatternExportMenu
 								picture={picture}
 								name={fileName}
 								time={playhead}
@@ -1623,9 +1418,9 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 		openOnArrival(docOfPicture(picture));
 		void navigate({ to: "/" });
 	};
-	const openInOverprint = () => {
+	const openInPlayPage = (to: TPlayAddress) => {
 		patternBrought.picture = picture;
-		void navigate({ to: "/patterns/overprint" });
+		void navigate({ to });
 	};
 	const { look: tilesLook, control: tilesControl } = useTilesLook(picture);
 	const [showsHandles, setShowsHandles] = useState(readShowsHandles);
@@ -1929,7 +1724,7 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 
 							{!isNarrow && <SupportLink isCompact={folds >= 1} />}
 
-							<ExportMenu
+							<PatternExportMenu
 								picture={picture}
 								time={playhead}
 								isCompact={folds >= 3}
@@ -1942,19 +1737,16 @@ const OwnPatternPage = ({ onStartAnew }: { onStartAnew: () => void }) => {
 								isCompact={folds >= 4}
 								onClick={openInEditor}
 								moreLabel="More ways to go on"
-								menu={
+								menu={PLAY_PAGES.map(({ id, name, icon, takesIn, address }) => (
 									<MenuItem
-										label="Open in Overprint"
-										icon="droplet"
-										description={
-											grid.enabled
-												? "For one pattern, not a grid"
-												: "Printed in one ink, over others"
-										}
+										key={id}
+										label={`Open in ${name}`}
+										icon={icon}
+										description={grid.enabled ? "For one pattern, not a grid" : takesIn}
 										disabled={grid.enabled}
-										onClick={openInOverprint}
+										onClick={() => openInPlayPage(address)}
 									/>
-								}
+								))}
 							>
 								Open in editor
 							</SplitButton>

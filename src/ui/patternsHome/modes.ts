@@ -22,6 +22,11 @@ export const MODES: IMode[] = [
 		about: "Print one pattern over another.",
 		to: "/patterns/overprint",
 	},
-	{ id: "explore", name: "Explore", about: "Go into a pattern and find more like it.", to: null },
+	{
+		id: "explore",
+		name: "Explore",
+		about: "Go into a pattern and find more like it.",
+		to: "/patterns/explore",
+	},
 	{ id: "slice", name: "Slice", about: "Cut one open with another.", to: null },
 ];
