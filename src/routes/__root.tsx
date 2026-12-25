@@ -17,6 +17,9 @@ import { WithoutScripts } from "#/ui/WithoutScripts";
 
 import appCss from "../styles.css?url";
 
+/** The last thing in a page as sent. */
+const PAGE_END_ID = "page-end";
+
 export const Route = createRootRoute({
 	head: () => ({
 		meta: [
@@ -63,6 +66,11 @@ export const Route = createRootRoute({
 			},
 		],
 		links: [
+			// Nothing is painted until the page is there to its end, by when a script the router puts
+			// after its contents has scrolled it to where it was. A browser may otherwise show a part of
+			// a page, at its top, for a moment when it's loaded again. Those that don't know this go on
+			// without it.
+			{ rel: "expect", href: `#${PAGE_END_ID}`, blocking: "render" },
 			// The interface's font, asked for with the page instead of once its stylesheet is read.
 			{ rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
 			{ rel: "stylesheet", href: interCss },
@@ -95,6 +103,8 @@ function RootDocument({ children }: { children: ReactNode }) {
 				<WithoutScripts />
 
 				<Scripts />
+
+				<span id={PAGE_END_ID} hidden />
 			</body>
 		</html>
 	);
