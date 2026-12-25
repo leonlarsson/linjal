@@ -91,6 +91,10 @@
 	fill: var(--sign-dark);
 }
 
+.sign rect:nth-child(1) {
+	fill: var(--sign-frame);
+}
+
 .sign rect:nth-child(2) {
 	fill: var(--ground);
 }

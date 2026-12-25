@@ -1,4 +1,4 @@
-import { labOf, mixColors, parseColor } from "#/lib/color";
+import { contrastOf, labOf, lightnessOf, mixColors } from "#/lib/color";
 
 /**
  * What the colors of a pattern are good for on the patterns' start page: the loudest of them, the
@@ -6,26 +6,10 @@ import { labOf, mixColors, parseColor } from "#/lib/color";
  * color made darker or lighter until they are (4.5 to 1 is the least for small ones).
  */
 
-const lightOf = (color: string) => {
-	const { r, g, b } = parseColor(color);
-	const [R, G, B] = [r, g, b].map((channel) => {
-		const share = channel / 255;
-		return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-	});
-	return 0.2126 * R + 0.7152 * G + 0.0722 * B;
-};
-
-export const contrastOf = (one: string, other: string) => {
-	const [low, high] = [lightOf(one), lightOf(other)].sort((a, b) => a - b);
-	return (high + 0.05) / (low + 0.05);
-};
-
 const chromaOf = (color: string) => {
 	const [, a, b] = labOf(color);
 	return Math.hypot(a, b);
 };
-
-const lightnessOf = (color: string) => labOf(color)[0];
 
 /** A color, pushed towards black or white until it can be read on a ground. */
 const readableOn = (

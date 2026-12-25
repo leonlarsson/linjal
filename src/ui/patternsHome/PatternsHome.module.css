@@ -53,6 +53,12 @@
 	initial-value: transparent;
 }
 
+@property --sign-frame {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
 /* The page scrolls as one (`data-scrolls`, `styles.css`), the bar staying where it is. */
 .bar {
 	position: sticky;
@@ -87,7 +93,7 @@
 
 	transition-property:
 		--ground, --ink, --sign-one, --sign-two, --sign-three, --on-sign-one, --on-sign-two,
-		--on-sign-three, --sign-dark;
+		--on-sign-three, --sign-dark, --sign-frame;
 	transition-duration: var(--swap);
 	transition-timing-function: ease-in-out;
 }

@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { randomPattern } from "#/doc/patterns";
 import { PRINTS, pictureOfPrint } from "#/editor/prints";
-import { mixColors } from "#/lib/color";
+import { contrastOf, mixColors } from "#/lib/color";
 
 import { signsPaint } from "./Signs";
-import { contrastOf } from "./tones";
+import { distanceOf, TOLD_APART } from "./tones";
 import { likelyWall, wordsOn } from "./walls";
 
 /** The least for small words. */
@@ -32,6 +32,21 @@ describe("the colors of the patterns' start page", () => {
 			for (const sign of ["one", "two", "three"]) {
 				const contrast = contrastOf(paint[`--sign-${sign}`], paint[`--on-sign-${sign}`]);
 				expect(contrast).toBeGreaterThanOrEqual(READABLE);
+			}
+		}
+	});
+
+	it("has signs that are told from the wall and from the one beside them", () => {
+		for (const { wall, colors } of pages) {
+			const paint = signsPaint(colors, wall);
+			const [one, two, three] = ["one", "two", "three"].map((sign) => paint[`--sign-${sign}`]);
+			const beside = [
+				...[one, two, three].map((sign) => [sign, wall]),
+				...[one, three, paint["--sign-frame"]].map((other) => [other, two]),
+				[paint["--sign-frame"], three],
+			];
+			for (const [color, other] of beside) {
+				expect(distanceOf(color, other)).toBeGreaterThan(TOLD_APART);
 			}
 		}
 	});

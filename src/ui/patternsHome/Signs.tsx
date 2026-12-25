@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { mixColors } from "#/lib/color";
+
 import type { IMode } from "./modes";
 import { distanceOf, inkOn, TOLD_APART, tonesOf } from "./tones";
 
@@ -66,6 +68,22 @@ export const Signs = ({ modes }: { modes: IMode[] }) => (
 
 const WORDS_LEAST = 4.5;
 
+const isApart = (color: string, others: string[]) =>
+	others.every((one) => distanceOf(color, one) > TOLD_APART);
+
+/** A color as it is, or as little darker or lighter as makes it right. */
+const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
+	for (let share = 0; share < 1; share += 0.05) {
+		const found = ["#000000", "#ffffff"]
+			.map((towards) => mixColors(color, towards, share))
+			.find(isRight);
+		if (found) {
+			return found;
+		}
+	}
+	return color;
+};
+
 /**
  * The signs' colors, by the names their styles have for them: three of the pattern's own that
  * aren't the wall's, which is their fourth, and on each block words that can be read there.
@@ -74,11 +92,14 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 	const { ground, blocks, dark, light } = tonesOf(colors);
 	const found: string[] = [];
 	for (const color of [light, ...blocks, ground, dark]) {
-		if ([wall, ...found].every((one) => distanceOf(color, one) > TOLD_APART)) {
+		if (isApart(color, [wall, ...found])) {
 			found.push(color);
 		}
 	}
-	const [first = light, second = dark, third = first] = found;
+	const [first = light, second = darkOrLight(dark, (one) => isApart(one, [wall, first]))] = found;
+	const third = found[2] ?? first;
+	// The signs beside it are the second and the third: its outermost square is in neither's color.
+	const frame = darkOrLight(dark, (one) => isApart(one, [second, third]));
 	const wordsOn = (block: string) => inkOn(block, [dark, light], WORDS_LEAST);
 	return {
 		"--sign-one": first,
@@ -88,5 +109,6 @@ export const signsPaint = (colors: string[], wall: string): Record<string, strin
 		"--on-sign-two": wordsOn(second),
 		"--on-sign-three": wordsOn(third),
 		"--sign-dark": dark,
+		"--sign-frame": frame,
 	};
 };
