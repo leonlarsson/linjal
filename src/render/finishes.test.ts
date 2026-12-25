@@ -2,7 +2,9 @@ import { createHash } from "node:crypto";
 import { describe, expect, test } from "vitest";
 
 import { buildDisplayList, type IDisplayList, type IDrawGroup } from "#/doc/displayList";
+import { withFinishes } from "#/doc/finishes";
 import { FINISH_LOOKS } from "#/doc/finishLooks";
+import { filled, type IFinishSheet, laid } from "#/doc/finishParts";
 import {
 	finishColorsOf,
 	finishListOf,
@@ -11,6 +13,7 @@ import {
 	LAMP_SETTINGS,
 	newFinish,
 } from "#/doc/finishSettings";
+import { rectPath } from "#/doc/path";
 import { thrownFrom } from "#/doc/patternHolds";
 import {
 	motionAfterThrow,
@@ -21,6 +24,7 @@ import {
 } from "#/doc/patternMotion";
 import type { TOwnSetting } from "#/doc/patternOwnSettings";
 import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { lightOfPicture } from "#/doc/pictureLight";
 import {
 	FinishesSchema,
 	FinishSchema,
@@ -34,11 +38,12 @@ import type { IPatternPicture } from "#/editor/patternLink";
 import { docOfPicture, GridSchema, patternFromLink, patternToLink } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { lightnessOf, parseColor } from "#/lib/color";
+import { IDENTITY } from "#/lib/math";
 
 import { newListReceiver, newListSender, openedList } from "./patternWire";
 import { listOfPicture } from "./pictureList";
 
-const KINDS: TFinishKind[] = ["grain", "misprint", "glow", "light", "wear", "folds"];
+const KINDS: TFinishKind[] = ["grain", "misprint", "glow", "light", "wear", "folds", "screen"];
 
 const pictureOf = (finishes: TFinish[], more: Partial<IPatternPicture> = {}): IPatternPicture => ({
 	width: 480,
@@ -126,6 +131,29 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 		"5e037244ca3ae415",
 		{ kind: "dots", colors: PALE },
 	],
+	["screen", { kind: "screen" }, "7eeed293bd08c6c9"],
+	[
+		"screen of one color",
+		{ kind: "screen", tube: "mono", size: 12, stagger: 1 },
+		"a2715bc855d0b204",
+	],
+	[
+		"screen of strokes given by hand",
+		{
+			kind: "screen",
+			strokes: [
+				{ id: "s1", color: "#ff8a3d", x: 0.3 },
+				{ id: "s2", color: "#3d8aff", x: 0.7, drop: 0.3, strength: 0.6 },
+			],
+		},
+		"7f00fba8fdd4e955",
+	],
+	[
+		"screen of cells on dark paper",
+		{ kind: "screen" },
+		"8d69350bba5708d4",
+		{ kind: "squares", colors: DARK },
+	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
 ];
@@ -162,9 +190,16 @@ describe("finishes", () => {
 		}
 	});
 
-	test.each(KINDS)("every setting of %s changes the picture", (kind) => {
-		// A light's own are worked in the texture that has them all.
-		const start = finishOf(kind, kind === "light" ? { texture: "dots" } : {});
+	test.each<[TFinishKind, string, object]>([
+		...KINDS.map((kind): [TFinishKind, string, object] => [
+			kind,
+			"",
+			// A light's own are worked in the texture that has them all.
+			kind === "light" ? { texture: "dots" } : {},
+		]),
+		["screen", " of one color", { tube: "mono" }],
+	])("every setting of %s%s changes the picture", (kind, _, more) => {
+		const start = finishOf(kind, more);
 		const before = drawn([start]);
 		const others = (settings: TOwnSetting<never>[], colors: { path: string }[], of: object) => [
 			...settings.map((setting) => {
@@ -183,7 +218,9 @@ describe("finishes", () => {
 			...colors.map(({ path }) => [path, "#3366cc"]),
 		];
 		for (const [path, value] of others(
-			finishSettingsOf(start, true) as unknown as TOwnSetting<never>[],
+			finishSettingsOf(start, true).filter(
+				(one) => !one.isLeftOut?.(start),
+			) as unknown as TOwnSetting<never>[],
 			finishColorsOf(start),
 			start,
 		)) {
@@ -394,6 +431,66 @@ describe("finishes", () => {
 		const at = (time: number) => drawnOf(buildDisplayList(doc, time));
 		expect(at(motion.duration)).toBe(at(0));
 		expect(at(1)).not.toBe(at(0));
+	});
+
+	test("a screen shows a picture's own colors, as light and in their places", () => {
+		// Half the picture red, half of it blue, by the bars of a pattern.
+		const screen = finishOf("screen");
+		const box = { minX: 0, minY: 0, maxX: 480, maxY: 270 };
+		const sheet: IFinishSheet = {
+			id: "sheet",
+			box,
+			unit: 1,
+			matrix: IDENTITY,
+			colors: [],
+			ground: "#000000",
+			layers: [],
+		};
+		const picture = [
+			laid(sheet, "left", [filled(rectPath(0, 0, 240, 270), "#d02010")]),
+			laid(sheet, "right", [filled(rectPath(240, 0, 240, 270), "#1030d0")]),
+		];
+		const made = withFinishes(picture, [screen], sheet);
+		const light = lightOfPicture(made, {
+			width: 48,
+			height: 27,
+			matrix: [0.1, 0, 0, 0.1, 0, 0],
+			ground: "#000000",
+		});
+		const meanOf = (from: number, to: number) =>
+			[0, 1, 2].map((k) => {
+				let sum = 0;
+				for (let y = 4; y < 23; y++) {
+					for (let x = from; x < to; x++) {
+						sum += light[(y * 48 + x) * 4 + k];
+					}
+				}
+				return sum / 19 / (to - from);
+			});
+		const [left, right] = [meanOf(4, 20), meanOf(28, 44)];
+		expect(left[0]).toBeGreaterThan(0.45);
+		expect(left[0]).toBeGreaterThan(left[2] * 2);
+		expect(right[2]).toBeGreaterThan(0.45);
+		expect(right[2]).toBeGreaterThan(right[0] * 2);
+	});
+
+	test("a screen has no more strokes than it can draw, however fine and however long", () => {
+		for (const [width, height] of [
+			[1920, 1080],
+			[16, 8000],
+			[8000, 16],
+		]) {
+			const finish = finishOf("screen", { size: 5, cellWidth: 0.15 });
+			const list = listOfPicture(pictureOf([finish], { width, height }));
+			const marks = list.groups
+				.filter(({ blend }) => blend === "normal")
+				.flatMap(({ items }) => items)
+				.flatMap(({ path }) => path)
+				.reduce((sum, segment) => sum + (segment[0] === "D" ? segment[3].length / 2 : 0), 0);
+			expect(marks).toBeGreaterThan(0);
+			// Each has at most three layers.
+			expect(marks).toBeLessThan(200_000);
+		}
 	});
 
 	test("an SVG holds all a look is made of, and nothing that has to be fetched", () => {

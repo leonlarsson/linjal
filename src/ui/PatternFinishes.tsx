@@ -59,6 +59,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	light: "sun",
 	wear: "eraser",
 	folds: "folds",
+	screen: "screen",
 };
 
 /** What a finish does, as its row's small picture. */

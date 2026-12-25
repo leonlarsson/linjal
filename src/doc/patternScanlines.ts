@@ -17,13 +17,16 @@ import { picturesIn, strokesIn } from "./patternScanlinesLook";
 import type { TShape } from "./schema";
 import { type IScreenView, newScreenView, noLight, type TScreenLight } from "./screenLight";
 import {
+	haloShareAt,
 	type ICellStroke,
 	type IRowWay,
+	type IScreenMarks,
 	type IStrokeLook,
-	layersOfStep,
-	lightOfStep,
+	isDarkGround,
 	sizeOfStep,
+	strokeMarks,
 	strokesOf,
+	toneBy,
 } from "./screenStrokes";
 
 /**
@@ -37,8 +40,6 @@ type TScanlines = TPatternOptions["scanlines"];
 /** The most strokes a screen has, lit or not: finer than that, its rows are taken larger. */
 export const MOST_SCREEN_STROKES = 100_000;
 
-/** How many layers a stroke has at the most, and how wide it is before it has each, in px. */
-const LAYER_WIDTHS = [0, 4, 9];
 /** How many times static and flicker change in a turn. */
 export const FLICKER_STEPS = 24;
 /** How many times over everything on the screen is drawn at the most, ghosts and all. */
@@ -271,17 +272,6 @@ const lightOf = (
 	return light;
 };
 
-/** What becomes of a brightness: lifted or lowered, and its dark and light parted. */
-const toneOf = ({ brightness, contrast }: TScanlines) => {
-	const lifted = 2 ** (-brightness * 1.4);
-	const hard = (contrast - 0.5) * 2;
-	return (light: number) => {
-		const t = lifted === 1 ? light : light ** lifted;
-		const curve = t * t * (3 - 2 * t);
-		return clamp(t + (curve - t) * (hard > 0 ? hard * 1.6 : hard), 0, 1);
-	};
-};
-
 /** What a cell's place does to its light: static over it, and the dark towards the edges. */
 const cellWayOf = (
 	{ noiseStrength, flickerShift, edgeFade }: TScanlines,
@@ -315,38 +305,13 @@ const cellWayOf = (
 	};
 };
 
-/** Light is added on a dark ground, and on a light one strokes take some of it away. */
-export const isDarkGround = (color: string) => {
-	const { r, g, b } = parseColor(color);
-	return r * 0.3 + g * 0.59 + b * 0.11 < 140;
-};
-
-/** One lot of strokes that are as wide, as long and as bright as each other, in px. */
-export interface IScreenMarks {
-	name: string;
-	color: string;
-	/** Its color is mixed with what's under it, as light is, and doesn't cover it. */
-	isMixed: boolean;
-	width: number;
-	length: number;
-	/** Where each one's middle is, one place after the other. */
-	spots: number[];
-}
-
-/** How many steps of light halos come in, and how bright a stroke is from which it has one. */
-const HALO_STEPS = 3;
-const HALO_FROM = 0.3;
-
 /**
  * How much of a stroke's color its halo has. Strokes side by side are a third of the light each,
  * so from afar it's the halo that makes them add up: the smaller they are, the more of it. Large
  * ones stay pure.
  */
 const haloOf = ({ halo, strokeLayout }: TScanlines, row: number) =>
-	halo *
-	(strokeLayout === "beside"
-		? lerp(2, 0.45, clamp((row - 20) / 90, 0, 1))
-		: 0.7 * clamp((row - 22) / 14, 0, 1));
+	halo * (strokeLayout === "beside" ? haloShareAt(row) : 0.7 * clamp((row - 22) / 14, 0, 1));
 
 /**
  * Whether strokes of a cell are so wide that they lie over each other, where their light has to
@@ -385,7 +350,7 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 		softness: scanlines.softness,
 		steps: scanlines.lightSteps,
 		glow: scanlines.screenGlow * 0.5,
-		toneOf: toneOf(scanlines),
+		toneOf: toneBy(scanlines),
 	};
 	const made = strokesOf(view, light, strokes, look, {
 		rowWay: rowWayOf(scanlines, view, strokes.length, seed),
@@ -420,60 +385,16 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 		}
 		return kept;
 	});
-	const lots: IScreenMarks[] = [];
-	const ground = colors[0];
-	const isAdded = isDarkGround(ground);
-	const widest = Math.max(...strokes.map(({ width }) => width)) * look.cell * row;
-	const layers = LAYER_WIDTHS.filter((from) => widest >= from).length;
-	const isMixed = areCrowded(strokes, scanlines.strokeLayout);
-	for (let layer = 0; layer < LAYER_WIDTHS.length; layer++) {
-		made.forEach(({ stroke, step }, i) => {
-			const { width, length } = sizeOfStep(look, strokes[stroke], step);
-			const drawn = layersOfStep(strokes[stroke], {
-				ground,
-				laid: isMixed ? (isAdded ? "added" : "taken") : "over",
-				isLight: !isAdded,
-				light: lightOfStep(step, look.steps),
-				count: layers,
-				heat,
-				fade: tipFade,
-			})[layer];
-			lots.push({
-				name: layer === 0 ? "Strokes" : "Light",
-				isMixed,
-				color: drawn?.color ?? strokes[stroke].color,
-				width: thousandths(width * row * (drawn?.width ?? 1)),
-				length: thousandths(length * row * (drawn?.length ?? 1)),
-				spots: drawn ? placed[i] : [],
-			});
-		});
-	}
-	if (scanlines.halo > 0) {
-		const halo = haloOf(scanlines, row);
-		strokes.forEach(({ color }, stroke) => {
-			for (let level = 0; level < HALO_STEPS; level++) {
-				const lit = lerp(HALO_FROM, 1, (level + 1) / HALO_STEPS);
-				const isIn = (step: number) => {
-					const light = lightOfStep(step, look.steps);
-					return light <= lit + 1e-9 && light > lit - (1 - HALO_FROM) / HALO_STEPS;
-				};
-				lots.push({
-					name: "Halo",
-					isMixed: true,
-					color: isAdded
-						? mixColors("#000000", color, clamp(halo * lit, 0, 1))
-						: mixColors("#ffffff", color, clamp(halo * 0.6 * lit, 0, 1)),
-					width: thousandths(look.cell * row * 1.15),
-					length: thousandths(look.longest * row * 1.1),
-					spots:
-						halo > 0
-							? made.flatMap((one, i) => (one.stroke === stroke && isIn(one.step) ? placed[i] : []))
-							: [],
-				});
-			}
-		});
-	}
-	return lots;
+	return strokeMarks(made, placed, {
+		strokes,
+		look,
+		row,
+		ground: colors[0],
+		heat,
+		fade: tipFade,
+		halo: scanlines.halo > 0 ? haloOf(scanlines, row) : null,
+		isMixed: areCrowded(strokes, scanlines.strokeLayout),
+	});
 };
 
 export const scanlines = (options: TPatternOptions): IPatternMade => {
