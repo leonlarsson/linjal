@@ -204,9 +204,9 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 	if (group.opacity < 1 && !group.glow) {
 		attributes.push(`opacity="${n(group.opacity)}"`);
 	}
-	if (group.blend !== "normal") {
-		attributes.push(`style="mix-blend-mode:${BLEND_CSS[group.blend]}"`);
-	}
+	// It's the outermost group that blends: a mask around one leaves it nothing to blend with.
+	const blend = group.blend === "normal" ? "" : ` style="mix-blend-mode:${BLEND_CSS[group.blend]}"`;
+	const clips = group.clips ?? [];
 	if (group.glow) {
 		const { color, radius, strength } = group.glow;
 		const reach = radius * 3;
@@ -237,15 +237,16 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 		attributes.push(`filter="url(#${id})"`);
 	}
 	const items = group.items.map((item) => itemToSvg(item, definitions)).join("");
-	const drawn = `<g${attributes.length > 0 ? ` ${attributes.join(" ")}` : ""}>${items}</g>`;
+	const own = attributes.length > 0 ? ` ${attributes.join(" ")}` : "";
+	const drawn = `<g${own}${clips.length === 0 ? blend : ""}>${items}</g>`;
 	// Masks go around the whole of it, so its glow is cut off with it.
-	return (group.clips ?? []).reduce((inside, clip) => {
+	return clips.reduce((inside, clip, i) => {
 		const id = definitions.add(
 			"clipPath",
 			"",
 			`<path d="${pathToSvg(clip)}" clip-rule="evenodd"/>`,
 		);
-		return `<g clip-path="url(#${id})">${inside}</g>`;
+		return `<g clip-path="url(#${id})"${i === clips.length - 1 ? blend : ""}>${inside}</g>`;
 	}, drawn);
 };
 
