@@ -6,31 +6,64 @@ import { DEFAULT_GRID } from "#/editor/patternLink";
 import type { TPatternSettings } from "#/editor/patterns";
 import { keepOnHotReload } from "#/lib/hot";
 
-import type { IPiece, IPieceWork } from "./patternPieces";
+import type { IPiece, IPieceWork, ITrack, ITrackWork } from "./patternPieces";
 import { startPatternWorker } from "./startPatternWorker";
 import { NotWantedError, openWorkerPool } from "./workerPool";
 
-/** The pictures in the settings column, of the pattern in hand: its color sets. */
-
-interface IJob {
-	/** Whose it is, so it can be let go of. */
-	owner: object;
-	work: IPieceWork;
-}
+/** The pictures in the settings column, of the pattern in hand: its color sets, and its sliders' tracks. */
 
 /**
  * One worker, let go of once it's been idle a while: the picture itself comes first. Where there
  * are no workers there are no such pictures, since the page would stand still for each of them.
  */
-const pool = keepOnHotReload("patternPieces", () =>
-	openWorkerPool<IJob, IPieceWork, IPiece>({
+const openOwn = <TJob, TWork, TMade>(workOf: (job: TJob) => TWork) =>
+	openWorkerPool<TJob, TWork, TMade>({
 		start: startPatternWorker,
-		workOf: ({ work }) => work,
+		workOf,
 		makeHere: () => Promise.reject(new NotWantedError()),
 		workers: 1,
 		restMs: 10_000,
-	}),
+	});
+
+interface ISetJob {
+	/** Whose it is, so it can be let go of. */
+	owner: object;
+	work: IPieceWork;
+}
+
+const pool = keepOnHotReload("patternPieces", () =>
+	openOwn<ISetJob, IPieceWork, IPiece>(({ work }) => work),
 );
+
+interface ITrackJob {
+	key: string;
+	work: ITrackWork;
+}
+
+/** The tracks have a worker of their own: one of them can take seconds, and is stopped if need be. */
+const trackPool = keepOnHotReload("trackPieces", () =>
+	openOwn<ITrackJob, ITrackWork, ITrack>(({ work }) => work),
+);
+
+/** The color sets that aren't all drawn yet, by whose they are: tracks wait for them. */
+const setsInHand = new Set<object>();
+const tellSetsDone: (() => void)[] = [];
+
+const setsLetGo = (owner: object) => {
+	setsInHand.delete(owner);
+	if (setsInHand.size === 0) {
+		for (const tell of tellSetsDone.splice(0)) {
+			tell();
+		}
+	}
+};
+
+const setsDone = () =>
+	setsInHand.size === 0
+		? Promise.resolve()
+		: new Promise<void>((resolve) => {
+				tellSetsDone.push(resolve);
+			});
 
 /** Lets what's no longer wanted go quietly; anything else that went wrong is told. */
 const unlessUnwanted = (error: unknown) => {
@@ -138,14 +171,176 @@ export const useColorSetPictures = (
 				show(drawn.pictures);
 			}
 		};
+		setsInHand.add(owner);
 		const timer = window.setTimeout(() => {
-			drawRest().catch(unlessUnwanted);
+			drawRest()
+				.catch(unlessUnwanted)
+				.finally(() => setsLetGo(owner));
 		}, REST_MS);
 		return () => {
 			isDropped = true;
 			window.clearTimeout(timer);
 			pool.letGo((job) => job.owner === owner);
+			setsLetGo(owner);
 		};
 	}, [key, isNear]);
 	return isStill(shown) ? shown.pictures : NO_PICTURES;
+};
+
+/** The tracks drawn lately, by what they're of; null for one whose values can't be told apart. */
+const trackMemory = keepOnHotReload("trackPictures", () => new Map<string, ImageBitmap | null>());
+
+const TRACKS_KEPT = 60;
+
+const keepTrack = (key: string, image: ImageBitmap | null) => {
+	trackMemory.set(key, image);
+	const [oldest] = trackMemory.keys();
+	if (trackMemory.size > TRACKS_KEPT) {
+		trackMemory.delete(oldest);
+	}
+};
+
+/**
+ * Whether tracks of one pattern can stay until those of another are drawn: where only amounts have
+ * changed or it was shuffled. Not in other colors: a heavy pattern's would be the old ones for long.
+ */
+export const canStay = (before: TPatternSettings, now: TPatternSettings) => {
+	const [was, is] = [before, now].map((settings) => ({ ...settings, finishes: [] }));
+	return isOnlyNudged(was, is) || JSON.stringify({ ...was, seed: is.seed }) === JSON.stringify(is);
+};
+
+/** The last answer: every track in the column asks it about the same two. */
+let lastAsked: { before: TPatternSettings; now: TPatternSettings; canStay: boolean } | null = null;
+
+const canStayFor = (before: TPatternSettings, now: TPatternSettings) => {
+	if (lastAsked?.before !== before || lastAsked.now !== now) {
+		lastAsked = { before, now, canStay: before === now || canStay(before, now) };
+	}
+	return lastAsked.canStay;
+};
+
+interface ITrackOptions {
+	/** The pattern in hand. */
+	settings: TPatternSettings;
+	/** The same with the slider at another value. */
+	at: (value: number) => TPatternSettings;
+	min: number;
+	max: number;
+	step: number;
+	/** The size of the picture the pattern fills. */
+	picture: IPictureSize;
+	/** How large the track is, in px; null while it's out of view. */
+	size: IPictureSize | null;
+}
+
+/** How wide a value's slice of a track is, about, in px. */
+const SLICE = 28;
+
+/** What a track is of: the pattern at each value along it, and how large. */
+export const trackWorkOf = ({
+	at,
+	min,
+	max,
+	step,
+	picture,
+	size,
+}: Omit<ITrackOptions, "settings"> & { size: IPictureSize }): ITrackWork => {
+	const count = Math.min(Math.max(Math.round(size.width / SLICE), 4), 6);
+	const pictures = Array.from({ length: count }, (_, i) => {
+		// Each slice shows the value in its middle.
+		const value = ((i + 0.5) / count) * (max - min);
+		const settings = { ...at(min + Math.round(value / step) * step), finishes: [] };
+		return { ...picture, settings, grid: DEFAULT_GRID };
+	});
+	return { kind: "track", pictures, ...size, finer: 2 };
+};
+
+/**
+ * What a track goes by: all it's drawn from. What two sliders have at their least, or a mood at its
+ * calmest, can be the very same pattern, so no one value says which track it is.
+ */
+export const trackKeyOf = (work: ITrackWork) => JSON.stringify(work);
+
+/** The tracks that are waited for, by who does. One nobody waits for is stopped. */
+const wantedTracks = new Map<object, string>();
+/** Those on their way, so one that's asked for again meanwhile is the same. */
+const tracksInHand = new Map<string, Promise<ImageBitmap | null>>();
+let sweep: ReturnType<typeof setTimeout> | undefined;
+
+const letTrackGo = (owner: object) => {
+	wantedTracks.delete(owner);
+	clearTimeout(sweep);
+	// Once every slider has said what it wants now: most often it's what it wanted before.
+	sweep = setTimeout(() => {
+		const wanted = new Set(wantedTracks.values());
+		trackPool.stop(({ key }) => !wanted.has(key));
+	}, REST_MS + 100);
+};
+
+const trackMadeOf = (key: string, work: ITrackWork) => {
+	const inHand =
+		tracksInHand.get(key) ??
+		trackPool
+			.ask({ key, work })
+			.then(({ image }) => {
+				keepTrack(key, image);
+				return image;
+			})
+			.finally(() => tracksInHand.delete(key));
+	tracksInHand.set(key, inHand);
+	return inHand;
+};
+
+/**
+ * A slider's track as the pattern in hand is at the values along it, or null where they can't be
+ * told apart. A slider's own value changes nothing in its track. Nothing is worked out until the
+ * pattern has been left alone a moment, so a slider is dragged as fast as one with a plain track.
+ */
+export const useTrackPicture = ({
+	settings,
+	at,
+	min,
+	max,
+	step,
+	picture,
+	size,
+}: ITrackOptions): ImageBitmap | null => {
+	const [shown, setShown] = useState<{ of: TPatternSettings; image: ImageBitmap | null }>();
+	const width = size && Math.round(size.width / 10) * 10;
+	useEffect(() => {
+		if (!width || !size) {
+			return;
+		}
+		const owner = {};
+		let isDropped = false;
+		const draw = async () => {
+			const work = trackWorkOf({ at, min, max, step, picture, size: { ...size, width } });
+			const key = trackKeyOf(work);
+			const kept = trackMemory.get(key);
+			if (kept !== undefined) {
+				setShown({ of: settings, image: kept });
+				return;
+			}
+			wantedTracks.set(owner, key);
+			if (!tracksInHand.has(key)) {
+				await setsDone();
+			}
+			if (isDropped) {
+				return;
+			}
+			const image = await trackMadeOf(key, work);
+			if (!isDropped) {
+				setShown({ of: settings, image });
+			}
+		};
+		const timer = window.setTimeout(() => {
+			draw().catch(unlessUnwanted);
+		}, REST_MS);
+		return () => {
+			isDropped = true;
+			window.clearTimeout(timer);
+			letTrackGo(owner);
+		};
+	}, [settings, min, max, step, picture.width, picture.height, width]);
+	return shown && canStayFor(shown.of, settings) ? shown.image : null;
 };

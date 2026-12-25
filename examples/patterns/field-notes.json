@@ -1,0 +1,25 @@
+{
+	"name": "Field notes",
+	"note": "Birdsong in five rows on paper reads as a page of handwriting. Little noise and small cells keep the strokes clean.",
+	"v": 16,
+	"pattern": {
+		"kind": "spectrogram",
+		"seed": 12,
+		"size": 3,
+		"colors": [
+			"#f3ecdc",
+			"#d9cdb8",
+			"#8c8378",
+			"#3a3634",
+			"#121113"
+		],
+		"variant": "birdsong",
+		"spectrogram": {
+			"laneCount": 5,
+			"tailLength": 0.03,
+			"noiseStrength": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
