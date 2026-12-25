@@ -21,23 +21,9 @@ const SIGNS = {
 	),
 	explore: (
 		<>
-			<rect x="-51" y="-23" width="96" height="78" />
+			<path d="M100 100 L136.5 -12.2 L128.5 85.5 Z M100 100 L212.2 136.5 L114.5 128.5 Z M100 100 L63.5 212.2 L71.5 114.5 Z M100 100 L-12.2 63.5 L85.5 71.5 Z" />
 
-			<rect x="54" y="-23" width="92" height="78" />
-
-			<rect x="155" y="-23" width="96" height="78" />
-
-			<rect x="-51" y="64" width="96" height="72" />
-
-			<rect x="54" y="64" width="92" height="72" />
-
-			<rect x="155" y="64" width="96" height="72" />
-
-			<rect x="-51" y="145" width="96" height="78" />
-
-			<rect x="54" y="145" width="92" height="78" />
-
-			<rect x="155" y="145" width="96" height="78" />
+			<path d="M100 100 L136.5 -12.2 L85.5 71.5 Z M100 100 L212.2 136.5 L128.5 85.5 Z M100 100 L63.5 212.2 L114.5 128.5 Z M100 100 L-12.2 63.5 L71.5 114.5 Z" />
 		</>
 	),
 	slice: (

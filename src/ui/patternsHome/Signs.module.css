@@ -58,7 +58,6 @@
 }
 
 .sign circle,
-.sign rect,
 .sign path {
 	transform-box: view-box;
 	transform-origin: 50% 50%;
@@ -83,15 +82,6 @@
 	fill: var(--sign-three);
 }
 
-/* A wall of pictures, the one in the middle to go into. */
-.sign rect {
-	fill: var(--ground);
-}
-
-.sign rect:nth-child(5) {
-	fill: var(--sign-one);
-}
-
 a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(1) {
 	transform: translate(16px, 20px);
 }
@@ -104,11 +94,6 @@ a.mode:is(:hover, :focus-visible) .sign[data-sign="overprint"] circle:nth-child(
 	transform: translate(4px, -26px);
 }
 
-/* Gone into. */
-a.mode:is(:hover, :focus-visible) .sign rect {
-	transform: scale(1.3);
-}
-
 .sign path {
 	fill: var(--ground);
 }
@@ -117,11 +102,20 @@ a.mode:is(:hover, :focus-visible) .sign rect {
 	fill: var(--on-sign-three);
 }
 
-a.mode:is(:hover, :focus-visible) .sign path:nth-child(1) {
+/* A compass's star, lit from one side. */
+.sign[data-sign="explore"] path:nth-child(2) {
+	fill: var(--on-sign-two);
+}
+
+a.mode:is(:hover, :focus-visible) .sign[data-sign="explore"] path {
+	transform: rotate(54deg);
+}
+
+a.mode:is(:hover, :focus-visible) .sign[data-sign="slice"] path:nth-child(1) {
 	transform: translate(-16px, 12px);
 }
 
-a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
+a.mode:is(:hover, :focus-visible) .sign[data-sign="slice"] path:nth-child(2) {
 	transform: translate(16px, -12px);
 }
 
@@ -165,10 +159,6 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 		bottom: -30px;
 		height: 62%;
 	}
-
-	.sign[data-sign="explore"] {
-		bottom: -56px;
-	}
 }
 
 @media (max-width: 760px) {
@@ -196,11 +186,6 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 		bottom: -22px;
 		height: 84%;
 	}
-
-	/* It reaches up to the name otherwise, being as tall as there's room for. */
-	.sign[data-sign="explore"] {
-		bottom: -44px;
-	}
 }
 
 /* A phone on its side: it's the names that show at the foot of the first screen. */
@@ -227,7 +212,7 @@ a.mode:is(:hover, :focus-visible) .sign path:nth-child(2) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sign :is(circle, rect, path) {
+	.sign :is(circle, path) {
 		transition: none;
 	}
 }
