@@ -76,13 +76,10 @@ export const useLookPictures = (
 			...(own && ownKey ? [{ id: ownKey, finishes: seenSmall(own) }] : []),
 			...LOOKS,
 		].filter(({ id }) => !kept?.has(id));
-		// Until its own are drawn, those shown before stay.
-		if (kept && missing.every(({ id }) => id === ownKey)) {
-			setShown((now) => {
-				const before = now.get(OWN_LOOK);
-				const next = named(kept);
-				return before && ownKey && !next.has(OWN_LOOK) ? next.set(OWN_LOOK, before) : next;
-			});
+		// Those drawn before are shown at once, also where the section was closed halfway through them.
+		// What's missing keeps the picture it had until its own is drawn.
+		if (kept) {
+			setShown((now) => new Map([...now, ...named(kept)]));
 		}
 		if (missing.length === 0) {
 			return;
