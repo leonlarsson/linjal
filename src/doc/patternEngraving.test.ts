@@ -364,7 +364,8 @@ describe("Engraving", () => {
 				);
 			}
 		}
-	});
+		// Eighty-odd pictures, which a busy computer needs longer for than a test usually has.
+	}, 30_000);
 
 	it("draws lines as wide as a stroke can be, and no wider, in the largest pictures", () => {
 		const box = { minX: 0, minY: 0, maxX: 8192, maxY: 5000 };

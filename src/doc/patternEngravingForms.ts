@@ -684,8 +684,8 @@ export const tubeForm = (
 							const along = (line * apart - around * sin) / cos;
 							if (isClosed || (along >= 0 && along <= whole)) {
 								// Right where it closes is where it begins, not where it ends.
-								const there = isClosed ? wrapped(along + HAIR, whole) - HAIR : along;
-								add(line, there, around, around * away);
+								const onTube = isClosed ? wrapped(along + HAIR, whole) - HAIR : along;
+								add(line, onTube, around, around * away);
 							}
 						}
 						onCut(cut);
