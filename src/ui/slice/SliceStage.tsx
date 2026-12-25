@@ -56,9 +56,11 @@ import {
 	hearPictures,
 	type ISlicePlace,
 	isInSlice,
+	isPastFine,
 	isShownFine,
 	wantPictures,
 } from "#/render/sliceDraw";
+import { useSharpSlice } from "#/render/sliceSharp";
 
 import { useArrows } from "../kit";
 import type { IPicturePlace, usePictureView } from "../usePictureView";
@@ -427,11 +429,34 @@ export const SliceStage = ({
 	};
 	const viewed: IPicturePlace = { left, top, zoom };
 	const placeNow = [left, top, zoom, room.width, room.height].join();
+	const viewedAt = placeAt(viewed, sharpness);
+	const isClose = room.width > 0 && isPastFine(slice, viewedAt.scale);
+	/** What's looked at from close by, from the patterns' own shapes: pictures would be blurred there. */
+	const sharp = useSharpSlice(
+		slice,
+		isClose
+			? {
+					...viewedAt,
+					width: Math.round(room.width * sharpness),
+					height: Math.round(room.height * sharpness),
+				}
+			: null,
+	);
+	useLayoutEffect(() => {
+		if (sharp) {
+			stays.current.isStale = true;
+			ask();
+		}
+	}, [sharp]);
 	const isThere = () => stays.current.slice === slice && stays.current.place === placeNow;
 	const drawStill = () => {
 		const context = contextOf(still, sharpness);
 		if (context) {
-			drawSlice(context, slice, placeAt(viewed, sharpness), { placed });
+			drawSlice(context, slice, viewedAt, { placed });
+			if (sharp) {
+				context.setTransform(1, 0, 0, 1, 0, 0);
+				context.drawImage(sharp, 0, 0);
+			}
 			stays.current = { slice, place: placeNow, isStale: false };
 		}
 	};

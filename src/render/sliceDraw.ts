@@ -316,6 +316,30 @@ export const isShownFine = (slice: TSlice) => {
 	});
 };
 
+/** Has something done once every picture shown is as fine as asked for; what's given back stops it. */
+export const onceShownFine = (slice: TSlice, then: () => void) => {
+	if (isShownFine(slice)) {
+		then();
+		return () => {};
+	}
+	const stop = hearPictures(() => {
+		if (isShownFine(slice)) {
+			stop();
+			then();
+		}
+	});
+	return stop;
+};
+
+/** Whether a picture is looked at from so close, so many pixels to one of its px, that no fine one does. */
+export const isPastFine = (slice: TSlice, scale: number) => {
+	const finest = isSmallDevice() ? FINEST_ON_SMALL : (FINE.at(-1) as number);
+	return placedOnce(slice).pieces.some(
+		({ piece: { pattern, patternSize }, laid }) =>
+			pattern && patternSize.width * laid.scale * scale > finest * 1.15,
+	);
+};
+
 /** The picture to lay for a pattern where so many pixels show all of it: the coarse one if it's enough. */
 const pictureFor = (piece: TPatterned, shownWide: number): ImageBitmap | undefined => {
 	const key = keyOf(piece);

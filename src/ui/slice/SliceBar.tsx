@@ -166,6 +166,39 @@ export const SliceBar = (props: ISliceBarProps) => {
 	);
 };
 
+const NOTHING = () => {};
+
+/** The bar as the server sends it, before its buttons and its shelf can do anything. */
+export const SliceBarAtFirst = ({ slice }: { slice: TSlice }) => (
+	<div className={styles.bar}>
+		<div className={styles.words}>
+			<p>{AT_REST[0]}</p>
+
+			<p className={styles.large}>{AT_REST[1]}</p>
+		</div>
+
+		<div className={styles.shelf} />
+
+		<div className={`${styles.actions} ${styles.early}`} inert>
+			<WholeActions
+				slice={slice}
+				windowSize={slice}
+				compact="none"
+				foldsGap={false}
+				onFit={null}
+				onChange={NOTHING}
+				onRandomize={NOTHING}
+			/>
+		</div>
+	</div>
+);
+
+/** What it says with nothing in hand. */
+const AT_REST: [small: string, large: string] = [
+	"Or a ring, for a round window",
+	"Draw a line to cut",
+];
+
 /** The line above and the large words: what's in hand, and what to do with it. */
 const wordsOf = (
 	{ slice, picked, chosen, note, isTouch }: ISliceBarProps,
@@ -201,7 +234,7 @@ const wordsOf = (
 	if (chosen) {
 		return ["The next cut opens", chosen.name];
 	}
-	return ["Or a ring, for a round window", "Draw a line to cut"];
+	return AT_REST;
 };
 
 const WholeActions = ({
@@ -212,7 +245,10 @@ const WholeActions = ({
 	onFit,
 	onChange,
 	onRandomize,
-}: ISliceBarProps) => {
+}: Pick<
+	ISliceBarProps,
+	"slice" | "windowSize" | "compact" | "foldsGap" | "onFit" | "onChange" | "onRandomize"
+>) => {
 	const shape = isShapedAs(slice, windowSize)
 		? "window"
 		: (SHAPES.find((one) => isShapedAs(slice, one))?.value ?? "");

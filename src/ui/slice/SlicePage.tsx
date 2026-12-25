@@ -28,35 +28,24 @@ import {
 import type { ISliceWorld } from "#/editor/sliceWorlds";
 import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
-import { APP_NAME } from "#/lib/app";
 import { keepSlicePicture } from "#/lib/keptSlice";
-import { drawSlice, wantPictures } from "#/render/sliceDraw";
+import { drawSlice, onceShownFine, wantPictures } from "#/render/sliceDraw";
 import { isSmallDevice } from "#/render/smallDevice";
 import { readAsAddress } from "#/render/usePictureKept";
 
 import { AboutDialog } from "../AboutDialog";
 import { atRest } from "../atRest";
-import { DocExportMenu } from "../DocExportMenu";
 import { generatorLinkTo } from "../generatorLink";
-import { Button, IconButton, Toaster, Tooltip, TooltipProvider, useDialogInFront } from "../kit";
-import { PageSwitch } from "../PageSwitch";
-import { PlayPageName } from "../PlayPageName";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import { UndoButtons } from "../UndoButtons";
-import { useCopiedAddress } from "../useCopiedAddress";
-import { useFoldsToFit } from "../useFoldsToFit";
-import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
+import { Toaster, TooltipProvider, useDialogInFront } from "../kit";
+import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
 import { useHistoryOf } from "../usePictureHistory";
 import { type IPicturePlace, usePictureView } from "../usePictureView";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
 import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./SliceStage";
+import { SliceTop } from "./SliceTop";
 
-import pageStyles from "../PatternPage.module.css";
 import styles from "./SlicePage.module.css";
-
-const BACK_TO_LINK_ABOUT = "Puts the picture back as the link you opened had it.";
 
 const newSeed = () => Math.floor(Math.random() * 1e9);
 
@@ -64,9 +53,9 @@ const newSeed = () => Math.floor(Math.random() * 1e9);
 const KEEP_AFTER = 400;
 const KEEP_PICTURE_AFTER = 1800;
 
-/** How wide the picture kept of it is, in pixels: what a reload shows until it's drawn. */
-const KEPT_WIDTH = 1800;
-const KEPT_WIDTH_ON_SMALL = 900;
+/** The widest the picture kept of it is, in pixels: what a reload shows until it's drawn. */
+const MOST_KEPT_WIDTH = 2600;
+const MOST_KEPT_WIDTH_ON_SMALL = 1200;
 
 const ZOOM_RANGE = { min: 0.1, max: 8 };
 
@@ -74,9 +63,13 @@ const ZOOM_RANGE = { min: 0.1, max: 8 };
 const ROUND_PICTURE = 28;
 const ROUND_PICTURE_NARROW = 14;
 
-const pictureToKeep = async (slice: TSlice) => {
+/** As wide as it's shown, `shownWide` pixels, so it's as sharp as the one that takes its place. */
+const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 	const canvas = document.createElement("canvas");
-	const width = isSmallDevice() ? KEPT_WIDTH_ON_SMALL : KEPT_WIDTH;
+	const width = Math.min(
+		Math.round(shownWide),
+		isSmallDevice() ? MOST_KEPT_WIDTH_ON_SMALL : MOST_KEPT_WIDTH,
+	);
 	const scale = width / slice.width;
 	canvas.width = width;
 	canvas.height = Math.round(slice.height * scale);
@@ -87,7 +80,7 @@ const pictureToKeep = async (slice: TSlice) => {
 	drawSlice(context, slice, { x: 0, y: 0, scale });
 	// Made beside the page's own work: the hand may be on to the next cut.
 	const made = await new Promise<Blob | null>((done) => {
-		canvas.toBlob(done, "image/webp", 0.75);
+		canvas.toBlob(done, "image/webp", 0.85);
 	});
 	return made ? readAsAddress(made) : "";
 };
@@ -252,6 +245,8 @@ const SliceInHand = ({
 			);
 		},
 	});
+	const fittedWidth = useRef(slice.width);
+	fittedWidth.current = view.fittedZoom * slice.width * sharpnessOf(window.devicePixelRatio);
 	const windowSize = sizeFor(view.room.width || 1600, view.room.height || 1000);
 	const nextBoard = useNextBoard({
 		slice,
@@ -272,14 +267,21 @@ const SliceInHand = ({
 		const keep = () => keepSlice({ history: { past, picture: slice, future, step: null }, linked });
 		const dropSteps = atRest(keep, KEEP_AFTER);
 		// Drawing and writing it takes a moment, so not while the hand may be on to the next cut.
+		let dropWaiting = () => {};
 		const dropPicture = atRest(() => {
-			void pictureToKeep(slice).then((src) => keepSlicePicture({ of: sliceToLink(slice), src }));
+			// A coarse one would be what the next visit begins with.
+			dropWaiting = onceShownFine(slice, () => {
+				void pictureToKeep(slice, fittedWidth.current).then((src) =>
+					keepSlicePicture({ of: sliceToLink(slice), src }),
+				);
+			});
 		}, KEEP_PICTURE_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
 		return () => {
 			dropSteps();
 			dropPicture();
+			dropWaiting();
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, slice, future, linked]);
@@ -330,7 +332,6 @@ const SliceInHand = ({
 		{ enabled: useDialogInFront() === null },
 	);
 
-	const isNarrow = useStackedLayout();
 	const isTouch = useMediaQuery("(hover: none)");
 	// A phone's bar has room for some of its words, and none held sideways.
 	const isTiny = useTinyLayout();
@@ -339,99 +340,23 @@ const SliceInHand = ({
 	const isLowAndNarrow = useMediaQuery(
 		"(min-width: 540px) and (max-width: 760px) and (max-height: 500px)",
 	);
-	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
-	const about = (
-		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
-	);
-	const { copyAddress, isCopied } = useCopiedAddress();
 	const isAsLinked = linked !== null && sliceToLink(linked) === sliceToLink(slice);
 
 	return (
 		<TooltipProvider>
 			<div className={styles.page}>
 				<div className={styles.top}>
-					<TopBar
-						ref={topBar}
-						keepsName={folds < 4}
-						linksToEditor
-						narrow="stacked"
-						lead={
-							<>
-								<PageSwitch current={null} />
-
-								<PlayPageName current="/patterns/slice" />
-
-								{isNarrow && (
-									<span className={pageStyles.cup}>
-										{about}
-
-										<SupportLink isCompact />
-									</span>
-								)}
-							</>
-						}
-						trail={
-							<div className={pageStyles.actions}>
-								{!isNarrow && about}
-
-								<span className={styles.undo}>
-									<UndoButtons
-										canUndo={!!undoneTo}
-										canRedo={!!redoneTo}
-										onUndo={undo}
-										onRedo={redo}
-									/>
-								</span>
-
-								<Button
-									icon="link"
-									isDone={isCopied}
-									isCompact={folds >= 2}
-									onClick={() =>
-										void copyAddress(
-											`/patterns/slice#${sliceToLink(slice)}`,
-											"Anyone who opens it sees this picture.",
-										)
-									}
-								>
-									Copy link
-								</Button>
-
-								{linked && (
-									<Tooltip label={BACK_TO_LINK_ABOUT}>
-										<Button
-											icon="undo"
-											isCompact={isNarrow || folds >= 1}
-											disabled={isAsLinked}
-											onClick={() => setPicture(linked)}
-										>
-											Back to link
-										</Button>
-									</Tooltip>
-								)}
-
-								{!isNarrow && <SupportLink isCompact={folds >= 1} />}
-
-								<DocExportMenu
-									docNow={() => ({ ...docOfSlice(slice), name: nameOfSlice(slice) })}
-									size={slice}
-									isCompact={folds >= 3}
-								/>
-
-								<Button
-									variant="primary"
-									icon="edit"
-									isCompact={folds >= 4}
-									onClick={() => {
-										openOnArrival({ ...docOfSlice(slice), name: nameOfSlice(slice) });
-										void navigate({ to: "/" });
-									}}
-								>
-									Open in editor
-								</Button>
-							</div>
-						}
+					<SliceTop
+						size={slice}
+						docNow={() => ({ ...docOfSlice(slice), name: nameOfSlice(slice) })}
+						linkNow={() => sliceToLink(slice)}
+						steps={{ canUndo: !!undoneTo, canRedo: !!redoneTo, onUndo: undo, onRedo: redo }}
+						back={linked && { isThere: isAsLinked, onBack: () => setPicture(linked) }}
+						onOpen={() => {
+							openOnArrival({ ...docOfSlice(slice), name: nameOfSlice(slice) });
+							void navigate({ to: "/" });
+						}}
+						onAbout={() => setIsAboutOpen(true)}
 					/>
 				</div>
 

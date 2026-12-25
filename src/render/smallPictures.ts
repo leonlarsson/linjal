@@ -2,12 +2,14 @@ import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
 import type { TOverprint, TPlate } from "#/doc/overprint";
 import { makePattern, type TPatternOptions } from "#/doc/patterns";
+import type { TSlice } from "#/doc/slice";
 import { docOfPicture, type IPatternPicture } from "#/editor/patternLink";
 
 import { bitmapFrom, renderToCanvas } from "./drawCanvas";
 import { type IFrameWork, type IMadeFrame, makeFrame } from "./patternFrame";
 import { type IPiece, type IPieceWork, makePiece } from "./patternPieces";
 import { type IPrintWindow, makePlate, makePrintWindow } from "./platePicture";
+import { makeSliceWindow } from "./sliceWindow";
 import { drawVariation, type IVariationPicture } from "./variationPicture";
 import type { IPoolReply, IPoolRequest } from "./workerPool";
 
@@ -70,6 +72,13 @@ export interface IPrintWindowWork {
 	window: IPrintWindow;
 }
 
+/** Part of a slice, looked at from close by. */
+export interface ISliceWindowWork {
+	kind: "sliceWindow";
+	slice: TSlice;
+	window: IPrintWindow;
+}
+
 /**
  * What a pool is asked to make: one of those, a frame of a pattern that plays (`patternFrame.ts`),
  * or a piece of the pattern in hand for its settings (`patternPieces.ts`).
@@ -82,6 +91,7 @@ export type TPictureWork =
 	| ISwatchWork
 	| IPlateWork
 	| IPrintWindowWork
+	| ISliceWindowWork
 	| IFrameWork
 	| IPieceWork;
 
@@ -160,6 +170,10 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 		}
 		case "printWindow": {
 			const image = await makePrintWindow(work.print, work.window);
+			return [image, [image]];
+		}
+		case "sliceWindow": {
+			const image = await makeSliceWindow(work.slice, work.window);
 			return [image, [image]];
 		}
 		case "frame": {

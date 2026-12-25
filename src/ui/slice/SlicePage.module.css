@@ -98,3 +98,10 @@
 		display: none;
 	}
 }
+
+/* What the top bar folds away in a narrow window takes a script to know. */
+@media (max-width: 1100px) {
+	.early {
+		visibility: hidden;
+	}
+}

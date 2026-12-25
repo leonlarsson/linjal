@@ -55,6 +55,11 @@
 	border-radius: 2px;
 }
 
+/* The colors are the picture's, which only the browser knows. */
+.early .swatches {
+	visibility: hidden;
+}
+
 .swatches i {
 	flex: 1;
 }
@@ -119,5 +124,12 @@
 
 	.shelf {
 		--shelf-tile: 52px;
+	}
+}
+
+/* Laid out by a script there. */
+@media (max-width: 1100px), (max-height: 500px) {
+	.early {
+		display: none;
 	}
 }

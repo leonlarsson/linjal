@@ -1,9 +1,13 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { docOfSlice } from "#/doc/slice";
 import { patternBrought } from "#/editor/patternBrought";
 import { lastSlice, slicePage } from "#/editor/sliceInHand";
+import { composedSlice } from "#/editor/slices";
 import { SLICE_STILL_ID } from "#/lib/keptSlice";
+
+import { TooltipProvider } from "../kit";
 
 import broad from "./pictures/broad.webp";
 import broadLarge from "./pictures/broad-large.webp";
@@ -16,7 +20,9 @@ import wider from "./pictures/wider.webp";
 import widerLarge from "./pictures/wider-large.webp";
 import widest from "./pictures/widest.webp";
 import widestLarge from "./pictures/widest-large.webp";
+import { SliceBarAtFirst } from "./SliceBar";
 import { SlicePage } from "./SlicePage";
+import { SliceTop } from "./SliceTop";
 
 import styles from "./SlicePage.module.css";
 
@@ -24,6 +30,11 @@ import styles from "./SlicePage.module.css";
 const LONGEST_WAIT = 5000;
 /** How long it takes to fade over what's drawn, in ms: the same picture, laid out a little otherwise. */
 const FADES_FOR = 240;
+
+const NOTHING = () => {};
+
+const FIRST_SIZE = { width: 1920, height: 800 };
+const firstSlice = () => composedSlice(0, FIRST_SIZE);
 
 const inTwoSizes = (small: string, large: string) => `${small} 1500w, ${large} 2600w`;
 
@@ -40,8 +51,9 @@ const STILLS = [
 /**
  * The slice page, and until its picture is drawn the one the server sent in its place: what a
  * newcomer sees, ready-made (`node scripts/bake-previews.mjs slice`), or for someone with a picture
- * in hand a small one of that (`lib/keptSlice.ts`). It lies over the picture alone, so the bars
- * can be used as soon as they're there, and a hand on the picture puts it away.
+ * in hand a small one of that (`lib/keptSlice.ts`). The bars are sent with it, and
+ * the ones that can be used take their place as soon as there's a script. A hand on the picture puts
+ * it away.
  */
 export const Slice = () => {
 	const isInBrowser = useHydrated();
@@ -75,7 +87,22 @@ export const Slice = () => {
 					data-awake={isInBrowser || undefined}
 					style={isShown ? { opacity: 0, transition: `opacity ${FADES_FOR}ms` } : undefined}
 				>
-					<div className={styles.top} />
+					<div className={styles.top}>
+						{!isInBrowser && (
+							<TooltipProvider>
+								<SliceTop
+									isEarly
+									size={FIRST_SIZE}
+									docNow={() => docOfSlice(firstSlice())}
+									linkNow={() => ""}
+									steps={{ canUndo: false, canRedo: false, onUndo: NOTHING, onRedo: NOTHING }}
+									back={null}
+									onOpen={NOTHING}
+									onAbout={NOTHING}
+								/>
+							</TooltipProvider>
+						)}
+					</div>
 
 					<div className={styles.room}>
 						<picture>
@@ -92,7 +119,13 @@ export const Slice = () => {
 						</picture>
 					</div>
 
-					<div className={styles.foot} />
+					<div className={styles.foot}>
+						{!isInBrowser && (
+							<TooltipProvider>
+								<SliceBarAtFirst slice={firstSlice()} />
+							</TooltipProvider>
+						)}
+					</div>
 				</div>
 			)}
 		</>

@@ -248,6 +248,8 @@ export const usePictureView = (
 		view,
 		/** Where the picture's corner is in the room, and how near it's looked at. */
 		...placeIn(view),
+		/** How near it's looked at when all of it is seen. */
+		fittedZoom: fitted,
 		isFitted: view.zoom === null && view.x === 0 && view.y === 0,
 		/** Moves it to so far off the middle, as near as looked at now. */
 		moveTo: (x: number, y: number) => setView(held({ zoom, x, y })),
