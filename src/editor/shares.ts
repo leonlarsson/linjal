@@ -41,7 +41,10 @@ const KEY = `${APP_NAME.toLowerCase()}:shared-links`;
 const stillShared = (links: readonly ISharedLink[]) =>
 	links.filter((link) => link.expiresAt === null || Date.parse(link.expiresAt) > Date.now());
 
-/** Links kept before patterns could be shared are all documents', and say no kind. */
+/**
+ * Links kept before patterns could be shared are all documents', and say no kind. A browser that
+ * keeps nothing for a site throws as soon as its storage is named, so that's asked in here too.
+ */
 const loadLinks = (): ISharedLink[] => {
 	try {
 		const stored = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
@@ -67,7 +70,7 @@ const saveLinks = (links: ISharedLink[]) => {
 /** The links this browser shared that haven't expired, newest first. */
 export const useSharedLinks = keepOnHotReload("sharedLinks", () =>
 	create<{ links: ISharedLink[] }>(() => ({
-		links: typeof localStorage === "undefined" ? [] : loadLinks(),
+		links: loadLinks(),
 	})),
 );
 
