@@ -59,6 +59,33 @@ test("an ink is slid by hand on the print, a step to undo, and is there again af
 	await expect(undo(page)).toBeDisabled();
 });
 
+test("Delete takes off the ink that's outlined, wherever it was picked", async ({ page }) => {
+	await openPrint(page, linkOf([disc("a"), disc("b", { color: "#3563cf" }), disc("c")]));
+	const left = async () => (await kept(page))?.inks.map(({ id }) => id).join();
+	const plate = page.getByRole("button", { name: /^Blue ink/ });
+	await plate.click();
+	await page.keyboard.press("Delete");
+	await expect.poll(left).toBe("a,c");
+	// The keyboard goes on from the one outlined now.
+	const next = page.getByRole("button", { name: /^Red 2 ink/ });
+	await expect(next).toBeFocused();
+	await page.keyboard.press("Delete");
+	await expect.poll(left).toBe("a");
+	// A pattern picked for it since, and it's still that ink.
+	await undo(page).click();
+	await undo(page).click();
+	await plate.click();
+	await page.getByRole("button", { name: "Target", exact: true }).click();
+	await page.keyboard.press("Backspace");
+	await expect.poll(left).toBe("a,c");
+	await page.keyboard.press("Delete");
+	await page.keyboard.press("Delete");
+	await expect.poll(left).toBe("");
+	await expect(
+		page.getByRole("button", { name: "Print", exact: true }),
+	).toHaveAccessibleDescription(/^No ink/);
+});
+
 test("Another leaves the ink that's held, and Back to link brings the link's print back", async ({
 	page,
 }) => {

@@ -7,6 +7,7 @@ import { fitsInCanvas } from "#/render/exports";
 import { BigButton, Button, LabeledSwitch } from "../kit";
 import { useMediaQuery } from "../useMediaQuery";
 
+import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";
 import type { TPrintStage } from "./PrintStage";
 import { usePrintSaving } from "./usePrintSaving";
@@ -20,6 +21,8 @@ interface IPrintLabelProps {
 	downCount: number;
 	onChange: (print: TOverprint) => void;
 	onChangeIt: () => void;
+	/** Another leaves an ink of it as it is. */
+	isAnyHeld: boolean;
 	onAnother: () => void;
 }
 
@@ -30,6 +33,7 @@ export const PrintLabel = ({
 	downCount,
 	onChange,
 	onChangeIt,
+	isAnyHeld,
 	onAnother,
 }: IPrintLabelProps) => {
 	const { save, making, isDone } = usePrintSaving(print);
@@ -93,9 +97,11 @@ export const PrintLabel = ({
 						Change it
 					</Button>
 
-					<Button {...other} onClick={onAnother}>
-						Another
-					</Button>
+					<AnotherTooltip isAnyHeld={isAnyHeld}>
+						<Button {...other} onClick={onAnother}>
+							Another
+						</Button>
+					</AnotherTooltip>
 				</div>
 			</div>
 		</section>

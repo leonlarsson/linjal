@@ -18,6 +18,19 @@
 	transition: filter 120ms;
 }
 
+/* Round a disabled one that says why (`disabledReason`): the tooltip's hold, and a cursor that says
+   it can't be pressed. */
+.whyDisabled {
+	display: flex;
+	flex: 1 1 auto;
+	min-width: 0;
+	cursor: not-allowed;
+}
+
+.whyDisabled .button {
+	pointer-events: none;
+}
+
 .button[data-size="md"] {
 	height: 44px;
 	border-radius: var(--radius-sm);

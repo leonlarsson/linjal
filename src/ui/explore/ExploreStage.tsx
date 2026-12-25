@@ -30,6 +30,8 @@ interface IExploreStageProps {
 	version: number;
 }
 
+const WAY_NAMES = { Left: "on the left", Right: "on the right", Up: "above", Down: "below" };
+
 /** The walls: every picture there is on them now, and what's done to them by hand. */
 export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProps) => {
 	const stage = useRef<HTMLElement>(null);
@@ -89,7 +91,7 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		const { activeElement } = document;
 		return activeElement === document.body || !!stage.current?.contains(activeElement);
 	};
-	const goBeside = (way: "left" | "right" | "up" | "down") => (event: KeyboardEvent) => {
+	const pointBeside = (way: "left" | "right" | "up" | "down") => (event: KeyboardEvent) => {
 		if (!isMine()) {
 			return;
 		}
@@ -108,10 +110,24 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		meta: { name },
 	});
 	useHotkeys([
-		{ hotkey: "ArrowLeft", callback: goBeside("left"), options: options("Next pattern left") },
-		{ hotkey: "ArrowRight", callback: goBeside("right"), options: options("Next pattern right") },
-		{ hotkey: "ArrowUp", callback: goBeside("up"), options: options("Next pattern up") },
-		{ hotkey: "ArrowDown", callback: goBeside("down"), options: options("Next pattern down") },
+		{ hotkey: "ArrowLeft", callback: pointBeside("left"), options: options("Next pattern left") },
+		{
+			hotkey: "ArrowRight",
+			callback: pointBeside("right"),
+			options: options("Next pattern right"),
+		},
+		{ hotkey: "ArrowUp", callback: pointBeside("up"), options: options("Next pattern up") },
+		{ hotkey: "ArrowDown", callback: pointBeside("down"), options: options("Next pattern down") },
+		...(["Left", "Right", "Up", "Down"] as const).map((way) => ({
+			hotkey: `Shift+Arrow${way}` as const,
+			callback: (event: KeyboardEvent) => {
+				if (isMine()) {
+					event.preventDefault();
+					view.goBeside(way.toLowerCase() as Lowercase<typeof way>);
+				}
+			},
+			options: options(`Go to the pattern ${WAY_NAMES[way]}`),
+		})),
 		{
 			hotkey: "Escape",
 			callback: () => {
