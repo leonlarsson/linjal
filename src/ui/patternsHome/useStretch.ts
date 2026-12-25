@@ -17,6 +17,18 @@ const SHAPE = shapeOfSheet("wide");
 /** How small it can be made, as a share of how tall it hangs by itself. */
 const LEAST = 0.4;
 
+/** A drag, by how things were as it began. */
+interface IDrag {
+	now: ISize;
+	most: ISize;
+	/** How many of the picture's own px go to one of the page's: that stays as it is. */
+	finer: number;
+	/** The size it's put back to. */
+	from: ISize;
+	last: IPatternPicture;
+	to: IStretch;
+}
+
 interface IStretchOptions {
 	/** What's in hand as it's seen, with what a hand over it has made of it. */
 	seen: () => IPatternPicture;
@@ -37,7 +49,9 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 	const [dragged, setDragged] = useState<IStretch | null>(null);
 	const [size, setSize] = useState<{ now: ISize; most: ISize } | null>(null);
 	const shown = dragged ?? own;
-	const tall = shown?.tall ?? 1;
+	const tall = own?.tall ?? 1;
+	const isDragged = dragged !== null;
+	const run = useRef<IDrag | null>(null);
 	useEffect(() => {
 		const element = frame.current;
 		const room = element?.parentElement;
@@ -45,7 +59,11 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 			return;
 		}
 		const measure = () => {
-			const { offsetWidth: width, offsetHeight: height } = element;
+			// Measured from what a drag has just changed, one side's rounding would creep into the other.
+			if (run.current) {
+				return;
+			}
+			const { width, height } = element.getBoundingClientRect();
 			const [, beside] = getComputedStyle(room).gridTemplateColumns.split(" ");
 			setSize({
 				now: { width, height },
@@ -56,31 +74,30 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 		seenBy.observe(element);
 		seenBy.observe(room);
 		return () => seenBy.disconnect();
-	}, [tall]);
+	}, [tall, isDragged]);
 
-	/** How many of the picture's own px go to one of the page's, as the drag begins: that stays as it is. */
-	const run = useRef<{ finer: number; from: ISize; last: IPatternPicture; to: IStretch } | null>(
-		null,
-	);
 	const begun = () => {
 		if (!run.current && size) {
-			const { now } = size;
+			const { now, most } = size;
 			const last = seen();
 			const finer = own
 				? last.height / now.height
 				: onSheet(last, SHAPE).height / Math.max(now.height, now.width / SHAPE);
 			const { width, height } = picture;
-			run.current = { finer, from: own?.from ?? { width, height }, last, to: { wide: 0, tall: 0 } };
+			const from = own?.from ?? { width, height };
+			run.current = { now, most, finer, from, last, to: { wide: 0, tall: 0 } };
 		}
 		return run.current;
 	};
 	const stretch = (to: Partial<ISize>) => {
 		const drag = begun();
-		if (!drag || !size) {
+		if (!drag) {
 			return;
 		}
-		const { width, height } = { ...size.now, ...to };
-		drag.to = { wide: width / size.most.height, tall: height / size.most.height };
+		const { now, most } = drag;
+		const width = Math.min(to.width ?? now.width, most.width);
+		const height = Math.min(to.height ?? now.height, most.height);
+		drag.to = { wide: width / most.height, tall: height / most.height };
 		drag.last = {
 			...drag.last,
 			width: Math.round(width * drag.finer),
@@ -108,7 +125,7 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 		style: shown ? ({ "--wide": shown.wide, "--tall": shown.tall } as CSSProperties) : undefined,
 		size,
 		least: size ? LEAST * size.most.height : 0,
-		isDragged: dragged !== null,
+		isDragged,
 		stretch,
 		done,
 		putBack,
