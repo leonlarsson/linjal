@@ -3308,7 +3308,8 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 	await pages.getByRole("link", { name: "Editor" }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 	const back = page.getByRole("navigation", { name: "Pages" });
-	await expect(back.getByText("Editor")).toHaveAttribute("aria-current", "page");
+	// The start page is in neither half.
+	await expect(back.locator("[aria-current]")).toHaveCount(0);
 	// Neither way loads the page again: something left on it is still there after.
 	await page.evaluate(() => {
 		(window as { stayed?: boolean }).stayed = true;

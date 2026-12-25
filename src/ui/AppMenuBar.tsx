@@ -93,6 +93,7 @@ import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from 
 import { APP_NAME } from "#/lib/app";
 
 import { MenuBar, MenuBarMenu, MenuCheckboxItem, MenuItem, MenuSeparator, SubMenu } from "./kit";
+import { PatternPageItems } from "./PageSwitch";
 
 /** A shortcut as this machine writes it: Ctrl+Z here, ⌘Z on a Mac. */
 const keys = (hotkey: Parameters<typeof formatForDisplay>[0]) => formatForDisplay(hotkey);
@@ -899,6 +900,17 @@ interface IAppMenuBarProps {
 export const AppMenuBar = ({ isFolded }: IAppMenuBarProps) => {
 	return (
 		<MenuBar isFolded={isFolded}>
+			{/* The switch is the first the bar has no room for: its pages are here then. */}
+			{isFolded && (
+				<>
+					<MenuBarMenu label="Patterns">
+						<PatternPageItems onGoTo={(to) => void openPatternPage({ to })} />
+					</MenuBarMenu>
+
+					<MenuSeparator />
+				</>
+			)}
+
 			<FileMenu />
 
 			<EditMenu />

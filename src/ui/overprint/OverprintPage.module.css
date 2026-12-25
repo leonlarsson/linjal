@@ -65,15 +65,6 @@
 	}
 }
 
-/* The page's name, after the switch: it's neither of its halves. */
-.title {
-	margin: 0 0 0 6px;
-	color: var(--text);
-	font-size: 12px;
-	font-weight: 600;
-	white-space: nowrap;
-}
-
 /* In a hand: the sheet on top, and what there is to choose under it. */
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.shop {
@@ -83,15 +74,6 @@
 
 	.side {
 		padding: 0 0 14px;
-	}
-
-	/* Only read out: the bar has no room for it. */
-	.title {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
 	}
 }
 

@@ -138,7 +138,7 @@ export const PatternsHome = (props: IPatternsHomeProps) => {
 					keepsName="unlessTiny"
 					linksHome
 					narrow="ends"
-					lead={<PageSwitch current="patterns" />}
+					lead={<PageSwitch at="/patterns" />}
 					trail={
 						<ByWidth
 							phone={
