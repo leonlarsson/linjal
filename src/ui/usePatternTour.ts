@@ -37,7 +37,8 @@ interface ITourStep {
 	/** Where a change to the pattern completes it, if not just at what it points at. */
 	takesIn?: () => HTMLElement[];
 	side: "beside" | "under";
-	asks: (kindName: string) => IWords;
+	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
+	asks: (kindName: string, randomizeName: string) => IWords;
 	/** What its words name once it's done, outlined with the rest. */
 	thenOutlines?: () => HTMLElement[];
 	/** What just happened, once it's done, by the control it was done with. */
@@ -58,8 +59,8 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		id: "randomize",
 		pointsAt: () => marked("randomize"),
 		side: "beside",
-		asks: () => ({
-			title: "Press Randomize",
+		asks: (_kindName, randomizeName) => ({
+			title: `Press ${randomizeName}`,
 			text: "Every press makes a whole new pattern.",
 		}),
 		tells: (kindName) => ({
@@ -158,6 +159,17 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 			rememberToured();
 		}
 	}, [isOn]);
+	const [randomizeName, setRandomizeName] = useState("Randomize");
+	useEffect(() => {
+		if (!isOn) {
+			return;
+		}
+		// biome-ignore lint/performance/useDomNodeTextContent: it holds both words, and only what's shown counts.
+		const read = () => setRandomizeName(marked("randomize")[0]?.innerText.trim() || "Randomize");
+		read();
+		window.addEventListener("resize", read);
+		return () => window.removeEventListener("resize", read);
+	}, [isOn]);
 	// What was last pressed or stepped into, of what the step is about.
 	const heldMark = useRef<string | null>(null);
 	useEffect(() => {
@@ -194,7 +206,7 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 	return {
 		card: step &&
 			at !== null && {
-				...((doneWith && step.tells?.(kindName, doneWith)) || step.asks(kindName)),
+				...((doneWith && step.tells?.(kindName, doneWith)) || step.asks(kindName, randomizeName)),
 				step: at + 1,
 				stepCount: order.length,
 				isDone: doneWith !== null,
