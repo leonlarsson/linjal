@@ -646,6 +646,36 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		}
 	};
 
+	/** Which picture lies that way from one of them: from the middle, unless told. */
+	const besideOf = (id: string | null, way: "left" | "right" | "up" | "down") => {
+		const places = placesOf(here());
+		const steps = [here(), ...sixHere()];
+		if (!places || aim) {
+			return null;
+		}
+		const to = nextThatWay(
+			[places.middle, ...places.six],
+			Math.max(
+				steps.findIndex((step) => step?.id === id),
+				0,
+			),
+			way,
+			(index) => index === 0 || isThere(index - 1),
+		);
+		return to === null ? null : (steps[to]?.id ?? null);
+	};
+
+	/** On to the one beside the middle that way, as a click on it goes; all but there, from there. */
+	const goBeside = (way: "left" | "right" | "up" | "down") => {
+		if (aim && aim.kind !== "fill" && goal > 0 && t > MOSTLY_THERE) {
+			land();
+		}
+		const id = besideOf(null, way);
+		if (id) {
+			press(id);
+		}
+	};
+
 	const letGoOfAim = () => {
 		if (aim) {
 			eased(() => {
@@ -820,24 +850,8 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				tell();
 			}
 		},
-		/** Which picture an arrow key goes to from one of them: from the middle, unless told. */
-		besideOf: (id: string | null, way: "left" | "right" | "up" | "down") => {
-			const places = placesOf(here());
-			const steps = [here(), ...sixHere()];
-			if (!places || aim) {
-				return null;
-			}
-			const to = nextThatWay(
-				[places.middle, ...places.six],
-				Math.max(
-					steps.findIndex((step) => step?.id === id),
-					0,
-				),
-				way,
-				(index) => index === 0 || isThere(index - 1),
-			);
-			return to === null ? null : (steps[to]?.id ?? null);
-		},
+		besideOf,
+		goBeside,
 		wheel,
 		press,
 		back,

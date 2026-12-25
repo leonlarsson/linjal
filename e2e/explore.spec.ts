@@ -44,6 +44,11 @@ test("goes into a pattern by the wheel, a click and the keys, and out again the 
 	await expect(page.locator("[data-tile='wall-prism:1/3']")).toBeFocused();
 	await page.keyboard.press("Escape");
 	await expectAt(page, "wall-prism");
+	// With Shift an arrow goes there at once.
+	await page.keyboard.press("Shift+ArrowRight");
+	await expectAt(page, "wall-prism:1/3");
+	await page.keyboard.press("Escape");
+	await expectAt(page, "wall-prism");
 	await page.keyboard.press("Escape");
 	await expectAt(page, WALL);
 	await expect(page.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
