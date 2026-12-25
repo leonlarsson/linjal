@@ -530,6 +530,7 @@ export const NOT_LENGTHS = {
 		"pattern.scanlines.pictures.*.x",
 		"pattern.scanlines.pictures.*.y",
 		"pattern.scanlines.pictures.*.size",
+		"pattern.scanlines.pictures.*.inks.*",
 		"pattern.scanlines.pictures.*.stretch",
 		"pattern.scanlines.pictures.*.angle",
 		"pattern.scanlines.pictures.*.count",

@@ -32,8 +32,10 @@
 					"y": 0.22,
 					"thickness": 0.35,
 					"angle": -30,
-					"color": "#ff4130",
-					"pace": 0
+					"pace": 0,
+					"inks": [
+						3
+					]
 				},
 				{
 					"id": "p3",

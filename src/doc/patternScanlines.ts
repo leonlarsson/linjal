@@ -13,8 +13,8 @@ import {
 	throwOfId,
 } from "./patternParts";
 import { layPicture, type TScanlinesPicture } from "./patternScanlinePictures";
-import { picturesIn, strokesIn } from "./patternScanlinesLook";
-import type { TShape } from "./schema";
+import { ghostsShownWith, picturesIn, strokesIn } from "./patternScanlinesLook";
+import { MOST_PILL_STRETCH, type TShape } from "./schema";
 import { type IScreenView, newScreenView, noLight, type TScreenLight } from "./screenLight";
 import {
 	haloShareAt,
@@ -42,9 +42,6 @@ export const MOST_SCREEN_STROKES = 100_000;
 
 /** How many times static and flicker change in a turn. */
 export const FLICKER_STEPS = 24;
-/** How many times over everything on the screen is drawn at the most, ghosts and all. */
-const MOST_LAID = 72;
-
 const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The strokes of a cell, each with the channel of light it shows. */
@@ -89,7 +86,7 @@ const toLight = (color: string) => {
 	return [r, g, b].map((one) => (one / 255) * (one / 255));
 };
 
-/** How much of each stroke's light makes a color, the strongest of them all there is. */
+/** How much of each stroke's light makes a color: a dark one little of any. */
 export const sharesOfColor = (color: string, strokes: string[]) => {
 	const wanted = toLight(color);
 	const parts = strokes.map(toLight);
@@ -105,7 +102,11 @@ export const sharesOfColor = (color: string, strokes: string[]) => {
 		}
 	}
 	const most = Math.max(...shares);
-	return shares.map((share) => (most > 0 ? Math.round((share / most) * 100) / 100 : 1));
+	const parted = shares.map((share) => (most > 0 ? share / most : 1));
+	// How bright the strokes are in those shares, all lit, and how much of that the color is.
+	const full = [0, 1, 2].map((k) => parts.reduce((sum, part, i) => sum + part[k] * parted[i], 0));
+	const level = Math.min(Math.max(...wanted) / Math.max(...full, 1e-6), 1);
+	return parted.map((share) => Math.round(Math.sqrt(share * level) * 100) / 100);
 };
 
 /** Where a thing that goes down the screen is, off it at both ends of its way. */
@@ -214,11 +215,52 @@ const screenOf = (options: TPatternOptions, strokeCount: number, coarser = 1) =>
 
 export type TScreen = ReturnType<typeof screenOf>;
 
-/** The colors pictures have of their own, each once, for a screen whose strokes hang under one. */
-const accentsOf = (pictures: TScanlinesPicture[], { strokeLayout }: TScanlines) =>
-	strokeLayout === "beside"
+/** What a picture in a color the pattern hasn't got keeps of its light, for each it's past the last. */
+const LESS_LIGHT = 0.65;
+
+/** The color a picture is in on a screen whose strokes hang under one, where it isn't the main one. */
+const accentOf = ({ color, inks }: TScanlinesPicture, colors: string[]) => {
+	const ink = inks.at(-1) ?? 1;
+	return color ?? (ink > 1 ? (colors[ink] ?? null) : null);
+};
+
+/** Those colors, each once. */
+const accentsOf = (pictures: TScanlinesPicture[], { colors, scanlines }: TPatternOptions) =>
+	scanlines.strokeLayout === "beside"
 		? []
-		: [...new Set(pictures.flatMap(({ color }) => (color ? [color] : [])))].slice(0, 6);
+		: [...new Set(pictures.flatMap((picture) => accentOf(picture, colors) ?? []))].slice(0, 6);
+
+/** How much of each channel of the light a picture is in. */
+const channelsLitBy = (
+	picture: TScanlinesPicture,
+	{ colors, scanlines }: TPatternOptions,
+	{ strokes, channels }: { strokes: ICellStroke[]; channels: number },
+	accents: string[],
+) => {
+	const { color, inks } = picture;
+	const isBeside = scanlines.strokeLayout === "beside";
+	const all = Array.from({ length: channels }, () => 1);
+	const most = isBeside ? channels : colors.length - 1;
+	/** Of one that isn't there every stroke gives a little less, so it's still told apart. */
+	const leftOf = (ink: number) => (ink > most ? LESS_LIGHT ** (ink - most) : 1);
+	if (!isBeside) {
+		const accent = accentOf(picture, colors);
+		const own = accent ? accents.indexOf(accent) + 1 : 0;
+		const left = color ? 1 : leftOf(inks.at(-1) ?? 1);
+		return all.map((_, i) => (i === own ? left : 0));
+	}
+	if (color) {
+		return sharesOfColor(
+			color,
+			strokes.map((stroke) => stroke.color),
+		);
+	}
+	return inks.length === 0
+		? all
+		: all.map((_, i) =>
+				Math.max(...inks.map((ink) => (ink > most || ink === i + 1 ? leftOf(ink) : 0))),
+			);
+};
 
 /** The light on the screen: every picture, and what's left of where they were. */
 const lightOf = (
@@ -229,20 +271,9 @@ const lightOf = (
 	accents: string[],
 ) => {
 	const { scanlines, seed, flowShift } = options;
-	const all = Array.from({ length: channels }, () => 1);
-	const sharesFor = ({ color }: TScanlinesPicture) => {
-		if (scanlines.strokeLayout === "beside") {
-			return color
-				? sharesOfColor(
-						color,
-						strokes.map((stroke) => stroke.color),
-					)
-				: all;
-		}
-		const own = color ? accents.indexOf(color) + 1 : 0;
-		return all.map((_, i) => (i === own ? 1 : 0));
-	};
-	const shares = pictures.map(sharesFor);
+	const shares = pictures.map((picture) =>
+		channelsLitBy(picture, options, { strokes, channels }, accents),
+	);
 	const lay = (turn: number, offset: [number, number]) => {
 		const light = noLight(view, channels);
 		pictures.forEach((picture, i) => {
@@ -256,7 +287,7 @@ const lightOf = (
 		return light;
 	};
 	const light = lay(flowShift, [0, 0]);
-	const most = Math.max(Math.floor(MOST_LAID / Math.max(pictures.length, 1)) - 1, 0);
+	const most = ghostsShownWith(pictures.length);
 	for (const ghost of scanlines.ghosts.slice(0, most)) {
 		const earlier = lay(flowShift - ghost.lag, [ghost.x, ghost.y]);
 		light.forEach((values, channel) => {
@@ -333,7 +364,7 @@ const areCrowded = (strokes: ICellStroke[], layout: TPatternOptions["scanlines"]
 export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks[] => {
 	const { box, colors, scanlines, seed } = options;
 	const pictures = picturesIn(options);
-	const accents = accentsOf(pictures, scanlines);
+	const accents = accentsOf(pictures, options);
 	const { strokes, channels } = cellStrokesOf(options, accents);
 	const { row, x, y, view } = screenOf(options, strokesIn(options).length, coarser);
 	const cells = Math.round(view.width / scanlines.cellWidth);
@@ -434,7 +465,7 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 				placement: "everyPoint",
 				shape: "pill",
 				size: clamp(width, 0.5, 200),
-				stretch: clamp(length / Math.max(width, 0.5), 0.1, 20),
+				stretch: clamp(length / Math.max(width, 0.5), 0.1, MOST_PILL_STRETCH),
 				color,
 			},
 		} as unknown as Partial<TShape>);

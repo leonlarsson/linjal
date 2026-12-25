@@ -191,7 +191,10 @@ export const layersOfStep = (
 	},
 ): IStrokeLayer[] => {
 	const full = mixColors(ground, color, clamp(0.06 + 1.15 * light, 0, 1));
-	const pale = mixColors(full, isLight ? "#000000" : "#ffffff", heat * 0.6 * light * light);
+	const { r, g, b } = parseColor(color);
+	// A dark color has little light to turn pale by.
+	const lit = isLight ? 1 : Math.max(r, g, b) / 255;
+	const pale = mixColors(full, isLight ? "#000000" : "#ffffff", heat * 0.6 * lit * light * light);
 	let under = ground;
 	return Array.from({ length: count }, (_, i) => {
 		// 0 is the outermost, 1 the innermost; a stroke too small for layers is one between them.

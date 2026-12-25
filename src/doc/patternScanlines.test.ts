@@ -7,7 +7,7 @@ import {
 	SCREEN_PICTURE_SETTINGS,
 	type TOwnSetting,
 } from "./patternOwnSettings";
-import { MOST_SCREEN_STROKES, screenMarks } from "./patternScanlines";
+import { MOST_SCREEN_STROKES, screenMarks, sharesOfColor } from "./patternScanlines";
 import { newPicture, picturesIn, withScanlinesStyle } from "./patternScanlinesLook";
 import {
 	makePattern,
@@ -194,6 +194,69 @@ describe("Scanlines", () => {
 			expect(at(0.4)).not.toBe(at(0));
 		},
 	);
+
+	it("has the same on its screen in any colors, with its strokes side by side or not", () => {
+		const { colorSets = [] } = patternKindOf("scanlines");
+		for (let seed = 0; seed < 120; seed++) {
+			const thrown = randomPattern(seed, "scanlines");
+			const now = picturesIn(thrown);
+			for (const { colors } of [...colorSets, { colors: ["#000000", "#ffffff"] }]) {
+				for (const strokeLayout of ["beside", "over"] as const) {
+					const scanlines = { ...thrown.scanlines, strokeLayout };
+					expect(picturesIn({ ...thrown, ...{ colors }, scanlines })).toEqual(now);
+				}
+			}
+		}
+	});
+
+	it("a picture that was moved goes along when the colors change", () => {
+		const dealt = { ...screenOf(), seed: 0 };
+		const [list] = placedListsOf(dealt, { width: 480, height: 270 });
+		const moved = { ...dealt, ...list.withMoved(picturesIn(dealt)[0].id, 0.5, 0.4) };
+		expect(moved.scanlines.dealsPictures).toBe(false);
+		expect(moved.scanlines.pictures.every(({ color }) => color === null)).toBe(true);
+	});
+
+	it("takes the brightest of any set for its light, and the dimmest to hang under that", () => {
+		const { takesColors } = patternKindOf("scanlines");
+		const ember = ["#1f0a0a", "#8a1c1c", "#f25c1f", "#ffd36b"];
+		const taken = ["#1f0a0a", "#ffd36b", "#8a1c1c", "#f25c1f"];
+		expect(takesColors?.(ember)).toEqual(taken);
+		expect(takesColors?.(taken)).toEqual(taken);
+		expect(takesColors?.(["#ffffff", "#eeeeee", "#111111"])).toEqual([
+			"#ffffff",
+			"#111111",
+			"#eeeeee",
+		]);
+	});
+
+	it("lights a picture as bright as its own color is", () => {
+		const tube = ["#ff2a1c", "#34f56e", "#2430ff"];
+		expect(sharesOfColor("#000000", tube)).toEqual([0, 0, 0]);
+		expect(Math.min(...sharesOfColor("#ffffff", tube))).toBeGreaterThan(0.8);
+		for (const share of sharesOfColor("#808080", tube)) {
+			expect(share).toBeGreaterThan(0.4);
+			expect(share).toBeLessThan(0.6);
+		}
+		const [red, green, blue] = sharesOfColor("#7f150e", tube);
+		expect(red).toBeCloseTo(0.5, 1);
+		expect(Math.max(green, blue)).toBeLessThan(0.1);
+		// Its own strokes' colors are all of their light, however dark they are.
+		expect(sharesOfColor("#8a1c1c", ["#8a1c1c"])).toEqual([1]);
+		expect(sharesOfColor("#ff2a1c", tube)[0]).toBe(1);
+	});
+
+	it("draws strokes as long as they're to be, however thin", () => {
+		const lengths = [1, 0.3].map((strokeWidth) => {
+			const { shapes } = makePattern({ ...screenOf({ strokeWidth }, { size: 100 }), box: BOX });
+			return Math.max(
+				...shapes
+					.filter(({ name }) => name === "Strokes")
+					.map(({ dots }) => dots.size * (dots.stretch ?? 1)),
+			);
+		});
+		expect(lengths[1]).toBeCloseTo(lengths[0], 0);
+	});
 
 	it("a throw keeps the pictures somebody put on, and deals others until then", () => {
 		const dealt = screenOf();

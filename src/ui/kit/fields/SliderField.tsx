@@ -43,6 +43,8 @@ interface ISliderFieldProps {
 	onChange: (value: number) => void;
 	min: number;
 	max: number;
+	/** Where the slider ends when that's before `max`, which can still be typed or scrubbed to. */
+	sliderMax?: number;
 	step: number;
 	/** A unit shown inside the number box: "px", "°", "%". */
 	suffix?: string;
@@ -58,6 +60,7 @@ export const SliderField = ({
 	onChange,
 	min,
 	max,
+	sliderMax = max,
 	step,
 	suffix,
 	action,
@@ -105,9 +108,9 @@ export const SliderField = ({
 					<Slider.Root
 						className={styles.slider}
 						disabled={disabled}
-						value={clamp(value, min, max)}
+						value={clamp(value, min, sliderMax)}
 						min={min}
-						max={max}
+						max={sliderMax}
 						step={step}
 						onValueChange={(next) => onChange(next)}
 					>

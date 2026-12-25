@@ -169,6 +169,10 @@ Links are public and other apps make them, so what's in the data now stays.
 
 **Marks of light**
 - **Work the light out first, then draw it.** A Scanlines lays its pictures into a raster of light and only then makes strokes of it. So ghosts, bands and torn rows are a line or two each, a new picture is one short function, and what draws the strokes knows nothing of patterns.
+- **Colors may never steer the deal.** Scanlines first dealt by how many colors there were, so choosing a color set turned three triangles into waves. Deal the scene from the seed alone, let each thing name its color by its place, and test a hundred seeds in every set for the very same scene. A thing somebody moved then follows the colors too.
+- **Look at every set any pattern takes, not only its own.** They run from dark to bright, so a kind that's drawn in its first color is dull in half of them: give it a `takesColors`.
+- **A slider ends where the drawing does.** A count that goes on to 40 while the shape stops at 12 is a dead stretch; the test that tries a setting at both ends doesn't see it.
+- **Compare the SVG with the canvas in a picture,** by how light each is: added light inside a mask was nearly black in one and right in the other.
 - **Side by side is a third of the light each.** Red, green and blue strokes next to each other look olive from afar, however pure they are. The brightest step has to be the color's full strength, and a faint halo over the whole cell brings them to white. Close by that same halo makes pastels of them, so let it go as the marks grow, and look at both distances after every change.
 - **A dim ground over everything is noise at fit zoom.** What's fine texture close by is gray from afar. Keep it at a tenth or less, and see that black is still black.
 - **Letters read as a logo, and one bar as a mistake.** Give a throw things that are something by themselves (a heart, a globe, a clock), and letters only so large that the edges cut them.
