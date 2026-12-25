@@ -102,7 +102,7 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 				keepLookOfPattern({
 					of,
 					look: { sheets, copy, paint, stretch, isGrid, sets },
-					setsInNewTab: stripOf(homeColorSets(settings, hand.shownColors), hand.shownColors),
+					setsInNewTab: stripOf(homeColorSets(settings, hand.shownColors), hand.shownColors, wall),
 				});
 			}
 		};

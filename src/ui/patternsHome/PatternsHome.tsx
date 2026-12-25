@@ -65,7 +65,7 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 		() => ({ background: ink, text: wall, quiet: mixColors(wall, ink, 0.16) }),
 		[ink, wall],
 	);
-	const sets = stripOf(hand.sets, hand.shownColors);
+	const sets = stripOf(hand.sets, hand.shownColors, wall);
 	const [drawn, setDrawn] = useState<ImageBitmap | null>(null);
 	useLookKept(hand, { hung, drawn, wall, paint, sets });
 

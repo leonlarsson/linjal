@@ -3,15 +3,26 @@ import type { IKeptSets } from "#/lib/keptLook";
 
 import { Tooltip } from "../kit";
 
-import { bandsOf } from "./tones";
+import { bandsOf, distanceOf, TOLD_APART } from "./tones";
 
 import styles from "./ColorStrip.module.css";
 
-/** How each set is painted. Only the one in use looks any different from the rest. */
-export const stripOf = (sets: IColorSet[], inUse: string[]): IKeptSets => ({
-	strip: sets.map(({ colors }) => bandsOf(colors)),
-	inUse: sets.findIndex(({ colors }) => colors.join() === inUse.join()),
-});
+/** The two as one color where the other is the wall's own, so what stands on the strip doesn't float over it. */
+const standingOn = (wall: string, [loud, beside]: [string, string]): [string, string] => {
+	const isSeen = (color: string) => distanceOf(color, wall) >= TOLD_APART;
+	return [isSeen(loud) ? loud : beside, isSeen(beside) ? beside : loud];
+};
+
+/** How each set is painted: the same whichever is picked, but for the one in use on its own wall. */
+export const stripOf = (sets: IColorSet[], colorsInUse: string[], wall: string): IKeptSets => {
+	const inUse = sets.findIndex(({ colors }) => colors.join() === colorsInUse.join());
+	return {
+		strip: sets.map(({ colors }, place) =>
+			place === inUse ? standingOn(wall, bandsOf(colors)) : bandsOf(colors),
+		),
+		inUse,
+	};
+};
 
 interface IColorStripProps {
 	sets: IColorSet[];
