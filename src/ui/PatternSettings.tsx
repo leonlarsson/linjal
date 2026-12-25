@@ -156,6 +156,7 @@ import { inksOf } from "#/doc/patternPlantInks";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
 import {
+	lightColorOf,
 	pictureNameOf,
 	picturesIn,
 	strokesIn,
@@ -2478,7 +2479,13 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 				textOf={({ picture, letter, size }) =>
 					`${picture === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
 				}
-				sampleOf={(picture) => <ScreenPictureSample picture={picture} colors={colors} />}
+				autoColorOf={(picture) => lightColorOf({ ...picture, color: null }, settings)}
+				sampleOf={(picture) => (
+					<ScreenPictureSample
+						picture={{ ...picture, color: lightColorOf(picture, settings) }}
+						colors={colors}
+					/>
+				)}
 				onItemsChange={(pictures) => withPictures(false, pictures)}
 			/>
 
@@ -2538,6 +2545,7 @@ const ScreenGhosts = ({ settings, ...rest }: TUnplacedProps) => {
 			{...rest}
 			list={ghostListOf(settings)}
 			items={scanlines.ghosts}
+			whole={settings}
 			path="scanlines.ghosts"
 			itemSettings={SCREEN_GHOST_SETTINGS}
 			hint="Leaves one more earlier picture on the screen, fading."

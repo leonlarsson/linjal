@@ -2434,8 +2434,13 @@ export const ScanlinesPictureSchema = z.object({
 	strength: z.number().min(-1).max(1.5).default(1),
 	/** How much darker it gets towards its foot, or below 0 towards its top. */
 	fade: z.number().min(-1).max(1).default(0),
-	/** Its own color; null lights every stroke of a cell alike. */
+	/** A color of its own; null lights it in its inks. */
 	color: ColorSchema.nullable().default(null),
+	/**
+	 * Which of the pattern's colors light it, 1 the first after the ground, so it goes along when
+	 * they change; none is all of them.
+	 */
+	inks: z.array(z.number().int().min(1).max(8)).max(8).default([]),
 	/** Its light adds to what's behind it, rather than covering that. */
 	addsLight: z.boolean().default(false),
 	/** Which letter or digit, where it's one. */

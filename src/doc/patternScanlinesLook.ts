@@ -32,16 +32,21 @@ const throwsOf = (seed: number) => {
 	return { between, whole, pick, chance };
 };
 
-/** The colors a picture can be lit in: each stroke's own, and two of them at once. */
-interface IInks {
-	/** Each stroke's own light, or what's left for pictures where one stroke hangs under another. */
-	single: string[];
-	/** Two strokes' light at once. */
-	double: string[];
-}
-
 type TThrows = ReturnType<typeof throwsOf>;
-type TDeals = (throws: TThrows, inks: IInks) => TWanted[];
+/**
+ * What a style deals. It isn't told the colors, or another set of them would deal other pictures:
+ * what's lit in some of them says so by their places (`inks`).
+ */
+type TDeals = (throws: TThrows) => TWanted[];
+
+/** Two of three colors' light at once, which is bright where one alone would be dim. */
+const TWO_INKS = [
+	[1, 2],
+	[2, 3],
+	[1, 3],
+];
+/** The color of what's set off from the rest. */
+const ACCENT = [3];
 
 /** Two lights on one spot. */
 const lightsOver = (one: string, other: string) => {
@@ -50,17 +55,38 @@ const lightsOver = (one: string, other: string) => {
 	return toHex({ r: both(a.r, b.r), g: both(a.g, b.g), b: both(a.b, b.b), a: 1 });
 };
 
-const inksOf = ({ colors, scanlines }: Pick<TPatternOptions, "colors" | "scanlines">): IInks => {
+const lumaOf = (color: string) => {
+	const { r, g, b } = parseColor(color);
+	return r * 0.3 + g * 0.59 + b * 0.11;
+};
+
+/**
+ * Colors any kind takes as a screen does: the one that stands out most against the ground is its
+ * light, since a dim first one would leave most of it dull, and the one that does least hangs
+ * under that.
+ */
+export const lightsFrom = ([ground, ...rest]: string[]): string[] => {
+	const outOf = (color: string) => Math.abs(lumaOf(color) - lumaOf(ground));
+	const byLight = [...rest].sort((one, other) => outOf(other) - outOf(one));
+	const [first, last] = [byLight[0], byLight.length > 2 ? byLight.at(-1) : undefined];
+	return [
+		ground,
+		...byLight.slice(0, 1),
+		...(last ? [last] : []),
+		...rest.filter((color) => color !== first && color !== last),
+	];
+};
+
+/** What a picture's light looks like, for the panel to show. */
+export const lightColorOf = (
+	{ color, inks }: Pick<TScanlinesPicture, "color" | "inks">,
+	{ colors, scanlines }: Pick<TPatternOptions, "colors" | "scanlines">,
+) => {
 	const own = colors.slice(1);
-	if (scanlines.strokeLayout === "over") {
-		return { single: own.slice(2), double: own.slice(2) };
-	}
-	return own.length < 2
-		? { single: [], double: [] }
-		: {
-				single: own,
-				double: own.map((color, i) => lightsOver(color, own[(i + 1) % own.length])),
-			};
+	const isOver = scanlines.strokeLayout === "over";
+	const lit = inks.flatMap((ink) => own[ink - 1] ?? []);
+	const lights = lit.length > 0 ? (isOver ? lit.slice(-1) : lit) : isOver ? own.slice(0, 1) : own;
+	return color ?? (lights.length > 0 ? lights.reduce(lightsOver) : colors[0]);
 };
 
 const LETTERS = "ABCDEFGHJKLMNOPQRSTUVWXYZ0123456789";
@@ -74,15 +100,15 @@ const clockOf = ({ between, whole }: TThrows): TWanted => ({
 });
 
 /** One thing as large as the screen. */
-const largeOne: TDeals = ({ between, whole, pick, chance }, { single, double }) => {
-	const color = single.length > 0 && chance(0.34) ? pick(chance(0.5) ? single : double) : null;
+const largeOne: TDeals = ({ between, whole, pick, chance }) => {
+	const inks = chance(0.3) ? pick(TWO_INKS) : [];
 	const [x, y] = [between(0.42, 0.58), between(0.46, 0.54)];
-	const at = { x, y, color };
+	const at = { x, y, inks };
 	const large: TWanted = pick<() => TWanted>([
 		() => ({
 			picture: "cross",
 			size: between(0.82, 1.25),
-			thickness: between(0.35, 0.7),
+			thickness: between(0.5, 0.8),
 			angle: pick([0, 45, 45, whole(18, 40)]),
 		}),
 		// So large that its edges cut it.
@@ -94,18 +120,12 @@ const largeOne: TDeals = ({ between, whole, pick, chance }, { single, double }) 
 			count: whole(4, 6),
 			thickness: between(0.3, 0.5),
 		}),
-		() => ({
-			picture: "moon",
-			size: between(0.8, 1.05),
-			thickness: between(0.2, 0.6),
-			angle: whole(-40, 40),
-		}),
 		() => ({ picture: "ring", size: between(0.85, 1.2), thickness: between(0.45, 0.75) }),
 		() => ({
 			picture: "polygon",
 			count: 3,
 			size: between(0.95, 1.2),
-			thickness: pick([1, between(0.26, 0.4)]),
+			thickness: pick([1, between(0.36, 0.5)]),
 		}),
 		() => ({
 			picture: "slashes",
@@ -116,26 +136,28 @@ const largeOne: TDeals = ({ between, whole, pick, chance }, { single, double }) 
 		}),
 		() => ({ picture: "ball", size: between(0.85, 1.1) }),
 	])();
-	const behind: TWanted[] = chance(0.4)
-		? [
-				{
-					picture: "waves",
-					size: 1,
-					count: whole(2, 4),
-					strength: between(0.24, 0.42),
-					thickness: between(0.5, 0.8),
-					angle: whole(-30, 30),
-					color: double.length > 0 && chance(0.6) ? pick(double) : null,
-				},
-			]
-		: [];
+	// Behind something in fewer colors, more of them would be all that's seen.
+	const behind: TWanted[] =
+		inks.length === 0 && chance(0.5)
+			? [
+					{
+						picture: "waves",
+						size: 1,
+						count: whole(2, 4),
+						strength: between(0.24, 0.42),
+						thickness: between(0.5, 0.8),
+						angle: whole(-30, 30),
+						inks: chance(0.6) ? pick(TWO_INKS) : [],
+					},
+				]
+			: [];
 	return [...behind, { ...large, ...at }];
 };
 
 /** A view far out, its shading broken into dots. */
-const dotted: TDeals = (throws, { single }) => {
+const dotted: TDeals = (throws) => {
 	const { between, whole, pick, chance } = throws;
-	const accent = single.length > 0 && chance(0.55) ? pick(single) : null;
+	const accent = chance(0.55) ? ACCENT : [];
 	const stars: TWanted = {
 		picture: "stars",
 		size: 2,
@@ -154,7 +176,7 @@ const dotted: TDeals = (throws, { single }) => {
 				size: between(0.12, 0.24),
 				x: pick([between(0.16, 0.24), between(0.76, 0.84)]),
 				y: between(0.2, 0.36),
-				color: accent,
+				inks: accent,
 			},
 		],
 		// Evening over hills.
@@ -166,7 +188,7 @@ const dotted: TDeals = (throws, { single }) => {
 				y: between(0.42, 0.5),
 				x: between(0.34, 0.66),
 				count: whole(5, 8),
-				color: accent,
+				inks: accent,
 			},
 			{
 				picture: "hills",
@@ -185,7 +207,7 @@ const dotted: TDeals = (throws, { single }) => {
 				y: between(0.3, 0.4),
 				thickness: between(0.1, 0.5),
 				angle: whole(-40, 10),
-				color: accent,
+				inks: accent,
 			},
 			{
 				picture: "hills",
@@ -203,13 +225,13 @@ const dotted: TDeals = (throws, { single }) => {
 				angle: whole(-50, 50),
 				thickness: between(0.6, 1),
 			},
-			...(accent
+			...(accent.length > 0
 				? [
 						{
 							picture: "ring" as const,
-							size: between(0.5, 0.7),
-							thickness: 0.16,
-							color: accent,
+							size: between(0.6, 0.8),
+							thickness: 0.3,
+							strength: -1,
 						},
 					]
 				: []),
@@ -225,15 +247,14 @@ const dotted: TDeals = (throws, { single }) => {
 		],
 		() => [
 			{ ...stars, count: whole(4, 8) },
-			{ ...clockOf(throws), y: 0.42, fade: pick([0.8, -0.8, 0]), color: accent },
+			{ ...clockOf(throws), y: 0.42, fade: pick([0.8, -0.8, 0]), inks: accent },
 			{ picture: "hills", y: 0.84, size: 0.4, count: 2, thickness: 0.4 },
 		],
 	])();
 };
 
 /** Lines of light, a row high. */
-const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
-	const accent = single.length > 0 ? pick(single) : null;
+const wired: TDeals = ({ between, whole, pick, chance }) => {
 	return pick<() => TWanted[]>([
 		() => [
 			{
@@ -251,7 +272,7 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 							size: between(0.12, 0.2),
 							x: pick([between(0.1, 0.2), between(0.8, 0.9)]),
 							y: between(0.14, 0.26),
-							color: accent,
+							inks: ACCENT,
 						},
 					]
 				: []),
@@ -273,7 +294,7 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 				size: between(0.52, 0.72),
 				y: between(0.38, 0.46),
 				count: whole(6, 9),
-				color: accent,
+				inks: ACCENT,
 			},
 			{ picture: "floor", y: between(0.6, 0.68), size: 1.5, count: whole(9, 14) },
 		],
@@ -286,9 +307,6 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 				thickness: pick([0.5, between(0.6, 1), between(0, 0.4)]),
 				x: between(0.4, 0.6),
 			},
-			...(accent && chance(0.6)
-				? [{ picture: "cross" as const, size: 0.16, thickness: 0.4, angle: 45, color: accent }]
-				: []),
 		],
 		() => [
 			{
@@ -314,7 +332,7 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 				count: whole(3, 7),
 				strength: 0.7,
 				pace: 2,
-				color: accent,
+				inks: ACCENT,
 			},
 		],
 		() => [
@@ -330,7 +348,7 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 				count: 1,
 				size: between(0.26, 0.36),
 				angle: whole(15, 60),
-				color: accent,
+				inks: ACCENT,
 				pace: -2,
 			},
 		],
@@ -338,25 +356,25 @@ const wired: TDeals = ({ between, whole, pick, chance }, { single }) => {
 };
 
 /** Lights that lie over each other, each its own color where they don't. */
-const mixed: TDeals = ({ between, whole, pick, chance }, { single, double }) => {
-	if (single.length < 3 || chance(0.45)) {
-		const color = double.length > 0 ? pick(double) : null;
+const mixed: TDeals = ({ between, whole, pick, chance }) => {
+	if (chance(0.45)) {
 		return pick<() => TWanted[]>([
 			() => [
 				{
 					picture: "sun",
-					size: between(0.62, 0.8),
+					size: between(0.66, 0.84),
 					y: between(0.4, 0.48),
 					count: whole(4, 6),
-					color: single.length > 0 ? pick([...single.slice(0, 1), ...double]) : null,
+					inks: pick([[1], [1], [1, 3], []]),
 				},
+				// One range, and full: in rows as coarse as these the lines of more would tangle.
 				{
 					picture: "hills",
-					y: between(0.74, 0.82),
+					y: between(0.78, 0.86),
 					size: between(0.4, 0.6),
-					count: whole(2, 3),
-					thickness: between(0.3, 0.6),
-					color,
+					count: 1,
+					thickness: between(0.8, 1),
+					inks: [2, 3],
 				},
 			],
 			() => [
@@ -366,7 +384,7 @@ const mixed: TDeals = ({ between, whole, pick, chance }, { single, double }) => 
 					count: whole(3, 5),
 					angle: whole(-40, 40),
 					thickness: between(0.5, 0.9),
-					color: double.at(0) ?? null,
+					inks: [1, 2],
 				},
 				{
 					picture: "waves",
@@ -374,24 +392,25 @@ const mixed: TDeals = ({ between, whole, pick, chance }, { single, double }) => 
 					count: whole(2, 4),
 					angle: whole(20, 90),
 					thickness: between(0.4, 0.8),
-					color: single.at(-1) ?? null,
+					inks: [3],
 					pace: -1,
 				},
 			],
 			() => [
-				{ picture: "spiral", size: between(1.1, 1.8), count: whole(2, 3), color },
 				{
-					picture: "ball",
-					size: between(0.3, 0.44),
-					color: single.at(0) ?? null,
+					picture: "spiral",
+					size: between(1.1, 1.8),
+					count: whole(2, 3),
+					inks: pick([...TWO_INKS, []]),
 				},
+				{ picture: "ball", size: between(0.3, 0.44), inks: [1] },
 			],
 		])();
 	}
 	const what = pick(["ball", "ring", "polygon", "ball"] as const);
 	const turned = whole(0, 119);
 	const apart = between(0.19, 0.25);
-	return single.slice(0, 3).map((color, i): TWanted => {
+	return [1, 2, 3].map((ink, i): TWanted => {
 		const angle = ((turned + i * 120) / 180) * Math.PI;
 		return {
 			picture: what === "ball" ? "polygon" : what,
@@ -402,16 +421,16 @@ const mixed: TDeals = ({ between, whole, pick, chance }, { single, double }) => 
 			x: thousandths(0.5 + Math.cos(angle) * apart * 0.62),
 			y: thousandths(0.5 + Math.sin(angle) * apart),
 			angle: what === "polygon" ? whole(0, 120) : 0,
-			color,
+			inks: [ink],
 			addsLight: true,
 		};
 	});
 };
 
 /** A picture on its way down the screen. */
-const rolled: TDeals = (throws, { double }) => {
+const rolled: TDeals = (throws) => {
 	const { between, whole, pick, chance } = throws;
-	const color = double.length > 0 && chance(0.4) ? pick(double) : null;
+	const inks = chance(0.4) ? pick(TWO_INKS) : [];
 	return pick<() => TWanted[]>([
 		() => [
 			{
@@ -420,13 +439,13 @@ const rolled: TDeals = (throws, { double }) => {
 				count: whole(3, 6),
 				angle: whole(-70, 70),
 				thickness: between(0.5, 0.9),
-				color,
+				inks,
 			},
 		],
 		() => [
 			{
 				...clockOf(throws),
-				color,
+				inks,
 			},
 		],
 		() => [
@@ -435,7 +454,7 @@ const rolled: TDeals = (throws, { double }) => {
 				size: between(0.74, 0.92),
 				x: between(0.4, 0.6),
 				thickness: 0.3,
-				color,
+				inks,
 			},
 		],
 		() => [
@@ -445,16 +464,15 @@ const rolled: TDeals = (throws, { double }) => {
 				stretch: 1.4,
 				count: whole(5, 8),
 				thickness: between(0.5, 1),
-				color,
+				inks,
 			},
 		],
 	])();
 };
 
 /** A picture that doesn't quite come through. */
-const torn: TDeals = (throws, { double }) => {
-	const { between, whole, chance, pick } = throws;
-	const color = double.length > 0 && chance(0.4) ? pick(double) : null;
+const torn: TDeals = ({ between, whole, chance, pick }) => {
+	const inks = chance(0.4) ? pick(TWO_INKS) : [];
 	return pick<() => TWanted[]>([
 		() => [
 			{ picture: "bars", size: 1.05, stretch: 3, count: 8, strength: 0.95 },
@@ -471,8 +489,11 @@ const torn: TDeals = (throws, { double }) => {
 		],
 		() => [
 			{
-				...clockOf(throws),
-				color,
+				picture: "cross",
+				size: between(0.8, 0.95),
+				thickness: between(0.5, 0.8),
+				angle: 45,
+				inks,
 			},
 		],
 		() => [
@@ -480,10 +501,10 @@ const torn: TDeals = (throws, { double }) => {
 				picture: "sun",
 				size: between(0.76, 0.92),
 				count: whole(5, 8),
-				color: double.at(0) ?? null,
+				inks,
 			},
 		],
-		() => [{ picture: "heart", size: between(0.76, 0.9), color }],
+		() => [{ picture: "heart", size: between(0.76, 0.9), inks }],
 	])();
 };
 
@@ -630,18 +651,25 @@ export const withScanlinesStyle = <T extends TThrown>(settings: T, variant: stri
 };
 
 /** What the pictures are dealt by. */
-type TDealtBy = Pick<TPatternOptions, "seed" | "variant" | "colors" | "scanlines">;
+type TDealtBy = Pick<TPatternOptions, "seed" | "variant" | "scanlines">;
 
 /** The pictures a seed puts on. */
 export const dealtPictures = (settings: TDealtBy): TScanlinesPicture[] =>
 	styleOf(settings.variant)
-		.deals(throwsOf(settings.seed * 7919 + 47), inksOf(settings))
+		.deals(throwsOf(settings.seed * 7919 + 47))
 		.slice(0, MOST_SCANLINES_PICTURES)
 		.map((picture, i) => ScanlinesPictureSchema.parse({ ...picture, id: `p${i + 1}` }));
 
 /** What's on the screen: somebody's own, or what the seed deals. */
 export const picturesIn = (settings: TDealtBy): TScanlinesPicture[] =>
 	settings.scanlines.dealsPictures ? dealtPictures(settings) : settings.scanlines.pictures;
+
+/** How many times over everything on the screen is drawn at the most, ghosts and all. */
+const MOST_LAID = 72;
+
+/** How many ghosts show over so many pictures, each of which every ghost lays again. */
+export const ghostsShownWith = (pictureCount: number) =>
+	Math.max(Math.floor(MOST_LAID / Math.max(pictureCount, 1)) - 1, 0);
 
 export type TScanlinesStroke = TScanlines["strokes"][number];
 
@@ -727,7 +755,6 @@ const NEW_PICTURES: Partial<Record<TScanlinesPicture["picture"], TWanted>> = {
 /** One more picture, at a place or in the middle. */
 export const newPicture = (settings: TDealtBy, id: string, what?: string): TScanlinesPicture => {
 	const picture = SCANLINES_PICTURES.find((one) => one === what) ?? "ring";
-	const { single } = inksOf(settings);
 	const count = picturesIn(settings).length;
 	return ScanlinesPictureSchema.parse({
 		size: 0.5,
@@ -735,7 +762,7 @@ export const newPicture = (settings: TDealtBy, id: string, what?: string): TScan
 		id,
 		picture,
 		// The first is in every stroke's light, and those after it take a color each.
-		color: count === 0 || single.length === 0 ? null : single[count % single.length],
+		inks: count === 0 ? [] : [(count % 3) + 1],
 	});
 };
 
@@ -763,9 +790,12 @@ export const scanlinesLook = <T extends TThrown>(
 ): T => {
 	const { between, pick, chance } = throwsOf(Math.floor(random() * 1e9));
 	const variant = pick(THROWN_STYLES);
-	const { sizes, colors: own } = styleOf(variant);
+	const { sizes, colors: own, screen: brought } = styleOf(variant);
+	// Red with green hanging under it is brown: those three go side by side.
+	const suited =
+		brought.strokeLayout === "over" ? sets.filter(({ colors }) => !isAlike(colors, TUBE)) : sets;
 	const screen = screenOfStyle(variant);
-	const colors = chance(0.42) || sets.length === 0 ? own : pick(sets).colors;
+	const colors = chance(0.42) || suited.length === 0 ? own : pick(suited).colors;
 	return {
 		...thrown,
 		variant,

@@ -118,7 +118,12 @@ import {
 import { ridgelinesIn, ridgelinesLook } from "./patternRidgelines";
 import { sashikoIn } from "./patternSashiko";
 import { scanlines as scanlinesIn } from "./patternScanlines";
-import { PICTURED_SCANLINES, scanlinesLook, withScanlinesStyle } from "./patternScanlinesLook";
+import {
+	lightsFrom,
+	PICTURED_SCANLINES,
+	scanlinesLook,
+	withScanlinesStyle,
+} from "./patternScanlinesLook";
 import {
 	bricksIn,
 	cellsIn,
@@ -1309,6 +1314,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Cold signal", colors: ["#03080f", "#7fe9ff", "#2a62ff", "#c45bff"] },
 			{ name: "Printed", colors: ["#f0eadd", "#d6402b", "#2f9d78", "#2a3fb0"] },
 		],
+		takesColors: lightsFrom,
 	},
 ];
 
