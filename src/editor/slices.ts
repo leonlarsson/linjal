@@ -8,9 +8,10 @@ import {
 	frameOfLaid,
 	type ICutPlan,
 	type IPlacedSlice,
+	isInOutline,
 	laidPattern,
 	onPicture,
-	placedSlice,
+	placedTight,
 	planCut,
 	SLICE_GAPS,
 	SlicePieceSchema,
@@ -316,6 +317,12 @@ const throwerOf = (seed: number) => {
 };
 type TThrower = ReturnType<typeof throwerOf>;
 
+/** Those of some worlds that weren't seen lately, or where that's none, all of them. */
+const orAll = (worlds: ISliceWorld[], seen: Set<ISliceWorld>) => {
+	const others = worlds.filter((one) => !seen.has(one));
+	return others.length > 0 ? others : worlds;
+};
+
 /** One of these, by what it's made of first, or the many of one kind would crowd out the rest. */
 const pickWorld = ({ random, pick }: TThrower, from: ISliceWorld[]): ISliceWorld => {
 	const textures = [...new Set(from.map((one) => one.texture))];
@@ -347,31 +354,46 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 	// An arc has many sides, and a few of them say as well where it is.
 	const every = Math.ceil(outline.length / MOST_SIDES);
 	const spots = outline.filter((_, index) => index % every === 0);
-	const sides = spots.map((from, index) => [from, spots[(index + 1) % spots.length]]);
+	// In plain numbers: it's asked for as a cut is drawn, at every move of the hand.
+	const sides = spots.map(([ax, ay], index) => {
+		const [bx, by] = spots[(index + 1) % spots.length];
+		const [wayX, wayY] = [bx - ax, by - ay];
+		return { ax, ay, wayX, wayY, long: Math.max(wayX * wayX + wayY * wayY, 1e-6) };
+	});
 	let best = { at: [left + wide / 2, top + high / 2] as TVec, room: 0 };
 	let mostSum = 0;
 	for (let index = 0; index < LOOKED * LOOKED; index++) {
-		const at: TVec = [
-			left + (((index % LOOKED) + 0.5) / LOOKED) * wide,
-			top + ((Math.floor(index / LOOKED) + 0.5) / LOOKED) * high,
-		];
-		const isIn = sides.reduce(
-			(is, [a, b]) =>
-				a[1] > at[1] !== b[1] > at[1] &&
-				at[0] < ((b[0] - a[0]) * (at[1] - a[1])) / (b[1] - a[1]) + a[0]
-					? !is
-					: is,
-			false,
-		);
-		if (!isIn) {
-			continue;
+		const x = left + (((index % LOOKED) + 0.5) / LOOKED) * wide;
+		const y = top + ((Math.floor(index / LOOKED) + 0.5) / LOOKED) * high;
+		// How far it is to the three nearest sides, for as long as that may still be the most.
+		let first = Number.POSITIVE_INFINITY;
+		let second = Number.POSITIVE_INFINITY;
+		let third = Number.POSITIVE_INFINITY;
+		let sum = Number.POSITIVE_INFINITY;
+		for (const { ax, ay, wayX, wayY, long } of sides) {
+			const share = Math.min(Math.max(((x - ax) * wayX + (y - ay) * wayY) / long, 0), 1);
+			const offX = x - (ax + wayX * share);
+			const offY = y - (ay + wayY * share);
+			const far = Math.sqrt(offX * offX + offY * offY);
+			if (far >= third) {
+				continue;
+			}
+			third = Math.max(far, second);
+			if (far < first) {
+				second = first;
+				first = far;
+			} else if (far < second) {
+				second = far;
+			}
+			// Along a band it's as roomy anywhere: the middle of it is where every side is far.
+			sum = first * 3 + second + third * 0.5;
+			if (sum <= mostSum) {
+				break;
+			}
 		}
-		const fars = sides.map(([a, b]) => farFromSide(at, a, b)).sort((one, other) => one - other);
-		// Along a band it's as roomy anywhere: the middle of it is where every side is far.
-		const sum = fars[0] * 3 + (fars[1] ?? 0) + (fars[2] ?? 0) * 0.5;
-		if (sum > mostSum) {
+		if (sum > mostSum && isInOutline(spots, [x, y])) {
 			mostSum = sum;
-			best = { at, room: fars[0] };
+			best = { at: [x, y], room: first };
 		}
 	}
 	return best;
@@ -499,11 +521,14 @@ const worldBeside = (
 	slice: TSlice,
 	beside: Pick<TSlicePiece, "pattern" | "color">[],
 	ground: TSliceGround,
-	{ wantsHero = thrower.random() < 0.55 }: { wantsHero?: boolean } = {},
+	{
+		wantsHero = thrower.random() < 0.55,
+		seen = new Set(),
+	}: { wantsHero?: boolean; seen?: Set<ISliceWorld> } = {},
 ): ISliceWorld => {
 	const there = slice.pieces.map(({ pattern }) => worldIn(pattern));
 	const textures = beside.map(textureOf);
-	const free = SLICE_WORLDS.filter(
+	const all = SLICE_WORLDS.filter(
 		(one) =>
 			!there.includes(one) &&
 			isFor(one, slice) &&
@@ -512,12 +537,17 @@ const worldBeside = (
 			!(one.texture === "city" && there.some((other) => other?.isBusy)) &&
 			!(one.isBusy && textures.includes("city")),
 	);
-	const goesWith = (some: TSliceTexture[]) =>
-		free.filter((one) => some.every((texture) => GOES_WITH[texture].includes(one.texture)));
-	const withAll = goesWith(textures);
-	const fits = withAll.length > 0 ? withAll : goesWith(textures.slice(0, 1));
+	const fitsIn = (free: ISliceWorld[]) => {
+		const goesWith = (some: TSliceTexture[]) =>
+			free.filter((one) => some.every((texture) => GOES_WITH[texture].includes(one.texture)));
+		const withAll = goesWith(textures);
+		return withAll.length > 0 ? withAll : goesWith(textures.slice(0, 1));
+	};
+	const unseen = fitsIn(all.filter((one) => !seen.has(one)));
+	// Better one that's been seen than one that doesn't go with the rest.
+	const fits = unseen.length > 0 ? unseen : fitsIn(all);
 	const best = fits.filter((one) => one.isHero === wantsHero);
-	const from = [best, fits, free, SLICE_WORLDS].find((ones) => ones.length > 0) ?? SLICE_WORLDS;
+	const from = [best, fits, all, SLICE_WORLDS].find((ones) => ones.length > 0) ?? SLICE_WORLDS;
 	return pickWorld(thrower, from);
 };
 
@@ -544,6 +574,8 @@ export const nextIn = (
 	pieceId: string,
 	seed: number,
 	chosen: ISliceWorld | null = null,
+	/** Those it passes over while there are others. */
+	seen = new Set<ISliceWorld>(),
 ): Omit<TSlicePiece, "id"> => {
 	const thrower = throwerOf(seed);
 	const chance = thrower.random();
@@ -561,7 +593,10 @@ export const nextIn = (
 	const isCrowded = beside.length > 1 && beside.every(({ pattern }) => worldIn(pattern)?.isHero);
 	const world =
 		chosen ??
-		worldBeside(thrower, slice, beside, ground, isCrowded ? { wantsHero: false } : undefined);
+		worldBeside(thrower, slice, beside, ground, {
+			...(isCrowded && { wantsHero: false }),
+			seen,
+		});
 	return pieceWith(world, paletteOf(slice), ground);
 };
 
@@ -582,7 +617,7 @@ export const cutThrough = (
 	const others = plan.of.map((_, at) => ({ ...next, id: idOf(at) }));
 	const cut = withCut(slice, idOf(-1), plan, others);
 	const made = new Set(others.map(({ id }) => id));
-	const opened = placedSlice(cut, () => 0).pieces.filter(({ piece }) => made.has(piece.id));
+	const opened = placedTight(cut).pieces.filter(({ piece }) => made.has(piece.id));
 	const largest = opened.reduce((one, other) =>
 		areaOf(other.outline) > areaOf(one.outline) ? other : one,
 	);
@@ -706,7 +741,7 @@ const idFrom = (slice: TSlice) => (at: number) =>
 /** The pieces framed anew, each for the outline it has now. */
 const framedAll = (slice: TSlice): TSlice => {
 	const outlines = new Map(
-		placedSlice(slice, () => 0).pieces.map(({ piece, outline }) => [piece.id, outline]),
+		placedTight(slice).pieces.map(({ piece, outline }) => [piece.id, outline]),
 	);
 	return {
 		...slice,
@@ -721,7 +756,7 @@ const framedAll = (slice: TSlice): TSlice => {
 const isAlikeAllOver = ({ subject, texture }: ISliceWorld) => !subject || texture === "flowers";
 
 /** What's seen through a window in the middle of a picture: a world with something in the middle of it. */
-const inWindow = (slice: TSlice, seed: number) => {
+const inWindow = (slice: TSlice, seed: number, lately: Set<ISliceWorld>) => {
 	const [round] = slice.pieces;
 	const ground = across(groundOf(round));
 	const seen = SLICE_WORLDS.filter(
@@ -731,11 +766,16 @@ const inWindow = (slice: TSlice, seed: number) => {
 			one[ground] &&
 			GOES_WITH[textureOf(round)].includes(one.texture),
 	);
-	return pieceWith(pickWorld(throwerOf(seed), seen), paletteOf(slice), ground);
+	return pieceWith(pickWorld(throwerOf(seed), orAll(seen, lately)), paletteOf(slice), ground);
 };
 
 /** One throw: a hero, cut once or twice, or null where a cut spoils it. */
-const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice | null => {
+const thrownSlice = (
+	thrower: TThrower,
+	size: TSliceSize,
+	gap: number,
+	seen: Set<ISliceWorld>,
+): TSlice | null => {
 	const { random, pick } = thrower;
 	const set = pick(SLICE_COLORS);
 	const layouts = LAYOUTS.filter(({ isForWide }) => !isForWide || size.width > size.height);
@@ -750,7 +790,7 @@ const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice |
 			(layout.hasWindow ? isAlikeAllOver(one) : one.isHero) &&
 			(!one.sets || one.sets.includes(set.id)),
 	);
-	const hero = pickWorld(thrower, heroes);
+	const hero = pickWorld(thrower, orAll(heroes, seen));
 	const ground: TSliceGround = hero.light && random() < 0.35 ? "light" : "dark";
 	let slice: TSlice = {
 		...size,
@@ -769,7 +809,9 @@ const thrownSlice = (thrower: TThrower, size: TSliceSize, gap: number): TSlice |
 		if (!plan) {
 			return null;
 		}
-		const next = layout.hasWindow ? inWindow(slice, seed) : undefined;
+		const next = layout.hasWindow
+			? inWindow(slice, seed, seen)
+			: nextIn(slice, plan.of[0], seed, null, seen);
 		slice = cutThrough(slice, plan, seed, { idOf: idFrom(slice), next });
 	}
 	return framedAll(slice);
@@ -784,12 +826,41 @@ const pairsIn = ({ pieces }: TSlice) => {
 	return ids.flatMap((one, at) => ids.slice(at + 1).map((other) => `${one}+${other}`));
 };
 
-/** A picture that's been seen lately has its first world in no throw for so many. */
-const RESTS = 4;
+/** A world that's been seen is in none of the next so many pictures, as long as there are others. */
+export const RESTS = 5;
+
+const seenIn = (lately: TSlice[]) =>
+	new Set(
+		lately
+			.slice(-RESTS)
+			.flatMap(({ pieces }) =>
+				pieces.map(({ pattern }) => worldIn(pattern)).filter((world) => world !== null),
+			),
+	);
 
 /**
- * A whole picture at random: the first throw whose cuts leave no slivers, and that puts no two worlds
- * together that a picture of `lately` had (the last of them last).
+ * How much of a picture was seen in one of `lately` (the last of them last): the share of it that's a
+ * world of the last few, and a little for each two that were together in any of them. 0 for none.
+ */
+export const seenAgain = (lately: TSlice[]) => {
+	const pairs = new Set(lately.flatMap(pairsIn));
+	const seen = seenIn(lately);
+	return (slice: TSlice) => {
+		const again = placedTight(slice).pieces.reduce((sum, { piece, outline }) => {
+			const world = worldIn(piece.pattern);
+			return world && seen.has(world) ? sum + areaOf(outline) : sum;
+		}, 0);
+		return (
+			again / (slice.width * slice.height) +
+			pairsIn(slice).filter((one) => pairs.has(one)).length * 0.01
+		);
+	};
+};
+
+/**
+ * A whole picture at random: the first throw whose cuts leave no slivers, with nothing in it that
+ * was seen in the last few of `lately`, and no two worlds together that any of it had. Where there's
+ * no such picture, the one where the least is seen again.
  */
 export const randomSlice = (
 	seed: number,
@@ -801,25 +872,30 @@ export const randomSlice = (
 ): TSlice => {
 	const thrower = throwerOf(seed);
 	const { random } = thrower;
-	const pairs = new Set(lately.flatMap(pairsIn));
-	const heroes = new Set(lately.slice(-RESTS).map(({ pieces }) => worldIn(pieces[0].pattern)));
-	const isNew = (slice: TSlice) =>
-		!heroes.has(worldIn(slice.pieces[0].pattern)) && !pairsIn(slice).some((one) => pairs.has(one));
+	const again = seenAgain(lately);
+	const seen = seenIn(lately);
 	const isComposed = random() < COMPOSED_SHARE;
-	let last: TSlice | null = null;
+	let best: { slice: TSlice; again: number } | null = null;
 	for (let at = 0; at < MOST_THROWS; at++) {
-		const thrown = isComposed
-			? composedSlice(Math.floor(random() * COMPOSED.length), size, {
-					gap,
-					flips: [random() < 0.5, random() < 0.5],
-				})
-			: thrownSlice(thrower, size, gap);
-		if (thrown && isNew(thrown)) {
+		const thrown =
+			isComposed && at < COMPOSED.length
+				? composedSlice(Math.floor(random() * COMPOSED.length), size, {
+						gap,
+						flips: [random() < 0.5, random() < 0.5],
+					})
+				: thrownSlice(thrower, size, gap, seen);
+		if (!thrown) {
+			continue;
+		}
+		const share = again(thrown);
+		if (share === 0) {
 			return thrown;
 		}
-		last = thrown ?? last;
+		if (!best || share < best.again) {
+			best = { slice: thrown, again: share };
+		}
 	}
-	return last ?? composedSlice(0, size, { gap });
+	return best?.slice ?? composedSlice(0, size, { gap });
 };
 
 /** A picture made by hand: what's in its pieces, each on which ground, and its cuts as a wide picture has them. */
@@ -1132,7 +1208,7 @@ export const inColors = (piece: TSlicePiece, colors: string[]): TSlicePiece =>
 
 /** The outline a piece has with no gap. */
 const outlineOf = (slice: TSlice, pieceId: string) =>
-	placedSlice(slice, () => 0).pieces.find(({ piece }) => piece.id === pieceId)?.outline ?? [];
+	placedTight(slice).pieces.find(({ piece }) => piece.id === pieceId)?.outline ?? [];
 
 /** A piece with another world behind it, framed for its outline, or none for a plain color. */
 export const withWorld = (
@@ -1150,7 +1226,7 @@ export const withWorld = (
 
 /** A piece with the pattern of the one it was cut from, in other colors, going on over the cut. */
 export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | null => {
-	const placed = placedSlice(slice, () => 0);
+	const placed = placedTight(slice);
 	const beside = neighborsOf(placed, piece.id).find(
 		(one) => one.piece.id !== piece.id && one.piece.pattern,
 	);
@@ -1160,7 +1236,7 @@ export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | n
 /** Another world behind a piece, that goes with what's round it. */
 export const anotherPiece = (slice: TSlice, piece: TSlicePiece, seed: number): TSlicePiece => {
 	const thrower = throwerOf(seed);
-	const placed = placedSlice(slice, () => 0);
+	const placed = placedTight(slice);
 	const round = neighborsOf(placed, piece.id)
 		.sort((one, other) => areaOf(other.outline) - areaOf(one.outline))
 		.map((one) => one.piece);

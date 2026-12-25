@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef } from "react";
+import { memo, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 
 import type { TSlice, TSlicePiece } from "#/doc/slice";
 import {
@@ -44,13 +44,23 @@ interface IPieceTileProps {
 	/** The one Tab stops at. */
 	isStop?: boolean;
 	onPick: () => void;
+	/** What the tile is scrolled along with, or none where it's always in view. */
+	scroller?: RefObject<HTMLElement | null>;
 }
 
 /** A pattern as cloth on the shelf: what makes it itself, in the picture's colors. */
-export const PieceTile = ({ name, piece, isPicked, isStop = true, onPick }: IPieceTileProps) => {
+export const PieceTile = ({
+	name,
+	piece,
+	isPicked,
+	isStop = true,
+	onPick,
+	scroller,
+}: IPieceTileProps) => {
 	const tile = useRef<HTMLButtonElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const picture = useThumb(piece, useIsNear(tile));
+	const isNear = useIsNear(tile, scroller);
+	const picture = useThumb(piece, isNear);
 	useLayoutEffect(() => {
 		const context = canvas.current?.getContext("2d");
 		// Those that are waited for keep the picture they had.
@@ -74,7 +84,7 @@ export const PieceTile = ({ name, piece, isPicked, isStop = true, onPick }: IPie
 				TILE.height,
 			);
 		}
-	}, [picture, piece]);
+	}, [picture, piece, isNear]);
 	// The one in hand is on the shelf where it can be seen.
 	useEffect(() => {
 		if (isPicked) {
@@ -90,7 +100,10 @@ export const PieceTile = ({ name, piece, isPicked, isStop = true, onPick }: IPie
 			tabIndex={isStop ? undefined : -1}
 			onPick={onPick}
 		>
-			<canvas ref={canvas} className={styles.picture} width={TILE.width} height={TILE.height} />
+			<span className={styles.picture}>
+				{/* Every canvas on the page is looked at again for each frame of a cut that's drawn. */}
+				{isNear && <canvas ref={canvas} width={TILE.width} height={TILE.height} />}
+			</span>
 		</PictureTile>
 	);
 };
@@ -101,12 +114,19 @@ interface ISliceShelfProps {
 	piece: TSlicePiece | null;
 	chosen: ISliceWorld | null;
 	onChoose: (world: ISliceWorld | null) => void;
-	onChange: (slice: TSlice) => void;
+	/** Given what's to change, as the picture may be another by the time these tiles know of it. */
+	onChange: (change: (now: TSlice) => TSlice) => void;
 }
 
 /** Every pattern there is, in the picture's colors: for the piece that's picked, or for the next cut. */
 const Shelf = ({ slice, piece, chosen, onChoose, onChange }: ISliceShelfProps) => {
 	const shelf = useRef<HTMLDivElement>(null);
+	/** The piece as it is now, with a pattern of the shelf's. */
+	const change = (inIt: (now: TSlice, piece: TSlicePiece) => TSlicePiece) =>
+		onChange((now) => {
+			const there = now.pieces.find(({ id }) => id === piece?.id);
+			return there ? withPiece(now, inIt(now, there)) : now;
+		});
 	const colors = colorSetIn(slice)?.id ?? colorsOfSlice(slice).join();
 	const colorsBefore = useRef(colors);
 	if (colorsBefore.current !== colors) {
@@ -144,34 +164,37 @@ const Shelf = ({ slice, piece, chosen, onChoose, onChange }: ISliceShelfProps) =
 		>
 			{piece && (
 				<PieceTile
+					scroller={shelf}
 					name="Plain color"
 					piece={withWorld(slice, piece, null)}
 					isPicked={isPlain}
 					isStop={isPlain}
-					onPick={() => onChange(withPiece(slice, withWorld(slice, piece, null)))}
+					onPick={() => change((now, there) => withWorld(now, there, null))}
 				/>
 			)}
 
 			{matched && (
 				<PieceTile
+					scroller={shelf}
 					name="Goes on from the piece beside it"
 					piece={matched}
 					isPicked={isMatched}
 					isStop={false}
-					onPick={() => onChange(withPiece(slice, matched))}
+					onPick={() => change(() => matched)}
 				/>
 			)}
 
 			{worlds.map((world) => (
 				<PieceTile
 					key={world.id}
+					scroller={shelf}
 					name={world.name}
 					piece={pieceIn(slice, world, piece ? groundOf(piece) : "dark")}
 					isPicked={world === now && !isMatched}
 					isStop={world === stopsAt && !isPlain}
 					onPick={() => {
 						if (piece) {
-							onChange(withPiece(slice, withWorld(slice, piece, world)));
+							change((now, there) => withWorld(now, there, world));
 						} else {
 							onChoose(world === chosen ? null : world);
 						}

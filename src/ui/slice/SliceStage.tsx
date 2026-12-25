@@ -10,7 +10,9 @@ import {
 } from "react";
 
 import {
+	areaOf,
 	bulgeOf,
+	changedPieces,
 	FRAME_SIDE,
 	frameOfLaid,
 	hasNoSliver,
@@ -21,16 +23,15 @@ import {
 	laidPattern,
 	PIECES_OFFERED,
 	pieceAt,
-	placedSlice,
-	planCut,
+	placedOnce,
+	planningCut,
 	shapeOfBulge,
 	type TCutShape,
 	type TSlice,
-	type TSliceCut,
 	withCutAt,
 	withoutCut,
 } from "#/doc/slice";
-import { circleOf, courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
+import { courseOf, LEAST_BULGE, MOST_BULGE } from "#/doc/sliceCourse";
 import { type IPinchStart, pinchedTo, spanOf, wheelAsks } from "#/editor/pinch";
 import { type IStroke, strokeOf } from "#/editor/sliceStroke";
 import { cutThrough, nameOfPiece, nextIn, withPiece } from "#/editor/slices";
@@ -44,7 +45,6 @@ import {
 	degToRad,
 	distance,
 	dot,
-	lerp,
 	lerpVec,
 	normalize,
 	scale,
@@ -53,15 +53,18 @@ import {
 } from "#/lib/math";
 import {
 	drawSlice,
+	hearPictures,
 	type ISlicePlace,
-	isDrawnSharp,
-	prepare,
-	traceOutline,
-	useSlicePictures,
+	isInSlice,
+	isShownFine,
+	wantPictures,
 } from "#/render/sliceDraw";
 
 import { useArrows } from "../kit";
-import type { usePictureView } from "../usePictureView";
+import type { IPicturePlace, usePictureView } from "../usePictureView";
+
+import { drawOver, SliceOver } from "./SliceOver";
+import { aheadOf, drawOpening, type IOpening, openingOf, PARTING_MS, tipAt } from "./sliceOpening";
 
 import styles from "./SliceStage.module.css";
 
@@ -89,14 +92,16 @@ const BENDS: TCutShape[] = [
 	{ kind: "bent", bulge: -0.2 },
 	{ kind: "round" },
 ];
-/** How far a cut opens behind the pointer, as a share of the shorter side, and how steeply from its tip. */
-const OPENING = 0.2;
-const OPENING_STEEP = 0.5;
-/** Let go, it opens all the way in so long, in ms, */
-const OPENED_MS = 300;
-/** while its sides part, as far as this share of the shorter side, and settle. */
-const PARTING = 0.034;
-const PARTING_MS = 760;
+/** How many pixels to a px the picture has as it rests, at the most, and while something moves in it. */
+const SHARPEST = 2;
+const SHARPEST_MOVING = 1.25;
+export const sharpnessOf = (density = 1) => Math.min(density || 1, SHARPEST);
+/** How long what moved takes to become what stays, in ms. */
+const RESTED_MS = 180;
+/** How long a line is looked for in one frame, in ms: what's left of it waits for the next. */
+const PLANNING_MS = 4;
+/** And as the hand lets go. */
+const LAST_PLANNING_MS = 12;
 /** How much larger a pattern may be sized by hand than it's made. */
 const LARGEST_SCALE = 8;
 /** How long the wheel rests before what it sized is a step to undo, in ms. */
@@ -123,8 +128,12 @@ interface ISliceStageProps {
 	/** The picture's view, and the element it's shown in. */
 	view: ReturnType<typeof usePictureView>;
 	stage: RefObject<HTMLDivElement | null>;
+	/** Asked by the view to draw the picture where a pinch has it. */
+	drawsPinch: RefObject<(place: IPicturePlace) => void>;
 	/** What the next cut opens goes by this, or is the one that's chosen. */
 	seed: number;
+	/** And what the one after that opens by this. */
+	seedAfter: number;
 	chosen: ISliceWorld | null;
 	/** Heard of by the view before it zooms: true when a piece's pattern has taken the wheel. */
 	wheel: RefObject<(event: WheelEvent) => boolean>;
@@ -176,62 +185,39 @@ const middleOf = ({ ends, shape }: Pick<IPlacedCut, "ends" | "shape">) =>
 
 /** Ids for a cut that's only being drawn, and what comes on its other side. */
 const NEXT_ID = "next";
+const LATER_ID = "later";
 
-/** A cut that opens: the picture before it, with it, and how far along its line the knife is. */
-interface IOpening {
-	before: TSlice;
-	after: TSlice;
-	cutId: string;
-	/** Its line from where the hand began, and which side of that is new: its right for 1. */
-	line: TLine;
-	shape: TCutShape;
-	side: 1 | -1;
-	/** How far along the line the tip is, in the picture's px. */
-	tip: number;
-	/** Since when it's let go, or null while it's drawn. */
-	since: number | null;
+/** What's in someone's hand, which only the stage knows until it's let go. */
+interface IInHand {
+	/** The line that's being drawn, in the picture's px, and what it was last found to cut. */
+	stroke: IStroke | null;
+	found: IFound | null;
+	/** The search for what it cuts now, which goes on from frame to frame. */
+	search: { draft: IStroke; steps: ReturnType<typeof planningCut> } | null;
+	/** The picture as a cut or a pattern that's moved has it. */
+	slice: TSlice | null;
+	/** Where a pinch has the picture. */
+	place: IPicturePlace | null;
+	/** Where the pointer last was, for the frame to come. */
+	moved: { at: TVec; shiftKey: boolean } | null;
+	/** Whether it has gone far enough to be more than a press. */
+	isUnderWay: boolean;
 }
 
-/** What a cut runs along from its other end. */
-const reversed = (shape: TCutShape): TCutShape =>
-	shape.kind === "bent" ? { ...shape, bulge: -shape.bulge } : shape;
+interface IFound {
+	draft: IStroke;
+	plan: ICutPlan | null;
+	opening: IOpening | null;
+}
 
-/** Up quickly and slowly to rest. */
-const settling = (share: number) => 1 - (1 - share) ** 3;
-
-/** How far a cut's sides are apart so long after it's made, beside how far they part at the most. */
-const partingAt = (seconds: number) => 1.55 * Math.exp(-7 * seconds) * Math.sin(15 * seconds);
-
-const BLADE_STEPS = 40;
-/** How much of a window is open before it's let go. */
-const WINDOW_OPENING = 0.93;
-
-/** The circle a round cut is. */
-const windowIn = ([from, to]: TLine) => ({
-	middle: lerpVec(from, to, 0.5),
-	radius: distance(from, to) / 2,
-});
-
-/**
- * The part of a picture a cut has opened: like cloth behind the scissors, a point at the tip and
- * wider the further behind it. `past` is how much of the near side is in it too, for the gap.
- */
-const openedArea = (
-	{ line, shape, side, tip }: IOpening,
-	{ open, steep, past }: { open: number; steep: number; past: number },
-	before: number,
-): TVec[] => {
-	const course = courseOf(line, bulgeOf(shape));
-	const spots = Array.from({ length: BLADE_STEPS + 1 }, (_, at) => {
-		const behind = ((tip + before) * at * at) / (BLADE_STEPS * BLADE_STEPS);
-		const wide = open * (1 - Math.exp((-steep * behind) / open));
-		const [x, y] = course.wayAt(tip - behind);
-		return { on: course.at(tip - behind), across: [-y * side, x * side] as TVec, wide };
-	});
-	return [
-		...spots.map(({ on, across, wide }) => add(on, scale(across, wide))),
-		...spots.map(({ on, across, wide }) => sub(on, scale(across, Math.min(wide, past)))).reverse(),
-	];
+const EMPTY: IInHand = {
+	stroke: null,
+	found: null,
+	search: null,
+	slice: null,
+	place: null,
+	moved: null,
+	isUnderWay: false,
 };
 
 /**
@@ -243,8 +229,10 @@ const openedArea = (
 export const SliceStage = ({
 	slice,
 	view: { room, view, zoom, left, top, moveTo, placeOf: inStage, fingers },
+	drawsPinch,
 	stage,
 	seed,
+	seedAfter,
 	chosen,
 	wheel,
 	picked,
@@ -254,48 +242,67 @@ export const SliceStage = ({
 	onShown,
 	onSay,
 }: ISliceStageProps) => {
-	const canvas = useRef<HTMLCanvasElement>(null);
+	/** The picture as it rests, and over it only what moves, coarser and quicker to draw. */
+	const still = useRef<HTMLCanvasElement>(null);
+	const moving = useRef<HTMLCanvasElement>(null);
+	const over = useRef<SVGSVGElement>(null);
 	const gesture = useRef<TGesture | null>(null);
-	/** The line being drawn, or the one the arrow keys move, in the picture's px. */
-	const [stroke, setStroke] = useState<IStroke | null>(null);
+	const hand = useRef<IInHand>(EMPTY);
+	const take = (more: Partial<IInHand>) => {
+		hand.current = { ...hand.current, ...more };
+	};
+	/** The line the arrow keys move. */
 	const [keyLine, setKeyLine] = useState<(IStroke & { cutId: string | null }) | null>(null);
-	/** The picture as a cut that's moved has it, until it's let go. */
-	const [inHand, setInHand] = useState<TSlice | null>(null);
 	const [hovered, setHovered] = useState<string | null>(null);
 	const [pieceUnder, setPieceUnder] = useState<string | null>(null);
-	useSlicePictures();
 	const short = Math.min(slice.width, slice.height);
-	const sharpness = Math.min(window.devicePixelRatio || 1, 2);
-	const place = useMemo<ISlicePlace>(
-		() => ({ x: left * sharpness, y: top * sharpness, scale: zoom * sharpness }),
-		[left, top, zoom, sharpness],
-	);
+	const density = window.devicePixelRatio || 1;
+	const sharpness = sharpnessOf(density);
+	const isFull = slice.pieces.length >= PIECES_OFFERED;
+	const placed = placedOnce(slice);
+	const placeAt = (at: IPicturePlace, by: number): ISlicePlace => ({
+		x: at.left * by,
+		y: at.top * by,
+		scale: at.zoom * by,
+	});
 
-	// What a cut would open is made before there's a hand on the picture: small for every piece it may
-	// start in, and as sharp as it'll be for the one the pointer is over.
+	// What a cut would open is made before there's a hand on the picture: for every piece it may start
+	// in, first the one the pointer is over or else the largest, and then what the cut after may.
 	const nexts = useMemo(
 		() => new Map(slice.pieces.map(({ id }) => [id, nextIn(slice, id, seed, chosen)])),
 		[slice, seed, chosen],
 	);
-	const likeliest = pieceUnder ?? slice.pieces[0].id;
-	useEffect(() => {
-		if (slice.pieces.length < PIECES_OFFERED) {
-			const sharp = nexts.get(likeliest);
-			if (sharp) {
-				prepare(sharp, (place.scale * short) / FRAME_SIDE);
-			}
-			for (const next of nexts.values()) {
-				prepare(next);
-			}
-		}
-	}, [nexts, likeliest, slice, place, short]);
-
-	/** The cut that's being drawn. */
-	const draft: IStroke | null = stroke ?? (keyLine && !keyLine.cutId ? keyLine : null);
-	const plan = useMemo<ICutPlan | null>(
-		() => draft && planCut(slice, ...draft.line, { shape: draft.shape }),
-		[slice, draft],
+	const largest = placed.pieces.reduce((one, other) =>
+		areaOf(other.outline) > areaOf(one.outline) ? other : one,
 	);
+	const likeliest = nexts.has(pieceUnder ?? "") ? (pieceUnder as string) : largest.piece.id;
+	const shownScale = zoom * sharpness;
+	useEffect(() => {
+		ask();
+		wantPictures(
+			"shown",
+			placed.pieces
+				.filter(({ outline }) => outline.length > 2)
+				.map(({ piece, laid }) => ({ piece, scale: laid.scale * shownScale })),
+		);
+		const next = isFull ? undefined : nexts.get(likeliest);
+		if (!next) {
+			wantPictures("next", []);
+			wantPictures("later", []);
+			return;
+		}
+		const others = [...nexts].filter(([id]) => id !== likeliest);
+		wantPictures("next", [
+			{ piece: next, scale: (shownScale * short) / FRAME_SIDE },
+			...others.map(([, piece]) => ({ piece })),
+		]);
+		const after = { ...slice, pieces: [...slice.pieces, { ...next, id: LATER_ID }] };
+		wantPictures(
+			"later",
+			[likeliest, LATER_ID].map((id) => ({ piece: nextIn(after, id, seedAfter) })),
+		);
+	}, [slice, placed, nexts, likeliest, seedAfter, shownScale, short, isFull]);
+
 	/** The piece a stroke began in, whose other side is what opens however far it goes on. */
 	const beganIn = useRef<string | null>(null);
 	const nextFor = ({ of, shape }: ICutPlan) =>
@@ -304,138 +311,278 @@ export const SliceStage = ({
 				? beganIn.current
 				: of[0],
 		);
-	const next =
-		plan &&
-		cutThrough(slice, plan, seed, { idOf: (at) => `${NEXT_ID}${at + 1}`, next: nextFor(plan) });
-	const shown = inHand ?? slice;
-	const isFull = slice.pieces.length >= PIECES_OFFERED;
-	const placed = useMemo(() => placedSlice(shown), [shown]);
-
-	/** A cut's opening, from the stroke that makes it. */
-	const openingOf = (after: TSlice, [from, to]: TLine): IOpening | null => {
-		const cut = after.cuts[after.cuts.length - 1];
-		const placedCut = placedSlice(after, () => 0).cuts.find((one) => one.cut.id === cut.id);
-		if (!placedCut) {
-			return null;
+	/** What a line cuts, as far as that's found within so many ms; what was found before, until it is. */
+	const find = (draft: IStroke, within = Number.POSITIVE_INFINITY): IFound | null => {
+		const { found } = hand.current;
+		if (found?.draft === draft) {
+			return found;
 		}
-		const { ends, shape } = placedCut;
-		const isAlong = dot(sub(ends[1], ends[0]), sub(to, from)) >= 0;
-		const own: TLine = isAlong ? ends : [ends[1], ends[0]];
-		const tip = dot(sub(to, own[0]), normalize(sub(own[1], own[0])));
-		return {
-			before: slice,
-			after,
-			cutId: cut.id,
-			line: own,
-			shape: isAlong ? shape : reversed(shape),
-			side: isAlong ? 1 : -1,
-			tip: Math.max(tip, 1),
-			since: null,
+		const from = performance.now();
+		const search = hand.current.search ?? {
+			draft,
+			steps: planningCut(slice, ...draft.line, { shape: draft.shape }),
 		};
+		if (within === Number.POSITIVE_INFINITY && search.draft !== draft) {
+			take({ search: null });
+			return find(draft);
+		}
+		let step = search.steps.next();
+		while (!step.done && performance.now() - from < within) {
+			step = search.steps.next();
+		}
+		if (!step.done) {
+			take({ search });
+			return found;
+		}
+		const plan = step.value;
+		const after =
+			plan &&
+			cutThrough(slice, plan, seed, { idOf: (at) => `${NEXT_ID}${at + 1}`, next: nextFor(plan) });
+		const opening = after && openingOf(after, search.draft.line);
+		take({ search: null, found: { draft: search.draft, plan, opening } });
+		return hand.current.found;
 	};
-	const drawing = next && draft && openingOf(next, draft.line);
 
 	/** The cut that was just made, until it's open and its sides have settled. */
-	const made = useRef<IOpening | null>(null);
-	const paint = useRef<(now: number) => void>(() => {});
-	paint.current = (now) => {
-		const context = canvas.current?.getContext("2d");
-		if (!canvas.current || !context || room.width === 0) {
-			return;
+	const made = useRef<{ opening: IOpening; since: number } | null>(null);
+	const frame = useRef(0);
+	/** What's on the canvas that stays, so it's only drawn when that's another. */
+	const stays = useRef({ slice: null as TSlice | null, place: "", isStale: false });
+	const fading = useRef<Animation | null>(null);
+
+	/** A canvas as large as the room, so many pixels to a px, ready to be drawn on. */
+	const contextOf = ({ current }: RefObject<HTMLCanvasElement | null>, by: number) => {
+		const context = current?.getContext("2d");
+		if (!current || !context) {
+			return null;
 		}
-		const [width, height] = [room.width, room.height].map((side) => Math.round(side * sharpness));
-		if (canvas.current.width !== width || canvas.current.height !== height) {
-			canvas.current.width = width;
-			canvas.current.height = height;
+		const [width, height] = [room.width, room.height].map((side) => Math.round(side * by));
+		if (current.width !== width || current.height !== height) {
+			current.width = width;
+			current.height = height;
 		}
 		context.setTransform(1, 0, 0, 1, 0, 0);
 		context.clearRect(0, 0, width, height);
-		if (made.current && made.current.after !== shown) {
-			made.current = null;
-		}
-		const opening = made.current ?? drawing;
-		if (!opening) {
-			drawSlice(context, shown, place, { placed });
-			return;
-		}
-		const { after, before, cutId, line: own, shape, tip, since } = opening;
-		const seconds = since === null ? 0 : (now - since) / 1000;
-		const share = settling(clamp((seconds * 1000) / OPENED_MS, 0, 1));
-		const gapOf = ({ id }: TSliceCut) =>
-			Math.max(after.gap + (id === cutId && since !== null ? partingAt(seconds) * PARTING : 0), 0) *
-			short;
-		const parted = placedSlice(after, gapOf);
-		const drawAfter = () =>
-			drawSlice(context, after, place, {
-				placed: parted,
-				hasGap: after.gap > 0 || since !== null,
-			});
-		if (share >= 1) {
-			drawAfter();
-			return;
-		}
-		const far = Math.hypot(after.width, after.height);
-		drawSlice(context, before, place);
-		context.save();
-		const past = gapOf(after.cuts[after.cuts.length - 1]);
-		const { middle, radius } = windowIn(own);
-		const area =
-			shape.kind === "round"
-				? circleOf(middle, radius * lerp(WINDOW_OPENING, 1, share) + past)
-				: openedArea(
-						{ ...opening, tip: lerp(tip, distance(...own) + far, share) },
-						{
-							open: lerp(OPENING * short, far * 1.5, share),
-							steep: lerp(OPENING_STEEP, 5, share),
-							past,
-						},
-						// On past where it began, or a side of the picture that's aslant would keep a corner of it.
-						short,
-					);
-		traceOutline(context, area, place);
-		context.clip();
-		drawAfter();
-		context.restore();
+		return context;
 	};
-	const frame = useRef(0);
-	const play = (opening: IOpening) => {
+	const movingSharpness = Math.min(density, SHARPEST_MOVING);
+	/** The canvas over it, with nothing on it. */
+	const startMoving = (by = movingSharpness) => {
+		const context = contextOf(moving, by);
+		if (context && moving.current) {
+			fading.current?.cancel();
+			fading.current = null;
+			moving.current.hidden = false;
+		}
+		return context;
+	};
+	/** Puts it away softly, over the picture that stays, so that comes up without a jump. */
+	const putAway = () => {
+		const canvas = moving.current;
+		if (!canvas || canvas.hidden || fading.current) {
+			return;
+		}
 		if (prefersCalm()) {
+			canvas.hidden = true;
 			return;
 		}
-		const since = performance.now();
-		made.current = { ...opening, since };
-		const step = (now: number) => {
-			if (made.current && now - since > PARTING_MS) {
-				made.current = null;
-			}
-			paint.current(now);
-			if (made.current) {
-				frame.current = requestAnimationFrame(step);
-			}
+		const fade = canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: RESTED_MS,
+			easing: "ease-out",
+			fill: "forwards",
+		});
+		fading.current = fade;
+		fade.onfinish = () => {
+			canvas.hidden = true;
+			fade.cancel();
+			fading.current = null;
 		};
-		cancelAnimationFrame(frame.current);
-		frame.current = requestAnimationFrame(step);
 	};
-	useEffect(() => () => cancelAnimationFrame(frame.current), []);
-	useLayoutEffect(() => {
-		paint.current(performance.now());
-	});
-	const isShown = room.width > 0 && isDrawnSharp(shown, place.scale, placed);
-	useEffect(() => {
-		if (isShown) {
+	const viewed: IPicturePlace = { left, top, zoom };
+	const placeNow = [left, top, zoom, room.width, room.height].join();
+	const isThere = () => stays.current.slice === slice && stays.current.place === placeNow;
+	const drawStill = () => {
+		const context = contextOf(still, sharpness);
+		if (context) {
+			drawSlice(context, slice, placeAt(viewed, sharpness), { placed });
+			stays.current = { slice, place: placeNow, isStale: false };
+		}
+	};
+	/** The picture as it rests, as fine as it's looked at. */
+	const rest = () => {
+		if (isThere() && stays.current.isStale && moving.current?.hidden && still.current) {
+			// Finer pictures of what's there come up through it.
+			startMoving(sharpness)?.drawImage(still.current, 0, 0);
+		}
+		if (!isThere() || stays.current.isStale) {
+			drawStill();
+		}
+		if (still.current) {
+			still.current.style.visibility = "";
+		}
+		putAway();
+		if (isShownFine(slice)) {
 			onShown();
 		}
-	}, [isShown, onShown]);
+	};
+
+	const paint = useRef<(now: number) => void>(() => {});
+	paint.current = (now) => {
+		if (room.width === 0) {
+			return;
+		}
+		follow();
+		const { stroke, slice: held, place: pinched } = hand.current;
+		const draft = stroke ?? (keyLine && !keyLine.cutId ? keyLine : null);
+		if (made.current && (now - made.current.since > PARTING_MS || draft || held || pinched)) {
+			made.current = null;
+		}
+		const at = pinched ?? viewed;
+		const found = draft && find(draft, stroke ? PLANNING_MS : undefined);
+		if (made.current) {
+			const context = startMoving();
+			const { opening, since } = made.current;
+			if (context) {
+				drawOpening(context, opening, placeAt(at, movingSharpness), Math.max(now - since, 0));
+			}
+			ask();
+		} else if (found?.opening && draft) {
+			const { opening } = found;
+			// What's round it is there already, unless that was cut a moment ago.
+			if (!isThere()) {
+				drawStill();
+			}
+			const context = startMoving();
+			if (context) {
+				const tip = tipAt(opening.line, draft.line[1]);
+				drawOpening(context, { ...opening, tip }, placeAt(at, movingSharpness), null);
+			}
+		} else if (held) {
+			if (!isThere()) {
+				drawStill();
+			}
+			const context = startMoving();
+			if (context) {
+				const now = placedOnce(held);
+				const only = changedPieces(placed, now);
+				drawSlice(context, held, placeAt(at, movingSharpness), {
+					placed: now,
+					isMoving: true,
+					only,
+				});
+			}
+		} else if (pinched) {
+			const context = startMoving();
+			if (context && still.current) {
+				drawSlice(context, slice, placeAt(at, movingSharpness), { placed, isMoving: true });
+				still.current.style.visibility = "hidden";
+			}
+		} else {
+			rest();
+		}
+		if (draft && hand.current.found?.draft !== draft) {
+			ask();
+		}
+		drawOverIt(at, held ?? slice, draft, found);
+	};
+	/** Has it drawn in the next frame, once however much happens until then. */
+	const ask = () => {
+		if (!frame.current) {
+			frame.current = requestAnimationFrame((now) => {
+				frame.current = 0;
+				paint.current(now);
+			});
+		}
+	};
+	useEffect(() => () => cancelAnimationFrame(frame.current), []);
+	drawsPinch.current = (place) => {
+		take({ place });
+		paint.current(performance.now());
+	};
+	useLayoutEffect(() => {
+		// What was let go is the page's now.
+		if (!gesture.current && !wheeled.current && !keyLine) {
+			take({ slice: null });
+		}
+		if (made.current && made.current.opening.after !== slice) {
+			made.current = null;
+		}
+		paint.current(performance.now());
+	});
+	const heard = useRef<(key: string) => void>(() => {});
+	heard.current = (key) => {
+		if (isInSlice(slice, key)) {
+			stays.current.isStale = true;
+		}
+		// Not while something moves: it changes to the finer one once that's at rest.
+		if (gesture.current?.kind !== "press") {
+			ask();
+		}
+	};
+	useEffect(() => hearPictures((key) => heard.current(key)), []);
 
 	const onPicture = ([x, y]: TVec): TVec => [(x - left) / zoom, (y - top) / zoom];
 	const inRoom = ([x, y]: TVec): TVec => [left + x * zoom, top + y * zoom];
 
-	const pickedPiece =
-		picked?.kind === "piece"
-			? placed.pieces.find(({ piece }) => piece.id === picked.id)
-			: undefined;
+	const pickedIn = (from: IPlacedPiece[]) =>
+		picked?.kind === "piece" ? from.find(({ piece }) => piece.id === picked.id) : undefined;
+	/** As it lies now, in someone's hand or not. */
+	const pickedPiece = () => pickedIn(placedOnce(hand.current.slice ?? slice).pieces);
+	const pickedNow = pickedIn(placed.pieces);
 	const isOnPicked = (at: TVec) =>
-		pickedPiece && pieceAt(placed, onPicture(at))?.id === pickedPiece.piece.id;
+		pickedNow && pieceAt(placed, onPicture(at))?.id === pickedNow.piece.id;
+
+	/** The lines and outlines over the picture. */
+	const drawOverIt = (
+		at: IPicturePlace,
+		shown: TSlice,
+		draft: IStroke | null,
+		found: IFound | null,
+	) => {
+		if (!over.current) {
+			return;
+		}
+		const toRoom = ([x, y]: TVec): TVec => [at.left + x * at.zoom, at.top + y * at.zoom];
+		const { pieces, cuts } = placedOnce(shown);
+		const outline = draft ? undefined : pickedIn(pieces)?.outline;
+		const held = gesture.current;
+		const heldId =
+			keyLine?.cutId ??
+			(held && "cutId" in held && held.kind !== "press"
+				? held.cutId
+				: picked?.kind === "cut"
+					? picked.id
+					: hovered);
+		const cut = draft ? undefined : cuts.find((one) => one.cut.id === heldId);
+		const isStroke = hand.current.stroke !== null;
+		const opening = found?.opening;
+		/** A line by the keys, or one that cuts nothing, is seen whole. */
+		const wholeOf = (): TVec[] | null => {
+			if (opening) {
+				return isStroke ? null : aheadOf(opening, 0);
+			}
+			return draft && (isStroke || draft.shape.kind === "straight") ? draft.line : null;
+		};
+		const whole = wholeOf();
+		drawOver(over.current, {
+			piece: outline && outline.length > 2 ? outline.map(toRoom) : null,
+			cut: cut
+				? {
+						path: cut.path.map(toRoom),
+						ends: cut.ends.map(toRoom) as TLine,
+						middle:
+							cut.cut.id === picked?.id && cut.shape.kind !== "round" && isRoomy(cut)
+								? toRoom(middleOf(cut))
+								: null,
+					}
+				: whole && { path: whole.map(toRoom), ends: null, middle: null },
+			ahead:
+				opening && draft && isStroke
+					? aheadOf(opening, tipAt(opening.line, draft.line[1])).map(toRoom)
+					: null,
+		});
+	};
+
 	/** The picture with a piece's pattern lying elsewhere, as near to that as still fills the piece. */
 	const withLaid = ({ piece, seated }: IPlacedPiece, laid: ILaidPattern) => {
 		const kept = laidPattern({ ...piece, frame: frameOfLaid(laid, piece, slice) }, seated, slice);
@@ -460,9 +607,9 @@ export const SliceStage = ({
 	const settle = () => {
 		if (wheeled.current) {
 			window.clearTimeout(wheeled.current.rests);
-			onChange(wheeled.current.slice);
+			const { slice: sized } = wheeled.current;
 			wheeled.current = null;
-			setInHand(null);
+			onChange(sized);
 		}
 	};
 	const settleNow = useRef(settle);
@@ -473,21 +620,23 @@ export const SliceStage = ({
 			slice: next,
 			rests: window.setTimeout(() => settleNow.current(), WHEEL_RESTS),
 		};
-		setInHand(next);
+		take({ slice: next });
+		ask();
 	};
 	useEffect(() => () => window.clearTimeout(wheeled.current?.rests), []);
 	wheel.current = (event) => {
 		const at = inStage(event);
-		if (!pickedPiece?.piece.pattern || gesture.current || !isOnPicked(at)) {
+		const now = pickedPiece();
+		if (!now?.piece.pattern || gesture.current || !isOnPicked(at)) {
 			return false;
 		}
 		const asked = wheelAsks(event);
 		if ("zoomBy" in asked) {
-			hold(sizedBy(pickedPiece, asked.zoomBy, onPicture(at)));
+			hold(sizedBy(now, asked.zoomBy, onPicture(at)));
 		} else {
-			const { x, y, scale: now } = pickedPiece.laid;
+			const { x, y, scale: size } = now.laid;
 			const [dx, dy] = asked.moveBy;
-			hold(withLaid(pickedPiece, { x: x + dx / zoom, y: y + dy / zoom, scale: now }));
+			hold(withLaid(now, { x: x + dx / zoom, y: y + dy / zoom, scale: size }));
 		}
 		return true;
 	};
@@ -589,8 +738,8 @@ export const SliceStage = ({
 			gesture.current = { kind: "line", from: at, cutId: cut.cut.id, line: cut.ends };
 			return;
 		}
-		if (!cut && pickedPiece?.piece.pattern && isOnPicked(at)) {
-			gesture.current = { kind: "slide", from: at, one: pickedPiece };
+		if (!cut && pickedNow?.piece.pattern && isOnPicked(at)) {
+			gesture.current = { kind: "slide", from: at, one: pickedNow };
 			return;
 		}
 		const pieceId = pieceAt(placed, onPicture(at))?.id ?? null;
@@ -602,7 +751,8 @@ export const SliceStage = ({
 	const moveCut = (cutId: string, to: TLine, shape?: TCutShape) => {
 		const moved = withCutAt(slice, cutId, to, shape);
 		if (hasNoSliver(moved, slice)) {
-			setInHand(moved);
+			take({ slice: moved });
+			ask();
 			return true;
 		}
 		return false;
@@ -614,18 +764,7 @@ export const SliceStage = ({
 		if (touches.current.has(event.pointerId)) {
 			touches.current.set(event.pointerId, at);
 		}
-		if (now?.kind === "size") {
-			if (touches.current.size >= 2) {
-				const { zoom: to, offset } = pinchedTo(now.pinch, touches.current, {
-					min: 0.001,
-					max: ((LARGEST_SCALE * short) / FRAME_SIDE) * zoom,
-				});
-				const [x, y] = onPicture(offset);
-				setInHand(withLaid(now.one, { x, y, scale: to / zoom }));
-			}
-			return;
-		}
-		if (fingers.pinched(event)) {
+		if (now?.kind !== "size" && fingers.pinched(event)) {
 			return;
 		}
 		if (!now) {
@@ -635,54 +774,36 @@ export const SliceStage = ({
 			}
 			return;
 		}
-		const by = scale(sub(at, now.from), 1 / zoom);
 		if (now.kind === "view") {
 			moveTo(now.x + at[0] - now.from[0], now.y + at[1] - now.from[1]);
 			return;
 		}
-		if (now.kind !== "press" && now.kind !== "stroke" && !inHand) {
+		if (now.kind !== "size" && !hand.current.isUnderWay) {
+			const isTouch = event.pointerType === "touch";
 			// A click on a cut, which picks it, seldom holds quite still.
-			if (
-				distance(at, now.from) < (event.pointerType === "touch" ? STROKE_START_TOUCH : HOLD_START)
-			) {
+			const starts = isTouch
+				? STROKE_START_TOUCH
+				: now.kind === "press"
+					? STROKE_START
+					: HOLD_START;
+			if (distance(at, now.from) < starts) {
 				return;
 			}
-		}
-		if (now.kind === "slide") {
-			const { x, y, scale: size } = now.one.laid;
-			setInHand(withLaid(now.one, { x: x + by[0], y: y + by[1], scale: size }));
-			onSay("sliding");
-			return;
-		}
-		if (now.kind === "end") {
-			const kept = now.line[1 - now.end];
-			const [, dragged] = caught([kept, add(now.line[now.end], by)], event.shiftKey);
-			moveCut(now.cutId, now.end === 0 ? [dragged, kept] : [kept, dragged]);
-			onSay("moving");
-			return;
-		}
-		if (now.kind === "line") {
-			moveCut(now.cutId, [add(now.line[0], by), add(now.line[1], by)]);
-			onSay("moving");
-			return;
-		}
-		if (now.kind === "bend") {
-			const [from, to] = now.line;
-			const by = sub(onPicture(at), onPicture(now.from));
-			const bulge = clamp(
-				now.bulge + cross(normalize(sub(to, from)), by) / distance(from, to),
-				-MOST_BULGE,
-				MOST_BULGE,
+			take({ isUnderWay: true });
+			if (now.kind === "press") {
+				gesture.current = { kind: "stroke", from: now.from, spots: [onPicture(now.from)] };
+				setHovered(null);
+				onPick(null);
+			}
+			onSay(
+				now.kind === "slide"
+					? "sliding"
+					: now.kind !== "press"
+						? "moving"
+						: isFull
+							? "full"
+							: "drawing",
 			);
-			moveCut(now.cutId, now.line, shapeOfBulge(Math.abs(bulge) < LEAST_BULGE * 1.5 ? 0 : bulge));
-			onSay("moving");
-			return;
-		}
-		const starts = event.pointerType === "touch" ? STROKE_START_TOUCH : STROKE_START;
-		if (now.kind === "press" && distance(at, now.from) >= starts) {
-			gesture.current = { kind: "stroke", from: now.from, spots: [onPicture(now.from)] };
-			setHovered(null);
-			onPick(null);
 		}
 		if (gesture.current?.kind === "stroke") {
 			const { spots } = gesture.current;
@@ -690,33 +811,83 @@ export const SliceStage = ({
 			if (distance(spot, spots[spots.length - 1]) * zoom >= STROKE_STEP) {
 				spots.push(spot);
 			}
-			const drawn = strokeOf([...spots, spot]);
-			setStroke(
-				event.shiftKey || drawn.shape.kind === "straight"
-					? { line: caught([spots[0], spot], event.shiftKey), shape: { kind: "straight" } }
-					: drawn,
-			);
-			onSay(isFull ? "full" : "drawing");
 		}
+		take({ moved: { at, shiftKey: event.shiftKey } });
+		ask();
 	};
 
-	const drop = () => {
-		gesture.current = null;
-		setStroke(null);
-		setInHand(null);
-		onSay("rest");
-	};
-
-	const cutBy = (through: ICutPlan | null) => {
-		if (through) {
-			const cut = cutThrough(slice, through, seed, { next: nextFor(through) });
-			onCut(cut);
-			// By the keys there's no pointer: it runs along the line from its start.
-			const opening = draft && openingOf(cut, stroke ? draft.line : [draft.line[0], draft.line[0]]);
-			if (opening) {
-				play(opening);
+	/** Brings what's in hand to where the pointer is: once a frame, whatever it told of in between. */
+	const follow = () => {
+		const now = gesture.current;
+		const { moved } = hand.current;
+		if (!now || !moved) {
+			return;
+		}
+		take({ moved: null });
+		const { at, shiftKey } = moved;
+		if (now.kind === "size") {
+			if (touches.current.size >= 2) {
+				const { zoom: to, offset } = pinchedTo(now.pinch, touches.current, {
+					min: 0.001,
+					max: ((LARGEST_SCALE * short) / FRAME_SIDE) * zoom,
+				});
+				const [x, y] = onPicture(offset);
+				take({ slice: withLaid(now.one, { x, y, scale: to / zoom }) });
 			}
+			return;
 		}
+		const by = scale(sub(at, now.from), 1 / zoom);
+		if (now.kind === "slide") {
+			const { x, y, scale: size } = now.one.laid;
+			take({ slice: withLaid(now.one, { x: x + by[0], y: y + by[1], scale: size }) });
+		} else if (now.kind === "end") {
+			const kept = now.line[1 - now.end];
+			const [, dragged] = caught([kept, add(now.line[now.end], by)], shiftKey);
+			moveCut(now.cutId, now.end === 0 ? [dragged, kept] : [kept, dragged]);
+		} else if (now.kind === "line") {
+			moveCut(now.cutId, [add(now.line[0], by), add(now.line[1], by)]);
+		} else if (now.kind === "bend") {
+			const [from, to] = now.line;
+			const bulge = clamp(
+				now.bulge + cross(normalize(sub(to, from)), by) / distance(from, to),
+				-MOST_BULGE,
+				MOST_BULGE,
+			);
+			moveCut(now.cutId, now.line, shapeOfBulge(Math.abs(bulge) < LEAST_BULGE * 1.5 ? 0 : bulge));
+		} else if (now.kind === "stroke") {
+			const { spots } = now;
+			const spot = onPicture(at);
+			const drawn = strokeOf([...spots, spot]);
+			take({
+				stroke:
+					shiftKey || drawn.shape.kind === "straight"
+						? { line: caught([spots[0], spot], shiftKey), shape: { kind: "straight" } }
+						: drawn,
+			});
+		}
+	};
+
+	/** Lets go of all there is in hand; with `isKept`, once the page has taken the picture over. */
+	const drop = (isKept = false) => {
+		gesture.current = null;
+		hand.current = isKept ? { ...EMPTY, slice: hand.current.slice } : EMPTY;
+		onSay("rest");
+		ask();
+	};
+
+	const cutBy = (draft: IStroke, isByHand: boolean) => {
+		// A hand gets the cut it was shown last, unless there was none.
+		const isKnown = isByHand && !!hand.current.found?.plan;
+		const through = (isKnown ? find(draft, LAST_PLANNING_MS) : find(draft))?.plan;
+		if (!through) {
+			return;
+		}
+		const cut = cutThrough(slice, through, seed, { next: nextFor(through) });
+		// By the keys there's no pointer: it runs along the line from its start.
+		const [from, to] = draft.line;
+		const opening = prefersCalm() ? null : openingOf(cut, [from, isByHand ? to : from]);
+		made.current = opening && { opening, since: performance.now() };
+		onCut(cut);
 	};
 
 	const release = (event: ReactPointerEvent, isDropped = false) => {
@@ -724,11 +895,19 @@ export const SliceStage = ({
 		const wasPinch = fingers.lifted(event);
 		const now = gesture.current;
 		if (wasPinch || !now) {
+			if (wasPinch && touches.current.size === 0) {
+				drop();
+			}
 			return;
 		}
+		let isKept = false;
 		if (!isDropped) {
+			follow();
+			const { stroke, slice: held } = hand.current;
 			if (now.kind === "stroke") {
-				cutBy(plan);
+				if (stroke) {
+					cutBy(stroke, true);
+				}
 			} else if (now.kind === "press") {
 				const hit: TSlicePicked = now.cutId
 					? { kind: "cut", id: now.cutId }
@@ -737,8 +916,9 @@ export const SliceStage = ({
 						: null;
 				onPick(hit?.id === picked?.id ? null : hit);
 			} else if (now.kind !== "view") {
-				if (inHand) {
-					onChange(inHand);
+				if (held) {
+					isKept = true;
+					onChange(held);
 				} else if (now.kind === "slide" || now.kind === "size") {
 					onPick(null);
 				} else {
@@ -746,7 +926,7 @@ export const SliceStage = ({
 				}
 			}
 		}
-		drop();
+		drop(isKept);
 	};
 
 	// The keyboard: the arrows go from one piece or cut to the next, Enter takes a line in hand,
@@ -755,7 +935,7 @@ export const SliceStage = ({
 		...slice.pieces.map(({ id }) => ({ kind: "piece" as const, id })),
 		...slice.cuts.map(({ id }) => ({ kind: "cut" as const, id })),
 	];
-	const take = (cutId: string | null) => {
+	const takeLine = (cutId: string | null) => {
 		const known = placed.cuts.find(({ cut }) => cut.id === cutId);
 		const { width, height } = slice;
 		const middle = height > width ? [0, height * 0.45, width, height * 0.55] : null;
@@ -773,10 +953,11 @@ export const SliceStage = ({
 	useArrows(stage, {
 		name: "Move cut",
 		onMove: (dx, dy, event) => {
-			if (!keyLine && event.shiftKey && pickedPiece) {
-				const { x, y, scale: size } = pickedPiece.laid;
+			const pickedOne = pickedPiece();
+			if (!keyLine && event.shiftKey && pickedOne) {
+				const { x, y, scale: size } = pickedOne.laid;
 				const by = NUDGE * short;
-				hold(withLaid(pickedPiece, { x: x + dx * by, y: y + dy * by, scale: size }));
+				hold(withLaid(pickedOne, { x: x + dx * by, y: y + dy * by, scale: size }));
 				return;
 			}
 			if (!keyLine) {
@@ -808,16 +989,16 @@ export const SliceStage = ({
 	const onStage = (target: EventTarget | null) => target === stage.current;
 	const letGo = () => {
 		setKeyLine(null);
-		setInHand(null);
-		onSay("rest");
+		drop();
 	};
 	const sizeBy = (by: number) => {
-		if (pickedPiece && !keyLine) {
-			const { outline } = pickedPiece;
+		const now = pickedPiece();
+		if (now && !keyLine) {
+			const { outline } = now;
 			const middle = outline.reduce((sum, spot) => add(sum, scale(spot, 1 / outline.length)), [
 				0, 0,
 			] as TVec);
-			hold(sizedBy(pickedPiece, by, middle));
+			hold(sizedBy(now, by, middle));
 		}
 	};
 	/** A line in hand bent one way, then the other, then round. */
@@ -848,14 +1029,14 @@ export const SliceStage = ({
 			name: "Cut with the keyboard",
 			run: () => {
 				if (!keyLine) {
-					take(picked?.kind === "cut" ? picked.id : null);
+					takeLine(picked?.kind === "cut" ? picked.id : null);
 					return;
 				}
 				if (!keyLine.cutId) {
 					beganIn.current = null;
-					cutBy(plan);
-				} else if (inHand) {
-					onChange(inHand);
+					cutBy(keyLine, false);
+				} else if (hand.current.slice) {
+					onChange(hand.current.slice);
 				}
 				letGo();
 			},
@@ -893,37 +1074,7 @@ export const SliceStage = ({
 		{ target: stage },
 	);
 
-	const heldId =
-		keyLine?.cutId ??
-		(gesture.current && "cutId" in gesture.current && gesture.current.kind !== "press"
-			? gesture.current.cutId
-			: picked?.kind === "cut"
-				? picked.id
-				: hovered);
-	const heldCut = !draft && placed.cuts.find(({ cut }) => cut.id === heldId);
-	/** Where a stroke has yet to cut, ahead of the pointer. */
-	const aheadOf = ({ line, shape, tip }: IOpening): TVec[] => {
-		if (shape.kind === "round") {
-			const { middle, radius } = windowIn(line);
-			const rim = circleOf(middle, radius);
-			return [...rim, rim[0]];
-		}
-		const course = courseOf(line, bulgeOf(shape));
-		const long = distance(...line);
-		const from = Math.min(tip, long);
-		return [course.at(from), ...course.between(from, long), line[1]];
-	};
-	const ahead = drawing && stroke && aheadOf(drawing);
-	/** One by the keys, or that cuts nothing, is seen whole. */
-	const whole =
-		drawing && !stroke
-			? drawing.shape.kind === "round"
-				? aheadOf(drawing)
-				: aheadOf({ ...drawing, tip: 0 })
-			: draft?.shape.kind === "straight" || stroke
-				? draft?.line
-				: undefined;
-	const saidPiece = pickedPiece && nameOfPiece(pickedPiece.piece);
+	const saidPiece = pickedNow && nameOfPiece(pickedNow.piece);
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields
 		<div
@@ -940,13 +1091,11 @@ export const SliceStage = ({
 						: `Picture of ${slice.pieces.length} ${slice.pieces.length === 1 ? "piece" : "pieces"}. Enter starts a cut, and the arrow keys pick a piece or a cut`
 			}
 			data-holds={
-				draft
-					? undefined
-					: hovered
-						? "cut"
-						: pickedPiece?.piece.pattern && pieceUnder === pickedPiece.piece.id
-							? "pattern"
-							: undefined
+				hovered
+					? "cut"
+					: pickedNow?.piece.pattern && pieceUnder === pickedNow.piece.id
+						? "pattern"
+						: undefined
 			}
 			onPointerDown={press}
 			onPointerMove={move}
@@ -957,83 +1106,11 @@ export const SliceStage = ({
 				setPieceUnder(null);
 			}}
 		>
-			<canvas ref={canvas} className={styles.canvas} />
+			<canvas ref={still} className={styles.canvas} />
 
-			<svg className={styles.over} aria-hidden>
-				{pickedPiece && pickedPiece.outline.length > 2 && !draft && (
-					<Outline spots={pickedPiece.outline.map(inRoom)} />
-				)}
+			<canvas ref={moving} className={styles.canvas} hidden />
 
-				{heldCut && (
-					<CutLine
-						path={heldCut.path.map(inRoom)}
-						ends={heldCut.ends.map(inRoom) as TLine}
-						middle={
-							heldCut.cut.id === picked?.id && heldCut.shape.kind !== "round" && isRoomy(heldCut)
-								? inRoom(middleOf(heldCut))
-								: null
-						}
-					/>
-				)}
-
-				{ahead ? (
-					<AheadLine path={ahead.map(inRoom)} />
-				) : (
-					whole && <CutLine path={whole.map(inRoom)} ends={null} middle={null} />
-				)}
-			</svg>
+			<SliceOver ref={over} />
 		</div>
-	);
-};
-
-const Outline = ({ spots }: { spots: TVec[] }) => {
-	const points = spots.map((spot) => spot.join()).join(" ");
-	return (
-		<>
-			<polygon className={`${styles.piece} ${styles.under}`} points={points} />
-
-			<polygon className={`${styles.piece} ${styles.line}`} points={points} />
-		</>
-	);
-};
-
-const joined = (path: TVec[]) => path.map((spot) => spot.join()).join(" ");
-
-/** Where a cut will go on to from the pointer. */
-const AheadLine = ({ path }: { path: TVec[] }) => (
-	<g>
-		<polyline className={styles.aheadUnder} points={joined(path)} />
-
-		<polyline className={styles.ahead} points={joined(path)} />
-	</g>
-);
-
-/** How far inside a cut's end its handle is, so it's whole at the window's edge, in px. */
-const HANDLE_IN = 9;
-
-interface ICutLineProps {
-	path: TVec[];
-	/** Where it's taken hold of to turn it or size it, and to bend it. */
-	ends: TLine | null;
-	middle: TVec | null;
-}
-
-const CutLine = ({ path, ends, middle }: ICutLineProps) => {
-	const isClosed = path.length > 2 && distance(path[0], path[path.length - 1]) < 1;
-	const inFrom = (end: TVec, next: TVec) =>
-		isClosed ? end : add(end, scale(normalize(sub(next, end)), HANDLE_IN));
-	return (
-		<g>
-			<polyline className={`${styles.cut} ${styles.under}`} points={joined(path)} />
-
-			<polyline className={`${styles.cut} ${styles.line}`} points={joined(path)} />
-
-			{ends &&
-				[inFrom(ends[0], path[1]), inFrom(ends[1], path[path.length - 2])].map(([x, y], at) => (
-					<circle key={at === 0 ? "from" : "to"} className={styles.handle} cx={x} cy={y} r={5} />
-				))}
-
-			{middle && <circle className={styles.handle} cx={middle[0]} cy={middle[1]} r={4} />}
-		</g>
 	);
 };

@@ -225,13 +225,18 @@ const isSoundIn =
 		soundnessOf(outline, { width, height }) >= 1;
 
 /** Whether a place is inside an outline. */
-export const isInOutline = (outline: TVec[], [x, y]: TVec) =>
-	outline.reduce((isIn, [fromX, fromY], index) => {
-		const [toX, toY] = outline[(index + 1) % outline.length];
-		const isPast =
-			fromY > y !== toY > y && x < ((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX;
-		return isPast ? !isIn : isIn;
-	}, false);
+export const isInOutline = (outline: TVec[], [x, y]: TVec) => {
+	let isIn = false;
+	let [fromX, fromY] = outline[outline.length - 1] ?? [0, 0];
+	for (const [toX, toY] of outline) {
+		if (fromY > y !== toY > y && x < ((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX) {
+			isIn = !isIn;
+		}
+		fromX = toX;
+		fromY = toY;
+	}
+	return isIn;
+};
 
 /** How far a piece goes on under the ones drawn over it, in px, so the ground never shows between two. */
 const UNDER_NEXT = 2;
@@ -266,6 +271,38 @@ export interface IPlacedSlice {
 	broken: number;
 }
 
+/** What there is of a picture once some of its cuts are made. */
+interface IMadeSoFar {
+	of: Pick<TSlice, "width" | "height" | "gap" | "cuts">;
+	seated: Map<string, TVec[]>;
+	outlines: Map<string, TVec[]>;
+	rings: Map<string, TVec[]>;
+	order: string[];
+	cuts: IPlacedCut[];
+	broken: number;
+}
+
+/** What there was after each cut, by that cut: one more is then all there is to do for the next picture. */
+type TMadeBefore = WeakMap<TSliceCut, IMadeSoFar>;
+
+/** How far a picture was made before, by as many of its cuts as are the same ones. */
+const madeBefore = ({ width, height, gap, cuts, pieces }: TSlice, before?: TMadeBefore) => {
+	for (let count = before ? cuts.length : 0; count > 0; count--) {
+		const known = before?.get(cuts[count - 1]);
+		if (
+			known?.of.width === width &&
+			known.of.height === height &&
+			known.of.gap === gap &&
+			known.order[0] === pieces[0].id &&
+			known.of.cuts.length === count &&
+			known.of.cuts.every((cut, at) => cut === cuts[at])
+		) {
+			return known;
+		}
+	}
+	return null;
+};
+
 /**
  * Where everything in a picture is. `gapOf` says how wide a cut's gap is, in px, for one that's
  * moving; the picture's own unless given.
@@ -275,6 +312,8 @@ export const placedSlice = (
 	gapOf: (cut: TSliceCut) => number = () => slice.gap * Math.min(slice.width, slice.height),
 	/** How far an arc's sides may be off it, in px, where it's only tried. */
 	off?: number,
+	/** What's known of pictures with the same gaps, to go on from and to add to. */
+	before?: TMadeBefore,
 ): IPlacedSlice => {
 	const { width, height } = slice;
 	const whole: TVec[] = [
@@ -283,18 +322,33 @@ export const placedSlice = (
 		[width, height],
 		[0, height],
 	];
-	const seated = new Map<string, TVec[]>([[slice.pieces[0].id, whole]]);
-	const outlines = new Map(seated);
-	const rings = new Map<string, TVec[]>();
-	const order = [slice.pieces[0].id];
-	const cuts: IPlacedCut[] = [];
-	let broken = 0;
+	const known = madeBefore(slice, before);
+	const first: [string, TVec[]][] = [[slice.pieces[0].id, whole]];
+	const seated = new Map(known?.seated ?? first);
+	const outlines = new Map(known?.outlines ?? first);
+	const rings = new Map(known?.rings);
+	const order = [...(known?.order ?? [slice.pieces[0].id])];
+	const cuts: IPlacedCut[] = [...(known?.cuts ?? [])];
+	let broken = known?.broken ?? 0;
+	const from = known?.of.cuts.length ?? 0;
+	const keepSoFar = (count: number) => {
+		const of = { width, height, gap: slice.gap, cuts: slice.cuts.slice(0, count) };
+		before?.set(slice.cuts[count - 1], {
+			of,
+			seated: new Map(seated),
+			outlines: new Map(outlines),
+			rings: new Map(rings),
+			order: [...order],
+			cuts: [...cuts],
+			broken,
+		});
+	};
 	const inPicture = (outline: TVec[]) =>
 		whole.reduce(
 			(kept, from, at) => sideOf(kept, courseOf([from, whole[(at + 1) % whole.length]]), 1),
 			outline,
 		);
-	for (const cut of slice.cuts) {
+	for (const [at, cut] of slice.cuts.slice(from).entries()) {
 		const line: [TVec, TVec] = [onPicture(cut.from, slice), onPicture(cut.to, slice)];
 		const inset = gapOf(cut) / 2;
 		if (cut.shape.kind === "round") {
@@ -309,6 +363,7 @@ export const placedSlice = (
 			}
 			const path = windowOf(0);
 			cuts.push({ cut, ends: line, shape: cut.shape, path: [...path, ...path.slice(0, 1)] });
+			keepSoFar(from + at + 1);
 			continue;
 		}
 		const course = courseOf(line, bulgeOf(cut.shape), { off });
@@ -340,6 +395,7 @@ export const placedSlice = (
 				path: [ends[0], ...course.between(first, last), ends[1]],
 			});
 		}
+		keepSoFar(from + at + 1);
 	}
 	return {
 		pieces: order.flatMap((id) => {
@@ -362,6 +418,47 @@ export const placedSlice = (
 	};
 };
 
+const placedOf = new WeakMap<TSlice, IPlacedSlice>();
+const tightOf = new WeakMap<TSlice, IPlacedSlice>();
+const restingMade: TMadeBefore = new WeakMap();
+const tightMade: TMadeBefore = new WeakMap();
+
+/** Where everything is with no gap, which is what a cut goes by; worked out once for a picture too. */
+export const placedTight = (slice: TSlice): IPlacedSlice => {
+	const placed = tightOf.get(slice) ?? placedSlice(slice, () => 0, undefined, tightMade);
+	tightOf.set(slice, placed);
+	return placed;
+};
+
+/** The same as it rests, worked out once for a picture however often it's asked. */
+export const placedOnce = (slice: TSlice): IPlacedSlice => {
+	const placed = placedOf.get(slice) ?? placedSlice(slice, undefined, undefined, restingMade);
+	placedOf.set(slice, placed);
+	return placed;
+};
+
+/**
+ * Which pieces of a picture aren't where or what they were in another; null for all of them, where a
+ * window has moved and what was under it shows.
+ */
+export const changedPieces = (from: IPlacedSlice, to: IPlacedSlice): Set<string> | null => {
+	const before = new Map(from.pieces.map((one) => [one.piece.id, one]));
+	const changed = to.pieces.filter((one) => {
+		const was = before.get(one.piece.id);
+		return (
+			!was ||
+			was.piece !== one.piece ||
+			was.outline.length !== one.outline.length ||
+			was.outline.some(([x, y], at) => x !== one.outline[at][0] || y !== one.outline[at][1])
+		);
+	});
+	const hasMovedWindow = changed.some(({ ring, piece }) => {
+		const was = before.get(piece.id);
+		return was && ring && was.outline.length !== 0 && was.piece === piece;
+	});
+	return hasMovedWindow ? null : new Set(changed.map(({ piece }) => piece.id));
+};
+
 /** The piece that's seen at a place in px. */
 export const pieceAt = ({ pieces }: IPlacedSlice, at: TVec) =>
 	[...pieces].reverse().find(({ outline }) => isInOutline(outline, at))?.piece ?? null;
@@ -369,34 +466,50 @@ export const pieceAt = ({ pieces }: IPlacedSlice, at: TVec) =>
 /** How many places are looked at each way for how much of a piece is seen. */
 const LOOKED = 24;
 
+/** Where an outline goes in and out of itself along a row, from left to right. */
+const turnsAt = (outline: TVec[], y: number) => {
+	const turns: number[] = [];
+	let [fromX, fromY] = outline[outline.length - 1] ?? [0, 0];
+	for (const [toX, toY] of outline) {
+		if (fromY > y !== toY > y) {
+			turns.push(((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX);
+		}
+		fromX = toX;
+		fromY = toY;
+	}
+	return turns.sort((one, other) => one - other);
+};
+
 /** Whether enough is seen of every piece, where a window lies over some of them. */
 const isAllSeen = (slice: TSlice) => {
 	if (slice.cuts.every(({ shape }) => shape.kind !== "round")) {
 		return true;
 	}
-	const topFirst = placedSlice(slice, () => 0)
-		.pieces.map(({ piece, outline }) => ({ id: piece.id, outline, box: boxOf(outline) }))
-		.reverse();
-	const seen = new Map<string, number>();
-	for (let index = 0; index < LOOKED * LOOKED; index++) {
-		const at: TVec = [
-			(((index % LOOKED) + 0.5) / LOOKED) * slice.width,
-			((Math.floor(index / LOOKED) + 0.5) / LOOKED) * slice.height,
-		];
-		const id = topFirst.find(
-			({ outline, box }) =>
-				at[0] >= box.left &&
-				at[0] <= box.right &&
-				at[1] >= box.top &&
-				at[1] <= box.foot &&
-				isInOutline(outline, at),
-		)?.id;
-		if (id) {
-			seen.set(id, (seen.get(id) ?? 0) + 1);
+	const { pieces } = placedTight(slice);
+	const seen = pieces.map(() => 0);
+	/** Which piece is on top at each place across a row, by its number in that order. */
+	const top = new Array<number>(LOOKED);
+	for (let row = 0; row < LOOKED; row++) {
+		const y = ((row + 0.5) / LOOKED) * slice.height;
+		top.fill(-1);
+		for (const [number, { outline }] of pieces.entries()) {
+			const turns = turnsAt(outline, y);
+			for (let at = 0; at + 1 < turns.length; at += 2) {
+				const from = Math.max(Math.ceil((turns[at] / slice.width) * LOOKED - 0.5), 0);
+				const to = Math.min((turns[at + 1] / slice.width) * LOOKED - 0.5, LOOKED - 1);
+				for (let across = from; across <= to; across++) {
+					top[across] = number;
+				}
+			}
+		}
+		for (const number of top) {
+			if (number >= 0) {
+				seen[number] += 1;
+			}
 		}
 	}
 	const least = LEAST_PIECE * 0.8 * LOOKED * LOOKED;
-	return slice.pieces.every(({ id }) => (seen.get(id) ?? 0) >= least);
+	return seen.every((count) => count >= least);
 };
 
 /** A cut as it would be: its two places in px, what it runs along, and the pieces it goes through. */
@@ -436,7 +549,7 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 	const { width, height } = slice;
 	const smallest = Math.sqrt((LEAST_PIECE * width * height) / Math.PI) * LEAST_WINDOW;
 	const largest = Math.max(LARGEST_WINDOW * Math.min(width, height), smallest);
-	const placed = placedSlice(slice, () => 0);
+	const placed = placedTight(slice);
 	for (let by = clamp(radius, smallest, largest); by >= smallest; by *= 0.9) {
 		const [x, y] = [clamp(middle[0], by, width - by), clamp(middle[1], by, height - by)];
 		const of = pieceAt(placed, [x, y])?.id;
@@ -452,6 +565,12 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 	return null;
 };
 
+/**
+ * How many lines are looked at with the whole picture cut by them, for whether anything's hidden then.
+ * One that's any good is among the first twenty or so, and each look is by far the most there is to do.
+ */
+const MOST_LOOKS = 24;
+
 /** How far from its arc the outlines are that a line is tried with, in px. */
 const TRIED = { off: 3 };
 
@@ -465,12 +584,33 @@ export const planCut = (
 	slice: TSlice,
 	from: TVec,
 	to: TVec,
+	options?: IPlanOptions,
+): ICutPlan | null => {
+	const planning = planningCut(slice, from, to, options);
+	let step = planning.next();
+	while (!step.done) {
+		step = planning.next();
+	}
+	return step.value;
+};
+
+interface IPlanOptions {
+	most?: number;
+	isStrict?: boolean;
+	shape?: TCutShape;
+}
+
+/** The same a line at a time, for a hand that's drawing: what's left of it waits for the next frame. */
+export const planningCut = function* (
+	slice: TSlice,
+	from: TVec,
+	to: TVec,
 	{
 		most = PIECES_OFFERED - slice.pieces.length,
 		isStrict = false,
 		shape = STRAIGHT,
-	}: { most?: number; isStrict?: boolean; shape?: TCutShape } = {},
-): ICutPlan | null => {
+	}: IPlanOptions = {},
+): Generator<undefined, ICutPlan | null> {
 	const long = distance(from, to);
 	if (long < 1 || most < 1) {
 		return null;
@@ -478,7 +618,7 @@ export const planCut = (
 	if (shape.kind === "round") {
 		return planWindow(slice, scale(add(from, to), 0.5), long / 2);
 	}
-	const { pieces } = placedSlice(slice, () => 0);
+	const { pieces } = placedTight(slice);
 	const rough = new Map(
 		placedSlice(slice, () => 0, TRIED.off).pieces.map(({ piece, outline }) => [piece.id, outline]),
 	);
@@ -518,9 +658,14 @@ export const planCut = (
 		return at.length < 2 ? null : stretchOf(course, Math.min(...at), Math.max(...at));
 	};
 	const kept = new Map<[TVec, TVec], ReturnType<typeof keptAs>>();
+	let looks = 0;
 	/** The first of the lines that cuts so many of the pieces, each side of each sound enough. */
-	const firstThrough = (count: number, isSound: (side: TVec[]) => boolean): ICutPlan | null => {
+	const firstThrough = function* (
+		count: number,
+		isSound: (side: TVec[]) => boolean,
+	): Generator<undefined, ICutPlan | null> {
 		for (const tried of lines) {
+			yield;
 			const known = kept.get(tried);
 			const one = known === undefined ? keptAs(tried) : known;
 			kept.set(tried, one);
@@ -552,6 +697,9 @@ export const planCut = (
 				right <= left
 					? { line, shape: shapeOfBulge(bulge), of }
 					: { line: [line[1], line[0]], shape: shapeOfBulge(-bulge), of };
+			if (looks++ >= MOST_LOOKS) {
+				return null;
+			}
 			if (isAllSeen(planned(slice, plan))) {
 				return plan;
 			}
@@ -561,9 +709,9 @@ export const planCut = (
 	const isSound = isSoundIn(slice);
 	const least = LEAST_PIECE * slice.width * slice.height;
 	return (
-		firstThrough(crossed.length, isSound) ??
-		firstThrough(1, isSound) ??
-		(isStrict ? null : firstThrough(1, (side) => areaOf(side) >= least))
+		(yield* firstThrough(crossed.length, isSound)) ??
+		(yield* firstThrough(1, isSound)) ??
+		(isStrict ? null : yield* firstThrough(1, (side) => areaOf(side) >= least))
 	);
 };
 
@@ -583,7 +731,7 @@ export const withCut = (
 	};
 	const next = { ...slice, cuts: [...slice.cuts, cut], pieces: [...slice.pieces, ...others] };
 	// Kept by its own ends, which are what's dragged later.
-	const placed = placedSlice(next, () => 0).cuts.find((one) => one.cut.id === id);
+	const placed = placedTight(next).cuts.find((one) => one.cut.id === id);
 	return placed ? withCutAt(next, id, placed.ends, placed.shape) : next;
 };
 
@@ -636,7 +784,7 @@ export const withoutCut = (slice: TSlice, id: string): TSlice => {
 
 /** Whether a picture has no sliver in it and nothing hidden, other than there was. */
 export const hasNoSliver = (slice: TSlice, before: TSlice) => {
-	const [now, then] = [placedSlice(slice, () => 0), placedSlice(before, () => 0)];
+	const [now, then] = [placedTight(slice), placedTight(before)];
 	const were = new Map(
 		then.pieces.map(({ piece, outline }) => [piece.id, soundnessOf(outline, before)]),
 	);

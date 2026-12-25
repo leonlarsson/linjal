@@ -10,17 +10,21 @@ import {
 	LEAST_PIECE,
 	MOST_PIECES,
 	pieceAt,
+	placedOnce,
 	placedSlice,
+	placedTight,
 	planCut,
+	planningCut,
 	SLICE_GAPS,
 	SliceSchema,
 	soundnessOf,
+	type TCutShape,
 	type TSlice,
 	withCutAt,
 	withoutCut,
 } from "#/doc/slice";
 import { agentIndex, EXAMPLE_SLICE } from "#/lib/agentGuide";
-import type { TVec } from "#/lib/math";
+import { seededRandom, type TVec } from "#/lib/math";
 
 import { SLICE_LINK_VERSION, sliceFromLink, sliceOfHeld, sliceToLink } from "./sliceLink";
 import { strokeOf } from "./sliceStroke";
@@ -32,6 +36,7 @@ import {
 	inSize,
 	nameOfPiece,
 	nextIn,
+	RESTS,
 	randomSlice,
 	uncut,
 	worldIn,
@@ -120,17 +125,76 @@ it("opens another world, whatever's cut, and the one that's asked for", () => {
 	expect(worldIn(nextIn(slice, first.id, 1, shell).pattern)).toBe(shell);
 });
 
-it("doesn't throw two patterns together again that it just did", () => {
-	const thrown: TSlice[] = [];
-	for (let seed = 0; seed < 40; seed++) {
-		thrown.push(randomSlice(seed, { size: SIZE, lately: thrown.slice(-12) }));
-	}
-	const names = thrown.map((slice) => slice.pieces.map(nameOfPiece).sort());
-	names.forEach((now, at) => {
-		for (const before of names.slice(Math.max(at - 12, 0), at)) {
-			expect(now.filter((name) => before.includes(name)).length, `${at}`).toBeLessThan(2);
+it("has no pattern in a picture that any of the last five had, nor two together that lately were", () => {
+	for (const size of [SIZE, { width: 1000, height: 1580 }]) {
+		const thrown: TSlice[] = [];
+		for (let seed = 0; seed < 60; seed++) {
+			thrown.push(randomSlice(seed, { size, lately: thrown.slice(-12) }));
 		}
-	});
+		const names = thrown.map((slice) => slice.pieces.map(nameOfPiece));
+		names.forEach((now, at) => {
+			const lately = names.slice(Math.max(at - RESTS, 0), at).flat();
+			expect(
+				now.filter((name) => lately.includes(name)),
+				`${at}`,
+			).toEqual([]);
+			for (const before of names.slice(Math.max(at - 12, 0), at)) {
+				expect(now.filter((name) => before.includes(name)).length, `${at}`).toBeLessThan(2);
+			}
+		});
+	}
+});
+
+/** A picture cut a few times more, with arcs and lines from side to side, and maybe a window first. */
+const cutUp = (seed: number, count: number, hasWindow: boolean) => {
+	const random = seededRandom(seed);
+	const { width, height } = SIZE;
+	const onEdge = (): TVec =>
+		random() < 0.5
+			? [random() * width, random() < 0.5 ? 0 : height]
+			: [random() < 0.5 ? 0 : width, random() * height];
+	const first = hasWindow
+		? planCut(whole, [560, 500], [1040, 500], { shape: { kind: "round" } })
+		: null;
+	let slice = first ? cutThrough(whole, first, seed) : whole;
+	for (let tried = 0; tried < 30 && slice.pieces.length < count; tried++) {
+		const shape: TCutShape =
+			random() < 0.5 ? { kind: "straight" } : { kind: "bent", bulge: random() - 0.5 };
+		const plan = planCut(slice, onEdge(), onEdge(), { shape });
+		slice = plan ? cutThrough(slice, plan, tried) : slice;
+	}
+	return slice;
+};
+
+it("is placed the same going on from what was known as from the start", () => {
+	for (const seed of [1, 2, 3, 4]) {
+		const slice = cutUp(seed, 6, seed % 2 === 0);
+		placedTight(slice);
+		const [first, ...rest] = slice.cuts;
+		const pictures = [
+			{ ...slice, cuts: [...slice.cuts] },
+			{ ...slice, cuts: [first, ...rest].map((cut, at) => (at === 1 ? { ...cut } : cut)) },
+		];
+		for (const one of pictures) {
+			expect(placedTight(one)).toEqual(placedSlice(one, () => 0));
+		}
+		expect(placedOnce({ ...slice, gap: 0.03 })).toEqual(placedSlice({ ...slice, gap: 0.03 }));
+	}
+});
+
+it("looks for where a line goes no longer than a hand can wait, in a picture that's full", () => {
+	// Counted and not timed, since the computer that runs this may be busy.
+	let most = 0;
+	for (const seed of [1, 2, 3, 4]) {
+		const slice = cutUp(seed, 8, true);
+		const planning = planningCut(slice, [100, 480], [1500, 530]);
+		let steps = 1;
+		while (!planning.next().done) {
+			steps++;
+		}
+		most = Math.max(most, steps);
+	}
+	expect(most).toBeLessThan(500);
 });
 
 it("knows each of its patterns again", () => {
