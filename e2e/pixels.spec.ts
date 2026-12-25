@@ -318,3 +318,32 @@ test("a pen pressed harder draws wider", async ({ page }) => {
 	expect(hard).toBeGreaterThan(7);
 	await expect(page.getByRole("button", { name: "Pen pressure" })).toBeVisible();
 });
+
+test("a drawing is turned into pixels, moving where it moves, and stays under it", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await act(page, async (s) => {
+		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
+		s.openDoc(STARTERS.find(({ id }: { id: string }) => id === "lit-gem").create());
+	});
+	const before = await read(page, (s) => s.doc.shapes.length);
+	await page.getByRole("menuitem", { name: "Object" }).click();
+	await page.getByRole("menuitem", { name: "Turn into pixels…" }).click();
+	const dialog = page.getByRole("dialog", { name: "Turn into pixels" });
+	const size = dialog.getByRole("textbox", { name: "Pixel size" });
+	await size.fill("16");
+	await size.press("Enter");
+	await dialog.getByRole("button", { name: "Turn into pixels" }).click();
+	await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+	const made = await read(page, (s) => ({
+		shapes: s.doc.shapes.length,
+		shown: s.doc.shapes.filter((shape) => !shape.isHidden).map((shape) => !!shape.pixels),
+		frames: s.doc.shapes.find((shape) => shape.pixels)?.pixels?.frames.length ?? 0,
+	}));
+	expect(made.shapes).toBe(before + 1);
+	expect(made.shown).toEqual([true]);
+	expect(made.frames).toBeGreaterThan(8);
+	await page.keyboard.press("Control+z");
+	expect(await read(page, (s) => s.doc.shapes.length)).toBe(before);
+});

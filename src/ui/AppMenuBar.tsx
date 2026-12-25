@@ -75,6 +75,7 @@ import {
 	saveDocAs,
 	saveDocToFile,
 } from "#/editor/persistence";
+import { usePixelOptions } from "#/editor/pixels/options";
 import {
 	openReadyMotions,
 	useReadyMotionsCommandName,
@@ -268,6 +269,8 @@ const SelectMenu = () => {
 
 const ObjectMenu = () => {
 	const patternCommand = usePatternCommandName();
+	const offersPixels = usePixelOptions((s) => s.isOffered);
+	const hasShapes = useEditor((s) => s.doc.shapes.length > 0);
 	const doc = useEditor((s) => s.doc);
 	const setDialog = useEditor((s) => s.setDialog);
 	const selection = useEditor((s) => s.selection);
@@ -489,6 +492,14 @@ const ObjectMenu = () => {
 				disabled={shapes.length !== 1 || shapes[0].edges.length === 0}
 				onClick={() => setDialog("scatter")}
 			/>
+
+			{offersPixels && (
+				<MenuItem
+					label="Turn into pixels…"
+					disabled={!hasShapes}
+					onClick={() => setDialog("turnIntoPixels")}
+				/>
+			)}
 
 			<MenuItem
 				label="Stamp along line"
