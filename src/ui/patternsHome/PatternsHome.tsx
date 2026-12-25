@@ -58,7 +58,7 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const before = useLookBefore(hand);
 	const { paint, isHeld, onShow } = useWall(hand, hung, before?.paint);
 	const wall = paint["--ground"];
-	const sets = stripOf(hand.sets, hand.shownColors, wall);
+	const sets = stripOf(hand.sets, hand.shownColors);
 	const [drawn, setDrawn] = useState<ImageBitmap | null>(null);
 	useLookKept(hand, { hung, drawn, wall, paint, sets });
 

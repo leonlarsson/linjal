@@ -46,11 +46,12 @@ describe("the colors of the patterns' start page", () => {
 		}
 	});
 
-	it("has sets of colors that each show on it by themselves, wherever they've a color that does", () => {
-		for (const { wall } of pages) {
-			for (const { colors } of PATTERN_COLOR_SETS) {
-				const isSeen = (color: string) => distanceOf(color, wall) >= TOLD_APART;
-				expect(bandsOf(colors, wall).some(isSeen)).toBe(colors.some(isSeen));
+	it("has sets of colors that each show on any wall by one of their two at least", () => {
+		for (const { colors } of PATTERN_COLOR_SETS) {
+			const bands = bandsOf(colors);
+			expect(distanceOf(...bands)).toBeGreaterThan(2 * TOLD_APART);
+			for (const { wall } of pages) {
+				expect(bands.some((color) => distanceOf(color, wall) >= TOLD_APART)).toBe(true);
 			}
 		}
 	});

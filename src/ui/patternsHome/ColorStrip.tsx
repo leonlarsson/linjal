@@ -7,9 +7,9 @@ import { bandsOf } from "./tones";
 
 import styles from "./ColorStrip.module.css";
 
-/** How each set is painted on a wall. Only the one in use looks any different from the rest. */
-export const stripOf = (sets: IColorSet[], inUse: string[], wall: string): IKeptSets => ({
-	strip: sets.map(({ colors }) => bandsOf(colors, wall)),
+/** How each set is painted. Only the one in use looks any different from the rest. */
+export const stripOf = (sets: IColorSet[], inUse: string[]): IKeptSets => ({
+	strip: sets.map(({ colors }) => bandsOf(colors)),
 	inUse: sets.findIndex(({ colors }) => colors.join() === inUse.join()),
 });
 
