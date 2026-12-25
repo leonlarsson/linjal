@@ -23,6 +23,7 @@ import { MODES } from "./modes";
 import { PrintRoom } from "./PrintRoom";
 import { useSheet } from "./pictures";
 import { Signs } from "./Signs";
+import { stretchOf } from "./stretched";
 import type { IExamplesSearch } from "./useExamplesWall";
 import { useInHand } from "./useInHand";
 import { useLookKept } from "./useLookKept";
@@ -45,7 +46,12 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const sheet = useSheet();
 	const hand = useInHand(pictureOfPrint(print, sheet), sheet);
 	const { picture, isKept, isAsOffered, isKnown } = hand;
-	const own = useMemo(() => (isKept ? printOf(picture, sheet) : null), [isKept, picture, sheet]);
+	// One that's been stretched is drawn for its shape, print or not.
+	const isStretched = isKept && sheet === "wide" && stretchOf(picture) !== null;
+	const own = useMemo(
+		() => (isKept && !isStretched ? printOf(picture, sheet) : null),
+		[isKept, isStretched, picture, sheet],
+	);
 	const wanted = own ? hang(own) : isAsOffered ? hang(print) : null;
 	const isComing = useIsComing(wanted, sheet, hand);
 	const hung = isComing ? null : wanted;

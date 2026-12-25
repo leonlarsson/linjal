@@ -11,6 +11,7 @@ import {
 import { readAsAddress } from "#/lib/readAsAddress";
 
 import { stripOf } from "./ColorStrip";
+import { stretchOf } from "./stretched";
 import type { TInHand } from "./useInHand";
 import type { IHung } from "./usePrint";
 
@@ -80,7 +81,10 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 		const isGrid = picture.grid.enabled;
 		if (!isKept) {
 			if (hung) {
-				keepLookOfVisit({ print: hung.print.id, look: { sheets, copy: "", paint, isGrid, sets } });
+				keepLookOfVisit({
+					print: hung.print.id,
+					look: { sheets, copy: "", paint, stretch: null, isGrid, sets },
+				});
 			}
 			return;
 		}
@@ -93,9 +97,11 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 			const copy = sheets || !drawn ? "" : before?.copy || (await copyOf(drawn));
 			if (!isDropped) {
 				const { settings } = picture;
+				const stretched = stretchOf(picture);
+				const stretch = stretched && { wide: stretched.wide, tall: stretched.tall };
 				keepLookOfPattern({
 					of,
-					look: { sheets, copy, paint, isGrid, sets },
+					look: { sheets, copy, paint, stretch, isGrid, sets },
 					setsInNewTab: stripOf(homeColorSets(settings, hand.shownColors), hand.shownColors, wall),
 				});
 			}

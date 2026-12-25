@@ -24,11 +24,41 @@ const pool = keepOnHotReload("playedPictures", () =>
 /** How many pixels it's drawn in while it's played, and how long it takes to come to where the hand is, in ms. */
 const PLAYED_PIXELS = 392_000;
 const LAG = 110;
+const playedWidth = (shape: number) => Math.round(Math.sqrt(PLAYED_PIXELS * shape));
 const WIDEST = 2560;
 /** How long another picture takes to come in over the last, in ms: as all of the page does (`--swap`). */
 const SWAP_MS = 450;
 /** One that's played is quicker. */
 const PLAYED_MS = 170;
+/** How long a hand that stretches it is still before it has stopped, in ms. */
+const REST_MS = 120;
+
+/** The middle of a picture, small. */
+const middleOf = (image: CanvasImageSource & { width: number; height: number }, shape: number) => {
+	const canvas = Object.assign(document.createElement("canvas"), { width: 32, height: 32 });
+	const context = canvas.getContext("2d", { willReadFrequently: true });
+	const wide = Math.min(image.width, image.height * shape);
+	context?.drawImage(
+		image,
+		(image.width - wide) / 2,
+		(image.height - wide / shape) / 2,
+		...([wide, wide / shape, 0, 0, 32, 32] as const),
+	);
+	return context?.getImageData(0, 0, 32, 32).data ?? new Uint8ClampedArray(4096);
+};
+
+/** Whether a pattern laid out for a size that's all but the same has other shapes: they'd flicker as it's stretched. */
+const isAnother = (before: HTMLCanvasElement, after: ImageBitmap) => {
+	const shape = Math.min(before.width / before.height, after.width / after.height);
+	const [one, other] = [middleOf(before, shape), middleOf(after, shape)];
+	const mean = one.reduce((sum, value) => sum + value, 0) / one.length;
+	let [apart, own] = [0, 1];
+	one.forEach((value, at) => {
+		apart += Math.abs(value - other[at]);
+		own += at % 4 === 3 ? 0 : Math.abs(value - mean);
+	});
+	return apart / own > 0.35;
+};
 
 interface IPlace {
 	x: number;
@@ -39,7 +69,7 @@ interface IPlace {
 const hasHold = ({ across }: IAxes) => across.kind === "place" || across.path === "fieldShift";
 
 interface IPlayedOptions {
-	/** How wide the sheet it's on is for its height. */
+	/** How wide a picture hangs for its height, on its sheet or as it's been stretched. */
 	shape: number;
 	/** There's a ready-made picture of what's in hand, so nothing is drawn of it until it's played. */
 	isReady: boolean;
@@ -91,6 +121,13 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		isLeft: false,
 		/** The keyboard has moved it, so a mouse lying over it doesn't until that's done. */
 		isByKeys: false,
+		/** It's being stretched: what it's to be drawn as next. */
+		laidOut: null as IPatternPicture | null,
+		/** Its shapes are others for every size, so it's drawn again only when the hand stops. */
+		isRestless: false,
+		/** How many times it has been drawn for this stretch, or null between two. */
+		laidOutTimes: null as number | null,
+		rest: 0,
 		/** What was played has just been kept, so the picture that comes into hand is the one being drawn. */
 		isKept: false,
 	});
@@ -101,7 +138,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		return writeAt(across, by.down.path, valueOn(by.down, y));
 	};
 
-	const show = (image: ImageBitmap) => {
+	const show = (image: ImageBitmap, isStretching: boolean) => {
 		const { current } = run;
 		const element = canvas.current;
 		const context = element?.getContext("2d");
@@ -124,8 +161,16 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			const isAlike =
 				Math.abs(before.width * image.height - before.height * image.width) <
 				0.02 * before.width * image.height;
-			if (isAlike) {
-				context.drawImage(before, 0, 0, image.width, image.height);
+			if (isStretching && current.laidOutTimes !== null) {
+				// The first is another shape than the sheet it hung on, which says nothing yet.
+				current.isRestless ||= current.laidOutTimes > 0 && isAnother(before, image);
+				current.laidOutTimes += 1;
+			}
+			if (isAlike || current.isRestless) {
+				// As it was seen there till now: it covers its place.
+				const scale = Math.max(image.width / before.width, image.height / before.height);
+				const [wide, tall] = [before.width * scale, before.height * scale];
+				context.drawImage(before, (image.width - wide) / 2, (image.height - tall) / 2, wide, tall);
 			}
 		}
 		if (current.isHidden) {
@@ -139,7 +184,11 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		// With this picture the page is seen at all: it's there at once.
 		const isFirst = element.closest("[data-held]") !== null;
 		const lasts =
-			since < 45 || isStill || isFirst ? 0 : isSwap ? SWAP_MS : Math.min(since, PLAYED_MS);
+			since < 45 || isStill || isFirst || (isStretching && !current.isRestless)
+				? 0
+				: isSwap
+					? SWAP_MS
+					: Math.min(since, PLAYED_MS);
 		const begun = performance.now();
 		let last = 0;
 		const step = (time: number) => {
@@ -157,7 +206,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		step(begun);
 	};
 
-	const draw = (wanted: TPatternSettings, width: number) => {
+	const draw = (wanted: TPatternSettings, width: number, isStretching = false) => {
 		const { current } = run;
 		const { picture } = current;
 		current.asked += 1;
@@ -167,7 +216,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			.ask({
 				work: {
 					kind: "whole",
-					picture: onSheet({ ...picture, settings: wanted }, shape),
+					picture: isStretching ? picture : onSheet({ ...picture, settings: wanted }, shape),
 					width,
 				},
 			})
@@ -175,7 +224,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 				if (at > current.shown) {
 					current.shown = at;
 					onShow(image, { ...picture, settings: wanted });
-					show(image);
+					show(image, isStretching);
 					if (wanted === picture.settings) {
 						setDrawnPicture({ of: picture, image });
 					}
@@ -190,6 +239,9 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 				current.inWork -= 1;
 				// A hand may have moved on since.
 				tick();
+				if (!current.isRestless) {
+					layOutNext();
+				}
 			});
 	};
 
@@ -233,7 +285,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		current.now =
 			left < 0.006 ? to : { x: now.x + (to.x - now.x) * near, y: now.y + (to.y - now.y) * near };
 		current.played = settingsAt(current.now);
-		draw(current.played, Math.min(Math.round(Math.sqrt(PLAYED_PIXELS * shape)), fullWidth()));
+		draw(current.played, Math.min(playedWidth(shape), fullWidth()));
 		window.clearTimeout(current.settle);
 		current.settle = window.setTimeout(() => {
 			if (current.played) {
@@ -255,6 +307,53 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		current.target = to;
 		setTarget(to);
 		tick();
+	};
+
+	const layOutNext = () => {
+		const { current } = run;
+		const { laidOut } = current;
+		if (!laidOut || current.inWork > 0) {
+			return;
+		}
+		current.laidOut = null;
+		current.picture = laidOut;
+		const shape = laidOut.width / laidOut.height;
+		draw(laidOut.settings, Math.min(playedWidth(shape), fullWidth()), true);
+	};
+
+	/** What's seen: what's in hand, with what's been played. */
+	const seen = (): IPatternPicture => {
+		const { current } = run;
+		const isPlayed = current.played && !current.isLeft && !hand.isFromBefore;
+		return isPlayed
+			? { ...current.picture, settings: settingsAt(current.target) }
+			: current.picture;
+	};
+
+	/** Drawn in another size as it's stretched: as often as it can be, or once the hand stops. */
+	const layOut = (picture: IPatternPicture) => {
+		const { current } = run;
+		Object.assign(current, { played: null, now: current.target, laidOut: picture });
+		window.clearTimeout(current.settle);
+		window.clearTimeout(current.rest);
+		if (current.laidOutTimes === null) {
+			Object.assign(current, { laidOutTimes: 0, isRestless: false });
+		}
+		if (current.isRestless) {
+			current.rest = window.setTimeout(layOutNext, REST_MS);
+		} else {
+			layOutNext();
+		}
+	};
+
+	/** As it's been stretched is how it's in hand. */
+	const keepLaidOut = () => {
+		const { current } = run;
+		const kept = current.laidOut ?? current.picture;
+		window.clearTimeout(current.rest);
+		Object.assign(current, { laidOut: null, laidOutTimes: null, picture: kept, isKept: true });
+		draw(kept.settings, fullWidth(), true);
+		hand.change(kept);
 	};
 
 	/** The hand is off it. Someone's own pattern goes back to how they had it; a print stays as it was left. */
@@ -322,6 +421,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		() => () => {
 			cancelAnimationFrame(run.current.fade);
 			window.clearTimeout(run.current.settle);
+			window.clearTimeout(run.current.rest);
 			pool.letGo(() => true);
 		},
 		[],
@@ -336,5 +436,8 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		moveTo,
 		leave,
 		keep,
+		seen,
+		layOut,
+		keepLaidOut,
 	};
 };

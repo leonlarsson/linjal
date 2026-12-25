@@ -21,6 +21,8 @@ import { generatorLinkTo } from "../generatorLink";
 import { usePatternKept } from "../usePatternKept";
 import { usePictureHistory } from "../usePictureHistory";
 
+import { stretchOf } from "./stretched";
+
 const throwOf = ({ settings: { kind, seed, variant } }: IPatternPicture) =>
 	[kind, seed, variant].join();
 
@@ -88,7 +90,11 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		offered,
 		change,
 		pick: (set: IColorSet) => change(withColorSet(picture, set)),
-		randomize: () => change(pressed(picture, sheet)),
+		/** One that's been stretched narrow takes the prints that are composed for that. */
+		randomize: () =>
+			change(
+				pressed(picture, stretchOf(picture) && picture.width < picture.height ? "upright" : sheet),
+			),
 		sets,
 		shownColors,
 		isKnown,

@@ -20,10 +20,13 @@ import { Icon, Unseen } from "../kit";
 
 import { ColorStrip } from "./ColorStrip";
 import { PlayedSliders } from "./PlayedSliders";
+import { PrintSides } from "./PrintSides";
 import { PRINT_SIZES, WIDE_SHEET } from "./pictures";
+import { stretchOf } from "./stretched";
 import type { TInHand } from "./useInHand";
 import { usePlayed } from "./usePlayed";
 import { fetchPrint, hang, type IHung } from "./usePrint";
+import { useStretch } from "./useStretch";
 
 import styles from "./PrintRoom.module.css";
 
@@ -159,11 +162,11 @@ export const PrintRoom = ({
 	const { isKnown, isKept, picture, name } = hand;
 	const isGrid = picture.grid.enabled;
 	const isReady = hung !== null || !isKnown;
-	const shape = shapeOfSheet(sheet);
-	const { canvas, axes, target, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = usePlayed(
-		hand,
-		{ shape, isReady, isComing, onShow },
-	);
+	const isStretched = sheet === "wide" && stretchOf(picture) !== null;
+	const shape = isStretched ? picture.width / picture.height : shapeOfSheet(sheet);
+	const played = usePlayed(hand, { shape, isReady, isComing, onShow });
+	const { canvas, axes, target, isHeldByHand, isDrawn, drawn, moveTo, leave, keep } = played;
+	const stretch = useStretch(hand, played);
 	const { sheets, copy, leaving, hasLeft } = useHungPictures(hung, before, hand, isDrawn);
 	useLayoutEffect(() => onDrawn(drawn), [drawn]);
 	const isWaiting = !isReady && !drawn;
@@ -187,31 +190,40 @@ export const PrintRoom = ({
 	};
 	return (
 		<section className={styles.room} aria-label="Pattern generator">
-			<Link
-				{...hand.link}
-				className={styles.print}
-				aria-label={`Open this pattern: ${name}`}
-				draggable={false}
-				data-is-grid={isGrid ? "" : undefined}
+			<div
+				ref={stretch.frame}
+				className={styles.frame}
+				style={sheet === "wide" ? stretch.style : undefined}
 				suppressHydrationWarning
-				onPointerMove={isHeldByHand ? follow : undefined}
-				onPointerLeave={leave}
-				onClickCapture={keepFirst}
 			>
-				{/* It stays under what's drawn in its place, so there's never nothing. */}
-				<WallPicture sheets={sheets} copy={copy} />
+				<Link
+					{...hand.link}
+					className={styles.print}
+					aria-label={`Open this pattern: ${name}`}
+					draggable={false}
+					data-is-grid={isGrid ? "" : undefined}
+					suppressHydrationWarning
+					onPointerMove={isHeldByHand ? follow : undefined}
+					onPointerLeave={leave}
+					onClickCapture={keepFirst}
+				>
+					{/* It stays under what's drawn in its place, so there's never nothing. */}
+					<WallPicture sheets={sheets} copy={copy} />
 
-				{leaving && (
-					<WallPicture
-						key={leaving.wide}
-						className={styles.leaving}
-						sheets={leaving}
-						onGone={hasLeft}
-					/>
-				)}
+					{leaving && (
+						<WallPicture
+							key={leaving.wide}
+							className={styles.leaving}
+							sheets={leaving}
+							onGone={hasLeft}
+						/>
+					)}
 
-				<canvas ref={canvas} data-shown={isDrawn || undefined} />
-			</Link>
+					<canvas ref={canvas} data-shown={isDrawn || undefined} />
+				</Link>
+
+				{sheet === "wide" && !isGrid && <PrintSides {...stretch} />}
+			</div>
 
 			<div className={styles.label} onClickCapture={keepFirst}>
 				<h1>An infinite art machine</h1>

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { printFrom } from "#/editor/handpicked";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 import { readLookOfPattern } from "#/lib/keptLook";
 
@@ -67,7 +68,8 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 		}
 		// A grid is in the colors of all its tiles, which nothing but its picture says.
 		const colors = shown.grid.enabled ? colorsIn(image) : shown.settings.colors;
-		const wall = wallBehind(image, colors);
+		// A print that's been played with or stretched stays on its own.
+		const wall = printFrom(shown)?.wall ?? wallBehind(image, colors);
 		if (wall) {
 			setWorked({ key: of, paint: paintOf(wall, colors) });
 		}

@@ -25,6 +25,10 @@
 	--room-padding: 24px;
 }
 
+.frame {
+	display: contents;
+}
+
 .print {
 	position: relative;
 	display: block;
@@ -255,10 +259,20 @@
 		column-gap: var(--gap);
 	}
 
-	.print {
+	/* Someone may have stretched it (`useStretch.ts`). */
+	.frame {
+		position: relative;
+		display: block;
+		grid-row: 1;
+		grid-column: 2;
 		justify-self: end;
+		width: min(100%, var(--print-height) * var(--wide, 1.42));
+		height: calc(var(--print-height) * var(--tall, 1));
+	}
+
+	.print {
 		width: 100%;
-		max-width: calc(var(--print-height) * 1.42);
+		height: 100%;
 		aspect-ratio: auto;
 	}
 

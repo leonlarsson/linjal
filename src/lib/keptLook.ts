@@ -7,6 +7,12 @@ export interface IPrintFiles {
 	wide: string;
 }
 
+/** How wide and how tall a print someone has stretched hangs, by how tall it does by itself. */
+export interface IStretch {
+	wide: number;
+	tall: number;
+}
+
 /**
  * How the patterns' start page looked, kept so it looks the same in its first paint the next time
  * it's loaded: the pattern on its wall, the colors all of the page is in, and the sets of colors.
@@ -22,6 +28,8 @@ export interface IKeptLook {
 	copy: string;
 	/** The page's colors, by the names its styles have for them. */
 	paint: Record<string, string>;
+	/** Null for one that hangs as any does. */
+	stretch: IStretch | null;
 	/** Whether it's a grid, which has no sets of colors to press. */
 	isGrid: boolean;
 	sets: IKeptSets;
@@ -72,7 +80,7 @@ export const KEPT_LOOK_SCRIPT = `(() => {
 				? { ...kept.look, sets: kept.setsInNewTab }
 				: null;
 		};
-		const { sheets, copy, paint, isGrid, sets } = keptLook();
+		const { sheets, copy, paint, stretch, isGrid, sets } = keptLook();
 		const room = document.currentScript.parentElement;
 		const image = room.querySelector("img");
 		const wide = image.previousElementSibling;
@@ -85,7 +93,11 @@ export const KEPT_LOOK_SCRIPT = `(() => {
 		} else if (copy) {
 			image.src = copy;
 		}
-		room.querySelector("a").toggleAttribute("data-is-grid", isGrid);
+		const print = room.querySelector("a");
+		print.toggleAttribute("data-is-grid", isGrid);
+		if (stretch) {
+			print.parentElement.style.cssText = "--wide:" + stretch.wide + ";--tall:" + stretch.tall;
+		}
 		for (const [name, color] of Object.entries(paint)) {
 			room.parentElement.style.setProperty(name, color);
 		}

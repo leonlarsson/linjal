@@ -39,17 +39,27 @@ const looks: Record<TSheet, Map<string, IPrint>> = { upright: new Map(), wide: n
 const lookOf = (settings: TPatternSettings) =>
 	[settings.kind, settings.seed, settings.variant, ...settings.colors].join();
 
-/**
- * The print a picture is, as it was picked for a sheet: not one in other colors, or changed in any
- * way, or composed for the other.
- */
-export const printOf = (picture: IPatternPicture, sheet: TSheet): IPrint | null => {
+const looksOn = (sheet: TSheet) => {
 	if (looks[sheet].size === 0) {
 		for (const print of PRINTS) {
 			looks[sheet].set(lookOf(pictureOfPrint(print, sheet).settings), print);
 		}
 	}
-	const print = looks[sheet].get(lookOf(picture.settings));
+	return looks[sheet];
+};
+
+/** The print a picture was made from, whatever has been moved in it since, in the print's own colors. */
+export const printFrom = ({ grid, settings }: IPatternPicture): IPrint | null =>
+	(!grid.enabled &&
+		(looksOn("wide").get(lookOf(settings)) ?? looksOn("upright").get(lookOf(settings)))) ||
+	null;
+
+/**
+ * The print a picture is, as it was picked for a sheet: not one in other colors, or changed in any
+ * way, or composed for the other.
+ */
+export const printOf = (picture: IPatternPicture, sheet: TSheet): IPrint | null => {
+	const print = looksOn(sheet).get(lookOf(picture.settings));
 	if (!print) {
 		return null;
 	}

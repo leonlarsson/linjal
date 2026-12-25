@@ -76,6 +76,54 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await isAt(page, "/patterns/edit");
 });
 
+test("the print is stretched by its side, stays so, and opens in that shape", async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/patterns");
+	await isReady(page);
+	const print = page.locator("main a:has(canvas)");
+	const boxOf = async () => {
+		const { width, height } = (await print.boundingBox()) ?? { width: 0, height: 0 };
+		return [Math.round(width), Math.round(height)];
+	};
+	const [wide, tall] = await boxOf();
+	const words = await page.getByRole("heading", { level: 1 }).boundingBox();
+
+	const side = page.getByRole("separator", { name: "Width of the picture" });
+	const { x = 0, y = 0, width = 0 } = (await side.boundingBox()) ?? {};
+	await page.mouse.move(x + width / 2, y + 300);
+	await page.mouse.down();
+	await page.mouse.move(x + width / 2 + 250, y + 300, { steps: 8 });
+	await page.mouse.up();
+	const narrow = [wide - 250, tall];
+	expect(await boxOf()).toEqual(narrow);
+	expect(await page.getByRole("heading", { level: 1 }).boundingBox()).toEqual(words);
+	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
+
+	// Another pattern, and the page loaded again, leave it that shape.
+	await page.getByRole("button", { name: "Randomize", exact: true }).click();
+	expect(await boxOf()).toEqual(narrow);
+	await page.reload();
+	await isReady(page);
+	expect(await boxOf()).toEqual(narrow);
+
+	// The picture is of that shape in the generator too, and a double click puts it back.
+	await page.getByRole("link", { name: "Continue with this pattern" }).click();
+	await isAt(page, "/patterns/edit");
+	const size = await page.getByRole("button", { name: /^Custom/ }).textContent();
+	const [across = 0, down = 1] = (size?.match(/\d+/g) ?? []).map(Number);
+	expect(across / down).toBeCloseTo(narrow[0] / narrow[1], 2);
+	await page.goBack();
+	await isReady(page);
+	await page.mouse.dblclick(x + width / 2 + 250, y + 300);
+	await expect.poll(boxOf).toEqual([wide, tall]);
+
+	await side.focus();
+	await page.keyboard.press("ArrowRight");
+	// To the whole px, where it was a share of one more.
+	const offBy = async () => Math.abs((await boxOf())[0] - (wide - 16));
+	await expect.poll(offBy).toBeLessThanOrEqual(1);
+});
+
 test("the start page shows a pattern of one's own at once, never another first", async ({
 	page,
 }) => {
