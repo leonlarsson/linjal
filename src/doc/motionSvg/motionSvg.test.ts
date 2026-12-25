@@ -11,7 +11,7 @@ import { polygonPath, type TPath } from "../path";
 import { keptInBox, turnedAbout } from "../patternParts";
 import { makePattern, randomPattern } from "../patterns";
 import { docMoves } from "../pose";
-import { DocSchema, type TDoc } from "../schema";
+import { DocSchema, GroupSchema, type TDoc } from "../schema";
 import { STARTERS } from "../starters";
 
 import { evenKeys, type IKey, type IRows, looseKeys } from "./fit";
@@ -73,6 +73,26 @@ const farthestOff = (keys: IKey[], { size, count, data }: IRows, times: Float64A
 	}
 	return most;
 };
+
+describe("a shape that blends inside a mask", () => {
+	it("blends as the mask does, with what's under both", () => {
+		const lit = { ...rectShape(20, 20, 200, 200), id: "lit", groupId: "g" };
+		const doc = newDoc({
+			width: 400,
+			height: 300,
+			shapes: [
+				rectShape(0, 0, 400, 300),
+				{ ...rectShape(50, 50, 100, 100), groupId: "g" },
+				{ ...lit, blend: "screen" },
+			],
+			groups: [GroupSchema.parse({ id: "g", isClipped: true })],
+		});
+		const svg = animatedSvgOf(keyframed(doc, "lit", "transform.x", [0, 90]), 24);
+		const [blending, ...others] = svg.match(/<g [^>]*mix-blend-mode[^>]*>/g) ?? [];
+		expect(others).toEqual([]);
+		expect(blending).toContain("clip-path=");
+	});
+});
 
 describe("fitting keyframes", () => {
 	const count = 481;
