@@ -38,7 +38,7 @@ export const SelectBox = <TValue extends string>({
 }: ISelectBoxProps<TValue>) => {
 	const description = useDescription();
 	const trigger = useRef<HTMLButtonElement>(null);
-	const pickedByPointer = useRef(false);
+	const letsGo = useRef(false);
 	return (
 		<Select.Root
 			items={options}
@@ -50,12 +50,15 @@ export const SelectBox = <TValue extends string>({
 				}
 			}}
 			onOpenChange={(_, { event }) => {
-				pickedByPointer.current = event instanceof MouseEvent && event.detail > 0;
+				letsGo.current =
+					event instanceof MouseEvent &&
+					event.detail > 0 &&
+					!trigger.current?.closest("[role=dialog]");
 			}}
 			// A closed select takes letters as a search of its options, so after a click the tools'
-			// keys would do nothing. Picked by key, the keyboard stays where it was.
+			// keys would do nothing. Picked by key, or in a dialog, the keyboard stays where it was.
 			onOpenChangeComplete={(isOpen) => {
-				if (!isOpen && pickedByPointer.current) {
+				if (!isOpen && letsGo.current) {
 					trigger.current?.blur();
 				}
 			}}
@@ -79,7 +82,7 @@ export const SelectBox = <TValue extends string>({
 					sideOffset={3}
 					alignItemWithTrigger={false}
 				>
-					<Select.Popup className={styles.selectPopup} finalFocus={() => !pickedByPointer.current}>
+					<Select.Popup className={styles.selectPopup} finalFocus={() => !letsGo.current}>
 						<Select.List>
 							{options.map((option) => (
 								<Select.Item
