@@ -1,11 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { plainIssues } from "#/doc/issues";
-import { blocksFor } from "#/doc/pixels/blockLoader";
 import { PixelsSchema } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
 import { safeJson } from "#/lib/safeJson";
 import { textUpTo } from "#/lib/textUpTo";
+import { blocksOnServer } from "#/server/keptBlocks";
 import { pngAnswer, pngOfFrames, pngOfPixels } from "#/server/pixelBlocks";
 import { rateLimitKeyOf } from "#/server/rateLimitKey";
 import { wholeNumberIn } from "#/server/wholeNumberIn";
@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/pixel-picture")({
 				if (scale === null) {
 					return jsonAnswer({ error: '"scale" is a whole number from 1 to 64.' }, 400);
 				}
-				await blocksFor({ shapes: [{ pixels }] });
+				await blocksOnServer(pixels);
 				return pngAnswer(
 					await (isAll
 						? pngOfFrames(pixels, scale)

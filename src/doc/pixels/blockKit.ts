@@ -14,6 +14,8 @@ export {
 	imageOfPlaced,
 	imageToShow,
 	isReady,
+	keepBuilt,
+	keyIfUnbuilt,
 	makeOneAhead,
 	movesByItself,
 	onlySways,

@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { blocksFor } from "#/doc/pixels/blockLoader";
 import { PIXEL_EXAMPLES } from "#/doc/pixels/examples";
 import { PixelsSchema } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { blocksOnServer } from "#/server/keptBlocks";
 import { pngAnswer, pngOfFrames, pngOfPixels } from "#/server/pixelBlocks";
 
 // One of them, "traveler": the document, or with .png after it its picture, every frame of one that moves.
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/api/pixel-examples/$")({
 					return jsonAnswer(doc);
 				}
 				const pixels = PixelsSchema.parse(doc.shapes[0]?.pixels);
-				await blocksFor({ shapes: [{ pixels }] });
+				await blocksOnServer(pixels);
 				// A small one that moves shows how; a large one's frames differ by a flame or two.
 				const isSprite = pixels.frames.length > 1 && pixels.width <= 64;
 				return pngAnswer(await (isSprite ? pngOfFrames(pixels, 8) : pngOfPixels(pixels, 4)), 300);
