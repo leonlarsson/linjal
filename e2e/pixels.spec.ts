@@ -8,6 +8,8 @@ import { act, expect, openEditor, read, test } from "./editor";
 
 const openPixels = async (page: Page) => {
 	await page.goto("/pixels");
+	// The address is right before the editor is there.
+	await page.waitForFunction(() => "__editorStore" in globalThis);
 	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor/pixels");
 	await expect.poll(() => read(page, (s) => s.isInPixels)).toBe(true);
 };
@@ -1212,18 +1214,24 @@ test("some of the frames are named, stay named as they change, and are exported 
 });
 
 test("the address follows the switch, so a reload keeps the tools in hand", async ({ page }) => {
-	const isAt = (path: string) => expect.poll(() => new URL(page.url()).pathname).toBe(path);
-	const isInPixels = (is: boolean) => expect.poll(() => read(page, (s) => s.isInPixels)).toBe(is);
-	await openEditor(page);
-	await page.goto("/editor");
-	await switchTo(page, "Pixels");
-	await isAt("/editor/pixels");
-	await page.reload();
-	await isInPixels(true);
-	await isAt("/editor/pixels");
+	const isIn = async (path: string, isInPixels: boolean) => {
+		await expect(page.getByRole("button", { name: "Vector", exact: true }).first()).toBeVisible();
+		await expect.poll(() => read(page, (s) => s.isInPixels)).toBe(isInPixels);
+		await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+	};
+	await openPixels(page);
+	await drag(page, [
+		[200, 200],
+		[300, 200],
+	]);
+	await expect(page.getByText("Autosaved")).toBeVisible();
 	await switchTo(page, "Vector");
-	await isAt("/editor");
+	await isIn("/editor", false);
+	// The drawing is nothing but pixels, which opens among their tools: not on a reload.
 	await page.reload();
-	await isInPixels(false);
-	await isAt("/editor");
+	await isIn("/editor", false);
+	await switchTo(page, "Pixels");
+	await isIn("/editor/pixels", true);
+	await page.reload();
+	await isIn("/editor/pixels", true);
 });

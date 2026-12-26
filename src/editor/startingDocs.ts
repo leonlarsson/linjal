@@ -45,12 +45,14 @@ export const startBlank = ({ width, height }: ISize) =>
 /** What there is to draw pixels on to begin with: 320 × 180 of them, four px each. */
 const PIXELS_ARTBOARD = { width: 1280, height: 720 };
 
-/** A blank document with the pixel tools in hand. */
-export const startPixels = () =>
-	startDoc(newDoc({ name: "Untitled", ...PIXELS_ARTBOARD }), {
+/** A blank document with the pixel tools in hand: taken first, since the address follows them. */
+export const startPixels = () => {
+	enterPixels();
+	return startDoc(newDoc({ name: "Untitled", ...PIXELS_ARTBOARD }), {
 		isFresh: true,
 		then: () => enterPixels(),
 	});
+};
 
 /**
  * A blank artboard with the generator open on a pattern at random: Randomize throws another, Add

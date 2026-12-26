@@ -90,7 +90,9 @@ export const useEditorAddress = (isReady: boolean) => {
 		if (!isReady) {
 			return;
 		}
-		let opened = "";
+		// The one a reload finds open is worked on with the tools the address says.
+		const { doc: found } = useEditor.getState();
+		let opened = window.location.pathname === EDITOR ? found.id : "";
 		const follow = ({ doc, isHome: showsHome, viewing }: IEditorState) => {
 			if (showsHome || viewing || doc.id === opened) {
 				return;
