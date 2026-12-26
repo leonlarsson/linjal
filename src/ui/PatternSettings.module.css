@@ -275,6 +275,10 @@
 	transition: rotate 100ms ease;
 }
 
+.pickChevron[data-empty] {
+	visibility: hidden;
+}
+
 .pickButton[aria-expanded="true"] .pickChevron {
 	rotate: 90deg;
 }

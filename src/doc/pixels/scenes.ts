@@ -11,7 +11,6 @@ import {
 	newBlockLayer,
 	newPaintLayer,
 	newPixels,
-	PixelLightSchema,
 	PlacedBlockSchema,
 	type TPixels,
 } from "./schema";
@@ -21,7 +20,7 @@ import { drawOnce, type IToolOptions, newCanvas, type TSpot, toolOf } from "./to
 
 /**
  * Whole pictures to open and take apart, each made of what anyone has: the tools, the textures, the
- * blocks and lamps. Nothing in them is a picture of its own, so they get better as those do.
+ * blocks and their light. Nothing in them is a picture of its own, so they get better as those do.
  */
 
 export interface IPixelScene {
@@ -61,10 +60,14 @@ type TPlace = [
 	name: string,
 	x: number,
 	y: number,
-	more?: { seed?: number; size?: number; isFlipped?: boolean; sets?: Record<string, unknown> },
+	more?: {
+		seed?: number;
+		size?: number;
+		isFlipped?: boolean;
+		sets?: Record<string, unknown>;
+		light?: { strength?: number; reach?: number };
+	},
 ];
-
-type TLamp = [x: number, y: number, reach: number, strength?: number];
 
 interface ISceneParts {
 	daylight: number;
@@ -76,7 +79,6 @@ interface ISceneParts {
 	frameCount?: number;
 	paletteId?: string;
 	sun?: TSpot;
-	lamps?: TLamp[];
 	/** From the back to the front: what's painted, then what stands before it. */
 	layers: ({ name: string; paint: TStep[] } | { name: string; blocks: TPlace[] })[];
 }
@@ -88,7 +90,6 @@ const sceneOf = ({
 	frameCount = 1,
 	paletteId,
 	sun,
-	lamps = [],
 	layers,
 }: ISceneParts): TPixels => {
 	const empty = newPixels(width, height);
@@ -108,9 +109,6 @@ const sceneOf = ({
 				strength: sunStrength,
 				...(sun && { x: sun[0], y: sun[1] }),
 			})),
-			...lamps.map(([x, y, reach, strength = 1], i) =>
-				PixelLightSchema.parse({ id: `lamp-${i + 1}`, kind: "lamp", x, y, reach, strength }),
-			),
 		],
 		layers: layers.map((layer) => {
 			if ("blocks" in layer) {
@@ -869,10 +867,6 @@ const camp = () =>
 	sceneOf({
 		daylight: 0.12,
 		frameCount: 4,
-		lamps: [
-			[168, 140, 62, 1.1],
-			[92, 128, 26, 0.8],
-		],
 		layers: [
 			{
 				name: "Sky",
@@ -913,13 +907,13 @@ const camp = () =>
 			{
 				name: "Camp",
 				blocks: [
-					["tent", 92, 140],
+					["tent", 92, 140, { sets: { lit: true } }],
 					["tent/dome", 254, 142],
 					["hollow-log", 124, 158],
 					["bear", 292, 158, { isFlipped: true }],
 					["child", 134, 154],
 					["townsperson", 198, 156, { isFlipped: true }],
-					["campfire", 168, 156],
+					["campfire", 168, 156, { light: { strength: 1.7, reach: 1.8 } }],
 					["backpack", 74, 152],
 					["lantern", 60, 154],
 					["dog", 146, 168],
@@ -937,10 +931,6 @@ const room = () =>
 		daylight: 0.3,
 		frameCount: 4,
 		sun: [40, 30],
-		lamps: [
-			[242, 62, 60, 1],
-			[84, 118, 46, 1],
-		],
 		layers: [
 			{
 				name: "Walls and floor",
@@ -963,10 +953,10 @@ const room = () =>
 				name: "Furniture",
 				blocks: [
 					["bookcase", 28, 132],
-					["fireplace", 84, 132],
+					["fireplace", 84, 132, { light: { strength: 1.7 } }],
 					["grandfather-clock", 122, 132],
 					["sofa", 180, 140, { size: 1.5 }],
-					["floor-lamp", 242, 142, { size: 1.5 }],
+					["floor-lamp", 242, 142, { size: 1.5, light: { strength: 1.4, reach: 1.4 } }],
 					["piano", 288, 136, { size: 1.25 }],
 					["houseplant", 144, 134],
 					["rug", 176, 170, { size: 2 }],
@@ -982,12 +972,6 @@ const dungeon = () =>
 	sceneOf({
 		daylight: 0.1,
 		frameCount: 4,
-		lamps: [
-			[56, 74, 50, 1],
-			[160, 74, 50, 1],
-			[108, 126, 40, 1],
-			[264, 104, 58, 1],
-		],
 		layers: [
 			{
 				name: "Walls and floor",
@@ -996,8 +980,8 @@ const dungeon = () =>
 			{
 				name: "On the wall",
 				blocks: [
-					["wall-torch", 56, 92],
-					["wall-torch", 160, 92],
+					["wall-torch", 56, 92, { light: { strength: 1.6, reach: 1.5 } }],
+					["wall-torch", 160, 92, { light: { strength: 1.6, reach: 1.5 } }],
 					["hanging-chains", 108, 36],
 					["castle-banner", 108, 92],
 					["hanging-cage", 212, 42],
@@ -1010,12 +994,12 @@ const dungeon = () =>
 				blocks: [
 					["column", 82, 146, { size: 2 }],
 					["column", 134, 146, { size: 2 }],
-					["magic-portal", 264, 144, { size: 1.5 }],
+					["magic-portal", 264, 144, { size: 1.5, light: { strength: 1.8, reach: 1.2 } }],
 					["gold-pile", 190, 152],
 					["chest-open", 160, 158],
 					["bone-pile", 40, 160],
 					["skeleton", 218, 160, { isFlipped: true }],
-					["brazier", 108, 156],
+					["brazier", 108, 156, { light: { strength: 1.8 } }],
 					["knight", 136, 166],
 					["slime", 284, 170],
 					["barrel", 14, 172],

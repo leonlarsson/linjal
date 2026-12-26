@@ -762,6 +762,10 @@ interface IPickRowProps {
 	/** The handle that reorders it, where the order means something, or a button of its own. */
 	grip?: ReactNode;
 	onPick: () => void;
+	/** Its settings are shown elsewhere, so there's nothing to unfold under it. */
+	opensElsewhere?: boolean;
+	/** The pointer is on it, or its button has the keyboard; or no more. */
+	onPoint?: (isPointed: boolean) => void;
 	/** Whether it's in the picture, for what can be left out for a while without losing its settings. */
 	isShown?: boolean;
 	onShow?: (isShown: boolean) => void;
@@ -781,6 +785,8 @@ export const PickRow = ({
 	isTall,
 	grip,
 	onPick,
+	opensElsewhere = false,
+	onPoint,
 	isShown = true,
 	onShow,
 	onRemove,
@@ -800,16 +806,18 @@ export const PickRow = ({
 			data-picked={isPicked || undefined}
 			data-tall={isTall || undefined}
 			data-off={!isShown || undefined}
+			onPointerEnter={() => onPoint?.(true)}
+			onPointerLeave={() => onPoint?.(false)}
 		>
 			<button
 				type="button"
 				className={styles.pickButton}
 				aria-pressed={isPicked}
-				aria-expanded={isPicked && !fold?.isFolded}
+				aria-expanded={opensElsewhere ? undefined : isPicked && !fold?.isFolded}
 				aria-label={name}
-				onClick={() => (isPicked ? setIsFolded?.(!fold?.isFolded) : onPick())}
+				onClick={() => (isPicked && !opensElsewhere ? setIsFolded?.(!fold?.isFolded) : onPick())}
 			>
-				<span className={styles.pickChevron}>
+				<span className={styles.pickChevron} data-empty={opensElsewhere || undefined}>
 					<Icon name="chevronRight" size={12} />
 				</span>
 

@@ -122,3 +122,29 @@ it("never turns a block back to an angle asked for before the one it shows", asy
 	expect(imageToShow(at(0))).toBe(first);
 	expect(imageToShow(at(3))).toBe(first);
 });
+
+it("a block's light is turned off by one switch, its own where it has one, and nothing stays lit", async () => {
+	const kit = await loadBlocks();
+	const night = { ...newPixels(160, 100), daylight: 0.1, lights: [] };
+	const drawn = (placed: TPlacedBlock) =>
+		[...drawPixels(withBlocks(night, [placedAs("wall", "crate", 40)], [placed])).at].join();
+	for (const [block, own] of [
+		["floor-lamp", "lit"],
+		["fireplace", undefined],
+	] as const) {
+		const recipe = kit.blockOf(block);
+		const on = placedAs("one", block, 60);
+		if (!recipe) {
+			throw new Error(block);
+		}
+		expect(kit.lightSwitchOf(recipe, on.version)?.id, block).toBe(own);
+		const off = { ...on, ...kit.lightTurned(recipe, on, false) };
+		expect(kit.isLightOn(recipe, off), block).toBe(false);
+		expect(drawn(off), block).not.toBe(drawn(on));
+		// Its reach changes nothing once it's off: no light is left of it.
+		expect(drawn({ ...off, light: { shines: false, strength: 1, reach: 4 } }), block).toBe(
+			drawn(off),
+		);
+		expect(drawn({ ...off, ...kit.lightTurned(recipe, off, true) }), block).toBe(drawn(on));
+	}
+});

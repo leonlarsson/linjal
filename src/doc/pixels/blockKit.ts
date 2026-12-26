@@ -3,6 +3,7 @@
  * picture holds one or someone wants to place one (`blockLoader.ts`). Nothing else imports any of it.
  */
 export type { IBlockImage, IBlockRecipe, TSets, TSetting } from "./block";
+export { isLightOn, lightSwitchOf, lightTurned } from "./blockLight";
 export { COLORS, cardOf, colorInWords, nameOfVersion, versionOfName } from "./cards";
 export { problemsOfUse } from "./checkBlock";
 export { BLOCK_GROUPS, blockOf } from "./library";

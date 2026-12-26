@@ -210,7 +210,7 @@ A layer of the kind `blocks` holds things that draw themselves: `{ "id": "b1", "
 
 `lights` has a `sun` at a place in the picture (it may be outside it), and `daylight` is 0 at night to 1 at noon. They work on blocks, and on paint that says `takesLight`; plain paint stays as you wrote it. Put the sun on the side your own shading has it.
 
-For a night scene, set `daylight` to 0.1 to 0.3, with `night` or `winter-night`, give the ground and walls `takesLight`, and put a lamp at each window, fire and lantern: `{ "id": "l1", "kind": "lamp", "x": 50, "y": 40, "reach": 30, "strength": 1 }`. Below about 0.6 it gets dark fast.
+For a night scene, set `daylight` to 0.1 to 0.3, with `night` or `winter-night`, give the ground and walls `takesLight`, and let the blocks light it. A lamp, a fire, a torch and a lit window bring their own light (`givesLight` in the list of blocks), so don't put a lamp on top of one: change the block's own with `"light": { "strength": 1.5, "reach": 1.4 }`, both times what it is by itself, or turn it off with `"light": { "shines": false }` (one with a switch such as `lit` in its settings has that to put the lamp itself out). Only for a light nothing in the picture gives, or one you painted, add a lamp: `{ "id": "l1", "kind": "lamp", "x": 50, "y": 40, "reach": 30, "strength": 1 }`. Below about 0.6 it gets dark fast.
 
 ## Sprites and walks
 

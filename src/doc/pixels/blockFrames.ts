@@ -17,8 +17,8 @@ const inPose = (from: TPlacedBlock, pose: TBlockPose): TPlacedBlock => {
 		return known.placed;
 	}
 	const { frameId: _, isBetween: __, ...how } = pose;
-	// One that stands straight in a frame doesn't say so.
-	const placed = { ...from, rotation: undefined, ...how };
+	// One that stands straight in a frame doesn't say so, nor one whose light is its own.
+	const placed = { ...from, rotation: undefined, light: undefined, ...how };
 	posed.set(pose, { from, placed });
 	return placed;
 };
@@ -59,7 +59,7 @@ export const looksOfBlock = (placed: TPlacedBlock) => [
 ];
 
 const poseOf = (
-	{ x, y, size, isFlipped, rotation, version, seed, sets }: TPlacedBlock,
+	{ x, y, size, isFlipped, rotation, version, seed, sets, light }: TPlacedBlock,
 	frameId: string,
 ): TBlockPose => ({
 	frameId,
@@ -71,6 +71,7 @@ const poseOf = (
 	version,
 	seed,
 	sets,
+	...(light && { light }),
 });
 
 /** The same change made to another pose: moved as far, and with the same of its settings set. */
@@ -92,6 +93,7 @@ const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock
 		rotation: after.rotation === before.rotation ? how.rotation : after.rotation,
 		version: after.version === before.version ? how.version : after.version,
 		seed: after.seed === before.seed ? how.seed : after.seed,
+		light: after.light === before.light ? how.light : after.light,
 		sets,
 	};
 };

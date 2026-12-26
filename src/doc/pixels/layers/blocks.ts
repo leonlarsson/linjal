@@ -1,5 +1,6 @@
 import type { IBlockImage, TSets } from "../block";
 import { blocksInFrame, looksOfBlock, withOtherFrames } from "../blockFrames";
+import { lampsOfBlock, ownLightOf } from "../blockLight";
 import { blocksHere } from "../blockLoader";
 import { type IDrawnPixels, NOTHING } from "../drawn";
 import { clamp, ditherAt } from "../field";
@@ -65,6 +66,7 @@ const drawBlockInto = (
 		return;
 	}
 	const { image, left, top, right, bottom } = found;
+	const own = ownLightOf(placed);
 	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
 		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
 			const i = (y - top) * image.width + x - left;
@@ -81,7 +83,7 @@ const drawBlockInto = (
 			const shade = image.shade[i];
 			into.at[to] = image.glows[i]
 				? of * SHADES + clamp(Math.round(shade), 0, SHADES - 1)
-				: light(x, y, of, shade, image.nx[i], image.ny[i], placed, image.lit?.[i]);
+				: light(x, y, of, shade, image.nx[i], image.ny[i], placed, (image.lit?.[i] ?? 0) * own);
 		}
 	}
 };
@@ -100,6 +102,7 @@ export const paintBlocksInto = (
 			continue;
 		}
 		const { image, left, top } = found;
+		const own = ownLightOf(placed) * dark;
 		for (let i = 0; i < image.of.length; i++) {
 			const x = left + (i % image.width);
 			const y = top + Math.floor(i / image.width);
@@ -114,7 +117,7 @@ export const paintBlocksInto = (
 				}
 			} else {
 				paint.of[to] = image.of[i];
-				paint.shade[to] = Math.round((image.shade[i] + (image.lit?.[i] ?? 0) * dark) * SHADE_PARTS);
+				paint.shade[to] = Math.round((image.shade[i] + (image.lit?.[i] ?? 0) * own) * SHADE_PARTS);
 				paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
 				paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
 				paint.isFixed[to] = image.glows[i];
@@ -169,19 +172,19 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 		setting: "blocks",
 		of: ({ blocks }, { pixels, frameId, time }) =>
 			blocksInFrame(blocks, pixels.frames, frameId).map((placed) => {
-				const { id } = placed;
+				const { id, light } = placed;
 				const found = blockAt(placed, time, colorIdsOf(pixels));
 				if (!found) {
 					return { id, look: null, box: { left: 0, top: 0, right: 0, bottom: 0 }, lit: [] };
 				}
 				const { image, left, top, right, bottom } = found;
-				const lit = (image.lamps ?? []).map(({ x, y, reach }) => ({
+				const lit = lampsOfBlock(placed, image).map(({ x, y, reach }) => ({
 					left: Math.floor(left + x - reach),
 					top: Math.floor(top + y - reach),
 					right: Math.ceil(left + x + reach) + 1,
 					bottom: Math.ceil(top + y + reach) + 1,
 				}));
-				return { id, look: image, box: { left, top, right, bottom }, lit };
+				return { id, look: image, light, box: { left, top, right, bottom }, lit };
 			}),
 	},
 	// A flame flickers.
@@ -189,12 +192,12 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	lampsOf: ({ blocks }, { frames }, frameId) =>
 		blocksInFrame(blocks, frames, frameId).flatMap((placed) => {
 			const found = blockAt(placed);
-			return (found?.image.lamps ?? []).map(({ x, y, reach }) => ({
+			return (found ? lampsOfBlock(placed, found.image) : []).map(({ x, y, reach, strength }) => ({
 				kind: "lamp",
 				x: (found?.left ?? 0) + x,
 				y: (found?.top ?? 0) + y,
 				reach,
-				strength: 1,
+				strength,
 				isHidden: false,
 				...(found?.image.lit && { of: placed }),
 			}));

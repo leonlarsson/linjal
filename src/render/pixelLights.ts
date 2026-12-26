@@ -11,8 +11,9 @@ const RAYS = 8;
 
 /** The lights of the picture that's drawn on, while they're in hand: the sun with rays, a lamp as a ring. */
 export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
-	const { pickedLightId } = pixelOptions();
-	const shape = isPixelToolInHand(state, pixelOptions(), LIGHTS_ID) ? pictureInHand(state) : null;
+	const { pickedLightId, pointedLights } = pixelOptions();
+	const areInHand = isPixelToolInHand(state, pixelOptions(), LIGHTS_ID);
+	const shape = areInHand || pointedLights.length > 0 ? pictureInHand(state) : null;
 	if (!shape) {
 		return;
 	}
@@ -30,26 +31,40 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 	};
 	ctx.save();
 	ctx.lineCap = "round";
-	for (const light of lightsShown(shape)) {
+	/** How far a light reaches: a little less far up and down than to the sides. */
+	const reachOf = ({ x, y, reach }: { x: number; y: number; reach: number }) => {
+		const [fromX, fromY] = lightToScreen(shape, [x, y]);
+		const [rx, ry] = lightToScreen(shape, [x + reach, y]);
+		const [dx, dy] = lightToScreen(shape, [x, y + reach / 1.1]);
+		const path = new Path2D();
+		path.ellipse(
+			fromX,
+			fromY,
+			Math.hypot(rx - fromX, ry - fromY),
+			Math.hypot(dx - fromX, dy - fromY),
+			Math.atan2(ry - fromY, rx - fromX),
+			0,
+			Math.PI * 2,
+		);
+		return path;
+	};
+	for (const light of pointedLights) {
+		const [x, y] = lightToScreen(shape, [light.x, light.y]);
+		const dot = new Path2D();
+		dot.arc(x, y, 5, 0, Math.PI * 2);
+		line(dot, tokens.accent);
+		if (light.reach > 0) {
+			line(reachOf(light), tokens.accent, [4, 4]);
+		}
+	}
+	for (const light of areInHand ? lightsShown(shape) : []) {
 		const [x, y] = lightToScreen(shape, [light.x, light.y]);
 		const isPicked = light.id === pickedLightId;
 		const color = isPicked ? tokens.accent : tokens.text;
 		ctx.globalAlpha = light.isHidden ? 0.45 : 1;
 		if (isPicked && light.kind === "lamp") {
-			// A light reaches a little less far up and down than to the sides.
 			const [rx, ry] = lightToScreen(shape, reachHandleOf(light));
-			const [dx, dy] = lightToScreen(shape, [light.x, light.y + light.reach / 1.1]);
-			const reach = new Path2D();
-			reach.ellipse(
-				x,
-				y,
-				Math.hypot(rx - x, ry - y),
-				Math.hypot(dx - x, dy - y),
-				Math.atan2(ry - y, rx - x),
-				0,
-				Math.PI * 2,
-			);
-			line(reach, color, [4, 4]);
+			line(reachOf(light), color, [4, 4]);
 			const grip = new Path2D();
 			grip.rect(rx - 4, ry - 4, 8, 8);
 			ctx.setLineDash([]);

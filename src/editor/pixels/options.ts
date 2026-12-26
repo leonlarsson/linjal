@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { LETTERS } from "#/doc/pixels/letters";
 import { NO_STAMP } from "#/doc/pixels/ownBrush";
 import { SHADES } from "#/doc/pixels/ramps";
-import type { TOwnColor } from "#/doc/pixels/schema";
+import type { TOwnColor, TPlacedBlock } from "#/doc/pixels/schema";
 import {
 	type IBrushTip,
 	type IPixelTool,
@@ -92,6 +92,7 @@ export interface IBlockInHand {
 	size: number;
 	isFlipped: boolean;
 	rotation?: number;
+	light?: TPlacedBlock["light"];
 }
 
 /** One thing a pen changes as it draws: by how hard it's pressed, the tip's size or its hardness. */
@@ -151,6 +152,8 @@ export interface IPixelOptions extends TKeptOptions {
 	unfoldedLayers: Readonly<Record<string, boolean>>;
 	/** The light picked in it. */
 	pickedLightId: string | null;
+	/** What's pointed at in the list of lights, shown on the canvas while it is: where they are and how far they reach. */
+	pointedLights: readonly { x: number; y: number; reach: number }[];
 	set: (options: Partial<IPixelOptions>) => void;
 }
 
@@ -193,6 +196,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		pickedBlockIds: [],
 		unfoldedLayers: {},
 		pickedLightId: null,
+		pointedLights: [],
 		set: (options) => set(options),
 	})),
 );

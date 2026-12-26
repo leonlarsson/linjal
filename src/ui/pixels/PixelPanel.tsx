@@ -209,7 +209,7 @@ export const PixelPanel = () => {
 	const lights = (
 		<Section
 			key={areLightsInHand ? "in hand" : "beside"}
-			title="Light"
+			title="Light in the picture"
 			id={areLightsInHand ? "pixels.lightInHand" : "pixels.light"}
 			keywords="sun lamp daylight night"
 			defaultOpen={areLightsInHand}

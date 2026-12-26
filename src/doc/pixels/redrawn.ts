@@ -84,7 +84,11 @@ export const partToRedraw = (
 		}
 		now.forEach((one, i) => {
 			const last = then[i];
-			if (one.look !== last.look || !partsAlike(one.box, last.box, "")) {
+			if (
+				one.look !== last.look ||
+				one.light !== last.light ||
+				!partsAlike(one.box, last.box, "")
+			) {
 				[last.box, ...last.lit, one.box, ...one.lit].forEach(add);
 				lowest ??= id;
 				isLit ||= last.lit.length + one.lit.length > 0;

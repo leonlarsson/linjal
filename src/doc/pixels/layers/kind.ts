@@ -22,6 +22,8 @@ export interface IStanding {
 	id: string;
 	/** Its image: another one when it looks different. */
 	look: object | null;
+	/** What's set about its light, which its image has nothing of. */
+	light?: object;
 	/** What of the picture it takes, and what its lamps light. */
 	box: IPixelBox;
 	lit: readonly IPixelBox[];

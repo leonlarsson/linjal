@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import type { TSets, TSetting } from "#/doc/pixels/blockKit";
+import { lightOf } from "#/doc/pixels/blockLight";
 import type { TBlockKit } from "#/doc/pixels/blockLoader";
 import { hexOf } from "#/doc/pixels/draw";
 import { takesPaint } from "#/doc/pixels/ownPaint";
@@ -252,6 +253,7 @@ export const BlockPanel = () => {
 	const isAlike = looks.every(({ block }) => block === first.block);
 	const versions = kit && recipe && isAlike ? kit.versionsOf(recipe) : [];
 	const sets = first.sets as TSets;
+	const light = lightOf(first);
 	const settings =
 		kit && recipe && isAlike
 			? kit.settingsOf(recipe, first.version).map((setting) => ({ setting, kit }))
@@ -261,7 +263,12 @@ export const BlockPanel = () => {
 	const name = recipe?.name ?? first.block;
 	const turnFurther = () =>
 		changeLooks((look) => ({ sets: { ...look.sets, turn: nextTurn(Number(values.turn)) } }));
+	const ownSwitch = kit && recipe && isAlike ? kit.lightSwitchOf(recipe, first.version) : null;
+	const canShine =
+		kit && isAlike && (ownSwitch !== null || (kit.imageOfPlaced(first)?.lamps.length ?? 0) > 0);
 	const isView = (id: string) => recipe?.solid !== undefined && (id === "turn" || id === "tilt");
+	/** What sets how it looks: not which way it's turned, nor whether its light is on. */
+	const looksBy = settings.filter(({ setting }) => !isView(setting.id) && setting !== ownSwitch);
 	const fieldsOf = (some: typeof settings) =>
 		some.map(({ setting, kit: here }) => (
 			<SettingField
@@ -391,7 +398,7 @@ export const BlockPanel = () => {
 				/>
 			)}
 
-			{(versions.length > 0 || settings.some(({ setting }) => !isView(setting.id))) && (
+			{(versions.length > 0 || looksBy.length > 0) && (
 				<Section title="Look" id="pixels.block-settings" keywords={`${name} version settings`}>
 					{versions.length > 0 && (
 						<div className={styles.tiles}>
@@ -417,7 +424,7 @@ export const BlockPanel = () => {
 						</div>
 					)}
 
-					{fieldsOf(settings.filter(({ setting }) => !isView(setting.id)))}
+					{fieldsOf(looksBy)}
 
 					{Object.keys(sets).some((id) => id !== "area") && (
 						<div className={styles.buttons}>
@@ -430,6 +437,53 @@ export const BlockPanel = () => {
 							</Button>
 						</div>
 					)}
+				</Section>
+			)}
+
+			{canShine && recipe && (
+				<Section
+					title="Light"
+					id="pixels.block-light"
+					keywords="lamp glow shine on off strength reach"
+					toggle={{
+						checked: kit.isLightOn(recipe, first),
+						hint: "Whether it lights what's round it.",
+						onChange: (isOn) => changeLooks((look) => kit.lightTurned(recipe, look, isOn)),
+					}}
+				>
+					<SliderField
+						label="Strength"
+						hint="How brightly it lights what's round it. Light shows more the darker the picture is."
+						value={Math.round(light.strength * 100)}
+						min={0}
+						max={400}
+						sliderMax={200}
+						step={5}
+						suffix="%"
+						onChange={(value) =>
+							changeLooks(
+								(look) => ({ light: { ...lightOf(look), strength: value / 100 } }),
+								"light strength",
+							)
+						}
+					/>
+
+					<SliderField
+						label="Reach"
+						hint="How far its light goes, against how far it does by itself."
+						value={Math.round(light.reach * 100)}
+						min={10}
+						max={800}
+						sliderMax={300}
+						step={5}
+						suffix="%"
+						onChange={(value) =>
+							changeLooks(
+								(look) => ({ light: { ...lightOf(look), reach: value / 100 } }),
+								"light reach",
+							)
+						}
+					/>
 				</Section>
 			)}
 

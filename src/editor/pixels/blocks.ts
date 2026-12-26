@@ -2,6 +2,7 @@ import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import type { TSets } from "#/doc/pixels/block";
 import {
+	blockInFrame,
 	blocksInFrame,
 	gapBefore,
 	heldStill,
@@ -120,6 +121,7 @@ const placedOf = (inHand: IBlockInHand, [x, y]: TSpot, seed = inHand.seed): TPla
 	isFlipped: inHand.isFlipped,
 	...(inHand.rotation && { rotation: inHand.rotation }),
 	sets: inHand.sets,
+	...(inHand.light && { light: inHand.light }),
 });
 
 /** The run of blocks being put down while the button's held. */
@@ -486,12 +488,13 @@ export const pickBlocksIn = (shape: TPixelShape, from: TVec, to: TVec) => {
 	);
 };
 
-/** Changes the picked blocks as one step of undo; a run of the same `coalesce` is one. */
-export const changeBlocks = (recipe: (placed: TPlacedBlock) => void, coalesce?: string) => {
-	const { shape, blocks } = pickedBlocks();
-	if (!shape || blocks.length === 0) {
-		return false;
-	}
+/** Changes blocks from how they are in the frame that shows: from there on, or in every frame. */
+const changeSome = (
+	shape: TPixelShape,
+	blocks: readonly TPlacedBlock[],
+	recipe: (placed: TPlacedBlock) => void,
+	coalesce?: string,
+) => {
 	const ids = blocks.map(({ id }) => id);
 	const posing = posingIn(shape.pixels);
 	changePixels(
@@ -513,7 +516,35 @@ export const changeBlocks = (recipe: (placed: TPlacedBlock) => void, coalesce?: 
 		},
 		coalesce && `blocks:${ids.join()}:${posing.isAll ? "all" : posing.frameId}:${coalesce}`,
 	);
+};
+
+/** Changes the picked blocks as one step of undo; a run of the same `coalesce` is one. */
+export const changeBlocks = (recipe: (placed: TPlacedBlock) => void, coalesce?: string) => {
+	const { shape, blocks } = pickedBlocks();
+	if (!shape || blocks.length === 0) {
+		return false;
+	}
+	changeSome(shape, blocks, recipe, coalesce);
 	return true;
+};
+
+/** Changes one block, picked or not, in the frame that shows or in all of them. */
+export const changeOneBlock = (
+	shape: TPixelShape,
+	id: string,
+	change: (placed: TPlacedBlock) => Partial<TPlacedBlock>,
+) => {
+	const { frames, layers } = shape.pixels;
+	const { frameId } = posingIn(shape.pixels);
+	const stored = layers
+		.filter(isBlockLayer)
+		.flatMap(({ blocks }) => blocks)
+		.find((one) => one.id === id);
+	if (stored) {
+		changeSome(shape, [blockInFrame(stored, frames, frameId)], (placed) =>
+			Object.assign(placed, change(placed)),
+		);
+	}
 };
 
 /** Changes how the picked blocks look, or else the one in hand. */

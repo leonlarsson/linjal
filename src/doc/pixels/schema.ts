@@ -146,6 +146,14 @@ const OwnPaintSchema = z.looseObject({
 	paint: PaintSchema,
 });
 
+/** How the light a block brings differs from its own (`blockLight.ts`). */
+const BlockLightSchema = z.looseObject({
+	shines: z.boolean().default(true),
+	/** Times what it is by itself. */
+	strength: z.number().min(0).max(4).default(1),
+	reach: z.number().min(0.1).max(8).default(1),
+});
+
 /** What can differ of a block from one frame to another (`blockFrames.ts`). */
 const blockLook = {
 	/** Its version's id: "70s". */
@@ -163,6 +171,8 @@ const blockLook = {
 	rotation: RotationSchema.optional(),
 	/** Its settings, by their ids: those that were changed. */
 	sets: z.record(z.string().max(64), z.unknown()).default({}),
+	/** For one that lights what's round it; not there while that's as it is by itself. */
+	light: BlockLightSchema.optional(),
 };
 
 /** How a block is from a frame on. */

@@ -1,18 +1,26 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
+import { blocksInFrame } from "#/doc/pixels/blockFrames";
+import { lightOf } from "#/doc/pixels/blockLight";
+import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import { blockAt } from "#/doc/pixels/layers/blocks";
 import { hasFixed, type IPixelBox, litPaint } from "#/doc/pixels/paint";
 import {
+	isBlockLayer,
 	isPaintLayer,
 	PixelLightSchema,
 	type TPixelLight,
 	type TPixels,
+	type TPlacedBlock,
 } from "#/doc/pixels/schema";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 
 import { reachScale } from "../pointer";
 import { editor } from "../store";
 import { notify } from "../toasts";
+import { requestRedraw } from "../toolOverlay";
 
+import { changeOneBlock } from "./blocks";
 import { around, commitPixels, hideLive, showLive } from "./live";
 import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "./options";
 import { changePixels, pictureInHand, type TPixelShape } from "./pictures";
@@ -266,6 +274,60 @@ export const unpickLight = () => {
 	const had = pixelOptions().pickedLightId !== null;
 	pickLight(null);
 	return had;
+};
+
+/** A block that lights what's round it, in the frame that shows. */
+export interface IShiningBlock {
+	layerId: string;
+	placed: TPlacedBlock;
+	isOn: boolean;
+	/** From where in the picture, and how far. */
+	lamps: { x: number; y: number; reach: number }[];
+}
+
+/** Every block that lights something or could, those furthest in front first. */
+export const shiningBlocks = (
+	{ layers, frames }: TPixels,
+	frameId: string,
+	kit: TBlockKit | null,
+): IShiningBlock[] =>
+	[...layers].reverse().flatMap((layer) =>
+		layer.isHidden || !isBlockLayer(layer)
+			? []
+			: [...blocksInFrame(layer.blocks, frames, frameId)].reverse().flatMap((placed) => {
+					const recipe = kit?.blockOf(placed.block);
+					const found = recipe && blockAt(placed);
+					if (!kit || !recipe || !found) {
+						return [];
+					}
+					const { image, left, top } = found;
+					const lamps = image.lamps.map((lamp) => ({
+						x: left + lamp.x,
+						y: top + lamp.y,
+						reach: lamp.reach * lightOf(placed).reach,
+					}));
+					return lamps.length > 0 || kit.lightSwitchOf(recipe, placed.version)
+						? [{ layerId: layer.id, placed, isOn: kit.isLightOn(recipe, placed), lamps }]
+						: [];
+				}),
+	);
+
+/** Turns a block's light on or off, as its own settings would. */
+export const turnBlockLight = (
+	shape: TPixelShape,
+	blockId: string,
+	kit: TBlockKit,
+	isOn: boolean,
+) =>
+	changeOneBlock(shape, blockId, (placed) => {
+		const recipe = kit.blockOf(placed.block);
+		return recipe ? kit.lightTurned(recipe, placed, isOn) : {};
+	});
+
+/** Shows lights of the list on the canvas, or no more. */
+export const pointAtLights = (pointedLights: IShiningBlock["lamps"]) => {
+	pixelOptions().set({ pointedLights });
+	requestRedraw();
 };
 
 /** Whether some of the picture is painted in colors the light leaves alone. */
