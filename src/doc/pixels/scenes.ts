@@ -261,11 +261,16 @@ const castle = () =>
 				paint: [["gradient", [400, 0], [400, 300], { of: "sky" }]],
 			},
 			{
-				name: "Far away",
+				name: "Clouds",
 				blocks: [
 					["cloud-bank", 128, 142, { sets: { width: 240, height: 84 } }],
 					["cloud-bank", 706, 122, { seed: 5, sets: { width: 250, height: 84 } }],
 					["cloud-bank", 292, 66, { seed: 9, sets: { width: 130, height: 28 } }],
+				],
+			},
+			{
+				name: "Mountains",
+				blocks: [
 					[
 						"alps",
 						400,
@@ -287,7 +292,7 @@ const castle = () =>
 				],
 			},
 			{
-				name: "Hills",
+				name: "Far hills",
 				blocks: [
 					[
 						"wooded-hill",
@@ -315,9 +320,8 @@ const castle = () =>
 				],
 			},
 			{
-				name: "Castle",
+				name: "Trees behind the castle",
 				blocks: [
-					// The ridge behind it, and the one before it, whose trees stand up to the walls.
 					ridge(21, 15, 0.25, [
 						[40, 400],
 						[120, 366],
@@ -329,7 +333,15 @@ const castle = () =>
 						[700, 362],
 						[790, 396],
 					]),
-					["fairy-castle", 404, 298, { size: 1.2 }],
+				],
+			},
+			{
+				name: "Castle",
+				blocks: [["fairy-castle", 404, 298, { size: 1.2 }]],
+			},
+			{
+				name: "Trees before the castle",
+				blocks: [
 					ridge(6, 17, 0.12, [
 						[0, 396],
 						[80, 378],
@@ -344,6 +356,11 @@ const castle = () =>
 						[720, 376],
 						[800, 392],
 					]),
+				],
+			},
+			{
+				name: "Bare rock",
+				blocks: [
 					bareRock(4, [
 						[352, 330],
 						[368, 319],
@@ -373,7 +390,7 @@ const castle = () =>
 				],
 			},
 			{
-				name: "Woods and meadow",
+				name: "Trees in front",
 				blocks: [
 					ridge(31, 21, 0, [
 						[0, 400],
@@ -400,12 +417,22 @@ const castle = () =>
 						432,
 						{ seed: 8, sets: { width: 480, height: 118, trees: 34, top: 0.8, hump: 0.7 } },
 					],
+				],
+			},
+			{
+				name: "Meadow",
+				blocks: [
 					[
 						"alpine-meadow",
 						400,
 						450,
 						{ sets: { width: 860, height: 66, pathFrom: 0.58, pathTo: 0.36 } },
 					],
+				],
+			},
+			{
+				name: "Firs at the sides",
+				blocks: [
 					["stand-of-firs", 26, 458, { seed: 17, sets: { width: 110, tall: 170, count: 6 } }],
 					["stand-of-firs", 786, 462, { seed: 18, sets: { width: 110, tall: 190, count: 6 } }],
 				],
