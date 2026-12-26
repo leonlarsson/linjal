@@ -34,6 +34,13 @@ export const EDITOR_PREVIEW_IMAGE = {
 	alt: `${APP_NAME}'s editor: a glass prism selected, and light going through it in every color`,
 };
 
+/** The editor's with the pixel tools in hand. */
+export const PIXELS_PREVIEW_IMAGE = {
+	path: "/og-pixels.jpg",
+	isLarge: true,
+	alt: `${APP_NAME}'s pixel art: a row of tall houses with lit windows by a canal, under a full moon`,
+};
+
 /** The patterns' start page's, which their list of examples shows too. */
 export const PATTERNS_PREVIEW_IMAGE = {
 	path: "/og-patterns.jpg",

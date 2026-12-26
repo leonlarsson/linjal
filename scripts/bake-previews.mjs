@@ -4,7 +4,7 @@
  * examples' laid out by the one template in `previewTemplate.mjs`:
  *
  * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
- *   documents, and public/og-patterns.jpg, og-generator.jpg, og-pattern-editor.jpg, og-overprint.jpg,
+ *   documents, public/og-pixels.jpg for the editor with its pixel tools, and public/og-patterns.jpg, og-generator.jpg, og-pattern-editor.jpg, og-overprint.jpg,
  *   og-explore.jpg and og-slice.jpg for the patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
  * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
  *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
@@ -21,6 +21,7 @@
  *   node scripts/bake-previews.mjs                 those that are missing
  *   node scripts/bake-previews.mjs home            the app's start page's again
  *   node scripts/bake-previews.mjs editor          the editor's again
+ *   node scripts/bake-previews.mjs pixels          the pixel tools' again
  *   node scripts/bake-previews.mjs patterns        the patterns' start page's again
  *   node scripts/bake-previews.mjs generator       the pattern generator's again
  *   node scripts/bake-previews.mjs pattern-editor  the pattern editor's again
@@ -119,6 +120,13 @@ const PAGE_CARDS = [
 		ink: "#ffffff",
 		word: "Editor",
 		line: "Draw and animate<br>vector art, free",
+	},
+	{
+		id: "pixels",
+		file: "og-pixels",
+		ink: "#ffe9b0",
+		word: "Pixel art",
+		line: "Draw and animate<br>pixel by pixel",
 	},
 	{
 		id: "patterns",
