@@ -19,6 +19,9 @@ const NIGHT = 1.9;
 /** How many shades a lamp has to add before all of what it lights takes its warmth. */
 const ALL_WARM = 3.4;
 
+/** By day a lamp's warmth is too faint to see: this share of it at noon, less the darker it is, is left out, or it would show as stray dots. */
+const FAINT = 0.34;
+
 /** Pixels are asked about in runs, so the lamps that reach one are found once for a square of so many. */
 const NEAR = 16;
 
@@ -65,6 +68,7 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 	// A shade or so darker into the evening, and three at night, which is what lamps stand out from.
 	const allRound = daylight * 1.5 - 1.25 - Math.max(1 - daylight / EVENING, 0) * NIGHT;
 	const dark = darknessOf(daylight);
+	const faint = daylight * FAINT;
 	return (
 		x: number,
 		y: number,
@@ -99,7 +103,7 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 			}
 		}
 		const place = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
-		return warmth > 0 && warmth / ALL_WARM > ditherAt(x + 1, y + 2) ? warm + place : place;
+		return warmth > 0 && warmth / ALL_WARM - faint > ditherAt(x + 1, y + 2) ? warm + place : place;
 	};
 };
 

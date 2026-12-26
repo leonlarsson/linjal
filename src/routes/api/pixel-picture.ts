@@ -6,8 +6,9 @@ import { PixelsSchema } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
 import { safeJson } from "#/lib/safeJson";
 import { textUpTo } from "#/lib/textUpTo";
-import { pngAnswer, pngOfPixels } from "#/server/pixelBlocks";
+import { pngAnswer, pngOfFrames, pngOfPixels } from "#/server/pixelBlocks";
 import { rateLimitKeyOf } from "#/server/rateLimitKey";
+import { wholeNumberIn } from "#/server/wholeNumberIn";
 
 import { env } from "cloudflare:workers";
 
@@ -27,8 +28,8 @@ export const Route = createFileRoute("/api/pixel-picture")({
 		handlers: {
 			GET: () =>
 				jsonAnswer({
-					use: "POST a document with a pixel picture in it, or what a shape has in `pixels`. The answer is its PNG: only the pixels, not the shapes round it. ?scale=4 makes each pixel 4 px, ?frame=2 shows its second frame.",
-					guide: AGENT_PATHS.guide,
+					use: "POST a document with a pixel picture in it, or what a shape has in `pixels`. The answer is its PNG: only the pixels, not the shapes round it. ?scale=4 makes each pixel 4 px (as many as fit in 1600 across), ?frame=2 shows its second frame, ?frame=all every frame side by side.",
+					guide: AGENT_PATHS.pixelGuide,
 				}),
 			OPTIONS: () =>
 				new Response(null, {
@@ -72,10 +73,27 @@ export const Route = createFileRoute("/api/pixel-picture")({
 					);
 				}
 				const pixels = parsed.data;
-				await blocksFor({ shapes: [{ pixels }] });
 				const { searchParams } = new URL(request.url);
-				const frame = pixels.frames[(Number(searchParams.get("frame")) || 1) - 1];
-				return pngAnswer(pngOfPixels(pixels, Number(searchParams.get("scale") ?? 4), frame?.id), 0);
+				const isAll = searchParams.get("frame") === "all";
+				const count = pixels.frames.length;
+				const frame = isAll ? 1 : wholeNumberIn(searchParams, "frame", 1, count);
+				const scale = wholeNumberIn(searchParams, "scale", 4, 64);
+				if (frame === null) {
+					return jsonAnswer(
+						{ error: `"frame" is a whole number from 1 to ${count}, as many as it has, or all.` },
+						400,
+					);
+				}
+				if (scale === null) {
+					return jsonAnswer({ error: '"scale" is a whole number from 1 to 64.' }, 400);
+				}
+				await blocksFor({ shapes: [{ pixels }] });
+				return pngAnswer(
+					await (isAll
+						? pngOfFrames(pixels, scale)
+						: pngOfPixels(pixels, scale, pixels.frames[frame - 1]?.id)),
+					0,
+				);
 			},
 		},
 	},

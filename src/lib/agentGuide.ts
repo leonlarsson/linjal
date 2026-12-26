@@ -1,4 +1,5 @@
 import guide from "../../docs/drawing-documents.md?raw";
+import pixelGuide from "../../docs/pixel-art.md?raw";
 
 import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
 
@@ -9,7 +10,10 @@ export const AGENT_PATHS = {
 	schema: "/schema.json",
 	check: "/api/check",
 	starters: "/api/starters",
+	pixelGuide: "/pixel-art.md",
 	pixelBlocks: "/api/pixel-blocks",
+	pixelPalettes: "/api/pixel-palettes",
+	pixelExamples: "/api/pixel-examples",
 	pixelPicture: "/api/pixel-picture",
 	share: "/api/user-docs",
 	sharePattern: "/api/user-patterns",
@@ -235,7 +239,12 @@ export const agentGuide = (origin: string) =>
 > - **Check** by POSTing your document as JSON to ${origin}${AGENT_PATHS.check}. It answers \`{ opens, errors, warnings, notes, summary }\`, the same as \`pnpm doc:check\`.
 > - **The format**, with every default, is ${origin}${AGENT_PATHS.schema}. Fields with a default may be left out.
 > - **Worked examples** are the templates as documents: ${origin}${AGENT_PATHS.starters} lists them.
-> - **Rendering** needs the app. If you can't run it, say so when you hand the document over, and ask the person to open it and tell you what they see.
+> - **Pixel art** has a guide of its own, which is all you need for it: ${origin}${AGENT_PATHS.pixelGuide}
+> - **Rendering** needs the app (pixel art doesn't: its guide says how it's drawn for you). If you can't run it, say so when you hand the document over, and ask the person to open it and tell you what they see.
 > - The source, with the builders the guide mentions, is at https://github.com/leonlarsson/linjal.
 
 ${guide}`;
+
+/** The pixel art guide as served, its addresses whole. */
+export const agentPixelGuide = (origin: string) =>
+	pixelGuide.replaceAll("https://linjal.app", origin);

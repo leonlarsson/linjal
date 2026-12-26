@@ -13,6 +13,7 @@ import { plainIssues } from "./issues";
 import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
+import { unknownKeysIn } from "./unknownKeys";
 
 /**
  * Checking a document written outside the editor (by hand, by a script, by a model) before
@@ -311,6 +312,11 @@ export const checkDoc = (input: unknown): IDocCheck => {
 	const doc = parsed.data;
 	const warnings: string[] = [];
 	const notes: string[] = [];
+	for (const { path, meant } of unknownKeysIn(DocSchema, input)) {
+		warnings.push(
+			`${path}: there's no setting with that name here, so it does nothing.${meant ? ` "${meant}" was meant?` : ""}`,
+		);
+	}
 	for (const id of repeated([
 		...doc.shapes.map((shape) => shape.id),
 		...doc.groups.map((group) => group.id),

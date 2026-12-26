@@ -4,7 +4,8 @@ import { rectShape } from "../makers";
 import type { TDoc, TShape } from "../schema";
 
 import { kindOf } from "./layers";
-import { MOST_PIXELS_ACROSS, newPixels, type TPixels } from "./schema";
+import { PIXEL_PALETTES } from "./ramps";
+import { isPaletteOf, MOST_PIXELS_ACROSS, newPixels, paletteOf, type TPixels } from "./schema";
 
 /** A rectangle with a pixel picture across it. */
 export const pixelShape = (pixels: TPixels, box: IBounds, name = "Pixels"): TShape => {
@@ -81,10 +82,19 @@ export const isPainted = ({ layers }: TPixels) =>
 	layers.some((layer) => !layer.isHidden && kindOf(layer)?.isEmpty(layer) === false);
 
 /** What in a picture written by hand would be dropped, in words. */
-export const problemsInPixels = (pixels: TPixels): string[] =>
-	pixels.layers.flatMap(
-		(layer) =>
-			kindOf(layer)?.problemsIn(pixels, layer) ?? [
-				`its layer "${layer.id}" is of the kind "${layer.kind}", which isn't drawn.`,
-			],
-	);
+export const problemsInPixels = (pixels: TPixels): string[] => {
+	const { paletteId } = pixels;
+	return [
+		...(isPaletteOf(pixels, paletteId)
+			? []
+			: [
+					`there's no palette "${paletteId}", so it's drawn in "${paletteOf(pixels).id}". There are ${[...PIXEL_PALETTES, ...pixels.palettes].map(({ id }) => id).join(", ")}.`,
+				]),
+		...pixels.layers.flatMap(
+			(layer) =>
+				kindOf(layer)?.problemsIn(pixels, layer) ?? [
+					`its layer "${layer.id}" is of the kind "${layer.kind}", which isn't drawn.`,
+				],
+		),
+	];
+};

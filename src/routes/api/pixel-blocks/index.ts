@@ -1,32 +1,79 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { loadBlocks } from "#/doc/pixels/blockLoader";
-import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
-import { TEXTURES } from "#/doc/pixels/textureList";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
 
-// Everything there is to build a pixel picture from: the blocks by group with their versions, the
-// colors, the palettes and the textures.
+// Every block by group with its versions, in one of them with their sizes.
 export const Route = createFileRoute("/api/pixel-blocks/")({
 	server: {
 		handlers: {
-			GET: async () => {
-				const { BLOCK_GROUPS, COLORS, versionsOf } = await loadBlocks();
+			GET: async ({ request }) => {
+				const { BLOCK_GROUPS, cardOf, imageOfPlaced, versionsOf } = await loadBlocks();
+				const wanted = new URL(request.url).searchParams.get("group");
+				if (wanted !== null) {
+					const group = BLOCK_GROUPS.find(({ name }) => name === wanted);
+					return group
+						? jsonAnswer({
+								name: group.name,
+								picture: `${AGENT_PATHS.pixelBlocks}/sheet.png?group=${encodeURIComponent(group.name)}`,
+								blocks: group.blocks.flatMap(({ id }) => {
+									const card = cardOf(id);
+									const image = imageOfPlaced({
+										block: id,
+										version: "plain",
+										seed: 1,
+										size: 1,
+										isFlipped: false,
+										sets: {},
+									});
+									const givesLight = (image?.lamps?.length ?? 0) > 0;
+									return card
+										? [
+												{
+													id,
+													name: card.name,
+													about: card.about,
+													width: card.width,
+													height: card.height,
+													...(givesLight && { givesLight }),
+													...(card.versions.length > 0 && {
+														versions: card.versions.map(({ version }) => version),
+													}),
+													...(card.settings.length > 0 && {
+														settings: card.settings.map((setting) => setting.id),
+													}),
+												},
+											]
+										: [];
+								}),
+							})
+						: jsonAnswer(
+								{
+									error: `No group has that name. There are ${BLOCK_GROUPS.map(({ name }) => name).join(", ")}.`,
+								},
+								404,
+							);
+				}
 				return jsonAnswer({
-					use: `A block is placed by its id, and its version if not the plain one. ${AGENT_PATHS.pixelBlocks}/<id> or /<id>/<version> says its size and settings; the same address with .png after it is its picture (?scale=4, ?seed=2, ?palette=<id>).`,
-					guide: AGENT_PATHS.guide,
-					colors: COLORS,
-					palettes: PIXEL_PALETTES.map(({ id, name }) => ({ id, name })),
-					textures: TEXTURES.map(({ id, name }) => ({ id, name })),
+					use: [
+						"Each block's id, name, the versions it comes in, and words that find it.",
+						`${AGENT_PATHS.pixelBlocks}?group=<name>: the blocks of one group with their sizes in pixels and what can be set.`,
+						`${AGENT_PATHS.pixelBlocks}/sheet.png?group=<name>&palette=<id>: a picture of them all, with names and sizes. Or name them yourself: ?blocks=oak,oak/autumn,pine.`,
+						`${AGENT_PATHS.pixelBlocks}/<id> or /<id>/<version>: all there is to know about one, with every setting; with .png after it, its picture (?scale=4, ?seed=2, ?palette=<id>).`,
+					],
+					guide: AGENT_PATHS.pixelGuide,
 					groups: BLOCK_GROUPS.map(({ name, blocks }) => ({
 						name,
-						blocks: blocks.map((block) => ({
-							id: block.id,
-							name: block.name,
-							...(block.about && { about: block.about }),
-							tags: block.tags ?? "",
-							versions: versionsOf(block).map(({ id, name: called }) => ({ id, name: called })),
-						})),
+						blocks: blocks.map((block) => {
+							const versions = versionsOf(block).map(({ id }) => id);
+							return {
+								id: block.id,
+								name: block.name,
+								...(block.about && { about: block.about }),
+								...(block.tags && { tags: block.tags }),
+								...(versions.length > 1 && { versions }),
+							};
+						}),
 					})),
 				});
 			},

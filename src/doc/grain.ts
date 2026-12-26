@@ -117,17 +117,44 @@ export const pngChunk = (type: string, data: Uint8Array) => {
 	return out;
 };
 
+/** Pixels as a PNG holds them before they're squeezed: each row after a zero, for "as it is". */
+export const pngRowsOf = (pixels: Uint8ClampedArray, width: number, height: number) => {
+	const rowLength = width * 4 + 1;
+	const raw = new Uint8Array(rowLength * height);
+	for (let y = 0; y < height; y++) {
+		raw.set(pixels.subarray(y * width * 4, (y + 1) * width * 4), y * rowLength + 1);
+	}
+	return raw;
+};
+
+/** The PNG round rows that are in zlib's form. */
+export const pngAround = (zlib: Uint8Array, width: number, height: number): Uint8Array => {
+	const header = new Uint8Array(13);
+	const headerView = new DataView(header.buffer);
+	headerView.setUint32(0, width);
+	headerView.setUint32(4, height);
+	header.set([8, 6, 0, 0, 0], 8);
+	const parts = [
+		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		pngChunk("IHDR", header),
+		pngChunk("IDAT", zlib),
+		pngChunk("IEND", new Uint8Array()),
+	];
+	const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+	let offset = 0;
+	for (const part of parts) {
+		png.set(part, offset);
+		offset += part.length;
+	}
+	return png;
+};
+
 /**
  * RGBA pixels as a PNG, for an SVG to carry: no browser needed. Its data is stored, not
  * squeezed (grain doesn't squeeze anyway).
  */
 export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number): Uint8Array => {
-	const rowLength = width * 4 + 1;
-	const raw = new Uint8Array(rowLength * height);
-	for (let y = 0; y < height; y++) {
-		raw[y * rowLength] = 0;
-		raw.set(pixels.subarray(y * width * 4, (y + 1) * width * 4), y * rowLength + 1);
-	}
+	const raw = pngRowsOf(pixels, width, height);
 	// zlib with stored blocks of at most 65535 bytes, and its Adler-32 at the end.
 	const blockCount = Math.max(Math.ceil(raw.length / 65535), 1);
 	const zlib = new Uint8Array(2 + raw.length + blockCount * 5 + 4);
@@ -154,24 +181,7 @@ export const pngOf = (pixels: Uint8ClampedArray, width: number, height: number):
 	const adler = ((b << 16) | a) >>> 0;
 	zlib.set([adler >>> 24, (adler >>> 16) & 0xff, (adler >>> 8) & 0xff, adler & 0xff], at);
 
-	const header = new Uint8Array(13);
-	const headerView = new DataView(header.buffer);
-	headerView.setUint32(0, width);
-	headerView.setUint32(4, height);
-	header.set([8, 6, 0, 0, 0], 8);
-	const parts = [
-		new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		pngChunk("IHDR", header),
-		pngChunk("IDAT", zlib),
-		pngChunk("IEND", new Uint8Array()),
-	];
-	const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
-	let offset = 0;
-	for (const part of parts) {
-		png.set(part, offset);
-		offset += part.length;
-	}
-	return png;
+	return pngAround(zlib, width, height);
 };
 
 const BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

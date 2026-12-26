@@ -326,6 +326,10 @@ export const paletteOf = ({
 	PIXEL_PALETTES.find(({ id }) => id === paletteId) ??
 	(PIXEL_PALETTES[0] as IPixelPalette);
 
+/** Whether a picture can be drawn in a palette by that name: one of the app's or of its own. */
+export const isPaletteOf = ({ palettes }: Pick<TPixels, "palettes">, paletteId: string) =>
+	[...palettes, ...PIXEL_PALETTES].some(({ id }) => id === paletteId);
+
 /** Shades of a color this version doesn't know. */
 const UNKNOWN_COLOR = ["#26262a", "#6f6f78", "#c9c9d1"];
 

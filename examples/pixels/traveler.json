@@ -1,0 +1,590 @@
+{
+	"id": "traveler",
+	"name": "Traveler walking",
+	"width": 384,
+	"height": 512,
+	"shapes": [
+		{
+			"id": "picture",
+			"name": "Traveler walking",
+			"points": [
+				{
+					"id": "p0",
+					"x": 0,
+					"y": 0
+				},
+				{
+					"id": "p1",
+					"x": 384,
+					"y": 0
+				},
+				{
+					"id": "p2",
+					"x": 384,
+					"y": 512
+				},
+				{
+					"id": "p3",
+					"x": 0,
+					"y": 512
+				}
+			],
+			"edges": [
+				{
+					"id": "e0",
+					"a": "p0",
+					"b": "p1"
+				},
+				{
+					"id": "e1",
+					"a": "p1",
+					"b": "p2"
+				},
+				{
+					"id": "e2",
+					"a": "p2",
+					"b": "p3"
+				},
+				{
+					"id": "e3",
+					"a": "p3",
+					"b": "p0"
+				}
+			],
+			"stroke": {
+				"enabled": false
+			},
+			"pixels": {
+				"width": 24,
+				"height": 32,
+				"paletteId": "morning",
+				"daylight": 1,
+				"frames": [
+					{
+						"id": "f1",
+						"seconds": 0.15
+					},
+					{
+						"id": "f2",
+						"seconds": 0.15
+					},
+					{
+						"id": "f3",
+						"seconds": 0.15
+					},
+					{
+						"id": "f4",
+						"seconds": 0.15
+					}
+				],
+				"clips": [
+					{
+						"id": "walk",
+						"name": "Walk",
+						"frameIds": [
+							"f1",
+							"f2",
+							"f3",
+							"f4"
+						]
+					}
+				],
+				"layers": [
+					{
+						"id": "body",
+						"name": "Traveler",
+						"kind": "paint",
+						"sheets": [
+							{
+								"frameId": "f1",
+								"paint": [
+									{
+										"x": 5,
+										"y": 26,
+										"rows": [
+											"....nnmmm",
+											"...nnmm",
+											"..nnmm",
+											".JJJJ",
+											"JJJJ",
+											"jjJ"
+										],
+										"marks": {
+											"J": "wood 2",
+											"j": "wood 0",
+											"m": "earth 2",
+											"n": "earth 0"
+										}
+									},
+									{
+										"x": 11,
+										"y": 26,
+										"rows": [
+											"mmMMM",
+											"..mMMM",
+											"...mMMM",
+											"....kkkk",
+											"....kkkkk",
+											"....KKKKK"
+										],
+										"marks": {
+											"K": "wood 1",
+											"M": "earth 3",
+											"k": "wood 3",
+											"m": "earth 2"
+										}
+									},
+									{
+										"x": 2,
+										"y": 2,
+										"rows": [
+											".....OOOOOOO",
+											"...OOssttttuOO",
+											"..OrssstttttuuO",
+											".OrrsssttttttuuO",
+											".OrrssssttttttuuO",
+											"OrrrsssstOOOOOOtuO",
+											"OrrrssstOhhhgghOtO",
+											"OrrrsssOhhhhgghhOO",
+											"OrrrsssOhhaabbbbO",
+											"OrrrsssOhcaEbbbEO",
+											"OrrrrssOhcaEbbbEO",
+											".OrrrssOhccpbbbpO",
+											".OrrrrssOccaabbbO",
+											"..OOrrrssOOcccOO",
+											"....OrrryyyyyyyO",
+											"...OrrsYYyyyyyO",
+											"...OrsstDdeeeffO",
+											"..OrrsstDdeeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrssttDdeeefO",
+											".OrrrssttOwwwqwwO",
+											".OrrssstOdddeeefO",
+											"OrrrsssOOdddeeeefO",
+											"OOOOOOOODDDdddeeeO"
+										],
+										"marks": {
+											"D": "cloth 0",
+											"E": "metal 0",
+											"O": "brick 0",
+											"Y": "light 3",
+											"a": "skin 5",
+											"b": "skin 6",
+											"c": "skin 3",
+											"d": "cloth 1",
+											"e": "cloth 3",
+											"f": "cloth 4",
+											"g": "wood 4",
+											"h": "wood 2",
+											"p": "bloom 5",
+											"q": "light 6",
+											"r": "brick 1",
+											"s": "brick 2",
+											"t": "brick 3",
+											"u": "brick 5",
+											"w": "wood 1",
+											"y": "light 5"
+										}
+									},
+									{
+										"x": 9,
+										"y": 18,
+										"rows": [
+											"..OSS",
+											"..OVS",
+											".OVS",
+											".OV",
+											"Oab",
+											"OOG",
+											".GGG",
+											".GLG",
+											".GyG",
+											".GGG"
+										],
+										"marks": {
+											"G": "metal 1",
+											"L": "light 7",
+											"O": "brick 0",
+											"S": "sand 7",
+											"V": "sand 5",
+											"a": "skin 5",
+											"b": "skin 6",
+											"y": "light 5"
+										}
+									}
+								]
+							},
+							{
+								"frameId": "f2",
+								"paint": [
+									{
+										"x": 7,
+										"y": 25,
+										"rows": [
+											"....nmm",
+											"...nnmm",
+											"...nmm",
+											".JJJm",
+											"JJJJ",
+											"jjJ"
+										],
+										"marks": {
+											"J": "wood 2",
+											"j": "wood 0",
+											"m": "earth 2",
+											"n": "earth 0"
+										}
+									},
+									{
+										"x": 11,
+										"y": 25,
+										"rows": [
+											"mMMM",
+											"mMMM",
+											"mMMM",
+											"mMMM",
+											"kkkk",
+											"kkkkkk",
+											"KKKKKK"
+										],
+										"marks": {
+											"K": "wood 1",
+											"M": "earth 3",
+											"k": "wood 3",
+											"m": "earth 2"
+										}
+									},
+									{
+										"x": 2,
+										"y": 1,
+										"rows": [
+											".....OOOOOOO",
+											"...OOssttttuOO",
+											"..OrssstttttuuO",
+											".OrrsssttttttuuO",
+											".OrrssssttttttuuO",
+											"OrrrsssstOOOOOOtuO",
+											"OrrrssstOhhhgghOtO",
+											"OrrrsssOhhhhgghhOO",
+											"OrrrsssOhhaabbbbO",
+											"OrrrsssOhcaEbbbEO",
+											"OrrrrssOhcaEbbbEO",
+											".OrrrssOhccpbbbpO",
+											".OrrrrssOccaabbbO",
+											"..OOrrrssOOcccOO",
+											"....OrrryyyyyyyO",
+											"...OrrsYYyyyyyO",
+											"...OrsstDdeeeffO",
+											"..OrrsstDdeeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrsssttOwwqwwO",
+											"..OrrsssOdddeeefO",
+											".OrrrsssOdddeeefO",
+											".OOOOOOODDDddeeeO"
+										],
+										"marks": {
+											"D": "cloth 0",
+											"E": "metal 0",
+											"O": "brick 0",
+											"Y": "light 3",
+											"a": "skin 5",
+											"b": "skin 6",
+											"c": "skin 3",
+											"d": "cloth 1",
+											"e": "cloth 3",
+											"f": "cloth 4",
+											"g": "wood 4",
+											"h": "wood 2",
+											"p": "bloom 5",
+											"q": "light 6",
+											"r": "brick 1",
+											"s": "brick 2",
+											"t": "brick 3",
+											"u": "brick 5",
+											"w": "wood 1",
+											"y": "light 5"
+										}
+									},
+									{
+										"x": 11,
+										"y": 17,
+										"rows": [
+											"OSS",
+											"OVS",
+											"OVS",
+											"OVS",
+											"Oab",
+											".G",
+											"GGG",
+											"GLG",
+											"GyG",
+											"GGG"
+										],
+										"marks": {
+											"G": "metal 1",
+											"L": "light 7",
+											"O": "brick 0",
+											"S": "sand 7",
+											"V": "sand 5",
+											"a": "skin 5",
+											"b": "skin 6",
+											"y": "light 5"
+										}
+									}
+								]
+							},
+							{
+								"frameId": "f3",
+								"paint": [
+									{
+										"x": 11,
+										"y": 26,
+										"rows": [
+											"nnmmm",
+											"..nmmm",
+											"...nmmm",
+											"....JJJJ",
+											"....JJJJJ",
+											"....jjjjj"
+										],
+										"marks": {
+											"J": "wood 2",
+											"j": "wood 0",
+											"m": "earth 2",
+											"n": "earth 0"
+										}
+									},
+									{
+										"x": 5,
+										"y": 26,
+										"rows": [
+											"....mmMMM",
+											"...mmMM",
+											"..mmMM",
+											".kkkk",
+											"kkkk",
+											"KKk"
+										],
+										"marks": {
+											"K": "wood 1",
+											"M": "earth 3",
+											"k": "wood 3",
+											"m": "earth 2"
+										}
+									},
+									{
+										"x": 2,
+										"y": 2,
+										"rows": [
+											".....OOOOOOO",
+											"...OOssttttuOO",
+											"..OrssstttttuuO",
+											".OrrsssttttttuuO",
+											".OrrssssttttttuuO",
+											"OrrrsssstOOOOOOtuO",
+											"OrrrssstOhhhgghOtO",
+											"OrrrsssOhhhhgghhOO",
+											"OrrrsssOhhaabbbbO",
+											"OrrrsssOhcaEbbbEO",
+											"OrrrrssOhcaEbbbEO",
+											".OrrrssOhccpbbbpO",
+											".OrrrrssOccaabbbO",
+											"..OOrrrssOOcccOO",
+											"....OrrryyyyyyyO",
+											"...OrrsYYyyyyyO",
+											"...OrsstDdeeeffO",
+											"..OrrsstDdeeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrssttDdeeefO",
+											".OrrrssttOwwwqwwO",
+											"OrrrssstOdddeeefO",
+											"OrrssssOOdddeeeefO",
+											".OOOOOOODDDdddeeeO"
+										],
+										"marks": {
+											"D": "cloth 0",
+											"E": "metal 0",
+											"O": "brick 0",
+											"Y": "light 3",
+											"a": "skin 5",
+											"b": "skin 6",
+											"c": "skin 3",
+											"d": "cloth 1",
+											"e": "cloth 3",
+											"f": "cloth 4",
+											"g": "wood 4",
+											"h": "wood 2",
+											"p": "bloom 5",
+											"q": "light 6",
+											"r": "brick 1",
+											"s": "brick 2",
+											"t": "brick 3",
+											"u": "brick 5",
+											"w": "wood 1",
+											"y": "light 5"
+										}
+									},
+									{
+										"x": 12,
+										"y": 18,
+										"rows": [
+											"OSS",
+											"OVSS",
+											".OVSS",
+											"..OVSS",
+											"...Oab",
+											"....OG",
+											"....GGG",
+											"....GLG",
+											"....GyG",
+											"....GGG"
+										],
+										"marks": {
+											"G": "metal 1",
+											"L": "light 7",
+											"O": "brick 0",
+											"S": "sand 7",
+											"V": "sand 5",
+											"a": "skin 5",
+											"b": "skin 6",
+											"y": "light 5"
+										}
+									}
+								]
+							},
+							{
+								"frameId": "f4",
+								"paint": [
+									{
+										"x": 11,
+										"y": 25,
+										"rows": [
+											"nmmm",
+											"nmmm",
+											"nmmm",
+											"nmmm",
+											"JJJJ",
+											"JJJJJJ",
+											"jjjjjj"
+										],
+										"marks": {
+											"J": "wood 2",
+											"j": "wood 0",
+											"m": "earth 2",
+											"n": "earth 0"
+										}
+									},
+									{
+										"x": 7,
+										"y": 25,
+										"rows": [
+											"....mMM",
+											"...mmMM",
+											"...mMM",
+											".kkkM",
+											"kkkk",
+											"KKk"
+										],
+										"marks": {
+											"K": "wood 1",
+											"M": "earth 3",
+											"k": "wood 3",
+											"m": "earth 2"
+										}
+									},
+									{
+										"x": 2,
+										"y": 1,
+										"rows": [
+											".....OOOOOOO",
+											"...OOssttttuOO",
+											"..OrssstttttuuO",
+											".OrrsssttttttuuO",
+											".OrrssssttttttuuO",
+											"OrrrsssstOOOOOOtuO",
+											"OrrrssstOhhhgghOtO",
+											"OrrrsssOhhhhgghhOO",
+											"OrrrsssOhhaabbbbO",
+											"OrrrsssOhcaEbbbEO",
+											"OrrrrssOhcaEbbbEO",
+											".OrrrssOhccpbbbpO",
+											".OrrrrssOccaabbbO",
+											"..OOrrrssOOcccOO",
+											"....OrrryyyyyyyO",
+											"...OrrsYYyyyyyO",
+											"...OrsstDdeeeffO",
+											"..OrrsstDdeeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrssttDdeeefO",
+											"..OrrsssttOwwqwwO",
+											"..OrrsssOdddeeefO",
+											".OrrrsssOdddeeefO",
+											".OOOOOOODDDddeeeO"
+										],
+										"marks": {
+											"D": "cloth 0",
+											"E": "metal 0",
+											"O": "brick 0",
+											"Y": "light 3",
+											"a": "skin 5",
+											"b": "skin 6",
+											"c": "skin 3",
+											"d": "cloth 1",
+											"e": "cloth 3",
+											"f": "cloth 4",
+											"g": "wood 4",
+											"h": "wood 2",
+											"p": "bloom 5",
+											"q": "light 6",
+											"r": "brick 1",
+											"s": "brick 2",
+											"t": "brick 3",
+											"u": "brick 5",
+											"w": "wood 1",
+											"y": "light 5"
+										}
+									},
+									{
+										"x": 11,
+										"y": 17,
+										"rows": [
+											"OSS",
+											"OVS",
+											"OVS",
+											"OVS",
+											"Oab",
+											".G",
+											"GGG",
+											"GLG",
+											"GyG",
+											"GGG"
+										],
+										"marks": {
+											"G": "metal 1",
+											"L": "light 7",
+											"O": "brick 0",
+											"S": "sand 7",
+											"V": "sand 5",
+											"a": "skin 5",
+											"b": "skin 6",
+											"y": "light 5"
+										}
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	],
+	"background": {
+		"color": "#26323a",
+		"isTransparent": true
+	},
+	"animation": {
+		"duration": 0.6,
+		"framesPerSecond": 20
+	}
+}

@@ -32,7 +32,7 @@ const markOf = (mark: z.output<typeof MarkSchema>) => {
 	const [, color = mark, shade = "4"] = /^(\S+)\s+([\d.]+)$/.exec(mark.trim()) ?? [];
 	return {
 		color,
-		shade: Math.min(Number.parseFloat(shade) || 0, SHADES - 1),
+		shade: Number.parseFloat(shade) || 0,
 		takesLight: false,
 		faces: [0, 0] as const,
 	};
@@ -55,6 +55,15 @@ export const PaintRowsSchema = z
 		const known = new Map(Object.entries(marks).map(([name, mark]) => [name, markOf(mark)]));
 		const colors = [...new Set([...known.values()].map(({ color }) => color))];
 		const paint = newPaint(width, rows.length);
+		for (const [name, { color, shade }] of known) {
+			if (shade > SHADES - 1) {
+				context.addIssue({
+					code: "custom",
+					path: ["marks", name],
+					message: `"${color} ${shade}": a color's shades go from 0, the darkest, to ${SHADES - 1}, the lightest.`,
+				});
+			}
+		}
 		const missing = new Set<string>();
 		rows.forEach((row, down) => {
 			for (let across = 0; across < row.length; across++) {

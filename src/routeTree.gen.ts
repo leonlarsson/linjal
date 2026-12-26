@@ -16,6 +16,7 @@ import { Route as GuideDotmdRouteImport } from './routes/guide[.]md'
 import { Route as KitRouteImport } from './routes/kit'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MChar246nsterRouteImport } from './routes/mönster'
+import { Route as PixelArtDotmdRouteImport } from './routes/pixel-art[.]md'
 import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
 import { Route as EditorIndexRouteImport } from './routes/_editor.index'
 import { Route as EditorEditorRouteImport } from './routes/_editor.editor'
@@ -36,6 +37,10 @@ import { Route as MakingPatternsEditorRouteImport } from './routes/_making.patte
 import { Route as MakingPatternsGeneratorRouteImport } from './routes/_making.patterns_.generator'
 import { Route as ApiPixelBlocksIndexRouteImport } from './routes/api/pixel-blocks/index'
 import { Route as ApiPixelBlocksSplatRouteImport } from './routes/api/pixel-blocks/$'
+import { Route as ApiPixelExamplesIndexRouteImport } from './routes/api/pixel-examples/index'
+import { Route as ApiPixelExamplesSplatRouteImport } from './routes/api/pixel-examples/$'
+import { Route as ApiPixelPalettesIndexRouteImport } from './routes/api/pixel-palettes/index'
+import { Route as ApiPixelPalettesSplatRouteImport } from './routes/api/pixel-palettes/$'
 import { Route as ApiStartersIdRouteImport } from './routes/api/starters.$id'
 import { Route as ApiUserDocsIndexRouteImport } from './routes/api/user-docs/index'
 import { Route as ApiUserDocsIdRouteImport } from './routes/api/user-docs/$id'
@@ -74,6 +79,11 @@ const LlmsDottxtRoute = LlmsDottxtRouteImport.update({
 const MChar246nsterRoute = MChar246nsterRouteImport.update({
   id: '/mönster',
   path: '/mönster',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PixelArtDotmdRoute = PixelArtDotmdRouteImport.update({
+  id: '/pixel-art.md',
+  path: '/pixel-art.md',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SchemaDotjsonRoute = SchemaDotjsonRouteImport.update({
@@ -176,6 +186,26 @@ const ApiPixelBlocksSplatRoute = ApiPixelBlocksSplatRouteImport.update({
   path: '/api/pixel-blocks/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPixelExamplesIndexRoute = ApiPixelExamplesIndexRouteImport.update({
+  id: '/api/pixel-examples/',
+  path: '/api/pixel-examples/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPixelExamplesSplatRoute = ApiPixelExamplesSplatRouteImport.update({
+  id: '/api/pixel-examples/$',
+  path: '/api/pixel-examples/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPixelPalettesIndexRoute = ApiPixelPalettesIndexRouteImport.update({
+  id: '/api/pixel-palettes/',
+  path: '/api/pixel-palettes/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPixelPalettesSplatRoute = ApiPixelPalettesSplatRouteImport.update({
+  id: '/api/pixel-palettes/$',
+  path: '/api/pixel-palettes/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStartersIdRoute = ApiStartersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -219,6 +249,7 @@ export interface FileRoutesByFullPath {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/pixel-art.md': typeof PixelArtDotmdRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
   '/pixels': typeof EditorPixelsRoute
@@ -237,11 +268,15 @@ export interface FileRoutesByFullPath {
   '/patterns/editor': typeof MakingPatternsEditorRoute
   '/patterns/generator': typeof MakingPatternsGeneratorRoute
   '/api/pixel-blocks/$': typeof ApiPixelBlocksSplatRoute
+  '/api/pixel-examples/$': typeof ApiPixelExamplesSplatRoute
+  '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks/': typeof ApiPixelBlocksIndexRoute
+  '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
+  '/api/pixel-palettes/': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
   '/patterns/examples/': typeof PatternsPatternsExamplesIndexRoute
@@ -252,6 +287,7 @@ export interface FileRoutesByTo {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/pixel-art.md': typeof PixelArtDotmdRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
   '/pixels': typeof EditorPixelsRoute
@@ -270,11 +306,15 @@ export interface FileRoutesByTo {
   '/patterns/editor': typeof MakingPatternsEditorRoute
   '/patterns/generator': typeof MakingPatternsGeneratorRoute
   '/api/pixel-blocks/$': typeof ApiPixelBlocksSplatRoute
+  '/api/pixel-examples/$': typeof ApiPixelExamplesSplatRoute
+  '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks': typeof ApiPixelBlocksIndexRoute
+  '/api/pixel-examples': typeof ApiPixelExamplesIndexRoute
+  '/api/pixel-palettes': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs': typeof ApiUserDocsIndexRoute
   '/api/user-patterns': typeof ApiUserPatternsIndexRoute
   '/patterns/examples': typeof PatternsPatternsExamplesIndexRoute
@@ -288,6 +328,7 @@ export interface FileRoutesById {
   '/kit': typeof KitRoute
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
+  '/pixel-art.md': typeof PixelArtDotmdRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/_editor/editor': typeof EditorEditorRoute
   '/_editor/pixels': typeof EditorPixelsRoute
@@ -307,11 +348,15 @@ export interface FileRoutesById {
   '/_making/patterns_/editor': typeof MakingPatternsEditorRoute
   '/_making/patterns_/generator': typeof MakingPatternsGeneratorRoute
   '/api/pixel-blocks/$': typeof ApiPixelBlocksSplatRoute
+  '/api/pixel-examples/$': typeof ApiPixelExamplesSplatRoute
+  '/api/pixel-palettes/$': typeof ApiPixelPalettesSplatRoute
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
   '/patterns_/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks/': typeof ApiPixelBlocksIndexRoute
+  '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
+  '/api/pixel-palettes/': typeof ApiPixelPalettesIndexRoute
   '/api/user-docs/': typeof ApiUserDocsIndexRoute
   '/api/user-patterns/': typeof ApiUserPatternsIndexRoute
   '/_patterns/patterns_/examples/': typeof PatternsPatternsExamplesIndexRoute
@@ -324,6 +369,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/pixel-art.md'
     | '/schema.json'
     | '/editor'
     | '/pixels'
@@ -342,11 +388,15 @@ export interface FileRouteTypes {
     | '/patterns/editor'
     | '/patterns/generator'
     | '/api/pixel-blocks/$'
+    | '/api/pixel-examples/$'
+    | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
     | '/patterns/examples/$id'
     | '/api/pixel-blocks/'
+    | '/api/pixel-examples/'
+    | '/api/pixel-palettes/'
     | '/api/user-docs/'
     | '/api/user-patterns/'
     | '/patterns/examples/'
@@ -357,6 +407,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/pixel-art.md'
     | '/schema.json'
     | '/editor'
     | '/pixels'
@@ -375,11 +426,15 @@ export interface FileRouteTypes {
     | '/patterns/editor'
     | '/patterns/generator'
     | '/api/pixel-blocks/$'
+    | '/api/pixel-examples/$'
+    | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
     | '/patterns/examples/$id'
     | '/api/pixel-blocks'
+    | '/api/pixel-examples'
+    | '/api/pixel-palettes'
     | '/api/user-docs'
     | '/api/user-patterns'
     | '/patterns/examples'
@@ -392,6 +447,7 @@ export interface FileRouteTypes {
     | '/kit'
     | '/llms.txt'
     | '/mönster'
+    | '/pixel-art.md'
     | '/schema.json'
     | '/_editor/editor'
     | '/_editor/pixels'
@@ -411,11 +467,15 @@ export interface FileRouteTypes {
     | '/_making/patterns_/editor'
     | '/_making/patterns_/generator'
     | '/api/pixel-blocks/$'
+    | '/api/pixel-examples/$'
+    | '/api/pixel-palettes/$'
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
     | '/patterns_/examples/$id'
     | '/api/pixel-blocks/'
+    | '/api/pixel-examples/'
+    | '/api/pixel-palettes/'
     | '/api/user-docs/'
     | '/api/user-patterns/'
     | '/_patterns/patterns_/examples/'
@@ -429,6 +489,7 @@ export interface RootRouteChildren {
   KitRoute: typeof KitRoute
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MChar246nsterRoute: typeof MChar246nsterRoute
+  PixelArtDotmdRoute: typeof PixelArtDotmdRoute
   SchemaDotjsonRoute: typeof SchemaDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiPixelPictureRoute: typeof ApiPixelPictureRoute
@@ -440,10 +501,14 @@ export interface RootRouteChildren {
   PatternsOverprintRoute: typeof PatternsOverprintRoute
   PatternsSliceRoute: typeof PatternsSliceRoute
   ApiPixelBlocksSplatRoute: typeof ApiPixelBlocksSplatRoute
+  ApiPixelExamplesSplatRoute: typeof ApiPixelExamplesSplatRoute
+  ApiPixelPalettesSplatRoute: typeof ApiPixelPalettesSplatRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
   PatternsExamplesIdRoute: typeof PatternsExamplesIdRoute
   ApiPixelBlocksIndexRoute: typeof ApiPixelBlocksIndexRoute
+  ApiPixelExamplesIndexRoute: typeof ApiPixelExamplesIndexRoute
+  ApiPixelPalettesIndexRoute: typeof ApiPixelPalettesIndexRoute
   ApiUserDocsIndexRoute: typeof ApiUserDocsIndexRoute
   ApiUserPatternsIndexRoute: typeof ApiUserPatternsIndexRoute
 }
@@ -497,6 +562,13 @@ declare module '@tanstack/react-router' {
       path: '/mönster'
       fullPath: '/mönster'
       preLoaderRoute: typeof MChar246nsterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pixel-art.md': {
+      id: '/pixel-art.md'
+      path: '/pixel-art.md'
+      fullPath: '/pixel-art.md'
+      preLoaderRoute: typeof PixelArtDotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/schema.json': {
@@ -639,6 +711,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPixelBlocksSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/pixel-examples/': {
+      id: '/api/pixel-examples/'
+      path: '/api/pixel-examples'
+      fullPath: '/api/pixel-examples/'
+      preLoaderRoute: typeof ApiPixelExamplesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pixel-examples/$': {
+      id: '/api/pixel-examples/$'
+      path: '/api/pixel-examples/$'
+      fullPath: '/api/pixel-examples/$'
+      preLoaderRoute: typeof ApiPixelExamplesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pixel-palettes/': {
+      id: '/api/pixel-palettes/'
+      path: '/api/pixel-palettes'
+      fullPath: '/api/pixel-palettes/'
+      preLoaderRoute: typeof ApiPixelPalettesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pixel-palettes/$': {
+      id: '/api/pixel-palettes/$'
+      path: '/api/pixel-palettes/$'
+      fullPath: '/api/pixel-palettes/$'
+      preLoaderRoute: typeof ApiPixelPalettesSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/starters/$id': {
       id: '/api/starters/$id'
       path: '/$id'
@@ -757,6 +857,7 @@ const rootRouteChildren: RootRouteChildren = {
   KitRoute: KitRoute,
   LlmsDottxtRoute: LlmsDottxtRoute,
   MChar246nsterRoute: MChar246nsterRoute,
+  PixelArtDotmdRoute: PixelArtDotmdRoute,
   SchemaDotjsonRoute: SchemaDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiPixelPictureRoute: ApiPixelPictureRoute,
@@ -768,10 +869,14 @@ const rootRouteChildren: RootRouteChildren = {
   PatternsOverprintRoute: PatternsOverprintRoute,
   PatternsSliceRoute: PatternsSliceRoute,
   ApiPixelBlocksSplatRoute: ApiPixelBlocksSplatRoute,
+  ApiPixelExamplesSplatRoute: ApiPixelExamplesSplatRoute,
+  ApiPixelPalettesSplatRoute: ApiPixelPalettesSplatRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
   PatternsExamplesIdRoute: PatternsExamplesIdRoute,
   ApiPixelBlocksIndexRoute: ApiPixelBlocksIndexRoute,
+  ApiPixelExamplesIndexRoute: ApiPixelExamplesIndexRoute,
+  ApiPixelPalettesIndexRoute: ApiPixelPalettesIndexRoute,
   ApiUserDocsIndexRoute: ApiUserDocsIndexRoute,
   ApiUserPatternsIndexRoute: ApiUserPatternsIndexRoute,
 }
