@@ -1,11 +1,14 @@
 import { APP_URL } from "#/lib/app";
 
-import { waitUntil } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 
 /**
  * What the server worked out, kept in the cache of the data center that did: each of them has its own.
  * It's kept under what it's drawn by (`vite.config.ts` hashes that code), so a change to it never meets
  * something old, and a deploy that changes something else throws nothing away.
+ *
+ * What's asked for most is worked out as the site is built (`scripts/drawAhead.ts`), so nobody has to
+ * be the first to ask: a file for each key, in `/drawn/`, from the same code as the server's.
  */
 
 const DRAWN_BY: string = import.meta.env?.VITE_DRAWN_BY ?? "";
@@ -21,17 +24,39 @@ const cacheHere = () =>
 		? undefined
 		: (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
 
-const addressOf = async (key: string) => {
+const nameOf = async (key: string) => {
 	const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
-	const name = [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-	return `${PLACE}/${name}`;
+	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
-/** What's kept under a key; a cache that fails is one that's empty. */
-export const readKept = async (key: string) =>
-	cacheHere()
-		?.match(await addressOf(key))
-		.catch(() => undefined);
+const addressOf = async (key: string) => `${PLACE}/${await nameOf(key)}`;
+
+/** What the build left under a name: its headers in JSON on the first line, then the rest. */
+const readDrawn = async (name: string) => {
+	const file = import.meta.env.DEV
+		? undefined
+		: await env.ASSETS?.fetch(`${APP_URL}/drawn/${name}`);
+	if (!file?.ok) {
+		await file?.body?.cancel();
+		return undefined;
+	}
+	const bytes = new Uint8Array(await file.arrayBuffer());
+	const end = bytes.indexOf(10);
+	const headers = JSON.parse(new TextDecoder().decode(bytes.subarray(0, end)));
+	return new Response(bytes.subarray(end + 1), { headers });
+};
+
+/** What's kept under a key; a store that fails is one that's empty. */
+export const readKept = async (key: string) => {
+	const name = await nameOf(key);
+	const drawn = await readDrawn(name).catch(() => undefined);
+	return (
+		drawn ??
+		cacheHere()
+			?.match(`${PLACE}/${name}`)
+			.catch(() => undefined)
+	);
+};
 
 /** Keeps something under a key, after the answer is sent. */
 export const keep = (key: string, body: BodyInit, headers: HeadersInit = {}) => {

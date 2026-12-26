@@ -6,3 +6,7 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+
+# What the build drew ahead, for the server to read (server/kept.ts), not for anyone to visit.
+/drawn/*
+  X-Robots-Tag: noindex

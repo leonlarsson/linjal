@@ -10,6 +10,9 @@
     "enabled": true
   },
 
+  // The built site's files (the build says where they are), read by the server for what was drawn ahead.
+  "assets": { "binding": "ASSETS" },
+
   // SHARING_DISABLED is the kill switch for sharing by link: "true" and every POST to
   // /api/user-docs answers 503, "Sharing is paused for now"; links already shared keep opening.
   "vars": {
