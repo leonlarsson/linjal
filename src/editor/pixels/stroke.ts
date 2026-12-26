@@ -20,7 +20,7 @@ import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/li
 
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
-import { notifyOfStroke } from "../toasts";
+import { forgetStrokeNote, notifyOfStroke } from "../toasts";
 import type { IPointer } from "../tools/types";
 
 import { blockToPaint, closedAt, type IOnBlock, openedAt, sayIfOver } from "./blockPaint";
@@ -115,6 +115,9 @@ export const placeOf = (shape: TShape): TMatrix => {
 const show = (now: IStroke) => {
 	const box = now.canvas.takeChanged();
 	if (box) {
+		if (!now.changed) {
+			forgetStrokeNote();
+		}
 		if (!now.changed && now.over) {
 			sayIfOver(now.over.pixels, now.over.press);
 			now.over = null;

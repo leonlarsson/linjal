@@ -39,23 +39,25 @@ export interface IPress {
 	frameId: string;
 }
 
-/** The front layer that fills at least a third of what's round a spot; null when none does. */
+/**
+ * The front layer that has something right where one presses, however thin that is (a lamp post before
+ * a wood), or else fills at least a third of what's round it; null when none does.
+ */
 export const layerSeenIn = (pixels: TPixels, { spot, size, frameId }: IPress) => {
-	const box = boxRound(pixels, spot, size);
-	if (!box) {
+	const wide = boxRound(pixels, spot, size);
+	const near = boxRound(pixels, spot, 1);
+	if (!wide || !near) {
 		return null;
 	}
 	const into = newDrawnPixels(pixels.width, pixels.height);
-	const least = ((box.right - box.left) * (box.bottom - box.top)) / 3;
-	return (
-		[...pixels.layers].reverse().find((layer) => {
-			if (layer.isHidden) {
-				return false;
-			}
-			drawPixels(pixels, { layerId: layer.id, frameId, box, into });
+	const shown = pixels.layers.filter(({ isHidden }) => !isHidden).reverse();
+	const frontIn = (box: IPixelBox, least: number) =>
+		shown.find(({ id }) => {
+			drawPixels(pixels, { layerId: id, frameId, box, into });
 			return countIn(into, box) >= least;
-		}) ?? null
-	);
+		});
+	const third = ((wide.right - wide.left) * (wide.bottom - wide.top)) / 3;
+	return frontIn(near, 1) ?? frontIn(wide, third) ?? null;
 };
 
 /** The layer a tool pressed at a spot works on; one of blocks may be painted on over it, or on a block itself. */

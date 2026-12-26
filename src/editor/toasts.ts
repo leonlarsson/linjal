@@ -46,6 +46,9 @@ export const notify = (
 export const notifyOfStroke = (title: string, description?: string) =>
 	notify(title, description, "info", undefined, "stroke");
 
+/** A stroke came to something: what the one before didn't is no news any more. */
+export const forgetStrokeNote = () => toastManager.close("stroke");
+
 /** A link was opened that holds nothing that can be read; what's in hand stays. */
 export const notifyUnreadableLink = (what: "pattern" | "print" | "picture") =>
 	notify(
