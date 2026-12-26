@@ -2,6 +2,8 @@ import { leastPixelSize } from "#/doc/pixels/shape";
 import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
 import { usePixelMask } from "#/editor/pixels/mask";
 import {
+	LAND_ID,
+	LANDS,
 	MOST_SIZE,
 	pixelToolOf,
 	SELECT_ID,
@@ -138,6 +140,39 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 	);
 };
 
+/** What the Land tool paints, and whether it adds or takes away. */
+const LandOptions = () => {
+	const { land, carvesLand, set } = usePixelOptions();
+	return (
+		<>
+			<Menu>
+				<MenuTrigger label="What to paint">
+					{LANDS.find(({ id }) => id === land)?.name ?? "Land"}
+				</MenuTrigger>
+
+				<MenuPopup>
+					<MenuRadioGroup value={land} onValueChange={(next) => set({ land: next })}>
+						{LANDS.map(({ id, name }) => (
+							<MenuRadioItem key={id} value={id} label={name} />
+						))}
+					</MenuRadioGroup>
+				</MenuPopup>
+			</Menu>
+
+			<Segmented
+				label="What the brush does"
+				value={carvesLand ? "carve" : "add"}
+				options={[
+					{ value: "add", label: "Add" },
+					{ value: "carve", label: "Carve" },
+				]}
+				keepsLabelsWhole
+				onChange={(next) => set({ carvesLand: next === "carve" })}
+			/>
+		</>
+	);
+};
+
 /** The settings of the pixel tool in hand, in the bar over the canvas. */
 export const PixelOptions = () => {
 	const options = usePixelOptions();
@@ -159,6 +194,7 @@ export const PixelOptions = () => {
 	const isNarrow = useNarrowLayout();
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
+	const isLand = options.toolId === LAND_ID;
 	const takesInk =
 		(tool?.takes.includes("ink") ?? false) && (!tool?.takes.includes("stamp") || stamp.takesInk);
 	const tip = tool && tipOf(options, tool);
@@ -240,7 +276,7 @@ export const PixelOptions = () => {
 				/>
 			)}
 
-			{tool && (
+			{tool && !isLand && (
 				<>
 					<Menu>
 						<MenuTrigger label={mirrorName}>{mirrorName}</MenuTrigger>
@@ -298,6 +334,8 @@ export const PixelOptions = () => {
 					onChange={(size) => set({ pixelSize: Math.round(size) })}
 				/>
 			)}
+
+			{isLand && <LandOptions />}
 
 			{options.toolId === SELECT_ID && <SelectOptions shape={shape} />}
 
@@ -377,7 +415,7 @@ export const PixelOptions = () => {
 
 			{!isNarrow && more}
 
-			{isNarrow && tool && (
+			{isNarrow && tool && !isLand && (
 				<Popover
 					label={`More for ${tool.name}`}
 					trigger={<IconButton icon="more" label="More settings" />}

@@ -48,6 +48,16 @@ const built = keepLately<string, IBlockImage>(8_000_000);
 /** Those being built elsewhere, and those that couldn't be, which aren't tried again. */
 const building = new Map<string, Promise<unknown>>();
 
+/** Makes a block that's built here and now, for one that changes at every move of a drag. */
+export const buildHere = (look: TBlockLook) => {
+	const key = keyOf(look);
+	const image = built.get(key) ?? drawLook(look);
+	if (image) {
+		built.set(key, image, image.width * image.height);
+	}
+	return image;
+};
+
 /** The image of a block that's built; null while someone else is at it (`buildBlocksWith()`). */
 const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 	const key = keyOf(look);

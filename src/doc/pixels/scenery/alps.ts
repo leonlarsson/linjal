@@ -57,11 +57,13 @@ export const alps = ({
 		return edge ? height - edge.top : 0;
 	};
 	const fromX = area?.left ?? 0;
+	// Drawn ones are often small, and take finer slopes.
+	const fine = area ? 1.6 : 1;
 	const heightAt = (px: number, z: number) => {
 		const x = px + fromX;
 		// Slopes aren't straight: the land is pulled about before it's asked how high it is.
-		const wx = x + (noiseAt(x / 60, z / 60, seed + 40) - 0.5) * 46;
-		const wz = z + (noiseAt(x / 60, z / 60, seed + 50) - 0.5) * 46;
+		const wx = x + (noiseAt((x * fine) / 60, (z * fine) / 60, seed + 40) - 0.5) * (46 / fine);
+		const wz = z + (noiseAt((x * fine) / 60, (z * fine) / 60, seed + 50) - 0.5) * (46 / fine);
 		let most = 0;
 		if (area) {
 			const far = Math.abs(z - 95 + (noiseAt(x / 34, 7, seed + 60) - 0.5) * 60) / 95;
@@ -73,7 +75,7 @@ export const alps = ({
 			const far = Math.sqrt(dx * dx + dz * dz);
 			most = Math.max(most, peak.height * tallest * Math.max(1 - far, 0) ** 1.12);
 		}
-		const crest = ridgedNoise(x / 84, z / 84, seed);
+		const crest = ridgedNoise((x * fine) / 84, (z * fine) / 84, seed);
 		// Down to nothing at the front, or its first row would be a wall.
 		return (most * (0.62 + crest * 0.62) + crest * 9) * clamp(z / 34, 0, 1);
 	};
@@ -129,7 +131,9 @@ export const alps = ({
 			const flat = 1 / long;
 			const share = h / tallest;
 			const isDark = facing <= 0.04 || isShaded(i, z, h);
-			const light = isDark ? 0 : clamp(facing, 0, 1);
+			// Out of the sun there's still the sky, or a shadow would be one flat patch.
+			const sky = clamp((slopeX * 0.55 + 0.5 + slopeZ * 0.3) / long, 0, 1);
+			const light = isDark ? sky * 0.42 - 0.12 : clamp(facing, 0, 1);
 			const patchy = layeredNoise(i * unit * 0.09, z * 0.09, seed + 70, 3) - 0.5;
 			const isSnow = share + patchy * 0.3 > snowline + (0.5 - flat) * 0.26;
 			// The haze lies in the valleys: less and less of the dark is left down there.

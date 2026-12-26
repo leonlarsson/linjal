@@ -72,7 +72,37 @@ export const roughened = (area: IArea, seed: number, by: number) => (x: number, 
 	const [u, v] = [(x + area.left) / 9, (y + area.top) / 9];
 	const across = (layeredNoise(u, v, seed, 3) - 0.5) * by * 2;
 	const down = (layeredNoise(u, v, seed + 60, 3) - 0.5) * by * 2;
-	return isInArea(area, clamp(x + across, 0, area.width - 1), clamp(y + down, 0, area.height - 1));
+	// At its sides and its foot it goes on, or it would fray where a picture ends.
+	return isInArea(area, clamp(x + across, 0, area.width - 1), Math.min(y + down, area.height - 1));
+};
+
+/** Fills what's left open inside it where that's smaller than so many pixels: spots a brush missed. */
+export const closeSmallHoles = ({ width, height, at }: IArea, smallerThan: number) => {
+	const seen = new Uint8Array(at);
+	for (let from = 0; from < seen.length; from++) {
+		if (seen[from]) {
+			continue;
+		}
+		const hole = [from];
+		seen[from] = 1;
+		let isInside = true;
+		for (let k = 0; k < hole.length; k++) {
+			const i = hole[k] ?? 0;
+			const x = i % width;
+			isInside &&= x > 0 && x < width - 1 && i >= width && i < width * (height - 1);
+			for (const next of [x > 0 ? i - 1 : i, x < width - 1 ? i + 1 : i, i - width, i + width]) {
+				if (seen[next] === 0) {
+					seen[next] = 1;
+					hole.push(next);
+				}
+			}
+		}
+		if (isInside && hole.length < smallerThan) {
+			for (const i of hole) {
+				at[i] = 1;
+			}
+		}
+	}
 };
 
 /** Its highest place in each column, and its lowest; none where it isn't. */

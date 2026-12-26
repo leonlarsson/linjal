@@ -58,11 +58,18 @@ export const wood = (made: IWood): IBlockImage => {
 	const sheet = newSheet(across, up);
 	const contrast = 1.5 * (1 - haze * 0.6);
 	const isGround = roughened(area, seed + 50, 3);
+	const inset = overhang > 0 ? trees * 0.25 : 0;
 	// The ground first, dark between the trunks.
 	for (let j = 0; j < up; j++) {
 		for (let i = 0; i < across; i++) {
-			// Not quite up to its edge, where it would show between the trees.
-			if (isGround(i / scale - overhang, j / scale - room - trees * 0.3)) {
+			const [x, y] = [i / scale - overhang, j / scale - room];
+			// Not quite out to its edges, where it would show between the trees.
+			if (
+				isGround(x, y) &&
+				isGround(x, y - trees * 0.3) &&
+				isGround(x - inset, y) &&
+				isGround(x + inset, y)
+			) {
 				sheet.put(i, j, of, shade - 1.4 + haze);
 			}
 		}

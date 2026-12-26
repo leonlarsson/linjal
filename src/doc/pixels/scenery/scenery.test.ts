@@ -4,6 +4,8 @@ import { drawBlock } from "../block";
 import { LANDSCAPE } from "../blocks/landscape";
 import { blockOf } from "../library";
 
+import { areaOfText, areaUnder, closeSmallHoles, isInArea, textOfArea } from "./area";
+
 describe("pieces of a landscape", () => {
 	it("are as large as they're asked to be, and the same each time", () => {
 		for (const block of LANDSCAPE.blocks) {
@@ -20,6 +22,37 @@ describe("pieces of a landscape", () => {
 				expect([once.width, once.height]).toEqual([120, 60]);
 			}
 		}
+	});
+
+	it("take a drawn shape: its size, and nothing where a cliff was carved", () => {
+		const drawn = { ...areaUnder(120, 80, () => 4), left: -7, top: 30 };
+		for (let y = 40; y < 80; y++) {
+			drawn.at.fill(0, y * 120 + 40, y * 120 + 80);
+		}
+		const area = textOfArea(drawn);
+		expect(areaOfText(area)).toEqual(drawn);
+		expect(areaOfText("9,9,99999,2:0")).toBeNull();
+		for (const block of LANDSCAPE.blocks.filter(({ settings }) =>
+			settings?.some(({ kind }) => kind === "area"),
+		)) {
+			const image = drawBlock(block, { seed: 3, sets: { area } }, blockOf);
+			expect(image.height, block.id).toBeGreaterThanOrEqual(80);
+			expect(image.of.some((of) => of >= 0)).toBe(true);
+			if (block.id === "crag") {
+				expect(image.of[70 * 120 + 60]).toBe(-1);
+				expect(image.of[70 * 120 + 15]).toBeGreaterThanOrEqual(0);
+			}
+		}
+	});
+
+	it("close the spots a brush missed, but no way through", () => {
+		const area = areaUnder(40, 40, () => 0);
+		area.at[10 * 40 + 10] = 0;
+		for (let y = 20; y < 36; y++) {
+			area.at.fill(0, y * 40 + 12, y * 40 + 28);
+		}
+		closeSmallHoles(area, 60);
+		expect([isInArea(area, 10, 10), isInArea(area, 20, 28)]).toEqual([true, false]);
 	});
 
 	it("fill a mountain down to its foot, with no wall of land at the front", () => {

@@ -39,10 +39,10 @@ import { pixelUnder, placeOf } from "./stroke";
  * when the pointer lets go.
  */
 
-const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
+export const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
 
 /** How far blocks change a picture: where they are, and as far as their lamps light it. */
-const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
+export const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 	let box: IPixelBox | null = null;
 	for (const placed of blocks) {
 		const at = blockAt(placed);
@@ -64,7 +64,7 @@ const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 /** An empty picture to place on, the same one for as long as the document is. */
 let empty: { doc: TDoc; key: string; shape: TPixelShape } | null = null;
 
-const pictureToPlaceOn = (): IFound => {
+export const pictureToPlaceOn = (): IFound => {
 	const { doc, selection } = editor();
 	const inHand = pictureInHand({ doc, selection });
 	if (inHand) {
@@ -78,7 +78,7 @@ const pictureToPlaceOn = (): IFound => {
 	return { shape: empty.shape, isNew: true };
 };
 
-const withBlocks = (pixels: TPixels, layerId: string, blocks: TPlacedBlock[]): TPixels => ({
+export const withBlocks = (pixels: TPixels, layerId: string, blocks: TPlacedBlock[]): TPixels => ({
 	...pixels,
 	layers: pixels.layers.map((layer) =>
 		layer.id === layerId && isBlockLayer(layer) ? { ...layer, blocks } : layer,
@@ -105,7 +105,7 @@ let placing: { found: IFound; layer: TBlockLayer; pixels: TPixels; placed: TPlac
 /** Where one was just put down: the next isn't shown on top of it until the pointer has left. */
 let restsAt: TSpot | null = null;
 
-const spotIn = ({ shape }: IFound, at: TVec) =>
+export const spotIn = ({ shape }: IFound, at: TVec) =>
 	pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
 
 /** Shows the block in hand where it would stand. */

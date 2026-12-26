@@ -35,6 +35,29 @@ export const SELECT_ID = "select";
 /** The tool that puts lights in a picture and moves them, beside the pixel tools. */
 export const LIGHTS_ID = "lights";
 
+/** The tool that paints pieces of a landscape. */
+export const LAND_ID = "land";
+
+/** What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`). */
+export const LANDS = [
+	{ id: "crag", name: "Cliff" },
+	{ id: "alps", name: "Mountains" },
+	{ id: "wooded-hill", name: "Wooded hill" },
+	{ id: "alpine-meadow", name: "Meadow" },
+	{ id: "cloud-bank", name: "Clouds" },
+] as const;
+export type TLandId = (typeof LANDS)[number]["id"];
+
+/** Its brush, so its size is set, dragged and shown as any brush's is. */
+const LAND_BRUSH: IPixelTool = {
+	id: LAND_ID,
+	name: "Land",
+	group: "nature",
+	hint: "",
+	takes: ["size"],
+	size: 44,
+};
+
 /** How pixels are selected: by a box or an ellipse, by a line drawn round them, or by their color. */
 export type TSelectKind = "box" | "ellipse" | "lasso" | "color";
 
@@ -96,6 +119,9 @@ export interface IPixelOptions extends TKeptOptions {
 	/** The layer painted on; null, or one that isn't there, is the topmost. */
 	layerId: string | null;
 	block: IBlockInHand | null;
+	/** What the Land tool paints, and whether it takes away instead. */
+	land: TLandId;
+	carvesLand: boolean;
 	/** Whether every block put down is another throw of it, so no two are alike. */
 	variesBlocks: boolean;
 	/** How far apart blocks come while the pointer's dragged, in their own widths. */
@@ -135,6 +161,8 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		paletteId: "morning",
 		layerId: null,
 		block: null,
+		land: "crag",
+		carvesLand: false,
 		variesBlocks: true,
 		blockSpacing: 1,
 		selectKind: "box",
@@ -164,7 +192,7 @@ export const offerPixels = () => {
 
 /** The tool in hand; none while a color is being picked. */
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>
-	toolOf(toolId);
+	toolId === LAND_ID ? LAND_BRUSH : toolOf(toolId);
 
 /** What a tool touches the picture with. */
 export const tipOf = (

@@ -630,3 +630,49 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 	await page.getByRole("button", { name: "Lock Sky copy" }).click();
 	await expect(page.getByRole("button", { name: "Delete layer" })).toBeDisabled();
 });
+
+test("land is painted, added to and carved, each as one step", async ({ page }) => {
+	await openPixels(page);
+	await page.getByRole("button", { name: /^Land/ }).first().click();
+	const lands = () =>
+		read(page, (s) =>
+			(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
+				((layer.blocks ?? []) as TPlacedBlock[]).map(({ block, sets }) => [block, sets.area]),
+			),
+		);
+	// What it paints comes with the blocks, which are fetched as the tool is first used.
+	await expect(async () => {
+		await drag(page, [
+			[300, 400],
+			[700, 400],
+		]);
+		expect(await lands()).toHaveLength(1);
+	}).toPass();
+	const [first] = await lands();
+	expect(first[0]).toBe("crag");
+	await drag(page, [
+		[700, 400],
+		[800, 300],
+	]);
+	const [more, ...others] = await lands();
+	expect(others).toEqual([]);
+	expect(more[1]).not.toBe(first[1]);
+	await page.keyboard.down("Alt");
+	await drag(page, [
+		[500, 480],
+		[500, 420],
+	]);
+	await page.keyboard.up("Alt");
+	expect((await lands())[0][1]).not.toBe(more[1]);
+	await page.keyboard.press("Control+z");
+	expect(await lands()).toEqual([more]);
+	// Let go of, the next stroke is a piece of its own.
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "What to paint" }).click();
+	await page.getByRole("menuitemradio", { name: "Clouds" }).click();
+	await drag(page, [
+		[300, 120],
+		[600, 120],
+	]);
+	expect((await lands()).map(([block]) => block)).toEqual(["crag", "cloud-bank"]);
+});

@@ -67,6 +67,9 @@ interface ISettingProps<TKind extends TSetting["kind"]> {
 
 const IDLE = "Does nothing until another of the block's settings is changed.";
 
+/** What was drawn by hand about it, which its settings' reset leaves as it is. */
+const drawnOf = ({ area }: TSets): TSets => (area ? { area } : {});
+
 /** A color from the picture's own palette, in five tones of each material. */
 const ColorSetting = ({
 	kit,
@@ -368,9 +371,13 @@ export const BlockPanel = () => {
 						/>
 					))}
 
-					{Object.keys(sets).length > 0 && (
+					{Object.keys(sets).some((id) => id !== "area") && (
 						<div className={styles.buttons}>
-							<Button size="sm" icon="reset" onClick={() => changeLooks(() => ({ sets: {} }))}>
+							<Button
+								size="sm"
+								icon="reset"
+								onClick={() => changeLooks((look) => ({ sets: drawnOf(look.sets as TSets) }))}
+							>
 								Reset
 							</Button>
 						</div>

@@ -5,7 +5,14 @@ import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
-import { LIGHTS_ID, PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
+import {
+	LAND_ID,
+	LIGHTS_ID,
+	PICK_ID,
+	pickTool,
+	SELECT_ID,
+	usePixelOptions,
+} from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
@@ -35,6 +42,7 @@ const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 
 /** Those under the groups. */
 const AT_THE_FOOT: typeof ON_THE_RAIL = [
+	{ id: LAND_ID, icon: "mountain" },
 	{ id: LIGHTS_ID, icon: "lamp" },
 	{ id: PICK_ID, icon: "eyedropper" },
 ];

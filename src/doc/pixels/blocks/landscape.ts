@@ -35,7 +35,7 @@ const numbersOf = (values: TValues) => (id: string) => Number(values[id]);
 
 const ALPS: IBlockRecipe = {
 	id: "alps",
-	name: "Alps",
+	name: "Mountains",
 	tags: "mountains snow range peaks backdrop horizon landscape scenery",
 	about:
 		"A range of snowy mountains across the picture, with sunny sides, shadows and haze at its foot.",
@@ -137,7 +137,7 @@ const FIRS: IBlockRecipe = {
 
 const CRAG: IBlockRecipe = {
 	id: "crag",
-	name: "Crag",
+	name: "Cliff",
 	tags: "cliff rock ledge castle hill landscape scenery",
 	about:
 		"A cliff with grassy ledges and trees on it. Put it before a castle's foot, and the walls grow out of it.",
@@ -219,7 +219,7 @@ const MEADOW: IBlockRecipe = {
 
 const CLOUDS: IBlockRecipe = {
 	id: "cloud-bank",
-	name: "Cloud bank",
+	name: "Clouds",
 	tags: "clouds cumulus sky weather backdrop landscape scenery",
 	about: "A pile of clouds with a flat foot, bright towards the sun and violet below.",
 	settings: [

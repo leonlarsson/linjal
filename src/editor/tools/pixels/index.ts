@@ -9,6 +9,7 @@ import type { ITool } from "../types";
 
 import { drawHand } from "./draw";
 import type { IPixelHand } from "./hand";
+import { landHand } from "./land";
 import { lightsHand } from "./lights";
 import { pickHand } from "./pick";
 import { placeHand } from "./place";
@@ -16,7 +17,7 @@ import { isResizing } from "./resize";
 import { selectHand } from "./select";
 
 /** The pixel tools that do something else than paint. */
-const HANDS: readonly IPixelHand[] = [selectHand, placeHand, lightsHand, pickHand];
+const HANDS: readonly IPixelHand[] = [selectHand, placeHand, landHand, lightsHand, pickHand];
 
 type TInHand = Pick<IPixelOptions, "toolId">;
 
