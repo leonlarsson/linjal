@@ -1,0 +1,33 @@
+/* One row, swiped or scrolled along; its ends fade where there's more. */
+.row {
+	--tour-room: -1px;
+
+	min-width: 0;
+	padding: 4px 12px;
+	overflow: auto hidden;
+	mask-image: linear-gradient(to right, transparent, #000 14px calc(100% - 14px), transparent);
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+}
+
+.sets {
+	--set-height: 36px;
+	--set-gap: 8px;
+	--set-radius: var(--radius-md);
+
+	width: calc(var(--set-columns) * 56px);
+	padding: 0 4px;
+}
+
+/* As high as a thumb needs. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.row {
+		padding: 4px 12px;
+	}
+
+	.sets {
+		--set-height: 40px;
+
+		width: calc(var(--set-columns) * 60px);
+	}
+}

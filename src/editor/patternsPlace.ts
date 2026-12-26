@@ -1,11 +1,12 @@
 import { keepOnHotReload } from "#/lib/hot";
 
-import { lastPatternLink } from "./patternInHand";
+/** The pages patterns are made on: with a pattern, its colors and the throws, or every setting. */
+export type TMakingAddress = "/patterns/generator" | "/patterns/editor";
 
 /** Every page with patterns there's a way back to: their start page and the ones to work on. */
 export type TPatternsAddress =
 	| "/patterns"
-	| "/patterns/editor"
+	| TMakingAddress
 	| "/patterns/overprint"
 	| "/patterns/explore"
 	| "/patterns/slice";
@@ -20,9 +21,8 @@ export const rememberPatternsPlace = (address: TPatternsAddress) => {
 };
 
 /**
- * Where Patterns leads from the rest of the app: back to the page this visit left, else on with the
- * pattern this browser has in hand, else to the start page. It needs nothing of the editor, so any
- * page can ask.
+ * Where Patterns leads from the rest of the app: back to the page this visit left, else to their
+ * start page, which has what's in hand and all there is to do with it. It needs nothing of the
+ * editor, so any page can ask.
  */
-export const patternsAddress = (): TPatternsAddress =>
-	last.address ?? (lastPatternLink() ? "/patterns/editor" : "/patterns");
+export const patternsAddress = (): TPatternsAddress => last.address ?? "/patterns";

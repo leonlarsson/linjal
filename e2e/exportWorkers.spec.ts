@@ -104,7 +104,7 @@ test("Cancel stops an export's workers at once, and the dialog stays", async ({ 
 	test.slow();
 	await countWorkers(page);
 	const example = JSON.parse(await readFile("examples/patterns/mountain-lake.json", "utf8"));
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(example)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(example)).toString("base64url")}`);
 	await page.getByRole("button", { name: /^Export/ }).click();
 	await page.getByRole("menuitem", { name: /^Export animation/ }).click();
 	const dialog = page.getByRole("dialog", { name: "Export" });

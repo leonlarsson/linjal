@@ -21,13 +21,18 @@ interface ITopBarProps {
 	keepsName?: IBrandProps["keepsName"];
 	/** Makes the mark and name the way to the editor, on a page other than the editor's. */
 	linksHome?: boolean;
-	/** After the mark and name: the page switch, the menus. */
+	/** After the mark and name: the pages menu, the menus. */
 	lead?: ReactNode;
 	/** Between the two ends, in the middle of the window while there's room: a document's name. */
 	middle?: ReactNode;
 	/** At the right: the page's actions. */
 	trail?: ReactNode;
 	narrow?: TTopBarNarrow;
+	/**
+	 * Taller, with larger buttons and more room round them: on every page about patterns, where the
+	 * bar holds a few things and the picture is what counts.
+	 */
+	isRoomy?: boolean;
 	/** Only for where the page puts the bar (its grid column and order), never how it looks. */
 	className?: string;
 }
@@ -45,6 +50,7 @@ export const TopBar = ({
 	middle,
 	trail,
 	narrow = "inline",
+	isRoomy = false,
 	className,
 }: ITopBarProps) => (
 	<header
@@ -52,6 +58,7 @@ export const TopBar = ({
 		className={className ? `${styles.bar} ${className}` : styles.bar}
 		data-part=""
 		data-narrow={narrow}
+		data-roomy={isRoomy || undefined}
 		data-has-middle={middle ? true : undefined}
 	>
 		<div className={styles.lead}>

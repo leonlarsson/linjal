@@ -6,18 +6,22 @@ import { APP_NAME } from "#/lib/app";
 
 const TOURED_KEY = `${APP_NAME.toLowerCase()}:toured:patterns`;
 
-const wasToured = () => {
+/** Kept for who's new and has only been in the generator, which needs no tour: it waits for them. */
+const WAITING = "waiting";
+
+const wasToured = (isNewcomer: boolean) => {
 	try {
-		return window.localStorage.getItem(TOURED_KEY) !== null;
+		const kept = window.localStorage.getItem(TOURED_KEY);
+		return kept === null ? !isNewcomer : kept !== WAITING;
 	} catch {
 		// A browser that keeps nothing would be offered it at every visit.
 		return true;
 	}
 };
 
-const rememberToured = () => {
+const rememberToured = (kept = "1") => {
 	try {
-		window.localStorage.setItem(TOURED_KEY, "1");
+		window.localStorage.setItem(TOURED_KEY, kept);
 	} catch {
 		// Nothing to keep it in: it isn't offered there at all.
 	}
@@ -157,7 +161,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		}),
 		tells: () => ({
 			title: "That's how you change it",
-			text: "Want more to change? All, at the bottom, shows every setting. Simple brings back the short list.",
+			text: "Want it to move? Animate, at the bottom, adds speeds and keyframes to every setting.",
 		}),
 	},
 	share: {
@@ -167,7 +171,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		side: "under",
 		asks: () => ({
 			title: "Share it with a link",
-			text: "Copy link gives you a link that opens this pattern. The arrow beside it has more ways, like a short link.",
+			text: "Copy link gives you a link that opens this pattern. The dots at the end have more ways, like a short link.",
 		}),
 	},
 	save: {
@@ -199,26 +203,43 @@ interface IPatternTourOptions {
 	isNewcomer: boolean;
 	/** They came with a pattern picked on another page of the site. */
 	hasBrought: boolean;
+	/** The generator is what shows, which has no tour: it's offered once they're in the pattern editor. */
+	isGenerator: boolean;
 }
 
 /**
- * The tour of the pattern generator: a few things to do, on one's own pattern, each done when the
+ * The tour of the pattern editor: a few things to do, on one's own pattern, each done when the
  * pattern changes by the control it's about. It's offered once, by
  * a welcome that says what this place is, goes on where it was after a refresh, and is started again
  * from About.
  */
-export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTourOptions) => {
+export const usePatternTour = ({
+	settings,
+	isNewcomer,
+	hasBrought,
+	isGenerator,
+}: IPatternTourOptions) => {
 	const [kept] = useState(keptPlace);
 	// Started again from About, it begins as for anyone.
 	const [order, setOrder] = useState(
 		(kept?.hasBrought ?? hasBrought) ? ORDER_FOR_ONE_BROUGHT : ORDER,
 	);
-	const [isWelcomed, setIsWelcomed] = useState(() =>
-		kept ? kept.at === null : isNewcomer && !wasToured(),
-	);
+	// The generator is where most begin: what they made there is what they bring.
+	const [isOffered] = useState(() => !kept && !wasToured(isNewcomer));
+	const [cameThrough, setCameThrough] = useState(isGenerator);
+	const [isAnswered, setIsAnswered] = useState(kept ? kept.at !== null : !isOffered);
+	useEffect(() => {
+		if (isGenerator) {
+			setCameThrough(true);
+			if (isOffered && !isAnswered) {
+				rememberToured(WAITING);
+			}
+		}
+	}, [isGenerator]);
+	const isWelcomed = !isAnswered && !isGenerator;
 	const [at, setAt] = useState<number | null>(kept?.at ?? null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
-	const step = at === null ? null : STEPS[order[at]];
+	const step = at === null || isGenerator ? null : STEPS[order[at]];
 	const isOn = step !== null;
 	useEffect(() => {
 		if (isOn || isWelcomed) {
@@ -275,10 +296,13 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 		welcome: isWelcomed && {
 			stepCount: order.length,
 			onStart: () => {
-				setIsWelcomed(false);
+				setIsAnswered(true);
+				if (cameThrough) {
+					setOrder(ORDER_FOR_ONE_BROUGHT);
+				}
 				goTo(0);
 			},
-			onSkip: () => setIsWelcomed(false),
+			onSkip: () => setIsAnswered(true),
 		},
 		card: step &&
 			at !== null && {
@@ -296,6 +320,7 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 				onNext: () => goTo(at + 1 < order.length ? at + 1 : null),
 				onEnd: () => goTo(null),
 			},
+		hasBrought: hasBrought || cameThrough,
 		start: () => {
 			setOrder(ORDER);
 			goTo(0);

@@ -88,6 +88,8 @@
 
 	/* The height of every page's top bar and bottom line, the editor's and the patterns page's alike. */
 	--app-row-height: 36px;
+	/* And of the top bar on the pages about patterns, which has fewer, larger things in it. */
+	--roomy-row-height: 48px;
 	--tool-rail-width: 44px;
 	--side-panel-width: 320px;
 
@@ -96,6 +98,13 @@
 	--z-popup: 250;
 	--z-tooltip: 260;
 	--z-toast: 300;
+}
+
+/* A phone held upright, as `useStackedLayout()` has it. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	:root {
+		--roomy-row-height: 44px;
+	}
 }
 
 * {
@@ -121,6 +130,12 @@ body {
 }
 
 /* A page to read, which scrolls as a whole: by the keyboard at once, and a phone's bars give way. */
+html[data-scrolls] {
+	/* An open menu or dialog keeps the scrollbar's room by this. Kept always, or what's sized by the
+	   window's width would change as one opens. */
+	scrollbar-gutter: stable;
+}
+
 html[data-scrolls],
 html[data-scrolls] body {
 	height: auto;

@@ -4,6 +4,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 // after the `#` comes along, since a browser keeps it across a redirect.
 export const Route = createFileRoute("/patterns_/edit")({
 	beforeLoad: ({ location: { hash, state } }) => {
-		throw redirect({ to: "/patterns/editor", search: true, hash, state, replace: true });
+		throw redirect({ to: "/patterns/generator", search: true, hash, state, replace: true });
 	},
 });

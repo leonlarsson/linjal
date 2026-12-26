@@ -14,7 +14,7 @@ interface IPlayPage {
 }
 
 /**
- * The pages that do something else with patterns than the generator does, which are named beside
+ * The pages that do something else with patterns than the generator and the pattern editor do, which are named beside
  * each other wherever one leads to the others: in their own top bars, in the generator, on the
  * patterns' start page.
  */
@@ -45,11 +45,23 @@ export const PLAY_PAGES: IPlayPage[] = [
 	},
 ];
 
-/** The generator itself, which the menu of names has first. */
-export const GENERATOR_PAGE = {
-	id: "generator",
-	name: "Generator",
-	address: "/patterns/editor",
-	icon: "wand",
-	line: "Make your own pattern",
-} as const satisfies Pick<IPlayPage, "name" | "icon" | "line"> & { id: string; address: string };
+/** The two pages a pattern is made on, which the menu of names has first. */
+export const MAKING_PAGES = [
+	{
+		id: "generator",
+		name: "Pattern generator",
+		address: "/patterns/generator",
+		icon: "wand",
+		line: "Pick a pattern and its colors",
+	},
+	{
+		id: "editor",
+		name: "Pattern editor",
+		address: "/patterns/editor",
+		icon: "sliders",
+		line: "Every setting, and motion",
+	},
+] as const satisfies (Pick<IPlayPage, "name" | "icon" | "line"> & {
+	id: string;
+	address: string;
+})[];

@@ -52,19 +52,6 @@
 	opacity: 0;
 }
 
-.actions {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-}
-
-/* The smallest phones have just room for them. */
-@media (max-width: 374px) {
-	.actions {
-		gap: 2px;
-	}
-}
-
 /* In a hand: the sheet on top, and what there is to choose under it. */
 @media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
 	.shop {

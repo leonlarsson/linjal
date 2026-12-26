@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { sizeOfThrow } from "#/editor/firstPatterns";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 import { type IPatternsPlace, openPatternPage } from "#/editor/persistence";
 
@@ -18,18 +19,26 @@ interface IPatternLinkProps {
  * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real
  * link, so it opens in a tab of its own too, whose plain click leaves without loading the page
  * again. The pattern goes into the address as it's pointed at or pressed, since a page full of them
- * needn't write them all.
+ * needn't write them all; on a phone it's one of a phone's shape.
  */
 export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
-	const placeOf = (): IPatternsPlace =>
-		picture ? { to: "/patterns/editor", link: patternToLink(picture()) } : { to: "/patterns" };
+	const placeOf = (): IPatternsPlace => {
+		if (!picture) {
+			return { to: "/patterns" };
+		}
+		const shown = picture();
+		return {
+			to: "/patterns/generator",
+			link: patternToLink({ ...shown, ...sizeOfThrow(shown) }),
+		};
+	};
 	const write = (element: HTMLAnchorElement) => {
 		const { to, link } = placeOf();
 		element.href = link ? `${to}#${link}` : to;
 	};
 	return (
 		<a
-			href={picture ? "/patterns/editor" : "/patterns"}
+			href={picture ? "/patterns/generator" : "/patterns"}
 			className={className}
 			aria-label={label}
 			draggable={false}

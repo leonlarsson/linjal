@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { unfold } from "./editor";
+
 /** The settings of the pattern the page keeps, read out of its link, and the link itself. */
 const kept = (page: Page) =>
 	page.evaluate(() => {
@@ -19,12 +21,12 @@ const linkOf = async (page: Page) => (await kept(page))?.link;
 
 const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) => {
 	const picture = { v: 4, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect.poll(() => linkOf(page)).toBeTruthy();
 };
 
 /** Under Simple the moods are folded away until they're wanted. */
-const showMoods = (page: Page) => page.getByRole("button", { name: /^Mood/ }).click();
+const showMoods = (page: Page) => unfold(page, /^Mood/);
 
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
 const show = (page: Page, view: string) =>
@@ -216,9 +218,9 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		width: 1920,
 		height: 1080,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(pattern)).toString("base64url")}`);
-	const editor = page.getByRole("button", { name: "Open in editor" });
-	await expect(editor).toBeVisible();
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(pattern)).toString("base64url")}`);
+	const menu = page.getByRole("banner").getByRole("button", { name: "More", exact: true });
+	await expect(menu).toBeVisible();
 	const picture = page.locator("main canvas").first();
 	const settings = page.locator("aside");
 	for (const [width, height] of [

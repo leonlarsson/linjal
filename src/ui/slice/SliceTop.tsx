@@ -1,21 +1,10 @@
-import { useRef } from "react";
-
 import type { TDoc } from "#/doc/schema";
 import type { TSliceSize } from "#/doc/slice";
-import { APP_NAME } from "#/lib/app";
 
 import { DocExportMenu } from "../DocExportMenu";
-import { Button, IconButton, Tooltip } from "../kit";
-import { PageSwitch } from "../PageSwitch";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
+import { PatternBar } from "../PatternBar";
+import { type IUndoButtonsProps } from "../UndoButtons";
 import { useCopiedAddress } from "../useCopiedAddress";
-import { useFoldsToFit } from "../useFoldsToFit";
-import { useStackedLayout } from "../useMediaQuery";
-
-import pageStyles from "../PatternPage.module.css";
-import styles from "./SlicePage.module.css";
 
 const BACK_TO_LINK_ABOUT = "Puts the picture back as the link you opened had it.";
 
@@ -44,74 +33,24 @@ export const SliceTop = ({
 	onAbout,
 	isEarly = false,
 }: ISliceTopProps) => {
-	const isNarrow = useStackedLayout();
-	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 5, isNarrow ? "stacked" : "row");
-	const about = <IconButton icon="info" label={`About ${APP_NAME}`} onClick={onAbout} />;
 	const { copyAddress, isCopied } = useCopiedAddress();
 	return (
-		<TopBar
-			ref={topBar}
-			keepsName={folds < 4}
-			linksHome
-			narrow="stacked"
-			lead={
-				<>
-					<PageSwitch at="/patterns/slice" isCompact={folds >= 5} />
-
-					{isNarrow && (
-						<span className={pageStyles.cup}>
-							{about}
-
-							<SupportLink isCompact />
-						</span>
-					)}
-				</>
-			}
-			trail={
-				<div className={`${pageStyles.actions} ${isEarly ? styles.early : ""}`} inert={isEarly}>
-					{!isNarrow && about}
-
-					<span className={styles.undo}>
-						<UndoButtons {...steps} />
-					</span>
-
-					<Button
-						icon="link"
-						isDone={isCopied}
-						isCompact={folds >= 2}
-						onClick={() =>
-							void copyAddress(
-								`/patterns/slice#${linkNow()}`,
-								"Anyone who opens it sees this picture.",
-							)
-						}
-					>
-						Copy link
-					</Button>
-
-					{back && (
-						<Tooltip label={BACK_TO_LINK_ABOUT}>
-							<Button
-								icon="undo"
-								isCompact={isNarrow || folds >= 1}
-								disabled={back.isThere}
-								onClick={back.onBack}
-							>
-								Back to link
-							</Button>
-						</Tooltip>
-					)}
-
-					{!isNarrow && <SupportLink isCompact={folds >= 1} />}
-
-					<DocExportMenu docNow={docNow} size={size} isCompact={folds >= 3} />
-
-					<Button variant="primary" icon="edit" isCompact={folds >= 4} onClick={onOpen}>
-						Open in editor
-					</Button>
-				</div>
-			}
+		<PatternBar
+			at="/patterns/slice"
+			isEarly={isEarly}
+			undo={steps}
+			copyLink={{
+				isDone: isCopied,
+				onClick: () =>
+					void copyAddress(
+						`/patterns/slice#${linkNow()}`,
+						"Anyone who opens it sees this picture.",
+					),
+			}}
+			back={back && { ...back, about: BACK_TO_LINK_ABOUT }}
+			openIn={{ label: "Open in editor", icon: "edit", onClick: onOpen }}
+			exportMenu={(look) => <DocExportMenu docNow={docNow} size={size} {...look} />}
+			onAbout={onAbout}
 		/>
 	);
 };

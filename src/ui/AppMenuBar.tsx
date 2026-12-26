@@ -93,7 +93,7 @@ import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from 
 import { APP_NAME } from "#/lib/app";
 
 import { MenuBar, MenuBarMenu, MenuCheckboxItem, MenuItem, MenuSeparator, SubMenu } from "./kit";
-import { PatternPageItems } from "./PageSwitch";
+import { PatternPageItems } from "./PageMenu";
 
 /** A shortcut as this machine writes it: Ctrl+Z here, ⌘Z on a Mac. */
 const keys = (hotkey: Parameters<typeof formatForDisplay>[0]) => formatForDisplay(hotkey);

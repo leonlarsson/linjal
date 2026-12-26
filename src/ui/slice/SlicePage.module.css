@@ -11,13 +11,8 @@
 .top {
 	box-sizing: border-box;
 	flex: none;
-	min-height: calc(var(--app-row-height) + 1px);
+	min-height: var(--roomy-row-height);
 	background: var(--panel-header);
-}
-
-.undo {
-	display: flex;
-	gap: 6px;
 }
 
 .main {
@@ -31,13 +26,6 @@
 	flex: none;
 	min-height: 76px;
 	background: var(--panel-header);
-}
-
-/* Its buttons on a row of their own, as `TopBar` has them there. */
-@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
-	.top {
-		min-height: calc(var(--app-row-height) + 34px);
-	}
 }
 
 /* As high as `SliceBar` is there. */
@@ -96,12 +84,5 @@
 @media (scripting: none) {
 	.still {
 		display: none;
-	}
-}
-
-/* What the top bar folds away in a narrow window takes a script to know. */
-@media (max-width: 1100px) {
-	.early {
-		visibility: hidden;
 	}
 }

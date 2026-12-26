@@ -14,11 +14,14 @@ export const PATTERN_IN_HAND_KEY = `${APP_NAME.toLowerCase()}:patternPage`;
 /** Where a tab keeps its steps to it, what's in hand first; `editor/tabSteps.ts` reads and writes them. */
 export const TAB_STEPS_KEY = `${APP_NAME.toLowerCase()}:patternSteps`;
 
+/** How much the pattern settings show; `editor/patterns.ts` keeps it. */
+export const SETTINGS_MODE_KEY = `${APP_NAME.toLowerCase()}:pattern-settings`;
+
 export const PATTERN_ARRIVAL_SCRIPT = `(() => {
 	const page = document.documentElement;
 	if (location.hash.length > 1) {
 		page.dataset.goesOn = "";
-		location.replace("/patterns/editor" + location.search + location.hash);
+		location.replace("/patterns/generator" + location.search + location.hash);
 		return;
 	}
 	try {

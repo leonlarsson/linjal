@@ -5,7 +5,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	height: 28px;
+	height: var(--bar-control-height, 28px);
 	padding: 0 6px 0 8px;
 	border-radius: var(--radius-sm);
 	font-weight: 500;
@@ -19,7 +19,7 @@
 /* Just an icon, centred in a square the size of a medium IconButton. */
 .trigger[data-icon-only] {
 	justify-content: center;
-	width: 28px;
+	width: var(--bar-control-height, 28px);
 	padding: 0;
 }
 
@@ -82,7 +82,7 @@
 	display: inline-grid;
 	place-items: center;
 	width: 24px;
-	height: 28px;
+	height: var(--bar-control-height, 28px);
 	margin-left: -1px;
 	border: 1px solid var(--border-strong);
 	border-radius: 0 var(--radius-sm) var(--radius-sm) 0;

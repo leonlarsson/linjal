@@ -13,7 +13,7 @@
 
 .picture {
 	display: block;
-	border-radius: var(--radius-sm);
+	border-radius: var(--tile-radius, var(--radius-sm));
 	outline: 1px solid var(--border-strong);
 	outline-offset: -1px;
 }

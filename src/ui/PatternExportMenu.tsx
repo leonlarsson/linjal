@@ -46,6 +46,10 @@ interface IPatternExportMenuProps {
 	time?: number;
 	/** Its icon alone, where the bar has no room for the word. */
 	isCompact?: boolean;
+	/** As a `Button`'s: an edge, unless another is asked for. */
+	variant?: "secondary" | "soft";
+	/** Whether a loop can be saved from here: not where nothing is made to move. */
+	hasAnimation?: boolean;
 	/** Holds the picture's playing while the dialog is open, so it takes nothing from an export. */
 	onHold: (isHeld: boolean) => void;
 }
@@ -60,6 +64,8 @@ export const PatternExportMenu = ({
 	name,
 	time = 0,
 	isCompact,
+	variant,
+	hasAnimation = true,
 	onHold,
 }: IPatternExportMenuProps) => {
 	const { isDone, markDone } = useDone();
@@ -106,7 +112,13 @@ export const PatternExportMenu = ({
 		<>
 			<Menu>
 				<MenuTrigger
-					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
+					button={{
+						icon: "download",
+						isDone: isDone("export"),
+						isBusy: isMaking,
+						isCompact,
+						variant,
+					}}
 				>
 					Export
 				</MenuTrigger>
@@ -189,12 +201,14 @@ export const PatternExportMenu = ({
 					/>
 
 					{/* Greyed while it's still: Motion, in the settings, makes it move. */}
-					<MenuItem
-						label="Export animation…"
-						description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
-						disabled={!moves}
-						onClick={() => openDialog("animation")}
-					/>
+					{hasAnimation && (
+						<MenuItem
+							label="Export animation…"
+							description={moves ? "GIF, video or animated SVG of the loop" : "Pick a motion first"}
+							disabled={!moves}
+							onClick={() => openDialog("animation")}
+						/>
+					)}
 
 					<MenuSeparator />
 

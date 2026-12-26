@@ -1,0 +1,185 @@
+import { useHotkey } from "@tanstack/react-hotkeys";
+import type { ComponentProps } from "react";
+
+import {
+	colorSetPatch,
+	type IColorSet,
+	patternKindOf,
+	type TPatternKind,
+	withKind,
+} from "#/doc/patterns";
+import type { TPatternSettings } from "#/editor/patterns";
+
+import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
+import { heldWords, useHeld } from "../PatternHolds";
+import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
+import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
+
+import { BasicSettings } from "./BasicSettings";
+import { ColorRow } from "./ColorRow";
+import { KindShelf } from "./KindShelf";
+
+import styles from "./SimpleBar.module.css";
+
+const SHELF_ID = "pattern-shelf";
+
+interface ISimpleBarProps
+	extends Pick<
+		ComponentProps<typeof BasicSettings>,
+		"pictureSize" | "swatches" | "sizeFields" | "onGoToEditor"
+	> {
+	/** The pattern as it shows. */
+	settings: TPatternSettings;
+	onChange: (settings: TPatternSettings) => void;
+	onRandomize: () => void;
+	onRemix: () => void;
+	onShuffle: () => void;
+	/** Undo and Redo, where the bar across the top has no room for them. */
+	undo?: IUndoButtonsProps;
+	/** The kinds are out to pick from. */
+	isPicking: boolean;
+	onPickingChange: (isPicking: boolean) => void;
+}
+
+/**
+ * The generator made simple: under a picture that has the window to itself, which pattern it is,
+ * its colors, and the three throws. On a phone it's all in reach of a thumb.
+ */
+export const SimpleBar = ({
+	settings,
+	onChange,
+	onRandomize,
+	onRemix,
+	onShuffle,
+	undo,
+	isPicking,
+	onPickingChange: setIsPicking,
+	...basics
+}: ISimpleBarProps) => {
+	const isStacked = useStackedLayout();
+	const isTiny = useTinyLayout();
+	const isShort = useMediaQuery("(min-width: 540px) and (max-width: 1100px)");
+	const hasDialog = useDialogInFront() !== null;
+	useHotkey("Escape", () => setIsPicking(false), {
+		enabled: isPicking && !hasDialog,
+		conflictBehavior: "allow",
+		meta: { name: "Close patterns" },
+	});
+	// What's held in the pattern editor, throws keep here too, so it says so.
+	const held = useHeld();
+	const kept = heldWords(held);
+	const keptByRemix = heldWords({ ...held, kind: false });
+	const size = isStacked ? "xl" : "lg";
+	// The smallest phones have room for the words alone.
+	const iconOf = (icon: TIconName) => (isTiny ? undefined : icon);
+	const takeKind = (kind: TPatternKind) => onChange(withKind(settings, kind));
+	const takeColors = (set: Pick<IColorSet, "colors" | "landColors">) =>
+		onChange({ ...settings, ...colorSetPatch(settings, set) });
+	return (
+		<section className={styles.bar} aria-label="Pattern" data-is-picking={isPicking || undefined}>
+			{isPicking && <KindShelf id={SHELF_ID} kind={settings.kind} onPick={takeKind} />}
+
+			<div className={styles.rows}>
+				<div className={styles.name}>
+					<TitleButton
+						about={kept ? `Throws keep its ${kept}` : "Pattern"}
+						title={patternKindOf(settings.kind).name}
+						isOpen={isPicking}
+						aria-controls={isPicking ? SHELF_ID : undefined}
+						data-tour="kinds"
+						onClick={() => setIsPicking(!isPicking)}
+					/>
+				</div>
+
+				{!(isPicking && isStacked) && (
+					<>
+						<div className={styles.colors}>
+							<ColorRow settings={settings} onPick={takeColors} />
+						</div>
+
+						<div className={styles.throws}>
+							<Tooltip label="The same settings, arranged anew">
+								<Button
+									size={size}
+									variant="soft"
+									icon={iconOf("dice")}
+									block
+									data-tour="shuffle"
+									onClick={onShuffle}
+								>
+									Shuffle
+								</Button>
+							</Tooltip>
+
+							<Tooltip
+								label={
+									keptByRemix
+										? `Another take on this kind that keeps its ${keptByRemix}`
+										: "New colors, style and settings for this kind"
+								}
+							>
+								<Button
+									size={size}
+									variant="soft"
+									icon={iconOf("palette")}
+									block
+									data-tour="remix"
+									onClick={onRemix}
+								>
+									Remix
+								</Button>
+							</Tooltip>
+
+							<Tooltip
+								label={
+									kept
+										? `A new pattern that keeps its ${kept}`
+										: "A whole new pattern: its kind, its colors and every setting"
+								}
+							>
+								<Button
+									size={size}
+									variant="solid"
+									icon={iconOf("wand")}
+									block
+									data-tour="randomize"
+									onClick={onRandomize}
+								>
+									Randomize
+								</Button>
+							</Tooltip>
+						</div>
+					</>
+				)}
+
+				<div className={styles.end}>
+					{isPicking && isStacked ? (
+						<Button size={size} variant="soft" onClick={() => setIsPicking(false)}>
+							Done
+						</Button>
+					) : (
+						<>
+							{undo && <UndoButtons {...undo} size={isStacked ? "xl" : undefined} />}
+
+							<BasicSettings
+								{...basics}
+								settings={settings}
+								onChange={onChange}
+								trigger={
+									<Button
+										size={size}
+										variant="ghost"
+										icon="sliders"
+										isCompact={isStacked ? isTiny : isShort}
+									>
+										Settings
+									</Button>
+								}
+							/>
+						</>
+					)}
+				</div>
+			</div>
+		</section>
+	);
+};

@@ -4,8 +4,8 @@
  * examples' laid out by the one template in `previewTemplate.mjs`:
  *
  * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
- *   documents, and public/og-patterns.jpg, og-overprint.jpg, og-explore.jpg and og-slice.jpg for the
- *   patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
+ *   documents, and public/og-patterns.jpg, og-generator.jpg, og-pattern-editor.jpg, og-overprint.jpg,
+ *   og-explore.jpg and og-slice.jpg for the patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
  * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
  *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
  *   sends;
@@ -22,6 +22,8 @@
  *   node scripts/bake-previews.mjs home            the app's start page's again
  *   node scripts/bake-previews.mjs editor          the editor's again
  *   node scripts/bake-previews.mjs patterns        the patterns' start page's again
+ *   node scripts/bake-previews.mjs generator       the pattern generator's again
+ *   node scripts/bake-previews.mjs pattern-editor  the pattern editor's again
  *   node scripts/bake-previews.mjs overprint       the overprint page's again
  *   node scripts/bake-previews.mjs explore         Explore's again
  *   node scripts/bake-previews.mjs slice           the slice page's again
@@ -121,8 +123,20 @@ const PAGE_CARDS = [
 	{
 		id: "patterns",
 		file: "og-patterns",
+		word: "Patterns",
+		line: "Every kind of pattern,<br>each yours to change",
+	},
+	{
+		id: "generator",
+		file: "og-generator",
 		word: "Pattern<br>generator",
 		line: "An infinite art machine, free",
+	},
+	{
+		id: "pattern-editor",
+		file: "og-pattern-editor",
+		word: "Pattern<br>editor",
+		line: "Change every part<br>and set it moving",
 	},
 	{
 		id: "overprint",
