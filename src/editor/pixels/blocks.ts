@@ -25,7 +25,7 @@ import { editor, NO_SELECTION, toDoc } from "../store";
 import { requestRedraw } from "../toolOverlay";
 
 import { noteUsed } from "./browser";
-import { around, hideLive, type IFound, showLive } from "./live";
+import { around, commitPixels, hideLive, type IFound, isShown, showLive } from "./live";
 import { type IBlockInHand, PLACE_ID, pixelOptions } from "./options";
 import {
 	blockLayerFor,
@@ -200,20 +200,11 @@ export const endPlacing = () => {
 	}
 	const { found, pixels, layer, placed } = now;
 	const next = withBlocks(pixels, layer.id, [...layer.blocks, ...placed]);
-	const state = editor();
-	state.commit((doc) => {
-		const known = doc.shapes.find(({ id }) => id === found.shape.id);
-		if (known) {
-			known.pixels = next;
-		} else {
-			doc.shapes.push({ ...found.shape, pixels: next });
-		}
-	});
-	hideLive();
+	commitPixels(found, next, { isAsShown: true });
 	const last = placed.at(-1);
 	restsAt = last ? [last.x, last.y] : null;
 	if (found.isNew) {
-		state.select({ ...NO_SELECTION, shapeIds: [found.shape.id] });
+		editor().select({ ...NO_SELECTION, shapeIds: [found.shape.id] });
 	}
 	pixelOptions().set({ layerId: layer.id });
 	if (last) {
@@ -478,7 +469,7 @@ export const paintBlocks = () => {
 		return;
 	}
 	const { pixels, layer } = paintLayerFor(shape.pixels, over.id);
-	if (!layer) {
+	if (!canChange(shape, layer) || !layer) {
 		return;
 	}
 	const ids = colorIdsOf(pixels);
@@ -523,12 +514,7 @@ export const paintBlocks = () => {
 					: one,
 		),
 	};
-	editor().commit((doc) => {
-		const known = doc.shapes.find(({ id }) => id === shape.id);
-		if (known) {
-			known.pixels = next;
-		}
-	});
+	commitPixels({ shape, isNew: false }, next);
 	pixelOptions().set({ layerId: layer.id, pickedBlockIds: [] });
 };
 
@@ -595,13 +581,9 @@ export const endMoving = () => {
 	const done = moved;
 	moving = null;
 	moved = null;
-	if (done) {
-		editor().commit((doc) => {
-			const known = doc.shapes.find(({ id }) => id === done.shape.id);
-			if (known) {
-				known.pixels = done.next;
-			}
-		});
+	// Undone while they were held, say: then there's nothing to put down.
+	if (done && isShown(done.shape)) {
+		commitPixels({ shape: done.shape, isNew: false }, done.next, { isAsShown: true });
 		pickBlocks(done.pickedIds);
 	}
 	hideLive();

@@ -22,11 +22,10 @@ export const placeHand: IPixelHand = {
 	onMove: ({ doc, shift }, isDown) => (isDown ? goOnPlacing(doc, shift) : showBlockAt(doc)),
 	onUp: endPlacing,
 	onOut: hideBlock,
+	onDrop: dropPlacing,
 	onCancel: () => {
-		if (!dropPlacing()) {
-			// Put down, for the tool that picks and moves what stands there.
-			editor().setTool("select");
-		}
+		// Put down, for the tool that picks and moves what stands there.
+		editor().setTool("select");
 		return true;
 	},
 	onLeave: dropPlacing,

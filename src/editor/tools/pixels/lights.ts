@@ -1,4 +1,11 @@
-import { beginLight, dropLight, endLight, goOnLight, gripUnder } from "../../pixels/lights";
+import {
+	beginLight,
+	dropLight,
+	endLight,
+	goOnLight,
+	gripUnder,
+	unpickLight,
+} from "../../pixels/lights";
 import { LIGHTS_ID } from "../../pixels/options";
 import { pictureInHand } from "../../pixels/pictures";
 import { editor } from "../../store";
@@ -23,6 +30,7 @@ export const lightsHand: IPixelHand = {
 		setOverlay({ cursor: shape && gripUnder(shape, screen) ? "move" : null });
 	},
 	onUp: endLight,
-	onCancel: dropLight,
+	onDrop: dropLight,
+	onCancel: unpickLight,
 	onLeave: endLight,
 };

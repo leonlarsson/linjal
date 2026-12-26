@@ -1,4 +1,4 @@
-import { dropSelecting } from "../../pixels/selection";
+import { deselectPixels } from "../../pixels/selection";
 import { beginStroke, dropStroke, endStroke, goOnWithStroke, pickAt } from "../../pixels/stroke";
 import { setOverlay } from "../../toolOverlay";
 
@@ -57,7 +57,11 @@ export const drawHand: IPixelHand = {
 		endStroke();
 	},
 	onOut: () => setOverlay({ brush: null }),
-	onCancel: () => dropResizing() || dropStroke() || dropSelecting(),
+	onDrop: () => {
+		dropResizing();
+		dropStroke();
+	},
+	onCancel: deselectPixels,
 	onLeave: () => {
 		endResizing();
 		dropStroke();

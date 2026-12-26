@@ -51,6 +51,60 @@ test("the first stroke makes a picture, and each stroke is one undo step", async
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
 });
 
+test("the canvas shows what the document has after undo, Escape and an undo while drawing", async ({
+	page,
+}) => {
+	await openPixels(page);
+	/** Whether anything is painted at a place on the artboard, as the canvas shows it. */
+	const isPainted = (place: [number, number]) =>
+		page.evaluate((at) => {
+			const canvas = document.querySelector("canvas") as HTMLCanvasElement;
+			const { view, doc } = globalThis.__editorStore.getState();
+			const scale = canvas.width / canvas.getBoundingClientRect().width;
+			const colorAt = ([x, y]: number[]) =>
+				canvas
+					.getContext("2d")
+					?.getImageData((x * view.zoom + view.x) * scale, (y * view.zoom + view.y) * scale, 1, 1)
+					.data.join();
+			return colorAt(at) !== colorAt([doc.width - 60, doc.height - 60]);
+		}, place);
+	for (let i = 0; i < 4; i++) {
+		await page.keyboard.press("]");
+	}
+	const line = async (y: number, isLetGo = true) => {
+		const box = await page.locator("canvas").first().boundingBox();
+		const view = await read(page, (s) => s.view);
+		const across = (x: number) => (box?.x ?? 0) + x * view.zoom + view.x;
+		const down = (box?.y ?? 0) + y * view.zoom + view.y;
+		await page.mouse.move(across(300), down);
+		await page.mouse.down();
+		await page.mouse.move(across(800), down, { steps: 4 });
+		if (isLetGo) {
+			await page.mouse.up();
+		}
+	};
+	await line(200);
+	await line(350);
+	await expect.poll(() => isPainted([500, 350])).toBe(true);
+	await page.keyboard.press("Control+z");
+	await expect.poll(() => isPainted([500, 350])).toBe(false);
+	expect(await isPainted([500, 200])).toBe(true);
+
+	await line(350, false);
+	await expect.poll(() => isPainted([500, 350])).toBe(true);
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	await expect.poll(() => isPainted([500, 350])).toBe(false);
+
+	// Undone with the button held: the stroke goes too, and letting go puts nothing back.
+	await line(350, false);
+	await act(page, (s) => s.undo());
+	await page.mouse.up();
+	await expect.poll(() => isPainted([500, 200])).toBe(false);
+	expect(await isPainted([500, 350])).toBe(false);
+	expect(await read(page, (s) => [s.doc.shapes.length, s.preview])).toEqual([0, null]);
+});
+
 test("Escape, Vector and a double click go between the two sets of tools", async ({ page }) => {
 	await openPixels(page);
 	await page.keyboard.press("r");

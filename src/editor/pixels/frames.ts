@@ -15,6 +15,7 @@ import { keepOnHotReload } from "#/lib/hot";
 
 import { editor } from "../store";
 
+import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import {
 	frameInHand,
@@ -70,20 +71,14 @@ export const goToFrame = ({ pixels }: Pick<TPixelShape, "pixels">, frameId: stri
 /** Other frames for a picture. While nothing else moves, the loop is as long as they are. */
 const changeFrames = (shape: TPixelShape, next: TPixels, frameId: string, coalesce?: string) => {
 	const isAlone = !movesOtherwise(editor().doc, shape.id);
-	editor().commit(
-		(doc) => {
-			const known = doc.shapes.find(({ id }) => id === shape.id);
-			if (known) {
-				known.pixels = next;
-			} else {
-				doc.shapes.push({ ...shape, pixels: next });
-			}
+	commitPixels({ shape, isNew: !editor().doc.shapes.some(({ id }) => id === shape.id) }, next, {
+		coalesce,
+		also: ({ animation }) => {
 			if (isAlone && next.frames.length > 1) {
-				doc.animation.duration = Math.min(loopFor(next, SHORTEST_LOOP), 120);
+				animation.duration = Math.min(loopFor(next, SHORTEST_LOOP), 120);
 			}
 		},
-		coalesce ? { coalesce } : undefined,
-	);
+	});
 	goToFrame({ pixels: next }, frameId);
 };
 

@@ -1,6 +1,6 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
-import { hasFixed, litPaint } from "#/doc/pixels/paint";
+import { hasFixed, type IPixelBox, litPaint } from "#/doc/pixels/paint";
 import {
 	isPaintLayer,
 	PixelLightSchema,
@@ -13,6 +13,7 @@ import { reachScale } from "../pointer";
 import { editor } from "../store";
 import { notify } from "../toasts";
 
+import { around, commitPixels, hideLive, showLive } from "./live";
 import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "./options";
 import { changePixels, pictureInHand, type TPixelShape } from "./pictures";
 import { placeOf } from "./stroke";
@@ -93,32 +94,33 @@ export const changeLight = (
 		coalesce && `light:${id}:${coalesce}`,
 	);
 
-/** A light more, picked: a lamp like the last one where it's put, or in the middle. */
-export const addLight = (shape: TPixelShape, at?: TVec, coalesce?: string) => {
-	const { width, height, lights } = shape.pixels;
+/** A lamp like the last one, where it's put; null when there's no room for more. */
+const newLamp = ({ pixels: { width, height, lights } }: TPixelShape, [x, y]: TVec) => {
 	if (lights.length >= MOST_LIGHTS) {
 		notify("No more lights", `A picture has at most ${MOST_LIGHTS}.`);
 		return null;
 	}
-	const last = lights.filter(({ kind }) => kind === "lamp").at(-1);
-	const light = PixelLightSchema.parse({
+	return PixelLightSchema.parse({
 		kind: "lamp",
 		reach: Math.max(Math.round(Math.max(width, height) / 4), 4),
-		...last,
+		...lights.filter(({ kind }) => kind === "lamp").at(-1),
 		id: newId(),
 		isHidden: false,
-		x: at?.[0] ?? Math.round(width / 2),
-		y: at?.[1] ?? Math.round(height / 2),
+		x,
+		y,
 	});
-	changePixels(
-		shape.id,
-		(pixels) => {
-			pixels.lights.push(light);
-		},
-		coalesce && `light:${light.id}:${coalesce}`,
-	);
-	pickLight(light.id);
-	return light;
+};
+
+/** A light more in the middle, picked. */
+export const addLight = (shape: TPixelShape) => {
+	const { width, height } = shape.pixels;
+	const light = newLamp(shape, [Math.round(width / 2), Math.round(height / 2)]);
+	if (light) {
+		changePixels(shape.id, ({ lights }) => {
+			lights.push(light);
+		});
+		pickLight(light.id);
+	}
 };
 
 export const removeLight = (shape: TPixelShape, id: string) => {
@@ -156,8 +158,46 @@ export const nudgeLight = (dx: number, dy: number) => {
 	return inHand !== null;
 };
 
-let dragCount = 0;
-let dragged: { grip: TGrip; from: TPixelLight; isNew: boolean; run: string } | null = null;
+interface ILightDrag {
+	shape: TPixelShape;
+	part: TGrip["part"];
+	/** As the document has it; null for one that's being put there. */
+	from: TPixelLight | null;
+	light: TPixelLight;
+}
+
+let dragged: ILightDrag | null = null;
+
+const withLight = (pixels: TPixels, light: TPixelLight): TPixels => ({
+	...pixels,
+	lights: pixels.lights.some(({ id }) => id === light.id)
+		? pixels.lights.map((one) => (one.id === light.id ? light : one))
+		: [...pixels.lights, light],
+});
+
+/** How much of a picture a light changes: what a lamp reaches, and all of it for the sun. */
+const boxOfLight = ({ kind, x, y, reach }: TPixelLight, { width, height }: TPixels): IPixelBox =>
+	kind === "lamp"
+		? {
+				left: Math.floor(x - reach),
+				top: Math.floor(y - reach),
+				right: Math.ceil(x + reach) + 1,
+				bottom: Math.ceil(y + reach) + 1,
+			}
+		: { left: 0, top: 0, right: width, bottom: height };
+
+const showLight = ({ shape, from, light }: ILightDrag) => {
+	const { pixels } = shape;
+	showLive(
+		{ shape, isNew: false },
+		withLight(pixels, light),
+		around(from && boxOfLight(from, pixels), boxOfLight(light, pixels)),
+	);
+};
+
+/** A picture's lights as they show: the one that's dragged where it is now. */
+export const lightsShown = ({ pixels }: TPixelShape) =>
+	dragged ? withLight(pixels, dragged.light).lights : pixels.lights;
 
 /** Takes a light or its reach; where there's none, puts a lamp there and takes that. */
 export const beginLight = (at: TVec, screen: TVec) => {
@@ -173,59 +213,56 @@ export const beginLight = (at: TVec, screen: TVec) => {
 		);
 		return;
 	}
-	dragCount += 1;
-	const run = `drag ${dragCount}`;
 	const grip = gripUnder(shape, screen);
-	if (grip) {
-		const from = shape.pixels.lights.find(({ id }) => id === grip.id);
-		pickLight(grip.id);
-		dragged = from ? { grip, from, isNew: false, run } : null;
-		return;
-	}
-	const light = addLight(shape, placeUnder(shape, at), run);
-	dragged = light && { grip: { id: light.id, part: "place" }, from: light, isNew: true, run };
-};
-
-export const goOnLight = (at: TVec) => {
-	const shape = pictureInHand(editor());
-	if (!shape || !dragged) {
-		return;
-	}
-	const { grip, run } = dragged;
-	const [x, y] = placeUnder(shape, at);
-	const light = shape.pixels.lights.find(({ id }) => id === grip.id);
+	const from = shape.pixels.lights.find(({ id }) => id === grip?.id) ?? null;
+	const light = from ?? newLamp(shape, placeUnder(shape, at));
 	if (!light) {
 		return;
 	}
-	if (grip.part === "place") {
-		if (light.x !== x || light.y !== y) {
-			changeLight(shape, grip.id, { x, y }, run);
-		}
+	dragged = { shape, part: grip?.part ?? "place", from, light };
+	pickLight(light.id);
+	if (!from) {
+		showLight(dragged);
+	}
+};
+
+export const goOnLight = (at: TVec) => {
+	if (!dragged) {
 		return;
 	}
+	const { shape, part, light } = dragged;
+	const [x, y] = placeUnder(shape, at);
 	const reach = Math.min(Math.max(Math.round(Math.hypot(x - light.x, y - light.y)), 1), 1024);
-	if (light.reach !== reach) {
-		changeLight(shape, grip.id, { reach }, run);
+	const next = part === "place" ? { ...light, x, y } : { ...light, reach };
+	if (next.x !== light.x || next.y !== light.y || next.reach !== light.reach) {
+		dragged.light = next;
+		showLight(dragged);
 	}
 };
 
+/** Lets go of it where it is, as one step of undo. */
 export const endLight = () => {
+	const now = dragged;
 	dragged = null;
+	if (now && now.light !== now.from) {
+		const { shape, light } = now;
+		commitPixels({ shape, isNew: false }, withLight(shape.pixels, light), { isAsShown: true });
+	}
 };
 
-/** Escape: a drag goes back to where it began, else the picked light is let go of. */
+/** Ends a drag without a trace; false when there's none. */
 export const dropLight = () => {
-	const shape = pictureInHand(editor());
-	if (dragged && shape) {
-		const { from, isNew, run } = dragged;
-		if (isNew) {
-			removeLight(shape, from.id);
-		} else {
-			changeLight(shape, from.id, { x: from.x, y: from.y, reach: from.reach }, run);
-		}
-		dragged = null;
-		return true;
+	if (!dragged) {
+		return false;
 	}
+	pickLight(dragged.from?.id ?? null);
+	dragged = null;
+	hideLive();
+	return true;
+};
+
+/** Lets go of the picked light; false when there's none. */
+export const unpickLight = () => {
 	const had = pixelOptions().pickedLightId !== null;
 	pickLight(null);
 	return had;

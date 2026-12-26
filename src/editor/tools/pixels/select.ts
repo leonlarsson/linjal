@@ -1,6 +1,7 @@
 import { SELECT_ID } from "../../pixels/options";
 import {
 	beginSelecting,
+	deselectPixels,
 	dropSelecting,
 	endSelecting,
 	goOnSelecting,
@@ -26,6 +27,7 @@ export const selectHand: IPixelHand = {
 		setOverlay({ cursor: isOnSelected(doc) ? "move" : null });
 	},
 	onUp: endSelecting,
-	onCancel: dropSelecting,
+	onDrop: dropSelecting,
+	onCancel: deselectPixels,
 	onLeave: endSelecting,
 };

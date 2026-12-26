@@ -8,8 +8,10 @@ import {
 	type TPixels,
 	tableOf,
 } from "#/doc/pixels/schema";
+import type { TDoc } from "#/doc/schema";
+import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
+import { editor, useEditor } from "../store";
 
 import { frameInHand, showInPlace, type TPixelShape } from "./pictures";
 
@@ -49,9 +51,21 @@ export interface IFound {
 	isNew: boolean;
 }
 
+const pixelsInDoc = (shapeId: string, { shapes } = editor().doc) =>
+	shapes.find(({ id }) => id === shapeId)?.pixels;
+
+interface ILive {
+	shapeId: string;
+	/** What the document had when it began to show. */
+	inDoc: TPixels | undefined;
+	base: TPixels;
+	frameId: string;
+	picture: IPixelPicture;
+	box: IPixelBox | null;
+}
+
 /** What the canvas shows in the picture's place for now, and how far that differs from it. */
-let live: { base: TPixels; frameId: string; picture: IPixelPicture; box: IPixelBox | null } | null =
-	null;
+let live: ILive | null = null;
 
 /**
  * Shows `next` in the picture's place, which differs from it in the box `changed` (and in `inHand`'s
@@ -70,6 +84,8 @@ export const showLive = (
 	if (live?.base !== found.shape.pixels || live.frameId !== frameId) {
 		const shown = pictureOf(found.shape.pixels, frameId);
 		live = {
+			shapeId: found.shape.id,
+			inDoc: pixelsInDoc(found.shape.id),
 			base: found.shape.pixels,
 			frameId,
 			picture: { ...shown, at: shown.at.slice(), since: undefined },
@@ -91,12 +107,24 @@ export const showLive = (
 	showInPlace(found, next, live.picture);
 };
 
+/** Whether a picture shows as it's being changed: not once the document has another in its place. */
+export const isShown = ({ pixels }: TPixelShape) => live?.base === pixels;
+
 export const hideLive = () => {
 	if (live) {
 		live = null;
 		editor().setPreview(null);
 	}
 };
+
+// Undone, say, or another palette: what's shown was made from a picture that isn't there any more.
+keepOnHotReload("pixels-live", () =>
+	useEditor.subscribe(({ doc }, before) => {
+		if (live && doc !== before.doc && pixelsInDoc(live.shapeId, doc) !== live.inDoc) {
+			hideLive();
+		}
+	}),
+);
 
 /**
  * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in. Only
@@ -132,19 +160,38 @@ export const withPaint = (
 	return { next, boxes, isSame };
 };
 
-/** Puts a changed picture in the document, as one step of undo: the one that's shown, if one is. */
-export const commitPixels = (shape: TPixelShape, next: TPixels) => {
-	if (live?.base === shape.pixels) {
-		rememberPicture(next, live.picture, frameInHand(next));
+interface ICommitOptions {
+	/** It's what the canvas shows now (`showLive()`), so it needn't be drawn again. */
+	isAsShown?: boolean;
+	/** Runs of the same are one step of undo. */
+	coalesce?: string;
+	/** What else of the document changes with it. */
+	also?: (doc: TDoc) => void;
+}
+
+/** Puts a changed picture in the document, as one step of undo. One that's been deleted meanwhile stays so. */
+export const commitPixels = (
+	{ shape, isNew }: IFound,
+	next: TPixels,
+	{ isAsShown = false, coalesce, also }: ICommitOptions = {},
+) => {
+	if (isAsShown && live?.base === shape.pixels) {
+		rememberPicture(next, live.picture, live.frameId);
 	}
-	editor().commit((doc) => {
-		const known = doc.shapes.find(({ id }) => id === shape.id);
-		if (known) {
-			known.pixels = next;
-		} else {
-			doc.shapes.push({ ...shape, pixels: next });
-		}
-	});
-	live = null;
-	editor().setPreview(null);
+	hideLive();
+	if (!isNew && !pixelsInDoc(shape.id)) {
+		return;
+	}
+	editor().commit(
+		(doc) => {
+			const known = doc.shapes.find(({ id }) => id === shape.id);
+			if (known) {
+				known.pixels = next;
+			} else {
+				doc.shapes.push({ ...shape, pixels: next });
+			}
+			also?.(doc);
+		},
+		coalesce ? { coalesce } : undefined,
+	);
 };

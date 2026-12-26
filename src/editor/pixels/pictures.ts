@@ -168,9 +168,11 @@ export const blockLayerFor = (pixels: TPixels, layerId: string | null) => {
 /** Shows a picture on the canvas as it's being changed, before the document has it. */
 export const showInPlace = (
 	{ shape, isNew }: { shape: TPixelShape; isNew: boolean },
-	pixels: TPixels,
+	next: TPixels,
 	picture: IPixelPicture,
 ) => {
+	// An object of its own: the document's keeps the picture it has, to go back to.
+	const pixels = { ...next };
 	showPicture(pixels, picture, frameInHand(pixels));
 	const isDrawn = ({ id, linkId }: TShape) =>
 		id === shape.id || (linkId !== null && linkId === shape.linkId);

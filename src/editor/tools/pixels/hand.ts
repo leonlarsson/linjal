@@ -10,4 +10,6 @@ export interface IPixelHand extends Omit<ITool, "id" | "cursor"> {
 	id: string;
 	/** What it's for, under its name in the rail. */
 	about: string;
+	/** Drops what the press that's going on has done so far, without a trace. */
+	onDrop?: () => void;
 }

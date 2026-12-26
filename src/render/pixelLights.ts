@@ -1,4 +1,4 @@
-import { lightToScreen, reachHandleOf } from "#/editor/pixels/lights";
+import { lightsShown, lightToScreen, reachHandleOf } from "#/editor/pixels/lights";
 import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "#/editor/pixels/options";
 import { pictureInHand } from "#/editor/pixels/pictures";
 import type { IEditorState } from "#/editor/store";
@@ -30,7 +30,7 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 	};
 	ctx.save();
 	ctx.lineCap = "round";
-	for (const light of shape.pixels.lights) {
+	for (const light of lightsShown(shape)) {
 		const [x, y] = lightToScreen(shape, [light.x, light.y]);
 		const isPicked = light.id === pickedLightId;
 		const color = isPicked ? tokens.accent : tokens.text;

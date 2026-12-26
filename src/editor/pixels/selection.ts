@@ -129,7 +129,7 @@ const putDown = (
 	}
 	rememberMask(shape.pixels, selectedMask(shape));
 	rememberMask(next, mask);
-	commitPixels(shape, next);
+	commitPixels({ shape, isNew }, next, { isAsShown: true });
 	const after = editor().doc.shapes.find(({ id }) => id === shape.id)?.pixels ?? next;
 	rememberMask(after, mask);
 	held = { ...up, shapeId: shape.id, layerId: layer.id, after, piece, at };
@@ -300,7 +300,12 @@ export const goOnSelecting = (at: TVec, isEven: boolean) => {
 export const endSelecting = () => {
 	const now = drag;
 	drag = null;
-	if (now?.kind !== "move" || !now.up || (now.by[0] === 0 && now.by[1] === 0)) {
+	if (now?.kind !== "move" || !now.up) {
+		return;
+	}
+	if (now.by[0] === 0 && now.by[1] === 0) {
+		// Back where it was.
+		hideLive();
 		return;
 	}
 	const { up, by, shape, mask } = now;
@@ -309,16 +314,15 @@ export const endSelecting = () => {
 	putDown(shape, up.layer, up, up.piece, [up.at[0] + by[0], up.at[1] + by[1]]);
 };
 
-/** Ends a drag without a trace, else lets go of what's selected; false when there's neither. */
+/** Ends a drag without a trace; false when there's none. */
 export const dropSelecting = () => {
-	if (drag) {
-		const { shape } = drag;
-		selectMask(shape, drag.kind === "move" ? drag.mask : drag.before);
-		drag = null;
-		hideLive();
-		return true;
+	if (!drag) {
+		return false;
 	}
-	return deselectPixels();
+	selectMask(drag.shape, drag.kind === "move" ? drag.mask : drag.before);
+	drag = null;
+	hideLive();
+	return true;
 };
 
 // Commands. Each says whether it was meant for the pixels: false when none are selected.
@@ -370,7 +374,7 @@ export const removePixels = () => {
 	wipe(paint, mask);
 	const { next, isSame } = withPaint(pixels, layer, paint, mask.box);
 	if (!isSame) {
-		commitPixels(shape, next);
+		commitPixels({ shape, isNew: false }, next);
 	}
 	return true;
 };

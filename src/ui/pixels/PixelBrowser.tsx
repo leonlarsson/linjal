@@ -314,6 +314,8 @@ const Found = ({ name, count, children }: { name: string; count: number; childre
 interface IThing {
 	id: string;
 	name: string;
+	/** Other words it's found by. */
+	tags?: string;
 }
 
 interface IThingsProps<TThing extends IThing> {
@@ -353,7 +355,9 @@ const Things = <TThing extends IThing>({
 	);
 	if (query) {
 		const found = groups.flatMap((group) =>
-			group.things.filter((thing) => matchesFilter(`${thing.name} ${group.name}`, query)),
+			group.things.filter((thing) =>
+				matchesFilter(`${thing.name} ${group.name} ${thing.tags ?? ""}`, query),
+			),
 		);
 		return found.length > 0 ? (
 			<Found name={name} count={found.length}>

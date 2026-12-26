@@ -17,8 +17,6 @@ export interface IPixelTool {
 	size?: number;
 	/** How hard its tip is until it's changed; solid unless given. */
 	hardness?: number;
-	/** The color it starts with, until another is picked for it. */
-	of?: string;
 	/** What it goes by of what's there: the whole picture, or only the layer it paints on. */
 	sees?: "picture" | "layer";
 	/** How far apart its dabs are, as a share of its size. */

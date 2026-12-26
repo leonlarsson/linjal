@@ -20,7 +20,6 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 		sees: "layer",
 		hint: "Changes what it's made of. The light and shade stay.",
 		tags: "tint replace hue material",
-		of: "bloom",
 		takes: ["size", "tip", "color"],
 		size: 12,
 		dab: (c, x, y) =>

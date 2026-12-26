@@ -331,7 +331,7 @@ export const endStroke = () => {
 		return;
 	}
 	rememberPaint(boxes, paint, colorIds);
-	commitPixels(shape, next);
+	commitPixels(now, next, { isAsShown: true });
 	pixelOptions().set({ layerId: layer.id });
 	if (now.isNew) {
 		state.select({ ...NO_SELECTION, shapeIds: [shape.id] });

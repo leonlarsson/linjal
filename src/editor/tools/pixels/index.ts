@@ -1,7 +1,9 @@
 import { TOOLS, toolOf } from "#/doc/pixels/tools";
+import { keepOnHotReload } from "#/lib/hot";
 
 import { type IPixelOptions, pixelOptions, usePixelOptions } from "../../pixels/options";
 import { pointAtPixel } from "../../pixels/pointer";
+import { editor, type IEditorState, useEditor } from "../../store";
 import { clearOverlay, setOverlay } from "../../toolOverlay";
 import type { ITool } from "../types";
 
@@ -45,7 +47,28 @@ export const PIXEL_KEYS: ReadonlyMap<string, string> = new Map(
 /** Whoever got the press keeps it until it ends, though a key may pick another tool meanwhile. */
 let pressed: IPixelHand | null = null;
 
+/** The document and the playhead a press goes by: another means that what it began can't be ended. */
+let pressedOn: Pick<IEditorState, "doc" | "time"> | null = null;
+
 const inHand = () => pressed ?? handOf(pixelOptions());
+
+/** Ends the press as if it hadn't been; false when nothing's pressed. */
+const dropPress = () => {
+	const hand = pressed;
+	pressed = null;
+	pressedOn = null;
+	hand?.onDrop?.();
+	return hand !== null;
+};
+
+// Undone, deleted, or on another frame while the button's held: it'd be written over what's there now.
+keepOnHotReload("pixels-press", () =>
+	useEditor.subscribe(({ doc, time }) => {
+		if (pressedOn && (doc !== pressedOn.doc || time !== pressedOn.time)) {
+			dropPress();
+		}
+	}),
+);
 
 const putDown = (hand: IPixelHand) => {
 	hand.onOut?.();
@@ -69,8 +92,10 @@ export const pixelsTool: ITool = {
 	cursor: "crosshair",
 	takesMenuPress: (pointer) => inHand().takesMenuPress?.(pointer) ?? false,
 	onDown: (pointer) => {
-		pressed = inHand();
+		pressed = handOf(pixelOptions());
 		pressed.onDown?.(pointer);
+		const { doc, time } = editor();
+		pressedOn = { doc, time };
 	},
 	onMove: (pointer, isDown) => {
 		setOverlay({ hover: null });
@@ -79,6 +104,7 @@ export const pixelsTool: ITool = {
 	},
 	onUp: (pointer) => {
 		const hand = inHand();
+		pressedOn = null;
 		hand.onUp?.(pointer);
 		pressed = null;
 		if (hand !== inHand()) {
@@ -89,9 +115,10 @@ export const pixelsTool: ITool = {
 		pointAtPixel(null);
 		inHand().onOut?.();
 	},
-	onCancel: () => inHand().onCancel?.() ?? false,
+	onCancel: () => dropPress() || (inHand().onCancel?.() ?? false),
 	onLeave: () => {
 		pointAtPixel(null);
+		pressedOn = null;
 		inHand().onLeave?.();
 		pressed = null;
 		setOverlay({ cursor: null });
