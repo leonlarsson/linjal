@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { groupIdsUnder, membersOf, pathOfGroup } from "#/doc/groups";
 import { mainColorOf } from "#/doc/paint";
-import type { TPixelLayer } from "#/doc/pixels/schema";
+import { isBlockLayer } from "#/doc/pixels/schema";
 import { type IMotionKinds, motionKindsOf } from "#/doc/pose";
 import type { TGroup, TShape } from "#/doc/schema";
 import { searchTextOf } from "#/doc/search";
@@ -22,6 +22,7 @@ import {
 	setShapeLocked,
 } from "#/editor/commands";
 import { linkCounts } from "#/editor/links";
+import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import type { TPixelShape } from "#/editor/pixels/pictures";
 import { enteredGroupOf, NO_SELECTION, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
@@ -37,7 +38,9 @@ import {
 	Tooltip,
 	useKeepsFocus,
 } from "./kit";
-import { PixelLayerActions, PixelLayerRow } from "./pixels/PictureLayers";
+import { BlockRow, PixelLayerActions, PixelLayerRow } from "./pixels/PictureLayers";
+import { isLayerOpen, pictureRowsOf, type TPictureRow } from "./pixels/pictureRows";
+import { useBlocks } from "./pixels/useBlocks";
 import { usePicture } from "./pixels/usePicture";
 
 import styles from "./LayersPanel.module.css";
@@ -414,8 +417,7 @@ const LayerRow = ({
 type TLayerRow =
 	| { kind: "group"; group: TGroup; members: TShape[]; isUnfolded: boolean; depth: number }
 	| { kind: "shape"; shape: TShape; depth: number; isMask: boolean; isLinked: boolean }
-	/** A layer of the pixel picture in hand, under the picture. */
-	| { kind: "pixels"; shape: TPixelShape; layer: TPixelLayer; depth: number };
+	| TPictureRow;
 
 /**
  * The list's rows, the top one first: a row for each group over the rows of what's in it,
@@ -505,24 +507,25 @@ const layerRows = (
 };
 
 const idOfRow = (row: TLayerRow) =>
-	row.kind === "group" ? row.group.id : row.kind === "pixels" ? row.layer.id : row.shape.id;
+	row.kind === "group"
+		? row.group.id
+		: row.kind === "pixels"
+			? row.layer.id
+			: row.kind === "block"
+				? row.placed.id
+				: row.shape.id;
 
-/** The rows with a picture's own layers under it, the front one first; a search keeps those it finds. */
-const withPixelLayers = (rows: TLayerRow[], picture: TPixelShape | null, words: string[]) => {
+/** The rows with a picture's own under it. */
+const withPictureRows = (
+	rows: TLayerRow[],
+	picture: TPixelShape | null,
+	how: Omit<Parameters<typeof pictureRowsOf>[1], "depth">,
+) => {
 	const at = rows.findIndex((row) => row.kind === "shape" && row.shape.id === picture?.id);
 	if (!picture || at < 0) {
 		return rows;
 	}
-	const has = (name: string) => words.every((word) => name.toLowerCase().includes(word));
-	const layers = picture.pixels.layers.filter(({ name }) => has(picture.name) || has(name));
-	const inside = layers.reverse().map(
-		(layer): TLayerRow => ({
-			kind: "pixels",
-			shape: picture,
-			layer,
-			depth: rows[at].depth + 1,
-		}),
-	);
+	const inside = pictureRowsOf(picture, { ...how, depth: rows[at].depth + 1 });
 	return [...rows.slice(0, at + 1), ...inside, ...rows.slice(at + 1)];
 };
 
@@ -535,6 +538,14 @@ const STEP_IN = 14;
 const ROW_HEIGHT = 26;
 /** Rows drawn beyond each end of what's in view, so a quick scroll doesn't show a gap. */
 const SPARE_ROWS = 8;
+
+/** Scrolls the list to a row that's out of sight. */
+const showRow = (list: HTMLElement, at: number) => {
+	const top = at * ROW_HEIGHT;
+	if (at >= 0 && (top < list.scrollTop || top + ROW_HEIGHT > list.scrollTop + list.clientHeight)) {
+		list.scrollTop = top - list.clientHeight / 2 + ROW_HEIGHT / 2;
+	}
+};
 
 /** Every shape of the document, the top one first: find, pick, name, hide, lock and reorder them. */
 export const LayersPanel = () => {
@@ -558,7 +569,14 @@ export const LayersPanel = () => {
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	const { shape: inHand } = usePicture();
 	const picture = isInPixels ? inHand : null;
-	const rows = withPixelLayers(layerRows(shapes, groups, words, unfoldedGroupIds), picture, words);
+	const kit = useBlocks();
+	const unfolded = usePixelOptions((s) => s.unfoldedLayers);
+	const pickedBlockIds = usePixelOptions((s) => s.pickedBlockIds);
+	const rows = withPictureRows(layerRows(shapes, groups, words, unfoldedGroupIds), picture, {
+		kit,
+		words,
+		unfolded,
+	});
 	const found = rows.filter((row) => row.kind === "shape").length;
 	const from = Math.max(Math.floor(scroll.top / ROW_HEIGHT) - SPARE_ROWS, 0);
 	const to = Math.min(
@@ -605,23 +623,45 @@ export const LayersPanel = () => {
 				unfolded = [...unfolded, group.id];
 			}
 		}
-		const shown = withPixelLayers(
+		const shown = withPictureRows(
 			layerRows(state.doc.shapes, state.doc.groups, words, unfolded),
 			picture,
-			words,
+			{ kit, words, unfolded: usePixelOptions.getState().unfoldedLayers },
 		);
 		const at = shown.findIndex((row) =>
 			row.kind === "group" ? row.group.id === whole?.id : row.shape.id === firstSelectedId,
 		);
-		if (at < 0) {
-			return;
-		}
-		const top = at * ROW_HEIGHT;
-		if (top < element.scrollTop || top + ROW_HEIGHT > element.scrollTop + element.clientHeight) {
-			element.scrollTop = top - element.clientHeight / 2 + ROW_HEIGHT / 2;
-		}
+		showRow(element, at);
 		// Only when the selection changes: typing in the search mustn't move the list.
 	}, [firstSelectedId]);
+
+	// The same for a block picked on the canvas, whose layer is opened.
+	const firstPickedId = pickedBlockIds[0];
+	useEffect(() => {
+		const layer = picture?.pixels.layers.find(
+			(one) => isBlockLayer(one) && one.blocks.some(({ id }) => id === firstPickedId),
+		);
+		if (!picture || !layer || !list.current) {
+			return;
+		}
+		const options = usePixelOptions.getState();
+		const opened = isLayerOpen(picture.pixels, layer, options.unfoldedLayers)
+			? options.unfoldedLayers
+			: { ...options.unfoldedLayers, [layer.id]: true };
+		if (opened !== options.unfoldedLayers) {
+			options.set({ unfoldedLayers: opened });
+		}
+		const shown = withPictureRows(layerRows(shapes, groups, words, unfoldedGroupIds), picture, {
+			kit,
+			words,
+			unfolded: opened,
+		});
+		const element = list.current;
+		const at = shown.findIndex((row) => idOfRow(row) === firstPickedId);
+		// Once the rows it opened are drawn, so there's as far to scroll.
+		const frame = requestAnimationFrame(() => showRow(element, at));
+		return () => cancelAnimationFrame(frame);
+	}, [firstPickedId]);
 
 	const panel = useRef<HTMLElement>(null);
 	useKeepsFocus(panel, "[data-layer-row]", {
@@ -677,8 +717,14 @@ export const LayersPanel = () => {
 			if (row.kind === "group") {
 				useEditor.getState().setGroupUnfolded(row.group.id, isUnfolded);
 			}
+			if (row.kind === "pixels" && row.isOpen !== null) {
+				unfoldLayer(row.layer.id, isUnfolded);
+			}
 		});
 	const rename = onRow(({ row }) => {
+		if (row.kind === "block") {
+			return;
+		}
 		setRenaming(idOfRow(row), true);
 		isRenamedByKey.current = true;
 	});
@@ -886,6 +932,23 @@ export const LayersPanel = () => {
 								);
 							}
 							const { shape } = row;
+							if (row.kind === "block") {
+								const { id } = row.placed;
+								return (
+									<BlockRow
+										key={id}
+										shape={row.shape}
+										layer={row.layer}
+										placed={row.placed}
+										name={row.name}
+										place={place}
+										style={{ top, paddingLeft: 10 + row.depth * STEP_IN }}
+										isPicked={pickedBlockIds.includes(id)}
+										dropSide={drop?.id === id ? drop.side : null}
+										onDragOver={(side) => setDrop(side ? { id, side } : null)}
+									/>
+								);
+							}
 							if (row.kind === "pixels") {
 								const { id } = row.layer;
 								return (
@@ -893,8 +956,16 @@ export const LayersPanel = () => {
 										key={id}
 										shape={row.shape}
 										layer={row.layer}
+										isOpen={row.isOpen}
+										hasPicked={
+											isBlockLayer(row.layer) &&
+											row.layer.blocks.some((one) => pickedBlockIds.includes(one.id))
+										}
 										place={place}
-										style={{ top, paddingLeft: 10 + row.depth * STEP_IN }}
+										style={{
+											top,
+											paddingLeft: (row.isOpen === null ? 10 : 4) + row.depth * STEP_IN,
+										}}
 										isRenaming={renamingId === id}
 										onRename={(isRenaming) => setRenaming(id, isRenaming)}
 										dropSide={drop?.id === id ? drop.side : null}

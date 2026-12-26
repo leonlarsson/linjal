@@ -19,6 +19,7 @@ import { sidesRound, type TSide } from "../pixels/outline";
 import { pictureInHand, type TPixelShape } from "../pixels/pictures";
 import { placeOf } from "../pixels/stroke";
 import { editor, type IEditorState } from "../store";
+import { notify } from "../toasts";
 import { setOverlay } from "../toolOverlay";
 
 import type { IPointer, ITool } from "./types";
@@ -56,6 +57,10 @@ const outlineOf = (shape: TPixelShape, blocks: readonly TPlacedBlock[]): [TVec, 
 	});
 };
 
+/** Outlines a block on the canvas while its row in Layers is pointed at; null for none. */
+export const pointAtBlock = (shape: TPixelShape, placed: TPlacedBlock | null) =>
+	setOverlay({ brush: placed && { outline: outlineOf(shape, [placed]), resizing: null } });
+
 /** Round the blocks that are picked, for the overlay. */
 export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 	if (!state.isInPixels || pixelOptions().pickedBlockIds.length === 0) {
@@ -67,7 +72,8 @@ export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 
 /**
  * The Select tool among pixels: a press on a block picks it and drags it, and where there are blocks a
- * drag beside them boxes several. Anywhere else, and among vector shapes, it's the tool it always is.
+ * drag beside them boxes several. With Auto-select off it's as among shapes: a press moves what's picked,
+ * wherever it lands, and Ctrl, Shift or a double click picks. Anywhere else, and among vector shapes, it's the tool it always is.
  */
 export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boolean): ITool => {
 	let boxFrom: TVec | null = null;
@@ -88,12 +94,31 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 	};
 	const hasAny = (shape: TPixelShape) =>
 		shape.pixels.layers.some((layer) => layer.kind === "blocks" && !layer.isHidden);
+	/** Whether a press picks what's under it. */
+	const picksAt = ({ mod, shift, clickCount }: IPointer) =>
+		editor().preferences.selectsOnClick || mod || shift || clickCount >= 2;
 	return {
 		...tool,
 		onDown: (pointer) => {
 			const shape = pointer.button === 0 ? shapeHere() : null;
 			const under = shape && blockUnder(shape, pointer.doc);
 			const picked = pickedBlocks().blocks.map(({ id }) => id);
+			if (
+				shape &&
+				hasAny(shape) &&
+				isOver(shape, pointer.doc) &&
+				!isOnHandle(pointer) &&
+				!picksAt(pointer)
+			) {
+				if (picked.length > 0) {
+					isMoving = true;
+					beginMoving(pointer.doc, pointer.alt);
+				} else if (under) {
+					notify("Auto-select is off", "Pick a block in Layers, or hold Ctrl and click it.");
+				}
+				setOverlay({ brush: null });
+				return;
+			}
 			if (under) {
 				const isPicked = picked.includes(under.id);
 				if (pointer.shift) {
@@ -138,7 +163,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 				});
 				return;
 			}
-			const under = !isDown && shape ? blockUnder(shape, pointer.doc) : null;
+			const under = !isDown && shape && picksAt(pointer) ? blockUnder(shape, pointer.doc) : null;
 			if (shape && under) {
 				setOverlay({
 					hover: null,

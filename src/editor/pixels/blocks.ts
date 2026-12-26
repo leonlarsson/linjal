@@ -197,7 +197,11 @@ export const endPlacing = () => {
 		return;
 	}
 	const { found, pixels, layer, placed } = now;
-	const next = withBlocks(pixels, layer.id, [...layer.blocks, ...placed]);
+	const placedOn = withBlocks(pixels, layer.id, [...layer.blocks, ...placed]);
+	// A picture that's begun with a block has no empty layer to paint on: the first stroke makes one.
+	const next = found.isNew
+		? { ...placedOn, layers: placedOn.layers.filter(({ id }) => id === layer.id) }
+		: placedOn;
 	commitPixels(found, next, { isAsShown: true });
 	const last = placed.at(-1);
 	restsAt = last ? [last.x, last.y] : null;
@@ -296,6 +300,20 @@ const fitToPicture = async (inHand: IBlockInHand) => {
 	set({ block: { ...now, size } });
 };
 
+/**
+ * The pixel size at which the block in hand fits a new picture at its full size; null when there's a
+ * picture already, or none is small enough.
+ */
+export const finerPixelsFor = (inHand: IBlockInHand) => {
+	const { doc, selection } = editor();
+	const image = blocksHere()?.imageOfPlaced({ ...inHand, size: 1 });
+	if (!image || pictureInHand({ doc, selection })) {
+		return null;
+	}
+	const pixelSize = Math.floor(Math.min(doc.width / image.width, doc.height / image.height));
+	return pixelSize >= 1 ? pixelSize : null;
+};
+
 /** Takes a block in hand, to put down on the canvas. */
 export const takeBlock = (block: string, version = "plain") => {
 	const { block: before, set } = pixelOptions();
@@ -357,6 +375,56 @@ export const pickBlocks = (ids: string[]) => {
 	pixelOptions().set({ pickedBlockIds: ids });
 	// The outline round them is drawn over the artwork.
 	requestRedraw();
+};
+
+/** Picks a block by its row in Layers, with the Select tool in hand to move it; `isAdding` for one more, or one less. */
+export const pickBlockInList = (
+	shape: TPixelShape,
+	{ layerId, blockId }: { layerId: string; blockId: string },
+	isAdding: boolean,
+) => {
+	if (!editor().selection.shapeIds.includes(shape.id)) {
+		editor().select({ ...NO_SELECTION, shapeIds: [shape.id] });
+	}
+	editor().setTool("select");
+	pixelOptions().set({ layerId });
+	const { pickedBlockIds } = pixelOptions();
+	pickBlocks(
+		!isAdding
+			? [blockId]
+			: pickedBlockIds.includes(blockId)
+				? pickedBlockIds.filter((id) => id !== blockId)
+				: [...pickedBlockIds, blockId],
+	);
+};
+
+/** Puts a block that's dragged in Layers in front of another, or behind it, on that one's layer. */
+export const dropBlock = (
+	shape: TPixelShape,
+	blockId: string,
+	{ besideId, side }: { besideId: string; side: "above" | "below" },
+) => {
+	const has = (id: string) =>
+		shape.pixels.layers.some(
+			(layer) => isBlockLayer(layer) && layer.blocks.some((one) => one.id === id),
+		);
+	if (blockId === besideId || !has(blockId) || !has(besideId)) {
+		return;
+	}
+	changePixels(shape.id, ({ layers }) => {
+		const lists = layers.filter(isBlockLayer).map(({ blocks }) => blocks);
+		const from = lists.find((blocks) => blocks.some(({ id }) => id === blockId));
+		const to = lists.find((blocks) => blocks.some(({ id }) => id === besideId));
+		const [dragged] =
+			from?.splice(
+				from.findIndex(({ id }) => id === blockId),
+				1,
+			) ?? [];
+		if (to && dragged) {
+			const beside = to.findIndex(({ id }) => id === besideId);
+			to.splice(side === "above" ? beside + 1 : beside, 0, dragged);
+		}
+	});
 };
 
 /** Those whose middle is in a box on the page. */

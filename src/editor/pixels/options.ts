@@ -138,6 +138,8 @@ export interface IPixelOptions extends TKeptOptions {
 	penChanges: IPenChange[];
 	/** The blocks picked in the picture in hand. */
 	pickedBlockIds: string[];
+	/** Which layers show their blocks in Layers, or don't, by id: those someone folded or opened. */
+	unfoldedLayers: Readonly<Record<string, boolean>>;
 	/** The light picked in it. */
 	pickedLightId: string | null;
 	set: (options: Partial<IPixelOptions>) => void;
@@ -177,12 +179,19 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 			{ id: "hardness", by: "pressure", changes: "hardness", enabled: false, least: 0 },
 		],
 		pickedBlockIds: [],
+		unfoldedLayers: {},
 		pickedLightId: null,
 		set: (options) => set(options),
 	})),
 );
 
 export const pixelOptions = () => usePixelOptions.getState();
+
+/** Lists a layer's blocks under it in Layers, or puts them away. */
+export const unfoldLayer = (layerId: string, isUnfolded: boolean) =>
+	usePixelOptions.setState(({ unfoldedLayers }) => ({
+		unfoldedLayers: { ...unfoldedLayers, [layerId]: isUnfolded },
+	}));
 
 /** Shows the pixel tools in this browser from now on. */
 export const offerPixels = () => {

@@ -4,7 +4,14 @@ import { drawPixels } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";
 import { whyNoMerge } from "#/doc/pixels/layerStack";
 import { isKnownLayer } from "#/doc/pixels/layers";
-import { isPaintLayer, type TPixelLayer, type TPixels, tableOf } from "#/doc/pixels/schema";
+import {
+	isPaintLayer,
+	type TPixelLayer,
+	type TPixels,
+	type TPlacedBlock,
+	tableOf,
+} from "#/doc/pixels/schema";
+import { dropBlock, pickBlockInList, pickBlocks } from "#/editor/pixels/blocks";
 import {
 	addLayer,
 	dropLayer,
@@ -14,13 +21,15 @@ import {
 	removeLayer,
 	setLayer,
 } from "#/editor/pixels/layers";
-import { usePixelOptions } from "#/editor/pixels/options";
+import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand, type TPixelShape } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
+import { pointAtBlock } from "#/editor/tools/pixelBlocks";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import {
 	Hint,
+	Icon,
 	IconButton,
 	InlineText,
 	releaseFocusAfterPointerClick,
@@ -80,6 +89,10 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 interface IPixelLayerRowProps {
 	shape: TPixelShape;
 	layer: TPixelLayer;
+	/** Whether its blocks are listed under it; null when it has none. */
+	isOpen: boolean | null;
+	/** Whether a block on it is picked: that's what's in hand then, and not the whole layer. */
+	hasPicked: boolean;
 	/** What makes it a row of the list: its place there, for a screen reader. */
 	place: HTMLAttributes<HTMLDivElement>;
 	style: CSSProperties;
@@ -96,6 +109,8 @@ const DRAGGED = "pixel-layer:";
 export const PixelLayerRow = ({
 	shape,
 	layer,
+	isOpen,
+	hasPicked,
 	place,
 	style,
 	isRenaming,
@@ -119,6 +134,7 @@ export const PixelLayerRow = ({
 			onClick={(event) => {
 				releaseFocusAfterPointerClick(event);
 				setOptions({ layerId: layer.id });
+				pickBlocks([]);
 			}}
 			onDoubleClick={() => onRename(true)}
 		>
@@ -131,7 +147,8 @@ export const PixelLayerRow = ({
 			{...place}
 			style={style}
 			data-layer-row={layer.id}
-			data-selected={isInHand || undefined}
+			data-selected={(isInHand && !hasPicked) || undefined}
+			data-partly-selected={hasPicked || undefined}
 			data-hidden={layer.isHidden || undefined}
 			data-drop={dropSide ?? undefined}
 			draggable={!isRenaming}
@@ -154,6 +171,21 @@ export const PixelLayerRow = ({
 				}
 			}}
 		>
+			{isOpen !== null && (
+				<button
+					type="button"
+					className={rows.fold}
+					aria-label={isOpen ? `Collapse ${name}` : `Expand ${name}`}
+					aria-expanded={isOpen}
+					onClick={(event) => {
+						releaseFocusAfterPointerClick(event);
+						unfoldLayer(layer.id, !isOpen);
+					}}
+				>
+					<Icon name={isOpen ? "chevronDown" : "chevronRight"} size={12} />
+				</button>
+			)}
+
 			<LayerPicture pixels={pixels} layer={layer} />
 
 			{isRenaming && isKnown ? (
@@ -191,6 +223,93 @@ export const PixelLayerRow = ({
 					onClick={() => setLayer(shape, layer.id, { isHidden: !layer.isHidden })}
 				/>
 			</span>
+		</div>
+	);
+};
+
+const DRAGGED_BLOCK = "pixel-block:";
+
+interface IBlockRowProps extends Pick<IPixelLayerRowProps, "shape" | "layer" | "place" | "style"> {
+	placed: TPlacedBlock;
+	name: string;
+	isPicked: boolean;
+	dropSide: IPixelLayerRowProps["dropSide"];
+	onDragOver: IPixelLayerRowProps["onDragOver"];
+}
+
+/** A block on a layer, as a row under it: a click picks it on the canvas, a drag puts it before others. */
+export const BlockRow = ({
+	shape,
+	layer,
+	placed,
+	name,
+	place,
+	style,
+	isPicked,
+	dropSide,
+	onDragOver,
+}: IBlockRowProps) => {
+	const whyNot = layer.isHidden
+		? "Its layer is hidden"
+		: layer.isLocked
+			? "Its layer is locked"
+			: null;
+	const button = (
+		<button
+			type="button"
+			className={rows.name}
+			data-layer-name=""
+			aria-pressed={isPicked}
+			aria-disabled={whyNot !== null || undefined}
+			onClick={(event) => {
+				releaseFocusAfterPointerClick(event);
+				if (whyNot === null) {
+					pickBlockInList(
+						shape,
+						{ layerId: layer.id, blockId: placed.id },
+						event.shiftKey || event.ctrlKey || event.metaKey,
+					);
+				}
+			}}
+		>
+			{name}
+		</button>
+	);
+	return (
+		<div
+			className={rows.row}
+			{...place}
+			style={style}
+			data-layer-row={placed.id}
+			data-selected={isPicked || undefined}
+			data-hidden={layer.isHidden || undefined}
+			data-drop={dropSide ?? undefined}
+			onPointerEnter={() => pointAtBlock(shape, whyNot === null ? placed : null)}
+			onPointerLeave={() => pointAtBlock(shape, null)}
+			draggable={whyNot === null}
+			onDragStart={(event) => {
+				event.dataTransfer.setData("text/plain", `${DRAGGED_BLOCK}${placed.id}`);
+				event.dataTransfer.effectAllowed = "move";
+			}}
+			onDragOver={(event) => {
+				event.preventDefault();
+				const box = event.currentTarget.getBoundingClientRect();
+				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
+			}}
+			onDragLeave={() => onDragOver(null)}
+			onDrop={(event) => {
+				event.preventDefault();
+				const data = event.dataTransfer.getData("text/plain");
+				onDragOver(null);
+				if (data.startsWith(DRAGGED_BLOCK) && dropSide && whyNot === null) {
+					dropBlock(shape, data.slice(DRAGGED_BLOCK.length), {
+						besideId: placed.id,
+						side: dropSide,
+					});
+				}
+			}}
+		>
+			{whyNot ? <Tooltip label={whyNot}>{button}</Tooltip> : button}
 		</div>
 	);
 };
