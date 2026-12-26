@@ -76,6 +76,7 @@ import {
 	saveDocToFile,
 } from "#/editor/persistence";
 import { pixelOptions, usePixelOptions } from "#/editor/pixels/options";
+import { convertToShapes } from "#/editor/pixels/toShape";
 import {
 	openReadyMotions,
 	useReadyMotionsCommandName,
@@ -84,12 +85,7 @@ import {
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/symmetry";
-import {
-	convertTextToShapes,
-	putTextOnPath,
-	releaseTextFromPath,
-	textAndLineOf,
-} from "#/editor/text";
+import { putTextOnPath, releaseTextFromPath, textAndLineOf } from "#/editor/text";
 import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from "#/editor/view";
 import { APP_NAME } from "#/lib/app";
 
@@ -535,8 +531,8 @@ const ObjectMenu = () => {
 
 			<MenuItem
 				label="Convert to shapes"
-				disabled={!shapes.some((shape) => shape.text && !shape.isLocked)}
-				onClick={() => void convertTextToShapes()}
+				disabled={!shapes.some((shape) => (shape.text || shape.pixels) && !shape.isLocked)}
+				onClick={() => void convertToShapes()}
 			/>
 
 			<MenuSeparator />

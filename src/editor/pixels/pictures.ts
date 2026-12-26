@@ -33,6 +33,9 @@ export type TPixelShape = TShape & { pixels: TPixels };
 
 const hasPixels = (shape: TShape | undefined): shape is TPixelShape => shape?.pixels !== undefined;
 
+/** Whether a shape is a pixel picture. */
+export const isPicture = (shape: TShape): shape is TPixelShape => hasPixels(shape);
+
 /** The picture the pixel tools work on: the selected one. */
 export const pictureInHand = ({
 	doc,

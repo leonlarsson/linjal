@@ -74,6 +74,7 @@ import {
 } from "#/editor/patterns";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { enterPixels } from "#/editor/pixels/pictures";
+import { convertToShapes } from "#/editor/pixels/toShape";
 import {
 	motionsOn,
 	openReadyMotions,
@@ -951,6 +952,12 @@ const PixelsSection = ({ shape }: { shape: TShape }) => {
 					<Button size="sm" icon="pixel" onClick={() => enterPixels(shape.id)}>
 						Edit pixels
 					</Button>
+
+					<Tooltip label="Makes it points and lines, each patch of color a surface to fill. The pixel tools don't work on it after.">
+						<Button size="sm" onClick={() => void convertToShapes()}>
+							Convert to shapes
+						</Button>
+					</Tooltip>
 				</Actions>
 			)}
 		</Section>

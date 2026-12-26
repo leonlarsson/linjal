@@ -16,9 +16,10 @@ import { selectLinked, unlinkSelection } from "./links";
 import { goHome, openPatternPage, startDoc } from "./persistence";
 import { pixelOptions } from "./pixels/options";
 import { pictureInHand } from "./pixels/pictures";
+import { convertToShapes } from "./pixels/toShape";
 import { expandStamps, stampAlongLine } from "./stamps";
 import { editor, type IPreferences, NO_SELECTION } from "./store";
-import { convertTextToShapes, putTextOnPath, releaseTextFromPath } from "./text";
+import { putTextOnPath, releaseTextFromPath } from "./text";
 import { type ICommand, shortcutCommands } from "./useShortcuts";
 
 /**
@@ -44,7 +45,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Paste SVG code…", group: "File", run: () => editor().setDialog("pasteSvg") },
 	{ name: `About ${APP_NAME}`, group: "Help", run: () => editor().setDialog("about") },
 	{ name: "Guide", group: "Help", run: () => editor().setDialog("guide") },
-	{ name: "Convert to shapes", group: "Arrange", run: () => void convertTextToShapes() },
+	{ name: "Convert to shapes", group: "Arrange", run: () => void convertToShapes() },
 	{ name: "Offset path…", group: "Arrange", run: () => editor().setDialog("offset") },
 	{ name: "Put text on path", group: "Arrange", run: putTextOnPath },
 	{ name: "Stamp along line", group: "Arrange", run: stampAlongLine },
