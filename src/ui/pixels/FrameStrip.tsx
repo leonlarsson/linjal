@@ -13,6 +13,12 @@ import {
 	useOnionSkin,
 } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
+import {
+	pickAllFrames,
+	pickedFramesOf,
+	pickFrame,
+	usePickedFrames,
+} from "#/editor/pixels/pickedFrames";
 import { layerInHand } from "#/editor/pixels/pictures";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
@@ -45,8 +51,6 @@ const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string })
 	return <canvas ref={canvas} width={wide} height={tall} />;
 };
 
-/** Which frame shows at the playhead: only a change of that draws the strip again. */
-
 /** The frames of the picture that's drawn on, one after another, and what the one in hand is like. */
 export const FrameStrip = () => {
 	const { shape, pixels } = usePicture();
@@ -55,6 +59,7 @@ export const FrameStrip = () => {
 	const onion = useOnionSkin();
 	const row = useRef<HTMLDivElement>(null);
 	const [dragged, setDragged] = useState<{ id: string; to: number } | null>(null);
+	const pickedIds = usePickedFrames((s) => s.ids);
 	const { frames } = pixels;
 	useEffect(() => {
 		row.current
@@ -65,6 +70,8 @@ export const FrameStrip = () => {
 		return null;
 	}
 	const at = frames.findIndex(({ id }) => id === shown);
+	const picked = new Set(pickedFramesOf(pixels, shown, pickedIds));
+	const isMany = picked.size > 1;
 	const layer = layerInHand(pixels, layerId);
 	const paintLayer = layer && isPaintLayer(layer) ? layer : null;
 	const isOwn = paintLayer !== null && hasOwnSheet(paintLayer, shown);
@@ -72,6 +79,11 @@ export const FrameStrip = () => {
 		if (event.button !== 0) {
 			return;
 		}
+		if (event.shiftKey || event.ctrlKey || event.metaKey) {
+			pickFrame(pixels, shown, id, event.shiftKey ? "run" : "one-more");
+			return;
+		}
+		pickFrame(pixels, shown, id);
 		goToFrame(shape, id);
 		const startX = event.clientX;
 		let to: number | null = null;
@@ -112,6 +124,7 @@ export const FrameStrip = () => {
 			<div className={styles.bar}>
 				<span className={styles.count}>
 					Frame {at + 1} of {frames.length}
+					{picked.size > 1 && ` · ${picked.size} picked`}
 				</span>
 
 				<IconButton
@@ -129,7 +142,12 @@ export const FrameStrip = () => {
 					onClick={() => addFrame(true)}
 				/>
 
-				<IconButton icon="trash" label="Delete frame" onClick={removeFrame} />
+				<IconButton
+					icon="trash"
+					label={isMany ? "Delete picked frames" : "Delete frame"}
+					disabled={picked.size === frames.length}
+					onClick={removeFrame}
+				/>
 
 				<InlineNumber
 					label="Shows for"
@@ -146,6 +164,13 @@ export const FrameStrip = () => {
 					icon="link"
 					label="Same length for every frame"
 					onClick={() => setFrameSeconds(shown, frames[at]?.seconds ?? 0, true)}
+				/>
+
+				<LabeledSwitch
+					label="All frames"
+					checked={picked.size === frames.length}
+					about="What you draw, erase, move or paste changes every frame, at the same place. For only some: Shift+click a frame for a run of them, Ctrl+click for one more."
+					onChange={(isAll) => pickAllFrames(pixels, isAll)}
 				/>
 
 				<LabeledSwitch
@@ -188,10 +213,19 @@ export const FrameStrip = () => {
 							className={styles.frame}
 							data-frame={id}
 							data-dragged={dragged?.id === id || undefined}
-							aria-label={`Frame ${number}`}
+							data-picked={picked.has(id) || undefined}
+							aria-label={
+								picked.has(id) && id !== shown ? `Frame ${number}, picked` : `Frame ${number}`
+							}
 							aria-pressed={id === shown}
 							onPointerDown={drag(id)}
-							onClick={() => goToFrame(shape, id)}
+							onClick={(event) => {
+								// The pointer's press has done it; this is the keyboard's.
+								if (event.detail === 0) {
+									pickFrame(pixels, shown, id);
+									goToFrame(shape, id);
+								}
+							}}
 						>
 							<FramePicture pixels={pixels} frameId={id} />
 

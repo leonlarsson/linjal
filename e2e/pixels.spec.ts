@@ -1104,3 +1104,70 @@ test("a block is resized and turned by its handles, each as one step", async ({ 
 	await page.keyboard.press("Control+z");
 	expect(await look()).toEqual([1, 0]);
 });
+
+test("with every frame picked, a stroke, an erase and a move happen in all of them, each as one step", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await drag(page, [
+		[200, 200],
+		[300, 200],
+	]);
+	await page.keyboard.press("Alt+n");
+	await page.keyboard.press("Alt+n");
+	/** How many pixels are painted in each frame, and where the first of them is. */
+	const painted = () =>
+		page.evaluate(async () => {
+			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const store = (
+				globalThis as unknown as { __editorStore: typeof import("#/editor/store").useEditor }
+			).__editorStore;
+			const pixels = store.getState().doc.shapes[0].pixels;
+			return (pixels?.frames ?? []).map(({ id }) => {
+				const at = [...pictureOf(pixels, id).at] as number[];
+				return [at.filter((one) => one < 0xffff).length, at.findIndex((one) => one < 0xffff)];
+			});
+		});
+	const before = await painted();
+	expect(before).toHaveLength(3);
+	const steps = await read(page, (s) => s.past.length);
+
+	// In the last frame alone, then in all of them.
+	await drag(page, [
+		[200, 400],
+		[300, 400],
+	]);
+	const alone = await painted();
+	expect(alone.map(([count]) => count > before[0][0])).toEqual([false, false, true]);
+	await page.getByRole("switch", { name: "All frames" }).click();
+	await expect(page.getByText("3 picked")).toBeVisible();
+	await drag(page, [
+		[200, 500],
+		[300, 500],
+	]);
+	const all = await painted();
+	expect(all.map(([count], i) => count - alone[i][0])).toEqual(
+		Array(3).fill(all[0][0] - alone[0][0]),
+	);
+	expect(all[0][0]).toBeGreaterThan(alone[0][0]);
+	expect(await read(page, (s) => s.past.length)).toBe(steps + 2);
+
+	await page.keyboard.press("Control+a");
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	const moved = await painted();
+	expect(moved.map(([count, first]) => [count, first - 2])).toEqual(all);
+	await page.keyboard.press("Delete");
+	expect((await painted()).map(([count]) => count)).toEqual([0, 0, 0]);
+	for (let i = 0; i < 4; i++) {
+		await page.keyboard.press("Control+z");
+	}
+	expect(await painted()).toEqual(alone);
+
+	// A run of two, with Shift.
+	await page.getByRole("button", { name: "Frame 1", exact: false }).first().click();
+	await page.getByRole("button", { name: "Frame 2" }).click({ modifiers: ["Shift"] });
+	await expect(page.getByText("2 picked")).toBeVisible();
+	await page.getByRole("button", { name: "Delete picked frames" }).click();
+	await expect.poll(async () => (await painted()).length).toBe(1);
+});

@@ -35,6 +35,7 @@ import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
 import { penTip, pickColor, pixelOptions, pixelToolOf, tipOf } from "./options";
 import { withBrushColors } from "./ownBrushes";
+import { withOthersPainted } from "./pickedFrames";
 import {
 	canChange,
 	frameInHand,
@@ -92,6 +93,8 @@ interface IStroke {
 	joinsFrom: TSpot | null;
 	/** The paint without this stroke, for what's drawn again at every move. */
 	unpainted: IPaint;
+	/** What it's painted on in another frame; null where there's nothing it may paint on. */
+	canvasIn: (paint: IPaint, frameId: string) => ICanvas | null;
 }
 
 let stroke: IStroke | null = null;
@@ -245,7 +248,8 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	};
 	const before = isOnThings ? seenUnder(pixels, layer, frameId) : shown;
 	const selected = inHand ? selectedMask(inHand) : null;
-	const mask = layer.keepsEmpty ? maskOfPainted(paint, selected) : selected;
+	const maskOn = (one: IPaint) => (layer.keepsEmpty ? maskOfPainted(one, selected) : selected);
+	const mask = maskOn(paint);
 	if (layer.keepsEmpty && !mask) {
 		notifyOfStroke(
 			selected ? "Nothing painted there" : "Nothing painted on this layer",
@@ -284,6 +288,11 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		straightTo: null,
 		joinsFrom: isStraight && lastEnd?.shapeId === shape.id ? lastEnd.spot : null,
 		unpainted: copyOfPaint(paint),
+		canvasIn: (other, id) => {
+			const mask = maskOn(other);
+			const seen = isOnThings ? seenUnder(pixels, layer, id) : pictureOf(pixels, id);
+			return layer.keepsEmpty && !mask ? null : newCanvas(other, seen, colorIds, toolOptions, mask);
+		},
 	};
 	stroke.goTo?.(...from, pen);
 	tool.press?.(canvas, ...from);
@@ -379,6 +388,18 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	}
 };
 
+/** Draws all of a stroke that's done, for a frame it wasn't drawn in. */
+const drawWhole = ({ tool, from, last, path, straightTo }: IStroke, canvas: ICanvas) => {
+	tool.press?.(canvas, ...from);
+	tool.drag?.(canvas, from, last);
+	if (tool.dab) {
+		const goTo = strokeWith(tool, canvas);
+		for (const { spot, pen } of straightTo ? [...path, straightTo] : path) {
+			goTo(...spot, pen);
+		}
+	}
+};
+
 /** Ends it without a trace. */
 export const dropStroke = () => {
 	if (!stroke) {
@@ -399,13 +420,24 @@ export const endStroke = () => {
 	if (now.tool.dab) {
 		if (now.joinsFrom && !now.straightTo && now.path.length === 1) {
 			// Shift and a click: a line from where the last stroke ended.
-			goAlong(now, [{ spot: now.joinsFrom }, { spot: now.from }]);
+			now.path = [{ spot: now.joinsFrom }, { spot: now.from }];
+			goAlong(now, now.path);
 		}
 		lastEnd = { shapeId: now.shape.id, spot: now.last };
 	}
 	const state = useEditor.getState();
 	const { shape, layer, changed, paint, colorIds } = now;
-	const { next, boxes, isSame } = withPaint(shape.pixels, layer, paint, changed);
+	const { next: here, boxes, isSame: isSameHere } = withPaint(shape.pixels, layer, paint, changed);
+	const next = now.onBlock
+		? here
+		: withOthersPainted(here, layer.id, (other, frameId) => {
+				const canvas = now.canvasIn(other, frameId);
+				if (canvas) {
+					drawWhole(now, canvas);
+				}
+				return canvas?.takeChanged() ?? null;
+			});
+	const isSame = isSameHere && next === here;
 	if (isSame && (!now.isNew || now.tool.sees === "thing")) {
 		hideLive();
 		if (now.tool.sees === "thing" || now.tool.id === "eraser") {

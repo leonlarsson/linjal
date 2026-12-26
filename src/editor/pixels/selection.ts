@@ -32,6 +32,7 @@ import { notifyOfStroke } from "../toasts";
 import { around, boxInside, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { rememberMask, selectedMask, selectMask, usePixelMask } from "./mask";
 import { pickTool, pixelOptions, SELECT_ID } from "./options";
+import { otherFramesOf, withOthersPainted } from "./pickedFrames";
 import {
 	canChange,
 	enterPixels,
@@ -59,6 +60,14 @@ interface IHeld {
 	at: TSpot;
 	/** Where the layer differs from how it was when this was taken up, but for the piece itself. */
 	hole: IPixelBox | null;
+	/** The same taken up in the other picked frames, which it's put down in as well. */
+	others: IHeldInFrame[];
+}
+
+interface IHeldInFrame {
+	frameId: string;
+	under: IPaint;
+	piece: IPiece;
 }
 
 let held: IHeld | null = null;
@@ -73,25 +82,36 @@ const taken = (shape: TPixelShape, isCopy = false): (IHeld & { layer: TPaintLaye
 		return null;
 	}
 	const frameId = frameInHand(pixels);
+	const otherIds = otherFramesOf(pixels, layer.id);
 	const isHeld =
-		held?.after === shape.pixels && held.layerId === layer.id && held.frameId === frameId;
+		held?.after === shape.pixels &&
+		held.layerId === layer.id &&
+		held.frameId === frameId &&
+		held.others.map((one) => one.frameId).join() === otherIds.join();
 	if (held && isHeld && !isCopy) {
 		return { ...held, layer };
 	}
-	const paint = paintOf(pixels, layer, frameId);
-	const under = copyOfPaint(paint);
-	const piece =
-		held && isHeld ? held.piece : pieceOf(paint, mask, colorIdsOf(pixels), pixels.colors);
-	if (!isCopy) {
-		wipe(under, mask);
-	}
+	const lifted = (id: string): IHeldInFrame => {
+		const paint = paintOf(pixels, layer, id);
+		const under = copyOfPaint(paint);
+		if (!isCopy) {
+			wipe(under, mask);
+		}
+		return { frameId: id, under, piece: pieceOf(paint, mask, colorIdsOf(pixels), pixels.colors) };
+	};
+	const here = lifted(frameId);
 	return {
 		shapeId: shape.id,
 		layerId: layer.id,
 		frameId,
 		after: shape.pixels,
-		under,
-		piece,
+		under: here.under,
+		// What's held may lie over the picture's own, which its place alone wouldn't tell apart.
+		piece: held && isHeld ? held.piece : here.piece,
+		others: otherIds.map((id) => ({
+			...lifted(id),
+			...(held && isHeld && { piece: held.others.find((one) => one.frameId === id)?.piece }),
+		})),
 		at: held && isHeld ? held.at : [mask.box.left, mask.box.top],
 		hole: isCopy ? null : mask.box,
 		layer,
@@ -105,23 +125,35 @@ const boxAt = ({ paint }: IPiece, [left, top]: TSpot): IPixelBox => ({
 	bottom: top + paint.height,
 });
 
-/** Puts a piece down at a place, as one step of undo, and holds on to it. */
+/** Puts what's taken up down at a place, changed first if asked, as one step of undo, and holds on to it. */
 const putDown = (
 	shape: TPixelShape,
 	layer: TPaintLayer,
-	up: IHeld,
-	piece: IPiece,
+	taken: IHeld,
 	at: TSpot,
-	isNew = false,
+	{ changed: changedPiece = (piece: IPiece) => piece, isNew = false } = {},
 ) => {
+	const piece = changedPiece(taken.piece);
+	const others = taken.others.map((one) => ({ ...one, piece: changedPiece(one.piece) }));
+	const up = { ...taken, others };
 	const { width, height } = shape.pixels;
 	const paint = copyOfPaint(up.under);
 	putPiece(paint, piece, at, colorIdsOf(shape.pixels));
 	const changed = boxInside(
-		around(around(up.hole, boxAt(up.piece, up.at)), boxAt(piece, at)),
+		around(around(up.hole, boxAt(taken.piece, up.at)), boxAt(piece, at)),
 		shape.pixels,
 	);
-	const { next, isSame } = withPaint(shape.pixels, layer, paint, changed);
+	const { next: here, isSame: isSameHere } = withPaint(shape.pixels, layer, paint, changed);
+	const next = withOthersPainted(here, layer.id, (other, frameId) => {
+		const one = others.find((held) => held.frameId === frameId);
+		if (!one || !changed) {
+			return null;
+		}
+		restorePaint(other, one.under, changed);
+		putPiece(other, one.piece, at, colorIdsOf(shape.pixels));
+		return changed;
+	});
+	const isSame = isSameHere && next === here;
 	const mask = maskOfPiece(width, height, piece, at);
 	if (isSame && !isNew) {
 		hideLive();
@@ -312,7 +344,7 @@ export const endSelecting = () => {
 	const { up, by, shape, mask } = now;
 	// Undoing goes back to what was selected before it moved.
 	selectMask(shape, mask);
-	putDown(shape, up.layer, up, up.piece, [up.at[0] + by[0], up.at[1] + by[1]]);
+	putDown(shape, up.layer, up, [up.at[0] + by[0], up.at[1] + by[1]]);
 };
 
 /** Ends a drag without a trace; false when there's none. */
@@ -373,8 +405,12 @@ export const removePixels = () => {
 	}
 	const paint = copyOfPaint(paintOf(pixels, layer, frameInHand(pixels)));
 	wipe(paint, mask);
-	const { next, isSame } = withPaint(pixels, layer, paint, mask.box);
-	if (!isSame) {
+	const { next: here, isSame } = withPaint(pixels, layer, paint, mask.box);
+	const next = withOthersPainted(here, layer.id, (other) => {
+		wipe(other, mask);
+		return mask.box;
+	});
+	if (!isSame || next !== here) {
 		commitPixels({ shape, isNew: false }, next);
 	}
 	return true;
@@ -384,7 +420,7 @@ export const nudgePixels = (dx: number, dy: number) => {
 	const found = selectedHere();
 	const up = found && taken(found.shape);
 	if (up) {
-		putDown(found.shape, up.layer, up, up.piece, [up.at[0] + dx, up.at[1] + dy]);
+		putDown(found.shape, up.layer, up, [up.at[0] + dx, up.at[1] + dy]);
 	}
 	return found !== null;
 };
@@ -396,10 +432,11 @@ export const turnPixels = (how: TPieceTurn) => {
 	if (up) {
 		const piece = turnedPiece(up.piece, how);
 		const { width, height } = up.piece.paint;
-		putDown(found.shape, up.layer, up, piece, [
+		const to: TSpot = [
 			up.at[0] + Math.floor((width - piece.paint.width) / 2),
 			up.at[1] + Math.floor((height - piece.paint.height) / 2),
-		]);
+		];
+		putDown(found.shape, up.layer, up, to, { changed: (one) => turnedPiece(one, how) });
 	}
 	return found !== null;
 };
@@ -482,9 +519,14 @@ export const pastePixels = () => {
 		piece,
 		at: to,
 		hole: null,
+		others: otherFramesOf(pixels, layer.id).map((id) => ({
+			frameId: id,
+			under: copyOfPaint(paintOf(pixels, layer, id)),
+			piece,
+		})),
 	};
 	pickTool(SELECT_ID);
-	putDown(shape, layer, up, piece, to, inHand === null);
+	putDown(shape, layer, up, to, { isNew: inHand === null });
 	if (!inHand) {
 		editor().select({ ...NO_SELECTION, shapeIds: [shape.id] });
 	}
@@ -495,7 +537,7 @@ export const duplicatePixels = () => {
 	const found = selectedHere();
 	const up = found && taken(found.shape, true);
 	if (up) {
-		putDown(found.shape, up.layer, up, up.piece, [up.at[0] + 4, up.at[1] + 4]);
+		putDown(found.shape, up.layer, up, [up.at[0] + 4, up.at[1] + 4]);
 	}
 	return found !== null;
 };

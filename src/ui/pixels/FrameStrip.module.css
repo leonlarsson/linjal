@@ -51,10 +51,16 @@
 	height: 44px;
 	max-width: 120px;
 	object-fit: contain;
+	background: var(--bg);
 }
 
 .frame:hover {
 	border-color: var(--border-strong);
+}
+
+.frame[data-picked] {
+	background: var(--selected);
+	color: var(--text);
 }
 
 .frame[aria-pressed="true"] {

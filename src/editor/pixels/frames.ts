@@ -21,6 +21,7 @@ import { editor } from "../store";
 import { numbersOf, pickedBlocks } from "./blocks";
 import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
+import { pickedFramesOf } from "./pickedFrames";
 import {
 	frameInHand,
 	layerInHand,
@@ -148,14 +149,19 @@ export const turnAllRound = () => {
 	changeFrames(shape, { ...pixels, frames, layers }, frames[0].id);
 };
 
+/** Deletes the frame in hand, and those picked with it; one always stays. */
 export const removeFrame = () => {
 	const shape = shapeHere();
-	if (!shape || shape.pixels.frames.length < 2) {
+	if (!shape) {
 		return;
 	}
 	const { frames } = shape.pixels;
-	const at = frames.findIndex(({ id }) => id === frameInHand(shape.pixels));
-	const kept = frames.filter((_, i) => i !== at);
+	const picked = new Set(pickedFramesOf(shape.pixels, frameInHand(shape.pixels)));
+	const kept = frames.filter(({ id }) => !picked.has(id));
+	if (kept.length === 0) {
+		return;
+	}
+	const at = frames.findIndex(({ id }) => picked.has(id));
 	changeFrames(shape, withFrames(shape.pixels, kept), kept[Math.max(at - 1, 0)].id);
 };
 
@@ -171,12 +177,13 @@ export const moveFrame = (frameId: string, to: number) => {
 	changeFrames(shape, withFrames(shape.pixels, frames), frameId);
 };
 
-/** How long a frame shows; of all of them, when `isAll`. */
+/** How long a frame shows, and those picked with it; of all of them, when `isAll`. */
 export const setFrameSeconds = (frameId: string, seconds: number, isAll = false) => {
 	const shape = shapeHere();
 	if (shape) {
+		const picked = new Set(pickedFramesOf(shape.pixels, frameId));
 		const frames = shape.pixels.frames.map((frame) =>
-			isAll || frame.id === frameId ? { ...frame, seconds: seconds || USUAL_SECONDS } : frame,
+			isAll || picked.has(frame.id) ? { ...frame, seconds: seconds || USUAL_SECONDS } : frame,
 		);
 		changeFrames(
 			shape,
