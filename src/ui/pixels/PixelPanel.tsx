@@ -341,10 +341,23 @@ const roundedOff = (value: number) => Math.round(value * 100) / 100;
 export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	const { width, height } = shape.pixels;
 	const [across, down] = pixelSizeOf(shape).map(roundedOff);
+	const setDialog = useEditor((s) => s.setDialog);
 	return (
-		<Hint>
-			{width} × {height} pixels, each {across === down ? across : `${across} × ${down}`} px
-		</Hint>
+		<div className={styles.sizeLine}>
+			<Hint>
+				{width} × {height} pixels, each {across === down ? across : `${across} × ${down}`} px
+			</Hint>
+
+			<Button
+				variant="ghost"
+				size="sm"
+				disabled={shape.isLocked}
+				disabledReason={shape.isLocked ? "The picture is locked" : undefined}
+				onClick={() => setDialog("pixelSize")}
+			>
+				Resize…
+			</Button>
+		</div>
 	);
 };
 

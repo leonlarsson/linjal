@@ -501,6 +501,14 @@ const ObjectMenu = () => {
 				/>
 			)}
 
+			{offersPixels && (
+				<MenuItem
+					label="Picture size…"
+					disabled={shapes.length !== 1 || !shapes[0].pixels || shapes[0].isLocked}
+					onClick={() => setDialog("pixelSize")}
+				/>
+			)}
+
 			<MenuItem
 				label="Stamp along line"
 				disabled={stampPairOf(stampsState) === null}

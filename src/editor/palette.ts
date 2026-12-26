@@ -15,6 +15,7 @@ import { pickFilesToImport } from "./importing";
 import { selectLinked, unlinkSelection } from "./links";
 import { goHome, openPatternPage, startDoc } from "./persistence";
 import { pixelOptions } from "./pixels/options";
+import { pictureInHand } from "./pixels/pictures";
 import { expandStamps, stampAlongLine } from "./stamps";
 import { editor, type IPreferences, NO_SELECTION } from "./store";
 import { convertTextToShapes, putTextOnPath, releaseTextFromPath } from "./text";
@@ -58,6 +59,16 @@ const withoutKeys = (): ICommand[] => [
 					alsoCalled: "pixelate pixel art 8-bit",
 					group: "Arrange" as const,
 					run: () => editor().setDialog("turnIntoPixels"),
+				},
+				{
+					name: "Picture size…",
+					alsoCalled: "resize crop extend canvas scale resolution pixels",
+					group: "Arrange" as const,
+					run: () => {
+						if (pictureInHand(editor())) {
+							editor().setDialog("pixelSize");
+						}
+					},
 				},
 				{
 					name: "Pixel grid",

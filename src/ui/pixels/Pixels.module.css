@@ -81,6 +81,13 @@
 	border-bottom: 1px solid var(--border);
 }
 
+.sizeLine {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
 /* A block on the ground its picture has, however large it is. */
 .blockPicture {
 	display: grid;
@@ -128,4 +135,22 @@
 .face {
 	flex: none;
 	min-width: 104px;
+}
+
+/* The settings a phone's bar has no room for, one under another in a panel. */
+.more {
+	display: grid;
+	gap: 8px;
+	justify-items: start;
+	padding: 4px;
+}
+
+.times {
+	display: flex;
+	gap: 4px;
+}
+
+.times > * {
+	flex: 1;
+	min-width: 0;
 }

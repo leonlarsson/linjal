@@ -96,6 +96,7 @@ import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
 import { PixelBrowser } from "./pixels/PixelBrowser";
+import { PixelSizeDialog } from "./pixels/PixelSizeDialog";
 import { TurnIntoPixelsDialog } from "./pixels/TurnIntoPixelsDialog";
 import { ReadyMotionsDialog } from "./ReadyMotionsDialog";
 import { RepeatDialog } from "./RepeatDialog";
@@ -935,6 +936,8 @@ export const AppShell = () => {
 			<ScatterDialog />
 
 			<TurnIntoPixelsDialog />
+
+			<PixelSizeDialog />
 
 			<PatternDialog />
 

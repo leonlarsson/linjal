@@ -412,3 +412,22 @@ test("text goes where it's clicked, and exports with a px for each pixel", async
 	expect(wanted.length).toBeGreaterThan(20);
 	expect(made).toEqual(wanted);
 });
+
+test("a picture is cropped to what's drawn, and the artboard and undo go with it", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await page.getByRole("button", { name: "Size of the picture" }).click();
+	await page.getByRole("menuitemradio", { name: "32 × 32 pixels" }).click();
+	await expect(page.getByRole("menu")).toHaveCount(0);
+	await page.mouse.click(700, 330);
+	const sizes = () => read(page, ({ doc }) => [doc.width, doc.height, doc.shapes[0].pixels?.width]);
+	const before = await sizes();
+	await page.getByRole("button", { name: "Resize…" }).click();
+	const dialog = page.getByRole("dialog", { name: "Picture size" });
+	await dialog.getByRole("button", { name: "What's drawn" }).click();
+	await dialog.getByRole("button", { name: "Resize", exact: true }).click();
+	expect(await sizes()).toEqual([20, 20, 1]);
+	await page.keyboard.press("Control+z");
+	expect(await sizes()).toEqual(before);
+});

@@ -242,6 +242,7 @@ export type TDialog =
 	| "guidePosition"
 	| "scatter"
 	| "turnIntoPixels"
+	| "pixelSize"
 	| "pattern"
 	| "repeat"
 	| "readyMotions"

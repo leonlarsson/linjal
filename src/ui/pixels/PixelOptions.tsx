@@ -30,8 +30,10 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
+	Popover,
 	Segmented,
 } from "../kit";
+import { useNarrowLayout } from "../useMediaQuery";
 
 import { usePicture } from "./usePicture";
 
@@ -144,60 +146,16 @@ export const PixelOptions = () => {
 		penChanges,
 	} = options;
 	const doc = useEditor((s) => s.doc);
+	const isNarrow = useNarrowLayout();
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
 	const takesInk = tool?.takes.includes("ink") ?? false;
 	const tip = tool && tipOf(options, tool);
 	const tipName = TIPS.find(({ value }) => value === tip?.shape)?.name ?? "Tip";
 	const mirrorName = MIRRORS.find(({ value }) => value === mirror)?.name ?? "Mirror";
-	return (
+	// What's set less often: in the bar, or behind a button where it would take rows of its own.
+	const more = (
 		<>
-			{!shape && (
-				<Menu>
-					<MenuTrigger label="Size of the picture">
-						{squareSide === null ? "Artboard size" : `${squareSide} × ${squareSide}`}
-					</MenuTrigger>
-
-					<MenuPopup>
-						<MenuRadioGroup
-							value={String(squareSide ?? 0)}
-							onValueChange={(side) => setNewPictureSize(Number(side) || null)}
-						>
-							<MenuRadioItem value="0" label="Across the artboard" />
-
-							{SQUARE_SIDES.map((side) => (
-								<MenuRadioItem key={side} value={String(side)} label={`${side} × ${side} pixels`} />
-							))}
-						</MenuRadioGroup>
-					</MenuPopup>
-				</Menu>
-			)}
-
-			{!shape && squareSide === null && (
-				<InlineNumber
-					label="Pixel size"
-					value={newPixelSizeOf(doc, pixelSize)}
-					min={leastPixelSize(doc.width, doc.height)}
-					max={128}
-					suffix="px"
-					width={124}
-					onChange={(size) => set({ pixelSize: Math.round(size) })}
-				/>
-			)}
-
-			{options.toolId === SELECT_ID && <SelectOptions shape={shape} />}
-
-			{tool && tip && tool.takes.includes("size") && (
-				<InlineNumber
-					label="Size"
-					value={tip.size}
-					min={1}
-					max={MOST_SIZE}
-					width={84}
-					onChange={(size) => setTip(tool, { size })}
-				/>
-			)}
-
 			{tool && tip && tool.takes.includes("tip") && (
 				<>
 					<Menu>
@@ -220,41 +178,6 @@ export const PixelOptions = () => {
 						suffix="%"
 						width={116}
 						onChange={(hardness) => setTip(tool, { hardness: hardness / 100 })}
-					/>
-				</>
-			)}
-
-			{tool?.takes.includes("text") && (
-				<>
-					<div className={styles.words}>
-						<InlineText
-							label="Text to put down"
-							value={letters.text}
-							onType={(text) => set({ letters: { ...letters, text } })}
-							onChange={(text) => set({ letters: { ...letters, text } })}
-						/>
-					</div>
-
-					<div className={styles.face}>
-						<Segmented
-							label="Letters"
-							value={letters.face}
-							options={[
-								{ value: "tall", label: "Tall" },
-								{ value: "small", label: "Small" },
-							]}
-							onChange={(face) => set({ letters: { ...letters, face } })}
-						/>
-					</div>
-
-					<InlineNumber
-						label="Letter size"
-						value={letters.size}
-						min={1}
-						max={16}
-						suffix="×"
-						width={116}
-						onChange={(size) => set({ letters: { ...letters, size: Math.round(size) } })}
 					/>
 				</>
 			)}
@@ -327,6 +250,101 @@ export const PixelOptions = () => {
 						onChange={(next) => set({ wraps: next })}
 					/>
 				</>
+			)}
+		</>
+	);
+	return (
+		<>
+			{!shape && (
+				<Menu>
+					<MenuTrigger label="Size of the picture">
+						{squareSide === null ? "Artboard size" : `${squareSide} × ${squareSide}`}
+					</MenuTrigger>
+
+					<MenuPopup>
+						<MenuRadioGroup
+							value={String(squareSide ?? 0)}
+							onValueChange={(side) => setNewPictureSize(Number(side) || null)}
+						>
+							<MenuRadioItem value="0" label="Across the artboard" />
+
+							{SQUARE_SIDES.map((side) => (
+								<MenuRadioItem key={side} value={String(side)} label={`${side} × ${side} pixels`} />
+							))}
+						</MenuRadioGroup>
+					</MenuPopup>
+				</Menu>
+			)}
+
+			{!shape && squareSide === null && (
+				<InlineNumber
+					label="Pixel size"
+					value={newPixelSizeOf(doc, pixelSize)}
+					min={leastPixelSize(doc.width, doc.height)}
+					max={128}
+					suffix="px"
+					width={124}
+					onChange={(size) => set({ pixelSize: Math.round(size) })}
+				/>
+			)}
+
+			{options.toolId === SELECT_ID && <SelectOptions shape={shape} />}
+
+			{tool && tip && tool.takes.includes("size") && (
+				<InlineNumber
+					label="Size"
+					value={tip.size}
+					min={1}
+					max={MOST_SIZE}
+					width={84}
+					onChange={(size) => setTip(tool, { size })}
+				/>
+			)}
+
+			{tool?.takes.includes("text") && (
+				<>
+					<div className={styles.words}>
+						<InlineText
+							label="Text to put down"
+							value={letters.text}
+							onType={(text) => set({ letters: { ...letters, text } })}
+							onChange={(text) => set({ letters: { ...letters, text } })}
+						/>
+					</div>
+
+					<div className={styles.face}>
+						<Segmented
+							label="Letters"
+							value={letters.face}
+							options={[
+								{ value: "tall", label: "Tall" },
+								{ value: "small", label: "Small" },
+							]}
+							onChange={(face) => set({ letters: { ...letters, face } })}
+						/>
+					</div>
+
+					<InlineNumber
+						label="Letter size"
+						value={letters.size}
+						min={1}
+						max={16}
+						suffix="×"
+						width={116}
+						onChange={(size) => set({ letters: { ...letters, size: Math.round(size) } })}
+					/>
+				</>
+			)}
+
+			{!isNarrow && more}
+
+			{isNarrow && tool && (
+				<Popover
+					label={`More for ${tool.name}`}
+					trigger={<IconButton icon="more" label="More settings" />}
+				>
+					<div className={styles.more}>{more}</div>
+				</Popover>
 			)}
 		</>
 	);
