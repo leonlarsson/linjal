@@ -122,6 +122,8 @@ const placedOf = (inHand: IBlockInHand, [x, y]: TSpot, seed = inHand.seed): TPla
 	...(inHand.rotation && { rotation: inHand.rotation }),
 	sets: inHand.sets,
 	...(inHand.light && { light: inHand.light }),
+	// Add frame makes one the same as the last, so nothing starts to sway by itself.
+	...(blocksHere()?.onlySways(inHand) && { isStill: true }),
 });
 
 /** The run of blocks being put down while the button's held. */

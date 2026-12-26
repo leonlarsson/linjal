@@ -162,6 +162,8 @@ export interface IPreferences {
 	inspectorTab: "shape" | "style" | "motion" | "effects";
 	/** The timeline lists every shape that moves, not only the selected ones. */
 	timelineShowsAll: boolean;
+	/** Whether a pixel picture's frames play small beside its strip. */
+	showsFramePreview: boolean;
 	/** Changing the loop's length moves every keyframe with it, so the animation slows or speeds up. */
 	lengthStretchesKeys: boolean;
 	/** Scale's width and height change together, keeping their proportion (the chain between them). */
@@ -207,6 +209,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	isTimelineFolded: false,
 	inspectorTab: "shape",
 	timelineShowsAll: false,
+	showsFramePreview: true,
 	lengthStretchesKeys: true,
 	scaleKeepsProportion: true,
 	newKeyEase: "easeInOut",

@@ -3,7 +3,7 @@ import { builderHere, tellOfBuilt } from "./blockLoader";
 import { keepLately } from "./keep";
 import { blockOf } from "./library";
 import type { TPlacedBlock } from "./schema";
-import { valuesOfPlaced } from "./settings";
+import { inVersion, valuesOfPlaced } from "./settings";
 import { turnedImage } from "./turnedBlock";
 import { hasAhead, imageAhead, keepAhead, MOST_AHEAD } from "./turnsAhead";
 
@@ -167,6 +167,23 @@ export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null 
 		imagesOfPlaced.set(placed, images.set(time, image));
 	}
 	return image;
+};
+
+/** Whether a block looks different from one moment to another by itself: a tree sways, a fire flickers. */
+export const movesByItself = (placed: TBlockLook) => {
+	const recipe = blockOf(placed.block);
+	const [first, ...others] =
+		recipe && !isMadeByCode(recipe)
+			? [0, 0.25, 0.5, 0.75].map((time) => imageOfPlaced(placed, time))
+			: [];
+	return others.some((other) => first && other && !isSameImage(first, other));
+};
+
+/** Whether all it does by itself is lean in the wind, which one that's put down doesn't until it's asked to. */
+export const onlySways = ({ block, version }: Pick<TBlockLook, "block" | "version">) => {
+	const recipe = blockOf(block);
+	const { sways, swings } = recipe ? inVersion(recipe, version).recipe : {};
+	return Boolean(sways || swings);
 };
 
 /** A look with its angle and tilt as numbers, or null where it has none; and with others in their place. */

@@ -200,7 +200,7 @@ A layer of the kind `paint` has `sheets`, one for each frame it's drawn anew in,
 A layer of the kind `blocks` holds things that draw themselves: `{ "id": "b1", "block": "oak", "version": "autumn", "x": 40, "y": 70, "seed": 3 }`.
 - **`x` is the middle of its foot, and `y` the row just under it**: a block with `y` 70 has its lowest pixels in row 69. Grass that begins in row 70 therefore carries it.
 - List them from the back to the front: what stands higher up in the picture first.
-- `version` is another look, `seed` another throw of the same: give each tree its own, so no two are alike. `size` is 0.25 to 4 (1 looks best), `isFlipped` its other side, `rotation` degrees clockwise (90, 180 and 270 keep its pixels exactly).
+- `version` is another look, `seed` another throw of the same: give each tree its own, so no two are alike. `size` is 0.25 to 4 (1 looks best), `isFlipped` its other side, `rotation` degrees clockwise (90, 180 and 270 keep its pixels exactly). Trees sway and fires flicker from frame to frame by themselves; `isStill: true` holds one still, which looks better with only two or three frames.
 - `sets` changes its settings, `{ "body": "leaf-1" }`: which there are is in `https://linjal.app/api/pixel-blocks/oak`. Colors there are materials, with `+1` or `-2` for lighter or darker.
 - `https://linjal.app/api/pixel-blocks?group=Trees` gives the sizes in pixels of a whole group; `…/sheet.png?blocks=oak,oak/autumn,pine&palette=dusk` shows the ones you name. `givesLight` marks those that light what's round them in the dark.
 - **Look before you use one, and leave room.** Three blocks that are seen whole are worth more than ten that hide each other. Paint what there's no block of: that's what makes the picture yours.

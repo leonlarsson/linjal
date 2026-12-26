@@ -22,6 +22,7 @@ import {
 	usePickedFrames,
 } from "#/editor/pixels/pickedFrames";
 import { layerInHand } from "#/editor/pixels/pictures";
+import { useEditor } from "#/editor/store";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import { ClipMenu } from "../ClipMenu";
@@ -60,6 +61,7 @@ export const FrameStrip = () => {
 	const shown = useFrameShown(pixels);
 	const layerId = usePixelOptions((s) => s.layerId);
 	const onion = useOnionSkin();
+	const showsPreview = useEditor((s) => s.preferences.showsFramePreview);
 	const row = useRef<HTMLDivElement>(null);
 	const [dragged, setDragged] = useState<{ id: string; to: number } | null>(null);
 	const clipId = useClipInHand((s) => s.clipId);
@@ -126,7 +128,7 @@ export const FrameStrip = () => {
 	}
 	return (
 		<section className={styles.strip} aria-label="Frames">
-			<FramePreview pixels={pixels} shown={shown} clipId={clip?.id} />
+			{showsPreview && <FramePreview pixels={pixels} shown={shown} clipId={clip?.id} />}
 
 			<div className={styles.bar}>
 				<span className={styles.count}>
@@ -215,6 +217,15 @@ export const FrameStrip = () => {
 					checked={onion.showsBefore}
 					about="Shows the frame before faintly while you draw. It's never exported."
 					onChange={(showsBefore) => useOnionSkin.setState({ showsBefore })}
+				/>
+
+				<LabeledSwitch
+					label="Preview"
+					checked={showsPreview}
+					about="Shows the frames playing, small, at the left of the strip."
+					onChange={(showsFramePreview) =>
+						useEditor.getState().setPreferences({ showsFramePreview })
+					}
 				/>
 
 				<LabeledSwitch

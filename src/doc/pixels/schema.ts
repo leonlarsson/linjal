@@ -171,6 +171,8 @@ const blockLook = {
 	rotation: RotationSchema.optional(),
 	/** Its settings, by their ids: those that were changed. */
 	sets: z.record(z.string().max(64), z.unknown()).default({}),
+	/** Whether it holds still, for one that sways or flickers from frame to frame by itself. */
+	isStill: z.boolean().optional(),
 	/** For one that lights what's round it; not there while that's as it is by itself. */
 	light: BlockLightSchema.optional(),
 };

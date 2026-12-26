@@ -23,7 +23,7 @@ export const blockAt = (
 	time = 0,
 	ids?: readonly string[],
 ): (IPixelBox & { image: IBlockImage }) | null => {
-	const bare = blocksHere()?.imageToShow(placed, time);
+	const bare = blocksHere()?.imageToShow(placed, placed.isStill ? 0 : time);
 	if (!bare) {
 		return null;
 	}

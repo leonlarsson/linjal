@@ -1,10 +1,12 @@
 import { changesOf } from "#/doc/pixels/blockFrames";
 import type { TPixels, TPlacedBlock } from "#/doc/pixels/schema";
-import { fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
+import { changeBlocks, fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
 import { addFrame, framesForTurn, turnAllRound } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
 
-import { Button, Hint, Section, SegmentedField, Tooltip } from "../kit";
+import { Button, Hint, Section, SegmentedField, SwitchField, Tooltip } from "../kit";
+
+import { useBlocks } from "./useBlocks";
 
 import styles from "./Pixels.module.css";
 
@@ -34,6 +36,8 @@ interface IBlockFramesProps {
 /** How the picked blocks go from one frame of the picture to the next. */
 export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesProps) => {
 	const changesAllFrames = usePixelOptions((s) => s.changesAllFrames);
+	const kit = useBlocks();
+	const moving = kit ? blocks.filter((placed) => kit.movesByItself(placed)) : [];
 	const set = usePixelOptions((s) => s.set);
 	const { frames } = pixels;
 	const at = frames.findIndex(({ id }) => id === frameId);
@@ -73,6 +77,19 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 							: `Frame ${at + 1} of ${frames.length}. It's the same in all of them so far.`}
 					</Hint>
 				</>
+			)}
+
+			{moving.length > 0 && (
+				<SwitchField
+					label="Moves by itself"
+					hint="A tree sways, a fire flickers: a little from frame to frame, with nothing for you to draw. It takes a few frames to look right, four or more."
+					checked={moving.some(({ isStill }) => !isStill)}
+					onChange={(moves) =>
+						changeBlocks((placed) => {
+							placed.isStill = moves ? undefined : true;
+						})
+					}
+				/>
 			)}
 
 			<div className={styles.buttons}>

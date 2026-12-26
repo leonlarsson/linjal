@@ -15,6 +15,8 @@ export {
 	imageToShow,
 	isReady,
 	makeOneAhead,
+	movesByItself,
+	onlySways,
 	type TBlockLook,
 	whenBuilt,
 } from "./placed";
