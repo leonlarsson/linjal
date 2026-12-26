@@ -58,7 +58,7 @@ import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
 import { isTabForPoints } from "./tabKey";
 import { TOOLS, toolOf } from "./tools";
 import { PIXEL_KEYS, pixelToolInfo } from "./tools/pixels";
-import { hotkeyWhen, onSlider, unlessTyping } from "./typing";
+import { hotkeyWhen, isForPopover, onSlider, unlessTyping } from "./typing";
 import {
 	fitArtboard,
 	spaceGesture,
@@ -79,7 +79,8 @@ const step = (dx: number, dy: number) => () => {
 
 interface IShortcut {
 	hotkey: Hotkey;
-	callback: () => void;
+	/** With the key press, unless it's picked in the command palette. */
+	callback: (event?: KeyboardEvent) => void;
 	options: { preventDefault?: boolean; meta: { name: string; group: string } };
 	/** Its name for what's selected now, where that differs: what the palette lists it as. */
 	nameNow?: () => string;
@@ -150,7 +151,8 @@ const shortcuts = (): IShortcut[] => {
 		return pixelKey
 			? {
 					...shortcut,
-					callback: () => (editor().isInPixels ? pixelKey.callback() : shortcut.callback()),
+					callback: (event?: KeyboardEvent) =>
+						editor().isInPixels ? pixelKey.callback() : shortcut.callback(event),
 				}
 			: shortcut;
 	});
@@ -317,8 +319,12 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 	},
 	{
 		hotkey: "Escape",
-		// One step back per press: what the tool is doing first, then the selection.
-		callback: () => {
+		// One step back per press: a popover first (it closes itself), then what the tool is doing,
+		// then the selection.
+		callback: (event) => {
+			if (isForPopover(event)) {
+				return;
+			}
 			const state = editor();
 			if (state.isPlaying) {
 				state.setPlaying(false);

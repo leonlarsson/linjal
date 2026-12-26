@@ -836,6 +836,20 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 	expect((await lands())[0][1]).not.toBe(more[1]);
 	await page.keyboard.press("Control+z");
 	expect(await lands()).toEqual([more]);
+	// Its colors are picked in the panel, from squares that open under one.
+	const grass = () =>
+		read(page, (s) =>
+			(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
+				((layer.blocks ?? []) as TPlacedBlock[]).map(({ sets }) => sets.grass),
+			),
+		);
+	await page.getByRole("button", { name: /^Grass: / }).click();
+	await page.getByRole("button", { name: "bloom", exact: true }).click();
+	expect(await grass()).toEqual(["bloom"]);
+	// Escape closes them, and lets go of nothing behind them.
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Control+z");
+	expect(await lands()).toEqual([more]);
 	// Let go of, the next stroke is a piece of its own.
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: "What to paint" }).click();

@@ -12,6 +12,25 @@ export const isTyping = (target: EventTarget | null) => {
 	return target.matches("textarea, select") || target.isContentEditable;
 };
 
+/** Set on the kit's popovers, whose Escape closes them and nothing behind them. */
+export const POPOVER_ATTRIBUTE = "data-popover";
+
+const closedPopover = new WeakSet<Event>();
+
+/** Told by a popover that this event is what closed it. */
+export const noteClosedPopover = (event: Event) => {
+	closedPopover.add(event);
+};
+
+/**
+ * Whether a key press is a popover's: it has just closed one, or one is open that will hear of it
+ * next. Not asked of what has the keyboard, which needn't be in it after a click there.
+ */
+export const isForPopover = (event: Event | undefined) =>
+	event !== undefined &&
+	(closedPopover.has(event) ||
+		document.querySelector(`[${POPOVER_ATTRIBUTE}][data-open]`) !== null);
+
 /**
  * A hotkey that decides for itself, by what has the keyboard, whether it's the one meant. When it
  * isn't, the key goes on to whatever else has a use for it (the browser, the editor's shortcuts).

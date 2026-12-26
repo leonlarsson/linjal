@@ -1,6 +1,8 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import { type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 
+import { noteClosedPopover, POPOVER_ATTRIBUTE } from "#/editor/typing";
+
 import styles from "./Popover.module.css";
 
 interface IPopoverProps {
@@ -44,7 +46,15 @@ export const Popover = ({
 }: IPopoverProps) => {
 	const popup = useRef<HTMLDivElement>(null);
 	return (
-		<BasePopover.Root open={open} onOpenChange={onOpenChange && ((next) => onOpenChange(next))}>
+		<BasePopover.Root
+			open={open}
+			onOpenChange={(next, { event }) => {
+				if (!next) {
+					noteClosedPopover(event);
+				}
+				onOpenChange?.(next);
+			}}
+		>
 			{trigger && <BasePopover.Trigger render={trigger} />}
 
 			<BasePopover.Portal>
@@ -58,6 +68,7 @@ export const Popover = ({
 				>
 					<BasePopover.Popup
 						ref={popup}
+						{...{ [POPOVER_ATTRIBUTE]: "" }}
 						className={styles.popup}
 						aria-label={label}
 						initialFocus={focusesPanel ? popup : undefined}
