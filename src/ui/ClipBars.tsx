@@ -1,14 +1,18 @@
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
+import { type CSSProperties, type PointerEvent as ReactPointerEvent, useState } from "react";
 
 import type { IClipTimes } from "#/doc/clips";
 import { newId } from "#/doc/ids";
 import { pickClip, setClipTimes } from "#/editor/clips";
+import { useEditor } from "#/editor/store";
 
 import { Tooltip } from "./kit";
 
 import styles from "./ClipBars.module.css";
 
 type TPart = "start" | "end" | "all";
+
+/** How near a whole second or the playhead an end has to be dragged to land on it, in pixels. */
+const SNAP_PX = 6;
 
 interface IClipBarsProps {
 	clips: readonly IClipTimes[];
@@ -33,6 +37,8 @@ export const rowsOfClips = (clips: readonly Pick<IClipTimes, "start" | "end">[])
 export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) => {
 	const inOrder = [...clips].sort((one, other) => one.start - other.start);
 	const rows = rowsOfClips(inOrder);
+	/** What's being dragged, whose times are shown meanwhile. */
+	const [moving, setMoving] = useState<{ id: string; part: TPart } | null>(null);
 	const drag = (clip: IClipTimes, part: TPart) => (event: ReactPointerEvent<HTMLElement>) => {
 		if (event.button !== 0) {
 			return;
@@ -45,11 +51,23 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 		}
 		const [from, startX] = [timeAt(event.clientX), event.clientX];
 		const name = newId();
+		const reach = Math.abs(timeAt(startX + SNAP_PX) - from);
 		let isMoving = false;
-		const onMove = ({ clientX }: PointerEvent) => {
-			isMoving ||= Math.abs(clientX - startX) >= 3;
+		/** How much further an end has to go to land on a whole second or the playhead; Ctrl lets it be. */
+		const snapOf = (at: number) => {
+			const gaps = [Math.round(at) - at, useEditor.getState().time - at];
+			const [gap] = gaps.sort((one, other) => Math.abs(one) - Math.abs(other));
+			return Math.abs(gap) <= reach ? gap : 0;
+		};
+		const onMove = ({ clientX, ctrlKey, metaKey }: PointerEvent) => {
+			if (!isMoving && Math.abs(clientX - startX) >= 3) {
+				isMoving = true;
+				setMoving({ id: clip.id, part });
+			}
 			if (isMoving) {
-				const by = timeAt(clientX) - from;
+				const to = timeAt(clientX) - from;
+				const by =
+					to + (ctrlKey || metaKey ? 0 : snapOf((part === "end" ? clip.end : clip.start) + to));
 				setClipTimes(
 					clip.id,
 					{
@@ -61,6 +79,7 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 			}
 		};
 		const onUp = () => {
+			setMoving(null);
 			window.removeEventListener("pointermove", onMove);
 			window.removeEventListener("pointerup", onUp);
 			window.removeEventListener("pointercancel", onUp);
@@ -71,13 +90,32 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 	};
 	return (
 		<div className={styles.bars} style={{ "--rows": Math.max(...rows) + 1 } as CSSProperties}>
+			{inOrder
+				.filter(({ id }) => id === moving?.id)
+				.map(({ id, start, end }) => (
+					<output
+						key={id}
+						className={styles.times}
+						style={
+							{
+								"--at":
+									(moving?.part === "end" ? end : Math.min(start, duration * 0.75)) / duration,
+								"--row": rows[inOrder.findIndex((one) => one.id === id)],
+							} as CSSProperties
+						}
+						data-is-before={(moving?.part === "end" && end > duration / 3) || undefined}
+					>
+						{`${start.toFixed(2)} – ${end.toFixed(2)} s · ${(end - start).toFixed(2)} s long`}
+					</output>
+				))}
+
 			{inOrder.map((clip, i) => (
 				<Tooltip
 					key={clip.id}
 					label={clip.name}
 					about={
 						clip.shapeId === null
-							? "Click to play it alone. Drag it to move it, or an end to make it longer."
+							? "Click to play it alone. Drag it to move it, or an end to make it longer or shorter: it lands on whole seconds and the playhead, and with Ctrl anywhere."
 							: "Click to play it alone. It's as long as the frames it names."
 					}
 				>

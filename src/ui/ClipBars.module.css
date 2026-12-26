@@ -64,3 +64,24 @@
 .end:last-child {
 	border-right: 2px solid var(--text-muted);
 }
+
+/* When it starts and ends, beside the end that's dragged, on the side with room. */
+.times {
+	position: absolute;
+	z-index: 1;
+	top: calc(3px + var(--row) * (var(--bar) + 2px));
+	left: calc(var(--lane-padding) + (100% - var(--lane-padding) * 2) * var(--at) + 10px);
+	height: var(--bar);
+	padding: 0 6px;
+	background: var(--accent);
+	color: var(--accent-contrast);
+	font-size: var(--text-label);
+	font-variant-numeric: tabular-nums;
+	line-height: var(--bar);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.times[data-is-before] {
+	translate: calc(-100% - 20px);
+}
