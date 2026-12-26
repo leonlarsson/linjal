@@ -23,6 +23,44 @@ const rememberToured = () => {
 	}
 };
 
+const TOUR_KEY = `${APP_NAME.toLowerCase()}:tour:patterns`;
+
+/** Where this tab is in the tour: greeted and not answered yet, or at a step. */
+interface ITourPlace {
+	/** Null at the welcome. */
+	at: number | null;
+	hasBrought: boolean;
+}
+
+/** Kept with the tab, so a refresh goes on from there. */
+const keptPlace = (): ITourPlace | null => {
+	try {
+		const kept: unknown = JSON.parse(window.sessionStorage.getItem(TOUR_KEY) ?? "null");
+		if (typeof kept !== "object" || kept === null || !("at" in kept)) {
+			return null;
+		}
+		const { at } = kept;
+		const isStep = Number.isInteger(at) && Number(at) >= 0 && Number(at) < ORDER.length;
+		return at === null || isStep
+			? { at: isStep ? Number(at) : null, hasBrought: "hasBrought" in kept && !!kept.hasBrought }
+			: null;
+	} catch {
+		return null;
+	}
+};
+
+const keepPlace = (place: ITourPlace | null) => {
+	try {
+		if (place) {
+			window.sessionStorage.setItem(TOUR_KEY, JSON.stringify(place));
+		} else {
+			window.sessionStorage.removeItem(TOUR_KEY);
+		}
+	} catch {
+		// Nothing to keep it in: a refresh ends the tour there.
+	}
+};
+
 type TTourStepId = "randomize" | "remix" | "kinds" | "change" | "share" | "save";
 
 interface IWords {
@@ -166,13 +204,19 @@ interface IPatternTourOptions {
 /**
  * The tour of the pattern generator: a few things to do, on one's own pattern, each done when the
  * pattern changes by the control it's about. It's offered once, by
- * a welcome that says what this place is, and started again from About.
+ * a welcome that says what this place is, goes on where it was after a refresh, and is started again
+ * from About.
  */
 export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTourOptions) => {
+	const [kept] = useState(keptPlace);
 	// Started again from About, it begins as for anyone.
-	const [order, setOrder] = useState(hasBrought ? ORDER_FOR_ONE_BROUGHT : ORDER);
-	const [isWelcomed, setIsWelcomed] = useState(() => isNewcomer && !wasToured());
-	const [at, setAt] = useState<number | null>(null);
+	const [order, setOrder] = useState(
+		(kept?.hasBrought ?? hasBrought) ? ORDER_FOR_ONE_BROUGHT : ORDER,
+	);
+	const [isWelcomed, setIsWelcomed] = useState(() =>
+		kept ? kept.at === null : isNewcomer && !wasToured(),
+	);
+	const [at, setAt] = useState<number | null>(kept?.at ?? null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
 	const step = at === null ? null : STEPS[order[at]];
 	const isOn = step !== null;
@@ -180,7 +224,8 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 		if (isOn || isWelcomed) {
 			rememberToured();
 		}
-	}, [isOn, isWelcomed]);
+		keepPlace(isOn || isWelcomed ? { at, hasBrought: order === ORDER_FOR_ONE_BROUGHT } : null);
+	}, [isOn, isWelcomed, at, order]);
 	const [randomizeName, setRandomizeName] = useState("Randomize");
 	useEffect(() => {
 		if (!isOn) {
