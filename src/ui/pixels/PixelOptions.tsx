@@ -1,4 +1,3 @@
-import { leastPixelSize } from "#/doc/pixels/shape";
 import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
 import { usePixelMask } from "#/editor/pixels/mask";
 import {
@@ -14,14 +13,8 @@ import {
 	usePixelOptions,
 } from "#/editor/pixels/options";
 import { makeBrush } from "#/editor/pixels/ownBrushes";
-import {
-	newPixelSizeOf,
-	SQUARE_SIDES,
-	setNewPictureSize,
-	type TPixelShape,
-} from "#/editor/pixels/pictures";
+import { type TPixelShape } from "#/editor/pixels/pictures";
 import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
-import { useEditor } from "#/editor/store";
 
 import {
 	IconButton,
@@ -184,8 +177,6 @@ export const PixelOptions = () => {
 		isLit,
 		mirror,
 		wraps,
-		pixelSize,
-		squareSide,
 		letters,
 		stamp,
 		texture,
@@ -193,7 +184,6 @@ export const PixelOptions = () => {
 		penChanges,
 		showsEdges,
 	} = options;
-	const doc = useEditor((s) => s.doc);
 	const isNarrow = useNarrowLayout();
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
@@ -315,39 +305,6 @@ export const PixelOptions = () => {
 	);
 	return (
 		<>
-			{!shape && (
-				<Menu>
-					<MenuTrigger label="Size of the picture">
-						{squareSide === null ? "Artboard size" : `${squareSide} × ${squareSide}`}
-					</MenuTrigger>
-
-					<MenuPopup>
-						<MenuRadioGroup
-							value={String(squareSide ?? 0)}
-							onValueChange={(side) => setNewPictureSize(Number(side) || null)}
-						>
-							<MenuRadioItem value="0" label="Across the artboard" />
-
-							{SQUARE_SIDES.map((side) => (
-								<MenuRadioItem key={side} value={String(side)} label={`${side} × ${side} pixels`} />
-							))}
-						</MenuRadioGroup>
-					</MenuPopup>
-				</Menu>
-			)}
-
-			{!shape && squareSide === null && (
-				<InlineNumber
-					label="Pixel size"
-					value={newPixelSizeOf(doc, pixelSize)}
-					min={leastPixelSize(doc.width, doc.height)}
-					max={128}
-					suffix="px"
-					width={124}
-					onChange={(size) => set({ pixelSize: Math.round(size) })}
-				/>
-			)}
-
 			{isLand && <LandOptions />}
 
 			{options.toolId === SELECT_ID && <SelectOptions shape={shape} />}

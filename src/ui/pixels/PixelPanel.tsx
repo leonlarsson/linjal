@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { hexOf } from "#/doc/pixels/draw";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
+import { leastPixelSize } from "#/doc/pixels/shape";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
 import {
 	LIGHTS_ID,
@@ -14,8 +15,11 @@ import {
 import {
 	layerInHand,
 	makeColor,
+	newPixelSizeOf,
 	pickPalette,
 	pixelSizeOf,
+	SQUARE_SIDES,
+	setNewPictureSize,
 	type TPixelShape,
 } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
@@ -25,6 +29,7 @@ import {
 	ColorField,
 	ColorSwatch,
 	Hint,
+	NumberField,
 	PictureTile,
 	Section,
 	SelectField,
@@ -194,6 +199,41 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	);
 };
 
+/** How large the picture will be that the first stroke starts. */
+const NewPictureSize = () => {
+	const doc = useEditor((s) => s.doc);
+	const { squareSide, pixelSize, set } = usePixelOptions();
+	return (
+		<>
+			<SelectField
+				label="Picture size"
+				hint="For the picture your first stroke starts. It can be resized later."
+				value={String(squareSide ?? 0)}
+				options={[
+					{ value: "0", label: "Whole artboard" },
+					...SQUARE_SIDES.map((side) => ({
+						value: String(side),
+						label: `${side} × ${side} pixels`,
+					})),
+				]}
+				onChange={(side) => setNewPictureSize(Number(side) || null)}
+			/>
+
+			{squareSide === null && (
+				<NumberField
+					label="Pixel size"
+					hint="How large each pixel is on the artboard."
+					value={newPixelSizeOf(doc, pixelSize)}
+					min={leastPixelSize(doc.width, doc.height)}
+					max={128}
+					suffix="px"
+					onChange={(size) => set({ pixelSize: Math.round(size) })}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The inspector while the pixel tools are at hand: what they draw with, and the picture's own settings. */
 export const PixelPanel = () => {
 	const { shape, pixels } = usePicture();
@@ -220,11 +260,7 @@ export const PixelPanel = () => {
 	);
 	const size = (
 		<div className={styles.line}>
-			{shape ? (
-				<PixelSizeLine shape={shape} />
-			) : (
-				<Hint>Draw on the canvas to make a pixel picture across the artboard.</Hint>
-			)}
+			{shape ? <PixelSizeLine shape={shape} /> : <NewPictureSize />}
 		</div>
 	);
 	const areBlocksShown = blocks !== null && !areLightsInHand;

@@ -595,8 +595,8 @@ test("a small picture is started, its pixels are named, and its frames play whil
 	page,
 }) => {
 	await openPixels(page);
-	await page.getByRole("button", { name: "Size of the picture" }).click();
-	await page.getByRole("menuitemradio", { name: "32 × 32 pixels" }).click();
+	await page.getByRole("combobox", { name: "Picture size" }).click();
+	await page.getByRole("option", { name: "32 × 32 pixels" }).click();
 	const middle = await read(page, (s) => ({
 		x: s.view.x + (s.doc.width / 2 + 2) * s.view.zoom,
 		y: s.view.y + (s.doc.height / 2 + 2) * s.view.zoom,
@@ -620,9 +620,9 @@ test("a small picture is started, its pixels are named, and its frames play whil
 
 test("text goes where it's clicked, and exports with a px for each pixel", async ({ page }) => {
 	await openPixels(page);
-	await page.getByRole("button", { name: "Size of the picture" }).click();
-	await page.getByRole("menuitemradio", { name: "64 × 64 pixels" }).click();
-	await expect(page.getByRole("menu")).toHaveCount(0);
+	await page.getByRole("combobox", { name: "Picture size" }).click();
+	await page.getByRole("option", { name: "64 × 64 pixels" }).click();
+	await expect(page.getByRole("listbox")).toHaveCount(0);
 	await page.keyboard.press("t");
 	await page.getByRole("textbox", { name: "Text to put down" }).fill("Åre");
 	await page.mouse.click(700, 330);
@@ -658,8 +658,8 @@ test("a picture is cropped to what's drawn, and the artboard and undo go with it
 	page,
 }) => {
 	await openPixels(page);
-	await page.getByRole("button", { name: "Size of the picture" }).click();
-	await page.getByRole("menuitemradio", { name: "32 × 32 pixels" }).click();
+	await page.getByRole("combobox", { name: "Picture size" }).click();
+	await page.getByRole("option", { name: "32 × 32 pixels" }).click();
 	await expect(page.getByRole("menu")).toHaveCount(0);
 	await page.mouse.click(700, 330);
 	const sizes = () => read(page, ({ doc }) => [doc.width, doc.height, doc.shapes[0].pixels?.width]);
