@@ -743,14 +743,21 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		ctx.restore();
 	}
 
-	const picked = pickedOutline(state);
-	if (picked.length > 0) {
+	// With a brush in hand it's the block its stroke stays with; one that's picked shows fainter then.
+	const onBlock = overlay.brush?.onBlock;
+	for (const [outline, color] of [
+		[pickedOutline(state), onBlock ? withAlpha(tokens.accent, 0.35) : tokens.accent],
+		[onBlock ?? [], tokens.accent],
+	] as const) {
+		if (outline.length === 0) {
+			continue;
+		}
 		ctx.save();
-		ctx.strokeStyle = tokens.accent;
+		ctx.strokeStyle = color;
 		ctx.lineWidth = 2;
 		ctx.lineCap = "square";
 		ctx.beginPath();
-		for (const [from, to] of picked) {
+		for (const [from, to] of outline) {
 			ctx.moveTo(...onScreen(from));
 			ctx.lineTo(...onScreen(to));
 		}

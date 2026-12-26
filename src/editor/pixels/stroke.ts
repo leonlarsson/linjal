@@ -1,9 +1,16 @@
 import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
+import { blockInFrame } from "#/doc/pixels/blockFrames";
 import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
 import { colorOfPlace } from "#/doc/pixels/drawn";
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
-import { colorIdsOf, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
+import {
+	colorIdsOf,
+	isBlockLayer,
+	type TPaintLayer,
+	type TPixels,
+	type TPlacedBlock,
+} from "#/doc/pixels/schema";
 import { type IMask, maskOfPainted } from "#/doc/pixels/selection";
 import {
 	type ICanvas,
@@ -143,6 +150,45 @@ export const pickAt = (at: TVec) => {
 	}
 };
 
+/** What a tool pressed at a spot of the picture in hand paints on: a block, or else a layer. */
+const targetAt = (shape: TPixelShape, tool: IPixelTool, spot: TSpot) => {
+	const options = pixelOptions();
+	const { layerId, pickedBlockIds: pickedIds } = options;
+	const press = { spot, size: tipOf(options, tool).size, frameId: frameInHand(shape.pixels) };
+	return { press, onBlock: blockToPaint(shape.pixels, tool, { ...press, layerId, pickedIds }) };
+};
+
+let pointed: { key: string; pixels: TPixels; blockId: string | null } | null = null;
+
+/** The block that a stroke begun at a place would be painted on, or that the one going on is. */
+export const blockStruckAt = (at: TVec): TPlacedBlock | null => {
+	const shape = stroke?.shape ?? pictureInHand(useEditor.getState());
+	const options = pixelOptions();
+	const tool = pixelToolOf(options);
+	if (!shape || !tool) {
+		return null;
+	}
+	const pixels = stroke?.onBlock?.whole ?? shape.pixels;
+	let blockId = stroke ? (stroke.onBlock?.blockId ?? null) : null;
+	if (!stroke) {
+		const spot = pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
+		const { layerId, pickedBlockIds } = options;
+		const { size } = tipOf(options, tool);
+		const key = [tool.id, size, layerId, frameInHand(pixels), ...pickedBlockIds, ...spot].join();
+		if (pointed?.key !== key || pointed.pixels !== pixels) {
+			pointed = { key, pixels, blockId: targetAt(shape, tool, spot).onBlock?.blockId ?? null };
+		}
+		blockId = pointed.blockId;
+	}
+	for (const layer of blockId === null ? [] : pixels.layers) {
+		const placed = isBlockLayer(layer) && layer.blocks.find(({ id }) => id === blockId);
+		if (placed) {
+			return blockInFrame(placed, pixels.frames, frameInHand(pixels));
+		}
+	}
+	return null;
+};
+
 /** What a stroke goes by of the pointer. */
 type TPlace = Pick<IPointer, "doc" | "shift" | "pressure" | "passed" | "isEraser">;
 
@@ -157,19 +203,17 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const found = inHand ?? newPicture(state.doc);
 	const isOnThings = tool?.sees === "thing";
 	const pressed = pixelUnder(found, invert(placeOf(found)), localBoundsOf(found), at);
-	const press = {
-		spot: pressed,
-		size: tool ? tipOf(options, tool).size : 1,
-		frameId: frameInHand(found.pixels),
-	};
-	const { layerId, pickedBlockIds: pickedIds } = options;
-	const onBlock =
-		tool && inHand ? blockToPaint(found.pixels, tool, { ...press, layerId, pickedIds }) : null;
+	const { press, onBlock } =
+		tool && inHand
+			? targetAt(found, tool, pressed)
+			: { press: { spot: pressed, size: 1, frameId: frameInHand(found.pixels) }, onBlock: null };
+	const { layerId } = options;
 	const { pixels: layered, layer } = onBlock
 		? openedAt(found.pixels, onBlock, press.frameId)
 		: paintLayerFor(
 				found.pixels,
 				isOnThings ? (layerToWorkOn(found.pixels, layerId, press)?.id ?? null) : layerId,
+				tool?.group === "nature" ? tool.name : undefined,
 			);
 	if (!tool || !canChange(found, layer) || !layer) {
 		return;

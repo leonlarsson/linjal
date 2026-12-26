@@ -5,6 +5,7 @@ import { frameAt } from "#/doc/pixels/frames";
 import { whyNoMerge } from "#/doc/pixels/layerStack";
 import { isKnownLayer } from "#/doc/pixels/layers";
 import {
+	isBlockLayer,
 	isPaintLayer,
 	type TPixelLayer,
 	type TPixels,
@@ -141,7 +142,15 @@ export const PixelLayerRow = ({
 			}}
 			onDoubleClick={() => onRename(true)}
 		>
-			{name}
+			{`${name} `}
+
+			{isBlockLayer(layer) ? (
+				<span className={rows.words}>
+					{`${layer.blocks.length} ${layer.blocks.length === 1 ? "block" : "blocks"}`}
+				</span>
+			) : (
+				isPaintLayer(layer) && <span className={rows.words}>painted</span>
+			)}
 		</button>
 	);
 	return (

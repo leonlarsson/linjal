@@ -55,6 +55,32 @@ const isUnder = (placed: TPlacedBlock, [x, y]: TSpot, reach: number) => {
 	return false;
 };
 
+/** Whether a spot is a gap in a block, with some of it to either side, over it and under it: between a tree's branches. */
+const isGapIn = (placed: TPlacedBlock, [x, y]: TSpot) => {
+	const found = blockAt(placed);
+	if (!found) {
+		return false;
+	}
+	const { image, left, top } = found;
+	const [across, down] = [x - left, y - top];
+	if (across < 0 || down < 0 || across >= image.width || down >= image.height) {
+		return false;
+	}
+	const isThere = (u: number, v: number) => image.of[v * image.width + u] >= 0;
+	const goesTo = (stepX: number, stepY: number) => {
+		let [u, v] = [across, down];
+		while (u >= 0 && v >= 0 && u < image.width && v < image.height) {
+			if (isThere(u, v)) {
+				return true;
+			}
+			u += stepX;
+			v += stepY;
+		}
+		return false;
+	};
+	return goesTo(-1, 0) && goesTo(1, 0) && goesTo(0, -1) && goesTo(0, 1);
+};
+
 const frontAt = ({ blocks }: TBlockLayer, press: IPress) => {
 	const near = [...blocks].reverse();
 	return (
@@ -64,7 +90,7 @@ const frontAt = ({ blocks }: TBlockLayer, press: IPress) => {
 };
 
 /**
- * The block a stroke paints on: the one that's picked, where it's begun on or beside it, and for a tool
+ * The block a stroke paints on: the one that's picked, where it's begun on, beside or in a gap of it, and for a tool
  * that works on what's there also the one that's seen there. Null when it goes on a layer.
  */
 export const blockToPaint = (
@@ -79,7 +105,8 @@ export const blockToPaint = (
 	const layer =
 		others.length === 0 && layers.find((one) => one.blocks.some(({ id }) => id === pickedId));
 	const picked = layer ? layer.blocks.find(({ id }) => id === pickedId) : undefined;
-	if (layer && picked && takesPaint(picked) && isUnder(picked, spot, Math.max(size, 4))) {
+	const isOn = (one: TPlacedBlock) => isUnder(one, spot, Math.max(size, 4)) || isGapIn(one, spot);
+	if (layer && picked && takesPaint(picked) && isOn(picked)) {
 		return { blockId: picked.id, layerId: layer.id };
 	}
 	const isEraser = tool.id === "eraser";

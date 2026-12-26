@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import type { TPlacedBlock } from "#/doc/pixels/schema";
+import type { TBlockLayer, TPlacedBlock } from "#/doc/pixels/schema";
 
 import { act, expect, openEditor, read, test } from "./editor";
 
@@ -712,7 +712,9 @@ test("a brush made of what's selected draws a row of it, and is there after a re
 		[224, 224],
 	]);
 	await page.getByRole("button", { name: "Make a brush" }).first().click();
+	await page.getByRole("button", { name: "Brushes", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
+	await page.keyboard.press("Escape");
 	const painted = () =>
 		read(page, ({ doc }) => {
 			const [layer] = doc.shapes[0].pixels?.layers ?? [];
@@ -729,7 +731,7 @@ test("a brush made of what's selected draws a row of it, and is there after a re
 	await page.waitForTimeout(800);
 	await page.reload();
 	// A document of pixels alone opens on the pixel tools.
-	await page.getByRole("tab", { name: "Brushes" }).click();
+	await page.getByRole("button", { name: "Brushes", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
 });
 
@@ -787,7 +789,7 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 	]);
 	expect(await painted()).toBe(before);
 
-	await page.getByRole("button", { name: "Layer 3", exact: true }).dblclick();
+	await page.getByRole("button", { name: "Layer 3 painted", exact: true }).dblclick();
 	await page.getByRole("textbox", { name: "Name of Layer 3" }).fill("Sky");
 	await page.keyboard.press("Enter");
 	await page.getByRole("button", { name: "Duplicate layer" }).click();
@@ -996,4 +998,46 @@ test("ivy marks the edges it hangs from while it's in hand, until that's switche
 	}
 	await expect(marked.or(page.getByRole("checkbox", { name: "Show edges" })).first()).toBeVisible();
 	expect(shots[0] === shots[1]).toBe(false);
+});
+
+test("a turn all the way round brings the frames it needs, and Onion skin goes as it's switched off", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Timber house");
+	await browser
+		.getByRole("button", { name: /^Timber house/ })
+		.first()
+		.click();
+	const canvas = page.locator("canvas").first();
+	const { x, y, width, height } = (await canvas.boundingBox()) ?? {
+		x: 0,
+		y: 0,
+		width: 0,
+		height: 0,
+	};
+	const [middle, foot] = [x + width / 2, y + height * 0.7];
+	await page.mouse.move(middle, foot);
+	await page.waitForTimeout(1500);
+	await page.mouse.click(middle, foot);
+	await page.keyboard.press("v");
+	await page.mouse.click(middle, foot - 30);
+	await page.getByRole("button", { name: "Turn all the way", exact: true }).click();
+	const turns = await read(page, ({ doc }) => {
+		const pixels = doc.shapes.find((shape) => shape.pixels)?.pixels;
+		const layer = pixels?.layers.find(({ kind }) => kind === "blocks") as TBlockLayer | undefined;
+		const poses = layer?.blocks[0]?.inFrames ?? [];
+		return [pixels?.frames.length, new Set(poses.map(({ sets }) => sets.turn)).size];
+	});
+	expect(turns).toEqual([24, 23]);
+
+	await page.getByRole("button", { name: "Frame 5", exact: true }).click();
+	await page.getByRole("button", { name: "Pencil", exact: true }).click();
+	await page.mouse.move(x + 5, y + 5);
+	await page.waitForTimeout(1500);
+	const shot = async () => (await canvas.screenshot()).toString("base64");
+	const withSkin = await shot();
+	await page.getByText("Onion skin", { exact: true }).click();
+	await expect.poll(async () => (await shot()) !== withSkin).toBe(true);
 });

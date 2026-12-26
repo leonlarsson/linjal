@@ -91,6 +91,8 @@ export interface IToolOverlay {
 	/** What a brush touches, outlined under the pointer pixel by pixel. */
 	brush: {
 		outline: [TVec, TVec][];
+		/** Round the block a stroke here is painted on, none when it goes on a layer; left out by what paints nothing. */
+		onBlock?: [TVec, TVec][];
 		/** While its size and hardness are dragged: what it would paint, and both in words beside it. */
 		resizing: {
 			/** Its pixels, row by row: 1 is painted. `place` is from them to the page. */

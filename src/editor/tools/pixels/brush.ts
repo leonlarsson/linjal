@@ -5,8 +5,9 @@ import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/li
 import { pixelOptions, pixelToolOf, tipOf } from "../../pixels/options";
 import { sidesRound, type TSide } from "../../pixels/outline";
 import { newPicture, pictureInHand } from "../../pixels/pictures";
-import { pixelUnder, placeOf } from "../../pixels/stroke";
+import { blockStruckAt, pixelUnder, placeOf } from "../../pixels/stroke";
 import { editor } from "../../store";
+import { outlineOf } from "../pixelBlocks";
 
 let round: { key: string; sides: TSide[] } | null = null;
 
@@ -43,7 +44,8 @@ export const brushAt = (at: TVec, isResizing = false) => {
 		corner(bx, by),
 	]);
 	if (!isResizing || !tool) {
-		return { outline, resizing: null };
+		const block = blockStruckAt(at);
+		return { outline, resizing: null, onBlock: block ? outlineOf(shape, [block]) : [] };
 	}
 	const hasTip = tool.takes.includes("tip");
 	// A pixel to spare all round: where a tip starts from its middle differs by its shape.

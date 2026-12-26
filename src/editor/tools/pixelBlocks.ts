@@ -27,7 +27,7 @@ import type { IPointer, ITool } from "./types";
 const sides = new WeakMap<object, TSide[]>();
 
 /** Lines on the page round blocks, pixel by pixel. */
-const outlineOf = (shape: TPixelShape, blocks: readonly TPlacedBlock[]): [TVec, TVec][] => {
+export const outlineOf = (shape: TPixelShape, blocks: readonly TPlacedBlock[]): [TVec, TVec][] => {
 	const matrix = placeOf(shape);
 	const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 	const { width, height } = shape.pixels;

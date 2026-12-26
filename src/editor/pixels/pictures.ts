@@ -139,7 +139,12 @@ const withLayerOver = (pixels: TPixels, layer: TPixelLayer, underId: string | un
  * The layer a stroke goes on. Blocks can't be painted on, so with their layer in hand it's the one
  * over it, a new one where there's none: what's drawn is then in front of them, where it's seen.
  */
-export const paintLayerFor = (pixels: TPixels, layerId: string | null) => {
+export const paintLayerFor = (
+	pixels: TPixels,
+	layerId: string | null,
+	/** What a new one is called: what it was made to paint, so it's known in the list. */
+	name = "Paint",
+) => {
 	const inHand = layerInHand(pixels, layerId);
 	if (!inHand || isPaintLayer(inHand)) {
 		return { pixels, layer: inHand };
@@ -148,7 +153,7 @@ export const paintLayerFor = (pixels: TPixels, layerId: string | null) => {
 	if (over && isPaintLayer(over)) {
 		return { pixels, layer: over };
 	}
-	const layer = newPaintLayer(freeName(pixels, "Paint"), pixels.frames[0].id);
+	const layer = newPaintLayer(freeName(pixels, name), pixels.frames[0].id);
 	return { pixels: withLayerOver(pixels, layer, inHand.id), layer };
 };
 
