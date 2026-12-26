@@ -227,6 +227,8 @@ export const LightSchema = z.object({
 	source: LightSourceSchema.default("area"),
 	/** The point it shines from when `source` is `point`; its middle when the point is gone. */
 	pointId: z.string().nullable().default(null),
+	/** Whether it's on: off, it lights nothing and has no beam, and the shape itself still shows. */
+	shines: z.boolean().default(true),
 	/** How much of its light it gives, from none to all. */
 	strength: z.number().min(0).max(1).default(1),
 	/**
@@ -591,7 +593,11 @@ const OWN_IDS = "Each needs an id of its own";
  * the side of a square as large as it is: a pixel in a picture of 1920 by 1080, two in one of 4K.
  * So a finish looks the same however large the picture is made.
  */
-const FinishIdSchema = z.object({ id: ItemIdSchema });
+const FinishIdSchema = z.object({
+	id: ItemIdSchema,
+	/** Left out of the picture for now, its settings kept; not there for one that shows. */
+	isHidden: z.boolean().optional(),
+});
 
 /** Grain in the ink: light specks where the picture is dark, dark ones where it's light. */
 export const GrainFinishSchema = FinishIdSchema.extend({
@@ -644,6 +650,8 @@ export const GlowFinishSchema = FinishIdSchema.extend({
 /** One light on the picture. */
 export const FinishLampSchema = z.object({
 	id: ItemIdSchema,
+	/** Off for now, its settings kept; not there for one that shines. */
+	isHidden: z.boolean().optional(),
 	/** A round pool of light, a band across, or the light of a window. */
 	shape: z.enum(["pool", "sheen", "window"]).default("pool"),
 	/** Where it falls, as shares of the way across and down. */
