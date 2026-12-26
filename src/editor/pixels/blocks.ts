@@ -24,6 +24,7 @@ import {
 	type TPlacedBlock,
 } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
+import { keptRotation } from "#/doc/pixels/turnedBlock";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import { invert, type TVec } from "#/lib/math";
@@ -117,6 +118,7 @@ const placedOf = (inHand: IBlockInHand, [x, y]: TSpot, seed = inHand.seed): TPla
 	seed,
 	size: inHand.size,
 	isFlipped: inHand.isFlipped,
+	...(inHand.rotation && { rotation: inHand.rotation }),
 	sets: inHand.sets,
 });
 
@@ -531,7 +533,12 @@ export const changeLooks = (
 /** Other throws of them: the same block, another look. */
 export const shuffleLooks = () => changeLooks(() => ({ seed: newSeed() }));
 
-export const flipBlocks = () => changeLooks(({ isFlipped }) => ({ isFlipped: !isFlipped }));
+/** Mirrored left to right as they're seen, so one that leans leans the other way. */
+export const flipBlocks = () =>
+	changeLooks(({ isFlipped, rotation = 0 }) => ({
+		isFlipped: !isFlipped,
+		rotation: keptRotation(-rotation),
+	}));
 
 export const nudgeBlocks = (dx: number, dy: number) =>
 	changeBlocks((placed) => {
@@ -786,6 +793,16 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 			},
 		]),
 	);
+	showThere(places, copies ? [across, down] : null);
+	return true;
+};
+
+/** Shows the blocks that are dragged as they've come to be; with `copyAt`, copies of them that far away instead. */
+const showThere = (places: ReadonlyMap<string, TPlacedBlock>, copyAt: TSpot | null = null) => {
+	if (!moving) {
+		return;
+	}
+	const { shape, blocks } = moving;
 	const posing = posingIn(shape.pixels);
 	const next: TPixels = {
 		...shape.pixels,
@@ -798,8 +815,8 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 							if (!there) {
 								return [placed];
 							}
-							return copies
-								? [placed, copyBeside(placed, there.id, [across, down])]
+							return copyAt
+								? [placed, copyBeside(placed, there.id, copyAt)]
 								: [withBlockChanged(placed, there, posing)];
 						}),
 					}
@@ -809,7 +826,13 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 	const there = [...places.values()];
 	moved = { shape, next, pickedIds: there.map(({ id }) => id) };
 	showLive({ shape, isNew: false }, next, reachOfBlocks([...blocks, ...there]));
-	return true;
+};
+
+/** The blocks that are dragged by a handle, each made anew from how it was as the drag began. */
+export const goOnShaping = (change: (placed: TPlacedBlock) => TPlacedBlock) => {
+	if (moving) {
+		showThere(new Map(moving.blocks.map((placed) => [placed.id, change(placed)])));
+	}
 };
 
 export const endMoving = () => {

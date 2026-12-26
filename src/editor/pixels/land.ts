@@ -73,10 +73,11 @@ let painting: IPainting | null = null;
 const landIds: readonly string[] = LANDS.map(({ id }) => id);
 
 /** Whether a block is a piece that can be painted on: larger or smaller ones, and flipped ones, can't. */
-const canPaintOn = ({ block, size, isFlipped, sets }: TPlacedBlock, land?: string) =>
+const canPaintOn = ({ block, size, isFlipped, rotation, sets }: TPlacedBlock, land?: string) =>
 	(land ? block === land : landIds.includes(block)) &&
 	size === 1 &&
 	!isFlipped &&
+	!rotation &&
 	areaOfText(sets.area) !== null;
 
 /** The piece a press works on: the one picked, else the one under it, of the kind in hand. */

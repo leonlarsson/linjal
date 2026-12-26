@@ -3,6 +3,8 @@ import { blockAt } from "#/doc/pixels/layers/blocks";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import { applyMatrix, type TVec } from "#/lib/math";
 
+import { HANDLE_CURSORS } from "../gizmo";
+import { beginShaping, blockHandleAt, goOnWithHandle } from "../pixels/blockGizmo";
 import {
 	beginMoving,
 	blockUnder,
@@ -78,6 +80,15 @@ export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boolean): ITool => {
 	let boxFrom: TVec | null = null;
 	let isMoving = false;
+	/** What moves is a handle: they're resized or turned. */
+	let isShaping = false;
+	const letGo = () => {
+		isMoving = false;
+		if (isShaping) {
+			isShaping = false;
+			editor().setStatus(null);
+		}
+	};
 	const shapeHere = () => (editor().isInPixels ? pictureInHand(editor()) : null);
 	const isOver = (shape: TPixelShape, [x, y]: TVec) => {
 		const [ax, ay] = applyMatrix(placeOf(shape), [
@@ -101,6 +112,14 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		...tool,
 		onDown: (pointer) => {
 			const shape = pointer.button === 0 ? shapeHere() : null;
+			const handle = shape && blockHandleAt(pointer.doc);
+			if (handle) {
+				isMoving = true;
+				isShaping = true;
+				beginShaping(handle, pointer.doc);
+				setOverlay({ brush: null });
+				return;
+			}
 			const under = shape && blockUnder(shape, pointer.doc);
 			const picked = pickedBlocks().blocks.map(({ id }) => id);
 			if (
@@ -144,7 +163,11 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		},
 		onMove: (pointer, isDown) => {
 			if (isMoving) {
-				goOnMoving(pointer.doc, pointer.shift);
+				if (isShaping) {
+					editor().setStatus(goOnWithHandle(pointer.doc, pointer.shift));
+				} else {
+					goOnMoving(pointer.doc, pointer.shift);
+				}
 				setOverlay({ brush: null });
 				return;
 			}
@@ -160,6 +183,15 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 						maxX: Math.max(a[0], b[0]),
 						maxY: Math.max(a[1], b[1]),
 					},
+				});
+				return;
+			}
+			const handle = !isDown && shape ? blockHandleAt(pointer.doc) : null;
+			if (handle) {
+				setOverlay({
+					hover: null,
+					cursor: handle === "turn" ? "grab" : HANDLE_CURSORS[handle],
+					brush: null,
 				});
 				return;
 			}
@@ -179,7 +211,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		},
 		onUp: (pointer) => {
 			if (isMoving) {
-				isMoving = false;
+				letGo();
 				endMoving();
 			} else if (boxFrom) {
 				boxFrom = null;
@@ -192,7 +224,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		onCancel: () => {
 			boxFrom = null;
 			if (isMoving) {
-				isMoving = false;
+				letGo();
 				dropMoving();
 				return true;
 			}
@@ -205,7 +237,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		},
 		onLeave: () => {
 			boxFrom = null;
-			isMoving = false;
+			letGo();
 			dropMoving();
 			setOverlay({ brush: null });
 			if (tool.onLeave) {

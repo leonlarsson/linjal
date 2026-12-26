@@ -1,4 +1,5 @@
 import type { TBlockPose, TPixelFrame, TPlacedBlock } from "./schema";
+import { keptRotation } from "./turnedBlock";
 
 /**
  * A block from one frame to the next. It's one block all along: what it is in the first frame, and in
@@ -16,7 +17,8 @@ const inPose = (from: TPlacedBlock, pose: TBlockPose): TPlacedBlock => {
 		return known.placed;
 	}
 	const { frameId: _, isBetween: __, ...how } = pose;
-	const placed = { ...from, ...how };
+	// One that stands straight in a frame doesn't say so.
+	const placed = { ...from, rotation: undefined, ...how };
 	posed.set(pose, { from, placed });
 	return placed;
 };
@@ -57,9 +59,19 @@ export const looksOfBlock = (placed: TPlacedBlock) => [
 ];
 
 const poseOf = (
-	{ x, y, size, isFlipped, version, seed, sets }: TPlacedBlock,
+	{ x, y, size, isFlipped, rotation, version, seed, sets }: TPlacedBlock,
 	frameId: string,
-): TBlockPose => ({ frameId, x, y, size, isFlipped, version, seed, sets });
+): TBlockPose => ({
+	frameId,
+	x,
+	y,
+	size,
+	isFlipped,
+	...(rotation && { rotation }),
+	version,
+	seed,
+	sets,
+});
 
 /** The same change made to another pose: moved as far, and with the same of its settings set. */
 const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock): TBlockPose => {
@@ -77,6 +89,7 @@ const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock
 		y: how.y + after.y - before.y,
 		size: after.size === before.size ? how.size : after.size,
 		isFlipped: after.isFlipped === before.isFlipped ? how.isFlipped : after.isFlipped,
+		rotation: after.rotation === before.rotation ? how.rotation : after.rotation,
 		version: after.version === before.version ? how.version : after.version,
 		seed: after.seed === before.seed ? how.seed : after.seed,
 		sets,
@@ -192,6 +205,7 @@ export const withGapFilled = (
 			x: Math.round(between(first.x, last.x)),
 			y: Math.round(between(first.y, last.y)),
 			size: Math.round(between(first.size, last.size) * 20) / 20,
+			rotation: keptRotation(between(first.rotation ?? 0, last.rotation ?? 0)),
 			sets,
 			isBetween: true,
 		});

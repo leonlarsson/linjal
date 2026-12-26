@@ -1041,3 +1041,61 @@ test("a turn all the way round brings the frames it needs, and Onion skin goes a
 	await page.getByText("Onion skin", { exact: true }).click();
 	await expect.poll(async () => (await shot()) !== withSkin).toBe(true);
 });
+
+test("a block is resized and turned by its handles, each as one step", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Laid table");
+	await browser
+		.getByRole("button", { name: /^Laid table/ })
+		.first()
+		.click();
+	const { x, y, width, height } = (await page.locator("canvas").first().boundingBox()) ?? {
+		x: 0,
+		y: 0,
+		width: 0,
+		height: 0,
+	};
+	const [middle, foot] = [x + width / 2, y + height * 0.6];
+	await page.mouse.move(middle, foot);
+	await page.waitForTimeout(500);
+	await page.mouse.click(middle, foot);
+	await page.keyboard.press("v");
+	await page.mouse.click(middle, foot - 15);
+	const handles = () =>
+		page.evaluate(async () => {
+			const { blockGizmoOf } = (await import(
+				"/src/editor/pixels/blockGizmo.ts" as string
+			)) as typeof import("#/editor/pixels/blockGizmo");
+			const state = globalThis.__editorStore.getState();
+			const gizmo = blockGizmoOf(state);
+			const { zoom, x: left, y: top } = state.view;
+			return [gizmo?.turnAt, gizmo?.handles[1].at, gizmo?.center].map((at) => [
+				(at?.[0] ?? 0) * zoom + left,
+				(at?.[1] ?? 0) * zoom + top,
+			]);
+		});
+	const drag = async (from: number[], to: number[]) => {
+		await page.mouse.move(x + from[0], y + from[1]);
+		await page.mouse.down();
+		await page.mouse.move(x + to[0], y + to[1], { steps: 5 });
+		await page.mouse.up();
+	};
+	const look = () =>
+		read(page, ({ doc }) => {
+			const layer = doc.shapes[0].pixels?.layers.find(({ kind }) => kind === "blocks");
+			const [placed] = (layer as TBlockLayer).blocks;
+			return [placed.size, placed.rotation ?? 0];
+		});
+	const [, corner] = await handles();
+	await drag(corner, [corner[0] + 70, corner[1] - 60]);
+	const [size] = await look();
+	expect(size).toBeGreaterThan(1.5);
+	const [turn, , center] = await handles();
+	await drag(turn, [center[0] + 80, center[1]]);
+	expect(await look()).toEqual([size, 90]);
+	await page.keyboard.press("Control+z");
+	expect(await look()).toEqual([size, 0]);
+	await page.keyboard.press("Control+z");
+	expect(await look()).toEqual([1, 0]);
+});

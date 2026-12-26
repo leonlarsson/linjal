@@ -19,6 +19,7 @@ import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
+import { blockGizmoOf } from "#/editor/pixels/blockGizmo";
 import { edgesFor } from "#/editor/pixels/edges";
 import { useOnionSkin } from "#/editor/pixels/frames";
 import { pixelOptions, pixelToolOf } from "#/editor/pixels/options";
@@ -302,7 +303,9 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const scene = sceneOf(state.doc, state.time);
 	const selected = state.selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
 	outlineShapes(ctx, state, scene, selected, { alpha: 0.9, width: 1 });
-	const gizmo = gizmoOf(state);
+	const own = gizmoOf(state);
+	// Blocks picked in a picture have handles of their own in place of the picture's.
+	const gizmo = own ?? blockGizmoOf(state);
 	if (!gizmo) {
 		return;
 	}
@@ -340,6 +343,9 @@ const drawSelection = (ctx: TContext, state: TState) => {
 		square(ctx, toScreen(state.view, handle.at), 7);
 		ctx.fill();
 		ctx.stroke();
+	}
+	if (!own) {
+		return;
 	}
 	if (selected.length === 1) {
 		drawOrigin(ctx, state, selected[0]);

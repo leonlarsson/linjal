@@ -16,7 +16,7 @@ export interface IGizmo {
 }
 
 /** How far above the box the turn handle floats, in screen pixels. */
-const TURN_GAP = 22;
+export const TURN_GAP = 22;
 
 /** A side shorter than this on screen has no handle at its middle: only the corners, so the shape itself can still be grabbed. */
 export const ROOM_FOR_MIDDLE = 44;

@@ -32,11 +32,8 @@ export const blockAt = (
 	return { image, left, top, right: left + image.width, bottom: top + image.height };
 };
 
-/** What of an image the block itself takes, without its shadow on the ground. */
-export const bodyOf = ({ of, width, height, darkens }: IBlockImage): IPixelBox => {
-	if (!darkens) {
-		return { left: 0, top: 0, right: width, bottom: height };
-	}
+/** What of an image the block itself takes, without its shadow on the ground or room it has to sway in. */
+export const bodyOf = ({ of, width, height }: IBlockImage): IPixelBox => {
 	const box = { left: width, top: height, right: 0, bottom: 0 };
 	of.forEach((one, i) => {
 		if (one >= 0) {

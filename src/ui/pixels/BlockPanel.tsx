@@ -7,6 +7,7 @@ import { takesPaint } from "#/doc/pixels/ownPaint";
 import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
+import { keptRotation } from "#/doc/pixels/turnedBlock";
 import {
 	changeLooks,
 	cleanBlocks,
@@ -348,8 +349,29 @@ export const BlockPanel = () => {
 					label="Flipped"
 					checked={first.isFlipped}
 					hint="Mirrored left to right. X does it too."
-					onChange={(isFlipped) => changeLooks(() => ({ isFlipped }))}
+					onChange={(isFlipped) =>
+						changeLooks((look) =>
+							look.isFlipped === isFlipped
+								? {}
+								: { isFlipped, rotation: keptRotation(-(look.rotation ?? 0)) },
+						)
+					}
 				/>
+
+				{!recipe?.solid && (
+					<SliderField
+						label="Rotation"
+						value={first.rotation ?? 0}
+						min={-180}
+						max={180}
+						step={1}
+						suffix="°"
+						hint="Its pixels stay whole and in its own colors. A quarter turn changes none of them."
+						onChange={(degrees) =>
+							changeLooks(() => ({ rotation: keptRotation(degrees) }), "rotation")
+						}
+					/>
+				)}
 
 				{recipe?.solid && (
 					<div className={styles.buttons}>

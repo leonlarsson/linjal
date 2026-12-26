@@ -91,6 +91,7 @@ export interface IBlockInHand {
 	seed: number;
 	size: number;
 	isFlipped: boolean;
+	rotation?: number;
 }
 
 /** One thing a pen changes as it draws: by how hard it's pressed, the tip's size or its hardness. */

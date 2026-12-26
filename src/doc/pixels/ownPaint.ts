@@ -12,6 +12,7 @@ import {
 } from "./paint";
 import { MATERIALS } from "./ramps";
 import { colorIdsOf, type TPixels, type TPlacedBlock } from "./schema";
+import { wayOf } from "./turnedBlock";
 
 /**
  * What's painted on a block by hand: ivy on a wall, a door in another color. It's the block's own, kept
@@ -46,11 +47,11 @@ const fits = new WeakMap<TPaints, { key: string; ids: readonly string[]; fitted:
 
 /** Its paints as one, made smaller or larger and turned round as the block has been since. */
 const fittedOf = (placed: TPlacedBlock, ids: readonly string[]): IFitted | null => {
-	const { paints, size, isFlipped } = placed;
+	const { paints, size, isFlipped, rotation = 0 } = placed;
 	if (!paints || paints.length === 0) {
 		return null;
 	}
-	const key = `${size} ${isFlipped}`;
+	const key = `${size} ${isFlipped} ${rotation}`;
 	const known = fits.get(paints);
 	if (known?.key === key && known.ids.join() === ids.join()) {
 		return known.fitted;
@@ -58,15 +59,34 @@ const fittedOf = (placed: TPlacedBlock, ids: readonly string[]): IFitted | null 
 	const sheets = paints.map((sheet) => {
 		const by = size / sheet.size;
 		const isTurned = sheet.isFlipped !== isFlipped;
-		const from = isTurned ? -sheet.left - sheet.width : sheet.left;
+		const side = isTurned ? -1 : 1;
+		const [cosThen, sinThen] = wayOf(sheet.rotation ?? 0);
+		const [cos, sin] = wayOf(rotation);
+		/** From the paint as it was put on, measured from the foot, to where it is now: straight, flipped, turned. */
+		const forth = (x: number, y: number) => {
+			const [u, v] = [side * (x * cosThen + y * sinThen) * by, (y * cosThen - x * sinThen) * by];
+			return [u * cos - v * sin, u * sin + v * cos];
+		};
+		const back = (x: number, y: number) => {
+			const [u, v] = [(side * (x * cos + y * sin)) / by, (y * cos - x * sin) / by];
+			return [u * cosThen - v * sinThen, u * sinThen + v * cosThen];
+		};
+		const { left, top, width, height } = sheet;
+		const corners = [
+			forth(left, top),
+			forth(left + width, top),
+			forth(left, top + height),
+			forth(left + width, top + height),
+		];
+		const [across, down] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
 		return {
 			sheet,
-			by,
-			isTurned,
-			left: Math.floor(from * by),
-			top: Math.floor(sheet.top * by),
-			right: Math.ceil((from + sheet.width) * by),
-			bottom: Math.ceil((sheet.top + sheet.height) * by),
+			back,
+			facing: (x: number, y: number) => forth(x / by, y / by),
+			left: Math.floor(Math.min(...across) + 1e-6),
+			top: Math.floor(Math.min(...down) + 1e-6),
+			right: Math.ceil(Math.max(...across) - 1e-6),
+			bottom: Math.ceil(Math.max(...down) - 1e-6),
 		};
 	});
 	const left = Math.min(...sheets.map((one) => one.left));
@@ -75,20 +95,20 @@ const fittedOf = (placed: TPlacedBlock, ids: readonly string[]): IFitted | null 
 		Math.max(...sheets.map((one) => one.right)) - left,
 		Math.max(...sheets.map((one) => one.bottom)) - top,
 	);
-	for (const { sheet, by, isTurned, ...box } of sheets) {
+	for (const { sheet, back, facing, ...box } of sheets) {
 		const from = unpackedPaint(sheet.paint, sheet.width, sheet.height, ids);
 		for (let y = box.top; y < box.bottom; y++) {
 			for (let x = box.left; x < box.right; x++) {
-				const across = Math.floor((x + 0.5) / by);
-				const u = (isTurned ? -1 - across : across) - sheet.left;
-				const v = Math.floor((y + 0.5) / by) - sheet.top;
+				const [fromX, fromY] = back(x + 0.5, y + 0.5);
+				const u = Math.floor(fromX) - sheet.left;
+				const v = Math.floor(fromY) - sheet.top;
 				const i = v * sheet.width + u;
 				if (u >= 0 && v >= 0 && u < sheet.width && v < sheet.height && from.of[i] >= 0) {
 					const j = (y - top) * paint.width + x - left;
 					copyPixel(from, i, paint, j);
-					if (isTurned) {
-						paint.nx[j] = -paint.nx[j];
-					}
+					const [nx, ny] = facing(paint.nx[j], paint.ny[j]);
+					paint.nx[j] = Math.round(nx);
+					paint.ny[j] = Math.round(ny);
 				}
 			}
 		}
@@ -243,6 +263,7 @@ export const withOwnPaintFrom = (
 				height: paint.height,
 				size: placed.size,
 				isFlipped: placed.isFlipped,
+				...(placed.rotation && { rotation: placed.rotation }),
 				paint: packedPaint(paint, ids),
 			},
 		],

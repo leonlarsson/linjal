@@ -122,6 +122,8 @@ const PaintLayerSchema = z.looseObject({
 });
 export type TPaintLayer = z.output<typeof PaintLayerSchema>;
 
+const RotationSchema = z.number().min(-360).max(360);
+
 /** Paint on a block: a sheet measured from the block's foot, and how the block was when it was painted. */
 const OwnPaintSchema = z.looseObject({
 	id: IdSchema,
@@ -132,6 +134,7 @@ const OwnPaintSchema = z.looseObject({
 	/** Once the block has another size or side, its paint takes them too. */
 	size: z.number().min(0.25).max(4).default(1),
 	isFlipped: z.boolean().default(false),
+	rotation: RotationSchema.optional(),
 	paint: PaintSchema,
 });
 
@@ -148,6 +151,8 @@ const blockLook = {
 	size: z.number().min(0.25).max(4).default(1),
 	/** Turned to face the other way. */
 	isFlipped: z.boolean().default(false),
+	/** Turned round its foot, in degrees clockwise, after it's flipped; not there while it stands straight. */
+	rotation: RotationSchema.optional(),
 	/** Its settings, by their ids: those that were changed. */
 	sets: z.record(z.string().max(64), z.unknown()).default({}),
 };

@@ -4,6 +4,7 @@ import { keepLately } from "./keep";
 import { blockOf } from "./library";
 import type { TPlacedBlock } from "./schema";
 import { valuesOfPlaced } from "./settings";
+import { turnedImage } from "./turnedBlock";
 
 /** The images made lately, by what they're of: a picture is drawn again at every move of a drag. */
 const images = new Map<string, IBlockImage>();
@@ -15,7 +16,7 @@ const stills = new Map<string, boolean>();
 /** A placed block without where it is. */
 export type TBlockLook = Pick<
 	TPlacedBlock,
-	"block" | "version" | "seed" | "size" | "isFlipped" | "sets"
+	"block" | "version" | "seed" | "size" | "isFlipped" | "rotation" | "sets"
 > & {
 	/** Drawn roughly, while it's still being changed; only what's built has that. */
 	isQuick?: boolean;
@@ -27,24 +28,23 @@ const isSameImage = (one: IBlockImage, other: IBlockImage) =>
 	one.of.every((of, i) => of === other.of[i]) &&
 	one.shade.every((shade, i) => shade === other.shade[i]);
 
-const keyOf = ({ block, version, seed, size, isFlipped, sets }: TBlockLook) =>
-	`${block}/${version} ${seed} ${size} ${isFlipped} ${JSON.stringify(sets)}`;
+const keyOf = ({ block, version, seed, size, isFlipped, rotation = 0, sets }: TBlockLook) =>
+	`${block}/${version} ${seed} ${size} ${isFlipped} ${rotation} ${JSON.stringify(sets)}`;
 
 /** A block drawn here and now, however long that takes; null for one there's none of here. */
 export const drawLook = (
-	{ block, version, seed, size, isFlipped, sets, isQuick }: TBlockLook,
+	{ block, version, seed, size, isFlipped, rotation = 0, sets, isQuick }: TBlockLook,
 	time = 0,
 ): IBlockImage | null => {
 	const recipe = blockOf(block);
-	return (
-		(recipe &&
-			drawBlock(
-				recipe,
-				{ seed, scale: size, isFlipped, version, sets: sets as TSets, time, isQuick },
-				blockOf,
-			)) ??
-		null
-	);
+	const image =
+		recipe &&
+		drawBlock(
+			recipe,
+			{ seed, scale: size, isFlipped, version, sets: sets as TSets, time, isQuick },
+			blockOf,
+		);
+	return image ? turnedImage(image, rotation) : null;
 };
 
 /** What's built goes by what its settings come to: one that's set to what it was already is the same. */
@@ -89,10 +89,10 @@ const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 	if (!build) {
 		return keep(drawLook(look));
 	}
-	const { block, version, seed, size, isFlipped, sets, isQuick } = look;
+	const { block, version, seed, size, isFlipped, rotation, sets, isQuick } = look;
 	building.set(
 		key,
-		build({ block, version, seed, size, isFlipped, sets, isQuick }).then(
+		build({ block, version, seed, size, isFlipped, rotation, sets, isQuick }).then(
 			(image) => {
 				if (keep(image)) {
 					building.delete(key);
