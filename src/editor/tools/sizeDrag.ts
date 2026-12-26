@@ -1,8 +1,9 @@
+import type { IBrush } from "#/doc/makers";
 import type { TShape } from "#/doc/schema";
 import { clamp, type TVec } from "#/lib/math";
 
 import { changeAnimated } from "../change";
-import { editor } from "../store";
+import { editor, type ISelection, NO_SELECTION } from "../store";
 import { setOverlay } from "../toolOverlay";
 
 import { posedNow, shapeDrawnInto } from "./shared";
@@ -30,6 +31,8 @@ interface ISizeDrag {
 	hint: string;
 	/** Where the size is, in a shape and in the brush alike. */
 	of: "stroke" | "dots";
+	/** What's drawn already keeps its size, and what's drawn next is a shape of its own. */
+	startsAnew?: boolean;
 	second?: ISecond;
 }
 
@@ -57,9 +60,16 @@ const PENCIL: ISizeDrag = {
 	name: "Width",
 	hint: "width and smoothing",
 	of: "stroke",
+	startsAnew: true,
 	second: SMOOTHING,
 };
-const DOT: ISizeDrag = { name: "Size", hint: "size and spacing", of: "dots", second: SPACING };
+const DOT: ISizeDrag = {
+	name: "Size",
+	hint: "size and spacing",
+	of: "dots",
+	startsAnew: true,
+	second: SPACING,
+};
 const LINE: ISizeDrag = { name: "Width", hint: "line width", of: "stroke" };
 
 const DRAGS: Partial<Record<ITool["id"], ISizeDrag>> = {
@@ -84,15 +94,21 @@ const lookNow = (): Pick<TShape, "stroke" | "dots"> =>
 const sizeNow = ({ of }: ISizeDrag) =>
 	of === "dots" ? lookNow().dots.size : lookNow().stroke.width;
 
-const setSize = ({ of }: ISizeDrag, size: number) => {
-	const { brush, setBrush } = editor();
+const setSize = ({ of, startsAnew }: ISizeDrag, size: number) => {
 	const shape = shapeDrawnInto();
+	if (shape && startsAnew) {
+		// What's drawn next goes on looking as it did, but for its size.
+		const { stroke, fill, glow, dots } = posedNow(shape.id)?.shape ?? shape;
+		editor().setBrush({ stroke, fill, glow, ...(of === "dots" && { dots }) });
+		editor().select(NO_SELECTION);
+	}
+	const { brush, setBrush } = editor();
 	if (of === "dots") {
 		setBrush({ dots: { ...brush.dots, size } });
 	} else {
 		setBrush({ stroke: { ...brush.stroke, width: size } });
 	}
-	if (shape) {
+	if (shape && !startsAnew) {
 		changeAnimated([shape.id], of === "dots" ? "dots.size" : "stroke.width", size);
 	}
 };
@@ -110,6 +126,9 @@ interface ISizing {
 	from: IPointer;
 	size: number;
 	second: number;
+	/** To put back if it's given up. */
+	brush: IBrush;
+	selection: ISelection;
 	zoom: number;
 }
 
@@ -150,6 +169,8 @@ const begin = (tool: ITool, from: IPointer) => {
 		from,
 		size: sizeNow(drag),
 		second: drag.second?.read() ?? 0,
+		brush: editor().brush,
+		selection: editor().selection,
 		zoom: editor().view.zoom,
 	};
 	editor().endCoalescing();
@@ -184,7 +205,12 @@ const end = () => {
 /** Puts both back as they were. */
 const drop = (now: ISizing) => {
 	if (sizeNow(now.drag) !== now.size) {
-		setSize(now.drag, now.size);
+		if (now.drag.startsAnew) {
+			editor().setBrush(now.brush);
+			editor().select(now.selection);
+		} else {
+			setSize(now.drag, now.size);
+		}
 	}
 	now.drag.second?.write(now.second);
 	end();

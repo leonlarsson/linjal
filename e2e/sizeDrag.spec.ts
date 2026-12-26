@@ -18,7 +18,7 @@ const dragSize = async (page: Page, [across, down]: [number, number], shot?: str
 	await expect(page.getByRole("menu")).toHaveCount(0);
 };
 
-test("Alt with the right button drags the size of what's drawn next, or of the shape in hand", async ({
+test("Alt with the right button drags the size of what's drawn next, and leaves what's drawn", async ({
 	page,
 }) => {
 	await openEditor(page);
@@ -30,22 +30,28 @@ test("Alt with the right button drags the size of what's drawn next, or of the s
 	expect(after[1]).toBeGreaterThan(before[1]);
 	expect(await read(page, (s) => s.past.length)).toBe(0);
 
-	// A line drawn is then the shape in hand: its own width goes with the brush's, as one step.
+	// What's drawn keeps its width: the next line has the new one, in a shape of its own.
 	const box = await page.locator("canvas").first().boundingBox();
-	await page.mouse.move((box?.x ?? 0) + 200, (box?.y ?? 0) + 200);
-	await page.mouse.down();
-	await page.mouse.move((box?.x ?? 0) + 500, (box?.y ?? 0) + 260, { steps: 6 });
-	await page.mouse.up();
-	const steps = await read(page, (s) => s.past.length);
-	await dragSize(page, [30, 0], "shape");
-	const [width, brushWidth, stepsNow] = await read(page, (s) => [
-		s.doc.shapes.find(({ id }) => id === s.selection.editingId)?.stroke.width,
-		s.brush.stroke.width,
-		s.past.length,
-	]);
-	expect(width).toBeGreaterThan(after[0]);
-	expect(brushWidth).toBe(width);
-	expect(stepsNow).toBe(steps + 1);
+	const [left, top] = [box?.x ?? 0, box?.y ?? 0];
+	const drawLine = async (y: number) => {
+		await page.mouse.move(left + 200, top + y);
+		await page.mouse.down();
+		await page.mouse.move(left + 500, top + y + 60, { steps: 6 });
+		await page.mouse.up();
+	};
+	await drawLine(200);
+	const [count, steps] = await read(page, (s) => [s.doc.shapes.length, s.past.length]);
+	await dragSize(page, [30, 0], "next");
+	expect(await read(page, (s) => s.past.length)).toBe(steps);
+	await drawLine(320);
+	const { shapes, widths, brushWidth } = await read(page, (s) => ({
+		shapes: s.doc.shapes.length,
+		widths: s.doc.shapes.slice(-2).map(({ stroke }) => stroke.width),
+		brushWidth: s.brush.stroke.width,
+	}));
+	expect(shapes).toBe(count + 1);
+	expect(widths).toEqual([after[0], brushWidth]);
+	expect(brushWidth).toBeGreaterThan(after[0]);
 
 	await page.keyboard.press("d");
 	await dragSize(page, [30, -60], "dot");

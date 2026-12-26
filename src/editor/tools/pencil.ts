@@ -1,3 +1,4 @@
+import { newShape } from "#/doc/makers";
 import { addEdge, addPoint } from "#/doc/network";
 import type { TShape } from "#/doc/schema";
 import { applyMatrix, distance, type TVec } from "#/lib/math";
@@ -24,12 +25,18 @@ import {
 	joinedSpots,
 	networkAlong,
 	newStretch,
-	roundHandlesOf,
 	settledLineOf,
-	thinnedLineOf,
 	trailOf,
 } from "./freehand";
-import { drawingShape, editShape, lookOfBrush, posedNow, settleOrigin, toLocal } from "./shared";
+import {
+	drawingShape,
+	editShape,
+	lookOfBrush,
+	posedNow,
+	settleOrigin,
+	shapeDrawnInto,
+	toLocal,
+} from "./shared";
 import type { IPointer, ITool } from "./types";
 
 /** What a line that repeats is drawn with, from the press on. */
@@ -43,7 +50,14 @@ interface IRepeating extends ISymmetryInHand {
 	gone: number;
 }
 
-let line: { stretches: IStretch[]; repeating: IRepeating | null } | null = null;
+interface ILine {
+	stretches: IStretch[];
+	repeating: IRepeating | null;
+	/** What it looks like while it's drawn, when it doesn't repeat. */
+	look: TShape;
+}
+
+let line: ILine | null = null;
 
 /** How close to where it began a line ends to be shut, in screen px. */
 const SHUT_WITHIN = 12;
@@ -79,6 +93,19 @@ const lookOfShape = ({ stroke, stamps, glow, opacity, blend, hueShift }: TShape)
 const isSeen = ({ fill, stroke, stamps }: TShape) =>
 	fill !== null || stamps.enabled || (stroke.enabled && stroke.width > 0);
 
+/** A shape with nothing in it that looks as the next line will: like the brush, or the shape it goes into. */
+const lookOfNext = (): TShape => {
+	const into = posedNow(shapeDrawnInto()?.id ?? null);
+	if (!into) {
+		return newShape(lookOfBrush());
+	}
+	// The line is shown on the page, where the shape can be larger or smaller than it's kept.
+	const [a, b, c, d] = into.matrix;
+	const look = lookOfShape(into.shape);
+	const width = look.stroke.width * Math.sqrt(Math.abs(a * d - b * c));
+	return newShape({ ...look, stroke: { ...look.stroke, width } });
+};
+
 /** The line as a shape that repeats, as it'll be kept. */
 const shapeAlong = (joined: IJoinedSpots, { blank, frame }: IRepeating): TShape => ({
 	...blank,
@@ -92,9 +119,18 @@ const showLine = (pointer: IPointer) => {
 	if (!line) {
 		return;
 	}
-	const { stretches, repeating } = line;
+	const { stretches, repeating, look } = line;
 	if (!repeating) {
-		setOverlay({ trail: trailOf(stretches) });
+		const { spots, isCorner } = settledLineOf(stretches, toleranceNow());
+		if (!isSeen(look) || spots.length < 2) {
+			setOverlay({ trail: trailOf(stretches) });
+			return;
+		}
+		const drawn = joinedSpots({ spots, isCorner }, isShut(spots));
+		const { pencilSmoothing } = editor().toolOptions;
+		setOverlay({
+			drawnShape: { ...look, ...networkAlong(drawn, pencilSmoothing) },
+		});
 		return;
 	}
 	const spots = settledLineOf(stretches, toleranceNow());
@@ -131,7 +167,7 @@ const onUp = (pointer: IPointer) => {
 	}
 	const smoothing = state.toolOptions.pencilSmoothing;
 	const { stretches, repeating } = drawn;
-	const thinned = (repeating ? settledLineOf : thinnedLineOf)(stretches, toleranceNow());
+	const thinned = settledLineOf(stretches, toleranceNow());
 	const { spots } = thinned;
 	if (spots.length < 2) {
 		return;
@@ -177,7 +213,7 @@ const onUp = (pointer: IPointer) => {
 				const known = i === 0 ? startId : isLast ? (isLoop ? ids[0] : endId) : undefined;
 				ids.push(known ?? addPoint(shape, spot));
 			});
-			const handles = (repeating ? roundHandlesOf : handlesOf)(local, smoothing);
+			const handles = handlesOf(local, smoothing);
 			handles.forEach(([handleA, handleB], i) => {
 				const id = addEdge(shape, ids[i], ids[i + 1], { handleA, handleB });
 				if (id) {
@@ -200,19 +236,21 @@ export const pencilTool: ITool = {
 	onDown: (pointer: IPointer) => {
 		const repeats = symmetryInHand();
 		if (!repeats) {
-			line = { stretches: [newStretch(pointer.doc)], repeating: null };
+			line = { stretches: [newStretch(pointer.doc)], repeating: null, look: lookOfNext() };
 			showLine(pointer);
 			return;
 		}
 		const start = endSnapOf(pointer.doc, repeats, pointer.mod);
+		const blank = repeatedShape(repeats.frame, {
+			name: "Sketch",
+			...(repeats.into ? lookOfShape(repeats.into.shape) : lookOfBrush()),
+		});
 		line = {
 			stretches: [newStretch(start.at)],
+			look: blank,
 			repeating: {
 				...repeats,
-				blank: repeatedShape(repeats.frame, {
-					name: "Sketch",
-					...(repeats.into ? lookOfShape(repeats.into.shape) : lookOfBrush()),
-				}),
+				blank,
 				start,
 				pull: [start.at[0] - pointer.doc[0], start.at[1] - pointer.doc[1]],
 				gone: 0,
