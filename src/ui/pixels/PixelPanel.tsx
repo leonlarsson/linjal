@@ -30,6 +30,7 @@ import {
 	SelectField,
 	useArrows,
 } from "../kit";
+import { Subheader } from "../Subheader";
 
 import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { nameOfMaterial } from "./colorNames";
@@ -217,20 +218,30 @@ export const PixelPanel = () => {
 			{shape && !isLocked ? <Lights shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
 		</Section>
 	);
+	const size = (
+		<div className={styles.line}>
+			{shape ? (
+				<PixelSizeLine shape={shape} />
+			) : (
+				<Hint>Draw on the canvas to make a pixel picture across the artboard.</Hint>
+			)}
+		</div>
+	);
+	const areBlocksShown = blocks !== null && !areLightsInHand;
 	return (
 		<>
-			<div className={styles.line}>
-				{shape ? (
-					<PixelSizeLine shape={shape} />
-				) : (
-					<Hint>Draw on the canvas to make a pixel picture across the artboard.</Hint>
-				)}
-			</div>
+			{!areBlocksShown && size}
 
 			{areLightsInHand && lights}
 
-			{blocks && !areLightsInHand ? (
-				<BlockPanel />
+			{areBlocksShown ? (
+				<>
+					<BlockPanel />
+
+					<Subheader kind="Whole picture" title={shape?.name ?? "New picture"} />
+
+					{size}
+				</>
 			) : (
 				<>
 					<Section title="Color" id="pixels.color" keywords="swatches shade">

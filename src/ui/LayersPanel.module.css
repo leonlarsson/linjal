@@ -112,7 +112,7 @@
 
 /* Some of its shapes are selected, not all. */
 .row[data-partly-selected] {
-	background: color-mix(in srgb, var(--selected) 45%, transparent);
+	background: color-mix(in srgb, var(--selected) 18%, transparent);
 }
 
 .row[data-selected] {

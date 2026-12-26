@@ -48,6 +48,12 @@ import { useFrameShown, usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
+/** What the panel calls them: one by its name, several by how many they are. */
+export const nameOfBlocks = (looks: readonly { block: string }[], kit: TBlockKit | null) =>
+	looks.length > 1
+		? `${looks.length} blocks`
+		: (kit?.blockOf(looks[0].block)?.name ?? looks[0].block);
+
 /** The blocks the panel is about: those picked in the picture, or the one in hand; null for neither. */
 export const useBlocksShown = () => {
 	const doc = useEditor((s) => s.doc);
@@ -292,8 +298,6 @@ export const BlockPanel = () => {
 	return (
 		<>
 			<header className={styles.blockHead}>
-				<h3>{looks.length > 1 ? `${looks.length} blocks` : name}</h3>
-
 				{recipe?.solid && isAlike && <Hint>{ABOUT_3D}</Hint>}
 
 				<div className={styles.buttons}>

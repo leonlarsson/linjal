@@ -84,13 +84,6 @@
 	border-bottom: 1px solid var(--border);
 }
 
-.blockHead > h3 {
-	margin: 0;
-	color: var(--text);
-	font-size: var(--text-large);
-	font-weight: 600;
-}
-
 /* A line above the sections, in from the panel's side as they are. */
 .line {
 	padding: 6px 10px;

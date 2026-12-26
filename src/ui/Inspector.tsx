@@ -72,6 +72,7 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
+import { LIGHTS_ID, usePixelOptions } from "#/editor/pixels/options";
 import { enterPixels } from "#/editor/pixels/pictures";
 import { convertToShapes } from "#/editor/pixels/toShape";
 import {
@@ -139,7 +140,9 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
+import { nameOfBlocks, useBlocksShown } from "./pixels/BlockPanel";
 import { PixelPanel, PixelSizeLine } from "./pixels/PixelPanel";
+import { useBlocks } from "./pixels/useBlocks";
 import { StampsSection } from "./StampsSection";
 import {
 	DotsSection,
@@ -149,6 +152,7 @@ import {
 	type ILookTarget,
 	StrokeSection,
 } from "./StyleSections";
+import { Subheader } from "./Subheader";
 
 import styles from "./Inspector.module.css";
 
@@ -2112,15 +2116,6 @@ const DRAWING_TOOLS: TToolId[] = [
 	"text",
 ];
 
-/** A heading inside a tab: what follows belongs to something else than what's above it. */
-const Subheader = ({ kind, title }: { kind: string; title: string }) => (
-	<header className={styles.subheader}>
-		<span className={styles.kind}>{kind}</span>
-
-		<span className={styles.title}>{title}</span>
-	</header>
-);
-
 interface IPanelHeaderProps {
 	kind: string;
 	name: string;
@@ -2208,6 +2203,13 @@ export const Inspector = () => {
 	const setBrush = useEditor((s) => s.setBrush);
 	const tool = useEditor((s) => s.tool);
 	const isInPixels = useEditor((s) => s.isInPixels);
+	const blocksShown = useBlocksShown();
+	const blockKit = useBlocks();
+	const areLightsInHand = usePixelOptions((s) => s.toolId === LIGHTS_ID);
+	const blockName =
+		blocksShown && !(areLightsInHand && tool === "pixels")
+			? nameOfBlocks(blocksShown.looks, blockKit)
+			: null;
 	const remembered = useEditor((s) => s.preferences.inspectorTab);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const query = useEditor((s) => s.inspectorQuery);
@@ -2302,7 +2304,7 @@ export const Inspector = () => {
 							: whole
 								? `In ${whole.name}`
 								: shapes.length === 1 && first.pixels
-									? "Pixels"
+									? "Picture"
 									: shapes.every((shape) => shape.text)
 										? shapes.length === 1
 											? "Text"
@@ -2467,10 +2469,17 @@ export const Inspector = () => {
 			>
 				<Unseen as="h2">Inspector</Unseen>
 
-				{first?.pixels ? (
+				{blockName ? (
+					<PanelHeader
+						kind={blocksShown?.arePicked ? "Selected" : "To place"}
+						name={blockName}
+						query={query}
+						onQuery={setQuery}
+					/>
+				) : first?.pixels ? (
 					header
 				) : (
-					<PanelHeader kind="Pixels" name="New picture" query={query} onQuery={setQuery} />
+					<PanelHeader kind="Picture" name="New picture" query={query} onQuery={setQuery} />
 				)}
 
 				<div className={styles.body}>
