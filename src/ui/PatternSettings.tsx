@@ -762,6 +762,9 @@ interface IPickRowProps {
 	/** The handle that reorders it, where the order means something, or a button of its own. */
 	grip?: ReactNode;
 	onPick: () => void;
+	/** Whether it's in the picture, for what can be left out for a while without losing its settings. */
+	isShown?: boolean;
+	onShow?: (isShown: boolean) => void;
 	/** Not there for the last of a list that needs one. */
 	onRemove?: () => void;
 }
@@ -778,6 +781,8 @@ export const PickRow = ({
 	isTall,
 	grip,
 	onPick,
+	isShown = true,
+	onShow,
 	onRemove,
 }: IPickRowProps) => {
 	const fold = useContext(PickFoldContext);
@@ -794,6 +799,7 @@ export const PickRow = ({
 			data-pick-row=""
 			data-picked={isPicked || undefined}
 			data-tall={isTall || undefined}
+			data-off={!isShown || undefined}
 		>
 			<button
 				type="button"
@@ -813,6 +819,15 @@ export const PickRow = ({
 			</button>
 
 			{grip}
+
+			{onShow && (
+				<IconButton
+					icon={isShown ? "eye" : "eyeOff"}
+					label={`${isShown ? "Turn off" : "Turn on"} ${name.toLowerCase()}`}
+					size="sm"
+					onClick={() => onShow(!isShown)}
+				/>
+			)}
 
 			{onRemove && (
 				<IconButton
@@ -1368,7 +1383,13 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	);
 };
 
-interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
+/** One of a list left out of the picture for now, or back in it: then nothing is said of it. */
+const shownOrNot = <T extends { isHidden?: boolean }>(item: T, isShown: boolean): T => {
+	const { isHidden: _, ...rest } = item;
+	return isShown ? (rest as T) : { ...item, isHidden: true };
+};
+
+interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean; isHidden?: boolean }>
 	extends Pick<IOrbsProps, "places" | "isFolded" | "keyOf" | "onChange"> {
 	list: IItemList;
 	items: T[];
@@ -1389,11 +1410,15 @@ interface IPlacedRowsProps<T extends { id: string; isPlaced?: boolean }>
 	idOf?: (pickedId: string) => string;
 	/** Fields of the one picked besides its settings, under them. */
 	moreOf?: (item: T, name: string, onChange: (item: T) => void) => ReactNode;
+	/** What the list is of, where that isn't plain from what's above it. */
+	label?: string;
+	/** Whether each can be turned off for a while. */
+	canHide?: boolean;
 	onItemsChange: (items: T[]) => void;
 }
 
 /** Things placed on the picture whose order means nothing, as a list, and the settings of the one picked. */
-const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
+const PlacedRows = <T extends { id: string; isPlaced?: boolean; isHidden?: boolean }>({
 	items,
 	path,
 	itemSettings,
@@ -1408,6 +1433,8 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	whole,
 	idOf = (id) => id,
 	moreOf,
+	canHide = false,
+	label,
 	keyOf,
 	onChange,
 	onItemsChange,
@@ -1420,6 +1447,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
 	return (
 		<PickList
+			label={label}
 			keywords={items.length === 0 ? itemSettings.map((one) => one.name).join(" ") : ""}
 			holdsStill={places?.isOn}
 			add={
@@ -1448,6 +1476,8 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean }>({
 								text={`${place + 1}: ${[nameOf(item), textOf(item)].filter(Boolean).join(" · ")}`}
 								isPicked={item === picked}
 								onPick={() => setPickedId(item.id)}
+								isShown={!item.isHidden}
+								onShow={canHide ? (isShown) => changeItem(shownOrNot(item, isShown)) : undefined}
 								onRemove={
 									items.length > (list.least ?? 0)
 										? () => onChange(list.without(item.id))
@@ -2119,6 +2149,8 @@ const FinishRows = ({
 											)
 										}
 										onPick={() => setPickedId(finish.id)}
+										isShown={!finish.isHidden}
+										onShow={(isShown) => put(withItem(finishes, shownOrNot(finish, isShown)))}
 										onRemove={() => put(finishes.filter((one) => one !== finish))}
 									/>
 								}
@@ -2167,6 +2199,8 @@ const FinishRows = ({
 					list={lampList}
 					places={lampPlaces}
 					items={lampsOf(settings)}
+					canHide
+					label="Lamps"
 					path="finishes"
 					itemSettings={LAMP_SETTINGS}
 					hint="One more light on the picture, in another place than those there."

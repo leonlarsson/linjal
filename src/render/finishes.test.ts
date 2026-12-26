@@ -255,6 +255,24 @@ describe("finishes", () => {
 		}
 	});
 
+	test("one that's turned off isn't drawn, nor is a lamp", () => {
+		const [grain, light] = [
+			finishOf("grain"),
+			FinishSchema.parse({
+				...newFinish([], "light"),
+				id: "l",
+				lamps: [{ id: "a" }, { id: "b", x: 0.8 }],
+			}),
+		];
+		expect(drawn([{ ...grain, isHidden: true }, light])).toBe(drawn([light]));
+		if (light.kind === "light") {
+			const [a, b] = light.lamps;
+			expect(drawn([{ ...light, lamps: [a, { ...b, isHidden: true }] }])).toBe(
+				drawn([{ ...light, lamps: [a] }]),
+			);
+		}
+	});
+
 	// Links hold finishes, so what one draws can't change under them: a change that fails this
 	// needs a new link version, as one to a kind does (`editor/patternFingerprints.test.ts`).
 	test.each(PINNED)("%s is drawn as it always was", (_, more, fingerprint, of) => {
