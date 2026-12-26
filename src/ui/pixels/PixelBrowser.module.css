@@ -44,6 +44,19 @@
 	width: 100%;
 }
 
+/* Whole pictures, wider than they're tall. */
+.scenes {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+	gap: 8px;
+}
+
+.scene {
+	display: block;
+	width: 100%;
+	image-rendering: pixelated;
+}
+
 /* How many versions there are, in the picture's corner. */
 .count {
 	position: absolute;

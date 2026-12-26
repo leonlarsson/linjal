@@ -1,11 +1,19 @@
-import { type ReactNode, type PointerEvent as ReactPointerEvent, useMemo, useState } from "react";
+import {
+	type ReactNode,
+	type PointerEvent as ReactPointerEvent,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
 
 import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import { pictureOf, pictureUrl } from "#/doc/pixels/draw";
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { ask } from "#/editor/ask";
+import { startDoc } from "#/editor/persistence";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
 import {
 	BROWSER_WIDTHS,
@@ -17,7 +25,7 @@ import {
 import { usePixelMask } from "#/editor/pixels/mask";
 import { PLACE_ID, pickTool, pixelOptions, usePixelOptions } from "#/editor/pixels/options";
 import { makeBrush, removeBrush, takeBrush, useOwnBrushes } from "#/editor/pixels/ownBrushes";
-import { pickPalette } from "#/editor/pixels/pictures";
+import { enterPixels, pickPalette } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { matchesFilter } from "#/lib/matchesFilter";
 
@@ -160,6 +168,68 @@ const BlockTiles = ({ blocks, pixels }: { blocks: IListed[]; pixels: TPixels }) 
 	</div>
 );
 
+type TScenes = typeof import("#/doc/pixels/scenes");
+
+/** The scenes, fetched when they're first asked for; their pictures are drawn once each. */
+let scenes: Promise<{ kit: TScenes; urls: string[] }> | null = null;
+const loadScenes = () => {
+	scenes ??= import("#/doc/pixels/scenes").then((kit) => ({
+		kit,
+		urls: kit.PIXEL_SCENES.map((scene) => pictureUrl(pictureOf(scene.make()))),
+	}));
+	return scenes;
+};
+
+/** Whole pictures to open and take apart, each as a new document. Asked for once the blocks are here. */
+const Scenes = ({ query }: { query: string }) => {
+	const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadScenes>> | null>(null);
+	useEffect(() => {
+		let isShown = true;
+		void loadScenes().then((made) => isShown && setLoaded(made));
+		return () => {
+			isShown = false;
+		};
+	}, []);
+	const found = (loaded?.kit.PIXEL_SCENES ?? []).flatMap((scene, i) =>
+		matchesFilter(`${scene.name} ${scene.tags} scene`, query)
+			? [{ scene, url: loaded?.urls[i] ?? "" }]
+			: [],
+	);
+	const tiles = (
+		<div className={styles.scenes}>
+			{found.map(({ scene, url }) => (
+				<PictureTile
+					key={scene.id}
+					name={scene.name}
+					label={`Open ${scene.name} as a new document`}
+					isPicked={false}
+					onPick={() => {
+						const doc = loaded?.kit.docOfScene(scene);
+						if (doc) {
+							void startDoc(doc, { isFresh: true, then: () => enterPixels() });
+							closeBrowserIfNarrow();
+						}
+					}}
+				>
+					<img className={styles.scene} src={url} alt="" />
+				</PictureTile>
+			))}
+		</div>
+	);
+	if (query) {
+		return found.length > 0 ? (
+			<Found name="Scenes" count={found.length}>
+				{tiles}
+			</Found>
+		) : null;
+	}
+	return (
+		<Section title="Scenes" id="pixel-browser.scenes" summary={String(found.length)}>
+			{tiles}
+		</Section>
+	);
+};
+
 /** The most a search shows; more words find the rest. */
 const MOST_FOUND = 90;
 
@@ -181,15 +251,21 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 		);
 		const byName = found.filter(({ label }) => matchesFilter(label, query));
 		const sorted = [...byName, ...found.filter((one) => !byName.includes(one))];
-		return sorted.length > 0 ? (
-			<Found name="Blocks" count={sorted.length}>
-				<BlockTiles blocks={sorted.slice(0, MOST_FOUND)} pixels={pixels} />
+		return (
+			<>
+				<Scenes query={query} />
 
-				{sorted.length > MOST_FOUND && (
-					<Hint>{`The first ${MOST_FOUND} of ${sorted.length}. Another word finds fewer.`}</Hint>
+				{sorted.length > 0 && (
+					<Found name="Blocks" count={sorted.length}>
+						<BlockTiles blocks={sorted.slice(0, MOST_FOUND)} pixels={pixels} />
+
+						{sorted.length > MOST_FOUND && (
+							<Hint>{`The first ${MOST_FOUND} of ${sorted.length}. Another word finds fewer.`}</Hint>
+						)}
+					</Found>
 				)}
-			</Found>
-		) : null;
+			</>
+		);
 	}
 	const known = new Map(groups.flatMap(({ all }) => all.map((one) => [one.name, one] as const)));
 	const named = (names: string[]) => names.flatMap((name) => known.get(name) ?? []);
@@ -207,6 +283,8 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 					<BlockTiles blocks={used} pixels={pixels} />
 				</Section>
 			)}
+
+			<Scenes query="" />
 
 			{groups.map(({ id, name, blocks }, i) => (
 				<Section

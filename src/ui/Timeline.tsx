@@ -1008,8 +1008,9 @@ export const Timeline = () => {
 
 					{shown.length === 0 && words.length === 0 && (
 						<p className={styles.empty}>
-							No animation yet. Select a shape and press K to add a keyframe, then move the playhead
-							and change the shape. Effects are added in the inspector.
+							{isInPixels
+								? "No animation yet. Draw something, then press Add frame and draw what comes next."
+								: "No animation yet. Select a shape and press K to add a keyframe, then move the playhead and change the shape. Effects are added in the inspector."}
 						</p>
 					)}
 
