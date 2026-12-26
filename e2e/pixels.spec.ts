@@ -593,7 +593,7 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 		[300, 200],
 		[700, 500],
 	]);
-	await page.getByRole("button", { name: /^Picture layers/ }).click();
+	await page.getByRole("button", { name: /^Layer\s*Layer 1$/ }).click();
 	const layers = () =>
 		read(page, (s) => (s.doc.shapes[0].pixels?.layers ?? []).map(({ name }) => name));
 	const painted = () =>
@@ -622,7 +622,7 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 	]);
 	expect(await painted()).toBe(before);
 
-	await page.getByRole("button", { name: "Rename layer" }).click();
+	await page.getByRole("button", { name: "Layer 3", exact: true }).dblclick();
 	await page.getByRole("textbox", { name: "Name of Layer 3" }).fill("Sky");
 	await page.keyboard.press("Enter");
 	await page.getByRole("button", { name: "Duplicate layer" }).click();
@@ -675,4 +675,42 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 		[600, 120],
 	]);
 	expect((await lands()).map(([block]) => block)).toEqual(["crag", "cloud-bank"]);
+});
+
+test("a building too large for the picture is placed as large as fits, and steps behind another", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const blocks = () =>
+		read(page, (s) =>
+			(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
+				((layer.blocks ?? []) as TPlacedBlock[]).map(({ block, size }) => ({ block, size })),
+			),
+		);
+	const place = async (name: string) => {
+		const browser = page.getByRole("complementary", { name: "Browser" });
+		await browser.getByLabel("Search blocks").fill(name);
+		await browser.getByRole("button", { name, exact: true }).click();
+	};
+	const putAt = (x: number, y: number) =>
+		drag(page, [
+			[x, y],
+			[x + 2, y],
+		]);
+	await place("Fairy-tale castle");
+	await expect(page.getByRole("slider", { name: "Size" })).not.toHaveValue("100", {
+		timeout: 20_000,
+	});
+	await putAt(640, 600);
+	await place("Barrel");
+	await putAt(640, 560);
+	const [castle, barrel] = await blocks();
+	expect(castle.size).toBeLessThan(0.8);
+	expect(barrel.size).toBe(1);
+
+	// Behind the castle it's covering, picked from the front.
+	await page.keyboard.press("Escape");
+	await putAt(640, 552);
+	await page.keyboard.press("Control+BracketLeft");
+	expect((await blocks()).map(({ block }) => block)).toEqual(["barrel", "fairy-castle"]);
 });

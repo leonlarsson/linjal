@@ -67,7 +67,7 @@ import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from 
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
-import { duplicateBlocks, removeBlocks } from "./pixels/blocks";
+import { arrangeBlocks, duplicateBlocks, removeBlocks } from "./pixels/blocks";
 import { removePickedLight } from "./pixels/lights";
 import { pixelOptions } from "./pixels/options";
 import { enterPixels } from "./pixels/pictures";
@@ -540,6 +540,9 @@ export type TArrange = "front" | "forward" | "backward" | "back";
 
 export const arrange = (how: TArrange) => {
 	const state = editor();
+	if (state.isInPixels && arrangeBlocks(how)) {
+		return;
+	}
 	const ids = new Set(state.selection.shapeIds);
 	if (ids.size === 0) {
 		return;

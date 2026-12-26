@@ -1,6 +1,7 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { blocksHere } from "#/doc/pixels/blockLoader";
+import { withBlocksStepped } from "#/doc/pixels/blockOrder";
 import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
@@ -17,6 +18,7 @@ import type { TDoc } from "#/doc/schema";
 import { invert, type TVec } from "#/lib/math";
 
 import { editor, NO_SELECTION, toDoc } from "../store";
+import { notify } from "../toasts";
 import { requestRedraw } from "../toolOverlay";
 
 import { noteUsed } from "./browser";
@@ -270,23 +272,49 @@ export const dragBlockOut = (from: TVec, take: () => void) => {
 	window.addEventListener("pointercancel", onCancel, { signal });
 };
 
+/** What a block was made smaller from, and to: the next one taken is the size asked for again. */
+let fitted: { from: number; to: number } | null = null;
+
+/** A building larger than the picture starts as large as fits, or its towers would be out of sight. */
+const fitToPicture = async (inHand: IBlockInHand) => {
+	const kit = blocksHere();
+	const recipe = kit?.blockOf(inHand.block);
+	if (!kit || !recipe?.solid) {
+		return;
+	}
+	await kit.whenBuilt(inHand);
+	const image = kit.imageOfPlaced(inHand);
+	const { width, height } = pictureToPlaceOn().shape.pixels;
+	const fits = image ? Math.min(width / image.width, height / image.height) : 1;
+	const { block: now, set } = pixelOptions();
+	if (fits >= 1 || now?.block !== inHand.block || now.size !== inHand.size) {
+		return;
+	}
+	const size = Math.max(Math.floor(inHand.size * fits * 20) / 20, 0.3);
+	fitted = { from: inHand.size, to: size };
+	set({ block: { ...now, size } });
+};
+
 /** Takes a block in hand, to put down on the canvas. */
 export const takeBlock = (block: string, version = "plain") => {
 	const { block: before, set } = pixelOptions();
 	const isSame = before?.block === block;
-	set({
-		pickedBlockIds: [],
-		block: {
-			block,
-			version,
-			// Another version of the same keeps what was set about it.
-			sets: isSame ? before.sets : {},
-			seed: isSame ? before.seed : newSeed(),
-			size: before?.size ?? 1,
-			isFlipped: isSame && before.isFlipped,
-		},
-	});
+	const isFitted = !isSame && fitted !== null && before?.size === fitted.to;
+	const size = isFitted ? fitted?.from : before?.size;
+	const inHand: IBlockInHand = {
+		block,
+		version,
+		// Another version of the same keeps what was set about it.
+		sets: isSame ? before.sets : {},
+		seed: isSame ? before.seed : newSeed(),
+		size: size ?? 1,
+		isFlipped: isSame && before.isFlipped,
+	};
+	set({ pickedBlockIds: [], block: inHand });
 	pickTool(PLACE_ID);
+	if (!isSame) {
+		void fitToPicture(inHand);
+	}
 };
 
 // The blocks that stand in the picture.
@@ -438,8 +466,8 @@ export const duplicateBlocks = () => {
 /** To the front of their layer, or behind everything on it. */
 export const orderBlocks = (to: "front" | "back") => {
 	const { shape, blocks } = pickedBlocks();
-	if (!shape) {
-		return;
+	if (!shape || blocks.length === 0) {
+		return false;
 	}
 	const ids = new Set(blocks.map(({ id }) => id));
 	changePixels(shape.id, ({ layers }) => {
@@ -451,7 +479,30 @@ export const orderBlocks = (to: "front" | "back") => {
 			}
 		}
 	});
+	return true;
 };
+
+/**
+ * One step: just behind the first block they cover, or before the first that covers them, whatever
+ * layer it's on. Says whether there were blocks picked at all.
+ */
+export const stepBlocks = (way: "forward" | "backward") => {
+	const { shape, blocks } = pickedBlocks();
+	if (!shape || blocks.length === 0) {
+		return false;
+	}
+	const next = withBlocksStepped(shape.pixels, new Set(blocks.map(({ id }) => id)), way);
+	if (next) {
+		commitPixels({ shape, isNew: false }, next);
+	} else {
+		notify(way === "forward" ? "No block covers it" : "It covers no other block");
+	}
+	return true;
+};
+
+/** What Arrange does while blocks are picked; false when none are. */
+export const arrangeBlocks = (how: "front" | "back" | "forward" | "backward") =>
+	how === "front" || how === "back" ? orderBlocks(how) : stepBlocks(how);
 
 /** The picked blocks as painted pixels, on the layer over theirs, to go on with by hand. */
 export const paintBlocks = () => {

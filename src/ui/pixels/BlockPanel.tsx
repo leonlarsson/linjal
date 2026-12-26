@@ -12,6 +12,7 @@ import {
 	pickedBlocks,
 	removeBlocks,
 	shuffleLooks,
+	stepBlocks,
 	takeBlock,
 } from "#/editor/pixels/blocks";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
@@ -328,6 +329,14 @@ export const BlockPanel = () => {
 						<>
 							<Button size="sm" icon="duplicate" onClick={() => duplicateBlocks()}>
 								Duplicate
+							</Button>
+
+							<Button size="sm" icon="bringForward" onClick={() => stepBlocks("forward")}>
+								Forward
+							</Button>
+
+							<Button size="sm" icon="sendBackward" onClick={() => stepBlocks("backward")}>
+								Backward
 							</Button>
 
 							<Button size="sm" icon="bringFront" onClick={() => orderBlocks("front")}>
