@@ -74,6 +74,7 @@ import {
 	withStandAt,
 	withTipAt,
 } from "./patternLandforms";
+import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
 import type { TWarp } from "./patternOpArt";
@@ -1101,6 +1102,30 @@ const SASHIKO_GROUPS: IOwnGroup[] = [
 				"How long a stitch is, as a share of the motif's size. Each line takes a whole number of them.",
 				{
 					min: 4,
+const TRUCHET_GROUPS: IOwnGroup[] = [
+	{
+		id: "truchet",
+		title: "Swell",
+		keywords: "thick thin width weight ink calligraphy",
+		settings: [
+			percent(
+				"truchet.swell",
+				"Swell",
+				"How far the lines swell and thin out from place to place: at 0% they're one width all along.",
+				{ whyOff: whyNoSwell },
+			),
+			percent("truchet.swellScale", "Swell size", "How large the places are where they swell.", {
+				min: 30,
+				max: 300,
+				ownerPath: "truchet.swell",
+				label: "Size",
+				whyOff: (settings) =>
+					whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null),
+			}),
+		],
+	},
+];
+
 					max: 40,
 					thrown: [8, 15],
 					whyOff: noStitchLength,
@@ -6925,6 +6950,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	engraving: ENGRAVING_GROUPS,
 	spectrogram: SPECTROGRAM_GROUPS,
 	scanlines: SCANLINES_GROUPS,
+	truchet: TRUCHET_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -6967,6 +6993,7 @@ export const OWN_KEYS = [
 	"engraving",
 	"spectrogram",
 	"scanlines",
+	"truchet",
 ] as const;
 
 /**

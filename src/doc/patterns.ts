@@ -190,6 +190,7 @@ import {
 	type TGroup,
 	type TPaint,
 	type TPattern,
+	TruchetSchema,
 	type TShape,
 	type TTransform,
 	WeaveSchema,
@@ -917,6 +918,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		strayHint: "How many tiles turn at random instead of in step: in step they make rings.",
 		variants: [
 			{ value: "arcs", label: "Arcs" },
+		simpleOwn: ["truchet.swell"],
 			{ value: "lines", label: "Lines" },
 			{
 				value: "triangles",
@@ -1887,6 +1889,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	opArt: OpArtSchema.parse({}),
 	pixelLand: PixelLandSchema.parse({}),
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
+	truchet: TruchetSchema.parse({}),
 	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
 	spectrogram: SpectrogramSchema.parse({}),
@@ -2111,6 +2114,7 @@ export const randomPattern = (
 		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
 		spectrogram: SpectrogramSchema.parse({}),
+		truchet: TruchetSchema.parse({}),
 		scanlines: ScanlinesSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",

@@ -476,7 +476,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "truchet",
 		word: "Truchet",
 		paragraphs: [
-			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots.",
+			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots, one width all along or swelling like ink.",
 		],
 		examples: [{ id: "labyrinth" }, { id: "noodles" }],
 		throws: [

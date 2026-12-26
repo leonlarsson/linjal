@@ -270,6 +270,8 @@ export const NOT_LENGTHS = {
 		"pattern.nuIndustrial.grids.*.step",
 		"pattern.nuIndustrial.grids.*.size",
 		"pattern.nuIndustrial.grids.*.strength",
+		"pattern.truchet.swell",
+		"pattern.truchet.swellScale",
 		"pattern.sashiko.stitchLength",
 		"pattern.sashiko.stitchGap",
 		"pattern.sashiko.meetingGap",

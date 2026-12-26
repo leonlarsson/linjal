@@ -1176,6 +1176,107 @@ export const withOwnEnds = ({ points, edges }: ILines): ILines => {
 /** The most tiles, however small they're asked for. */
 export const MOST_TRUCHET_TILES = 2500;
 
+/** Why Truchet's lines can't swell, or null when they can. */
+export const whyNoSwell = ({
+	variant,
+	lineStyle,
+}: Pick<TPatternOptions, "variant" | "lineStyle">) =>
+	variant === "lines" || variant === "triangles"
+		? "Only Arcs swell."
+		: lineStyle !== "solid"
+			? "Only a solid line swells: set Line style to Solid."
+			: null;
+
+/** How far a quarter circle's handles reach, as a share of its radius. */
+const QUARTER_REACH = (4 / 3) * Math.tan(Math.PI / 8);
+/** The widest a swollen arc gets, as a share of its tile, and the finest, in px. */
+const [FATTEST_ARC, FINEST_ARC] = [0.66, 0.6];
+
+/**
+ * Truchet's arcs as outlines whose width follows a field of noise, so the lines swell and thin
+ * out as they wind. An arc is as wide where it leaves a tile as the next one begins there.
+ */
+const swollenArcs = (
+	options: TPatternOptions,
+	groupId: string,
+	cells: { column: number; row: number; thrown: { turn: number } }[],
+	[wide, tall]: TVec,
+	wrap?: IWrap,
+): TShape[] => {
+	const { box, colors, angle, truchet, lineWidth, lineOpacity } = options;
+	const side = Math.min(wide, tall);
+	const drift = options.fieldShift - Math.round(options.fieldShift);
+	const land = noiseField(
+		options.seed + 53,
+		(Math.min(box.maxX - box.minX, box.maxY - box.minY) / 2.4) * truchet.swellScale,
+		0.15,
+		drift,
+		options.fieldShiftReach,
+		wrap,
+	);
+	/** Half an arc's width where it crosses a tile's side, as a share of the tile. */
+	const halfAt = (x: number, y: number) => {
+		const share = Math.min(Math.max((land(x - box.minX, y - box.minY) - 0.5) * 2.4 + 0.5, 0), 1);
+		const swollen = lerp(FINEST_ARC / side, FATTEST_ARC, share);
+		return lerp(Math.min(lineWidth / side, 0.98), swollen, truchet.swell) / 2;
+	};
+	// Arcs that lap each other, across a tile or a hair past its side, are kept in shapes apart;
+	// see-through ones don't lap, or it would show.
+	const lap = lineOpacity < 1 ? 0 : 0.5 / side;
+	const lots = Array.from({ length: 4 }, () => ({ points: [] as TPoint[], edges: [] as TEdge[] }));
+	for (const { column, row, thrown } of cells) {
+		const isFalling = thrown.turn % 2 === 0;
+		for (const which of [0, 1]) {
+			const [right, low] = isFalling ? [which, which] : [1 - which, which];
+			const [toX, toY] = [right === 0 ? wide : -wide, low === 0 ? tall : -tall];
+			const [cx, cy] = [box.minX + (column + right) * wide, box.minY + (row + low) * tall];
+			const from = halfAt(cx + toX / 2, cy);
+			const to = halfAt(cx, cy + toY / 2);
+			const corners = [
+				[0.5 + from, -lap],
+				[-lap, 0.5 + to],
+				[-lap, 0.5 - to],
+				[0.5 - from, -lap],
+			].map(([x, y]) => makePoint([cx + x * toX, cy + y * toY]));
+			const [a, b, c, d] = corners.map(({ id }) => id);
+			const bend = (x: number, y: number): TVec => [
+				x * toX * QUARTER_REACH,
+				y * toY * QUARTER_REACH,
+			];
+			const lot = lots[(Math.abs(row + column) % 2) * 2 + which];
+			lot.points.push(...corners);
+			lot.edges.push(
+				makeEdge(a, b, bend(0, 0.5 + from), bend(0.5 + to, 0)),
+				makeEdge(b, c),
+				makeEdge(c, d, bend(0.5 - to, 0), bend(0, 0.5 - from)),
+				makeEdge(d, a),
+			);
+		}
+	}
+	const { paint } = patternStrokeOf(
+		options,
+		ownLinePaint(options, strokePaintOf(markColorsOf(colors), angle)),
+	);
+	const ends: TVec[] = [
+		[box.minX, box.minY],
+		[box.maxX, box.maxY],
+	];
+	return lots
+		.filter(({ edges }) => edges.length > 0)
+		.map(({ points, edges }) =>
+			newShapeOf({
+				name: "Truchet",
+				groupId,
+				// The box's corners, so the colors run across all of it alike in every shape.
+				points: [...points, ...ends.map((at) => makePoint(at))],
+				edges,
+				origin: middleOf(box),
+				fill: paint,
+				stroke: NO_STROKE,
+			} as Partial<TShape>),
+		);
+};
+
 /**
  * Truchet tiles: squares each holding two quarter arcs (or a diagonal, or a half filled) at
  * one of two turns, which join from tile to tile into winding lines. Orderly, the turns
@@ -1266,6 +1367,12 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 			}
 		});
 		return { shapes, groups: [group], startsDashesAtCorners: true };
+	}
+	if (options.truchet.swell > 0 && whyNoSwell(options) === null) {
+		return {
+			shapes: [...shapes, ...swollenArcs(options, group.id, cells, [across, down], wrap)],
+			groups: [group],
+		};
 	}
 	const drawn = { points: [...points.values()], edges };
 	if (!wrap) {
