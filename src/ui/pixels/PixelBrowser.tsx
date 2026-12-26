@@ -324,10 +324,6 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 
 			<Scenes query="" />
 
-			<Section title="3D blocks" id="pixel-browser.3d" summary={String(built.length)}>
-				<BlockTiles blocks={built} pixels={pixels} />
-			</Section>
-
 			{groups.map(({ id, name, blocks }, i) => (
 				<Section
 					key={id}
@@ -339,6 +335,15 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 					<BlockTiles blocks={blocks} pixels={pixels} />
 				</Section>
 			))}
+
+			<Section
+				title="3D blocks"
+				id="pixel-browser.3d"
+				summary={String(built.length)}
+				defaultOpen={false}
+			>
+				<BlockTiles blocks={built} pixels={pixels} />
+			</Section>
 		</>
 	);
 };
@@ -558,10 +563,10 @@ const Palettes = ({ query, pixels }: { query: string; pixels: TPixels }) => (
 
 const TABS: { value: TBrowserTab; label: string; icon: "shapes" | "brush" | "grid" | "palette" }[] =
 	[
-		{ value: "blocks", label: "Blocks", icon: "shapes" },
 		{ value: "brushes", label: "Brushes", icon: "brush" },
 		{ value: "textures", label: "Textures", icon: "grid" },
 		{ value: "palettes", label: "Palettes", icon: "palette" },
+		{ value: "blocks", label: "Blocks", icon: "shapes" },
 	];
 
 const SHOWN = { blocks: Blocks, brushes: Brushes, textures: Textures, palettes: Palettes };

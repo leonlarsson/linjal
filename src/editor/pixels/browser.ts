@@ -15,7 +15,7 @@ const KEY = `${APP_NAME.toLowerCase()}:pixel-browser`;
 /** The most kept of what was used lately. */
 const MOST_RECENT = 12;
 
-const BROWSER_TABS = ["blocks", "brushes", "textures", "palettes"] as const;
+const BROWSER_TABS = ["brushes", "textures", "palettes", "blocks"] as const;
 export type TBrowserTab = (typeof BROWSER_TABS)[number];
 
 interface IKept {
@@ -62,7 +62,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 	create<IPixelBrowser>()((set, get) => ({
 		isOpen: true,
 		width: BROWSER_WIDTHS.usual,
-		tab: "blocks",
+		tab: "brushes",
 		favorites: [],
 		recent: [],
 		...readKept(),
