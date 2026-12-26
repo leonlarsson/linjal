@@ -39,6 +39,8 @@ const TURNS: Record<TFacing, number> = { x: 0, y: 90, "-x": 180, "-y": 270 };
 export interface IModelLamp {
 	at: T3;
 	reach: number;
+	/** How far from there it is toward whoever looks, whichever way the model is turned. */
+	before?: T3;
 }
 
 const finishOf = ({ of, shade = 4, texture, look, glows, isBare }: IMade): IFinish => {
@@ -85,9 +87,8 @@ export class Model {
 	private from: T3 = [0, 0, 0];
 	private angle = 0;
 
-	constructor(seed = 1, turn = 0) {
+	constructor(seed = 1) {
 		this.random = seededRandom(seed);
-		this.angle = turn;
 	}
 
 	/** A number between two. */
@@ -276,11 +277,11 @@ export class Model {
 		);
 		// Its foot is in the ground.
 		planes.push(planeOf([0, 0, -1], this.put(at), finish));
-		this.solids.push({ kind: "loft", planes, points });
+		this.solids.push({ kind: "loft", planes, points, isLoose: true });
 	};
 
 	/** Light the block gives the picture. */
-	lamp = (at: T3, reach: number) => {
-		this.lamps.push({ at: this.put(at), reach });
+	lamp = (at: T3, reach: number, before?: T3) => {
+		this.lamps.push({ at: this.put(at), reach, before });
 	};
 }

@@ -62,7 +62,7 @@ export const buildBlocksWith = (build: TBlockBuilder | null) => {
 };
 
 /** Pictures are drawn again for several that come close together, not for each. */
-const GATHERS_FOR = 60;
+const GATHERS_FOR = 16;
 let isTelling = false;
 /** A block that a picture was drawn without has been built. */
 export const tellOfBuilt = () => {

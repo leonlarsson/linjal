@@ -43,6 +43,8 @@ export interface IPlane {
 interface IBounded {
 	/** Its corners: whatever holds them holds it. */
 	points: readonly T3[];
+	/** They're a box round it, and not its own. */
+	isLoose?: boolean;
 	/** What's taken out of it. */
 	cuts?: readonly TSolid[];
 }
@@ -127,6 +129,7 @@ export const ball = (at: T3, size: T3, finish: IFinish): IBall => ({
 	at,
 	size,
 	finish,
+	isLoose: true,
 	points: [-1, 1].flatMap((x) =>
 		[-1, 1].flatMap((y) =>
 			[-1, 1].map((z): T3 => [at[0] + x * size[0], at[1] + y * size[1], at[2] + z * size[2]]),

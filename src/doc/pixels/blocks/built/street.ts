@@ -415,7 +415,6 @@ export const LAMP_POST: IBlockRecipe = {
 		const tall = Number(values.height);
 		const made = madeOf(values.color, 4);
 		const isLit = values.lit === true;
-		const turn = Number(values.turn);
 		letItSnow(m, values, 0.8);
 		/** Its foot at `at`: glass between corner bars, under a hat with a knob. */
 		const lantern = (at: T3) =>
@@ -445,7 +444,7 @@ export const LAMP_POST: IBlockRecipe = {
 				m.ball({ at: [0, 0, 10.6], size: 0.9, ...made });
 				if (isLit) {
 					// Before the glass as we see it, whichever way the post is turned: inside, it'd be hidden.
-					m.within([0, 0, 4], -turn, () => m.lamp([5, 5, 0], Number(values.reach)));
+					m.lamp([0, 0, 4], Number(values.reach), [5, 5, 0]);
 				}
 			});
 		if (values.made === "arm") {

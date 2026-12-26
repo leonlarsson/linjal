@@ -1,4 +1,5 @@
 import { clamp, seededRandom } from "./field";
+import { keepLately } from "./keep";
 import { drawPart } from "./parts";
 import { MATERIALS, SHADES, type TMaterial } from "./ramps";
 import { filledPart, holds, inVersion, stirred, type TValues, valuesOf } from "./settings";
@@ -474,13 +475,22 @@ const flipped = (image: IBlockImage): IBlockImage => {
 	return made;
 };
 
-/** What a recipe is built of, and how far from above it's seen. */
+/** The models built lately, which any angle and tilt of them is seen from. */
+const models = keepLately<string, Model>(40_000);
+
+/** What a recipe is built of, and where it's seen from. */
 const builtOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions) => {
 	const shown = inVersion(recipe, version);
 	const values = valuesOf(shown, sets, seededRandom(stirred(seed)), seed);
-	const model = new Model(stirred(seed), Number(values.turn));
-	recipe.solid?.(model, values);
-	return { model, camera: recipe.camera, tilt: Number(values.tilt) };
+	const { turn, tilt, ...own } = values;
+	const key = `${recipe.id} ${seed} ${JSON.stringify(own)}`;
+	let model = models.get(key);
+	if (!model) {
+		model = new Model(stirred(seed));
+		recipe.solid?.(model, own);
+		models.set(key, model, model.solids.length);
+	}
+	return { model, camera: recipe.camera, tilt: Number(tilt), turn: Number(turn) };
 };
 
 const drawScenery = (
@@ -495,8 +505,8 @@ const drawScenery = (
 const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => {
 	const { scale = 1, version, isFlipped, isQuick } = options;
 	const { floats = false } = inVersion(recipe, version).recipe;
-	const { model, camera, tilt } = builtOf(recipe, options);
-	const image = photograph(model, { scale, floats, camera, tilt, isQuick });
+	const { model, ...view } = builtOf(recipe, options);
+	const image = photograph(model, { scale, floats, isQuick, ...view });
 	return isFlipped ? flipped(image) : image;
 };
 

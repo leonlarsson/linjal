@@ -1,9 +1,21 @@
 import type { IBlockImage } from "../block";
 import { clamp, ditherAt, noiseAt } from "../field";
+import { keepLately } from "../keep";
 import { MATERIALS, type TMaterial } from "../ramps";
-import { texelAt } from "../textures";
+import { type ITexel, type ITexture, texelAt } from "../textures";
+import { wayOf } from "../turnedBlock";
 
-import { CUT, cast, type ISeen, type IView, isHidden, viewFrom } from "./cast";
+import {
+	CUT,
+	cast,
+	type IPacked,
+	type ISeen,
+	type IView,
+	isHidden,
+	isHiddenAt,
+	packed,
+	viewFrom,
+} from "./cast";
 import type { IModelLamp, Model } from "./model";
 import type { IFinish, IPlane, TSolid } from "./shapes";
 import { add, dot, type T3, unit } from "./vector";
@@ -13,6 +25,9 @@ import { add, dot, type T3, unit } from "./vector";
  * one down, the cleanest a slanted line gets. Every pixel is several looks drawn together, and what comes
  * out is no color: what it's of, how light it lies in its corner, and which way it faces, as every block's
  * is, so palettes and lights work on it as on anything painted.
+ *
+ * A model that's turned stays where it is, and the camera and the sun go round it. So its solids and what
+ * each place sees of the sky are worked out once, and another angle costs two looks at it.
  */
 
 /** Where a model is looked at from. */
@@ -45,12 +60,14 @@ interface IShot {
 	camera?: TCameraId;
 	/** How far from above, in degrees; the camera's own unless given. */
 	tilt?: number;
+	/** How far the model is turned round, in degrees. */
+	turn?: number;
 	/** Drawn roughly, in a fraction of the time. */
 	isQuick?: boolean;
 }
 
 /** A camera looking so far from above. At its own tilt it's exactly itself, whose level edges run cleanest. */
-const cameraAt = (id: TCameraId, tilt?: number): ICamera => {
+const tilted = (id: TCameraId, tilt?: number): ICamera => {
 	const camera = CAMERAS[id];
 	const [x, y, z] = camera.toward;
 	if (tilt === undefined || Math.abs((Math.asin(z) * 180) / Math.PI - tilt) < 0.5) {
@@ -61,10 +78,27 @@ const cameraAt = (id: TCameraId, tilt?: number): ICamera => {
 	return { ...camera, toward: [x * out, y * out, Math.max(Math.sin(up), 0.02)] };
 };
 
-/** How many looks there are across a pixel, and how many of them must land for it to be there. */
-const FULL = { fine: 3, least: 4, skies: 1 };
+/** A way in the picture as it is on a model that's turned. */
+const onTurned = ([x, y, z]: T3, turn: number): T3 => {
+	const [cos, sin] = wayOf(turn);
+	return [x * cos + y * sin, y * cos - x * sin, z];
+};
+
+const cameraAt = (id: TCameraId, tilt?: number, turn = 0): ICamera => {
+	const camera = tilted(id, tilt);
+	return turn === 0
+		? camera
+		: {
+				...camera,
+				toward: onTurned(camera.toward, turn),
+				sun: onTurned(camera.sun, turn),
+			};
+};
+
+/** How many looks there are across a pixel, and how many of them must land for it to be there, and how fine the sun looks. */
+const FULL = { fine: 3, least: 4, skies: 1, sun: 1.3 };
 /** For one that's still being turned: a look a pixel, and one in so many of the sky's lights. */
-const QUICK: typeof FULL = { fine: 1, least: 1, skies: 4 };
+const QUICK: typeof FULL = { fine: 1, least: 1, skies: 4, sun: 0.8 };
 /** How much darker what the sun can't reach is, in shades. */
 const SHADOW = 1.5;
 const SKY_LIGHTS = 16;
@@ -82,53 +116,129 @@ const HOLLOW = 3.6;
 /** So little shadow on the ground is none, so it ends without an edge. */
 const FAINT = 0.55;
 
-const facesOf = (solid: TSolid, face: number): { plane?: IPlane; finish: IFinish; way: 1 | -1 } => {
+const faceOf = (solid: TSolid, face: number): { plane?: IPlane; finish: IFinish } => {
 	const cut = face >= CUT ? solid.cuts?.[Math.floor(face / CUT) - 1] : undefined;
 	const one = cut ?? solid;
 	const plane = one.kind === "loft" ? one.planes[face % CUT] : undefined;
 	return {
 		plane,
 		finish: plane?.finish ?? (one.kind === "ball" ? one.finish : { of: "stone", shade: 4 }),
-		// The inside of a hole faces into it.
-		way: cut ? -1 : 1,
 	};
 };
 
-const facingAt = (solid: TSolid, face: number, point: T3): T3 => {
-	const { plane, way } = facesOf(solid, face);
-	let n: T3 = plane?.n ?? [0, 0, 1];
-	if (plane?.round) {
-		const { from, axis } = plane.round;
-		const off = add(point, from, -1);
-		const out = unit(add(off, axis, -dot(off, axis)));
-		// As much up or down as the face itself, but turned smoothly round.
-		const rise = dot(plane.n, axis);
-		n = unit(add(add([0, 0, 0], out, Math.sqrt(1 - rise * rise)), axis, rise));
-	} else if (!plane) {
-		const cut = face >= CUT ? solid.cuts?.[Math.floor(face / CUT) - 1] : undefined;
-		const one = cut ?? solid;
-		if (one.kind === "ball") {
-			n = unit([
-				(point[0] - one.at[0]) / one.size[0] ** 2,
-				(point[1] - one.at[1]) / one.size[1] ** 2,
-				(point[2] - one.at[2]) / one.size[2] ** 2,
-			]);
-		}
+/** Which way the last place that was asked of faces. */
+const facing: [number, number, number] = [0, 0, 1];
+
+const faces = (x: number, y: number, z: number, way: 1 | -1) => {
+	const by = way / (Math.sqrt(x * x + y * y + z * z) || 1);
+	facing[0] = x * by;
+	facing[1] = y * by;
+	facing[2] = z * by;
+};
+
+const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number) => {
+	const cut = face >= CUT ? solid.cuts?.[Math.floor(face / CUT) - 1] : undefined;
+	const one = cut ?? solid;
+	// The inside of a hole faces into it.
+	const way = cut ? -1 : 1;
+	if (one.kind === "ball") {
+		const { at, size } = one;
+		faces((x - at[0]) / size[0] ** 2, (y - at[1]) / size[1] ** 2, (z - at[2]) / size[2] ** 2, way);
+		return;
 	}
-	return way === 1 ? n : [-n[0], -n[1], -n[2]];
+	const { n, round } = one.planes[face % CUT];
+	if (!round) {
+		faces(n[0], n[1], n[2], way);
+		return;
+	}
+	const { from, axis } = round;
+	const [a, b, c] = [x - from[0], y - from[1], z - from[2]];
+	const along = a * axis[0] + b * axis[1] + c * axis[2];
+	const [u, v, w] = [a - axis[0] * along, b - axis[1] * along, c - axis[2] * along];
+	// As much up or down as the face itself, but turned smoothly round.
+	const rise = dot(n, axis);
+	const by = Math.sqrt(1 - rise * rise) / (Math.sqrt(u * u + v * v + w * w) || 1);
+	faces(u * by + axis[0] * rise, v * by + axis[1] * rise, w * by + axis[2] * rise, way);
 };
 
 const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 
+/**
+ * The pixels of the textures that walls and roofs had lately, by pieces so many a side: turned a little,
+ * a model shows the same ones again.
+ */
+const PIECE = 64;
+const texels = keepLately<string, (ITexel | undefined)[]>(400 * PIECE * PIECE);
+const textureNames = new WeakMap<ITexture, number>();
+let named = 0;
+
+/** What gives the pixels of a texture that's of something, remembering the piece it was last asked in. */
+const readerOf = (texture: ITexture, of: TMaterial) => {
+	const name = textureNames.get(texture) ?? ++named;
+	textureNames.set(texture, name);
+	let [atX, atY] = [Number.NaN, Number.NaN];
+	let piece: (ITexel | undefined)[] = [];
+	return (x: number, y: number) => {
+		const [i, j] = [Math.floor(x / PIECE), Math.floor(y / PIECE)];
+		if (i !== atX || j !== atY) {
+			const key = `${name} ${of} ${i} ${j}`;
+			const known = texels.get(key);
+			piece = known ?? new Array(PIECE * PIECE);
+			if (!known) {
+				texels.set(key, piece, PIECE * PIECE);
+			}
+			[atX, atY] = [i, j];
+		}
+		const at = (y - j * PIECE) * PIECE + x - i * PIECE;
+		const texel = piece[at] ?? texelAt(texture, x, y, of);
+		piece[at] = texel;
+		return texel;
+	};
+};
+
+/** What a model is seen by from anywhere: its solids, and what each of the sky's lights sees of it. */
+interface IReady {
+	solids: IPacked;
+	/** By how fine, and by how many of the lights. */
+	skies: Map<string, readonly ISeen[]>;
+}
+const readied = new WeakMap<Model, IReady>();
+/** It's never built on once it has been seen. */
+const readyOf = (model: Model): IReady => {
+	const known = readied.get(model);
+	const ready = known ?? { solids: packed(model.solids), skies: new Map() };
+	readied.set(model, ready);
+	return ready;
+};
+/** How many sizes and finenesses of sky are kept of a model. */
+const MOST_SKIES = 4;
+
+const skiesOver = ({ solids, skies }: IReady, scale: number, every: number) => {
+	const key = `${scale} ${every}`;
+	const known = skies.get(key);
+	if (known) {
+		return known;
+	}
+	const made = SKY.filter((_, i) => i % every === 0).map((way) =>
+		cast(solids, viewFrom(way, 0.5 * scale, solids)),
+	);
+	if (skies.size >= MOST_SKIES) {
+		skies.clear();
+	}
+	skies.set(key, made);
+	return made;
+};
+
 /** How deep a place lies, by how much of the sky it faces it can't see: from 0 in the open to 1. */
-const depthOf = (skies: readonly ISeen[], lights: readonly T3[], point: T3, n: T3) => {
+const depthOf = (skies: readonly ISeen[], [x, y, z]: T3, [a, b, c]: T3) => {
 	let hidden = 0;
 	let asked = 0;
-	for (const [i, sky] of skies.entries()) {
-		const by = dot(n, lights[i] as T3);
+	for (const { view, depth } of skies) {
+		const { toward } = view;
+		const by = a * toward[0] + b * toward[1] + c * toward[2];
 		if (by > 0) {
 			asked += by;
-			hidden += isHidden(sky, point, 1.2) ? by : 0;
+			hidden += isHiddenAt(view, depth, x, y, z, 1.2) ? by : 0;
 		}
 	}
 	// A face that looks down sees none of the sky.
@@ -154,10 +264,10 @@ const isSnowedOn = (much: number, { point, n, u, v, depth }: IPlaceOnFace) =>
 const lampsOn = (lamps: readonly IModelLamp[], point: T3, n: T3) => {
 	let sum = 0;
 	for (const { at, reach } of lamps) {
-		const way = add(at, point, -1);
-		const far = Math.hypot(...way);
+		const [x, y, z] = [at[0] - point[0], at[1] - point[1], at[2] - point[2]];
+		const far = Math.sqrt(x * x + y * y + z * z);
 		if (far < reach) {
-			const facing = dot(n, way) / (far + 0.01);
+			const facing = (n[0] * x + n[1] * y + n[2] * z) / (far + 0.01);
 			sum += Math.max(facing + 0.15, 0) * (1 - far / reach) * 6;
 		}
 	}
@@ -168,8 +278,8 @@ const lampsOn = (lamps: readonly IModelLamp[], point: T3, n: T3) => {
 const groundShadow = (sun: ISeen, skies: readonly ISeen[], point: T3) => {
 	const lit = isHidden(sun, point, 0.5) ? SHADOW : 0;
 	let hidden = 0;
-	for (const sky of skies) {
-		hidden += isHidden(sky, point, 1) ? 1 : 0;
+	for (const { view, depth } of skies) {
+		hidden += isHiddenAt(view, depth, point[0], point[1], point[2], 1) ? 1 : 0;
 	}
 	return Math.max(lit + (hidden / skies.length) * 2 - FAINT, 0);
 };
@@ -202,9 +312,11 @@ const roomWithShadow = (
 	const soft = 16 * scale;
 	for (const { points } of solids) {
 		for (const point of points) {
-			const onGround = add(point, camera.sun, -point[2] / camera.sun[2]);
-			const x = dot(onGround, view.right) * camera.scale * scale;
-			const y = -dot(onGround, view.up) * camera.scale * scale;
+			// The shadow of it on the ground.
+			const by = point[2] / camera.sun[2];
+			const [a, b] = [point[0] - camera.sun[0] * by, point[1] - camera.sun[1] * by];
+			const x = (a * view.right[0] + b * view.right[1]) * camera.scale * scale;
+			const y = -(a * view.up[0] + b * view.up[1]) * camera.scale * scale;
 			room.left = Math.min(room.left, Math.floor(x - soft));
 			room.right = Math.max(room.right, Math.ceil(x + soft));
 			room.top = Math.min(room.top, Math.floor(y - soft));
@@ -216,12 +328,12 @@ const roomWithShadow = (
 
 /** How large a model is as a picture, without drawing it. */
 export const sizeOfPhotograph = (
-	{ solids }: Model,
-	{ scale = 1, camera = "corner", tilt }: IShot = {},
+	model: Model,
+	{ scale = 1, camera = "corner", tilt, turn }: IShot = {},
 ) => {
-	const { toward, scale: unitSize } = cameraAt(camera, tilt);
+	const { toward, scale: unitSize } = cameraAt(camera, tilt, turn);
 	const { left, top, right, bottom } = roomOfModel(
-		viewFrom(toward, unitSize * FULL.fine * scale, solids),
+		viewFrom(toward, unitSize * FULL.fine * scale, readyOf(model).solids),
 		FULL.fine,
 	);
 	return { width: right - left - 2, height: bottom - top - 2 };
@@ -266,14 +378,14 @@ const trimmed = (image: IBlockImage): IBlockImage => {
 	};
 };
 
-/** What each pixel of an image has that its lines go by: how near it is, and which way it faces. */
+/** What each pixel of an image has that its lines go by: how near it is, and how much it faces up. */
 interface IRelief {
 	near: Float32Array;
-	facing: Float32Array;
+	upward: Float32Array;
 }
 
 /** As someone would by hand: a dark line behind what stands in front, a light one along an upper edge. */
-const drawLines = (image: IBlockImage, { near, facing }: IRelief) => {
+const drawLines = (image: IBlockImage, { near, upward }: IRelief) => {
 	const { width, height } = image;
 	const shade = image.shade.slice();
 	for (let y = 0; y < height; y++) {
@@ -283,13 +395,10 @@ const drawLines = (image: IBlockImage, { near, facing }: IRelief) => {
 				continue;
 			}
 			let line = 0;
-			for (const [dx, dy] of [
-				[-1, 0],
-				[1, 0],
-				[0, -1],
-				[0, 1],
-			] as const) {
-				const [X, Y] = [x + dx, y + dy];
+			for (let side = 0; side < 4; side++) {
+				const dy = side < 2 ? 0 : side * 2 - 5;
+				const X = side < 2 ? x + side * 2 - 1 : x;
+				const Y = y + dy;
 				const from = Y * width + X;
 				if (X < 0 || Y < 0 || X >= width || Y >= height || (image.of[from] ?? -1) < 0) {
 					line = Math.min(line, -0.9);
@@ -299,7 +408,7 @@ const drawLines = (image: IBlockImage, { near, facing }: IRelief) => {
 				if (step > 3) {
 					line = Math.min(line, -1.3);
 				} else if (dy === 1 && step > -2) {
-					const turn = (facing[to * 3 + 2] ?? 0) - (facing[from * 3 + 2] ?? 0);
+					const turn = (upward[to] ?? 0) - (upward[from] ?? 0);
 					line = turn > 0.35 && line === 0 ? 0.9 : line;
 				}
 			}
@@ -317,23 +426,31 @@ export const photograph = (
 		floats = false,
 		camera: cameraId = "corner",
 		tilt,
+		turn = 0,
 		isQuick = false,
 	}: IShot & { floats?: boolean } = {},
 ): IBlockImage => {
-	const camera = cameraAt(cameraId, tilt);
+	const camera = cameraAt(cameraId, tilt, turn);
 	const { solids, snow } = model;
-	const { fine, least, skies: every } = isQuick ? QUICK : FULL;
-	const lights = SKY.filter((_, i) => i % every === 0);
-	const seen = cast(solids, viewFrom(camera.toward, camera.scale * fine * scale, solids));
-	const sun = cast(solids, viewFrom(camera.sun, 1.3 * scale, solids));
-	const skies = lights.map((way) => cast(solids, viewFrom(way, 0.5 * scale, solids)));
+	const { fine, least, skies: every, sun: sunFine } = isQuick ? QUICK : FULL;
+	const ready = readyOf(model);
+	const seen = cast(
+		ready.solids,
+		viewFrom(camera.toward, camera.scale * fine * scale, ready.solids),
+	);
+	const sun = cast(ready.solids, viewFrom(camera.sun, sunFine * scale, ready.solids));
+	const skies = skiesOver(ready, scale, every);
 	const { view } = seen;
 	const { left, top, right, bottom } = floats
 		? roomOfModel(view, fine)
 		: roomWithShadow(view, solids, scale, camera, fine);
 	const width = right - left;
 	const height = bottom - top;
-	const lamps = model.lamps.filter(({ at }) => !isHidden(seen, at, 2));
+	const allLamps = model.lamps.map(({ at, reach, before }) => ({
+		at: before ? add(at, onTurned(before, turn)) : at,
+		reach,
+	}));
+	const lamps = allLamps.filter(({ at }) => !isHidden(seen, at, 2));
 	const size = width * height;
 	const image: IBlockImage = {
 		width,
@@ -346,27 +463,36 @@ export const photograph = (
 		ny: new Float32Array(size),
 		glows: new Uint8Array(size),
 		darkens: floats ? undefined : new Float32Array(size),
-		lit: model.lamps.length > 0 ? new Float32Array(size) : undefined,
+		lit: allLamps.length > 0 ? new Float32Array(size) : undefined,
 		lamps: lamps.map(({ at, reach }) => ({
 			x: Math.round(dot(at, view.right) * camera.scale * scale) - left,
 			y: Math.round(-dot(at, view.up) * camera.scale * scale) - top,
 			reach: reach * scale,
 		})),
 	};
-	const placeSeen = (i: number, j: number, depth: number): T3 =>
-		add(
-			add(
-				add([0, 0, 0], view.right, (view.left + i + 0.5) / view.scale),
-				view.up,
-				-(view.top + j + 0.5) / view.scale,
-			),
-			view.toward,
-			depth,
-		);
+	const { right: r, up: h, toward: w } = view;
+	const placeSeen = (i: number, j: number, depth: number): T3 => {
+		const across = (view.left + i + 0.5) / view.scale;
+		const up = -(view.top + j + 0.5) / view.scale;
+		return [
+			r[0] * across + h[0] * up + w[0] * depth,
+			r[1] * across + h[1] * up + w[1] * depth,
+			r[2] * across + h[2] * up + w[2] * depth,
+		];
+	};
+	const readers = new Map<IFinish, ReturnType<typeof readerOf>>();
+	const readerFor = (finish: IFinish) => {
+		const known = readers.get(finish);
+		const reader = known ?? readerOf(finish.texture as ITexture, finish.of);
+		if (!known) {
+			readers.set(finish, reader);
+		}
+		return reader;
+	};
 	/** Which look of a pixel is its middle one, each way. */
 	const middle = Math.floor(fine / 2);
 	const near = new Float32Array(size).fill(-1e9);
-	const facing = new Float32Array(size * 3);
+	const upward = new Float32Array(size);
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const to = y * width + x;
@@ -382,18 +508,26 @@ export const photograph = (
 					continue;
 				}
 				const from = j * view.width + i;
-				const at = seen.solid[from] ?? -1;
-				const solid = solids[at];
-				if (!solid) {
+				const at = seen.solid[from];
+				if (at < 0) {
 					continue;
 				}
+				const solid = solids[at];
 				count++;
-				const depth = seen.depth[from] ?? 0;
+				const depth = seen.depth[from];
 				nearest = Math.max(nearest, depth);
-				const n = facingAt(solid, seen.face[from] ?? 0, placeSeen(i, j, depth));
-				nx += n[0];
-				ny += n[1];
-				nz += n[2];
+				const across = (view.left + i + 0.5) / view.scale;
+				const up = -(view.top + j + 0.5) / view.scale;
+				findFacing(
+					solid,
+					seen.face[from],
+					r[0] * across + h[0] * up + w[0] * depth,
+					r[1] * across + h[1] * up + w[1] * depth,
+					r[2] * across + h[2] * up + w[2] * depth,
+				);
+				nx += facing[0];
+				ny += facing[1];
+				nz += facing[2];
 				const away = Math.abs((k % fine) - middle) + Math.abs(Math.floor(k / fine) - middle);
 				if (away < bestAway) {
 					bestAway = away;
@@ -420,8 +554,9 @@ export const photograph = (
 				Math.floor(best / view.width),
 				seen.depth[best] ?? 0,
 			);
-			const { plane, finish } = facesOf(solid, face);
-			const n = facingAt(solid, face, point);
+			const { plane, finish } = faceOf(solid, face);
+			findFacing(solid, face, point[0], point[1], point[2]);
+			const n: T3 = [facing[0], facing[1], facing[2]];
 			const soft = unit([nx, ny, nz]);
 			const off = plane ? add(point, plane.from, -1) : point;
 			const u = plane
@@ -432,7 +567,7 @@ export const photograph = (
 			let glows = finish.glows === true;
 			let [tx, ty] = [0, 0];
 			if (finish.texture) {
-				const texel = texelAt(finish.texture, Math.floor(u) + 512, 512 - Math.floor(v), finish.of);
+				const texel = readerFor(finish)(Math.floor(u) + 512, 512 - Math.floor(v));
 				of = texel.of;
 				shade += texel.shade;
 				glows ||= texel.glows;
@@ -445,14 +580,14 @@ export const photograph = (
 				glows = own.glows ?? glows;
 			}
 			const clear = add(point, n, 0.9);
-			const depth = depthOf(skies, lights, clear, n);
+			const depth = depthOf(skies, clear, n);
 			if (snow && !finish.isBare && !glows && isSnowedOn(snow.much, { point, n, u, v, depth })) {
 				of = snow.of;
 				shade = snow.shade + (noiseAt(u * 0.25, v * 0.25, 93) - 0.5) * 0.8;
 			}
 			image.of[to] = placeOf.get(of) ?? 0;
 			near[to] = nearest;
-			facing.set(soft, to * 3);
+			upward[to] = soft[2];
 			if (glows) {
 				image.glows[to] = 1;
 				image.shade[to] = shade;
@@ -461,12 +596,12 @@ export const photograph = (
 			const isShadowed = dot(n, camera.sun) <= 0 || isHidden(sun, clear, 1);
 			image.shade[to] = shade - depth * HOLLOW - (isShadowed ? SHADOW : 0) + 0.8;
 			if (image.lit) {
-				image.lit[to] = lampsOn(model.lamps, point, soft) * (1 - depth * 0.5);
+				image.lit[to] = lampsOn(allLamps, point, soft) * (1 - depth * 0.5);
 			}
 			image.nx[to] = dot(soft, view.right) + tx;
 			image.ny[to] = -dot(soft, view.up) + ty;
 		}
 	}
-	drawLines(image, { near, facing });
+	drawLines(image, { near, upward });
 	return trimmed(image);
 };
