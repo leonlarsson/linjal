@@ -445,7 +445,7 @@ test("a whole group has an opacity, a blend and effects of its own", async ({ pa
 	await expect(panel.getByText("Symmetry", { exact: true })).toBeHidden();
 	await openTab(page, "Style");
 	await expect(panel.getByRole("switch", { name: "Stroke" })).toHaveCount(0);
-	await openTab(page, "Shape");
+	await openTab(page, "Group");
 	await panel.getByRole("button", { name: "Select shapes inside" }).click();
 	expect(await read(page, (s) => [s.selection.shapeIds.length, s.enteredGroupId !== null])).toEqual(
 		[2, true],
@@ -657,7 +657,7 @@ test("a group's settings take keyframes, show in the timeline, and go with the g
 	await expect(timeline.getByRole("button", { name: "Group 1" })).toBeVisible();
 	await expect(timeline.getByText("Opacity")).toBeVisible();
 	// Its rotation takes them as well; a setting without any is the group's own to change.
-	await openTab(page, "Shape");
+	await openTab(page, "Group");
 	await page.getByRole("button", { name: "Animate group rotation" }).click();
 	await act(page, (s) => s.setTime(1.5));
 	for (const [name, value] of [

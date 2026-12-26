@@ -63,6 +63,16 @@
 }
 
 /* Which of its settings: the open tab. */
+/* Gives way before the name does. */
+.inside {
+	flex: 0 100 auto;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .crumb {
 	display: flex;
 	flex: none;

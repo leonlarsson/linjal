@@ -2281,6 +2281,7 @@ export const Inspector = () => {
 		) : null;
 		const isOne = shapes.length === 1;
 		thing = {
+			inside: !group && whole ? whole.name : undefined,
 			kind: editing
 				? "Editing"
 				: group

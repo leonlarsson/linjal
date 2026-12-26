@@ -13,6 +13,8 @@ export interface IOwner {
 	kind: string;
 	name: string;
 	icon: TIconName;
+	/** The group it's in, when it's everything in one that was stepped into. */
+	inside?: string;
 	/** Renames it; without it the name is only said. */
 	onRename?: (name: string) => void;
 	/** What the rename box starts with, when that isn't the name as shown ("3 selected"). */
@@ -79,6 +81,8 @@ export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) =
 			) : (
 				<span className={styles.title}>{owner.name}</span>
 			)}
+
+			{!isRenaming && owner.inside && <span className={styles.inside}>In {owner.inside}</span>}
 
 			{!isRenaming && (
 				<span className={styles.crumb}>
