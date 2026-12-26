@@ -83,6 +83,17 @@ export const buildHere = (look: TBlockLook) => {
 	return image;
 };
 
+/** What a look that has to be built here first is known by; null for one that's here, or that's drawn at once. */
+export const keyIfUnbuilt = (look: TBlockLook) => {
+	const recipe = blockOf(look.block);
+	const key = recipe && isMadeByCode(recipe) ? builtKeyOf(look) : null;
+	return key === null || built.get(key) ? null : key;
+};
+
+/** Takes in a look that was built before, somewhere else, as if it was built here. */
+export const keepBuilt = (look: TBlockLook, image: IBlockImage) =>
+	built.set(builtKeyOf(look), image, image.width * image.height);
+
 /** The image of a block that's built; null while someone else is at it (`buildBlocksWith()`). */
 const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 	const key = builtKeyOf(look);

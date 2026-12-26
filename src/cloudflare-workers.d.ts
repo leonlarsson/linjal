@@ -5,6 +5,8 @@ declare module "cloudflare:workers" {
 	interface IRateLimit {
 		limit: (options: { key: string }) => Promise<{ success: boolean }>;
 	}
+	/** Lets something finish after the answer is sent. */
+	export const waitUntil: (work: Promise<unknown>) => void;
 	export const env: {
 		/** Documents shared by link (`/d/<id>`); missing where a deployment lacks the binding. */
 		USER_DOCS?: import("#/server/shares").IShareStore;

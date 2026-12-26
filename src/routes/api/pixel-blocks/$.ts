@@ -4,6 +4,7 @@ import { loadBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import { isPaletteOf } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { buildOnServer } from "#/server/keptBlocks";
 import {
 	MOST_ON_SHEET,
 	pixelsWithBlock,
@@ -38,6 +39,10 @@ const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: stri
 		return notThere(missing);
 	}
 	const looks = names.flatMap((name) => kit.versionOfName(name) ?? []);
+	await buildOnServer(
+		kit,
+		looks.map((look) => ({ ...look, seed: 1, size: 1, isFlipped: false, sets: {} })),
+	);
 	return pngAnswer(await pngOfBlocks(looks, kit, { paletteId, scale: 2, across: 640 }), 300);
 };
 
@@ -79,6 +84,7 @@ export const Route = createFileRoute("/api/pixel-blocks/$")({
 					);
 				}
 				const look = { block: card.block, version: card.version, seed };
+				await buildOnServer(kit, [{ ...look, size: 1, isFlipped: false, sets: {} }]);
 				const image = kit.imageOfPlaced({ ...look, size: 1, isFlipped: false, sets: {} });
 				if (!image) {
 					return jsonAnswer({ error: "That block draws nothing." }, 404);
