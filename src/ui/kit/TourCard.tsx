@@ -24,10 +24,12 @@ interface ITourCardProps {
 	stepCount: number;
 	/** What the step asks for was done: a green tick, and Next is the main thing to press. */
 	isDone: boolean;
+	/** The step asks for nothing, so there's nothing to skip: Next is the main thing to press at once. */
+	isOnlyTold?: boolean;
 	/** The controls it's about, as they are now: outlined while it shows. */
 	pointsAt: () => HTMLElement[];
-	/** Others its words name, outlined too; the card stays where it is. */
-	alsoOutlines?: () => HTMLElement[];
+	/** What its words name by now, outlined in their place; the card stays where it is. */
+	outlines?: () => HTMLElement[];
 	/**
 	 * Which side of them it's on: `beside` the panel they're in (the first of them says how high),
 	 * or `under` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
@@ -63,8 +65,9 @@ export const TourCard = ({
 	step,
 	stepCount,
 	isDone,
+	isOnlyTold = false,
 	pointsAt,
-	alsoOutlines,
+	outlines = pointsAt,
 	side,
 	howToReturn,
 	onNext,
@@ -75,7 +78,7 @@ export const TourCard = ({
 	useHotkey("Escape", onEnd, { target: card, meta: { name: "End the tour" } });
 	// What it's about is outlined: marked anew each time, since what's done may change what's there.
 	useEffect(() => {
-		const pointed = [...pointsAt(), ...(alsoOutlines?.() ?? [])];
+		const pointed = outlines();
 		for (const one of pointed) {
 			one.dataset.isPointedAt = "";
 		}
@@ -93,6 +96,22 @@ export const TourCard = ({
 			behavior: isCalm ? "auto" : "smooth",
 		});
 	}, [pointsAt, side]);
+	// Toasts rise over it where it's a strip along the bottom.
+	useLayoutEffect(() => {
+		const own = card.current;
+		if (!own || side !== "bottom") {
+			return;
+		}
+		const root = document.documentElement.style;
+		const sizes = new ResizeObserver(() =>
+			root.setProperty("--strip-height", `${own.offsetHeight}px`),
+		);
+		sizes.observe(own);
+		return () => {
+			sizes.disconnect();
+			root.removeProperty("--strip-height");
+		};
+	}, [side]);
 	useLayoutEffect(() => {
 		const follow = () => {
 			const [first] = pointsAt();
@@ -172,8 +191,8 @@ export const TourCard = ({
 			<div className={styles.foot}>
 				<span className={styles.count}>{`${step} of ${stepCount}`}</span>
 
-				<Button size="sm" variant={isDone ? "primary" : "secondary"} onClick={onNext}>
-					{step === stepCount ? "Done" : isDone ? "Next" : "Skip"}
+				<Button size="sm" variant={isDone || isOnlyTold ? "primary" : "secondary"} onClick={onNext}>
+					{step === stepCount ? "Done" : isDone || isOnlyTold ? "Next" : "Skip"}
 				</Button>
 			</div>
 		</section>

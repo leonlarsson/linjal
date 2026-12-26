@@ -1,5 +1,6 @@
 /* The kinds of pattern as pictures to pick from, by how they're made, four to a row. */
 .kinds {
+	--tour-room: 6px;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
@@ -174,6 +175,7 @@
 
 /* The sets, and under them in Simple the colours in use when they're no set's. */
 .setsColumn {
+	--tour-room: 3px;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
