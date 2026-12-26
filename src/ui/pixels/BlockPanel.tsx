@@ -252,6 +252,15 @@ export const BlockPanel = () => {
 	const values = kit && recipe ? kit.valuesOfPlaced(recipe, { ...first, sets }) : {};
 	const idle = kit && recipe ? kit.idleSettingsOf(recipe, first.version, sets) : new Set<string>();
 	const name = recipe?.name ?? first.block;
+	const turning = settings.find(({ setting }) => setting.kind === "choice" && setting.turnsIt);
+	const rotate = ({ setting }: { setting: TSetting }) => {
+		if (setting.kind === "choice") {
+			const { id, choices } = setting;
+			const at = choices.findIndex((choice) => choice.id === values[id]);
+			const next = choices[(at + 1) % choices.length].id;
+			changeLooks((look) => ({ sets: { ...look.sets, [id]: next } }));
+		}
+	};
 	return (
 		<>
 			<Section
@@ -335,6 +344,12 @@ export const BlockPanel = () => {
 				)}
 
 				<div className={styles.buttons}>
+					{turning && (
+						<Button size="sm" icon="rotateCw" onClick={() => rotate(turning)}>
+							Rotate
+						</Button>
+					)}
+
 					<Button size="sm" icon="dice" onClick={shuffleLooks}>
 						Shuffle
 					</Button>

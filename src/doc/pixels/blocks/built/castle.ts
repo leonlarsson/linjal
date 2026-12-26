@@ -364,11 +364,11 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 
 /** The sides worth looking at: its back is bare wall. */
 const VIEWS = [
-	{ id: "front", name: "The right" },
-	{ id: "front-middle", name: "The front" },
-	{ id: "front-left", name: "The left" },
-	{ id: "above-right", name: "Above, right" },
-	{ id: "above-left", name: "Above, left" },
+	{ id: "front", name: "Front right" },
+	{ id: "front-middle", name: "Front" },
+	{ id: "front-left", name: "Front left" },
+	{ id: "above-right", name: "Right, from above" },
+	{ id: "above-left", name: "Left, from above" },
 ] as const;
 
 export const FAIRY_CASTLE: IBlockRecipe = {
@@ -378,18 +378,19 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 	about:
 		"A pale castle seen from the ground, with a red gatehouse, slender towers and steep blue roofs.",
 	settings: [
-		{ id: "stone", name: "Stone", kind: "color", starts: "sand" },
-		{ id: "roof", name: "Roofs", kind: "color", starts: "cloth" },
-		{ id: "gate", name: "Gatehouse", kind: "color", starts: "brick" },
-		{ id: "metal", name: "Tips", kind: "color", starts: "light" },
 		{
 			id: "view",
-			name: "Seen from",
+			name: "Faces",
+			turnsIt: true,
 			kind: "choice",
 			starts: "front",
 			choices: VIEWS,
 			hint: "It's turned as a whole, and lit from the same side as before.",
 		},
+		{ id: "stone", name: "Stone", kind: "color", starts: "sand" },
+		{ id: "roof", name: "Roofs", kind: "color", starts: "cloth" },
+		{ id: "gate", name: "Gatehouse", kind: "color", starts: "brick" },
+		{ id: "metal", name: "Tips", kind: "color", starts: "light" },
 		{
 			id: "ground",
 			name: "Stands on",

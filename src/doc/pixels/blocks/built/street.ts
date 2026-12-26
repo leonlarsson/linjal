@@ -10,6 +10,7 @@ import { FIELDSTONE, letItSnow, madeOf, SNOW } from "./kit";
 const FACES: TSetting = {
 	id: "faces",
 	name: "Faces",
+	turnsIt: true,
 	kind: "choice",
 	choices: [
 		{ id: "right", name: "Down right" },

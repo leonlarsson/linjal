@@ -52,6 +52,8 @@ export type TSetting = { id: string; name: string; hint?: string } & (
 			starts: TOneOf;
 			/** `sets` is what choosing it makes the settings listed after this one start as: autumn's red leaves. */
 			choices: readonly { id: string; name: string; sets?: TSets }[];
+			/** Its choices are the block from one side after another: what Rotate goes through. */
+			turnsIt?: boolean;
 	  }
 	| /** A number is how often it's on. */ { kind: "switch"; starts: boolean | number }
 	| { kind: "number"; starts: TThrown; least: number; most: number; step?: number }
@@ -291,6 +293,7 @@ export const isMadeByCode = ({ solid, scenery }: IBlockRecipe) =>
 export const SIDE: TSetting = {
 	id: "side",
 	name: "Faces",
+	turnsIt: true,
 	hint: "It's built in the round, so it can be seen from every side.",
 	kind: "choice",
 	starts: "right",

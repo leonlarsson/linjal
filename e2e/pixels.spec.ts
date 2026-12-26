@@ -725,4 +725,15 @@ test("a building too large for the picture is placed as large as fits, and steps
 		return [areDrawable([other]), blockAt(other) !== null];
 	});
 	expect(isShown).toEqual([false, true]);
+
+	// It has sides to be seen from, one after another.
+	await page.keyboard.press("Escape");
+	await putAt(640, 480);
+	await page.getByRole("button", { name: "Rotate", exact: true }).click();
+	const views = await read(page, (s) =>
+		(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
+			((layer.blocks ?? []) as TPlacedBlock[]).map(({ sets }) => sets.view),
+		),
+	);
+	expect(views).toEqual([undefined, "front-middle"]);
 });
