@@ -17,7 +17,7 @@ import {
 	stepBlocks,
 	takeBlock,
 } from "#/editor/pixels/blocks";
-import { buildLooksAhead } from "#/editor/pixels/blocksAhead";
+import { buildLooksAhead, nextTurn } from "#/editor/pixels/blocksAhead";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
 import { useEditor } from "#/editor/store";
 
@@ -252,15 +252,8 @@ export const BlockPanel = () => {
 	const values = kit && recipe ? kit.valuesOfPlaced(recipe, { ...first, sets }) : {};
 	const idle = kit && recipe ? kit.idleSettingsOf(recipe, first.version, sets) : new Set<string>();
 	const name = recipe?.name ?? first.block;
-	const turning = settings.find(({ setting }) => setting.kind === "choice" && setting.turnsIt);
-	const rotate = ({ setting }: { setting: TSetting }) => {
-		if (setting.kind === "choice") {
-			const { id, choices } = setting;
-			const at = choices.findIndex((choice) => choice.id === values[id]);
-			const next = choices[(at + 1) % choices.length].id;
-			changeLooks((look) => ({ sets: { ...look.sets, [id]: next } }));
-		}
-	};
+	const turnFurther = () =>
+		changeLooks((look) => ({ sets: { ...look.sets, turn: nextTurn(Number(values.turn)) } }));
 	return (
 		<>
 			<Section
@@ -344,8 +337,8 @@ export const BlockPanel = () => {
 				)}
 
 				<div className={styles.buttons}>
-					{turning && (
-						<Button size="sm" icon="rotateCw" onClick={() => rotate(turning)}>
+					{recipe?.solid && (
+						<Button size="sm" icon="rotateCw" onClick={turnFurther}>
 							Rotate
 						</Button>
 					)}

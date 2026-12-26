@@ -46,7 +46,7 @@ export const bodyOf = ({ of, width, height, darkens }: IBlockImage): IPixelBox =
 
 /** Whether blocks can be drawn yet: until then nothing may take their picture in place of them. */
 export const areDrawable = (blocks: readonly TPlacedBlock[]) =>
-	blocks.every((placed) => (blocksHere()?.imageOfPlaced(placed) ?? null) !== null);
+	blocks.every((placed) => blocksHere()?.isReady(placed) === true);
 
 /** Draws a block over what's there, or what of it is in a box. */
 const drawBlockInto = (

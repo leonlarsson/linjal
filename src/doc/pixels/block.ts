@@ -52,8 +52,6 @@ export type TSetting = { id: string; name: string; hint?: string } & (
 			starts: TOneOf;
 			/** `sets` is what choosing it makes the settings listed after this one start as: autumn's red leaves. */
 			choices: readonly { id: string; name: string; sets?: TSets }[];
-			/** Its choices are the block from one side after another: what Rotate goes through. */
-			turnsIt?: boolean;
 	  }
 	| /** A number is how often it's on. */ { kind: "switch"; starts: boolean | number }
 	| { kind: "number"; starts: TThrown; least: number; most: number; step?: number }
@@ -275,12 +273,13 @@ export interface IBlockRecipe extends IBlockLook {
 	versions?: readonly IVersion[];
 	parts: readonly TPart[];
 	/**
-	 * In place of parts: what it's built of in the round, seen from above on a corner (`solid/`). Its
-	 * setting `side` (`SIDE`) turns it, and shadows, snow and what's behind what come by themselves.
+	 * In place of parts: what it's built of in the round, seen from above on a corner (`solid/`). Every one
+	 * can be turned and tilted (`viewOf()` in `settings.ts`), and shadows, snow and what's behind what come
+	 * by themselves.
 	 */
 	solid?: (model: Model, values: TValues) => void;
 	/** Where what's built is seen from; from above on its corner unless given. */
-	camera?: TCameraId | ((values: TValues) => TCameraId);
+	camera?: TCameraId;
 	/** In place of parts too: a piece of a landscape, as large as its settings say, painted by code (`scenery/`). */
 	scenery?: (values: TValues, options: { seed: number; scale: number }) => IBlockImage;
 }
@@ -288,23 +287,6 @@ export interface IBlockRecipe extends IBlockLook {
 /** Whether it's made by code and not of parts: such a one is large, stands still and is made by a worker. */
 export const isMadeByCode = ({ solid, scenery }: IBlockRecipe) =>
 	solid !== undefined || scenery !== undefined;
-
-/** Which way a built block faces, for its settings. */
-export const SIDE: TSetting = {
-	id: "side",
-	name: "Faces",
-	turnsIt: true,
-	hint: "It's built in the round, so it can be seen from every side.",
-	kind: "choice",
-	starts: "right",
-	choices: [
-		{ id: "right", name: "Front right" },
-		{ id: "left", name: "Front left" },
-		{ id: "back-left", name: "Back left" },
-		{ id: "back-right", name: "Back right" },
-	],
-};
-const TURNS: Readonly<Record<string, number>> = { left: 90, "back-left": 180, "back-right": 270 };
 
 export interface IBlockGroup {
 	id: string;
@@ -455,6 +437,8 @@ export interface IDrawOptions {
 	isFlipped?: boolean;
 	version?: string;
 	sets?: TSets;
+	/** Roughly, in a fraction of the time: only what's built has that. */
+	isQuick?: boolean;
 }
 
 const flipped = (image: IBlockImage): IBlockImage => {
@@ -490,14 +474,13 @@ const flipped = (image: IBlockImage): IBlockImage => {
 	return made;
 };
 
-/** What a recipe is built of, and where it's seen from. */
+/** What a recipe is built of, and how far from above it's seen. */
 const builtOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions) => {
 	const shown = inVersion(recipe, version);
 	const values = valuesOf(shown, sets, seededRandom(stirred(seed)), seed);
-	const model = new Model(stirred(seed), TURNS[String(values.side)] ?? 0);
+	const model = new Model(stirred(seed), Number(values.turn));
 	recipe.solid?.(model, values);
-	const { camera } = recipe;
-	return { model, camera: typeof camera === "function" ? camera(values) : camera };
+	return { model, camera: recipe.camera, tilt: Number(values.tilt) };
 };
 
 const drawScenery = (
@@ -510,21 +493,21 @@ const drawScenery = (
 };
 
 const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => {
-	const { scale = 1, version, isFlipped } = options;
+	const { scale = 1, version, isFlipped, isQuick } = options;
 	const { floats = false } = inVersion(recipe, version).recipe;
-	const { model, camera } = builtOf(recipe, options);
-	const image = photograph(model, { scale, floats, camera });
+	const { model, camera, tilt } = builtOf(recipe, options);
+	const image = photograph(model, { scale, floats, camera, tilt, isQuick });
 	return isFlipped ? flipped(image) : image;
 };
 
 /** Draws a block: the same recipe, seed, scale and time always give the same pixels. */
 export const drawBlock = (
 	recipe: IBlockRecipe,
-	{ seed = 1, scale = 1, time = 0, isFlipped = false, version, sets }: IDrawOptions,
+	{ seed = 1, scale = 1, time = 0, isFlipped = false, version, sets, isQuick }: IDrawOptions,
 	recipeOf: (id: string) => IBlockRecipe | undefined,
 ): IBlockImage => {
 	if (recipe.solid) {
-		return drawBuilt(recipe, { seed, scale, isFlipped, version, sets });
+		return drawBuilt(recipe, { seed, scale, isFlipped, version, sets, isQuick });
 	}
 	const scenery = drawScenery(recipe, { seed, scale, isFlipped, version, sets });
 	if (scenery) {
@@ -629,8 +612,8 @@ export const sizeOfBlock = (
 	recipeOf: (id: string) => IBlockRecipe | undefined,
 ): Pick<IBlockImage, "width" | "height"> => {
 	if (recipe.solid) {
-		const { model, camera } = builtOf(recipe, options);
-		return sizeOfPhotograph(model, { scale: options.scale, camera });
+		const { model, ...view } = builtOf(recipe, options);
+		return sizeOfPhotograph(model, { scale: options.scale, ...view });
 	}
 	const { width, height } = drawBlock(recipe, options, recipeOf);
 	return { width, height };

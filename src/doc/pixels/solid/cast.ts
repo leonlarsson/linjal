@@ -29,6 +29,25 @@ export interface ISeen {
 export const NOWHERE = -1e9;
 export const CUT = 1024;
 
+/** How far a solid reaches one way and the other along a direction. A round one's is known without its corners. */
+const spanOf = (solid: TSolid, way: T3): readonly [number, number] => {
+	if (solid.kind === "ball") {
+		const { at, size } = solid;
+		const middle = dot(at, way);
+		const reach = Math.sqrt(
+			(size[0] * way[0]) ** 2 + (size[1] * way[1]) ** 2 + (size[2] * way[2]) ** 2,
+		);
+		return [middle - reach, middle + reach];
+	}
+	let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+	for (const point of solid.points) {
+		const at = dot(point, way);
+		least = Math.min(least, at);
+		most = Math.max(most, at);
+	}
+	return [least, most];
+};
+
 /** The view from somewhere that holds every solid, and a sample more all round. */
 export const viewFrom = (toward: T3, scale: number, solids: readonly TSolid[]): IView => {
 	const right = Math.abs(toward[2]) > 0.999 ? ([1, 0, 0] as const) : unit(cross([0, 0, 1], toward));
@@ -39,14 +58,13 @@ export const viewFrom = (toward: T3, scale: number, solids: readonly TSolid[]): 
 		Number.NEGATIVE_INFINITY,
 		Number.NEGATIVE_INFINITY,
 	];
-	for (const { points } of solids) {
-		for (const point of points) {
-			const [x, y] = [dot(point, right) * scale, -dot(point, up) * scale];
-			left = Math.min(left, x);
-			end = Math.max(end, x);
-			top = Math.min(top, y);
-			bottom = Math.max(bottom, y);
-		}
+	for (const solid of solids) {
+		const across = spanOf(solid, right);
+		const upward = spanOf(solid, up);
+		left = Math.min(left, across[0] * scale);
+		end = Math.max(end, across[1] * scale);
+		top = Math.min(top, -upward[1] * scale);
+		bottom = Math.max(bottom, -upward[0] * scale);
 	}
 	left = Math.floor(left) - 1;
 	top = Math.floor(top) - 1;
@@ -168,30 +186,25 @@ export const cast = (solids: readonly TSolid[], view: IView): ISeen => {
 	const solid = new Int32Array(width * height).fill(-1);
 	const face = new Int32Array(width * height);
 	// The nearest first: what stands behind it is then passed over without a sum.
-	const nearest = solids.map(({ points }) =>
-		points.reduce((most, point) => Math.max(most, dot(point, view.toward)), NOWHERE),
-	);
+	const nearest = solids.map((solid) => spanOf(solid, view.toward)[1]);
 	const order = solids.map((_, at) => at).sort((a, b) => (nearest[b] ?? 0) - (nearest[a] ?? 0));
 	for (const at of order) {
 		const one = solids[at] as TSolid;
 		const most = nearest[at] ?? 0;
 		const own = metBy(one, view);
 		const cuts = (one.cuts ?? []).map((cut) => ({ cut, by: metBy(cut, view) }));
-		let [fromX, toX, fromY, toY] = [width, -1, height, -1];
-		const xs: number[] = [];
-		const ys: number[] = [];
-		for (const point of one.points) {
-			const x = dot(point, right) * scale - left;
-			const y = -dot(point, up) * scale - top;
-			xs.push(x);
-			ys.push(y);
-			fromX = Math.min(fromX, Math.floor(x - 0.5));
-			toX = Math.max(toX, Math.ceil(x));
-			fromY = Math.min(fromY, Math.floor(y - 0.5));
-			toY = Math.max(toY, Math.ceil(y));
-		}
+		const across = spanOf(one, right);
+		const upward = spanOf(one, up);
+		const fromX = Math.floor(across[0] * scale - left - 0.5);
+		const toX = Math.ceil(across[1] * scale - left);
+		const fromY = Math.floor(-upward[1] * scale - top - 0.5);
+		const toY = Math.ceil(-upward[0] * scale - top);
 		const isNarrowed =
-			one.kind === "loft" && xs.length <= MOST_CORNERS && (toX - fromX) * (toY - fromY) > LARGE;
+			one.kind === "loft" &&
+			one.points.length <= MOST_CORNERS &&
+			(toX - fromX) * (toY - fromY) > LARGE;
+		const xs = isNarrowed ? one.points.map((point) => dot(point, right) * scale - left) : [];
+		const ys = isNarrowed ? one.points.map((point) => -dot(point, up) * scale - top) : [];
 		for (let j = Math.max(fromY, 0); j <= Math.min(toY, height - 1); j++) {
 			const y = (top + j + 0.5) / scale;
 			let [first, last] = [fromX, toX];

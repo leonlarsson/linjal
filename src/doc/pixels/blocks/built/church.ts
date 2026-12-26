@@ -1,4 +1,4 @@
-import { type IBlockRecipe, SIDE } from "../../block";
+import type { IBlockRecipe } from "../../block";
 import type { TValues } from "../../settings";
 import type { IMade, Model, TFacing } from "../../solid/model";
 import type { T3 } from "../../solid/vector";
@@ -302,7 +302,6 @@ export const CHURCH: IBlockRecipe = {
 	about:
 		"A stone church seen from above on its corner, with a steep slate roof, colored windows lit from inside, buttresses and tall spires.",
 	settings: [
-		SIDE,
 		{ id: "towers", name: "Towers", kind: "number", starts: 2, least: 0, most: 2, step: 1 },
 		{ id: "bays", name: "Windows along it", kind: "number", starts: 5, least: 2, most: 7, step: 1 },
 		{ id: "hasWing", name: "Side wing", kind: "switch", starts: true },

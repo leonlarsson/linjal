@@ -78,7 +78,7 @@ const tower = (
 		m.post({ radius, height, ...made });
 		m.post({ radius: radius + 0.9, height: 1.6, at: [0, 0, height * 0.52], ...trim });
 		for (const up of windows) {
-			for (const angle of [238, 292, 340]) {
+			for (const angle of [50, 110, 170, 238, 292, 340]) {
 				m.within([0, 0, 0], angle, () =>
 					windowAt(m, dress, [radius * 0.985, 0, up], [Math.min(radius * 0.32, 3), 5.4]),
 				);
@@ -134,7 +134,7 @@ interface IWing {
 	made?: IMade;
 }
 
-/** A long house whose ridge runs along the front, with a stepped gable at its end. */
+/** A long house whose ridge runs along the front, the same before and behind, with a stepped gable at each end. */
 const wing = (
 	m: Model,
 	dress: IDress,
@@ -145,7 +145,7 @@ const wing = (
 		const { trim, roof } = dress;
 		m.box({ size: [long, deep, tall], ...made });
 		m.roof({ at: [0, 0, tall], size: [long + 1, deep + 5, ridge], thick: 1.6, ...roof });
-		m.facing(["-y"], () => {
+		m.facing(["-y", "y"], () => {
 			const out = deep / 2;
 			for (const up of rows) {
 				m.box({ at: [out + 0.3, 0, up - 5], size: [1.2, long, 1], ...trim, shade: 4.6 });
@@ -173,7 +173,7 @@ const wing = (
 				});
 			}
 		});
-		m.facing(["x"], () => {
+		m.facing(["x", "-x"], () => {
 			const end = long / 2;
 			const steps = Math.max(Math.round(ridge / 5), 3);
 			for (let i = 0; i < steps; i++) {
@@ -204,7 +204,7 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 		const { gate, trim, roof } = dress;
 		m.box({ size: [36, 26, 36], ...gate });
 		m.roof({ at: [0, 0, 36], size: [37, 30, 15], thick: 1.4, ...roof });
-		m.facing(["-y"], () => {
+		m.facing(["-y", "y"], () => {
 			const out = 13;
 			m.box({ at: [out + 0.4, 0, 19], size: [1.4, 36, 1.6], ...trim });
 			m.box({ at: [out + 0.6, 0, 34], size: [2, 36, 2.4], ...trim });
@@ -233,7 +233,7 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 				shade: 0.4,
 			});
 		});
-		m.facing(["x"], () => {
+		m.facing(["x", "-x"], () => {
 			for (const along of [-5, 5]) {
 				windowAt(m, dress, [18, along, 23.5], [2.8, 6.4]);
 			}
@@ -260,8 +260,8 @@ const HILL = [
 const HILL_SIZE = [386, 178] as const;
 const HILL_AT = [-8, 10] as const;
 
-/** Where the hill's front is, so far along and so high. */
-const onHill = (x: number, up: number): T3 => {
+/** Where the hill's front is, so far along and so high; or its back, for 1. */
+const onHill = (x: number, up: number, side: -1 | 1 = -1): T3 => {
 	const at = Math.max(
 		HILL.findIndex(([, height]) => height >= up),
 		1,
@@ -270,7 +270,7 @@ const onHill = (x: number, up: number): T3 => {
 	const share = wide + ((narrow - wide) * (up - low)) / (high - low);
 	const [halfX, halfY] = [(HILL_SIZE[0] / 2) * share, (HILL_SIZE[1] / 2) * share];
 	const along = Math.min(Math.abs(x - HILL_AT[0]) / halfX, 1);
-	return [x, HILL_AT[1] - halfY * (1 - along ** 4) ** 0.25, up];
+	return [x, HILL_AT[1] + side * halfY * (1 - along ** 4) ** 0.25, up];
 };
 
 /** The way up: from the gate over the level ground, then slanting down to the hill's left foot. */
@@ -312,11 +312,18 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		road.some((at) => Math.hypot(at[0] - x, (at[1] - y) * 0.7, at[2] - z) < room);
 
 	// Rock breaks through where the slope is steepest, a few pieces to each place.
-	for (const x of [-62, 30, 92, 148]) {
+	for (const [x, side] of [
+		[-62, -1],
+		[30, -1],
+		[92, -1],
+		[148, -1],
+		[-90, 1],
+		[64, 1],
+	] as const) {
 		for (let i = 0; i < 4; i++) {
-			const at = onHill(x + (i - 1.5) * 9 + m.between(-3, 3), m.between(-34, -22));
+			const at = onHill(x + (i - 1.5) * 9 + m.between(-3, 3), m.between(-34, -22), side);
 			m.boulder({
-				at: [at[0], at[1] + 5, at[2] - 5],
+				at: [at[0], at[1] - side * 5, at[2] - 5],
 				size: [m.between(11, 18), 14, m.between(12, 24)],
 				of: "stone",
 				shade: 4 + m.between(-0.5, 0.4),
@@ -338,15 +345,16 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		}
 	}
 	// Firs, thickest at both ends and low on the slope, so the walls stay clear.
-	for (let i = 0; i < 64; i++) {
+	for (let i = 0; i < 112; i++) {
 		const x = m.between(-190, 174);
 		const isEnd = Math.abs(x - HILL_AT[0]) > 146;
-		const at = isEnd ? onHill(x, -14) : onHill(x, m.between(-38, -12));
+		const side = i < 64 ? -1 : 1;
+		const at = isEnd ? onHill(x, -14, side) : onHill(x, m.between(-38, -12), side);
 		const tall = isEnd ? m.between(30, 44) : m.between(18, 27);
 		if (isByRoad(at, 13)) {
 			continue;
 		}
-		m.within([at[0], isEnd ? at[1] + m.between(4, 40) : at[1] + 1, at[2] - 2], 0, () => {
+		m.within([at[0], at[1] - side * (isEnd ? m.between(4, 40) : 1), at[2] - 2], 0, () => {
 			// Dark within, or one sees through its few branches.
 			m.post({
 				at: [0, 0, tall * 0.1],
@@ -362,15 +370,6 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 	}
 };
 
-/** The sides worth looking at: its back is bare wall. */
-const VIEWS = [
-	{ id: "front", name: "Front right" },
-	{ id: "front-middle", name: "Front" },
-	{ id: "front-left", name: "Front left" },
-	{ id: "above-right", name: "Right, from above" },
-	{ id: "above-left", name: "Left, from above" },
-] as const;
-
 export const FAIRY_CASTLE: IBlockRecipe = {
 	id: "fairy-castle",
 	name: "Fairy-tale castle",
@@ -378,15 +377,6 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 	about:
 		"A pale castle seen from the ground, with a red gatehouse, slender towers and steep blue roofs.",
 	settings: [
-		{
-			id: "view",
-			name: "Faces",
-			turnsIt: true,
-			kind: "choice",
-			starts: "front",
-			choices: VIEWS,
-			hint: "It's turned as a whole, and lit from the same side as before.",
-		},
 		{ id: "stone", name: "Stone", kind: "color", starts: "sand" },
 		{ id: "roof", name: "Roofs", kind: "color", starts: "cloth" },
 		{ id: "gate", name: "Gatehouse", kind: "color", starts: "brick" },
@@ -407,7 +397,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		SNOW,
 	],
 	parts: [],
-	camera: ({ view }) => VIEWS.find(({ id }) => id === view)?.id ?? "front",
+	camera: "front",
 	floats: true,
 	solid: (m, values) => {
 		const { stone, roof, gate, metal, lit } = values;
@@ -440,6 +430,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			[112, -21],
 			[112, 21],
 			[20, -21],
+			[20, 21],
 		] as const) {
 			tower(m, dress, [x, y, 0], { radius: 5.8, height: 94, cone: 30, windows: [22, 48, 72] });
 		}
@@ -479,7 +470,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			for (const up of [24, 48, 70]) {
 				m.box({ at: [0, 0, up], size: [26.6, 26.6, 1.6], ...dress.trim });
 			}
-			m.facing(["-y", "x"], () => {
+			m.facing(["-y", "x", "y", "-x"], () => {
 				for (const up of [12, 32, 55]) {
 					windowAt(m, dress, [12.5, -4.6, up], [2.8, 7]);
 					windowAt(m, dress, [12.5, 4.6, up], [2.8, 7]);
@@ -498,6 +489,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 				[14, -14],
 				[-14, -14],
 				[14, 14],
+				[-14, 14],
 			] as const) {
 				tower(m, dress, [x, y, 74], { radius: 3, height: 20, cone: 14 });
 			}

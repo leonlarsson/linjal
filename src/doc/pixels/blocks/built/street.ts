@@ -1,4 +1,4 @@
-import type { IBlockRecipe, TSetting } from "../../block";
+import type { IBlockRecipe } from "../../block";
 import type { TValues } from "../../settings";
 import type { IMade, Model } from "../../solid/model";
 import type { T3 } from "../../solid/vector";
@@ -6,27 +6,6 @@ import type { T3 } from "../../solid/vector";
 import { FIELDSTONE, letItSnow, madeOf, SNOW } from "./kit";
 
 /** What stands and walks between the houses: people, fences and lamp posts, as large as the doors say. */
-
-const FACES: TSetting = {
-	id: "faces",
-	name: "Faces",
-	turnsIt: true,
-	kind: "choice",
-	choices: [
-		{ id: "right", name: "Down right" },
-		{ id: "left", name: "Down left" },
-		{ id: "away-right", name: "Up right" },
-		{ id: "away-left", name: "Up left" },
-	],
-	starts: "left",
-};
-/** How far something that faces along x is turned for each. */
-const TURNED: Readonly<Record<string, number>> = {
-	left: 0,
-	right: 90,
-	"away-right": 180,
-	"away-left": 270,
-};
 
 /** What's worn on a head whose middle is at the origin, so large. */
 const HATS: Readonly<Record<string, (m: Model, size: number, made: IMade) => void>> = {
@@ -158,7 +137,6 @@ export const PASSER_BY: IBlockRecipe = {
 	tags: "person people villager man woman child guard walker isometric",
 	about: "Someone out in the street, in a coat or a robe, standing or on their way.",
 	settings: [
-		FACES,
 		{ id: "height", name: "Height", kind: "number", starts: [16, 18], least: 9, most: 40, step: 1 },
 		{ id: "walks", name: "Walking", kind: "switch", starts: 0.6 },
 		{
@@ -245,7 +223,7 @@ export const PASSER_BY: IBlockRecipe = {
 	],
 	parts: [],
 	solid: (m, values) => {
-		m.within([0, 0, 0], TURNED[String(values.faces)] ?? 0, () => figure(m, values));
+		figure(m, values);
 	},
 };
 
@@ -391,7 +369,6 @@ export const LAMP_POST: IBlockRecipe = {
 	tags: "lamp lantern light street night iron isometric",
 	about: "A lantern on a post, with a ring of light on the ground round it at night.",
 	settings: [
-		FACES,
 		{ id: "height", name: "Height", kind: "number", starts: 34, least: 16, most: 70, step: 1 },
 		{
 			id: "made",
@@ -438,7 +415,7 @@ export const LAMP_POST: IBlockRecipe = {
 		const tall = Number(values.height);
 		const made = madeOf(values.color, 4);
 		const isLit = values.lit === true;
-		const turn = TURNED[String(values.faces)] ?? 0;
+		const turn = Number(values.turn);
 		letItSnow(m, values, 0.8);
 		/** Its foot at `at`: glass between corner bars, under a hat with a knob. */
 		const lantern = (at: T3) =>
@@ -471,33 +448,31 @@ export const LAMP_POST: IBlockRecipe = {
 					m.within([0, 0, 4], -turn, () => m.lamp([5, 5, 0], Number(values.reach)));
 				}
 			});
-		m.within([0, 0, 0], turn, () => {
-			if (values.made === "arm") {
-				m.box({ size: [2.8, 2.8, tall], ...made });
-				m.beam({ from: [-1, 0, tall - 3], to: [10, 0, tall - 3], thick: 2, ...made });
-				m.beam({ from: [0, 0, tall - 11], to: [7, 0, tall - 3], thick: 1.5, ...made });
-				m.beam({ from: [8.4, 0, tall - 4], to: [8.4, 0, tall - 7], thick: 0.8, ...made });
-				lantern([8.4, 0, tall - 17]);
-				return;
-			}
-			m.post({ radius: 3, top: 2.2, height: 2, sides: 8, ...made });
-			m.post({ at: [0, 0, 2], radius: 1.9, top: 1.3, height: 5, sides: 8, ...made });
-			m.post({ at: [0, 0, 7], radius: 1, height: tall - 7, ...made });
-			m.post({ at: [0, 0, tall * 0.62], radius: 1.7, height: 1.2, ...made });
-			const lamps: T3[] =
-				values.made === "twin"
-					? [
-							[0, 7, tall - 1],
-							[0, -7, tall - 1],
-						]
-					: [[0, 0, tall]];
-			if (values.made === "twin") {
-				m.beam({ from: [0, -7, tall - 2], to: [0, 7, tall - 2], thick: 1.6, ...made });
-				m.ball({ at: [0, 0, tall + 1], size: 1.8, ...made });
-			}
-			for (const at of lamps) {
-				lantern(at);
-			}
-		});
+		if (values.made === "arm") {
+			m.box({ size: [2.8, 2.8, tall], ...made });
+			m.beam({ from: [-1, 0, tall - 3], to: [10, 0, tall - 3], thick: 2, ...made });
+			m.beam({ from: [0, 0, tall - 11], to: [7, 0, tall - 3], thick: 1.5, ...made });
+			m.beam({ from: [8.4, 0, tall - 4], to: [8.4, 0, tall - 7], thick: 0.8, ...made });
+			lantern([8.4, 0, tall - 17]);
+			return;
+		}
+		m.post({ radius: 3, top: 2.2, height: 2, sides: 8, ...made });
+		m.post({ at: [0, 0, 2], radius: 1.9, top: 1.3, height: 5, sides: 8, ...made });
+		m.post({ at: [0, 0, 7], radius: 1, height: tall - 7, ...made });
+		m.post({ at: [0, 0, tall * 0.62], radius: 1.7, height: 1.2, ...made });
+		const lamps: T3[] =
+			values.made === "twin"
+				? [
+						[0, 7, tall - 1],
+						[0, -7, tall - 1],
+					]
+				: [[0, 0, tall]];
+		if (values.made === "twin") {
+			m.beam({ from: [0, -7, tall - 2], to: [0, 7, tall - 2], thick: 1.6, ...made });
+			m.ball({ at: [0, 0, tall + 1], size: 1.8, ...made });
+		}
+		for (const at of lamps) {
+			lantern(at);
+		}
 	},
 };

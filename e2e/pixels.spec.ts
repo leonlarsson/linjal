@@ -732,8 +732,8 @@ test("a building too large for the picture is placed as large as fits, and steps
 	await page.getByRole("button", { name: "Rotate", exact: true }).click();
 	const views = await read(page, (s) =>
 		(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
-			((layer.blocks ?? []) as TPlacedBlock[]).map(({ sets }) => sets.view),
+			((layer.blocks ?? []) as TPlacedBlock[]).map(({ sets }) => sets.turn),
 		),
 	);
-	expect(views).toEqual([undefined, "front-middle"]);
+	expect(views).toEqual([undefined, 90]);
 });

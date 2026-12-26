@@ -16,7 +16,10 @@ const stills = new Map<string, boolean>();
 export type TBlockLook = Pick<
 	TPlacedBlock,
 	"block" | "version" | "seed" | "size" | "isFlipped" | "sets"
->;
+> & {
+	/** Drawn roughly, while it's still being changed; only what's built has that. */
+	isQuick?: boolean;
+};
 
 const isSameImage = (one: IBlockImage, other: IBlockImage) =>
 	one.width === other.width &&
@@ -29,7 +32,7 @@ const keyOf = ({ block, version, seed, size, isFlipped, sets }: TBlockLook) =>
 
 /** A block drawn here and now, however long that takes; null for one there's none of here. */
 export const drawLook = (
-	{ block, version, seed, size, isFlipped, sets }: TBlockLook,
+	{ block, version, seed, size, isFlipped, sets, isQuick }: TBlockLook,
 	time = 0,
 ): IBlockImage | null => {
 	const recipe = blockOf(block);
@@ -37,7 +40,7 @@ export const drawLook = (
 		(recipe &&
 			drawBlock(
 				recipe,
-				{ seed, scale: size, isFlipped, version, sets: sets as TSets, time },
+				{ seed, scale: size, isFlipped, version, sets: sets as TSets, time, isQuick },
 				blockOf,
 			)) ??
 		null
@@ -86,10 +89,10 @@ const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 	if (!build) {
 		return keep(drawLook(look));
 	}
-	const { block, version, seed, size, isFlipped, sets } = look;
+	const { block, version, seed, size, isFlipped, sets, isQuick } = look;
 	building.set(
 		key,
-		build({ block, version, seed, size, isFlipped, sets }).then(
+		build({ block, version, seed, size, isFlipped, sets, isQuick }).then(
 			(image) => {
 				if (keep(image)) {
 					building.delete(key);
@@ -157,24 +160,86 @@ export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null 
 
 /** What each placed block that's built was last seen as, by its id. */
 const lastSeen = keepLately<string, { block: string; image: IBlockImage }>(4_000_000);
+/** The looks each is having built, by its id: how many, and when the one it shows was asked for. */
+const comingFor = new Map<string, { quick: number; full: number; shown: number }>();
+/** How many at a time: a few quick ones follow a slider, and a true one once it rests. */
+const MOST_COMING = { quick: 2, full: 1 };
+let asked = 0;
+/** From how many pixels a block is worth drawing roughly first. */
+const SLOW_FROM = 12_000;
+
+const isBuilt = (look: TBlockLook) => built.get(builtKeyOf(look)) ?? null;
 
 /**
- * A placed block to look at. While its new look is being built it stands there as it last was, so a
- * setting that's changed never leaves a hole; what makes a file waits for the new one (`whenBuilt()`).
+ * Has a look of a placed block built, and stands it there when it's done, unless a newer one is there by
+ * then. With enough on their way it isn't begun: the next draw asks for whatever is wanted by then.
+ */
+const askFor = (id: string, look: TBlockLook) => {
+	const key = builtKeyOf(look);
+	const coming = comingFor.get(id) ?? { quick: 0, full: 0, shown: 0 };
+	const kind = look.isQuick ? "quick" : "full";
+	if (building.has(key) || coming[kind] >= MOST_COMING[kind]) {
+		return;
+	}
+	comingFor.set(id, coming);
+	coming[kind] += 1;
+	asked += 1;
+	const order = asked;
+	imageOfBuilt(look);
+	void building.get(key)?.then(() => {
+		coming[kind] -= 1;
+		const image = built.get(key);
+		if (image && order > coming.shown) {
+			coming.shown = order;
+			lastSeen.set(id, { block: look.block, image }, image.width * image.height);
+		}
+		if (coming.quick + coming.full === 0) {
+			comingFor.delete(id);
+		}
+	});
+};
+
+/**
+ * A placed block to look at. While its new look is being built it stands there as it last was, a large
+ * one soon drawn roughly in its new look, so a setting that's changed never leaves a hole and one that's
+ * dragged is followed. What makes a file waits for the true one (`whenBuilt()`).
  */
 export const imageToShow = (placed: TPlacedBlock, time = 0): IBlockImage | null => {
 	const { id, block } = placed;
-	const image = imageOfPlaced(placed, time);
+	const recipe = blockOf(block);
 	const last = lastSeen.get(id);
-	if (!image) {
-		return last?.block === block ? last.image : null;
+	if (!recipe || !isMadeByCode(recipe) || !builderHere() || last?.block !== block) {
+		const image = imageOfPlaced(placed, time);
+		if (image && recipe && isMadeByCode(recipe)) {
+			lastSeen.set(id, { block, image }, image.width * image.height);
+		}
+		return image;
 	}
-	const recipe = image !== last?.image && blockOf(block);
-	if (recipe && isMadeByCode(recipe)) {
-		lastSeen.set(id, { block, image }, image.width * image.height);
+	const seen = (image: IBlockImage) => {
+		if (image !== last.image) {
+			lastSeen.set(id, { block, image }, image.width * image.height);
+		}
+		return image;
+	};
+	if (isReady(placed)) {
+		return seen(imageOfPlaced(placed) ?? last.image);
 	}
-	return image;
+	const quick = { ...placed, isQuick: true };
+	const rough = isBuilt(quick);
+	const isSlow = recipe.solid !== undefined && last.image.width * last.image.height > SLOW_FROM;
+	askFor(id, rough || !isSlow ? placed : quick);
+	return rough ? seen(rough) : last.image;
 };
+
+const isStanding = ({ block }: TBlockLook) => {
+	const recipe = blockOf(block);
+	return recipe !== undefined && isMadeByCode(recipe);
+};
+
+/** Whether a placed block is there as it should be, and not one that stands in for it. */
+export const isReady = (placed: TBlockLook) =>
+	imagesOfPlaced.has(placed) ||
+	(isStanding(placed) && builderHere() ? isBuilt(placed) !== null : imageOfPlaced(placed) !== null);
 
 /** Has a look built before it's asked for; for a block that isn't built there's nothing to wait for. */
 export const buildAhead = async (look: TBlockLook) => {

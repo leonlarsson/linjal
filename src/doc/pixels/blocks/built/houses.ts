@@ -1,4 +1,4 @@
-import { type IBlockRecipe, SIDE, type TSetting } from "../../block";
+import type { IBlockRecipe, TSetting } from "../../block";
 import type { IMade, Model } from "../../solid/model";
 import type { T3 } from "../../solid/vector";
 
@@ -98,7 +98,6 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 	about:
 		"A village house seen from above on its corner, stone below and plaster between dark beams above, with a steep roof and a smoking chimney.",
 	settings: [
-		SIDE,
 		{
 			id: "length",
 			name: "Length",
@@ -296,7 +295,6 @@ export const SMITHY: IBlockRecipe = {
 	about:
 		"An open workshop of posts under a hipped roof, with a glowing forge, an anvil and a chimney.",
 	settings: [
-		SIDE,
 		{ id: "stone", name: "Stone", kind: "color", starts: "stone" },
 		{ id: "beams", name: "Beams", kind: "color", starts: "wood-2" },
 		ROOFING,

@@ -24,12 +24,6 @@ interface ICamera {
 	sun: T3;
 }
 
-const fromFront = (toward: T3): ICamera => ({
-	toward: unit(toward),
-	scale: 1.09,
-	sun: unit([0.8, -0.42, 0.5]),
-});
-
 export const CAMERAS = {
 	/** From above on its corner: down by 30 degrees, and a unit along a level edge is a pixel to the side. */
 	corner: {
@@ -41,17 +35,36 @@ export const CAMERAS = {
 	 * From the ground some way off, a little to the right: x runs to the right and what faces "-y" is in
 	 * front. The sun is low, for a building in a landscape.
 	 */
-	front: fromFront([0.42, -1, 0.17]),
-	"front-middle": fromFront([0, -1, 0.17]),
-	"front-left": fromFront([-0.9, -1, 0.3]),
-	"above-right": fromFront([0.5, -1, 1.1]),
-	"above-left": fromFront([-0.5, -1, 1.1]),
+	front: { toward: unit([0.42, -1, 0.17]), scale: 1.09, sun: unit([0.8, -0.42, 0.5]) },
 } satisfies Record<string, ICamera>;
 export type TCameraId = keyof typeof CAMERAS;
 
+/** What's seen, how large and from where. */
+interface IShot {
+	scale?: number;
+	camera?: TCameraId;
+	/** How far from above, in degrees; the camera's own unless given. */
+	tilt?: number;
+	/** Drawn roughly, in a fraction of the time. */
+	isQuick?: boolean;
+}
+
+/** A camera looking so far from above. At its own tilt it's exactly itself, whose level edges run cleanest. */
+const cameraAt = (id: TCameraId, tilt?: number): ICamera => {
+	const camera = CAMERAS[id];
+	const [x, y, z] = camera.toward;
+	if (tilt === undefined || Math.abs((Math.asin(z) * 180) / Math.PI - tilt) < 0.5) {
+		return camera;
+	}
+	const up = (tilt * Math.PI) / 180;
+	const out = Math.cos(up) / Math.hypot(x, y);
+	return { ...camera, toward: [x * out, y * out, Math.max(Math.sin(up), 0.02)] };
+};
+
 /** How many looks there are across a pixel, and how many of them must land for it to be there. */
-const FINE = 3;
-const LEAST = 4;
+const FULL = { fine: 3, least: 4, skies: 1 };
+/** For one that's still being turned: a look a pixel, and one in so many of the sky's lights. */
+const QUICK: typeof FULL = { fine: 1, least: 1, skies: 4 };
 /** How much darker what the sun can't reach is, in shades. */
 const SHADOW = 1.5;
 const SKY_LIGHTS = 16;
@@ -108,11 +121,11 @@ const facingAt = (solid: TSolid, face: number, point: T3): T3 => {
 const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 
 /** How deep a place lies, by how much of the sky it faces it can't see: from 0 in the open to 1. */
-const depthOf = (skies: readonly ISeen[], point: T3, n: T3) => {
+const depthOf = (skies: readonly ISeen[], lights: readonly T3[], point: T3, n: T3) => {
 	let hidden = 0;
 	let asked = 0;
 	for (const [i, sky] of skies.entries()) {
-		const by = dot(n, SKY[i] as T3);
+		const by = dot(n, lights[i] as T3);
 		if (by > 0) {
 			asked += by;
 			hidden += isHidden(sky, point, 1.2) ? by : 0;
@@ -170,11 +183,11 @@ interface IRoom {
 }
 
 /** What the model itself takes of the picture. */
-const roomOfModel = ({ left, top, width, height }: IView): IRoom => ({
-	left: Math.floor(left / FINE) - 1,
-	top: Math.floor(top / FINE) - 1,
-	right: Math.ceil((left + width) / FINE) + 1,
-	bottom: Math.ceil((top + height) / FINE) + 1,
+const roomOfModel = ({ left, top, width, height }: IView, fine: number): IRoom => ({
+	left: Math.floor(left / fine) - 1,
+	top: Math.floor(top / fine) - 1,
+	right: Math.ceil((left + width) / fine) + 1,
+	bottom: Math.ceil((top + height) / fine) + 1,
 });
 
 /** That and the ground its shadow falls on. */
@@ -183,8 +196,9 @@ const roomWithShadow = (
 	solids: readonly TSolid[],
 	scale: number,
 	camera: ICamera,
+	fine: number,
 ): IRoom => {
-	const room = roomOfModel(view);
+	const room = roomOfModel(view, fine);
 	const soft = 16 * scale;
 	for (const { points } of solids) {
 		for (const point of points) {
@@ -203,11 +217,12 @@ const roomWithShadow = (
 /** How large a model is as a picture, without drawing it. */
 export const sizeOfPhotograph = (
 	{ solids }: Model,
-	{ scale = 1, camera = "corner" }: { scale?: number; camera?: TCameraId } = {},
+	{ scale = 1, camera = "corner", tilt }: IShot = {},
 ) => {
-	const { toward, scale: unitSize } = CAMERAS[camera];
+	const { toward, scale: unitSize } = cameraAt(camera, tilt);
 	const { left, top, right, bottom } = roomOfModel(
-		viewFrom(toward, unitSize * FINE * scale, solids),
+		viewFrom(toward, unitSize * FULL.fine * scale, solids),
+		FULL.fine,
 	);
 	return { width: right - left - 2, height: bottom - top - 2 };
 };
@@ -301,17 +316,21 @@ export const photograph = (
 		scale = 1,
 		floats = false,
 		camera: cameraId = "corner",
-	}: { scale?: number; floats?: boolean; camera?: TCameraId } = {},
+		tilt,
+		isQuick = false,
+	}: IShot & { floats?: boolean } = {},
 ): IBlockImage => {
-	const camera = CAMERAS[cameraId];
+	const camera = cameraAt(cameraId, tilt);
 	const { solids, snow } = model;
-	const seen = cast(solids, viewFrom(camera.toward, camera.scale * FINE * scale, solids));
+	const { fine, least, skies: every } = isQuick ? QUICK : FULL;
+	const lights = SKY.filter((_, i) => i % every === 0);
+	const seen = cast(solids, viewFrom(camera.toward, camera.scale * fine * scale, solids));
 	const sun = cast(solids, viewFrom(camera.sun, 1.3 * scale, solids));
-	const skies = SKY.map((way) => cast(solids, viewFrom(way, 0.5 * scale, solids)));
+	const skies = lights.map((way) => cast(solids, viewFrom(way, 0.5 * scale, solids)));
 	const { view } = seen;
 	const { left, top, right, bottom } = floats
-		? roomOfModel(view)
-		: roomWithShadow(view, solids, scale, camera);
+		? roomOfModel(view, fine)
+		: roomWithShadow(view, solids, scale, camera, fine);
 	const width = right - left;
 	const height = bottom - top;
 	const lamps = model.lamps.filter(({ at }) => !isHidden(seen, at, 2));
@@ -344,6 +363,8 @@ export const photograph = (
 			view.toward,
 			depth,
 		);
+	/** Which look of a pixel is its middle one, each way. */
+	const middle = Math.floor(fine / 2);
 	const near = new Float32Array(size).fill(-1e9);
 	const facing = new Float32Array(size * 3);
 	for (let y = 0; y < height; y++) {
@@ -354,9 +375,9 @@ export const photograph = (
 			let best = -1;
 			let bestAway = 99;
 			let [nx, ny, nz] = [0, 0, 0];
-			for (let k = 0; k < FINE * FINE; k++) {
-				const i = (left + x) * FINE + (k % FINE) - view.left;
-				const j = (top + y) * FINE + Math.floor(k / FINE) - view.top;
+			for (let k = 0; k < fine * fine; k++) {
+				const i = (left + x) * fine + (k % fine) - view.left;
+				const j = (top + y) * fine + Math.floor(k / fine) - view.top;
 				if (i < 0 || j < 0 || i >= view.width || j >= view.height) {
 					continue;
 				}
@@ -373,18 +394,18 @@ export const photograph = (
 				nx += n[0];
 				ny += n[1];
 				nz += n[2];
-				const away = Math.abs((k % FINE) - 1) + Math.abs(Math.floor(k / FINE) - 1);
+				const away = Math.abs((k % fine) - middle) + Math.abs(Math.floor(k / fine) - middle);
 				if (away < bestAway) {
 					bestAway = away;
 					best = from;
 				}
 			}
-			if (count < LEAST) {
+			if (count < least) {
 				if (image.darkens && count === 0) {
 					// Where the look through this pixel meets the ground.
 					const p = placeSeen(
-						(left + x) * FINE + 1 - view.left,
-						(top + y) * FINE + 1 - view.top,
+						(left + x) * fine + middle - view.left,
+						(top + y) * fine + middle - view.top,
 						0,
 					);
 					const ground = add(p, view.toward, -p[2] / view.toward[2]);
@@ -424,7 +445,7 @@ export const photograph = (
 				glows = own.glows ?? glows;
 			}
 			const clear = add(point, n, 0.9);
-			const depth = depthOf(skies, clear, n);
+			const depth = depthOf(skies, lights, clear, n);
 			if (snow && !finish.isBare && !glows && isSnowedOn(snow.much, { point, n, u, v, depth })) {
 				of = snow.of;
 				shade = snow.shade + (noiseAt(u * 0.25, v * 0.25, 93) - 0.5) * 0.8;

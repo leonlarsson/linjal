@@ -273,6 +273,33 @@ const broughtWith = (brought: IBrought, setting: TSetting, value: unknown, start
 		: { ...brought, changed: { ...brought.changed, ...sets } };
 };
 
+/** How far from above each camera looks, in degrees: what the tilt of what it sees starts as. */
+const TILTS = { corner: 30, front: 9 };
+
+/** The two settings everything that's built in the round has: which way it's turned, and how far from above it's seen. */
+const viewOf = ({ camera = "corner" }: IBlockRecipe): readonly TSetting[] => [
+	{
+		id: "turn",
+		name: "Angle",
+		kind: "number",
+		starts: 0,
+		least: 0,
+		most: 355,
+		step: 5,
+		hint: "Which way it's turned, in degrees. Its light and shadow are worked out again.",
+	},
+	{
+		id: "tilt",
+		name: "Tilt",
+		kind: "number",
+		starts: TILTS[camera],
+		least: 0,
+		most: 80,
+		step: 1,
+		hint: "How far from above it's seen, in degrees. Blocks look right side by side when it's the same.",
+	},
+];
+
 const listed = new WeakMap<IBlockRecipe, readonly TSetting[]>();
 /** Everything that can be set about a recipe. Its picks are settings too, called by their own names. */
 export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
@@ -283,6 +310,7 @@ export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
 	const { picks = {}, settings = [], parts, versions } = recipe;
 	const text = JSON.stringify([parts, versions]);
 	const made = [
+		...(recipe.solid ? viewOf(recipe) : []),
 		...Object.entries(picks)
 			.filter(([id]) => !settings.some((setting) => setting.id === id))
 			.map(([id, starts]): TSetting => {

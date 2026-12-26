@@ -36,8 +36,8 @@ describe("a model", () => {
 
 describe("what's built", () => {
 	it("is another picture from each of its sides, the same one each time", () => {
-		const prints = ["right", "left", "back-left", "back-right", "right"].map((side) =>
-			stirred(1, Array.from(drawn("smithy", { sets: { side } }).of).join()),
+		const prints = [0, 90, 180, 270, 0].map((turn) =>
+			stirred(1, Array.from(drawn("smithy", { sets: { turn } }).of).join()),
 		);
 		expect(new Set(prints).size).toBe(4);
 		expect(prints[4]).toBe(prints[0]);
@@ -53,7 +53,11 @@ describe("what's built", () => {
 	it("shows all its settings, and each of them does something", () => {
 		const recipe = blockOf("timber-house") as IBlockRecipe;
 		const settings = settingsOf(recipe);
-		expect(settings.map(({ id }) => id)).toEqual(recipe.settings?.map(({ id }) => id));
+		expect(settings.map(({ id }) => id)).toEqual([
+			"turn",
+			"tilt",
+			...(recipe.settings ?? []).map(({ id }) => id),
+		]);
 		const printOf = (sets: IDrawOptions["sets"]) => {
 			const { of, shade, darkens } = drawn("timber-house", { scale: 0.5, sets });
 			return stirred(1, [of, shade, darkens ?? []].map((one) => Array.from(one).join()).join());

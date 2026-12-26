@@ -6,6 +6,9 @@ const RESTS_FOR = 250;
 /** The most made for one block: a building takes up to a second and a few megabytes. */
 const MOST = 12;
 
+/** A quarter further round, from wherever it is: the four sides whose edges run cleanest. */
+export const nextTurn = (turn: number) => ((Math.floor(turn / 90) + 1) * 90) % 360;
+
 /** The looks one click away: the other choices and switches of a block, and it flipped. */
 const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
 	const recipe = kit.blockOf(look.block);
@@ -31,7 +34,10 @@ const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
 		}
 		return setting.kind === "switch" ? [withSet(setting.id, !now)] : [];
 	});
-	return [...looks, { ...look, isFlipped: !look.isFlipped }].slice(0, MOST);
+	const turned = recipe.solid
+		? [{ ...look, sets: { ...look.sets, turn: nextTurn(Number(values.turn)) } }]
+		: [];
+	return [...turned, ...looks, { ...look, isFlipped: !look.isFlipped }].slice(0, MOST);
 };
 
 /**

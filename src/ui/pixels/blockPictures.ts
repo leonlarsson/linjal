@@ -1,6 +1,7 @@
 import type { TBlockLook } from "#/doc/pixels/blockKit";
+import { blocksHere } from "#/doc/pixels/blockLoader";
 import { drawPixels, pictureUrl } from "#/doc/pixels/draw";
-import { areDrawable, blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
+import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
 import {
 	newBlockLayer,
 	newPixels,
@@ -33,7 +34,7 @@ export const pictureOfBlock = (
 		return known;
 	}
 	const placed: TPlacedBlock = { ...look, id: "one", x: 0, y: 0 };
-	const at = areDrawable([placed]) ? blockAt(placed) : null;
+	const at = blocksHere()?.imageOfPlaced(placed) ? blockAt(placed) : null;
 	let picture: IBlockPicture | null = null;
 	if (at) {
 		const { left, top, right, bottom } = bodyOf(at.image);
