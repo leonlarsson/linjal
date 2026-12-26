@@ -90,6 +90,10 @@ export const newCanvas = (
 	const options = { ...given };
 	const { width, height } = paint;
 	const seen = new Uint8Array(width * height);
+	// Where the ink in hand is already: a wide brush comes to most of its pixels at every dab. A place
+	// has one ink the whole stroke, unless it's mirrored there.
+	const inked = new Uint8Array(width * height);
+	const remembersInk = options.mirror === "none" && !options.wraps;
 	const texture = options.texture ? textureOf(options.texture) : undefined;
 	const places = new Map(colorIds.map((id, i) => [id, i]));
 	let changed: IPixelBox | null = null;
@@ -129,6 +133,7 @@ export const newCanvas = (
 	const put: ICanvas["put"] = (x, y, of, shade, nx = 0, ny = 0, isFixed = false) => {
 		const place = places.get(of) ?? 0;
 		each(x, y, (i, fx, fy) => {
+			inked[i] = 0;
 			paint.of[i] = place;
 			paint.shade[i] = clamp(Math.round(shade * SHADE_PARTS), -128, 127);
 			paint.nx[i] = clamp(Math.round(nx * fx * FACING_PARTS), -127, 127);
@@ -143,13 +148,21 @@ export const newCanvas = (
 		random: seededRandom(options.seed),
 		put,
 		ink: (x, y) => {
+			const X = Math.round(x);
+			const Y = Math.round(y);
+			const i = Y * width + X;
+			const isInside = X >= 0 && Y >= 0 && X < width && Y < height;
+			if (remembersInk && (!isInside || inked[i])) {
+				return;
+			}
 			if (texture) {
-				const X = Math.round(x);
-				const Y = Math.round(y);
 				const texel = texelAt(texture, X + 512, Y + 512);
 				put(X, Y, texel.of, 4 + texel.shade, texel.nx * 0.7, texel.ny * 0.7 - 0.1, texel.glows);
 			} else {
-				put(x, y, options.of, options.shade, 0, 0, !options.isLit);
+				put(X, Y, options.of, options.shade, 0, 0, !options.isLit);
+			}
+			if (isInside) {
+				inked[i] = 1;
 			}
 		},
 		shift: (x, y, by) =>
@@ -162,6 +175,7 @@ export const newCanvas = (
 			}),
 		clear: (x, y) =>
 			each(x, y, (i) => {
+				inked[i] = 0;
 				paint.of[i] = -1;
 			}),
 		at: (x, y) => {
@@ -206,6 +220,7 @@ export const newCanvas = (
 			const was = [of[i], shade[i], nx[i], ny[i], isFixed[i]];
 			return () => {
 				touch(i);
+				inked[i] = 0;
 				[of[i], shade[i], nx[i], ny[i], isFixed[i]] = was;
 			};
 		},

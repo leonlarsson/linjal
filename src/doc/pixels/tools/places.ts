@@ -19,26 +19,47 @@ export const inDisc = (size: number, visit: (x: number, y: number, out: number) 
 	}
 };
 
-/** Every pixel of a brush's tip, from the one it's held at, and how far out each is: 1 is its edge. */
-export const visitTip = (
-	{ size, shape }: Pick<IBrushTip, "size" | "shape">,
-	visit: (x: number, y: number, out: number) => void,
-) => {
+type TTip = Pick<IBrushTip, "size" | "shape">;
+type TTipSpot = readonly [x: number, y: number, out: number];
+
+const spotsOfTip = ({ size, shape }: TTip): TTipSpot[] => {
+	const spots: TTipSpot[] = [];
 	if (shape === "round") {
 		inDisc(size, (x, y, out) => {
 			// Three wide and round is a plus: with its corners it would be the square one.
 			if (size !== 3 || !x || !y) {
-				visit(x, y, out);
+				spots.push([x, y, out]);
 			}
 		});
-		return;
+		return spots;
 	}
 	const start = -Math.floor(size / 2);
 	const o = size % 2 ? 0 : 0.5;
 	for (let y = start; y < start + size; y++) {
 		for (let x = start; x < start + size; x++) {
-			visit(x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5));
+			spots.push([x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5)]);
 		}
+	}
+	return spots;
+};
+
+/** The tips used last, since a stroke has the same one, or a pen's few, at every dab. */
+const knownTips = new Map<string, TTipSpot[]>();
+const MOST_KNOWN_TIPS = 8;
+
+/** Every pixel of a brush's tip, from the one it's held at, and how far out each is: 1 is its edge. */
+export const visitTip = (tip: TTip, visit: (x: number, y: number, out: number) => void) => {
+	const key = `${tip.shape} ${tip.size}`;
+	let spots = knownTips.get(key);
+	if (!spots) {
+		spots = spotsOfTip(tip);
+		if (knownTips.size >= MOST_KNOWN_TIPS) {
+			knownTips.clear();
+		}
+		knownTips.set(key, spots);
+	}
+	for (const [x, y, out] of spots) {
+		visit(x, y, out);
 	}
 };
 
@@ -72,25 +93,45 @@ export const alongLine = (
 	}
 };
 
+/**
+ * Everything joined to a place, each pixel once. `leadsTo` says whether one goes on from a color to the
+ * place beside it. Places wait as single numbers: a large picture has a million of them.
+ */
+const flood = (
+	canvas: ICanvas,
+	x: number,
+	y: number,
+	visit: (x: number, y: number) => void,
+	leadsTo: (from: number, x: number, y: number) => boolean,
+) => {
+	const { width } = canvas;
+	const left: number[] = [];
+	const goTo = (from: number, u: number, v: number) => {
+		if (leadsTo(from, u, v) && canvas.isFirst(u, v)) {
+			visit(u, v);
+			left.push(v * width + u);
+		}
+	};
+	goTo(canvas.at(x, y), x, y);
+	for (let i = left.pop(); i !== undefined; i = left.pop()) {
+		const u = i % width;
+		const v = (i - u) / width;
+		const from = canvas.at(u, v);
+		goTo(from, u + 1, v);
+		goTo(from, u - 1, v);
+		goTo(from, u, v + 1);
+		goTo(from, u, v - 1);
+	}
+};
+
 /** What's joined to a place and the same as it. */
 export const alike = (
 	canvas: ICanvas,
 	x: number,
 	y: number,
 	visit: (x: number, y: number) => void,
-	isAlike?: (x: number, y: number) => boolean,
-) => {
-	const value = canvas.at(x, y);
-	const same = isAlike ?? ((u: number, v: number) => canvas.at(u, v) === value);
-	const left: TSpot[] = [[x, y]];
-	while (left.length > 0) {
-		const [u, v] = left.pop() ?? [0, 0];
-		if (same(u, v) && canvas.isFirst(u, v)) {
-			visit(u, v);
-			left.push([u + 1, v], [u - 1, v], [u, v + 1], [u, v - 1]);
-		}
-	}
-};
+	isAlike: (x: number, y: number) => boolean = (u, v) => canvas.at(u, v) === canvas.at(x, y),
+) => flood(canvas, x, y, visit, (_, u, v) => isAlike(u, v));
 
 /** What's joined to a place in small steps: the same material, no more than a shade from one pixel to the next, so a dithered sky is one and a dark line still stops it. */
 export const joined = (
@@ -98,24 +139,14 @@ export const joined = (
 	x: number,
 	y: number,
 	visit: (x: number, y: number) => void,
-) => {
-	const left: (readonly [number, number, number])[] = [[x, y, canvas.at(x, y)]];
-	while (left.length > 0) {
-		const [u, v, from] = left.pop() ?? [0, 0, -1];
+) =>
+	flood(canvas, x, y, visit, (from, u, v) => {
 		const value = canvas.at(u, v);
-		if (
-			(value < 0
-				? value === from
-				: from >= 0 &&
-					Math.floor(value / SHADES) === Math.floor(from / SHADES) &&
-					Math.abs(value - from) <= 1) &&
-			canvas.isFirst(u, v)
-		) {
-			visit(u, v);
-			left.push([u + 1, v, value], [u - 1, v, value], [u, v + 1, value], [u, v - 1, value]);
+		if (value < 0 || from < 0) {
+			return value === from;
 		}
-	}
-};
+		return Math.floor(value / SHADES) === Math.floor(from / SHADES) && Math.abs(value - from) <= 1;
+	});
 
 export const boxBetween = ([ax, ay]: TSpot, [bx, by]: TSpot) => ({
 	x: (ax + bx) / 2,
