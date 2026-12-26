@@ -140,3 +140,10 @@
 		max-width: calc(100vw - 60px);
 	}
 }
+
+/* No wider than its column, so a long name is cut short like any other tile's. */
+.withTip {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+}

@@ -166,7 +166,7 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 		>
 			{one.is3d ? (
 				<Tooltip label={`${one.label}, 3D`} about={ABOUT_3D}>
-					<div>{tile}</div>
+					<div className={styles.withTip}>{tile}</div>
 				</Tooltip>
 			) : (
 				tile
