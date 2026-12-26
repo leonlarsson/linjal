@@ -969,3 +969,31 @@ test("a block moved in a later frame goes there from that frame on, with the ste
 	await page.getByRole("button", { name: "Same in all" }).click();
 	expect(await across()).toEqual([[last]]);
 });
+
+test("ivy marks the edges it hangs from while it's in hand, until that's switched off", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const canvas = page.locator("canvas").first();
+	await page.getByRole("button", { name: "Pencil", exact: true }).first().click();
+	const { x, y } = (await canvas.boundingBox()) ?? { x: 0, y: 0 };
+	await page.keyboard.press("b");
+	await page.mouse.move(x + 300, y + 300);
+	await page.mouse.down();
+	await page.mouse.move(x + 500, y + 300, { steps: 6 });
+	await page.mouse.up();
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Ivy");
+	await browser.getByRole("button", { name: "Ivy", exact: true }).first().click();
+	await page.mouse.move(x + 300, y + 500);
+	const marked = page.getByRole("switch", { name: "Show edges" });
+	const shots: string[] = [];
+	for (const _ of [1, 2]) {
+		await page.waitForTimeout(300);
+		shots.push((await canvas.screenshot()).toString("base64"));
+		await page.getByText("Show edges", { exact: true }).click();
+		await page.mouse.move(x + 300, y + 500);
+	}
+	await expect(marked.or(page.getByRole("checkbox", { name: "Show edges" })).first()).toBeVisible();
+	expect(shots[0] === shots[1]).toBe(false);
+});

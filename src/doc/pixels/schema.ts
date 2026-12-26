@@ -153,7 +153,12 @@ const blockLook = {
 };
 
 /** How a block is from a frame on. */
-const BlockPoseSchema = z.looseObject({ frameId: IdSchema, ...blockLook });
+const BlockPoseSchema = z.looseObject({
+	frameId: IdSchema,
+	...blockLook,
+	/** It's a step between two changes that was worked out, so it's worked out again when they change. */
+	isBetween: z.literal(true).optional(),
+});
 export type TBlockPose = z.output<typeof BlockPoseSchema>;
 
 /**

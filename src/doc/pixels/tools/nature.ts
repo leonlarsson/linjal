@@ -3,7 +3,6 @@ import { SHADES } from "../ramps";
 import { textureOf } from "../textureList";
 import { texelAt } from "../textures";
 
-import type { ICanvas } from "./canvas";
 import {
 	amount,
 	type IAmountSetting,
@@ -13,6 +12,7 @@ import {
 	timesOf,
 } from "./ownSettings";
 import { inDisc, NEIGHBORS } from "./places";
+import { type ISight, isTop } from "./sight";
 import type { IPixelTool } from "./tool";
 
 const CLUMPS = [
@@ -75,7 +75,7 @@ const HANGS_FROM_EDGES: ISwitchSetting = {
 const EDGE_RUN = 3;
 
 /** Whether something of another color begins here under what's over it: a wall under its roof, a sill under a window. */
-const isLedge = (c: ICanvas, x: number, y: number) => {
+const isLedge = (c: ISight, x: number, y: number) => {
 	const colorAt = (u: number, v: number) => Math.floor(c.at(u, v) / SHADES);
 	const [under, over] = [colorAt(x, y), colorAt(x, y - 1)];
 	if (under === over || under < 0 || over < 0) {
@@ -90,6 +90,10 @@ const isLedge = (c: ICanvas, x: number, y: number) => {
 		(side) => colorAt(x + side, y) === under && colorAt(x + side, y - 1) === over,
 	);
 };
+
+/** Where ivy hangs from: a top, or a ledge. */
+const isIvyEdge = (sight: ISight, x: number, y: number) =>
+	isTop(sight, x, y) || (sight.isThing(x, y) && isLedge(sight, x, y));
 
 /** What grows, drifts and lies about: each draws its thing in its own colors along the stroke. */
 export const NATURE_TOOLS: readonly IPixelTool[] = [
@@ -269,6 +273,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		tags: "winter frost cap",
 		takes: ["size"],
 		settings: [SNOW_DEPTH, SNOW_COVER],
+		worksAt: isTop,
 		foundNothing: [
 			"No top there for snow",
 			"Stroke along the top of something, like a roof or a tree.",
@@ -279,7 +284,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
-				if (c.isThing(X, Y) && !c.isThing(X, Y - 1) && hashAt(X >> 2, 11, 7) <= cover) {
+				if (isTop(c, X, Y) && hashAt(X >> 2, 11, 7) <= cover) {
 					const deep = Math.max(
 						1,
 						Math.round((1 + Math.floor(hashAt(X >> 1, 5, 7) * 2.4)) * depth),
@@ -301,6 +306,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		tags: "vine moss creeper hang",
 		takes: ["size", "color"],
 		settings: [IVY_LENGTH, IVY_DENSITY, HANGS_FROM_EDGES],
+		worksAt: isIvyEdge,
 		foundNothing: [
 			"No edge there for ivy to hang from",
 			"Stroke along the top of something, like a roof or a rock. To hang it anywhere, turn off Only from edges in the bar.",
@@ -309,17 +315,15 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y) => {
 			const [length, density] = [amount(c, IVY_LENGTH), amount(c, IVY_DENSITY)];
 			const isOnlyFromEdges = isOn(c, HANGS_FROM_EDGES);
-			const isTop = (X: number, Y: number) =>
-				c.isThing(X, Y) && (!c.isThing(X, Y - 1) || isLedge(c, X, Y));
 			let hasTops = false;
 			inDisc(c.options.size, (u, v) => {
-				hasTops ||= isTop(x + u, y + v);
+				hasTops ||= isIvyEdge(c, x + u, y + v);
 			});
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
 				// Across a wall, away from any edge, it hangs from the stroke.
-				const isEdge = hasTops || isOnlyFromEdges ? isTop(X, Y) : v === 0;
+				const isEdge = hasTops || isOnlyFromEdges ? isIvyEdge(c, X, Y) : v === 0;
 				if (isEdge && hashAt(X, 2, 8) > 1 - 0.58 * density && c.isFirst(X, Y)) {
 					const long = 2 + hashAt(X, 3, 8) ** 2 * c.options.size * 1.5 * length;
 					for (let k = 0; k < long; k++) {

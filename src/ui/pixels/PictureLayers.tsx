@@ -91,6 +91,8 @@ interface IPixelLayerRowProps {
 	layer: TPixelLayer;
 	/** Whether its blocks are listed under it; null when it has none. */
 	isOpen: boolean | null;
+	/** Others beside it can be opened, so its picture keeps in line with theirs. */
+	hasFolds: boolean;
 	/** Whether a block on it is picked: that's what's in hand then, and not the whole layer. */
 	hasPicked: boolean;
 	/** What makes it a row of the list: its place there, for a screen reader. */
@@ -110,6 +112,7 @@ export const PixelLayerRow = ({
 	shape,
 	layer,
 	isOpen,
+	hasFolds,
 	hasPicked,
 	place,
 	style,
@@ -171,7 +174,9 @@ export const PixelLayerRow = ({
 				}
 			}}
 		>
-			{isOpen !== null && (
+			{isOpen === null ? (
+				hasFolds && <span className={rows.foldRoom} />
+			) : (
 				<button
 					type="button"
 					className={rows.fold}

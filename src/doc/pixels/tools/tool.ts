@@ -1,6 +1,7 @@
 import type { ICanvas } from "./canvas";
-import type { TToolSetting } from "./ownSettings";
+import type { TToolSets, TToolSetting } from "./ownSettings";
 import type { TSpot } from "./places";
+import type { ISight } from "./sight";
 
 export type TToolGroup = "draw" | "nature" | "light" | "change";
 /** `tip` is a brush whose shape and hardness are one's own, besides its size. */
@@ -43,6 +44,8 @@ export interface IPixelTool {
 	 * painted on the layer in hand or the blocks under it (`editor/pixels/under.ts`).
 	 */
 	sees?: "picture" | "thing";
+	/** For one that only works along edges: whether there's one here. The canvas shows them (`editor/pixels/edges.ts`). */
+	worksAt?: (sight: ISight, x: number, y: number, sets: TToolSets) => boolean;
 	/** How far apart its dabs are, as a share of its size. */
 	gap?: number;
 	/** What Shift makes of a drag: a square of it, and not a straight line. */

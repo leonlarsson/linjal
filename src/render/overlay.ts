@@ -9,7 +9,8 @@ import {
 } from "#/doc/displayList";
 import { pathOfGroup } from "#/doc/groups";
 import { mirrorAxesOf } from "#/doc/operations";
-import { type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
+import { type IDrawnPixels, type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
+import type { TToolSets } from "#/doc/pixels/tools";
 import { polygonsOfSurface } from "#/doc/topology";
 import { draggedFrame } from "#/editor/artboardFrame";
 import { cornerHandlesOf } from "#/editor/cornerHandles";
@@ -18,7 +19,9 @@ import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
+import { edgesFor } from "#/editor/pixels/edges";
 import { useOnionSkin } from "#/editor/pixels/frames";
+import { pixelOptions, pixelToolOf } from "#/editor/pixels/options";
 import { pictureInHand } from "#/editor/pixels/pictures";
 import { selectedOutline } from "#/editor/pixels/selection";
 import { sceneShown } from "#/editor/shown";
@@ -611,6 +614,27 @@ const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: st
 	return ghost;
 };
 
+const NO_SETS: TToolSets = {};
+
+/** Puts a picture as large as a shape's own right over it. */
+const putOver = (
+	ctx: TContext,
+	state: TState,
+	posed: IPosedShape,
+	picture: IPixelPicture,
+	opacity: number,
+) => {
+	const { minX, minY, maxX, maxY } = localBoundsOf(posed.shape);
+	ctx.save();
+	ctx.translate(...toScreen(state.view, [0, 0]));
+	ctx.scale(state.view.zoom, state.view.zoom);
+	ctx.transform(...posed.matrix);
+	ctx.imageSmoothingEnabled = false;
+	ctx.globalAlpha = opacity;
+	ctx.drawImage(pixelCanvasOf(picture), minX, minY, maxX - minX, maxY - minY);
+	ctx.restore();
+};
+
 /** The frames next to the one that's drawn on, faint, where it has nothing itself. */
 const drawOnionSkin = (ctx: TContext, state: TState) => {
 	const { showsBefore, showsAfter } = useOnionSkin.getState();
@@ -629,24 +653,43 @@ const drawOnionSkin = (ctx: TContext, state: TState) => {
 	const at = frames.findIndex(({ id }) => id === posed.pixelFrameId);
 	const tokens = canvasTokens();
 	const under = pictureOf(pixels, posed.pixelFrameId);
-	const { minX, minY, maxX, maxY } = localBoundsOf(posed.shape);
-	const origin = toScreen(state.view, [0, 0]);
-	ctx.save();
-	ctx.translate(...origin);
-	ctx.scale(state.view.zoom, state.view.zoom);
-	ctx.transform(...posed.matrix);
-	ctx.imageSmoothingEnabled = false;
-	ctx.globalAlpha = 0.35;
 	for (const [key, frame, color] of [
 		["before", showsBefore ? frames[at - 1] : undefined, tokens.hot],
 		["after", showsAfter ? frames[at + 1] : undefined, tokens.accent],
 	] as const) {
 		if (frame) {
 			const ghost = ghostOf(key, pictureOf(kept, frame.id), under, color);
-			ctx.drawImage(pixelCanvasOf(ghost), minX, minY, maxX - minX, maxY - minY);
+			putOver(ctx, state, posed, ghost, 0.35);
 		}
 	}
-	ctx.restore();
+};
+
+/** The marked edges as a picture, kept with the edges they're of. */
+const edgePictures = new WeakMap<IDrawnPixels, IPixelPicture>();
+
+/** Where the tool in hand can work, for one that only works along edges. */
+const drawPixelEdges = (ctx: TContext, state: TState) => {
+	const options = pixelOptions();
+	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(editor()) : null;
+	const tool = pixelToolOf(options);
+	const posed = inHand && sceneShown(state).byId.get(inHand.id);
+	if (!inHand || !posed || !tool?.worksAt || !options.showsEdges) {
+		return;
+	}
+	// As the document has it: a stroke goes by what was there when it began.
+	const edges = edgesFor(inHand.pixels, {
+		tool,
+		sets: options.toolSets[tool.id] ?? NO_SETS,
+		frameId: posed.pixelFrameId ?? inHand.pixels.frames[0].id,
+		layerId: options.layerId,
+	});
+	let picture = edgePictures.get(edges);
+	if (!picture) {
+		const { r, g, b } = parseColor(canvasTokens().hot);
+		picture = { ...edges, table: Uint8Array.from([r, g, b]) };
+		edgePictures.set(edges, picture);
+	}
+	putOver(ctx, state, posed, picture, 0.85);
 };
 
 const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
@@ -1098,6 +1141,7 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	if (state.tool === "artboard") {
 		drawArtboardFrame(ctx, state);
 	}
+	drawPixelEdges(ctx, state);
 	drawPixelGrid(ctx, state);
 	drawPixelLights(ctx, state);
 	drawToolOverlay(ctx, state, overlay);

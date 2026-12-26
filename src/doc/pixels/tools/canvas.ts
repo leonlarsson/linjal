@@ -1,4 +1,4 @@
-import { colorOfPlace, type IDrawnPixels, NOTHING, warmFrom } from "../drawn";
+import { colorOfPlace, type IDrawnPixels, NOTHING } from "../drawn";
 import { clamp, seededRandom } from "../field";
 import { type ILettersInHand } from "../letters";
 import { type IStampInHand } from "../ownBrush";
@@ -9,6 +9,7 @@ import { textureOf } from "../textureList";
 import { texelAt } from "../textures";
 
 import type { TToolSets } from "./ownSettings";
+import { type ISight, sightOf } from "./sight";
 
 /** What a brush touches the picture with. */
 export interface IBrushTip {
@@ -41,12 +42,8 @@ export interface IToolOptions {
 	seed: number;
 }
 
-/** Off the picture, where nothing can be painted, and inside it with nothing there. */
-export const OUTSIDE = -2;
-const EMPTY = -1;
-
-/** What a tool draws on: paint that keeps how it takes the light. */
-export interface ICanvas {
+/** What a tool draws on: paint that keeps how it takes the light. What it sees is as it looked when the stroke began. */
+export interface ICanvas extends ISight {
 	options: IToolOptions;
 	width: number;
 	height: number;
@@ -66,11 +63,8 @@ export interface ICanvas {
 	/** So many shades up or down, once a stroke, of what's painted or only seen there. */
 	shift: (x: number, y: number, by: number) => void;
 	clear: (x: number, y: number) => void;
-	/** What's there as it looked when the stroke began: a color's place times `SHADES` plus a shade; below zero is nothing. */
-	at: (x: number, y: number) => number;
 	/** The color `at` tells of. */
 	colorAt: (value: number) => string;
-	isThing: (x: number, y: number) => boolean;
 	/** Whether this stroke comes here for the first time. */
 	isFirst: (x: number, y: number) => boolean;
 	/** The box round everything it has changed since that was last asked for; null for nothing. */
@@ -195,21 +189,8 @@ export const newCanvas = (
 				inked[i] = 0;
 				paint.of[i] = -1;
 			}),
-		at: (x, y) => {
-			if (x < 0 || y < 0 || x >= width || y >= height) {
-				return OUTSIDE;
-			}
-			const value = before.at[y * width + x] ?? NOTHING;
-			// A color in lamplight is that color to a tool.
-			return value === NOTHING ? EMPTY : value % warmFrom(colorIds.length);
-		},
+		...sightOf(before, colorIds.length),
 		colorAt: (value) => colorIds[colorOfPlace(value, colorIds.length).color] ?? "",
-		isThing: (x, y) =>
-			x >= 0 &&
-			y >= 0 &&
-			x < width &&
-			y < height &&
-			(before.at[y * width + x] ?? NOTHING) !== NOTHING,
 		isFirst: (x, y) => {
 			const i = y * width + x;
 			if (x < 0 || y < 0 || x >= width || y >= height || seen[i]) {

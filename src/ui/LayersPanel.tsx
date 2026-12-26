@@ -951,12 +951,14 @@ export const LayersPanel = () => {
 							}
 							if (row.kind === "pixels") {
 								const { id } = row.layer;
+								const hasFolds = row.shape.pixels.layers.some(isBlockLayer);
 								return (
 									<PixelLayerRow
 										key={id}
 										shape={row.shape}
 										layer={row.layer}
 										isOpen={row.isOpen}
+										hasFolds={hasFolds}
 										hasPicked={
 											isBlockLayer(row.layer) &&
 											row.layer.blocks.some((one) => pickedBlockIds.includes(one.id))
@@ -964,7 +966,7 @@ export const LayersPanel = () => {
 										place={place}
 										style={{
 											top,
-											paddingLeft: (row.isOpen === null ? 10 : 4) + row.depth * STEP_IN,
+											paddingLeft: (hasFolds ? 4 : 10) + row.depth * STEP_IN,
 										}}
 										isRenaming={renamingId === id}
 										onRename={(isRenaming) => setRenaming(id, isRenaming)}

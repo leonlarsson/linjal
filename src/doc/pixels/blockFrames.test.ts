@@ -5,13 +5,14 @@ import {
 	changesOf,
 	heldStill,
 	withBlockChanged,
+	withFullTurn,
 	withGapFilled,
 	withOtherFrames,
 } from "./blockFrames";
 import { PlacedBlockSchema } from "./schema";
 
 const frames = ["a", "b", "c", "d", "e"].map((id) => ({ id, seconds: 0.1 }));
-const tree = PlacedBlockSchema.parse({ id: "t", block: "oak", x: 10, y: 20, sets: { turn: 350 } });
+const tree = PlacedBlockSchema.parse({ id: "t", block: "oak", x: 10, y: 20, sets: { turn: 0 } });
 
 /** The tree changed in a frame. */
 const changed = (
@@ -50,19 +51,29 @@ describe("a block from frame to frame", () => {
 		expect(still).toEqual({ ...tree, x: 30 });
 	});
 
-	it("fills the frames between two changes, the short way round", () => {
+	it("fills the frames between two changes as the numbers read, and again once one of them is another", () => {
 		const turn = {
 			id: "turn",
 			step: 5,
-			turns: true,
 			valueIn: ({ sets }: typeof tree) => Number(sets.turn),
 		};
-		const filled = withGapFilled(changed(tree, "e", { x: 30, sets: { turn: 30 } }), frames, "e", [
+		const filled = withGapFilled(changed(tree, "e", { x: 30, sets: { turn: 355 } }), frames, "e", [
 			turn,
 		]);
 		expect(acrossOf(filled)).toEqual([10, 15, 20, 25, 30]);
 		expect(frames.map(({ id }) => blockInFrame(filled, frames, id).sets.turn)).toEqual([
-			350, 0, 10, 20, 30,
+			0, 90, 180, 265, 355,
+		]);
+		expect(changesOf(filled, frames)).toEqual([0, 4]);
+		const again = withGapFilled(changed(filled, "e", { x: 50 }), frames, "e", [turn]);
+		expect(acrossOf(again)).toEqual([10, 20, 30, 40, 50]);
+	});
+
+	it("turns once round, a step short of where it began", () => {
+		const turn = { id: "turn", step: 1, valueIn: ({ sets }: typeof tree) => Number(sets.turn) };
+		const round = withFullTurn({ ...tree, sets: { turn: 90 } }, frames, turn);
+		expect(frames.map(({ id }) => blockInFrame(round, frames, id).sets.turn)).toEqual([
+			90, 162, 234, 306, 18,
 		]);
 	});
 

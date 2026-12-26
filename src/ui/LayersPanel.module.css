@@ -234,6 +234,12 @@
 	cursor: pointer;
 }
 
+/* Where a row beside ones that fold has nothing to fold: its picture is in line with theirs. */
+.foldRoom {
+	flex: none;
+	width: 18px;
+}
+
 .fold:hover {
 	color: var(--text);
 }

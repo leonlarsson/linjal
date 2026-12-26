@@ -1,6 +1,6 @@
 import { changesOf } from "#/doc/pixels/blockFrames";
 import type { TPixels, TPlacedBlock } from "#/doc/pixels/schema";
-import { fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
+import { fillFrames, hasGap, holdBlocksStill, turnAllRound } from "#/editor/pixels/blocks";
 import { addFrame } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
 
@@ -27,10 +27,12 @@ interface IBlockFramesProps {
 	blocks: readonly TPlacedBlock[];
 	/** The frame that shows. */
 	frameId: string;
+	/** They're 3D, so they can be turned. */
+	canTurn: boolean;
 }
 
 /** How the picked blocks go from one frame of the picture to the next. */
-export const BlockFrames = ({ pixels, blocks, frameId }: IBlockFramesProps) => {
+export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesProps) => {
 	const changesAllFrames = usePixelOptions((s) => s.changesAllFrames);
 	const set = usePixelOptions((s) => s.set);
 	const { frames } = pixels;
@@ -88,10 +90,16 @@ export const BlockFrames = ({ pixels, blocks, frameId }: IBlockFramesProps) => {
 							Fill in between
 						</Button>
 
+						{canTurn && (
+							<Button size="sm" icon="rotateCw" onClick={turnAllRound}>
+								Turn all the way
+							</Button>
+						)}
+
 						<Button
 							size="sm"
 							icon="reset"
-							disabled={changes.length === 0}
+							disabled={!blocks.some(({ inFrames = [] }) => inFrames.length > 0)}
 							disabledReason="It's the same in every frame"
 							onClick={holdBlocksStill}
 						>

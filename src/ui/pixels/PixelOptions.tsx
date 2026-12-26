@@ -191,6 +191,7 @@ export const PixelOptions = () => {
 		texture,
 		hasPen,
 		penChanges,
+		showsEdges,
 	} = options;
 	const doc = useEditor((s) => s.doc);
 	const isNarrow = useNarrowLayout();
@@ -264,6 +265,15 @@ export const PixelOptions = () => {
 			)}
 
 			{tool?.settings && <ToolSettings key={tool.id} tool={tool} />}
+
+			{tool?.worksAt && (
+				<LabeledSwitch
+					label="Show edges"
+					checked={showsEdges}
+					about={`Marks where ${tool.name} works. The marks are only shown here, never exported.`}
+					onChange={(next) => set({ showsEdges: next })}
+				/>
+			)}
 
 			{isInkTaken && (
 				<LabeledSwitch

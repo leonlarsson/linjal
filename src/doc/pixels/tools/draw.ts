@@ -3,7 +3,6 @@ import { spotsOfText } from "../letters";
 import { pixelsOfBrush } from "../ownBrush";
 import { SHADES } from "../ramps";
 
-import { OUTSIDE } from "./canvas";
 import {
 	amount,
 	type IAmountSetting,
@@ -13,6 +12,7 @@ import {
 	timesOf,
 } from "./ownSettings";
 import { alike, alongLine, boxBetween, inTip, joined, NEIGHBORS, type TSpot } from "./places";
+import { OUTSIDE } from "./sight";
 import type { IPixelTool } from "./tool";
 
 /** The tool that draws with a brush of one's own. */

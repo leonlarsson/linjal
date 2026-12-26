@@ -15,7 +15,7 @@ const inPose = (from: TPlacedBlock, pose: TBlockPose): TPlacedBlock => {
 	if (known?.from === from) {
 		return known.placed;
 	}
-	const { frameId: _, ...how } = pose;
+	const { frameId: _, isBetween: __, ...how } = pose;
 	const placed = { ...from, ...how };
 	posed.set(pose, { from, placed });
 	return placed;
@@ -132,9 +132,11 @@ export const heldStill = (
 	return still;
 };
 
-/** The frames a block is changed in, by their places, the first among them. */
+/** The frames a block is changed in, by their places, the first among them; not the steps between them. */
 export const changesOf = (placed: TPlacedBlock, frames: readonly TPixelFrame[]) => {
-	const ids = new Set((placed.inFrames ?? []).map(({ frameId }) => frameId));
+	const ids = new Set(
+		(placed.inFrames ?? []).flatMap(({ frameId, isBetween }) => (isBetween ? [] : [frameId])),
+	);
 	return frames.flatMap(({ id }, i) => (i === 0 || ids.has(id) ? [i] : []));
 };
 
@@ -154,14 +156,13 @@ export const gapBefore = (
 export interface INumberSet {
 	id: string;
 	step: number;
-	/** Round a circle: from 350 to 10 is 20 degrees, not back the whole way. */
-	turns: boolean;
 	valueIn: (placed: TPlacedBlock) => number;
 }
 
 /**
  * The frames between a change and the one before it, each a step of the way: where it stands, its size
- * and every setting that's a number. What isn't a number changes when it's there.
+ * and every setting that's a number, as the numbers read: from 0 to 355 is nearly the whole way round.
+ * What isn't a number changes when it's there. Steps worked out before are worked out again.
  */
 export const withGapFilled = (
 	placed: TPlacedBlock,
@@ -174,17 +175,16 @@ export const withGapFilled = (
 		return placed;
 	}
 	const [first, last] = [gap.from, gap.to].map((i) => blockInFrame(placed, frames, frames[i].id));
-	const poses = [...(placed.inFrames ?? [])];
+	const filled = new Set(frames.slice(gap.from + 1, gap.to).map(({ id }) => id));
+	const poses = (placed.inFrames ?? []).filter((pose) => !filled.has(pose.frameId));
 	for (let i = gap.from + 1; i < gap.to; i++) {
 		const share = (i - gap.from) / (gap.to - gap.from);
 		const between = (a: number, b: number) => a + (b - a) * share;
 		const sets = { ...first.sets };
-		for (const { id, step, turns, valueIn } of numbers) {
+		for (const { id, step, valueIn } of numbers) {
 			const [a, b] = [valueIn(first), valueIn(last)];
 			if (a !== b) {
-				const way = turns ? ((((b - a) % 360) + 540) % 360) - 180 : b - a;
-				const value = Math.round((a + way * share) / step) * step;
-				sets[id] = turns ? ((value % 360) + 360) % 360 : Number(value.toFixed(4));
+				sets[id] = Number((Math.round(between(a, b) / step) * step).toFixed(4));
 			}
 		}
 		poses.push({
@@ -193,9 +193,26 @@ export const withGapFilled = (
 			y: Math.round(between(first.y, last.y)),
 			size: Math.round(between(first.size, last.size) * 20) / 20,
 			sets,
+			isBetween: true,
 		});
 	}
 	return { ...placed, inFrames: inOrder(poses, frames) };
+};
+
+/** Once round over all the frames, from how it stands in the first, so it goes on without a jump. */
+export const withFullTurn = (
+	placed: TPlacedBlock,
+	frames: readonly TPixelFrame[],
+	{ id, valueIn }: INumberSet,
+): TPlacedBlock => {
+	const start = valueIn(placed);
+	const inFrames = frames.slice(1).map((frame, i): TBlockPose => {
+		const here = blockInFrame(placed, frames, frame.id);
+		const turn = Math.round(start + (360 * (i + 1)) / frames.length) % 360;
+		const pose = poseOf({ ...here, sets: { ...here.sets, [id]: turn } }, frame.id);
+		return i < frames.length - 2 ? { ...pose, isBetween: true } : pose;
+	});
+	return { ...placed, inFrames };
 };
 
 const isSameLook = (a: TPlacedBlock, b: TPlacedBlock) =>
@@ -211,14 +228,14 @@ export const withOtherFrames = (
 		return placed;
 	}
 	const known = new Set(before.map(({ id }) => id));
-	const own = new Set(placed.inFrames.map(({ frameId }) => frameId));
+	const own = new Map(placed.inFrames.map((pose) => [pose.frameId, pose]));
 	let shown = blockInFrame(placed, before, after.find(({ id }) => known.has(id))?.id);
 	const { inFrames: _, ...start } = shown;
 	const poses: TBlockPose[] = [];
 	for (const { id } of after.slice(1)) {
 		const was = known.has(id) ? blockInFrame(placed, before, id) : shown;
 		if (own.has(id) || !isSameLook(was, shown)) {
-			poses.push(poseOf(was, id));
+			poses.push({ ...poseOf(was, id), ...(own.get(id)?.isBetween && { isBetween: true }) });
 			shown = was;
 		}
 	}

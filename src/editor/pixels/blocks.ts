@@ -8,9 +8,10 @@ import {
 	type INumberSet,
 	type IPosing,
 	withBlockChanged,
+	withFullTurn,
 	withGapFilled,
 } from "#/doc/pixels/blockFrames";
-import { blocksHere } from "#/doc/pixels/blockLoader";
+import { blocksHere, type TBlockKit } from "#/doc/pixels/blockLoader";
 import { withBlocksStepped } from "#/doc/pixels/blockOrder";
 import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
@@ -569,6 +570,25 @@ export const holdBlocksStill = () => {
 export const hasGap = ({ frames }: TPixels, blocks: readonly TPlacedBlock[], frameId: string) =>
 	blocks.some((placed) => gapBefore(placed, frames, frameId) !== null);
 
+/** What of a block's settings is a number, and so has steps between. */
+const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] => {
+	const recipe = kit.blockOf(placed.block);
+	const settings = recipe ? kit.settingsOf(recipe, placed.version) : [];
+	return settings.flatMap((setting) =>
+		recipe && setting.kind === "number"
+			? [
+					{
+						id: setting.id,
+						// An angle is shown by its fives, and can be any.
+						step: setting.id === "turn" ? 1 : (setting.step ?? 1),
+						valueIn: (one: TPlacedBlock) =>
+							Number(kit.valuesOfPlaced(recipe, { ...one, sets: one.sets as TSets })[setting.id]),
+					},
+				]
+			: [],
+	);
+};
+
 /** The frames from the change before to this one get the steps between. */
 export const fillFrames = () => {
 	const kit = blocksHere();
@@ -577,24 +597,19 @@ export const fillFrames = () => {
 		return;
 	}
 	const frameId = frameInHand(pixels);
-	const numbersOf = (placed: TPlacedBlock): INumberSet[] => {
-		const recipe = kit.blockOf(placed.block);
-		const settings = recipe ? kit.settingsOf(recipe, placed.version) : [];
-		return settings.flatMap((setting) =>
-			recipe && setting.kind === "number"
-				? [
-						{
-							id: setting.id,
-							step: setting.step ?? 1,
-							turns: setting.id === "turn",
-							valueIn: (one: TPlacedBlock) =>
-								Number(kit.valuesOfPlaced(recipe, { ...one, sets: one.sets as TSets })[setting.id]),
-						},
-					]
-				: [],
-		);
-	};
-	changeStored((placed) => withGapFilled(placed, pixels.frames, frameId, numbersOf(placed)));
+	changeStored((placed) => withGapFilled(placed, pixels.frames, frameId, numbersOf(kit, placed)));
+};
+
+/** The picked blocks that can be turned go once round over all the frames. */
+export const turnAllRound = () => {
+	const kit = blocksHere();
+	const pixels = pickedBlocks().shape?.pixels;
+	if (kit && pixels) {
+		changeStored((placed) => {
+			const turn = numbersOf(kit, placed).find(({ id }) => id === "turn");
+			return turn ? withFullTurn(placed, pixels.frames, turn) : placed;
+		});
+	}
 };
 
 /** Takes off what's painted on the picked blocks by hand. */

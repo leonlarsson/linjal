@@ -1,7 +1,15 @@
 import { SHADES } from "../ramps";
 
-import { amount, type IAmountSetting, type ISwitchSetting, isOn } from "./ownSettings";
+import {
+	amount,
+	type IAmountSetting,
+	type ISwitchSetting,
+	isOn,
+	isOnIn,
+	type TToolSets,
+} from "./ownSettings";
 import { alike, inDisc, inTip, NEIGHBORS } from "./places";
+import { type ISight, isTop } from "./sight";
 import type { IPixelTool } from "./tool";
 
 const strength = (starts: number): IAmountSetting => ({
@@ -46,6 +54,11 @@ const DIAGONALS = [
 	[-1, 1],
 	[1, 1],
 ] as const;
+
+/** Whether light from behind catches here: a top, or the side it comes from. */
+const isRim = (sight: ISight, x: number, y: number, sets: TToolSets) =>
+	isTop(sight, x, y) ||
+	(sight.isThing(x, y) && !sight.isThing(x + (isOnIn(sets, IS_FROM_LEFT) ? -1 : 1), y));
 
 /** What only lights or shades what is there. */
 export const LIGHT_TOOLS: readonly IPixelTool[] = [
@@ -115,13 +128,14 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 		tags: "edge highlight shine",
 		takes: ["size"],
 		settings: [RIM_STRENGTH, IS_FROM_LEFT],
+		worksAt: isRim,
 		size: 14,
 		dab: (c, x, y) => {
-			const [by, side] = [amount(c, RIM_STRENGTH), isOn(c, IS_FROM_LEFT) ? -1 : 1];
+			const by = amount(c, RIM_STRENGTH);
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
-				if (c.isThing(X, Y) && (!c.isThing(X, Y - 1) || !c.isThing(X + side, Y))) {
+				if (isRim(c, X, Y, c.options.sets)) {
 					c.shift(X, Y, by);
 				}
 			});

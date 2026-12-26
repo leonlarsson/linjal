@@ -122,6 +122,8 @@ export interface IPixelOptions extends TKeptOptions {
 	squareSide: number | null;
 	/** Lines between the pixels, numbered, once they're large enough on the screen. */
 	showsGrid: boolean;
+	/** Where a tool that works along edges finds them is marked while it's in hand. */
+	showsEdges: boolean;
 	/** The palette of a new picture. */
 	paletteId: string;
 	/** The layer painted on; null, or one that isn't there, is the topmost. */
@@ -171,6 +173,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		pixelSize: null,
 		squareSide: null,
 		showsGrid: true,
+		showsEdges: true,
 		paletteId: "morning",
 		layerId: null,
 		block: null,

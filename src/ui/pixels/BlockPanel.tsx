@@ -360,7 +360,14 @@ export const BlockPanel = () => {
 				)}
 			</Section>
 
-			{arePicked && <BlockFrames pixels={pixels} blocks={picked} frameId={frameId} />}
+			{arePicked && (
+				<BlockFrames
+					pixels={pixels}
+					blocks={picked}
+					frameId={frameId}
+					canTurn={isAlike && recipe?.solid !== undefined}
+				/>
+			)}
 
 			{(versions.length > 0 || settings.some(({ setting }) => !isView(setting.id))) && (
 				<Section title="Look" id="pixels.block-settings" keywords={`${name} version settings`}>

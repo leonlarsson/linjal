@@ -150,5 +150,6 @@
 
 /* What the brush in hand does: room for its longest, so the brushes stay put as others are picked. */
 .about {
-	min-height: 48px;
+	min-height: 68px;
+	padding: 12px 10px 8px;
 }
