@@ -343,11 +343,14 @@ test("a block in hand changes size where it's shown, and paint over a 3D one say
 	await page.mouse.up();
 	await browser.getByLabel("Search blocks").fill("Pencil");
 	await browser.getByRole("button", { name: "Pencil", exact: true }).first().click();
-	await page.mouse.move(x, y - 30);
-	await page.mouse.down();
-	await page.mouse.move(x + 20, y - 30, { steps: 3 });
-	await page.mouse.up();
-	await expect(page.getByText("Painting over a 3D block")).toBeVisible();
+	// It's drawn by a worker, and until it is there's nothing to paint over.
+	await expect(async () => {
+		await page.mouse.move(x, y - 30);
+		await page.mouse.down();
+		await page.mouse.move(x + 20, y - 30, { steps: 3 });
+		await page.mouse.up();
+		await expect(page.getByText("Painting over a 3D block")).toBeVisible({ timeout: 1000 });
+	}).toPass();
 });
 
 test("a brush has settings of its own, which can be put back", async ({ page }) => {
