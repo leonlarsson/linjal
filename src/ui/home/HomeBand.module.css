@@ -95,7 +95,7 @@
 .repeats {
 	gap: 8px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 /* As wide as its words. */
@@ -185,7 +185,7 @@
 	}
 
 	.band[data-kind="last"] .about {
-		font-size: 12px;
+		font-size: var(--text-value);
 	}
 }
 

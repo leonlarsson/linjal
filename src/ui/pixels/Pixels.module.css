@@ -43,7 +43,7 @@
 .rampName {
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -117,7 +117,7 @@
 	gap: 2px;
 	align-items: center;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 .buttons {

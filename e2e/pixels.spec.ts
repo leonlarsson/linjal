@@ -494,3 +494,19 @@ test("a brush made of what's selected draws a row of it, and is there after a re
 	await page.getByRole("tab", { name: "Brushes" }).click();
 	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
 });
+
+test("the interface is dressed in pixels in Pixels alone, unless that's turned off", async ({
+	page,
+}) => {
+	const look = () => page.evaluate(() => document.documentElement.dataset.look ?? "usual");
+	await openPixels(page);
+	await expect.poll(look).toBe("pixels");
+	await switchTo(page, "Vector");
+	await expect.poll(look).toBe("usual");
+	await switchTo(page, "Pixels");
+	await expect.poll(look).toBe("pixels");
+	await page.getByRole("menuitem", { name: "View" }).click();
+	await page.getByRole("menuitemcheckbox", { name: "Pixel look in Pixels" }).click();
+	await expect.poll(look).toBe("usual");
+	expect(await read(page, (s) => s.isInPixels)).toBe(true);
+});

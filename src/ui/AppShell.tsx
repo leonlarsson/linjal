@@ -95,6 +95,7 @@ import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
+import { usePixelLook } from "./pixelLook/usePixelLook";
 import { PixelBrowser } from "./pixels/PixelBrowser";
 import { PixelSizeDialog } from "./pixels/PixelSizeDialog";
 import { TurnIntoPixelsDialog } from "./pixels/TurnIntoPixelsDialog";
@@ -735,6 +736,7 @@ export const AppShell = () => {
 	const [isReady, setReady] = useState(isOpenAlready);
 	const isHome = useEditorAddress(isReady);
 	const isViewing = useEditor((s) => s.viewing !== null);
+	usePixelLook(isInPixels && isReady && !isHome && !isViewing && preferences.hasPixelLook);
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
 	const navigate = useNavigate();
 	// Going to the patterns page is the router's to do, so nothing is loaded again.

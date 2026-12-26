@@ -81,6 +81,17 @@
 	/* Round ends: a slider's thumb, a dot. */
 	--radius-pill: 999px;
 
+	/* The sizes of the interface's words: a label, a value or a name, a title, and the least there is. */
+	--text-tiny: 10px;
+	--text-label: 11px;
+	--text-value: 12px;
+	--text-large: 13px;
+
+	/* The edge of a control that can be pressed, up and pressed in: none here, a button's in a game in
+	   the pixel look (`ui/pixelLook/`). */
+	--control-edge: none;
+	--control-edge-on: none;
+
 	--font-sans:
 		"Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 	--font-mono:
@@ -110,7 +121,7 @@ body {
 	background: var(--bg);
 	color: var(--text);
 	font-family: var(--font-sans);
-	font-size: 12px;
+	font-size: var(--text-value);
 	/* Every digit is as wide as the next, so a number that changes (the zoom, a field) doesn't jitter. */
 	font-variant-numeric: tabular-nums;
 	line-height: 1.4;

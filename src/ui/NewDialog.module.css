@@ -36,7 +36,7 @@
 .heading {
 	margin: 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 600;
 }
 
@@ -93,14 +93,14 @@
 .sizeName {
 	flex: 1;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 500;
 }
 
 .sizeMeta,
 .rowMeta {
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -158,7 +158,7 @@
 
 .cardName {
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 600;
 }
 
@@ -167,7 +167,7 @@
 	padding: 10px 0;
 	border-top: 1px solid var(--border);
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 }
 
 /* A plain list divided by hairlines; it scrolls once there are more than a few. */
@@ -223,7 +223,7 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;

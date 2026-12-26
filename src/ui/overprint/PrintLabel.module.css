@@ -111,7 +111,7 @@
 
 	.words p {
 		margin-top: 8px;
-		font-size: 13px;
+		font-size: var(--text-large);
 	}
 
 	.frame {

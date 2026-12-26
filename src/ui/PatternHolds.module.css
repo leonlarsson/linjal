@@ -12,7 +12,7 @@
 
 .label {
 	padding-right: 4px;
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 }
 
@@ -37,7 +37,7 @@
 /* With all three held, what a throw still does. */
 .all {
 	margin: 0;
-	font-size: 11px;
+	font-size: var(--text-label);
 	line-height: 1.4;
 	color: var(--text-muted);
 }
@@ -49,7 +49,7 @@
 	gap: 6px;
 	min-width: 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 .note > svg {

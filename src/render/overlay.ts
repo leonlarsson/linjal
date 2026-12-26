@@ -28,6 +28,7 @@ import { pointsOfSelection } from "#/editor/tools/edit";
 import { pickedOutline } from "#/editor/tools/pixelBlocks";
 import type { IToolOverlay } from "#/editor/tools/types";
 import { parseColor, withAlpha } from "#/lib/color";
+import { chromeFont } from "#/lib/look";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
 import { pixelCanvasOf } from "./drawCanvas";
@@ -538,7 +539,7 @@ const drawBrush = (
 		const ends = outline.map(([from]) => onScreen(from));
 		const right = Math.max(...ends.map(([x]) => x));
 		const middle = (Math.min(...ends.map(([, y]) => y)) + Math.max(...ends.map(([, y]) => y))) / 2;
-		ctx.font = "11px Inter Variable, sans-serif";
+		ctx.font = chromeFont(11);
 		const width = Math.ceil(Math.max(...resizing.words.map((one) => ctx.measureText(one).width)));
 		const height = resizing.words.length * 16 + 8;
 		const { viewportSize } = state;
@@ -985,7 +986,7 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 	}
 	if (dragged) {
 		const label = `${box.maxX - box.minX} × ${box.maxY - box.minY}`;
-		ctx.font = "11px Inter Variable, sans-serif";
+		ctx.font = chromeFont(11);
 		const labelWidth = Math.ceil(ctx.measureText(label).width) + 12;
 		// Under the frame, or at the window's foot when the frame runs past it.
 		const left = Math.round(

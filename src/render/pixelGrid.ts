@@ -5,6 +5,7 @@ import { usePixelPointer } from "#/editor/pixels/pointer";
 import { placeOf } from "#/editor/pixels/stroke";
 import type { IEditorState } from "#/editor/store";
 import { withAlpha } from "#/lib/color";
+import { chromeFont } from "#/lib/look";
 
 import { canvasTokens } from "./tokens";
 
@@ -91,7 +92,7 @@ export const drawPixelGrid = (ctx: TContext, state: IEditorState) => {
 	const bandX = Math.max(left - BAND, 0);
 	const bandY = Math.max(top - BAND, 0);
 	const { spot } = usePixelPointer.getState();
-	ctx.font = "10px Inter Variable, sans-serif";
+	ctx.font = chromeFont(10);
 	ctx.textBaseline = "middle";
 	ctx.textAlign = "center";
 	if (right > 0 && left < viewportSize.width && bandY < viewportSize.height) {

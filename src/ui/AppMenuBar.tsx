@@ -783,6 +783,14 @@ const ViewMenu = () => {
 				onCheckedChange={(showsPixels) => set({ showsPixels })}
 			/>
 
+			{offersPixels && (
+				<MenuCheckboxItem
+					label="Pixel look in Pixels"
+					checked={preferences.hasPixelLook}
+					onCheckedChange={(hasPixelLook) => set({ hasPixelLook })}
+				/>
+			)}
+
 			<MenuSeparator />
 
 			<MenuCheckboxItem

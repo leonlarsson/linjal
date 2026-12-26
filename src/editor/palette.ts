@@ -55,6 +55,7 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Repeat…", group: "Arrange", run: () => editor().setDialog("repeat") },
 	...(pixelOptions().isOffered
 		? [
+				flip("Pixel look in Pixels", "hasPixelLook"),
 				{
 					name: "Turn into pixels…",
 					alsoCalled: "pixelate pixel art 8-bit",

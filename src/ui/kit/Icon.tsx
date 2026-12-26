@@ -135,6 +135,10 @@ import {
 	ZoomIn,
 } from "lucide-react";
 
+import { useLook } from "#/lib/look";
+
+import { PixelIcon } from "../pixelLook/PixelIcon";
+
 /**
  * Every icon the app draws, by the name the app calls it. This is the only file that imports
  * the icon library, so swapping a glyph (or the library) happens here and nowhere else.
@@ -313,9 +317,15 @@ interface IIconProps {
 
 export const Icon = ({ name, size = 16 }: IIconProps) => {
 	const Glyph = ICONS[name];
+	const shownSize = name === "record" ? Math.round(size * 0.65) : size;
+	const pixelIcons = useLook((state) => (state.look === "pixels" ? state.pixelIcons : null));
+	const drawings = pixelIcons?.[name];
+	if (drawings) {
+		return <PixelIcon drawings={drawings} size={shownSize} />;
+	}
 	return (
 		<Glyph
-			size={name === "record" ? Math.round(size * 0.65) : size}
+			size={shownSize}
 			absoluteStrokeWidth
 			strokeWidth={1.25}
 			fill={FILLED.has(name) ? "currentColor" : "none"}

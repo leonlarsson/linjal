@@ -149,6 +149,8 @@ export interface IPreferences {
 	showsInspector: boolean;
 	/** Plays at the document's frame rate, as exports will, instead of as smoothly as the screen can. */
 	playsInFrames: boolean;
+	/** Whether the interface is dressed in pixels while pixels are drawn. */
+	hasPixelLook: boolean;
 	/** The panels' sizes, in px, as they were last dragged to. */
 	sidePanelWidth: number;
 	layersHeight: number;
@@ -199,6 +201,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	showsLayers: true,
 	showsInspector: true,
 	playsInFrames: false,
+	hasPixelLook: true,
 	...PANEL_SIZES,
 	isLayersFolded: false,
 	isTimelineFolded: false,

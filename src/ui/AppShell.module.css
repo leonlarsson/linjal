@@ -44,7 +44,7 @@
 	margin: 0 16px;
 	overflow: hidden;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 400;
 	text-align: center;
 	text-overflow: ellipsis;
@@ -150,7 +150,7 @@
 	display: flex;
 	flex: none;
 	margin-left: auto;
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 /* A hairline between the document's own things, the search and the export. */
@@ -203,7 +203,7 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
 	background: var(--surface-sunken);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 22px;
 	text-overflow: ellipsis;
 	white-space: nowrap;

@@ -31,7 +31,7 @@
 	padding: 0 10px;
 	border-radius: var(--radius-sm);
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	white-space: nowrap;
 	cursor: pointer;
 }

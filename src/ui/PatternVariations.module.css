@@ -73,7 +73,7 @@
 .runName {
 	position: absolute;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-align: center;
 }
 
@@ -105,7 +105,7 @@
 	height: 20px;
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	white-space: nowrap;
 }
 
@@ -155,7 +155,7 @@
 	margin: 24px auto 0;
 	padding: 0 16px;
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 1.5;
 	text-align: center;
 }

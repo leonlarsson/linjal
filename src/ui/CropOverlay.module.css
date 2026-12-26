@@ -177,7 +177,7 @@
 	background: var(--tooltip-bg);
 	outline: 1px solid var(--tooltip-border);
 	color: var(--tooltip-text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 16px;
 	pointer-events: none;
 	transform: translateX(-50%);
@@ -206,14 +206,14 @@
 	min-width: 0;
 	max-width: 280px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 .value {
 	flex: none;
 	min-width: 5ch;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-variant-numeric: tabular-nums;
 	text-align: right;
 }

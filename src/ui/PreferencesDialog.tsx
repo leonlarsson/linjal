@@ -1,6 +1,7 @@
 import { EASES } from "#/doc/easing";
 import { ask } from "#/editor/ask";
 import { countKeptDocs, deleteEverything } from "#/editor/persistence";
+import { usePixelOptions } from "#/editor/pixels/options";
 import { DEFAULT_PREFERENCES, type IPreferences, useEditor } from "#/editor/store";
 import { notify } from "#/editor/toasts";
 
@@ -27,6 +28,7 @@ const CANVAS: TKey[] = [
 ];
 const PLAYBACK: TKey[] = ["playsInFrames", "lengthStretchesKeys", "newKeyEase"];
 const PANELS: TKey[] = [
+	"hasPixelLook",
 	"scaleKeepsProportion",
 	"showsLayers",
 	"showsInspector",
@@ -87,6 +89,7 @@ export const PreferencesDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "preferences");
 	const setDialog = useEditor((s) => s.setDialog);
 	const preferences = useEditor((s) => s.preferences);
+	const offersPixels = usePixelOptions((s) => s.isOffered);
 	const setPreferences = useEditor((s) => s.setPreferences);
 
 	const isChanged = (keys: TKey[]) =>
@@ -314,6 +317,21 @@ export const PreferencesDialog = () => {
 			label: "Panels",
 			reset: pageReset(PANELS),
 			groups: [
+				...(offersPixels
+					? [
+							{
+								title: "Look",
+								rows: [
+									toggle(
+										"hasPixelLook",
+										"Pixel look in Pixels",
+										"Dresses the menus, panels and icons in pixels while you draw them. Off, they look as they do in Vector.",
+										"retro font theme icons style interface readable",
+									),
+								],
+							},
+						]
+					: []),
 				{
 					title: "Shown",
 					rows: [

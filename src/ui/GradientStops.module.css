@@ -50,7 +50,7 @@
 .count {
 	min-width: 28px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-variant-numeric: tabular-nums;
 	text-align: center;
 	white-space: nowrap;

@@ -30,6 +30,7 @@ import { onRedrawRequest, toolOverlay } from "#/editor/toolOverlay";
 import { toolOf } from "#/editor/tools";
 import type { IPointer } from "#/editor/tools/types";
 import { fitArtboard, spaceGesture, zoomAt } from "#/editor/view";
+import { useLook } from "#/lib/look";
 import { IDENTITY, type TMatrix, type TVec } from "#/lib/math";
 
 import {
@@ -505,6 +506,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		element.addEventListener("wheel", onWheel, { passive: false });
 
 		const unsubscribe = useEditor.subscribe(schedule);
+		const unsubscribeLook = useLook.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
 		// A pixel picture was drawn without its blocks while they were on their way.
 		const stopWaiting = onBlocks(() => {
@@ -515,6 +517,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			observer.disconnect();
 			element.removeEventListener("wheel", onWheel);
 			unsubscribe();
+			unsubscribeLook();
 			stopListening();
 			stopWaiting();
 			cancelAnimationFrame(scheduled);

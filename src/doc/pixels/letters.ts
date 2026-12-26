@@ -125,6 +125,17 @@ const TALL_SHEETS: [string, string][] = [
 #. .# #. .# ..#. .#.. .#.#. #..## #..#. #.... ####.
 .# #. ## ## ...# #... .#.#. #..## .##.# .###. ..#..`,
 	],
+	[
+		"{}|~`^·×…°–—‘’“”→←↑↓²",
+		`
+..# #.. # ..... #. .#. . ... ..... .#. .... ...... .# #. .#.# #.#. ..... ..... ..#.. ..#.. ##.
+.#. .#. # ..... .# #.# . ... ..... #.# .... ...... #. #. #.#. #.#. ..#.. ..#.. .###. ..#.. ..#
+.#. .#. # .#... .. ... . ... ..... .#. .... ...... #. .# #.#. .#.# ...#. .#... #.#.# ..#.. .#.
+#.. ..# # #.#.# .. ... # #.# ..... ... #### ###### .. .. .... .... ##### ##### ..#.. ..#.. ###
+.#. .#. # ...#. .. ... . .#. ..... ... .... ...... .. .. .... .... ...#. .#... ..#.. #.#.# ...
+.#. .#. # ..... .. ... . #.# ..... ... .... ...... .. .. .... .... ..#.. ..#.. ..#.. .###. ...
+..# #.. # ..... .. ... . ... #.#.# ... .... ...... .. .. .... .... ..... ..... ..#.. ..#.. ...`,
+	],
 ];
 
 const SMALL_SHEETS: [string, string][] = [
@@ -219,6 +230,12 @@ const FACES: Record<
 
 /** The letters a face has, for whoever checks it. */
 export const lettersIn = (face: TLetterFace) => FACES[face].letters;
+
+/** Every character a face has, those with a mark over them that the languages round here use too. */
+export const charactersOf = (face: TLetterFace) => [
+	...FACES[face].letters.keys(),
+	...(FACES[face].hasLowerCase ? "ÅÄÖÉÈÊËÀÁÂÃÑÓÒÔÕÍÌÎÏÚÙÛÜŠŽČåäöéèêëàáâãñóòôõúùûüšžč" : ""),
+];
 
 /**
  * Where a text is inked, from the top left of its first line, each pixel of a letter `size` pixels
