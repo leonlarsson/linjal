@@ -476,7 +476,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "truchet",
 		word: "Truchet",
 		paragraphs: [
-			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots, one width all along or swelling like ink.",
+			"Truchet tiles: one small square turned at random, over and over, until its lines join into loops, mazes and knots.",
 		],
 		examples: [{ id: "labyrinth" }, { id: "noodles" }],
 		throws: [
@@ -532,7 +532,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "dither",
 		word: "Dither",
 		paragraphs: [
-			"Retro dithered pictures in a handful of colors: planets, clouds, ripples and marble, made of pixels, dots, dashes or squares that split.",
+			"Retro dithered pictures in a handful of colors: planets, clouds, ripples and marble, made of pixels, dots, dashes or squares.",
 		],
 		examples: [{ id: "planets", focus: [0.52, 0.56] }],
 		throws: thrownAsOf(8, [12, 18]),
