@@ -1,25 +1,24 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect } from "react";
 
-import { newDoc } from "#/doc/makers";
 import { hasOpenDoc } from "#/editor/docInHand";
 import { linkInAddress, setLinkAddressLeaver } from "#/editor/linkArrival";
-import { startDoc } from "#/editor/persistence";
-import { offerPixels, usePixelOptions } from "#/editor/pixels/options";
-import { enterPixels, isAllPixels } from "#/editor/pixels/pictures";
+import { enterPixels, isAllPixels, leavePixels } from "#/editor/pixels/pictures";
+import { startPixels } from "#/editor/startingDocs";
 import { type IEditorState, useEditor } from "#/editor/store";
-
-/** What there is to draw on when nothing was open: 320 × 180 pixels, four px each. */
-const PIXELS_ARTBOARD = { width: 1280, height: 720 };
 
 const HOME = "/";
 const EDITOR = "/editor";
-/** Shows the pixel tools in this browser from now on, and goes to them: they're linked from nowhere yet. */
-const PIXELS = "/pixels";
+/** The same document with the pixel tools in hand. */
+const PIXELS = "/editor/pixels";
+
+const addressOf = ({ isHome, isInPixels }: Pick<IEditorState, "isHome" | "isInPixels">) =>
+	isHome ? HOME : isInPixels ? PIXELS : EDITOR;
 
 /**
  * Keeps the address and the store's `isHome` saying the same: the start page is at `/` and the open
- * document at `/editor`. The address is followed when it changes by itself (Back, a link), and is
+ * document at `/editor`, or at `/editor/pixels` with the pixel tools in hand, so a reload keeps them.
+ * The address is followed when it changes by itself (Back, a link), and is
  * changed when the editor opens or closes a document. A document is still open behind the start
  * page, so Continue and Forward find it as it was left. A link's own address (a template's, a shared
  * document's) is left alone while it's looked at. Returns whether the start page is what shows.
@@ -38,26 +37,30 @@ export const useEditorAddress = (isReady: boolean) => {
 		if (!isReady) {
 			return;
 		}
-		const { isHome: showsHome, setHome, setPlaying, setDialog } = useEditor.getState();
+		const { isHome: showsHome, isInPixels, setHome, setPlaying, setDialog } = useEditor.getState();
 		if (path === HOME && !showsHome) {
 			// What the editor was in the middle of doesn't come along.
 			setPlaying(false);
 			setDialog(null);
 			setHome(true);
 		} else if (path === PIXELS) {
-			offerPixels();
-			if (hasOpenDoc()) {
-				setHome(false);
-				enterPixels();
-				void navigate({ to: EDITOR, replace: true });
-			} else {
-				void startDoc(newDoc({ name: "Untitled", ...PIXELS_ARTBOARD }), {
-					isFresh: true,
-					then: () => enterPixels(),
-				}).then(() => navigate({ to: EDITOR, replace: true }));
+			if (!hasOpenDoc()) {
+				void startPixels();
+				return;
 			}
-		} else if (path === EDITOR && showsHome) {
-			if (hasOpenDoc()) {
+			// The tools first, or the address would follow the document to the vector ones.
+			if (!isInPixels) {
+				enterPixels();
+			}
+			if (showsHome) {
+				setHome(false);
+			}
+		} else if (path === EDITOR) {
+			if (!showsHome) {
+				if (isInPixels) {
+					leavePixels();
+				}
+			} else if (hasOpenDoc()) {
 				setHome(false);
 			} else {
 				void navigate({ to: HOME, replace: true });
@@ -65,17 +68,18 @@ export const useEditorAddress = (isReady: boolean) => {
 		}
 	}, [path, isReady, navigate]);
 
-	// The editor opened or closed something: the address follows.
+	// The editor opened or closed something, or the other tools were taken: the address follows.
 	useEffect(() => {
 		if (!isReady) {
 			return;
 		}
-		return useEditor.subscribe(({ isHome: showsHome }, before) => {
-			const to = showsHome ? HOME : EDITOR;
-			if (showsHome !== before.isHome && window.location.pathname !== to) {
+		return useEditor.subscribe((state, before) => {
+			const [to, from] = [addressOf(state), addressOf(before)];
+			if (to !== from && window.location.pathname !== to && !state.viewing) {
 				void navigate({
 					to,
-					replace: linkInAddress() !== null || window.location.pathname === PIXELS,
+					// Between the tools there's nothing to go back to: Back leaves the editor.
+					replace: linkInAddress() !== null || (to !== HOME && from !== HOME),
 				});
 			}
 		});
@@ -92,7 +96,7 @@ export const useEditorAddress = (isReady: boolean) => {
 				return;
 			}
 			opened = doc.id;
-			if (usePixelOptions.getState().isOffered && isAllPixels(doc)) {
+			if (isAllPixels(doc)) {
 				enterPixels();
 			}
 		};

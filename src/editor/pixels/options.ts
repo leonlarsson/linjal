@@ -16,7 +16,6 @@ import {
 
 export { OWN_BRUSH_ID } from "#/doc/pixels/tools";
 
-import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { editor } from "../store";
@@ -67,17 +66,6 @@ const LAND_BRUSH: IPixelTool = {
 /** How pixels are selected: by a box or an ellipse, by a line drawn round them, or by their color. */
 export type TSelectKind = "box" | "ellipse" | "lasso" | "color";
 
-/** Kept in this browser: whether the pixel tools are shown here at all while they're being built. */
-const OFFERED_KEY = `${APP_NAME.toLowerCase()}:pixels`;
-
-const readIsOffered = () => {
-	try {
-		return typeof window !== "undefined" && window.localStorage.getItem(OFFERED_KEY) === "1";
-	} catch {
-		return false;
-	}
-};
-
 type TKeptOptions = Pick<
 	IToolOptions,
 	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled" | "letters" | "stamp"
@@ -106,8 +94,6 @@ export interface IPenChange {
 }
 
 export interface IPixelOptions extends TKeptOptions {
-	/** Whether this browser shows the pixel tools: once their own address was opened in it. */
-	isOffered: boolean;
 	/** One of the pixel tools, `PICK_ID`, `PLACE_ID`, `SELECT_ID` or `LIGHTS_ID`. */
 	toolId: string;
 	/** What a click with the eyedropper goes back to. */
@@ -159,7 +145,6 @@ export interface IPixelOptions extends TKeptOptions {
 
 export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 	create<IPixelOptions>()((set) => ({
-		isOffered: readIsOffered(),
 		toolId: "pencil",
 		toolBeforePick: "pencil",
 		tips: {},
@@ -208,16 +193,6 @@ export const unfoldLayer = (layerId: string, isUnfolded: boolean) =>
 	usePixelOptions.setState(({ unfoldedLayers }) => ({
 		unfoldedLayers: { ...unfoldedLayers, [layerId]: isUnfolded },
 	}));
-
-/** Shows the pixel tools in this browser from now on. */
-export const offerPixels = () => {
-	try {
-		window.localStorage.setItem(OFFERED_KEY, "1");
-	} catch {
-		// No storage: they're there for this visit.
-	}
-	pixelOptions().set({ isOffered: true });
-};
 
 /** The tool in hand; none while a color is being picked. */
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>

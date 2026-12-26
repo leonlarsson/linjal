@@ -16,6 +16,7 @@ import {
 	startBlank,
 	startFromImport,
 	startPattern,
+	startPixels,
 } from "#/editor/startingDocs";
 import { useEditor } from "#/editor/store";
 import { timeSince } from "#/lib/timeSince";
@@ -171,6 +172,8 @@ export const NewDialog = () => {
 					<h3 className={styles.heading}>Start from</h3>
 
 					<div className={styles.sizes}>
+						<StartFromRow icon="grid" label="Pixel art" onClick={() => void startPixels()} />
+
 						<StartFromRow icon="wand" label="Pattern…" onClick={() => startPattern(size)} />
 
 						<StartFromRow

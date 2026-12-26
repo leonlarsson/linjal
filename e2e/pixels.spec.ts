@@ -8,7 +8,7 @@ import { act, expect, openEditor, read, test } from "./editor";
 
 const openPixels = async (page: Page) => {
 	await page.goto("/pixels");
-	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor");
+	await expect.poll(() => new URL(page.url()).pathname).toBe("/editor/pixels");
 	await expect.poll(() => read(page, (s) => s.isInPixels)).toBe(true);
 };
 
@@ -1209,4 +1209,21 @@ test("some of the frames are named, stay named as they change, and are exported 
 	await page.getByRole("option", { name: "Walk" }).click();
 	await expect(dialog.getByRole("textbox", { name: "From" })).toHaveValue("0.25");
 	await expect(dialog.getByText(/^3 frames/).first()).toBeVisible();
+});
+
+test("the address follows the switch, so a reload keeps the tools in hand", async ({ page }) => {
+	const isAt = (path: string) => expect.poll(() => new URL(page.url()).pathname).toBe(path);
+	const isInPixels = (is: boolean) => expect.poll(() => read(page, (s) => s.isInPixels)).toBe(is);
+	await openEditor(page);
+	await page.goto("/editor");
+	await switchTo(page, "Pixels");
+	await isAt("/editor/pixels");
+	await page.reload();
+	await isInPixels(true);
+	await isAt("/editor/pixels");
+	await switchTo(page, "Vector");
+	await isAt("/editor");
+	await page.reload();
+	await isInPixels(false);
+	await isAt("/editor");
 });

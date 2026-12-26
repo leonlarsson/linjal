@@ -70,7 +70,6 @@ import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from 
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
 import { arrangeBlocks, duplicateBlocks, removeBlocks } from "./pixels/blocks";
 import { removePickedLight } from "./pixels/lights";
-import { pixelOptions } from "./pixels/options";
 import { enterPixels } from "./pixels/pictures";
 import {
 	copyPixels,
@@ -243,9 +242,7 @@ export const toggleEditing = () => {
 		return;
 	}
 	if (first?.pixels) {
-		if (pixelOptions().isOffered) {
-			enterPixels(first.id);
-		}
+		enterPixels(first.id);
 		return;
 	}
 	if (first) {

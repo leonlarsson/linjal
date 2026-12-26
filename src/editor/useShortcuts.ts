@@ -142,7 +142,6 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 
 /** Every shortcut that is a command: a key, what it does, and its name and group for people. */
 const shortcuts = (): IShortcut[] => {
-	const isOffered = pixelOptions().isOffered;
 	const taken = new Set<string>();
 	const all = EDITOR_SHORTCUTS.map((shortcut) => {
 		const key = String(shortcut.hotkey);
@@ -155,9 +154,6 @@ const shortcuts = (): IShortcut[] => {
 				}
 			: shortcut;
 	});
-	if (!isOffered) {
-		return all;
-	}
 	return [
 		...all,
 		...[...IN_PIXELS]

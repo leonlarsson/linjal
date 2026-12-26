@@ -53,32 +53,28 @@ const withoutKeys = (): ICommand[] => [
 	{ name: "Select linked copies", group: "Select", run: selectLinked },
 	{ name: "Unlink", group: "Arrange", run: unlinkSelection },
 	{ name: "Repeat…", group: "Arrange", run: () => editor().setDialog("repeat") },
-	...(pixelOptions().isOffered
-		? [
-				flip("Pixel look in Pixels", "hasPixelLook"),
-				{
-					name: "Turn into pixels…",
-					alsoCalled: "pixelate pixel art 8-bit",
-					group: "Arrange" as const,
-					run: () => editor().setDialog("turnIntoPixels"),
-				},
-				{
-					name: "Picture size…",
-					alsoCalled: "resize crop extend canvas scale resolution pixels",
-					group: "Arrange" as const,
-					run: () => {
-						if (pictureInHand(editor())) {
-							editor().setDialog("pixelSize");
-						}
-					},
-				},
-				{
-					name: "Pixel grid",
-					group: "View" as const,
-					run: () => pixelOptions().set({ showsGrid: !pixelOptions().showsGrid }),
-				},
-			]
-		: []),
+	flip("Pixel look in Pixels", "hasPixelLook"),
+	{
+		name: "Turn into pixels…",
+		alsoCalled: "pixelate pixel art 8-bit",
+		group: "Arrange" as const,
+		run: () => editor().setDialog("turnIntoPixels"),
+	},
+	{
+		name: "Picture size…",
+		alsoCalled: "resize crop extend canvas scale resolution pixels",
+		group: "Arrange" as const,
+		run: () => {
+			if (pictureInHand(editor())) {
+				editor().setDialog("pixelSize");
+			}
+		},
+	},
+	{
+		name: "Pixel grid",
+		group: "View" as const,
+		run: () => pixelOptions().set({ showsGrid: !pixelOptions().showsGrid }),
+	},
 	{ name: "Scatter dots…", group: "Arrange", run: () => editor().setDialog("scatter") },
 	{ name: "Resize artboard to artwork", group: "Arrange", run: fitArtboardToArtwork },
 	{ name: "Resize artboard to selection", group: "Arrange", run: fitArtboardToSelection },

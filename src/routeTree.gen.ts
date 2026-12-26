@@ -17,10 +17,10 @@ import { Route as KitRouteImport } from './routes/kit'
 import { Route as LlmsDottxtRouteImport } from './routes/llms[.]txt'
 import { Route as MChar246nsterRouteImport } from './routes/mönster'
 import { Route as PixelArtDotmdRouteImport } from './routes/pixel-art[.]md'
+import { Route as PixelsRouteImport } from './routes/pixels'
 import { Route as SchemaDotjsonRouteImport } from './routes/schema[.]json'
 import { Route as EditorIndexRouteImport } from './routes/_editor.index'
 import { Route as EditorEditorRouteImport } from './routes/_editor.editor'
-import { Route as EditorPixelsRouteImport } from './routes/_editor.pixels'
 import { Route as PatternsPatternsRouteImport } from './routes/_patterns.patterns'
 import { Route as ApiCheckRouteImport } from './routes/api/check'
 import { Route as ApiPixelPictureRouteImport } from './routes/api/pixel-picture'
@@ -32,6 +32,7 @@ import { Route as PatternsExploreRouteImport } from './routes/patterns_.explore'
 import { Route as PatternsOverprintRouteImport } from './routes/patterns_.overprint'
 import { Route as PatternsSliceRouteImport } from './routes/patterns_.slice'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
+import { Route as EditorEditorPixelsRouteImport } from './routes/_editor.editor_.pixels'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
 import { Route as MakingPatternsEditorRouteImport } from './routes/_making.patterns_.editor'
 import { Route as MakingPatternsGeneratorRouteImport } from './routes/_making.patterns_.generator'
@@ -86,6 +87,11 @@ const PixelArtDotmdRoute = PixelArtDotmdRouteImport.update({
   path: '/pixel-art.md',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PixelsRoute = PixelsRouteImport.update({
+  id: '/pixels',
+  path: '/pixels',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SchemaDotjsonRoute = SchemaDotjsonRouteImport.update({
   id: '/schema.json',
   path: '/schema.json',
@@ -99,11 +105,6 @@ const EditorIndexRoute = EditorIndexRouteImport.update({
 const EditorEditorRoute = EditorEditorRouteImport.update({
   id: '/editor',
   path: '/editor',
-  getParentRoute: () => EditorRoute,
-} as any)
-const EditorPixelsRoute = EditorPixelsRouteImport.update({
-  id: '/pixels',
-  path: '/pixels',
   getParentRoute: () => EditorRoute,
 } as any)
 const PatternsPatternsRoute = PatternsPatternsRouteImport.update({
@@ -159,6 +160,11 @@ const PatternsSliceRoute = PatternsSliceRouteImport.update({
 const EditorDIdRoute = EditorDIdRouteImport.update({
   id: '/d/$id',
   path: '/d/$id',
+  getParentRoute: () => EditorRoute,
+} as any)
+const EditorEditorPixelsRoute = EditorEditorPixelsRouteImport.update({
+  id: '/editor_/pixels',
+  path: '/editor/pixels',
   getParentRoute: () => EditorRoute,
 } as any)
 const EditorTemplateIdRoute = EditorTemplateIdRouteImport.update({
@@ -250,9 +256,9 @@ export interface FileRoutesByFullPath {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
   '/pixel-art.md': typeof PixelArtDotmdRoute
+  '/pixels': typeof PixelsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
-  '/pixels': typeof EditorPixelsRoute
   '/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
@@ -264,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/patterns/slice': typeof PatternsSliceRoute
   '/d/$id': typeof EditorDIdRoute
+  '/editor/pixels': typeof EditorEditorPixelsRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/patterns/editor': typeof MakingPatternsEditorRoute
   '/patterns/generator': typeof MakingPatternsGeneratorRoute
@@ -288,9 +295,9 @@ export interface FileRoutesByTo {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
   '/pixel-art.md': typeof PixelArtDotmdRoute
+  '/pixels': typeof PixelsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/editor': typeof EditorEditorRoute
-  '/pixels': typeof EditorPixelsRoute
   '/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/patterns/slice': typeof PatternsSliceRoute
   '/d/$id': typeof EditorDIdRoute
+  '/editor/pixels': typeof EditorEditorPixelsRoute
   '/template/$id': typeof EditorTemplateIdRoute
   '/patterns/editor': typeof MakingPatternsEditorRoute
   '/patterns/generator': typeof MakingPatternsGeneratorRoute
@@ -329,9 +337,9 @@ export interface FileRoutesById {
   '/llms.txt': typeof LlmsDottxtRoute
   '/mönster': typeof MChar246nsterRoute
   '/pixel-art.md': typeof PixelArtDotmdRoute
+  '/pixels': typeof PixelsRoute
   '/schema.json': typeof SchemaDotjsonRoute
   '/_editor/editor': typeof EditorEditorRoute
-  '/_editor/pixels': typeof EditorPixelsRoute
   '/_patterns/patterns': typeof PatternsPatternsRoute
   '/api/check': typeof ApiCheckRoute
   '/api/pixel-picture': typeof ApiPixelPictureRoute
@@ -344,6 +352,7 @@ export interface FileRoutesById {
   '/patterns_/slice': typeof PatternsSliceRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
+  '/_editor/editor_/pixels': typeof EditorEditorPixelsRoute
   '/_editor/template/$id': typeof EditorTemplateIdRoute
   '/_making/patterns_/editor': typeof MakingPatternsEditorRoute
   '/_making/patterns_/generator': typeof MakingPatternsGeneratorRoute
@@ -370,9 +379,9 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mönster'
     | '/pixel-art.md'
+    | '/pixels'
     | '/schema.json'
     | '/editor'
-    | '/pixels'
     | '/patterns'
     | '/api/check'
     | '/api/pixel-picture'
@@ -384,6 +393,7 @@ export interface FileRouteTypes {
     | '/patterns/overprint'
     | '/patterns/slice'
     | '/d/$id'
+    | '/editor/pixels'
     | '/template/$id'
     | '/patterns/editor'
     | '/patterns/generator'
@@ -408,9 +418,9 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mönster'
     | '/pixel-art.md'
+    | '/pixels'
     | '/schema.json'
     | '/editor'
-    | '/pixels'
     | '/patterns'
     | '/api/check'
     | '/api/pixel-picture'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/patterns/overprint'
     | '/patterns/slice'
     | '/d/$id'
+    | '/editor/pixels'
     | '/template/$id'
     | '/patterns/editor'
     | '/patterns/generator'
@@ -448,9 +459,9 @@ export interface FileRouteTypes {
     | '/llms.txt'
     | '/mönster'
     | '/pixel-art.md'
+    | '/pixels'
     | '/schema.json'
     | '/_editor/editor'
-    | '/_editor/pixels'
     | '/_patterns/patterns'
     | '/api/check'
     | '/api/pixel-picture'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/patterns_/slice'
     | '/_editor/'
     | '/_editor/d/$id'
+    | '/_editor/editor_/pixels'
     | '/_editor/template/$id'
     | '/_making/patterns_/editor'
     | '/_making/patterns_/generator'
@@ -490,6 +502,7 @@ export interface RootRouteChildren {
   LlmsDottxtRoute: typeof LlmsDottxtRoute
   MChar246nsterRoute: typeof MChar246nsterRoute
   PixelArtDotmdRoute: typeof PixelArtDotmdRoute
+  PixelsRoute: typeof PixelsRoute
   SchemaDotjsonRoute: typeof SchemaDotjsonRoute
   ApiCheckRoute: typeof ApiCheckRoute
   ApiPixelPictureRoute: typeof ApiPixelPictureRoute
@@ -571,6 +584,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PixelArtDotmdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pixels': {
+      id: '/pixels'
+      path: '/pixels'
+      fullPath: '/pixels'
+      preLoaderRoute: typeof PixelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/schema.json': {
       id: '/schema.json'
       path: '/schema.json'
@@ -590,13 +610,6 @@ declare module '@tanstack/react-router' {
       path: '/editor'
       fullPath: '/editor'
       preLoaderRoute: typeof EditorEditorRouteImport
-      parentRoute: typeof EditorRoute
-    }
-    '/_editor/pixels': {
-      id: '/_editor/pixels'
-      path: '/pixels'
-      fullPath: '/pixels'
-      preLoaderRoute: typeof EditorPixelsRouteImport
       parentRoute: typeof EditorRoute
     }
     '/_patterns/patterns': {
@@ -674,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/d/$id'
       fullPath: '/d/$id'
       preLoaderRoute: typeof EditorDIdRouteImport
+      parentRoute: typeof EditorRoute
+    }
+    '/_editor/editor_/pixels': {
+      id: '/_editor/editor_/pixels'
+      path: '/editor/pixels'
+      fullPath: '/editor/pixels'
+      preLoaderRoute: typeof EditorEditorPixelsRouteImport
       parentRoute: typeof EditorRoute
     }
     '/_editor/template/$id': {
@@ -793,17 +813,17 @@ declare module '@tanstack/react-router' {
 
 interface EditorRouteChildren {
   EditorEditorRoute: typeof EditorEditorRoute
-  EditorPixelsRoute: typeof EditorPixelsRoute
   EditorIndexRoute: typeof EditorIndexRoute
   EditorDIdRoute: typeof EditorDIdRoute
+  EditorEditorPixelsRoute: typeof EditorEditorPixelsRoute
   EditorTemplateIdRoute: typeof EditorTemplateIdRoute
 }
 
 const EditorRouteChildren: EditorRouteChildren = {
   EditorEditorRoute: EditorEditorRoute,
-  EditorPixelsRoute: EditorPixelsRoute,
   EditorIndexRoute: EditorIndexRoute,
   EditorDIdRoute: EditorDIdRoute,
+  EditorEditorPixelsRoute: EditorEditorPixelsRoute,
   EditorTemplateIdRoute: EditorTemplateIdRoute,
 }
 
@@ -858,6 +878,7 @@ const rootRouteChildren: RootRouteChildren = {
   LlmsDottxtRoute: LlmsDottxtRoute,
   MChar246nsterRoute: MChar246nsterRoute,
   PixelArtDotmdRoute: PixelArtDotmdRoute,
+  PixelsRoute: PixelsRoute,
   SchemaDotjsonRoute: SchemaDotjsonRoute,
   ApiCheckRoute: ApiCheckRoute,
   ApiPixelPictureRoute: ApiPixelPictureRoute,

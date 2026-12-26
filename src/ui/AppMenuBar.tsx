@@ -265,7 +265,6 @@ const SelectMenu = () => {
 
 const ObjectMenu = () => {
 	const patternCommand = usePatternCommandName();
-	const offersPixels = usePixelOptions((s) => s.isOffered);
 	const hasShapes = useEditor((s) => s.doc.shapes.length > 0);
 	const doc = useEditor((s) => s.doc);
 	const setDialog = useEditor((s) => s.setDialog);
@@ -489,21 +488,17 @@ const ObjectMenu = () => {
 				onClick={() => setDialog("scatter")}
 			/>
 
-			{offersPixels && (
-				<MenuItem
-					label="Turn into pixels…"
-					disabled={!hasShapes}
-					onClick={() => setDialog("turnIntoPixels")}
-				/>
-			)}
+			<MenuItem
+				label="Turn into pixels…"
+				disabled={!hasShapes}
+				onClick={() => setDialog("turnIntoPixels")}
+			/>
 
-			{offersPixels && (
-				<MenuItem
-					label="Picture size…"
-					disabled={shapes.length !== 1 || !shapes[0].pixels || shapes[0].isLocked}
-					onClick={() => setDialog("pixelSize")}
-				/>
-			)}
+			<MenuItem
+				label="Picture size…"
+				disabled={shapes.length !== 1 || !shapes[0].pixels || shapes[0].isLocked}
+				onClick={() => setDialog("pixelSize")}
+			/>
 
 			<MenuItem
 				label="Stamp along line"
@@ -663,7 +658,6 @@ const PointsMenu = () => {
 };
 
 const ViewMenu = () => {
-	const offersPixels = usePixelOptions((s) => s.isOffered);
 	const showsPixelGrid = usePixelOptions((s) => s.showsGrid);
 	const isSolo = useEditor((s) => s.soloIds !== null);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
@@ -711,13 +705,11 @@ const ViewMenu = () => {
 				onCheckedChange={(showsExtras) => set({ showsExtras })}
 			/>
 
-			{offersPixels && (
-				<MenuCheckboxItem
-					label="Pixel grid"
-					checked={showsPixelGrid}
-					onCheckedChange={(showsGrid) => pixelOptions().set({ showsGrid })}
-				/>
-			)}
+			<MenuCheckboxItem
+				label="Pixel grid"
+				checked={showsPixelGrid}
+				onCheckedChange={(showsGrid) => pixelOptions().set({ showsGrid })}
+			/>
 
 			<MenuCheckboxItem
 				label="Rulers"
@@ -783,13 +775,11 @@ const ViewMenu = () => {
 				onCheckedChange={(showsPixels) => set({ showsPixels })}
 			/>
 
-			{offersPixels && (
-				<MenuCheckboxItem
-					label="Pixel look in Pixels"
-					checked={preferences.hasPixelLook}
-					onCheckedChange={(hasPixelLook) => set({ hasPixelLook })}
-				/>
-			)}
+			<MenuCheckboxItem
+				label="Pixel look in Pixels"
+				checked={preferences.hasPixelLook}
+				onCheckedChange={(hasPixelLook) => set({ hasPixelLook })}
+			/>
 
 			<MenuSeparator />
 

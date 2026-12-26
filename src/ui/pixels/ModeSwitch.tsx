@@ -1,4 +1,3 @@
-import { usePixelOptions } from "#/editor/pixels/options";
 import { enterPixels, leavePixels } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 
@@ -13,9 +12,8 @@ const MODES: { value: TMode; label: string; about: string }[] = [
 
 /** Which tools are at hand, the vector ones or the pixel ones: for one and the same drawing. */
 export const ModeSwitch = () => {
-	const isOffered = usePixelOptions((s) => s.isOffered);
 	const isInPixels = useEditor((s) => s.isInPixels);
-	return isOffered ? (
+	return (
 		<Segmented<TMode>
 			label="Draw with"
 			size="sm"
@@ -23,5 +21,5 @@ export const ModeSwitch = () => {
 			options={MODES}
 			onChange={(mode) => (mode === "pixels" ? enterPixels() : leavePixels())}
 		/>
-	) : null;
+	);
 };

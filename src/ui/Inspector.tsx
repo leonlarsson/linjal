@@ -72,7 +72,6 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
-import { usePixelOptions } from "#/editor/pixels/options";
 import { enterPixels } from "#/editor/pixels/pictures";
 import { convertToShapes } from "#/editor/pixels/toShape";
 import {
@@ -942,24 +941,21 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 /** A group as its keyframes have it at the playhead. */
 /** A pixel picture, with the way to its own tools and settings. */
 const PixelsSection = ({ shape }: { shape: TShape }) => {
-	const isOffered = usePixelOptions((s) => s.isOffered);
 	return shape.pixels ? (
 		<Section title="Pixels" id="inspector.pixels">
 			<PixelSizeLine shape={{ ...shape, pixels: shape.pixels }} />
 
-			{isOffered && (
-				<Actions>
-					<Button size="sm" icon="pixel" onClick={() => enterPixels(shape.id)}>
-						Edit pixels
-					</Button>
+			<Actions>
+				<Button size="sm" icon="pixel" onClick={() => enterPixels(shape.id)}>
+					Edit pixels
+				</Button>
 
-					<Tooltip label="Makes it points and lines, each patch of color a surface to fill. The pixel tools don't work on it after.">
-						<Button size="sm" onClick={() => void convertToShapes()}>
-							Convert to shapes
-						</Button>
-					</Tooltip>
-				</Actions>
-			)}
+				<Tooltip label="Makes it points and lines, each patch of color a surface to fill. The pixel tools don't work on it after.">
+					<Button size="sm" onClick={() => void convertToShapes()}>
+						Convert to shapes
+					</Button>
+				</Tooltip>
+			</Actions>
 		</Section>
 	) : null;
 };

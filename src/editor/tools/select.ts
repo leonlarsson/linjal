@@ -34,7 +34,6 @@ import { cursorOfHandle, gizmoHandleAt, gizmoOf, OPPOSITE, type TGizmoHandle } f
 import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../guides";
 import { drawnBoundsOf } from "../hitTest";
 import { coneHandlesOf } from "../lightCone";
-import { pixelOptions } from "../pixels/options";
 import { enterPixels } from "../pixels/pictures";
 import { reachScale } from "../pointer";
 import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store";
@@ -558,9 +557,7 @@ const onDown = (pointer: IPointer) => {
 	if (pointer.clickCount >= 2 && !pointer.alt && hit.base.pixels) {
 		// Double click on a pixel picture: to the pixel tools, on it.
 		drag = null;
-		if (pixelOptions().isOffered) {
-			setTimeout(() => enterPixels(id), 0);
-		}
+		setTimeout(() => enterPixels(id), 0);
 		return;
 	}
 	if (pointer.clickCount >= 2 && !pointer.alt) {

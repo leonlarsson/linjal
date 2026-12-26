@@ -5,6 +5,7 @@ import {
 	sizeWords,
 	startBlank,
 	startFromImport,
+	startPixels,
 } from "#/editor/startingDocs";
 
 import { Button, IconButton, Popover, Tooltip } from "../kit";
@@ -30,6 +31,12 @@ export const NewRow = ({ className = "" }: { className?: string }) => {
 			<Tooltip label={`Blank artboard, ${sizeWords(FIRST_SIZE)}`}>
 				<Button icon="plus" onClick={() => startBlank(FIRST_SIZE)}>
 					New
+				</Button>
+			</Tooltip>
+
+			<Tooltip label="Pixel art: a picture to draw on pixel by pixel, 320 × 180">
+				<Button icon="grid" onClick={() => void startPixels()}>
+					{isTiny ? "Pixels" : "New pixel art"}
 				</Button>
 			</Tooltip>
 
