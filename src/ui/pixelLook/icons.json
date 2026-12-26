@@ -791,6 +791,12 @@
 		"10 2g cc g2 h2 as hi g2 cc 2g 10",
 		"g 18 66 8h 5a 8h 66 18 g"
 	],
+	"sliders": [
+		"0 20 fru 20 0 0 100 f7u 100 0 0 g fsu g 0",
+		"0 10 3tu 10 0 80 3ru 80 0 g 3uu g 0",
+		"g 1qp 4m 0 40 1tv 40 0 8 1vf 8",
+		"8 ff 8 20 ev 20 4 fn 4"
+	],
 	"keyboard": [
 		"0 fvs 802 g01 ia9 g01 g01 h4h g01 g01 jvp g01 802 7vs 0",
 		"0 3vu 401 401 555 401 4ah 401 4vp 401 401 3vu 0",
