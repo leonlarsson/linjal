@@ -130,7 +130,13 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 					onClick: () => void navigate(generatorLinkTo(picture)),
 				}}
 				exportMenu={(look) => (
-					<PatternExportMenu picture={picture} time={time} onHold={onHold} {...look} />
+					<PatternExportMenu
+						picture={picture}
+						time={time}
+						onHold={onHold}
+						hasAnimation={false}
+						{...look}
+					/>
 				)}
 				onAbout={() => setIsAboutOpen(true)}
 			/>
