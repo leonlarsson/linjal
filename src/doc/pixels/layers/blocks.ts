@@ -10,14 +10,14 @@ import type { TBlockLayer, TPlacedBlock } from "../schema";
 import type { ILayerKind } from "./kind";
 
 /**
- * A placed block's image and where its top left is; null while there's none to draw. `time` is how far
+ * A placed block's image, the last one while a new one is built, and where its top left is; null while there's none to draw. `time` is how far
  * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next.
  */
 export const blockAt = (
 	placed: TPlacedBlock,
 	time = 0,
 ): (IPixelBox & { image: IBlockImage }) | null => {
-	const image = blocksHere()?.imageOfPlaced(placed, time);
+	const image = blocksHere()?.imageToShow(placed, time);
 	if (!image) {
 		return null;
 	}
@@ -46,7 +46,7 @@ export const bodyOf = ({ of, width, height, darkens }: IBlockImage): IPixelBox =
 
 /** Whether blocks can be drawn yet: until then nothing may take their picture in place of them. */
 export const areDrawable = (blocks: readonly TPlacedBlock[]) =>
-	blocks.every((placed) => blockAt(placed) !== null);
+	blocks.every((placed) => (blocksHere()?.imageOfPlaced(placed) ?? null) !== null);
 
 /** Draws a block over what's there, or what of it is in a box. */
 const drawBlockInto = (

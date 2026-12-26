@@ -3,6 +3,7 @@ import { builderHere, tellOfBuilt } from "./blockLoader";
 import { keepLately } from "./keep";
 import { blockOf } from "./library";
 import type { TPlacedBlock } from "./schema";
+import { valuesOfPlaced } from "./settings";
 
 /** The images made lately, by what they're of: a picture is drawn again at every move of a drag. */
 const images = new Map<string, IBlockImage>();
@@ -43,6 +44,16 @@ export const drawLook = (
 	);
 };
 
+/** What's built goes by what its settings come to: one that's set to what it was already is the same. */
+const builtKeyOf = (look: TBlockLook) => {
+	const recipe = blockOf(look.block);
+	return keyOf(
+		recipe
+			? { ...look, sets: valuesOfPlaced(recipe, { ...look, sets: look.sets as TSets }) }
+			: look,
+	);
+};
+
 /** The blocks that were built lately: large ones, so they're counted by their pixels. */
 const built = keepLately<string, IBlockImage>(8_000_000);
 /** Those being built elsewhere, and those that couldn't be, which aren't tried again. */
@@ -50,7 +61,7 @@ const building = new Map<string, Promise<unknown>>();
 
 /** Makes a block that's built here and now, for one that changes at every move of a drag. */
 export const buildHere = (look: TBlockLook) => {
-	const key = keyOf(look);
+	const key = builtKeyOf(look);
 	const image = built.get(key) ?? drawLook(look);
 	if (image) {
 		built.set(key, image, image.width * image.height);
@@ -60,7 +71,7 @@ export const buildHere = (look: TBlockLook) => {
 
 /** The image of a block that's built; null while someone else is at it (`buildBlocksWith()`). */
 const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
-	const key = keyOf(look);
+	const key = builtKeyOf(look);
 	const known = built.get(key);
 	if (known || building.has(key)) {
 		return known ?? null;
@@ -144,10 +155,39 @@ export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null 
 	return image;
 };
 
+/** What each placed block that's built was last seen as, by its id. */
+const lastSeen = keepLately<string, { block: string; image: IBlockImage }>(4_000_000);
+
+/**
+ * A placed block to look at. While its new look is being built it stands there as it last was, so a
+ * setting that's changed never leaves a hole; what makes a file waits for the new one (`whenBuilt()`).
+ */
+export const imageToShow = (placed: TPlacedBlock, time = 0): IBlockImage | null => {
+	const { id, block } = placed;
+	const image = imageOfPlaced(placed, time);
+	const last = lastSeen.get(id);
+	if (!image) {
+		return last?.block === block ? last.image : null;
+	}
+	const recipe = image !== last?.image && blockOf(block);
+	if (recipe && isMadeByCode(recipe)) {
+		lastSeen.set(id, { block, image }, image.width * image.height);
+	}
+	return image;
+};
+
+/** Has a look built before it's asked for; for a block that isn't built there's nothing to wait for. */
+export const buildAhead = async (look: TBlockLook) => {
+	const recipe = blockOf(look.block);
+	if (recipe && isMadeByCode(recipe) && !imageOfBuilt(look)) {
+		await building.get(builtKeyOf(look));
+	}
+};
+
 /** Waits until a placed block can be drawn, for what makes a file. */
 export const whenBuilt = async (placed: TBlockLook) => {
 	if (!imageOfPlaced(placed)) {
-		await building.get(keyOf(placed));
+		await building.get(builtKeyOf(placed));
 		// Held on to by the block itself, so many large ones can't push each other out meanwhile.
 		imageOfPlaced(placed);
 	}

@@ -1,0 +1,56 @@
+import type { TBlockLook, TSets } from "#/doc/pixels/blockKit";
+import { blocksHere, type TBlockKit } from "#/doc/pixels/blockLoader";
+
+/** How long a block has been left as it is before its other looks are begun. */
+const RESTS_FOR = 250;
+/** The most made for one block: a building takes up to a second and a few megabytes. */
+const MOST = 12;
+
+/** The looks one click away: the other choices and switches of a block, and it flipped. */
+const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
+	const recipe = kit.blockOf(look.block);
+	if (!recipe) {
+		return [];
+	}
+	const sets = look.sets as TSets;
+	const values = kit.valuesOfPlaced(recipe, { ...look, sets });
+	const idle = kit.idleSettingsOf(recipe, look.version, sets);
+	const withSet = (id: string, value: string | boolean): TBlockLook => ({
+		...look,
+		sets: { ...look.sets, [id]: value },
+	});
+	const looks = kit.settingsOf(recipe, look.version).flatMap((setting) => {
+		if (idle.has(setting.id)) {
+			return [];
+		}
+		const now = values[setting.id];
+		if (setting.kind === "choice") {
+			return setting.choices
+				.filter(({ id }) => id !== now)
+				.map(({ id }) => withSet(setting.id, id));
+		}
+		return setting.kind === "switch" ? [withSet(setting.id, !now)] : [];
+	});
+	return [...looks, { ...look, isFlipped: !look.isFlipped }].slice(0, MOST);
+};
+
+/**
+ * Builds what a picked block would be with each other choice while it's looked at, so choosing one shows
+ * it at once. One at a time, which leaves the other workers to what's asked for. Gives back how to stop.
+ */
+export const buildLooksAhead = (look: TBlockLook) => {
+	let isStopped = false;
+	const timer = setTimeout(async () => {
+		const kit = blocksHere();
+		for (const next of kit ? looksNextTo(kit, look) : []) {
+			if (isStopped) {
+				return;
+			}
+			await kit?.buildAhead(next);
+		}
+	}, RESTS_FOR);
+	return () => {
+		isStopped = true;
+		clearTimeout(timer);
+	};
+};

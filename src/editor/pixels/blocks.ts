@@ -127,7 +127,8 @@ export const showBlockAt = (at: TVec) => {
 		return;
 	}
 	const { pixels, layer } = blockLayerFor(found.shape.pixels, pixelOptions().layerId);
-	const ghost = placedOf(block, spot);
+	// The same one wherever the pointer goes, so its last look stands in while the next is built.
+	const ghost = { ...placedOf(block, spot), id: "in-hand" };
 	showLive(found, withBlocks(pixels, layer.id, [...layer.blocks, ghost]), reachOfBlocks([ghost]));
 };
 

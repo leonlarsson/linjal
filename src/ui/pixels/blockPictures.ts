@@ -1,6 +1,6 @@
 import type { TBlockLook } from "#/doc/pixels/blockKit";
 import { drawPixels, pictureUrl } from "#/doc/pixels/draw";
-import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
+import { areDrawable, blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
 import {
 	newBlockLayer,
 	newPixels,
@@ -33,7 +33,7 @@ export const pictureOfBlock = (
 		return known;
 	}
 	const placed: TPlacedBlock = { ...look, id: "one", x: 0, y: 0 };
-	const at = blockAt(placed);
+	const at = areDrawable([placed]) ? blockAt(placed) : null;
 	let picture: IBlockPicture | null = null;
 	if (at) {
 		const { left, top, right, bottom } = bodyOf(at.image);
