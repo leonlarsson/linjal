@@ -22,7 +22,7 @@ const isSameImage = (one: IBlockImage, other: IBlockImage) =>
 	one.shade.every((shade, i) => shade === other.shade[i]);
 
 /** A placed block drawn; null for one there's none of here, made in a later version, say. */
-export const imageOfPlaced = (
+const imageOfLook = (
 	{ block, version, seed, size, isFlipped, sets }: TBlockLook,
 	time = 0,
 ): IBlockImage | null => {
@@ -44,7 +44,10 @@ export const imageOfPlaced = (
 		blockOf,
 	);
 	if (time !== 0 && !stills.has(look)) {
-		const first = imageOfPlaced({ block, version, seed, size, isFlipped, sets });
+		const first = imageOfLook({ block, version, seed, size, isFlipped, sets });
+		if (stills.size > MOST_IMAGES * 10) {
+			stills.clear();
+		}
 		stills.set(look, first !== null && isSameImage(first, made));
 	}
 	images.set(key, made);
@@ -52,4 +55,23 @@ export const imageOfPlaced = (
 		images.delete(images.keys().next().value as string);
 	}
 	return made;
+};
+
+/**
+ * The images of the very blocks that stand in a picture, by when: one that's placed is never changed in
+ * place, so finding its image again costs nothing, however many there are.
+ */
+const imagesOfPlaced = new WeakMap<TBlockLook, Map<number, IBlockImage>>();
+
+export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null => {
+	const known = imagesOfPlaced.get(placed)?.get(time);
+	if (known) {
+		return known;
+	}
+	const image = imageOfLook(placed, time);
+	if (image) {
+		const images = imagesOfPlaced.get(placed) ?? new Map<number, IBlockImage>();
+		imagesOfPlaced.set(placed, images.set(time, image));
+	}
+	return image;
 };

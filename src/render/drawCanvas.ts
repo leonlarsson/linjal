@@ -419,7 +419,7 @@ const pixelCanvases = new WeakMap<
 >();
 
 /** The box a picture differs from an earlier one of the same pixels in: a frame can miss several moves of a stroke. */
-const changedSince = (picture: IPixelPicture, drawn: IPixelPicture) => {
+export const changedSince = (picture: IPixelPicture, drawn: IPixelPicture) => {
 	const box = { left: picture.width, top: picture.height, right: 0, bottom: 0 };
 	let step = picture;
 	while (step !== drawn) {

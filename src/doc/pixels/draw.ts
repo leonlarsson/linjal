@@ -173,7 +173,7 @@ const lightingOfPicture = ({ lights, daylight, layers }: TPixels): ILighting => 
  * What was worked out lately for things that are never changed, the most recent `most` pixels of it:
  * every step of undo keeps its own picture as text, and unpacked they'd fill the memory.
  */
-const keepLately = <K extends object, V>(most: number) => {
+const keepLately = <K, V>(most: number) => {
 	const kept = new Map<K, { value: V; size: number }>();
 	let held = 0;
 	return {
@@ -298,19 +298,56 @@ export const placeAt = ({ width, height, at }: IDrawnPixels, [x, y]: readonly [n
 	return value === NOTHING ? null : value;
 };
 
-const pictures = keepLately<object, IPixelPicture>(24_000_000);
+const pictures = keepLately<string, IPixelPicture>(24_000_000);
 
-const frameKeys = new WeakMap<TPixels, Map<string, object>>();
+const objectNumbers = new WeakMap<object, number>();
+let objectCount = 0;
 
-/** What one frame of a picture is kept by: the picture itself for the first, which most have alone. */
-const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): object => {
-	if (frameId === pixels.frames[0].id) {
-		return pixels;
+/** Something in a picture in short: a number of its own for an object, since those are never changed in place. */
+const shortOf = (value: unknown) => {
+	if (typeof value !== "object" || value === null) {
+		return JSON.stringify(value);
 	}
-	const keys = frameKeys.get(pixels) ?? new Map<string, object>();
-	frameKeys.set(pixels, keys);
-	const key = keys.get(frameId) ?? {};
-	keys.set(frameId, key);
+	let number = objectNumbers.get(value);
+	if (number === undefined) {
+		objectCount += 1;
+		number = objectCount;
+		objectNumbers.set(value, number);
+	}
+	return `#${number}`;
+};
+
+const frameKeys = new WeakMap<TPixels, Map<string, string>>();
+
+/**
+ * What a frame of a picture is kept by: everything that shows in it, and nothing else. So a stroke in one
+ * frame leaves the pictures of the others good, and undo finds the one there was. What a later version
+ * adds to a picture or a layer counts by itself.
+ */
+const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): string => {
+	const known = frameKeys.get(pixels) ?? new Map<string, string>();
+	frameKeys.set(pixels, known);
+	let key = known.get(frameId);
+	if (key === undefined) {
+		const { frames, layers, ...rest } = pixels;
+		const partsOf = (one: object) =>
+			Object.entries(one).map(([name, value]) => `${name}:${shortOf(value)}`);
+		const parts = partsOf(rest);
+		if (hasBlocks(pixels)) {
+			// A flame flickers by how far along the frames it is.
+			parts.push(`${frames.findIndex(({ id }) => id === frameId)}/${frames.length}`);
+		}
+		for (const layer of layers) {
+			if (isPaintLayer(layer)) {
+				const { sheets: _, ...look } = layer;
+				parts.push("|", ...partsOf(look), shortOf(sheetAt(pixels, layer, frameId)?.paint));
+			} else {
+				parts.push("|", ...partsOf(layer));
+			}
+		}
+		key = parts.join(" ");
+		known.set(frameId, key);
+	}
 	return key;
 };
 
@@ -329,7 +366,7 @@ export const showPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: s
 export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
 	const key = keyOfFrame(pixels, frameId);
 	const inHand = picturesInHand.get(pixels);
-	let picture = inHand?.frameId === frameId ? inHand?.picture : pictures.get(key);
+	let picture = inHand && inHand.frameId === frameId ? inHand.picture : pictures.get(key);
 	if (!picture) {
 		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
 		if (blocksHere() || !hasBlocks(pixels)) {

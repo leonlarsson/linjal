@@ -31,7 +31,7 @@ import { parseColor, withAlpha } from "#/lib/color";
 import { chromeFont } from "#/lib/look";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
-import { pixelCanvasOf } from "./drawCanvas";
+import { changedSince, pixelCanvasOf } from "./drawCanvas";
 import { drawPixelGrid } from "./pixelGrid";
 import { drawPixelLights } from "./pixelLights";
 import { canvasTokens } from "./tokens";
@@ -571,8 +571,13 @@ const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: st
 	const { width, height } = of;
 	const isSameSize = known?.ghost.at.length === of.at.length && known.ghost.width === width;
 	const at = isSameSize ? known.ghost.at : new Uint16Array(width * height);
-	for (let i = 0; i < at.length; i++) {
-		at[i] = under.at[i] === NOTHING && of.at[i] !== NOTHING ? 0 : NOTHING;
+	const whole = { left: 0, top: 0, right: width, bottom: height };
+	// At a stroke's every move, only the little that it changed.
+	const box = (isSameSize && known.of === of && changedSince(under, known.under)) || whole;
+	for (let y = box.top; y < box.bottom; y++) {
+		for (let i = y * width + box.left; i < y * width + box.right; i++) {
+			at[i] = under.at[i] === NOTHING && of.at[i] !== NOTHING ? 0 : NOTHING;
+		}
 	}
 	const { r, g, b } = parseColor(color);
 	const ghost: IPixelPicture = {
@@ -580,9 +585,7 @@ const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: st
 		height,
 		at,
 		table: Uint8Array.from([r, g, b]),
-		since: isSameSize
-			? { picture: known.ghost, box: { left: 0, top: 0, right: width, bottom: height } }
-			: undefined,
+		since: isSameSize ? { picture: known.ghost, box } : undefined,
 	};
 	ghosts.set(key, { of, under, ghost });
 	return ghost;

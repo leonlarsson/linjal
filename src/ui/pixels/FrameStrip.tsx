@@ -18,6 +18,7 @@ import { useEditor } from "#/editor/store";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
+import { useIsNear } from "../useIsNear";
 
 import { FramePreview } from "./FramePreview";
 import { usePicture } from "./usePicture";
@@ -29,18 +30,19 @@ const THUMB_HEIGHT = 44;
 /** One frame as it looks, small. */
 const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const isNear = useIsNear(canvas);
 	const { width, height } = pixels;
 	const tall = THUMB_HEIGHT * 2;
 	const wide = Math.max(Math.round((tall * width) / height), 1);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
-		if (ctx) {
+		if (ctx && isNear) {
 			ctx.clearRect(0, 0, wide, tall);
 			ctx.imageSmoothingEnabled = width > wide;
 			ctx.imageSmoothingQuality = "high";
 			ctx.drawImage(pixelCanvasOf(pictureOf(pixels, frameId)), 0, 0, wide, tall);
 		}
-	}, [pixels, frameId, width, wide, tall]);
+	}, [pixels, frameId, width, wide, tall, isNear]);
 	return <canvas ref={canvas} width={wide} height={tall} />;
 };
 
