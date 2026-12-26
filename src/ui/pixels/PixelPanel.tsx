@@ -1,16 +1,9 @@
 import { useRef, useState } from "react";
 
 import { hexOf } from "#/doc/pixels/draw";
+import { isKnownLayer } from "#/doc/pixels/layers";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
-import {
-	colorIdsOf,
-	isBlockLayer,
-	isPaintLayer,
-	paletteOf,
-	type TPixelLayer,
-	type TPixels,
-	tableOf,
-} from "#/doc/pixels/schema";
+import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
 import { LIGHTS_ID, pickColor, usePixelOptions } from "#/editor/pixels/options";
 import {
@@ -172,8 +165,6 @@ const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const canBeInHand = (layer: TPixelLayer) => isPaintLayer(layer) || isBlockLayer(layer);
-
 const Layers = ({ shape }: { shape: TPixelShape }) => {
 	const layerId = usePixelOptions((s) => s.layerId);
 	const setOptions = usePixelOptions((s) => s.set);
@@ -194,9 +185,9 @@ const Layers = ({ shape }: { shape: TPixelShape }) => {
 							size="sm"
 							block
 							isActive={isInHand}
-							disabled={!canBeInHand(layer)}
+							disabled={!isKnownLayer(layer)}
 							disabledReason={
-								canBeInHand(layer) ? undefined : "Made with a newer version: it's kept as it is"
+								isKnownLayer(layer) ? undefined : "Made with a newer version: it's kept as it is"
 							}
 							onClick={() => setOptions({ layerId: layer.id })}
 						>

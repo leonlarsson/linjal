@@ -9,7 +9,8 @@ import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg";
 
-import { drawPixels, NOTHING, paintOf, pictureOf, placeAt } from "./draw";
+import { drawPixels, NOTHING, pictureOf, placeAt } from "./draw";
+import { paintOf } from "./layers/paint";
 import { LETTERS } from "./letters";
 import { NO_STAMP } from "./ownBrush";
 import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";

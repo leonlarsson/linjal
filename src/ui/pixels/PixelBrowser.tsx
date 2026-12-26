@@ -478,10 +478,7 @@ const Brushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 				groups={BRUSHES}
 				pictureOf={(tool) => pictureOfTool(tool, pixels)}
 				isPicked={({ id }) => isInHand && id === toolId}
-				onPick={({ id }) => {
-					pickTool(id);
-					useEditor.getState().setTool("pixels");
-				}}
+				onPick={({ id }) => pickTool(id)}
 			/>
 		</>
 	);
@@ -499,11 +496,8 @@ const Textures = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 			onPick={({ id }) => {
 				const { toolId, set } = pixelOptions();
 				// A block in hand takes no texture: the pencil does.
-				set({
-					texture: id === texture ? null : id,
-					...(toolId === PLACE_ID && { toolId: "pencil" }),
-				});
-				useEditor.getState().setTool("pixels");
+				set({ texture: id === texture ? null : id });
+				pickTool(toolId === PLACE_ID ? "pencil" : toolId);
 			}}
 		/>
 	);

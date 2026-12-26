@@ -1,5 +1,5 @@
 import { localBoundsOf } from "#/doc/displayList";
-import { blockAt } from "#/doc/pixels/draw";
+import { blockAt } from "#/doc/pixels/layers/blocks";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import { applyMatrix, type TVec } from "#/lib/math";
 

@@ -5,6 +5,7 @@ import type { IPixelTool } from "./tool";
 export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	{
 		id: "lighter",
+		sample: { on: "ball" },
 		name: "Lighter",
 		group: "light",
 		key: "D",
@@ -16,6 +17,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "darker",
+		sample: { on: "ball" },
 		name: "Darker",
 		group: "light",
 		key: "S",
@@ -27,6 +29,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "soft-light",
+		sample: { on: "ball" },
 		name: "Soft light",
 		group: "light",
 		hint: "Lighter in the middle, dots at the edge.",
@@ -38,6 +41,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "soft-shade",
+		sample: { on: "ball" },
 		name: "Soft shade",
 		group: "light",
 		hint: "Darker in the middle, dots at the edge.",
@@ -49,6 +53,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "rim",
+		sample: { on: "ball" },
 		name: "Rim light",
 		group: "light",
 		hint: "Stroke over a thing: only its upper edges light up.",
@@ -66,6 +71,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "outline",
+		sample: { on: "ball" },
 		name: "Outline",
 		group: "light",
 		hint: "Press a thing: a dark line round it, in its own colors.",

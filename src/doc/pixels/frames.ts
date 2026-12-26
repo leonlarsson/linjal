@@ -1,6 +1,7 @@
 import { newId } from "../ids";
 import type { TDoc } from "../schema";
 
+import { withLayers } from "./layers";
 import { isPaintLayer, sheetAt, type TPaintLayer, type TPixelFrame, type TPixels } from "./schema";
 
 /**
@@ -89,30 +90,10 @@ export const rateOfFrames = ({ shapes, groups, animation }: TDoc): number | null
 	return 1000 / (step * lapsOf(pixels, animation.duration).pace);
 };
 
-/**
- * A picture with other frames, or the same in another order. Each goes on showing what it showed:
- * where a layer had none of its own there and what came before it is another now, it's given one.
- */
+/** A picture with other frames, or the same in another order. Each goes on showing what it showed. */
 export const withFrames = (pixels: TPixels, frames: TPixelFrame[]): TPixels => ({
-	...pixels,
+	...withLayers(pixels, (kind, layer) => kind.withFrames?.(pixels, layer, frames)),
 	frames,
-	layers: pixels.layers.map((layer) => {
-		if (!isPaintLayer(layer)) {
-			return layer;
-		}
-		const sheets: TPaintLayer["sheets"] = [];
-		let shown: TPaintLayer["sheets"][number]["paint"] | null = null;
-		for (const { id } of frames) {
-			const own = layer.sheets.find(({ frameId }) => frameId === id);
-			const isKnown = pixels.frames.some((one) => one.id === id);
-			const was = own ?? (isKnown ? sheetAt(pixels, layer, id) : null);
-			if (own || (was && was.paint !== shown)) {
-				sheets.push({ ...was, frameId: id, paint: was?.paint ?? [] });
-				shown = was?.paint ?? null;
-			}
-		}
-		return { ...layer, sheets };
-	}),
 });
 
 /** What a layer has in a frame that's its own to draw on, from here on. */

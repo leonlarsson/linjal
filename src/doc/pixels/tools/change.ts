@@ -15,6 +15,7 @@ const CLUMPS = [
 export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	{
 		id: "recolor",
+		sample: { of: "bloom", on: "ball" },
 		name: "Recolor",
 		group: "change",
 		sees: "layer",
@@ -32,6 +33,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "swap",
+		sample: { of: "leaf", on: "wall" },
 		name: "Swap color",
 		group: "change",
 		sees: "layer",
@@ -51,6 +53,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "blend",
+		sample: { on: "ball" },
 		name: "Blend",
 		group: "change",
 		sees: "layer",
@@ -75,6 +78,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "smudge",
+		sample: { on: "ball" },
 		name: "Smudge",
 		group: "change",
 		sees: "layer",
@@ -98,6 +102,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "worn",
+		sample: { on: "wall" },
 		name: "Wear down",
 		group: "change",
 		sees: "layer",
@@ -121,6 +126,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "tidy",
+		sample: { on: "ball" },
 		name: "Tidy",
 		group: "change",
 		sees: "layer",

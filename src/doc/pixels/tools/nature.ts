@@ -17,6 +17,7 @@ const CLUMPS = [
 export const NATURE_TOOLS: readonly IPixelTool[] = [
 	{
 		id: "leaves",
+		sample: { of: "leaf" },
 		name: "Leaves",
 		group: "nature",
 		hint: "Clumps of leaves, lit by the sun.",
@@ -50,6 +51,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "grass",
+		sample: { of: "leaf", level: 24 },
 		name: "Grass",
 		group: "nature",
 		hint: "Blades that grow up from the stroke.",
@@ -77,6 +79,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "flowers",
+		sample: { of: "bloom", level: 24 },
 		name: "Flowers",
 		group: "nature",
 		hint: "Stalks with a flower on each.",
@@ -98,6 +101,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "fur",
+		sample: { of: "wood", size: 10 },
 		name: "Fur",
 		group: "nature",
 		hint: "Hairs that lie the way you stroke.",
@@ -127,6 +131,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "clouds",
+		sample: { size: 12 },
 		name: "Clouds",
 		group: "nature",
 		hint: "Round heaps with light on top.",
@@ -162,6 +167,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "snow",
+		sample: { on: "ball", level: 7 },
 		name: "Snow",
 		group: "nature",
 		hint: "Stroke over anything: snow settles on its tops.",
@@ -182,6 +188,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "ivy",
+		sample: { of: "leaf", on: "wall", wallTop: 7, level: 7 },
 		name: "Ivy",
 		group: "nature",
 		hint: "Hangs from the edges you stroke along, or from the stroke itself where there's nothing.",

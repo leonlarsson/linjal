@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { paintOf } from "#/doc/pixels/draw";
+import { paintOf } from "#/doc/pixels/layers/paint";
 import { brushOfPiece, MOST_BRUSH, OwnBrushSchema, type TOwnBrush } from "#/doc/pixels/ownBrush";
 import { colorIdsOf, type TPixels } from "#/doc/pixels/schema";
 import { isEmptyPiece, pieceOf } from "#/doc/pixels/selection";
@@ -59,7 +59,6 @@ export const takeBrush = (brush: TOwnBrush) => {
 	const { stamp, set } = pixelOptions();
 	set({ stamp: { ...stamp, brush } });
 	pickTool(OWN_BRUSH_ID);
-	editor().setTool("pixels");
 };
 
 /** Makes a brush of the pixels selected on the layer in hand, and takes it in hand. */

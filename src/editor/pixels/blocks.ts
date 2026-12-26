@@ -1,7 +1,8 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { blocksHere } from "#/doc/pixels/blockLoader";
-import { blockAt, paintOf } from "#/doc/pixels/draw";
+import { blockAt } from "#/doc/pixels/layers/blocks";
+import { paintOf } from "#/doc/pixels/layers/paint";
 import {
 	copyOfPaint,
 	FACING_PARTS,
@@ -26,7 +27,7 @@ import { requestRedraw } from "../toolOverlay";
 
 import { noteUsed } from "./browser";
 import { around, commitPixels, hideLive, type IFound, isShown, showLive } from "./live";
-import { type IBlockInHand, PLACE_ID, pixelOptions } from "./options";
+import { type IBlockInHand, PLACE_ID, pickTool, pixelOptions } from "./options";
 import {
 	blockLayerFor,
 	canChange,
@@ -280,7 +281,6 @@ export const takeBlock = (block: string, version = "plain") => {
 	const { block: before, set } = pixelOptions();
 	const isSame = before?.block === block;
 	set({
-		toolId: PLACE_ID,
 		pickedBlockIds: [],
 		block: {
 			block,
@@ -292,7 +292,7 @@ export const takeBlock = (block: string, version = "plain") => {
 			isFlipped: isSame && before.isFlipped,
 		},
 	});
-	editor().setTool("pixels");
+	pickTool(PLACE_ID);
 };
 
 // The blocks that stand in the picture.

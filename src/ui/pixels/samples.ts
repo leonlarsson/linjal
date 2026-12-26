@@ -72,66 +72,33 @@ const draw = (
 	}
 };
 
-/** The color each is shown in. */
-const COLORS: Record<string, string> = {
-	leaves: "leaf",
-	grass: "leaf",
-	ivy: "leaf",
-	fur: "wood",
-	flowers: "bloom",
-	recolor: "bloom",
-	swap: "leaf",
-};
-
-const SIZES: Record<string, number> = { nib: 5, soft: 15, spray: 14, fur: 10, clouds: 12 };
-
 const toolSample = (tool: IPixelTool, dress: TDress) =>
 	sample(dress, WIDTH, HEIGHT, (pixels, paint) => {
-		const { id, group } = tool;
-		const changesThings = ["light", "change"].includes(group) || ["snow", "ivy"].includes(id);
-		const isWall = ["swap", "worn", "ivy"].includes(id);
-		if (changesThings) {
-			// Something to work on: a wall, or a round thing with a light and a dark side.
-			if (isWall) {
-				draw(pixels, paint, "rectangle", { texture: "brick" }, [4, id === "ivy" ? 7 : 3], [35, 24]);
-			} else {
-				draw(pixels, paint, "ellipse", { of: "cloth", shade: 3, isLit: false }, [6, 4], [33, 23]);
-				draw(pixels, paint, "ellipse", { of: "cloth", shade: 5, isLit: false }, [13, 5], [31, 17]);
-			}
+		const { id, sample: how = {} } = tool;
+		if (how.on === "wall") {
+			draw(pixels, paint, "rectangle", { texture: "brick" }, [4, how.wallTop ?? 3], [35, 24]);
+		} else if (how.on === "ball") {
+			// A round thing with a light and a dark side.
+			draw(pixels, paint, "ellipse", { of: "cloth", shade: 3, isLit: false }, [6, 4], [33, 23]);
+			draw(pixels, paint, "ellipse", { of: "cloth", shade: 5, isLit: false }, [13, 5], [31, 17]);
 		}
 		const options = {
-			of: COLORS[id] ?? "light",
-			size: SIZES[id] ?? Math.min(tool.size ?? 1, 13),
+			of: how.of ?? "light",
+			size: how.size ?? Math.min(tool.size ?? 1, 13),
 			hardness: tool.hardness ?? 1,
 		};
 		if (!tool.dab) {
-			const to =
-				id === "text"
-					? ([8, 6] as const)
-					: id === "box"
-						? ([34, 24] as const)
-						: ([36, 20] as const);
-			const from = changesThings
-				? ([12, 14] as const)
-				: id === "box"
-					? ([7, 2] as const)
-					: ([3, 5] as const);
-			draw(pixels, paint, id, options, from, to);
+			const from = how.from ?? (how.on ? [12, 14] : [3, 5]);
+			draw(pixels, paint, id, options, from, how.to ?? [36, 20]);
 			return;
 		}
 		const [layer] = pixels.layers;
 		const before = drawPixels(pixels, { inHand: { layerId: layer.id, paint } });
 		const canvas = newCanvas(paint, before, colorIdsOf(pixels), { ...OPTIONS, ...options });
 		const stroke = strokeWith(tool, canvas);
-		const isLevel = changesThings;
+		const level = how.level ?? (how.on ? 13 : null);
 		for (let i = 0; i <= 20; i++) {
-			const level = ["snow", "ivy"].includes(id) ? 7 : 13;
-			const y = ["grass", "flowers"].includes(id)
-				? 24
-				: isLevel
-					? level
-					: level + Math.sin(i * 0.33) * 6;
-			stroke(Math.round(5 + i * 1.5), Math.round(y));
+			stroke(Math.round(5 + i * 1.5), Math.round(level ?? 13 + Math.sin(i * 0.33) * 6));
 		}
 	});
 

@@ -15,7 +15,8 @@ const KEY = `${APP_NAME.toLowerCase()}:pixel-browser`;
 /** The most kept of what was used lately. */
 const MOST_RECENT = 12;
 
-export type TBrowserTab = "blocks" | "brushes" | "textures" | "palettes";
+const BROWSER_TABS = ["blocks", "brushes", "textures", "palettes"] as const;
+export type TBrowserTab = (typeof BROWSER_TABS)[number];
 
 interface IKept {
 	isOpen: boolean;
@@ -44,7 +45,7 @@ const readKept = (): Partial<IKept> => {
 			...(typeof width === "number" && {
 				width: Math.min(Math.max(width, BROWSER_WIDTHS.min), BROWSER_WIDTHS.max),
 			}),
-			...(["blocks", "brushes", "textures", "palettes"].includes(tab) && { tab }),
+			...(BROWSER_TABS.includes(tab) && { tab }),
 			...(isTexts(favorites) && { favorites }),
 			...(isTexts(recent) && { recent }),
 		};

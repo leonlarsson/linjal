@@ -94,7 +94,6 @@ export const isSingleKey = (hotkey: string) => /^(Shift\+)?.$/.test(hotkey);
 
 const pickPixelTool = (id: string) => () => {
 	pickTool(id);
-	editor().setTool("pixels");
 };
 
 const pickSelecting = (selectKind: TSelectKind) => () => {

@@ -17,6 +17,8 @@ export { OWN_BRUSH_ID } from "#/doc/pixels/tools";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
+import { editor } from "../store";
+
 /**
  * What the pixel tools draw with: the tool, color and settings in hand. None of it is the document's.
  */
@@ -221,9 +223,11 @@ export const stepSize = (by: 1 | -1) => {
 	}
 };
 
+/** Takes a pixel tool in hand, whatever was in it. */
 export const pickTool = (id: string) => {
 	const { toolId, set } = pixelOptions();
 	set({ toolId: id, ...(id === PICK_ID && toolId !== PICK_ID && { toolBeforePick: toolId }) });
+	editor().setTool("pixels");
 };
 
 /** A color in hand, in place of the texture there was. */

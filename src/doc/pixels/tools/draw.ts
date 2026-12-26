@@ -33,6 +33,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "soft",
+		sample: { size: 15 },
 		name: "Soft brush",
 		group: "draw",
 		hint: "Fades out in dots, never in new colors.",
@@ -44,6 +45,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "nib",
+		sample: { size: 5 },
 		name: "Ink nib",
 		group: "draw",
 		hint: "Thick one way, thin the other, like a pen for lettering.",
@@ -59,6 +61,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "spray",
+		sample: { size: 14 },
 		name: "Spray",
 		group: "draw",
 		hint: "Strews dots for as long as you go.",
@@ -133,6 +136,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "box",
+		sample: { from: [7, 2], to: [34, 24] },
 		name: "Isometric box",
 		group: "draw",
 		hint: "Drag from corner to corner. Shift: a cube.",
@@ -165,6 +169,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 	},
 	{
 		id: "text",
+		sample: { to: [8, 6] },
 		name: "Text",
 		group: "draw",
 		key: "T",

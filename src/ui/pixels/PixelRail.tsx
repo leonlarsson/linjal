@@ -58,11 +58,6 @@ const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	),
 }));
 
-const pick = (id: string) => {
-	pickTool(id);
-	useEditor.getState().setTool("pixels");
-};
-
 /** A pixel tool's own button. */
 const PixelTool = ({
 	id,
@@ -82,7 +77,7 @@ const PixelTool = ({
 			shortcut={key}
 			tooltipSide="right"
 			isActive={inHand === id}
-			onClick={() => pick(id)}
+			onClick={() => pickTool(id)}
 		/>
 	);
 };
@@ -122,7 +117,7 @@ const ToolGroup = ({
 							name={one.name}
 							isPicked={one.id === inHand}
 							onPick={() => {
-								pick(one.id);
+								pickTool(one.id);
 								setIsOpen(false);
 							}}
 						>

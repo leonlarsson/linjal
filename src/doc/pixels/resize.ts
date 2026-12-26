@@ -1,15 +1,8 @@
 import type { TShape } from "../schema";
 
-import { NOTHING, paintOf, pictureOf } from "./draw";
-import { type IPaint, newPaint, packedPaint } from "./paint";
-import {
-	colorIdsOf,
-	isBlockLayer,
-	isPaintLayer,
-	MOST_PIXELS_ACROSS,
-	sheetAt,
-	type TPixels,
-} from "./schema";
+import { NOTHING, pictureOf } from "./draw";
+import { withLayers } from "./layers";
+import { MOST_PIXELS_ACROSS, type TPixels } from "./schema";
 
 /**
  * Giving a picture another size: more or less room round what's drawn, or the same drawing in more or
@@ -24,56 +17,7 @@ export interface IPixelRoom {
 	top: number;
 }
 
-const CHANNELS = ["of", "shade", "nx", "ny", "isFixed"] as const;
-
 const wholeSide = (side: number) => Math.min(Math.max(Math.round(side), 1), MOST_PIXELS_ACROSS);
-
-/** A paint whose every pixel is one of another's; `from` says which, by column and by row, -1 for none. */
-const paintFrom = (paint: IPaint, across: readonly number[], down: readonly number[]) => {
-	const made = newPaint(across.length, down.length);
-	for (let y = 0; y < down.length; y++) {
-		for (let x = 0; x < across.length; x++) {
-			if (across[x] >= 0 && down[y] >= 0) {
-				const from = down[y] * paint.width + across[x];
-				for (const channel of CHANNELS) {
-					made[channel][y * made.width + x] = paint[channel][from];
-				}
-			}
-		}
-	}
-	return made;
-};
-
-/** The picture with all its paint laid out anew. With a frame, only that one's is; the rest are empty. */
-const withPaintFrom = (
-	pixels: TPixels,
-	across: readonly number[],
-	down: readonly number[],
-	onlyFrameId?: string,
-): TPixels => {
-	const ids = colorIdsOf(pixels);
-	return {
-		...pixels,
-		width: across.length,
-		height: down.length,
-		layers: pixels.layers.map((layer) => {
-			if (!isPaintLayer(layer)) {
-				return layer;
-			}
-			const shown = onlyFrameId && sheetAt(pixels, layer, onlyFrameId);
-			return {
-				...layer,
-				sheets: layer.sheets.map((sheet) => ({
-					...sheet,
-					paint:
-						shown && sheet !== shown
-							? []
-							: packedPaint(paintFrom(paintOf(pixels, layer, sheet.frameId), across, down), ids),
-				})),
-			};
-		}),
-	};
-};
 
 /** Where in the old picture each column (or row) of the new one is taken from. */
 const shiftedPlaces = (count: number, by: number, had: number) =>
@@ -86,23 +30,17 @@ const scaledPlaces = (count: number, had: number) =>
 export const withRoom = (pixels: TPixels, room: IPixelRoom, onlyFrameId?: string): TPixels => {
 	const [width, height] = [wholeSide(room.width), wholeSide(room.height)];
 	const { left, top } = room;
-	const made = withPaintFrom(
-		pixels,
-		shiftedPlaces(width, left, pixels.width),
-		shiftedPlaces(height, top, pixels.height),
+	const from = {
+		across: shiftedPlaces(width, left, pixels.width),
+		down: shiftedPlaces(height, top, pixels.height),
 		onlyFrameId,
-	);
-	const moved = <T extends { x: number; y: number }>(one: T): T => ({
-		...one,
-		x: one.x + left,
-		y: one.y + top,
-	});
+	};
+	const made = withLayers(pixels, (kind, layer) => kind.withPlacesFrom?.(pixels, layer, from));
 	return {
-		...made,
-		lights: made.lights.map(moved),
-		layers: made.layers.map((layer) =>
-			isBlockLayer(layer) ? { ...layer, blocks: layer.blocks.map(moved) } : layer,
-		),
+		...withLayers(made, (kind, layer) => kind.moved?.(layer, left, top)),
+		width,
+		height,
+		lights: pixels.lights.map((light) => ({ ...light, x: light.x + left, y: light.y + top })),
 	};
 };
 
@@ -114,34 +52,22 @@ export const withScale = (
 ): TPixels => {
 	const [width, height] = [wholeSide(size.width), wholeSide(size.height)];
 	const [byX, byY] = [width / pixels.width, height / pixels.height];
-	const made = withPaintFrom(
-		pixels,
-		scaledPlaces(width, pixels.width),
-		scaledPlaces(height, pixels.height),
+	const from = {
+		across: scaledPlaces(width, pixels.width),
+		down: scaledPlaces(height, pixels.height),
 		onlyFrameId,
-	);
-	const by = Math.min(byX, byY);
+	};
+	const made = withLayers(pixels, (kind, layer) => kind.withPlacesFrom?.(pixels, layer, from));
 	return {
-		...made,
-		lights: made.lights.map((light) => ({
+		...withLayers(made, (kind, layer) => kind.scaled?.(layer, byX, byY)),
+		width,
+		height,
+		lights: pixels.lights.map((light) => ({
 			...light,
 			x: light.x * byX,
 			y: light.y * byY,
-			reach: Math.min(Math.max(light.reach * by, 1), 1024),
+			reach: Math.min(Math.max(light.reach * Math.min(byX, byY), 1), 1024),
 		})),
-		layers: made.layers.map((layer) =>
-			isBlockLayer(layer)
-				? {
-						...layer,
-						blocks: layer.blocks.map((block) => ({
-							...block,
-							x: Math.round(block.x * byX),
-							y: Math.round(block.y * byY),
-							size: Math.min(Math.max(block.size * by, 0.25), 4),
-						})),
-					}
-				: layer,
-		),
 	};
 };
 

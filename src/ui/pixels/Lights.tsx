@@ -133,10 +133,7 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 						<Button
 							size="sm"
 							isActive={areOnCanvas}
-							onClick={() => {
-								pickTool(areOnCanvas ? "pencil" : LIGHTS_ID);
-								useEditor.getState().setTool("pixels");
-							}}
+							onClick={() => pickTool(areOnCanvas ? "pencil" : LIGHTS_ID)}
 						>
 							{areOnCanvas ? "Done" : "On picture"}
 						</Button>

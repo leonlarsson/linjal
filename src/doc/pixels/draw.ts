@@ -2,237 +2,15 @@ import { parseColor } from "#/lib/color";
 
 import { base64Of, pngOf } from "../grain";
 
-import type { IBlockImage } from "./block";
 import { blocksHere, loadBlocks } from "./blockLoader";
-import { clamp, ditherAt } from "./field";
-import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS, unpackedPaint } from "./paint";
-import { SHADES } from "./ramps";
-import {
-	colorIdsOf,
-	hasBlocks,
-	isBlockLayer,
-	isPaintLayer,
-	sheetAt,
-	type TPaintBox,
-	type TPaintLayer,
-	type TPixelLight,
-	type TPixels,
-	type TPlacedBlock,
-	tableOf,
-} from "./schema";
+import { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
+import { keepLately } from "./keep";
+import { kindOf } from "./layers";
+import { lightingOf } from "./light";
+import type { IPaint, IPixelBox } from "./paint";
+import { hasBlocks, type TPixels, tableOf } from "./schema";
 
-/** Nothing there: see-through. */
-export const NOTHING = 0xffff;
-
-/** A picture drawn: each pixel its color's place in the document's list times `SHADES`, plus a shade. */
-export interface IDrawnPixels {
-	width: number;
-	height: number;
-	at: Uint16Array;
-}
-
-export const newDrawnPixels = (width: number, height: number): IDrawnPixels => ({
-	width,
-	height,
-	at: new Uint16Array(width * height).fill(NOTHING),
-});
-
-/** What lights a picture. Lights of a kind this version doesn't know light nothing. */
-export interface ILighting {
-	lights: readonly Pick<TPixelLight, "kind" | "x" | "y" | "reach" | "strength" | "isHidden">[];
-	/** How light it is all round, 0 at night and 1 at noon. */
-	daylight: number;
-}
-
-/** Below this much daylight it gets darker faster, by this many shades more at none. */
-const EVENING = 0.6;
-const NIGHT = 1.9;
-
-/** How light a pixel comes out: its own shade, and what each light adds by which way it faces. */
-const lightingOf = ({ lights, daylight }: ILighting) => {
-	const shining = lights.filter(({ isHidden }) => !isHidden);
-	const suns = shining.filter(({ kind }) => kind === "sun");
-	const lamps = shining.filter(({ kind }) => kind === "lamp");
-	// A shade or so darker into the evening, and three at night, which is what lamps stand out from.
-	const allRound = daylight * 1.5 - 1.25 - Math.max(1 - daylight / EVENING, 0) * NIGHT;
-	return (x: number, y: number, shade: number, nx: number, ny: number) => {
-		let value = shade + allRound;
-		for (const sun of suns) {
-			const dx = sun.x - x;
-			const dy = sun.y - y;
-			value +=
-				((nx * dx + ny * dy) / (Math.hypot(dx, dy) + 14)) * (1.1 + daylight * 1.2) * sun.strength;
-		}
-		for (const lamp of lamps) {
-			const dx = lamp.x - x;
-			const dy = lamp.y - y;
-			const far = Math.hypot(dx, dy * 1.1);
-			if (far < lamp.reach) {
-				const near = 1 - far / lamp.reach;
-				value +=
-					near *
-						(1.08 - daylight) *
-						(3.6 + ((nx * dx + ny * dy) / (far + 4)) * 2.2) *
-						lamp.strength +
-					(ditherAt(x, y) - 0.5) * 0.7 * (1 - daylight);
-			}
-		}
-		return value;
-	};
-};
-
-/** Draws one paint over what's there, or only a box of it. */
-const drawPaint = (
-	into: IDrawnPixels,
-	paint: IPaint,
-	light: ReturnType<typeof lightingOf>,
-	{ left, top, right, bottom }: IPixelBox,
-) => {
-	const { width } = paint;
-	for (let y = top; y < bottom; y++) {
-		for (let x = left; x < right; x++) {
-			const i = y * width + x;
-			const of = paint.of[i];
-			if (of < 0) {
-				continue;
-			}
-			const shade = paint.shade[i] / SHADE_PARTS;
-			const value = paint.isFixed[i]
-				? shade
-				: light(x, y, shade, paint.nx[i] / FACING_PARTS, paint.ny[i] / FACING_PARTS);
-			into.at[i] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
-		}
-	}
-};
-
-/**
- * A placed block's image and where its top left is; null while there's none to draw. `time` is how far
- * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next.
- */
-export const blockAt = (
-	placed: TPlacedBlock,
-	time = 0,
-): (IPixelBox & { image: IBlockImage }) | null => {
-	const image = blocksHere()?.imageOfPlaced(placed, time);
-	if (!image) {
-		return null;
-	}
-	const left = Math.round(placed.x) - image.footX;
-	const top = Math.round(placed.y) - image.footY;
-	return { image, left, top, right: left + image.width, bottom: top + image.height };
-};
-
-/** Draws a block over what's there, or what of it is in a box. */
-const drawBlockInto = (
-	into: IDrawnPixels,
-	placed: TPlacedBlock,
-	time: number,
-	light: ReturnType<typeof lightingOf>,
-	box: IPixelBox,
-) => {
-	const found = blockAt(placed, time);
-	if (!found) {
-		return;
-	}
-	const { image, left, top, right, bottom } = found;
-	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
-		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
-			const i = (y - top) * image.width + x - left;
-			const of = image.of[i];
-			if (of < 0) {
-				continue;
-			}
-			const shade = image.shade[i];
-			const value = image.glows[i] ? shade : light(x, y, shade, image.nx[i], image.ny[i]);
-			into.at[y * into.width + x] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
-		}
-	}
-};
-
-/** A picture's lights with those its blocks give: a street lamp lights the ground under it. */
-const lightingOfPicture = ({ lights, daylight, layers }: TPixels): ILighting => {
-	const lamps = layers.flatMap((layer) =>
-		isBlockLayer(layer) && !layer.isHidden
-			? layer.blocks.flatMap((placed) => {
-					const found = blockAt(placed);
-					return (found?.image.lamps ?? []).map(({ x, y, reach }) => ({
-						kind: "lamp",
-						x: (found?.left ?? 0) + x,
-						y: (found?.top ?? 0) + y,
-						reach,
-						strength: 1,
-						isHidden: false,
-					}));
-				})
-			: [],
-	);
-	return { lights: lamps.length > 0 ? [...lights, ...lamps] : lights, daylight };
-};
-
-/**
- * What was worked out lately for things that are never changed, the most recent `most` pixels of it:
- * every step of undo keeps its own picture as text, and unpacked they'd fill the memory.
- */
-const keepLately = <K, V>(most: number) => {
-	const kept = new Map<K, { value: V; size: number }>();
-	let held = 0;
-	return {
-		get: (key: K) => {
-			const one = kept.get(key);
-			if (one) {
-				kept.delete(key);
-				kept.set(key, one);
-			}
-			return one?.value;
-		},
-		set: (key: K, value: V, size: number) => {
-			held += size - (kept.get(key)?.size ?? 0);
-			kept.delete(key);
-			kept.set(key, { value, size });
-			for (const [oldest, one] of kept) {
-				if (held <= most || oldest === key) {
-					break;
-				}
-				kept.delete(oldest);
-				held -= one.size;
-			}
-		},
-	};
-};
-
-const paints = keepLately<readonly TPaintBox[], { paint: IPaint; ids: readonly string[] }>(
-	12_000_000,
-);
-
-/** Paint that's in hand already, for the boxes it was packed into: they needn't be unpacked. */
-export const rememberPaint = (
-	boxes: readonly TPaintBox[],
-	paint: IPaint,
-	ids: readonly string[],
-) => {
-	paints.set(boxes, { paint, ids }, paint.width * paint.height);
-};
-
-const isAlikeSoFar = (known: readonly string[], ids: readonly string[]) =>
-	known === ids || (known.length <= ids.length && known.every((id, i) => id === ids[i]));
-
-/** A layer's paint in a frame, unpacked. It's kept, so it's never changed in place. */
-export const paintOf = (pixels: TPixels, layer: TPaintLayer, frameId = pixels.frames[0].id) => {
-	const boxes = sheetAt(pixels, layer, frameId)?.paint ?? [];
-	const ids = colorIdsOf(pixels);
-	const known = paints.get(boxes);
-	if (
-		known &&
-		known.paint.width === pixels.width &&
-		known.paint.height === pixels.height &&
-		isAlikeSoFar(known.ids, ids)
-	) {
-		return known.paint;
-	}
-	const paint = unpackedPaint(boxes, pixels.width, pixels.height, ids);
-	rememberPaint(boxes, paint, ids);
-	return paint;
-};
+export { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
 
 interface IDrawOptions {
 	/** Drawn into this, which is wiped first, in place of a new one. */
@@ -262,7 +40,10 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		// Whoever shows it draws it again once they're here.
 		loadBlocks().catch(() => {});
 	}
-	const light = lightingOf(lightingOfPicture(pixels));
+	const lamps = pixels.layers.flatMap((layer) =>
+		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer) ?? []),
+	);
+	const light = lightingOf({ lights: [...pixels.lights, ...lamps], daylight: pixels.daylight });
 	const time =
 		Math.max(
 			pixels.frames.findIndex(({ id }) => id === frameId),
@@ -272,14 +53,8 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		if (layerId ? layer.id !== layerId : layer.isHidden) {
 			continue;
 		}
-		if (isPaintLayer(layer)) {
-			const paint = inHand?.layerId === layer.id ? inHand.paint : paintOf(pixels, layer, frameId);
-			drawPaint(drawn, paint, light, box);
-		} else if (isBlockLayer(layer)) {
-			for (const placed of layer.blocks) {
-				drawBlockInto(drawn, placed, time, light, box);
-			}
-		}
+		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
+		kindOf(layer)?.draw(layer, { into: drawn, pixels, frameId, time, light, box, paint });
 	}
 	return drawn;
 };
@@ -330,19 +105,17 @@ const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): string => {
 	let key = known.get(frameId);
 	if (key === undefined) {
 		const { frames, layers, ...rest } = pixels;
-		const partsOf = (one: object) =>
-			Object.entries(one).map(([name, value]) => `${name}:${shortOf(value)}`);
+		const partsOf = (one: object, except?: string) =>
+			Object.entries(one).map(([name, value]) =>
+				name === except ? "" : `${name}:${shortOf(value)}`,
+			);
 		const parts = partsOf(rest);
-		if (hasBlocks(pixels)) {
-			// A flame flickers by how far along the frames it is.
-			parts.push(`${frames.findIndex(({ id }) => id === frameId)}/${frames.length}`);
-		}
 		for (const layer of layers) {
-			if (isPaintLayer(layer)) {
-				const { sheets: _, ...look } = layer;
-				parts.push("|", ...partsOf(look), shortOf(sheetAt(pixels, layer, frameId)?.paint));
-			} else {
-				parts.push("|", ...partsOf(layer));
+			const kind = kindOf(layer);
+			parts.push("|", ...partsOf(layer, kind?.inFrame?.setting));
+			parts.push(shortOf(kind?.inFrame?.partOf(pixels, layer, frameId)));
+			if (kind?.movesByTime && !kind.isEmpty(layer)) {
+				parts.push(`${frames.findIndex(({ id }) => id === frameId)}/${frames.length}`);
 			}
 		}
 		key = parts.join(" ");

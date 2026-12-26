@@ -1,5 +1,6 @@
 import { localBoundsOf } from "#/doc/displayList";
-import { NOTHING, paintOf, pictureOf, pictureUrl } from "#/doc/pixels/draw";
+import { NOTHING, pictureOf, pictureUrl } from "#/doc/pixels/draw";
+import { paintOf } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
 import { colorIdsOf, type TPaintLayer, type TPixels, tableOf } from "#/doc/pixels/schema";
 import {
@@ -30,7 +31,7 @@ import { notify } from "../toasts";
 
 import { around, boxInside, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { rememberMask, selectedMask, selectMask, usePixelMask } from "./mask";
-import { pixelOptions } from "./options";
+import { pickTool, pixelOptions, SELECT_ID } from "./options";
 import {
 	canChange,
 	enterPixels,
@@ -482,8 +483,7 @@ export const pastePixels = () => {
 		at: to,
 		hole: null,
 	};
-	pixelOptions().set({ toolId: "select" });
-	editor().setTool("pixels");
+	pickTool(SELECT_ID);
 	putDown(shape, layer, up, piece, to, inHand === null);
 	if (!inHand) {
 		editor().select({ ...NO_SELECTION, shapeIds: [shape.id] });

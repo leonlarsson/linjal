@@ -1,5 +1,6 @@
 import type { TBlockLook } from "#/doc/pixels/blockKit";
-import { blockAt, drawPixels, pictureUrl } from "#/doc/pixels/draw";
+import { drawPixels, pictureUrl } from "#/doc/pixels/draw";
+import { blockAt } from "#/doc/pixels/layers/blocks";
 import {
 	newBlockLayer,
 	newPixels,

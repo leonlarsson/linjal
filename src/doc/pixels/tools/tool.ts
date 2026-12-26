@@ -5,6 +5,21 @@ export type TToolGroup = "draw" | "nature" | "light" | "change";
 /** `tip` is a brush whose shape and hardness are one's own, besides its size. */
 type TOption = "size" | "tip" | "color" | "ink" | "fill" | "text" | "stamp";
 
+/** How a tool's picture is made: by itself, with this instead of what would do for most. */
+export interface IToolSample {
+	/** What's there to work on. */
+	on?: "wall" | "ball";
+	of?: string;
+	size?: number;
+	/** Where a drag or a press goes. */
+	from?: TSpot;
+	to?: TSpot;
+	/** How far down a stroke runs level; without it, in a wave. */
+	level?: number;
+	/** Where the wall begins. */
+	wallTop?: number;
+}
+
 export interface IPixelTool {
 	id: string;
 	name: string;
@@ -13,6 +28,7 @@ export interface IPixelTool {
 	/** Words to find it by, besides its name. */
 	tags?: string;
 	key?: string;
+	sample?: IToolSample;
 	takes: readonly TOption[];
 	size?: number;
 	/** How hard its tip is until it's changed; solid unless given. */

@@ -2,6 +2,7 @@ import { matrixOfShape } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { type IPixelPicture, showPicture } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";
+import { isKnownLayer } from "#/doc/pixels/layers";
 import { OWN_SHADE, rampRound } from "#/doc/pixels/ramps";
 import {
 	colorIdsOf,
@@ -112,7 +113,7 @@ export const layerInHand = (
 	{ layers }: TPixels,
 	layerId: string | null,
 ): TPaintLayer | TBlockLayer | null => {
-	const known = layers.filter((layer) => isPaintLayer(layer) || isBlockLayer(layer));
+	const known = layers.filter(isKnownLayer);
 	return known.find(({ id }) => id === layerId) ?? known.at(-1) ?? null;
 };
 

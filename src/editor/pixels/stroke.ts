@@ -1,12 +1,6 @@
 import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
-import {
-	drawPixels,
-	type IDrawnPixels,
-	paintOf,
-	pictureOf,
-	placeAt,
-	rememberPaint,
-} from "#/doc/pixels/draw";
+import { drawPixels, type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
+import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
 import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPaintLayer } from "#/doc/pixels/schema";
