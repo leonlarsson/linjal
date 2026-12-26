@@ -146,7 +146,7 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 			label={[
 				one.label,
 				...(one.is3d ? ["3D"] : []),
-				...(one.versionCount > 1 ? [`${one.versionCount} versions`] : []),
+				...(one.versionCount > 1 ? [`${one.versionCount} looks`] : []),
 			].join(", ")}
 			isPicked={isPicked}
 			onPick={() => {
@@ -163,8 +163,18 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 			data-favorite={isFavorite || undefined}
 			onPointerDown={(event) => startCarrying(event, one)}
 		>
-			{one.is3d ? (
-				<Tooltip label={`${one.label}, 3D`} about={ABOUT_3D}>
+			{one.is3d || one.versionCount > 1 ? (
+				<Tooltip
+					label={`${one.label}${one.is3d ? ", 3D" : ""}`}
+					about={[
+						...(one.versionCount > 1
+							? [
+									`Comes in ${one.versionCount} looks. Pick it, and choose one under Look in the panel at the right.`,
+								]
+							: []),
+						...(one.is3d ? [ABOUT_3D] : []),
+					].join(" ")}
+				>
 					<div className={styles.withTip}>{tile}</div>
 				</Tooltip>
 			) : (
