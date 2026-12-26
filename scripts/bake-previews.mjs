@@ -46,6 +46,7 @@ import {
 	ART_LEFT,
 	cardColorsOf,
 	fitCard,
+	font,
 	previewCard,
 	CARD_SIZE as SIZE,
 } from "./previewTemplate.mjs";
