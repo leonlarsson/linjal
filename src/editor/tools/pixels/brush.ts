@@ -45,16 +45,31 @@ export const brushAt = (at: TVec, isResizing = false) => {
 	if (!isResizing || !tool) {
 		return { outline, resizing: null };
 	}
-	const cells: TVec[][] = [];
 	const hasTip = tool.takes.includes("tip");
+	// A pixel to spare all round: where a tip starts from its middle differs by its shape.
+	const across = tip.size + 3;
+	const half = Math.ceil(tip.size / 2) + 1;
+	const inked = new Uint8Array(across * across);
 	visitTip(hasTip ? tip : { ...tip, shape: "round" }, (u, v, out) => {
 		if (!hasTip || isInked(x + u, y + v, out, tip.hardness)) {
-			cells.push([corner(u, v), corner(u + 1, v), corner(u + 1, v + 1), corner(u, v + 1)]);
+			inked[(v + half) * across + u + half] = 1;
 		}
 	});
 	const words = [`Size: ${tip.size}`];
 	if (hasTip) {
 		words.push(`Hardness: ${Math.round(tip.hardness * 100)}%`);
 	}
-	return { outline, resizing: { cells, words } };
+	const [first, right, below] = [
+		corner(-half, -half),
+		corner(1 - half, -half),
+		corner(-half, 1 - half),
+	];
+	const place: TMatrix = [
+		right[0] - first[0],
+		right[1] - first[1],
+		below[0] - first[0],
+		below[1] - first[1],
+		...first,
+	];
+	return { outline, resizing: { tip: { size: across, inked, place }, words } };
 };

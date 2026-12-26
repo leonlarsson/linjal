@@ -29,6 +29,24 @@ const sparesOf = (width: number, height: number) => {
 	return spares;
 };
 
+/**
+ * What lies under the layer that's worked on, kept for as long as a stroke goes on: none of it changes,
+ * and a scene has dozens of blocks there. It's drawn a square at a time, as the stroke comes to it.
+ */
+export interface IUnderlay {
+	layerId: string;
+	drawn: IDrawnPixels;
+	hasSquare: Uint8Array;
+}
+
+const SQUARE = 64;
+
+export const newUnderlay = (layerId: string, width: number, height: number): IUnderlay => ({
+	layerId,
+	drawn: newDrawnPixels(width, height),
+	hasSquare: new Uint8Array(Math.ceil(width / SQUARE) * Math.ceil(height / SQUARE)),
+});
+
 interface IDrawOptions {
 	/** Drawn into this, which is wiped first, in place of a new one. */
 	into?: IDrawnPixels;
@@ -40,15 +58,17 @@ interface IDrawOptions {
 	frameId?: string;
 	/** Paint to draw in place of a layer's own. */
 	inHand?: { layerId: string; paint: IPaint };
+	/** Taken for what's under its layer, and filled in where it has nothing yet. */
+	underlay?: IUnderlay;
 }
 
 /** Draws a picture as one of its frames has it. */
 export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnPixels => {
 	const { width, height } = pixels;
-	const { into, layerId, inHand, frameId } = options;
+	const { into, layerId, inHand, frameId, underlay } = options;
 	const box = options.box ?? { left: 0, top: 0, right: width, bottom: height };
 	const drawn = into ?? newDrawnPixels(width, height);
-	if (into) {
+	if (into && !underlay) {
 		wipe(into, box);
 	}
 	if (hasBlocks(pixels) && !blocksHere()) {
@@ -63,7 +83,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		colorIdsOf(pixels).length,
 	);
 	const time = shareOfFrame(pixels, frameId);
-	const drawLayer = (layer: TPixelLayer, onto: IDrawnPixels) => {
+	const drawLayer = (layer: TPixelLayer, onto: IDrawnPixels, box: IPixelBox) => {
 		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
 		kindOf(layer)?.draw(layer, { into: onto, pixels, frameId, time, light, box, paint });
 	};
@@ -71,36 +91,64 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		// As it is by itself, clipped to nothing.
 		const layer = pixels.layers.find(({ id }) => id === layerId);
 		if (layer) {
-			drawLayer(layer, drawn);
+			drawLayer(layer, drawn, box);
 		}
 		return drawn;
 	}
-	let shownBase: TPixelLayer | null = null;
-	for (const layer of pixels.layers) {
-		const base = baseOf(pixels.layers, layer);
-		if (layer.isHidden || base?.isHidden) {
-			continue;
-		}
-		if (!base) {
-			drawLayer(layer, drawn);
-			continue;
-		}
-		const [under, over] = sparesOf(width, height);
-		if (base !== shownBase) {
-			wipe(under, box);
-			drawLayer(base, under);
-			shownBase = base;
-		}
-		wipe(over, box);
-		drawLayer(layer, over);
-		for (let y = box.top; y < box.bottom; y++) {
-			for (let i = y * width + box.left; i < y * width + box.right; i++) {
-				if (over.at[i] !== NOTHING && under.at[i] !== NOTHING) {
-					drawn.at[i] = over.at[i];
+	const drawLayers = (layers: readonly TPixelLayer[], onto: IDrawnPixels, box: IPixelBox) => {
+		let shownBase: TPixelLayer | null = null;
+		for (const layer of layers) {
+			const base = baseOf(pixels.layers, layer);
+			if (layer.isHidden || base?.isHidden) {
+				continue;
+			}
+			if (!base) {
+				drawLayer(layer, onto, box);
+				continue;
+			}
+			const [under, over] = sparesOf(width, height);
+			if (base !== shownBase) {
+				wipe(under, box);
+				drawLayer(base, under, box);
+				shownBase = base;
+			}
+			wipe(over, box);
+			drawLayer(layer, over, box);
+			for (let y = box.top; y < box.bottom; y++) {
+				for (let i = y * width + box.left; i < y * width + box.right; i++) {
+					if (over.at[i] !== NOTHING && under.at[i] !== NOTHING) {
+						onto.at[i] = over.at[i];
+					}
 				}
 			}
 		}
+	};
+	if (!underlay) {
+		drawLayers(pixels.layers, drawn, box);
+		return drawn;
 	}
+	const from = Math.max(
+		pixels.layers.findIndex(({ id }) => id === underlay.layerId),
+		0,
+	);
+	const below = pixels.layers.slice(0, from);
+	const across = Math.ceil(width / SQUARE);
+	for (let row = Math.floor(box.top / SQUARE); row * SQUARE < box.bottom; row++) {
+		for (let column = Math.floor(box.left / SQUARE); column * SQUARE < box.right; column++) {
+			if (!underlay.hasSquare[row * across + column]) {
+				underlay.hasSquare[row * across + column] = 1;
+				const [left, top] = [column * SQUARE, row * SQUARE];
+				const right = Math.min(left + SQUARE, width);
+				const bottom = Math.min(top + SQUARE, height);
+				drawLayers(below, underlay.drawn, { left, top, right, bottom });
+			}
+		}
+	}
+	for (let y = box.top; y < box.bottom; y++) {
+		const row = y * width;
+		drawn.at.set(underlay.drawn.at.subarray(row + box.left, row + box.right), row + box.left);
+	}
+	drawLayers(pixels.layers.slice(from), drawn, box);
 	return drawn;
 };
 

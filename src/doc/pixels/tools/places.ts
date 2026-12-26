@@ -20,31 +20,32 @@ export const inDisc = (size: number, visit: (x: number, y: number, out: number) 
 };
 
 type TTip = Pick<IBrushTip, "size" | "shape">;
-type TTipSpot = readonly [x: number, y: number, out: number];
+/** Each pixel's place and how far out it is, one after another. */
+type TTipSpots = Float32Array;
 
-const spotsOfTip = ({ size, shape }: TTip): TTipSpot[] => {
-	const spots: TTipSpot[] = [];
+const spotsOfTip = ({ size, shape }: TTip): TTipSpots => {
+	const spots: number[] = [];
 	if (shape === "round") {
 		inDisc(size, (x, y, out) => {
 			// Three wide and round is a plus: with its corners it would be the square one.
 			if (size !== 3 || !x || !y) {
-				spots.push([x, y, out]);
+				spots.push(x, y, out);
 			}
 		});
-		return spots;
+		return Float32Array.from(spots);
 	}
 	const start = -Math.floor(size / 2);
 	const o = size % 2 ? 0 : 0.5;
 	for (let y = start; y < start + size; y++) {
 		for (let x = start; x < start + size; x++) {
-			spots.push([x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5)]);
+			spots.push(x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5));
 		}
 	}
-	return spots;
+	return Float32Array.from(spots);
 };
 
 /** The tips used last, since a stroke has the same one, or a pen's few, at every dab. */
-const knownTips = new Map<string, TTipSpot[]>();
+const knownTips = new Map<string, TTipSpots>();
 const MOST_KNOWN_TIPS = 8;
 
 /** Every pixel of a brush's tip, from the one it's held at, and how far out each is: 1 is its edge. */
@@ -58,8 +59,8 @@ export const visitTip = (tip: TTip, visit: (x: number, y: number, out: number) =
 		}
 		knownTips.set(key, spots);
 	}
-	for (const [x, y, out] of spots) {
-		visit(x, y, out);
+	for (let i = 0; i < spots.length; i += 3) {
+		visit(spots[i], spots[i + 1], spots[i + 2]);
 	}
 };
 

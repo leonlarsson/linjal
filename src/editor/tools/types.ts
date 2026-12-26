@@ -92,7 +92,11 @@ export interface IToolOverlay {
 	brush: {
 		outline: [TVec, TVec][];
 		/** While its size and hardness are dragged: what it would paint, and both in words beside it. */
-		resizing: { cells: TVec[][]; words: string[] } | null;
+		resizing: {
+			/** Its pixels, row by row: 1 is painted. `place` is from them to the page. */
+			tip: { size: number; inked: Uint8Array; place: TMatrix };
+			words: string[];
+		} | null;
 	} | null;
 	/** A cursor for the moment, over the tool's own: a resize arrow over a handle. */
 	cursor: string | null;

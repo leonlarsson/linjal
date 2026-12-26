@@ -1,4 +1,12 @@
-import { drawPixels, type IPixelPicture, pictureOf, rememberPicture } from "#/doc/pixels/draw";
+import { onBlocks } from "#/doc/pixels/blockLoader";
+import {
+	drawPixels,
+	type IPixelPicture,
+	type IUnderlay,
+	newUnderlay,
+	pictureOf,
+	rememberPicture,
+} from "#/doc/pixels/draw";
 import { type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
 import {
 	colorIdsOf,
@@ -62,6 +70,8 @@ interface ILive {
 	frameId: string;
 	picture: IPixelPicture;
 	box: IPixelBox | null;
+	/** What's under the layer in hand, once there is one. */
+	underlay?: IUnderlay;
 }
 
 /** What the canvas shows in the picture's place for now, and how far that differs from it. */
@@ -94,7 +104,12 @@ export const showLive = (
 	}
 	const box = boxInside(isFirst ? changed : isNow, next);
 	if (box) {
-		drawPixels(next, { into: live.picture, box, inHand, frameId });
+		// Only a stroke: whatever else is shown so may change the layers under it.
+		if (inHand && live.underlay?.layerId !== inHand.layerId) {
+			live.underlay = newUnderlay(inHand.layerId, width, height);
+		}
+		const underlay = inHand && live.underlay;
+		drawPixels(next, { into: live.picture, box, inHand, frameId, underlay });
 		live.picture = {
 			width,
 			height,
@@ -116,6 +131,13 @@ export const hideLive = () => {
 		editor().setPreview(null);
 	}
 };
+
+// A block that's here only now is under it too.
+onBlocks(() => {
+	if (live) {
+		live.underlay = undefined;
+	}
+});
 
 // Undone, say, or another palette: what's shown was made from a picture that isn't there any more.
 keepOnHotReload("pixels-live", () =>

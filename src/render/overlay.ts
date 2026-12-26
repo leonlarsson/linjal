@@ -31,7 +31,7 @@ import { parseColor, withAlpha } from "#/lib/color";
 import { chromeFont } from "#/lib/look";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
-import { changedSince, pixelCanvasOf } from "./drawCanvas";
+import { changedSince, pixelCanvasOf, spareCanvas } from "./drawCanvas";
 import { drawPixelGrid } from "./pixelGrid";
 import { drawPixelLights } from "./pixelLights";
 import { canvasTokens } from "./tokens";
@@ -501,6 +501,28 @@ const drawCopies = (
 	ctx.restore();
 };
 
+/** A brush's pixels in one color, a pixel to a pixel: put there in one go, however many there are. */
+const pictureOfTip = (
+	{ size, inked }: NonNullable<NonNullable<IToolOverlay["brush"]>["resizing"]>["tip"],
+	color: string,
+) => {
+	const picture = spareCanvas();
+	picture.width = size;
+	picture.height = size;
+	const ctx = picture.getContext("2d");
+	if (ctx) {
+		const image = ctx.createImageData(size, size);
+		inked.forEach((one, i) => {
+			image.data[i * 4 + 3] = one * 255;
+		});
+		ctx.putImageData(image, 0, 0);
+		ctx.globalCompositeOperation = "source-in";
+		ctx.fillStyle = color;
+		ctx.fillRect(0, 0, size, size);
+	}
+	return picture;
+};
+
 /** What a brush touches: a thin line round its pixels, dark under light so it shows on any color. */
 const drawBrush = (
 	ctx: TContext,
@@ -511,15 +533,13 @@ const drawBrush = (
 	const onScreen = (p: TVec) => toScreen(state.view, p);
 	ctx.save();
 	if (resizing) {
-		ctx.fillStyle = withAlpha(tokens.hot, 0.65);
-		ctx.beginPath();
-		for (const cell of resizing.cells) {
-			cell.forEach((p, i) => {
-				ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
-			});
-			ctx.closePath();
-		}
-		ctx.fill();
+		const { size, place } = resizing.tip;
+		ctx.save();
+		const { zoom, x, y } = state.view;
+		ctx.transform(...multiply([zoom, 0, 0, zoom, x, y], place));
+		ctx.imageSmoothingEnabled = false;
+		ctx.drawImage(pictureOfTip(resizing.tip, withAlpha(tokens.hot, 0.65)), 0, 0, size, size);
+		ctx.restore();
 	}
 	ctx.lineCap = "square";
 	for (const [color, width] of [
