@@ -822,7 +822,6 @@
 .segment[data-pressed],
 .segment[data-pressed]:hover:not([data-disabled]) {
 	background: var(--control-on);
-	box-shadow: var(--control-edge-on);
 	color: var(--text);
 }
 
@@ -914,7 +913,6 @@
 .anchor[data-checked],
 .anchor[data-checked]:hover:not([data-disabled]) {
 	background: var(--control-on);
-	box-shadow: var(--control-edge-on);
 }
 
 .anchor[data-checked] > .anchorDot {
