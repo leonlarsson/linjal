@@ -227,8 +227,8 @@ export const LightSchema = z.object({
 	source: LightSourceSchema.default("area"),
 	/** The point it shines from when `source` is `point`; its middle when the point is gone. */
 	pointId: z.string().nullable().default(null),
-	/** Whether it's on: off, it lights nothing and has no beam, and the shape itself still shows. */
-	shines: z.boolean().default(true),
+	/** Off for now: it lights nothing and has no beam, and the shape itself still shows. Not there for one that shines. */
+	isOff: z.boolean().optional(),
 	/** How much of its light it gives, from none to all. */
 	strength: z.number().min(0).max(1).default(1),
 	/**

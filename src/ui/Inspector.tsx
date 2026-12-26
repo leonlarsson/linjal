@@ -1402,9 +1402,9 @@ const LIGHT_SOURCES: { value: TLightSource; label: string }[] = [
 ];
 
 /** Turns shapes' lights on or off, wherever they're lights. */
-const setShines = (shapeIds: string[], shines: boolean) =>
+const setShines = (shapeIds: string[], isOn: boolean) =>
 	changeShapes(shapeIds, (draft) => {
-		draft.light.shines = shines;
+		draft.light.isOff = isOn ? undefined : true;
 	});
 
 /** How a shape shines, shown once another shape's facets take it as a light. */
@@ -1429,8 +1429,8 @@ const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 			<SwitchField
 				label="On"
 				hint="Off, it lights nothing and has no beam. The shape itself still shows, and its light keeps its settings."
-				checked={light.shines}
-				onChange={(shines) => setShines(shapeIds, shines)}
+				checked={!light.isOff}
+				onChange={(isOn) => setShines(shapeIds, isOn)}
 			/>
 
 			<OwnedFields
@@ -1646,10 +1646,10 @@ const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 									<>
 										<IconButton
 											size="sm"
-											icon={light.light.shines ? "eye" : "eyeOff"}
-											label={`${light.light.shines ? "Turn off" : "Turn on"} ${light.name}`}
+											icon={light.light.isOff ? "eyeOff" : "eye"}
+											label={`${light.light.isOff ? "Turn on" : "Turn off"} ${light.name}`}
 											about="On all it lights. The shape itself still shows."
-											onClick={() => setShines([light.id], !light.light.shines)}
+											onClick={() => setShines([light.id], light.light.isOff === true)}
 										/>
 
 										<IconButton

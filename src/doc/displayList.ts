@@ -303,8 +303,8 @@ const BEAM_STEPS = 6;
  */
 const beamItemsOf = (posed: IPosedShape, reach: number): IDrawItem[] => {
 	const cone = lightConeOf(posed);
-	const { shines, strength } = posed.shape.light;
-	const share = shines ? posed.shape.light.cone.beam * strength : 0;
+	const { isOff, strength } = posed.shape.light;
+	const share = isOff ? 0 : posed.shape.light.cone.beam * strength;
 	if (!cone || share <= 0 || reach <= 0) {
 		return [];
 	}
@@ -510,7 +510,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 					box: boundsOf(lines.flat()),
 					reach: ownReach === null ? reach : ownReach / Math.max(scaleOf(posed.matrix), 1e-6),
 					// A light that's faded shines that much less.
-					strength: light.shape.light.shines ? light.shape.light.strength * opacity : 0,
+					strength: light.shape.light.isOff ? 0 : light.shape.light.strength * opacity,
 					color: lightColorOf(light.shape),
 				},
 			];
