@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { act, openEditor, read } from "./editor";
+import { act, goToPage, openEditor, read } from "./editor";
 
 /** What the page keeps, which is the link of the pattern in view. */
 const kept = (page: Page) =>
@@ -12,7 +12,7 @@ const kept = (page: Page) =>
 /** Opens the page on one pattern, not a random one: a few of those can't be turned. */
 const openOnSquares = async (page: Page) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
 		"aria-pressed",
 		"true",
@@ -85,7 +85,6 @@ test("undoing a motion on the patterns page stops it, and redoing plays it again
 	page,
 }) => {
 	await openOnSquares(page);
-	await page.getByRole("button", { name: /^Motion/ }).click();
 	await page.getByRole("button", { name: "Turn", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
 	await page.keyboard.press("Control+z");
@@ -116,9 +115,9 @@ test("the page's steps are still there after a look at the editor", async ({ pag
 	const start = await kept(page);
 	await page.getByRole("button", { name: "Randomize" }).click();
 	await expect.poll(() => kept(page)).not.toBe(start);
-	await page.getByRole("link", { name: "Editor" }).click();
+	await goToPage(page, "Editor");
 	await expect(page).not.toHaveURL(/patterns/);
-	await page.getByRole("link", { name: "Patterns", exact: true }).click();
+	await goToPage(page, "Pattern editor");
 	await expect(undo(page)).toBeEnabled();
 	await undo(page).click();
 	await expect.poll(() => kept(page)).toBe(start);

@@ -3,7 +3,6 @@ import { useState } from "react";
 
 import type { TDoc } from "#/doc/schema";
 import { notify } from "#/editor/toasts";
-import { APP_NAME } from "#/lib/app";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { copyAsPng } from "#/render/copyPng";
 import { exportDoc, fitsInCanvas } from "#/render/exports";
@@ -28,15 +27,15 @@ interface IDocExportMenuProps {
 	docNow: () => TDoc;
 	size: { width: number; height: number };
 	isCompact?: boolean;
-	/** About the app, last in the menu where the bar has no room for it. */
-	onAbout?: () => void;
+	/** As a `Button`'s: an edge, unless another is asked for. */
+	variant?: "secondary" | "soft";
 }
 
 /**
  * Export, a menu for a still picture: PNG at three sizes, SVG, a copy for the clipboard, and on
  * paper. Overprint's and Slice's.
  */
-export const DocExportMenu = ({ docNow, size, isCompact, onAbout }: IDocExportMenuProps) => {
+export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMenuProps) => {
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
 	const [isPrinting, setIsPrinting] = useState(false);
@@ -66,7 +65,13 @@ export const DocExportMenu = ({ docNow, size, isCompact, onAbout }: IDocExportMe
 		<>
 			<Menu>
 				<MenuTrigger
-					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
+					button={{
+						icon: "download",
+						isDone: isDone("export"),
+						isBusy: isMaking,
+						isCompact,
+						variant,
+					}}
 				>
 					Export
 				</MenuTrigger>
@@ -114,8 +119,6 @@ export const DocExportMenu = ({ docNow, size, isCompact, onAbout }: IDocExportMe
 					<MenuSeparator />
 
 					<SupportMenuItem />
-
-					{onAbout && <MenuItem label={`About ${APP_NAME}`} onClick={onAbout} />}
 				</MenuPopup>
 			</Menu>
 

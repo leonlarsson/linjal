@@ -1,0 +1,49 @@
+{
+	"name": "Thistle",
+	"note": "Squares halved across a corner, strewn by `noise` so they don't fall into rows, in rings that travel out (`flowShift` 0 to 1).",
+	"v": 18,
+	"pattern": {
+		"kind": "dither",
+		"variant": "ripples",
+		"markShape": "half",
+		"size": 12,
+		"count": 2,
+		"stray": 0.5,
+		"seed": 9,
+		"colors": [
+			"#2a0f2c",
+			"#7a2453",
+			"#d6496d",
+			"#f2a284",
+			"#fbe3cc"
+		],
+		"dither": {
+			"method": "noise",
+			"scale": 1.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

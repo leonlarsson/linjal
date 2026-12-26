@@ -1,5 +1,5 @@
 import { Popover as BasePopover } from "@base-ui/react/popover";
-import type { ReactElement, ReactNode, RefObject } from "react";
+import { type ReactElement, type ReactNode, type RefObject, useRef } from "react";
 
 import styles from "./Popover.module.css";
 
@@ -20,6 +20,11 @@ interface IPopoverProps {
 	onOpenChange?: (open: boolean) => void;
 	/** The panel's accessible name, when nothing in it names it. */
 	label?: string;
+	/**
+	 * It takes the keyboard itself as it opens, not its first field, whose tooltip would show over
+	 * what's behind it.
+	 */
+	focusesPanel?: boolean;
 }
 
 /**
@@ -35,7 +40,9 @@ export const Popover = ({
 	open,
 	onOpenChange,
 	label,
+	focusesPanel = false,
 }: IPopoverProps) => {
+	const popup = useRef<HTMLDivElement>(null);
 	return (
 		<BasePopover.Root open={open} onOpenChange={onOpenChange && ((next) => onOpenChange(next))}>
 			{trigger && <BasePopover.Trigger render={trigger} />}
@@ -49,7 +56,12 @@ export const Popover = ({
 					sideOffset={6}
 					collisionPadding={8}
 				>
-					<BasePopover.Popup className={styles.popup} aria-label={label}>
+					<BasePopover.Popup
+						ref={popup}
+						className={styles.popup}
+						aria-label={label}
+						initialFocus={focusesPanel ? popup : undefined}
+					>
 						{children}
 					</BasePopover.Popup>
 				</BasePopover.Positioner>

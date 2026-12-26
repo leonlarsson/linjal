@@ -14,7 +14,7 @@
 /* As tall as leaves the words under it in view, and never taller than the picture is by itself. */
 .hero {
 	position: relative;
-	height: clamp(220px, calc(100svh - var(--app-row-height) - 176px), 56.25vw);
+	height: clamp(220px, calc(100svh - var(--roomy-row-height) - 176px), 56.25vw);
 	overflow: hidden;
 }
 

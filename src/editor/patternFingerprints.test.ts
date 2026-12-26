@@ -702,6 +702,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"dither marks diamond": "725e82d8c776e64b",
 	"dither marks cross": "1421bd90274ff12b",
 	"dither marks ring": "6fdd9ca3c9a502fc",
+	"dither marks dash": "4b7df2599c533f64",
+	"dither marks split": "977b2ac96cfa41bc",
+	"dither marks half": "6d03f0d9592c649e",
 	"dither gradient linear": "c37d5df1c08b74ea",
 	"dither gradient radial": "c37d5df1c08b74ea",
 	"dither gradient conic": "c37d5df1c08b74ea",
@@ -979,6 +982,8 @@ const FINGERPRINTS: Record<string, string> = {
 	"dither.inverts true": "4eeb84b0c0268e35",
 	"dither.glowStrength 2.1": "2d582d8ae094084c",
 	"dither.glowReach 84": "16d97ff366f86a4a",
+	"truchet.swell 0.7": "685aacc184114c05",
+	"truchet.swellScale 2.19": "6e9f2e163a25d976",
 	"nuIndustrial.fullness 0.7": "589efd9a96573274",
 	"nuIndustrial.markKinds 9": "30317ee23c614cc9",
 	"nuIndustrial.accentShare 0.7": "1f7289b4a6dd1bcb",
@@ -1985,7 +1990,7 @@ const FINGERPRINTS: Record<string, string> = {
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 17;
+const FINGERPRINTS_VERSION = 18;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -2239,6 +2244,7 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 		grounds: [{ ...DEFAULT_PATTERN.heat.grounds[0], style: "hexagons" }],
 	},
 	dither: { ...DEFAULT_PATTERN.dither, glowStrength: 1 },
+	...(kind === "truchet" && { truchet: { ...DEFAULT_PATTERN.truchet, swell: 0.4 } }),
 	...(kind === "nuIndustrial" && {
 		size: 70,
 		nuIndustrial: {
@@ -3612,6 +3618,13 @@ const VERSION_16_GRIDS: [number, string][] = [
 	[99, "d4b78a8e10fc6939"],
 ];
 
+/** Grids of version 17 links, as they drew then: before Dither had marks larger than specks. */
+const VERSION_17_GRIDS: [number, string][] = [
+	[1, "86439c92950bfe68"],
+	[7, "f15741ce7078ece4"],
+	[99, "d4b78a8e10fc6939"],
+];
+
 /**
  * Lands of version 13 links whose lines run in waves of other heights than they start with, as
  * they drew then: their waves shared out one height, however high each was.
@@ -4152,6 +4165,12 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting dither.glowReach at 0.15": "9b7e46fd0d6669a1",
 	"setting dither.glowReach at 0.4": "048d7b43d31de828",
 	"setting dither.glowReach at 0.85": "9b7e46fd0d6669a1",
+	"setting truchet.swell at 0.15": "6aec20a7494fb1f6",
+	"setting truchet.swell at 0.4": "501139602ea66fcf",
+	"setting truchet.swell at 0.85": "6aec20a7494fb1f6",
+	"setting truchet.swellScale at 0.15": "05792c3fd56d99bf",
+	"setting truchet.swellScale at 0.4": "123541bd68d9b152",
+	"setting truchet.swellScale at 0.85": "05792c3fd56d99bf",
 	"setting nuIndustrial.fullness at 0.15": "05c4ea95959ab152",
 	"setting nuIndustrial.fullness at 0.4": "589efd9a96573274",
 	"setting nuIndustrial.fullness at 0.85": "05c4ea95959ab152",
@@ -6388,6 +6407,7 @@ describe("what links draw", () => {
 				[14, VERSION_14_GRIDS],
 				[15, VERSION_15_GRIDS],
 				[16, VERSION_16_GRIDS],
+				[17, VERSION_17_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

@@ -1,5 +1,6 @@
 import { randomPattern, type TPatternKind } from "#/doc/patterns";
 
+import { isChosenSize } from "./patternChoices";
 import type { TPatternSettings } from "./patterns";
 
 /**
@@ -65,6 +66,26 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 
 /** The size they were picked across, which the page opens with. */
 export const FIRST_SIZE = { width: 1920, height: 1080 };
+
+/** On a phone held upright it opens with a phone's, which fills that screen and suits its wallpaper. */
+const FIRST_SIZE_ON_PHONE = { width: 1080, height: 1920 };
+
+/** The size a first visit opens with, by the window it's in. */
+export const firstSizeHere = () =>
+	window.innerWidth < 600 && window.innerHeight > window.innerWidth
+		? FIRST_SIZE_ON_PHONE
+		: FIRST_SIZE;
+
+/**
+ * The size a throw gives the next picture: as large as this one, but on a phone held upright, where
+ * one that lies down came from a larger screen (a link, a picture the site offered), a phone's.
+ */
+export const sizeOfThrow = ({ width, height }: { width: number; height: number }) => {
+	const here = firstSizeHere();
+	return here.height > here.width && width > height && !isChosenSize({ width, height })
+		? here
+		: { width, height };
+};
 
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */
 const PICKED_AS_OF = 4;

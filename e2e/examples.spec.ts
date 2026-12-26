@@ -5,7 +5,7 @@ import { act, expect, openEditor, openExamples, pickExample, read, test } from "
 /** The patterns page, opened on a pattern of a kind. */
 const openPatterns = async (page: Page, kind = "waves", more: object = {}) => {
 	const picture = { v: 4, pattern: { kind, seed: 5 }, width: 480, height: 270, ...more };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByRole("button", { name: /^Show all \d+$/ })).toBeVisible();
 };
 

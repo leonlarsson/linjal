@@ -24,7 +24,7 @@ export const SliceErrorScreen = (props: ErrorComponentProps) => (
 		title="Slice stopped working"
 		startLabel="Start with a new picture"
 		onStartAnew={startAnew}
-		elsewhere={<PageButton to="/patterns">Open pattern generator</PageButton>}
+		elsewhere={<PageButton to="/patterns">Go to patterns</PageButton>}
 		addressInHand={addressInHand}
 		copiedNote="It holds the picture that was open."
 	>

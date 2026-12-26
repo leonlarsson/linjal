@@ -45,6 +45,7 @@ import { withStripeColors } from "./patternWeaveStripes";
 import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
 
 const KINDS = [
+	"truchet",
 	"heatmap",
 	"dither",
 	"nuIndustrial",
@@ -406,6 +407,7 @@ describe("the settings only one kind goes by", () => {
 					pathCount: 30,
 				},
 				dither: { ...start.dither, glowStrength: 1 },
+				truchet: { ...start.truchet, swell: 0.5 },
 				size: 12,
 			};
 			const now = drawn(full);
@@ -790,13 +792,14 @@ describe("the kinds with settings of their own", () => {
 
 	it("draw the same wherever the pattern is", () => {
 		for (const kind of KINDS) {
-			const settings = { ...startingSettingsOf(kind), size: 12 };
+			const start = startingSettingsOf(kind);
+			const settings = { ...start, truchet: { ...start.truchet, swell: 0.5 }, size: 12 };
 			const at = (x: number, y: number) =>
 				makePattern({
 					...settings,
 					box: { minX: x, minY: y, maxX: x + 480, maxY: y + 300 },
 				}).shapes.map((shape) =>
-					shape.points.slice(0, 400).map((p) => [Math.round(p.x - x), Math.round(p.y - y)]),
+					shape.points.slice(0, 400).map((p) => [Math.round(p.x - x) + 0, Math.round(p.y - y) + 0]),
 				);
 			expect(at(640, 320)).toEqual(at(0, 0));
 		}

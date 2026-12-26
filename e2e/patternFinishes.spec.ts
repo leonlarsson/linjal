@@ -57,7 +57,7 @@ const offFrom = (page: Page, lookId: string | null) =>
 	);
 
 test("a look is drawn on the page as it's saved, and undo takes it off again", async ({ page }) => {
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(PICTURE)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(PICTURE)).toString("base64url")}`);
 	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
 		"aria-pressed",
 		"true",

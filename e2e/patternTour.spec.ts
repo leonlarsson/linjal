@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openMore } from "./editor";
+
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("a newcomer is shown around the generator once, by what they do on it", async ({ page }) => {
@@ -33,7 +35,8 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await expect(welcome).toBeHidden();
 	await expect(tour).toBeHidden();
 	// And again whenever it's asked for.
-	await page.getByRole("button", { name: /^About/ }).click();
+	await openMore(page);
+	await page.getByRole("menuitem", { name: /^About/ }).click();
 	await page.getByRole("button", { name: "Show me around" }).click();
 	await expect(tour).toContainText("Press Randomize");
 });
@@ -64,7 +67,13 @@ test("a newcomer who passes over the print on the way is still offered the tour"
 	// The same page all along: the way on isn't swapped for another as it's pressed.
 	await page.evaluate(() => Object.assign(window, { isSamePage: true }));
 	await open.click();
-	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible({ timeout: 30_000 });
+	// The generator needs none: it's offered once they come to the pattern editor.
+	const settings = page.getByRole("button", { name: "Settings", exact: true });
+	await expect(settings).toBeVisible({ timeout: 30_000 });
+	await expect(page.getByRole("dialog", { name: "Welcome" })).toHaveCount(0);
+	await settings.click();
+	await page.getByRole("button", { name: "Go to the pattern editor" }).click();
+	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible();
 	expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
 });
 

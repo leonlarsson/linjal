@@ -50,7 +50,7 @@ const keptUnder = async (
 };
 
 test("a pattern that breaks the page can be left, and doesn't come back", async ({ page }) => {
-	const good = `/patterns#${linkOf(5, ["#0b0b10", "#e0b341"])}`;
+	const good = `/patterns/editor#${linkOf(5, ["#0b0b10", "#e0b341"])}`;
 	// No pattern breaks the page by itself, or it'd be mended: one color can't be drawn here.
 	await page.addInitScript(() => {
 		const { fill } = CanvasRenderingContext2D.prototype;
@@ -69,7 +69,7 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	const first = await keptLink(page);
 
 	// The picture alone gives way, at a reload too; undo leads out of it.
-	await page.goto(`/patterns#${linkOf(5, ["#0b0b10", "#123456"])}`);
+	await page.goto(`/patterns/editor#${linkOf(5, ["#0b0b10", "#123456"])}`);
 	const message = page.getByText("This pattern can't be drawn");
 	await expect(message).toBeVisible();
 	await expect.poll(() => keptLink(page)).not.toBe(first);

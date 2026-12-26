@@ -199,7 +199,7 @@ export const PrintRoom = ({
 		}
 	};
 	const goOn = {
-		to: "/patterns/editor" as const,
+		to: "/patterns/generator" as const,
 		state: { isNewHere: !hand.isReturning },
 		activeOptions: { exact: true },
 	};

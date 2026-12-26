@@ -1,0 +1,31 @@
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: min(340px, calc(100vw - 40px));
+}
+
+/* Where the rest is, for who wants it. */
+.more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 4px;
+	padding-top: 10px;
+	border-top: 1px solid var(--divider);
+	color: var(--text-muted);
+	font-size: 12px;
+}
+
+/* Rows a thumb can tell apart. */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.fields {
+		gap: 16px;
+	}
+
+	.more {
+		margin-top: 0;
+	}
+}

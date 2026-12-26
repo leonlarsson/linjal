@@ -5,6 +5,7 @@ import { withInkAtRest, withoutInkAtRest } from "./finishInk";
 import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
 import { movesOf } from "./patternEngravingLook";
+import { whyNoSwell } from "./patternMarks";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { hasLife } from "./patternPixelDealt";
 import { isRepeating, whyNoGrowing, whyNoTurning } from "./patternRepeats";
@@ -601,7 +602,7 @@ const ENGRAVING_FLOWS: Record<ReturnType<typeof movesOf>, { hint: string; second
 	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
 };
 
-const DRIFTING = ["contours", "flow", "heatmap", "dither", "oneLine"];
+const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine"];
 
 /** Why Drift moves nothing in these settings, or null when it does. */
 const whyNoDrift = (settings: TSettings) => {
@@ -609,7 +610,10 @@ const whyNoDrift = (settings: TSettings) => {
 		return null;
 	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map, Dither, Ridgelines and One line drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
+	}
+	if (settings.kind === "truchet") {
+		return whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null);
 	}
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)

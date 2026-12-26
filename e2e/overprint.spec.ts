@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { read } from "./editor";
+import { openMore, read } from "./editor";
 
 /** The page once its print is drawn, and not only the picture that stands in for it. */
 const openPrint = async (page: Page, hash = "") => {
@@ -138,8 +138,8 @@ test("a print opens in the editor with each ink a pattern of its own", async ({ 
 
 test("the generator's pattern is printed over others", async ({ page }) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await page.getByRole("button", { name: "More ways to go on" }).click();
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await openMore(page);
 	await page.getByRole("menuitem", { name: /Open in Overprint/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
 	await expect(page.getByRole("button", { name: /ink: squares$/ })).toBeVisible();

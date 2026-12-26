@@ -1038,7 +1038,7 @@ export const PATTERN_KIND_IDS = [
 	"scanlines",
 ] as const;
 
-/** The outline a pattern's marks take: dots, bubbles, confetti, a ring. */
+/** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
 export const PATTERN_MARK_SHAPES = [
 	"circle",
 	"square",
@@ -1050,6 +1050,9 @@ export const PATTERN_MARK_SHAPES = [
 	"strip",
 	"mixed",
 	"ring",
+	"dash",
+	"split",
+	"half",
 ] as const;
 
 /** One thing that lies under a heat map's paths: their heat in bands, squares or hexagons. */
@@ -2860,6 +2863,14 @@ export const SashikoMendsSchema = z.object({
 	frayLength: z.number().min(0).max(1).default(0.4),
 });
 
+/** What only Truchet goes by: how its lines swell. */
+export const TruchetSchema = z.object({
+	/** How far its lines swell and thin out from place to place, from 0 (one width all along) to 1. */
+	swell: z.number().min(0).max(1).default(0),
+	/** How large the places are where they do. */
+	swellScale: z.number().min(0.3).max(3).default(1),
+});
+
 /** What only Sashiko goes by: how it's stitched, the patches it's pieced from, and the cloth. */
 export const SashikoSchema = z.object({
 	/** How long a stitch is, as a share of the motif's size; each line takes a whole number of them. */
@@ -3430,6 +3441,7 @@ export const PatternSchema = z.object({
 	/** What only Nu Industrial goes by; every other kind leaves it alone. */
 	nuIndustrial: NuIndustrialSchema.prefault({}),
 	/** What only Sashiko goes by. */
+	truchet: TruchetSchema.prefault({}),
 	sashiko: SashikoSchema.prefault({}),
 	/** What only Ridgelines go by. */
 	ridgelines: RidgelinesSchema.prefault({}),

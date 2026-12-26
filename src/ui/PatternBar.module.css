@@ -1,0 +1,23 @@
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* What the bar folds away in a narrow window takes a script to know. */
+@media (max-width: 1100px) {
+	.actions[data-is-early] {
+		visibility: hidden;
+	}
+}
+
+/* What the pattern editor's tour outlines. */
+.toured {
+	display: inline-flex;
+}
+
+@media (max-width: 539px) {
+	.actions {
+		gap: 4px;
+	}
+}

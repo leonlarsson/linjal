@@ -24,16 +24,6 @@
 	grid-column: 1 / -1;
 }
 
-/* Its buttons take another row when the room is too narrow for one, never running off the edge. */
-.actions {
-	display: flex;
-	flex: 1 1 auto;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 6px;
-}
-
 .settings {
 	display: flex;
 	flex: 1;
@@ -65,6 +55,34 @@
 	grid-template-rows: minmax(0, 1fr);
 	min-width: 0;
 	min-height: 0;
+}
+
+/* The generator made simple: the picture across the window, and one bar under it. */
+.page[data-view="simple"] {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* Beside a picture that doesn't fill it, a dark shade of the pattern's own ground. */
+.page[data-view="simple"] .stage {
+	background: color-mix(in oklab, var(--picture-color) 9%, var(--bg));
+	transition: background 240ms ease;
+}
+
+.page[data-view="simple"] .main {
+	order: 0;
+	grid-row: 2;
+}
+
+/* Zoomed in there, the way back to the whole picture: on a ground of its own, over any pattern. */
+.fitAgain {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	display: flex;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	background: var(--surface-raised);
 }
 
 /* The room the picture is fitted into. */
@@ -172,15 +190,12 @@
 		grid-template-rows: auto 60dvh minmax(0, 1fr);
 	}
 
-	.top {
-		order: -2;
+	.page[data-view="simple"] {
+		grid-template-rows: auto minmax(0, 1fr) auto auto;
 	}
 
-	/* The coffee cup at the right of the name's row. */
-	.cup {
-		display: flex;
-		gap: 6px;
-		margin-left: auto;
+	.top {
+		order: -2;
 	}
 
 	.main {
@@ -193,20 +208,6 @@
 	}
 
 	/* The actions on a row of their own under the name, Copy link at its left. */
-	.actions {
-		flex: 1;
-	}
-
-	/* A little closer on a small phone, so the four of them fit one row. */
-	@media (max-width: 400px) {
-		.actions {
-			gap: 4px;
-		}
-	}
-
-	.actions > :first-child {
-		margin-right: auto;
-	}
 }
 
 /* Narrow and short both, as a window zoomed to 400% is: no room to give each part its own, so the
@@ -221,11 +222,6 @@
 		flex: none;
 		overflow: visible;
 	}
-}
-
-/* What the tour outlines in the bar. */
-.toured {
-	display: inline-flex;
 }
 
 /* The picture's size, in the popup from the line under the picture. */
@@ -321,7 +317,7 @@
 .viewPage {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: var(--app-row-height) auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
 	width: 100vw;
 	height: 100dvh;
 	overflow: hidden;

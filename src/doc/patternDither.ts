@@ -1,6 +1,7 @@
 import { clamp, degToRad, lerp, seededRandom, TAU } from "#/lib/math";
 
 import { makeGroup, newShapeOf } from "./makers";
+import { LARGE_MARKS, largeMarksIn } from "./patternDitherMarks";
 import {
 	atShareOf,
 	backdropOf,
@@ -245,18 +246,22 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 	const bent = noiseField(seed + 71, 100, 0.3);
 	const marks = markColorsOf(colors);
 	const levels = marks.length;
-	const random = seededRandom(seed * 727 + 13);
-	// Rows in stretches of a few, some pushed aside.
-	const pushes: number[] = [];
-	while (pushes.length < rows) {
-		const [long, off] = [1 + Math.floor(random() * 9), random() < 0.45 ? random() - 0.5 : 0];
-		for (let i = 0; i < long; i++) {
-			pushes.push(Math.round(off * dither.glitch * columns * 0.5));
+	/** Rows in stretches of a few, some pushed aside: how far each is, as a share of the width. */
+	const pushesOf = (many: number) => {
+		const random = seededRandom(seed * 727 + 13);
+		const pushes: number[] = [];
+		while (pushes.length < many) {
+			const [long, off] = [1 + Math.floor(random() * 9), random() < 0.45 ? random() - 0.5 : 0];
+			for (let i = 0; i < long; i++) {
+				pushes.push(off * dither.glitch * 0.5);
+			}
 		}
-	}
-	const toneAt = (column: number, row: number) => {
-		const px = box.minX + (column + 0.5 + pushes[row]) * cell;
-		const py = box.minY + (row + 0.5) * rowTall;
+		return pushes;
+	};
+	/** How light it is at a place given in shares of the box, or `aside` px from there. */
+	const toneAt = (across: number, down: number, aside = 0) => {
+		const px = box.minX + across * width + aside;
+		const py = box.minY + down * tall;
 		let [x, y] = [(px - cx) / side, (py - cy) / side];
 		if (dither.warp > 0) {
 			const [a, b] = [bent(x * 260 + 900, y * 260 + 900), bent(x * 260 + 4000, y * 260 + 2000)];
@@ -269,51 +274,95 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			tone = 1 - tone;
 		}
 		if (dither.edgeFade > 0) {
-			const [u, v] = [((column + 0.5) / columns) * 2 - 1, ((row + 0.5) / rows) * 2 - 1];
-			const out = clamp((Math.hypot(u, v) - (1.25 - dither.edgeFade * 1.1)) / 0.65, 0, 1);
+			const out = clamp(
+				(Math.hypot(across * 2 - 1, down * 2 - 1) - (1.25 - dither.edgeFade * 1.1)) / 0.65,
+				0,
+				1,
+			);
 			tone *= 1 - out * out * (3 - 2 * out);
 		}
 		return tone;
 	};
-	const spread = SPREADS[dither.method];
-	const threshold = spread ? null : thresholdOf(dither.method, seed);
-	const errors = spread ? new Float64Array(columns * (rows + 2)) : null;
+	/** The color at each place of a grid, by how light it is there: 0 for the ground's. */
+	const levelsOn = (across: number, down: number, tones: Float64Array) => {
+		const made = new Uint8Array(across * down);
+		const spread = SPREADS[dither.method];
+		const threshold = spread ? null : thresholdOf(dither.method, seed);
+		const errors = spread ? new Float64Array(across * (down + 2)) : null;
+		for (let row = 0; row < down; row++) {
+			for (let column = 0; column < across; column++) {
+				const tone = tones[row * across + column];
+				let level: number;
+				if (errors && spread) {
+					const wantedTone = tone * levels + errors[row * across + column] * dither.strength;
+					level = clamp(Math.round(wantedTone), 0, levels);
+					const left = clamp(wantedTone - level, -1, 1);
+					for (const [dx, dy, share] of spread) {
+						if (column + dx >= 0 && column + dx < across) {
+							errors[(row + dy) * across + column + dx] += left * share;
+						}
+					}
+				} else {
+					const at = threshold?.(column, row) ?? 0.5;
+					level = clamp(Math.floor(tone * levels + lerp(0.5, 1 - at, dither.strength)), 0, levels);
+					// Nothing at all where the picture is black, everything where it's white.
+					if (tone <= 0) {
+						level = 0;
+					}
+				}
+				made[row * across + column] = level;
+			}
+		}
+		return made;
+	};
+	/** The darker half has no light to give, and each color's glow is drawn by itself. */
+	const glowOf = (level: number) =>
+		({
+			enabled: dither.glowStrength > 0 && dither.glowReach > 0 && level > Math.floor(levels / 2),
+			color: null,
+			radius: dither.glowReach,
+			strength: dither.glowStrength,
+		}) as TShape["glow"];
+	const large = LARGE_MARKS.find((one) => one === options.markShape);
+	if (large) {
+		const shapes = largeMarksIn(large, {
+			options,
+			groupId: group.id,
+			marks,
+			toneAt,
+			levelsOn,
+			pushesOf,
+			glowOf,
+		});
+		return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
+	}
+	const pushes = pushesOf(rows).map((push) => Math.round(push * columns) * cell);
+	const tones = new Float64Array(columns * rows);
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
+			tones[row * columns + column] = toneAt(
+				(column + 0.5) / columns,
+				(row + 0.5) / rows,
+				pushes[row],
+			);
+		}
+	}
+	const found = levelsOn(columns, rows, tones);
 	const fades = dither.shrink > 0 ? 5 : 1;
 	const byLook = Array.from({ length: levels * fades }, () => [] as TPoint[]);
 	const idOf = numberedIds("d");
-	for (let row = 0; row < rows; row++) {
-		for (let column = 0; column < columns; column++) {
-			const tone = toneAt(column, row);
-			let level: number;
-			if (errors && spread) {
-				const wantedTone = tone * levels + errors[row * columns + column] * dither.strength;
-				level = clamp(Math.round(wantedTone), 0, levels);
-				const left = clamp(wantedTone - level, -1, 1);
-				for (const [dx, dy, share] of spread) {
-					if (column + dx >= 0 && column + dx < columns) {
-						errors[(row + dy) * columns + column + dx] += left * share;
-					}
-				}
-			} else {
-				const at = threshold?.(column, row) ?? 0.5;
-				level = clamp(Math.floor(tone * levels + lerp(0.5, 1 - at, dither.strength)), 0, levels);
-				// Nothing at all where the picture is black, everything where it's white.
-				if (tone <= 0) {
-					level = 0;
-				}
-			}
-			if (level > 0) {
-				const fade = Math.min(Math.floor(tone * fades), fades - 1);
-				byLook[(level - 1) * fades + fade].push({
-					id: idOf(),
-					x: box.minX + (column + 0.5) * cell,
-					y: box.minY + (row + 0.5) * rowTall,
-					isDot: false,
-					cornerRadius: null,
-				});
-			}
+	found.forEach((level, i) => {
+		if (level > 0) {
+			const fade = Math.min(Math.floor(tones[i] * fades), fades - 1);
+			byLook[(level - 1) * fades + fade].push({
+				id: idOf(),
+				x: box.minX + ((i % columns) + 0.5) * cell,
+				y: box.minY + (Math.floor(i / columns) + 0.5) * rowTall,
+				isDot: false,
+				cornerRadius: null,
+			});
 		}
-	}
+	});
 	const shape = DOT_SHAPES.find((one) => one === options.markShape) ?? "square";
 	const isTight = shape === "square" && options.cellGap === 0 && dither.shrink === 0;
 	const overlap = isTight ? Math.min(cell * 0.06, 0.4) : 0;
@@ -340,14 +389,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 					size: Math.max(Math.max(cell, rowTall) * (1 - options.cellGap) * grown + overlap, 0.5),
 					color: marks[level],
 				},
-				glow: {
-					// The darker half has no light to give, and each color's glow is drawn by itself.
-					enabled:
-						dither.glowStrength > 0 && dither.glowReach > 0 && level >= Math.floor(levels / 2),
-					color: null,
-					radius: dither.glowReach,
-					strength: dither.glowStrength,
-				},
+				glow: glowOf(level + 1),
 			} as unknown as Partial<TShape>),
 		];
 	});

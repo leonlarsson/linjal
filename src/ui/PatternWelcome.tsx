@@ -30,7 +30,7 @@ interface IPatternWelcomeProps {
 	onSkip: () => void;
 }
 
-/** What the pattern generator is, to someone who opens it for the first time, before its tour. */
+/** What the pattern editor is, to someone who opens it for the first time, before its tour. */
 export const PatternWelcome = ({ brought, stepCount, onStart, onSkip }: IPatternWelcomeProps) => (
 	<Dialog
 		open
@@ -61,8 +61,8 @@ export const PatternWelcome = ({ brought, stepCount, onStart, onSkip }: IPattern
 
 			<p>
 				{brought
-					? "This is the pattern generator, with your pattern open. Here you can change its colors, its shapes and how it's laid out."
-					: `This is ${APP_NAME}'s pattern generator. It draws patterns for wallpapers, backgrounds and prints, in ${PATTERN_KINDS.length} very different kinds.`}
+					? "This is the pattern editor, with your pattern open. Here you can change its colors, its shapes and how it's laid out."
+					: `This is ${APP_NAME}'s pattern editor. It draws patterns for wallpapers, backgrounds and prints, in ${PATTERN_KINDS.length} very different kinds.`}
 			</p>
 
 			<p>
@@ -72,7 +72,7 @@ export const PatternWelcome = ({ brought, stepCount, onStart, onSkip }: IPattern
 			</p>
 
 			<p className={styles.guide}>
-				{`New here? A short guide shows you how, in ${stepCount} small steps. You can also start it later from the info button at the top.`}
+				{`New here? A short guide shows you how, in ${stepCount} small steps. You can also start it later from About, in the menu at the top right.`}
 			</p>
 		</div>
 	</Dialog>

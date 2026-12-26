@@ -400,7 +400,7 @@ const PieceActions = ({
 
 			<IconButton
 				icon="edit"
-				label="Open in generator"
+				label="Open in pattern generator"
 				about={piece.pattern ? undefined : "It's a plain color, with no pattern to change."}
 				disabled={!piece.pattern}
 				onClick={() => onOpen(piece)}

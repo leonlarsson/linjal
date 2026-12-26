@@ -11,7 +11,7 @@
 .top {
 	box-sizing: border-box;
 	flex: none;
-	min-height: calc(var(--app-row-height) + 1px);
+	min-height: var(--roomy-row-height);
 	background: var(--panel-header);
 }
 
@@ -19,13 +19,6 @@
 	flex: none;
 	min-height: var(--app-row-height);
 	background: var(--panel-header);
-}
-
-/* Its buttons on a row of their own, as `TopBar` has them there. */
-@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
-	.top {
-		min-height: calc(var(--app-row-height) + 34px);
-	}
 }
 
 /* As tall as with the play bar on a row of its own, whether or not what's there moves: the walls

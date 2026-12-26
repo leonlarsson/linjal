@@ -18,7 +18,7 @@ import { ByWidth } from "./ByWidth";
 import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
 import { Button, PageButton, TooltipProvider } from "./kit";
-import { PageSwitch } from "./PageSwitch";
+import { PageMenu } from "./PageMenu";
 import { isPlainClick } from "./plainClick";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
@@ -253,10 +253,11 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 		<TooltipProvider>
 			<div className={styles.bar}>
 				<TopBar
+					isRoomy
 					keepsName
 					linksHome
 					narrow="ends"
-					lead={<PageSwitch at="kind" kindName={name} />}
+					lead={<PageMenu at="kind" kindName={name} />}
 					trail={<ByWidth phone={<SupportLink isCompact />} wide={<SupportLink />} />}
 				/>
 			</div>
@@ -316,7 +317,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 								Other kinds
 							</h2>
 
-							<PageButton to="/patterns/editor">Open pattern generator</PageButton>
+							<PageButton to="/patterns/generator">Open pattern generator</PageButton>
 						</div>
 
 						<div className={styles.kinds}>

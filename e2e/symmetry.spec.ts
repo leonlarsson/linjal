@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { act, expect, onCanvas, openEditor, read, test } from "./editor";
+import { act, expect, goToPage, onCanvas, openEditor, read, test } from "./editor";
 
 /**
  * Drawing with symmetry, with a real pointer: what's drawn repeats on the canvas while the
@@ -363,7 +363,7 @@ test("a drawing handed over from another page opens the same way, and is kept", 
 	await page.goto("/patterns/editor");
 	await page.getByRole("button", { name: "Randomize" }).first().waitFor();
 	await handOver(page);
-	await page.getByRole("link", { name: "Editor" }).click();
+	await goToPage(page, "Editor");
 	await expect.poll(() => read(page, (s) => s.doc.name)).toBe("Handed over");
 	await page.waitForFunction(() => globalThis.__editorStore.getState().viewportSize.width > 0);
 	await expect.poll(() => read(page, (s) => s.tool)).toBe("pencil");

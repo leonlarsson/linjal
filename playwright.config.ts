@@ -6,13 +6,19 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
-/** Every test is a first visit, so what's offered once (a tour) is marked as had. */
+/**
+ * Every test is a first visit, so what's offered once (a tour) is marked as had, and the pattern
+ * generator shows its column of settings, not the simple view a first visit has.
+ */
 const storageState = {
 	cookies: [],
 	origins: [
 		{
 			origin: new URL(baseURL).origin,
-			localStorage: [{ name: "linjal:toured:patterns", value: "1" }],
+			localStorage: [
+				{ name: "linjal:toured:patterns", value: "1" },
+				{ name: "linjal:pattern-settings", value: "all" },
+			],
 		},
 	],
 };

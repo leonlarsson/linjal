@@ -90,7 +90,7 @@ import { DocumentLinkScreen } from "./LinkScreen";
 import { NewDialog } from "./NewDialog";
 import { OffsetDialog } from "./OffsetDialog";
 import { OptionsBar } from "./OptionsBar";
-import { PageSwitch } from "./PageSwitch";
+import { PageMenu } from "./PageMenu";
 import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
@@ -436,7 +436,9 @@ const EditorBar = () => {
 			linksHome
 			lead={
 				<>
-					{!isTight && <PageSwitch at="document" onGoToPatterns={() => void openPatternPage()} />}
+					{!isTight && (
+						<PageMenu at="document" onGoToPatterns={(to) => void openPatternPage({ to })} />
+					)}
 
 					<div className={styles.menus}>
 						<AppMenuBar isFolded={isNarrow || folds >= 1} />

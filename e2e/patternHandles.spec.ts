@@ -4,7 +4,7 @@ const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: tru
 
 const openOn = async (page: Page, pattern: object) => {
 	const picture = { v: 4, pattern: { seed: 5, ...pattern }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByLabel("The pattern", { exact: true })).toBeVisible();
 };
 

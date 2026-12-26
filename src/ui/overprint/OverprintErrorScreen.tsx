@@ -17,7 +17,7 @@ export const OverprintErrorScreen = (props: ErrorComponentProps) => (
 		title="Overprint stopped working"
 		startLabel="Start with a new print"
 		onStartAnew={startWithNewPrint}
-		elsewhere={<PageButton to="/patterns">Open pattern generator</PageButton>}
+		elsewhere={<PageButton to="/patterns">Go to patterns</PageButton>}
 		addressInHand={addressInHand}
 		copiedNote="It holds the print that was open."
 	>

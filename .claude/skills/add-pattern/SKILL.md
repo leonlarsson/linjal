@@ -251,6 +251,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Grain made by drawing at random is mush when it's small and gravel when it's large. Each speck needs a size and an edge, and its size has to go by the picture, not by its pixels.
 - What's worn or stippled in a repeated tile shows the tile. Strew by a cover that changes across the page and keep every large thing out of the tile itself.
 - A finish laid over a moving pattern has to be made once, not once a frame: keep it by all it goes by.
+- A new mark for a kind that already has marks is a value of its `markShape`, not a new setting: it's in Simple, in Explore and in every link at once. Say which link version it came with in `marksAddedIn`, so older grids never throw it, and give the kind's settings that do nothing for it a `whyOff`.
+- Squares of one color side by side read as one flat area: keep a hairline between them, or how they were cut is never seen.
 - Specks and dots a whole look rests on vanish in a picture a finger wide. Draw a small picture's coarser, or all the looks look alike.
 
 **Tests and checks**

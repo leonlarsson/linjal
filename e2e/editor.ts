@@ -49,6 +49,28 @@ export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "a
 		mode,
 	] as const);
 
+/** Goes to another page by the menu every top bar has after the app's name. */
+export const goToPage = async (page: Page, name: string) => {
+	const item = page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+	// A page the server sends shows its bar before a press on it is heard, and one that's only just
+	// been drawn may take the press twice, which closes the menu again.
+	await expect(async () => {
+		if (!(await item.isVisible())) {
+			await page.getByRole("navigation", { name: "Pages" }).getByRole("button").click();
+		}
+		await item.click({ timeout: 1500 });
+	}).toPass();
+};
+
+/** Opens a folded group of settings, if it isn't open already (which it is depends on the mode). */
+export const unfold = async (page: Page, name: RegExp) => {
+	const head = page.getByRole("button", { name });
+	await head.waitFor();
+	if ((await head.getAttribute("aria-expanded")) === "false") {
+		await head.click();
+	}
+};
+
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
 	// A browser that has never been here gets the start page, with no document open. Most
@@ -142,6 +164,12 @@ export const patternKind = (within: Page | Locator, kind: string) =>
 		.getByRole("group", { name: "Pattern", exact: true })
 		.getByRole("button", { name: kind, exact: true });
 
+/** The kind in hand, by its name: under the generator's picture, or pressed among the pattern editor's. */
+export const kindInHand = (page: Page) =>
+	page.locator(
+		'button[data-tour="kinds"] > :last-child, fieldset[data-tour="kinds"] [aria-pressed=true]',
+	);
+
 /** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
 export const openExamples = async (page: Page) => {
 	await page.getByRole("button", { name: /^Show all \d+$/ }).click();
@@ -167,3 +195,10 @@ export const pickPatternKind = async (
 	await within.getByRole("tab", { name: new RegExp(`^${family}`) }).click();
 	await patternKind(within, kind).click();
 };
+
+/** Opens the menu at the end of the top bar of a page about patterns, which holds what's done less often. */
+export const openMore = (page: Page) =>
+	page
+		.getByRole("banner")
+		.getByRole("button", { name: "More", exact: true })
+		.click({ timeout: 30_000 });

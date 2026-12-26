@@ -7,7 +7,7 @@ export interface IUndoButtonsProps {
 	canRedo: boolean;
 	onUndo: () => void;
 	onRedo: () => void;
-	size?: "sm";
+	size?: "sm" | "xl";
 }
 
 /** Undo and Redo, the same in every bar that has them. */

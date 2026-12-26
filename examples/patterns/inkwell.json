@@ -1,0 +1,45 @@
+{
+	"name": "Inkwell",
+	"note": "Truchet arcs that swell from a hair to solid black (`truchet.swell` 1) as the ink drifts under them (`fieldShift` 0 to 1). Two colors are enough.",
+	"v": 18,
+	"pattern": {
+		"kind": "truchet",
+		"variant": "arcs",
+		"seed": 4,
+		"size": 48,
+		"stray": 1,
+		"lineWidth": 2,
+		"colors": [
+			"#f3f1ea",
+			"#111111"
+		],
+		"fieldShiftReach": 0.4,
+		"truchet": {
+			"swell": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
