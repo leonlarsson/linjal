@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import babel from "@rolldown/plugin-babel";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
@@ -19,8 +20,16 @@ const git = (...args: string[]) => {
 	}
 };
 
+/** Everything a picture the server draws depends on: git's own names for these folders, each a hash of what's in it. */
+const DRAWN_BY = ["src/doc", "src/lib", "src/server", "src/routes/api", "pnpm-lock.yaml"];
+const drawnBy = DRAWN_BY.map((path) => git("rev-parse", `HEAD:${path}`));
+
 const config = defineConfig({
 	define: {
+		// What the server's kept pictures are kept under (`server/kept.ts`), nothing where git can't say.
+		"import.meta.env.VITE_DRAWN_BY": JSON.stringify(
+			drawnBy.includes("") ? "" : createHash("sha256").update(drawnBy.join()).digest("hex"),
+		),
 		// What the patterns' start page picks its examples from (`editor/shownExamples.ts`).
 		"import.meta.env.VITE_EXAMPLES": JSON.stringify(listExamples()),
 		// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
