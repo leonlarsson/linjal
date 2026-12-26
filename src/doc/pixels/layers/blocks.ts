@@ -165,6 +165,25 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 			),
 		]);
 	},
+	standing: {
+		setting: "blocks",
+		of: ({ blocks }, { pixels, frameId, time }) =>
+			blocksInFrame(blocks, pixels.frames, frameId).map((placed) => {
+				const { id } = placed;
+				const found = blockAt(placed, time, colorIdsOf(pixels));
+				if (!found) {
+					return { id, look: null, box: { left: 0, top: 0, right: 0, bottom: 0 }, lit: [] };
+				}
+				const { image, left, top, right, bottom } = found;
+				const lit = (image.lamps ?? []).map(({ x, y, reach }) => ({
+					left: Math.floor(left + x - reach),
+					top: Math.floor(top + y - reach),
+					right: Math.ceil(left + x + reach) + 1,
+					bottom: Math.ceil(top + y + reach) + 1,
+				}));
+				return { id, look: image, box: { left, top, right, bottom }, lit };
+			}),
+	},
 	// A flame flickers.
 	movesByTime: true,
 	lampsOf: ({ blocks }, { frames }, frameId) =>

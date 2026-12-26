@@ -13,6 +13,7 @@ export {
 	imageOfPlaced,
 	imageToShow,
 	isReady,
+	makeOneAhead,
 	type TBlockLook,
 	whenBuilt,
 } from "./placed";

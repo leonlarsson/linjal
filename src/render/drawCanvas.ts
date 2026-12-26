@@ -438,7 +438,16 @@ export const changedSince = (picture: IPixelPicture, drawn: IPixelPicture) => {
 /** A picture on a canvas of its own, a pixel to a pixel: kept, and only what changed is put there again. */
 export const pixelCanvasOf = (picture: IPixelPicture) => {
 	const { at, width, height } = picture;
-	const known = pixelCanvases.get(at);
+	let known = pixelCanvases.get(at);
+	const before = picture.since?.picture.at;
+	if (!known && before && before !== at) {
+		// What it was made from is on a canvas already, all of it but a box the same.
+		known = pixelCanvases.get(before);
+		if (known) {
+			pixelCanvases.delete(before);
+			pixelCanvases.set(at, known);
+		}
+	}
 	if (known?.drawn === picture) {
 		return known.canvas;
 	}

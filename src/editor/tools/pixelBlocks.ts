@@ -17,7 +17,7 @@ import {
 	pickedBlocks,
 } from "../pixels/blocks";
 import { pixelOptions } from "../pixels/options";
-import { sidesRound, type TSide } from "../pixels/outline";
+import { sidesOfGrid, type TSide } from "../pixels/outline";
 import { pictureInHand, type TPixelShape } from "../pixels/pictures";
 import { placeOf } from "../pixels/stroke";
 import { editor, type IEditorState } from "../store";
@@ -43,13 +43,7 @@ export const outlineOf = (shape: TPixelShape, blocks: readonly TPlacedBlock[]): 
 		const { image, left, top } = found;
 		let round = sides.get(image);
 		if (!round) {
-			const spots: [number, number][] = [];
-			image.of.forEach((of, i) => {
-				if (of >= 0) {
-					spots.push([i % image.width, Math.floor(i / image.width)]);
-				}
-			});
-			round = sidesRound(spots);
+			round = sidesOfGrid(image.width, image.height, (place) => image.of[place] >= 0);
 			sides.set(image, round);
 		}
 		return round.map(([ax, ay, bx, by]): [TVec, TVec] => [

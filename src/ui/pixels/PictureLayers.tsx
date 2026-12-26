@@ -1,9 +1,10 @@
 import { type CSSProperties, type HTMLAttributes, useEffect, useRef } from "react";
 
+import { onBlocks } from "#/doc/pixels/blockLoader";
 import { drawPixels } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";
 import { whyNoMerge } from "#/doc/pixels/layerStack";
-import { isKnownLayer } from "#/doc/pixels/layers";
+import { isKnownLayer, kindOf } from "#/doc/pixels/layers";
 import {
 	isBlockLayer,
 	isPaintLayer,
@@ -46,6 +47,11 @@ import styles from "./Pixels.module.css";
 const ROOM = { width: 32, height: 20 };
 const FINER = 2;
 
+/** How long a layer has been left as it is before its picture follows, in ms. */
+const RESTS_FOR = 120;
+
+const isComing = (layer: TPixelLayer) => kindOf(layer)?.isComing?.(layer) === true;
+
 /** What's on one layer, small. */
 const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -61,11 +67,27 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 		if (!ctx || !isNear || isPlaying) {
 			return;
 		}
-		const drawn = drawPixels(pixels, { layerId: layer.id, frameId });
-		ctx.clearRect(0, 0, wide, tall);
-		ctx.imageSmoothingEnabled = width > wide;
-		ctx.imageSmoothingQuality = "high";
-		ctx.drawImage(pixelCanvasOf({ ...drawn, table: tableOf(pixels) }), 0, 0, wide, tall);
+		const draw = () => {
+			const drawn = drawPixels(pixels, { layerId: layer.id, frameId });
+			ctx.clearRect(0, 0, wide, tall);
+			ctx.imageSmoothingEnabled = width > wide;
+			ctx.imageSmoothingQuality = "high";
+			ctx.drawImage(pixelCanvasOf({ ...drawn, table: tableOf(pixels) }), 0, 0, wide, tall);
+		};
+		// Once a drag rests, and again when blocks it was drawn without are built.
+		let isWaiting = isComing(layer);
+		let timer = window.setTimeout(draw, RESTS_FOR);
+		const stop = onBlocks(() => {
+			if (isWaiting) {
+				isWaiting = isComing(layer);
+				window.clearTimeout(timer);
+				timer = window.setTimeout(draw, RESTS_FOR);
+			}
+		});
+		return () => {
+			window.clearTimeout(timer);
+			stop();
+		};
 		// Only when this layer, or what gives it its colors, is another: a stroke is on one of them.
 	}, [
 		layer,

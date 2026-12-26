@@ -40,14 +40,37 @@ const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
 	return [...turned, ...looks, { ...look, isFlipped: !look.isFlipped }].slice(0, MOST);
 };
 
+/** The block whose other angles are made ahead; null while none is looked at. */
+let turning: TBlockLook | null = null;
+/** One worker at least is left to what's asked for, where there are enough. */
+const LANES = typeof navigator !== "undefined" && navigator.hardwareConcurrency > 3 ? 2 : 1;
+let isMakingTurns: Promise<unknown> | null = null;
+
+const makeTurns = async () => {
+	while (turning && (await blocksHere()?.makeOneAhead(turning))) {
+		// The next is asked for as the block stands by now.
+	}
+};
+
+/** Makes a block's rough looks from other angles, the nearest to how it stands first, as long as it's looked at. */
+const makeTurnsAhead = async () => {
+	isMakingTurns ??= Promise.all(Array.from({ length: LANES }, makeTurns)).finally(() => {
+		isMakingTurns = null;
+	});
+	await isMakingTurns;
+};
+
 /**
  * Builds what a picked block would be with each other choice while it's looked at, so choosing one shows
  * it at once. One at a time, which leaves the other workers to what's asked for. Gives back how to stop.
  */
 export const buildLooksAhead = (look: TBlockLook) => {
 	let isStopped = false;
+	// While it's turned what's being made goes on, by where it has come to.
+	turning = look;
 	const timer = setTimeout(async () => {
 		const kit = blocksHere();
+		await makeTurnsAhead();
 		for (const next of kit ? looksNextTo(kit, look) : []) {
 			if (isStopped) {
 				return;
@@ -57,6 +80,7 @@ export const buildLooksAhead = (look: TBlockLook) => {
 	}, RESTS_FOR);
 	return () => {
 		isStopped = true;
+		turning = null;
 		clearTimeout(timer);
 	};
 };

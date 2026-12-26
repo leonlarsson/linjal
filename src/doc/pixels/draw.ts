@@ -9,6 +9,7 @@ import { baseOf, shareOfFrame } from "./layerStack";
 import { kindOf } from "./layers";
 import { lightingOf } from "./light";
 import type { IPaint, IPixelBox } from "./paint";
+import { type IDrawnBefore, partToRedraw, standingIn } from "./redrawn";
 import { colorIdsOf, hasBlocks, type TPixelLayer, type TPixels, tableOf } from "./schema";
 
 export { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
@@ -156,7 +157,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 export interface IPixelPicture extends IDrawnPixels {
 	/** Red, green and blue of each color's each shade, then of the same in lamplight. */
 	table: Uint8Array;
-	/** Another picture that's in the same `at`, and the box in which this one differs from it. */
+	/** Another picture, and the box in which this one differs from it: they may be in the same `at`. */
 	since?: { picture: IPixelPicture; box: IPixelBox };
 }
 
@@ -234,13 +235,49 @@ export const showPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: s
 	picturesInHand.set(pixels, { picture, frameId });
 };
 
+/** The picture with things standing in it that was drawn last. */
+let drawnLast: (IDrawnBefore<IPixelPicture> & { underlay?: IUnderlay }) | null = null;
+
+/** Draws a picture, only the box that's different where it's the last one with something in it changed. */
+const drawnAnew = (pixels: TPixels, frameId = pixels.frames[0].id): IPixelPicture => {
+	const standing = blocksHere() ? standingIn(pixels, frameId) : new Map();
+	const last = drawnLast;
+	const part = last && standing.size > 0 ? partToRedraw(last, pixels, frameId, standing) : null;
+	let picture: IPixelPicture;
+	let underlay: IUnderlay | undefined;
+	if (last && part) {
+		const { box, from } = part;
+		const into = { ...last.picture, at: last.picture.at.slice() };
+		if (from) {
+			underlay =
+				last.underlay?.layerId === from
+					? last.underlay
+					: newUnderlay(from, pixels.width, pixels.height);
+		}
+		if (box.right > box.left) {
+			drawPixels(pixels, { into, box, frameId, underlay });
+		} else {
+			underlay = last.underlay;
+		}
+		picture = { ...into, since: { picture: last.picture, box } };
+		// One step back is enough: a long drag would keep every picture there was.
+		last.picture.since = undefined;
+	} else {
+		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
+	}
+	if (standing.size > 0) {
+		drawnLast = { pixels, frameId, picture, standing, underlay };
+	}
+	return picture;
+};
+
 /** What a shape's pixels look like in a frame (the first unless given): kept, so it's worked out once. */
 export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
 	const key = keyOfFrame(pixels, frameId);
 	const inHand = picturesInHand.get(pixels);
 	let picture = inHand && inHand.frameId === frameId ? inHand.picture : pictures.get(key);
 	if (!picture) {
-		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
+		picture = drawnAnew(pixels, frameId);
 		rememberPicture(pixels, picture, frameId);
 	}
 	return picture;

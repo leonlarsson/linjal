@@ -17,6 +17,16 @@ export interface ILayerDrawing {
 	paint?: IPaint;
 }
 
+/** One thing that stands on a layer, as it's drawn. */
+export interface IStanding {
+	id: string;
+	/** Its image: another one when it looks different. */
+	look: object | null;
+	/** What of the picture it takes, and what its lamps light. */
+	box: IPixelBox;
+	lit: readonly IPixelBox[];
+}
+
 /** Where each column and each row of a picture is taken from in the one before; -1 for none. */
 export interface IPlacesFrom {
 	across: readonly number[];
@@ -48,6 +58,14 @@ export interface ILayerKind<TLayer extends TPixelLayer> {
 	inFrame?: {
 		setting: keyof TLayer;
 		partOf: (pixels: TPixels, layer: TLayer, id: string) => unknown;
+	};
+	/** For a layer things stand on, each drawn by itself: the setting that lists them, and what's drawn of each. */
+	standing?: {
+		setting: keyof TLayer;
+		of: (
+			layer: TLayer,
+			as: { pixels: TPixels; frameId: string; time: number },
+		) => readonly IStanding[];
 	};
 	/** The lamps it brings: a street lamp lights the ground under it. */
 	lampsOf?: (layer: TLayer, pixels: TPixels, frameId?: string) => ILighting["lights"];
