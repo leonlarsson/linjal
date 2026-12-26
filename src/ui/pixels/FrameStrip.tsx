@@ -148,8 +148,7 @@ export const FrameStrip = () => {
 
 			<div className={styles.bar}>
 				<span className={styles.count}>
-					Frame {at + 1} of {frames.length}
-					{picked.size > 1 && ` · ${picked.size} picked`}
+					{`Frame ${at + 1} of ${frames.length}${isMany ? ` · ${picked.size} picked` : ""}`}
 				</span>
 
 				<Menu>
