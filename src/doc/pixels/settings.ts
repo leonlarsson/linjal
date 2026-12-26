@@ -2,6 +2,7 @@ import {
 	type IBlockRecipe,
 	type IHeldBlock,
 	type IVersion,
+	isMadeByCode,
 	oneOf,
 	type TPart,
 	type TSets,
@@ -320,7 +321,7 @@ export const settingsOf = (
 	return (
 		allSettingsOf(recipe)
 			// What's built is made by code, which goes by all it lists.
-			.filter((setting) => recipe.solid || names.has(setting.id) || bringsAny(setting))
+			.filter((setting) => isMadeByCode(recipe) || names.has(setting.id) || bringsAny(setting))
 			.map((setting) => {
 				const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
 				brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
@@ -371,7 +372,7 @@ export const valuesOf = (
 
 /** The settings that do nothing until another is changed: a tablecloth's color while there's no cloth. */
 export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSets = {}) => {
-	if (recipe.solid) {
+	if (isMadeByCode(recipe)) {
 		return new Set<string>();
 	}
 	const made = inVersion(recipe, version);

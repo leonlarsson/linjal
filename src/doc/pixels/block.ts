@@ -3,7 +3,7 @@ import { drawPart } from "./parts";
 import { MATERIALS, SHADES, type TMaterial } from "./ramps";
 import { filledPart, holds, inVersion, stirred, type TValues, valuesOf } from "./settings";
 import { Model } from "./solid/model";
-import { photograph, sizeOfPhotograph } from "./solid/photograph";
+import { photograph, sizeOfPhotograph, type TCameraId } from "./solid/photograph";
 import type { ITexture } from "./textures";
 
 /** A setting's value by its name, "$wall", or for a number a small sum with it: "$width/2-1", "-$width/2". */
@@ -271,7 +271,15 @@ export interface IBlockRecipe extends IBlockLook {
 	 * setting `side` (`SIDE`) turns it, and shadows, snow and what's behind what come by themselves.
 	 */
 	solid?: (model: Model, values: TValues) => void;
+	/** Where what's built is seen from; from above on its corner unless given. */
+	camera?: TCameraId;
+	/** In place of parts too: a piece of a landscape, as large as its settings say, painted by code (`scenery/`). */
+	scenery?: (values: TValues, options: { seed: number; scale: number }) => IBlockImage;
 }
+
+/** Whether it's made by code and not of parts: such a one is large, stands still and is made by a worker. */
+export const isMadeByCode = ({ solid, scenery }: IBlockRecipe) =>
+	solid !== undefined || scenery !== undefined;
 
 /** Which way a built block faces, for its settings. */
 export const SIDE: TSetting = {
@@ -481,10 +489,19 @@ const modelOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOp
 	return model;
 };
 
+const drawScenery = (
+	recipe: IBlockRecipe,
+	{ seed = 1, scale = 1, version, sets = {}, isFlipped }: IDrawOptions,
+): IBlockImage | null => {
+	const values = valuesOf(inVersion(recipe, version), sets, seededRandom(stirred(seed)), seed);
+	const image = recipe.scenery?.(values, { seed: stirred(seed), scale });
+	return image ? (isFlipped ? flipped(image) : image) : null;
+};
+
 const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => {
 	const { scale = 1, version, isFlipped } = options;
 	const { floats = false } = inVersion(recipe, version).recipe;
-	const image = photograph(modelOf(recipe, options), { scale, floats });
+	const image = photograph(modelOf(recipe, options), { scale, floats, camera: recipe.camera });
 	return isFlipped ? flipped(image) : image;
 };
 
@@ -496,6 +513,10 @@ export const drawBlock = (
 ): IBlockImage => {
 	if (recipe.solid) {
 		return drawBuilt(recipe, { seed, scale, isFlipped, version, sets });
+	}
+	const scenery = drawScenery(recipe, { seed, scale, isFlipped, version, sets });
+	if (scenery) {
+		return scenery;
 	}
 	const sheet = spare;
 	sheet.of.fill(-1);
@@ -596,7 +617,10 @@ export const sizeOfBlock = (
 	recipeOf: (id: string) => IBlockRecipe | undefined,
 ): Pick<IBlockImage, "width" | "height"> => {
 	if (recipe.solid) {
-		return sizeOfPhotograph(modelOf(recipe, options), options.scale);
+		return sizeOfPhotograph(modelOf(recipe, options), {
+			scale: options.scale,
+			camera: recipe.camera,
+		});
 	}
 	const { width, height } = drawBlock(recipe, options, recipeOf);
 	return { width, height };

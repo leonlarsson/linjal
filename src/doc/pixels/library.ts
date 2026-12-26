@@ -7,6 +7,7 @@ import { FOOD } from "./blocks/food";
 import { HOME } from "./blocks/home";
 import { HOUSES } from "./blocks/houses";
 import { KITCHEN } from "./blocks/kitchen";
+import { LANDSCAPE } from "./blocks/landscape";
 import { PLANTS } from "./blocks/plants";
 import { ROCKS } from "./blocks/rocks";
 import { SKY } from "./blocks/sky";
@@ -22,6 +23,7 @@ export const BLOCK_GROUPS: readonly IBlockGroup[] = [
 	ROCKS,
 	HOUSES,
 	BUILT,
+	LANDSCAPE,
 	BUILDING,
 	CASTLE,
 	HOME,

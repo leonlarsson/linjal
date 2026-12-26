@@ -223,7 +223,7 @@ solid: (m) => {
 },
 ```
 
-- `x` runs down to the right, `y` down to the left and `z` up. A place is the middle of a thing's foot.
+- `x` runs down to the left, `y` down to the right and `z` up. A place is the middle of a thing's foot.
 - `box`, `post`, `slab`, `roof`, `beam`, `ball` and `boulder` are what there is, each with what it's `of`, a `shade`, and a `texture` or a `look` of its own.
 - `facing(["x", "-y"], …)` does the same on several sides, and `hole(…)` gives `cuts` for a wall.
 - List only settings that change something: a test sets each of the timber house's both ways.

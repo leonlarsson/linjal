@@ -1,4 +1,4 @@
-import { drawBlock, type IBlockImage, type TSets } from "./block";
+import { drawBlock, type IBlockImage, isMadeByCode, type TSets } from "./block";
 import { builderHere, tellOfBuilt } from "./blockLoader";
 import { keepLately } from "./keep";
 import { blockOf } from "./library";
@@ -83,7 +83,8 @@ const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 
 /** A placed block drawn; null for one there's none of here, made in a later version, say. */
 const imageOfLook = (look: TBlockLook, time = 0): IBlockImage | null => {
-	if (blockOf(look.block)?.solid) {
+	const recipe = blockOf(look.block);
+	if (recipe && isMadeByCode(recipe)) {
 		// What's built stands still.
 		return imageOfBuilt(look);
 	}

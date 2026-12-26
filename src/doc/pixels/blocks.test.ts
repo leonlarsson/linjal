@@ -6,7 +6,7 @@ import { newDocOf } from "../makers";
 import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 
-import { drawBlock, type IBlockRecipe, type IDrawOptions } from "./block";
+import { drawBlock, type IBlockRecipe, type IDrawOptions, isMadeByCode } from "./block";
 import { loadBlocks } from "./blockLoader";
 import { cardOf, nameOfVersion, versionOfName } from "./cards";
 import { problemsOf, problemsOfUse, recipeFromText } from "./checkBlock";
@@ -18,8 +18,8 @@ import { pixelShape } from "./shape";
 import { TEXTURES } from "./textureList";
 
 const ALL = BLOCK_GROUPS.flatMap(({ blocks }) => blocks);
-/** Those written as parts; the ones that are built are drawn in `solid/solid.test.ts`. */
-const BLOCKS = ALL.filter(({ solid }) => !solid);
+/** Those written as parts; the rest are drawn in `solid/solid.test.ts` and `scenery/scenery.test.ts`. */
+const BLOCKS = ALL.filter((block) => !isMadeByCode(block));
 
 describe("the library", () => {
 	it("gives every block and texture a name of its own", () => {

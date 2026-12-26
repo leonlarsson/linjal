@@ -15,15 +15,33 @@ import { add, dot, type T3, unit } from "./vector";
  * is, so palettes and lights work on it as on anything painted.
  */
 
-/** Down by 30 degrees: half as far down as along. */
-const TOWARD = unit([1, 1, Math.sqrt(2 / 3)]);
-/** One unit along a level edge is a pixel to the side. */
-const SCALE = Math.SQRT2;
+/** Where a model is looked at from. */
+interface ICamera {
+	toward: T3;
+	/** How many pixels a unit is, across the way it's looked. */
+	scale: number;
+	/** Where the shadows fall from: high up on the right, as blocks are lit in the browser. */
+	sun: T3;
+}
+
+export const CAMERAS = {
+	/** From above on its corner: down by 30 degrees, and a unit along a level edge is a pixel to the side. */
+	corner: {
+		toward: unit([1, 1, Math.sqrt(2 / 3)]),
+		scale: Math.SQRT2,
+		sun: unit([0.62, -0.42, 0.9]),
+	},
+	/**
+	 * From the ground some way off, a little to the right: x runs to the right and what faces "-y" is in
+	 * front. The sun is low, for a building in a landscape.
+	 */
+	front: { toward: unit([0.42, -1, 0.17]), scale: 1.09, sun: unit([0.8, -0.42, 0.5]) },
+} satisfies Record<string, ICamera>;
+export type TCameraId = keyof typeof CAMERAS;
+
 /** How many looks there are across a pixel, and how many of them must land for it to be there. */
 const FINE = 3;
 const LEAST = 4;
-/** Where the shadows fall from: high up on the right, as blocks are lit in the browser. */
-const SUN = unit([0.62, -0.42, 0.9]);
 /** How much darker what the sun can't reach is, in shades. */
 const SHADOW = 1.5;
 const SKY_LIGHTS = 16;
@@ -150,14 +168,19 @@ const roomOfModel = ({ left, top, width, height }: IView): IRoom => ({
 });
 
 /** That and the ground its shadow falls on. */
-const roomWithShadow = (view: IView, solids: readonly TSolid[], scale: number): IRoom => {
+const roomWithShadow = (
+	view: IView,
+	solids: readonly TSolid[],
+	scale: number,
+	camera: ICamera,
+): IRoom => {
 	const room = roomOfModel(view);
 	const soft = 16 * scale;
 	for (const { points } of solids) {
 		for (const point of points) {
-			const onGround = add(point, SUN, -point[2] / SUN[2]);
-			const x = dot(onGround, view.right) * SCALE * scale;
-			const y = -dot(onGround, view.up) * SCALE * scale;
+			const onGround = add(point, camera.sun, -point[2] / camera.sun[2]);
+			const x = dot(onGround, view.right) * camera.scale * scale;
+			const y = -dot(onGround, view.up) * camera.scale * scale;
 			room.left = Math.min(room.left, Math.floor(x - soft));
 			room.right = Math.max(room.right, Math.ceil(x + soft));
 			room.top = Math.min(room.top, Math.floor(y - soft));
@@ -168,8 +191,14 @@ const roomWithShadow = (view: IView, solids: readonly TSolid[], scale: number): 
 };
 
 /** How large a model is as a picture, without drawing it. */
-export const sizeOfPhotograph = ({ solids }: Model, scale = 1) => {
-	const { left, top, right, bottom } = roomOfModel(viewFrom(TOWARD, SCALE * FINE * scale, solids));
+export const sizeOfPhotograph = (
+	{ solids }: Model,
+	{ scale = 1, camera = "corner" }: { scale?: number; camera?: TCameraId } = {},
+) => {
+	const { toward, scale: unitSize } = CAMERAS[camera];
+	const { left, top, right, bottom } = roomOfModel(
+		viewFrom(toward, unitSize * FINE * scale, solids),
+	);
 	return { width: right - left - 2, height: bottom - top - 2 };
 };
 
@@ -256,15 +285,23 @@ const drawLines = (image: IBlockImage, { near, facing }: IRelief) => {
 	}
 };
 
-export const photograph = (model: Model, { scale = 1, floats = false } = {}): IBlockImage => {
+export const photograph = (
+	model: Model,
+	{
+		scale = 1,
+		floats = false,
+		camera: cameraId = "corner",
+	}: { scale?: number; floats?: boolean; camera?: TCameraId } = {},
+): IBlockImage => {
+	const camera = CAMERAS[cameraId];
 	const { solids, snow } = model;
-	const seen = cast(solids, viewFrom(TOWARD, SCALE * FINE * scale, solids));
-	const sun = cast(solids, viewFrom(SUN, 1.3 * scale, solids));
+	const seen = cast(solids, viewFrom(camera.toward, camera.scale * FINE * scale, solids));
+	const sun = cast(solids, viewFrom(camera.sun, 1.3 * scale, solids));
 	const skies = SKY.map((way) => cast(solids, viewFrom(way, 0.5 * scale, solids)));
 	const { view } = seen;
 	const { left, top, right, bottom } = floats
 		? roomOfModel(view)
-		: roomWithShadow(view, solids, scale);
+		: roomWithShadow(view, solids, scale, camera);
 	const width = right - left;
 	const height = bottom - top;
 	const lamps = model.lamps.filter(({ at }) => !isHidden(seen, at, 2));
@@ -282,8 +319,8 @@ export const photograph = (model: Model, { scale = 1, floats = false } = {}): IB
 		darkens: floats ? undefined : new Float32Array(size),
 		lit: model.lamps.length > 0 ? new Float32Array(size) : undefined,
 		lamps: lamps.map(({ at, reach }) => ({
-			x: Math.round(dot(at, view.right) * SCALE * scale) - left,
-			y: Math.round(-dot(at, view.up) * SCALE * scale) - top,
+			x: Math.round(dot(at, view.right) * camera.scale * scale) - left,
+			y: Math.round(-dot(at, view.up) * camera.scale * scale) - top,
 			reach: reach * scale,
 		})),
 	};
@@ -390,7 +427,7 @@ export const photograph = (model: Model, { scale = 1, floats = false } = {}): IB
 				image.shade[to] = shade;
 				continue;
 			}
-			const isShadowed = dot(n, SUN) <= 0 || isHidden(sun, clear, 1);
+			const isShadowed = dot(n, camera.sun) <= 0 || isHidden(sun, clear, 1);
 			image.shade[to] = shade - depth * HOLLOW - (isShadowed ? SHADOW : 0) + 0.8;
 			if (image.lit) {
 				image.lit[to] = lampsOn(model.lamps, point, soft) * (1 - depth * 0.5);

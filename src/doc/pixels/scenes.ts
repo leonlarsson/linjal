@@ -215,6 +215,126 @@ const village = () =>
 const winding = (tool: string, places: readonly TSpot[], options: Partial<IToolOptions>): TStep[] =>
 	places.slice(1).map((to, i) => [tool, places[i] as TSpot, to, options]);
 
+const castle = () =>
+	sceneOf({
+		size: [800, 450],
+		daylight: 0.9,
+		sun: [1080, 100],
+		sunStrength: 0.7,
+		paletteId: "golden-hour",
+		layers: [
+			{
+				name: "Sky",
+				paint: [["gradient", [400, 0], [400, 300], { of: "sky" }]],
+			},
+			{
+				name: "Far away",
+				blocks: [
+					["cloud-bank", 128, 142, { sets: { width: 240, height: 84 } }],
+					["cloud-bank", 706, 122, { seed: 5, sets: { width: 250, height: 84 } }],
+					["cloud-bank", 292, 66, { seed: 9, sets: { width: 130, height: 28 } }],
+					[
+						"alps",
+						400,
+						308,
+						{ seed: 3, sets: { width: 880, height: 170, peaks: 7, haze: 0.9, snowline: 0.4 } },
+					],
+					[
+						"alps",
+						74,
+						336,
+						{ seed: 8, sets: { width: 500, height: 224, peaks: 2, haze: 0.3, snowline: 0.45 } },
+					],
+					[
+						"alps",
+						734,
+						336,
+						{ seed: 12, sets: { width: 480, height: 232, peaks: 2, haze: 0.3, snowline: 0.45 } },
+					],
+				],
+			},
+			{
+				name: "Hills",
+				blocks: [
+					[
+						"wooded-hill",
+						400,
+						368,
+						{
+							sets: {
+								width: 860,
+								height: 98,
+								trees: 8,
+								needles: "sky",
+								haze: 0.9,
+								broad: 0,
+								hump: 0.2,
+							},
+						},
+					],
+					["mist", 330, 352, { seed: 2, sets: { width: 700, height: 26, shade: 6, thick: 0.6 } }],
+					[
+						"wooded-hill",
+						400,
+						392,
+						{ seed: 4, sets: { width: 860, height: 86, trees: 13, haze: 0.45, hump: 0.3 } },
+					],
+				],
+			},
+			{
+				name: "Castle",
+				blocks: [
+					[
+						"wooded-hill",
+						404,
+						420,
+						{ seed: 21, sets: { width: 960, height: 178, trees: 17, haze: 0.2, hump: 0.92 } },
+					],
+					["fairy-castle", 404, 298, { size: 1.2 }],
+					[
+						"crag",
+						410,
+						396,
+						{ seed: 4, sets: { width: 440, height: 116, top: 0.79, slant: 24, trees: 0.9 } },
+					],
+				],
+			},
+			{
+				name: "Woods and meadow",
+				blocks: [
+					["stand-of-firs", 300, 398, { seed: 31, sets: { width: 130, tall: 60, count: 16 } }],
+					["stand-of-firs", 560, 400, { seed: 32, sets: { width: 150, tall: 54, count: 16 } }],
+					[
+						"wooded-hill",
+						412,
+						424,
+						{ seed: 6, sets: { width: 700, height: 94, trees: 22, hump: 0.6 } },
+					],
+					[
+						"wooded-hill",
+						60,
+						432,
+						{ seed: 7, sets: { width: 500, height: 118, trees: 34, top: 0.2, hump: 0.7 } },
+					],
+					[
+						"wooded-hill",
+						760,
+						432,
+						{ seed: 8, sets: { width: 480, height: 118, trees: 34, top: 0.8, hump: 0.7 } },
+					],
+					[
+						"alpine-meadow",
+						400,
+						450,
+						{ sets: { width: 860, height: 66, pathFrom: 0.58, pathTo: 0.36 } },
+					],
+					["stand-of-firs", 26, 458, { seed: 17, sets: { width: 110, tall: 170, count: 6 } }],
+					["stand-of-firs", 786, 462, { seed: 18, sets: { width: 110, tall: 190, count: 6 } }],
+				],
+			},
+		],
+	});
+
 const winterNight = () =>
 	sceneOf({
 		size: [720, 405],
@@ -466,6 +586,12 @@ const dungeon = () =>
 	});
 
 export const PIXEL_SCENES: readonly IPixelScene[] = [
+	{
+		id: "castle",
+		name: "Fairy-tale castle",
+		tags: "alps mountains forest meadow sunset golden hour landscape",
+		make: castle,
+	},
 	{
 		id: "winter-night",
 		name: "Winter night",

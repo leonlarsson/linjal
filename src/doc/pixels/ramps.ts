@@ -69,23 +69,27 @@ const lchOf = (color: TColor): [lightness: number, vividness: number, hue: numbe
 	];
 };
 
-/** A ramp in five numbers: the hue it starts and ends at, how dark and how light, how vivid. */
+/**
+ * A ramp in a few numbers: the hue it starts and ends at, how dark and how light, how vivid, and how late
+ * the hue turns (1 evenly, unless given): at 2 and more the shadows stay blue and only the lights are gold.
+ */
 export type TRampRecipe = readonly [
 	darkHue: number,
 	lightHue: number,
 	darkest: number,
 	lightest: number,
 	vividness: number,
+	turnsLate?: number,
 ];
 
 /** The colors of a ramp: the hue shifts on the way, and the middle is the most vivid. */
-export const rampOf = ([from, to, darkest, lightest, vividness]: TRampRecipe): TColor[] =>
+export const rampOf = ([from, to, darkest, lightest, vividness, late = 1]: TRampRecipe): TColor[] =>
 	Array.from({ length: SHADES }, (_, i) => {
 		const t = i / (SHADES - 1);
 		return colorOf(
 			darkest + (lightest - darkest) * t ** 0.95,
 			vividness * (0.55 + 0.45 * Math.sin(Math.PI * (0.12 + 0.76 * t))),
-			from + (to - from) * t,
+			from + (to - from) * t ** late,
 		);
 	});
 
@@ -192,6 +196,23 @@ const WINTER = same(
 	},
 	MORNING,
 );
+const GOLDEN_HOUR = same(
+	{
+		sky: [258, 432, 0.47, 0.96, 0.105, 1.6],
+		water: [262, 425, 0.3, 0.93, 0.08, 2],
+		leaf: [190, 104, 0.24, 0.93, 0.15],
+		pine: [232, 108, 0.17, 0.86, 0.1],
+		earth: [330, 442, 0.26, 0.93, 0.07],
+		sand: [280, 446, 0.34, 0.985, 0.066, 0.95],
+		stone: [272, 420, 0.27, 0.93, 0.05, 1.7],
+		brick: [335, 415, 0.25, 0.87, 0.14],
+		metal: [264, 443, 0.4, 0.99, 0.08, 2.6],
+		cloth: [280, 228, 0.22, 0.88, 0.12],
+		light: [45, 98, 0.45, 0.985, 0.165],
+		bloom: [350, 395, 0.38, 0.92, 0.17],
+	},
+	MORNING,
+);
 const DESERT = same(
 	{
 		sky: [30, 85, 0.5, 0.97, 0.09],
@@ -241,6 +262,7 @@ const FADED = same(
 /** The palettes that come with the app. */
 export const PIXEL_PALETTES: readonly IPixelPalette[] = [
 	{ id: "morning", name: "Morning", ramps: MORNING },
+	{ id: "golden-hour", name: "Golden hour", ramps: GOLDEN_HOUR },
 	{ id: "dusk", name: "Dusk", ramps: DUSK },
 	{ id: "autumn", name: "Autumn", ramps: AUTUMN },
 	{ id: "night", name: "Night", ramps: NIGHT },

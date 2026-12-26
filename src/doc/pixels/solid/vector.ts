@@ -1,4 +1,4 @@
-/** A place or a way in a model: x runs to the lower right of the picture, y to the lower left, z up. */
+/** A place or a way in a model: x runs to the lower left of the picture, y to the lower right, z up. */
 export type T3 = readonly [x: number, y: number, z: number];
 
 export const dot = (a: T3, b: T3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
