@@ -31,6 +31,11 @@ export interface IPlacesFrom {
  */
 export interface ILayerKind<TLayer extends TPixelLayer> {
 	draw: (layer: TLayer, drawing: ILayerDrawing) => void;
+	/** Puts it into a paint, over what's there, as it is before the light works on it. */
+	paintInto: (
+		layer: TLayer,
+		into: { paint: IPaint; pixels: TPixels; frameId: string; time: number },
+	) => void;
 	/** Whether there's nothing on it, in any frame. */
 	isEmpty: (layer: TLayer) => boolean;
 	/** What in it would be dropped, in words. */

@@ -3,7 +3,7 @@ import { blocksHere } from "../blockLoader";
 import type { IDrawnPixels } from "../drawn";
 import { clamp } from "../field";
 import type { TLight } from "../light";
-import type { IPixelBox } from "../paint";
+import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
 import { SHADES } from "../ramps";
 import type { TBlockLayer, TPlacedBlock } from "../schema";
 
@@ -53,6 +53,30 @@ const drawBlockInto = (
 	}
 };
 
+/** Blocks as painted pixels, from the back, as they stand at a moment. */
+export const paintBlocksInto = (paint: IPaint, blocks: readonly TPlacedBlock[], time = 0) => {
+	const { width, height } = paint;
+	for (const placed of blocks) {
+		const found = blockAt(placed, time);
+		if (!found) {
+			continue;
+		}
+		const { image, left, top } = found;
+		for (let i = 0; i < image.of.length; i++) {
+			const x = left + (i % image.width);
+			const y = top + Math.floor(i / image.width);
+			if (image.of[i] >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
+				const to = y * width + x;
+				paint.of[to] = image.of[i];
+				paint.shade[to] = Math.round(image.shade[i] * SHADE_PARTS);
+				paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
+				paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
+				paint.isFixed[to] = image.glows[i];
+			}
+		}
+	}
+};
+
 /** Blocks standing in the picture, the first furthest back. They stand there in every frame. */
 export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	draw: ({ blocks }, { into, time, light, box }) => {
@@ -60,6 +84,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 			drawBlockInto(into, placed, time, light, box);
 		}
 	},
+	paintInto: ({ blocks }, { paint, time }) => paintBlocksInto(paint, blocks, time),
 	isEmpty: ({ blocks }) => blocks.length === 0,
 	problemsIn: (_, { blocks }) =>
 		blocks.flatMap(({ id, block, version, sets }) =>

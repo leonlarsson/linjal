@@ -118,7 +118,7 @@ export const layerInHand = (
 };
 
 /** A name no other layer has: "Blocks", then "Blocks 2". */
-const freeName = ({ layers }: TPixels, name: string) => {
+export const freeName = ({ layers }: TPixels, name: string) => {
 	const taken = new Set(layers.map((layer) => layer.name));
 	let count = 1;
 	while (taken.has(count === 1 ? name : `${name} ${count}`)) {
@@ -259,32 +259,6 @@ export const pickPalette = (paletteId: string) => {
 		});
 	}
 };
-
-export const addLayer = ({ id, pixels }: TPixelShape) => {
-	const layer = newPaintLayer(`Layer ${pixels.layers.length + 1}`, pixels.frames[0].id);
-	const at = pixels.layers.findIndex(
-		(one) => one.id === layerInHand(pixels, pixelOptions().layerId)?.id,
-	);
-	changePixels(id, ({ layers }) => {
-		layers.splice(at + 1, 0, layer);
-	});
-	pixelOptions().set({ layerId: layer.id });
-};
-
-export const removeLayer = (shape: TPixelShape, layerId: string) =>
-	changePixels(shape.id, (pixels) => {
-		pixels.layers = pixels.layers.filter(({ id }) => id !== layerId);
-	});
-
-/** Up is towards the front. */
-export const moveLayer = (shape: TPixelShape, layerId: string, by: 1 | -1) =>
-	changePixels(shape.id, ({ layers }) => {
-		const from = layers.findIndex(({ id }) => id === layerId);
-		const to = from + by;
-		if (from >= 0 && to >= 0 && to < layers.length) {
-			layers.splice(to, 0, ...layers.splice(from, 1));
-		}
-	});
 
 /** The topmost picture that can be drawn on. */
 const topmostPicture = ({ shapes }: TDoc) =>

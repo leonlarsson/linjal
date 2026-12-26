@@ -57,6 +57,7 @@ export const pixelsWithBlock = (
 				kind: "blocks",
 				isHidden: false,
 				isLocked: false,
+				clipsToBelow: false,
 				blocks: [
 					PlacedBlockSchema.parse({
 						id: "block",

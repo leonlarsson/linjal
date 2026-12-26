@@ -140,6 +140,16 @@ const problemsIn = (pixels: TPixels, layer: TPaintLayer) => {
 export const PAINT_LAYER: ILayerKind<TPaintLayer> = {
 	draw: (layer, { into, pixels, frameId, light, box, paint }) =>
 		drawPaint(into, paint ?? paintOf(pixels, layer, frameId), light, box),
+	paintInto: (layer, { paint, pixels, frameId }) => {
+		const from = paintOf(pixels, layer, frameId);
+		for (let i = 0; i < from.of.length; i++) {
+			if (from.of[i] >= 0) {
+				for (const channel of CHANNELS) {
+					paint[channel][i] = from[channel][i];
+				}
+			}
+		}
+	},
 	isEmpty: ({ sheets }) => !sheets.some(({ paint }) => paint.some(({ looks }) => looks.length > 0)),
 	problemsIn,
 	inFrame: { setting: "sheets", partOf: (pixels, layer, id) => sheetAt(pixels, layer, id)?.paint },

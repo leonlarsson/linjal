@@ -105,6 +105,8 @@ const layerShape = {
 	name: z.string().max(80).default(""),
 	isHidden: z.boolean().default(false),
 	isLocked: z.boolean().default(false),
+	/** It shows only where the layer below has something: shading that never runs outside its shape. */
+	clipsToBelow: z.boolean().default(false),
 };
 
 /**
@@ -114,6 +116,8 @@ const layerShape = {
 const PaintLayerSchema = z.looseObject({
 	...layerShape,
 	kind: z.literal("paint"),
+	/** Its empty pixels stay empty: the tools change only what's painted there already. */
+	keepsEmpty: z.boolean().default(false),
 	sheets: z.array(z.looseObject({ frameId: IdSchema, paint: PaintSchema })).default([]),
 });
 export type TPaintLayer = z.output<typeof PaintLayerSchema>;
@@ -213,6 +217,8 @@ export const newPaintLayer = (name: string, frameId: string): TPaintLayer => ({
 	kind: "paint",
 	isHidden: false,
 	isLocked: false,
+	clipsToBelow: false,
+	keepsEmpty: false,
 	sheets: [{ frameId, paint: [] }],
 });
 
@@ -222,6 +228,7 @@ export const newBlockLayer = (name: string): TBlockLayer => ({
 	kind: "blocks",
 	isHidden: false,
 	isLocked: false,
+	clipsToBelow: false,
 	blocks: [],
 });
 

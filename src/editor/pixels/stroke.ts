@@ -4,7 +4,7 @@ import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
 import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPaintLayer } from "#/doc/pixels/schema";
-import type { IMask } from "#/doc/pixels/selection";
+import { type IMask, maskOfPainted } from "#/doc/pixels/selection";
 import {
 	type ICanvas,
 	type IPixelTool,
@@ -20,6 +20,7 @@ import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/li
 
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
+import { notify } from "../toasts";
 import type { IPointer } from "../tools/types";
 
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
@@ -168,7 +169,15 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		seed: Math.floor(Math.random() * 0x7fffffff),
 	};
 	const before = tool.sees === "layer" ? drawPixels(pixels, { layerId: layer.id, frameId }) : shown;
-	const mask = inHand ? selectedMask(inHand) : null;
+	const selected = inHand ? selectedMask(inHand) : null;
+	const mask = layer.keepsEmpty ? maskOfPainted(paint, selected) : selected;
+	if (layer.keepsEmpty && !mask) {
+		notify(
+			selected ? "Nothing painted there" : "Nothing painted on this layer",
+			"Its empty pixels are locked. Turn off Lock empty under Picture layers to paint on them.",
+		);
+		return;
+	}
 	const canvas = newCanvas(paint, before, colorIds, toolOptions, mask);
 	const inverse = invert(placeOf(shape));
 	const box = localBoundsOf(shape);

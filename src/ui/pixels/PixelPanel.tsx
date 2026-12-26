@@ -1,22 +1,12 @@
 import { useRef, useState } from "react";
 
 import { hexOf } from "#/doc/pixels/draw";
-import { isKnownLayer } from "#/doc/pixels/layers";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
+import { addLayer } from "#/editor/pixels/layers";
 import { LIGHTS_ID, pickColor, usePixelOptions } from "#/editor/pixels/options";
-import {
-	addLayer,
-	changePixels,
-	layerInHand,
-	makeColor,
-	moveLayer,
-	pickPalette,
-	pixelSizeOf,
-	removeLayer,
-	type TPixelShape,
-} from "#/editor/pixels/pictures";
+import { makeColor, pickPalette, pixelSizeOf, type TPixelShape } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 
 import {
@@ -34,6 +24,7 @@ import {
 import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { nameOfMaterial } from "./colorNames";
 import { Lights } from "./Lights";
+import { PictureLayers } from "./PictureLayers";
 import { Sample } from "./Sample";
 import { pictureOfPalette, pictureOfTexture } from "./samples";
 import { usePicture } from "./usePicture";
@@ -165,76 +156,6 @@ const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const Layers = ({ shape }: { shape: TPixelShape }) => {
-	const layerId = usePixelOptions((s) => s.layerId);
-	const setOptions = usePixelOptions((s) => s.set);
-	const inHand = layerInHand(shape.pixels, layerId);
-	const { layers } = shape.pixels;
-	return (
-		<>
-			{layers.map((_, i) => {
-				// The front one first, as in the layers list.
-				const place = layers.length - 1 - i;
-				const layer = layers[place];
-				const name = layer.name || "Layer";
-				const isInHand = layer.id === inHand?.id;
-				return (
-					<div key={layer.id} className={styles.layer} data-hidden={layer.isHidden || undefined}>
-						<Button
-							variant="ghost"
-							size="sm"
-							block
-							isActive={isInHand}
-							disabled={!isKnownLayer(layer)}
-							disabledReason={
-								isKnownLayer(layer) ? undefined : "Made with a newer version: it's kept as it is"
-							}
-							onClick={() => setOptions({ layerId: layer.id })}
-						>
-							{name}
-						</Button>
-
-						<IconButton
-							icon="arrowUp"
-							label={`Move ${name} up`}
-							size="sm"
-							disabled={i === 0}
-							onClick={() => moveLayer(shape, layer.id, 1)}
-						/>
-
-						<IconButton
-							icon="arrowDown"
-							label={`Move ${name} down`}
-							size="sm"
-							disabled={place === 0}
-							onClick={() => moveLayer(shape, layer.id, -1)}
-						/>
-
-						<IconButton
-							icon={layer.isHidden ? "eyeOff" : "eye"}
-							label={layer.isHidden ? `Show ${name}` : `Hide ${name}`}
-							size="sm"
-							onClick={() =>
-								changePixels(shape.id, (draft) => {
-									draft.layers[place].isHidden = !layer.isHidden;
-								})
-							}
-						/>
-
-						<IconButton
-							icon="trash"
-							label={`Delete ${name}`}
-							size="sm"
-							disabled={layers.length === 1}
-							onClick={() => removeLayer(shape, layer.id)}
-						/>
-					</div>
-				);
-			})}
-		</>
-	);
-};
-
 const roundedOff = (value: number) => Math.round(value * 100) / 100;
 
 /** How many pixels a picture is, and how large they are on the page. */
@@ -336,7 +257,7 @@ export const PixelPanel = () => {
 					/>
 				}
 			>
-				{shape ? <Layers shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
+				{shape ? <PictureLayers shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
 			</Section>
 		</>
 	);

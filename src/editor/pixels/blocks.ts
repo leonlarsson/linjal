@@ -1,15 +1,9 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { blocksHere } from "#/doc/pixels/blockLoader";
-import { blockAt } from "#/doc/pixels/layers/blocks";
+import { blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
-import {
-	copyOfPaint,
-	FACING_PARTS,
-	type IPixelBox,
-	packedPaint,
-	SHADE_PARTS,
-} from "#/doc/pixels/paint";
+import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
 import {
 	colorIdsOf,
 	isBlockLayer,
@@ -473,29 +467,11 @@ export const paintBlocks = () => {
 		return;
 	}
 	const ids = colorIdsOf(pixels);
-	const { width, height } = pixels;
 	/** A drawing with the blocks painted on it, from the back, as they stand. */
 	const painted = (frameId: string) => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
-		for (const placed of [...blocks].reverse()) {
-			const found = blockAt(placed);
-			if (!found) {
-				continue;
-			}
-			const { image, left, top } = found;
-			image.of.forEach((of, i) => {
-				const x = left + (i % image.width);
-				const y = top + Math.floor(i / image.width);
-				if (of >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
-					const to = y * width + x;
-					paint.of[to] = of;
-					paint.shade[to] = Math.round(image.shade[i] * SHADE_PARTS);
-					paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
-					paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
-					paint.isFixed[to] = image.glows[i];
-				}
-			});
-		}
+		// The front one is first among those picked.
+		paintBlocksInto(paint, [...blocks].reverse());
 		return packedPaint(paint, ids);
 	};
 	const picked = new Set(blocks.map(({ id }) => id));

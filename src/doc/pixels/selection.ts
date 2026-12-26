@@ -42,6 +42,15 @@ const maskOf = (
 export const isInMask = ({ width, box, at }: IMask, x: number, y: number) =>
 	x >= box.left && x < box.right && y >= box.top && y < box.bottom && at[y * width + x] === 1;
 
+/** The pixels something's painted on, of those in another mask when there is one. */
+export const maskOfPainted = ({ width, height, of }: IPaint, within: IMask | null) => {
+	const at = new Uint8Array(width * height);
+	for (let i = 0; i < at.length; i++) {
+		at[i] = of[i] >= 0 && (!within || within.at[i] === 1) ? 1 : 0;
+	}
+	return maskOf(width, height, at, within?.box);
+};
+
 /** Every pixel from one to another, both with it: a box, or the ellipse in it. */
 export const maskBetween = (
 	width: number,

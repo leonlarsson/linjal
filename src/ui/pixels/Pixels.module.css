@@ -59,20 +59,58 @@
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.layer {
+.layers {
 	display: flex;
-	align-items: center;
+	flex-direction: column;
 	gap: 2px;
 }
 
-.layer > :first-child {
-	flex: 1;
-	justify-content: flex-start;
+.layer {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	min-width: 0;
 }
 
-.layer[data-hidden] > :first-child {
+/* Clipped to the one below: a step in, as what belongs to something is. */
+.layer[data-clipped] {
+	padding-left: 12px;
+}
+
+.layerPicture {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 34px;
+	height: 24px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+	overflow: hidden;
+}
+
+.layerPicture > canvas {
+	image-rendering: pixelated;
+}
+
+.layerName {
+	flex: 1;
+	min-width: 0;
+}
+
+.layerName > button {
+	justify-content: flex-start;
+}
+
+.layer[data-hidden] .layerName > button {
 	color: var(--text-muted);
+}
+
+.layerActions {
+	display: flex;
+	gap: 2px;
+	padding: 6px 0;
 }
 
 /* A line above the sections, in from the panel's side as they are. */

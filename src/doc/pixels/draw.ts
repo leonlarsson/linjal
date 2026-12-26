@@ -5,12 +5,29 @@ import { base64Of, pngOf } from "../grain";
 import { blocksHere, loadBlocks } from "./blockLoader";
 import { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
 import { keepLately } from "./keep";
+import { baseOf, shareOfFrame } from "./layerStack";
 import { kindOf } from "./layers";
 import { lightingOf } from "./light";
 import type { IPaint, IPixelBox } from "./paint";
-import { hasBlocks, type TPixels, tableOf } from "./schema";
+import { hasBlocks, type TPixelLayer, type TPixels, tableOf } from "./schema";
 
 export { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
+
+const wipe = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelBox) => {
+	for (let y = top; y < bottom; y++) {
+		at.fill(NOTHING, y * width + left, y * width + right);
+	}
+};
+
+let spares: [IDrawnPixels, IDrawnPixels] | null = null;
+
+/** Two to draw a clipped layer and what it's clipped to in, the same ones for a size: a move costs by its box. */
+const sparesOf = (width: number, height: number) => {
+	if (spares?.[0].width !== width || spares[0].height !== height) {
+		spares = [newDrawnPixels(width, height), newDrawnPixels(width, height)];
+	}
+	return spares;
+};
 
 interface IDrawOptions {
 	/** Drawn into this, which is wiped first, in place of a new one. */
@@ -32,9 +49,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 	const box = options.box ?? { left: 0, top: 0, right: width, bottom: height };
 	const drawn = into ?? newDrawnPixels(width, height);
 	if (into) {
-		for (let y = box.top; y < box.bottom; y++) {
-			into.at.fill(NOTHING, y * width + box.left, y * width + box.right);
-		}
+		wipe(into, box);
 	}
 	if (hasBlocks(pixels) && !blocksHere()) {
 		// Whoever shows it draws it again once they're here.
@@ -44,17 +59,44 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer) ?? []),
 	);
 	const light = lightingOf({ lights: [...pixels.lights, ...lamps], daylight: pixels.daylight });
-	const time =
-		Math.max(
-			pixels.frames.findIndex(({ id }) => id === frameId),
-			0,
-		) / pixels.frames.length;
+	const time = shareOfFrame(pixels, frameId);
+	const drawLayer = (layer: TPixelLayer, onto: IDrawnPixels) => {
+		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
+		kindOf(layer)?.draw(layer, { into: onto, pixels, frameId, time, light, box, paint });
+	};
+	if (layerId) {
+		// As it is by itself, clipped to nothing.
+		const layer = pixels.layers.find(({ id }) => id === layerId);
+		if (layer) {
+			drawLayer(layer, drawn);
+		}
+		return drawn;
+	}
+	let shownBase: TPixelLayer | null = null;
 	for (const layer of pixels.layers) {
-		if (layerId ? layer.id !== layerId : layer.isHidden) {
+		const base = baseOf(pixels.layers, layer);
+		if (layer.isHidden || base?.isHidden) {
 			continue;
 		}
-		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
-		kindOf(layer)?.draw(layer, { into: drawn, pixels, frameId, time, light, box, paint });
+		if (!base) {
+			drawLayer(layer, drawn);
+			continue;
+		}
+		const [under, over] = sparesOf(width, height);
+		if (base !== shownBase) {
+			wipe(under, box);
+			drawLayer(base, under);
+			shownBase = base;
+		}
+		wipe(over, box);
+		drawLayer(layer, over);
+		for (let y = box.top; y < box.bottom; y++) {
+			for (let i = y * width + box.left; i < y * width + box.right; i++) {
+				if (over.at[i] !== NOTHING && under.at[i] !== NOTHING) {
+					drawn.at[i] = over.at[i];
+				}
+			}
+		}
 	}
 	return drawn;
 };

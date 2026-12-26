@@ -564,3 +564,50 @@ test("the interface is dressed in pixels in Pixels alone, unless that's turned o
 	await expect.poll(look).toBe("usual");
 	expect(await read(page, (s) => s.isInPixels)).toBe(true);
 });
+
+test("a layer is clipped, locked, copied, renamed and merged, and looks the same after", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await page.keyboard.press("r");
+	await drag(page, [
+		[300, 200],
+		[700, 500],
+	]);
+	await page.getByRole("button", { name: /^Picture layers/ }).click();
+	const layers = () =>
+		read(page, (s) => (s.doc.shapes[0].pixels?.layers ?? []).map(({ name }) => name));
+	const painted = () =>
+		read(page, (s) => JSON.stringify((s.doc.shapes[0].pixels?.layers ?? []).at(-1)));
+
+	// Shading on a layer over it, wider than the shape, shows on the shape alone.
+	await page.getByRole("button", { name: "Add layer" }).click();
+	await page.getByRole("switch", { name: "Clip to below" }).click();
+	await drag(page, [
+		[100, 350],
+		[900, 450],
+	]);
+	expect(await read(page, (s) => s.doc.shapes[0].pixels?.layers[1].clipsToBelow)).toBe(true);
+	await page.getByRole("button", { name: "Merge down" }).click();
+	expect(await layers()).toEqual(["Layer 1"]);
+	await page.keyboard.press("Control+z");
+	expect(await layers()).toEqual(["Layer 1", "Layer 2"]);
+
+	// Nothing's painted on an empty layer whose empty pixels are locked.
+	await page.getByRole("button", { name: "Add layer" }).click();
+	await page.getByRole("switch", { name: "Lock empty" }).click();
+	const before = await painted();
+	await drag(page, [
+		[300, 200],
+		[700, 500],
+	]);
+	expect(await painted()).toBe(before);
+
+	await page.getByRole("button", { name: "Rename layer" }).click();
+	await page.getByRole("textbox", { name: "Name of Layer 3" }).fill("Sky");
+	await page.keyboard.press("Enter");
+	await page.getByRole("button", { name: "Duplicate layer" }).click();
+	expect(await layers()).toEqual(["Layer 1", "Sky", "Sky copy", "Layer 2"]);
+	await page.getByRole("button", { name: "Lock Sky copy" }).click();
+	await expect(page.getByRole("button", { name: "Delete layer" })).toBeDisabled();
+});
