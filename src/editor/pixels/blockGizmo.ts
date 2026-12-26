@@ -6,10 +6,9 @@ import type { IPixelBox } from "#/doc/pixels/paint";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import { keptRotation, wayOf } from "#/doc/pixels/turnedBlock";
-import { applyMatrix, distance, type TVec } from "#/lib/math";
+import { applyMatrix, radToDeg, type TVec } from "#/lib/math";
 
-import { type IGizmo, TURN_GAP } from "../gizmo";
-import { reachScale } from "../pointer";
+import { gizmoAround, gizmoHandleAt, type IGizmo, OPPOSITE, type TGizmoHandle } from "../gizmo";
 import { editor, type IEditorState } from "../store";
 
 import { beginMoving, goOnShaping, pickedAsShown, pickedBlocks, spotIn } from "./blocks";
@@ -50,12 +49,10 @@ const boxOf = (blocks: readonly TPlacedBlock[]) => {
 	return box;
 };
 
-const cornerOf = ({ left, top, right, bottom }: IPixelBox, id: TCorner): TVec => [
+const cornerOf = ({ left, top, right, bottom }: IPixelBox, id: TGizmoHandle): TVec => [
 	id === "nw" || id === "sw" ? left : right,
 	id === "nw" || id === "ne" ? top : bottom,
 ];
-
-const oppositeOf = (id: TCorner) => CORNERS[(CORNERS.indexOf(id) + 2) % 4];
 
 /** Land that's drawn by hand is as large as it was drawn: its outline is what changes it. */
 const isShaped = ({ sets }: TPlacedBlock) => Boolean(sets.area);
@@ -90,28 +87,16 @@ export const blockGizmoOf = (
 		maxX: Math.max(...across),
 		maxY: Math.max(...down),
 	};
-	const center: TVec = [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2];
-	return {
-		bounds,
-		center,
-		handles,
-		turnAt: [center[0], bounds.minY - TURN_GAP / state.view.zoom],
-	};
+	// The box's own corners, which stand at an angle in a picture that does.
+	return { ...gizmoAround(bounds, state.view.zoom), handles };
 };
 
 /** The handle of the picked blocks that's at a place on the page. */
 export const blockHandleAt = (at: TVec): TBlockHandle | null => {
 	const state = editor();
 	const gizmo = blockGizmoOf(state);
-	if (!gizmo) {
-		return null;
-	}
-	const reach = (7 * reachScale()) / state.view.zoom;
-	if (distance(gizmo.turnAt, at) <= reach * 1.2) {
-		return "turn";
-	}
-	const found = gizmo.handles.find((handle) => distance(handle.at, at) <= reach);
-	return CORNERS.find((id) => id === found?.id) ?? null;
+	const found = gizmo && gizmoHandleAt(gizmo, at, state.view.zoom);
+	return found === "turn" ? found : (CORNERS.find((id) => id === found) ?? null);
 };
 
 /** What a drag began from: the handle, where it was pressed, and the box as it was. */
@@ -142,7 +127,7 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 		return null;
 	}
 	const { box, from, blocks } = shaping;
-	const [ax, ay] = cornerOf(box, oppositeOf(corner));
+	const [ax, ay] = cornerOf(box, OPPOSITE[corner]);
 	const [cx, cy] = cornerOf(box, corner);
 	const [dx, dy] = [cx - ax, cy - ay];
 	const [x, y] = [cx + at[0] - from[0] - ax, cy + at[1] - from[1] - ay];
@@ -167,7 +152,7 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 		const isDrawnNow = blocks.length === 1 && groundTurnOf(placed) === null;
 		const now = isDrawnNow ? boxOf([made]) : null;
 		if (now) {
-			const [nx, ny] = cornerOf(now, oppositeOf(corner));
+			const [nx, ny] = cornerOf(now, OPPOSITE[corner]);
 			made.x += ax - nx;
 			made.y += ay - ny;
 		}
@@ -182,7 +167,7 @@ const turnedTo = (at: TSpot, isStepped: boolean) => {
 	}
 	const { box, from, blocks } = shaping;
 	const [cx, cy] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-	const angleAt = ([x, y]: TSpot) => (Math.atan2(y - cy, x - cx) * 180) / Math.PI;
+	const angleAt = ([x, y]: TSpot) => radToDeg(Math.atan2(y - cy, x - cx));
 	const by = angleAt(at) - angleAt(from);
 	const [first] = blocks;
 	const start = groundTurnOf(first) ?? first.rotation ?? 0;

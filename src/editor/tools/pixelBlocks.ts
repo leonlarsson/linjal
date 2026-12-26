@@ -3,7 +3,7 @@ import { blockAt } from "#/doc/pixels/layers/blocks";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import { HANDLE_CURSORS } from "../gizmo";
+import { cursorOfHandle } from "../gizmo";
 import { beginShaping, blockHandleAt, goOnWithHandle } from "../pixels/blockGizmo";
 import {
 	beginMoving,
@@ -190,7 +190,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 			if (handle) {
 				setOverlay({
 					hover: null,
-					cursor: handle === "turn" ? "grab" : HANDLE_CURSORS[handle],
+					cursor: cursorOfHandle(handle),
 					brush: null,
 				});
 				return;
