@@ -3,6 +3,17 @@ import { createFileRoute } from "@tanstack/react-router";
 import { loadBlocks } from "#/doc/pixels/blockLoader";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
 import { keptAnswer } from "#/server/kept";
+import { buildOnServer } from "#/server/keptBlocks";
+
+/** A block as the list shows it. */
+const plainLook = (block: string) => ({
+	block,
+	version: "plain",
+	seed: 1,
+	size: 1,
+	isFlipped: false,
+	sets: {},
+});
 
 // Every block by group with its versions, in one of them with their sizes.
 export const Route = createFileRoute("/api/pixel-blocks/")({
@@ -10,24 +21,19 @@ export const Route = createFileRoute("/api/pixel-blocks/")({
 		handlers: {
 			GET: ({ request }) =>
 				keptAnswer(request, ["group"], async () => {
-					const { BLOCK_GROUPS, cardOf, imageOfPlaced, versionsOf } = await loadBlocks();
+					const kit = await loadBlocks();
+					const { BLOCK_GROUPS, cardOf, imageOfPlaced, versionsOf } = kit;
 					const wanted = new URL(request.url).searchParams.get("group");
 					if (wanted !== null) {
 						const group = BLOCK_GROUPS.find(({ name }) => name === wanted);
+						await buildOnServer(kit, group?.blocks.map(({ id }) => plainLook(id)) ?? []);
 						return group
 							? jsonAnswer({
 									name: group.name,
 									picture: `${AGENT_PATHS.pixelBlocks}/sheet.png?group=${encodeURIComponent(group.name)}`,
 									blocks: group.blocks.flatMap(({ id }) => {
 										const card = cardOf(id);
-										const image = imageOfPlaced({
-											block: id,
-											version: "plain",
-											seed: 1,
-											size: 1,
-											isFlipped: false,
-											sets: {},
-										});
+										const image = imageOfPlaced(plainLook(id));
 										const givesLight = (image?.lamps?.length ?? 0) > 0;
 										return card
 											? [

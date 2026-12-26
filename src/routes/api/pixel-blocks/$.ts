@@ -35,7 +35,12 @@ const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: stri
 			400,
 		);
 	}
-	const missing = names.find((name) => !kit.cardOf(name));
+	// Not by its card, which draws the block to measure it.
+	const missing = names.find((name) => {
+		const { block = "", version = "" } = kit.versionOfName(name) ?? {};
+		const recipe = kit.blockOf(block);
+		return !(recipe && (version === "plain" || recipe.versions?.some(({ id }) => id === version)));
+	});
 	if (missing !== undefined) {
 		return notThere(missing);
 	}
