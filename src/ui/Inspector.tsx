@@ -72,8 +72,9 @@ import {
 	shufflePattern,
 	useWhyNoPatternInside,
 } from "#/editor/patterns";
+import { setLayer } from "#/editor/pixels/layers";
 import { LIGHTS_ID, usePixelOptions } from "#/editor/pixels/options";
-import { enterPixels } from "#/editor/pixels/pictures";
+import { enterPixels, layerInHand } from "#/editor/pixels/pictures";
 import { convertToShapes } from "#/editor/pixels/toShape";
 import {
 	motionsOn,
@@ -120,19 +121,18 @@ import {
 	Hint,
 	IconButton,
 	IconButtonGroup,
-	InlineText,
+	type IRailTab,
 	More,
 	NumberField,
 	OwnedFields,
 	PanelFilter,
 	PickField,
-	SearchField,
+	RailTabs,
 	Section,
 	SegmentedField,
 	SelectField,
 	SliderField,
 	SwitchField,
-	Tabs,
 	TextAreaField,
 	type TIconName,
 	Tooltip,
@@ -140,9 +140,17 @@ import {
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
-import { nameOfBlocks, useBlocksShown } from "./pixels/BlockPanel";
-import { PixelPanel, PixelSizeLine } from "./pixels/PixelPanel";
+import { type IOwner, PanelHeader, type TScope } from "./PanelHeader";
+import { BlockPanel, canShine, nameOfBlocks, useBlocksShown } from "./pixels/BlockPanel";
+import {
+	PIXEL_LIGHT_TAB,
+	PixelBrushPanel,
+	PixelLayerPanel,
+	PixelSizeLine,
+	pixelPictureTabs,
+} from "./pixels/PixelPanel";
 import { useBlocks } from "./pixels/useBlocks";
+import { usePicture } from "./pixels/usePicture";
 import { StampsSection } from "./StampsSection";
 import {
 	DotsSection,
@@ -153,6 +161,7 @@ import {
 	StrokeSection,
 } from "./StyleSections";
 import { Subheader } from "./Subheader";
+import { useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./Inspector.module.css";
 
@@ -211,7 +220,7 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 	const [pickedIndex, setPickedIndex] = useState<number | null>(null);
 	const picked = pickedIndex !== null && pickedIndex < palette.length ? pickedIndex : null;
 	return (
-		<Section title="Palette" icon="palette" id="doc-palette">
+		<Section title="Palette" icon="palette" id="doc-palette" isWholeTab>
 			<div className={styles.palette}>
 				{palette.map((color, index) => (
 					<ColorSwatch
@@ -275,21 +284,24 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 	);
 };
 
+/** How large the drawing is. */
+const ArtboardSection = () => (
+	<Section title="Artboard" icon="image" id="doc-artboard" isWholeTab>
+		<ArtboardFields />
+	</Section>
+);
+
 /** The key button of one of the background's settings, and the write that goes with it. */
 const DOCUMENT = [DOCUMENT_ID];
 
-const DocumentSections = ({ doc }: { doc: TDoc }) => {
+const BackgroundSection = ({ doc }: { doc: TDoc }) => {
 	const commit = useEditor((s) => s.commit);
 	const time = useEditor((s) => s.time);
 	// As its keyframes have it at the playhead.
 	const background = poseBackground(doc, time);
 	return (
 		<>
-			<Section title="Artboard" icon="image" id="doc-artboard">
-				<ArtboardFields />
-			</Section>
-
-			<Section title="Background" icon="layers" id="doc-background">
+			<Section title="Background" icon="layers" id="doc-background" isWholeTab>
 				<SwitchField
 					label="Transparent"
 					checked={background.isTransparent}
@@ -385,8 +397,6 @@ const DocumentSections = ({ doc }: { doc: TDoc }) => {
 					/>
 				</OwnedFields>
 			</Section>
-
-			<PaletteSection palette={doc.palette} />
 		</>
 	);
 };
@@ -2090,10 +2100,16 @@ const SelectionSection = ({ shape, shown, selection, doc }: ISelectionSectionPro
 /** The panel's tabs: one for each kind of work done on a shape. */
 type TTab = IPreferences["inspectorTab"];
 const TAB_ORDER: TTab[] = ["shape", "style", "motion", "effects"];
-/** Shown in place of the words where the panel is too narrow for them. */
+const TAB_ABOUT: Record<TTab, string> = {
+	shape: "Where it is, its size and turn",
+	style: "Its fill, stroke and glow",
+	motion: "Ready-made motions and paths to move along",
+	effects: "Effects that loop, and symmetry",
+};
+
 const TAB_ICONS: Record<TTab, TIconName> = {
 	shape: "shapes",
-	style: "palette",
+	style: "droplet",
 	motion: "waves",
 	effects: "wand",
 };
@@ -2103,6 +2119,22 @@ const TAB_LABELS: Record<TTab, string> = {
 	motion: "Motion",
 	effects: "Effects",
 };
+
+/** A tab of the panel, and what's in it. */
+interface IPanelTab extends IRailTab {
+	content: ReactNode;
+}
+
+/** The tabs of one thing the panel holds settings of. */
+interface IScopeTabs {
+	id: TScope;
+	owner: IOwner;
+	tabs: IPanelTab[];
+}
+
+/** Whether a word is one of the tabs of a selected shape, which are remembered between visits. */
+const isShapeTab = (value: string): value is TTab => TAB_ORDER.some((tab) => tab === value);
+
 /** The tools that make shapes: with one in hand and nothing selected, the look they'll draw with is shown. */
 const DRAWING_TOOLS: TToolId[] = [
 	"pen",
@@ -2115,83 +2147,6 @@ const DRAWING_TOOLS: TToolId[] = [
 	"grid",
 	"text",
 ];
-
-interface IPanelHeaderProps {
-	kind: string;
-	name: string;
-	/** Renames what's shown; without it the name is only said. */
-	onRename?: (name: string) => void;
-	/** What the rename box starts with, when that isn't the name as shown ("3 selected"). */
-	renameFrom?: string;
-	query: string;
-	onQuery: (query: string) => void;
-}
-
-/** The panel's first row: what's selected, by kind and name, and the search over every tab. */
-const PanelHeader = ({ kind, name, onRename, renameFrom, query, onQuery }: IPanelHeaderProps) => {
-	const [isRenaming, setRenaming] = useState(false);
-	const [isSearching, setSearching] = useState(false);
-	const box = useRef<HTMLInputElement>(null);
-	if (isSearching || query !== "") {
-		return (
-			// Left empty, the search gives the row back to the name.
-			<header
-				className={styles.header}
-				data-searching=""
-				onBlur={() => {
-					if (query === "") {
-						setSearching(false);
-					}
-				}}
-			>
-				<SearchField
-					label="Search settings"
-					placeholder="Search settings"
-					value={query}
-					inputRef={box}
-					onChange={onQuery}
-				/>
-			</header>
-		);
-	}
-	return (
-		<header className={styles.header}>
-			<span className={styles.kind}>{kind}</span>
-
-			{isRenaming && onRename ? (
-				<InlineText
-					label="Name"
-					value={renameFrom ?? name}
-					startsFocused
-					onChange={onRename}
-					onDone={() => setRenaming(false)}
-				/>
-			) : onRename ? (
-				<Tooltip label="Rename">
-					<button type="button" className={styles.name} onClick={() => setRenaming(true)}>
-						{name}
-					</button>
-				</Tooltip>
-			) : (
-				<span className={styles.title}>{name}</span>
-			)}
-
-			<span className={styles.headerEnd}>
-				<IconButton
-					size="sm"
-					icon="search"
-					label="Search settings"
-					isBare
-					onClick={() => {
-						setSearching(true);
-						// The box is drawn in place of the name; it takes the keyboard once it's there.
-						setTimeout(() => box.current?.focus(), 0);
-					}}
-				/>
-			</span>
-		</header>
-	);
-};
 
 /** The properties of whatever is selected: the document and the brush when nothing is. */
 export const Inspector = () => {
@@ -2206,14 +2161,13 @@ export const Inspector = () => {
 	const blocksShown = useBlocksShown();
 	const blockKit = useBlocks();
 	const areLightsInHand = usePixelOptions((s) => s.toolId === LIGHTS_ID);
-	const blockName =
-		blocksShown && !(areLightsInHand && tool === "pixels")
-			? nameOfBlocks(blocksShown.looks, blockKit)
-			: null;
+	const pixelLayerId = usePixelOptions((s) => s.layerId);
+	const { shape: picture } = usePicture();
 	const remembered = useEditor((s) => s.preferences.inspectorTab);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	const query = useEditor((s) => s.inspectorQuery);
 	const setQuery = useEditor((s) => s.setInspectorQuery);
+	const isNarrow = useNarrowLayout();
 	const enteredGroupId = useEditor((s) => s.enteredGroupId);
 	const editing = editedShape({ doc, selection });
 	const shapes = editing ? [editing] : selectedShapes({ doc, selection });
@@ -2222,9 +2176,8 @@ export const Inspector = () => {
 	// everything in it selected, it's those shapes that are shown: that's how they're styled together.
 	const whole = first && !editing ? wholeGroupOf(doc, shapes) : undefined;
 	const group = whole && whole.id !== enteredGroupId ? whole : undefined;
-	// Some moments call for a tab of their own, until another is picked: points being edited
-	// are in Shape, and with a drawing tool in hand and nothing selected, Style is what it'll draw with.
-	const moment = editing ? "editing" : !first && DRAWING_TOOLS.includes(tool) ? "drawing" : "";
+	// Points being edited are in Shape, until another tab is picked.
+	const moment = editing ? "editing" : "";
 	const [passed, setPassed] = useState("");
 	if (passed !== "" && passed !== moment) {
 		setPassed("");
@@ -2232,6 +2185,46 @@ export const Inspector = () => {
 	// A different thing to show starts at its top, not where the last one was scrolled to.
 	const scroller = useRef<HTMLDivElement>(null);
 	const shownKey = `${editing ? "editing" : "shapes"}:${shapes.map((shape) => shape.id).join()}`;
+	// Whose settings show follows what's done: what was just selected, else what's drawn with,
+	// else the whole of it. Another picked by hand stays until something else is selected or drawn with.
+	const isDrawing = DRAWING_TOOLS.includes(tool);
+	const layer = picture ? layerInHand(picture.pixels, pixelLayerId) : undefined;
+	const scopeKey = isInPixels
+		? [
+				tool,
+				areLightsInHand,
+				blocksShown?.looks.map((look) => ("id" in look ? look.id : "new")).join(),
+				tool !== "pixels" && pixelLayerId,
+			].join("|")
+		: `${shownKey}|${isDrawing}`;
+	const called: TScope = isInPixels
+		? tool === "pixels" && areLightsInHand
+			? "whole"
+			: blocksShown
+				? "selection"
+				: tool === "pixels"
+					? "brush"
+					: pixelLayerId !== null && layer
+						? "selection"
+						: "whole"
+		: first
+			? "selection"
+			: isDrawing
+				? "brush"
+				: "whole";
+	const [pickedScope, setPickedScope] = useState<{ key: string; scope: TScope } | null>(null);
+	const wantedScope = pickedScope?.key === scopeKey ? pickedScope.scope : called;
+	// Which of its tabs each was last left on; a shape's is remembered between visits as well.
+	const [lastTabs, setLastTabs] = useState<Partial<Record<TScope, string>>>({});
+	const isDocumentAsked = useEditor((s) => s.asksDocumentSettings);
+	const setDocumentAsked = useEditor((s) => s.setAsksDocumentSettings);
+	useEffect(() => {
+		if (isDocumentAsked) {
+			setPickedScope({ key: scopeKey, scope: "whole" });
+			setLastTabs((tabs) => ({ ...tabs, whole: isInPixels ? "pixelSize" : "artboard" }));
+			setDocumentAsked(false);
+		}
+	}, [isDocumentAsked, setDocumentAsked, scopeKey, isInPixels]);
 
 	const content: Record<TTab, ReactNode> = {
 		shape: null,
@@ -2241,46 +2234,38 @@ export const Inspector = () => {
 	};
 	const off: Partial<Record<TTab, string>> = {};
 	const marks: Partial<Record<TTab, string>> = {};
-	let header: ReactNode;
-	if (!first) {
-		const brushTarget: ILookTarget = {
-			look: brush,
-			change: (recipe) => {
-				const next = structuredClone(useEditor.getState().brush);
-				recipe(next);
-				setBrush(next);
-			},
-			clearAnimatable: () => {},
-			set: (property, value) => {
-				const next = structuredClone(useEditor.getState().brush);
-				writePath(next, property, value);
-				setBrush(next);
-			},
-			shapeIds: [],
-			swatches: doc.palette,
-			idPrefix: "brush",
-		};
-		// The document is renamed by its name in the bar at the top.
-		header = <PanelHeader kind="Document" name={doc.name} query={query} onQuery={setQuery} />;
-		content.shape = <DocumentSections doc={doc} />;
-		content.style = (
-			<>
-				<Subheader kind="Brush" title="New shapes" />
+	let thing: IOwner | null = null;
+	const brushTarget: ILookTarget = {
+		look: brush,
+		change: (recipe) => {
+			const next = structuredClone(useEditor.getState().brush);
+			recipe(next);
+			setBrush(next);
+		},
+		clearAnimatable: () => {},
+		set: (property, value) => {
+			const next = structuredClone(useEditor.getState().brush);
+			writePath(next, property, value);
+			setBrush(next);
+		},
+		shapeIds: [],
+		swatches: doc.palette,
+		idPrefix: "brush",
+	};
+	const brushSections = (
+		<>
+			<StrokeSection target={brushTarget} />
 
-				<StrokeSection target={brushTarget} />
+			<StampsSection target={brushTarget} />
 
-				<StampsSection target={brushTarget} />
+			<FillSection target={brushTarget} />
 
-				<FillSection target={brushTarget} />
+			<GlowSection target={brushTarget} />
 
-				<GlowSection target={brushTarget} />
-
-				<DotsSection target={brushTarget} />
-			</>
-		);
-		off.motion = "Select a shape";
-		off.effects = "Select a shape";
-	} else {
+			<DotsSection target={brushTarget} />
+		</>
+	);
+	if (first) {
 		const shapeIds = shapes.map((shape) => shape.id);
 		const shown = poseShape(doc, first, time, false);
 		const target = lookTargetOf(shown, shapeIds, doc.palette);
@@ -2294,45 +2279,43 @@ export const Inspector = () => {
 				<ContentsSection group={group} count={shapes.length} />
 			</>
 		) : null;
-		header = (
-			<PanelHeader
-				kind={
-					editing
-						? "Editing"
-						: group
-							? "Group"
-							: whole
-								? `In ${whole.name}`
-								: shapes.length === 1 && first.pixels
-									? "Picture"
-									: shapes.every((shape) => shape.text)
-										? shapes.length === 1
-											? "Text"
-											: "Texts"
-										: shapes.length === 1
-											? "Shape"
-											: "Shapes"
+		const isOne = shapes.length === 1;
+		thing = {
+			kind: editing
+				? "Editing"
+				: group
+					? "Group"
+					: isOne && first.pixels
+						? "Picture"
+						: shapes.every((shape) => shape.text)
+							? isOne
+								? "Text"
+								: "Texts"
+							: isOne
+								? "Shape"
+								: "Shapes",
+			icon: editing
+				? "edit"
+				: group
+					? "folder"
+					: isOne && first.pixels
+						? "grid"
+						: shapes.every((shape) => shape.text)
+							? "text"
+							: "shapes",
+			name: group || isOne ? (group?.name ?? first.name) : `${shapes.length} selected`,
+			renameFrom: !group && !isOne ? (bases.size === 1 ? [...bases][0] : "") : undefined,
+			onRename: (name) => {
+				if (name.trim() === "") {
+					return;
 				}
-				name={
-					group || shapes.length === 1 ? (group?.name ?? first.name) : `${shapes.length} selected`
+				if (group) {
+					renameGroup(group.id, name);
+				} else {
+					renameShape(first.id, name);
 				}
-				renameFrom={
-					!group && shapes.length > 1 ? (bases.size === 1 ? [...bases][0] : "") : undefined
-				}
-				onRename={(name) => {
-					if (name.trim() === "") {
-						return;
-					}
-					if (group) {
-						renameGroup(group.id, name);
-					} else {
-						renameShape(first.id, name);
-					}
-				}}
-				query={query}
-				onQuery={setQuery}
-			/>
-		);
+			},
+		};
 		content.shape = (
 			<>
 				{editing && (
@@ -2450,48 +2433,158 @@ export const Inspector = () => {
 			marks.effects = "Has effects";
 		}
 	}
-	const wanted = moment !== "" && passed !== moment ? (editing ? "shape" : "style") : remembered;
+	const wanted = moment !== "" && passed !== moment ? "shape" : remembered;
 	const open: TTab = off[wanted] ? "shape" : wanted;
 	useEffect(() => {
 		// Read so the effect runs again for each new thing shown, and for each tab.
-		if (shownKey && open && scroller.current) {
+		if (scopeKey && wantedScope && open && lastTabs && scroller.current) {
 			scroller.current.scrollTop = 0;
 		}
-	}, [shownKey, open]);
+	}, [scopeKey, wantedScope, open, lastTabs]);
 	const isSearched = query.trim() !== "";
 	if (isInPixels) {
-		return (
-			<section
-				className={styles.inspector}
-				aria-label="Inspector"
-				data-part=""
-				data-reserves-action=""
-			>
-				<Unseen as="h2">Inspector</Unseen>
-
-				{blockName ? (
-					<PanelHeader
-						kind={blocksShown?.arePicked ? "Selected" : "To place"}
-						name={blockName}
-						query={query}
-						onQuery={setQuery}
-					/>
-				) : first?.pixels ? (
-					header
-				) : (
-					<PanelHeader kind="Picture" name="New picture" query={query} onQuery={setQuery} />
-				)}
-
-				<div className={styles.body}>
-					<PanelFilter query={query}>
-						<PixelPanel />
-					</PanelFilter>
-
-					<p className={styles.nothingFound}>No matching settings.</p>
-				</div>
-			</section>
-		);
+		thing = blocksShown
+			? {
+					kind: blocksShown.arePicked ? "Block" : "Block to place",
+					icon: "shapes",
+					name: nameOfBlocks(blocksShown.looks, blockKit),
+				}
+			: layer && picture
+				? {
+						kind: "Layer",
+						icon: "layers",
+						name: layer.name || "Layer",
+						onRename: (name) => setLayer(picture, layer.id, { name: name.slice(0, 80) }),
+					}
+				: null;
 	}
+	const shines = blockKit !== null && blocksShown !== null && canShine(blockKit, blocksShown.looks);
+	// The whole of it, what's drawn next, and what's selected: whose a setting is, is which group its tab is in.
+	const groups: IScopeTabs[] = [
+		{
+			id: "whole",
+			owner: isInPixels
+				? { kind: "Picture", name: picture?.name ?? "New picture", icon: "grid" }
+				: { kind: "Document", name: doc.name, icon: "file" },
+			tabs: isInPixels
+				? pixelPictureTabs()
+				: [
+						{
+							value: "artboard",
+							label: "Artboard",
+							icon: "artboard",
+							about: "The size of the whole drawing",
+							content: <ArtboardSection />,
+						},
+						{
+							value: "background",
+							label: "Background",
+							icon: "image",
+							about: "What's behind the whole drawing",
+							content: <BackgroundSection doc={doc} />,
+						},
+						{
+							value: "palette",
+							label: "Palette",
+							icon: "palette",
+							about: "The colors kept with the document",
+							content: <PaletteSection palette={doc.palette} />,
+						},
+					],
+		},
+		{
+			id: "brush",
+			owner: { kind: "What you draw with", name: "Brush", icon: "brush" },
+			tabs: [
+				{
+					value: "brush",
+					label: isInPixels ? "Color" : "New shapes",
+					icon: "brush",
+					about: isInPixels
+						? "What the tools paint with"
+						: "How the next shapes you draw will look",
+					content: isInPixels ? <PixelBrushPanel /> : brushSections,
+				},
+			],
+		},
+	];
+	if (thing) {
+		const tabs: IPanelTab[] = !isInPixels
+			? TAB_ORDER.map((value) => ({
+					value,
+					// The first is what the thing is: a group's own settings aren't a shape's.
+					label: value === "shape" && group ? "Group" : TAB_LABELS[value],
+					icon: value === "shape" && thing ? thing.icon : TAB_ICONS[value],
+					about: TAB_ABOUT[value],
+					disabledReason: off[value],
+					mark: marks[value],
+					content: content[value],
+				}))
+			: !blocksShown
+				? [
+						{
+							value: "layer",
+							label: "Layer",
+							icon: "layers",
+							about: "Its opacity and how it blends",
+							content: <PixelLayerPanel />,
+						},
+					]
+				: [
+						{
+							value: "block",
+							label: "Block",
+							icon: "shapes",
+							about: "Its size and turn",
+							content: <BlockPanel part="block" />,
+						},
+						{
+							value: "blockLook",
+							label: "Look",
+							icon: "sliders",
+							about: "Its parts and colors",
+							content: <BlockPanel part="look" />,
+						},
+						{
+							value: "blockLight",
+							label: "Own light",
+							icon: "lamp",
+							about: "The light it gives off",
+							disabledReason: shines ? undefined : "It gives no light",
+							content: <BlockPanel part="light" />,
+						},
+					];
+		groups.push({ id: "selection", owner: thing, tabs });
+	}
+	const shownGroup =
+		groups.find(({ id }) => id === wantedScope) ?? groups.find(({ id }) => id === "whole");
+	if (!shownGroup) {
+		return null;
+	}
+	const wantedTab =
+		shownGroup.id === "selection" && !isInPixels
+			? open
+			: // The Lights tool's own settings, until another tab is picked.
+				isInPixels && tool === "pixels" && areLightsInHand && pickedScope?.key !== scopeKey
+				? PIXEL_LIGHT_TAB
+				: lastTabs[shownGroup.id];
+	const shownTab =
+		shownGroup.tabs.find((tab) => tab.value === wantedTab && !tab.disabledReason) ??
+		shownGroup.tabs[0];
+	const openTab = (value: string) => {
+		const to = groups.find(({ tabs }) => tabs.some((tab) => tab.value === value));
+		if (!to) {
+			return;
+		}
+		setPickedScope({ key: scopeKey, scope: to.id });
+		setQuery("");
+		if (isShapeTab(value)) {
+			setPreferences({ inspectorTab: value });
+			setPassed(moment);
+		} else {
+			setLastTabs({ ...lastTabs, [to.id]: value });
+		}
+	};
 	return (
 		<section
 			className={styles.inspector}
@@ -2501,49 +2594,43 @@ export const Inspector = () => {
 		>
 			<Unseen as="h2">Inspector</Unseen>
 
-			{header}
-
-			<div className={styles.tabs}>
-				<Tabs
-					value={open}
-					isSpread
-					showsNoneOpen={isSearched}
-					tabs={TAB_ORDER.map((value) => ({
-						value,
-						label: value === "shape" && !first ? "Document" : TAB_LABELS[value],
-						icon: value === "shape" && !first ? "file" : TAB_ICONS[value],
-						disabled: off[value] !== undefined,
-						hint: off[value],
-						isMarked: marks[value] !== undefined,
-						markLabel: marks[value],
-					}))}
-					onChange={(value) => {
-						setPreferences({ inspectorTab: value });
-						setPassed(moment);
-						setQuery("");
-					}}
+			<RailTabs
+				label="Settings"
+				isAcross={isNarrow}
+				value={shownTab.value}
+				groups={groups.map(({ id, owner, tabs }) => ({ id, name: owner.name, tabs }))}
+				showsNoneOpen={isSearched}
+				onChange={openTab}
+			>
+				<PanelHeader
+					key={shownKey}
+					owner={shownGroup.owner}
+					tab={shownTab.label}
+					query={query}
+					onQuery={setQuery}
 				/>
-			</div>
 
-			<div ref={scroller} className={styles.body}>
-				<PanelFilter query={query}>
-					{isSearched
-						? // Searched: what's found in every tab, each under its tab's name.
-							TAB_ORDER.filter((value) => !off[value]).map((value) => (
-								<div key={value} className={styles.found}>
-									<Subheader
-										kind="In"
-										title={value === "shape" && !first ? "Document" : TAB_LABELS[value]}
-									/>
+				<div ref={scroller} className={styles.body} data-tab={shownTab.value}>
+					<PanelFilter query={query}>
+						{isSearched
+							? // The thing selected comes first: what's looked for is most often its.
+								[...groups].reverse().map(({ id, owner, tabs }) =>
+									tabs
+										.filter((tab) => !tab.disabledReason)
+										.map((tab) => (
+											<div key={`${id} ${tab.value}`} className={styles.found}>
+												<Subheader kind={owner.name} title={tab.label} />
 
-									{content[value]}
-								</div>
-							))
-						: content[open]}
-				</PanelFilter>
+												{tab.content}
+											</div>
+										)),
+								)
+							: shownTab.content}
+					</PanelFilter>
 
-				<p className={styles.nothingFound}>No matching settings.</p>
-			</div>
+					<p className={styles.nothingFound}>No matching settings.</p>
+				</div>
+			</RailTabs>
 		</section>
 	);
 };

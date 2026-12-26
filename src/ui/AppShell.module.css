@@ -96,8 +96,11 @@
 	display: grid;
 	/* The column is the panel's width and no more: left to itself it grows to its widest row. */
 	grid-template-columns: minmax(0, 1fr);
-	/* The layers keep the height they were dragged to, short of squeezing the inspector out. */
-	grid-template-rows: min(var(--layers-height), calc(100% - 160px)) minmax(0, 1fr);
+	/* The layers keep the height they were dragged to, short of squeezing the inspector out: all
+	   its tabs show down its side for as long as the layers can spare the room. */
+	grid-template-rows:
+		min(var(--layers-height), max(calc(100% - 270px), min(130px, calc(100% - 160px))))
+		minmax(0, 1fr);
 	min-width: 0;
 	min-height: 0;
 	border-left: 1px solid var(--divider);

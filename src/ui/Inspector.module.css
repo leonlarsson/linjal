@@ -54,9 +54,22 @@
 	outline-offset: 2px;
 }
 
-.tabs {
+/* What the settings under it are of, before its name. */
+.ownerIcon {
+	display: flex;
 	flex: none;
-	background: var(--surface);
+	margin-right: -2px;
+	color: var(--text-muted);
+}
+
+/* Which of its settings: the open tab. */
+.crumb {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	margin-left: -4px;
+	color: var(--text-muted);
 }
 
 /* A size container, so fields can make room for their digits when the panel is narrow. */

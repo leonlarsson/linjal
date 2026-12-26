@@ -25,6 +25,12 @@
 	font-weight: 600;
 }
 
+.name {
+	max-width: 200px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 .mode[data-editing] {
 	color: var(--amber);
 }

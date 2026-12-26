@@ -1,19 +1,12 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { hexOf } from "#/doc/pixels/draw";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { leastPixelSize } from "#/doc/pixels/shape";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
+import { pickColor, pickTexture, textureInUse, usePixelOptions } from "#/editor/pixels/options";
 import {
-	LIGHTS_ID,
-	pickColor,
-	pickTexture,
-	textureInUse,
-	usePixelOptions,
-} from "#/editor/pixels/options";
-import {
-	layerInHand,
 	makeColor,
 	newPixelSizeOf,
 	pickPalette,
@@ -29,15 +22,14 @@ import {
 	ColorField,
 	ColorSwatch,
 	Hint,
+	type IRailTab,
 	NumberField,
 	PictureTile,
 	Section,
 	SelectField,
 	useArrows,
 } from "../kit";
-import { Subheader } from "../Subheader";
 
-import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { nameOfMaterial } from "./colorNames";
 import { Lights } from "./Lights";
 import { PixelLayerSettings } from "./PictureLayers";
@@ -234,81 +226,98 @@ const NewPictureSize = () => {
 	);
 };
 
-/** The inspector while the pixel tools are at hand: what they draw with, and the picture's own settings. */
-export const PixelPanel = () => {
+/** What the pixel tools draw with. */
+export const PixelBrushPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions(textureInUse);
-	const layerId = usePixelOptions((s) => s.layerId);
-	const blocks = useBlocksShown();
-	const isPixelTool = useEditor((s) => s.tool === "pixels");
-	const areLightsInHand = usePixelOptions((s) => s.toolId === LIGHTS_ID) && isPixelTool;
-	const palette = paletteOf(pixels);
+	return (
+		<>
+			{!shape && (
+				<Section title="New picture" id="pixels.newSize" keywords="size pixels">
+					<NewPictureSize />
+				</Section>
+			)}
+
+			<Section title="Color" id="pixels.color" keywords="swatches shade">
+				<Colors pixels={pixels} />
+			</Section>
+
+			<Section
+				title="Texture"
+				id="pixels.texture"
+				defaultOpen={false}
+				summary={texture ? textureOf(texture)?.name : "None"}
+			>
+				<Textures pixels={pixels} />
+			</Section>
+		</>
+	);
+};
+
+const PictureSize = () => {
+	const { shape } = usePicture();
+	return (
+		<Section title="Size" id="pixels.size" isWholeTab>
+			{shape ? <PixelSizeLine shape={shape} /> : <NewPictureSize />}
+		</Section>
+	);
+};
+
+const PictureLight = () => {
+	const { shape } = usePicture();
 	const isLocked = useEditor((s) =>
 		s.doc.shapes.some(({ id, isLocked: is }) => id === shape?.id && is),
 	);
-	// Right under the line at the top, and open, while they're worked on the canvas.
-	const lights = (
-		<Section
-			key={areLightsInHand ? "in hand" : "beside"}
-			title="Light in the picture"
-			id={areLightsInHand ? "pixels.lightInHand" : "pixels.light"}
-			keywords="sun lamp daylight night"
-			defaultOpen={areLightsInHand}
-		>
+	return (
+		<Section title="Light" id="pixels.light" keywords="sun lamp daylight night" isWholeTab>
 			{shape && !isLocked ? <Lights shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
 		</Section>
 	);
-	const size = (
-		<div className={styles.line}>
-			{shape ? <PixelSizeLine shape={shape} /> : <NewPictureSize />}
-		</div>
-	);
-	const areBlocksShown = blocks !== null && !areLightsInHand;
+};
+
+const PicturePalette = () => {
+	const { pixels } = usePicture();
 	return (
-		<>
-			{!areBlocksShown && size}
+		<Section title="Palette" id="pixels.palette" isWholeTab>
+			<Palettes pixels={pixels} />
+		</Section>
+	);
+};
 
-			{areLightsInHand && lights}
+/** The value of the tab the picture's lights are in: the Lights tool opens it. */
+export const PIXEL_LIGHT_TAB = "pixelLight";
 
-			{areBlocksShown ? (
-				<>
-					<BlockPanel />
+/** What's true of the whole picture, a tab each. */
+export const pixelPictureTabs = (): (IRailTab & { content: ReactNode })[] => [
+	{
+		value: "pixelSize",
+		label: "Size",
+		icon: "artboard",
+		about: "How large the picture and its pixels are",
+		content: <PictureSize />,
+	},
+	{
+		value: PIXEL_LIGHT_TAB,
+		label: "Light",
+		icon: "sun",
+		about: "Time of day, the sun and lamps",
+		content: <PictureLight />,
+	},
+	{
+		value: "pixelPalette",
+		label: "Palette",
+		icon: "palette",
+		about: "The colors the whole picture is made of",
+		content: <PicturePalette />,
+	},
+];
 
-					<Subheader kind="Whole picture" title={shape?.name ?? "New picture"} />
-
-					{size}
-				</>
-			) : (
-				<>
-					<Section title="Color" id="pixels.color" keywords="swatches shade">
-						<Colors pixels={pixels} />
-					</Section>
-
-					<Section
-						title="Texture"
-						id="pixels.texture"
-						defaultOpen={false}
-						summary={texture ? textureOf(texture)?.name : "None"}
-					>
-						<Textures pixels={pixels} />
-					</Section>
-
-					<Section title="Palette" id="pixels.palette" summary={palette.name} defaultOpen={false}>
-						<Palettes pixels={pixels} />
-					</Section>
-				</>
-			)}
-
-			{!areLightsInHand && lights}
-
-			<Section
-				title="Layer"
-				id="pixels.layers"
-				defaultOpen={false}
-				summary={shape ? layerInHand(shape.pixels, layerId)?.name : undefined}
-			>
-				{shape ? <PixelLayerSettings shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
-			</Section>
-		</>
+/** The layer in hand. */
+export const PixelLayerPanel = () => {
+	const { shape } = usePicture();
+	return (
+		<Section title="Layer" id="pixels.layers" isWholeTab>
+			{shape ? <PixelLayerSettings shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
+		</Section>
 	);
 };

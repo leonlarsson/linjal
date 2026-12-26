@@ -333,7 +333,7 @@
  * In a narrow panel (one that's a size container, `.body` in the inspector) the digits come
  * first: a shorter label column, which ellipses and keeps its tooltip, and no units.
  */
-@container (width < 280px) {
+@container (width < 300px) {
 	.field {
 		--label-width: 64px;
 	}

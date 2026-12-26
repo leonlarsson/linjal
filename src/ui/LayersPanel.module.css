@@ -120,6 +120,14 @@
 	background: var(--selected);
 }
 
+/* On the layer a tool paints on: a mark, since it isn't selected. */
+.drawnOn {
+	flex: none;
+	color: var(--text);
+	font-size: var(--text-label);
+	white-space: nowrap;
+}
+
 .row[data-drop="above"]::before,
 .row[data-drop="below"]::after {
 	position: absolute;

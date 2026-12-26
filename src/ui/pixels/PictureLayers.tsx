@@ -147,6 +147,8 @@ export const PixelLayerRow = ({
 	const { pixels } = shape;
 	const isInHand = usePixelOptions((s) => layerInHand(pixels, s.layerId)?.id === layer.id);
 	const setOptions = usePixelOptions((s) => s.set);
+	// With a tool in hand it's where paint goes, which is marked as that: only what's selected is lit.
+	const isDrawnOn = useEditor((s) => s.tool === "pixels") && isInHand;
 	const name = layer.name || "Layer";
 	const isKnown = isKnownLayer(layer);
 	const button = (
@@ -181,8 +183,7 @@ export const PixelLayerRow = ({
 			{...place}
 			style={style}
 			data-layer-row={layer.id}
-			data-selected={(isInHand && !hasPicked) || undefined}
-			data-partly-selected={hasPicked || undefined}
+			data-selected={(isInHand && !hasPicked && !isDrawnOn) || undefined}
 			data-hidden={layer.isHidden || undefined}
 			data-drop={dropSide ?? undefined}
 			draggable={!isRenaming}
@@ -236,6 +237,19 @@ export const PixelLayerRow = ({
 				button
 			) : (
 				<Tooltip label="Made with a newer version: it's kept as it is">{button}</Tooltip>
+			)}
+
+			{isDrawnOn && (
+				<Tooltip
+					label="What you draw goes on this layer"
+					about={
+						isBlockLayer(layer)
+							? "Where a block can't be painted on, it goes on a layer just above."
+							: undefined
+					}
+				>
+					<span className={rows.drawnOn}>Drawing here</span>
+				</Tooltip>
 			)}
 
 			<span className={rows.switches} data-set={layer.isLocked || layer.isHidden || undefined}>

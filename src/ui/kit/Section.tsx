@@ -77,6 +77,11 @@ interface ISectionProps {
 	 * it): what someone might look for it as ("animate" for Motion, "colour" for Colors).
 	 */
 	keywords?: string;
+	/**
+	 * All there is in its tab, whose name the panel's header already says: no header of its own
+	 * and nothing to fold, until a search finds it among others.
+	 */
+	isWholeTab?: boolean;
 }
 
 /** What's hovered to read a hint, or as it is without one. */
@@ -103,6 +108,7 @@ export const Section = ({
 	toggle,
 	summary,
 	keywords,
+	isWholeTab = false,
 }: ISectionProps) => {
 	const isHeaderOnly = toggle ? !toggle.checked : isEmpty;
 	const switchId = useId();
@@ -126,6 +132,13 @@ export const Section = ({
 	}
 	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
+	if (isWholeTab && query === "") {
+		return (
+			<section className={styles.section} aria-label={title}>
+				<div className={styles.wholeTab}>{children}</div>
+			</section>
+		);
+	}
 	const isTitleFound = query !== "" && matchesFilter(`${title} ${keywords ?? ""}`, query);
 	return (
 		<Collapsible.Root

@@ -356,7 +356,7 @@ const Question = () => {
 };
 
 /** How far each panel's edge can be dragged, in px. The window's own size limits them further. */
-const SIDE_WIDTHS = { min: 240, max: 560 };
+const SIDE_WIDTHS = { min: 276, max: 560 };
 const LAYERS_HEIGHTS = { min: 96, max: 900 };
 const TIMELINE_HEIGHTS = { min: 96, max: 700 };
 

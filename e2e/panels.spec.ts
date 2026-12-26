@@ -9,6 +9,7 @@ import {
 	openEditor,
 	openMore,
 	openTab,
+	panelTab,
 	patternKind,
 	pickExample,
 	pickPatternKind,
@@ -51,7 +52,7 @@ test("nothing in the side panel runs past its edge, at any width", async ({ page
 		const shape = s.doc.shapes.find((candidate) => candidate.name === "Karaoke tubes");
 		s.select({ ...s.selection, shapeIds: shape ? [shape.id] : [] });
 	});
-	for (const sidePanelWidth of [240, 320, 480]) {
+	for (const sidePanelWidth of [276, 356, 480]) {
 		await act(page, (s, width) => s.setPreferences({ sidePanelWidth: width }), sidePanelWidth);
 		for (const tab of ["Shape", "Style", "Motion", "Effects"] as const) {
 			await openTab(page, tab);
@@ -84,16 +85,16 @@ test("panels resize by their edges and remember it", async ({ page }) => {
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width / 2 - 100, box.y + 200, { steps: 4 });
 	await page.mouse.up();
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(420);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(456);
 	const width = await page.evaluate(() => document.querySelector("aside")?.clientWidth);
-	expect(width).toBeGreaterThan(412);
+	expect(width).toBeGreaterThan(448);
 
 	await edge.dblclick();
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(320);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(356);
 
 	await edge.focus();
 	await page.keyboard.press("ArrowLeft");
-	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(336);
+	expect(await read(page, (s) => s.preferences.sidePanelWidth)).toBe(372);
 
 	await page.getByRole("button", { name: "Collapse timeline" }).click();
 	await expect(page.getByRole("separator", { name: "Resize timeline" })).toHaveCount(0);
@@ -157,7 +158,7 @@ test("the inspector is searched by section and by setting", async ({ page }) => 
 	const inspector = page.locator("aside");
 	// One search over every tab: Glow is in Style, Rotation in Shape.
 	await searchSettings(page, "glow");
-	await expect(inspector.getByText("Radius", { exact: true })).toBeVisible();
+	await expect(inspector.getByText("Radius", { exact: true }).first()).toBeVisible();
 	await expect(inspector.getByText("Rotation", { exact: true })).toBeHidden();
 
 	await searchSettings(page, "rotation");
@@ -1104,10 +1105,12 @@ test("a copy dragged out with Alt keeps its keyframes", async ({ page }) => {
 	expect(await read(page, (s) => s.doc.animation.tracks.length)).toBe(own * 2);
 });
 
-test("the properties panel is four tabs, and remembers the one that's open", async ({ page }) => {
+test("the properties panel has tabs for the document, the brush and what's selected, and says whose are open", async ({
+	page,
+}) => {
 	await openEditor(page);
 	const panel = page.locator("aside");
-	const tab = (name: string) => panel.getByRole("tab", { name });
+	const tab = (name: Parameters<typeof panelTab>[1]) => panelTab(page, name);
 	const pick = (count: number) =>
 		act(
 			page,
@@ -1122,16 +1125,19 @@ test("the properties panel is four tabs, and remembers the one that's open", asy
 			count,
 		);
 
-	// Nothing selected: the document, the brush, and two tabs greyed out, not gone.
+	// Nothing selected: the document and the brush, and no tabs of a shape.
 	await pick(0);
-	await expect(tab("Document")).toHaveAttribute("aria-selected", "true");
-	await expect(panel.getByText("Artboard", { exact: true })).toBeVisible();
-	await expect(tab("Motion")).toBeDisabled();
-	await expect(tab("Effects")).toBeDisabled();
-	await openTab(page, "Style");
+	await expect(tab("Artboard")).toHaveAttribute("aria-selected", "true");
+	await expect(tab("Motion")).toHaveCount(0);
+	await openTab(page, "New shapes");
 	await expect(panel.getByText("New shapes", { exact: true })).toBeVisible();
+	await openTab(page, "Artboard");
 
-	// A shape: the tab stays the one that was open, and a reload keeps it.
+	// A shape: its own tabs open, on the one last left open for a shape.
+	await pick(1);
+	await openTab(page, "Style");
+	await pick(0);
+	await expect(tab("Artboard")).toHaveAttribute("aria-selected", "true");
 	await pick(1);
 	await expect(tab("Style")).toHaveAttribute("aria-selected", "true");
 	await expect(panel.getByText("Position", { exact: true })).toBeHidden();
@@ -1168,15 +1174,26 @@ test("the properties panel is four tabs, and remembers the one that's open", asy
 	await pick(0);
 	await page.locator("canvas").first().hover();
 	await page.keyboard.press("p");
-	await expect(tab("Style")).toHaveAttribute("aria-selected", "true");
-	await expect(panel.getByText("New shapes", { exact: true })).toBeVisible();
+	await expect(tab("New shapes")).toHaveAttribute("aria-selected", "true");
 	await page.keyboard.press("v");
 
-	// Too narrow for the words, the tabs are icons with their names in tooltips; nothing scrolls sideways.
-	await act(page, (s) => s.setPreferences({ sidePanelWidth: 240 }));
-	const strip = panel.getByRole("tablist");
-	expect(await strip.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true);
-	await expect(tab("Document")).toBeVisible();
+	// Every tab is in sight however low the panel: down its side, or along its top where that's too short.
+	await pick(1);
+	await act(page, (s) => s.setPreferences({ sidePanelWidth: 276 }));
+	const strip = panel.getByRole("tablist", { name: "Settings" });
+	for (const [height, orientation] of [
+		[900, "vertical"],
+		[560, "horizontal"],
+	] as const) {
+		await page.setViewportSize({ width: 1280, height });
+		await expect(strip).toHaveAttribute("data-orientation", orientation);
+		expect(
+			await strip.evaluate(
+				(list) => list.scrollWidth <= list.clientWidth && list.scrollHeight <= list.clientHeight,
+			),
+			`${height}px tall`,
+		).toBe(true);
+	}
 });
 
 test("Generate pattern is in the start page's File menu, the tool rail, a key and the right-click menu", async ({
@@ -3212,19 +3229,24 @@ test("the artboard size in the status bar opens the document's settings", async 
 	await act(page, (s) => s.setPreferences({ showsInspector: false, inspectorTab: "style" }));
 	await page.getByRole("button", { name: /Artboard\s*512 × 512/ }).click();
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([]);
-	await expect(page.getByRole("tab", { name: "Document" })).toHaveAttribute(
-		"aria-selected",
-		"true",
-	);
+	await expect(panelTab(page, "Artboard")).toHaveAttribute("aria-selected", "true");
 	await expect(page.getByText("Preset")).toBeVisible();
+
+	// With a pen in hand too, whose own settings would show otherwise.
+	await page.locator("canvas").first().hover();
+	await page.keyboard.press("p");
+	await expect(panelTab(page, "New shapes")).toHaveAttribute("aria-selected", "true");
+	await page.getByRole("button", { name: /Artboard\s*512 × 512/ }).click();
+	await expect(panelTab(page, "Artboard")).toHaveAttribute("aria-selected", "true");
 });
 
 test("the background's settings take keyframes, with a row of their own in the timeline", async ({
 	page,
 }) => {
 	await openEditor(page);
-	// Prism's background is dots. Nothing selected: the Document tab.
+	// Prism's background is dots.
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
+	await openTab(page, "Background");
 	const size = await read(page, (s) => s.doc.background.patternSize);
 	await page.getByRole("button", { name: "Animate cell size" }).click();
 	await act(page, (s) => s.setTime(1));

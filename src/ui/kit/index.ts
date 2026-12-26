@@ -79,6 +79,7 @@ export {
 } from "./PanelFilter";
 export { PictureTile } from "./PictureTile";
 export { Popover } from "./Popover";
+export { type IRailTab, RailTabs } from "./RailTabs";
 export { ResizeHandle } from "./ResizeHandle";
 export { More, Section } from "./Section";
 export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";

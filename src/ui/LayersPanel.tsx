@@ -293,7 +293,6 @@ const LayerRow = ({
 			data-layer-row={shape.id}
 			style={{ top, paddingLeft: 10 + depth * STEP_IN }}
 			data-selected={(isSelected && !isRoundInHand) || undefined}
-			data-partly-selected={(isSelected && isRoundInHand) || undefined}
 			data-hidden={shape.isHidden || undefined}
 			data-drop={dropSide ?? undefined}
 			onPointerEnter={() => setOverlay({ pointedIds: [shape.id] })}
