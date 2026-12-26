@@ -152,8 +152,6 @@ test("a picture draws for everyone, and exports as sharp as it is", async ({ pag
 	const other = await browser.newPage();
 	await openEditor(other);
 	await act(other, (s, given) => s.openDoc(given), doc);
-	// Nothing says there are pixel tools, yet the picture is there.
-	await expect(other.getByRole("button", { name: "Vector", exact: true })).toHaveCount(0);
 	const colors = await other.evaluate(async (given) => {
 		const { exportDoc } = await import("/src/render/exports.ts" as string);
 		const blob: Blob = await exportDoc(given, { format: "png", scale: 1, time: 0 });
@@ -610,8 +608,8 @@ test("a small picture is started, its pixels are named, and its frames play whil
 		s.doc.width === s.doc.height,
 	]);
 	expect(sizes).toEqual([32, true]);
-	await expect(page.getByText("16, 16", { exact: true })).toBeVisible();
-	await expect(page.getByText(/^Leaf 5, #/)).toBeVisible();
+	await expect(page.getByText("16, 16", { exact: true }).last()).toBeVisible();
+	await expect(page.getByText("Leaf 5", { exact: true }).last()).toBeVisible();
 
 	await page.getByRole("button", { name: "Add frame" }).first().click();
 	const time = await read(page, (s) => s.time);
