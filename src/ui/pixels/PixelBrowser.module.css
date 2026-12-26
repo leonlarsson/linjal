@@ -147,3 +147,8 @@
 	grid-template-columns: minmax(0, 1fr);
 	min-width: 0;
 }
+
+/* What the brush in hand does: room for its longest, so the brushes stay put as others are picked. */
+.about {
+	min-height: 48px;
+}

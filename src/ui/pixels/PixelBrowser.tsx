@@ -12,7 +12,7 @@ import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import type { IPixelScene } from "#/doc/pixels/scenes";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
-import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
+import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
 import { ask } from "#/editor/ask";
 import { startDoc } from "#/editor/persistence";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
@@ -393,6 +393,8 @@ const Found = ({ name, count, children }: { name: string; count: number; childre
 interface IThing {
 	id: string;
 	name: string;
+	/** What it does. */
+	hint?: string;
 	/** Other words it's found by. */
 	tags?: string;
 }
@@ -421,6 +423,7 @@ const Things = <TThing extends IThing>({
 				<PictureTile
 					key={thing.id}
 					name={thing.name}
+					about={thing.hint}
 					isPicked={isPicked(thing)}
 					onPick={() => {
 						onPick(thing);
@@ -547,8 +550,17 @@ const OwnBrushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 const Brushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const isInHand = useEditor((s) => s.tool === "pixels");
 	const toolId = usePixelOptions((s) => s.toolId);
+	const tool = toolOf(toolId);
 	return (
 		<>
+			{!query && tool && (
+				<div className={styles.about}>
+					<Hint>
+						{isInHand ? `${tool.name}: ${tool.hint}` : "Pick a brush to see what it does."}
+					</Hint>
+				</div>
+			)}
+
 			<OwnBrushes query={query} pixels={pixels} />
 
 			<Things<IPixelTool>
