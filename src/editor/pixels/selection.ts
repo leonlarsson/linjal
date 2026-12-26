@@ -27,7 +27,7 @@ import type { TSpot } from "#/doc/pixels/tools";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 
 import { editor, type IEditorState, NO_SELECTION } from "../store";
-import { notify } from "../toasts";
+import { notifyOfStroke } from "../toasts";
 
 import { around, boxInside, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { rememberMask, selectedMask, selectMask, usePixelMask } from "./mask";
@@ -212,7 +212,7 @@ export const beginSelecting = (
 		const up = taken(shape, isCopy);
 		const isBare = !up || isEmptyPiece(up.piece);
 		if (up && isBare && seenIn(shape.pixels, before).some((value) => value !== NOTHING)) {
-			notify(
+			notifyOfStroke(
 				"This layer has nothing there",
 				"Pick the layer it's on in Layers. Blocks are moved with the Select tool.",
 			);

@@ -13,7 +13,7 @@ import {
 } from "#/doc/pixels/schema";
 import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 
-import { notify } from "../toasts";
+import { notifyOfStroke } from "../toasts";
 
 import { type IPress, layerSeenIn, layerToWorkOn } from "./under";
 
@@ -91,7 +91,7 @@ export const sayIfOver = (pixels: TPixels, press: IPress) => {
 	const block = seen && isBlockLayer(seen) ? frontAt(seen, press) : undefined;
 	if (block && !takesPaint(block) && !saidOf.has(block.id)) {
 		saidOf.add(block.id);
-		notify(
+		notifyOfStroke(
 			blocksHere()?.blockOf(block.block)?.solid
 				? "Painting over a 3D block"
 				: "Painting over a block that can change shape",

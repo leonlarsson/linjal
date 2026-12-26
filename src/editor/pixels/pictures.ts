@@ -20,7 +20,7 @@ import type { TDoc, TShape } from "#/doc/schema";
 
 import { setArtboardSize } from "../artboard";
 import { type IEditorState, NO_SELECTION, useEditor } from "../store";
-import { notify } from "../toasts";
+import { notifyOfStroke } from "../toasts";
 import { fitArtboard } from "../view";
 
 import { pickColor, pixelOptions } from "./options";
@@ -205,7 +205,7 @@ export const canChange = (
 						? ["The layer is locked", "Unlock it, or pick another, to draw."]
 						: null;
 	if (why) {
-		notify(why[0], why[1]);
+		notifyOfStroke(why[0], why[1]);
 	}
 	return why === null;
 };

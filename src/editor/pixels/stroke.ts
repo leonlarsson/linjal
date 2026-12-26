@@ -20,7 +20,7 @@ import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/li
 
 import { sceneShown } from "../shown";
 import { NO_SELECTION, useEditor } from "../store";
-import { notify } from "../toasts";
+import { notifyOfStroke } from "../toasts";
 import type { IPointer } from "../tools/types";
 
 import { blockToPaint, closedAt, type IOnBlock, openedAt, sayIfOver } from "./blockPaint";
@@ -200,7 +200,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const selected = inHand ? selectedMask(inHand) : null;
 	const mask = layer.keepsEmpty ? maskOfPainted(paint, selected) : selected;
 	if (layer.keepsEmpty && !mask) {
-		notify(
+		notifyOfStroke(
 			selected ? "Nothing painted there" : "Nothing painted on this layer",
 			"Its empty pixels are locked. Turn off Lock empty under Layer to paint on them.",
 		);
@@ -363,7 +363,7 @@ export const endStroke = () => {
 		hideLive();
 		if (now.tool.sees === "thing" || now.tool.id === "eraser") {
 			const { from: spot, options, tool } = now;
-			notify(
+			notifyOfStroke(
 				...whyNothingAt(shape.pixels, layer, {
 					spot,
 					size: options.size,

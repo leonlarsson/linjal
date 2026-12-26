@@ -377,6 +377,23 @@ test("a block of any version shows its settings", async ({ page }) => {
 	expect(errors).toEqual([]);
 });
 
+test("strokes that come to nothing leave one message, the last one's", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	const canvas = await page.locator("canvas").first().boundingBox();
+	const [x, y] = [(canvas?.x ?? 0) + 400, (canvas?.y ?? 0) + 300];
+	for (const name of ["Ivy", "Ivy", "Snow"]) {
+		await browser.getByLabel("Search blocks").fill(name);
+		await browser.getByRole("button", { name, exact: true }).first().click();
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x + 40, y, { steps: 3 });
+		await page.mouse.up();
+		await expect(page.getByText(new RegExp(`there for ${name}`, "i"))).toBeVisible();
+	}
+	await expect(page.getByRole("button", { name: "Dismiss", includeHidden: true })).toHaveCount(1);
+});
+
 test("a texture shows as picked only with a brush that paints with it", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });

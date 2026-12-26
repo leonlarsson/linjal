@@ -21,8 +21,11 @@ export const notify = (
 	description?: string,
 	type: TToastType = "info",
 	action?: IToastAction,
+	/** What it's about: another about the same takes its place. Unless said, one that says the same. */
+	about: string = title,
 ) => {
 	const id = toastManager.add({
+		id: about,
 		title,
 		description,
 		type,
@@ -38,6 +41,10 @@ export const notify = (
 		}),
 	});
 };
+
+/** What a stroke came to, when it isn't what was meant: only the last one's stays up, however many are made. */
+export const notifyOfStroke = (title: string, description?: string) =>
+	notify(title, description, "info", undefined, "stroke");
 
 /** A link was opened that holds nothing that can be read; what's in hand stays. */
 export const notifyUnreadableLink = (what: "pattern" | "print" | "picture") =>
