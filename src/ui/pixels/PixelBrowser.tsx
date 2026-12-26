@@ -30,8 +30,18 @@ import { enterPixels, pickPalette } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { matchesFilter } from "#/lib/matchesFilter";
 
-import { Hint, IconButton, PictureTile, ResizeHandle, SearchField, Section, Tabs } from "../kit";
+import {
+	Hint,
+	IconButton,
+	PictureTile,
+	ResizeHandle,
+	SearchField,
+	Section,
+	Tabs,
+	Tooltip,
+} from "../kit";
 
+import { ABOUT_3D } from "./about3d";
 import { BlockPicture } from "./BlockPicture";
 import { lookOfVersion } from "./blockPictures";
 import { Sample } from "./Sample";
@@ -125,27 +135,36 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 		block?.block === one.block &&
 		(block.version === one.version || one.versionCount > 0);
 	const look = useMemo(() => lookOfVersion(one.block, one.version), [one.block, one.version]);
+	const tile = (
+		<PictureTile
+			name={one.label}
+			label={[
+				one.label,
+				...(one.is3d ? ["3D"] : []),
+				...(one.versionCount > 1 ? [`${one.versionCount} versions`] : []),
+			].join(", ")}
+			isPicked={isPicked}
+			onPick={() => {
+				takeBlock(one.block, one.version);
+				closeBrowserIfNarrow();
+			}}
+		>
+			<BlockPicture look={look} pixels={pixels} />
+		</PictureTile>
+	);
 	return (
 		<div
 			className={styles.block}
 			data-favorite={isFavorite || undefined}
 			onPointerDown={(event) => startCarrying(event, one)}
 		>
-			<PictureTile
-				name={one.label}
-				label={[
-					one.label,
-					...(one.is3d ? ["3D"] : []),
-					...(one.versionCount > 1 ? [`${one.versionCount} versions`] : []),
-				].join(", ")}
-				isPicked={isPicked}
-				onPick={() => {
-					takeBlock(one.block, one.version);
-					closeBrowserIfNarrow();
-				}}
-			>
-				<BlockPicture look={look} pixels={pixels} />
-			</PictureTile>
+			{one.is3d ? (
+				<Tooltip label={`${one.label}, 3D`} about={ABOUT_3D}>
+					<div>{tile}</div>
+				</Tooltip>
+			) : (
+				tile
+			)}
 
 			{one.versionCount > 1 && (
 				<span className={styles.count} aria-hidden="true">
@@ -261,7 +280,12 @@ const Scenes = ({ query }: { query: string }) => {
 		) : null;
 	}
 	return (
-		<Section title="Scenes" id="pixel-browser.scenes" summary={String(found.length)}>
+		<Section
+			title="Scenes"
+			id="pixel-browser.scenes"
+			summary={String(found.length)}
+			defaultOpen={false}
+		>
 			{tiles}
 		</Section>
 	);
@@ -342,6 +366,8 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 				summary={String(built.length)}
 				defaultOpen={false}
 			>
+				<Hint>{ABOUT_3D}</Hint>
+
 				<BlockTiles blocks={built} pixels={pixels} />
 			</Section>
 		</>

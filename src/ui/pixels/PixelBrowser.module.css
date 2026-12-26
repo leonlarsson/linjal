@@ -54,6 +54,9 @@
 .scene {
 	display: block;
 	width: 100%;
+	/* As tall before its picture is drawn as after. */
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
 	image-rendering: pixelated;
 }
 

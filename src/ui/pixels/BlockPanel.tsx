@@ -9,6 +9,7 @@ import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
 import {
 	changeLooks,
 	duplicateBlocks,
+	finerPixelsFor,
 	orderBlocks,
 	paintBlocks,
 	pickedBlocks,
@@ -35,6 +36,7 @@ import {
 	SwitchField,
 } from "../kit";
 
+import { ABOUT_3D } from "./about3d";
 import { BlockPicture } from "./BlockPicture";
 import { useBlocks } from "./useBlocks";
 import { usePicture } from "./usePicture";
@@ -254,37 +256,55 @@ export const BlockPanel = () => {
 	const name = recipe?.name ?? first.block;
 	const turnFurther = () =>
 		changeLooks((look) => ({ sets: { ...look.sets, turn: nextTurn(Number(values.turn)) } }));
+	const isView = (id: string) => recipe?.solid !== undefined && (id === "turn" || id === "tilt");
+	const fieldsOf = (some: typeof settings) =>
+		some.map(({ setting, kit: here }) => (
+			<SettingField
+				key={setting.id}
+				kit={here}
+				pixels={pixels}
+				setting={setting}
+				value={values[setting.id]}
+				isIdle={idle.has(setting.id)}
+				onChange={(value) =>
+					changeLooks(
+						(look) => ({ sets: { ...look.sets, [setting.id]: value } }),
+						setting.kind === "number" ? setting.id : undefined,
+					)
+				}
+			/>
+		));
+	const isPlaceable = !arePicked && looks.length === 1;
+	const finer = isPlaceable && first.size < 1 ? finerPixelsFor(first) : null;
 	return (
 		<>
-			<Section
-				title={looks.length > 1 ? `${looks.length} blocks` : name}
-				id="pixels.block"
-				keywords="block version size flip shuffle"
-			>
-				{versions.length > 0 && (
-					<div className={styles.tiles}>
-						{versions.map((version) => (
-							<PictureTile
-								key={version.id}
-								name={version.name}
-								isPicked={looks.every((look) => look.version === version.id)}
-								onPick={() => {
-									if (arePicked) {
-										changeLooks(() => ({ version: version.id }));
-									} else {
-										takeBlock(first.block, version.id);
-									}
-								}}
-							>
-								<BlockPicture
-									look={{ ...first, seed: 1, size: 1, isFlipped: false, version: version.id }}
-									pixels={pixels}
-								/>
-							</PictureTile>
-						))}
-					</div>
-				)}
+			<header className={styles.blockHead}>
+				<h3>{looks.length > 1 ? `${looks.length} blocks` : name}</h3>
 
+				{recipe?.solid && isAlike && <Hint>{ABOUT_3D}</Hint>}
+
+				<div className={styles.buttons}>
+					<Button size="sm" icon="dice" onClick={shuffleLooks}>
+						Shuffle
+					</Button>
+
+					{arePicked && (
+						<>
+							<Button size="sm" icon="duplicate" onClick={() => duplicateBlocks()}>
+								Duplicate
+							</Button>
+
+							<Button size="sm" icon="trash" onClick={() => removeBlocks()}>
+								Delete
+							</Button>
+						</>
+					)}
+				</div>
+
+				{!kit && <Hint>Getting the blocks…</Hint>}
+			</header>
+
+			<Section title="Size and direction" id="pixels.block" keywords="block size flip rotate turn">
 				<SliderField
 					label="Size"
 					value={Math.round(first.size * 100)}
@@ -297,14 +317,27 @@ export const BlockPanel = () => {
 					onChange={(size) => changeLooks(() => ({ size: size / 100 }), "size")}
 				/>
 
-				{recipe?.solid && (
-					<Field
-						label="Drawn from"
-						hint="Boxes, towers and roofs with depth, looked at from one side, so its light and shadow are worked out. In the picture it's pixels like any other block."
-					>
-						3D model
-					</Field>
+				{first.size < 1 && recipe?.solid && (
+					<Hint>
+						{`At ${Math.round(first.size * 100)}% it has fewer pixels, so less detail. For all of it, use a picture with more pixels.`}
+					</Hint>
 				)}
+
+				{finer !== null && (
+					<div className={styles.buttons}>
+						<Button
+							size="sm"
+							onClick={() => {
+								set({ pixelSize: finer });
+								changeLooks(() => ({ size: 1 }));
+							}}
+						>
+							Use smaller pixels
+						</Button>
+					</div>
+				)}
+
+				{fieldsOf(settings.filter(({ setting }) => isView(setting.id)))}
 
 				<SwitchField
 					label="Flipped"
@@ -313,94 +346,42 @@ export const BlockPanel = () => {
 					onChange={(isFlipped) => changeLooks(() => ({ isFlipped }))}
 				/>
 
-				{!arePicked && (
-					<>
-						<SwitchField
-							label="Varies"
-							checked={variesBlocks}
-							hint="Every one placed gets a look of its own. Off, they're all alike."
-							onChange={(next) => set({ variesBlocks: next })}
-						/>
-
-						<SliderField
-							label="Spacing"
-							value={Math.round(blockSpacing * 100)}
-							min={20}
-							max={400}
-							sliderMax={200}
-							step={5}
-							suffix="%"
-							hint="How far apart they come when you drag, in their own widths."
-							onChange={(value) => set({ blockSpacing: value / 100 })}
-						/>
-					</>
-				)}
-
-				<div className={styles.buttons}>
-					{recipe?.solid && (
+				{recipe?.solid && (
+					<div className={styles.buttons}>
 						<Button size="sm" icon="rotateCw" onClick={turnFurther}>
 							Rotate
 						</Button>
-					)}
-
-					<Button size="sm" icon="dice" onClick={shuffleLooks}>
-						Shuffle
-					</Button>
-
-					{arePicked && (
-						<>
-							<Button size="sm" icon="duplicate" onClick={() => duplicateBlocks()}>
-								Duplicate
-							</Button>
-
-							<Button size="sm" icon="bringForward" onClick={() => stepBlocks("forward")}>
-								Forward
-							</Button>
-
-							<Button size="sm" icon="sendBackward" onClick={() => stepBlocks("backward")}>
-								Backward
-							</Button>
-
-							<Button size="sm" icon="bringFront" onClick={() => orderBlocks("front")}>
-								To front
-							</Button>
-
-							<Button size="sm" icon="sendBack" onClick={() => orderBlocks("back")}>
-								To back
-							</Button>
-
-							<Button size="sm" icon="pencil" onClick={paintBlocks}>
-								Turn into pixels
-							</Button>
-
-							<Button size="sm" icon="trash" onClick={() => removeBlocks()}>
-								Delete
-							</Button>
-						</>
-					)}
-				</div>
-
-				{!kit && <Hint>Getting the blocks…</Hint>}
+					</div>
+				)}
 			</Section>
 
-			{settings.length > 0 && (
-				<Section title="Block settings" id="pixels.block-settings" keywords={name}>
-					{settings.map(({ setting, kit: here }) => (
-						<SettingField
-							key={setting.id}
-							kit={here}
-							pixels={pixels}
-							setting={setting}
-							value={values[setting.id]}
-							isIdle={idle.has(setting.id)}
-							onChange={(value) =>
-								changeLooks(
-									(look) => ({ sets: { ...look.sets, [setting.id]: value } }),
-									setting.kind === "number" ? setting.id : undefined,
-								)
-							}
-						/>
-					))}
+			{(versions.length > 0 || settings.some(({ setting }) => !isView(setting.id))) && (
+				<Section title="Look" id="pixels.block-settings" keywords={`${name} version settings`}>
+					{versions.length > 0 && (
+						<div className={styles.tiles}>
+							{versions.map((version) => (
+								<PictureTile
+									key={version.id}
+									name={version.name}
+									isPicked={looks.every((look) => look.version === version.id)}
+									onPick={() => {
+										if (arePicked) {
+											changeLooks(() => ({ version: version.id }));
+										} else {
+											takeBlock(first.block, version.id);
+										}
+									}}
+								>
+									<BlockPicture
+										look={{ ...first, seed: 1, size: 1, isFlipped: false, version: version.id }}
+										pixels={pixels}
+									/>
+								</PictureTile>
+							))}
+						</div>
+					)}
+
+					{fieldsOf(settings.filter(({ setting }) => !isView(setting.id)))}
 
 					{Object.keys(sets).some((id) => id !== "area") && (
 						<div className={styles.buttons}>
@@ -413,6 +394,53 @@ export const BlockPanel = () => {
 							</Button>
 						</div>
 					)}
+				</Section>
+			)}
+
+			{arePicked ? (
+				<Section title="Arrange" id="pixels.block-arrange" keywords="order front back layer pixels">
+					<div className={styles.buttons}>
+						<Button size="sm" icon="bringForward" onClick={() => stepBlocks("forward")}>
+							Forward
+						</Button>
+
+						<Button size="sm" icon="sendBackward" onClick={() => stepBlocks("backward")}>
+							Backward
+						</Button>
+
+						<Button size="sm" icon="bringFront" onClick={() => orderBlocks("front")}>
+							To front
+						</Button>
+
+						<Button size="sm" icon="sendBack" onClick={() => orderBlocks("back")}>
+							To back
+						</Button>
+
+						<Button size="sm" icon="pencil" onClick={paintBlocks}>
+							Turn into pixels
+						</Button>
+					</div>
+				</Section>
+			) : (
+				<Section title="Placing" id="pixels.block-placing" keywords="varies spacing row">
+					<SwitchField
+						label="Varies"
+						checked={variesBlocks}
+						hint="Every one placed gets a look of its own. Off, they're all alike."
+						onChange={(next) => set({ variesBlocks: next })}
+					/>
+
+					<SliderField
+						label="Spacing"
+						value={Math.round(blockSpacing * 100)}
+						min={20}
+						max={400}
+						sliderMax={200}
+						step={5}
+						suffix="%"
+						hint="How far apart they come when you drag, in their own widths."
+						onChange={(value) => set({ blockSpacing: value / 100 })}
+					/>
 				</Section>
 			)}
 		</>
