@@ -68,10 +68,11 @@ test("a newcomer who passes over the print on the way is still offered the tour"
 	await page.evaluate(() => Object.assign(window, { isSamePage: true }));
 	await open.click();
 	// The generator needs none: it's offered once they come to the pattern editor.
-	const all = page.getByRole("button", { name: "All settings" });
-	await expect(all).toBeVisible({ timeout: 30_000 });
+	const settings = page.getByRole("button", { name: "Settings", exact: true });
+	await expect(settings).toBeVisible({ timeout: 30_000 });
 	await expect(page.getByRole("dialog", { name: "Welcome" })).toHaveCount(0);
-	await all.click();
+	await settings.click();
+	await page.getByRole("button", { name: "Go to the pattern editor" }).click();
 	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible();
 	expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
 });

@@ -2668,10 +2668,12 @@ test("the pattern editor shows every setting, and the generator keeps what it le
 	const side = page.locator("aside");
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
-	await side.locator("button", { hasText: /^Simple/ }).click();
+	await expect(side.getByText("Simple", { exact: true })).toHaveCount(0);
+	await goToPage(page, "Pattern generator");
 	await expect(page).toHaveURL(/\/patterns\/generator$/);
 	await expect(side).toHaveCount(0);
-	await page.getByRole("button", { name: "All settings" }).click();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await page.getByRole("button", { name: "Go to the pattern editor" }).click();
 	await expect(side.getByRole("slider", { name: "Margin" })).toHaveValue("40");
 
 	// A group folds away, and stays so at the next visit.

@@ -1,4 +1,5 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
+import type { ComponentProps } from "react";
 
 import {
 	colorSetPatch,
@@ -14,6 +15,7 @@ import { heldWords, useHeld } from "../PatternHolds";
 import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
 import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
 
+import { BasicSettings } from "./BasicSettings";
 import { ColorRow } from "./ColorRow";
 import { KindShelf } from "./KindShelf";
 
@@ -21,7 +23,11 @@ import styles from "./SimpleBar.module.css";
 
 const SHELF_ID = "pattern-shelf";
 
-interface ISimpleBarProps {
+interface ISimpleBarProps
+	extends Pick<
+		ComponentProps<typeof BasicSettings>,
+		"pictureSize" | "swatches" | "sizeFields" | "onGoToEditor"
+	> {
 	/** The pattern as it shows. */
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
@@ -30,8 +36,6 @@ interface ISimpleBarProps {
 	onShuffle: () => void;
 	/** Undo and Redo, where the bar across the top has no room for them. */
 	undo?: IUndoButtonsProps;
-	/** To the column with every setting, the same pattern in hand. */
-	onShowAll: () => void;
 	/** The kinds are out to pick from. */
 	isPicking: boolean;
 	onPickingChange: (isPicking: boolean) => void;
@@ -48,9 +52,9 @@ export const SimpleBar = ({
 	onRemix,
 	onShuffle,
 	undo,
-	onShowAll,
 	isPicking,
 	onPickingChange: setIsPicking,
+	...basics
 }: ISimpleBarProps) => {
 	const isStacked = useStackedLayout();
 	const isTiny = useTinyLayout();
@@ -61,7 +65,7 @@ export const SimpleBar = ({
 		conflictBehavior: "allow",
 		meta: { name: "Close patterns" },
 	});
-	// What's held under All settings, throws keep here too, so it says so.
+	// What's held in the pattern editor, throws keep here too, so it says so.
 	const held = useHeld();
 	const kept = heldWords(held);
 	const keptByRemix = heldWords({ ...held, kind: false });
@@ -157,18 +161,21 @@ export const SimpleBar = ({
 						<>
 							{undo && <UndoButtons {...undo} size={isStacked ? "xl" : undefined} />}
 
-							<Tooltip label="Every setting beside the picture, its size, the grid and what moves it">
-								<Button
-									size={size}
-									variant="ghost"
-									icon="sliders"
-									isCompact={isStacked ? isTiny : isShort}
-									data-tour="shown"
-									onClick={onShowAll}
-								>
-									{isStacked && !isTiny ? "Settings" : "All settings"}
-								</Button>
-							</Tooltip>
+							<BasicSettings
+								{...basics}
+								settings={settings}
+								onChange={onChange}
+								trigger={
+									<Button
+										size={size}
+										variant="ghost"
+										icon="sliders"
+										isCompact={isStacked ? isTiny : isShort}
+									>
+										Settings
+									</Button>
+								}
+							/>
 						</>
 					)}
 				</div>

@@ -57,12 +57,7 @@ import {
 	tileSettingsOf,
 	wholeSizeOf,
 } from "#/editor/patternLink";
-import {
-	readSettingsMode,
-	rememberSettingsMode,
-	type TPatternSettings,
-	type TPatternSettingsMode,
-} from "#/editor/patterns";
+import { readSettingsMode, rememberSettingsMode, type TPatternSettings } from "#/editor/patterns";
 import { makingAddress } from "#/editor/patternsPlace";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import {
@@ -128,6 +123,7 @@ import {
 	type IPicturePlaces,
 	PatternSettings,
 	SettingsShown,
+	type TFullSettingsMode,
 	Throws,
 } from "./PatternSettings";
 import { PatternVariations } from "./PatternVariations";
@@ -1252,7 +1248,9 @@ const OwnPatternPage = ({
 		rememberPatternView(next);
 	};
 	// The generator is the picture and a bar under it, for one pattern: a grid is the editor's.
-	const [settingsMode, setSettingsMode] = useState(readSettingsMode);
+	const [settingsMode, setSettingsMode] = useState<TFullSettingsMode>(() =>
+		readSettingsMode() === "animate" ? "animate" : "all",
+	);
 	const isSimple = isGenerator && !grid.enabled;
 	useEffect(() => {
 		if (isGenerator && grid.enabled) {
@@ -1261,16 +1259,9 @@ const OwnPatternPage = ({
 		}
 	}, [isGenerator, grid.enabled]);
 	const [isPicking, setIsPicking] = useState(false);
-	const showSettings = (mode: TPatternSettingsMode) => {
-		if (mode === "simple" && !grid.enabled) {
-			void navigate({ to: "/patterns/generator" });
-			return;
-		}
+	const showSettings = (mode: TFullSettingsMode) => {
 		setSettingsMode(mode);
 		rememberSettingsMode(mode);
-		if (isGenerator) {
-			void navigate({ to: "/patterns/editor" });
-		}
 	};
 	const hasUndoInColumn = isNarrow;
 	const changeGrid = (patch: Partial<typeof grid>) =>
@@ -1577,6 +1568,44 @@ const OwnPatternPage = ({
 	// What's set about the picture itself sits under it, apart from the pattern's settings: its
 	// size in a popup (named by its preset and the size it comes out at), one pattern or a grid,
 	// and how many of a tile's copies show.
+	const presetField = (label: string) => (
+		<SelectField
+			label={label}
+			hint="How large the picture is, by what it's for: with Repeats on, how large its tile is. Custom takes any width and height."
+			value={sizeName}
+			options={SIZE_OPTIONS}
+			onChange={(name) => {
+				const size = SIZES.find((one) => one.value === name);
+				setIsCustom(name === "custom");
+				if (size && name !== "custom") {
+					setPicture({ ...picture, width: size.width, height: size.height });
+				}
+			}}
+		/>
+	);
+	const sidesField = (label: string) => (
+		<VectorField
+			label={label}
+			hint="The picture's width and height, in pixels."
+			labels={["W", "H"]}
+			value={[width, height]}
+			min={16}
+			max={MOST_PICTURE_SIDE}
+			suffix="px"
+			link={{
+				isLinked: keepsProportion,
+				onChange: setKeepsProportion,
+				label: keepsProportion ? "Unlink width and height" : "Link width and height",
+				about: "Linked, changing one changes the other by as much, so the shape stays the same.",
+			}}
+			onChange={([nextWidth, nextHeight]) => {
+				setIsCustom(true);
+				const sideOf = (side: number) =>
+					Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
+				setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
+			}}
+		/>
+	);
 	const pictureControls = (
 		<div
 			className={styles.controls}
@@ -1598,42 +1627,9 @@ const OwnPatternPage = ({
 				}
 			>
 				<div className={styles.sizeFields}>
-					<SelectField
-						label="Preset"
-						hint="How large the picture is, by what it's for: with Repeats on, how large its tile is. Custom takes any width and height."
-						value={sizeName}
-						options={SIZE_OPTIONS}
-						onChange={(name) => {
-							const size = SIZES.find((one) => one.value === name);
-							setIsCustom(name === "custom");
-							if (size && name !== "custom") {
-								setPicture({ ...picture, width: size.width, height: size.height });
-							}
-						}}
-					/>
+					{presetField("Preset")}
 
-					<VectorField
-						label="Size"
-						hint="The picture's width and height, in pixels."
-						labels={["W", "H"]}
-						value={[width, height]}
-						min={16}
-						max={MOST_PICTURE_SIDE}
-						suffix="px"
-						link={{
-							isLinked: keepsProportion,
-							onChange: setKeepsProportion,
-							label: keepsProportion ? "Unlink width and height" : "Link width and height",
-							about:
-								"Linked, changing one changes the other by as much, so the shape stays the same.",
-						}}
-						onChange={([nextWidth, nextHeight]) => {
-							setIsCustom(true);
-							const sideOf = (side: number) =>
-								Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
-							setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
-						}}
-					/>
+					{sidesField("Size")}
 
 					<SegmentedField
 						label="Size is of"
@@ -1823,7 +1819,16 @@ const OwnPatternPage = ({
 							)
 						}
 						undo={hasUndoInColumn ? undoButtons : undefined}
-						onShowAll={() => showSettings("all")}
+						pictureSize={{ width, height }}
+						swatches={palette}
+						sizeFields={
+							<>
+								{presetField("Image size")}
+
+								{sizeName === "custom" && sidesField("Dimensions")}
+							</>
+						}
+						onGoToEditor={() => void navigate({ to: "/patterns/editor" })}
 						isPicking={isPicking}
 						onPickingChange={setIsPicking}
 					/>
@@ -1887,6 +1892,7 @@ const OwnPatternPage = ({
 										swatches={palette}
 										undo={hasUndoInColumn ? undoButtons : undefined}
 										isTile
+										shown={{ mode: settingsMode, onChange: showSettings }}
 										pictureSize={fullTileOf(picture)}
 										onChange={(next) => setTile(tile, next)}
 									/>
@@ -1988,7 +1994,7 @@ const OwnPatternPage = ({
 									/>
 
 									<SettingsShown
-										value={readSettingsMode()}
+										value={settingsMode}
 										onChange={() => {}}
 										disabledReason="Click a pattern in the picture to change its settings"
 									/>
@@ -2013,10 +2019,7 @@ const OwnPatternPage = ({
 										pickedIds: pickedPlaceIds,
 										onPick: pickPlace,
 									}}
-									shown={{
-										mode: settingsMode === "simple" && !grid.enabled ? "all" : settingsMode,
-										onChange: showSettings,
-									}}
+									shown={{ mode: settingsMode, onChange: showSettings }}
 									pictureSize={{ width, height }}
 									onChange={changeSettings}
 								/>

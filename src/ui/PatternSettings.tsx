@@ -3252,6 +3252,9 @@ const SETTINGS_MODES: { value: TPatternSettingsMode; label: string }[] = [
 	{ value: "animate", label: "Animate" },
 ];
 
+/** With every setting there: what the pattern editor shows. */
+export type TFullSettingsMode = Exclude<TPatternSettingsMode, "simple">;
+
 interface IColumnHeadProps {
 	/** Undo and Redo are in it as well, so the throws give up some of their width. */
 	hasUndo?: boolean;
@@ -3485,6 +3488,8 @@ export const Throws = ({
 interface ISettingsShownProps {
 	value: TPatternSettingsMode;
 	onChange: (mode: TPatternSettingsMode) => void;
+	/** Whether there's a Simple to pick; else it's All or Animate. */
+	hasSimple?: boolean;
 	/** What's changed under All that Simple doesn't show, which marks All (`changedUnderAll()`). */
 	hiddenChanges?: string[];
 	/** How many settings All adds (`settingsUnderAll()`), said beside the switch under Simple. */
@@ -3503,6 +3508,7 @@ interface ISettingsShownProps {
 export const SettingsShown = ({
 	value,
 	onChange,
+	hasSimple = false,
 	hiddenChanges = [],
 	moreCount,
 	disabledReason,
@@ -3514,7 +3520,7 @@ export const SettingsShown = ({
 			label="Settings shown"
 			value={value}
 			disabled={disabledReason !== undefined}
-			options={SETTINGS_MODES.map((one) =>
+			options={SETTINGS_MODES.filter((one) => hasSimple || one.value !== "simple").map((one) =>
 				one.value === "all"
 					? {
 							...one,
@@ -3532,7 +3538,9 @@ export const SettingsShown = ({
 		<BottomBar
 			className={styles.foot}
 			start={
-				<Tooltip label="Simple shows the settings most patterns need, All every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.">
+				<Tooltip
+					label={`${hasSimple ? "Simple shows the settings most patterns need, " : ""}All shows every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.`}
+				>
 					<span className={styles.footLabel}>
 						{disabledReason || moreCount === undefined
 							? "Settings"
@@ -3849,10 +3857,15 @@ interface IPatternSettingsProps {
 	/** One tile of a grid, whose finishes are the whole picture's. */
 	isTile?: boolean;
 	/**
-	 * Which settings show, and where a choice of others goes, for an owner that shows Simple in a way
-	 * of its own (the patterns page); left out, they're this column's to keep.
+	 * Which settings show, and where a choice of others goes, for an owner with no Simple (the
+	 * pattern editor, whose simple one is the generator); left out, they're this column's to keep.
 	 */
-	shown?: { mode: TPatternSettingsMode; onChange: (mode: TPatternSettingsMode) => void };
+	shown?: { mode: TFullSettingsMode; onChange: (mode: TFullSettingsMode) => void };
+	/**
+	 * Only the few fields that shape this kind the most, with no kinds, throws, colors or groups:
+	 * the generator's settings, which has those of its own.
+	 */
+	isBasics?: boolean;
 }
 
 /**
@@ -3902,12 +3915,13 @@ export const PatternSettings = ({
 	pictureSize = PICTURE_SIZE,
 	isTile = false,
 	shown,
+	isBasics = false,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
 	const [ownMode, setOwnMode] = useState(readSettingsMode);
-	const mode = shown?.mode ?? ownMode;
+	const mode = isBasics ? "simple" : (shown?.mode ?? ownMode);
 	// Searched, every setting is looked through whichever are shown, Simple's or not.
 	const [query, setQuery] = useState("");
 	const isSearched = query.trim() !== "";
@@ -3924,13 +3938,13 @@ export const PatternSettings = ({
 	const seedWord = useSeedWord();
 	const showMode = (next: TPatternSettingsMode) => {
 		if (shown) {
-			shown.onChange(next);
+			shown.onChange(next === "simple" ? "all" : next);
 			return;
 		}
 		setOwnMode(next);
 		rememberSettingsMode(next);
 	};
-	const simple = simpleSettingsOf(kind);
+	const simple = [...simpleSettingsOf(kind), ...(isBasics ? (["height", "stray"] as const) : [])];
 	const shows = (setting: TPatternSetting) => uses(setting) && (isAll || simple.includes(setting));
 	// Sizes a picture this large has no room for draw the same, so the slider doesn't offer them.
 	const [leastSize, mostSize] = sizeRangeIn(settings, pictureSize);
@@ -4283,6 +4297,130 @@ export const PatternSettings = ({
 			/>
 		</Group>
 	);
+	// The fields most patterns need, on their own as well as among the rest.
+	const styleField = kind.variants && (
+		<ChoiceField
+			label="Style"
+			hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
+			disabled={!!whyNoStyle(settings)}
+			value={variantOf(settings)}
+			// A style kept for old links shows only while it's the one in use.
+			options={kind.variants.filter(
+				(one) => !one.isForOldLinks || one.value === variantOf(settings),
+			)}
+			onChange={(variant) => change(withVariant(settings, variant))}
+		/>
+	);
+	const markShapeField = uses("markShape") && kind.markShapes && (
+		<SelectField
+			label={kind.markName ?? "Shape"}
+			hint="The outline each one takes."
+			value={markShapeOf(settings)}
+			options={kind.markShapes.map((value) => ({
+				value,
+				label: MARK_SHAPE_NAMES[value],
+			}))}
+			onChange={(markShape) => change({ markShape })}
+		/>
+	);
+	const sizeField = shows("size") && (
+		<SliderField
+			label={kind.sizeName ?? "Size"}
+			action={keyOf("size", "size")}
+			hint={sizeHint}
+			value={Math.max(settings.size, leastSize)}
+			min={leastSize}
+			max={mostSize}
+			step={sizeStep}
+			suffix="px"
+			track={trackOf((size) => ({ size }), [leastSize, mostSize], sizeStep)}
+			onChange={(size) => change({ size })}
+		/>
+	);
+	const simpleOwnFields =
+		!isAll &&
+		ownSettingsOf(kind.id)
+			.filter((one) => kind.simpleOwn?.includes(one.path) && isOwnShown(one))
+			.map(ownField);
+	const countField = shows("count") && !isLeftOut("count") && (
+		<SliderField
+			label={kind.countName ?? "Count"}
+			action={keyOf("count", "count")}
+			hint={leftOut("count") ?? kind.countHint}
+			value={settings.count}
+			min={fewest}
+			max={most}
+			step={1}
+			disabled={!!leftOut("count")}
+			track={trackOf((count) => ({ count }), [fewest, most])}
+			onChange={(count) => change({ count })}
+		/>
+	);
+	const strayField = shows("stray") && !isLeftOut("stray") && (
+		<SliderField
+			label={kind.strayName ?? "Irregular"}
+			action={keyOf("stray", "irregular")}
+			hint={
+				leftOut("stray") ?? kind.strayHint ?? "How far from even it strays: 0% is a strict grid."
+			}
+			disabled={!!leftOut("stray")}
+			value={Math.round(settings.stray * 100)}
+			min={0}
+			max={100}
+			step={1}
+			suffix="%"
+			onChange={(value) => change({ stray: value / 100 })}
+		/>
+	);
+	const heightField = shows("height") && (
+		<SliderField
+			label={kind.heightName ?? "Height"}
+			action={keyOf("height", "height")}
+			hint={kind.heightHint ?? "How much each layer rises and falls."}
+			value={Math.round(settings.height * 100)}
+			min={0}
+			max={100}
+			step={1}
+			suffix="%"
+			track={isPictured("height") && trackOf((value) => ({ height: value / 100 }), [0, 100])}
+			onChange={(value) => change({ height: value / 100 })}
+		/>
+	);
+	const lineWidthField = showsLine(noLineWidth) && (
+		<SliderField
+			label="Line width"
+			action={keyOf("lineWidth", "line width")}
+			hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
+			value={settings.lineWidth}
+			min={0.5}
+			max={["cells", "outlines", "leaves"].includes(lines) ? 12 : 24}
+			step={0.5}
+			suffix="px"
+			disabled={!!(linesOff ?? noLineWidth)}
+			onChange={(lineWidth) => change({ lineWidth })}
+		/>
+	);
+	if (isBasics) {
+		return (
+			<>
+				{styleField}
+
+				{markShapeField}
+
+				{sizeField}
+
+				{countField}
+
+				{simpleOwnFields}
+
+				{!whyLeftOut(settings, "height") && heightField}
+
+				{!whyLeftOut(settings, "stray") && strayField}
+
+				{isDrawn && !noLineWidth && lineWidthField}
+			</>
+		);
+	}
 	return (
 		<>
 			<Throws
@@ -4354,71 +4492,19 @@ export const PatternSettings = ({
 
 						{before}
 
-						{kind.variants && (
-							<ChoiceField
-								label="Style"
-								hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
-								disabled={!!whyNoStyle(settings)}
-								value={variantOf(settings)}
-								// A style kept for old links shows only while it's the one in use.
-								options={kind.variants.filter(
-									(one) => !one.isForOldLinks || one.value === variantOf(settings),
-								)}
-								onChange={(variant) => change(withVariant(settings, variant))}
-							/>
-						)}
+						{styleField}
 
 						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
 
-						{uses("markShape") && kind.markShapes && (
-							<SelectField
-								label={kind.markName ?? "Shape"}
-								hint="The outline each one takes."
-								value={markShapeOf(settings)}
-								options={kind.markShapes.map((value) => ({
-									value,
-									label: MARK_SHAPE_NAMES[value],
-								}))}
-								onChange={(markShape) => change({ markShape })}
-							/>
-						)}
+						{markShapeField}
 
 						<HeldNote of="layout" />
 
-						{shows("size") && (
-							<SliderField
-								label={kind.sizeName ?? "Size"}
-								action={keyOf("size", "size")}
-								hint={sizeHint}
-								value={Math.max(settings.size, leastSize)}
-								min={leastSize}
-								max={mostSize}
-								step={sizeStep}
-								suffix="px"
-								track={trackOf((size) => ({ size }), [leastSize, mostSize], sizeStep)}
-								onChange={(size) => change({ size })}
-							/>
-						)}
+						{sizeField}
 
-						{!isAll &&
-							ownSettingsOf(kind.id)
-								.filter((one) => kind.simpleOwn?.includes(one.path) && isOwnShown(one))
-								.map(ownField)}
+						{simpleOwnFields}
 
-						{shows("count") && !isLeftOut("count") && (
-							<SliderField
-								label={kind.countName ?? "Count"}
-								action={keyOf("count", "count")}
-								hint={leftOut("count") ?? kind.countHint}
-								value={settings.count}
-								min={fewest}
-								max={most}
-								step={1}
-								disabled={!!leftOut("count")}
-								track={trackOf((count) => ({ count }), [fewest, most])}
-								onChange={(count) => change({ count })}
-							/>
-						)}
+						{countField}
 
 						{!isAll && placedListIn("landforms", true)}
 
@@ -4461,41 +4547,9 @@ export const PatternSettings = ({
 							/>
 						)}
 
-						{shows("stray") && !isLeftOut("stray") && (
-							<SliderField
-								label={kind.strayName ?? "Irregular"}
-								action={keyOf("stray", "irregular")}
-								hint={
-									leftOut("stray") ??
-									kind.strayHint ??
-									"How far from even it strays: 0% is a strict grid."
-								}
-								disabled={!!leftOut("stray")}
-								value={Math.round(settings.stray * 100)}
-								min={0}
-								max={100}
-								step={1}
-								suffix="%"
-								onChange={(value) => change({ stray: value / 100 })}
-							/>
-						)}
+						{strayField}
 
-						{shows("height") && (
-							<SliderField
-								label={kind.heightName ?? "Height"}
-								action={keyOf("height", "height")}
-								hint={kind.heightHint ?? "How much each layer rises and falls."}
-								value={Math.round(settings.height * 100)}
-								min={0}
-								max={100}
-								step={1}
-								suffix="%"
-								track={
-									isPictured("height") && trackOf((value) => ({ height: value / 100 }), [0, 100])
-								}
-								onChange={(value) => change({ height: value / 100 })}
-							/>
-						)}
+						{heightField}
 
 						{shows("twist") && (
 							<SliderField
@@ -5156,20 +5210,7 @@ export const PatternSettings = ({
 								/>
 							)}
 
-							{showsLine(noLineWidth) && (
-								<SliderField
-									label="Line width"
-									action={keyOf("lineWidth", "line width")}
-									hint={linesOff ?? noLineWidth ?? "How wide its lines are."}
-									value={settings.lineWidth}
-									min={0.5}
-									max={["cells", "outlines", "leaves"].includes(lines) ? 12 : 24}
-									step={0.5}
-									suffix="px"
-									disabled={!!(linesOff ?? noLineWidth)}
-									onChange={(lineWidth) => change({ lineWidth })}
-								/>
-							)}
+							{lineWidthField}
 
 							{isAll && (
 								<OwnedFields
@@ -5516,6 +5557,7 @@ export const PatternSettings = ({
 			<SettingsShown
 				value={mode}
 				onChange={showMode}
+				hasSimple={!shown}
 				hiddenChanges={hiddenChanges}
 				moreCount={moreCount}
 				animateOff={moves ? undefined : "Only one pattern moves, not a grid's tiles yet."}

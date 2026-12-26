@@ -7,7 +7,7 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 }) => {
 	await page.goto("/patterns/generator");
 	const bar = page.getByRole("region", { name: "Pattern", exact: true });
-	const name = bar.locator("button[aria-expanded]");
+	const name = bar.locator('button[data-tour="kinds"]');
 	await expect(name).toBeVisible({ timeout: 30_000 });
 	await expect(page.locator("aside")).toHaveCount(0);
 	// Another kind by its picture, and one after that: they stay out till they're put away.
@@ -31,8 +31,16 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(name).not.toContainText("Waves");
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect(name).toContainText("Waves");
+	// A few settings of its own, right there, for this pattern alone.
+	await bar.getByRole("button", { name: "Settings" }).click();
+	const settings = page.getByRole("dialog", { name: "Pattern settings" });
+	const layers = settings.getByRole("slider", { name: "Layers" });
+	await layers.focus();
+	await page.keyboard.press("ArrowRight");
+	await expect(layers).not.toHaveValue("5");
+	await expect(settings.getByText("Randomize")).toHaveCount(0);
 	// To the pattern editor and back, with the same pattern and its steps, each its own address.
-	await bar.getByRole("button", { name: "All settings" }).click();
+	await settings.getByRole("button", { name: "Go to the pattern editor" }).click();
 	await expect(page).toHaveURL(/\/patterns\/editor$/);
 	await expect(page.locator("aside")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
@@ -46,7 +54,7 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(page).toHaveURL(/\/patterns\/editor/);
 	await page.goBack();
 	await goToPage(page, "Pattern editor");
-	await page.getByRole("group", { name: "Settings shown" }).getByText("Simple").click();
+	await goToPage(page, "Pattern generator");
 	await expect(page).toHaveURL(/\/patterns\/generator$/);
 	await expect(name).toBeVisible();
 });
@@ -91,7 +99,7 @@ for (const [width, height] of [
 			expect(picture?.height ?? 0).toBeGreaterThan(height * 0.3);
 		};
 		await fits();
-		await bar.locator("button[aria-expanded]").click();
+		await bar.locator('button[data-tour="kinds"]').click();
 		await expect(bar.getByRole("button", { name: "Weave", exact: true })).toBeAttached();
 		if (width === 390) {
 			await fits();
