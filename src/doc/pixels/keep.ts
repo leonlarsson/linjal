@@ -26,5 +26,9 @@ export const keepLately = <K, V>(most: number) => {
 				held -= one.size;
 			}
 		},
+		clear: () => {
+			kept.clear();
+			held = 0;
+		},
 	};
 };

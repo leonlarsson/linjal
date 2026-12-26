@@ -36,6 +36,8 @@ export interface ILayerKind<TLayer extends TPixelLayer> {
 		layer: TLayer,
 		into: { paint: IPaint; pixels: TPixels; frameId: string; time: number },
 	) => void;
+	/** Whether some of it can't be drawn yet: until then it isn't made into paint. */
+	isComing?: (layer: TLayer) => boolean;
 	/** Whether there's nothing on it, in any frame. */
 	isEmpty: (layer: TLayer) => boolean;
 	/** What in it would be dropped, in words. */

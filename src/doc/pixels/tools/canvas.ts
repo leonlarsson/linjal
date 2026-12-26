@@ -1,4 +1,4 @@
-import { type IDrawnPixels, NOTHING } from "../draw";
+import { colorOfPlace, type IDrawnPixels, NOTHING, warmFrom } from "../drawn";
 import { clamp, seededRandom } from "../field";
 import { type ILettersInHand } from "../letters";
 import { type IStampInHand } from "../ownBrush";
@@ -183,9 +183,10 @@ export const newCanvas = (
 				return OUTSIDE;
 			}
 			const value = before.at[y * width + x] ?? NOTHING;
-			return value === NOTHING ? EMPTY : value;
+			// A color in lamplight is that color to a tool.
+			return value === NOTHING ? EMPTY : value % warmFrom(colorIds.length);
 		},
-		colorAt: (value) => colorIds[Math.floor(value / SHADES)] ?? colorIds[0] ?? "",
+		colorAt: (value) => colorIds[colorOfPlace(value, colorIds.length).color] ?? "",
 		isThing: (x, y) =>
 			x >= 0 &&
 			y >= 0 &&

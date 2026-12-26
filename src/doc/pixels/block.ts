@@ -2,6 +2,8 @@ import { clamp, seededRandom } from "./field";
 import { drawPart } from "./parts";
 import { MATERIALS, SHADES, type TMaterial } from "./ramps";
 import { filledPart, holds, inVersion, stirred, type TValues, valuesOf } from "./settings";
+import { Model } from "./solid/model";
+import { photograph, sizeOfPhotograph } from "./solid/photograph";
 import type { ITexture } from "./textures";
 
 /** A setting's value by its name, "$wall", or for a number a small sum with it: "$width/2-1", "-$width/2". */
@@ -264,7 +266,28 @@ export interface IBlockRecipe extends IBlockLook {
 	/** Its other makes: a sink of the fifties, one of marble. */
 	versions?: readonly IVersion[];
 	parts: readonly TPart[];
+	/**
+	 * In place of parts: what it's built of in the round, seen from above on a corner (`solid/`). Its
+	 * setting `side` (`SIDE`) turns it, and shadows, snow and what's behind what come by themselves.
+	 */
+	solid?: (model: Model, values: TValues) => void;
 }
+
+/** Which way a built block faces, for its settings. */
+export const SIDE: TSetting = {
+	id: "side",
+	name: "Faces",
+	hint: "It's built in the round, so it can be seen from every side.",
+	kind: "choice",
+	starts: "right",
+	choices: [
+		{ id: "right", name: "Front right" },
+		{ id: "left", name: "Front left" },
+		{ id: "back-left", name: "Back left" },
+		{ id: "back-right", name: "Back right" },
+	],
+};
+const TURNS: Readonly<Record<string, number>> = { left: 90, "back-left": 180, "back-right": 270 };
 
 export interface IBlockGroup {
 	id: string;
@@ -285,6 +308,10 @@ export interface IBlockImage {
 	nx: Float32Array;
 	ny: Float32Array;
 	glows: Uint8Array;
+	/** How many shades darker it makes what it stands on, where it has nothing itself: the shadow it throws. */
+	darkens?: Float32Array;
+	/** How much light its own lamps throw on it, in shades at night: then they light only what's round it. */
+	lit?: Float32Array;
 	/** The lights it gives, from its top left. */
 	lamps: { x: number; y: number; reach: number }[];
 }
@@ -413,12 +440,63 @@ export interface IDrawOptions {
 	sets?: TSets;
 }
 
+const flipped = (image: IBlockImage): IBlockImage => {
+	const { width, height } = image;
+	const made = {
+		...image,
+		footX: width - image.footX,
+		of: image.of.slice(),
+		shade: image.shade.slice(),
+		nx: image.nx.slice(),
+		ny: image.ny.slice(),
+		glows: image.glows.slice(),
+		darkens: image.darkens?.slice(),
+		lit: image.lit?.slice(),
+		lamps: image.lamps.map((lamp) => ({ ...lamp, x: width - 1 - lamp.x })),
+	};
+	for (const channel of [
+		made.of,
+		made.shade,
+		made.nx,
+		made.ny,
+		made.glows,
+		made.darkens,
+		made.lit,
+	]) {
+		for (let y = 0; y < height; y++) {
+			channel?.subarray(y * width, (y + 1) * width).reverse();
+		}
+	}
+	for (let i = 0; i < made.nx.length; i++) {
+		made.nx[i] = -(made.nx[i] ?? 0);
+	}
+	return made;
+};
+
+const modelOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions): Model => {
+	const shown = inVersion(recipe, version);
+	const values = valuesOf(shown, sets, seededRandom(stirred(seed)), seed);
+	const model = new Model(stirred(seed), TURNS[String(values.side)] ?? 0);
+	recipe.solid?.(model, values);
+	return model;
+};
+
+const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => {
+	const { scale = 1, version, isFlipped } = options;
+	const { floats = false } = inVersion(recipe, version).recipe;
+	const image = photograph(modelOf(recipe, options), { scale, floats });
+	return isFlipped ? flipped(image) : image;
+};
+
 /** Draws a block: the same recipe, seed, scale and time always give the same pixels. */
 export const drawBlock = (
 	recipe: IBlockRecipe,
 	{ seed = 1, scale = 1, time = 0, isFlipped = false, version, sets }: IDrawOptions,
 	recipeOf: (id: string) => IBlockRecipe | undefined,
 ): IBlockImage => {
+	if (recipe.solid) {
+		return drawBuilt(recipe, { seed, scale, isFlipped, version, sets });
+	}
 	const sheet = spare;
 	sheet.of.fill(-1);
 	sheet.box = { left: SHEET, top: SHEET, right: -1, bottom: -1 };
@@ -510,3 +588,16 @@ export const litBlock = (
 
 export const placeOfMaterial = (material: string) =>
 	Math.max(0, (MATERIALS as readonly string[]).indexOf(material));
+
+/** How large a block is, without the shadow it throws: known of what's built without drawing it. */
+export const sizeOfBlock = (
+	recipe: IBlockRecipe,
+	options: IDrawOptions,
+	recipeOf: (id: string) => IBlockRecipe | undefined,
+): Pick<IBlockImage, "width" | "height"> => {
+	if (recipe.solid) {
+		return sizeOfPhotograph(modelOf(recipe, options), options.scale);
+	}
+	const { width, height } = drawBlock(recipe, options, recipeOf);
+	return { width, height };
+};

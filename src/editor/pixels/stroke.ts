@@ -1,8 +1,8 @@
 import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
 import { drawPixels, type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
+import { colorOfPlace } from "#/doc/pixels/drawn";
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
-import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPaintLayer } from "#/doc/pixels/schema";
 import { type IMask, maskOfPainted } from "#/doc/pixels/selection";
 import {
@@ -124,7 +124,9 @@ export const pickAt = (at: TVec) => {
 	const spot = pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
 	const place = placeAt(pictureOf(shape.pixels, frameInHand(shape.pixels)), spot);
 	if (place !== null) {
-		pickColor(colorIdsOf(shape.pixels)[Math.floor(place / SHADES)] ?? "leaf", place % SHADES);
+		const ids = colorIdsOf(shape.pixels);
+		const { color, shade } = colorOfPlace(place, ids.length);
+		pickColor(ids[color] ?? "leaf", shade);
 	}
 };
 

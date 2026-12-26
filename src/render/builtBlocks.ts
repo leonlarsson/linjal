@@ -1,0 +1,22 @@
+import type { IBlockImage, TBlockLook } from "#/doc/pixels/blockKit";
+import { buildBlocksWith, loadBlocks } from "#/doc/pixels/blockLoader";
+
+import { openWorkerPool } from "./workerPool";
+
+/**
+ * Has the blocks that are built made by a few workers, so drawing a picture never waits for one: it's
+ * drawn without it, and again once it's there. On the page itself where there are no workers.
+ */
+export const buildBlocksAway = () => {
+	const pool = openWorkerPool<TBlockLook, TBlockLook, IBlockImage | null>({
+		start: () => new Worker(new URL("./blockWorker.ts", import.meta.url), { type: "module" }),
+		workOf: (look) => look,
+		makeHere: async (look) => (await loadBlocks()).drawLook(look),
+		restMs: 20_000,
+	});
+	buildBlocksWith(pool.ask);
+	return () => {
+		buildBlocksWith(null);
+		pool.close();
+	};
+};

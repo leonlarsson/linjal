@@ -1,7 +1,8 @@
 import type { TDoc } from "../schema";
 
+import type { IBlockImage } from "./block";
 import type * as blockKit from "./blockKit";
-import { hasBlocks } from "./schema";
+import { isBlockLayer } from "./schema";
 
 /**
  * The blocks, fetched when they're first needed. Drawing can't wait, so a picture is drawn without its
@@ -15,6 +16,12 @@ let kit: TBlockKit | null = null;
 let coming: Promise<TBlockKit> | null = null;
 const waiting = new Set<() => void>();
 
+const tellAll = () => {
+	for (const tell of waiting) {
+		tell();
+	}
+};
+
 /** The blocks if they're here. */
 export const blocksHere = () => kit;
 
@@ -22,9 +29,7 @@ export const loadBlocks = (): Promise<TBlockKit> => {
 	coming ??= import("./blockKit").then(
 		(loaded) => {
 			kit = loaded;
-			for (const tell of waiting) {
-				tell();
-			}
+			tellAll();
 			return loaded;
 		},
 		(error: unknown) => {
@@ -36,12 +41,37 @@ export const loadBlocks = (): Promise<TBlockKit> => {
 	return coming;
 };
 
-/** Tells once they're here; gives back how to stop that. */
+/** Tells once they're here, and each time some that a picture was drawn without are built; gives back how to stop that. */
 export const onBlocks = (tell: () => void) => {
 	waiting.add(tell);
 	return () => {
 		waiting.delete(tell);
 	};
+};
+
+/**
+ * What makes the blocks that are built, which take up to a second each, somewhere else than here. Without
+ * one, as in a worker, on the server and in tests, they're made on the spot.
+ */
+export type TBlockBuilder = (look: blockKit.TBlockLook) => Promise<IBlockImage | null>;
+let builder: TBlockBuilder | null = null;
+export const builderHere = () => builder;
+export const buildBlocksWith = (build: TBlockBuilder | null) => {
+	builder = build;
+};
+
+/** Pictures are drawn again for several that come close together, not for each. */
+const GATHERS_FOR = 60;
+let isTelling = false;
+/** A block that a picture was drawn without has been built. */
+export const tellOfBuilt = () => {
+	if (!isTelling) {
+		isTelling = true;
+		setTimeout(() => {
+			isTelling = false;
+			tellAll();
+		}, GATHERS_FOR);
+	}
 };
 
 /** Has them here if what may be a document needs them: before it's checked, which reads anything. */
@@ -59,13 +89,17 @@ export const blocksForUnknown = async (input: unknown) => {
 	}
 };
 
-/** Has them here if a document needs them. */
+/** Has them here if a document needs them, those it holds built. */
 export const blocksFor = async ({
 	shapes,
 }: {
 	shapes: Pick<TDoc["shapes"][number], "pixels">[];
 }) => {
-	if (shapes.some(({ pixels }) => pixels && hasBlocks(pixels))) {
-		await loadBlocks();
+	const placed = shapes.flatMap(({ pixels }) =>
+		(pixels?.layers ?? []).flatMap((layer) => (isBlockLayer(layer) ? layer.blocks : [])),
+	);
+	if (placed.length > 0) {
+		const { whenBuilt } = await loadBlocks();
+		await Promise.all(placed.map(whenBuilt));
 	}
 };

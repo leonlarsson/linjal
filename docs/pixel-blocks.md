@@ -210,3 +210,21 @@ Or one of your own: `"texture": { "layout": { "kind": "rows", "heights": [3], "w
 - **Sizes agree.** A person is about 22 tall, a door 13, a table 10, a chair 14, a barrel 16, a cottage 30, an oak 45, a pickup item 12 to 16. Nothing over 90 wide or tall.
 - **Vary what nature varies** (`[least, most]`, `twigs`, `crown`), hardly at all what's made by hand.
 - **Edges that touch need a difference** of at least one shade, or two parts become one.
+
+## Blocks that are built
+
+A block seen from above on its corner isn't drawn by hand but built, in code (`src/doc/pixels/blocks/built/`): its recipe has `solid`, a function that puts solids together, and an empty `parts`.
+
+```ts
+solid: (m) => {
+	m.box({ size: [40, 30, 20], of: "stone", texture: "castle" });
+	m.roof({ at: [0, 0, 20], size: [46, 36, 18], of: "wood" });
+	m.lamp([24, 0, 10], 30);
+},
+```
+
+- `x` runs down to the right, `y` down to the left and `z` up. A place is the middle of a thing's foot.
+- `box`, `post`, `slab`, `roof`, `beam`, `ball` and `boulder` are what there is, each with what it's `of`, a `shade`, and a `texture` or a `look` of its own.
+- `facing(["x", "-y"], …)` does the same on several sides, and `hole(…)` gives `cuts` for a wall.
+- List only settings that change something: a test sets each of the timber house's both ways.
+- Fewer solids are drawn sooner: a church of 1,200 takes most of a second. Leave out what can't be seen from any side.

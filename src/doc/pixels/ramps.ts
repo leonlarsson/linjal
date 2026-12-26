@@ -163,6 +163,22 @@ const NIGHT: Record<TMaterial, TRampRecipe> = {
 	bloom: [310, 345, 0.2, 0.8, 0.17],
 	light: [45, 95, 0.36, 0.95, 0.16],
 };
+const WINTER_NIGHT = same(
+	{
+		sky: [272, 250, 0.13, 0.8, 0.09],
+		stone: [268, 258, 0.13, 0.78, 0.062],
+		metal: [266, 256, 0.15, 0.83, 0.068],
+		cloth: [272, 266, 0.13, 0.62, 0.13],
+		earth: [55, 78, 0.13, 0.6, 0.032],
+		wood: [50, 72, 0.12, 0.66, 0.045],
+		sand: [70, 85, 0.17, 0.76, 0.045],
+		brick: [18, 40, 0.15, 0.62, 0.11],
+		pine: [262, 235, 0.1, 0.6, 0.05],
+		bloom: [22, 36, 0.24, 0.74, 0.2],
+		light: [38, 92, 0.3, 0.94, 0.15],
+	},
+	NIGHT,
+);
 const WINTER = same(
 	{
 		sky: [265, 220, 0.42, 0.985, 0.045],
@@ -229,6 +245,7 @@ export const PIXEL_PALETTES: readonly IPixelPalette[] = [
 	{ id: "autumn", name: "Autumn", ramps: AUTUMN },
 	{ id: "night", name: "Night", ramps: NIGHT },
 	{ id: "winter", name: "Winter", ramps: WINTER },
+	{ id: "winter-night", name: "Winter night", ramps: WINTER_NIGHT },
 	{ id: "desert", name: "Desert", ramps: DESERT },
 	{ id: "neon", name: "Neon", ramps: NEON },
 	{ id: "faded", name: "Faded", ramps: FADED },

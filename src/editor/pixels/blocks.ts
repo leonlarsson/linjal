@@ -1,7 +1,7 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
 import { blocksHere } from "#/doc/pixels/blockLoader";
-import { blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
+import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
 import {
@@ -459,7 +459,7 @@ export const paintBlocks = () => {
 	const over = shape?.pixels.layers.find(
 		(layer) => isBlockLayer(layer) && layer.blocks.some(({ id }) => id === blocks[0]?.id),
 	);
-	if (!shape || !over) {
+	if (!shape || !over || !areDrawable(blocks)) {
 		return;
 	}
 	const { pixels, layer } = paintLayerFor(shape.pixels, over.id);
@@ -471,7 +471,7 @@ export const paintBlocks = () => {
 	const painted = (frameId: string) => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 		// The front one is first among those picked.
-		paintBlocksInto(paint, [...blocks].reverse());
+		paintBlocksInto(paint, [...blocks].reverse(), { daylight: pixels.daylight });
 		return packedPaint(paint, ids);
 	};
 	const picked = new Set(blocks.map(({ id }) => id));

@@ -17,11 +17,13 @@ import { idleSettingsOf, settingsOf, stirred } from "./settings";
 import { pixelShape } from "./shape";
 import { TEXTURES } from "./textureList";
 
-const BLOCKS = BLOCK_GROUPS.flatMap(({ blocks }) => blocks);
+const ALL = BLOCK_GROUPS.flatMap(({ blocks }) => blocks);
+/** Those written as parts; the ones that are built are drawn in `solid/solid.test.ts`. */
+const BLOCKS = ALL.filter(({ solid }) => !solid);
 
 describe("the library", () => {
 	it("gives every block and texture a name of its own", () => {
-		for (const all of [BLOCKS, TEXTURES]) {
+		for (const all of [ALL, TEXTURES]) {
 			const ids = all.map(({ id }) => id);
 			expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 		}
@@ -94,7 +96,7 @@ describe("versions and settings", () => {
 	});
 
 	it("give every block and version a card, and a name that reads back the same", () => {
-		const wrong = BLOCKS.flatMap((block) =>
+		const wrong = ALL.flatMap((block) =>
 			["plain", ...(block.versions ?? []).map(({ id }) => id)].filter((version) => {
 				const name = nameOfVersion(block.id, version);
 				const card = cardOf(name);

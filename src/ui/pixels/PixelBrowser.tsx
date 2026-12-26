@@ -6,9 +6,10 @@ import {
 	useState,
 } from "react";
 
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import { blocksFor, type TBlockKit } from "#/doc/pixels/blockLoader";
 import { pictureOf, pictureUrl } from "#/doc/pixels/draw";
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
+import type { IPixelScene } from "#/doc/pixels/scenes";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
@@ -170,19 +171,44 @@ const BlockTiles = ({ blocks, pixels }: { blocks: IListed[]; pixels: TPixels }) 
 
 type TScenes = typeof import("#/doc/pixels/scenes");
 
-/** The scenes, fetched when they're first asked for; their pictures are drawn once each. */
-let scenes: Promise<{ kit: TScenes; urls: string[] }> | null = null;
+/** The scenes, fetched when they're first asked for. */
+let scenes: Promise<TScenes> | null = null;
 const loadScenes = () => {
-	scenes ??= import("#/doc/pixels/scenes").then((kit) => ({
-		kit,
-		urls: kit.PIXEL_SCENES.map((scene) => pictureUrl(pictureOf(scene.make()))),
-	}));
+	scenes ??= import("#/doc/pixels/scenes");
 	return scenes;
+};
+
+/** Their pictures, drawn once each, when all that stands in one is built. */
+const scenePictures = new Map<string, Promise<string>>();
+const pictureOfScene = ({ id, make }: IPixelScene) => {
+	let picture = scenePictures.get(id);
+	if (!picture) {
+		const pixels = make();
+		picture = blocksFor({ shapes: [{ pixels }] }).then(() => pictureUrl(pictureOf(pixels)));
+		scenePictures.set(id, picture);
+	}
+	return picture;
+};
+
+const ScenePicture = ({ scene }: { scene: IPixelScene }) => {
+	const [url, setUrl] = useState<string>();
+	useEffect(() => {
+		let isShown = true;
+		void pictureOfScene(scene).then((made) => isShown && setUrl(made));
+		return () => {
+			isShown = false;
+		};
+	}, [scene]);
+	return url ? (
+		<img className={styles.scene} src={url} alt="" />
+	) : (
+		<span className={styles.scene} />
+	);
 };
 
 /** Whole pictures to open and take apart, each as a new document. Asked for once the blocks are here. */
 const Scenes = ({ query }: { query: string }) => {
-	const [loaded, setLoaded] = useState<Awaited<ReturnType<typeof loadScenes>> | null>(null);
+	const [loaded, setLoaded] = useState<TScenes | null>(null);
 	useEffect(() => {
 		let isShown = true;
 		void loadScenes().then((made) => isShown && setLoaded(made));
@@ -190,28 +216,26 @@ const Scenes = ({ query }: { query: string }) => {
 			isShown = false;
 		};
 	}, []);
-	const found = (loaded?.kit.PIXEL_SCENES ?? []).flatMap((scene, i) =>
-		matchesFilter(`${scene.name} ${scene.tags} scene`, query)
-			? [{ scene, url: loaded?.urls[i] ?? "" }]
-			: [],
+	const found = (loaded?.PIXEL_SCENES ?? []).filter(({ name, tags }) =>
+		matchesFilter(`${name} ${tags} scene`, query),
 	);
 	const tiles = (
 		<div className={styles.scenes}>
-			{found.map(({ scene, url }) => (
+			{found.map((scene) => (
 				<PictureTile
 					key={scene.id}
 					name={scene.name}
 					label={`Open ${scene.name} as a new document`}
 					isPicked={false}
 					onPick={() => {
-						const doc = loaded?.kit.docOfScene(scene);
+						const doc = loaded?.docOfScene(scene);
 						if (doc) {
 							void startDoc(doc, { isFresh: true, then: () => enterPixels() });
 							closeBrowserIfNarrow();
 						}
 					}}
 				>
-					<img className={styles.scene} src={url} alt="" />
+					<ScenePicture scene={scene} />
 				</PictureTile>
 			))}
 		</div>

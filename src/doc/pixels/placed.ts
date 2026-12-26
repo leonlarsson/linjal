@@ -1,4 +1,6 @@
 import { drawBlock, type IBlockImage, type TSets } from "./block";
+import { builderHere, tellOfBuilt } from "./blockLoader";
+import { keepLately } from "./keep";
 import { blockOf } from "./library";
 import type { TPlacedBlock } from "./schema";
 
@@ -21,34 +23,89 @@ const isSameImage = (one: IBlockImage, other: IBlockImage) =>
 	one.of.every((of, i) => of === other.of[i]) &&
 	one.shade.every((shade, i) => shade === other.shade[i]);
 
-/** A placed block drawn; null for one there's none of here, made in a later version, say. */
-const imageOfLook = (
+const keyOf = ({ block, version, seed, size, isFlipped, sets }: TBlockLook) =>
+	`${block}/${version} ${seed} ${size} ${isFlipped} ${JSON.stringify(sets)}`;
+
+/** A block drawn here and now, however long that takes; null for one there's none of here. */
+export const drawLook = (
 	{ block, version, seed, size, isFlipped, sets }: TBlockLook,
 	time = 0,
 ): IBlockImage | null => {
 	const recipe = blockOf(block);
-	if (!recipe) {
-		return null;
+	return (
+		(recipe &&
+			drawBlock(
+				recipe,
+				{ seed, scale: size, isFlipped, version, sets: sets as TSets, time },
+				blockOf,
+			)) ??
+		null
+	);
+};
+
+/** The blocks that were built lately: large ones, so they're counted by their pixels. */
+const built = keepLately<string, IBlockImage>(8_000_000);
+/** Those being built elsewhere, and those that couldn't be, which aren't tried again. */
+const building = new Map<string, Promise<unknown>>();
+
+/** The image of a block that's built; null while someone else is at it (`buildBlocksWith()`). */
+const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
+	const key = keyOf(look);
+	const known = built.get(key);
+	if (known || building.has(key)) {
+		return known ?? null;
 	}
-	const look = `${block}/${version} ${seed} ${size} ${isFlipped} ${JSON.stringify(sets)}`;
-	const key = time === 0 || stills.get(look) ? look : `${look} at ${time}`;
+	const keep = (image: IBlockImage | null) => {
+		if (image) {
+			built.set(key, image, image.width * image.height);
+		}
+		return image;
+	};
+	const build = builderHere();
+	if (!build) {
+		return keep(drawLook(look));
+	}
+	const { block, version, seed, size, isFlipped, sets } = look;
+	building.set(
+		key,
+		build({ block, version, seed, size, isFlipped, sets }).then(
+			(image) => {
+				if (keep(image)) {
+					building.delete(key);
+					tellOfBuilt();
+				}
+			},
+			() => {},
+		),
+	);
+	return null;
+};
+
+/** A placed block drawn; null for one there's none of here, made in a later version, say. */
+const imageOfLook = (look: TBlockLook, time = 0): IBlockImage | null => {
+	if (blockOf(look.block)?.solid) {
+		// What's built stands still.
+		return imageOfBuilt(look);
+	}
+	const name = keyOf(look);
+	const isStill = time === 0 || stills.get(name);
+	const key = isStill ? name : `${name} at ${time}`;
 	const known = images.get(key);
 	if (known) {
 		images.delete(key);
 		images.set(key, known);
 		return known;
 	}
-	const made = drawBlock(
-		recipe,
-		{ seed, scale: size, isFlipped, version, sets: sets as TSets, time },
-		blockOf,
-	);
-	if (time !== 0 && !stills.has(look)) {
-		const first = imageOfLook({ block, version, seed, size, isFlipped, sets });
+	const made = drawLook(look, time);
+	if (!made) {
+		return null;
+	}
+	if (!isStill && !stills.has(name)) {
+		const first = imageOfLook(look);
 		if (stills.size > MOST_IMAGES * 10) {
 			stills.clear();
 		}
-		stills.set(look, first !== null && isSameImage(first, made));
+		stills.set(name, first !== null && isSameImage(first, made));
 	}
 	images.set(key, made);
 	if (images.size > MOST_IMAGES) {
@@ -74,4 +131,13 @@ export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null 
 		imagesOfPlaced.set(placed, images.set(time, image));
 	}
 	return image;
+};
+
+/** Waits until a placed block can be drawn, for what makes a file. */
+export const whenBuilt = async (placed: TBlockLook) => {
+	if (!imageOfPlaced(placed)) {
+		await building.get(keyOf(placed));
+		// Held on to by the block itself, so many large ones can't push each other out meanwhile.
+		imageOfPlaced(placed);
+	}
 };

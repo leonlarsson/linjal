@@ -2,14 +2,14 @@ import { parseColor } from "#/lib/color";
 
 import { base64Of, pngOf } from "../grain";
 
-import { blocksHere, loadBlocks } from "./blockLoader";
+import { blocksHere, loadBlocks, onBlocks } from "./blockLoader";
 import { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
 import { keepLately } from "./keep";
 import { baseOf, shareOfFrame } from "./layerStack";
 import { kindOf } from "./layers";
 import { lightingOf } from "./light";
 import type { IPaint, IPixelBox } from "./paint";
-import { hasBlocks, type TPixelLayer, type TPixels, tableOf } from "./schema";
+import { colorIdsOf, hasBlocks, type TPixelLayer, type TPixels, tableOf } from "./schema";
 
 export { type IDrawnPixels, NOTHING, newDrawnPixels } from "./drawn";
 
@@ -58,7 +58,10 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 	const lamps = pixels.layers.flatMap((layer) =>
 		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer) ?? []),
 	);
-	const light = lightingOf({ lights: [...pixels.lights, ...lamps], daylight: pixels.daylight });
+	const light = lightingOf(
+		{ lights: [...pixels.lights, ...lamps], daylight: pixels.daylight },
+		colorIdsOf(pixels).length,
+	);
 	const time = shareOfFrame(pixels, frameId);
 	const drawLayer = (layer: TPixelLayer, onto: IDrawnPixels) => {
 		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
@@ -103,7 +106,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 
 /** A picture ready to be put on a canvas or in a file: its pixels, and the colors they're places in. */
 export interface IPixelPicture extends IDrawnPixels {
-	/** Red, green and blue of each color's each shade. */
+	/** Red, green and blue of each color's each shade, then of the same in lamplight. */
 	table: Uint8Array;
 	/** Another picture that's in the same `at`, and the box in which this one differs from it. */
 	since?: { picture: IPixelPicture; box: IPixelBox };
@@ -171,7 +174,13 @@ export const rememberPicture = (pixels: TPixels, picture: IPixelPicture, frameId
 };
 
 /** A stroke's pictures while it's drawn, one a move, all in the same pixels: kept by nothing else. */
-const picturesInHand = new WeakMap<TPixels, { picture: IPixelPicture; frameId?: string }>();
+let picturesInHand = new WeakMap<TPixels, { picture: IPixelPicture; frameId?: string }>();
+
+// Those drawn without a block that's here now are to be drawn again.
+onBlocks(() => {
+	pictures.clear();
+	picturesInHand = new WeakMap();
+});
 
 export const showPicture = (pixels: TPixels, picture: IPixelPicture, frameId?: string) => {
 	picturesInHand.set(pixels, { picture, frameId });
@@ -184,9 +193,7 @@ export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
 	let picture = inHand && inHand.frameId === frameId ? inHand.picture : pictures.get(key);
 	if (!picture) {
 		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
-		if (blocksHere() || !hasBlocks(pixels)) {
-			rememberPicture(pixels, picture, frameId);
-		}
+		rememberPicture(pixels, picture, frameId);
 	}
 	return picture;
 };

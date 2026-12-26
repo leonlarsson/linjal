@@ -1,4 +1,4 @@
-import { drawBlock, type IBlockRecipe, type TSets, type TSetting } from "./block";
+import { type IBlockRecipe, sizeOfBlock, type TSets, type TSetting } from "./block";
 import { BLOCK_GROUPS, blockOf } from "./library";
 import { MATERIALS, type TMaterial } from "./ramps";
 import { colorOfText, heldOf, idleSettingsOf, PLAIN, settingsOf, versionsOf } from "./settings";
@@ -168,7 +168,7 @@ export const cardOfRecipe = (recipe: IBlockRecipe, group = "", version = PLAIN):
 		const words = [...new Set(`${tags} ${own ? (recipe.tags ?? "") : ""}`.split(" "))].filter(
 			(word) => word !== "",
 		);
-		const { width, height } = drawBlock(recipe, { version: id }, blockOf);
+		const { width, height } = sizeOfBlock(recipe, { version: id }, blockOf);
 		const made = own
 			? `${name}, a version of ${recipe.name.toLowerCase()}`
 			: `${name}${group ? `, from the group ${group}` : ""}`;

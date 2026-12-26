@@ -1,5 +1,6 @@
 import type { IBlockGroup, IBlockRecipe } from "./block";
 import { BUILDING } from "./blocks/building";
+import { BUILT } from "./blocks/built";
 import { CASTLE } from "./blocks/castle";
 import { CREATURES } from "./blocks/creatures";
 import { FOOD } from "./blocks/food";
@@ -20,6 +21,7 @@ export const BLOCK_GROUPS: readonly IBlockGroup[] = [
 	PLANTS,
 	ROCKS,
 	HOUSES,
+	BUILT,
 	BUILDING,
 	CASTLE,
 	HOME,

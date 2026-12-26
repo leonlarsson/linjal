@@ -1,8 +1,8 @@
 import type { IBlockImage, TSets } from "../block";
 import { blocksHere } from "../blockLoader";
-import type { IDrawnPixels } from "../drawn";
-import { clamp } from "../field";
-import type { TLight } from "../light";
+import { type IDrawnPixels, NOTHING } from "../drawn";
+import { clamp, ditherAt } from "../field";
+import { darknessOf, type TLight } from "../light";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
 import { SHADES } from "../ramps";
 import type { TBlockLayer, TPlacedBlock } from "../schema";
@@ -26,6 +26,28 @@ export const blockAt = (
 	return { image, left, top, right: left + image.width, bottom: top + image.height };
 };
 
+/** What of an image the block itself takes, without its shadow on the ground. */
+export const bodyOf = ({ of, width, height, darkens }: IBlockImage): IPixelBox => {
+	if (!darkens) {
+		return { left: 0, top: 0, right: width, bottom: height };
+	}
+	const box = { left: width, top: height, right: 0, bottom: 0 };
+	of.forEach((one, i) => {
+		if (one >= 0) {
+			const [x, y] = [i % width, Math.floor(i / width)];
+			box.left = Math.min(box.left, x);
+			box.right = Math.max(box.right, x + 1);
+			box.top = Math.min(box.top, y);
+			box.bottom = Math.max(box.bottom, y + 1);
+		}
+	});
+	return box;
+};
+
+/** Whether blocks can be drawn yet: until then nothing may take their picture in place of them. */
+export const areDrawable = (blocks: readonly TPlacedBlock[]) =>
+	blocks.every((placed) => blockAt(placed) !== null);
+
 /** Draws a block over what's there, or what of it is in a box. */
 const drawBlockInto = (
 	into: IDrawnPixels,
@@ -42,19 +64,31 @@ const drawBlockInto = (
 	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
 		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
 			const i = (y - top) * image.width + x - left;
+			const to = y * into.width + x;
 			const of = image.of[i];
 			if (of < 0) {
+				const darker = image.darkens?.[i] ?? 0;
+				if (darker > 0 && into.at[to] !== NOTHING) {
+					// Down its own ramp, in dots where the shadow is soft.
+					into.at[to] -= Math.min(Math.round(darker + ditherAt(x, y) - 0.5), into.at[to] % SHADES);
+				}
 				continue;
 			}
 			const shade = image.shade[i];
-			const value = image.glows[i] ? shade : light(x, y, shade, image.nx[i], image.ny[i]);
-			into.at[y * into.width + x] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
+			into.at[to] = image.glows[i]
+				? of * SHADES + clamp(Math.round(shade), 0, SHADES - 1)
+				: light(x, y, of, shade, image.nx[i], image.ny[i], placed, image.lit?.[i]);
 		}
 	}
 };
 
 /** Blocks as painted pixels, from the back, as they stand at a moment. */
-export const paintBlocksInto = (paint: IPaint, blocks: readonly TPlacedBlock[], time = 0) => {
+export const paintBlocksInto = (
+	paint: IPaint,
+	blocks: readonly TPlacedBlock[],
+	{ time = 0, daylight }: { time?: number; daylight: number },
+) => {
+	const dark = darknessOf(daylight);
 	const { width, height } = paint;
 	for (const placed of blocks) {
 		const found = blockAt(placed, time);
@@ -65,10 +99,18 @@ export const paintBlocksInto = (paint: IPaint, blocks: readonly TPlacedBlock[], 
 		for (let i = 0; i < image.of.length; i++) {
 			const x = left + (i % image.width);
 			const y = top + Math.floor(i / image.width);
-			if (image.of[i] >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
-				const to = y * width + x;
+			const to = y * width + x;
+			if (x < 0 || y < 0 || x >= width || y >= height) {
+				continue;
+			}
+			if (image.of[i] < 0) {
+				const darker = Math.round((image.darkens?.[i] ?? 0) * SHADE_PARTS);
+				if (darker > 0 && paint.of[to] >= 0) {
+					paint.shade[to] = Math.max(paint.shade[to] - darker, -128);
+				}
+			} else {
 				paint.of[to] = image.of[i];
-				paint.shade[to] = Math.round(image.shade[i] * SHADE_PARTS);
+				paint.shade[to] = Math.round((image.shade[i] + (image.lit?.[i] ?? 0) * dark) * SHADE_PARTS);
 				paint.nx[to] = Math.round(image.nx[i] * FACING_PARTS);
 				paint.ny[to] = Math.round(image.ny[i] * FACING_PARTS);
 				paint.isFixed[to] = image.glows[i];
@@ -84,7 +126,9 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 			drawBlockInto(into, placed, time, light, box);
 		}
 	},
-	paintInto: ({ blocks }, { paint, time }) => paintBlocksInto(paint, blocks, time),
+	paintInto: ({ blocks }, { paint, pixels, time }) =>
+		paintBlocksInto(paint, blocks, { time, daylight: pixels.daylight }),
+	isComing: ({ blocks }) => !areDrawable(blocks),
 	isEmpty: ({ blocks }) => blocks.length === 0,
 	problemsIn: (_, { blocks }) =>
 		blocks.flatMap(({ id, block, version, sets }) =>
@@ -104,6 +148,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 				reach,
 				strength: 1,
 				isHidden: false,
+				...(found?.image.lit && { of: placed }),
 			}));
 		}),
 	moved: (layer, across, down) => ({

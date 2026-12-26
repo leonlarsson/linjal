@@ -317,13 +317,16 @@ export const settingsOf = (
 		setting.kind === "choice" &&
 		setting.choices.some(({ sets = {} }) => Object.keys(sets).some((id) => names.has(id)));
 	let brought: IBrought = { changed: {}, asBefore: {} };
-	return allSettingsOf(recipe)
-		.filter((setting) => names.has(setting.id) || bringsAny(setting))
-		.map((setting) => {
-			const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
-			brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
-			return from === setting.starts ? setting : ({ ...setting, starts: from } as TSetting);
-		});
+	return (
+		allSettingsOf(recipe)
+			// What's built is made by code, which goes by all it lists.
+			.filter((setting) => recipe.solid || names.has(setting.id) || bringsAny(setting))
+			.map((setting) => {
+				const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
+				brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
+				return from === setting.starts ? setting : ({ ...setting, starts: from } as TSetting);
+			})
+	);
 };
 
 /** The versions a block comes in, the recipe itself first, under its own name; none when there's only that. */
@@ -368,6 +371,9 @@ export const valuesOf = (
 
 /** The settings that do nothing until another is changed: a tablecloth's color while there's no cloth. */
 export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSets = {}) => {
+	if (recipe.solid) {
+		return new Set<string>();
+	}
 	const made = inVersion(recipe, version);
 	const values = valuesOf(made, sets, seededRandom(stirred(1)), 1);
 	const busy = new Set<string>();

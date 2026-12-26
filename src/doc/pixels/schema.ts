@@ -292,10 +292,28 @@ export const colorsOf = (pixels: TPixels) => {
 	);
 };
 
-/** The same as one row of red, green and blue, as pixels are colored from it. */
-export const tableOf = (pixels: TPixels) =>
-	Uint8Array.from(
-		colorsOf(pixels).flatMap((ramp) =>
-			Array.from({ length: SHADES }, (_, i) => ramp[i] ?? [0, 0, 0]).flat(),
-		),
+/** How much of a lamp's own color what it lights takes. */
+const WARMTH = 0.42;
+
+/**
+ * The same as one row of red, green and blue, as pixels are colored from it: every color's shades, then
+ * all of them again as a lamp has them. A palette that's a handful of colors stays those, lit or not.
+ */
+export const tableOf = (pixels: TPixels) => {
+	const ramps = colorsOf(pixels).map((ramp) =>
+		Array.from({ length: SHADES }, (_, i): TColor => ramp[i] ?? [0, 0, 0]),
 	);
+	const palette = paletteOf(pixels);
+	const isHandful = "shades" in palette || Array.isArray(palette.ramps);
+	const lamp = ramps[MATERIALS.indexOf("light")];
+	const inLamplight = ramps.map((ramp, at) =>
+		isHandful || at >= MATERIALS.length
+			? ramp
+			: ramp.map((color, i) =>
+					color.map((part, k) =>
+						Math.round(part + ((lamp?.[Math.max(i - 1, 0)]?.[k] ?? part) - part) * WARMTH),
+					),
+				),
+	);
+	return Uint8Array.from([...ramps, ...inLamplight].flat(2));
+};

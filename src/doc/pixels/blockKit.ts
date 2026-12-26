@@ -6,7 +6,7 @@ export type { IBlockImage, IBlockRecipe, TSets, TSetting } from "./block";
 export { COLORS, cardOf, colorInWords, nameOfVersion, versionOfName } from "./cards";
 export { problemsOfUse } from "./checkBlock";
 export { BLOCK_GROUPS, blockOf } from "./library";
-export { imageOfPlaced, type TBlockLook } from "./placed";
+export { drawLook, imageOfPlaced, type TBlockLook, whenBuilt } from "./placed";
 export {
 	colorOfText,
 	heldOf,

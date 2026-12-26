@@ -65,6 +65,10 @@ type TLamp = [x: number, y: number, reach: number, strength?: number];
 
 interface ISceneParts {
 	daylight: number;
+	/** How large it is, in its pixels; 320 × 180 unless given. */
+	size?: TSpot;
+	/** How strong the sun is, or the moon: 1 unless given. */
+	sunStrength?: number;
 	/** How many frames it has: with a few, what burns flickers. */
 	frameCount?: number;
 	paletteId?: string;
@@ -75,6 +79,8 @@ interface ISceneParts {
 }
 
 const sceneOf = ({
+	size: [width, height] = [WIDTH, HEIGHT],
+	sunStrength = 1,
 	daylight,
 	frameCount = 1,
 	paletteId,
@@ -82,7 +88,7 @@ const sceneOf = ({
 	lamps = [],
 	layers,
 }: ISceneParts): TPixels => {
-	const empty = newPixels(WIDTH, HEIGHT);
+	const empty = newPixels(width, height);
 	const frameId = empty.frames[0].id;
 	const colorIds = colorIdsOf(empty);
 	return {
@@ -94,7 +100,11 @@ const sceneOf = ({
 		daylight,
 		paletteId: paletteId ?? empty.paletteId,
 		lights: [
-			...empty.lights.map((light) => (sun ? { ...light, x: sun[0], y: sun[1] } : light)),
+			...empty.lights.map((light) => ({
+				...light,
+				strength: sunStrength,
+				...(sun && { x: sun[0], y: sun[1] }),
+			})),
 			...lamps.map(([x, y, reach, strength = 1], i) =>
 				PixelLightSchema.parse({ id: `lamp-${i + 1}`, kind: "lamp", x, y, reach, strength }),
 			),
@@ -117,7 +127,7 @@ const sceneOf = ({
 					}),
 				};
 			}
-			const paint = newPaint(WIDTH, HEIGHT);
+			const paint = newPaint(width, height);
 			for (const [id, from, to, options] of layer.paint) {
 				const tool = toolOf(id);
 				if (tool) {
@@ -196,6 +206,99 @@ const village = () =>
 					["rose-bush", 258, 174],
 					["wildflowers", 206, 176],
 					["bush", 304, 176],
+				],
+			},
+		],
+	});
+
+/** A line of strokes from place to place, as a road winds. */
+const winding = (tool: string, places: readonly TSpot[], options: Partial<IToolOptions>): TStep[] =>
+	places.slice(1).map((to, i) => [tool, places[i] as TSpot, to, options]);
+
+const winterNight = () =>
+	sceneOf({
+		size: [720, 405],
+		daylight: 0.3,
+		sun: [1100, -900],
+		sunStrength: 0.8,
+		paletteId: "winter-night",
+		layers: [
+			{
+				name: "Ground",
+				paint: [
+					["rectangle", [0, 0], [719, 404], { of: "metal", shade: 5 }],
+					...(
+						[
+							[70, 60, 120],
+							[250, 24, 90],
+							[560, 150, 110],
+							[470, 340, 120],
+							[60, 250, 90],
+							[330, 330, 80],
+						] as const
+					).map(
+						([x, y, size]): TStep => [
+							"soft",
+							[x, y],
+							[x + 60, y + 24],
+							{ of: "metal", shade: 4, size, hardness: 0 },
+						],
+					),
+					...winding(
+						"soft",
+						[
+							[-20, 352],
+							[70, 336],
+							[150, 312],
+							[250, 334],
+							[350, 366],
+							[460, 344],
+							[560, 290],
+							[630, 210],
+							[664, 130],
+							[740, 60],
+						],
+						{ of: "earth", shade: 4, size: 44, hardness: 0.5 },
+					),
+					...winding(
+						"spray",
+						[
+							[0, 340],
+							[150, 306],
+							[350, 360],
+							[560, 284],
+							[660, 130],
+							[720, 70],
+						],
+						{ of: "earth", shade: 2, size: 36, hardness: 0.2 },
+					),
+				],
+			},
+			{
+				name: "Village",
+				blocks: [
+					["tall-fir", 44, 82, { sets: { snow: true } }],
+					["tall-fir", 92, 66, { sets: { snow: true } }],
+					["tall-fir", 12, 122, { sets: { snow: true } }],
+					["timber-house", 176, 112, { sets: { snow: true, roofing: "straw", roof: "sand" } }],
+					["timber-house", 560, 120, { sets: { snow: true, side: "left", hasDormer: true } }],
+					["tall-fir", 488, 84, { sets: { snow: true } }],
+					["tall-fir", 708, 176, { sets: { snow: true } }],
+					[
+						"timber-house",
+						72,
+						226,
+						{ sets: { snow: true, side: "left", roofing: "tiles", roof: "brick" } },
+					],
+					["great-church", 350, 266, { sets: { snow: true } }],
+					["old-tree/bare", 676, 262, { sets: { snow: true } }],
+					["smithy", 664, 330, { sets: { snow: true, side: "left" } }],
+					["tall-fir", 18, 312, { sets: { snow: true } }],
+					["old-tree/bare", 132, 392, { sets: { snow: true } }],
+					["outcrop", 250, 398, { sets: { snow: true, size: 30 } }],
+					["tall-fir", 54, 402, { sets: { snow: true } }],
+					["timber-house/inn", 548, 390, { sets: { snow: true } }],
+					["tall-fir", 706, 404, { sets: { snow: true } }],
 				],
 			},
 		],
@@ -363,6 +466,12 @@ const dungeon = () =>
 	});
 
 export const PIXEL_SCENES: readonly IPixelScene[] = [
+	{
+		id: "winter-night",
+		name: "Winter night",
+		tags: "village church snow medieval isometric above gothic",
+		make: winterNight,
+	},
 	{ id: "village", name: "Village", tags: "houses day windmill church", make: village },
 	{ id: "camp", name: "Camp at night", tags: "tent fire dark stars forest", make: camp },
 	{ id: "room", name: "Evening room", tags: "home inside sofa fireplace lamp", make: room },
@@ -371,9 +480,11 @@ export const PIXEL_SCENES: readonly IPixelScene[] = [
 
 /** A scene as a document of its own. */
 export const docOfScene = ({ name, make }: IPixelScene): TDoc => {
-	const [maxX, maxY] = [WIDTH * PIXEL_SIZE, HEIGHT * PIXEL_SIZE];
-	const doc = newDoc({ name, width: maxX, height: maxY });
 	const pixels = make();
+	// A large one has smaller pixels, so it's as large on the page.
+	const pixelSize = pixels.width > WIDTH ? PIXEL_SIZE / 2 : PIXEL_SIZE;
+	const [maxX, maxY] = [pixels.width * pixelSize, pixels.height * pixelSize];
+	const doc = newDoc({ name, width: maxX, height: maxY });
 	const seconds = pixels.frames.reduce((sum, frame) => sum + frame.seconds, 0);
 	return {
 		...doc,

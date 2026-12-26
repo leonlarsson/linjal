@@ -33,6 +33,7 @@ import { fitArtboard, spaceGesture, zoomAt } from "#/editor/view";
 import { useLook } from "#/lib/look";
 import { IDENTITY, type TMatrix, type TVec } from "#/lib/math";
 
+import { buildBlocksAway } from "./builtBlocks";
 import {
 	drawDisplayList,
 	type IRect,
@@ -513,7 +514,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			lastBuilt = null;
 			schedule();
 		});
+		const stopBuilding = buildBlocksAway();
 		return () => {
+			stopBuilding();
 			observer.disconnect();
 			element.removeEventListener("wheel", onWheel);
 			unsubscribe();

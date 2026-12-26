@@ -74,10 +74,9 @@ const drawPaint = (
 				continue;
 			}
 			const shade = paint.shade[i] / SHADE_PARTS;
-			const value = paint.isFixed[i]
-				? shade
-				: light(x, y, shade, paint.nx[i] / FACING_PARTS, paint.ny[i] / FACING_PARTS);
-			into.at[i] = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
+			into.at[i] = paint.isFixed[i]
+				? of * SHADES + clamp(Math.round(shade), 0, SHADES - 1)
+				: light(x, y, of, shade, paint.nx[i] / FACING_PARTS, paint.ny[i] / FACING_PARTS);
 		}
 	}
 };

@@ -1,6 +1,7 @@
-import { useRef } from "react";
+import { useRef, useSyncExternalStore } from "react";
 
 import type { TBlockLook } from "#/doc/pixels/blockKit";
+import { onBlocks } from "#/doc/pixels/blockLoader";
 import type { TPixels } from "#/doc/pixels/schema";
 
 import { useIsNear } from "../useIsNear";
@@ -20,7 +21,8 @@ interface IBlockPictureProps {
 export const BlockPicture = ({ look, pixels, room = 64 }: IBlockPictureProps) => {
 	const box = useRef<HTMLSpanElement>(null);
 	const isNear = useIsNear(box);
-	const picture = isNear ? pictureOfBlock(look, pixels) : null;
+	const find = () => (isNear ? pictureOfBlock(look, pixels) : null);
+	const picture = useSyncExternalStore(onBlocks, find, () => null);
 	const longest = picture ? Math.max(picture.width, picture.height) : 1;
 	const scale = longest <= room ? Math.min(Math.floor(room / longest), 4) : room / longest;
 	return (

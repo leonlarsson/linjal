@@ -46,7 +46,9 @@ export const whyNoMerge = ({ layers }: TPixels, layer: TPixelLayer): string | nu
 						? "Merge the layers clipped to it first"
 						: below.clipsToBelow && !layer.clipsToBelow
 							? "The layer below is clipped"
-							: null;
+							: [layer, below].some((one) => kindOf(one)?.isComing?.(one))
+								? "Its blocks are still being built"
+								: null;
 };
 
 const isSamePaint = (one: IPaint, other: IPaint) =>
@@ -63,11 +65,8 @@ export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => 
 	const { width, height, frames } = pixels;
 	const ids = colorIdsOf(pixels);
 	const isCut = layer.clipsToBelow && !below.clipsToBelow;
-	const paintedIn = (one: TPixelLayer, frameId: string) => {
-		const paint = newPaint(width, height);
+	const paintOn = (paint: IPaint, one: TPixelLayer, frameId: string) =>
 		kindOf(one)?.paintInto(one, { paint, pixels, frameId, time: shareOfFrame(pixels, frameId) });
-		return paint;
-	};
 	const hasOwn = (frameId: string) =>
 		[layer, below].some(
 			(one) => isPaintLayer(one) && one.sheets.some((sheet) => sheet.frameId === frameId),
@@ -75,17 +74,16 @@ export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => 
 	const sheets: TPaintLayer["sheets"] = [];
 	let last: IPaint | null = null;
 	for (const { id: frameId } of frames) {
-		const paint = paintedIn(below, frameId);
-		const over = paintedIn(layer, frameId);
-		for (let i = 0; i < over.of.length; i++) {
-			if (over.of[i] >= 0 && (!isCut || paint.of[i] >= 0)) {
-				paint.of[i] = over.of[i];
-				paint.shade[i] = over.shade[i];
-				paint.nx[i] = over.nx[i];
-				paint.ny[i] = over.ny[i];
-				paint.isFixed[i] = over.isFixed[i];
+		const paint = newPaint(width, height);
+		paintOn(paint, below, frameId);
+		const under = isCut ? paint.of.slice() : null;
+		// Onto what's there, not beside it: a block darkens the ground it stands on.
+		paintOn(paint, layer, frameId);
+		under?.forEach((of, i) => {
+			if (of < 0) {
+				paint.of[i] = of;
 			}
-		}
+		});
 		// One that flickers has a drawing where it changed, and the rest hold the one before.
 		if (!last || hasOwn(frameId) || !isSamePaint(last, paint)) {
 			sheets.push({ frameId, paint: packedPaint(paint, ids) });

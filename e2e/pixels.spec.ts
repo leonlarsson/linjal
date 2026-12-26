@@ -246,6 +246,25 @@ test("a block is placed from the browser, then picked, moved and changed", async
 	expect(await blocks()).toHaveLength(1);
 });
 
+test("a building turns up in the picture once it's made", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Chapel");
+	await browser.getByRole("button", { name: "Chapel", exact: true }).click();
+	await drag(page, [
+		[640, 600],
+		[642, 600],
+	]);
+	/** How many pixels of the picture have something on them. */
+	const filled = () =>
+		page.evaluate(async () => {
+			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const pixels = globalThis.__editorStore.getState().doc.shapes[0]?.pixels;
+			return pixels ? pictureOf(pixels).at.filter((place: number) => place < 0xffff).length : 0;
+		});
+	await expect.poll(filled).toBeGreaterThan(5000);
+});
+
 test("selected pixels move over the rest, are copied, and undo takes them back", async ({
 	page,
 }) => {
