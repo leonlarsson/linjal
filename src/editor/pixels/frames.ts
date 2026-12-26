@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { newId } from "#/doc/ids";
 import { withFullTurn } from "#/doc/pixels/blockFrames";
 import { blocksHere } from "#/doc/pixels/blockLoader";
+import { withClipsKept } from "#/doc/pixels/clips";
 import {
 	loopFor,
 	spansOf,
@@ -104,7 +105,8 @@ export const addFrame = (isEmpty = false) => {
 	if (layer) {
 		pixelOptions().set({ layerId: layer.id });
 	}
-	changeFrames(shape, next, frameId);
+	const copy = { id: frameId, of: frameInHand(pixels) };
+	changeFrames(shape, withClipsKept(next, { copy }), frameId);
 	if (!inHand) {
 		editor().select({ shapeIds: [shape.id] });
 	}
@@ -162,7 +164,7 @@ export const removeFrame = () => {
 		return;
 	}
 	const at = frames.findIndex(({ id }) => picked.has(id));
-	changeFrames(shape, withFrames(shape.pixels, kept), kept[Math.max(at - 1, 0)].id);
+	changeFrames(shape, withClipsKept(withFrames(shape.pixels, kept)), kept[Math.max(at - 1, 0)].id);
 };
 
 /** Moves a frame to another place in the row. */
@@ -174,7 +176,8 @@ export const moveFrame = (frameId: string, to: number) => {
 	}
 	const frames = shape.pixels.frames.filter(({ id }) => id !== frameId);
 	frames.splice(to, 0, frame);
-	changeFrames(shape, withFrames(shape.pixels, frames), frameId);
+	const next = withClipsKept(withFrames(shape.pixels, frames), { movedId: frameId });
+	changeFrames(shape, next, frameId);
 };
 
 /** How long a frame shows, and those picked with it; of all of them, when `isAll`. */

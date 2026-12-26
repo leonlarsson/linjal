@@ -69,11 +69,24 @@
 	color: var(--text);
 }
 
+.frame[data-outside] {
+	opacity: 0.45;
+}
+
 .frame[data-dragged] {
 	opacity: 0.6;
 }
 
+.name {
+	display: flex;
+	width: 130px;
+}
+
 .number {
+	max-width: 116px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	line-height: 14px;
 }
 

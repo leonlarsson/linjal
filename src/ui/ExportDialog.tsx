@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { hasScreenFinish } from "#/doc/finishSettings";
+import { clipTimesOf } from "#/doc/pixels/clips";
 import { pixelSizeIn } from "#/doc/pixels/shape";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -70,6 +71,9 @@ const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
 
 /** A frame rate as it's shown: a GIF's 33⅓ is "33.3". */
 const rateLabel = (rate: number) => String(Math.round(rate * 10) / 10);
+
+/** Whether two moments are one: they come from sums of frames' lengths. */
+const isSoon = (a: number, b: number) => Math.abs(a - b) < 1e-3;
 
 /** The longest side of the preview, in px. */
 const PREVIEW_SIZE = 340;
@@ -277,6 +281,10 @@ export const ExportDocDialog = ({
 		[whole, format.isAnimated],
 	);
 	const { start, end } = partOf(wantedPart, duration);
+	const clips = useMemo(() => clipTimesOf(whole), [whole]);
+	const clipShown =
+		clips.find((one) => isSoon(one.start, start) && isSoon(one.end, end))?.id ??
+		(start === 0 && end === duration ? "whole" : "part");
 	const partCloses = useMemo(
 		() => closes || closesOnItself(whole, spanOf(whole, { start, end })),
 		[closes, whole, start, end],
@@ -583,6 +591,31 @@ export const ExportDocDialog = ({
 										}))}
 										onChange={setSpeedText}
 										hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
+									/>
+								)}
+
+								{format.isAnimated && clips.length > 0 && (
+									<SelectField
+										label="Animation"
+										value={clipShown}
+										options={[
+											...(clipShown === "part"
+												? [{ value: "part", label: "A part of its own" }]
+												: []),
+											{ value: "whole", label: "Whole strip" },
+											...clips.map(({ id, name }) => ({ value: id, label: name })),
+										]}
+										onChange={(id) => {
+											const clip = clips.find((one) => one.id === id);
+											setWantedPart({
+												start: clip?.start ?? 0,
+												end: clip?.end ?? duration,
+												last: "end",
+											});
+											// Each was drawn to go round by itself, whatever comes after it in the strip.
+											setPickedPlayback(clip ? "loop" : undefined);
+										}}
+										hint="One of the animations named in the frame strip, or all of its frames."
 									/>
 								)}
 

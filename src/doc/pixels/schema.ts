@@ -70,6 +70,14 @@ export const PixelFrameSchema = z.looseObject({
 });
 export type TPixelFrame = z.output<typeof PixelFrameSchema>;
 
+/** Some of the frames with a name of their own, "Walk", to play and export alone: a run of them (`clips.ts`). */
+export const FrameClipSchema = z.looseObject({
+	id: IdSchema,
+	name: z.string().max(80).default("Animation"),
+	frameIds: z.array(IdSchema).max(1024),
+});
+export type TFrameClip = z.output<typeof FrameClipSchema>;
+
 /**
  * A box of painted pixels. `looks` are the different ones there are in it: what each is of (a place
  * in `colors`), how light it is in eighths of a shade, which way it faces in eighths to the
@@ -213,6 +221,7 @@ export const PixelsSchema = z.looseObject({
 	daylight: z.number().min(0).max(1).default(0.9),
 	/** One after another in time (`frames.ts`); a still picture has one. */
 	frames: z.array(PixelFrameSchema).min(1).max(1024),
+	clips: z.array(FrameClipSchema).max(256).default([]),
 	layers: z.array(z.union([PaintLayerSchema, BlockLayerSchema, LaterLayerSchema])).max(256),
 });
 export type TPixels = z.output<typeof PixelsSchema>;
@@ -292,6 +301,7 @@ export const newPixels = (width: number, height: number): TPixels => {
 		],
 		daylight: 0.9,
 		frames: [frame],
+		clips: [],
 		layers: [newPaintLayer("Layer 1", frame.id)],
 	};
 };

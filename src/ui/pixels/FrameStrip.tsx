@@ -4,6 +4,14 @@ import { pictureOf } from "#/doc/pixels/draw";
 import { hasOwnSheet } from "#/doc/pixels/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import {
+	addClip,
+	clipInHand,
+	pickClip,
+	removeClip,
+	renameClip,
+	useClipInHand,
+} from "#/editor/pixels/clips";
+import {
 	addFrame,
 	goToFrame,
 	moveFrame,
@@ -22,7 +30,20 @@ import {
 import { layerInHand } from "#/editor/pixels/pictures";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
-import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
+import {
+	IconButton,
+	InlineNumber,
+	InlineText,
+	LabeledSwitch,
+	Menu,
+	MenuGroupLabel,
+	MenuItem,
+	MenuPopup,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
+	MenuTrigger,
+} from "../kit";
 import { useIsNear } from "../useIsNear";
 
 import { FramePreview } from "./FramePreview";
@@ -59,6 +80,7 @@ export const FrameStrip = () => {
 	const onion = useOnionSkin();
 	const row = useRef<HTMLDivElement>(null);
 	const [dragged, setDragged] = useState<{ id: string; to: number } | null>(null);
+	const clipId = useClipInHand((s) => s.clipId);
 	const pickedIds = usePickedFrames((s) => s.ids);
 	const { frames } = pixels;
 	useEffect(() => {
@@ -72,6 +94,9 @@ export const FrameStrip = () => {
 	const at = frames.findIndex(({ id }) => id === shown);
 	const picked = new Set(pickedFramesOf(pixels, shown, pickedIds));
 	const isMany = picked.size > 1;
+	const clip = clipInHand(pixels, clipId);
+	const inClip = clip && new Set(clip.frameIds);
+	const startsClip = new Map(pixels.clips.map(({ frameIds, name }) => [frameIds[0], name]));
 	const layer = layerInHand(pixels, layerId);
 	const paintLayer = layer && isPaintLayer(layer) ? layer : null;
 	const isOwn = paintLayer !== null && hasOwnSheet(paintLayer, shown);
@@ -119,13 +144,59 @@ export const FrameStrip = () => {
 	}
 	return (
 		<section className={styles.strip} aria-label="Frames">
-			<FramePreview pixels={pixels} shown={shown} />
+			<FramePreview pixels={pixels} shown={shown} clipId={clip?.id} />
 
 			<div className={styles.bar}>
 				<span className={styles.count}>
 					Frame {at + 1} of {frames.length}
 					{picked.size > 1 && ` · ${picked.size} picked`}
 				</span>
+
+				<Menu>
+					<MenuTrigger label="Animation">{clip?.name ?? "Whole strip"}</MenuTrigger>
+
+					<MenuPopup>
+						<MenuRadioGroup
+							value={clip?.id ?? ""}
+							onValueChange={(id) => pickClip(shape, id || null)}
+						>
+							<MenuRadioItem value="" label="Whole strip" />
+
+							{pixels.clips.map(({ id, name }) => (
+								<MenuRadioItem key={id} value={id} label={name} />
+							))}
+						</MenuRadioGroup>
+
+						<MenuSeparator />
+
+						<MenuGroupLabel>Some of the frames, with a name</MenuGroupLabel>
+
+						<MenuItem
+							icon="plus"
+							label={isMany ? "New from picked frames" : "New from this frame"}
+							description="Shift+click a frame first to pick a run of them."
+							onClick={() => addClip(shape)}
+						/>
+
+						<MenuItem
+							icon="trash"
+							label="Remove name"
+							description="The frames stay."
+							disabled={!clip}
+							onClick={() => clip && removeClip(shape, clip.id)}
+						/>
+					</MenuPopup>
+				</Menu>
+
+				{clip && (
+					<div className={styles.name}>
+						<InlineText
+							label="Name"
+							value={clip.name}
+							onChange={(name) => renameClip(shape, clip.id, name.trim() || clip.name)}
+						/>
+					</div>
+				)}
 
 				<IconButton
 					icon="copy"
@@ -213,6 +284,7 @@ export const FrameStrip = () => {
 							className={styles.frame}
 							data-frame={id}
 							data-dragged={dragged?.id === id || undefined}
+							data-outside={(inClip && !inClip.has(id)) || undefined}
 							data-picked={picked.has(id) || undefined}
 							aria-label={
 								picked.has(id) && id !== shown ? `Frame ${number}, picked` : `Frame ${number}`
@@ -229,7 +301,11 @@ export const FrameStrip = () => {
 						>
 							<FramePicture pixels={pixels} frameId={id} />
 
-							<span className={styles.number}>{number}</span>
+							<span className={styles.number}>
+								{number}
+
+								{startsClip.has(id) && ` · ${startsClip.get(id)}`}
+							</span>
 						</button>
 					);
 				})}

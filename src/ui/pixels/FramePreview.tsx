@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
+import { framesOfClip } from "#/doc/pixels/clips";
 import { pictureOf } from "#/doc/pixels/draw";
-import type { TPixels } from "#/doc/pixels/schema";
+import type { TPixelFrame, TPixels } from "#/doc/pixels/schema";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import { IconButton } from "../kit";
@@ -13,7 +14,7 @@ const ROOM = { width: 112, height: 76 };
 const FINER = 2;
 
 /** The frame that shows so many seconds in, going round. */
-const frameAfter = ({ frames }: TPixels, seconds: number) => {
+const frameAfter = (frames: readonly TPixelFrame[], seconds: number) => {
 	const total = frames.reduce((sum, frame) => sum + frame.seconds, 0);
 	let left = total > 0 ? seconds % total : 0;
 	for (const { id, seconds: long } of frames) {
@@ -25,11 +26,18 @@ const frameAfter = ({ frames }: TPixels, seconds: number) => {
 	return frames[0].id;
 };
 
+interface IFramePreviewProps {
+	pixels: TPixels;
+	shown: string;
+	/** The clip that plays alone; without one all the frames do. */
+	clipId?: string;
+}
+
 /**
  * The frames playing, small, while one of them is drawn on: the playhead stays where it is. Still, it
  * shows the frame that's drawn on.
  */
-export const FramePreview = ({ pixels, shown }: { pixels: TPixels; shown: string }) => {
+export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [isPlaying, setPlaying] = useState(false);
 	const { width, height } = pixels;
@@ -65,7 +73,10 @@ export const FramePreview = ({ pixels, shown }: { pixels: TPixels; shown: string
 		let lastOf: TPixels | null = null;
 		let request = 0;
 		const step = () => {
-			const id = frameAfter(latest.current, (performance.now() - began) / 1000);
+			const { clips, frames } = latest.current;
+			const clip = clips.find((one) => one.id === clipId);
+			const played = clip ? framesOfClip(latest.current, clip) : frames;
+			const id = frameAfter(played, (performance.now() - began) / 1000);
 			if (id !== last || lastOf !== latest.current) {
 				draw(latest.current, id);
 				last = id;
@@ -75,7 +86,7 @@ export const FramePreview = ({ pixels, shown }: { pixels: TPixels; shown: string
 		};
 		step();
 		return () => cancelAnimationFrame(request);
-	}, [isPlaying, still, shownStill, width, wide, tall]);
+	}, [isPlaying, still, shownStill, clipId, width, wide, tall]);
 	return (
 		<div className={styles.preview}>
 			<div className={styles.previewPicture}>
@@ -90,7 +101,11 @@ export const FramePreview = ({ pixels, shown }: { pixels: TPixels; shown: string
 			<IconButton
 				icon={isPlaying ? "pause" : "play"}
 				label={isPlaying ? "Pause preview" : "Play preview"}
-				about="Plays the frames here while you go on drawing."
+				about={
+					clipId
+						? "Plays this animation's frames here while you go on drawing."
+						: "Plays the frames here while you go on drawing."
+				}
 				size="sm"
 				onClick={() => setPlaying(!isPlaying)}
 			/>

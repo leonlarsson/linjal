@@ -1171,3 +1171,39 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 	await page.getByRole("button", { name: "Delete picked frames" }).click();
 	await expect.poll(async () => (await painted()).length).toBe(1);
 });
+
+test("some of the frames are named, stay named as they change, and are exported alone", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await drag(page, [
+		[200, 200],
+		[300, 200],
+	]);
+	for (let i = 0; i < 3; i++) {
+		await page.keyboard.press("Alt+n");
+	}
+	const clips = () =>
+		read(page, (s) => s.doc.shapes[0].pixels?.clips.map((one) => [one.name, one.frameIds.length]));
+	await page.getByRole("button", { name: "Frame 3" }).click();
+	await page.getByRole("button", { name: "Frame 4" }).click({ modifiers: ["Shift"] });
+	await page.getByRole("button", { name: "Animation", exact: true }).click();
+	await page.getByRole("menuitem", { name: /New from picked frames/ }).click();
+	const name = page.getByRole("textbox", { name: "Name", exact: true });
+	await name.fill("Walk");
+	await name.press("Enter");
+	expect(await clips()).toEqual([["Walk", 2]]);
+
+	// A copy of one of its frames is one of its own.
+	await page.getByRole("button", { name: "Frame 3" }).click();
+	await page.keyboard.press("Alt+n");
+	expect(await clips()).toEqual([["Walk", 3]]);
+
+	await page.getByRole("button", { name: "Export" }).first().click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("tab", { name: "Sprite sheet" }).click();
+	await dialog.getByRole("combobox", { name: "Animation" }).click();
+	await page.getByRole("option", { name: "Walk" }).click();
+	await expect(dialog.getByRole("textbox", { name: "From" })).toHaveValue("0.25");
+	await expect(dialog.getByText(/^3 frames/).first()).toBeVisible();
+});
