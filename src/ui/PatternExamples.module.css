@@ -37,7 +37,7 @@
 	flex: none;
 	margin: 0;
 	color: var(--text);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 600;
 }
 
@@ -45,7 +45,7 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

@@ -14,7 +14,7 @@
 .note {
 	margin: 0;
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 1.5;
 }
 
@@ -30,7 +30,7 @@
 	border-radius: var(--radius-sm);
 	background: var(--surface-sunken);
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	overflow-wrap: anywhere;
 	user-select: all;
 }
@@ -44,7 +44,7 @@
 .heading {
 	margin: 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 600;
 }
 
@@ -78,7 +78,7 @@
 .rowTitle {
 	overflow: hidden;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -86,7 +86,7 @@
 .rowMeta {
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

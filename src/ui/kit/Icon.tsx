@@ -53,6 +53,7 @@ import {
 	Image,
 	Info,
 	Keyboard,
+	Lamp,
 	Layers,
 	LayersArrowDown,
 	LayersArrowUp,
@@ -69,11 +70,13 @@ import {
 	Menu,
 	Merge,
 	Minus,
+	Mountain,
 	MousePointer,
 	MousePointer2,
 	Move,
 	MoveHorizontal,
 	PaintBucket,
+	Paintbrush,
 	Palette,
 	PanelBottom,
 	PanelRight,
@@ -88,6 +91,7 @@ import {
 	Redo2,
 	RefreshCcw,
 	Repeat,
+	Replace,
 	RotateCcw,
 	RotateCw,
 	Save,
@@ -107,6 +111,7 @@ import {
 	Sprout,
 	Square,
 	SquareAxisDashedVertical,
+	SquareDashed,
 	SquaresExclude,
 	SquaresIntersect,
 	SquaresSubtract,
@@ -131,6 +136,10 @@ import {
 	Zap,
 	ZoomIn,
 } from "lucide-react";
+
+import { useLook } from "#/lib/look";
+
+import { PixelIcon } from "../pixelLook/PixelIcon";
 
 /**
  * Every icon the app draws, by the name the app calls it. This is the only file that imports
@@ -219,6 +228,7 @@ const ICONS = {
 	fit: Fullscreen,
 	maximize: Maximize2,
 	// Arranging.
+	selectPixels: SquareDashed,
 	flipH: CaretsFromAxisDashedVertical,
 	flipV: CaretsFromAxisDashedHorizontal,
 	rotateCw: RotateCw,
@@ -256,10 +266,14 @@ const ICONS = {
 	triangle: Triangle,
 	shapes: Shapes,
 	sun: Sun,
+	lamp: Lamp,
 	zap: Zap,
 	waves: WavesHorizontal,
 	wind: Wind,
+	mountain: Mountain,
 	sprout: Sprout,
+	brush: Paintbrush,
+	replace: Replace,
 	wand: WandSparkles,
 	dice: Dices,
 	palette: Palette,
@@ -307,9 +321,15 @@ interface IIconProps {
 
 export const Icon = ({ name, size = 16 }: IIconProps) => {
 	const Glyph = ICONS[name];
+	const shownSize = name === "record" ? Math.round(size * 0.65) : size;
+	const pixelIcons = useLook((state) => (state.look === "pixels" ? state.pixelIcons : null));
+	const drawings = pixelIcons?.[name];
+	if (drawings) {
+		return <PixelIcon drawings={drawings} size={shownSize} />;
+	}
 	return (
 		<Glyph
-			size={name === "record" ? Math.round(size * 0.65) : size}
+			size={shownSize}
 			absoluteStrokeWidth
 			strokeWidth={1.25}
 			fill={FILLED.has(name) ? "currentColor" : "none"}

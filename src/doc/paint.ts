@@ -3,6 +3,7 @@ import { centerOf, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/l
 
 import { colorAtOffset } from "./gradientStops";
 import { polygonPath, type TPath } from "./path";
+import type { IPixelPicture } from "./pixels/draw";
 import type { TGradientStop, TPaint, TPaintSpan } from "./schema";
 import type { ISpeckLook } from "./specks";
 
@@ -30,7 +31,8 @@ export type TResolvedPaint =
 			strength: number;
 			seed: number;
 	  }
-	| ISpecksPaint;
+	| ISpecksPaint
+	| IPixelsPaint;
 
 /**
  * Specks from a tile (`doc/specks.ts`): only finishes draw with them, so no document holds one.
@@ -41,6 +43,18 @@ export interface ISpecksPaint extends ISpeckLook {
 	size: number;
 	x: number;
 	y: number;
+}
+
+/** A pixel picture laid across a box: only a shape's `pixels` gives one, so no document holds one. */
+export interface IPixelsPaint {
+	kind: "pixels";
+	picture: IPixelPicture;
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+	/** Whether what it fills is that very box, so nothing of it is cut away. */
+	isWhole: boolean;
 }
 
 /** The paints that are gradients: colors at stops, laid along a line, out from a middle or round one. */

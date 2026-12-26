@@ -9,6 +9,8 @@ import {
 } from "#/doc/displayList";
 import { pathOfGroup } from "#/doc/groups";
 import { mirrorAxesOf } from "#/doc/operations";
+import { type IDrawnPixels, type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
+import type { TToolSets } from "#/doc/pixels/tools";
 import { polygonsOfSurface } from "#/doc/topology";
 import { draggedFrame } from "#/editor/artboardFrame";
 import { cornerHandlesOf } from "#/editor/cornerHandles";
@@ -17,13 +19,25 @@ import { gradientGeometryOf } from "#/editor/gradientHandles";
 import { guideDrag, hoveredGuide, shownGuides } from "#/editor/guides";
 import { boundsOfShapes, handlePosition } from "#/editor/hitTest";
 import { coneHandlesOf } from "#/editor/lightCone";
-import { type IEditorState, toScreen } from "#/editor/store";
+import { blockGizmoOf } from "#/editor/pixels/blockGizmo";
+import { edgesFor } from "#/editor/pixels/edges";
+import { useOnionSkin } from "#/editor/pixels/frames";
+import { pixelOptions, pixelToolOf } from "#/editor/pixels/options";
+import { pictureInHand } from "#/editor/pixels/pictures";
+import { selectedOutline } from "#/editor/pixels/selection";
+import { sceneShown } from "#/editor/shown";
+import { editor, type IEditorState, toScreen } from "#/editor/store";
 import { textBoxHandleOf } from "#/editor/textBoxHandle";
 import { pointsOfSelection } from "#/editor/tools/edit";
+import { pickedOutline } from "#/editor/tools/pixelBlocks";
 import type { IToolOverlay } from "#/editor/tools/types";
-import { withAlpha } from "#/lib/color";
+import { parseColor, withAlpha } from "#/lib/color";
+import { chromeFont } from "#/lib/look";
 import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/lib/math";
 
+import { changedSince, pixelCanvasOf, spareCanvas } from "./drawCanvas";
+import { drawPixelGrid } from "./pixelGrid";
+import { drawPixelLights } from "./pixelLights";
 import { canvasTokens } from "./tokens";
 
 /**
@@ -36,7 +50,7 @@ type TContext = CanvasRenderingContext2D;
 
 type TState = Pick<
 	IEditorState,
-	"doc" | "time" | "selection" | "view" | "preferences" | "tool" | "viewportSize"
+	"doc" | "time" | "selection" | "view" | "preferences" | "tool" | "viewportSize" | "isInPixels"
 >;
 
 /**
@@ -289,7 +303,9 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const scene = sceneOf(state.doc, state.time);
 	const selected = state.selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
 	outlineShapes(ctx, state, scene, selected, { alpha: 0.9, width: 1 });
-	const gizmo = gizmoOf(state);
+	const own = gizmoOf(state);
+	// Blocks picked in a picture have handles of their own in place of the picture's.
+	const gizmo = own ?? blockGizmoOf(state);
 	if (!gizmo) {
 		return;
 	}
@@ -327,6 +343,9 @@ const drawSelection = (ctx: TContext, state: TState) => {
 		square(ctx, toScreen(state.view, handle.at), 7);
 		ctx.fill();
 		ctx.stroke();
+	}
+	if (!own) {
+		return;
 	}
 	if (selected.length === 1) {
 		drawOrigin(ctx, state, selected[0]);
@@ -491,6 +510,25 @@ const drawCopies = (
 	ctx.restore();
 };
 
+/** A brush's pixels in one color, a pixel to a pixel: put there in one go, however many there are. */
+const pictureOfTip = ({ size, inked }: { size: number; inked: Uint8Array }, color: string) => {
+	const picture = spareCanvas();
+	picture.width = size;
+	picture.height = size;
+	const ctx = picture.getContext("2d");
+	if (ctx) {
+		const image = ctx.createImageData(size, size);
+		inked.forEach((one, i) => {
+			image.data[i * 4 + 3] = one * 255;
+		});
+		ctx.putImageData(image, 0, 0);
+		ctx.globalCompositeOperation = "source-in";
+		ctx.fillStyle = color;
+		ctx.fillRect(0, 0, size, size);
+	}
+	return picture;
+};
+
 /** What a brush touches: a thin line round its pixels, dark under light so it shows on any color. */
 const drawBrush = (
 	ctx: TContext,
@@ -501,15 +539,25 @@ const drawBrush = (
 	const onScreen = (p: TVec) => toScreen(state.view, p);
 	ctx.save();
 	if (resizing) {
-		ctx.fillStyle = withAlpha(tokens.hot, 0.65);
-		ctx.beginPath();
-		for (const cell of resizing.cells) {
-			cell.forEach((p, i) => {
-				ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
-			});
-			ctx.closePath();
+		if ("tip" in resizing) {
+			const { size, place } = resizing.tip;
+			ctx.save();
+			const { zoom, x, y } = state.view;
+			ctx.transform(...multiply([zoom, 0, 0, zoom, x, y], place));
+			ctx.imageSmoothingEnabled = false;
+			ctx.drawImage(pictureOfTip(resizing.tip, withAlpha(tokens.hot, 0.65)), 0, 0, size, size);
+			ctx.restore();
+		} else {
+			ctx.fillStyle = withAlpha(tokens.hot, 0.65);
+			ctx.beginPath();
+			for (const cell of resizing.cells) {
+				cell.forEach((p, i) => {
+					ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
+				});
+				ctx.closePath();
+			}
+			ctx.fill();
 		}
-		ctx.fill();
 	}
 	ctx.lineCap = "square";
 	for (const [color, width] of [
@@ -529,7 +577,7 @@ const drawBrush = (
 		const ends = outline.map(([from]) => onScreen(from));
 		const right = Math.max(...ends.map(([x]) => x));
 		const middle = (Math.min(...ends.map(([, y]) => y)) + Math.max(...ends.map(([, y]) => y))) / 2;
-		ctx.font = "11px Inter Variable, sans-serif";
+		ctx.font = chromeFont(11);
 		const width = Math.ceil(Math.max(...resizing.words.map((one) => ctx.measureText(one).width)));
 		const height = resizing.words.length * 16 + 8;
 		const { viewportSize } = state;
@@ -547,6 +595,116 @@ const drawBrush = (
 		});
 	}
 	ctx.restore();
+};
+
+/** The last ghosts drawn: the same pixels are drawn into again. */
+const ghosts = new Map<string, { of: IPixelPicture; under: IPixelPicture; ghost: IPixelPicture }>();
+
+/** A picture in one color, where another has nothing: it never covers what's being drawn. */
+const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: string) => {
+	const known = ghosts.get(key);
+	if (known?.of === of && known.under === under) {
+		return known.ghost;
+	}
+	const { width, height } = of;
+	const isSameSize = known?.ghost.at.length === of.at.length && known.ghost.width === width;
+	const at = isSameSize ? known.ghost.at : new Uint16Array(width * height);
+	const whole = { left: 0, top: 0, right: width, bottom: height };
+	// At a stroke's every move, only the little that it changed.
+	const box = (isSameSize && known.of === of && changedSince(under, known.under)) || whole;
+	for (let y = box.top; y < box.bottom; y++) {
+		for (let i = y * width + box.left; i < y * width + box.right; i++) {
+			at[i] = under.at[i] === NOTHING && of.at[i] !== NOTHING ? 0 : NOTHING;
+		}
+	}
+	const { r, g, b } = parseColor(color);
+	const ghost: IPixelPicture = {
+		width,
+		height,
+		at,
+		table: Uint8Array.from([r, g, b]),
+		since: isSameSize ? { picture: known.ghost, box } : undefined,
+	};
+	ghosts.set(key, { of, under, ghost });
+	return ghost;
+};
+
+const NO_SETS: TToolSets = {};
+
+/** Puts a picture as large as a shape's own right over it. */
+const putOver = (
+	ctx: TContext,
+	state: TState,
+	posed: IPosedShape,
+	picture: IPixelPicture,
+	opacity: number,
+) => {
+	const { minX, minY, maxX, maxY } = localBoundsOf(posed.shape);
+	ctx.save();
+	ctx.translate(...toScreen(state.view, [0, 0]));
+	ctx.scale(state.view.zoom, state.view.zoom);
+	ctx.transform(...posed.matrix);
+	ctx.imageSmoothingEnabled = false;
+	ctx.globalAlpha = opacity;
+	ctx.drawImage(pixelCanvasOf(picture), minX, minY, maxX - minX, maxY - minY);
+	ctx.restore();
+};
+
+/** The frames next to the one that's drawn on, faint, where it has nothing itself. */
+const drawOnionSkin = (ctx: TContext, state: TState) => {
+	const { showsBefore, showsAfter } = useOnionSkin.getState();
+	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
+	if (!inHand || inHand.pixels.frames.length < 2 || (!showsBefore && !showsAfter)) {
+		return;
+	}
+	const posed = sceneShown(state).byId.get(inHand.id);
+	const pixels = posed?.shape.pixels;
+	// As the document has them: the picture that's shown is another one at every move of a stroke.
+	const kept = pictureInHand(editor())?.pixels;
+	if (!posed || !pixels || !kept) {
+		return;
+	}
+	const { frames } = kept;
+	const at = frames.findIndex(({ id }) => id === posed.pixelFrameId);
+	const tokens = canvasTokens();
+	const under = pictureOf(pixels, posed.pixelFrameId);
+	for (const [key, frame, color] of [
+		["before", showsBefore ? frames[at - 1] : undefined, tokens.hot],
+		["after", showsAfter ? frames[at + 1] : undefined, tokens.accent],
+	] as const) {
+		if (frame) {
+			const ghost = ghostOf(key, pictureOf(kept, frame.id), under, color);
+			putOver(ctx, state, posed, ghost, 0.35);
+		}
+	}
+};
+
+/** The marked edges as a picture, kept with the edges they're of. */
+const edgePictures = new WeakMap<IDrawnPixels, IPixelPicture>();
+
+/** Where the tool in hand can work, for one that only works along edges. */
+const drawPixelEdges = (ctx: TContext, state: TState) => {
+	const options = pixelOptions();
+	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(editor()) : null;
+	const tool = pixelToolOf(options);
+	const posed = inHand && sceneShown(state).byId.get(inHand.id);
+	if (!inHand || !posed || !tool?.worksAt || !options.showsEdges) {
+		return;
+	}
+	// As the document has it: a stroke goes by what was there when it began.
+	const edges = edgesFor(inHand.pixels, {
+		tool,
+		sets: options.toolSets[tool.id] ?? NO_SETS,
+		frameId: posed.pixelFrameId ?? inHand.pixels.frames[0].id,
+		layerId: options.layerId,
+	});
+	let picture = edgePictures.get(edges);
+	if (!picture) {
+		const { r, g, b } = parseColor(canvasTokens().hot);
+		picture = { ...edges, table: Uint8Array.from([r, g, b]) };
+		edgePictures.set(edges, picture);
+	}
+	putOver(ctx, state, posed, picture, 0.85);
 };
 
 const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
@@ -578,6 +736,48 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	ctx.stroke();
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
+	}
+
+	drawOnionSkin(ctx, state);
+
+	const selected = selectedOutline(state);
+	if (selected.length > 0) {
+		ctx.save();
+		ctx.beginPath();
+		for (const [from, to] of selected) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		// Dark and light dashes: seen on any color, and it holds still.
+		ctx.lineWidth = 1;
+		ctx.strokeStyle = tokens.bg;
+		ctx.stroke();
+		ctx.setLineDash([4, 4]);
+		ctx.strokeStyle = tokens.text;
+		ctx.stroke();
+		ctx.restore();
+	}
+
+	// With a brush in hand it's the block its stroke stays with; one that's picked shows fainter then.
+	const onBlock = overlay.brush?.onBlock;
+	for (const [outline, color] of [
+		[pickedOutline(state), onBlock ? withAlpha(tokens.accent, 0.35) : tokens.accent],
+		[onBlock ?? [], tokens.accent],
+	] as const) {
+		if (outline.length === 0) {
+			continue;
+		}
+		ctx.save();
+		ctx.strokeStyle = color;
+		ctx.lineWidth = 2;
+		ctx.lineCap = "square";
+		ctx.beginPath();
+		for (const [from, to] of outline) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		ctx.stroke();
+		ctx.restore();
 	}
 
 	if (overlay.brush) {
@@ -874,7 +1074,7 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 	}
 	if (dragged) {
 		const label = `${box.maxX - box.minX} × ${box.maxY - box.minY}`;
-		ctx.font = "11px Inter Variable, sans-serif";
+		ctx.font = chromeFont(11);
 		const labelWidth = Math.ceil(ctx.measureText(label).width) + 12;
 		// Under the frame, or at the window's foot when the frame runs past it.
 		const left = Math.round(
@@ -963,5 +1163,8 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	if (state.tool === "artboard") {
 		drawArtboardFrame(ctx, state);
 	}
+	drawPixelEdges(ctx, state);
+	drawPixelGrid(ctx, state);
+	drawPixelLights(ctx, state);
 	drawToolOverlay(ctx, state, overlay);
 };

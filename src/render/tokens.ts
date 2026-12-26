@@ -1,4 +1,6 @@
-/** The design tokens the canvas draws its own chrome with, read from the page once. */
+import { useLook } from "#/lib/look";
+
+/** The design tokens the canvas draws its own chrome with, read from the page once for each look. */
 export interface ICanvasTokens {
 	bg: string;
 	accent: string;
@@ -11,6 +13,11 @@ export interface ICanvasTokens {
 }
 
 let known: ICanvasTokens | null = null;
+
+// Another look has other tokens.
+useLook.subscribe(() => {
+	known = null;
+});
 
 /** A color as hex: with the system's own colors in use, a token is the name of one of those. */
 const hexOf = (color: string) => {

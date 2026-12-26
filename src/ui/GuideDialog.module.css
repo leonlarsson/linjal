@@ -18,7 +18,7 @@
 .heading {
 	margin: 0;
 	color: var(--text);
-	font-size: 13px;
+	font-size: var(--text-large);
 	font-weight: 600;
 	line-height: 1.6;
 }
@@ -26,7 +26,7 @@
 .text {
 	max-width: 560px;
 	color: var(--text-muted);
-	font-size: 13px;
+	font-size: var(--text-large);
 	line-height: 1.6;
 	user-select: text;
 }

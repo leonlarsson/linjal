@@ -36,7 +36,7 @@ a.brand:focus-visible {
 
 .name {
 	color: var(--text);
-	font-size: 13px;
+	font-size: var(--text-large);
 	font-weight: 600;
 }
 

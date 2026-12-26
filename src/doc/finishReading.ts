@@ -4,6 +4,7 @@ import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/l
 import type { IDrawGroup, IDrawItem } from "./displayList";
 import type { TResolvedPaint } from "./paint";
 import type { TPath } from "./path";
+import { withFlatPixels } from "./pixels/flat";
 
 /**
  * How much of a picture there is of something (what shines, for a glow), read off what's drawn at
@@ -100,6 +101,10 @@ const countedAt = (
 ): ICounted & { between: TBetween } => {
 	if (paint.kind === "solid") {
 		return { ...countOf(paint.color), between: [paint.color, paint.color, 0] };
+	}
+	if (paint.kind === "pixels") {
+		// Plain lines by now (`withFlatPixels()`).
+		return { value: 0, alpha: 0, between: ["#000000", "#000000", 0] };
 	}
 	if (paint.kind === "grain" || paint.kind === "specks") {
 		return { value: 0, alpha: 0, between: [paint.color, paint.color, 0] };
@@ -262,7 +267,7 @@ export const shareSeen = (
 	countOf: (color: string) => ICounted,
 ): { seen: number; bare: number } => {
 	let seen = 0;
-	const bare = lookOver(groups, bounds, countOf, (value, share) => {
+	const bare = lookOver(withFlatPixels(groups), bounds, countOf, (value, share) => {
 		seen += share * value;
 	});
 	return { seen: seen / CELL_COUNT, bare };
@@ -286,7 +291,7 @@ export const colorsSeen = (
 		}
 	};
 	const bare = lookOver(
-		groups,
+		withFlatPixels(groups),
 		bounds,
 		(color) => ({ value: 0, alpha: parseColor(color).a }),
 		(_, share, [from, to, along]) => {

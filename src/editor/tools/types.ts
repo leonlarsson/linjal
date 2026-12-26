@@ -17,6 +17,12 @@ export interface IPointer {
 	button: number;
 	/** 2 for a double click. */
 	clickCount: number;
+	/** How hard a pen is pressed, from 0 to 1; not there for a mouse or a finger, which say nothing of it. */
+	pressure?: number;
+	/** It's the end of a pen that rubs out. */
+	isEraser?: boolean;
+	/** Where it was since the last move, when it went there faster than the page is told. */
+	passed?: { doc: TVec; pressure?: number }[];
 }
 
 export interface ITool {
@@ -33,6 +39,8 @@ export interface ITool {
 	/** Every pointer move, pressed or not. */
 	onMove?: (pointer: IPointer, isDown: boolean) => void;
 	onUp?: (pointer: IPointer) => void;
+	/** The pointer left the canvas, with nothing pressed. */
+	onOut?: () => void;
 	/** Enter: finish what's being drawn. */
 	onConfirm?: () => void;
 	/** Escape: drop what's in progress. Returns whether it did anything. */
@@ -83,8 +91,18 @@ export interface IToolOverlay {
 	/** What a brush touches, outlined under the pointer pixel by pixel. */
 	brush: {
 		outline: [TVec, TVec][];
-		/** While its size and hardness are dragged: what it would paint, and both in words beside it. */
-		resizing: { cells: TVec[][]; words: string[] } | null;
+		/** Round the block a stroke here is painted on, none when it goes on a layer; left out by what paints nothing. */
+		onBlock?: [TVec, TVec][];
+		/** While its size and the like are dragged: what it would paint, and its numbers in words beside it. */
+		resizing:
+			| ({ words: string[] } & (
+					| { cells: TVec[][] }
+					| {
+							/** Its pixels, row by row: 1 is painted. `place` is from them to the page. */
+							tip: { size: number; inked: Uint8Array; place: TMatrix };
+					  }
+			  ))
+			| null;
 	} | null;
 	/** A cursor for the moment, over the tool's own: a resize arrow over a handle. */
 	cursor: string | null;

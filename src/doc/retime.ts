@@ -1,3 +1,5 @@
+import { retimedClips } from "./clips";
+import { paced } from "./pixels/frames";
 import type { TDoc } from "./schema";
 
 /** Keyframe times are kept to a thousandth of a second, so retiming twice doesn't drift. */
@@ -14,6 +16,9 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 	}
 	return {
 		...doc,
+		shapes: doc.shapes.map((shape) =>
+			shape.pixels ? { ...shape, pixels: paced(shape.pixels, factor) } : shape,
+		),
 		animation: {
 			...doc.animation,
 			duration: doc.animation.duration * factor,
@@ -21,6 +26,7 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 				...track,
 				keys: track.keys.map((key) => ({ ...key, time: retimed(key.time, factor) })),
 			})),
+			...retimedClips(doc.animation, factor),
 			// What ready-made motions are made from, or they'd be as quick as before once made again.
 			...(doc.animation.readyMotions && {
 				readyMotions: doc.animation.readyMotions.map((motion) => ({

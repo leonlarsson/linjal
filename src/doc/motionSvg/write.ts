@@ -5,6 +5,7 @@ import { numberOf, shortColor } from "../compactSvg";
 import { MITER_LIMIT } from "../displayList";
 import { GRAIN_TILE, grainDataUrl } from "../grain";
 import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../paint";
+import { pictureUrl } from "../pixels/draw";
 import type { TBlend, TEaseCurve } from "../schema";
 import { SPECK_TILE, speckUrl } from "../specks";
 
@@ -23,6 +24,7 @@ import {
 	eachRow,
 	type Follower,
 	hasRows,
+	hasSeam,
 	type IGroupTrack,
 	type ILayerTrack,
 	type IPathRun,
@@ -710,6 +712,35 @@ export class MotionWriter {
 			onto.attributes.set(name, `url(#${id})`);
 			return;
 		}
+		if (paint.kind === "pixels") {
+			// One picture across the box it's laid in, its pixels kept as squares.
+			const { x, y, width, height, picture } = paint;
+			const box: [string, string][] = [
+				["width", numberOf(width, 3)],
+				["height", numberOf(height, 3)],
+			];
+			const id = this.define(
+				node(
+					"pattern",
+					[
+						["patternUnits", "userSpaceOnUse"],
+						["x", numberOf(x, 3)],
+						["y", numberOf(y, 3)],
+						...box,
+					],
+					[
+						node("image", [
+							["href", pictureUrl(picture)],
+							...box,
+							["preserveAspectRatio", "none"],
+							["style", "image-rendering:pixelated"],
+						]),
+					],
+				),
+			);
+			onto.attributes.set(name, `url(#${id})`);
+			return;
+		}
 		if (paint.kind === "specks") {
 			onto.attributes.set(name, `url(#${this.specksId(paint, rows, slot.from, isUnseen)})`);
 			return;
@@ -1280,7 +1311,7 @@ export class MotionWriter {
 			if (size) {
 				this.putPaint(drawn, "stroke", fill.paint, slot.fill, slot, tolerance, isUnseen);
 				this.putNumber(drawn, "stroke-width", size, slot.from, tolerance, isUnseen, "1");
-			} else if (slot.look.includes("h")) {
+			} else if (hasSeam(slot.item)) {
 				// A hairline of the fill's own color closes the gaps between surfaces that share an
 				// edge: both are the color the path says, once.
 				this.putColor(drawn, "color", "opacity", slot.fill, slot.from, [0, 1, 2, 3], isUnseen);

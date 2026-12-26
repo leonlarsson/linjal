@@ -163,7 +163,7 @@
 	display: block;
 	margin-top: 8px;
 	overflow: hidden;
-	font-size: 13px;
+	font-size: var(--text-large);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

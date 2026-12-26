@@ -1,0 +1,52 @@
+.readout {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	/* As wide as a letter gets in either font. */
+	--letter: 0.68em;
+	white-space: nowrap;
+}
+
+/* Each part has the room it can need, so none moves while the pointer does. */
+.place {
+	width: calc(var(--digits) * var(--letter));
+	color: var(--text);
+}
+
+.even {
+	display: inline-flex;
+}
+
+.even > span {
+	width: var(--letter);
+	text-align: center;
+	white-space: pre;
+}
+
+.hex {
+	width: calc(7 * var(--letter));
+}
+
+.name {
+	width: 84px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.color {
+	width: 10px;
+	height: 10px;
+	border: 1px solid var(--border-strong);
+}
+
+.color[data-empty="true"] {
+	visibility: hidden;
+}
+
+/* No pointer hovers over a phone. */
+@media (max-width: 900px) {
+	.readout {
+		display: none;
+	}
+}

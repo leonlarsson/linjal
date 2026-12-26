@@ -11,11 +11,20 @@ import {
 } from "react";
 
 import { labelOfProperty, pointOfProperty } from "#/doc/animatable";
+import { clipTimesOf } from "#/doc/clips";
 import { EASES, nameOfEase } from "#/doc/easing";
 import { effectInfo } from "#/doc/effects";
 import { pathOfGroup } from "#/doc/groups";
 import { stretchedTimes } from "#/doc/retimeKeys";
 import { DOCUMENT_ID, type TEase, type TShape, type TTrack } from "#/doc/schema";
+import {
+	addClip,
+	pickClip,
+	removeClip,
+	renameClip,
+	setClipTimes,
+	useClipInHand,
+} from "#/editor/clips";
 import {
 	fitKeysToLoop,
 	keySelection,
@@ -28,12 +37,15 @@ import {
 	stepFrame,
 	togglePlaying,
 } from "#/editor/commands";
+import { addFrame } from "#/editor/pixels/frames";
 import { NO_SELECTION, useEditor } from "#/editor/store";
 import { setListedKeyIds, setTimelineInHand } from "#/editor/timelineInHand";
 import { hotkeyWhen } from "#/editor/typing";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
+import { ClipBars } from "./ClipBars";
+import { ClipMenu } from "./ClipMenu";
 import {
 	Button,
 	IconButton,
@@ -50,6 +62,7 @@ import {
 	Unseen,
 	useKeepsFocus,
 } from "./kit";
+import { FrameStrip } from "./pixels/FrameStrip";
 import { useNarrowLayout } from "./useMediaQuery";
 
 import styles from "./Timeline.module.css";
@@ -357,7 +370,15 @@ const EaseMenu = () => {
 	return (
 		<span className={styles.ease}>
 			<Menu>
-				<MenuTrigger label={`Ease ${name}, of selected keyframes`} disabled={eases.size === 0}>
+				<MenuTrigger
+					label={`Ease ${name}, of selected keyframes`}
+					tooltip={
+						eases.size === 0
+							? "Select keyframes to set how they speed up and slow down"
+							: "How it speeds up and slows down after the selected keyframes"
+					}
+					disabled={eases.size === 0}
+				>
 					<span className={styles.easeLabel}>Ease</span>
 
 					<span className={eases.size === 0 ? styles.easeNone : undefined}>{name}</span>
@@ -388,6 +409,38 @@ const EaseMenu = () => {
 	);
 };
 
+/** The parts of the loop with a name; a picture's frames have theirs in the strip. */
+const LoopClips = () => {
+	const doc = useEditor((s) => s.doc);
+	const clipId = useClipInHand((s) => s.clipId);
+	const selectsKeys = useEditor((s) => s.selectedKeyIds.length > 1);
+	const clips = clipTimesOf(doc).filter(({ shapeId }) => shapeId === null);
+	const clip = clips.find(({ id }) => id === clipId);
+	const setAtPlayhead = (end: "start" | "end") =>
+		clip && setClipTimes(clip.id, { [end]: useEditor.getState().time });
+	return (
+		<ClipMenu
+			clips={clips}
+			clipId={clip?.id ?? null}
+			onPick={pickClip}
+			onRename={renameClip}
+			onRemove={removeClip}
+			wholeName="Whole loop"
+			partsOf="loop"
+			add={{
+				label: selectsKeys ? "New around selected keyframes" : "New from the playhead",
+				description: "Drag its ends in the timeline to change what it holds.",
+				onClick: addClip,
+			}}
+			stays="The keyframes stay."
+		>
+			<MenuItem label="Start at playhead" disabled={!clip} onClick={() => setAtPlayhead("start")} />
+
+			<MenuItem label="End at playhead" disabled={!clip} onClick={() => setAtPlayhead("end")} />
+		</ClipMenu>
+	);
+};
+
 interface ITransportProps {
 	query: string;
 	onQueryChange: (query: string) => void;
@@ -408,6 +461,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 	const commit = useEditor((s) => s.commit);
 	const doc = useEditor((s) => s.doc);
 	const pastEnd = keysPastEnd(doc);
+	const isInPixels = useEditor((s) => s.isInPixels);
 	return (
 		<div className={styles.transport}>
 			<IconButton
@@ -464,17 +518,38 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 				onClick={() => setAutoKey(!autoKey)}
 			/>
 
-			<Button
-				size="md"
-				variant="ghost"
-				icon="keyframe"
-				disabled={!hasSelection}
-				onClick={keySelection}
+			<Tooltip
+				label="Add keyframe"
+				shortcut={isInPixels ? undefined : "K"}
+				about="Marks where what's selected is and how it looks at the playhead. Move the playhead, change it and add another, and it moves from one to the other."
 			>
-				Add keyframe
-			</Button>
+				<Button
+					size="md"
+					variant="ghost"
+					icon="keyframe"
+					disabled={!hasSelection}
+					disabledReason="Select a shape or a group first."
+					onClick={keySelection}
+				>
+					Add keyframe
+				</Button>
+			</Tooltip>
 
 			<EaseMenu />
+
+			{!isInPixels && <LoopClips />}
+
+			{isInPixels && (
+				<Tooltip
+					label="Add frame"
+					shortcut="Alt+N"
+					about="Another drawing after this one, starting as a copy of it. Change it a little each time and they play as an animation."
+				>
+					<Button size="md" variant="ghost" icon="plus" onClick={() => addFrame()}>
+						Add frame
+					</Button>
+				</Tooltip>
+			)}
 
 			<span className={styles.spacer} />
 
@@ -508,6 +583,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 
 			<InlineNumber
 				label="Length"
+				about="How long the animation is before it starts over."
 				value={duration}
 				min={0.25}
 				max={120}
@@ -527,6 +603,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 
 			<InlineNumber
 				label="FPS"
+				about="Frames per second: how many steps a second it's divided in. Keyframes and Previous and Next frame go by them."
 				value={framesPerSecond}
 				min={1}
 				max={60}
@@ -572,6 +649,10 @@ export const Timeline = () => {
 	const duration = useEditor((s) => s.doc.animation.duration);
 	const selectedIds = useEditor((s) => s.selection.shapeIds);
 	const isFolded = useEditor((s) => s.preferences.isTimelineFolded);
+	const isInPixels = useEditor((s) => s.isInPixels);
+	const animation = useEditor((s) => s.doc.animation);
+	const clips = useMemo(() => clipTimesOf({ shapes, animation }), [shapes, animation]);
+	const clipId = useClipInHand((s) => s.clipId);
 	const ruler = useRef<HTMLDivElement>(null);
 	const rows = useRef<HTMLDivElement>(null);
 	const [box, setBox] = useState<{
@@ -881,6 +962,8 @@ export const Timeline = () => {
 
 			<Transport query={query} onQueryChange={setQuery} />
 
+			{isInPixels && !isFolded && <FrameStrip />}
+
 			<div
 				ref={body}
 				className={styles.body}
@@ -895,6 +978,14 @@ export const Timeline = () => {
 					<div ref={ruler} className={styles.ruler} {...scrub}>
 						<Ruler />
 					</div>
+
+					{clips.length > 0 && (
+						<>
+							<div className={styles.clipsLabel}>Animations</div>
+
+							<ClipBars clips={clips} clipId={clipId} duration={duration} timeAt={timeAt} />
+						</>
+					)}
 
 					{heightBefore > 0 && <div className={styles.spacer} style={{ height: heightBefore }} />}
 
@@ -996,8 +1087,9 @@ export const Timeline = () => {
 
 					{shown.length === 0 && words.length === 0 && (
 						<p className={styles.empty}>
-							No animation yet. Select a shape and press K to add a keyframe, then move the playhead
-							and change the shape. Effects are added in the inspector.
+							{isInPixels
+								? "No animation yet. Draw something, then press Add frame and draw what comes next."
+								: "No animation yet. Select a shape and press K to add a keyframe, then move the playhead and change the shape. Effects are added in the inspector."}
 						</p>
 					)}
 

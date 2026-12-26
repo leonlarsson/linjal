@@ -1,4 +1,5 @@
 import guide from "../../docs/drawing-documents.md?raw";
+import pixelGuide from "../../docs/pixel-art.md?raw";
 
 import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
 
@@ -9,6 +10,11 @@ export const AGENT_PATHS = {
 	schema: "/schema.json",
 	check: "/api/check",
 	starters: "/api/starters",
+	pixelGuide: "/pixel-art.md",
+	pixelBlocks: "/api/pixel-blocks",
+	pixelPalettes: "/api/pixel-palettes",
+	pixelExamples: "/api/pixel-examples",
+	pixelPicture: "/api/pixel-picture",
 	share: "/api/user-docs",
 	sharePattern: "/api/user-patterns",
 } as const;
@@ -149,7 +155,7 @@ export const agentIndex = (origin: string, starterIds: string[], kindSlugs: stri
 
 > ${APP_TAGLINE_OUTSIDE}
 
-${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: shapes made of points and edges, fills for the surfaces they close, effects and keyframes. A document you write opens in the editor with File → Open, by dropping the file on the canvas, or from the start page.
+${APP_NAME} is an editor for vector art and pixel art in the browser. A drawing is one JSON document: shapes made of points and edges, fills for the surfaces they close, effects and keyframes. A document you write opens in the editor with File → Open, by dropping the file on the canvas, or from the start page.
 
 ## To draw something
 
@@ -157,6 +163,10 @@ ${APP_NAME} is a vector editor in the browser. A drawing is one JSON document: s
 2. Write the document as JSON. The exact format is ${origin}${AGENT_PATHS.schema} (JSON Schema).
 3. Check it: POST the document to ${origin}${AGENT_PATHS.check}. The answer says whether it opens and names what would be dropped or never drawn.
 4. Hand it over: POST it to ${origin}${AGENT_PATHS.share}?expiresIn=86400 and give the person the \`url\` in the answer, which opens it in the editor (it's public to anyone with the link until it expires). GET ${origin}${AGENT_PATHS.share}/<id> (the 22 characters after \`/d/\`) reads it back as JSON, with the same 404 and 400 answers as a pattern's. Or give them the JSON as a file named \`<name>.linjal.json\`.
+
+## To make pixel art (a scene, a sprite, an icon, an animation)
+
+It has a guide of its own, which is all you need for it: ${origin}${AGENT_PATHS.pixelGuide}. You write one JSON document out of your own pixels and over 600 ready-made things (${origin}${AGENT_PATHS.pixelBlocks}); the site draws it for you as a PNG to look at, without a browser (POST ${origin}${AGENT_PATHS.pixelPicture}), and keeps it as a link the person opens, plays, exports and edits. A person draws at ${origin}/editor/pixels.
 
 ## To make a pattern (a background, a wallpaper)
 
@@ -233,7 +243,12 @@ export const agentGuide = (origin: string) =>
 > - **Check** by POSTing your document as JSON to ${origin}${AGENT_PATHS.check}. It answers \`{ opens, errors, warnings, notes, summary }\`, the same as \`pnpm doc:check\`.
 > - **The format**, with every default, is ${origin}${AGENT_PATHS.schema}. Fields with a default may be left out.
 > - **Worked examples** are the templates as documents: ${origin}${AGENT_PATHS.starters} lists them.
-> - **Rendering** needs the app. If you can't run it, say so when you hand the document over, and ask the person to open it and tell you what they see.
+> - **Pixel art** has a guide of its own, which is all you need for it: ${origin}${AGENT_PATHS.pixelGuide}
+> - **Rendering** needs the app (pixel art doesn't: its guide says how it's drawn for you). If you can't run it, say so when you hand the document over, and ask the person to open it and tell you what they see.
 > - The source, with the builders the guide mentions, is at https://github.com/leonlarsson/linjal.
 
 ${guide}`;
+
+/** The pixel art guide as served, its addresses whole. */
+export const agentPixelGuide = (origin: string) =>
+	pixelGuide.replaceAll("https://linjal.app", origin);

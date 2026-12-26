@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { clipTimesOf } from "#/doc/clips";
 import { buildDisplayList } from "#/doc/displayList";
 import { hasScreenFinish } from "#/doc/finishSettings";
+import { pixelSizeIn } from "#/doc/pixels/shape";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
 import { useEditor } from "#/editor/store";
@@ -66,10 +68,12 @@ import { usePrintKey } from "./usePrintKey";
 import styles from "./ExportDialog.module.css";
 
 const SCALES = ["0.5", "1", "2", "3", "4", "8", "16"] as const;
-type TScale = (typeof SCALES)[number];
 
 /** A frame rate as it's shown: a GIF's 33⅓ is "33.3". */
 const rateLabel = (rate: number) => String(Math.round(rate * 10) / 10);
+
+/** Whether two moments are one: they come from sums of frames' lengths. */
+const isSoon = (a: number, b: number) => Math.abs(a - b) < 1e-3;
 
 /** The longest side of the preview, in px. */
 const PREVIEW_SIZE = 340;
@@ -232,7 +236,18 @@ export const ExportDocDialog = ({
 	);
 	const time = frame / documentRate;
 	const [formatId, setFormatId] = useState<TExportFormat>(() => startingFormatOf(whole, wants));
-	const [scaleText, setScaleText] = useState<TScale>(whole.width <= 128 ? "8" : "1");
+	// A pixel picture's real size: a px of the file for each of its pixels.
+	const pixelSize = useMemo(() => pixelSizeIn(whole), [whole]);
+	const scales = [
+		...(pixelSize === null
+			? []
+			: [1, 2, 4, 8].map((times) => ({
+					value: String(times / pixelSize),
+					label: times === 1 ? "1 px a pixel" : `${times} px a pixel`,
+				}))),
+		...SCALES.map((value) => ({ value: value as string, label: `${value}×` })),
+	].filter(({ value }, i, all) => all.findIndex((one) => one.value === value) === i);
+	const [scaleText, setScaleText] = useState(whole.width <= 128 ? "8" : "1");
 	// The rate picked for each format; a format not picked for yet starts on its own best.
 	const [pickedRates, setPickedRates] = useState<Partial<Record<TExportFormat, number>>>({});
 	const [quality, setQuality] = useState<TVideoQuality>("best");
@@ -266,6 +281,10 @@ export const ExportDocDialog = ({
 		[whole, format.isAnimated],
 	);
 	const { start, end } = partOf(wantedPart, duration);
+	const clips = useMemo(() => clipTimesOf(whole), [whole]);
+	const clipShown =
+		clips.find((one) => isSoon(one.start, start) && isSoon(one.end, end))?.id ??
+		(start === 0 && end === duration ? "whole" : "part");
 	const partCloses = useMemo(
 		() => closes || closesOnItself(whole, spanOf(whole, { start, end })),
 		[closes, whole, start, end],
@@ -516,7 +535,7 @@ export const ExportDocDialog = ({
 												label="Scale"
 												value={scaleText}
 												disabled={!format.hasScale}
-												options={SCALES.map((value) => ({ value, label: `${value}×` }))}
+												options={scales}
 												onChange={setScaleText}
 												hint={format.hasScale ? undefined : "Vector formats scale to any size."}
 											/>
@@ -572,6 +591,31 @@ export const ExportDocDialog = ({
 										}))}
 										onChange={setSpeedText}
 										hint="How fast the loop plays in the file. Slower makes it longer; the document isn't changed."
+									/>
+								)}
+
+								{format.isAnimated && clips.length > 0 && (
+									<SelectField
+										label="Animation"
+										value={clipShown}
+										options={[
+											...(clipShown === "part"
+												? [{ value: "part", label: "A part of its own" }]
+												: []),
+											{ value: "whole", label: "Whole loop" },
+											...clips.map(({ id, name }) => ({ value: id, label: name })),
+										]}
+										onChange={(id) => {
+											const clip = clips.find((one) => one.id === id);
+											setWantedPart({
+												start: clip?.start ?? 0,
+												end: clip?.end ?? duration,
+												last: "end",
+											});
+											// Each was drawn to go round by itself, whatever comes after it.
+											setPickedPlayback(clip ? "loop" : undefined);
+										}}
+										hint="One of the animations named in the timeline or the frame strip, or the whole loop."
 									/>
 								)}
 

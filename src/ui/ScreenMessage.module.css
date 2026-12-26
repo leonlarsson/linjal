@@ -30,7 +30,7 @@
 	max-width: 420px;
 	margin: 0;
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 1.5;
 }
 

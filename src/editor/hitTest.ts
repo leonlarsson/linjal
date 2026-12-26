@@ -7,7 +7,8 @@ import {
 	localBoundsOf,
 	stampsOf,
 } from "#/doc/displayList";
-import { PILL_STRETCH } from "#/doc/schema";
+import { pictureOf, placeAt } from "#/doc/pixels/draw";
+import { PILL_STRETCH, type TShape } from "#/doc/schema";
 import { paintOfSurface, polygonsOfSurface } from "#/doc/topology";
 import { sharesOfEdge } from "#/doc/widthProfile";
 import {
@@ -117,7 +118,11 @@ export const hitInShape = (
 		const { surfaces } = posed.topology;
 		// Where edges cross, surfaces lie over each other: the one on top is the last drawn.
 		for (const surface of posed.base.crossing ? [...surfaces].reverse() : surfaces) {
-			if (options.surfaces === "filled" && !paintOfSurface(shape, surface.key)) {
+			if (
+				options.surfaces === "filled" &&
+				!paintOfSurface(shape, surface.key) &&
+				!isOnPainted(posed, local)
+			) {
 				continue;
 			}
 			if (isInsidePolygons(polygonsOfSurface(surface, index), local)) {
@@ -126,6 +131,23 @@ export const hitInShape = (
 		}
 	}
 	return null;
+};
+
+/** The pixel of a shape's picture that a place in the shape's own space is on, which can be off the picture. */
+export const pixelAt = (shape: TShape, [x, y]: TVec): TVec | null => {
+	const box = localBoundsOf(shape);
+	return shape.pixels && box.maxX > box.minX && box.maxY > box.minY
+		? [
+				Math.floor(((x - box.minX) / (box.maxX - box.minX)) * shape.pixels.width),
+				Math.floor(((y - box.minY) / (box.maxY - box.minY)) * shape.pixels.height),
+			]
+		: null;
+};
+
+/** Whether a place is on a painted pixel: through an empty one, what's under it is clicked. */
+const isOnPainted = ({ shape, pixelFrameId }: IPosedShape, local: TVec) => {
+	const at = shape.pixels && pixelAt(shape, local);
+	return !!at && !!shape.pixels && placeAt(pictureOf(shape.pixels, pixelFrameId), at) !== null;
 };
 
 /** The shape once per copy its symmetry draws, each placed where that copy is. */

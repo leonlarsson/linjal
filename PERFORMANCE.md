@@ -131,6 +131,13 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
     - **The zoom:** while it changes, the pictures there are stretched; 0.15 s after, they're made for the new one, the pattern whole or, where it's much larger than the canvas, what's in view and some way round it. At the zoom they're made for, each of their pixels is one of the canvas's: the same as the shapes give, within 2 in 255, unless it's packed smaller. A pattern that's turned, or glides between pixels, has slightly softer edges until it rests.
 21. **The pattern dialog drew all of its fields again for every frame that played,** which held the page the whole time. *Now:* its settings follow the playhead four times a second while it plays (`panelTimeOf()`).
 
+### Pixel pictures
+
+- **Turning a 3D block drew the whole picture again, all its layers, for each angle.** *Now:* a picture is drawn again only in the box where something standing in it looks different (`partToRedraw()` in `doc/pixels/redrawn.ts`), what lies behind that kept while only it changes, and its canvas takes the same box. A test holds that to the picture drawn whole.
+- **Each angle waited for a worker.** *Now:* while a block is looked at, its rough looks from the other angles are made ahead, the nearest first (`makeOneAhead()`, kept small in `doc/pixels/turnsAhead.ts`). What was asked for before the look that's shown is never shown after it, or the block turns back and forth.
+- **The outline round what's picked was found through a set of its pixels as text.** *Now:* straight from the image, a line of it at a time (`sidesOfGrid()`).
+- **The layers' small pictures followed every step of a drag.** *Now:* they follow once it rests.
+
 ### Exporting
 
 22. **An export made and drew every frame on the page, one after another,** so a heavy pattern took minutes (Engraving's Moorings about a third of a second a frame) and held the page up the whole time. *Now:* workers make and draw the frames, several at once, and the page puts them in the file in order (`render/exportFrames.ts`). How it goes:

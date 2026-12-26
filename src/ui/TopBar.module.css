@@ -16,7 +16,7 @@
 .bar[data-roomy] {
 	--app-row-height: var(--roomy-row-height);
 	--bar-control-height: 32px;
-	--bar-control-font: 13px;
+	--bar-control-font: var(--text-bar);
 
 	padding: 0 14px;
 }

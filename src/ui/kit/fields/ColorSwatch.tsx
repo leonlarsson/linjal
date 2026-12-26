@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, CSSProperties } from "react";
+import type { ComponentPropsWithRef, CSSProperties, MouseEvent } from "react";
 
 import { contrastOn } from "#/lib/color";
 
@@ -21,7 +21,8 @@ interface IColorSwatchProps extends TPassedDownProps {
 	size?: number;
 	/** The one in use: ringed and ticked. */
 	isSelected?: boolean;
-	onClick?: () => void;
+	/** With the click itself, which a popover or menu whose trigger it is asks for. */
+	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/** The accessible name, also shown as the tooltip: the colour's name or its hex code. */
 	label: string;
 }
@@ -51,7 +52,7 @@ export const ColorSwatch = ({
 				aria-label={label}
 				aria-pressed={isSelected}
 				onClick={(event) => {
-					onClick?.();
+					onClick?.(event);
 					releaseFocusAfterPointerClick(event);
 				}}
 			>

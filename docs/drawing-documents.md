@@ -132,6 +132,10 @@ A shape is a network of **points** joined by **edges**. It isn't a path with a s
 
 Make something its own shape when it has its own color, its own motion, or a person would want to select it by itself. Put the parts of one thing (a lighthouse, a planet, a sign) in a group.
 
+## Pixel pictures
+
+A shape can hold a picture made of pixels in place of a fill (`pixels`), laid across the box around its points. It's a shape in every other way: it's moved, turned, grouped, masked, keyframed, given effects, and drawn between the shapes under and over it, so a pixel town can stand under a vector moon. Its edges stay sharp in every export. **`docs/pixel-art.md` is the guide to it** (`/pixel-art.md` on the site), and all you need for a picture that's pixel art and nothing else.
+
 ## Paints
 
 A paint fills a surface or colors a stroke.
@@ -217,6 +221,8 @@ A track holds keyframes for one property of one shape: `{ id, shapeId, property,
 - `ease` takes the value from this keyframe to the next: `linear`, `easeIn`, `easeOut`, `easeInOut` (the default), `backOut`, `elasticOut`, `bounceOut`, `hold` (stays, then jumps at the next keyframe: for flicker and for anything that switches) and `custom` with `easeCurve: [x1, y1, x2, y2]`.
 
 **The loop's seam.** A value holds before a track's first keyframe and after its last; it does not wrap round. So a track must end on the value it starts with: put a keyframe at time 0 and the same value again at `duration`. The exceptions are a rotation that ends a whole number of turns on (0 to 360), and anything that's out of sight or faded out at the seam (a train that leaves the page and comes back in from the other side). The checker lists tracks that end elsewhere than they start.
+
+**Named animations.** One document can hold several animations one after another, each to play and export alone: `"clips": [{ "id": "walk", "name": "Walk", "start": 1, "end": 2.5 }]` in `animation`, in seconds. Each should end as it starts, like a loop of its own. Pixel pictures name runs of their frames instead (`pixels.clips`).
 
 **Ready-made motions.** In a builder, `withReadyMotions(doc, [ReadyMotionSchema.parse({ id, motionId, ownerIds, length })])` (`src/doc/readyMotions/`) writes the keyframes and effects for you: a logo that draws itself, letters that pop up one after another, a glint passing over. `ownerIds` empty is the whole drawing, else shapes and groups by id. `motionId` is one that comes in (`draw`, `pop`, `rise`, `drop`, `grow`, `assemble`, `unfold`, `wipe`, `settle`, `flicker`, `type`, `gather`) or stays alive (`shine`, `float`, `wave`, `hop`, `breathe`, `beat`, `sway`, `turn`, `current`); give several to have both. `order`, `amount`, `startTime` and `goesOut` shape them, and `loopFor(motions)` is a loop length that suits them. Name and group the drawing's parts as things: a group whose shapes lie on each other moves as one, and one whose shapes stand side by side moves part by part. `animation.readyMotions` in a document only remembers which motions made its keyframes; written by hand it moves nothing, so leave it out of JSON.
 

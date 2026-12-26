@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { checkDoc } from "#/doc/check";
+import { blocksForUnknown } from "#/doc/pixels/blockLoader";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
 import { safeJson } from "#/lib/safeJson";
 import { textUpTo } from "#/lib/textUpTo";
@@ -52,6 +53,7 @@ export const Route = createFileRoute("/api/check")({
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
+				await blocksForUnknown(input);
 				return jsonAnswer(checkDoc(input));
 			},
 		},

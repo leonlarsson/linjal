@@ -75,6 +75,8 @@ import {
 	saveDocAs,
 	saveDocToFile,
 } from "#/editor/persistence";
+import { pixelOptions, usePixelOptions } from "#/editor/pixels/options";
+import { convertToShapes } from "#/editor/pixels/toShape";
 import {
 	openReadyMotions,
 	useReadyMotionsCommandName,
@@ -83,12 +85,7 @@ import {
 import { canExpandStamps, expandStamps, stampAlongLine, stampPairOf } from "#/editor/stamps";
 import { enteredGroupOf, selectedShapes, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY, toggleSymmetry } from "#/editor/symmetry";
-import {
-	convertTextToShapes,
-	putTextOnPath,
-	releaseTextFromPath,
-	textAndLineOf,
-} from "#/editor/text";
+import { putTextOnPath, releaseTextFromPath, textAndLineOf } from "#/editor/text";
 import { fitArtboard, zoomIn, zoomOut, zoomToActualSize, zoomToSelection } from "#/editor/view";
 import { APP_NAME } from "#/lib/app";
 
@@ -268,6 +265,7 @@ const SelectMenu = () => {
 
 const ObjectMenu = () => {
 	const patternCommand = usePatternCommandName();
+	const hasShapes = useEditor((s) => s.doc.shapes.length > 0);
 	const doc = useEditor((s) => s.doc);
 	const setDialog = useEditor((s) => s.setDialog);
 	const selection = useEditor((s) => s.selection);
@@ -491,6 +489,18 @@ const ObjectMenu = () => {
 			/>
 
 			<MenuItem
+				label="Turn into pixels…"
+				disabled={!hasShapes}
+				onClick={() => setDialog("turnIntoPixels")}
+			/>
+
+			<MenuItem
+				label="Picture size…"
+				disabled={shapes.length !== 1 || !shapes[0].pixels || shapes[0].isLocked}
+				onClick={() => setDialog("pixelSize")}
+			/>
+
+			<MenuItem
 				label="Stamp along line"
 				disabled={stampPairOf(stampsState) === null}
 				onClick={stampAlongLine}
@@ -516,8 +526,8 @@ const ObjectMenu = () => {
 
 			<MenuItem
 				label="Convert to shapes"
-				disabled={!shapes.some((shape) => shape.text && !shape.isLocked)}
-				onClick={() => void convertTextToShapes()}
+				disabled={!shapes.some((shape) => (shape.text || shape.pixels) && !shape.isLocked)}
+				onClick={() => void convertToShapes()}
 			/>
 
 			<MenuSeparator />
@@ -648,6 +658,7 @@ const PointsMenu = () => {
 };
 
 const ViewMenu = () => {
+	const showsPixelGrid = usePixelOptions((s) => s.showsGrid);
 	const isSolo = useEditor((s) => s.soloIds !== null);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
 	const hasGuides = useEditor((s) => s.doc.guides.length > 0);
@@ -692,6 +703,12 @@ const ViewMenu = () => {
 				shortcut={keys("Mod+H")}
 				checked={preferences.showsExtras}
 				onCheckedChange={(showsExtras) => set({ showsExtras })}
+			/>
+
+			<MenuCheckboxItem
+				label="Pixel grid"
+				checked={showsPixelGrid}
+				onCheckedChange={(showsGrid) => pixelOptions().set({ showsGrid })}
 			/>
 
 			<MenuCheckboxItem
@@ -756,6 +773,12 @@ const ViewMenu = () => {
 				label="Pixel preview"
 				checked={preferences.showsPixels}
 				onCheckedChange={(showsPixels) => set({ showsPixels })}
+			/>
+
+			<MenuCheckboxItem
+				label="Pixel look in Pixels"
+				checked={preferences.hasPixelLook}
+				onCheckedChange={(hasPixelLook) => set({ hasPixelLook })}
 			/>
 
 			<MenuSeparator />

@@ -17,6 +17,7 @@ const asOutline = (shape: TShape, width: number): TShape => ({
 	...shape,
 	fill: null,
 	surfaces: {},
+	pixels: undefined,
 	stroke: {
 		...shape.stroke,
 		enabled: true,

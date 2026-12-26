@@ -86,31 +86,29 @@
 }
 
 /*
- * A narrow window: when the rail is too short for one column (a panel is open under the canvas),
- * the tools take a second one instead of scrolling out of sight.
+ * In columns: always in a narrow window, and in any where the rail is too short for one (a panel is
+ * open under the canvas), so no tool scrolls out of sight.
  */
-@media (max-width: 900px) {
-	.rail,
-	.rail[data-tight] {
-		display: grid;
-		grid-template-rows: repeat(var(--rail-rows), 30px);
-		grid-auto-flow: column;
-		grid-auto-columns: 36px;
-		align-content: start;
-		justify-items: center;
-		gap: 2px;
-		width: auto;
-		min-width: var(--tool-rail-width);
-		padding: 6px 2px;
-		overflow: hidden;
-	}
+.rail[data-columns] {
+	display: grid;
+	grid-template-rows: repeat(var(--rail-rows), 30px);
+	grid-auto-flow: column;
+	grid-auto-columns: 36px;
+	align-content: start;
+	justify-items: center;
+	gap: 2px;
+	width: auto;
+	min-width: var(--tool-rail-width);
+	padding: 6px 2px;
+	overflow: hidden;
+}
 
-	.divider,
-	.spacer {
-		display: none;
-	}
+.rail[data-columns] > .divider,
+.rail[data-columns] > .spacer,
+.rail[data-columns] > [data-rail-divider] {
+	display: none;
+}
 
-	.brush {
-		margin: 1px 0;
-	}
+.rail[data-columns] > .brush {
+	margin: 1px 0;
 }

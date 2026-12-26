@@ -7,9 +7,13 @@ import {
 	settingOfProperty,
 	surfaceOfProperty,
 } from "./animatable";
+import { clipTimesOf } from "./clips";
 import { matrixOfShape } from "./displayList";
+import { plainIssues } from "./issues";
+import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
+import { unknownKeysIn } from "./unknownKeys";
 
 /**
  * Checking a document written outside the editor (by hand, by a script, by a model) before
@@ -54,7 +58,8 @@ const draws = (shape: TShape) =>
 	shape.fill !== null ||
 	Object.values(shape.surfaces).some((paint) => paint !== null) ||
 	(shape.dots.enabled && shape.points.length > 0) ||
-	(shape.stamps.enabled && shape.stamps.sourceId !== "");
+	(shape.stamps.enabled && shape.stamps.sourceId !== "") ||
+	(shape.pixels !== undefined && isPainted(shape.pixels));
 
 const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: string[]) => {
 	const say = (text: string) => warnings.push(`Shape "${shape.name}" (${shape.id}): ${text}`);
@@ -91,6 +96,14 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 		say(
 			"it has a fill, but its lines close no loop, so nothing is filled. Join the last point back to the first.",
 		);
+	}
+	if (shape.pixels) {
+		for (const problem of problemsInPixels(shape.pixels)) {
+			say(problem);
+		}
+		if (surfaceKeys.size === 0) {
+			say("it has pixels, but its lines close no loop, so none are drawn. Give it a rectangle's.");
+		}
 	}
 	if (shape.groupId !== null && !doc.groups.some((group) => group.id === shape.groupId)) {
 		say(`its group "${shape.groupId}" isn't in "groups"; it's left ungrouped.`);
@@ -155,7 +168,15 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 
 const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 	const seams: string[] = [];
-	const { duration, tracks } = doc.animation;
+	const { duration, tracks, clips = [] } = doc.animation;
+	const held = new Set(clipTimesOf({ shapes: [], animation: doc.animation }).map(({ id }) => id));
+	for (const { id, name, start, end } of clips) {
+		if (!held.has(id)) {
+			warnings.push(
+				`Animation "${name}" can't be played: it runs from ${start} to ${end} s, and has to end after it starts, inside the loop (${duration} s).`,
+			);
+		}
+	}
 	const shapes = new Map(doc.shapes.map((shape) => [shape.id, shape]));
 	const groups = new Set(doc.groups.map((group) => group.id));
 	for (const track of tracks) {
@@ -274,11 +295,12 @@ export const checkDoc = (input: unknown): IDocCheck => {
 	}
 	const parsed = DocSchema.safeParse(input);
 	if (!parsed.success) {
-		const errors = parsed.error.issues
+		const issues = plainIssues(parsed.error.issues);
+		const errors = issues
 			.slice(0, MAX_LISTED)
 			.map((issue) => `${issue.path.join(".") || "(the document)"}: ${issue.message}`);
-		if (parsed.error.issues.length > MAX_LISTED) {
-			errors.push(`… and ${parsed.error.issues.length - MAX_LISTED} more.`);
+		if (issues.length > MAX_LISTED) {
+			errors.push(`… and ${issues.length - MAX_LISTED} more.`);
 		}
 		// The one mistake that isn't a mistake: the editor gives a document without an id one.
 		const onlyId = parsed.error.issues.every((issue) => issue.path.join(".") === "id");
@@ -290,6 +312,11 @@ export const checkDoc = (input: unknown): IDocCheck => {
 	const doc = parsed.data;
 	const warnings: string[] = [];
 	const notes: string[] = [];
+	for (const { path, meant } of unknownKeysIn(DocSchema, input)) {
+		warnings.push(
+			`${path}: there's no setting with that name here, so it does nothing.${meant ? ` "${meant}" was meant?` : ""}`,
+		);
+	}
 	for (const id of repeated([
 		...doc.shapes.map((shape) => shape.id),
 		...doc.groups.map((group) => group.id),

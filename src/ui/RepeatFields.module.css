@@ -1,6 +1,6 @@
 /* What a tile's cells come out at: a value to read, on the controls' column. */
 .drawn {
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 24px;
 }

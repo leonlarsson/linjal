@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 	<url><loc>https://linjal.app/</loc></url>
+	<url><loc>https://linjal.app/editor/pixels</loc></url>
 	<url><loc>https://linjal.app/patterns</loc></url>
 	<url><loc>https://linjal.app/patterns/triangles</loc></url>
 	<url><loc>https://linjal.app/patterns/shards</loc></url>

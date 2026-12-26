@@ -1,5 +1,5 @@
 import { Select } from "@base-ui/react/select";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useRef } from "react";
 
 import { Icon } from "../Icon";
 
@@ -37,6 +37,8 @@ export const SelectBox = <TValue extends string>({
 	disabled,
 }: ISelectBoxProps<TValue>) => {
 	const description = useDescription();
+	const trigger = useRef<HTMLButtonElement>(null);
+	const letsGo = useRef(false);
 	return (
 		<Select.Root
 			items={options}
@@ -47,8 +49,26 @@ export const SelectBox = <TValue extends string>({
 					onChange(next as TValue);
 				}
 			}}
+			onOpenChange={(_, { event }) => {
+				letsGo.current =
+					event instanceof MouseEvent &&
+					event.detail > 0 &&
+					!trigger.current?.closest("[role=dialog]");
+			}}
+			// A closed select takes letters as a search of its options, so after a click the tools'
+			// keys would do nothing. Picked by key, or in a dialog, the keyboard stays where it was.
+			onOpenChangeComplete={(isOpen) => {
+				if (!isOpen && letsGo.current) {
+					trigger.current?.blur();
+				}
+			}}
 		>
-			<Select.Trigger id={id} className={styles.selectTrigger} aria-description={description}>
+			<Select.Trigger
+				ref={trigger}
+				id={id}
+				className={styles.selectTrigger}
+				aria-description={description}
+			>
 				<Select.Value className={styles.selectValue} />
 
 				<Select.Icon className={styles.selectIcon}>
@@ -62,7 +82,7 @@ export const SelectBox = <TValue extends string>({
 					sideOffset={3}
 					alignItemWithTrigger={false}
 				>
-					<Select.Popup className={styles.selectPopup}>
+					<Select.Popup className={styles.selectPopup} finalFocus={() => !letsGo.current}>
 						<Select.List>
 							{options.map((option) => (
 								<Select.Item

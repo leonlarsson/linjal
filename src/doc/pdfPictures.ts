@@ -1,7 +1,9 @@
 import { parseColor } from "#/lib/color";
+import { clamp } from "#/lib/math";
 
 import { GRAIN_TILE, grainStrengths } from "./grain";
 import { type PdfFile, refText, type TPdfRef } from "./pdfFile";
+import { type IPixelPicture, rgbaOf } from "./pixels/draw";
 import { type ISpeckLook, speckRows } from "./specks";
 
 /** Pixels, RGBA row by row, their colors not faded by how see-through they are. */
@@ -150,6 +152,45 @@ export const addPicture = async (
 	return file.addStream(
 		`/Type/XObject/Subtype/Image/Width ${colors.width}/Height ${colors.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Interpolate true/DecodeParms<</Predictor 15/Colors 3/Columns ${colors.width}>>/SMask ${refText(mask)}`,
 		await guessedRows(colors.bytes, colors.width, 3, breathe),
+	);
+};
+
+/** How many dots across a pixel picture is written with: more, and its pixels stay square in readers that smooth. */
+const PIXEL_PICTURE_DOTS = 3000;
+
+/** A pixel picture, each of its pixels several dots of one color. */
+export const addPixels = async (file: PdfFile, picture: IPixelPicture, breathe: TBreathe) => {
+	const { width, height } = picture;
+	const data = rgbaOf(picture);
+	const times = clamp(Math.floor(PIXEL_PICTURE_DOTS / Math.max(width, height)), 1, 12);
+	const [across, down] = [width * times, height * times];
+	const rows = (channels: readonly number[]) => {
+		// Each row starts with how it's guessed: 0 as it is, 2 as how far off it is from the one above.
+		const length = across * channels.length + 1;
+		const bytes = new Uint8Array(length * down);
+		for (let y = 0; y < height; y++) {
+			const start = y * times * length;
+			for (let x = 0; x < across; x++) {
+				const from = (y * width + Math.floor(x / times)) * 4;
+				channels.forEach((channel, i) => {
+					bytes[start + 1 + x * channels.length + i] = data[from + channel];
+				});
+			}
+			for (let again = 1; again < times; again++) {
+				bytes[start + again * length] = 2;
+			}
+		}
+		return bytes;
+	};
+	const shape = `/Type/XObject/Subtype/Image/Width ${across}/Height ${down}/BitsPerComponent 8/Interpolate false`;
+	const mask = await file.addStream(
+		`${shape}/ColorSpace/DeviceGray/DecodeParms<</Predictor 15/Colors 1/Columns ${across}>>`,
+		rows([3]),
+	);
+	await breathe();
+	return file.addStream(
+		`${shape}/ColorSpace/DeviceRGB/DecodeParms<</Predictor 15/Colors 3/Columns ${across}>>/SMask ${refText(mask)}`,
+		rows([0, 1, 2]),
 	);
 };
 

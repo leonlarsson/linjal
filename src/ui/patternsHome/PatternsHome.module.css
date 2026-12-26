@@ -140,7 +140,7 @@
 	}
 
 	.below li > a > span:last-child {
-		font-size: 13px;
+		font-size: var(--text-large);
 	}
 }
 

@@ -1,0 +1,169 @@
+.browser {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto auto minmax(0, 1fr);
+	max-width: 45vw;
+	min-height: 0;
+	border-right: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+.head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	padding-right: 6px;
+	border-bottom: 1px solid var(--border);
+}
+
+.tabs {
+	min-width: 0;
+}
+
+.body {
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-gutter: stable;
+}
+
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+	gap: 10px 8px;
+	padding: 2px 0 6px;
+}
+
+.block {
+	position: relative;
+	min-width: 0;
+	touch-action: pan-y;
+}
+
+/* As wide as its place, however narrow the block. */
+.block > button {
+	width: 100%;
+}
+
+/* Whole pictures, wider than they're tall. */
+.scenes {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+	gap: 8px;
+}
+
+.scene {
+	display: block;
+	width: 100%;
+	/* As tall before its picture is drawn as after. */
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+	image-rendering: pixelated;
+}
+
+/* How many versions there are, in the picture's corner. */
+.count {
+	position: absolute;
+	top: 3px;
+	left: 5px;
+	color: var(--text-muted);
+	font-size: var(--text-tiny);
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+.is3d {
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	padding: 0 4px;
+	border-radius: var(--radius-sm);
+	background: var(--text);
+	color: var(--surface);
+	font-size: var(--text-tiny);
+	font-weight: 600;
+	pointer-events: none;
+}
+
+.star {
+	position: absolute;
+	top: 1px;
+	right: 1px;
+	opacity: 0;
+}
+
+.block:hover .star,
+.star:focus-within,
+.block[data-favorite] .star {
+	opacity: 1;
+}
+
+.note,
+.found {
+	padding: 10px;
+}
+
+.found {
+	display: grid;
+	gap: 8px;
+	border-bottom: 1px solid var(--border);
+}
+
+.foundName {
+	margin: 0;
+	font-size: var(--text-value);
+	font-weight: 600;
+}
+
+.foundName span {
+	color: var(--text-muted);
+	font-weight: 400;
+}
+
+.nothing {
+	margin: 0;
+	padding: 16px 10px;
+	color: var(--text-muted);
+	font-size: var(--text-value);
+	text-align: center;
+}
+
+.nothing:not(:only-child) {
+	display: none;
+}
+
+/* Over the canvas's edge where there's no room beside it. */
+@media (max-width: 900px) {
+	.browser {
+		position: absolute;
+		z-index: 2;
+		inset: 0 auto 0 100%;
+		max-width: calc(100vw - 60px);
+	}
+}
+
+/* No wider than its column, so a long name is cut short like any other tile's. */
+.withTip {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+}
+
+/* Under the brushes that come with the app, in the rail's panel. */
+.own {
+	margin-top: 12px;
+	border-top: 1px solid var(--border);
+	padding-top: 6px;
+}
+
+.own header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 6px;
+}
+
+.own h3 {
+	margin: 0;
+	font-size: var(--text-label);
+	font-weight: 600;
+}

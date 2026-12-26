@@ -82,6 +82,6 @@
 /* The smallest phone: clear of the arrow. */
 @container start (max-width: 359px) {
 	.about {
-		font-size: 12px;
+		font-size: var(--text-value);
 	}
 }

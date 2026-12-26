@@ -3,6 +3,7 @@ import { z } from "zod";
 import { storedColorOf } from "#/lib/cssColor";
 
 import { PLANT_NAMES, plantNamed } from "./patternPlantsNamed";
+import { PixelsSchema } from "./pixels/schema";
 
 /**
  * The document: everything that is drawn, exported or animated. It's plain JSON, checked by
@@ -862,6 +863,8 @@ export const ShapeSchema = z.object({
 	linkId: z.string().nullable().default(null),
 	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes.ts`). */
 	finish: FinishSheetSchema.optional(),
+	/** Only on a pixel picture: what's painted on it, laid across the box of its points. */
+	pixels: PixelsSchema.optional(),
 });
 export type TShape = z.output<typeof ShapeSchema>;
 
@@ -955,11 +958,25 @@ export const ReadyMotionSchema = z.object({
 });
 export type TReadyMotion = z.output<typeof ReadyMotionSchema>;
 
+/**
+ * A part of the loop with a name of its own, "Walk", to play and export alone (`clips.ts`). They may
+ * share moments, and one past the loop's end is kept, as keyframes there are.
+ */
+export const AnimationClipSchema = z.object({
+	id: z.string().min(1),
+	name: z.string().max(80).default("Animation"),
+	/** In seconds. */
+	start: z.number().min(0).max(120),
+	end: z.number().min(0).max(120),
+});
+export type TAnimationClip = z.output<typeof AnimationClipSchema>;
+
 export const AnimationSchema = z.object({
 	/** Length of one loop, in seconds. */
 	duration: z.number().min(0.1).max(120).default(2),
 	framesPerSecond: z.number().int().min(1).max(60).default(24),
 	tracks: z.array(TrackSchema).default([]),
+	clips: z.array(AnimationClipSchema).max(256).optional(),
 	/** The ready-made motions in it, the first put on first. */
 	readyMotions: z.array(ReadyMotionSchema).optional(),
 });

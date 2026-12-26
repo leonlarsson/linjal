@@ -27,6 +27,7 @@ const CANVAS: TKey[] = [
 ];
 const PLAYBACK: TKey[] = ["playsInFrames", "lengthStretchesKeys", "newKeyEase"];
 const PANELS: TKey[] = [
+	"hasPixelLook",
 	"scaleKeepsProportion",
 	"showsLayers",
 	"showsInspector",
@@ -38,6 +39,7 @@ const PANELS: TKey[] = [
 	"isTimelineFolded",
 	"inspectorTab",
 	"timelineShowsAll",
+	"showsFramePreview",
 ];
 
 /**
@@ -315,6 +317,17 @@ export const PreferencesDialog = () => {
 			reset: pageReset(PANELS),
 			groups: [
 				{
+					title: "Look",
+					rows: [
+						toggle(
+							"hasPixelLook",
+							"Pixel look in Pixels",
+							"Dresses the menus, panels and icons in pixels while you draw them. Off, they look as they do in Vector.",
+							"retro font theme icons style interface readable",
+						),
+					],
+				},
+				{
 					title: "Shown",
 					rows: [
 						toggle(
@@ -334,6 +347,12 @@ export const PreferencesDialog = () => {
 							"Timeline",
 							"Keyframes and playback, under the canvas.",
 							"show hide panel animation",
+						),
+						toggle(
+							"showsFramePreview",
+							"Frame preview",
+							"A pixel picture's frames playing, small, beside its strip of frames.",
+							"show hide pixels animation frames strip",
 						),
 					],
 				},

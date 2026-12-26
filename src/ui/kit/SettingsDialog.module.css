@@ -39,7 +39,7 @@
 	padding: 0 8px;
 	border-radius: var(--radius-sm);
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 500;
 	cursor: pointer;
 }
@@ -71,7 +71,7 @@
 .empty {
 	margin: 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	line-height: 1.45;
 }
 
@@ -95,7 +95,7 @@
 .pageTitle {
 	margin: 0;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 600;
 }
 
@@ -109,7 +109,7 @@
 	padding-bottom: 6px;
 	border-bottom: 1px solid var(--border);
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 600;
 }
 
@@ -131,7 +131,7 @@
 
 .rowLabel {
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 16px;
 }
 
@@ -139,7 +139,7 @@
 	margin: 0;
 	max-width: 420px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	line-height: 1.45;
 }
 

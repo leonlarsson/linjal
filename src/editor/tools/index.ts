@@ -1,6 +1,7 @@
 import { keepOnHotReload } from "#/lib/hot";
 
-import { NO_SELECTION, type TToolId, useEditor } from "../store";
+import { leavePixels, pictureInHand } from "../pixels/pictures";
+import { type IEditorState, NO_SELECTION, type TToolId, useEditor } from "../store";
 import { canRepeat } from "../symmetry";
 import { notify } from "../toasts";
 
@@ -12,7 +13,9 @@ import { handTool, zoomTool } from "./navigate";
 import { bucketTool, eyedropperTool } from "./paint";
 import { penTool } from "./pen";
 import { pencilTool } from "./pencil";
-import { selectTool } from "./select";
+import { withBlocks } from "./pixelBlocks";
+import { pixelsTool } from "./pixels";
+import { handleAt, selectTool } from "./select";
 import { ellipseTool, gridTool, polygonTool, rectTool, starTool } from "./shapes";
 import { withSizeDrag } from "./sizeDrag";
 import { withSymmetryCenter } from "./symmetryCenter";
@@ -47,9 +50,12 @@ export const TOOL_RAIL: (ITool | null)[] = [
 export const TOOLS: ITool[] = TOOL_RAIL.flatMap((tool) => (tool ? [tool] : []));
 
 const BY_ID = new Map(
-	TOOLS.map((tool) => [
+	// The pixel tools have a rail of their own (`ui/pixels/PixelRail.tsx`).
+	[...TOOLS, pixelsTool].map((tool) => [
 		tool.id,
-		withSizeDrag(canRepeat(tool.id) ? withSymmetryCenter(tool) : tool),
+		tool === selectTool
+			? withBlocks(tool, (pointer) => handleAt(pointer) !== null)
+			: withSizeDrag(canRepeat(tool.id) ? withSymmetryCenter(tool) : tool),
 	]),
 );
 
@@ -62,14 +68,26 @@ export const toolOf = (id: TToolId): ITool => BY_ID.get(id) ?? selectTool;
  * only swaps what it calls.
  */
 const leaving = keepOnHotReload("tool-leaving", () => {
-	const holder = { leave: (_id: TToolId, _next: TToolId) => {} };
+	const holder = {
+		leave: (_id: TToolId, _next: TToolId) => {},
+		select: (_state: IEditorState) => {},
+	};
 	useEditor.subscribe((state, before) => {
 		if (state.tool !== before.tool) {
 			holder.leave(before.tool, state.tool);
 		}
+		if (state.isInPixels && state.selection !== before.selection) {
+			holder.select(state);
+		}
 	});
 	return holder;
 });
+leaving.select = (state) => {
+	// Something else picked in the layers list: its tools are the vector ones.
+	if (state.selection.shapeIds.length > 0 && !pictureInHand(state)) {
+		leavePixels();
+	}
+};
 leaving.leave = (id, next) => {
 	const left = toolOf(id);
 	if (left.onLeave) {
@@ -88,7 +106,7 @@ leaving.leave = (id, next) => {
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
 		if (shape?.text) {
 			notify("Text has no points to edit", "Use Object → Convert to shapes first.");
-		} else if (shape && !shape.isLocked) {
+		} else if (shape && !shape.pixels && !shape.isLocked) {
 			select({ ...NO_SELECTION, shapeIds: [shapeId], editingId: shapeId });
 		}
 	}

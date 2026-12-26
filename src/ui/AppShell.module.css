@@ -44,7 +44,7 @@
 	margin: 0 16px;
 	overflow: hidden;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 400;
 	text-align: center;
 	text-overflow: ellipsis;
@@ -56,12 +56,20 @@
 .main {
 	display: grid;
 	/* The side panel never takes more than half the window, however wide it was dragged. */
-	grid-template-columns: var(--tool-rail-width) minmax(0, 1fr) min(var(--side-panel-width), 50vw);
+	grid-template-columns: auto minmax(0, 1fr) min(var(--side-panel-width), 50vw);
+	min-height: 0;
+}
+
+/* The tools, and the browser beside them among pixels. */
+.tools {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto auto;
 	min-height: 0;
 }
 
 .shell[data-no-side] .main {
-	grid-template-columns: var(--tool-rail-width) minmax(0, 1fr);
+	grid-template-columns: auto minmax(0, 1fr);
 }
 
 .canvas {
@@ -142,7 +150,7 @@
 	display: flex;
 	flex: none;
 	margin-left: auto;
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 /* A hairline between the document's own things, the search and the export. */
@@ -195,7 +203,7 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-sm);
 	background: var(--surface-sunken);
-	font-size: 12px;
+	font-size: var(--text-value);
 	line-height: 22px;
 	text-overflow: ellipsis;
 	white-space: nowrap;

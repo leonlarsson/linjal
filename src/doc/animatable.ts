@@ -55,6 +55,7 @@ export interface ISetting {
  */
 const LEFT_OUT = [
 	"text",
+	"pixels",
 	"points",
 	"edges",
 	"surfaces",

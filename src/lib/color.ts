@@ -169,6 +169,9 @@ const readColor = (color: string) => {
 	return known;
 };
 
+/** One in numbers already, its alpha left out. */
+export const labOfRgb = toOklab;
+
 /** A colour in OKLab, its alpha left out. */
 export const labOf = (color: string): TLab => [...readColor(color).lab];
 

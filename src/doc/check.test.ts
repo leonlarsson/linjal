@@ -107,8 +107,29 @@ describe("checking a document", () => {
 		expect(has(notes, '"transform.rotation"')).toBe(false);
 	});
 
+	it("names a setting that's misspelled, and what was meant", () => {
+		const picture = {
+			width: 8,
+			height: 8,
+			dayligt: 0.2,
+			paletteId: "dsk",
+			frames: [{ id: "f" }],
+			layers: [{ id: "l", kind: "paint", keepEmpty: true, sheets: [] }],
+		};
+		const box = plain({ ...rectShape(0, 0, 80, 80, { name: "Box" }), pixels: picture });
+		const { opens, warnings } = checkDoc({ id: "d", width: 80, heigth: 80, shapes: [box] });
+		expect(opens).toBe(true);
+		expect(warnings.join("\n")).toContain("heigth: there's no setting with that name");
+		expect(warnings.join("\n")).toContain('"height" was meant?');
+		expect(warnings.join("\n")).toContain("pixels.dayligt");
+		expect(warnings.join("\n")).toContain('"keepsEmpty" was meant?');
+		expect(warnings.join("\n")).toContain('no palette "dsk"');
+	});
+
 	it("finds nothing wrong with the guide's own examples", () => {
-		const guide = readFileSync("docs/drawing-documents.md", "utf8");
+		const guide = ["docs/drawing-documents.md", "docs/pixel-art.md"]
+			.map((file) => readFileSync(file, "utf8"))
+			.join("\n");
 		const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1]);
 		expect(blocks.length).toBeGreaterThan(0);
 		for (const block of blocks) {

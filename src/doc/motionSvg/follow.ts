@@ -14,6 +14,7 @@ import {
 import type { IDisplayList, IDrawGroup, IDrawItem, IDrawLayer } from "../displayList";
 import type { TResolvedPaint } from "../paint";
 import { type TPath, withMarksDrawnOut, withRowsDrawnOut } from "../path";
+import { pictureNumber } from "../pixels/draw";
 import type { TBlend } from "../schema";
 
 import { withPlainGradients } from "./gradients";
@@ -379,6 +380,7 @@ export const paintRow = (paint: TResolvedPaint): number[] => {
 		case "solid":
 			return colorRow(paint.color);
 		case "grain":
+		case "pixels":
 			return [];
 		case "specks":
 			return [paint.x, paint.y];
@@ -400,9 +402,11 @@ const paintLook = (paint: TResolvedPaint) =>
 		? "s"
 		: paint.kind === "grain"
 			? JSON.stringify(paint)
-			: paint.kind === "specks"
-				? JSON.stringify({ ...paint, x: 0, y: 0 })
-				: `${paint.kind}${paint.stops.length}`;
+			: paint.kind === "pixels"
+				? JSON.stringify({ ...paint, picture: pictureNumber(paint.picture) })
+				: paint.kind === "specks"
+					? JSON.stringify({ ...paint, x: 0, y: 0 })
+					: `${paint.kind}${paint.stops.length}`;
 
 /** Whether an item has a hairline of its own color round it, which hides the gap to its neighbor. */
 export const hasSeam = ({ fill, stroke }: IDrawItem) =>

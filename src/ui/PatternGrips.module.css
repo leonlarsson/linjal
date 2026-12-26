@@ -172,7 +172,7 @@
 	background: var(--tooltip-bg);
 	outline: 1px solid var(--tooltip-border);
 	color: var(--tooltip-text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-variant-numeric: tabular-nums;
 	line-height: 16px;
 	pointer-events: none;
