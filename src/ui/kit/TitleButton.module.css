@@ -1,0 +1,57 @@
+.button {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 48px;
+	padding: 0 8px;
+	border-radius: var(--radius-sm);
+	color: var(--text);
+	cursor: pointer;
+	user-select: none;
+}
+
+@media (hover: hover) {
+	.button:hover {
+		background: color-mix(in srgb, var(--text) 6%, transparent);
+	}
+}
+
+.button:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -1px;
+}
+
+.about {
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: 11px;
+	line-height: 1.3;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.title {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	font-size: var(--title-size, 24px);
+	font-weight: 600;
+	letter-spacing: -0.03em;
+	line-height: 1.2;
+}
+
+.title > svg {
+	flex: none;
+	color: var(--text-muted);
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

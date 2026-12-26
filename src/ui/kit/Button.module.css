@@ -21,15 +21,22 @@
 }
 
 .button[data-size="md"] {
-	height: 28px;
+	height: var(--bar-control-height, 28px);
 	padding: 0 10px;
-	font-size: 12px;
+	font-size: var(--bar-control-font, 12px);
 }
 
 /* The main action of a page to read, beside a title many times its size. */
 .button[data-size="lg"] {
 	height: 36px;
 	padding: 0 16px;
+	font-size: 14px;
+}
+
+/* What's pressed the most on a phone: as high as a thumb needs. */
+.button[data-size="xl"] {
+	height: 48px;
+	padding: 0 10px;
 	font-size: 14px;
 }
 
@@ -53,7 +60,7 @@
 .button[data-compact] {
 	position: relative;
 	gap: 0;
-	min-width: 28px;
+	min-width: var(--bar-control-height, 28px);
 	padding: 0 6px;
 }
 
@@ -85,6 +92,34 @@
 .button[data-variant="secondary"]:hover:not([data-disabled]) {
 	border-color: var(--text-faint);
 	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.button[data-variant="soft"] {
+	background: color-mix(in srgb, var(--text) 9%, transparent);
+	color: var(--text);
+}
+
+.button[data-variant="soft"]:hover:not([data-disabled]) {
+	background: color-mix(in srgb, var(--text) 15%, transparent);
+}
+
+.button[data-variant="solid"] {
+	background: var(--text);
+	color: var(--bg);
+	font-weight: 600;
+}
+
+.button[data-variant="solid"]:hover:not([data-disabled]) {
+	background: color-mix(in srgb, var(--text) 88%, var(--bg));
+}
+
+/* Large ones in a row are rounder, as what they're beside is. */
+.button:is([data-variant="soft"], [data-variant="solid"]) {
+	border-radius: var(--radius-lg);
+}
+
+.button:is([data-variant="soft"], [data-variant="solid"]):active:not([data-disabled]) {
+	scale: 0.98;
 }
 
 .button[data-variant="ghost"] {
@@ -198,8 +233,13 @@
 }
 
 .iconButton[data-size="md"] {
-	width: 28px;
-	height: 28px;
+	width: var(--bar-control-height, 28px);
+	height: var(--bar-control-height, 28px);
+}
+
+.iconButton[data-size="xl"] {
+	width: 44px;
+	height: 44px;
 }
 
 .iconButton[data-size="lg"] {

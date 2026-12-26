@@ -49,6 +49,28 @@ export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "a
 		mode,
 	] as const);
 
+/** Goes to another page by the menu every top bar has after the app's name. */
+export const goToPage = async (page: Page, name: string) => {
+	const item = page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+	// A page the server sends shows its bar before a press on it is heard.
+	await expect(async () => {
+		if (!(await item.isVisible())) {
+			await page.getByRole("navigation", { name: "Pages" }).getByRole("button").click();
+		}
+		await expect(item).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	await item.click();
+};
+
+/** Opens a folded group of settings, if it isn't open already (which it is depends on the mode). */
+export const unfold = async (page: Page, name: RegExp) => {
+	const head = page.getByRole("button", { name });
+	await head.waitFor();
+	if ((await head.getAttribute("aria-expanded")) === "false") {
+		await head.click();
+	}
+};
+
 export const openEditor = async (page: Page, path = "/", keepsFirstScreen = false) => {
 	await page.goto(path);
 	// A browser that has never been here gets the start page, with no document open. Most

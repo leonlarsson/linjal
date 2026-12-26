@@ -32,10 +32,10 @@ interface ITourCardProps {
 	outlines?: () => HTMLElement[];
 	/**
 	 * Which side of them it's on: `beside` the panel they're in (the first of them says how high),
-	 * or `under` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
+	 * `under` them, or `over` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
 	 * so it covers nothing.
 	 */
-	side: "beside" | "under" | "bottom";
+	side: "beside" | "under" | "over" | "bottom";
 	/** How to start it again later, said by its close button. */
 	howToReturn: string;
 	onNext: () => void;
@@ -125,6 +125,12 @@ export const TourCard = ({
 			if (side === "under") {
 				const left = clamp(at.right - width, EDGE, window.innerWidth - width - EDGE);
 				setPlace({ left, top: at.bottom + GAP, arrow: (at.left + at.right) / 2 - left });
+				return;
+			}
+			if (side === "over") {
+				const middle = (at.left + at.right) / 2;
+				const left = clamp(middle - width / 2, EDGE, window.innerWidth - width - EDGE);
+				setPlace({ left, top: at.top - height - GAP, arrow: middle - left });
 				return;
 			}
 			const panel = first.closest("aside")?.getBoundingClientRect() ?? at;

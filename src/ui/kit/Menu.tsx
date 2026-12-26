@@ -58,6 +58,7 @@ interface IMenuTriggerProps {
 		icon: TIconName;
 		/** "sm" is as tall as a panel's fields. */
 		size?: "sm" | "md";
+		variant?: "secondary" | "soft";
 		isDone?: boolean;
 		isBusy?: boolean;
 		isCompact?: boolean;

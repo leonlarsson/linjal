@@ -16,6 +16,7 @@ import { topologyOf } from "#/doc/topology";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 import type { IBounds } from "#/lib/math";
+import { SETTINGS_MODE_KEY } from "#/lib/patternArrival";
 
 import { gizmoOf } from "./gizmo";
 import { editor, type IPreview, NO_SELECTION, useEditor } from "./store";
@@ -68,12 +69,10 @@ const rememberSettings = (settings: TPatternSettings) => {
  */
 export type TPatternSettingsMode = "simple" | "all" | "animate";
 
-const MODE_KEY = `${APP_NAME.toLowerCase()}:pattern-settings`;
-
 /** How the settings were last shown, Simple when nothing's kept (or storage is off). */
 export const readSettingsMode = (): TPatternSettingsMode => {
 	try {
-		const kept = localStorage.getItem(MODE_KEY);
+		const kept = localStorage.getItem(SETTINGS_MODE_KEY);
 		return kept === "all" || kept === "animate" ? kept : "simple";
 	} catch {
 		return "simple";
@@ -82,7 +81,7 @@ export const readSettingsMode = (): TPatternSettingsMode => {
 
 export const rememberSettingsMode = (mode: TPatternSettingsMode) => {
 	try {
-		localStorage.setItem(MODE_KEY, mode);
+		localStorage.setItem(SETTINGS_MODE_KEY, mode);
 	} catch {
 		// Kept for this visit only, by whoever holds it.
 	}

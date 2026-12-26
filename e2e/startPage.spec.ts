@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { act, expect, openEditor, read, test } from "./editor";
+import { act, expect, goToPage, openEditor, read, test } from "./editor";
 
 /** Keeps a document under each of these names, the last one latest, and shows the start page. */
 const keepDocs = async (page: Page, names: string[]) => {
@@ -109,7 +109,7 @@ test("a pattern on the start page opens in the pattern generator", async ({ page
 	).toHaveAttribute("aria-pressed", "true");
 	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
-	await page.getByRole("link", { name: "Editor", exact: true }).click();
+	await goToPage(page, "Editor");
 	await page.getByRole("link", { name: "Open Flow in pattern generator" }).click();
 	const kindInHand = page
 		.getByRole("group", { name: "Pattern", exact: true })

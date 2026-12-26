@@ -33,7 +33,8 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await expect(welcome).toBeHidden();
 	await expect(tour).toBeHidden();
 	// And again whenever it's asked for.
-	await page.getByRole("button", { name: /^About/ }).click();
+	await page.getByRole("button", { name: "More", exact: true }).click();
+	await page.getByRole("menuitem", { name: /^About/ }).click();
 	await page.getByRole("button", { name: "Show me around" }).click();
 	await expect(tour).toContainText("Press Randomize");
 });

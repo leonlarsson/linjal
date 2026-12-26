@@ -25,7 +25,7 @@ import { AboutDialog } from "../AboutDialog";
 import { BottomBar } from "../BottomBar";
 import { generatorLinkTo } from "../generatorLink";
 import { Button, IconButton, Toaster, TooltipProvider, Unseen } from "../kit";
-import { PageSwitch } from "../PageSwitch";
+import { PageMenu } from "../PageMenu";
 import { PatternExportMenu } from "../PatternExportMenu";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
@@ -117,7 +117,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 	const navigate = useNavigate();
 	const isNarrow = useStackedLayout();
 	const bar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(bar, 5, isNarrow ? "stacked" : "row");
+	const folds = useFoldsToFit(bar, 4, isNarrow ? "stacked" : "row");
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const about = (
@@ -132,7 +132,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 				narrow="stacked"
 				lead={
 					<>
-						<PageSwitch at="/patterns/explore" isCompact={folds >= 5} />
+						<PageMenu at="/patterns/explore" />
 
 						{isNarrow && (
 							<span className={pageStyles.cup}>

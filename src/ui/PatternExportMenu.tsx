@@ -46,6 +46,8 @@ interface IPatternExportMenuProps {
 	time?: number;
 	/** Its icon alone, where the bar has no room for the word. */
 	isCompact?: boolean;
+	/** As a `Button`'s: an edge, unless another is asked for. */
+	variant?: "secondary" | "soft";
 	/** Holds the picture's playing while the dialog is open, so it takes nothing from an export. */
 	onHold: (isHeld: boolean) => void;
 }
@@ -60,6 +62,7 @@ export const PatternExportMenu = ({
 	name,
 	time = 0,
 	isCompact,
+	variant,
 	onHold,
 }: IPatternExportMenuProps) => {
 	const { isDone, markDone } = useDone();
@@ -106,7 +109,13 @@ export const PatternExportMenu = ({
 		<>
 			<Menu>
 				<MenuTrigger
-					button={{ icon: "download", isDone: isDone("export"), isBusy: isMaking, isCompact }}
+					button={{
+						icon: "download",
+						isDone: isDone("export"),
+						isBusy: isMaking,
+						isCompact,
+						variant,
+					}}
 				>
 					Export
 				</MenuTrigger>

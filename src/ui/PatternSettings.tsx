@@ -3848,6 +3848,11 @@ interface IPatternSettingsProps {
 	pictureSize?: { width: number; height: number };
 	/** One tile of a grid, whose finishes are the whole picture's. */
 	isTile?: boolean;
+	/**
+	 * Which settings show, and where a choice of others goes, for an owner that shows Simple in a way
+	 * of its own (the patterns page); left out, they're this column's to keep.
+	 */
+	shown?: { mode: TPatternSettingsMode; onChange: (mode: TPatternSettingsMode) => void };
 }
 
 /**
@@ -3896,11 +3901,13 @@ export const PatternSettings = ({
 	undo,
 	pictureSize = PICTURE_SIZE,
 	isTile = false,
+	shown,
 }: IPatternSettingsProps) => {
 	const kind = patternKindOf(settings.kind);
 	const uses = (setting: TPatternSetting) => kind.uses.includes(setting);
 	// Simple shows the kind's style and the few settings `simpleSettingsOf()` names; All, every one.
-	const [mode, setMode] = useState(readSettingsMode);
+	const [ownMode, setOwnMode] = useState(readSettingsMode);
+	const mode = shown?.mode ?? ownMode;
 	// Searched, every setting is looked through whichever are shown, Simple's or not.
 	const [query, setQuery] = useState("");
 	const isSearched = query.trim() !== "";
@@ -3916,7 +3923,11 @@ export const PatternSettings = ({
 	const foundKindsShown = foundKinds.length > 0 ? foundKinds : null;
 	const seedWord = useSeedWord();
 	const showMode = (next: TPatternSettingsMode) => {
-		setMode(next);
+		if (shown) {
+			shown.onChange(next);
+			return;
+		}
+		setOwnMode(next);
 		rememberSettingsMode(next);
 	};
 	const simple = simpleSettingsOf(kind);

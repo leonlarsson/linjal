@@ -45,8 +45,8 @@ export const PATTERNS_PREVIEW_IMAGE = {
  * What the patterns say of themselves, on their start page and in the generator alike: the start
  * page's own line, with the word people search for.
  */
-export const patternsHead = (kindCount: number) => ({
-	title: "Pattern generator",
+export const patternsHead = (kindCount: number, title = "Pattern generator") => ({
+	title,
 	description: `An infinite art machine. Generate vector art and wallpapers from ${kindCount} kinds of pattern, each yours to change and set in motion. Free, in your browser. Save as PNG, SVG, GIF or video.`,
 	path: "/patterns",
 	image: PATTERNS_PREVIEW_IMAGE,

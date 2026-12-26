@@ -66,6 +66,15 @@ export const FIRST_PATTERNS: { kind: TPatternKind; seed: number }[] = [
 /** The size they were picked across, which the page opens with. */
 export const FIRST_SIZE = { width: 1920, height: 1080 };
 
+/** On a phone held upright it opens with a phone's, which fills that screen and suits its wallpaper. */
+const FIRST_SIZE_ON_PHONE = { width: 1080, height: 1920 };
+
+/** The size a first visit opens with, by the window it's in. */
+export const firstSizeHere = () =>
+	window.innerWidth < 600 && window.innerHeight > window.innerWidth
+		? FIRST_SIZE_ON_PHONE
+		: FIRST_SIZE;
+
 /** The link version they were picked at: thrown from its kinds and colors, they stay as picked. */
 const PICKED_AS_OF = 4;
 

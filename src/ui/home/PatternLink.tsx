@@ -22,14 +22,14 @@ interface IPatternLinkProps {
  */
 export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
 	const placeOf = (): IPatternsPlace =>
-		picture ? { to: "/patterns/editor", link: patternToLink(picture()) } : { to: "/patterns" };
+		picture ? { to: "/patterns/generator", link: patternToLink(picture()) } : { to: "/patterns" };
 	const write = (element: HTMLAnchorElement) => {
 		const { to, link } = placeOf();
 		element.href = link ? `${to}#${link}` : to;
 	};
 	return (
 		<a
-			href={picture ? "/patterns/editor" : "/patterns"}
+			href={picture ? "/patterns/generator" : "/patterns"}
 			className={className}
 			aria-label={label}
 			draggable={false}

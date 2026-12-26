@@ -6,7 +6,7 @@ import { APP_NAME } from "#/lib/app";
 
 import { DocExportMenu } from "../DocExportMenu";
 import { Button, IconButton, Tooltip } from "../kit";
-import { PageSwitch } from "../PageSwitch";
+import { PageMenu } from "../PageMenu";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
@@ -46,7 +46,7 @@ export const SliceTop = ({
 }: ISliceTopProps) => {
 	const isNarrow = useStackedLayout();
 	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 5, isNarrow ? "stacked" : "row");
+	const folds = useFoldsToFit(topBar, 4, isNarrow ? "stacked" : "row");
 	const about = <IconButton icon="info" label={`About ${APP_NAME}`} onClick={onAbout} />;
 	const { copyAddress, isCopied } = useCopiedAddress();
 	return (
@@ -57,7 +57,7 @@ export const SliceTop = ({
 			narrow="stacked"
 			lead={
 				<>
-					<PageSwitch at="/patterns/slice" isCompact={folds >= 5} />
+					<PageMenu at="/patterns/slice" />
 
 					{isNarrow && (
 						<span className={pageStyles.cup}>

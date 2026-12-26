@@ -1,0 +1,10 @@
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* What the tour outlines. */
+.toured {
+	display: inline-flex;
+}

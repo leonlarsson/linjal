@@ -83,6 +83,7 @@ export { ResizeHandle } from "./ResizeHandle";
 export { More, Section } from "./Section";
 export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
+export { TitleButton } from "./TitleButton";
 export { Toaster } from "./Toaster";
 export { Tooltip, TooltipColors, TooltipProvider } from "./Tooltip";
 export { TourCard } from "./TourCard";

@@ -67,6 +67,43 @@
 	min-height: 0;
 }
 
+/* The generator made simple: the picture across the window, and one bar under it. */
+.page[data-view="simple"] {
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* One taller row, of few things, each large enough to press. */
+.page[data-view="simple"] > .top {
+	--app-row-height: 52px;
+	--bar-control-height: 34px;
+	--bar-control-font: 13px;
+
+	padding: 0 14px;
+}
+
+/* Beside a picture that doesn't fill it, a dark shade of the pattern's own ground. */
+.page[data-view="simple"] .stage {
+	background: color-mix(in oklab, var(--picture-color) 9%, var(--bg));
+	transition: background 240ms ease;
+}
+
+.page[data-view="simple"] .main {
+	order: 0;
+	grid-row: 2;
+}
+
+/* Zoomed in there, the way back to the whole picture: on a ground of its own, over any pattern. */
+.fitAgain {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	display: flex;
+	border: 1px solid var(--border-strong);
+	border-radius: var(--radius-sm);
+	background: var(--surface-raised);
+}
+
 /* The room the picture is fitted into. */
 /* The picture's room and the line under it, and over it what a click does in a mode of its own. */
 .preview {
@@ -170,6 +207,17 @@
 	/* Seven pictures instead of one take more of the room. */
 	.page[data-view="variations"] {
 		grid-template-rows: auto 60dvh minmax(0, 1fr);
+	}
+
+	.page[data-view="simple"] {
+		grid-template-rows: auto minmax(0, 1fr) auto auto;
+	}
+
+	.page[data-view="simple"] > .top {
+		--app-row-height: 44px;
+		--bar-control-height: 32px;
+
+		padding: 0 10px 0 14px;
 	}
 
 	.top {

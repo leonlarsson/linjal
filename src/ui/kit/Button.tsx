@@ -24,14 +24,17 @@ interface IButtonProps extends TPassedDownProps {
 	onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
 	/**
 	 * `primary` for the one main action in a place, `secondary` for the rest, `ghost` for quiet
-	 * actions in rows and bars, `danger` for confirming a delete.
+	 * actions in rows and bars, `danger` for confirming a delete. In a bar of a few large ones, `soft`
+	 * is a quiet fill in place of an edge, and `solid`, in the text's own color, the one of them to
+	 * press first.
 	 */
-	variant?: "primary" | "secondary" | "ghost" | "danger";
+	variant?: "primary" | "secondary" | "ghost" | "danger" | "soft" | "solid";
 	/**
 	 * `md` in dialogs and bars, `sm` inside panels, `lg` on a page to read: its main
-	 * action, and Play over a picture as wide as the page.
+	 * action, and Play over a picture as wide as the page. `xl` is a thumb's: what's pressed the
+	 * most on a phone.
 	 */
-	size?: "sm" | "md" | "lg";
+	size?: "sm" | "md" | "lg" | "xl";
 	icon?: TIconName;
 	disabled?: boolean;
 	/** Stretch to the container's width. */
@@ -167,7 +170,7 @@ export const PageButton = ({
 	</Link>
 );
 
-const ICON_SIZES = { sm: 14, md: 16, lg: 16 } as const;
+const ICON_SIZES = { sm: 14, md: 16, lg: 16, xl: 18 } as const;
 
 interface IIconButtonProps extends TPassedDownProps {
 	icon: TIconName;
@@ -181,8 +184,8 @@ interface IIconButtonProps extends TPassedDownProps {
 	 * out as pressed as well: "Unlock, pressed" could mean either.
 	 */
 	isSaidByLabel?: boolean;
-	/** Squares of 24 and 28px: `sm` in panels and dialogs, `md` in bars, `lg` (the same as `md`) in the tool rail. */
-	size?: "sm" | "md" | "lg";
+	/** Squares of 24 and 28px: `sm` in panels and dialogs, `md` in bars, `lg` (the same as `md`) in the tool rail, `xl` (44px) for a thumb. */
+	size?: "sm" | "md" | "lg" | "xl";
 	disabled?: boolean;
 	/** The key that does the same, shown in the tooltip, e.g. "V". */
 	shortcut?: string;

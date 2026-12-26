@@ -76,7 +76,7 @@ interface ITourStep {
 	takesIn?: () => HTMLElement[];
 	/** It only says what's there: nobody has to copy or save something to go on. */
 	isOnlyTold?: boolean;
-	side: "beside" | "under";
+	side: "beside" | "under" | "over";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
 	/** What its words name once it's done, by the control it was done with: outlined in place of the rest. */
@@ -182,6 +182,46 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 	},
 };
 
+/** The same steps where the controls are a bar under the picture, which has fewer of them. */
+const STEPS_IN_SIMPLE: Record<TTourStepId, ITourStep> = {
+	...STEPS,
+	randomize: { ...STEPS.randomize, side: "over" },
+	remix: { ...STEPS.remix, side: "over" },
+	kinds: {
+		...STEPS.kinds,
+		side: "over",
+		asks: () => ({
+			title: "Pick a pattern yourself",
+			text: `Press its name to see all ${PATTERN_KINDS.length} kinds, then press one to try it.`,
+		}),
+		tells: (kindName) => ({
+			title: `Now it's ${kindName}`,
+			text: "Try as many as you like. The name closes them again.",
+		}),
+	},
+	change: {
+		...STEPS.change,
+		pointsAt: () => marked("colors"),
+		takesIn: () => marked("colors"),
+		side: "over",
+		asks: () => ({
+			title: "Change its colors",
+			text: "Press a set of colors. There are more along the row.",
+		}),
+		tells: () => ({
+			title: "Same pattern, new colors",
+			text: "Want more to change? All settings has everything else: size, lines, motion and more.",
+		}),
+	},
+	share: {
+		...STEPS.share,
+		asks: () => ({
+			title: "Share it with a link",
+			text: "Copy link gives you a link that opens this pattern. The dots at the end have more ways, like a short link.",
+		}),
+	},
+};
+
 /** Someone with nothing in hand starts with a throw; one who brought a pattern keeps it at first. */
 const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "share", "save"];
 const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = [
@@ -199,6 +239,8 @@ interface IPatternTourOptions {
 	isNewcomer: boolean;
 	/** They came with a pattern picked on another page of the site. */
 	hasBrought: boolean;
+	/** The generator shows Simple: the picture and a bar under it, with no column of settings. */
+	isSimple: boolean;
 }
 
 /**
@@ -207,7 +249,12 @@ interface IPatternTourOptions {
  * a welcome that says what this place is, goes on where it was after a refresh, and is started again
  * from About.
  */
-export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTourOptions) => {
+export const usePatternTour = ({
+	settings,
+	isNewcomer,
+	hasBrought,
+	isSimple,
+}: IPatternTourOptions) => {
 	const [kept] = useState(keptPlace);
 	// Started again from About, it begins as for anyone.
 	const [order, setOrder] = useState(
@@ -218,7 +265,7 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 	);
 	const [at, setAt] = useState<number | null>(kept?.at ?? null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
-	const step = at === null ? null : STEPS[order[at]];
+	const step = at === null ? null : (isSimple ? STEPS_IN_SIMPLE : STEPS)[order[at]];
 	const isOn = step !== null;
 	useEffect(() => {
 		if (isOn || isWelcomed) {

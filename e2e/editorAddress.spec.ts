@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { act, expect, openEditor, read, test } from "./editor";
+import { act, expect, goToPage, openEditor, read, test } from "./editor";
 
 /** The start page is at `/` and the open document at `/editor`, however one gets to either. */
 
@@ -57,10 +57,7 @@ test("the start page and the open document each have an address", async ({ page 
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
 	await expect.poll(() => read(page, (s) => [s.isHome, s.doc.name])).toEqual([false, "Mine"]);
 	await isAt(page, "/editor");
-	await page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Editor" })
-		.click();
+	await page.getByRole("link", { name: "Linjal", exact: true }).click();
 	await isAt(page, "/");
 	await page.reload();
 	await expect(home(page)).toBeVisible();
@@ -75,35 +72,24 @@ test("the start page and the open document each have an address", async ({ page 
 test("Editor on the patterns pages leads to the open document, or to the start page", async ({
 	page,
 }) => {
-	const editorHalf = page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Editor" });
 	await page.goto("/patterns");
-	await expect(editorHalf).toHaveAttribute("href", "/");
-	await editorHalf.click();
+	await goToPage(page, "Editor");
 	await expect(home(page)).toBeVisible();
 	await startNamed(page, "Mine");
 	await page.goto("/patterns/slice");
-	await expect(editorHalf).toHaveAttribute("href", "/editor");
-	await editorHalf.click();
+	await goToPage(page, "Editor");
 	await isAt(page, "/editor");
 	await expect.poll(() => read(page, (s) => s.doc.name)).toBe("Mine");
 	await expect(page.getByRole("menuitem", { name: "File" })).toBeVisible();
-	// And back to the page the patterns were left on.
-	await page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Patterns" })
-		.click();
+	// And back.
+	await goToPage(page, "Slice");
 	await isAt(page, "/patterns/slice");
 });
 
 test("Editor on the start page starts a drawing when nothing is open", async ({ page }) => {
 	await page.goto("/");
 	await expect(home(page)).toBeVisible();
-	await page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Editor" })
-		.click();
+	await goToPage(page, "Editor");
 	await isAt(page, "/editor");
 	await expect(home(page)).toBeHidden();
 	expect(await read(page, (s) => s.isHome)).toBe(false);

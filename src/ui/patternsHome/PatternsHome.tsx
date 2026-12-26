@@ -11,7 +11,7 @@ import { KEPT_LOOK_SCRIPT } from "#/lib/keptLook";
 import { AboutDialog } from "../AboutDialog";
 import { ByWidth } from "../ByWidth";
 import { Button, IconButton, TooltipColors, TooltipProvider } from "../kit";
-import { PageSwitch } from "../PageSwitch";
+import { PageMenu } from "../PageMenu";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import { usePatternInAddress } from "../usePatternInAddress";
@@ -138,7 +138,7 @@ export const PatternsHome = (props: IPatternsHomeProps) => {
 					keepsName="unlessTiny"
 					linksHome
 					narrow="ends"
-					lead={<PageSwitch at="/patterns" />}
+					lead={<PageMenu at="/patterns" />}
 					trail={
 						<ByWidth
 							phone={

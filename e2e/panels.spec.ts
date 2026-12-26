@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import {
 	act,
 	expect,
+	goToPage,
 	onCanvas,
 	openEditor,
 	openTab,
@@ -13,6 +14,7 @@ import {
 	searchSettings,
 	showsAllPatternSettings,
 	test,
+	unfold,
 } from "./editor";
 
 /** The pattern the patterns page keeps in this browser, as its link, and what it holds. */
@@ -1366,7 +1368,7 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto("/patterns/editor");
-	await expect(page.getByRole("heading", { name: "Generator" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Pattern editor" })).toBeVisible();
 	// Not opened by a link, so there's no link to go back to.
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await pickPatternKind(page, "Tilings", "Hexagons");
@@ -1422,8 +1424,9 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
 	await page.goto(`/patterns#${hash}`);
-	// Under Simple, Motion is a section folded at first, saying what moves it.
+	// Folded, Motion says what moves it.
 	const motion = page.getByRole("button", { name: /^Motion/ });
+	await motion.click();
 	await expect(motion).toHaveText("MotionStill");
 	await expect(page.getByRole("button", { name: "Still", exact: true })).toHaveCount(0);
 	await motion.click();
@@ -1494,7 +1497,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await page.getByRole("button", { name: /^Motion/ }).click();
+	await unfold(page, /^Motion/);
 	// One click: the example's pattern and motion, still until it's played, and its link carries both.
 	await pickExample(page, "Prism");
 	const examples = page.getByRole("group", { name: "Examples" });
@@ -2551,7 +2554,7 @@ test("Randomize drops a moving pattern's own keyframes and keeps its presets", a
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const motion = page.getByRole("button", { name: /^Motion/ });
-	await motion.click();
+	await unfold(page, /^Motion/);
 	// Vortex: its own keyframes on the twist, and Cycle colors.
 	await pickExample(page, "Vortex");
 	await motion.click();
@@ -2918,7 +2921,7 @@ test("a page whose scripts don't run says what it is and where else to go", asyn
 	const context = await browser.newContext({ javaScriptEnabled: false });
 	const page = await context.newPage();
 	await page.goto("/patterns/editor");
-	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern generator — Linjal");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pattern editor — Linjal");
 	await expect(page.getByText(/^An infinite art machine\. Generate vector art/)).toBeVisible();
 	await page.getByRole("link", { name: "Editor" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -3250,7 +3253,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 }) => {
 	const bar = page
 		.getByRole("banner")
-		.filter({ has: page.getByRole("heading", { name: "Generator" }) });
+		.filter({ has: page.getByRole("heading", { name: "Pattern editor" }) });
 	for (const size of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 },
@@ -3272,27 +3275,21 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 	await page.waitForURL((url) => url.pathname === "/");
 });
 
-test("the generator's name is a menu of the pages to play with patterns on, and back", async ({
-	page,
-}) => {
+test("a page's name is a menu of the others, and back", async ({ page }) => {
 	await page.goto("/patterns/editor");
-	await page.getByRole("heading", { name: "Generator" }).click();
+	await page.getByRole("heading", { name: "Pattern editor" }).click();
 	await page.getByRole("menuitem", { name: /^Slice/ }).click();
 	await page.waitForURL((url) => url.pathname === "/patterns/slice");
 	await page.getByRole("heading", { name: "Slice" }).click();
-	await page.getByRole("menuitem", { name: /^Generator/ }).click();
-	await page.waitForURL((url) => url.pathname === "/patterns/editor");
+	await page.getByRole("menuitem", { name: /^Pattern generator/ }).click();
+	await page.waitForURL((url) => url.pathname === "/patterns/generator");
 });
 
-test("the Editor | Patterns switch goes between the two, back to the pattern last shown", async ({
-	page,
-}) => {
+test("the pages menu goes to the editor and back to the pattern last shown", async ({ page }) => {
 	await page.goto("/patterns/editor");
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
 	const shown = (await keptPattern(page)).link;
 	expect(shown).not.toBe("");
-	const pages = page.getByRole("navigation", { name: "Pages" });
-	await expect(pages.getByText("Patterns")).toHaveAttribute("aria-current", "true");
 	// The editor, each time it's gone to, is there from its first frame: never an empty screen
 	// first, even the first time in a visit that began here.
 	await page.evaluate(() => {
@@ -3305,23 +3302,17 @@ test("the Editor | Patterns switch goes between the two, back to the pattern las
 		}).observe(document.body, { childList: true, subtree: true });
 	});
 	await page.waitForTimeout(600);
-	await pages.getByRole("link", { name: "Editor" }).click();
+	await goToPage(page, "Editor");
 	await page.waitForURL((url) => url.pathname === "/");
-	const back = page.getByRole("navigation", { name: "Pages" });
-	// The start page is in neither half.
-	await expect(back.locator("[aria-current]")).toHaveCount(0);
 	// Neither way loads the page again: something left on it is still there after.
 	await page.evaluate(() => {
 		(window as { stayed?: boolean }).stayed = true;
 	});
-	await back.getByRole("link", { name: "Patterns" }).click();
+	await goToPage(page, "Pattern editor");
 	await onCleanPatternsPage(page);
 	expect((await keptPattern(page)).link).toBe(shown);
 	await expect(page.getByRole("button", { name: "Open in editor" })).toBeVisible();
-	await page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Editor" })
-		.click();
+	await goToPage(page, "Editor");
 	await page.waitForURL((url) => url.pathname === "/");
 	expect(await page.evaluate(() => (window as { stayed?: boolean }).stayed)).toBe(true);
 	expect(await page.evaluate(() => (window as { emptyFrames?: number }).emptyFrames)).toBe(0);
@@ -3543,10 +3534,7 @@ test("Open in editor works after the editor was already visited in the same tab"
 }) => {
 	// The patterns page, over to the editor (the start page, nothing being open), and back.
 	await page.goto("/patterns/editor");
-	await page
-		.getByRole("navigation", { name: "Pages" })
-		.getByRole("link", { name: "Editor" })
-		.click();
+	await goToPage(page, "Editor");
 	await expect(page.locator("[data-home]")).toBeVisible();
 	await page.goBack();
 	await pickPatternKind(page, "Layers", "Rings");

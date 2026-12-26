@@ -7,7 +7,7 @@ const openOn = async (page: Page, pattern: object) => {
 };
 
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
-const cropButton = (page: Page) => page.getByRole("button", { name: /^Crop/ });
+const cropButton = (page: Page) => page.getByRole("button", { name: /^Crop( ·.*)?$/ });
 const zoom = (page: Page) => page.getByRole("slider", { name: "Zoom of the pattern" });
 
 const middleOf = async (page: Page, selector: string) => {

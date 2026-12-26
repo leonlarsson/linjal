@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { unfold } from "./editor";
+
 /** The settings of the pattern the page keeps, read out of its link, and the link itself. */
 const kept = (page: Page) =>
 	page.evaluate(() => {
@@ -24,7 +26,7 @@ const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) =
 };
 
 /** Under Simple the moods are folded away until they're wanted. */
-const showMoods = (page: Page) => page.getByRole("button", { name: /^Mood/ }).click();
+const showMoods = (page: Page) => unfold(page, /^Mood/);
 
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
 const show = (page: Page, view: string) =>

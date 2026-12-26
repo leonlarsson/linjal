@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 
-import { expect, test } from "./editor";
+import { expect, goToPage, test } from "./editor";
 
 const KIND_COUNT = Object.keys(PATTERN_KIND_PAGES).length;
 
@@ -65,8 +65,8 @@ test("a newcomer works on the print right there and takes it along to the genera
 	expect(await kept(page)).toEqual(colored);
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
-	// Patterns, from the generator, is the start page, which goes on with what's in hand.
-	await page.getByRole("link", { name: "Patterns", exact: true }).click();
+	// Their start page which goes on with what's in hand.
+	await goToPage(page, "Patterns start page");
 	await isAt(page, "/patterns");
 	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
 		"href",
@@ -163,11 +163,9 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
 	await expect(page.locator("main a img[srcset]")).toHaveCount(0);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
-	// Patterns in the top bar elsewhere goes past it, and a reload in the generator stays there.
+	// The pages menu elsewhere goes past it, and a reload in the pattern editor stays there.
 	await page.goto("/patterns/cubes");
-	const patterns = page.getByRole("link", { name: "Patterns", exact: true });
-	await expect(patterns).toHaveAttribute("href", "/patterns/editor");
-	await patterns.click();
+	await goToPage(page, "Pattern editor");
 	await isAt(page, "/patterns/editor");
 	await page.reload();
 	await isAt(page, "/patterns/editor");

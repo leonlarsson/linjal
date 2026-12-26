@@ -4,7 +4,7 @@ import { useEditor } from "#/editor/store";
 import { APP_NAME } from "#/lib/app";
 
 import { Button, IconButton } from "../kit";
-import { PageSwitch } from "../PageSwitch";
+import { PageMenu } from "../PageMenu";
 import { SupportLink } from "../SupportLink";
 import { TopBar } from "../TopBar";
 import type { useKeptDocs } from "../useKeptDocs";
@@ -31,9 +31,9 @@ export const HomeBar = ({ kept }: IHomeBarProps) => {
 			narrow="ends"
 			lead={
 				<>
-					<PageSwitch
+					<PageMenu
 						at="/"
-						onGoToPatterns={() => void openPatternPage()}
+						onGoToPatterns={(to) => void openPatternPage({ to })}
 						onStartDrawing={() => startBlank(FIRST_SIZE)}
 					/>
 
