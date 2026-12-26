@@ -107,7 +107,6 @@ import {
 	SegmentedField,
 	SelectField,
 	SliderField,
-	SplitButton,
 	Toaster,
 	Tooltip,
 	TooltipProvider,
@@ -119,7 +118,7 @@ import {
 	ZoomControls,
 } from "./kit";
 import { LinkScreen } from "./LinkScreen";
-import { PageMenu } from "./PageMenu";
+import { PatternBar } from "./PatternBar";
 import { fitsInPng, nameOfPicture, PatternExportMenu } from "./PatternExportMenu";
 import { type IPatternGripsProps, PatternGrips } from "./PatternGrips";
 import {
@@ -134,16 +133,14 @@ import { PatternVariations } from "./PatternVariations";
 import { PatternWelcome } from "./PatternWelcome";
 import { PictureBoundary } from "./PictureBoundary";
 import { type IPlacingOnPicture, PlaceHandles, PlacingBar, shareInPicture } from "./PlaceHandles";
-import { SimpleActions } from "./patternSimple/SimpleActions";
 import { SimpleBar } from "./patternSimple/SimpleBar";
 import { PLAY_PAGES, type TPlayAddress } from "./playPages";
 import { ShareDialog } from "./ShareDialog";
-import { SupportLink, SupportMenuItem } from "./SupportLink";
+import { SupportLink } from "./SupportLink";
 import { type ITilesLook, useTilesLook } from "./TilesLook";
 import { TopBar } from "./TopBar";
-import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
+import { type IUndoButtonsProps } from "./UndoButtons";
 import { useCopiedAddress } from "./useCopiedAddress";
-import { useFoldsToFit } from "./useFoldsToFit";
 import { useMediaQuery, useNarrowLayout, useStackedLayout, useTinyLayout } from "./useMediaQuery";
 import { usePatternKept } from "./usePatternKept";
 import { usePatternPlayback } from "./usePatternPlayback";
@@ -1238,16 +1235,8 @@ const OwnPatternPage = ({
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const [pickedTile, setPickedTile] = useState<number | null>(null);
 	const [keepsProportion, setKeepsProportion] = useState(false);
-	// On a phone the actions fill a row of their own, so the coffee link is beside the name.
 	const isNarrow = useStackedLayout();
-	// Folded as far as it takes to fit: the coffee link and Back to link lose their words, then
-	// Copy link and Export, and undo and redo move beside the throws, then the last button and
-	// the app's name.
-	const topBar = useRef<HTMLElement>(null);
 	const [isCustom, setIsCustom] = useState(false);
-	const about = (
-		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
-	);
 	const [sideWidth, setSideWidth] = useState(keptSideWidth);
 	const { settings, grid, width, height } = picture;
 	// One pattern is looked at alone or among variations of it; one a link brought,
@@ -1278,8 +1267,7 @@ const OwnPatternPage = ({
 			void navigate({ to: "/patterns/editor" });
 		}
 	};
-	const folds = useFoldsToFit(topBar, 4, isSimple ? "simple" : isNarrow ? "stacked" : "row");
-	const hasUndoInColumn = isNarrow || (folds >= 2 && !isSimple);
+	const hasUndoInColumn = isNarrow;
 	const changeGrid = (patch: Partial<typeof grid>) =>
 		setPicture({ ...picture, grid: { ...grid, ...patch } });
 	// How one pattern moves, and where the playhead is: the settings column and the picture show
@@ -1317,7 +1305,12 @@ const OwnPatternPage = ({
 	const [hasBrought] = useState(
 		() => opening.fromLink !== null || !!window.history.state?.isNewHere,
 	);
-	const tour = usePatternTour({ settings, isNewcomer: opening.isNewcomer, hasBrought, isSimple });
+	const tour = usePatternTour({
+		settings,
+		isNewcomer: opening.isNewcomer,
+		hasBrought,
+		isGenerator,
+	});
 	const patternMoves: IPatternMoves = {
 		motion,
 		base: settings,
@@ -1764,161 +1757,46 @@ const OwnPatternPage = ({
 					} as CSSProperties
 				}
 			>
-				<TopBar
-					ref={topBar}
-					keepsName={folds < (isSimple ? 2 : 4)}
-					linksHome
-					narrow={isSimple ? "ends" : "stacked"}
+				<PatternBar
+					at={isGenerator ? "/patterns/generator" : "/patterns/editor"}
+					onPlay={goToPlayPage}
 					className={styles.top}
-					lead={
+					// On a phone they're beside the throws, under a thumb.
+					undo={isNarrow ? undefined : undoButtons}
+					copyLink={{ isDone: isCopied, onClick: () => void copyLink() }}
+					back={
+						linkedPicture && {
+							about: BACK_TO_LINK_ABOUT,
+							isThere: isAsLinked,
+							onBack: () => goBackTo(linkedPicture),
+						}
+					}
+					openIn={{ label: "Open in editor", icon: "edit", onClick: openInEditor }}
+					exportMenu={(look) => (
+						<PatternExportMenu picture={picture} time={playhead} onHold={setHeld} {...look} />
+					)}
+					more={
 						<>
-							<PageMenu
-								at={isSimple ? "/patterns/generator" : "/patterns/editor"}
-								onPlay={goToPlayPage}
-							/>
+							{openItems}
 
-							{/* On a phone the cup is at the right of the name's row. */}
-							{isNarrow && !isSimple && (
-								<span className={styles.cup}>
-									{about}
+							<MenuSeparator />
 
-									<SupportLink isCompact={folds >= 2} />
-								</span>
-							)}
+							{shareItems}
 						</>
 					}
-					trail={
-						isSimple ? (
-							<SimpleActions
-								undo={isNarrow ? undefined : undoButtons}
-								isCompact={isNarrow || folds >= 1}
-								isCopied={isCopied}
-								onCopyLink={() => void copyLink()}
-								onOpenInEditor={openInEditor}
-								exportMenu={
-									<PatternExportMenu
-										picture={picture}
-										time={playhead}
-										variant="soft"
-										isCompact={isNarrow}
-										onHold={setHeld}
-									/>
-								}
-								more={
-									<>
-										{linkedPicture && (
-											<>
-												<MenuItem
-													label="Back to link"
-													icon="undo"
-													description={BACK_TO_LINK_ABOUT}
-													disabled={isAsLinked}
-													onClick={() => goBackTo(linkedPicture)}
-												/>
-
-												<MenuSeparator />
-											</>
-										)}
-
-										<MenuItem label="Open in editor" icon="edit" onClick={openInEditor} />
-
-										{openItems}
-
-										<MenuSeparator />
-
-										{shareItems}
-
-										<MenuSeparator />
-
-										<MenuItem
-											label={`About ${APP_NAME}`}
-											icon="info"
-											description="And a short guide to this page"
-											onClick={() => setIsAboutOpen(true)}
-										/>
-
-										<SupportMenuItem />
-									</>
-								}
-							/>
-						) : (
-							<div className={styles.actions}>
-								{!isNarrow && about}
-
-								{/* Where the actions fill their row, they're beside the throws. */}
-								{!hasUndoInColumn && <UndoButtons {...undoButtons} />}
-
-								<span className={styles.toured} data-tour="share">
-									<SplitButton
-										icon="link"
-										isDone={isCopied}
-										isCompact={folds >= 2}
-										onClick={() => void copyLink()}
-										moreLabel="More ways to share"
-										menu={<>{shareItems}</>}
-									>
-										Copy link
-									</SplitButton>
-								</span>
-
-								{linkedPicture &&
-									// Where the actions have little room, the arrow alone.
-									(isNarrow || folds >= 1 ? (
-										<IconButton
-											icon="undo"
-											label="Back to link"
-											about={BACK_TO_LINK_ABOUT}
-											disabled={isAsLinked}
-											onClick={() => goBackTo(linkedPicture)}
-										/>
-									) : (
-										<Tooltip label={BACK_TO_LINK_ABOUT}>
-											<Button
-												icon="undo"
-												disabled={isAsLinked}
-												onClick={() => goBackTo(linkedPicture)}
-											>
-												Back to link
-											</Button>
-										</Tooltip>
-									))}
-
-								{!isNarrow && <SupportLink isCompact={folds >= 1} />}
-
-								<span className={styles.toured} data-tour="save">
-									<PatternExportMenu
-										picture={picture}
-										time={playhead}
-										isCompact={folds >= 3}
-										onHold={setHeld}
-									/>
-								</span>
-
-								<SplitButton
-									variant="primary"
-									icon="edit"
-									isCompact={folds >= 4}
-									onClick={openInEditor}
-									moreLabel="More ways to go on"
-									menu={openItems}
-								>
-									Open in editor
-								</SplitButton>
-							</div>
-						)
-					}
+					onAbout={() => setIsAboutOpen(true)}
 				/>
 
 				{/* Beside what it's about, and out of the way of anything done on the picture. */}
 				{tour.welcome && (
-					<PatternWelcome {...tour.welcome} brought={hasBrought ? shownPicture : null} />
+					<PatternWelcome {...tour.welcome} brought={tour.hasBrought ? shownPicture : null} />
 				)}
 
 				{tour.card && !grid.enabled && !cropping && !placing && !hasDialog && (
 					<TourCard
 						{...tour.card}
 						side={isNarrow ? "bottom" : tour.card.side}
-						howToReturn="To see it again, press the info button at the top."
+						howToReturn="To see it again, open About in the menu at the top right."
 					>
 						{tour.card.text}
 					</TourCard>
@@ -2193,10 +2071,15 @@ const OwnPatternPage = ({
 			<AboutDialog
 				open={isAboutOpen}
 				onOpenChange={setIsAboutOpen}
-				onShowAround={() => {
-					setIsAboutOpen(false);
-					tour.start();
-				}}
+				// The generator needs no showing round: it's a picture and a few buttons.
+				onShowAround={
+					isGenerator
+						? undefined
+						: () => {
+								setIsAboutOpen(false);
+								tour.start();
+							}
+				}
 				whyNoTour={grid.enabled ? "For one pattern, not a grid" : undefined}
 			/>
 

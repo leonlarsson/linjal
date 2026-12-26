@@ -22,29 +22,15 @@ import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import { arrivedAt } from "#/editor/pictureHistory";
 import { notifyUnreadableLink } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
-import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
 import { keepPrintPicture } from "#/lib/keptPrint";
 import { plateNow } from "#/render/plates";
 import { drawInks, drawPaper } from "#/render/printPicture";
 
 import { AboutDialog } from "../AboutDialog";
-import {
-	Button,
-	IconButton,
-	Toaster,
-	Tooltip,
-	TooltipProvider,
-	Unseen,
-	useDialogInFront,
-} from "../kit";
-import { PageMenu } from "../PageMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import { UndoButtons } from "../UndoButtons";
+import { Toaster, TooltipProvider, Unseen, useDialogInFront } from "../kit";
+import { PatternBar } from "../PatternBar";
 import { useCopiedAddress } from "../useCopiedAddress";
-import { useFoldsToFit } from "../useFoldsToFit";
-import { useStackedLayout, useTinyLayout } from "../useMediaQuery";
 import { useHistoryOf } from "../usePictureHistory";
 
 import { PrintExportMenu } from "./PrintExportMenu";
@@ -309,82 +295,40 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		{ enabled: hasKeys },
 	);
 
-	const isNarrow = useStackedLayout();
-	const isTiny = useTinyLayout();
-	const topBar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(topBar, 4, isNarrow ? "phone" : "row");
-	const about = (
-		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
-	);
 	const { copyAddress, isCopied } = useCopiedAddress();
 	const isAsLinked = linked !== null && overprintToLink(linked) === overprintToLink(print);
-	const backToLink = linked && (
-		<Tooltip label={BACK_TO_LINK_ABOUT}>
-			<Button
-				icon="undo"
-				isCompact={isNarrow || folds >= 1}
-				disabled={isAsLinked}
-				onClick={atTable(() => setPicture(linked))}
-			>
-				Back to link
-			</Button>
-		</Tooltip>
-	);
 
 	return (
 		<TooltipProvider>
 			<div className={styles.page}>
-				<TopBar
-					ref={topBar}
-					keepsName={!isNarrow && folds < 4}
-					linksHome
-					narrow="ends"
-					lead={<PageMenu at="/patterns/overprint" />}
-					trail={
-						<div className={styles.actions}>
-							{!isNarrow && about}
-
-							<UndoButtons {...undoButtons} />
-
-							<Button
-								icon="link"
-								isDone={isCopied}
-								isCompact={isNarrow || folds >= 2}
-								onClick={() =>
-									void copyAddress(
-										`/patterns/overprint#${overprintToLink(print)}`,
-										"Anyone who opens it sees this print.",
-									)
-								}
-							>
-								Copy link
-							</Button>
-
-							{!isTiny && backToLink}
-
-							{!(isNarrow && (isTiny || linked)) && (
-								<SupportLink isCompact={isNarrow || folds >= 1} />
-							)}
-
-							<PrintExportMenu
-								print={print}
-								isCompact={isNarrow || folds >= 3}
-								onAbout={isNarrow ? () => setIsAboutOpen(true) : undefined}
-							/>
-
-							<Button
-								variant="primary"
-								icon="edit"
-								isCompact={isNarrow || folds >= 4}
-								onClick={() => {
-									openOnArrival(docOfOverprint(print, { framed: true }));
-									void navigate({ to: "/editor" });
-								}}
-							>
-								Open in editor
-							</Button>
-						</div>
+				<PatternBar
+					at="/patterns/overprint"
+					undo={undoButtons}
+					copyLink={{
+						isDone: isCopied,
+						onClick: () =>
+							void copyAddress(
+								`/patterns/overprint#${overprintToLink(print)}`,
+								"Anyone who opens it sees this print.",
+							),
+					}}
+					back={
+						linked && {
+							about: BACK_TO_LINK_ABOUT,
+							isThere: isAsLinked,
+							onBack: atTable(() => setPicture(linked)),
+						}
 					}
+					openIn={{
+						label: "Open in editor",
+						icon: "edit",
+						onClick: () => {
+							openOnArrival(docOfOverprint(print, { framed: true }));
+							void navigate({ to: "/editor" });
+						},
+					}}
+					exportMenu={(look) => <PrintExportMenu print={print} {...look} />}
+					onAbout={() => setIsAboutOpen(true)}
 				/>
 
 				<main className={styles.shop} data-stage={stage}>

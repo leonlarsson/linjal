@@ -219,8 +219,8 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		height: 1080,
 	};
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(pattern)).toString("base64url")}`);
-	const editor = page.getByRole("button", { name: "Open in editor" });
-	await expect(editor).toBeVisible();
+	const menu = page.getByRole("banner").getByRole("button", { name: "More", exact: true });
+	await expect(menu).toBeVisible();
 	const picture = page.locator("main canvas").first();
 	const settings = page.locator("aside");
 	for (const [width, height] of [

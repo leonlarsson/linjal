@@ -1,8 +1,12 @@
 /* On a kind's page the name may be long: it's cut short before it pushes anything off a phone. */
 .menu {
 	display: flex;
-	flex: 0 1 auto;
+	flex: none;
 	min-width: 0;
+}
+
+.menu[data-gives-way] {
+	flex: 0 1 auto;
 }
 
 .name {

@@ -33,12 +33,6 @@
 	transform: translateX(-50%) rotate(135deg);
 }
 
-.card[data-side="over"]::before {
-	bottom: -5.5px;
-	left: var(--arrow);
-	transform: translateX(-50%) rotate(-45deg);
-}
-
 /* Where the page is one column: its last row, held in view where the page scrolls. */
 .card[data-side="bottom"] {
 	position: sticky;

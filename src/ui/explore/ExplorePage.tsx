@@ -14,7 +14,6 @@ import {
 } from "#/editor/patternLink";
 import { readKeptSoon } from "#/editor/persistence";
 import { notify, notifyUnreadableLink } from "#/editor/toasts";
-import { APP_NAME } from "#/lib/app";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
 import { forgetHash } from "#/lib/forgetHash";
@@ -24,14 +23,11 @@ import { openExploreStudio } from "#/render/exploreStudio";
 import { AboutDialog } from "../AboutDialog";
 import { BottomBar } from "../BottomBar";
 import { generatorLinkTo } from "../generatorLink";
-import { Button, IconButton, Toaster, TooltipProvider, Unseen } from "../kit";
-import { PageMenu } from "../PageMenu";
+import { Toaster, TooltipProvider, Unseen } from "../kit";
+import { PatternBar } from "../PatternBar";
 import { PatternExportMenu } from "../PatternExportMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
 import { useCopiedAddress } from "../useCopiedAddress";
-import { useFoldsToFit } from "../useFoldsToFit";
-import { useMediaQuery, useStackedLayout } from "../useMediaQuery";
+import { useMediaQuery } from "../useMediaQuery";
 
 import { ExplorePlayer } from "./ExplorePlayer";
 import { ExploreStage } from "./ExploreStage";
@@ -42,7 +38,6 @@ import { openExploreView } from "./exploreView";
 import { FIRST_TRAIL, READY_MADE } from "./readyMade";
 import { useExploreHistory } from "./useExploreHistory";
 
-import pageStyles from "../PatternPage.module.css";
 import styles from "./ExplorePage.module.css";
 
 /** Everything behind the page: the camera and where its pictures come from. */
@@ -115,71 +110,29 @@ interface IExploreBarProps {
 
 const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 	const navigate = useNavigate();
-	const isNarrow = useStackedLayout();
-	const bar = useRef<HTMLElement>(null);
-	const folds = useFoldsToFit(bar, 4, isNarrow ? "stacked" : "row");
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const { copyAddress, isCopied } = useCopiedAddress();
-	const about = (
-		<IconButton icon="info" label={`About ${APP_NAME}`} onClick={() => setIsAboutOpen(true)} />
-	);
 	return (
 		<>
-			<TopBar
-				ref={bar}
-				keepsName={folds < 4}
-				linksHome
-				narrow="stacked"
-				lead={
-					<>
-						<PageMenu at="/patterns/explore" />
-
-						{isNarrow && (
-							<span className={pageStyles.cup}>
-								{about}
-
-								<SupportLink isCompact />
-							</span>
-						)}
-					</>
-				}
-				trail={
-					<div className={pageStyles.actions}>
-						{!isNarrow && about}
-
-						<Button
-							icon="link"
-							isDone={isCopied}
-							isCompact={folds >= 2}
-							onClick={() =>
-								void copyAddress(
-									`/patterns/explore#${patternToLink(picture)}`,
-									"Anyone who opens it starts from this pattern.",
-								)
-							}
-						>
-							Copy link
-						</Button>
-
-						{!isNarrow && <SupportLink isCompact={folds >= 1} />}
-
-						<PatternExportMenu
-							picture={picture}
-							time={time}
-							isCompact={folds >= 3}
-							onHold={onHold}
-						/>
-
-						<Button
-							variant="primary"
-							icon="edit"
-							isCompact={folds >= 4}
-							onClick={() => void navigate(generatorLinkTo(picture))}
-						>
-							Open in generator
-						</Button>
-					</div>
-				}
+			<PatternBar
+				at="/patterns/explore"
+				copyLink={{
+					isDone: isCopied,
+					onClick: () =>
+						void copyAddress(
+							`/patterns/explore#${patternToLink(picture)}`,
+							"Anyone who opens it starts from this pattern.",
+						),
+				}}
+				openIn={{
+					label: "Open in pattern generator",
+					icon: "wand",
+					onClick: () => void navigate(generatorLinkTo(picture)),
+				}}
+				exportMenu={(look) => (
+					<PatternExportMenu picture={picture} time={time} onHold={onHold} {...look} />
+				)}
+				onAbout={() => setIsAboutOpen(true)}
 			/>
 
 			<AboutDialog open={isAboutOpen} onOpenChange={setIsAboutOpen} />

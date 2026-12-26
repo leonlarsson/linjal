@@ -6,18 +6,22 @@ import { APP_NAME } from "#/lib/app";
 
 const TOURED_KEY = `${APP_NAME.toLowerCase()}:toured:patterns`;
 
-const wasToured = () => {
+/** Kept for who's new and has only been in the generator, which needs no tour: it waits for them. */
+const WAITING = "waiting";
+
+const wasToured = (isNewcomer: boolean) => {
 	try {
-		return window.localStorage.getItem(TOURED_KEY) !== null;
+		const kept = window.localStorage.getItem(TOURED_KEY);
+		return kept === null ? !isNewcomer : kept !== WAITING;
 	} catch {
 		// A browser that keeps nothing would be offered it at every visit.
 		return true;
 	}
 };
 
-const rememberToured = () => {
+const rememberToured = (kept = "1") => {
 	try {
-		window.localStorage.setItem(TOURED_KEY, "1");
+		window.localStorage.setItem(TOURED_KEY, kept);
 	} catch {
 		// Nothing to keep it in: it isn't offered there at all.
 	}
@@ -76,7 +80,7 @@ interface ITourStep {
 	takesIn?: () => HTMLElement[];
 	/** It only says what's there: nobody has to copy or save something to go on. */
 	isOnlyTold?: boolean;
-	side: "beside" | "under" | "over";
+	side: "beside" | "under";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
 	/** What its words name once it's done, by the control it was done with: outlined in place of the rest. */
@@ -167,7 +171,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		side: "under",
 		asks: () => ({
 			title: "Share it with a link",
-			text: "Copy link gives you a link that opens this pattern. The arrow beside it has more ways, like a short link.",
+			text: "Copy link gives you a link that opens this pattern. The dots at the end have more ways, like a short link.",
 		}),
 	},
 	save: {
@@ -178,46 +182,6 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		asks: () => ({
 			title: "Save it",
 			text: "Export saves it as a picture, or as a video if it moves.",
-		}),
-	},
-};
-
-/** The same steps where the controls are a bar under the picture, which has fewer of them. */
-const STEPS_IN_SIMPLE: Record<TTourStepId, ITourStep> = {
-	...STEPS,
-	randomize: { ...STEPS.randomize, side: "over" },
-	remix: { ...STEPS.remix, side: "over" },
-	kinds: {
-		...STEPS.kinds,
-		side: "over",
-		asks: () => ({
-			title: "Pick a pattern yourself",
-			text: `Press its name to see all ${PATTERN_KINDS.length} kinds, then press one to try it.`,
-		}),
-		tells: (kindName) => ({
-			title: `Now it's ${kindName}`,
-			text: "Try as many as you like. The name closes them again.",
-		}),
-	},
-	change: {
-		...STEPS.change,
-		pointsAt: () => marked("colors"),
-		takesIn: () => marked("colors"),
-		side: "over",
-		asks: () => ({
-			title: "Change its colors",
-			text: "Press a set of colors. There are more along the row.",
-		}),
-		tells: () => ({
-			title: "Same pattern, new colors",
-			text: "Want more to change? All settings has everything else: size, lines, motion and more.",
-		}),
-	},
-	share: {
-		...STEPS.share,
-		asks: () => ({
-			title: "Share it with a link",
-			text: "Copy link gives you a link that opens this pattern. The dots at the end have more ways, like a short link.",
 		}),
 	},
 };
@@ -239,12 +203,12 @@ interface IPatternTourOptions {
 	isNewcomer: boolean;
 	/** They came with a pattern picked on another page of the site. */
 	hasBrought: boolean;
-	/** The generator shows Simple: the picture and a bar under it, with no column of settings. */
-	isSimple: boolean;
+	/** The generator is what shows, which has no tour: it's offered once they're in the pattern editor. */
+	isGenerator: boolean;
 }
 
 /**
- * The tour of the pattern generator: a few things to do, on one's own pattern, each done when the
+ * The tour of the pattern editor: a few things to do, on one's own pattern, each done when the
  * pattern changes by the control it's about. It's offered once, by
  * a welcome that says what this place is, goes on where it was after a refresh, and is started again
  * from About.
@@ -253,19 +217,29 @@ export const usePatternTour = ({
 	settings,
 	isNewcomer,
 	hasBrought,
-	isSimple,
+	isGenerator,
 }: IPatternTourOptions) => {
 	const [kept] = useState(keptPlace);
 	// Started again from About, it begins as for anyone.
 	const [order, setOrder] = useState(
 		(kept?.hasBrought ?? hasBrought) ? ORDER_FOR_ONE_BROUGHT : ORDER,
 	);
-	const [isWelcomed, setIsWelcomed] = useState(() =>
-		kept ? kept.at === null : isNewcomer && !wasToured(),
-	);
+	// The generator is where most begin: what they made there is what they bring.
+	const [isOffered] = useState(() => !kept && !wasToured(isNewcomer));
+	const [cameThrough, setCameThrough] = useState(isGenerator);
+	const [isAnswered, setIsAnswered] = useState(kept ? kept.at !== null : !isOffered);
+	useEffect(() => {
+		if (isGenerator) {
+			setCameThrough(true);
+			if (isOffered && !isAnswered) {
+				rememberToured(WAITING);
+			}
+		}
+	}, [isGenerator]);
+	const isWelcomed = !isAnswered && !isGenerator;
 	const [at, setAt] = useState<number | null>(kept?.at ?? null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
-	const step = at === null ? null : (isSimple ? STEPS_IN_SIMPLE : STEPS)[order[at]];
+	const step = at === null || isGenerator ? null : STEPS[order[at]];
 	const isOn = step !== null;
 	useEffect(() => {
 		if (isOn || isWelcomed) {
@@ -322,10 +296,13 @@ export const usePatternTour = ({
 		welcome: isWelcomed && {
 			stepCount: order.length,
 			onStart: () => {
-				setIsWelcomed(false);
+				setIsAnswered(true);
+				if (cameThrough) {
+					setOrder(ORDER_FOR_ONE_BROUGHT);
+				}
 				goTo(0);
 			},
-			onSkip: () => setIsWelcomed(false),
+			onSkip: () => setIsAnswered(true),
 		},
 		card: step &&
 			at !== null && {
@@ -343,6 +320,7 @@ export const usePatternTour = ({
 				onNext: () => goTo(at + 1 < order.length ? at + 1 : null),
 				onEnd: () => goTo(null),
 			},
+		hasBrought: hasBrought || cameThrough,
 		start: () => {
 			setOrder(ORDER);
 			goTo(0);

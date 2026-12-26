@@ -6,6 +6,7 @@ import {
 	goToPage,
 	onCanvas,
 	openEditor,
+	openMore,
 	openTab,
 	patternKind,
 	pickExample,
@@ -3267,8 +3268,8 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 		expect(box?.width).toBe(size.width);
 		await expect(bar.getByRole("button", { name: "Open in editor" })).toBeVisible();
 		if (size.width > 900) {
-			// One row, as tall as the editor's top bar.
-			expect(box?.height).toBe(36);
+			// One calm row, the same on every page about patterns.
+			expect(box?.height).toBe(48);
 		}
 	}
 	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
@@ -3794,7 +3795,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	await expect.poll(keptLink).not.toBe("");
 	const before = await keptLink();
 	// Copy link's arrow offers the short link, made in the dialog, permanent unless another is picked.
-	await page.getByRole("button", { name: "More ways to share" }).click();
+	await openMore(page);
 	await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
 	await expect(page.getByRole("combobox", { name: "Keep it", exact: true })).toHaveText(
 		/Permanent/,
@@ -3828,7 +3829,7 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 	// folded under the others. It stops with its key.
 	await page.getByRole("button", { name: "Close" }).last().click();
 	const openDialog = async () => {
-		await page.getByRole("button", { name: "More ways to share" }).click();
+		await openMore(page);
 		await page.getByRole("menuitem", { name: /Share this pattern/ }).click();
 	};
 	await openDialog();
@@ -4168,7 +4169,8 @@ test("About is a splash with the version and where to write, the same on every p
 	await page.getByRole("button", { name: "About", exact: true }).click();
 	await looksRight();
 	await page.goto("/patterns/editor");
-	await page.getByRole("button", { name: "About Linjal" }).click();
+	await openMore(page);
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
 	await looksRight();
 	await openEditor(page);
 	await page.getByRole("menuitem", { name: "Help" }).click();
@@ -4179,14 +4181,16 @@ test("About is a splash with the version and where to write, the same on every p
 	await dialog.getByRole("button", { name: "Open pattern generator" }).click();
 	await expect(page).toHaveURL(/\/patterns\/editor$/);
 	await expect(dialog).toHaveCount(0);
-	await page.getByRole("button", { name: "About Linjal" }).click();
+	await openMore(page);
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
 	await expect(dialog.getByRole("button", { name: "Open pattern generator" })).toHaveCount(0);
 	await page.keyboard.press("Escape");
 	// The page's undo doesn't work behind it, and does once it's closed.
 	await page.getByRole("button", { name: "Randomize" }).click();
 	const undo = page.getByRole("button", { name: /^Undo/ });
 	await expect(undo).toBeEnabled();
-	await page.getByRole("button", { name: "About Linjal" }).click();
+	await openMore(page);
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
 	await expect(dialog).toBeVisible();
 	await page.keyboard.press("Control+z");
 	await page.keyboard.press("Escape");
@@ -4197,7 +4201,8 @@ test("About is a splash with the version and where to write, the same on every p
 	// On a phone it's whole on the screen, its picture above the words.
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/patterns/editor");
-	await page.getByRole("button", { name: "About Linjal" }).click();
+	await openMore(page);
+	await page.getByRole("menuitem", { name: "About Linjal" }).click();
 	const box = await dialog.boundingBox();
 	const picture = await dialog.locator("img").boundingBox();
 	expect((box?.x ?? -1) >= 0 && (box?.y ?? -1) >= 0).toBe(true);

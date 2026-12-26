@@ -8,7 +8,7 @@ interface IPrintExportMenuProps {
 	print: TOverprint;
 	isCompact?: boolean;
 	/** About the app, last in the menu where the bar has no room for it. */
-	onAbout?: () => void;
+	variant?: "secondary" | "soft";
 }
 
 export const PrintExportMenu = ({ print, ...rest }: IPrintExportMenuProps) => (

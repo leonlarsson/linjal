@@ -13,6 +13,14 @@
 	background: var(--panel-header);
 }
 
+.bar[data-roomy] {
+	--app-row-height: var(--roomy-row-height);
+	--bar-control-height: 32px;
+	--bar-control-font: 13px;
+
+	padding: 0 14px;
+}
+
 /* What's before the middle and what's after it take the same width while there's room, which
    puts the middle in the middle of the window; in a narrower one each is as wide as what it
    holds, and the middle has what's left between them, cut short before it runs under either. */

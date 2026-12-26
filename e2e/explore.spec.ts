@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { openMore } from "./editor";
+
 const WALL = "wall-foothills";
 
 const open = async (page: Page, hash = "") => {
@@ -99,7 +101,7 @@ test("starts from the generator's pattern, and hands back the one that's gone to
 	page,
 }) => {
 	await page.goto("/patterns/editor");
-	await page.getByRole("button", { name: "More ways to go on" }).click({ timeout: 30_000 });
+	await openMore(page);
 	await page.getByRole("menuitem", { name: /Open in Explore/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/explore$/);
 	await expect.poll(() => middle(page), { timeout: 20_000 }).toMatch(/^brought-/);
@@ -107,7 +109,7 @@ test("starts from the generator's pattern, and hands back the one that's gone to
 	await expect(near).toBeVisible({ timeout: 30_000 });
 	await near.click();
 	await expect.poll(() => middle(page), { timeout: 20_000 }).toMatch(/\/0$/);
-	await page.getByRole("button", { name: "Open in generator" }).click();
+	await page.getByRole("button", { name: "Open in pattern generator" }).click();
 	await expect(page).toHaveURL(/\/patterns\/editor/);
 });
 

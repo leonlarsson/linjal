@@ -24,16 +24,6 @@
 	grid-column: 1 / -1;
 }
 
-/* Its buttons take another row when the room is too narrow for one, never running off the edge. */
-.actions {
-	display: flex;
-	flex: 1 1 auto;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 6px;
-}
-
 .settings {
 	display: flex;
 	flex: 1;
@@ -71,15 +61,6 @@
 .page[data-view="simple"] {
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr) auto;
-}
-
-/* One taller row, of few things, each large enough to press. */
-.page[data-view="simple"] > .top {
-	--app-row-height: 52px;
-	--bar-control-height: 34px;
-	--bar-control-font: 13px;
-
-	padding: 0 14px;
 }
 
 /* Beside a picture that doesn't fill it, a dark shade of the pattern's own ground. */
@@ -213,22 +194,8 @@
 		grid-template-rows: auto minmax(0, 1fr) auto auto;
 	}
 
-	.page[data-view="simple"] > .top {
-		--app-row-height: 44px;
-		--bar-control-height: 32px;
-
-		padding: 0 10px 0 14px;
-	}
-
 	.top {
 		order: -2;
-	}
-
-	/* The coffee cup at the right of the name's row. */
-	.cup {
-		display: flex;
-		gap: 6px;
-		margin-left: auto;
 	}
 
 	.main {
@@ -241,20 +208,6 @@
 	}
 
 	/* The actions on a row of their own under the name, Copy link at its left. */
-	.actions {
-		flex: 1;
-	}
-
-	/* A little closer on a small phone, so the four of them fit one row. */
-	@media (max-width: 400px) {
-		.actions {
-			gap: 4px;
-		}
-	}
-
-	.actions > :first-child {
-		margin-right: auto;
-	}
 }
 
 /* Narrow and short both, as a window zoomed to 400% is: no room to give each part its own, so the
@@ -269,11 +222,6 @@
 		flex: none;
 		overflow: visible;
 	}
-}
-
-/* What the tour outlines in the bar. */
-.toured {
-	display: inline-flex;
 }
 
 /* The picture's size, in the popup from the line under the picture. */

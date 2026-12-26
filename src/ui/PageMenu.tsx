@@ -108,7 +108,7 @@ export const PageMenu = ({
 	};
 	const names = { "/": "Start page", document: "Editor", "/patterns": "Patterns", kind: kindName };
 	return (
-		<nav className={styles.menu} aria-label="Pages">
+		<nav className={styles.menu} aria-label="Pages" data-gives-way={at === "kind" || undefined}>
 			<Menu>
 				<MenuTrigger>
 					{work ? (

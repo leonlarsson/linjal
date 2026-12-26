@@ -189,3 +189,10 @@ export const pickPatternKind = async (
 	await within.getByRole("tab", { name: new RegExp(`^${family}`) }).click();
 	await patternKind(within, kind).click();
 };
+
+/** Opens the menu at the end of the top bar of a page about patterns, which holds what's done less often. */
+export const openMore = (page: Page) =>
+	page
+		.getByRole("banner")
+		.getByRole("button", { name: "More", exact: true })
+		.click({ timeout: 30_000 });

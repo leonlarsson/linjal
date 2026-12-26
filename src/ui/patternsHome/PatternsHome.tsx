@@ -135,6 +135,7 @@ export const PatternsHome = (props: IPatternsHomeProps) => {
 		<TooltipProvider>
 			<div className={styles.bar}>
 				<TopBar
+					isRoomy
 					keepsName="unlessTiny"
 					linksHome
 					narrow="ends"

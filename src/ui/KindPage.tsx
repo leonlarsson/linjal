@@ -253,6 +253,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 		<TooltipProvider>
 			<div className={styles.bar}>
 				<TopBar
+					isRoomy
 					keepsName
 					linksHome
 					narrow="ends"

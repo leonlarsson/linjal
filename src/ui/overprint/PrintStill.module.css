@@ -22,7 +22,7 @@
 .top {
 	flex: none;
 	box-sizing: border-box;
-	height: var(--app-row-height);
+	height: var(--roomy-row-height);
 	border-bottom: 1px solid var(--divider);
 	background: var(--panel-header);
 }

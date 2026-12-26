@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, patternKind, test } from "./editor";
+import { expect, openMore, patternKind, test } from "./editor";
 
 /** The kind in hand, as its picture in the column says. */
 const kindInHand = (page: Page) =>
@@ -149,14 +149,13 @@ test("Copy link's menu has the link to the kind's page, greyed for a grid", asyn
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	await page.goto(`/patterns#${linkTo("wash")}`);
-	const more = page.getByRole("button", { name: "More ways to share" });
-	await more.click();
+	await openMore(page);
 	await page.getByRole("menuitem", { name: /^Copy link to the Color wash page/ }).click();
 	await expect(page.getByText("Link copied", { exact: true })).toBeVisible();
 	const copied = await page.evaluate(() => navigator.clipboard.readText());
 	expect(copied).toBe(new URL("/patterns/color-wash", page.url()).href);
 	await page.getByText("Grid", { exact: true }).click();
-	await more.click();
+	await openMore(page);
 	await expect(
 		page.getByRole("menuitem", { name: /^Copy link to the kind's page/ }),
 	).toBeDisabled();

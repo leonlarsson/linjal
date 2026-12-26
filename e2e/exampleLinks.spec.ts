@@ -1,4 +1,4 @@
-import { expect, openExamples, test } from "./editor";
+import { expect, openExamples, openMore, test } from "./editor";
 
 test("an example's page shows it alone and still, with its kind, the next one and a copy to edit", async ({
 	page,
@@ -23,7 +23,7 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	await page.getByRole("link", { name: "Previous example: Canyon" }).click();
 	await page.getByRole("button", { name: "Edit a copy" }).click();
 	// In the generator just as it came, which has the link to its page too.
-	await page.getByRole("button", { name: "More ways to share" }).click();
+	await openMore(page);
 	await expect(page.getByRole("menuitem", { name: /^Copy link to “Canyon”/ })).toBeEnabled();
 	expect(new URL(page.url()).pathname).toBe("/patterns/editor");
 });

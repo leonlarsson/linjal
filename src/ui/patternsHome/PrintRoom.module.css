@@ -15,7 +15,7 @@
 	align-content: center;
 	column-gap: 64px;
 	box-sizing: border-box;
-	min-height: calc(100svh - var(--app-row-height, 36px) - var(--signs));
+	min-height: calc(100svh - var(--roomy-row-height) - var(--signs));
 	padding: var(--room-padding) var(--edge);
 }
 
@@ -320,7 +320,7 @@
 	.room {
 		--print-height: max(
 			520px,
-			min(76vw / 0.8, 100svh - var(--app-row-height, 36px) - var(--signs) - 268px)
+			min(76vw / 0.8, 100svh - var(--roomy-row-height) - var(--signs) - 268px)
 		);
 
 		grid-template-columns: auto;
@@ -405,7 +405,7 @@
 	   with the signs their names at the foot of it. */
 	.room,
 	:global([data-has-signs]) > .room {
-		--print-height: min(82vw / 0.8, 100svh - var(--app-row-height, 36px) - 306px);
+		--print-height: min(82vw / 0.8, 100svh - var(--roomy-row-height) - 306px);
 
 		display: block;
 		min-height: 0;
@@ -459,14 +459,14 @@
 	.room,
 	:global([data-has-signs]) > .room {
 		--peek: min(var(--signs), 44px);
-		--print-height: calc(100svh - var(--app-row-height, 36px) - var(--peek) - 28px);
+		--print-height: calc(100svh - var(--roomy-row-height) - var(--peek) - 28px);
 
 		display: grid;
 		grid-template-columns: auto minmax(0, 340px);
 		align-items: center;
 		justify-content: center;
 		column-gap: 28px;
-		min-height: calc(100svh - var(--app-row-height, 36px) - var(--peek));
+		min-height: calc(100svh - var(--roomy-row-height) - var(--peek));
 		padding: 14px 20px;
 	}
 
