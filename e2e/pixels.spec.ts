@@ -1022,8 +1022,13 @@ test("a turn all the way round brings the frames it needs, and Onion skin goes a
 	await page.waitForTimeout(1500);
 	await page.mouse.click(middle, foot);
 	await page.keyboard.press("v");
-	await page.mouse.click(middle, foot - 30);
-	await page.getByRole("button", { name: "Turn all the way", exact: true }).click();
+	const turnAll = page.getByRole("button", { name: "Turn all the way", exact: true });
+	// There's nothing to pick until the house is built.
+	await expect(async () => {
+		await page.mouse.click(middle, foot - 30);
+		await expect(turnAll).toBeVisible({ timeout: 1000 });
+	}).toPass({ timeout: 30000 });
+	await turnAll.click();
 	const turns = await read(page, ({ doc }) => {
 		const pixels = doc.shapes.find((shape) => shape.pixels)?.pixels;
 		const layer = pixels?.layers.find(({ kind }) => kind === "blocks") as TBlockLayer | undefined;
