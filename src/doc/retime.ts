@@ -1,3 +1,4 @@
+import { retimedClips } from "./clips";
 import { paced } from "./pixels/frames";
 import type { TDoc } from "./schema";
 
@@ -25,6 +26,7 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 				...track,
 				keys: track.keys.map((key) => ({ ...key, time: retimed(key.time, factor) })),
 			})),
+			...retimedClips(doc.animation, factor),
 			// What ready-made motions are made from, or they'd be as quick as before once made again.
 			...(doc.animation.readyMotions && {
 				readyMotions: doc.animation.readyMotions.map((motion) => ({

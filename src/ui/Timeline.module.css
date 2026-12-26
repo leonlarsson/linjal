@@ -147,6 +147,14 @@
 	font-weight: 600;
 }
 
+.clipsLabel {
+	padding: 4px 10px 0;
+	border-right: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
+	color: var(--text-muted);
+	font-size: var(--text-label);
+}
+
 .ruler {
 	cursor: ew-resize;
 }

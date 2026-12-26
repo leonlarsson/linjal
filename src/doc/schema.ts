@@ -950,11 +950,25 @@ export const ReadyMotionSchema = z.object({
 });
 export type TReadyMotion = z.output<typeof ReadyMotionSchema>;
 
+/**
+ * A part of the loop with a name of its own, "Walk", to play and export alone (`clips.ts`). They may
+ * share moments, and one past the loop's end is kept, as keyframes there are.
+ */
+export const AnimationClipSchema = z.object({
+	id: z.string().min(1),
+	name: z.string().max(80).default("Animation"),
+	/** In seconds. */
+	start: z.number().min(0).max(120),
+	end: z.number().min(0).max(120),
+});
+export type TAnimationClip = z.output<typeof AnimationClipSchema>;
+
 export const AnimationSchema = z.object({
 	/** Length of one loop, in seconds. */
 	duration: z.number().min(0.1).max(120).default(2),
 	framesPerSecond: z.number().int().min(1).max(60).default(24),
 	tracks: z.array(TrackSchema).default([]),
+	clips: z.array(AnimationClipSchema).max(256).optional(),
 	/** The ready-made motions in it, the first put on first. */
 	readyMotions: z.array(ReadyMotionSchema).optional(),
 });

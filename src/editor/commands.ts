@@ -1,6 +1,7 @@
 import { isAnimatable, isOutlineProperty, pointProperty, surfaceProperty } from "#/doc/animatable";
 import { curveOfEdge, isStraightEdge, type TCurve } from "#/doc/bezier";
 import { combineShapes, type ICombined, type TBooleanKind } from "#/doc/boolean";
+import { retimedClips } from "#/doc/clips";
 import { bakeCorners, cornerRadiusOf } from "#/doc/corners";
 import { buildDisplayList, matrixOfShape, sceneOf, symmetryMatrices } from "#/doc/displayList";
 import {
@@ -2270,6 +2271,7 @@ export const setLoopLength = (seconds: number) => {
 						shape.pixels = paced(shape.pixels, length / before);
 					}
 				}
+				Object.assign(doc.animation, retimedClips(doc.animation, length / before));
 				for (const motion of doc.animation.readyMotions ?? []) {
 					motion.length = clamp((motion.length * length) / before, 0.1, 60);
 					motion.startTime = clamp((motion.startTime * length) / before, 0, 120);
@@ -2308,6 +2310,8 @@ export const fitKeysToLoop = () => {
 			}
 			track.keys = kept;
 		}
+		// What they're around goes with them.
+		Object.assign(doc.animation, retimedClips(doc.animation, duration / last));
 	});
 };
 

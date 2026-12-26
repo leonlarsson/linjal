@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { clipTimesOf } from "#/doc/clips";
 import { buildDisplayList } from "#/doc/displayList";
 import { hasScreenFinish } from "#/doc/finishSettings";
-import { clipTimesOf } from "#/doc/pixels/clips";
 import { pixelSizeIn } from "#/doc/pixels/shape";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -602,7 +602,7 @@ export const ExportDocDialog = ({
 											...(clipShown === "part"
 												? [{ value: "part", label: "A part of its own" }]
 												: []),
-											{ value: "whole", label: "Whole strip" },
+											{ value: "whole", label: "Whole loop" },
 											...clips.map(({ id, name }) => ({ value: id, label: name })),
 										]}
 										onChange={(id) => {
@@ -612,10 +612,10 @@ export const ExportDocDialog = ({
 												end: clip?.end ?? duration,
 												last: "end",
 											});
-											// Each was drawn to go round by itself, whatever comes after it in the strip.
+											// Each was drawn to go round by itself, whatever comes after it.
 											setPickedPlayback(clip ? "loop" : undefined);
 										}}
-										hint="One of the animations named in the frame strip, or all of its frames."
+										hint="One of the animations named in the timeline or the frame strip, or the whole loop."
 									/>
 								)}
 

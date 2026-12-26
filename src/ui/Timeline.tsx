@@ -11,11 +11,20 @@ import {
 } from "react";
 
 import { labelOfProperty, pointOfProperty } from "#/doc/animatable";
+import { clipTimesOf } from "#/doc/clips";
 import { EASES, nameOfEase } from "#/doc/easing";
 import { effectInfo } from "#/doc/effects";
 import { pathOfGroup } from "#/doc/groups";
 import { stretchedTimes } from "#/doc/retimeKeys";
 import { DOCUMENT_ID, type TEase, type TShape, type TTrack } from "#/doc/schema";
+import {
+	addClip,
+	pickClip,
+	removeClip,
+	renameClip,
+	setClipTimes,
+	useClipInHand,
+} from "#/editor/clips";
 import {
 	fitKeysToLoop,
 	keySelection,
@@ -35,6 +44,8 @@ import { hotkeyWhen } from "#/editor/typing";
 import { keepOnHotReload } from "#/lib/hot";
 import { clamp } from "#/lib/math";
 
+import { ClipBars } from "./ClipBars";
+import { ClipMenu } from "./ClipMenu";
 import {
 	Button,
 	IconButton,
@@ -398,6 +409,38 @@ const EaseMenu = () => {
 	);
 };
 
+/** The parts of the loop with a name; a picture's frames have theirs in the strip. */
+const LoopClips = () => {
+	const doc = useEditor((s) => s.doc);
+	const clipId = useClipInHand((s) => s.clipId);
+	const selectsKeys = useEditor((s) => s.selectedKeyIds.length > 1);
+	const clips = clipTimesOf(doc).filter(({ shapeId }) => shapeId === null);
+	const clip = clips.find(({ id }) => id === clipId);
+	const setAtPlayhead = (end: "start" | "end") =>
+		clip && setClipTimes(clip.id, { [end]: useEditor.getState().time });
+	return (
+		<ClipMenu
+			clips={clips}
+			clipId={clip?.id ?? null}
+			onPick={pickClip}
+			onRename={renameClip}
+			onRemove={removeClip}
+			wholeName="Whole loop"
+			partsOf="loop"
+			add={{
+				label: selectsKeys ? "New around selected keyframes" : "New from the playhead",
+				description: "Drag its ends in the timeline to change what it holds.",
+				onClick: addClip,
+			}}
+			stays="The keyframes stay."
+		>
+			<MenuItem label="Start at playhead" disabled={!clip} onClick={() => setAtPlayhead("start")} />
+
+			<MenuItem label="End at playhead" disabled={!clip} onClick={() => setAtPlayhead("end")} />
+		</ClipMenu>
+	);
+};
+
 interface ITransportProps {
 	query: string;
 	onQueryChange: (query: string) => void;
@@ -493,6 +536,8 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 			</Tooltip>
 
 			<EaseMenu />
+
+			{!isInPixels && <LoopClips />}
 
 			{isInPixels && (
 				<Tooltip
@@ -605,6 +650,9 @@ export const Timeline = () => {
 	const selectedIds = useEditor((s) => s.selection.shapeIds);
 	const isFolded = useEditor((s) => s.preferences.isTimelineFolded);
 	const isInPixels = useEditor((s) => s.isInPixels);
+	const animation = useEditor((s) => s.doc.animation);
+	const clips = useMemo(() => clipTimesOf({ shapes, animation }), [shapes, animation]);
+	const clipId = useClipInHand((s) => s.clipId);
 	const ruler = useRef<HTMLDivElement>(null);
 	const rows = useRef<HTMLDivElement>(null);
 	const [box, setBox] = useState<{
@@ -930,6 +978,14 @@ export const Timeline = () => {
 					<div ref={ruler} className={styles.ruler} {...scrub}>
 						<Ruler />
 					</div>
+
+					{clips.length > 0 && (
+						<>
+							<div className={styles.clipsLabel}>Animations</div>
+
+							<ClipBars clips={clips} clipId={clipId} duration={duration} timeAt={timeAt} />
+						</>
+					)}
 
 					{heightBefore > 0 && <div className={styles.spacer} style={{ height: heightBefore }} />}
 

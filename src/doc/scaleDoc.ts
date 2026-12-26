@@ -861,6 +861,8 @@ export const NOT_LENGTHS = {
 	],
 	document: [
 		"animation.duration",
+		"animation.clips.*.start",
+		"animation.clips.*.end",
 		"animation.framesPerSecond",
 		"animation.readyMotions.*.amount",
 		"animation.readyMotions.*.length",

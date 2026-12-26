@@ -1,6 +1,3 @@
-import type { TDoc } from "../schema";
-
-import { spansOf } from "./frames";
 import type { TFrameClip, TPixels } from "./schema";
 
 /**
@@ -45,18 +42,3 @@ export const withClipsKept = (
 	});
 	return { ...pixels, clips };
 };
-
-/** The clips of all the pictures in a document, and when each plays the first time, in its seconds. */
-export const clipTimesOf = ({ shapes, animation }: TDoc) =>
-	shapes.flatMap(({ pixels }) => {
-		if (!pixels || pixels.clips.length === 0) {
-			return [];
-		}
-		const spans = new Map(spansOf(pixels, animation.duration).map((span) => [span.id, span]));
-		return pixels.clips.flatMap((clip) => {
-			const frames = framesOfClip(pixels, clip);
-			const from = spans.get(frames[0]?.id ?? "");
-			const to = spans.get(frames.at(-1)?.id ?? "");
-			return from && to ? [{ id: clip.id, name: clip.name, start: from.from, end: to.to }] : [];
-		});
-	});

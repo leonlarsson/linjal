@@ -77,11 +77,6 @@
 	opacity: 0.6;
 }
 
-.name {
-	display: flex;
-	width: 130px;
-}
-
 .number {
 	max-width: 116px;
 	overflow: hidden;

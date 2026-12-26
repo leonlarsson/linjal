@@ -1,18 +1,14 @@
-import { create } from "zustand";
-
+import { clipTimesOf, freeClipName } from "#/doc/clips";
 import { newId } from "#/doc/ids";
 import { framesOfClip } from "#/doc/pixels/clips";
 import type { TFrameClip, TPixels } from "#/doc/pixels/schema";
-import { keepOnHotReload } from "#/lib/hot";
+
+import { useClipInHand } from "../clips";
+import { useEditor } from "../store";
 
 import { goToFrame } from "./frames";
 import { pickedFramesOf } from "./pickedFrames";
 import { changePixels, frameInHand, type TPixelShape } from "./pictures";
-
-/** The clip that's looked at: the frames' preview plays it alone. Null for all the frames. */
-export const useClipInHand = keepOnHotReload("clip-in-hand", () =>
-	create<{ clipId: string | null }>()(() => ({ clipId: null })),
-);
 
 export const clipInHand = ({ clips }: TPixels, clipId = useClipInHand.getState().clipId) =>
 	clips.find(({ id }) => id === clipId) ?? null;
@@ -27,15 +23,6 @@ export const pickClip = (shape: TPixelShape, clipId: string | null) => {
 	}
 };
 
-const freeNameOf = ({ clips }: TPixels) => {
-	const names = new Set(clips.map(({ name }) => name));
-	let number = 1;
-	while (names.has(`Animation ${number}`)) {
-		number += 1;
-	}
-	return `Animation ${number}`;
-};
-
 /** Makes one of the frames picked, from the first of them to the last. */
 export const addClip = (shape: TPixelShape) => {
 	const { pixels } = shape;
@@ -43,7 +30,7 @@ export const addClip = (shape: TPixelShape) => {
 	const places = pixels.frames.flatMap(({ id }, i) => (picked.has(id) ? [i] : []));
 	const clip: TFrameClip = {
 		id: newId(),
-		name: freeNameOf(pixels),
+		name: freeClipName(clipTimesOf(useEditor.getState().doc)),
 		frameIds: pixels.frames.slice(places[0], (places.at(-1) ?? 0) + 1).map(({ id }) => id),
 	};
 	changePixels(shape.id, ({ clips }) => {

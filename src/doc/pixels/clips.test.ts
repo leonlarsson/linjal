@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
+import { clipTimesOf } from "../clips";
 import { newDoc } from "../makers";
 
-import { clipTimesOf, withClipsKept } from "./clips";
+import { withClipsKept } from "./clips";
 import { withFrames } from "./frames";
 import { newPixels, type TPixels } from "./schema";
 import { pixelShape } from "./shape";

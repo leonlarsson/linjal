@@ -3,14 +3,8 @@ import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } f
 import { pictureOf } from "#/doc/pixels/draw";
 import { hasOwnSheet } from "#/doc/pixels/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import {
-	addClip,
-	clipInHand,
-	pickClip,
-	removeClip,
-	renameClip,
-	useClipInHand,
-} from "#/editor/pixels/clips";
+import { useClipInHand } from "#/editor/clips";
+import { addClip, clipInHand, pickClip, removeClip, renameClip } from "#/editor/pixels/clips";
 import {
 	addFrame,
 	goToFrame,
@@ -30,20 +24,8 @@ import {
 import { layerInHand } from "#/editor/pixels/pictures";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
-import {
-	IconButton,
-	InlineNumber,
-	InlineText,
-	LabeledSwitch,
-	Menu,
-	MenuGroupLabel,
-	MenuItem,
-	MenuPopup,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuSeparator,
-	MenuTrigger,
-} from "../kit";
+import { ClipMenu } from "../ClipMenu";
+import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
 import { useIsNear } from "../useIsNear";
 
 import { FramePreview } from "./FramePreview";
@@ -151,56 +133,21 @@ export const FrameStrip = () => {
 					{`Frame ${at + 1} of ${frames.length}${isMany ? ` · ${picked.size} picked` : ""}`}
 				</span>
 
-				<Menu>
-					<MenuTrigger
-						label="Animation"
-						tooltip="Name some of the frames, Walk say, to play and export them alone"
-					>
-						{clip?.name ?? "Whole strip"}
-					</MenuTrigger>
-
-					<MenuPopup>
-						<MenuRadioGroup
-							value={clip?.id ?? ""}
-							onValueChange={(id) => pickClip(shape, id || null)}
-						>
-							<MenuRadioItem value="" label="Whole strip" />
-
-							{pixels.clips.map(({ id, name }) => (
-								<MenuRadioItem key={id} value={id} label={name} />
-							))}
-						</MenuRadioGroup>
-
-						<MenuSeparator />
-
-						<MenuGroupLabel>Some of the frames, with a name</MenuGroupLabel>
-
-						<MenuItem
-							icon="plus"
-							label={isMany ? "New from picked frames" : "New from this frame"}
-							description="Shift+click a frame first to pick a run of them."
-							onClick={() => addClip(shape)}
-						/>
-
-						<MenuItem
-							icon="trash"
-							label="Remove name"
-							description="The frames stay."
-							disabled={!clip}
-							onClick={() => clip && removeClip(shape, clip.id)}
-						/>
-					</MenuPopup>
-				</Menu>
-
-				{clip && (
-					<div className={styles.name}>
-						<InlineText
-							label="Name"
-							value={clip.name}
-							onChange={(name) => renameClip(shape, clip.id, name.trim() || clip.name)}
-						/>
-					</div>
-				)}
+				<ClipMenu
+					clips={pixels.clips}
+					clipId={clip?.id ?? null}
+					onPick={(id) => pickClip(shape, id)}
+					onRename={(id, name) => renameClip(shape, id, name)}
+					onRemove={(id) => removeClip(shape, id)}
+					wholeName="Whole strip"
+					partsOf="strip"
+					add={{
+						label: isMany ? "New from picked frames" : "New from this frame",
+						description: "Shift+click a frame first to pick a run of them.",
+						onClick: () => addClip(shape),
+					}}
+					stays="The frames stay."
+				/>
 
 				<IconButton
 					icon="copy"

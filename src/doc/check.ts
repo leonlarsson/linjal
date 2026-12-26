@@ -7,6 +7,7 @@ import {
 	settingOfProperty,
 	surfaceOfProperty,
 } from "./animatable";
+import { clipTimesOf } from "./clips";
 import { matrixOfShape } from "./displayList";
 import { plainIssues } from "./issues";
 import { isPainted, problemsInPixels } from "./pixels/shape";
@@ -166,7 +167,15 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 
 const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 	const seams: string[] = [];
-	const { duration, tracks } = doc.animation;
+	const { duration, tracks, clips = [] } = doc.animation;
+	const held = new Set(clipTimesOf({ shapes: [], animation: doc.animation }).map(({ id }) => id));
+	for (const { id, name, start, end } of clips) {
+		if (!held.has(id)) {
+			warnings.push(
+				`Animation "${name}" can't be played: it runs from ${start} to ${end} s, and has to end after it starts, inside the loop (${duration} s).`,
+			);
+		}
+	}
 	const shapes = new Map(doc.shapes.map((shape) => [shape.id, shape]));
 	const groups = new Set(doc.groups.map((group) => group.id));
 	for (const track of tracks) {
