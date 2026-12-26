@@ -99,7 +99,7 @@ export const wood = (made: IWood): IBlockImage => {
 			const near = clamp(v / height, 0, 1);
 			// Whole parts of a wood are lighter: where the land turns to the sun.
 			const patch = layeredNoise(x / 70, y / 34, seed + 9, 3) - 0.5;
-			const isBroad = c < broad * (1 + patch * 3);
+			const isBroad = broad >= 1 || c < broad * (1 + patch * 3);
 			(isBroad ? drawBroadTree : drawFir)(sheet, {
 				x: (u + overhang) * scale,
 				y: (v + room) * scale,

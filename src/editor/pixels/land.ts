@@ -1,6 +1,12 @@
 import { newId } from "#/doc/ids";
 import { blocksHere, loadBlocks } from "#/doc/pixels/blockLoader";
-import { areaOfText, closeSmallHoles, fillDown, type IArea, textOfArea } from "#/doc/pixels/scenery/area";
+import {
+	areaOfText,
+	closeSmallHoles,
+	fillDown,
+	type IArea,
+	textOfArea,
+} from "#/doc/pixels/scenery/area";
 import {
 	isBlockLayer,
 	type TBlockLayer,

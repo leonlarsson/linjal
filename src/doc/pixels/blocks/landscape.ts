@@ -4,6 +4,7 @@ import { areaOfText } from "../scenery/area";
 import { cloudBank, mist } from "../scenery/clouds";
 import { crag, cragArea } from "../scenery/crag";
 import { hillArea, meadow, roomOverWood, standOfFirs, wood } from "../scenery/hills";
+import { road, roadArea } from "../scenery/road";
 import { colorOfText, type TValues } from "../settings";
 
 /** Large pieces of a landscape, to stand behind each other: each as wide as it's asked to be. */
@@ -217,6 +218,35 @@ const MEADOW: IBlockRecipe = {
 	},
 };
 
+const ROAD: IBlockRecipe = {
+	id: "dirt-road",
+	name: "Road",
+	tags: "path track way dirt gravel ground landscape scenery",
+	about: "A dirt road with ruts, pebbles and grass at its sides, to wind through a landscape.",
+	settings: [
+		drawnIn(),
+		...sizeOf(300, 30),
+		{ id: "dirt", name: "Road", kind: "color", starts: "sand" },
+		{ id: "grass", name: "Grass", kind: "color", starts: "leaf" },
+		share("verge", "Grass at its sides", 0.6),
+	],
+	parts: [],
+	scenery: (values, { seed, scale }) => {
+		const number = numbersOf(values);
+		const { of, tone } = colorOfText(String(values.dirt));
+		const grass = colorOfText(String(values.grass));
+		return road({
+			area: areaOfText(values.area) ?? roadArea(number("width"), number("height"), seed % 9973),
+			seed: seed % 9973,
+			scale,
+			of,
+			shade: 4.2 + tone,
+			grass: { of: grass.of, shade: 4 + grass.tone },
+			verge: number("verge"),
+		});
+	},
+};
+
 const CLOUDS: IBlockRecipe = {
 	id: "cloud-bank",
 	name: "Clouds",
@@ -269,5 +299,5 @@ const MIST: IBlockRecipe = {
 export const LANDSCAPE: IBlockGroup = {
 	id: "landscape",
 	name: "Landscapes",
-	blocks: [ALPS, CRAG, WOOD, FIRS, MEADOW, CLOUDS, MIST],
+	blocks: [ALPS, CRAG, WOOD, FIRS, MEADOW, ROAD, CLOUDS, MIST],
 };

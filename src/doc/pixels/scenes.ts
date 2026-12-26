@@ -248,6 +248,64 @@ const ridge = (seed: number, trees: number, haze: number, crest: readonly TSpot[
 const bareRock = (seed: number, corners: readonly TSpot[]) =>
 	landOf("crag", corners, seed, { trees: 1 });
 
+/** A road through these places, so wide where it starts and where it ends, and flatter than it's wide. */
+const roadThrough = (places: readonly TSpot[], [narrow, wide]: TSpot, seed: number): TPlace => {
+	const edge = Math.ceil(wide);
+	const [xs, ys] = [places.map(([x]) => x), places.map(([, y]) => y)];
+	const [left, top] = [Math.min(...xs) - edge, Math.min(...ys) - edge];
+	const [width, height] = [Math.max(...xs) + edge - left, Math.max(...ys) + edge - top];
+	const at = new Uint8Array(width * height);
+	const steps = (places.length - 1) * 60;
+	for (let i = 0; i <= steps; i++) {
+		// A curve through them all, so it bends and never turns on a point.
+		const k = Math.min(Math.floor(i / 60), places.length - 2);
+		const t = i / 60 - k;
+		const [a, b, c, d] = [k - 1, k, k + 1, k + 2].map(
+			(n) => places[Math.min(Math.max(n, 0), places.length - 1)] ?? [0, 0],
+		) as [TSpot, TSpot, TSpot, TSpot];
+		const [x, y] = ([0, 1] as const).map(
+			(n) =>
+				b[n] +
+				0.5 *
+					t *
+					(c[n] -
+						a[n] +
+						t * (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n] + t * (3 * (b[n] - c[n]) + d[n] - a[n]))),
+		) as [number, number];
+		const half = (narrow + ((wide - narrow) * i) / steps) / 2;
+		for (let v = Math.ceil(-half * 0.62); v <= half * 0.62; v++) {
+			const reach = half * Math.sqrt(1 - (v / (half * 0.62)) ** 2);
+			const from = Math.round(y - top + v) * width + Math.round(x - left - reach);
+			at.fill(1, from, from + Math.round(reach * 2) + 1);
+		}
+	}
+	const area = { left, top, width, height, at };
+	return [
+		"dirt-road",
+		left + Math.round(width / 2),
+		top + height,
+		{ seed, sets: { area: textOfArea(area) } },
+	];
+};
+
+/** A few trees standing together, their feet along these places; low ones with leaves are bushes. */
+const grove = (
+	[from, to, y]: readonly [from: number, to: number, y: number],
+	trees: number,
+	seed: number,
+	sets: Record<string, unknown> = {},
+) => {
+	const deep = Math.max(Math.round(trees * 0.3), 3);
+	const corners: TSpot[] = [
+		[from, y],
+		[from + 3, y - deep],
+		[to - 3, y - deep],
+		[to, y],
+	];
+	return landOf("wooded-hill", corners, seed, { trees, haze: 0, ...sets });
+};
+const BROAD = { broad: 1 };
+
 const castle = () =>
 	sceneOf({
 		size: [800, 450],
@@ -323,12 +381,12 @@ const castle = () =>
 				name: "Trees behind the castle",
 				blocks: [
 					ridge(21, 15, 0.25, [
-						[0, 376],
-						[50, 346],
-						[100, 310],
-						[150, 286],
-						[200, 276],
-						[300, 276],
+						[0, 372],
+						[50, 336],
+						[90, 300],
+						[130, 280],
+						[200, 272],
+						[300, 274],
 						[560, 284],
 						[620, 290],
 						[680, 310],
@@ -342,87 +400,135 @@ const castle = () =>
 				blocks: [["fairy-castle", 404, 298, { size: 1.2 }]],
 			},
 			{
+				name: "Court before the gate",
+				blocks: [
+					landOf(
+						"alpine-meadow",
+						[
+							[70, 372],
+							[84, 322],
+							[120, 298],
+							[170, 291],
+							[236, 292],
+							[290, 294],
+							[340, 300],
+							[430, 307],
+							[530, 314],
+							[600, 318],
+							[600, 372],
+						],
+						5,
+						{ hasPath: false, flowers: 0.2 },
+					),
+				],
+			},
+			{
+				name: "Road from the gate",
+				blocks: [
+					roadThrough(
+						[
+							[262, 290],
+							[258, 298],
+							[232, 306],
+							[186, 310],
+							[140, 318],
+							[110, 332],
+							[102, 350],
+						],
+						[9, 15],
+						3,
+					),
+				],
+			},
+			{
+				name: "Trees round the court",
+				blocks: [
+					grove([84, 118, 312], 17, 41),
+					grove([122, 150, 300], 14, 42, BROAD),
+					grove([176, 214, 297], 20, 43),
+					grove([214, 238, 299], 8, 44, BROAD),
+					grove([276, 340, 303], 6, 45, BROAD),
+					grove([344, 420, 313], 8, 46, BROAD),
+				],
+			},
+			{
 				name: "Trees before the castle",
 				blocks: [
 					ridge(6, 17, 0.12, [
-						[0, 388],
-						[50, 362],
-						[100, 332],
-						[150, 312],
-						[200, 304],
-						[232, 305],
-						[262, 311],
-						[330, 308],
-						[430, 313],
-						[530, 318],
-						[560, 316],
-						[600, 310],
+						[0, 392],
+						[50, 384],
+						[96, 380],
+						[124, 358],
+						[150, 340],
+						[200, 334],
+						[300, 330],
+						[350, 322],
+						[430, 322],
+						[530, 322],
+						[552, 314],
+						[576, 306],
+						[600, 308],
 						[650, 320],
 						[710, 346],
 						[760, 372],
 						[800, 386],
 					]),
+					bareRock(4, [
+						[402, 336],
+						[418, 325],
+						[448, 328],
+						[458, 346],
+						[448, 372],
+						[416, 378],
+						[400, 358],
+					]),
+					bareRock(9, [
+						[514, 344],
+						[532, 329],
+						[568, 332],
+						[582, 352],
+						[572, 376],
+						[536, 384],
+						[518, 366],
+					]),
 				],
 			},
 			{
-				name: "Bare rock",
+				name: "Road through the trees",
 				blocks: [
-					bareRock(4, [
-						[352, 330],
-						[368, 319],
-						[398, 322],
-						[408, 340],
-						[398, 366],
-						[366, 372],
-						[350, 352],
-					]),
-					bareRock(9, [
-						[494, 344],
-						[512, 329],
-						[548, 332],
-						[562, 352],
-						[552, 376],
-						[516, 384],
-						[498, 366],
-					]),
-					bareRock(13, [
-						[232, 336],
-						[250, 322],
-						[276, 328],
-						[280, 348],
-						[258, 362],
-						[238, 354],
-					]),
+					roadThrough(
+						[
+							[98, 346],
+							[108, 360],
+							[160, 367],
+							[230, 363],
+							[296, 366],
+							[340, 380],
+							[348, 402],
+						],
+						[15, 20],
+						4,
+					),
 				],
 			},
 			{
 				name: "Trees in front",
 				blocks: [
-					ridge(31, 21, 0, [
+					ridge(31, 19, 0, [
 						[0, 400],
-						[130, 388],
-						[220, 366],
-						[290, 358],
-						[350, 372],
-						[430, 356],
-						[480, 374],
-						[560, 376],
-						[620, 368],
-						[700, 390],
+						[60, 392],
+						[130, 389],
+						[220, 387],
+						[296, 390],
+						[322, 424],
+						[376, 424],
+						[388, 398],
+						[420, 392],
+						[480, 384],
+						[590, 386],
+						[680, 394],
 						[800, 400],
 					]),
-					[
-						"wooded-hill",
-						60,
-						432,
-						{ seed: 7, sets: { width: 500, height: 118, trees: 34, top: 0.2, hump: 0.7 } },
-					],
-					[
-						"wooded-hill",
-						760,
-						432,
-						{ seed: 8, sets: { width: 480, height: 118, trees: 34, top: 0.8, hump: 0.7 } },
-					],
 				],
 			},
 			{
@@ -432,8 +538,154 @@ const castle = () =>
 						"alpine-meadow",
 						400,
 						450,
-						{ sets: { width: 860, height: 66, pathFrom: 0.58, pathTo: 0.36 } },
+						{
+							sets: { width: 860, height: 58, top: 0.5, hump: 0.12, hasPath: false },
+						},
 					],
+				],
+			},
+			{
+				name: "Road over the meadow",
+				blocks: [
+					roadThrough(
+						[
+							[348, 400],
+							[346, 408],
+							[316, 416],
+							[262, 424],
+							[244, 434],
+							[290, 446],
+							[350, 456],
+						],
+						[19, 46],
+						5,
+					),
+				],
+			},
+			{
+				name: "Autumn trees",
+				blocks: [
+					grove([196, 214, 346], 17, 61, { ...BROAD, leaves: "light-1" }),
+					grove([392, 404, 390], 20, 62, { ...BROAD, leaves: "brick+1" }),
+					grove([474, 498, 372], 18, 63, { ...BROAD, leaves: "light-2" }),
+					grove([612, 640, 352], 17, 64, { ...BROAD, leaves: "brick+1" }),
+					grove([688, 704, 376], 19, 65, { ...BROAD, leaves: "light-1" }),
+					grove([150, 170, 392], 16, 66, { ...BROAD, leaves: "brick+1" }),
+				],
+			},
+			{
+				name: "Trees on the meadow",
+				blocks: [
+					grove([112, 170, 414], 12, 51, BROAD),
+					grove([392, 470, 418], 14, 52, BROAD),
+					grove([476, 512, 420], 30, 53),
+					grove([560, 616, 424], 34, 54, { ...BROAD, leaves: "light-1" }),
+					grove([612, 690, 434], 48, 55, BROAD),
+					grove([596, 640, 440], 12, 56, { ...BROAD, leaves: "bloom" }),
+					grove([120, 190, 448], 14, 57, BROAD),
+				],
+			},
+			{
+				name: "Rocks and flowers",
+				blocks: [
+					bareRock(21, [
+						[404, 436],
+						[412, 424],
+						[430, 420],
+						[446, 427],
+						[452, 438],
+					]),
+					bareRock(22, [
+						[196, 424],
+						[204, 416],
+						[216, 417],
+						[222, 425],
+					]),
+					bareRock(23, [
+						[532, 446],
+						[540, 437],
+						[552, 435],
+						[566, 440],
+						[570, 448],
+					]),
+					["wildflowers", 470, 444, { seed: 3, size: 0.8 }],
+					["poppies", 500, 440, { seed: 4, size: 0.7 }],
+					["lavender", 214, 448, { seed: 5, size: 0.8 }],
+					["wildflowers", 164, 430, { seed: 6, size: 0.7 }],
+				],
+			},
+			{
+				name: "Fences by the road",
+				blocks: [
+					["street-fence/rails", 400, 434, { seed: 5, sets: { long: 60, height: 9 } }],
+					[
+						"street-fence/rails",
+						664,
+						444,
+						{ seed: 6, sets: { long: 70, height: 11, runs: "down-right" } },
+					],
+				],
+			},
+			{
+				name: "Lamps by the road",
+				blocks: [
+					["gas-lamp", 366, 412, { size: 0.55 }],
+					["gas-lamp", 232, 440, { size: 0.8 }],
+					["gas-lamp", 146, 322, { size: 0.4 }],
+					["gas-lamp", 208, 302, { size: 0.35 }],
+				],
+			},
+			{
+				name: "Travelers",
+				blocks: [
+					["covered-wagon", 292, 444, { size: 0.8 }],
+					[
+						"passer-by",
+						336,
+						418,
+						{ seed: 5, sets: { faces: "away-right", height: 17, walks: true, coat: "brick" } },
+					],
+					[
+						"passer-by/child",
+						326,
+						420,
+						{ seed: 6, sets: { faces: "away-right", height: 11, coat: "light-1" } },
+					],
+					[
+						"passer-by/shopper",
+						244,
+						368,
+						{ seed: 9, sets: { faces: "left", height: 13, coat: "cloth" } },
+					],
+					[
+						"passer-by",
+						130,
+						364,
+						{ seed: 12, sets: { faces: "right", height: 13, coat: "bloom" } },
+					],
+					[
+						"passer-by",
+						190,
+						312,
+						{ seed: 14, sets: { faces: "away-right", height: 10, coat: "cloth-1" } },
+					],
+					["passer-by/guard", 249, 298, { seed: 2, sets: { height: 10, holds: "nothing" } }],
+					["passer-by/guard", 276, 299, { seed: 3, sets: { height: 10, holds: "nothing" } }],
+				],
+			},
+			{
+				name: "Animals",
+				blocks: [
+					["deer", 482, 430, { size: 0.7 }],
+					["sheep", 150, 438, { size: 0.5 }],
+					["sheep", 168, 442, { size: 0.5, isFlipped: true }],
+				],
+			},
+			{
+				name: "Birds",
+				blocks: [
+					["far-birds", 330, 170, { size: 0.8 }],
+					["far-birds", 600, 150, { seed: 4, size: 0.6 }],
 				],
 			},
 			{

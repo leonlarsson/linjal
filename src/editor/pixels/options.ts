@@ -47,6 +47,7 @@ export const LANDS = [
 	{ id: "alps", name: "Mountains", fillsDown: true },
 	{ id: "wooded-hill", name: "Wooded hill" },
 	{ id: "alpine-meadow", name: "Meadow" },
+	{ id: "dirt-road", name: "Road" },
 	{ id: "cloud-bank", name: "Clouds" },
 ] as const;
 export type TLandId = (typeof LANDS)[number]["id"];
