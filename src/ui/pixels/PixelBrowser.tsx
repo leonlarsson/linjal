@@ -51,6 +51,8 @@ interface IListed {
 	/** Everything it's found by. */
 	words: string;
 	versionCount: number;
+	/** It's drawn from a model with depth, not straight as pixels. */
+	is3d: boolean;
 }
 
 interface IListedGroup {
@@ -75,7 +77,8 @@ const listOf = (kit: TBlockKit): IListedGroup[] => {
 				block: recipe.id,
 				version: kit.PLAIN,
 				label: recipe.name,
-				words: `${recipe.name} ${recipe.tags ?? ""} ${name}`,
+				words: `${recipe.name} ${recipe.tags ?? ""} ${name}${recipe.solid ? " 3d" : ""}`,
+				is3d: recipe.solid !== undefined,
 				versionCount: kit.versionsOf(recipe).length,
 			}),
 		);
@@ -130,7 +133,11 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 		>
 			<PictureTile
 				name={one.label}
-				label={one.versionCount > 1 ? `${one.label}, ${one.versionCount} versions` : one.label}
+				label={[
+					one.label,
+					...(one.is3d ? ["3D"] : []),
+					...(one.versionCount > 1 ? [`${one.versionCount} versions`] : []),
+				].join(", ")}
 				isPicked={isPicked}
 				onPick={() => {
 					takeBlock(one.block, one.version);
@@ -143,6 +150,12 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 			{one.versionCount > 1 && (
 				<span className={styles.count} aria-hidden="true">
 					{one.versionCount}
+				</span>
+			)}
+
+			{one.is3d && (
+				<span className={styles.is3d} aria-hidden="true">
+					3D
 				</span>
 			)}
 
@@ -293,6 +306,7 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	}
 	const known = new Map(groups.flatMap(({ all }) => all.map((one) => [one.name, one] as const)));
 	const named = (names: string[]) => names.flatMap((name) => known.get(name) ?? []);
+	const built = groups.flatMap(({ blocks }) => blocks.filter(({ is3d }) => is3d));
 	const [starred, used] = [named(favorites), named(recent)];
 	return (
 		<>
@@ -309,6 +323,10 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 			)}
 
 			<Scenes query="" />
+
+			<Section title="3D blocks" id="pixel-browser.3d" summary={String(built.length)}>
+				<BlockTiles blocks={built} pixels={pixels} />
+			</Section>
 
 			{groups.map(({ id, name, blocks }, i) => (
 				<Section

@@ -250,7 +250,7 @@ test("a building turns up in the picture once it's made", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });
 	await browser.getByLabel("Search blocks").fill("Chapel");
-	await browser.getByRole("button", { name: "Chapel", exact: true }).click();
+	await browser.getByRole("button", { name: "Chapel, 3D" }).click();
 	await drag(page, [
 		[640, 600],
 		[642, 600],
@@ -690,7 +690,7 @@ test("a building too large for the picture is placed as large as fits, and steps
 	const place = async (name: string) => {
 		const browser = page.getByRole("complementary", { name: "Browser" });
 		await browser.getByLabel("Search blocks").fill(name);
-		await browser.getByRole("button", { name, exact: true }).click();
+		await browser.getByRole("button", { name: new RegExp(`^${name}(, 3D)?$`) }).click();
 	};
 	const putAt = (x: number, y: number) =>
 		drag(page, [
@@ -713,4 +713,16 @@ test("a building too large for the picture is placed as large as fits, and steps
 	await putAt(640, 552);
 	await page.keyboard.press("Control+BracketLeft");
 	expect((await blocks()).map(({ block }) => block)).toEqual(["barrel", "fairy-castle"]);
+
+	// Another look is built elsewhere, and the last one stands there meanwhile.
+	const isShown = await page.evaluate(async () => {
+		const { blockAt, areDrawable } = await import("/src/doc/pixels/layers/blocks.ts" as string);
+		const layers = globalThis.__editorStore.getState().doc.shapes[0]?.pixels?.layers ?? [];
+		const castle = layers
+			.flatMap((layer) => (layer.blocks ?? []) as TPlacedBlock[])
+			.find(({ block }) => block === "fairy-castle");
+		const other = { ...castle, seed: 987 };
+		return [areDrawable([other]), blockAt(other) !== null];
+	});
+	expect(isShown).toEqual([false, true]);
 });

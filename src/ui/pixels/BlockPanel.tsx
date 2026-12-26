@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import type { TSets, TSetting } from "#/doc/pixels/blockKit";
 import type { TBlockKit } from "#/doc/pixels/blockLoader";
 import { hexOf } from "#/doc/pixels/draw";
@@ -15,6 +17,7 @@ import {
 	stepBlocks,
 	takeBlock,
 } from "#/editor/pixels/blocks";
+import { buildLooksAhead } from "#/editor/pixels/blocksAhead";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
 import { useEditor } from "#/editor/store";
 
@@ -231,6 +234,8 @@ export const BlockPanel = () => {
 	const { pixels } = usePicture();
 	const shown = useBlocksShown();
 	const { variesBlocks, blockSpacing, set } = usePixelOptions();
+	const only = shown?.looks.length === 1 ? shown.looks[0] : null;
+	useEffect(() => (kit && only ? buildLooksAhead(only) : undefined), [kit, only]);
 	if (!shown) {
 		return null;
 	}
@@ -289,6 +294,15 @@ export const BlockPanel = () => {
 					hint="Drawn larger or smaller with the same pixels, never stretched."
 					onChange={(size) => changeLooks(() => ({ size: size / 100 }), "size")}
 				/>
+
+				{recipe?.solid && (
+					<Field
+						label="Drawn from"
+						hint="Boxes, towers and roofs with depth, looked at from one side, so its light and shadow are worked out. In the picture it's pixels like any other block."
+					>
+						3D model
+					</Field>
+				)}
 
 				<SwitchField
 					label="Flipped"
