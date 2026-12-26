@@ -1,6 +1,6 @@
 import { newId } from "#/doc/ids";
 import { blocksHere, loadBlocks } from "#/doc/pixels/blockLoader";
-import { areaOfText, closeSmallHoles, type IArea, textOfArea } from "#/doc/pixels/scenery/area";
+import { areaOfText, closeSmallHoles, fillDown, type IArea, textOfArea } from "#/doc/pixels/scenery/area";
 import {
 	isBlockLayer,
 	type TBlockLayer,
@@ -168,6 +168,9 @@ const show = (now: IPainting) => {
 	const began = performance.now();
 	if (!now.isCarving) {
 		closeSmallHoles(now.sheet, (now.size * now.size) / 3);
+		if (LANDS.some((land) => land.id === now.placed.block && "fillsDown" in land)) {
+			fillDown(now.sheet, Math.floor(now.sheet.at.lastIndexOf(1) / now.sheet.width) + 1);
+		}
 	}
 	const piece = pieceOf(now.sheet, now.placed);
 	if (piece) {

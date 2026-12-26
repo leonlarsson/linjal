@@ -105,6 +105,19 @@ export const closeSmallHoles = ({ width, height, at }: IArea, smallerThan: numbe
 	}
 };
 
+/** Fills everything under its highest place in each column, down to its foot. */
+export const fillDown = ({ width, height, at }: IArea, foot = height) => {
+	for (let x = 0; x < width; x++) {
+		let y = 0;
+		while (y < foot && !at[y * width + x]) {
+			y++;
+		}
+		for (; y < foot; y++) {
+			at[y * width + x] = 1;
+		}
+	}
+};
+
 /** Its highest place in each column, and its lowest; none where it isn't. */
 export const edgesOf = ({ width, height, at }: IArea) =>
 	Array.from({ length: width }, (_, x) => {

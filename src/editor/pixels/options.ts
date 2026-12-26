@@ -38,10 +38,13 @@ export const LIGHTS_ID = "lights";
 /** The tool that paints pieces of a landscape. */
 export const LAND_ID = "land";
 
-/** What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`). */
+/**
+ * What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`). One that fills
+ * down is solid under the line that's drawn, so a skyline is enough.
+ */
 export const LANDS = [
 	{ id: "crag", name: "Cliff" },
-	{ id: "alps", name: "Mountains" },
+	{ id: "alps", name: "Mountains", fillsDown: true },
 	{ id: "wooded-hill", name: "Wooded hill" },
 	{ id: "alpine-meadow", name: "Meadow" },
 	{ id: "cloud-bank", name: "Clouds" },

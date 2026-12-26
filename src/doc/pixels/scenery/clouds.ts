@@ -52,7 +52,12 @@ interface ICloudBank {
 
 /** Clouds that pile up from a flat foot, lit from the right and violet below. */
 export const cloudBank = ({ area, width, height, seed, scale, shade }: ICloudBank): IBlockImage => {
-	const [across, up] = [Math.round(width * scale), Math.round(height * scale)];
+	// Heads swell a little past what was drawn, except at the foot, which is flat.
+	const over = area ? 9 : 0;
+	const [across, up] = [
+		Math.round((width + over * 2) * scale),
+		Math.round((height + over) * scale),
+	];
 	const sheet = newSheet(across, up);
 	const random = seededRandom(seed);
 	const pile = () =>
@@ -72,11 +77,11 @@ export const cloudBank = ({ area, width, height, seed, scale, shade }: ICloudBan
 		const r = size * scale;
 		for (let j = Math.floor(-r * 1.1); j <= r * 1.1; j++) {
 			for (let i = Math.floor(-r * 1.1); i <= r * 1.1; i++) {
-				const [px, py] = [Math.round(x * scale + i), Math.round(y * scale + j)];
+				const [px, py] = [Math.round((x + over) * scale + i), Math.round((y + over) * scale + j)];
 				const puff =
 					layeredNoise((px + fromX) / (7 * scale), (py + fromY) / (7 * scale), seed + 5, 3) - 0.5;
 				const far = Math.sqrt(i * i + j * j) / r + puff * 0.42;
-				const base = area ? up : up - (2 + hashAt(Math.floor(px / 9), seed) * 2) * scale;
+				const base = up - (2 + hashAt(Math.floor(px / 9), seed) * 2) * scale;
 				if (far > 1 || py > base) {
 					continue;
 				}
