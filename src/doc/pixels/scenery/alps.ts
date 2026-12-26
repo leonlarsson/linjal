@@ -104,6 +104,21 @@ export const alps = ({
 			}
 		}
 	}
+	if (!area) {
+		// A low range is rough and deep as a high one is, which can take its peaks over the top: it's
+		// lowered as one until they're all there. One that fits stays as it is.
+		let much = 1;
+		for (let z = 0; z < DEEP; z++) {
+			for (let i = 0; i < across; i++) {
+				much = Math.min(much, (height - z * TILT) / Math.max(land[z * columns + i] ?? 0, 1));
+			}
+		}
+		if (much < 1) {
+			for (let k = 0; k < land.length; k++) {
+				land[k] *= much;
+			}
+		}
+	}
 	const at = (i: number, z: number) =>
 		land[clamp(z, 0, rows - 1) * columns + clamp(i, 0, columns - 1)] ?? 0;
 	/** Whether another slope stands between a place and the sun. */
