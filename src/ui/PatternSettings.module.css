@@ -298,6 +298,11 @@
 	cursor: pointer;
 }
 
+/* Off, but still in the list: its eye, crossed out, says so too. */
+.pickRow[data-off] .pickButton {
+	opacity: 0.55;
+}
+
 .pickRow[data-tall] .pickButton {
 	height: 44px;
 }

@@ -362,6 +362,30 @@ const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet
 		groups,
 	);
 
+/** Finishes without what's turned off, kept, so the same list is the same object and nothing is made twice. */
+const shownFinishes = new WeakMap<TFinish[], TFinish[]>();
+
+const shownOf = (finishes: TFinish[]) => {
+	if (
+		!finishes.some(
+			(one) => one.isHidden || (one.kind === "light" && one.lamps.some((lamp) => lamp.isHidden)),
+		)
+	) {
+		return finishes;
+	}
+	const known = shownFinishes.get(finishes);
+	if (known) {
+		return known;
+	}
+	const shown = finishes
+		.filter((one) => !one.isHidden)
+		.map((one) =>
+			one.kind === "light" ? { ...one, lamps: one.lamps.filter((lamp) => !lamp.isHidden) } : one,
+		);
+	shownFinishes.set(finishes, shown);
+	return shown;
+};
+
 /**
  * A picture with its finishes: what was drawn, and what each of them made of it in turn. Two of
  * them print the picture itself, so they go before the rest wherever they are in the list, since
@@ -372,9 +396,10 @@ const inPlates = (groups: IDrawGroup[], finishes: TFinish[], sheet: IFinishSheet
  */
 export const withFinishes = (
 	groups: IDrawGroup[],
-	finishes: TFinish[],
+	all: TFinish[],
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
+	const finishes = shownOf(all);
 	const printed = inPlates(inked(groups, finishes, sheet), finishes, sheet);
 	const shown = finishes.reduce(
 		(drawn, finish) =>

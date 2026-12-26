@@ -1373,6 +1373,12 @@ const LIGHT_SOURCES: { value: TLightSource; label: string }[] = [
 	{ value: "point", label: "One point" },
 ];
 
+/** Turns shapes' lights on or off, wherever they're lights. */
+const setShines = (shapeIds: string[], shines: boolean) =>
+	changeShapes(shapeIds, (draft) => {
+		draft.light.shines = shines;
+	});
+
 /** How a shape shines, shown once another shape's facets take it as a light. */
 const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 	const lit = doc.shapes.filter((shape) => shape.facets.lightIds.includes(shown.id));
@@ -1385,12 +1391,19 @@ const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 			{lit.map((shape) => (
 				<Field
 					key={shape.id}
-					label="Lights"
+					label="Lights up"
 					hint="A shape whose facets take this one as a light. Its Facets set how far the light reaches there and how much of its color shows."
 				>
 					<ShapeLink shape={shape} />
 				</Field>
 			))}
+
+			<SwitchField
+				label="On"
+				hint="Off, it lights nothing and has no beam. The shape itself still shows, and its light keeps its settings."
+				checked={light.shines}
+				onChange={(shines) => setShines(shapeIds, shines)}
+			/>
 
 			<OwnedFields
 				name="Shines from"
@@ -1602,12 +1615,22 @@ const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 								label="Light"
 								hint="A shape that is a light here: surfaces are lighter the nearer they are to it, wherever it's moved, keyframed or sent along a path. Its own Light settings say where it shines from and how strongly."
 								action={
-									<IconButton
-										size="sm"
-										icon="trash"
-										label={`Remove light ${light.name}`}
-										onClick={() => setLights((ids) => ids.filter((id) => id !== light.id))}
-									/>
+									<>
+										<IconButton
+											size="sm"
+											icon={light.light.shines ? "eye" : "eyeOff"}
+											label={`${light.light.shines ? "Turn off" : "Turn on"} ${light.name}`}
+											about="On all it lights. The shape itself still shows."
+											onClick={() => setShines([light.id], !light.light.shines)}
+										/>
+
+										<IconButton
+											size="sm"
+											icon="trash"
+											label={`Remove light ${light.name}`}
+											onClick={() => setLights((ids) => ids.filter((id) => id !== light.id))}
+										/>
+									</>
 								}
 							>
 								<ShapeLink shape={light} />
