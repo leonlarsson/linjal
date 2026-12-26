@@ -74,9 +74,12 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Streamers](https://linjal.app/patterns/examples/streamers)** (Confetti): Strips alone, of very different lengths, close enough together that they fill the picture without touching.
 - **[Agate](https://linjal.app/patterns/examples/agate)** (Dither, Marble): Marble in four earth colors, its error passed on smoothly so the veins stay fine.
 - **[Archipelago](https://linjal.app/patterns/examples/archipelago)** (Dither, Clouds): Two colors, an even mesh and a strong contrast: solid land, solid sea, and a shore of dots between.
+- **[Embers](https://linjal.app/patterns/examples/embers)** (Dither, Clouds, 14 s): Dashes that are longer the hotter it is, on a dark ground, drifting (`fieldShift` 0 to 1). A dash's length carries the picture, so five colors stay calm.
 - **[Planets](https://linjal.app/patterns/examples/planets)** (Dither, Balls, 12 s): Dithered balls in five colors, the light going once round them (`flowShift` 0 to 1).
 - **[Ripples](https://linjal.app/patterns/examples/ripples)** (Dither, Ripples, 6 s): Round dots like two inks printed on cream paper, the rings going outward, each to where the next was (`flowShift` 0 to 1).
+- **[Shoreline](https://linjal.app/patterns/examples/shoreline)** (Dither, Clouds, 16 s): Squares that split where two blues meet: large in open water, fine along the shore, which moves (`fieldShift` 0 to 1).
 - **[Spiral](https://linjal.app/patterns/examples/spiral)** (Dither, Spiral, 6 s): Four glowing arms from violet through pink to gold, turning until each is where the next was (`flowShift` 0 to 1).
+- **[Thistle](https://linjal.app/patterns/examples/thistle)** (Dither, Ripples, 12 s): Squares halved across a corner, strewn by `noise` so they don't fall into rows, in rings that travel out (`flowShift` 0 to 1).
 - **[Conveyor](https://linjal.app/patterns/examples/conveyor)** (Nu Industrial, Tape, 40 s): The tapes run past each other, each once round (`flowShift` 0 to 1). A tape is longer than the picture, so nothing's seen to come back; 40 s keeps the lettering readable.
 - **[Dial](https://linjal.app/patterns/examples/dial)** (Nu Industrial, Sheet, 20 s): One turn of `flowShift` turns every ring of the large dial by whole laps of its own, and the small marks tick along with it. One large thing that moves and a few small ones that barely do: with all of it moving, there was nowhere to look.
 - **[Dock](https://linjal.app/patterns/examples/dock)** (Nu Industrial, Poster): Two figures far too large, run off the edge, on one flat color, with a line of small print.
@@ -100,6 +103,7 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Ember](https://linjal.app/patterns/examples/ember)** (Contours, Bands, 30 s): The hot land slowly reshapes (`fieldShift` 0 to 1 over 30 s, `fieldShiftReach` 0.12).
 - **[Survey](https://linjal.app/patterns/examples/survey)** (Contours, Lines): Contour lines alone on paper, every fifth one heavier, as on a walker's map.
 - **[Circuit](https://linjal.app/patterns/examples/circuit)** (Truchet, Lines, 8 s): The dashes march along the traces (`lineDashOffset` 0 to 4: four dashes per loop, still a whole number).
+- **[Inkwell](https://linjal.app/patterns/examples/inkwell)** (Truchet, Arcs, 14 s): Truchet arcs that swell from a hair to solid black (`truchet.swell` 1) as the ink drifts under them (`fieldShift` 0 to 1). Two colors are enough.
 - **[Labyrinth](https://linjal.app/patterns/examples/labyrinth)** (Truchet, Lines): Straight lines in two colors only. Thick enough to be walls, not thread.
 - **[Noodles](https://linjal.app/patterns/examples/noodles)** (Truchet, Arcs): Arcs drawn as thick as a third of a tile (`lineWidth` 20 on 70) join into one long noodle, and the colors run across it whole.
 - **[Doodle](https://linjal.app/patterns/examples/doodle)** (Flow, Even): Lines nearly as wide as the room between them, with round ends, in four bright colors on near black.

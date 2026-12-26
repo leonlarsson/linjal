@@ -74,6 +74,7 @@ import {
 	withStandAt,
 	withTipAt,
 } from "./patternLandforms";
+import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
 import type { TWarp } from "./patternOpArt";
@@ -572,6 +573,13 @@ const HEAT_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+/** Why a setting of Dither's does nothing for what it's drawn with, or null when it does. */
+const notDrawnWith =
+	(marks: string[], why: string) =>
+	({ markShape }: TSettings) =>
+		marks.includes(markShape) ? why : null;
+const unbroken = "Dashes aren't broken up: their length shows how light it is.";
+
 const DITHER_GROUPS: IOwnGroup[] = [
 	{
 		id: "dither",
@@ -607,21 +615,26 @@ const DITHER_GROUPS: IOwnGroup[] = [
 					"smooth",
 					"crisp",
 				],
+				whyOff: (settings) =>
+					notDrawnWith(["dash"], unbroken)(settings) ??
+					notDrawnWith(["split"], "Splitting squares are strewn by themselves.")(settings),
 			},
 			percent(
 				"dither.strength",
 				"Dithering",
 				"How much of each step between two colors is broken into specks: 0% gives flat bands.",
-				{ thrown: [75, 100] },
+				{ thrown: [75, 100], whyOff: notDrawnWith(["dash"], unbroken) },
 			),
 			percent("dither.shrink", "Shrink", "How much smaller specks are where the picture is dark.", {
 				thrown: [30, 80],
 				thrownOften: 0.3,
+				whyOff: notDrawnWith(["dash"], "Dashes are shorter there already."),
 			}),
 			percent("dither.glitch", "Glitch", "How far rows are pushed sideways out of step.", {
 				thrown: [5, 45],
 				moods: { wild: 1 },
 				thrownOften: 0.12,
+				whyOff: notDrawnWith(["split"], "Its squares hold together, so no row can move."),
 			}),
 		],
 	},
@@ -1088,6 +1101,30 @@ const noStitchLength = (settings: TSettings) => {
 
 /** The group that has the list of chosen motifs under its settings. */
 export const SASHIKO_MOTIFS_GROUP = "sashiko-motifs";
+
+const TRUCHET_GROUPS: IOwnGroup[] = [
+	{
+		id: "truchet",
+		title: "Swell",
+		keywords: "thick thin width weight ink calligraphy",
+		settings: [
+			percent(
+				"truchet.swell",
+				"Swell",
+				"How far the lines swell and thin out from place to place: at 0% they're one width all along.",
+				{ whyOff: whyNoSwell },
+			),
+			percent("truchet.swellScale", "Swell size", "How large the places are where they swell.", {
+				min: 30,
+				max: 300,
+				ownerPath: "truchet.swell",
+				label: "Size",
+				whyOff: (settings) =>
+					whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null),
+			}),
+		],
+	},
+];
 
 const SASHIKO_GROUPS: IOwnGroup[] = [
 	{
@@ -6913,6 +6950,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	truchet: TRUCHET_GROUPS,
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
 	isometricCity: CITY_GROUPS,
@@ -6955,6 +6993,7 @@ export const OWN_KEYS = [
 	"heat",
 	"dither",
 	"nuIndustrial",
+	"truchet",
 	"sashiko",
 	"ridgelines",
 	"city",
