@@ -3,7 +3,7 @@ import { useState } from "react";
 import { hexOf } from "#/doc/pixels/draw";
 import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
-import { type IPixelTool, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
+import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
 import { LIGHTS_ID, PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
@@ -43,7 +43,10 @@ const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	id,
 	name: id === "draw" ? "Brushes" : name,
 	tools: TOOLS.filter(
-		(tool) => tool.group === id && !ON_THE_RAIL.some((other) => other.id === tool.id),
+		(tool) =>
+			tool.group === id &&
+			tool.id !== OWN_BRUSH_ID &&
+			!ON_THE_RAIL.some((other) => other.id === tool.id),
 	),
 }));
 

@@ -48,11 +48,11 @@ let round: { key: string; sides: TSide[] } | null = null;
 
 /** Round what a tool touches, from the pixel it's held at; kept, since it's asked for at every move. */
 const sidesOf = (tool: IPixelTool | undefined, tip: IBrushTip): TSide[] => {
-	const { letters } = pixelOptions();
+	const { letters, stamp } = pixelOptions();
 	const words = tool?.takes.includes("text") ? JSON.stringify(letters) : "";
-	const key = `${tool?.id} ${tip.size} ${tip.shape} ${words}`;
+	const key = `${tool?.id} ${tip.size} ${tip.shape} ${words} ${tool?.takes.includes("stamp") ? stamp.brush?.id : ""}`;
 	if (round?.key !== key) {
-		round = { key, sides: sidesRound(tool ? reachOf(tool, tip, letters) : [[0, 0]]) };
+		round = { key, sides: sidesRound(tool ? reachOf(tool, tip, letters, stamp) : [[0, 0]]) };
 	}
 	return round.sides;
 };

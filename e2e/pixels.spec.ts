@@ -458,3 +458,39 @@ test("a lamp is put in the picture, dragged and taken away, each as one step", a
 	await page.keyboard.press("Delete");
 	expect(await lamps()).toEqual([]);
 });
+
+test("a brush made of what's selected draws a row of it, and is there after a reload", async ({
+	page,
+}) => {
+	await openPixels(page);
+	await page.keyboard.press("b");
+	await drag(page, [
+		[200, 200],
+		[212, 212],
+	]);
+	await page.keyboard.press("m");
+	await drag(page, [
+		[190, 190],
+		[224, 224],
+	]);
+	await page.getByRole("button", { name: "Make a brush" }).first().click();
+	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
+	const painted = () =>
+		read(page, ({ doc }) => {
+			const [layer] = doc.shapes[0].pixels?.layers ?? [];
+			return JSON.stringify(layer).length;
+		});
+	const before = await painted();
+	await page.keyboard.press("Escape");
+	await drag(page, [
+		[300, 300],
+		[420, 300],
+	]);
+	expect(await painted()).toBeGreaterThan(before);
+	await expect(page.getByText("Autosaved")).toBeVisible();
+	await page.waitForTimeout(800);
+	await page.reload();
+	// A document of pixels alone opens on the pixel tools.
+	await page.getByRole("tab", { name: "Brushes" }).click();
+	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
+});

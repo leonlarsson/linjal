@@ -31,6 +31,7 @@ import type { IPointer } from "../tools/types";
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
 import { PICK_ID, penTip, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
+import { withBrushColors } from "./ownBrushes";
 import {
 	canChange,
 	frameInHand,
@@ -153,13 +154,13 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	if (!tool || !canChange(found, layer) || !layer) {
 		return;
 	}
-	const shape = { ...found, pixels: withColorInHand(layered) };
+	const shape = { ...found, pixels: withBrushColors(withColorInHand(layered)) };
 	const { pixels } = shape;
 	const colorIds = colorIdsOf(pixels);
 	const frameId = frameInHand(pixels);
 	const shown = pictureOf(pixels, frameId);
 	const paint = copyOfPaint(paintOf(pixels, layer, frameId));
-	const { shade, texture, isLit, mirror, wraps, isFilled, letters } = options;
+	const { shade, texture, isLit, mirror, wraps, isFilled, letters, stamp } = options;
 	const tip = tipOf(options, tool);
 	const toolOptions: IToolOptions = {
 		// One of another picture's own colors, say.
@@ -171,6 +172,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		wraps,
 		isFilled,
 		letters,
+		stamp,
 		size: tip.size,
 		tipShape: tip.shape,
 		hardness: tip.hardness,

@@ -11,6 +11,7 @@ import { displayListToSvg } from "../svg";
 
 import { drawPixels, NOTHING, paintOf, pictureOf, placeAt } from "./draw";
 import { LETTERS } from "./letters";
+import { NO_STAMP } from "./ownBrush";
 import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";
 import { SHADES } from "./ramps";
 import { colorIdsOf, isPaintLayer, newPixels, PixelsSchema, type TPixels } from "./schema";
@@ -30,6 +31,7 @@ const OPTIONS: IToolOptions = {
 	wraps: false,
 	isFilled: true,
 	letters: LETTERS,
+	stamp: NO_STAMP,
 	seed: 1,
 };
 

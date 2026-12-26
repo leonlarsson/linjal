@@ -10,6 +10,7 @@ import {
 	tipOf,
 	usePixelOptions,
 } from "#/editor/pixels/options";
+import { makeBrush } from "#/editor/pixels/ownBrushes";
 import {
 	newPixelSizeOf,
 	SQUARE_SIDES,
@@ -118,6 +119,14 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 			/>
 
 			<IconButton
+				icon="brush"
+				label="Make a brush"
+				about={about ?? "Of what's selected: draw with it from then on."}
+				disabled={isNone}
+				onClick={makeBrush}
+			/>
+
+			<IconButton
 				icon="trash"
 				label="Delete"
 				about={about}
@@ -141,6 +150,7 @@ export const PixelOptions = () => {
 		pixelSize,
 		squareSide,
 		letters,
+		stamp,
 		texture,
 		hasPen,
 		penChanges,
@@ -149,7 +159,8 @@ export const PixelOptions = () => {
 	const isNarrow = useNarrowLayout();
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
-	const takesInk = tool?.takes.includes("ink") ?? false;
+	const takesInk =
+		(tool?.takes.includes("ink") ?? false) && (!tool?.takes.includes("stamp") || stamp.takesInk);
 	const tip = tool && tipOf(options, tool);
 	const tipName = TIPS.find(({ value }) => value === tip?.shape)?.name ?? "Tip";
 	const mirrorName = MIRRORS.find(({ value }) => value === mirror)?.name ?? "Mirror";
@@ -299,6 +310,34 @@ export const PixelOptions = () => {
 					width={84}
 					onChange={(size) => setTip(tool, { size })}
 				/>
+			)}
+
+			{tool?.takes.includes("stamp") && (
+				<>
+					<InlineNumber
+						label="Spacing"
+						value={Math.round(stamp.spacing * 100)}
+						min={0}
+						max={400}
+						suffix="%"
+						width={116}
+						onChange={(spacing) => set({ stamp: { ...stamp, spacing: spacing / 100 } })}
+					/>
+
+					<LabeledSwitch
+						label="Color in hand"
+						checked={stamp.takesInk}
+						about="Draws its shape in the color or texture in hand. Off, it has its own colors."
+						onChange={(takesInk) => set({ stamp: { ...stamp, takesInk } })}
+					/>
+
+					<LabeledSwitch
+						label="Varies"
+						checked={stamp.varies}
+						about="Flips some of them, by chance, so a row of them isn't all alike."
+						onChange={(varies) => set({ stamp: { ...stamp, varies } })}
+					/>
+				</>
 			)}
 
 			{tool?.takes.includes("text") && (

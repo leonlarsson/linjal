@@ -5,9 +5,9 @@ import { newDoc } from "#/doc/makers";
 import { hasOpenDoc } from "#/editor/docInHand";
 import { linkInAddress, setLinkAddressLeaver } from "#/editor/linkArrival";
 import { startDoc } from "#/editor/persistence";
-import { offerPixels } from "#/editor/pixels/options";
-import { enterPixels } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { offerPixels, usePixelOptions } from "#/editor/pixels/options";
+import { enterPixels, isAllPixels } from "#/editor/pixels/pictures";
+import { type IEditorState, useEditor } from "#/editor/store";
 
 /** What there is to draw on when nothing was open: 320 × 180 pixels, four px each. */
 const PIXELS_ARTBOARD = { width: 1280, height: 720 };
@@ -80,6 +80,25 @@ export const useEditorAddress = (isReady: boolean) => {
 			}
 		});
 	}, [isReady, navigate]);
+
+	// A document that's only pixel pictures opens to be drawn on, not on the vector tools.
+	useEffect(() => {
+		if (!isReady) {
+			return;
+		}
+		let opened = "";
+		const follow = ({ doc, isHome: showsHome, viewing }: IEditorState) => {
+			if (showsHome || viewing || doc.id === opened) {
+				return;
+			}
+			opened = doc.id;
+			if (usePixelOptions.getState().isOffered && isAllPixels(doc)) {
+				enterPixels();
+			}
+		};
+		follow(useEditor.getState());
+		return useEditor.subscribe(follow);
+	}, [isReady]);
 
 	return isHome || path === HOME;
 };

@@ -1,6 +1,7 @@
 import { type IDrawnPixels, NOTHING } from "./draw";
 import { clamp, ditherAt, hashAt, seededRandom } from "./field";
 import { type ILettersInHand, LETTERS, spotsOfText } from "./letters";
+import { gapOfStamp, type IStampInHand, NO_STAMP, pixelsOfBrush } from "./ownBrush";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "./paint";
 import { SHADES } from "./ramps";
 import { type IMask, isInMask } from "./selection";
@@ -32,6 +33,7 @@ export interface IToolOptions {
 	wraps: boolean;
 	isFilled: boolean;
 	letters: ILettersInHand;
+	stamp: IStampInHand;
 	seed: number;
 }
 
@@ -213,7 +215,7 @@ export const newCanvas = (
 export type TSpot = readonly [x: number, y: number];
 export type TToolGroup = "draw" | "nature" | "light" | "change";
 /** `tip` is a brush whose shape and hardness are one's own, besides its size. */
-type TOption = "size" | "tip" | "color" | "ink" | "fill" | "text";
+type TOption = "size" | "tip" | "color" | "ink" | "fill" | "text" | "stamp";
 
 export interface IPixelTool {
 	id: string;
@@ -367,6 +369,9 @@ const NEIGHBORS: readonly TSpot[] = [
 	[0, 1],
 	[0, -1],
 ];
+
+/** The tool that draws with a brush of one's own. */
+export const OWN_BRUSH_ID = "own";
 
 export const TOOLS: readonly IPixelTool[] = [
 	{
@@ -522,6 +527,29 @@ export const TOOLS: readonly IPixelTool[] = [
 			const { text, face, size } = c.options.letters;
 			for (const [u, v] of spotsOfText(text, face, size)) {
 				c.ink(x + u, y + v);
+			}
+		},
+	},
+	{
+		id: OWN_BRUSH_ID,
+		name: "Own brush",
+		group: "draw",
+		hint: "Click: put it down once · Drag: a row of them",
+		tags: "stamp custom made pattern",
+		takes: ["ink", "stamp"],
+		dab: (c, x, y) => {
+			const { brush, takesInk, varies } = c.options.stamp;
+			if (!brush) {
+				return;
+			}
+			const flip = varies && c.random() < 0.5 ? -1 : 1;
+			for (const one of pixelsOfBrush(brush)) {
+				const [u, v] = [x + one.x * flip, y + one.y];
+				if (takesInk) {
+					c.ink(u, v);
+				} else {
+					c.put(u, v, one.of, one.shade, one.nx * flip, one.ny, one.isFixed);
+				}
 			}
 		},
 	},
@@ -999,8 +1027,12 @@ export const reachOf = (
 	{ id, takes }: IPixelTool,
 	{ size, shape }: Pick<IBrushTip, "size" | "shape">,
 	letters: ILettersInHand = LETTERS,
+	stamp: IStampInHand = NO_STAMP,
 ): TSpot[] => {
 	const spots: TSpot[] = [];
+	if (takes.includes("stamp")) {
+		return stamp.brush ? pixelsOfBrush(stamp.brush).map(({ x, y }) => [x, y]) : [[0, 0]];
+	}
 	if (takes.includes("text")) {
 		return spotsOfText(letters.text, letters.face, letters.size);
 	}
@@ -1061,7 +1093,10 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 		for (let i = 1; i <= steps; i++) {
 			gone += 1;
 			tipAt(i / steps);
-			if (gone >= Math.max(1, options.size * (tool.gap ?? 0))) {
+			const gap = tool.takes.includes("stamp")
+				? gapOfStamp(options.stamp)
+				: Math.max(1, options.size * (tool.gap ?? 0));
+			if (gone >= gap) {
 				gone = 0;
 				tool.dab?.(
 					canvas,

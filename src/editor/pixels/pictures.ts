@@ -284,6 +284,9 @@ export const moveLayer = (shape: TPixelShape, layerId: string, by: 1 | -1) =>
 const topmostPicture = ({ shapes }: TDoc) =>
 	shapes.filter((shape) => hasPixels(shape) && !shape.isHidden && !shape.isLocked).at(-1);
 
+/** Whether pixel pictures are all there is in it. */
+export const isAllPixels = ({ shapes }: TDoc) => shapes.length > 0 && shapes.every(hasPixels);
+
 /** To the pixel tools: on one picture, the selected one, or the topmost there is. */
 export const enterPixels = (shapeId?: string) => {
 	const state = useEditor.getState();

@@ -4,7 +4,8 @@ import type { TBlockKit } from "#/doc/pixels/blockLoader";
 import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
-import { type IPixelTool, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
+import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
+import { ask } from "#/editor/ask";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
 import {
 	BROWSER_WIDTHS,
@@ -13,7 +14,9 @@ import {
 	toggleFavorite,
 	usePixelBrowser,
 } from "#/editor/pixels/browser";
+import { usePixelMask } from "#/editor/pixels/mask";
 import { PLACE_ID, pickTool, pixelOptions, usePixelOptions } from "#/editor/pixels/options";
+import { makeBrush, removeBrush, takeBrush, useOwnBrushes } from "#/editor/pixels/ownBrushes";
 import { pickPalette } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { matchesFilter } from "#/lib/matchesFilter";
@@ -23,7 +26,7 @@ import { Hint, IconButton, PictureTile, ResizeHandle, SearchField, Section, Tabs
 import { BlockPicture } from "./BlockPicture";
 import { lookOfVersion } from "./blockPictures";
 import { Sample } from "./Sample";
-import { pictureOfPalette, pictureOfTexture, pictureOfTool } from "./samples";
+import { pictureOfBrush, pictureOfPalette, pictureOfTexture, pictureOfTool } from "./samples";
 import { useBlocks } from "./useBlocks";
 import { usePicture } from "./usePicture";
 
@@ -290,7 +293,7 @@ const Things = <TThing extends IThing>({
 const BRUSHES = TOOL_GROUPS.map(({ id, name }) => ({
 	id: `brushes-${id}`,
 	name,
-	things: TOOLS.filter(({ group }) => group === id),
+	things: TOOLS.filter((tool) => tool.group === id && tool.id !== OWN_BRUSH_ID),
 }));
 
 const TEXTURES = TEXTURE_GROUPS.map(({ id, name, textures }) => ({
@@ -307,21 +310,98 @@ const PALETTES = [
 	},
 ];
 
+/** The brushes made here: each put down as it is, or in the color in hand. */
+const OwnBrushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
+	const isInHand = useEditor((s) => s.tool === "pixels");
+	const { toolId, stamp } = usePixelOptions();
+	const all = useOwnBrushes((s) => s.brushes);
+	const isAny = usePixelMask((s) => s.mask !== null);
+	const brushes = all.filter(({ name }) => matchesFilter(`${name} your own`, query));
+	const tiles = (
+		<div className={styles.tiles}>
+			{brushes.map((brush) => (
+				<div key={brush.id} className={styles.block}>
+					<PictureTile
+						name={brush.name}
+						isPicked={isInHand && toolId === OWN_BRUSH_ID && stamp.brush?.id === brush.id}
+						onPick={() => {
+							takeBrush(brush);
+							closeBrowserIfNarrow();
+						}}
+					>
+						<Sample url={pictureOfBrush(brush, pixels)} />
+					</PictureTile>
+
+					<span className={styles.star}>
+						<IconButton
+							icon="trash"
+							size="sm"
+							label={`Remove ${brush.name}`}
+							onClick={() =>
+								ask({
+									title: `Remove ${brush.name}?`,
+									description: "What's drawn with it stays.",
+									confirmLabel: "Remove",
+									isDangerous: true,
+									onConfirm: () => removeBrush(brush.id),
+								})
+							}
+						/>
+					</span>
+				</div>
+			))}
+		</div>
+	);
+	if (query) {
+		return brushes.length > 0 ? (
+			<Found name="Your brushes" count={brushes.length}>
+				{tiles}
+			</Found>
+		) : null;
+	}
+	return (
+		<Section
+			title="Your brushes"
+			id="pixel-browser.own-brushes"
+			action={
+				<IconButton
+					icon="plus"
+					size="sm"
+					label="Make a brush"
+					about={isAny ? "Of the pixels that are selected." : "Select some pixels first."}
+					disabled={!isAny}
+					onClick={makeBrush}
+				/>
+			}
+		>
+			{all.length > 0 ? (
+				tiles
+			) : (
+				<Hint>Select some pixels, then make a brush of them with the plus.</Hint>
+			)}
+		</Section>
+	);
+};
+
 const Brushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const isInHand = useEditor((s) => s.tool === "pixels");
 	const toolId = usePixelOptions((s) => s.toolId);
 	return (
-		<Things<IPixelTool>
-			name="Brushes"
-			query={query}
-			groups={BRUSHES}
-			pictureOf={(tool) => pictureOfTool(tool, pixels)}
-			isPicked={({ id }) => isInHand && id === toolId}
-			onPick={({ id }) => {
-				pickTool(id);
-				useEditor.getState().setTool("pixels");
-			}}
-		/>
+		<>
+			<OwnBrushes query={query} pixels={pixels} />
+
+			<Things<IPixelTool>
+				name="Brushes"
+				query={query}
+				groups={BRUSHES}
+				pictureOf={(tool) => pictureOfTool(tool, pixels)}
+				isPicked={({ id }) => isInHand && id === toolId}
+				onPick={({ id }) => {
+					pickTool(id);
+					useEditor.getState().setTool("pixels");
+				}}
+			/>
+		</>
 	);
 };
 

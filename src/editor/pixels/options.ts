@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { LETTERS } from "#/doc/pixels/letters";
+import { NO_STAMP } from "#/doc/pixels/ownBrush";
 import { SHADES } from "#/doc/pixels/ramps";
 import type { TOwnColor } from "#/doc/pixels/schema";
 import {
@@ -11,6 +12,9 @@ import {
 	type TPenTip,
 	toolOf,
 } from "#/doc/pixels/tools";
+
+export { OWN_BRUSH_ID } from "#/doc/pixels/tools";
+
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
@@ -46,7 +50,7 @@ const readIsOffered = () => {
 
 type TKeptOptions = Pick<
 	IToolOptions,
-	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled" | "letters"
+	"of" | "shade" | "texture" | "isLit" | "mirror" | "wraps" | "isFilled" | "letters" | "stamp"
 >;
 
 /** The block that a click puts down, as it'll be. */
@@ -123,6 +127,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		wraps: false,
 		isFilled: true,
 		letters: LETTERS,
+		stamp: NO_STAMP,
 		pixelSize: null,
 		squareSide: null,
 		showsGrid: true,

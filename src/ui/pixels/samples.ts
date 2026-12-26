@@ -1,4 +1,5 @@
 import { drawPixels, newDrawnPixels, pictureUrl } from "#/doc/pixels/draw";
+import { NO_STAMP, type TOwnBrush } from "#/doc/pixels/ownBrush";
 import { type IPaint, newPaint } from "#/doc/pixels/paint";
 import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, isPaintLayer, newPixels, type TPixels, tableOf } from "#/doc/pixels/schema";
@@ -7,6 +8,7 @@ import {
 	type IPixelTool,
 	type IToolOptions,
 	newCanvas,
+	OWN_BRUSH_ID,
 	strokeWith,
 	toolOf,
 } from "#/doc/pixels/tools";
@@ -25,6 +27,7 @@ const OPTIONS: IToolOptions = {
 	wraps: false,
 	isFilled: true,
 	letters: { text: "Aa", face: "tall", size: 2 },
+	stamp: NO_STAMP,
 	seed: 5,
 };
 
@@ -175,3 +178,37 @@ export const pictureOfTexture = (texture: string, dress: TDress) =>
 
 export const pictureOfPalette = (dress: TDress) =>
 	kept("palette", dress, () => paletteSample(dress));
+
+const ofBrushes = new WeakMap<TOwnBrush, Map<string, string>>();
+
+/** A brush of one's own as it is, in the middle of a tile. */
+export const pictureOfBrush = (brush: TOwnBrush, dress: TDress) => {
+	const urls = ofBrushes.get(brush) ?? new Map<string, string>();
+	ofBrushes.set(brush, urls);
+	let url = urls.get(dress.paletteId);
+	if (!url) {
+		const [width, height] = [
+			Math.max(brush.width + 4, WIDTH / 2),
+			Math.max(brush.height + 4, HEIGHT / 2),
+		];
+		const pixels = {
+			...newPixels(width, height),
+			paletteId: dress.paletteId,
+			palettes: dress.palettes,
+			colors: brush.colors,
+		};
+		const paint = newPaint(width, height);
+		const canvas = newCanvas(paint, drawPixels(pixels), colorIdsOf(pixels), {
+			...OPTIONS,
+			stamp: { ...NO_STAMP, brush },
+		});
+		const tool = toolOf(OWN_BRUSH_ID);
+		if (tool) {
+			drawOnce(tool, canvas, [width >> 1, height >> 1], [width >> 1, height >> 1]);
+		}
+		const inHand = { layerId: pixels.layers[0].id, paint };
+		url = pictureUrl({ ...drawPixels(pixels, { inHand }), table: tableOf(pixels) });
+		urls.set(dress.paletteId, url);
+	}
+	return url;
+};
