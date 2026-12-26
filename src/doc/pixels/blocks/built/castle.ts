@@ -2,7 +2,8 @@ import type { IBlockRecipe } from "../../block";
 import { archOf, type IMade, type Model } from "../../solid/model";
 import type { T3 } from "../../solid/vector";
 
-import { COURSES, FIELDSTONE, LIT, letItSnow, madeOf, SMALL_SLATES, SNOW } from "./kit";
+import { COURSES, FIELDSTONE, LIT, letItSnow, madeOf, ROCK, SMALL_SLATES, SNOW } from "./kit";
+import { fir } from "./nature";
 
 /**
  * A castle, as a king might have dreamed it: seen from the ground, so x runs to the right and
@@ -248,6 +249,119 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 		}
 	});
 
+/** How far out the hill is at each height, from its foot to its level top. */
+const HILL = [
+	[1, -40],
+	[0.95, -29],
+	[0.88, -15],
+	[0.79, -2],
+	[0.75, 0],
+] as const;
+const HILL_SIZE = [386, 178] as const;
+const HILL_AT = [-8, 10] as const;
+
+/** Where the hill's front is, so far along and so high. */
+const onHill = (x: number, up: number): T3 => {
+	const at = Math.max(
+		HILL.findIndex(([, height]) => height >= up),
+		1,
+	);
+	const [[wide, low], [narrow, high]] = [HILL[at - 1], HILL[at]];
+	const share = wide + ((narrow - wide) * (up - low)) / (high - low);
+	const [halfX, halfY] = [(HILL_SIZE[0] / 2) * share, (HILL_SIZE[1] / 2) * share];
+	const along = Math.min(Math.abs(x - HILL_AT[0]) / halfX, 1);
+	return [x, HILL_AT[1] - halfY * (1 - along ** 4) ** 0.25, up];
+};
+
+/** The way up: from the gate over the level ground, then slanting down to the hill's left foot. */
+const roadOf = (): T3[] => {
+	const edge = onHill(-118, 0);
+	const level = Array.from({ length: 24 }, (_, i): T3 => {
+		const t = i / 24;
+		return [-110 - 8 * t ** 2, -18 + (edge[1] + 18) * t, 0];
+	});
+	const down = Array.from({ length: 60 }, (_, i) => {
+		const t = i / 59;
+		return onHill(-118 - 62 * Math.sin((t * Math.PI) / 2), -40 * t ** 1.2);
+	});
+	return [...level, ...down];
+};
+
+/** What the castle stands on: it all, with room before its gate. */
+const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
+	if (ground === "walls") {
+		m.box({ at: [-7, 9, -26], size: [276, 92, 24], top: [0.97, 0.92], ...base });
+		m.box({ at: [-7, 9, -2], size: [270, 87, 2], ...trim, shade: 4.8 });
+	}
+	if (ground !== "hill") {
+		return;
+	}
+	m.mound({
+		at: [HILL_AT[0], HILL_AT[1], 0],
+		size: HILL_SIZE,
+		steps: HILL,
+		of: "leaf",
+		shade: 4.2,
+		texture: "grass",
+	});
+	const road = roadOf();
+	for (const at of road) {
+		m.ball({ at, size: [6, 4.4, 1.7], of: "sand", shade: 3.7 + m.between(-0.35, 0.35) });
+	}
+	const isByRoad = ([x, y, z]: T3, room: number) =>
+		road.some((at) => Math.hypot(at[0] - x, (at[1] - y) * 0.7, at[2] - z) < room);
+
+	// Rock breaks through where the slope is steepest, a few pieces to each place.
+	for (const x of [-62, 30, 92, 148]) {
+		for (let i = 0; i < 4; i++) {
+			const at = onHill(x + (i - 1.5) * 9 + m.between(-3, 3), m.between(-34, -22));
+			m.boulder({
+				at: [at[0], at[1] + 5, at[2] - 5],
+				size: [m.between(11, 18), 14, m.between(12, 24)],
+				of: "stone",
+				shade: 4 + m.between(-0.5, 0.4),
+				texture: ROCK,
+				faces: 14,
+			});
+		}
+	}
+	// Bushes along the walls.
+	for (let x = -84; x < 132; x += m.between(7, 14)) {
+		const size = m.between(2.6, 5.4);
+		for (let i = 0; i < 4; i++) {
+			m.ball({
+				at: [x + (i - 1.5) * size * 0.6, -32 + m.between(-3, 2), size * m.between(0.2, 0.7) - 0.5],
+				size: [size * 0.8, size * 0.7, size * m.between(0.6, 0.9)],
+				of: "leaf",
+				shade: m.between(2.6, 4.4),
+			});
+		}
+	}
+	// Firs, thickest at both ends and low on the slope, so the walls stay clear.
+	for (let i = 0; i < 64; i++) {
+		const x = m.between(-190, 174);
+		const isEnd = Math.abs(x - HILL_AT[0]) > 146;
+		const at = isEnd ? onHill(x, -14) : onHill(x, m.between(-38, -12));
+		const tall = isEnd ? m.between(30, 44) : m.between(18, 27);
+		if (isByRoad(at, 13)) {
+			continue;
+		}
+		m.within([at[0], isEnd ? at[1] + m.between(4, 40) : at[1] + 1, at[2] - 2], 0, () => {
+			// Dark within, or one sees through its few branches.
+			m.post({
+				at: [0, 0, tall * 0.1],
+				radius: tall * 0.17,
+				top: 0.4,
+				height: tall * 0.8,
+				sides: 8,
+				of: "pine",
+				shade: 2.4,
+			});
+			fir(m, [0, 0, 0], tall, { of: "pine", shade: 3.7 + m.between(-0.3, 0.3) });
+		});
+	}
+};
+
 export const FAIRY_CASTLE: IBlockRecipe = {
 	id: "fairy-castle",
 	name: "Fairy-tale castle",
@@ -259,6 +373,18 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		{ id: "roof", name: "Roofs", kind: "color", starts: "cloth" },
 		{ id: "gate", name: "Gatehouse", kind: "color", starts: "brick" },
 		{ id: "metal", name: "Tips", kind: "color", starts: "light" },
+		{
+			id: "ground",
+			name: "Stands on",
+			kind: "choice",
+			starts: "hill",
+			choices: [
+				{ id: "hill", name: "A hill" },
+				{ id: "walls", name: "Foundations" },
+				{ id: "nothing", name: "Nothing" },
+			],
+			hint: "Nothing, for one that's put on land of your own.",
+		},
 		LIT,
 		SNOW,
 	],
@@ -280,8 +406,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 					: { of: "cloth", shade: 1.7, isBare: true },
 		};
 		letItSnow(m, values);
-		// What it all stands on: put a cliff before it, and its walls grow out of the rock.
-		m.box({ at: [6, 0, -18], size: [252, 54, 18], top: [0.985, 0.85], ...dress.base });
+		groundUnder(m, String(values.ground), dress);
 
 		// The palace, five floors high, with a turret on each corner of its gable.
 		wing(m, dress, [66, 0, 0], {

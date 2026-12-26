@@ -416,7 +416,7 @@ const castle = () =>
 			},
 			{
 				name: "Castle",
-				blocks: [["fairy-castle", 404, 298, { size: 1.2 }]],
+				blocks: [["fairy-castle", 404, 298, { size: 1.2, sets: { ground: "nothing" } }]],
 			},
 			{
 				name: "Court before the gate",

@@ -45,6 +45,12 @@ export const SMALL_SLATES = laid(
 	{ vary: 0.7, joint: 0.9 },
 );
 
+/** Broken rock in layers, with cracks through it. */
+export const ROCK = {
+	...laid({ kind: "layers", thickness: [3, 6], wave: 3 }, { vary: 1, joint: 1.3, relief: 0.5 }),
+	cracks: 0.5,
+};
+
 /** Colored glass in lead, each pane one of a few, lit from inside. */
 export const stained =
 	(isLit: boolean): TLook =>

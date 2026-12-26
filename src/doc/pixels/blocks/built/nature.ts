@@ -1,8 +1,9 @@
 import type { IBlockRecipe } from "../../block";
+import type { TMaterial } from "../../ramps";
 import type { IMade, Model } from "../../solid/model";
 import { add, cross, type T3, unit } from "../../solid/vector";
 
-import { letItSnow, madeOf, SNOW } from "./kit";
+import { letItSnow, madeOf, ROCK, SNOW } from "./kit";
 
 /** A limb that bends and forks into thinner ones, until they're twigs. */
 const limb = (
@@ -139,29 +140,14 @@ export const OLD_TREE: IBlockRecipe = {
 	},
 };
 
-export const TALL_FIR: IBlockRecipe = {
-	id: "tall-fir",
-	name: "Tall fir",
-	tags: "spruce pine conifer evergreen christmas forest winter isometric",
-	about: "A slender fir whose branches droop in rings, each with its needles.",
-	settings: [
-		{
-			id: "height",
-			name: "Height",
-			kind: "number",
-			starts: [64, 92],
-			least: 30,
-			most: 140,
-			step: 1,
-		},
-		{ id: "needles", name: "Needles", kind: "color", starts: "pine" },
-		SNOW,
-	],
-	parts: [],
-	solid: (m, values) => {
-		const tall = Number(values.height);
-		const { of, shade } = madeOf(values.needles, 3.8);
-		letItSnow(m, values, 0.72);
+/** A fir so tall: rings of drooping branches round a thin trunk, each with its needles. */
+export const fir = (
+	m: Model,
+	at: T3,
+	tall: number,
+	{ of, shade }: { of: TMaterial; shade: number },
+) =>
+	m.within(at, 0, () => {
 		m.post({ radius: 2.6, top: 0.5, height: tall * 0.96, sides: 6, of: "wood", shade: 2.6 });
 		const rings = Math.round(tall / 4.6);
 		for (let ring = 0; ring < rings; ring++) {
@@ -191,6 +177,30 @@ export const TALL_FIR: IBlockRecipe = {
 			}
 		}
 		m.box({ at: [0, 0, tall * 0.93], size: [2, 2, tall * 0.09], top: 0, of, shade: shade + 0.6 });
+	});
+
+export const TALL_FIR: IBlockRecipe = {
+	id: "tall-fir",
+	name: "Tall fir",
+	tags: "spruce pine conifer evergreen christmas forest winter isometric",
+	about: "A slender fir whose branches droop in rings, each with its needles.",
+	settings: [
+		{
+			id: "height",
+			name: "Height",
+			kind: "number",
+			starts: [64, 92],
+			least: 30,
+			most: 140,
+			step: 1,
+		},
+		{ id: "needles", name: "Needles", kind: "color", starts: "pine" },
+		SNOW,
+	],
+	parts: [],
+	solid: (m, values) => {
+		letItSnow(m, values, 0.72);
+		fir(m, [0, 0, 0], Number(values.height), madeOf(values.needles, 3.8));
 	},
 };
 
@@ -217,16 +227,7 @@ export const OUTCROP: IBlockRecipe = {
 		}
 		const layered: IMade = {
 			...made,
-			texture: {
-				id: "",
-				name: "",
-				of: "stone",
-				layout: { kind: "layers", thickness: [3, 6], wave: 3 },
-				vary: 1,
-				relief: 0.5,
-				joint: 1.3,
-				cracks: 0.5,
-			},
+			texture: ROCK,
 		};
 		for (let i = 0; i < rocks; i++) {
 			const part = i === 0 ? 1 : m.between(0.4, 0.72);

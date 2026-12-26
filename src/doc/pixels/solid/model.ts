@@ -173,6 +173,33 @@ export class Model {
 		this.stand(rest, at(0, radius), at(height, top), sides >= 12);
 	};
 
+	/**
+	 * Raised ground with a level top, its middle at `at`: each step is how far out it is there, as a share
+	 * of `size`, and how high. Longer than it's deep, with round corners and no straight side.
+	 */
+	mound = ({
+		size: [x, y],
+		steps,
+		...rest
+	}: Omit<IStood, "cuts"> & {
+		size: readonly [number, number];
+		steps: readonly (readonly [share: number, up: number])[];
+	}) => {
+		const sides = 30;
+		const outline = Array.from({ length: sides }, (_, i): readonly [number, number] => {
+			const angle = (i / sides) * Math.PI * 2;
+			const [a, b] = [Math.cos(angle), Math.sin(angle)];
+			// Fuller than an ellipse, so what stands on it has room in its corners.
+			const out = (a ** 4 + b ** 4) ** -0.25 * this.between(0.97, 1.02);
+			return [(a * out * x) / 2, (b * out * y) / 2];
+		});
+		const at = ([share, up]: readonly [number, number]) =>
+			outline.map(([a, b]): T3 => [a * share, b * share, up]);
+		for (let i = 1; i < steps.length; i++) {
+			this.stand(rest, at(steps[i - 1]), at(steps[i]));
+		}
+	};
+
 	/** A flat outline that bulges outward, so thick, standing along y and facing x: a gable, an arch, a flag. */
 	slab = ({ points, thick, ...rest }: IStood & { points: TOutline; thick: number }) => {
 		const at = (x: number) => points.map(([across, up]): T3 => [x, across, up]);
