@@ -22,6 +22,7 @@ export {
 	idleSettingsOf,
 	PLAIN,
 	settingsOf,
+	shadeOfTone,
 	valuesOfPlaced,
 	versionsOf,
 } from "./settings";

@@ -12,7 +12,7 @@ import {
 } from "./block";
 import { clamp, seededRandom } from "./field";
 import { keptAs } from "./partFields";
-import { MATERIALS, type TMaterial } from "./ramps";
+import { MATERIALS, SHADES, type TMaterial } from "./ramps";
 import { areaOfText } from "./scenery/area";
 
 /** The version every block has: the recipe itself. */
@@ -32,6 +32,10 @@ export const colorOfText = (text: string): { of: TMaterial; tone: number } => {
 		? { of: text as TMaterial, tone: 0 }
 		: { of: text.slice(0, at) as TMaterial, tone: Number(text.slice(at)) || 0 };
 };
+/** The shade that shows a tone best: a tone can lie between two, which a block draws in dots of both. */
+export const shadeOfTone = (tone: number) =>
+	Math.min(Math.max(Math.round(4 + tone), 0), SHADES - 1);
+
 export const isColor = (text: string) =>
 	/^[a-z]+([+-]\d+(\.\d+)?)?$/.test(text) &&
 	(MATERIALS as readonly string[]).includes(colorOfText(text).of);

@@ -92,7 +92,7 @@ const ColorSetting = ({
 	const isPlain = value === kit.PLAIN;
 	const { of, tone } = kit.colorOfText(typeof value === "string" ? value : "stone");
 	const colorOf = (material: string, by: number) =>
-		hexOf(table, ids.indexOf(material) * SHADES + Math.min(Math.max(4 + by, 0), SHADES - 1));
+		hexOf(table, ids.indexOf(material) * SHADES + kit.shadeOfTone(by));
 	const words = typeof value === "string" ? kit.colorInWords(value) : "";
 	return (
 		<Field label={setting.name} hint={isIdle ? IDLE : setting.hint} disabled={isIdle}>
@@ -125,7 +125,7 @@ const ColorSetting = ({
 									color={colorOf(material, by)}
 									size={20}
 									label={`${material}${TONE_WORDS[i] && `, ${TONE_WORDS[i]}`}`}
-									isSelected={!isPlain && of === material && tone === by}
+									isSelected={!isPlain && of === material && Math.round(tone) === by}
 									onClick={() =>
 										onChange(by === 0 ? material : `${material}${by > 0 ? "+" : ""}${by}`)
 									}

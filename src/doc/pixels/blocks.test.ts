@@ -12,8 +12,9 @@ import { cardOf, nameOfVersion, versionOfName } from "./cards";
 import { problemsOf, problemsOfUse, recipeFromText } from "./checkBlock";
 import { NOTHING, pictureOf } from "./draw";
 import { BLOCK_GROUPS, blockOf } from "./library";
+import { MATERIALS } from "./ramps";
 import { newBlockLayer, newPixels, type TPixels } from "./schema";
-import { idleSettingsOf, settingsOf, stirred } from "./settings";
+import { colorOfText, idleSettingsOf, PLAIN, settingsOf, shadeOfTone, stirred } from "./settings";
 import { pixelShape } from "./shape";
 import { TEXTURES } from "./textureList";
 
@@ -63,6 +64,23 @@ describe("versions and settings", () => {
 			}),
 		);
 		await expect(`${lines.join("\n")}\n`).toMatchFileSnapshot("./drawings.txt");
+	});
+
+	it("have a shade to show for every color, between two tones as well", () => {
+		const colors = ALL.flatMap((block) =>
+			["plain", ...(block.versions ?? []).map(({ id }) => id)].flatMap((version) =>
+				settingsOf(block, version)
+					.filter(({ kind }) => kind === "color")
+					.flatMap(({ starts }) => String(starts).split("|"))
+					.filter((color) => color !== PLAIN),
+			),
+		);
+		expect(colors.some((color) => color.includes("."))).toBe(true);
+		const wrong = colors.filter((color) => {
+			const { of, tone } = colorOfText(color);
+			return !MATERIALS.includes(of) || !Number.isInteger(shadeOfTone(tone));
+		});
+		expect(wrong).toEqual([]);
 	});
 
 	it("draw what they say, and move nothing else", () => {
