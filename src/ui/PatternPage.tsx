@@ -75,6 +75,7 @@ import {
 import { thrownApart } from "#/editor/randomize";
 import { fetchSharedPattern, patternShare, patternSourceOf, ShareError } from "#/editor/shares";
 import { startWithNewPattern } from "#/editor/startAnew";
+import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
 import { SHARE_KINDS } from "#/lib/shares";
@@ -1138,6 +1139,7 @@ export const PatternView = ({
 		<TooltipProvider>
 			<div className={styles.viewPage}>
 				<TopBar
+					isRoomy
 					keepsName={!isTiny}
 					linksHome
 					narrow="ends"
@@ -1151,6 +1153,7 @@ export const PatternView = ({
 							</Button>
 
 							<Button
+								variant="ghost"
 								icon="link"
 								isDone={isCopied}
 								isCompact={isSmall}
@@ -1163,6 +1166,7 @@ export const PatternView = ({
 								picture={picture}
 								name={fileName}
 								time={playhead}
+								variant="soft"
 								isCompact={isSmall}
 								onHold={setHeld}
 							/>
@@ -1252,6 +1256,7 @@ const OwnPatternPage = ({
 	const isSimple = isGenerator && !grid.enabled;
 	useEffect(() => {
 		if (isGenerator && grid.enabled) {
+			notify("A grid opens in the pattern editor.");
 			void navigate({ to: "/patterns/editor", replace: true });
 		}
 	}, [isGenerator, grid.enabled]);

@@ -1730,7 +1730,7 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 		.toEqual(["sashiko"]);
 });
 
-test("Ridgelines has suns and a filling under Simple, a land for each style, is flown over, and opens in the editor", async ({
+test("Ridgelines has suns and a filling, a land for each style, is flown over, and opens in the editor", async ({
 	page,
 }) => {
 	const picture = { v: 6, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
@@ -1746,9 +1746,7 @@ test("Ridgelines has suns and a filling under Simple, a land for each style, is 
 	await page.getByRole("combobox", { name: "Style", exact: true }).click();
 	await page.getByRole("option", { name: "Valley", exact: true }).click();
 	await pick("Land fill", "Mist");
-	// No sun's settings show until one is picked, which keeps Simple short.
-	await expect(page.getByRole("slider", { name: "Halo", exact: true })).toHaveCount(0);
-	await page.getByRole("button", { name: "Sun or moon 1", exact: true }).click();
+	// The first sun's settings are out already.
 	await page
 		.getByRole("group", { name: "Sun or moon 1", exact: true })
 		.getByRole("button", { name: "Ring", exact: true })
@@ -2182,6 +2180,7 @@ test("a low wave is dragged on the picture from where others lie too, and goes a
 		};
 		return kept.pattern.ridgelines?.waves ?? [];
 	};
+	await unfold(page, /^Waves\s*3$/);
 	await page.getByRole("button", { name: "Place on picture, waves" }).click();
 	// Its height's handle keeps off it, however low it is.
 	await page.getByRole("button", { name: "Wave 3 on the picture" }).hover();
@@ -2653,7 +2652,7 @@ test("the patterns page's Copy link and Export show they worked without changing
 	await expect(exporting).not.toHaveAttribute("data-done", "true", { timeout: 4000 });
 });
 
-test("the pattern settings start Simple, show every one under All, and remember which", async ({
+test("the pattern editor shows every setting, and the generator keeps what it leaves out", async ({
 	page,
 }) => {
 	// Colors no set has, and a frame: both are kept when they aren't shown.
@@ -2667,30 +2666,20 @@ test("the pattern settings start Simple, show every one under All, and remember 
 	).toString("base64url");
 	await page.goto(`/patterns#${link}`);
 	const side = page.locator("aside");
-	await expect(side.getByText("Layers", { exact: true }).last()).toBeVisible();
-	await expect(side.getByText("Color 1")).toHaveCount(0);
-	await expect(side.getByText("Margin", { exact: true })).toHaveCount(0);
-	await expect(side.getByText("Your colors")).toBeVisible();
-	await expect(side.getByRole("img", { name: "Changed under All: Margin" })).toBeVisible();
-
-	await side.locator("button", { hasText: /^All/ }).click();
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
-	await expect(side.getByRole("img", { name: /^Changed under All/ })).toHaveCount(0);
-	await expect(side.getByText("Your colors")).toHaveCount(0);
-
-	// What's changed under All is marked once back in Simple; a throw starts over from what it threw.
-	await side.getByRole("slider", { name: "Height" }).focus();
-	await page.keyboard.press("ArrowRight");
 	await side.locator("button", { hasText: /^Simple/ }).click();
-	await expect(side.getByRole("img", { name: "Changed under All: Height, Margin" })).toBeVisible();
-	await side.locator("button", { hasText: /^All/ }).click();
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await expect(side).toHaveCount(0);
+	await page.getByRole("button", { name: "All settings" }).click();
+	await expect(side.getByRole("slider", { name: "Margin" })).toHaveValue("40");
 
-	// A group folds away, and All is what the next visit shows.
+	// A group folds away, and stays so at the next visit.
 	await side.getByRole("button", { name: "Colors", exact: true }).click();
 	await expect(side.getByText("Color 1")).toHaveCount(0);
 	await page.reload();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
+	await expect(side.getByText("Color 1")).toHaveCount(0);
 });
 
 test("a greyed setting says why on its control as well as its name", async ({ page }) => {
@@ -2710,13 +2699,9 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 	await expect(page.getByText("Only dashed lines have dashes. Choose Dashed.")).toBeVisible();
 });
 
-test("the pattern settings' search finds any setting, even one Simple leaves out, and kinds by name", async ({
-	page,
-}) => {
+test("the pattern settings' search finds any setting, and kinds by name", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByText("Looking for more?")).toBeVisible();
-	await expect(page.getByRole("slider", { name: "Dash length" })).toHaveCount(0);
 	// The magnifier swaps the throws for the box, which takes the keyboard at once.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	await page.keyboard.type("dash");
@@ -2738,7 +2723,7 @@ test("the pattern settings' search finds any setting, even one Simple leaves out
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: "Randomize" })).toBeVisible();
-	await expect(page.getByText("Looking for more?")).toBeVisible();
+	await expect(page.getByText("No matching settings.")).toBeHidden();
 });
 
 test("a pattern's colors are reordered by dragging their grips", async ({ page }) => {
@@ -3411,8 +3396,7 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	);
 	await onCleanPatternsPage(page);
 	const shuffle = page.getByRole("button", { name: /^Shuffle:/ });
-	// Simple leaves Seed out: a right-click on Shuffle opens it in a popup.
-	await expect(page.getByLabel("Seed", { exact: true })).toHaveCount(0);
+	// Beside its field, a right-click on Shuffle opens it in a popup.
 	await shuffle.click({ button: "right" });
 	const popup = page.getByRole("dialog", { name: "Seed" });
 	const typed = popup.getByLabel("Seed", { exact: true });
@@ -4179,7 +4163,7 @@ test("About is a splash with the version and where to write, the same on every p
 	// The pattern generator is a click away, and About isn't left open behind.
 	await act(page, (s) => s.setDialog("about"));
 	await dialog.getByRole("button", { name: "Open pattern generator" }).click();
-	await expect(page).toHaveURL(/\/patterns\/editor$/);
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
 	await expect(dialog).toHaveCount(0);
 	await openMore(page);
 	await page.getByRole("menuitem", { name: "About Linjal" }).click();

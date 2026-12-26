@@ -38,7 +38,7 @@ test("a newcomer works on the print right there and takes it along to the genera
 	// Looking at it leaves nothing behind.
 	expect(await kept(page)).toBeNull();
 	const open = page.getByRole("link", { name: "Open pattern generator" });
-	await expect(open).toHaveAttribute("href", /^\/patterns\/editor#\w/);
+	await expect(open).toHaveAttribute("href", /^\/patterns\/generator#\w/);
 
 	// The first presses give ready-made prints, so there's nothing to wait for.
 	const wall = () =>

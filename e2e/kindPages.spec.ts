@@ -55,7 +55,7 @@ test("a kind's page says what it is, links to the others, and an unknown one is 
 	await expect(page.getByText(/^Herringbone as on a parquet floor/)).toBeVisible();
 	await expect(page.getByRole("link", { name: "Make your own", exact: true })).toHaveAttribute(
 		"href",
-		/^\/patterns\/editor#\w/,
+		/^\/patterns\/generator#\w/,
 	);
 	const others = page.getByRole("navigation", { name: "Other kinds" });
 	await others.getByRole("link").nth(1).click();
@@ -174,7 +174,7 @@ test("the generator's address and title never change, whatever is done there", a
 	await page.getByText("Grid", { exact: true }).click();
 	await expect.poll(() => keptKind(page)).not.toBe("triangles");
 	await isAt(page, "/patterns/editor");
-	await expect(page).toHaveTitle("Pattern generator — Linjal");
+	await expect(page).toHaveTitle("Pattern editor — Linjal");
 	expect(visited).toEqual([]);
 	await page.goBack();
 	await isAt(page, "/");

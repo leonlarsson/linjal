@@ -72,7 +72,7 @@ test("a cut is taken away, and a piece given another pattern or none", async ({ 
 	await button(page, "Shell").click();
 	await expect(button(page, "Shell")).toHaveAttribute("aria-pressed", "true");
 	await button(page, "Plain color").click();
-	await expect(button(page, "Open in generator")).toBeDisabled();
+	await expect(button(page, "Open in pattern generator")).toBeDisabled();
 	await page.keyboard.press("Escape");
 
 	// A ring cuts a round window, and that's there to size.

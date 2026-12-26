@@ -52,14 +52,14 @@ export const showsAllPatternSettings = (page: Page, mode: "all" | "animate" = "a
 /** Goes to another page by the menu every top bar has after the app's name. */
 export const goToPage = async (page: Page, name: string) => {
 	const item = page.getByRole("menuitem", { name: new RegExp(`^${name}`) });
-	// A page the server sends shows its bar before a press on it is heard.
+	// A page the server sends shows its bar before a press on it is heard, and one that's only just
+	// been drawn may take the press twice, which closes the menu again.
 	await expect(async () => {
 		if (!(await item.isVisible())) {
 			await page.getByRole("navigation", { name: "Pages" }).getByRole("button").click();
 		}
-		await expect(item).toBeVisible({ timeout: 1000 });
+		await item.click({ timeout: 1500 });
 	}).toPass();
-	await item.click();
 };
 
 /** Opens a folded group of settings, if it isn't open already (which it is depends on the mode). */
