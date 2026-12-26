@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { drawBlock } from "../block";
 import { LANDSCAPE } from "../blocks/landscape";
 import { blockOf } from "../library";
+import { stirred } from "../settings";
 
 import { areaOfText, areaUnder, closeSmallHoles, isInArea, textOfArea } from "./area";
 
@@ -22,6 +23,26 @@ describe("pieces of a landscape", () => {
 				expect([once.width, once.height]).toEqual([120, 60]);
 			}
 		}
+	});
+
+	it("are drawn as they were in the pictures people have", () => {
+		// Changed on purpose: read "Changing how something is drawn" in AGENTS.md, then run with `--update`.
+		const prints = LANDSCAPE.blocks.map((block) => {
+			const { of, shade } = drawBlock(block, { seed: 3 }, blockOf);
+			return `${block.id} ${stirred(1, `${Array.from(of)} ${Array.from(shade)}`).toString(36)}`;
+		});
+		expect(prints).toMatchInlineSnapshot(`
+			[
+			  "alps 160esmn",
+			  "crag 1c6giq1",
+			  "wooded-hill 1id7bsx",
+			  "stand-of-firs 1svz78l",
+			  "alpine-meadow 1ilmv9z",
+			  "dirt-road 19xhk11",
+			  "cloud-bank 1mrvnql",
+			  "mist 125d6zf",
+			]
+		`);
 	});
 
 	it("take a drawn shape: its size, and nothing where a cliff was carved", () => {

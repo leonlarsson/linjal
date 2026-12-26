@@ -9,6 +9,7 @@ import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg";
 
+import { loadBlocks } from "./blockLoader";
 import { drawPixels, NOTHING, pictureOf, placeAt } from "./draw";
 import { paintOf } from "./layers/paint";
 import { LETTERS } from "./letters";
@@ -169,6 +170,31 @@ describe("a pixel picture in a document", () => {
 		const doc = repairDoc(JSON.parse(JSON.stringify(docWith(later as unknown as TPixels))));
 		expect(doc?.shapes[0].pixels).toMatchObject(later);
 		expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
+	});
+
+	it("keeps a block this version doesn't have, and draws the rest", async () => {
+		await loadBlocks();
+		const empties = empty();
+		const known = { id: "a", block: "oak", x: 20, y: 30 };
+		const later = [
+			{ ...known, revision: 2, sets: { moss: 0.4 } },
+			{ ...known, id: "b", block: "from-later", holds: ["x"] },
+		];
+		const of = (blocks: object[]) =>
+			repairDoc(
+				JSON.parse(
+					JSON.stringify(
+						docWith({
+							...empties,
+							layers: [{ id: "l", kind: "blocks", blocks }],
+						} as unknown as TPixels),
+					),
+				),
+			)?.shapes[0].pixels as TPixels;
+		expect(of(later).layers[0]).toMatchObject({ blocks: later });
+		const { at } = pictureOf(of(later));
+		expect(at.some((one) => one !== NOTHING)).toBe(true);
+		expect(at).toEqual(pictureOf(of([known])).at);
 	});
 
 	it("is drawn where it's painted, in the display list and in SVG", () => {
