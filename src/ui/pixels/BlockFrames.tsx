@@ -1,10 +1,10 @@
 import { changesOf } from "#/doc/pixels/blockFrames";
 import type { TPixels, TPlacedBlock } from "#/doc/pixels/schema";
-import { fillFrames, hasGap, holdBlocksStill, turnAllRound } from "#/editor/pixels/blocks";
-import { addFrame } from "#/editor/pixels/frames";
+import { fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
+import { addFrame, framesForTurn, turnAllRound } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
 
-import { Button, Hint, Section, SegmentedField } from "../kit";
+import { Button, Hint, Section, SegmentedField, Tooltip } from "../kit";
 
 import styles from "./Pixels.module.css";
 
@@ -37,6 +37,7 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 	const set = usePixelOptions((s) => s.set);
 	const { frames } = pixels;
 	const at = frames.findIndex(({ id }) => id === frameId);
+	const turnCount = framesForTurn(pixels);
 	const changes = [...new Set(blocks.flatMap((placed) => changesOf(placed, frames)))]
 		.filter((i) => i > 0)
 		.sort((a, b) => a - b)
@@ -50,7 +51,8 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 		>
 			{frames.length < 2 ? (
 				<Hint>
-					Add a frame, then move, resize or turn the block there. It changes from that frame on.
+					The picture as it is now is frame 1. Add frame makes frame 2, the same to begin with:
+					move, resize or turn the block there, and it changes from that frame on.
 				</Hint>
 			) : (
 				<>
@@ -74,12 +76,17 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 			)}
 
 			<div className={styles.buttons}>
-				<Button size="sm" icon="plus" onClick={() => addFrame()}>
-					Add frame
-				</Button>
+				<Tooltip label="Another frame after this one, the same to begin with">
+					<Button size="sm" icon="plus" onClick={() => addFrame()}>
+						Add frame
+					</Button>
+				</Tooltip>
 
 				{frames.length > 1 && (
-					<>
+					<Tooltip
+						label="Works out the frames from the change before to this one"
+						about="Set the block in one frame and in a later one, stay on the later one, and press it."
+					>
 						<Button
 							size="sm"
 							icon="distributeH"
@@ -89,13 +96,26 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 						>
 							Fill in between
 						</Button>
+					</Tooltip>
+				)}
 
-						{canTurn && (
-							<Button size="sm" icon="rotateCw" onClick={turnAllRound}>
-								Turn all the way
-							</Button>
-						)}
+				{canTurn && (
+					<Tooltip
+						label={`Turns once round over ${turnCount} frames`}
+						about={
+							turnCount > frames.length
+								? `Adds ${turnCount - frames.length} frames, so it turns smoothly. Any frame can be in hand.`
+								: "All the frames there are, whichever is in hand. More frames turn it more smoothly."
+						}
+					>
+						<Button size="sm" icon="rotateCw" onClick={turnAllRound}>
+							Turn all the way
+						</Button>
+					</Tooltip>
+				)}
 
+				{frames.length > 1 && (
+					<Tooltip label="Takes the block's changes away: it's as in frame 1 all through">
 						<Button
 							size="sm"
 							icon="reset"
@@ -105,7 +125,7 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 						>
 							Same in all
 						</Button>
-					</>
+					</Tooltip>
 				)}
 			</div>
 		</Section>

@@ -14,6 +14,8 @@ import {
 	typeGuidePosition,
 } from "#/editor/guides";
 import { type IPinchStart, pinchedTo, spanOf } from "#/editor/pinch";
+import { useOnionSkin } from "#/editor/pixels/frames";
+import { usePixelOptions } from "#/editor/pixels/options";
 import { pointerOnCanvas } from "#/editor/pointer";
 import { setPlayedDoc, shownDocOf, withPreview } from "#/editor/shown";
 import {
@@ -508,6 +510,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 		const unsubscribe = useEditor.subscribe(schedule);
 		const unsubscribeLook = useLook.subscribe(schedule);
+		// What the overlay shows of pixels goes by these: the frames beside this one, edges, what's picked.
+		const unsubscribeOnion = useOnionSkin.subscribe(schedule);
+		const unsubscribePixels = usePixelOptions.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
 		// A pixel picture was drawn without its blocks while they were on their way.
 		const stopWaiting = onBlocks(() => {
@@ -520,6 +525,8 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			observer.disconnect();
 			element.removeEventListener("wheel", onWheel);
 			unsubscribe();
+			unsubscribeOnion();
+			unsubscribePixels();
 			unsubscribeLook();
 			stopListening();
 			stopWaiting();

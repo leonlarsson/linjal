@@ -8,7 +8,6 @@ import {
 	type INumberSet,
 	type IPosing,
 	withBlockChanged,
-	withFullTurn,
 	withGapFilled,
 } from "#/doc/pixels/blockFrames";
 import { blocksHere, type TBlockKit } from "#/doc/pixels/blockLoader";
@@ -571,7 +570,7 @@ export const hasGap = ({ frames }: TPixels, blocks: readonly TPlacedBlock[], fra
 	blocks.some((placed) => gapBefore(placed, frames, frameId) !== null);
 
 /** What of a block's settings is a number, and so has steps between. */
-const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] => {
+export const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] => {
 	const recipe = kit.blockOf(placed.block);
 	const settings = recipe ? kit.settingsOf(recipe, placed.version) : [];
 	return settings.flatMap((setting) =>
@@ -598,18 +597,6 @@ export const fillFrames = () => {
 	}
 	const frameId = frameInHand(pixels);
 	changeStored((placed) => withGapFilled(placed, pixels.frames, frameId, numbersOf(kit, placed)));
-};
-
-/** The picked blocks that can be turned go once round over all the frames. */
-export const turnAllRound = () => {
-	const kit = blocksHere();
-	const pixels = pickedBlocks().shape?.pixels;
-	if (kit && pixels) {
-		changeStored((placed) => {
-			const turn = numbersOf(kit, placed).find(({ id }) => id === "turn");
-			return turn ? withFullTurn(placed, pixels.frames, turn) : placed;
-		});
-	}
 };
 
 /** Takes off what's painted on the picked blocks by hand. */

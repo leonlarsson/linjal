@@ -1,5 +1,8 @@
 import { create } from "zustand";
 
+import { newId } from "#/doc/ids";
+import { withFullTurn } from "#/doc/pixels/blockFrames";
+import { blocksHere } from "#/doc/pixels/blockLoader";
 import {
 	loopFor,
 	spansOf,
@@ -15,6 +18,7 @@ import { keepOnHotReload } from "#/lib/hot";
 
 import { editor } from "../store";
 
+import { numbersOf, pickedBlocks } from "./blocks";
 import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import {
@@ -103,6 +107,45 @@ export const addFrame = (isEmpty = false) => {
 	if (!inHand) {
 		editor().select({ shapeIds: [shape.id] });
 	}
+};
+
+/** With fewer frames than this a whole turn is a few jumps, so it's given as many as it looks well in. */
+const FEWEST_FOR_TURN = 8;
+const FRAMES_OF_TURN = 24;
+
+/** How many frames a whole turn takes in a picture: those it has, or as many as are added for it. */
+export const framesForTurn = ({ frames }: TPixels) =>
+	frames.length < FEWEST_FOR_TURN ? FRAMES_OF_TURN : frames.length;
+
+/** The picked blocks that can be turned go once round over all the frames, with more of them where there are few. */
+export const turnAllRound = () => {
+	const kit = blocksHere();
+	const { shape, blocks } = pickedBlocks();
+	if (!kit || !shape) {
+		return;
+	}
+	const { pixels } = shape;
+	const picked = new Set(blocks.map(({ id }) => id));
+	const { seconds } = pixels.frames[pixels.frames.length - 1];
+	const added = Array.from({ length: framesForTurn(pixels) - pixels.frames.length }, () => ({
+		id: newId(),
+		seconds,
+	}));
+	const frames = [...pixels.frames, ...added];
+	const layers = pixels.layers.map((layer) =>
+		isBlockLayer(layer)
+			? {
+					...layer,
+					blocks: layer.blocks.map((placed) => {
+						const turn = picked.has(placed.id)
+							? numbersOf(kit, placed).find(({ id }) => id === "turn")
+							: undefined;
+						return turn ? withFullTurn(placed, frames, turn) : placed;
+					}),
+				}
+			: layer,
+	);
+	changeFrames(shape, { ...pixels, frames, layers }, frames[0].id);
 };
 
 export const removeFrame = () => {

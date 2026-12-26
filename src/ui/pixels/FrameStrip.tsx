@@ -178,8 +178,9 @@ export const FrameStrip = () => {
 			</div>
 
 			<div ref={row} className={styles.row}>
-				{ordered.map(({ id }) => {
-					const number = frames.findIndex((one) => one.id === id) + 1;
+				{ordered.map(({ id }, i) => {
+					// By where it'd be, while one is dragged.
+					const number = i + 1;
 					return (
 						<button
 							key={id}
