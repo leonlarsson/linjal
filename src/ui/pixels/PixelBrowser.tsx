@@ -24,7 +24,13 @@ import {
 	usePixelBrowser,
 } from "#/editor/pixels/browser";
 import { usePixelMask } from "#/editor/pixels/mask";
-import { PLACE_ID, pickTool, pixelOptions, usePixelOptions } from "#/editor/pixels/options";
+import {
+	PLACE_ID,
+	pickTexture,
+	pickTool,
+	textureInUse,
+	usePixelOptions,
+} from "#/editor/pixels/options";
 import { makeBrush, removeBrush, takeBrush, useOwnBrushes } from "#/editor/pixels/ownBrushes";
 import { enterPixels, pickPalette } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
@@ -558,21 +564,20 @@ const Brushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 };
 
 const Textures = ({ query, pixels }: { query: string; pixels: TPixels }) => {
-	const texture = usePixelOptions((s) => s.texture);
+	const texture = usePixelOptions(textureInUse);
 	return (
-		<Things
-			name="Textures"
-			query={query}
-			groups={TEXTURES}
-			pictureOf={({ id }) => pictureOfTexture(id, pixels)}
-			isPicked={({ id }) => id === texture}
-			onPick={({ id }) => {
-				const { toolId, set } = pixelOptions();
-				// A block in hand takes no texture: the pencil does.
-				set({ texture: id === texture ? null : id });
-				pickTool(toolId === PLACE_ID ? "pencil" : toolId);
-			}}
-		/>
+		<>
+			{!query && <Hint>What your brush paints with. Click it again for a plain color.</Hint>}
+
+			<Things
+				name="Textures"
+				query={query}
+				groups={TEXTURES}
+				pictureOf={({ id }) => pictureOfTexture(id, pixels)}
+				isPicked={({ id }) => id === texture}
+				onPick={({ id }) => pickTexture(id)}
+			/>
+		</>
 	);
 };
 

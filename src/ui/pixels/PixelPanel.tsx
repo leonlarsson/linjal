@@ -4,7 +4,13 @@ import { hexOf } from "#/doc/pixels/draw";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
-import { LIGHTS_ID, pickColor, usePixelOptions } from "#/editor/pixels/options";
+import {
+	LIGHTS_ID,
+	pickColor,
+	pickTexture,
+	textureInUse,
+	usePixelOptions,
+} from "#/editor/pixels/options";
 import {
 	layerInHand,
 	makeColor,
@@ -37,7 +43,8 @@ import styles from "./Pixels.module.css";
 
 /** Every color there is, a row each from dark to light. */
 const Colors = ({ pixels }: { pixels: TPixels }) => {
-	const { of, shade, texture, ownColor } = usePixelOptions();
+	const { of, shade, ownColor } = usePixelOptions();
+	const texture = usePixelOptions(textureInUse);
 	const grid = useRef<HTMLDivElement>(null);
 	const table = tableOf(pixels);
 	const ids = colorIdsOf(pixels);
@@ -110,7 +117,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 };
 
 const Textures = ({ pixels }: { pixels: TPixels }) => {
-	const { texture, set } = usePixelOptions();
+	const texture = usePixelOptions(textureInUse);
 	const [shown, setShown] = useState<string>(
 		() =>
 			TEXTURE_GROUPS.find(({ textures }) => textures.some(({ id }) => id === texture))?.id ??
@@ -133,7 +140,7 @@ const Textures = ({ pixels }: { pixels: TPixels }) => {
 						name={name}
 						hidesName
 						isPicked={id === texture}
-						onPick={() => set({ texture: id === texture ? null : id })}
+						onPick={() => pickTexture(id)}
 					>
 						<Sample url={pictureOfTexture(id, pixels)} />
 					</PictureTile>
@@ -189,7 +196,7 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 /** The inspector while the pixel tools are at hand: what they draw with, and the picture's own settings. */
 export const PixelPanel = () => {
 	const { shape, pixels } = usePicture();
-	const texture = usePixelOptions((s) => s.texture);
+	const texture = usePixelOptions(textureInUse);
 	const layerId = usePixelOptions((s) => s.layerId);
 	const blocks = useBlocksShown();
 	const isPixelTool = useEditor((s) => s.tool === "pixels");

@@ -312,6 +312,23 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	expect(await paints()).toEqual([undefined, undefined]);
 });
 
+test("a texture shows as picked only with a brush that paints with it", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("ivy");
+	const texture = browser.getByRole("button", { name: "Ivy on brick", exact: true });
+	const brush = browser.getByRole("button", { name: "Ivy", exact: true }).first();
+	await texture.click();
+	await expect(texture).toHaveAttribute("aria-pressed", "true");
+	await brush.click();
+	await expect(brush).toHaveAttribute("aria-pressed", "true");
+	await expect(texture).toHaveAttribute("aria-pressed", "false");
+	// Picked with one that takes none, it's painted with by the pencil.
+	await texture.click();
+	await expect(texture).toHaveAttribute("aria-pressed", "true");
+	await expect(brush).toHaveAttribute("aria-pressed", "false");
+});
+
 test("a building turns up in the picture once it's made", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });

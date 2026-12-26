@@ -271,6 +271,23 @@ export const pickTool = (id: string) => {
 	editor().setTool("pixels");
 };
 
+/** Whether the tool in hand draws with the color or texture in hand, and not with something of its own. */
+export const takesInk = (options: Pick<IPixelOptions, "toolId" | "stamp">) => {
+	const takes = pixelToolOf(options)?.takes ?? [];
+	return takes.includes("ink") && (!takes.includes("stamp") || options.stamp.takesInk);
+};
+
+/** The texture the tool in hand paints with: none for one that takes none, though it's kept for the next that does. */
+export const textureInUse = (options: Pick<IPixelOptions, "toolId" | "stamp" | "texture">) =>
+	takesInk(options) ? options.texture : null;
+
+/** A texture in hand, or put down when it was. With a tool that takes none it's the pencil that paints with it. */
+export const pickTexture = (id: string) => {
+	const options = pixelOptions();
+	options.set({ texture: textureInUse(options) === id ? null : id });
+	pickTool(takesInk(options) ? options.toolId : "pencil");
+};
+
 /** A color in hand, in place of the texture there was. */
 export const pickColor = (of: string, shade: number) =>
 	pixelOptions().set({ of, shade: Math.min(Math.max(shade, 0), SHADES - 1), texture: null });

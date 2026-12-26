@@ -9,6 +9,7 @@ import {
 	SELECT_ID,
 	setTip,
 	type TSelectKind,
+	takesInk,
 	tipOf,
 	usePixelOptions,
 } from "#/editor/pixels/options";
@@ -195,8 +196,7 @@ export const PixelOptions = () => {
 	const { shape } = usePicture();
 	const tool = pixelToolOf(options);
 	const isLand = options.toolId === LAND_ID;
-	const takesInk =
-		(tool?.takes.includes("ink") ?? false) && (!tool?.takes.includes("stamp") || stamp.takesInk);
+	const isInkTaken = takesInk(options);
 	const tip = tool && tipOf(options, tool);
 	const tipName = TIPS.find(({ value }) => value === tip?.shape)?.name ?? "Tip";
 	const mirrorName = MIRRORS.find(({ value }) => value === mirror)?.name ?? "Mirror";
@@ -262,7 +262,7 @@ export const PixelOptions = () => {
 				/>
 			)}
 
-			{takesInk && (
+			{isInkTaken && (
 				<LabeledSwitch
 					label="Takes light"
 					checked={isLit || texture !== null}
