@@ -2864,6 +2864,16 @@ test("each page says what it is to search engines and link previews", async ({ p
 		'<meta property="og:image" content="https://linjal.app/og-patterns.jpg"/>',
 	);
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
+	// The two pages a pattern is made on are found by that address, and shared with pictures of their own.
+	for (const [path, image] of [
+		["/patterns/generator", "/og-generator.jpg"],
+		["/patterns/editor", "/og-pattern-editor.jpg"],
+	]) {
+		const made = await (await request.get(path)).text();
+		expect(made).toContain(`<meta property="og:image" content="https://linjal.app${image}"/>`);
+		expect(made).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
+		expect((await request.get(image)).ok(), image).toBe(true);
+	}
 	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
 	expect(html).toContain('<meta name="theme-color" content="#2ff0b4"/>');
 	await page.goto("/patterns/editor");

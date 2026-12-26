@@ -34,9 +34,23 @@ export const EDITOR_PREVIEW_IMAGE = {
 	alt: `${APP_NAME}'s editor: a glass prism selected, and light going through it in every color`,
 };
 
-/** The patterns page's own preview picture, which a pattern's share link shows too. */
+/** The patterns' start page's, which their list of examples shows too. */
 export const PATTERNS_PREVIEW_IMAGE = {
 	path: "/og-patterns.jpg",
+	isLarge: true,
+	alt: `${APP_NAME}'s patterns: nine circles, each another pattern: arches, a city, a spiral, wildflowers, a sunset, cubes, a shell, a weave and a vine`,
+};
+
+/** The pattern editor's. */
+export const PATTERN_EDITOR_PREVIEW_IMAGE = {
+	path: "/og-pattern-editor.jpg",
+	isLarge: true,
+	alt: `${APP_NAME}'s pattern editor: a dark sun over orange hills, held by its handles, with the way it moves`,
+};
+
+/** The pattern generator's, which a pattern's share link shows too. */
+export const GENERATOR_PREVIEW_IMAGE = {
+	path: "/og-generator.jpg",
 	isLarge: true,
 	alt: `${APP_NAME}'s pattern generator: a sun cut in strips, each another pattern: a city, a weave, a shell, a harbor and leaves`,
 };
@@ -60,6 +74,8 @@ interface IPageHead {
 	description: string;
 	/** The page's path, from the slash. */
 	path: string;
+	/** The page to know it by in a search, where that's another than its own (`path`). */
+	knownAs?: string;
 	/** A preview picture of the page's own. */
 	image?: IPreviewImage;
 }
@@ -69,23 +85,23 @@ interface IPageHead {
  * it: its title, its description and the one address it's known by. A route's own meta replace
  * the root's of the same name, so a page only gives what differs.
  */
-export const pageHead = ({ title, wholeTitle, description, path, image }: IPageHead) => {
+export const pageHead = ({ title, wholeTitle, description, path, knownAs, image }: IPageHead) => {
 	const fullTitle =
 		wholeTitle ??
 		(title ? `${title}${TITLE_SEPARATOR}${APP_NAME}` : `${APP_NAME}: SVG editor and animator`);
-	const url = `${APP_URL}${path === "/" ? "" : path}`;
+	const urlOf = (of: string) => `${APP_URL}${of === "/" ? "" : of}`;
 	return {
 		meta: [
 			{ title: fullTitle },
 			{ name: "description", content: description },
 			{ property: "og:title", content: fullTitle },
 			{ property: "og:description", content: description },
-			{ property: "og:url", content: url },
+			{ property: "og:url", content: urlOf(path) },
 			{ name: "twitter:title", content: fullTitle },
 			{ name: "twitter:description", content: description },
 			...(image ? previewMeta(image) : []),
 		],
-		links: [{ rel: "canonical", href: url }],
+		links: [{ rel: "canonical", href: urlOf(knownAs ?? path) }],
 	};
 };
 

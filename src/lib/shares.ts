@@ -7,7 +7,12 @@
  */
 
 import { APP_NAME } from "./app";
-import { EDITOR_PREVIEW_IMAGE, type IPreviewImage, PATTERNS_PREVIEW_IMAGE, pageHead } from "./head";
+import {
+	EDITOR_PREVIEW_IMAGE,
+	GENERATOR_PREVIEW_IMAGE,
+	type IPreviewImage,
+	pageHead,
+} from "./head";
 
 export type TShareKind = "document" | "pattern";
 
@@ -86,7 +91,7 @@ const LINK_WORDS: Record<TShareKind, { what: string; description: string; image:
 		pattern: {
 			what: "pattern",
 			// The patterns page's card, not the editor's: it opens on the patterns page.
-			image: PATTERNS_PREVIEW_IMAGE,
+			image: GENERATOR_PREVIEW_IMAGE,
 			description:
 				"A pattern shared by link, made with the pattern generator. Open it to look at it and export it as PNG or SVG, or edit a copy.",
 		},
