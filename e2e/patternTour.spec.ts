@@ -37,3 +37,52 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await page.getByRole("button", { name: "Show me around" }).click();
 	await expect(tour).toContainText("Press Randomize");
 });
+
+test("a newcomer who passes over the print on the way is still offered the tour", async ({
+	page,
+}) => {
+	const print = page.getByRole("link", { name: /^Open this pattern/ });
+	const drawn = page.locator("main canvas[data-shown]");
+	// A few prints don't follow a mouse, and which one hangs there is by chance.
+	await expect(async () => {
+		// Each time as someone new: a reload hangs the same print again.
+		await page.goto("/patterns");
+		await page.evaluate(() => {
+			window.localStorage.clear();
+			window.sessionStorage.clear();
+		});
+		await page.reload();
+		await expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
+		const box = await print.boundingBox();
+		const { x, y, width, height } = box ?? { x: 0, y: 0, width: 0, height: 0 };
+		await expect(async () => {
+			await page.mouse.move(x + width * (0.2 + Math.random() * 0.6), y + height * 0.5);
+			await expect(drawn).toHaveCount(1, { timeout: 500 });
+		}).toPass({ timeout: 7000 });
+	}).toPass({ timeout: 40_000 });
+	const open = page.getByRole("link", { name: "Open pattern generator" });
+	// The same page all along: the way on isn't swapped for another as it's pressed.
+	await page.evaluate(() => Object.assign(window, { isSamePage: true }));
+	await open.click();
+	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible({ timeout: 30_000 });
+	expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
+});
+
+test("a refresh goes on with the tour where it was", async ({ page }) => {
+	await page.goto("/patterns/editor");
+	const tour = page.getByRole("region", { name: /^Tour/ });
+	const welcome = page.getByRole("dialog", { name: "Welcome" });
+	await expect(welcome).toBeVisible({ timeout: 30_000 });
+	await page.reload();
+	await welcome.getByRole("button", { name: "Show me how" }).click({ timeout: 30_000 });
+	await expect(tour).toContainText("Press Randomize");
+	await tour.getByRole("button", { name: "Skip" }).click();
+	await expect(tour).toContainText("Press Remix");
+	await page.reload();
+	await expect(tour).toContainText("Press Remix", { timeout: 30_000 });
+	await expect(welcome).toBeHidden();
+	await tour.getByRole("button", { name: /End the tour|Close/ }).click();
+	await page.reload();
+	await expect(page.getByRole("button", { name: "Randomize", exact: true })).toBeVisible();
+	await expect(tour).toBeHidden();
+});
