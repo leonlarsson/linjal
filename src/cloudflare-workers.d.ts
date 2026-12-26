@@ -8,6 +8,8 @@ declare module "cloudflare:workers" {
 	/** Lets something finish after the answer is sent. */
 	export const waitUntil: (work: Promise<unknown>) => void;
 	export const env: {
+		/** The site's own files, among them what the build drew ahead (`server/kept.ts`). */
+		ASSETS?: { fetch: (address: string) => Promise<Response> };
 		/** Documents shared by link (`/d/<id>`); missing where a deployment lacks the binding. */
 		USER_DOCS?: import("#/server/shares").IShareStore;
 		/** Patterns shared by short link (`/p/<id>`); missing where a deployment lacks the binding. */

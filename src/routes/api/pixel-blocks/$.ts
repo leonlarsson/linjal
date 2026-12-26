@@ -27,7 +27,7 @@ const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: stri
 	const named = (params.get("blocks") ?? "").split(",").filter((name) => name !== "");
 	const blocks = kit.BLOCK_GROUPS.find(({ name }) => name === group)?.blocks;
 	const names = blocks?.map(({ id }) => id) ?? named;
-	if (names.length === 0 || names.length > MOST_ON_SHEET) {
+	if (names.length === 0 || (!blocks && names.length > MOST_ON_SHEET)) {
 		return jsonAnswer(
 			{
 				error: `Say which: ?group=<name>, one of ${kit.BLOCK_GROUPS.map(({ name }) => name).join(", ")}, or ?blocks=oak,oak/autumn with at most ${MOST_ON_SHEET}.`,
