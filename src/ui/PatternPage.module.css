@@ -317,7 +317,7 @@
 .viewPage {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	grid-template-rows: var(--app-row-height) auto minmax(0, 1fr);
+	grid-template-rows: auto auto minmax(0, 1fr);
 	width: 100vw;
 	height: 100dvh;
 	overflow: hidden;

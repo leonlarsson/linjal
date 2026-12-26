@@ -1146,7 +1146,7 @@ export const PatternView = ({
 					middle={!isNarrow && <span className={styles.viewName}>{name}</span>}
 					trail={
 						<>
-							<SupportLink isCompact={isNarrow} />
+							{!isTiny && <SupportLink isCompact={isNarrow} />}
 
 							<Button variant="ghost" onClick={close}>
 								Close
