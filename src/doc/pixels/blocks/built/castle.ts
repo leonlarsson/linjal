@@ -362,6 +362,15 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 	}
 };
 
+/** The sides worth looking at: its back is bare wall. */
+const VIEWS = [
+	{ id: "front", name: "The right" },
+	{ id: "front-middle", name: "The front" },
+	{ id: "front-left", name: "The left" },
+	{ id: "above-right", name: "Above, right" },
+	{ id: "above-left", name: "Above, left" },
+] as const;
+
 export const FAIRY_CASTLE: IBlockRecipe = {
 	id: "fairy-castle",
 	name: "Fairy-tale castle",
@@ -373,6 +382,14 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		{ id: "roof", name: "Roofs", kind: "color", starts: "cloth" },
 		{ id: "gate", name: "Gatehouse", kind: "color", starts: "brick" },
 		{ id: "metal", name: "Tips", kind: "color", starts: "light" },
+		{
+			id: "view",
+			name: "Seen from",
+			kind: "choice",
+			starts: "front",
+			choices: VIEWS,
+			hint: "It's turned as a whole, and lit from the same side as before.",
+		},
 		{
 			id: "ground",
 			name: "Stands on",
@@ -389,7 +406,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		SNOW,
 	],
 	parts: [],
-	camera: "front",
+	camera: ({ view }) => VIEWS.find(({ id }) => id === view)?.id ?? "front",
 	floats: true,
 	solid: (m, values) => {
 		const { stone, roof, gate, metal, lit } = values;

@@ -278,7 +278,7 @@ export interface IBlockRecipe extends IBlockLook {
 	 */
 	solid?: (model: Model, values: TValues) => void;
 	/** Where what's built is seen from; from above on its corner unless given. */
-	camera?: TCameraId;
+	camera?: TCameraId | ((values: TValues) => TCameraId);
 	/** In place of parts too: a piece of a landscape, as large as its settings say, painted by code (`scenery/`). */
 	scenery?: (values: TValues, options: { seed: number; scale: number }) => IBlockImage;
 }
@@ -487,12 +487,14 @@ const flipped = (image: IBlockImage): IBlockImage => {
 	return made;
 };
 
-const modelOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions): Model => {
+/** What a recipe is built of, and where it's seen from. */
+const builtOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOptions) => {
 	const shown = inVersion(recipe, version);
 	const values = valuesOf(shown, sets, seededRandom(stirred(seed)), seed);
 	const model = new Model(stirred(seed), TURNS[String(values.side)] ?? 0);
 	recipe.solid?.(model, values);
-	return model;
+	const { camera } = recipe;
+	return { model, camera: typeof camera === "function" ? camera(values) : camera };
 };
 
 const drawScenery = (
@@ -507,7 +509,8 @@ const drawScenery = (
 const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => {
 	const { scale = 1, version, isFlipped } = options;
 	const { floats = false } = inVersion(recipe, version).recipe;
-	const image = photograph(modelOf(recipe, options), { scale, floats, camera: recipe.camera });
+	const { model, camera } = builtOf(recipe, options);
+	const image = photograph(model, { scale, floats, camera });
 	return isFlipped ? flipped(image) : image;
 };
 
@@ -623,10 +626,8 @@ export const sizeOfBlock = (
 	recipeOf: (id: string) => IBlockRecipe | undefined,
 ): Pick<IBlockImage, "width" | "height"> => {
 	if (recipe.solid) {
-		return sizeOfPhotograph(modelOf(recipe, options), {
-			scale: options.scale,
-			camera: recipe.camera,
-		});
+		const { model, camera } = builtOf(recipe, options);
+		return sizeOfPhotograph(model, { scale: options.scale, camera });
 	}
 	const { width, height } = drawBlock(recipe, options, recipeOf);
 	return { width, height };

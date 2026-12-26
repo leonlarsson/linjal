@@ -24,6 +24,12 @@ interface ICamera {
 	sun: T3;
 }
 
+const fromFront = (toward: T3): ICamera => ({
+	toward: unit(toward),
+	scale: 1.09,
+	sun: unit([0.8, -0.42, 0.5]),
+});
+
 export const CAMERAS = {
 	/** From above on its corner: down by 30 degrees, and a unit along a level edge is a pixel to the side. */
 	corner: {
@@ -35,7 +41,11 @@ export const CAMERAS = {
 	 * From the ground some way off, a little to the right: x runs to the right and what faces "-y" is in
 	 * front. The sun is low, for a building in a landscape.
 	 */
-	front: { toward: unit([0.42, -1, 0.17]), scale: 1.09, sun: unit([0.8, -0.42, 0.5]) },
+	front: fromFront([0.42, -1, 0.17]),
+	"front-middle": fromFront([0, -1, 0.17]),
+	"front-left": fromFront([-0.9, -1, 0.3]),
+	"above-right": fromFront([0.5, -1, 1.1]),
+	"above-left": fromFront([-0.5, -1, 1.1]),
 } satisfies Record<string, ICamera>;
 export type TCameraId = keyof typeof CAMERAS;
 
