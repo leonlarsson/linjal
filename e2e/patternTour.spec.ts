@@ -37,3 +37,28 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await page.getByRole("button", { name: "Show me around" }).click();
 	await expect(tour).toContainText("Press Randomize");
 });
+
+test("a newcomer who passes over the print on the way is still offered the tour", async ({
+	page,
+}) => {
+	await page.goto("/patterns");
+	await expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
+	const print = page.getByRole("link", { name: /^Open this pattern/ });
+	const { x, y, width, height } = (await print.boundingBox()) ?? {
+		x: 0,
+		y: 0,
+		width: 0,
+		height: 0,
+	};
+	const drawn = page.locator("main canvas[data-shown]");
+	await expect(async () => {
+		await page.mouse.move(x + width * (0.2 + Math.random() * 0.6), y + height * 0.5);
+		await expect(drawn).toHaveCount(1, { timeout: 500 });
+	}).toPass({ timeout: 30_000 });
+	const open = page.getByRole("link", { name: "Open pattern generator" });
+	// The same page all along: the way on isn't swapped for another as it's pressed.
+	await page.evaluate(() => Object.assign(window, { isSamePage: true }));
+	await open.click();
+	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible({ timeout: 30_000 });
+	expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
+});

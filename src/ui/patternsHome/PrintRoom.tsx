@@ -182,13 +182,33 @@ export const PrintRoom = ({
 			y: Math.min(Math.max((event.clientY - top - (height - tall) / 2) / tall, 0), 1),
 		});
 	};
+	// What the way on says while it's gone by: keeping the pattern for it makes it one to continue
+	// with, and the words would change under the hand.
+	const [saysOwn, setSaysOwn] = useState<boolean | null>(null);
+	const isOwn = isKnown && isKept;
+	const isCalledOwn = saysOwn ?? isOwn;
 	/** What the hand has made of it goes along with whatever's pressed, before that's done. */
 	const keepFirst = (event: MouseEvent<HTMLElement>) => {
 		const isPlain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
-		if (isPlain && (event.target as Element).closest("a, button")) {
-			flushSync(keep);
+		const pressed = isPlain && (event.target as Element).closest("a, button");
+		if (pressed) {
+			flushSync(() => {
+				setSaysOwn(pressed instanceof HTMLAnchorElement ? isOwn : null);
+				keep();
+			});
 		}
 	};
+	const goOn = {
+		to: "/patterns/editor" as const,
+		state: { isNewHere: !hand.isReturning },
+		activeOptions: { exact: true },
+	};
+	const goOnWords = (
+		<span>
+			Continue
+			<span className={styles.withThis}> with this pattern</span>
+		</span>
+	);
 	return (
 		<section className={styles.room} aria-label="Pattern generator">
 			<div
@@ -232,25 +252,20 @@ export const PrintRoom = ({
 				<p>{`Vector art from ${PATTERN_KINDS.length} kinds of pattern, each yours to change. Free, in your browser.`}</p>
 
 				<div className={styles.acts}>
-					{/* The page as sent has both ways on: its first paint shows the visitor's own. */}
-					{(!isKnown || !isKept) && (
-						<Link {...hand.link} className={`${styles.main} ${styles.forNew}`} draggable={false}>
-							Open pattern generator
-						</Link>
-					)}
+					{/* One and the same link whatever it says: one that's swapped for another as it's pressed
+					    loads the page anew, and whoever comes that way isn't known to be new there. */}
+					<Link
+						{...hand.link}
+						className={`${styles.main} ${isCalledOwn ? styles.forOwn : styles.forNew}`}
+						draggable={false}
+					>
+						{isCalledOwn ? goOnWords : "Open pattern generator"}
+					</Link>
 
-					{(!isKnown || isKept) && (
-						<Link
-							to="/patterns/editor"
-							state={{ isNewHere: !hand.isReturning }}
-							activeOptions={{ exact: true }}
-							className={`${styles.main} ${styles.forOwn}`}
-							draggable={false}
-						>
-							<span>
-								Continue
-								<span className={styles.withThis}> with this pattern</span>
-							</span>
+					{/* The page as sent has both ways on: its first paint shows the visitor's own. */}
+					{!isKnown && (
+						<Link {...goOn} className={`${styles.main} ${styles.forOwn}`} draggable={false}>
+							{goOnWords}
 						</Link>
 					)}
 
