@@ -72,6 +72,9 @@ export const valueInWords = (setting: TSetting, value: TSetting["starts"]): stri
 		const version = block?.versions?.find(({ id }) => id === held?.version);
 		return held ? (version?.name ?? block?.name ?? held.block) : "nothing";
 	}
+	if (setting.kind === "area") {
+		return value === null ? "by its other settings" : "drawn by hand";
+	}
 	if (typeof value === "string") {
 		return setting.kind === "color"
 			? colorInWords(value)

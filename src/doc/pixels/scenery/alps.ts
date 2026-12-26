@@ -1,6 +1,7 @@
 import type { IBlockImage } from "../block";
 import { clamp, seededRandom } from "../field";
 
+import { edgesOf, type IArea, isInArea } from "./area";
 import { layeredNoise, newSheet, noiseAt, ridgedNoise } from "./sheet";
 
 /** Mountains: land raised from noise, seen from the front, with snow, shadows and haze at its foot. */
@@ -16,6 +17,8 @@ export interface IPeak {
 }
 
 interface IAlps {
+	/** Where they were drawn: their crest runs along its upper edge. */
+	area: IArea | null;
 	width: number;
 	height: number;
 	seed: number;
@@ -33,17 +36,38 @@ const SUN = [0.74, 0.47, 0.48] as const;
 const DEEP = 190;
 const TILT = 0.1;
 
-export const alps = ({ width, height, seed, scale, peaks, haze, snowline }: IAlps): IBlockImage => {
+export const alps = ({
+	area,
+	width,
+	height,
+	seed,
+	scale,
+	peaks,
+	haze,
+	snowline,
+}: IAlps): IBlockImage => {
 	const [across, up] = [Math.round(width * scale), Math.round(height * scale)];
 	const sheet = newSheet(across, up);
 	const unit = 1 / scale;
-	const tallest = height * 0.84;
-	const heightAt = (x: number, z: number) => {
+	const tallest = area ? height : height * 0.84;
+	const edges = area ? edgesOf(area) : [];
+	/** How high the drawn crest is there. */
+	const crestAt = (x: number) => {
+		const edge = edges[clamp(Math.round(x), 0, width - 1)];
+		return edge ? height - edge.top : 0;
+	};
+	const fromX = area?.left ?? 0;
+	const heightAt = (px: number, z: number) => {
+		const x = px + fromX;
 		// Slopes aren't straight: the land is pulled about before it's asked how high it is.
 		const wx = x + (noiseAt(x / 60, z / 60, seed + 40) - 0.5) * 46;
 		const wz = z + (noiseAt(x / 60, z / 60, seed + 50) - 0.5) * 46;
 		let most = 0;
-		for (const peak of peaks) {
+		if (area) {
+			const far = Math.abs(z - 95 + (noiseAt(x / 34, 7, seed + 60) - 0.5) * 60) / 95;
+			most = crestAt(px + (wx - x) * 0.25) * Math.max(1 - far, 0) ** 1.05;
+		}
+		for (const peak of area ? [] : peaks) {
 			const dx = (wx - peak.x * width) / (peak.reach * width);
 			const dz = (wz - 85 - peak.back * 60) / Math.min(peak.reach * width * 0.8, 95);
 			const far = Math.sqrt(dx * dx + dz * dz);
@@ -59,6 +83,23 @@ export const alps = ({ width, height, seed, scale, peaks, haze, snowline }: IAlp
 	for (let z = 0; z < rows; z++) {
 		for (let i = 0; i < columns; i++) {
 			land[z * columns + i] = heightAt(i * unit, z);
+		}
+	}
+	if (area) {
+		// The highest of every column up to the line that was drawn, no more and no less.
+		const by = Array.from({ length: columns }, (_, i) => {
+			let most = 1;
+			for (let z = 0; z < DEEP; z++) {
+				most = Math.max(most, (land[z * columns + i] ?? 0) + z * TILT);
+			}
+			return crestAt(i * unit) / most;
+		});
+		for (let i = 0; i < columns; i++) {
+			const [a, b, c] = [by[Math.max(i - 2, 0)], by[i], by[Math.min(i + 2, columns - 1)]];
+			const much = ((a ?? 0) + (b ?? 0) * 2 + (c ?? 0)) / 4;
+			for (let z = 0; z < rows; z++) {
+				land[z * columns + i] *= much;
+			}
 		}
 	}
 	const at = (i: number, z: number) =>
@@ -96,6 +137,9 @@ export const alps = ({ width, height, seed, scale, peaks, haze, snowline }: IAlp
 			const own = isSnow ? 3.7 + light * 3.6 : 1.5 + light * 3.7 + patchy * 1.4;
 			const shade = own + (5.4 - own) * mist + haze * (isSnow ? 0.1 : 0.9);
 			for (let y = seen; y < top; y++) {
+				if (area && !isInArea(area, i * unit, (up - 1 - y) * unit)) {
+					continue;
+				}
 				sheet.put(
 					i,
 					up - 1 - y,

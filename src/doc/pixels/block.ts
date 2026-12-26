@@ -60,6 +60,12 @@ export type TSetting = { id: string; name: string; hint?: string } & (
 			starts: IHeldBlock | string | null;
 			choices?: readonly string[];
 	  }
+	| /** Where it is, as someone drew it (`textOfArea()`), or null for the shape its other settings give it. */ {
+			kind: "area";
+			starts: null;
+			/** The settings that shape it until it's drawn. */
+			replaces: readonly string[];
+	  }
 );
 
 /** What lies on top of what grows: snow, blossom. `much` is how much of it is covered, 0 to 1. */

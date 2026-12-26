@@ -23,6 +23,7 @@ const KINDS: Readonly<Record<TSetting["kind"], string>> = {
 	switch: "true or false, or a number from 0 to 1 for how often it's on",
 	number: "a number, or two to throw one between",
 	block: 'a block\'s name, { "block": …, "sets": { … } }, or null for nothing',
+	area: "a shape drawn in the editor, or null for the one its other settings give it",
 };
 
 type TJson = Readonly<Record<string, unknown>>;

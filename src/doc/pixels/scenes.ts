@@ -5,6 +5,7 @@ import { drawPixels } from "./draw";
 import { LETTERS } from "./letters";
 import { NO_STAMP } from "./ownBrush";
 import { newPaint, packedPaint } from "./paint";
+import { type IArea, textOfArea } from "./scenery/area";
 import {
 	colorIdsOf,
 	newBlockLayer,
@@ -14,6 +15,7 @@ import {
 	PlacedBlockSchema,
 	type TPixels,
 } from "./schema";
+import { maskInside } from "./selection";
 import { pixelShape } from "./shape";
 import { drawOnce, type IToolOptions, newCanvas, type TSpot, toolOf } from "./tools";
 
@@ -215,6 +217,37 @@ const village = () =>
 const winding = (tool: string, places: readonly TSpot[], options: Partial<IToolOptions>): TStep[] =>
 	places.slice(1).map((to, i) => [tool, places[i] as TSpot, to, options]);
 
+/** A shape by its corners, as someone would draw it. */
+const drawnBy = (corners: readonly TSpot[]): IArea => {
+	const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+	const [left, top] = [Math.min(...xs), Math.min(...ys)];
+	const [width, height] = [Math.max(...xs) - left + 1, Math.max(...ys) - top + 1];
+	const inside = corners.map(([x, y]): TSpot => [x - left, y - top]);
+	const at = maskInside(width, height, inside)?.at ?? new Uint8Array(width * height);
+	return { left, top, width, height, at };
+};
+
+const landOf = (
+	block: string,
+	corners: readonly TSpot[],
+	seed: number,
+	sets: Record<string, unknown>,
+): TPlace => {
+	const area = drawnBy(corners);
+	const { left, top, width, height } = area;
+	const foot = left + Math.round(width / 2);
+	return [block, foot, top + height, { seed, sets: { area: textOfArea(area), ...sets } }];
+};
+
+/** A wood on a ridge that runs along these places. */
+const ridge = (seed: number, trees: number, haze: number, crest: readonly TSpot[]) => {
+	const [first, last] = [crest[0] ?? [0, 0], crest.at(-1) ?? [0, 0]];
+	return landOf("wooded-hill", [[first[0], 424], ...crest, [last[0], 424]], seed, { trees, haze });
+};
+
+const bareRock = (seed: number, corners: readonly TSpot[]) =>
+	landOf("crag", corners, seed, { trees: 1 });
+
 const castle = () =>
 	sceneOf({
 		size: [800, 450],
@@ -259,7 +292,7 @@ const castle = () =>
 					[
 						"wooded-hill",
 						400,
-						368,
+						372,
 						{
 							sets: {
 								width: 860,
@@ -272,44 +305,89 @@ const castle = () =>
 							},
 						},
 					],
-					["mist", 330, 352, { seed: 2, sets: { width: 700, height: 26, shade: 6, thick: 0.6 } }],
+					["mist", 330, 350, { seed: 2, sets: { width: 700, height: 26, shade: 6, thick: 0.6 } }],
 					[
 						"wooded-hill",
 						400,
-						392,
-						{ seed: 4, sets: { width: 860, height: 86, trees: 13, haze: 0.45, hump: 0.3 } },
+						396,
+						{ seed: 4, sets: { width: 860, height: 92, trees: 12, haze: 0.5, hump: 0.3 } },
 					],
 				],
 			},
 			{
 				name: "Castle",
 				blocks: [
-					[
-						"wooded-hill",
-						404,
-						420,
-						{ seed: 21, sets: { width: 960, height: 178, trees: 17, haze: 0.2, hump: 0.92 } },
-					],
+					// The ridge behind it, and the one before it, whose trees stand up to the walls.
+					ridge(21, 15, 0.25, [
+						[40, 400],
+						[120, 366],
+						[190, 318],
+						[240, 288],
+						[400, 280],
+						[560, 292],
+						[630, 322],
+						[700, 362],
+						[790, 396],
+					]),
 					["fairy-castle", 404, 298, { size: 1.2 }],
-					[
-						"crag",
-						410,
-						396,
-						{ seed: 4, sets: { width: 440, height: 116, top: 0.79, slant: 24, trees: 0.9 } },
-					],
+					ridge(6, 17, 0.12, [
+						[0, 396],
+						[80, 378],
+						[150, 346],
+						[206, 314],
+						[250, 311],
+						[330, 308],
+						[430, 315],
+						[540, 322],
+						[590, 326],
+						[640, 344],
+						[720, 376],
+						[800, 392],
+					]),
+					bareRock(4, [
+						[352, 330],
+						[368, 319],
+						[398, 322],
+						[408, 340],
+						[398, 366],
+						[366, 372],
+						[350, 352],
+					]),
+					bareRock(9, [
+						[494, 344],
+						[512, 329],
+						[548, 332],
+						[562, 352],
+						[552, 376],
+						[516, 384],
+						[498, 366],
+					]),
+					bareRock(13, [
+						[232, 336],
+						[250, 322],
+						[276, 328],
+						[280, 348],
+						[258, 362],
+						[238, 354],
+					]),
 				],
 			},
 			{
 				name: "Woods and meadow",
 				blocks: [
-					["stand-of-firs", 300, 398, { seed: 31, sets: { width: 130, tall: 60, count: 16 } }],
-					["stand-of-firs", 560, 400, { seed: 32, sets: { width: 150, tall: 54, count: 16 } }],
-					[
-						"wooded-hill",
-						412,
-						424,
-						{ seed: 6, sets: { width: 700, height: 94, trees: 22, hump: 0.6 } },
-					],
+					ridge(31, 21, 0, [
+						[0, 400],
+						[130, 388],
+						[220, 366],
+						[290, 358],
+						[350, 372],
+						[430, 356],
+						[480, 374],
+						[560, 376],
+						[620, 368],
+						[700, 390],
+						[800, 400],
+					]),
 					[
 						"wooded-hill",
 						60,

@@ -2,20 +2,40 @@ import type { IBlockImage } from "../block";
 import { clamp } from "../field";
 import type { TMaterial } from "../ramps";
 
+import { areaUnder, type IArea, roughened } from "./area";
 import { hashAt, layeredNoise, newSheet } from "./sheet";
 import { drawBroadTree, drawFir } from "./trees";
 
 /** A cliff that carries something: broken faces, ledges with grass on them, and trees that found a hold. */
 
-interface ICrag {
+interface ICragShape {
 	width: number;
 	height: number;
 	seed: number;
-	scale: number;
 	/** How wide its top is, as a share of its foot. */
 	top: number;
 	/** How much lower its top is at the right than at the left. */
 	slant: number;
+}
+
+/** The outline of one nobody has drawn. */
+export const cragArea = ({ width, height, seed, top, slant }: ICragShape) => {
+	const middle = width / 2;
+	return areaUnder(width, height, (x) => {
+		const out = Math.abs(x - middle) - (width * top) / 2;
+		const rim = 6 + slant * clamp((x - middle) / (width * top) + 0.5, 0, 1);
+		return (
+			rim +
+			layeredNoise(x / 17, 0, seed, 3) * 7 +
+			(out > 0 ? (out / (width * (1 - top) * 0.5)) ** 0.8 * height * 0.8 : 0)
+		);
+	});
+};
+
+interface ICrag {
+	area: IArea;
+	seed: number;
+	scale: number;
 	of: TMaterial;
 	shade: number;
 	grass: TMaterial;
@@ -49,30 +69,27 @@ const faceAt = (x: number, y: number, seed: number) => {
 };
 
 export const crag = (made: ICrag): IBlockImage => {
-	const { width, height, seed, scale, top, slant, of, shade, grass, trees } = made;
+	const { area, seed, scale, of, shade, grass, trees } = made;
+	const { width, height } = area;
 	const [across, up] = [Math.round(width * scale), Math.round(height * scale)];
 	const sheet = newSheet(across, up);
-	const middle = width / 2;
-	const rimAt = (x: number) =>
-		5 +
-		slant * clamp((x - middle) / (width * top) + 0.5, 0, 1) +
-		layeredNoise(x / 17, 0, seed, 3) * 7;
-	/** How far down its side starts there: nothing above the top, more and more outside it. */
-	const startAt = (x: number) => {
-		const out =
-			Math.abs(x - middle) - (width * top) / 2 + (layeredNoise(x / 13, 3, seed, 3) - 0.5) * 16;
-		return rimAt(x) + (out > 0 ? (out / (width * (1 - top) * 0.5)) ** 0.8 * height * 0.8 : 0);
-	};
+	const isRock = roughened(area, seed + 50, 5);
 	/** Buttresses: how far the rock stands out there. */
 	const bulge = (x: number, y: number) =>
 		layeredNoise((x + y * 0.22) / 38, y / 120, seed + 20, 3) * 38;
-	const ledges: { x: number; y: number; wide: number }[] = [];
+	const ledges: { x: number; y: number; isTop: boolean; id: number }[] = [];
 	for (let i = 0; i < across; i++) {
-		const x = i / scale;
-		const start = startAt(x);
+		const x = i / scale + area.left;
+		const I = Math.round(x);
 		let sinceLedge = 99;
-		for (let j = Math.max(Math.round(start * scale), 0); j < up; j++) {
-			const y = j / scale;
+		let start: number | null = null;
+		for (let j = 0; j < up; j++) {
+			if (!isRock(i / scale, j / scale)) {
+				start = null;
+				continue;
+			}
+			const y = j / scale + area.top;
+			start ??= y;
 			const down = y - start;
 			// Ledges lie in tiers that climb and end, as layers in the rock do.
 			const level = (y + x * 0.1 + layeredNoise(x / 30, y / 60, seed + 30, 3) * 62) / 31;
@@ -80,9 +97,14 @@ export const crag = (made: ICrag): IBlockImage => {
 			const holds = layeredNoise(x / 15, Math.floor(level) * 3.7, seed + 31, 2);
 			const isLedge = down < 3.4 || inTier < 0.24 * clamp((holds - 0.46) * 4, 0, 1);
 			if (isLedge) {
-				const tuft = hashAt(i, j, seed + 5) - 0.5;
-				if (sinceLedge > 4 && hashAt(i, Math.floor(level), seed + 6) < 0.16) {
-					ledges.push({ x, y: y + 2, wide: holds });
+				const tuft = hashAt(I, Math.round(y), seed + 5) - 0.5;
+				if (sinceLedge > 4 && hashAt(I, Math.floor(level), seed + 6) < 0.16) {
+					ledges.push({
+						x: i / scale,
+						y: j / scale + 2,
+						isTop: down < 4,
+						id: Math.floor(hashAt(I, Math.floor(level), seed + 8) * 99991),
+					});
 				}
 				sinceLedge = 0;
 				sheet.put(i, j, grass, 4.9 - (inTier < 0.2 && down > 3.4 ? inTier * 6 : down * 0.3) + tuft);
@@ -90,7 +112,7 @@ export const crag = (made: ICrag): IBlockImage => {
 			}
 			sinceLedge += 1 / scale;
 			// Grass hangs over a ledge's edge here and there.
-			if (sinceLedge < 1 + hashAt(i, Math.floor(level), seed + 7) * 3.4) {
+			if (sinceLedge < 1 + hashAt(I, Math.floor(level), seed + 7) * 3.4) {
 				sheet.put(i, j, grass, 2.7 - sinceLedge * 0.3);
 				continue;
 			}
@@ -106,12 +128,11 @@ export const crag = (made: ICrag): IBlockImage => {
 				(isRim ? 0.5 : 0) -
 				// Darker right below what overhangs it, and at the foot, in the trees' shade.
 				clamp(1.4 - (sinceLedge - 2) * 0.22, 0, 1.4) -
-				clamp((y / height - 0.55) * 2.2, 0, 1.2);
+				clamp((j / up - 0.55) * 2.2, 0, 1.2);
 			sheet.put(i, j, of, Math.max(own, 0.6));
 		}
 	}
-	for (const [k, { x, y }] of ledges.sort((a, b) => a.y - b.y).entries()) {
-		const isTop = y < rimAt(x) + 8;
+	for (const { x, y, isTop, id: k } of ledges.sort((a, b) => a.y - b.y)) {
 		if (hashAt(k, seed, 41) > trees * (0.35 + (y / height) * 0.9) * (isTop ? 0.35 : 1)) {
 			continue;
 		}

@@ -1,8 +1,9 @@
 import type { IBlockGroup, IBlockRecipe, TSetting } from "../block";
 import { alps, peaksOf } from "../scenery/alps";
+import { areaOfText } from "../scenery/area";
 import { cloudBank, mist } from "../scenery/clouds";
-import { crag } from "../scenery/crag";
-import { meadow, standOfFirs, woodedHill } from "../scenery/hills";
+import { crag, cragArea } from "../scenery/crag";
+import { hillArea, meadow, roomOverWood, standOfFirs, wood } from "../scenery/hills";
 import { colorOfText, type TValues } from "../settings";
 
 /** Large pieces of a landscape, to stand behind each other: each as wide as it's asked to be. */
@@ -21,6 +22,15 @@ const share = (id: string, name: string, starts: number | readonly [number, numb
 	step: 0.05,
 });
 
+/** The shape it was drawn as, in place of the settings that shape it otherwise. */
+const drawnIn = (...replaces: string[]): TSetting => ({
+	id: "area",
+	name: "Drawn shape",
+	kind: "area",
+	starts: null,
+	replaces: ["width", "height", ...replaces],
+});
+
 const numbersOf = (values: TValues) => (id: string) => Number(values[id]);
 
 const ALPS: IBlockRecipe = {
@@ -30,6 +40,7 @@ const ALPS: IBlockRecipe = {
 	about:
 		"A range of snowy mountains across the picture, with sunny sides, shadows and haze at its foot.",
 	settings: [
+		drawnIn("peaks"),
 		...sizeOf(480, 170),
 		{ id: "peaks", name: "Peaks", kind: "number", starts: [3, 5], least: 1, most: 9, step: 1 },
 		share("snowline", "Snow from", 0.42),
@@ -38,9 +49,11 @@ const ALPS: IBlockRecipe = {
 	parts: [],
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
+		const area = areaOfText(values.area);
 		return alps({
-			width: number("width"),
-			height: number("height"),
+			area,
+			width: area?.width ?? number("width"),
+			height: area?.height ?? number("height"),
 			seed: seed % 9973,
 			scale,
 			peaks: peaksOf(Math.round(number("peaks")), seed),
@@ -56,6 +69,7 @@ const WOOD: IBlockRecipe = {
 	tags: "forest firs spruce trees backdrop landscape scenery",
 	about: "A hill covered in firs, with a broad tree here and there, each tree its own.",
 	settings: [
+		drawnIn("top", "hump"),
 		...sizeOf(480, 110),
 		{ id: "trees", name: "Tree height", kind: "number", starts: 17, least: 5, most: 160, step: 1 },
 		{ id: "needles", name: "Needles", kind: "color", starts: "pine" },
@@ -69,13 +83,21 @@ const WOOD: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.needles));
-		return woodedHill({
-			width: number("width"),
-			height: number("height"),
+		const area = areaOfText(values.area);
+		const room = roomOverWood(number("trees"));
+		return wood({
+			area:
+				area ??
+				hillArea({
+					width: number("width"),
+					height: Math.max(number("height") - room, 4),
+					seed: seed % 9973,
+					top: number("top"),
+					hump: number("hump"),
+				}),
+			overhang: area ? Math.round(number("trees") * 0.4) : 0,
 			seed: seed % 9973,
 			scale,
-			top: number("top"),
-			hump: number("hump"),
 			of,
 			trees: number("trees"),
 			shade: 3.1 + tone,
@@ -120,6 +142,7 @@ const CRAG: IBlockRecipe = {
 	about:
 		"A cliff with grassy ledges and trees on it. Put it before a castle's foot, and the walls grow out of it.",
 	settings: [
+		drawnIn("top", "slant"),
 		...sizeOf(340, 110),
 		{ id: "stone", name: "Rock", kind: "color", starts: "stone" },
 		{ id: "grass", name: "Grass", kind: "color", starts: "leaf" },
@@ -132,12 +155,17 @@ const CRAG: IBlockRecipe = {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.stone));
 		return crag({
-			width: number("width"),
-			height: number("height"),
+			area:
+				areaOfText(values.area) ??
+				cragArea({
+					width: number("width"),
+					height: number("height"),
+					seed: seed % 9973,
+					top: number("top"),
+					slant: number("slant"),
+				}),
 			seed: seed % 9973,
 			scale,
-			top: number("top"),
-			slant: number("slant"),
 			of,
 			shade: 4.4 + tone,
 			grass: colorOfText(String(values.grass)).of,
@@ -153,6 +181,7 @@ const MEADOW: IBlockRecipe = {
 	about:
 		"A field that runs to the front, with light over the grass, flowers and a path winding away.",
 	settings: [
+		drawnIn("top", "hump"),
 		...sizeOf(480, 90),
 		{ id: "grass", name: "Grass", kind: "color", starts: "leaf" },
 		{ id: "hasPath", name: "Path", kind: "switch", starts: true },
@@ -167,12 +196,17 @@ const MEADOW: IBlockRecipe = {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.grass));
 		return meadow({
-			width: number("width"),
-			height: number("height"),
+			area:
+				areaOfText(values.area) ??
+				hillArea({
+					width: number("width"),
+					height: number("height"),
+					seed: seed % 9973,
+					top: number("top"),
+					hump: number("hump"),
+				}),
 			seed: seed % 9973,
 			scale,
-			top: number("top"),
-			hump: number("hump"),
 			of,
 			shade: 4.7 + tone,
 			hasPath: values.hasPath === true,
@@ -189,15 +223,18 @@ const CLOUDS: IBlockRecipe = {
 	tags: "clouds cumulus sky weather backdrop landscape scenery",
 	about: "A pile of clouds with a flat foot, bright towards the sun and violet below.",
 	settings: [
+		drawnIn(),
 		...sizeOf(130, 56),
 		{ id: "shade", name: "Lightness", kind: "number", starts: 5.7, least: 3, most: 7, step: 0.1 },
 	],
 	parts: [],
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
+		const area = areaOfText(values.area);
 		return cloudBank({
-			width: number("width"),
-			height: number("height"),
+			area,
+			width: area?.width ?? number("width"),
+			height: area?.height ?? number("height"),
 			seed: seed % 9973,
 			scale,
 			shade: number("shade"),

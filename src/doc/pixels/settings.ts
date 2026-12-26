@@ -13,6 +13,7 @@ import {
 import { clamp, seededRandom } from "./field";
 import { keptAs } from "./partFields";
 import { MATERIALS, type TMaterial } from "./ramps";
+import { areaOfText } from "./scenery/area";
 
 /** The version every block has: the recipe itself. */
 export const PLAIN = "plain";
@@ -141,6 +142,8 @@ export const isValueFor = (setting: TSetting, value: unknown): value is TSetting
 			);
 		case "block":
 			return value === null || heldOf(value) !== null;
+		case "area":
+			return value === null || areaOfText(value) !== null;
 		default:
 			return false;
 	}
@@ -373,7 +376,11 @@ export const valuesOf = (
 /** The settings that do nothing until another is changed: a tablecloth's color while there's no cloth. */
 export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSets = {}) => {
 	if (isMadeByCode(recipe)) {
-		return new Set<string>();
+		return new Set(
+			(recipe.settings ?? []).flatMap((setting) =>
+				setting.kind === "area" && sets[setting.id] ? setting.replaces : [],
+			),
+		);
 	}
 	const made = inVersion(recipe, version);
 	const values = valuesOf(made, sets, seededRandom(stirred(1)), 1);
