@@ -1,0 +1,111 @@
+import { drawPixels, type IDrawnPixels, NOTHING, newDrawnPixels } from "#/doc/pixels/draw";
+import type { IPixelBox } from "#/doc/pixels/paint";
+import { isBlockLayer, isPaintLayer, type TPixelLayer, type TPixels } from "#/doc/pixels/schema";
+import type { TSpot } from "#/doc/pixels/tools";
+
+import { layerInHand, paintLayerFor } from "./pictures";
+
+/**
+ * What a tool that works on what's there works on. That's the layer in hand where it has something, and
+ * else the blocks one sees there: they can't be painted, so what's done to them goes on a layer right
+ * over theirs, and what stands in front of them stays in front.
+ */
+
+/** The front layer that fills at least half of a box; null when none does. */
+const layerSeenIn = (pixels: TPixels, box: IPixelBox, frameId: string) => {
+	const into = newDrawnPixels(pixels.width, pixels.height);
+	const least = ((box.right - box.left) * (box.bottom - box.top)) / 2;
+	return (
+		[...pixels.layers].reverse().find((layer) => {
+			if (layer.isHidden) {
+				return false;
+			}
+			drawPixels(pixels, { layerId: layer.id, frameId, box, into });
+			return countIn(into, box) >= least;
+		}) ?? null
+	);
+};
+
+const countIn = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelBox) => {
+	let count = 0;
+	for (let y = top; y < bottom; y++) {
+		for (let x = left; x < right; x++) {
+			count += at[y * width + x] === NOTHING ? 0 : 1;
+		}
+	}
+	return count;
+};
+
+const boxRound = ({ width, height }: TPixels, [x, y]: TSpot, size: number): IPixelBox | null => {
+	const half = Math.max(Math.floor(size / 2), 1);
+	const box = {
+		left: Math.max(x - half, 0),
+		top: Math.max(y - half, 0),
+		right: Math.min(x + half + 1, width),
+		bottom: Math.min(y + half + 1, height),
+	};
+	return box.left < box.right && box.top < box.bottom ? box : null;
+};
+
+/** The layer to paint on when a tool that works on what's there is pressed at a spot. */
+export const layerToWorkOn = (
+	pixels: TPixels,
+	layerId: string | null,
+	{ spot, size, frameId }: { spot: TSpot; size: number; frameId: string },
+) => {
+	const inHand = layerInHand(pixels, layerId);
+	const box = boxRound(pixels, spot, size);
+	if (box && inHand) {
+		const own = isPaintLayer(inHand)
+			? countIn(drawPixels(pixels, { layerId: inHand.id, frameId, box }), box)
+			: 0;
+		const seen = own === 0 ? layerSeenIn(pixels, box, frameId) : null;
+		if (seen && isBlockLayer(seen)) {
+			return paintLayerFor(pixels, seen.id);
+		}
+	}
+	return paintLayerFor(pixels, layerId);
+};
+
+/** What such a tool sees: the layer it paints on, and the blocks right under it. */
+export const seenUnder = (pixels: TPixels, layer: TPixelLayer, frameId: string): IDrawnPixels => {
+	const own = drawPixels(pixels, { layerId: layer.id, frameId });
+	const below = pixels.layers[pixels.layers.findIndex(({ id }) => id === layer.id) - 1];
+	if (!below || below.isHidden || !isBlockLayer(below)) {
+		return own;
+	}
+	const both = drawPixels(pixels, { layerId: below.id, frameId });
+	own.at.forEach((value, i) => {
+		if (value !== NOTHING) {
+			both.at[i] = value;
+		}
+	});
+	return both;
+};
+
+/** Why such a tool did nothing at a spot, in two parts for a message. */
+export const whyNothingAt = (
+	pixels: TPixels,
+	layer: TPixelLayer,
+	{ spot, size, frameId, tool }: { spot: TSpot; size: number; frameId: string; tool: string },
+): [string, string] => {
+	const box = boxRound(pixels, spot, size);
+	const seen = box && layerSeenIn(pixels, box, frameId);
+	if (seen && isBlockLayer(seen)) {
+		return tool === "Eraser"
+			? [
+					"Nothing painted there",
+					"That's a block. Pick it with the Select tool to move or delete it.",
+				]
+			: [`${tool} changed nothing there`, "Try it somewhere else on the block."];
+	}
+	return seen && seen.id !== layer.id
+		? [
+				`Nothing on ${layer.name || "this layer"} there`,
+				`What you see is on ${seen.name || "another layer"}. Pick that one in Layers.`,
+			]
+		: [
+				`Nothing there for ${tool} to work on`,
+				"It changes what's already drawn. Draw something first.",
+			];
+};

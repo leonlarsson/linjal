@@ -170,6 +170,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		sample: { on: "ball", level: 7 },
 		name: "Snow",
 		group: "nature",
+		sees: "thing",
 		hint: "Stroke over anything: snow settles on its tops.",
 		tags: "winter frost cap",
 		takes: ["size"],
@@ -191,15 +192,22 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		sample: { of: "leaf", on: "wall", wallTop: 7, level: 7 },
 		name: "Ivy",
 		group: "nature",
-		hint: "Hangs from the edges you stroke along, or from the stroke itself where there's nothing.",
+		sees: "thing",
+		hint: "Hangs from the edges you stroke along, or from the stroke itself where there are none.",
 		tags: "vine moss creeper hang",
 		takes: ["size", "color"],
 		size: 12,
-		dab: (c, x, y) =>
+		dab: (c, x, y) => {
+			const isTop = (X: number, Y: number) => c.isThing(X, Y) && !c.isThing(X, Y - 1);
+			let hasTops = false;
+			inDisc(c.options.size, (u, v) => {
+				hasTops ||= isTop(x + u, y + v);
+			});
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
-				const isEdge = c.isThing(X, Y) ? !c.isThing(X, Y - 1) : !v && !c.isThing(x, y);
+				// Across a wall, away from any edge, it hangs from the stroke.
+				const isEdge = hasTops ? isTop(X, Y) : v === 0;
 				if (isEdge && hashAt(X, 2, 8) > 0.42 && c.isFirst(X, Y)) {
 					const long = 2 + hashAt(X, 3, 8) ** 2 * c.options.size * 1.5;
 					for (let k = 0; k < long; k++) {
@@ -214,6 +222,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 						}
 					}
 				}
-			}),
+			});
+		},
 	},
 ];

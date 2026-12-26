@@ -33,8 +33,11 @@ export interface IPixelTool {
 	size?: number;
 	/** How hard its tip is until it's changed; solid unless given. */
 	hardness?: number;
-	/** What it goes by of what's there: the whole picture, or only the layer it paints on. */
-	sees?: "picture" | "layer";
+	/**
+	 * What it goes by of what's there: the whole picture, or the thing it's pressed on, which is what's
+	 * painted on the layer in hand or the blocks under it (`editor/pixels/under.ts`).
+	 */
+	sees?: "picture" | "thing";
 	/** How far apart its dabs are, as a share of its size. */
 	gap?: number;
 	/** What Shift makes of a drag: a square of it, and not a straight line. */

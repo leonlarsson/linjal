@@ -1,5 +1,5 @@
 import { localBoundsOf, matrixOfShape } from "#/doc/displayList";
-import { drawPixels, type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
+import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
 import { colorOfPlace } from "#/doc/pixels/drawn";
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
@@ -36,6 +36,7 @@ import {
 	type TPixelShape,
 	withColorInHand,
 } from "./pictures";
+import { layerToWorkOn, seenUnder, whyNothingAt } from "./under";
 
 /**
  * A stroke with a pixel tool. While the pointer is down it's painted on a copy of the layer, and only
@@ -142,7 +143,16 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	}
 	const inHand = pictureInHand(state);
 	const found = inHand ?? newPicture(state.doc);
-	const { pixels: layered, layer } = paintLayerFor(found.pixels, options.layerId);
+	const isOnThings = tool?.sees === "thing";
+	const pressed = pixelUnder(found, invert(placeOf(found)), localBoundsOf(found), at);
+	const { pixels: layered, layer } =
+		tool && isOnThings
+			? layerToWorkOn(found.pixels, options.layerId, {
+					spot: pressed,
+					size: tipOf(options, tool).size,
+					frameId: frameInHand(found.pixels),
+				})
+			: paintLayerFor(found.pixels, options.layerId);
 	if (!tool || !canChange(found, layer) || !layer) {
 		return;
 	}
@@ -170,7 +180,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		hardness: tip.hardness,
 		seed: Math.floor(Math.random() * 0x7fffffff),
 	};
-	const before = tool.sees === "layer" ? drawPixels(pixels, { layerId: layer.id, frameId }) : shown;
+	const before = isOnThings ? seenUnder(pixels, layer, frameId) : shown;
 	const selected = inHand ? selectedMask(inHand) : null;
 	const mask = layer.keepsEmpty ? maskOfPainted(paint, selected) : selected;
 	if (layer.keepsEmpty && !mask) {
@@ -331,8 +341,19 @@ export const endStroke = () => {
 	const state = useEditor.getState();
 	const { shape, layer, changed, paint, colorIds } = now;
 	const { next, boxes, isSame } = withPaint(shape.pixels, layer, paint, changed);
-	if (isSame && !now.isNew) {
+	if (isSame && (!now.isNew || now.tool.sees === "thing")) {
 		hideLive();
+		if (now.tool.sees === "thing" || now.tool.id === "eraser") {
+			const { from: spot, options, tool } = now;
+			notify(
+				...whyNothingAt(shape.pixels, layer, {
+					spot,
+					size: options.size,
+					frameId: frameInHand(shape.pixels),
+					tool: tool.name,
+				}),
+			);
+		}
 		return;
 	}
 	rememberPaint(boxes, paint, colorIds);

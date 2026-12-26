@@ -59,7 +59,7 @@ export interface ICanvas {
 		ny?: number,
 		isFixed?: boolean,
 	) => void;
-	/** So many shades up or down, once a stroke. */
+	/** So many shades up or down, once a stroke, of what's painted or only seen there. */
 	shift: (x: number, y: number, by: number) => void;
 	clear: (x: number, y: number) => void;
 	/** What's there as it looked when the stroke began: a color's place times `SHADES` plus a shade; below zero is nothing. */
@@ -167,7 +167,20 @@ export const newCanvas = (
 		},
 		shift: (x, y, by) =>
 			each(x, y, (i) => {
-				if (!seen[i] && (paint.of[i] ?? -1) >= 0) {
+				if (seen[i]) {
+					return;
+				}
+				const value = before.at[i] ?? NOTHING;
+				if ((paint.of[i] ?? -1) < 0 && value !== NOTHING) {
+					// Seen but not painted, as a block is: it's painted here first, just as it looks.
+					const { color, shade } = colorOfPlace(value, colorIds.length);
+					paint.of[i] = color;
+					paint.shade[i] = shade * SHADE_PARTS;
+					paint.nx[i] = 0;
+					paint.ny[i] = 0;
+					paint.isFixed[i] = 1;
+				}
+				if ((paint.of[i] ?? -1) >= 0) {
 					seen[i] = 1;
 					const [least, most] = paint.isFixed[i] ? [0, (SHADES - 1) * SHADE_PARTS] : [-128, 127];
 					paint.shade[i] = clamp((paint.shade[i] ?? 0) + by * SHADE_PARTS, least, most);

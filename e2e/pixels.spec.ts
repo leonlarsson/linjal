@@ -246,6 +246,57 @@ test("a block is placed from the browser, then picked, moved and changed", async
 	expect(await blocks()).toHaveLength(1);
 });
 
+test("a block is picked by its row, moved with Auto-select off, and painted over", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	const layers = page.getByRole("region", { name: "Layers" });
+	for (const [name, x] of [
+		["Autumn oak", 300],
+		["Well", 900],
+	] as const) {
+		await browser.getByLabel("Search blocks").fill(name);
+		await browser.getByRole("button", { name, exact: true }).click();
+		await drag(page, [
+			[x, 500],
+			[x + 2, 500],
+		]);
+	}
+	const picture = () => read(page, (s) => s.doc.shapes[0].pixels);
+	const places = async () =>
+		(await picture())?.layers.flatMap((layer) =>
+			layer.kind === "blocks" ? (layer.blocks as TPlacedBlock[]).map(({ x }) => x) : [],
+		);
+	expect(await places()).toEqual([75, 225]);
+	await layers.getByLabel("Search layers").fill("oak");
+	await expect(layers.getByRole("button", { name: "Well" })).toHaveCount(0);
+	await layers.getByRole("button", { name: "Autumn oak" }).click();
+
+	// Pressed on the well, and it's the oak that moves.
+	await page.getByRole("switch", { name: "Auto-select" }).click();
+	await drag(page, [
+		[900, 490],
+		[940, 490],
+	]);
+	expect(await places()).toEqual([85, 225]);
+
+	// What works on what's there works on a block, on a layer over it, and says so where there's nothing.
+	await browser.getByLabel("Search blocks").fill("Recolor");
+	await browser.getByRole("button", { name: "Recolor", exact: true }).click();
+	await drag(page, [
+		[60, 60],
+		[80, 60],
+	]);
+	await expect(page.getByText("Nothing there for Recolor to work on")).toBeVisible();
+	expect((await picture())?.layers).toHaveLength(1);
+	await drag(page, [
+		[890, 490],
+		[910, 490],
+	]);
+	expect((await picture())?.layers.map(({ kind }) => kind)).toEqual(["blocks", "paint"]);
+});
+
 test("a building turns up in the picture once it's made", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });
