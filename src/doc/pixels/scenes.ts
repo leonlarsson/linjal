@@ -532,6 +532,44 @@ const winterNight = () =>
 					["tall-fir", 706, 404, { sets: { snow: true } }],
 				],
 			},
+			{
+				name: "Fences",
+				blocks: [
+					["street-fence", 172, 166, { sets: { long: 60, snow: true, hasGate: true } }],
+					["street-fence/iron", 502, 200, { sets: { long: 90, snow: true, runs: "down-right" } }],
+					["street-fence/iron", 504, 246, { sets: { long: 86, snow: true, hasGate: true } }],
+					["street-fence/rails", 134, 262, { seed: 3, sets: { long: 70, snow: true } }],
+					["street-fence", 446, 392, { sets: { long: 60, snow: true, runs: "down-right" } }],
+				],
+			},
+			{
+				name: "Lamp posts",
+				blocks: [
+					["lantern-post", 206, 296, { sets: { snow: true } }],
+					["lantern-post/twin", 446, 316, { sets: { snow: true } }],
+					["lantern-post/wooden", 594, 208, { sets: { snow: true, faces: "right" } }],
+					["lantern-post", 86, 312, { sets: { snow: true } }],
+				],
+			},
+			{
+				name: "People",
+				blocks: [
+					["passer-by/lantern-bearer", 640, 160, { seed: 9, sets: { faces: "left" } }],
+					["passer-by", 602, 240, { seed: 12, sets: { faces: "away-right", walks: true } }],
+					["passer-by/guard", 229, 305, { seed: 2, sets: { faces: "left" } }],
+					["passer-by/lantern-bearer", 214, 330, { seed: 4, sets: { faces: "right" } }],
+					["passer-by", 262, 336, { seed: 8, sets: { faces: "left" } }],
+					["passer-by/child", 275, 344, { seed: 11, sets: { faces: "left" } }],
+					[
+						"passer-by",
+						418,
+						332,
+						{ seed: 3, sets: { faces: "right", walks: false, coat: "brick" } },
+					],
+					["passer-by", 431, 327, { seed: 35, sets: { faces: "left", walks: false } }],
+					["passer-by/shopper", 372, 366, { seed: 4, sets: { faces: "left", coat: "leaf" } }],
+				],
+			},
 		],
 	});
 
