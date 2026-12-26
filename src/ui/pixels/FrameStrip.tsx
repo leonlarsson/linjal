@@ -152,7 +152,12 @@ export const FrameStrip = () => {
 				</span>
 
 				<Menu>
-					<MenuTrigger label="Animation">{clip?.name ?? "Whole strip"}</MenuTrigger>
+					<MenuTrigger
+						label="Animation"
+						tooltip="Name some of the frames, Walk say, to play and export them alone"
+					>
+						{clip?.name ?? "Whole strip"}
+					</MenuTrigger>
 
 					<MenuPopup>
 						<MenuRadioGroup
@@ -221,6 +226,7 @@ export const FrameStrip = () => {
 
 				<InlineNumber
 					label="Shows for"
+					about="How long this frame stays before the next one, and those picked with it. 125 ms is 8 frames a second."
 					value={Math.round((frames[at]?.seconds ?? 0) * 1000)}
 					min={10}
 					max={10000}
@@ -313,7 +319,8 @@ export const FrameStrip = () => {
 					<IconButton
 						icon="plus"
 						label="Add frame"
-						about="Another frame after the one in hand, as that one is."
+						shortcut="Alt+N"
+						about="Another drawing after this one, starting as a copy of it. Change it a little each time and they play as an animation."
 						onClick={() => addFrame()}
 					/>
 				</div>

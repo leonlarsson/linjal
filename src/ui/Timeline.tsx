@@ -359,7 +359,15 @@ const EaseMenu = () => {
 	return (
 		<span className={styles.ease}>
 			<Menu>
-				<MenuTrigger label={`Ease ${name}, of selected keyframes`} disabled={eases.size === 0}>
+				<MenuTrigger
+					label={`Ease ${name}, of selected keyframes`}
+					tooltip={
+						eases.size === 0
+							? "Select keyframes to set how they speed up and slow down"
+							: "How it speeds up and slows down after the selected keyframes"
+					}
+					disabled={eases.size === 0}
+				>
 					<span className={styles.easeLabel}>Ease</span>
 
 					<span className={eases.size === 0 ? styles.easeNone : undefined}>{name}</span>
@@ -467,22 +475,35 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 				onClick={() => setAutoKey(!autoKey)}
 			/>
 
-			<Button
-				size="md"
-				variant="ghost"
-				icon="keyframe"
-				disabled={!hasSelection}
-				onClick={keySelection}
+			<Tooltip
+				label="Add keyframe"
+				shortcut={isInPixels ? undefined : "K"}
+				about="Marks where what's selected is and how it looks at the playhead. Move the playhead, change it and add another, and it moves from one to the other."
 			>
-				Add keyframe
-			</Button>
+				<Button
+					size="md"
+					variant="ghost"
+					icon="keyframe"
+					disabled={!hasSelection}
+					disabledReason="Select a shape or a group first."
+					onClick={keySelection}
+				>
+					Add keyframe
+				</Button>
+			</Tooltip>
 
 			<EaseMenu />
 
 			{isInPixels && (
-				<Button size="md" variant="ghost" icon="plus" onClick={() => addFrame()}>
-					Add frame
-				</Button>
+				<Tooltip
+					label="Add frame"
+					shortcut="Alt+N"
+					about="Another drawing after this one, starting as a copy of it. Change it a little each time and they play as an animation."
+				>
+					<Button size="md" variant="ghost" icon="plus" onClick={() => addFrame()}>
+						Add frame
+					</Button>
+				</Tooltip>
 			)}
 
 			<span className={styles.spacer} />
@@ -517,6 +538,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 
 			<InlineNumber
 				label="Length"
+				about="How long the animation is before it starts over."
 				value={duration}
 				min={0.25}
 				max={120}
@@ -536,6 +558,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 
 			<InlineNumber
 				label="FPS"
+				about="Frames per second: how many steps a second it's divided in. Keyframes and Previous and Next frame go by them."
 				value={framesPerSecond}
 				min={1}
 				max={60}
