@@ -17,7 +17,7 @@ import { textureOf } from "./textureList";
 
 const KINDS: Readonly<Record<TSetting["kind"], string>> = {
 	color:
-		'a color, like "leaf", "leaf+2" for lighter, "metal-3" for darker, or "brick|cloth" to throw one',
+		'a color, like "leaf", "leaf+2" for lighter, "metal-3" for darker, or "brick|cloth" to throw one (none of the picture\'s own)',
 	texture: 'a texture\'s name, or "plain" for none',
 	choice: "one of its choices",
 	switch: "true or false, or a number from 0 to 1 for how often it's on",
