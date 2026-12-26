@@ -1,6 +1,6 @@
 import { mixColors, parseColor, toHex } from "#/lib/color";
 import { pairTable } from "#/lib/maps";
-import { boundsOf, degToRad, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
+import { boundsOf, degToRad, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeEdge, makeGroup, makePoint, newShapeOf } from "./makers";
 import {

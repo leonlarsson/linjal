@@ -610,7 +610,10 @@ const whyNoDrift = (settings: TSettings) => {
 		return null;
 	}
 	if (!DRIFTING.includes(settings.kind)) {
-		return "Only Contours, Flow, Heat map, Dither, Ridgelines and One line drift.";
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
+	}
+	if (settings.kind === "truchet") {
+		return whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null);
 	}
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)

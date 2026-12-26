@@ -4363,7 +4363,7 @@ export const PatternSettings = ({
 						{uses("markShape") && kind.markShapes && (
 							<SelectField
 								label={kind.markName ?? "Shape"}
-								hint="The outline each one takes."
+								hint={kind.markHint ?? "The outline each one takes."}
 								value={markShapeOf(settings)}
 								options={kind.markShapes.map((value) => ({
 									value,

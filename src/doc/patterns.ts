@@ -318,6 +318,8 @@ export interface IPatternKind {
 	addedIn?: number;
 	/** What its marks' Shape is called here, when it isn't Shape. */
 	markName?: string;
+	/** What that does, where it's more than an outline. */
+	markHint?: string;
 	id: TPatternKind;
 	name: string;
 	family: TPatternFamily;
@@ -345,6 +347,8 @@ export interface IPatternKind {
 	variants?: IPatternVariant[];
 	/** The outlines its marks can take, the first what they take unless another is chosen. */
 	markShapes?: TMarkShape[];
+	/** The link version some of them came with, when not there from the start: older grids never throw them. */
+	marksAddedIn?: Partial<Record<TMarkShape, number>>;
 	/** The sizes and counts a random pattern of this kind is thrown between. */
 	randomSizes: [number, number];
 	randomCounts?: [number, number];
@@ -914,11 +918,11 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Truchet",
 		family: "lines",
 		uses: ["size", "stray", "angle"],
+		simpleOwn: ["truchet.swell"],
 		sizeHint: "How large a tile is.",
 		strayHint: "How many tiles turn at random instead of in step: in step they make rings.",
 		variants: [
 			{ value: "arcs", label: "Arcs" },
-		simpleOwn: ["truchet.swell"],
 			{ value: "lines", label: "Lines" },
 			{
 				value: "triangles",
@@ -1025,12 +1029,15 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		family: "strewn",
 		uses: ["size", "count", "stray", "angle", "center", "cellGap", "markShape"],
 		addedIn: 3,
-		markName: "Speck shape",
-		sizeHint: "How large a speck is.",
+		markName: "Drawn with",
+		markHint:
+			"What the picture is made of: specks of a shape, dashes as long as it's light, squares that split where there's more to see, or squares halved across a corner.",
+		sizeHint: "How large a speck is; dashes and larger squares are some way larger.",
 		countHint: "How many orbs, balls, ripples or stripes there are.",
 		strayName: "Detail",
 		strayHint: "How rough it is: smooth at 0%, broken up at 100%.",
-		gapHint: "The room between specks, as a share of one: at 0% they touch.",
+		gapHint:
+			"The room between specks, as a share of one: at 0% they touch (splitting squares keep a hairline).",
 		variants: [
 			{
 				value: "clouds",
@@ -1050,7 +1057,8 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ value: "waves", label: "Waves" },
 			{ value: "sweep", label: "Sweep" },
 		],
-		markShapes: ["square", "circle", "diamond", "cross", "ring"],
+		markShapes: ["square", "circle", "diamond", "cross", "ring", "dash", "split", "half"],
+		marksAddedIn: { dash: 18, split: 18, half: 18 },
 		countName: "Parts",
 		countRange: [1, 24],
 		cellsPerSquare: 0.11,
@@ -1881,6 +1889,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	heat: HeatSchema.parse({}),
 	dither: DitherSchema.parse({}),
 	nuIndustrial: NuIndustrialSchema.parse({}),
+	truchet: TruchetSchema.parse({}),
 	sashiko: SashikoSchema.parse({}),
 	ridgelines: RidgelinesSchema.parse({}),
 	city: CitySchema.parse({}),
@@ -1889,7 +1898,6 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	opArt: OpArtSchema.parse({}),
 	pixelLand: PixelLandSchema.parse({}),
 	guilloche: GuillocheSchema.parse(partsOfStyle("banknote")),
-	truchet: TruchetSchema.parse({}),
 	botanical: BotanicalSchema.parse({}),
 	engraving: EngravingSchema.parse({}),
 	spectrogram: SpectrogramSchema.parse({}),
@@ -1912,6 +1920,9 @@ export const MARK_SHAPE_NAMES: Record<TMarkShape, string> = {
 	strip: "Strip",
 	ring: "Ring",
 	mixed: "Mixed",
+	dash: "Dashes",
+	split: "Splitting squares",
+	half: "Half squares",
 };
 
 /** Sets of two to six colours that go together, dark first: what a random pattern is coloured from. */
@@ -2075,7 +2086,7 @@ export const randomPattern = (
 		markShape: kind.markShapes
 			? random() < 0.5
 				? kind.markShapes[0]
-				: pick(kind.markShapes)
+				: pick(kind.markShapes.filter((one) => (kind.marksAddedIn?.[one] ?? 0) <= kindsAsOf))
 			: "mixed",
 		center: random() < 0.3 ? [share(0.15, 0.85), share(0.15, 0.85)] : [0.5, 0.5],
 		twist: kind.id === "rays" && random() < 0.45 ? Math.round((random() - 0.5) * 30) / 10 : 0,
@@ -2103,6 +2114,7 @@ export const randomPattern = (
 		heat: HeatSchema.parse({}),
 		dither: DitherSchema.parse({}),
 		nuIndustrial: NuIndustrialSchema.parse({}),
+		truchet: TruchetSchema.parse({}),
 		sashiko: SashikoSchema.parse({}),
 		ridgelines: RidgelinesSchema.parse({}),
 		city: CitySchema.parse({}),
@@ -2114,7 +2126,6 @@ export const randomPattern = (
 		botanical: BotanicalSchema.parse({}),
 		engraving: EngravingSchema.parse({}),
 		spectrogram: SpectrogramSchema.parse({}),
-		truchet: TruchetSchema.parse({}),
 		scanlines: ScanlinesSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",

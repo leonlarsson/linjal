@@ -532,7 +532,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "dither",
 		word: "Dither",
 		paragraphs: [
-			"Retro dithered pictures in a handful of colors: planets, clouds, ripples and marble, made of nothing but pixels or dots.",
+			"Retro dithered pictures in a handful of colors: planets, clouds, ripples and marble, made of pixels, dots, dashes or squares that split.",
 		],
 		examples: [{ id: "planets", focus: [0.52, 0.56] }],
 		throws: thrownAsOf(8, [12, 18]),

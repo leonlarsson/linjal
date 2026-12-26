@@ -799,7 +799,7 @@ describe("the kinds with settings of their own", () => {
 					...settings,
 					box: { minX: x, minY: y, maxX: x + 480, maxY: y + 300 },
 				}).shapes.map((shape) =>
-					shape.points.slice(0, 400).map((p) => [Math.round(p.x - x), Math.round(p.y - y)]),
+					shape.points.slice(0, 400).map((p) => [Math.round(p.x - x) + 0, Math.round(p.y - y) + 0]),
 				);
 			expect(at(640, 320)).toEqual(at(0, 0));
 		}

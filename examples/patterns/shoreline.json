@@ -1,0 +1,48 @@
+{
+	"name": "Shoreline",
+	"note": "Squares that split where two blues meet: large in open water, fine along the shore, which moves (`fieldShift` 0 to 1).",
+	"v": 18,
+	"pattern": {
+		"kind": "dither",
+		"variant": "clouds",
+		"markShape": "split",
+		"size": 13,
+		"stray": 0.3,
+		"seed": 7,
+		"colors": [
+			"#fbf3dc",
+			"#bfe0f3",
+			"#4fa0ef",
+			"#1c44c4",
+			"#0a1740"
+		],
+		"fieldShiftReach": 0.35,
+		"dither": {
+			"scale": 1.1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "fieldShift",
+				"keys": [
+					{
+						"id": "fieldShift0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "fieldShift1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

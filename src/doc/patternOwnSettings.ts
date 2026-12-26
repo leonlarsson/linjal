@@ -573,6 +573,13 @@ const HEAT_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+/** Why a setting of Dither's does nothing for what it's drawn with, or null when it does. */
+const notDrawnWith =
+	(marks: string[], why: string) =>
+	({ markShape }: TSettings) =>
+		marks.includes(markShape) ? why : null;
+const unbroken = "Dashes aren't broken up: their length shows how light it is.";
+
 const DITHER_GROUPS: IOwnGroup[] = [
 	{
 		id: "dither",
@@ -608,21 +615,26 @@ const DITHER_GROUPS: IOwnGroup[] = [
 					"smooth",
 					"crisp",
 				],
+				whyOff: (settings) =>
+					notDrawnWith(["dash"], unbroken)(settings) ??
+					notDrawnWith(["split"], "Splitting squares are strewn by themselves.")(settings),
 			},
 			percent(
 				"dither.strength",
 				"Dithering",
 				"How much of each step between two colors is broken into specks: 0% gives flat bands.",
-				{ thrown: [75, 100] },
+				{ thrown: [75, 100], whyOff: notDrawnWith(["dash"], unbroken) },
 			),
 			percent("dither.shrink", "Shrink", "How much smaller specks are where the picture is dark.", {
 				thrown: [30, 80],
 				thrownOften: 0.3,
+				whyOff: notDrawnWith(["dash"], "Dashes are shorter there already."),
 			}),
 			percent("dither.glitch", "Glitch", "How far rows are pushed sideways out of step.", {
 				thrown: [5, 45],
 				moods: { wild: 1 },
 				thrownOften: 0.12,
+				whyOff: notDrawnWith(["split"], "Its squares hold together, so no row can move."),
 			}),
 		],
 	},
@@ -1090,18 +1102,6 @@ const noStitchLength = (settings: TSettings) => {
 /** The group that has the list of chosen motifs under its settings. */
 export const SASHIKO_MOTIFS_GROUP = "sashiko-motifs";
 
-const SASHIKO_GROUPS: IOwnGroup[] = [
-	{
-		id: "sashiko",
-		title: "Stitches",
-		keywords: "sewing thread running stitch embroidery hand tension guide",
-		settings: [
-			percent(
-				"sashiko.stitchLength",
-				"Stitch length",
-				"How long a stitch is, as a share of the motif's size. Each line takes a whole number of them.",
-				{
-					min: 4,
 const TRUCHET_GROUPS: IOwnGroup[] = [
 	{
 		id: "truchet",
@@ -1126,6 +1126,18 @@ const TRUCHET_GROUPS: IOwnGroup[] = [
 	},
 ];
 
+const SASHIKO_GROUPS: IOwnGroup[] = [
+	{
+		id: "sashiko",
+		title: "Stitches",
+		keywords: "sewing thread running stitch embroidery hand tension guide",
+		settings: [
+			percent(
+				"sashiko.stitchLength",
+				"Stitch length",
+				"How long a stitch is, as a share of the motif's size. Each line takes a whole number of them.",
+				{
+					min: 4,
 					max: 40,
 					thrown: [8, 15],
 					whyOff: noStitchLength,
@@ -6938,6 +6950,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	heatmap: HEAT_GROUPS,
 	dither: DITHER_GROUPS,
 	nuIndustrial: NU_INDUSTRIAL_GROUPS,
+	truchet: TRUCHET_GROUPS,
 	sashiko: SASHIKO_GROUPS,
 	ridgelines: RIDGELINES_GROUPS,
 	isometricCity: CITY_GROUPS,
@@ -6950,7 +6963,6 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	engraving: ENGRAVING_GROUPS,
 	spectrogram: SPECTROGRAM_GROUPS,
 	scanlines: SCANLINES_GROUPS,
-	truchet: TRUCHET_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -6981,6 +6993,7 @@ export const OWN_KEYS = [
 	"heat",
 	"dither",
 	"nuIndustrial",
+	"truchet",
 	"sashiko",
 	"ridgelines",
 	"city",
@@ -6993,7 +7006,6 @@ export const OWN_KEYS = [
 	"engraving",
 	"spectrogram",
 	"scanlines",
-	"truchet",
 ] as const;
 
 /**
