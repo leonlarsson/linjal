@@ -313,8 +313,8 @@ export const DotsSchema = z.object({
 	/** Which points get one: every point, only those marked as dots, or only where a line ends. */
 	placement: z.enum(["everyPoint", "markedPoints", "lineEnds"]).default("everyPoint"),
 	shape: DotShapeSchema.default("circle"),
-	/** A dot's diameter, or how wide a pill is. */
-	size: z.number().min(0.5).max(200).default(6),
+	/** A dot's diameter, or how wide a pill is. Past 200 it's a pattern's, its largest shown nearer. */
+	size: z.number().min(0.5).max(4000).default(6),
 	/** How many times as tall as wide a pill is, `PILL_STRETCH` where it's not said. */
 	stretch: z.number().min(0.1).max(MOST_PILL_STRETCH).optional(),
 	/** The dots' colour; null uses the stroke's. */

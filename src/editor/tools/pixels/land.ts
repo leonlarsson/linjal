@@ -2,17 +2,11 @@ import { pickBlocks } from "../../pixels/blocks";
 import { beginLand, dropLand, endLand, goOnWithLand, readyLand } from "../../pixels/land";
 import { LAND_ID, pixelOptions } from "../../pixels/options";
 import { setOverlay } from "../../toolOverlay";
+import { isSizePress } from "../sizeDrag";
 
 import { brushAt } from "./brush";
 import type { IPixelHand } from "./hand";
-import {
-	beginResizing,
-	dropResizing,
-	endResizing,
-	goOnResizing,
-	isResizePress,
-	isResizing,
-} from "./resize";
+import { beginResizing, dropResizing, endResizing, goOnResizing, isResizing } from "./resize";
 
 /** Painting a cliff, mountains, a wood, a meadow or clouds with a wide brush. */
 export const landHand: IPixelHand = {
@@ -21,9 +15,9 @@ export const landHand: IPixelHand = {
 	key: "",
 	about: "Paint a rough shape and it becomes a cliff, mountains, a wood, a meadow or clouds.",
 	hint: "Drag: paint · Alt: carve · Escape: start another · Alt+right-drag: size",
-	takesMenuPress: isResizePress,
+	takesMenuPress: isSizePress,
 	onDown: (pointer) => {
-		if (isResizePress(pointer)) {
+		if (isSizePress(pointer)) {
 			beginResizing(pointer);
 			return;
 		}

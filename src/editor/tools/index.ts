@@ -17,6 +17,7 @@ import { withBlocks } from "./pixelBlocks";
 import { pixelsTool } from "./pixels";
 import { handleAt, selectTool } from "./select";
 import { ellipseTool, gridTool, polygonTool, rectTool, starTool } from "./shapes";
+import { withSizeDrag } from "./sizeDrag";
 import { withSymmetryCenter } from "./symmetryCenter";
 import { textTool } from "./text";
 import type { ITool } from "./types";
@@ -52,11 +53,9 @@ const BY_ID = new Map(
 	// The pixel tools have a rail of their own (`ui/pixels/PixelRail.tsx`).
 	[...TOOLS, pixelsTool].map((tool) => [
 		tool.id,
-		canRepeat(tool.id)
-			? withSymmetryCenter(tool)
-			: tool === selectTool
-				? withBlocks(tool, (pointer) => handleAt(pointer) !== null)
-				: tool,
+		tool === selectTool
+			? withBlocks(tool, (pointer) => handleAt(pointer) !== null)
+			: withSizeDrag(canRepeat(tool.id) ? withSymmetryCenter(tool) : tool),
 	]),
 );
 

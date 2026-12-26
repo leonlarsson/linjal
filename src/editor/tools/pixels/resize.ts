@@ -19,10 +19,6 @@ const HARDNESS_SLACK = 8;
 /** While the brush's size and hardness are dragged: where that began, and what they were. */
 let resizing: { from: IPointer; tool: IPixelTool; tip: IBrushTip; perPixel: number } | null = null;
 
-/** Alt and the right button, or Ctrl and Alt on a Mac: size and hardness, as in photo editors. */
-export const isResizePress = ({ alt, mod, button }: IPointer) =>
-	alt && (button === 2 || (button === 0 && mod));
-
 export const beginResizing = (from: IPointer) => {
 	const state = editor();
 	const tool = pixelToolOf(pixelOptions());

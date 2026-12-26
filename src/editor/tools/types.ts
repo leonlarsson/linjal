@@ -93,12 +93,16 @@ export interface IToolOverlay {
 		outline: [TVec, TVec][];
 		/** Round the block a stroke here is painted on, none when it goes on a layer; left out by what paints nothing. */
 		onBlock?: [TVec, TVec][];
-		/** While its size and hardness are dragged: what it would paint, and both in words beside it. */
-		resizing: {
-			/** Its pixels, row by row: 1 is painted. `place` is from them to the page. */
-			tip: { size: number; inked: Uint8Array; place: TMatrix };
-			words: string[];
-		} | null;
+		/** While its size and the like are dragged: what it would paint, and its numbers in words beside it. */
+		resizing:
+			| ({ words: string[] } & (
+					| { cells: TVec[][] }
+					| {
+							/** Its pixels, row by row: 1 is painted. `place` is from them to the page. */
+							tip: { size: number; inked: Uint8Array; place: TMatrix };
+					  }
+			  ))
+			| null;
 	} | null;
 	/** A cursor for the moment, over the tool's own: a resize arrow over a handle. */
 	cursor: string | null;

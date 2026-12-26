@@ -1,17 +1,11 @@
 import { deselectPixels } from "../../pixels/selection";
 import { beginStroke, dropStroke, endStroke, goOnWithStroke, pickAt } from "../../pixels/stroke";
 import { setOverlay } from "../../toolOverlay";
+import { isSizePress } from "../sizeDrag";
 
 import { brushAt } from "./brush";
 import type { IPixelHand } from "./hand";
-import {
-	beginResizing,
-	dropResizing,
-	endResizing,
-	goOnResizing,
-	isResizePress,
-	isResizing,
-} from "./resize";
+import { beginResizing, dropResizing, endResizing, goOnResizing, isResizing } from "./resize";
 
 let isPicking = false;
 
@@ -22,9 +16,9 @@ export const drawHand: IPixelHand = {
 	key: "",
 	about: "",
 	hint: "Shift: straight line · Alt+click: take a color",
-	takesMenuPress: isResizePress,
+	takesMenuPress: isSizePress,
 	onDown: (pointer) => {
-		if (isResizePress(pointer)) {
+		if (isSizePress(pointer)) {
 			beginResizing(pointer);
 			return;
 		}

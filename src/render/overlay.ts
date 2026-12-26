@@ -511,10 +511,7 @@ const drawCopies = (
 };
 
 /** A brush's pixels in one color, a pixel to a pixel: put there in one go, however many there are. */
-const pictureOfTip = (
-	{ size, inked }: NonNullable<NonNullable<IToolOverlay["brush"]>["resizing"]>["tip"],
-	color: string,
-) => {
+const pictureOfTip = ({ size, inked }: { size: number; inked: Uint8Array }, color: string) => {
 	const picture = spareCanvas();
 	picture.width = size;
 	picture.height = size;
@@ -542,13 +539,25 @@ const drawBrush = (
 	const onScreen = (p: TVec) => toScreen(state.view, p);
 	ctx.save();
 	if (resizing) {
-		const { size, place } = resizing.tip;
-		ctx.save();
-		const { zoom, x, y } = state.view;
-		ctx.transform(...multiply([zoom, 0, 0, zoom, x, y], place));
-		ctx.imageSmoothingEnabled = false;
-		ctx.drawImage(pictureOfTip(resizing.tip, withAlpha(tokens.hot, 0.65)), 0, 0, size, size);
-		ctx.restore();
+		if ("tip" in resizing) {
+			const { size, place } = resizing.tip;
+			ctx.save();
+			const { zoom, x, y } = state.view;
+			ctx.transform(...multiply([zoom, 0, 0, zoom, x, y], place));
+			ctx.imageSmoothingEnabled = false;
+			ctx.drawImage(pictureOfTip(resizing.tip, withAlpha(tokens.hot, 0.65)), 0, 0, size, size);
+			ctx.restore();
+		} else {
+			ctx.fillStyle = withAlpha(tokens.hot, 0.65);
+			ctx.beginPath();
+			for (const cell of resizing.cells) {
+				cell.forEach((p, i) => {
+					ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
+				});
+				ctx.closePath();
+			}
+			ctx.fill();
+		}
 	}
 	ctx.lineCap = "square";
 	for (const [color, width] of [

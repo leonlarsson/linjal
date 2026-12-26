@@ -91,10 +91,11 @@
 	font-variant-numeric: tabular-nums;
 }
 
-/* What a step is about, outlined where it stands. */
+/* What a step is about, outlined where it stands: close, or it's cut off by the edge of the bar a
+   button is in. A block of things with room round it says how far out in `--tour-room`. */
 :global([data-is-pointed-at]) {
 	border-radius: var(--radius-sm);
 	outline: 2px solid var(--focus-ring);
-	outline-offset: 3px;
+	outline-offset: var(--tour-room, 1px);
 	scroll-margin: 92px 0 60px;
 }

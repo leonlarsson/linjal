@@ -23,7 +23,45 @@ const rememberToured = () => {
 	}
 };
 
-type TTourStepId = "randomize" | "remix" | "kinds" | "change" | "take";
+const TOUR_KEY = `${APP_NAME.toLowerCase()}:tour:patterns`;
+
+/** Where this tab is in the tour: greeted and not answered yet, or at a step. */
+interface ITourPlace {
+	/** Null at the welcome. */
+	at: number | null;
+	hasBrought: boolean;
+}
+
+/** Kept with the tab, so a refresh goes on from there. */
+const keptPlace = (): ITourPlace | null => {
+	try {
+		const kept: unknown = JSON.parse(window.sessionStorage.getItem(TOUR_KEY) ?? "null");
+		if (typeof kept !== "object" || kept === null || !("at" in kept)) {
+			return null;
+		}
+		const { at } = kept;
+		const isStep = Number.isInteger(at) && Number(at) >= 0 && Number(at) < ORDER.length;
+		return at === null || isStep
+			? { at: isStep ? Number(at) : null, hasBrought: "hasBrought" in kept && !!kept.hasBrought }
+			: null;
+	} catch {
+		return null;
+	}
+};
+
+const keepPlace = (place: ITourPlace | null) => {
+	try {
+		if (place) {
+			window.sessionStorage.setItem(TOUR_KEY, JSON.stringify(place));
+		} else {
+			window.sessionStorage.removeItem(TOUR_KEY);
+		}
+	} catch {
+		// Nothing to keep it in: a refresh ends the tour there.
+	}
+};
+
+type TTourStepId = "randomize" | "remix" | "kinds" | "change" | "share" | "save";
 
 interface IWords {
 	title: string;
@@ -36,11 +74,13 @@ interface ITourStep {
 	pointsAt: () => HTMLElement[];
 	/** Where a change to the pattern completes it, if not just at what it points at. */
 	takesIn?: () => HTMLElement[];
+	/** It only says what's there: nobody has to copy or save something to go on. */
+	isOnlyTold?: boolean;
 	side: "beside" | "under";
 	/** By the kind in hand, and what Randomize says on it, which is shorter where it's narrow. */
 	asks: (kindName: string, randomizeName: string) => IWords;
-	/** What its words name once it's done, outlined with the rest. */
-	thenOutlines?: () => HTMLElement[];
+	/** What its words name once it's done, by the control it was done with: outlined in place of the rest. */
+	thenOutlines?: (doneWith: string) => HTMLElement[];
 	/** What just happened, once it's done, by the control it was done with. */
 	tells?: (kindName: string, doneWith: string) => IWords;
 }
@@ -72,7 +112,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		id: "remix",
 		pointsAt: () => marked("remix"),
 		takesIn: () => marked("remix", "shuffle"),
-		thenOutlines: () => marked("shuffle"),
+		thenOutlines: (doneWith) => marked(doneWith === "shuffle" ? "remix" : "shuffle"),
 		side: "beside",
 		asks: (kindName) => ({
 			title: "Press Remix",
@@ -82,11 +122,11 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 			doneWith === "shuffle"
 				? {
 						title: "Same colors, new layout",
-						text: "That was Shuffle. Remix, beside it, changes the colors and settings too.",
+						text: "You pressed Shuffle. For new colors and settings as well, press Remix.",
 					}
 				: {
 						title: `Another ${kindName}`,
-						text: "Like the colors? Press the dice beside it, Shuffle: it keeps them and only moves things around.",
+						text: "Like these colors? The dice beside it, Shuffle, keeps them and only moves things around.",
 					},
 	},
 	kinds: {
@@ -117,23 +157,41 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		}),
 		tells: () => ({
 			title: "That's how you change it",
-			text: "For more settings, press All at the bottom.",
+			text: "Want more to change? All, at the bottom, shows every setting. Simple brings back the short list.",
 		}),
 	},
-	take: {
-		id: "take",
-		pointsAt: () => marked("take"),
+	share: {
+		id: "share",
+		pointsAt: () => marked("share"),
+		isOnlyTold: true,
 		side: "under",
 		asks: () => ({
-			title: "Save or share it",
-			text: "Export saves it as a picture, or a video if it moves. Copy link gives you a link that opens this pattern.",
+			title: "Share it with a link",
+			text: "Copy link gives you a link that opens this pattern. The arrow beside it has more ways, like a short link.",
+		}),
+	},
+	save: {
+		id: "save",
+		pointsAt: () => marked("save"),
+		isOnlyTold: true,
+		side: "under",
+		asks: () => ({
+			title: "Save it",
+			text: "Export saves it as a picture, or as a video if it moves.",
 		}),
 	},
 };
 
-/** Someone with nothing in hand starts with a throw; one who brought a pattern, with that. */
-const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "take"];
-const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = ["remix", "change", "kinds", "randomize", "take"];
+/** Someone with nothing in hand starts with a throw; one who brought a pattern keeps it at first. */
+const ORDER: TTourStepId[] = ["randomize", "remix", "kinds", "change", "share", "save"];
+const ORDER_FOR_ONE_BROUGHT: TTourStepId[] = [
+	"change",
+	"remix",
+	"kinds",
+	"randomize",
+	"share",
+	"save",
+];
 
 interface IPatternTourOptions {
 	settings: TPatternSettings;
@@ -145,20 +203,29 @@ interface IPatternTourOptions {
 
 /**
  * The tour of the pattern generator: a few things to do, on one's own pattern, each done when the
- * pattern changes by the control it's about. It's offered once, and started again from About.
+ * pattern changes by the control it's about. It's offered once, by
+ * a welcome that says what this place is, goes on where it was after a refresh, and is started again
+ * from About.
  */
 export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTourOptions) => {
-	// How they came is asked once: it may be gone from the address at the next render.
-	const [order, setOrder] = useState(hasBrought ? ORDER_FOR_ONE_BROUGHT : ORDER);
-	const [at, setAt] = useState<number | null>(() => (isNewcomer && !wasToured() ? 0 : null));
+	const [kept] = useState(keptPlace);
+	// Started again from About, it begins as for anyone.
+	const [order, setOrder] = useState(
+		(kept?.hasBrought ?? hasBrought) ? ORDER_FOR_ONE_BROUGHT : ORDER,
+	);
+	const [isWelcomed, setIsWelcomed] = useState(() =>
+		kept ? kept.at === null : isNewcomer && !wasToured(),
+	);
+	const [at, setAt] = useState<number | null>(kept?.at ?? null);
 	const [doneWith, setDoneWith] = useState<string | null>(null);
 	const step = at === null ? null : STEPS[order[at]];
 	const isOn = step !== null;
 	useEffect(() => {
-		if (isOn) {
+		if (isOn || isWelcomed) {
 			rememberToured();
 		}
-	}, [isOn]);
+		keepPlace(isOn || isWelcomed ? { at, hasBrought: order === ORDER_FOR_ONE_BROUGHT } : null);
+	}, [isOn, isWelcomed, at, order]);
 	const [randomizeName, setRandomizeName] = useState("Randomize");
 	useEffect(() => {
 		if (!isOn) {
@@ -204,14 +271,27 @@ export const usePatternTour = ({ settings, isNewcomer, hasBrought }: IPatternTou
 	};
 	const kindName = patternKindOf(settings.kind).name;
 	return {
+		/** What greets a newcomer: the tour starts, or doesn't, from there. */
+		welcome: isWelcomed && {
+			stepCount: order.length,
+			onStart: () => {
+				setIsWelcomed(false);
+				goTo(0);
+			},
+			onSkip: () => setIsWelcomed(false),
+		},
 		card: step &&
 			at !== null && {
 				...((doneWith && step.tells?.(kindName, doneWith)) || step.asks(kindName, randomizeName)),
 				step: at + 1,
 				stepCount: order.length,
 				isDone: doneWith !== null,
+				isOnlyTold: step.isOnlyTold,
 				pointsAt: step.pointsAt,
-				alsoOutlines: doneWith === null ? undefined : step.thenOutlines,
+				outlines:
+					doneWith !== null && step.thenOutlines
+						? () => step.thenOutlines?.(doneWith) ?? []
+						: undefined,
 				side: step.side,
 				onNext: () => goTo(at + 1 < order.length ? at + 1 : null),
 				onEnd: () => goTo(null),

@@ -1,0 +1,79 @@
+import { PATTERN_KINDS } from "#/doc/patterns";
+import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
+import { APP_NAME } from "#/lib/app";
+import { usePatternPicture } from "#/render/usePatternPicture";
+
+import { Dialog } from "./kit";
+
+import styles from "./PatternWelcome.module.css";
+
+/** Patterns as unlike each other as they come, by their examples' ids: what this place makes. */
+const SHOWN = ["afterglow", "sun-and-moon", "jukebox", "trellis", "downtown", "moonrise"];
+
+/** Their own pattern; its first color until it's drawn. */
+const OwnPicture = ({ picture }: { picture: IPatternPicture }) => {
+	const still = { ...picture, motion: undefined };
+	const address = usePatternPicture(`welcome ${patternToLink(still)}`, () => still);
+	return (
+		<div className={styles.own} style={{ background: picture.settings.colors[0] }}>
+			{address && <img src={address} alt="Your pattern" />}
+		</div>
+	);
+};
+
+interface IPatternWelcomeProps {
+	/** The pattern they came with, picked or thrown on another page of the site. */
+	brought: IPatternPicture | null;
+	stepCount: number;
+	onStart: () => void;
+	/** They'd rather look for themselves. */
+	onSkip: () => void;
+}
+
+/** What the pattern generator is, to someone who opens it for the first time, before its tour. */
+export const PatternWelcome = ({ brought, stepCount, onStart, onSkip }: IPatternWelcomeProps) => (
+	<Dialog
+		open
+		onOpenChange={(isOpen) => {
+			if (!isOpen) {
+				onSkip();
+			}
+		}}
+		title="Welcome"
+		picture={
+			brought ? (
+				<OwnPicture picture={brought} />
+			) : (
+				<div className={styles.tiles}>
+					{SHOWN.map((id) => (
+						<img key={id} src={`/example-tiles/${id}.webp`} alt="" />
+					))}
+				</div>
+			)
+		}
+		closeLabel="Look around myself"
+		confirm={{ label: "Show me how", onConfirm: onStart, keepOpen: true }}
+	>
+		<div className={styles.words}>
+			<h2 className={styles.heading}>
+				{brought ? "Make this pattern yours" : "Make your own pattern"}
+			</h2>
+
+			<p>
+				{brought
+					? "This is the pattern generator, with your pattern open. Here you can change its colors, its shapes and how it's laid out."
+					: `This is ${APP_NAME}'s pattern generator. It draws patterns for wallpapers, backgrounds and prints, in ${PATTERN_KINDS.length} very different kinds.`}
+			</p>
+
+			<p>
+				{brought
+					? "When you like it, save it as a picture or share it with a link."
+					: "You don't need to know how to draw. Press a button for a new pattern, change what you like, and save it as a picture."}
+			</p>
+
+			<p className={styles.guide}>
+				{`New here? A short guide shows you how, in ${stepCount} small steps. You can also start it later from the info button at the top.`}
+			</p>
+		</div>
+	</Dialog>
+);
