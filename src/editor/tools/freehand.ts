@@ -163,10 +163,6 @@ const spotsOf = (drawn: IStretch[], thin: (stretch: IStretch) => TVec[]): ISpots
 	return { spots, isCorner };
 };
 
-/** The line once it's drawn, thinned as a whole. */
-export const thinnedLineOf = (drawn: IStretch[], tolerance: number) =>
-	spotsOf(drawn, (stretch) => simplifyLine(stretch.spots, tolerance));
-
 /** How many of a line's latest spots can still change as it's drawn on. */
 const OPEN_SPOTS = 3;
 
@@ -267,29 +263,12 @@ export const joinedSpots = (
 /** The curve handles of each stretch of a line, at its two ends; null for a corner. */
 type THandles = [TVec | null, TVec | null][];
 
-/** Handles along the line through each spot's neighbours, which makes a line flow round its corners. */
-export const handlesOf = (
-	{ spots, isCorner, before, after }: IJoinedSpots,
-	smoothing: number,
-): THandles => {
-	const tangents = spots.map((_, i): TVec | null => {
-		const from = spots[i - 1] ?? before;
-		const to = spots[i + 1] ?? after;
-		if (smoothing <= 0 || isCorner[i] || !from || !to) {
-			return null;
-		}
-		const reach = 0.1 + smoothing * 0.14;
-		return [(to[0] - from[0]) * reach, (to[1] - from[1]) * reach];
-	});
-	return tangents.slice(1).map((arriving, i) => [tangents[i], arriving && scale(arriving, -1)]);
-};
-
 /**
- * Handles for a line that repeats: each is as long as its own stretch asks for, and points more
+ * Handles that make a line flow round its corners: each is as long as its own stretch asks for, and points more
  * the way of the shorter stretch beside it, so long and short ones meet in one round bend. A
  * lump that would pass in one line shows in twelve.
  */
-export const roundHandlesOf = (
+export const handlesOf = (
 	{ spots, isCorner, before, after }: IJoinedSpots,
 	smoothing: number,
 ): THandles => {
@@ -312,14 +291,14 @@ export const roundHandlesOf = (
 };
 
 /**
- * The points and edges of a line that repeats, for a shape with nothing else in it. One that's
+ * The points and edges of a line, for a shape with nothing else in it. One that's
  * to be filled (`isFilled`) and isn't drawn shut gets a hidden edge from its end to its start,
  * so the space it wraps is a surface.
  */
 export const networkAlong = (line: IJoinedSpots, smoothing: number, isFilled = false) => {
 	const { spots, isLoop } = line;
 	const points = (isLoop ? spots.slice(0, -1) : spots).map((spot) => makePoint(spot));
-	const edges = roundHandlesOf(line, smoothing).map(([leaving, arriving], i) =>
+	const edges = handlesOf(line, smoothing).map(([leaving, arriving], i) =>
 		makeEdge(points[i].id, points[(i + 1) % points.length].id, leaving, arriving),
 	);
 	if (isFilled && !isLoop && points.length > 2) {

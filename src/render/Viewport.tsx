@@ -513,6 +513,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		};
 	}, []);
 
+	/** The last press was the tool's own, though it's one that opens the menu: with Alt, say. */
+	const keepsMenuShut = useRef(false);
+
 	const pointerOf = (event: ReactPointerEvent<HTMLCanvasElement>, clickCount = 1): IPointer => {
 		const box = event.currentTarget.getBoundingClientRect();
 		const screen: TVec = [event.clientX - box.left, event.clientY - box.top];
@@ -548,7 +551,10 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 	const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
 		const state = useEditor.getState();
-		if (event.button === 2) {
+		const isToolsOwn =
+			!isViewOnly && (toolOf(state.tool).takesMenuPress?.(pointerOf(event)) ?? false);
+		keepsMenuShut.current = isToolsOwn;
+		if (event.button === 2 && !isToolsOwn) {
 			return;
 		}
 		event.currentTarget.setPointerCapture(event.pointerId);
@@ -757,6 +763,9 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					onPointerCancel={onPointerUp}
 					onContextMenu={(event) => {
 						event.preventDefault();
+						if (keepsMenuShut.current) {
+							return;
+						}
 						const box = event.currentTarget.getBoundingClientRect();
 						pointerOnCanvas.doc = toDoc(useEditor.getState().view, [
 							event.clientX - box.left,

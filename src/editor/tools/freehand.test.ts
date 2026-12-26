@@ -10,7 +10,7 @@ import {
 	networkAlong,
 	newStretch,
 	settledLineOf,
-	thinnedLineOf,
+	simplifyLine,
 } from "./freehand";
 
 /** A long wavy scribble, as a pointer gives it: a spot every few px. */
@@ -54,7 +54,7 @@ describe("a line thinned as it's drawn", () => {
 		for (const spot of path) {
 			expect(awayFrom(live, spot)).toBeLessThan(4.01);
 		}
-		expect(live.length).toBeLessThan(thinnedLineOf(drawn, 2).spots.length * 1.6);
+		expect(live.length).toBeLessThan(simplifyLine(path, 2).length * 1.6);
 		expect(live[0]).toEqual(path[0]);
 		expect(live.at(-1)).toEqual(path.at(-1));
 	});

@@ -129,6 +129,14 @@ export const lookOfBrush = (): Pick<TShape, "stroke" | "fill" | "glow" | "dots" 
 	};
 };
 
+/** The shape being edited, when what's drawn next goes into it. */
+export const shapeDrawnInto = (): TShape | null => {
+	const state = editor();
+	const editing = shapeById(state.doc, state.selection.editingId);
+	const repeats = symmetryInHand(state);
+	return editing && !editing.isLocked && (!repeats || repeats.into) ? editing : null;
+};
+
 /**
  * The shape a drawing tool draws into: the one being edited, or a new one with the brush's
  * look, which then becomes the one being edited (so the next line joins it). Drawing with
@@ -141,11 +149,11 @@ export const drawingShape = (
 	coalesce?: string,
 ): string => {
 	const state = editor();
-	const editing = shapeById(state.doc, state.selection.editingId);
-	const repeats = symmetryInHand(state);
-	if (editing && !editing.isLocked && (!repeats || repeats.into)) {
-		return editing.id;
+	const into = shapeDrawnInto();
+	if (into) {
+		return into.id;
 	}
+	const repeats = symmetryInHand(state);
 	if (repeats) {
 		// A shape of its own for each line, in one undo step with what's then put in it.
 		const drawn = repeatedShape(repeats.frame, { name, ...lookOfBrush(), ...extra });

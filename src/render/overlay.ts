@@ -491,6 +491,64 @@ const drawCopies = (
 	ctx.restore();
 };
 
+/** What a brush touches: a thin line round its pixels, dark under light so it shows on any color. */
+const drawBrush = (
+	ctx: TContext,
+	state: TState,
+	{ outline, resizing }: NonNullable<IToolOverlay["brush"]>,
+) => {
+	const tokens = canvasTokens();
+	const onScreen = (p: TVec) => toScreen(state.view, p);
+	ctx.save();
+	if (resizing) {
+		ctx.fillStyle = withAlpha(tokens.hot, 0.65);
+		ctx.beginPath();
+		for (const cell of resizing.cells) {
+			cell.forEach((p, i) => {
+				ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
+			});
+			ctx.closePath();
+		}
+		ctx.fill();
+	}
+	ctx.lineCap = "square";
+	for (const [color, width] of [
+		[withAlpha(tokens.bg, 0.8), 3],
+		[tokens.text, 1],
+	] as const) {
+		ctx.strokeStyle = color;
+		ctx.lineWidth = width;
+		ctx.beginPath();
+		for (const [from, to] of outline) {
+			ctx.moveTo(...onScreen(from));
+			ctx.lineTo(...onScreen(to));
+		}
+		ctx.stroke();
+	}
+	if (resizing) {
+		const ends = outline.map(([from]) => onScreen(from));
+		const right = Math.max(...ends.map(([x]) => x));
+		const middle = (Math.min(...ends.map(([, y]) => y)) + Math.max(...ends.map(([, y]) => y))) / 2;
+		ctx.font = "11px Inter Variable, sans-serif";
+		const width = Math.ceil(Math.max(...resizing.words.map((one) => ctx.measureText(one).width)));
+		const height = resizing.words.length * 16 + 8;
+		const { viewportSize } = state;
+		// Beside the brush, and always in the window however large it gets.
+		const left = Math.round(clamp(right + 12, 4, Math.max(viewportSize.width - width - 20, 4)));
+		const top = Math.round(
+			clamp(middle - height / 2, 4, Math.max(viewportSize.height - height - 4, 4)),
+		);
+		ctx.fillStyle = tokens.surface;
+		ctx.fillRect(left, top, width + 16, height);
+		ctx.fillStyle = tokens.text;
+		ctx.textBaseline = "middle";
+		resizing.words.forEach((one, i) => {
+			ctx.fillText(one, left + 8, top + 12 + i * 16 + 0.5);
+		});
+	}
+	ctx.restore();
+};
+
 const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	const tokens = canvasTokens();
 	const onScreen = (p: TVec) => toScreen(state.view, p);
@@ -520,6 +578,10 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	ctx.stroke();
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
+	}
+
+	if (overlay.brush) {
+		drawBrush(ctx, state, overlay.brush);
 	}
 
 	if (overlay.sample) {
