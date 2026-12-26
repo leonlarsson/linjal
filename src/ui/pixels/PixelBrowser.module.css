@@ -148,8 +148,22 @@
 	min-width: 0;
 }
 
-/* What the brush in hand does: room for its longest, so the brushes stay put as others are picked. */
-.about {
-	min-height: 68px;
-	padding: 12px 10px 8px;
+/* Under the brushes that come with the app, in the rail's panel. */
+.own {
+	margin-top: 12px;
+	border-top: 1px solid var(--border);
+	padding-top: 6px;
+}
+
+.own header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 6px;
+}
+
+.own h3 {
+	margin: 0;
+	font-size: var(--text-label);
+	font-weight: 600;
 }

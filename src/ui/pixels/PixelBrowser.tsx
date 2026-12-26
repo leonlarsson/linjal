@@ -12,8 +12,7 @@ import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
 import type { IPixelScene } from "#/doc/pixels/scenes";
 import type { TPixels } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
-import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
-import { ask } from "#/editor/ask";
+import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { startDoc } from "#/editor/persistence";
 import { dragBlockOut, takeBlock } from "#/editor/pixels/blocks";
 import {
@@ -23,7 +22,6 @@ import {
 	toggleFavorite,
 	usePixelBrowser,
 } from "#/editor/pixels/browser";
-import { usePixelMask } from "#/editor/pixels/mask";
 import {
 	PLACE_ID,
 	pickTexture,
@@ -31,7 +29,7 @@ import {
 	textureInUse,
 	usePixelOptions,
 } from "#/editor/pixels/options";
-import { makeBrush, removeBrush, takeBrush, useOwnBrushes } from "#/editor/pixels/ownBrushes";
+import { useOwnBrushes } from "#/editor/pixels/ownBrushes";
 import { enterPixels, pickPalette } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { matchesFilter } from "#/lib/matchesFilter";
@@ -50,8 +48,9 @@ import {
 import { ABOUT_3D } from "./about3d";
 import { BlockPicture } from "./BlockPicture";
 import { lookOfVersion } from "./blockPictures";
+import { OwnBrushTiles } from "./OwnBrushes";
 import { Sample } from "./Sample";
-import { pictureOfBrush, pictureOfPalette, pictureOfTexture, pictureOfTool } from "./samples";
+import { pictureOfPalette, pictureOfTexture, pictureOfTool } from "./samples";
 import { useBlocks } from "./useBlocks";
 import { usePicture } from "./usePicture";
 
@@ -454,8 +453,8 @@ const Things = <TThing extends IThing>({
 	));
 };
 
-const BRUSHES = TOOL_GROUPS.map(({ id, name }) => ({
-	id: `brushes-${id}`,
+const FOUND_TOOLS = TOOL_GROUPS.map(({ id, name }) => ({
+	id: `tools-${id}`,
 	name,
 	things: TOOLS.filter((tool) => tool.group === id && tool.id !== OWN_BRUSH_ID),
 }));
@@ -474,103 +473,29 @@ const PALETTES = [
 	},
 ];
 
-/** The brushes made here: each put down as it is, or in the color in hand. */
-const OwnBrushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
-	const isInHand = useEditor((s) => s.tool === "pixels");
-	const { toolId, stamp } = usePixelOptions();
-	const all = useOwnBrushes((s) => s.brushes);
-	const isAny = usePixelMask((s) => s.mask !== null);
-	const brushes = all.filter(({ name }) => matchesFilter(`${name} your own`, query));
-	const tiles = (
-		<div className={styles.tiles}>
-			{brushes.map((brush) => (
-				<div key={brush.id} className={styles.block}>
-					<PictureTile
-						name={brush.name}
-						isPicked={isInHand && toolId === OWN_BRUSH_ID && stamp.brush?.id === brush.id}
-						onPick={() => {
-							takeBrush(brush);
-							closeBrowserIfNarrow();
-						}}
-					>
-						<Sample url={pictureOfBrush(brush, pixels)} />
-					</PictureTile>
-
-					<span className={styles.star}>
-						<IconButton
-							icon="trash"
-							size="sm"
-							label={`Remove ${brush.name}`}
-							onClick={() =>
-								ask({
-									title: `Remove ${brush.name}?`,
-									description: "What's drawn with it stays.",
-									confirmLabel: "Remove",
-									isDangerous: true,
-									onConfirm: () => removeBrush(brush.id),
-								})
-							}
-						/>
-					</span>
-				</div>
-			))}
-		</div>
-	);
-	if (query) {
-		return brushes.length > 0 ? (
-			<Found name="Your brushes" count={brushes.length}>
-				{tiles}
-			</Found>
-		) : null;
-	}
-	return (
-		<Section
-			title="Your brushes"
-			id="pixel-browser.own-brushes"
-			action={
-				<IconButton
-					icon="plus"
-					size="sm"
-					label="Make a brush"
-					about={isAny ? "Of the pixels that are selected." : "Select some pixels first."}
-					disabled={!isAny}
-					onClick={makeBrush}
-				/>
-			}
-		>
-			{all.length > 0 ? (
-				tiles
-			) : (
-				<Hint>Select some pixels, then make a brush of them with the plus.</Hint>
-			)}
-		</Section>
-	);
-};
-
-const Brushes = ({ query, pixels }: { query: string; pixels: TPixels }) => {
+/** What a search finds among the tools, which have their own place on the rail. */
+const FoundTools = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const isInHand = useEditor((s) => s.tool === "pixels");
 	const toolId = usePixelOptions((s) => s.toolId);
-	const tool = toolOf(toolId);
+	const own = useOwnBrushes((s) => s.brushes).filter(({ name }) =>
+		matchesFilter(`${name} your own`, query),
+	);
 	return (
 		<>
-			{!query && tool && (
-				<div className={styles.about}>
-					<Hint>
-						{isInHand ? `${tool.name}: ${tool.hint}` : "Pick a brush to see what it does."}
-					</Hint>
-				</div>
-			)}
-
-			<OwnBrushes query={query} pixels={pixels} />
-
 			<Things<IPixelTool>
-				name="Brushes"
+				name="Tools"
 				query={query}
-				groups={BRUSHES}
+				groups={FOUND_TOOLS}
 				pictureOf={(tool) => pictureOfTool(tool, pixels)}
 				isPicked={({ id }) => isInHand && id === toolId}
 				onPick={({ id }) => pickTool(id)}
 			/>
+
+			{own.length > 0 && (
+				<Found name="Your brushes" count={own.length}>
+					<OwnBrushTiles brushes={own} />
+				</Found>
+			)}
 		</>
 	);
 };
@@ -604,15 +529,13 @@ const Palettes = ({ query, pixels }: { query: string; pixels: TPixels }) => (
 	/>
 );
 
-const TABS: { value: TBrowserTab; label: string; icon: "shapes" | "brush" | "grid" | "palette" }[] =
-	[
-		{ value: "brushes", label: "Brushes", icon: "brush" },
-		{ value: "textures", label: "Textures", icon: "grid" },
-		{ value: "palettes", label: "Palettes", icon: "palette" },
-		{ value: "blocks", label: "Blocks", icon: "shapes" },
-	];
+const TABS: { value: TBrowserTab; label: string; icon: "shapes" | "grid" | "palette" }[] = [
+	{ value: "blocks", label: "Blocks", icon: "shapes" },
+	{ value: "textures", label: "Textures", icon: "grid" },
+	{ value: "palettes", label: "Palettes", icon: "palette" },
+];
 
-const SHOWN = { blocks: Blocks, brushes: Brushes, textures: Textures, palettes: Palettes };
+const SHOWN = { blocks: Blocks, textures: Textures, palettes: Palettes };
 
 /** Everything a pixel picture is made with, by its picture: pick it here, use it on the canvas. */
 export const PixelBrowser = () => {
@@ -625,7 +548,7 @@ export const PixelBrowser = () => {
 		<aside className={styles.browser} aria-label="Browser" data-part="" style={{ width }}>
 			<header className={styles.head}>
 				<SearchField
-					label="Search blocks, brushes, textures and palettes"
+					label="Search blocks, textures, palettes and tools"
 					placeholder="Search everything"
 					value={query}
 					onChange={setQuery}
@@ -653,6 +576,8 @@ export const PixelBrowser = () => {
 			</div>
 
 			<div className={styles.body} key={words ? "found" : tab}>
+				{words && <FoundTools query={words} pixels={pixels} />}
+
 				{shown.map((value) => {
 					const Shown = SHOWN[value];
 					return <Shown key={value} query={words} pixels={pixels} />;

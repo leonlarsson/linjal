@@ -10,7 +10,6 @@ import { keepOnHotReload } from "#/lib/hot";
 import { editor } from "../store";
 import { notify } from "../toasts";
 
-import { usePixelBrowser } from "./browser";
 import { selectedMask } from "./mask";
 import { OWN_BRUSH_ID, pickTool, pixelOptions } from "./options";
 import { frameInHand, paintLayerFor, pictureInHand } from "./pictures";
@@ -93,9 +92,8 @@ export const makeBrush = () => {
 		return;
 	}
 	keep([brush, ...brushes]);
-	usePixelBrowser.getState().set({ tab: "brushes" });
 	takeBrush(brush);
-	notify("Brush made", "It's under Your brushes in the browser, for every document here.");
+	notify("Brush made", "It's in hand, and under Brushes among the tools, for every document here.");
 };
 
 export const removeBrush = (id: string) => {

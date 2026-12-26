@@ -21,6 +21,7 @@ import { pixelToolInfo } from "#/editor/tools/pixels";
 import { ColorWell, IconButton, PictureTile, Popover, type TIconName } from "../kit";
 import { RailFrame } from "../RailFrame";
 
+import { OwnBrushes } from "./OwnBrushes";
 import { Sample } from "./Sample";
 import { pictureOfTool } from "./samples";
 import { usePicture } from "./usePicture";
@@ -100,6 +101,7 @@ const ToolGroup = ({
 }) => {
 	const [isOpen, setIsOpen] = useState(false);
 	const { pixels } = usePicture();
+	const hasOwnInHand = group.id === "draw" && inHand === OWN_BRUSH_ID;
 	const tool = group.tools.find(({ id }) => id === inHand);
 	return (
 		<Popover
@@ -112,7 +114,7 @@ const ToolGroup = ({
 					icon={GROUP_ICONS[group.id]}
 					label={tool ? `${group.name}: ${tool.name}` : group.name}
 					tooltipSide="right"
-					isActive={tool !== undefined}
+					isActive={tool !== undefined || hasOwnInHand}
 					data-opens=""
 				/>
 			}
@@ -123,6 +125,7 @@ const ToolGroup = ({
 						<PictureTile
 							key={one.id}
 							name={one.name}
+							about={one.hint}
 							isPicked={one.id === inHand}
 							onPick={() => {
 								pickTool(one.id);
@@ -133,6 +136,8 @@ const ToolGroup = ({
 						</PictureTile>
 					))}
 			</div>
+
+			{isOpen && group.id === "draw" && <OwnBrushes onPick={() => setIsOpen(false)} />}
 		</Popover>
 	);
 };
@@ -213,7 +218,7 @@ export const PixelRail = () => {
 			<IconButton
 				icon="shapes"
 				label={isOpen ? "Close the browser" : "Open the browser"}
-				about="Blocks, brushes, textures and palettes, by their pictures."
+				about="Blocks, textures and palettes, by their pictures."
 				shortcut="K"
 				tooltipSide="right"
 				isActive={isOpen}
