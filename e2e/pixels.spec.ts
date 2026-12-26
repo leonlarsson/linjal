@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import type { TBlockLayer, TPlacedBlock } from "#/doc/pixels/schema";
 
-import { act, expect, openEditor, read, test } from "./editor";
+import { act, expect, openEditor, openTab, read, test } from "./editor";
 
 /** Pixel pictures in the editor: the switch, drawing on one, and what an export makes of it. */
 
@@ -376,6 +376,7 @@ test("a block of any version shows its settings", async ({ page }) => {
 	const browser = page.getByRole("complementary", { name: "Browser" });
 	await browser.getByLabel("Search blocks").fill("Thatched cottage");
 	await browser.getByRole("button", { name: "Thatched cottage", exact: true }).click();
+	await openTab(page, "Look");
 	await expect(page.getByText("Wall color")).toBeVisible();
 	expect(errors).toEqual([]);
 });
@@ -664,6 +665,7 @@ test("a picture is cropped to what's drawn, and the artboard and undo go with it
 	await page.mouse.click(700, 330);
 	const sizes = () => read(page, ({ doc }) => [doc.width, doc.height, doc.shapes[0].pixels?.width]);
 	const before = await sizes();
+	await openTab(page, "Size");
 	await page.getByRole("button", { name: "Resize…" }).click();
 	const dialog = page.getByRole("dialog", { name: "Picture size" });
 	await dialog.getByRole("button", { name: "What's drawn" }).click();
@@ -763,7 +765,9 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 		[300, 200],
 		[700, 500],
 	]);
-	await page.getByRole("button", { name: /^Layer\s*Layer 1$/ }).click();
+	// The row says that's where paint goes, and its settings are a tab beside the brush's.
+	await expect(page.locator("[data-layer-row]").getByText("Drawing here")).toBeVisible();
+	await openTab(page, "Layer");
 	const layers = () =>
 		read(page, (s) => (s.doc.shapes[0].pixels?.layers ?? []).map(({ name }) => name));
 	const painted = () =>
@@ -843,6 +847,7 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 				((layer.blocks ?? []) as TPlacedBlock[]).map(({ sets }) => sets.grass),
 			),
 		);
+	await openTab(page, "Look");
 	await page.getByRole("button", { name: /^Grass: / }).click();
 	await page.getByRole("button", { name: "bloom", exact: true }).click();
 	expect(await grass()).toEqual(["bloom"]);

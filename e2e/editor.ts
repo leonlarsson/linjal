@@ -141,9 +141,27 @@ export const onCanvas = async (page: Page, point: [number, number]) => {
 	};
 };
 
-/** Opens a tab of the properties panel: Shape (Document when nothing is selected), Style, Motion or Effects. */
-export const openTab = (page: Page, name: "Shape" | "Document" | "Style" | "Motion" | "Effects") =>
-	page.locator("aside").getByRole("tab", { name }).click();
+type TPanelTab =
+	| "Shape"
+	| "Group"
+	| "Style"
+	| "Motion"
+	| "Effects"
+	| "Artboard"
+	| "Background"
+	| "New shapes"
+	| "Size"
+	| "Light"
+	| "Color"
+	| "Layer"
+	| "Block"
+	| "Look";
+
+/** A tab of the properties panel, whoever's it is ("Prism: Style"). */
+export const panelTab = (page: Page, name: TPanelTab) =>
+	page.locator("aside").getByRole("tab", { name: new RegExp(`: ${name}$`) });
+
+export const openTab = (page: Page, name: TPanelTab) => panelTab(page, name).click();
 
 /** Types into the properties panel's search, which is behind a button until it's used. */
 export const searchSettings = async (page: Page, text: string) => {

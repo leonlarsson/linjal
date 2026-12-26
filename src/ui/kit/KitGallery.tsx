@@ -48,6 +48,7 @@ import {
 import { MenuBar, MenuBarMenu } from "./MenuBar";
 import { PictureTile } from "./PictureTile";
 import { Popover } from "./Popover";
+import { RailTabs } from "./RailTabs";
 import { Section } from "./Section";
 import { TabPanel, Tabs } from "./Tabs";
 import { Toaster } from "./Toaster";
@@ -1074,6 +1075,46 @@ const IconsBlock = () => {
  * Every part of the kit on one page, each with working state, to check a change to the kit
  * at a glance. Shown at /kit while developing.
  */
+const RailTabsBlock = () => {
+	const [tab, setTab] = useState("size");
+	return (
+		<Block title="RailTabs: a tab for each thing in groups of whose it is">
+			<div style={{ width: 320, height: 200 }}>
+				<RailTabs
+					label="Sample settings"
+					value={tab}
+					onChange={setTab}
+					groups={[
+						{
+							id: "whole",
+							name: "Picture",
+							tabs: [
+								{ value: "size", label: "Size", icon: "artboard", about: "How large it is" },
+								{ value: "light", label: "Light", icon: "sun", about: "What lights it" },
+							],
+						},
+						{
+							id: "selection",
+							name: "Church",
+							tabs: [
+								{ value: "look", label: "Look", icon: "sliders", mark: "Changed" },
+								{
+									value: "lamp",
+									label: "Own light",
+									icon: "lamp",
+									disabledReason: "It gives no light",
+								},
+							],
+						},
+					]}
+				>
+					<Hint>{`The ${tab} tab is open.`}</Hint>
+				</RailTabs>
+			</div>
+		</Block>
+	);
+};
+
 export const KitGallery = () => {
 	return (
 		<TooltipProvider>
@@ -1085,6 +1126,8 @@ export const KitGallery = () => {
 				<MenusBlock />
 
 				<OverlaysBlock />
+
+				<RailTabsBlock />
 
 				<InspectorBlock />
 

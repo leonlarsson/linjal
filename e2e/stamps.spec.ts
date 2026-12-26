@@ -144,7 +144,7 @@ test("stamps take the stroke's place, and a shape is picked on the canvas", asyn
 test("the brush paints with a shape", async ({ page }) => {
 	await setUp(page);
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
-	await openTab(page, "Style");
+	await openTab(page, "New shapes");
 	const panel = page.locator("aside");
 	await expect(panel.getByText("New shapes", { exact: true })).toBeVisible();
 	await panel.getByRole("switch", { name: "Stamps" }).click();

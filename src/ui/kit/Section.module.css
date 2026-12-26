@@ -191,3 +191,11 @@
 .more[data-searching] .moreTrigger {
 	display: none;
 }
+
+/* All its tab has: no header over it, so room above as there is below. */
+.wholeTab {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px;
+}

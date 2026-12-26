@@ -1,0 +1,121 @@
+.root {
+	display: flex;
+	min-width: 0;
+	min-height: 0;
+	height: 100%;
+}
+
+.root[data-orientation="horizontal"] {
+	flex-direction: column;
+}
+
+.rail {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 2px;
+	background: var(--panel-header);
+	scrollbar-width: none;
+}
+
+.root[data-orientation="vertical"] > .rail {
+	flex-direction: column;
+	width: 36px;
+	padding: 4px 0;
+	border-right: 1px solid var(--border);
+	overflow-y: auto;
+}
+
+.root[data-orientation="horizontal"] > .rail {
+	padding: 4px 6px;
+	border-bottom: 1px solid var(--border);
+	overflow-x: auto;
+}
+
+.divider {
+	flex: none;
+	background: var(--border-strong);
+}
+
+.root[data-orientation="vertical"] .divider {
+	width: 18px;
+	height: 1px;
+	margin: 4px 0;
+}
+
+.root[data-orientation="horizontal"] .divider {
+	width: 1px;
+	height: 18px;
+	margin: 0 4px;
+}
+
+.tab {
+	all: unset;
+	box-sizing: border-box;
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: var(--radius-sm);
+	color: var(--text-muted);
+	cursor: pointer;
+}
+
+/* On a phone, room for a finger. */
+.root[data-roomy] .tab {
+	width: 36px;
+	height: 32px;
+}
+
+/* A low panel: the tabs come closer before the strip has to scroll. */
+.root[data-orientation="vertical"] .tab {
+	flex: 0 1 28px;
+	min-height: 23px;
+}
+
+.tab:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+	color: var(--text);
+}
+
+.tab[data-active] {
+	background: var(--control-on);
+	color: var(--text);
+}
+
+.rail[data-none-open] .tab[data-active]:not(:hover) {
+	background: none;
+	color: var(--text-muted);
+}
+
+.tab[data-disabled] {
+	background: none;
+	color: var(--text-faint);
+	cursor: default;
+}
+
+.tab:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -2px;
+}
+
+/* Something in the tab is set. */
+.mark {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 4px;
+	height: 4px;
+	border-radius: var(--radius-pill);
+	background: currentColor;
+}
+
+.content {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+}

@@ -152,11 +152,11 @@ const StartChapter = () => (
 				</li>
 
 				<li>
-					The layers (every shape, topmost first) and the inspector are on the right. With nothing
-					selected, the inspector shows the document and the brush. With a shape selected, it shows
-					that shape in four tabs: <b>Shape</b> (where it is), <b>Style</b> (how it's drawn),{" "}
-					<b>Motion</b> (what it rides) and <b>Effects</b>. A dot marks a tab with something set.
-					Click the name at the top to rename what's selected.
+					The layers (every shape, topmost first) and the inspector are on the right. The icons down
+					the inspector's side are its tabs: the document's on top, then the brush's, then those of
+					what's selected: <b>Shape</b> (where it is), <b>Style</b> (how it's drawn), <b>Motion</b>{" "}
+					(what it rides) and <b>Effects</b>. The top row says whose settings you see. A dot marks a
+					tab with something set. Click the name to rename what's selected.
 				</li>
 
 				<li>The timeline is at the bottom. The status bar below it describes the active tool.</li>
@@ -676,9 +676,9 @@ const AnimateChapter = () => (
 			</ol>
 
 			<p>
-				The background takes keyframes too. With nothing selected, the Document tab's background
-				color, pattern color, cell size and line width each have a diamond, and the timeline lists
-				them under <b>Document</b>.
+				The background takes keyframes too. In the document's Background tab, the background color,
+				pattern color, cell size and line width each have a diamond, and the timeline lists them
+				under <b>Document</b>.
 			</p>
 
 			<p>

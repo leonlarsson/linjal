@@ -182,7 +182,7 @@ export interface IPreferences {
 }
 
 /** The panels' sizes before anyone drags them, and what a double-click on an edge goes back to. */
-export const PANEL_SIZES = { sidePanelWidth: 320, layersHeight: 300, timelineHeight: 200 };
+export const PANEL_SIZES = { sidePanelWidth: 356, layersHeight: 300, timelineHeight: 200 };
 
 /** Every preference as it is before anyone changes it. */
 export const DEFAULT_PREFERENCES: IPreferences = {
@@ -352,6 +352,9 @@ export interface IEditorState {
 	/** What the inspector's search holds: the settings shown are those it finds, from every tab. */
 	inspectorQuery: string;
 	setInspectorQuery: (inspectorQuery: string) => void;
+	/** The document's own settings were asked for: the inspector opens them, whatever is in hand. */
+	asksDocumentSettings: boolean;
+	setAsksDocumentSettings: (asksDocumentSettings: boolean) => void;
 
 	commit: (recipe: (doc: Draft<TDoc>) => void, options?: ICommitOptions) => void;
 	/** Ends a run of coalesced commits, so the next one starts a new undo step. */
@@ -508,6 +511,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		unfoldedGroupIds: [],
 		enteredGroupId: null,
 		inspectorQuery: "",
+		asksDocumentSettings: false,
 		docOnFile: null,
 		isKeptInBrowser: true,
 		fileName: null,
@@ -640,6 +644,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 
 		enterGroup: (enteredGroupId) => set({ enteredGroupId }),
 		setInspectorQuery: (inspectorQuery) => set({ inspectorQuery }),
+		setAsksDocumentSettings: (asksDocumentSettings) => set({ asksDocumentSettings }),
 		soloIds: null,
 		setSolo: (soloIds) => set({ soloIds }),
 		pickedStop: 0,

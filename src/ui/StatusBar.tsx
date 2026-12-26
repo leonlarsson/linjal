@@ -1,16 +1,21 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
+import { wholeGroupOf } from "#/doc/groups";
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
 import { usePixelOptions } from "#/editor/pixels/options";
-import { editedShape, useEditor } from "#/editor/store";
+import { layerInHand } from "#/editor/pixels/pictures";
+import { editedShape, selectedShapes, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
 import { pixelToolInfo } from "#/editor/tools/pixels";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
 import { Button, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
+import { nameOfBlocks, useBlocksShown } from "./pixels/BlockPanel";
 import { PixelReadout } from "./pixels/PixelReadout";
+import { useBlocks } from "./pixels/useBlocks";
+import { usePicture } from "./pixels/usePicture";
 
 import styles from "./StatusBar.module.css";
 
@@ -42,11 +47,46 @@ const SelectionSummary = () => {
 		);
 	}
 	const count = selection.shapeIds.length;
+	const whole = count > 0 ? wholeGroupOf(doc, selectedShapes({ doc, selection })) : undefined;
+	// One thing goes by its name, the one the inspector and the layers have for it.
+	const only =
+		whole?.name ??
+		(count === 1 ? doc.shapes.find(({ id }) => id === selection.shapeIds[0])?.name : undefined);
 	return (
 		<span className={styles.item}>
 			<span className={styles.mode}>Object</span>
 
-			{count === 0 ? `${doc.shapes.length} shapes` : `${count} of ${doc.shapes.length} selected`}
+			<span className={styles.name}>
+				{only ??
+					(count === 0
+						? `${doc.shapes.length} shapes`
+						: `${count} of ${doc.shapes.length} selected`)}
+			</span>
+		</span>
+	);
+};
+
+/** In a pixel picture: the layer drawn on with a tool in hand, else the block or layer selected. */
+const PixelSummary = () => {
+	const isDrawing = useEditor((s) => s.tool === "pixels");
+	const layerId = usePixelOptions((s) => s.layerId);
+	const { shape, pixels } = usePicture();
+	const shown = useBlocksShown();
+	const kit = useBlocks();
+	const layer = shape && layerInHand(pixels, layerId);
+	const layerName = layer?.name || "Layer";
+	const [mode, name] = shown
+		? [shown.arePicked ? "Selected" : "Placing", nameOfBlocks(shown.looks, kit)]
+		: isDrawing
+			? ["Drawing on", layer ? layerName : "New picture"]
+			: layer && layerId !== null
+				? ["Selected", layerName]
+				: ["Selected", "Nothing"];
+	return (
+		<span className={styles.item}>
+			<span className={styles.mode}>{mode}</span>
+
+			<span className={styles.name}>{name}</span>
 		</span>
 	);
 };
@@ -93,6 +133,7 @@ const SYMMETRY_HINT = `Symmetry repeats what you draw · ${formatForDisplay(SYMM
 
 /** The line along the bottom: what the tool does, what's selected, the artboard and the zoom. */
 export const StatusBar = () => {
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const tool = useEditor((s) => s.tool);
 	const status = useEditor((s) => s.status);
 	const isOverTimeline = useEditor((s) => s.isOverTimeline);
@@ -102,7 +143,7 @@ export const StatusBar = () => {
 	const height = useEditor((s) => s.doc.height);
 	return (
 		<footer className={styles.bar} data-part="">
-			<SelectionSummary />
+			{isInPixels ? <PixelSummary /> : <SelectionSummary />}
 
 			<span className={styles.hint}>
 				{status ??
@@ -113,10 +154,7 @@ export const StatusBar = () => {
 
 			{tool === "pixels" && <PixelReadout />}
 
-			<Tooltip
-				label="Artboard size"
-				about="Click to change it in the Document tab, which shows when nothing is selected."
-			>
+			<Tooltip label="Artboard size" about="Click to change it.">
 				<Button variant="ghost" size="sm" onClick={showDocumentSettings}>
 					<span className={styles.size}>
 						<span className={styles.sizeLabel}>Artboard</span>
