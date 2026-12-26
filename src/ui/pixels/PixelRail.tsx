@@ -5,7 +5,7 @@ import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
-import { PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
+import { LIGHTS_ID, PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
@@ -144,7 +144,7 @@ const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	);
 };
 
-const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 8;
+const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 9;
 
 /** The pixel tools, where the vector ones are. */
 export const PixelRail = () => {
@@ -186,6 +186,16 @@ export const PixelRail = () => {
 			))}
 
 			<div className={styles.divider} data-rail-divider="" />
+
+			<IconButton
+				icon="lamp"
+				label="Lights"
+				about="The sun and lamps in the picture, moved on the canvas."
+				shortcut="Y"
+				tooltipSide="right"
+				isActive={inHand === LIGHTS_ID}
+				onClick={() => pick(LIGHTS_ID)}
+			/>
 
 			<IconButton
 				icon="eyedropper"

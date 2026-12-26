@@ -431,3 +431,30 @@ test("a picture is cropped to what's drawn, and the artboard and undo go with it
 	await page.keyboard.press("Control+z");
 	expect(await sizes()).toEqual(before);
 });
+
+test("a lamp is put in the picture, dragged and taken away, each as one step", async ({ page }) => {
+	await openPixels(page);
+	await page.mouse.move(640, 300);
+	await page.mouse.down();
+	await page.mouse.move(700, 330, { steps: 3 });
+	await page.mouse.up();
+	const lamps = () =>
+		read(page, ({ doc }) =>
+			doc.shapes[0].pixels?.lights.filter(({ kind }) => kind === "lamp").map(({ x, y }) => [x, y]),
+		);
+	await page.keyboard.press("y");
+	await page.mouse.click(720, 340);
+	const [first] = (await lamps()) ?? [];
+	expect(first).toBeDefined();
+	await page.mouse.move(720, 340);
+	await page.mouse.down();
+	await page.mouse.move(760, 380, { steps: 4 });
+	await page.mouse.up();
+	const [moved] = (await lamps()) ?? [];
+	expect(moved[0]).toBeGreaterThan(first[0]);
+	expect(moved[1]).toBeGreaterThan(first[1]);
+	await page.keyboard.press("Control+z");
+	expect(await lamps()).toEqual([first]);
+	await page.keyboard.press("Delete");
+	expect(await lamps()).toEqual([]);
+});

@@ -68,6 +68,7 @@ import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
 import { duplicateBlocks, removeBlocks } from "./pixels/blocks";
+import { removePickedLight } from "./pixels/lights";
 import { pixelOptions } from "./pixels/options";
 import { enterPixels } from "./pixels/pictures";
 import {
@@ -256,7 +257,7 @@ export const toggleEditing = () => {
 
 export const deleteSelection = () => {
 	const state = editor();
-	if (state.isInPixels && (removePixels() || removeBlocks())) {
+	if (state.isInPixels && (removePickedLight() || removePixels() || removeBlocks())) {
 		return;
 	}
 	const { selection } = state;

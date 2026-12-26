@@ -2,7 +2,13 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
-import { PLACE_ID, pixelToolOf, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
+import {
+	LIGHTS_ID,
+	PLACE_ID,
+	pixelToolOf,
+	SELECT_ID,
+	usePixelOptions,
+} from "#/editor/pixels/options";
 import { editedShape, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
@@ -95,6 +101,8 @@ const PLACE_HINT =
 	"Click: place · Drag: a row, level with Shift · X: flip · [ ]: size · Escape: pick and move blocks";
 const SELECT_HINT =
 	"Drag: select, or move what's selected · Shift: add · Alt: take away · Ctrl+Alt+drag: copy · Arrow keys: a pixel at a time";
+const LIGHTS_HINT =
+	"Click: put a lamp · Drag: move a light, or how far it reaches · Delete: remove · Arrow keys: a pixel at a time";
 const PIXEL_HINT =
 	"Shift: straight line · Alt+click: take a color · Alt+right-drag: size and hardness";
 
@@ -109,7 +117,9 @@ export const StatusBar = () => {
 			? PLACE_HINT
 			: s.toolId === SELECT_ID
 				? SELECT_HINT
-				: `${pixelToolOf(s)?.hint ?? "Click: take a color"} · ${PIXEL_HINT}`,
+				: s.toolId === LIGHTS_ID
+					? LIGHTS_HINT
+					: `${pixelToolOf(s)?.hint ?? "Click: take a color"} · ${PIXEL_HINT}`,
 	);
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);

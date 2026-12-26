@@ -49,7 +49,9 @@ import { openDocFromFile, saveDocAs, saveDocToFile } from "./persistence";
 import { flipBlocks, nudgeBlocks } from "./pixels/blocks";
 import { usePixelBrowser } from "./pixels/browser";
 import { addFrame, stepPixelFrame } from "./pixels/frames";
+import { nudgeLight } from "./pixels/lights";
 import {
+	LIGHTS_ID,
 	PICK_ID,
 	PIXEL_KEYS,
 	pickTool,
@@ -76,7 +78,7 @@ import {
 } from "./view";
 
 const step = (dx: number, dy: number) => () => {
-	if (editor().isInPixels && (nudgePixels(dx, dy) || nudgeBlocks(dx, dy))) {
+	if (editor().isInPixels && (nudgeLight(dx, dy) || nudgePixels(dx, dy) || nudgeBlocks(dx, dy))) {
 		return;
 	}
 	const { preferences } = editor();
@@ -142,6 +144,7 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 			},
 		},
 	],
+	["Y", { name: "Lights tool", callback: pickPixelTool(LIGHTS_ID) }],
 	["I", { name: "Eyedropper tool", callback: pickPixelTool(PICK_ID) }],
 	["Alt+N", { name: "Duplicate frame", callback: () => addFrame() }],
 	["Alt+B", { name: "Add empty frame", callback: () => addFrame(true) }],

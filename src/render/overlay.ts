@@ -32,6 +32,7 @@ import { applyMatrix, clamp, isEmptyBounds, multiply, TAU, type TVec } from "#/l
 
 import { pixelCanvasOf } from "./drawCanvas";
 import { drawPixelGrid } from "./pixelGrid";
+import { drawPixelLights } from "./pixelLights";
 import { canvasTokens } from "./tokens";
 
 /**
@@ -1074,5 +1075,6 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 		drawArtboardFrame(ctx, state);
 	}
 	drawPixelGrid(ctx, state);
+	drawPixelLights(ctx, state);
 	drawToolOverlay(ctx, state, overlay);
 };

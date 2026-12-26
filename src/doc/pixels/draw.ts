@@ -44,13 +44,19 @@ export interface ILighting {
 	daylight: number;
 }
 
+/** Below this much daylight it gets darker faster, by this many shades more at none. */
+const EVENING = 0.6;
+const NIGHT = 1.9;
+
 /** How light a pixel comes out: its own shade, and what each light adds by which way it faces. */
 const lightingOf = ({ lights, daylight }: ILighting) => {
 	const shining = lights.filter(({ isHidden }) => !isHidden);
 	const suns = shining.filter(({ kind }) => kind === "sun");
 	const lamps = shining.filter(({ kind }) => kind === "lamp");
+	// A shade or so darker into the evening, and three at night, which is what lamps stand out from.
+	const allRound = daylight * 1.5 - 1.25 - Math.max(1 - daylight / EVENING, 0) * NIGHT;
 	return (x: number, y: number, shade: number, nx: number, ny: number) => {
-		let value = shade - 1.25 + daylight * 1.5;
+		let value = shade + allRound;
 		for (const sun of suns) {
 			const dx = sun.x - x;
 			const dy = sun.y - y;

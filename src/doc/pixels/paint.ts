@@ -406,3 +406,15 @@ export const unpackedPaint = (
 	}
 	return paint;
 };
+
+/** Whether any of a kept paint is exactly the color it was painted in, whatever the light. */
+export const hasFixed = (boxes: readonly TPaintBox[]) =>
+	boxes.some(({ looks }) => looks.some((look) => look[4]));
+
+/** A kept paint that the light changes all of. By daylight, plain colors look as they did. */
+export const litPaint = (boxes: readonly TPaintBox[]): TPaintBox[] =>
+	boxes.map((box) =>
+		hasFixed([box])
+			? { ...box, looks: box.looks.map((look) => (look[4] ? look.slice(0, 4) : look)) }
+			: box,
+	);

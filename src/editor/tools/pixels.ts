@@ -10,7 +10,16 @@ import {
 	hideBlock,
 	showBlockAt,
 } from "../pixels/blocks";
-import { PLACE_ID, pixelOptions, pixelToolOf, SELECT_ID, setTip, tipOf } from "../pixels/options";
+import { beginLight, dropLight, endLight, goOnLight, gripUnder } from "../pixels/lights";
+import {
+	LIGHTS_ID,
+	PLACE_ID,
+	pixelOptions,
+	pixelToolOf,
+	SELECT_ID,
+	setTip,
+	tipOf,
+} from "../pixels/options";
 import { sidesRound, type TSide } from "../pixels/outline";
 import { newPicture, pictureInHand } from "../pixels/pictures";
 import { pointAtPixel } from "../pixels/pointer";
@@ -140,6 +149,7 @@ const endResizing = () => {
 let isPicking = false;
 
 const isPlacing = () => pixelOptions().toolId === PLACE_ID;
+const isLighting = () => pixelOptions().toolId === LIGHTS_ID;
 const isSelecting = () => pixelOptions().toolId === SELECT_ID;
 
 /** Every pixel tool as one tool of the editor's: which of them it is, the pixel options say. */
@@ -151,6 +161,10 @@ export const pixelsTool: ITool = {
 	cursor: "crosshair",
 	takesMenuPress: isResizePress,
 	onDown: (pointer) => {
+		if (isLighting()) {
+			beginLight(pointer.doc, pointer.screen);
+			return;
+		}
 		if (isSelecting()) {
 			beginSelecting(pointer.doc, pointer);
 			return;
@@ -174,6 +188,18 @@ export const pixelsTool: ITool = {
 		pointAtPixel(resizing ? null : pointer.doc);
 		if (resizing) {
 			goOnResizing(pointer);
+			return;
+		}
+		if (isLighting()) {
+			const shape = pictureInHand(editor());
+			if (isDown) {
+				goOnLight(pointer.doc);
+			}
+			setOverlay({
+				hover: null,
+				brush: null,
+				cursor: isDown ? undefined : shape && gripUnder(shape, pointer.screen) ? "move" : null,
+			});
 			return;
 		}
 		if (isSelecting()) {
@@ -209,6 +235,10 @@ export const pixelsTool: ITool = {
 			setOverlay({ brush: brushAt(pointer.doc) });
 			return;
 		}
+		if (isLighting()) {
+			endLight();
+			return;
+		}
 		if (isSelecting()) {
 			endSelecting();
 			return;
@@ -231,6 +261,9 @@ export const pixelsTool: ITool = {
 			endResizing();
 			return true;
 		}
+		if (isLighting()) {
+			return dropLight();
+		}
 		if (isSelecting()) {
 			return dropSelecting();
 		}
@@ -246,6 +279,7 @@ export const pixelsTool: ITool = {
 	onLeave: () => {
 		pointAtPixel(null);
 		endSelecting();
+		endLight();
 		dropStroke();
 		dropPlacing();
 		resizing = null;

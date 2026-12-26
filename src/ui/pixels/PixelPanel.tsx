@@ -12,7 +12,7 @@ import {
 	tableOf,
 } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
-import { pickColor, usePixelOptions } from "#/editor/pixels/options";
+import { LIGHTS_ID, pickColor, usePixelOptions } from "#/editor/pixels/options";
 import {
 	addLayer,
 	changePixels,
@@ -35,12 +35,12 @@ import {
 	PictureTile,
 	Section,
 	SelectField,
-	SliderField,
 	useArrows,
 } from "../kit";
 
 import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { nameOfMaterial } from "./colorNames";
+import { Lights } from "./Lights";
 import { Sample } from "./Sample";
 import { pictureOfPalette, pictureOfTexture } from "./samples";
 import { usePicture } from "./usePicture";
@@ -172,97 +172,6 @@ const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const percent = (share: number) => Math.round(share * 100);
-
-const Light = ({ shape }: { shape: TPixelShape }) => {
-	const { pixels } = shape;
-	const sun = pixels.lights.find(({ kind }) => kind === "sun");
-	const setSun = (recipe: (light: TPixels["lights"][number]) => void, name: string) =>
-		changePixels(
-			shape.id,
-			({ lights }) => {
-				const light = lights.find(({ id }) => id === sun?.id);
-				if (light) {
-					recipe(light);
-				}
-			},
-			name,
-		);
-	return (
-		<>
-			<SliderField
-				label="Daylight"
-				value={percent(pixels.daylight)}
-				min={0}
-				max={100}
-				step={1}
-				suffix="%"
-				hint="How light it is all round: night at 0, noon at 100."
-				onChange={(value) =>
-					changePixels(
-						shape.id,
-						(draft) => {
-							draft.daylight = value / 100;
-						},
-						"daylight",
-					)
-				}
-			/>
-
-			{sun && (
-				<>
-					<SliderField
-						label="Sun across"
-						value={percent(sun.x / pixels.width)}
-						min={-50}
-						max={150}
-						step={1}
-						suffix="%"
-						hint="Where the sun stands, from the picture's left side to its right."
-						onChange={(value) =>
-							setSun((light) => {
-								light.x = Math.round((value / 100) * pixels.width);
-							}, "sun-x")
-						}
-					/>
-
-					<SliderField
-						label="Sun height"
-						value={percent(1 - sun.y / pixels.height)}
-						min={-50}
-						max={150}
-						step={1}
-						suffix="%"
-						hint="How high the sun stands, from the picture's bottom to its top."
-						onChange={(value) =>
-							setSun((light) => {
-								light.y = Math.round((1 - value / 100) * pixels.height);
-							}, "sun-y")
-						}
-					/>
-
-					<SliderField
-						label="Sunlight"
-						value={percent(sun.strength)}
-						min={0}
-						max={400}
-						sliderMax={200}
-						step={1}
-						suffix="%"
-						onChange={(value) =>
-							setSun((light) => {
-								light.strength = value / 100;
-							}, "sun-strength")
-						}
-					/>
-				</>
-			)}
-
-			<Hint>Changes textures, and colors painted with Takes light on.</Hint>
-		</>
-	);
-};
-
 const canBeInHand = (layer: TPixelLayer) => isPaintLayer(layer) || isBlockLayer(layer);
 
 const Layers = ({ shape }: { shape: TPixelShape }) => {
@@ -366,9 +275,23 @@ export const PixelPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions((s) => s.texture);
 	const blocks = useBlocksShown();
+	const isPixelTool = useEditor((s) => s.tool === "pixels");
+	const areLightsInHand = usePixelOptions((s) => s.toolId === LIGHTS_ID) && isPixelTool;
 	const palette = paletteOf(pixels);
 	const isLocked = useEditor((s) =>
 		s.doc.shapes.some(({ id, isLocked: is }) => id === shape?.id && is),
+	);
+	// Right under the line at the top, and open, while they're worked on the canvas.
+	const lights = (
+		<Section
+			key={areLightsInHand ? "in hand" : "beside"}
+			title="Light"
+			id={areLightsInHand ? "pixels.lightInHand" : "pixels.light"}
+			keywords="sun lamp daylight night"
+			defaultOpen={areLightsInHand}
+		>
+			{shape && !isLocked ? <Lights shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
+		</Section>
 	);
 	return (
 		<>
@@ -380,7 +303,9 @@ export const PixelPanel = () => {
 				)}
 			</div>
 
-			{blocks ? (
+			{areLightsInHand && lights}
+
+			{blocks && !areLightsInHand ? (
 				<BlockPanel />
 			) : (
 				<>
@@ -403,9 +328,7 @@ export const PixelPanel = () => {
 				</>
 			)}
 
-			<Section title="Light" id="pixels.light" keywords="sun daylight night" defaultOpen={false}>
-				{shape && !isLocked ? <Light shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
-			</Section>
+			{!areLightsInHand && lights}
 
 			<Section
 				title="Picture layers"

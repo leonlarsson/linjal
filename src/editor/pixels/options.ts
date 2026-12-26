@@ -27,6 +27,9 @@ export const PLACE_ID = "place";
 /** And selecting pixels. */
 export const SELECT_ID = "select";
 
+/** The tool that puts lights in a picture and moves them, beside the pixel tools. */
+export const LIGHTS_ID = "lights";
+
 /** How pixels are selected: by a box or an ellipse, by a line drawn round them, or by their color. */
 export type TSelectKind = "box" | "ellipse" | "lasso" | "color";
 
@@ -69,7 +72,7 @@ export interface IPenChange {
 export interface IPixelOptions extends TKeptOptions {
 	/** Whether this browser shows the pixel tools: once their own address was opened in it. */
 	isOffered: boolean;
-	/** One of the pixel tools, `PICK_ID`, `PLACE_ID` or `SELECT_ID`. */
+	/** One of the pixel tools, `PICK_ID`, `PLACE_ID`, `SELECT_ID` or `LIGHTS_ID`. */
 	toolId: string;
 	/** What a click with the eyedropper goes back to. */
 	toolBeforePick: string;
@@ -100,6 +103,8 @@ export interface IPixelOptions extends TKeptOptions {
 	penChanges: IPenChange[];
 	/** The blocks picked in the picture in hand. */
 	pickedBlockIds: string[];
+	/** The light picked in it. */
+	pickedLightId: string | null;
 	set: (options: Partial<IPixelOptions>) => void;
 }
 
@@ -134,6 +139,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 			{ id: "hardness", by: "pressure", changes: "hardness", enabled: false, least: 0 },
 		],
 		pickedBlockIds: [],
+		pickedLightId: null,
 		set: (options) => set(options),
 	})),
 );
@@ -154,12 +160,15 @@ export const offerPixels = () => {
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>
 	toolOf(toolId);
 
+const NAMES: Record<string, string> = {
+	[PLACE_ID]: "Place block",
+	[SELECT_ID]: "Select pixels",
+	[LIGHTS_ID]: "Lights",
+	[PICK_ID]: "Eyedropper",
+};
+
 export const nameOfPixelTool = ({ toolId }: Pick<IPixelOptions, "toolId">) =>
-	toolId === PLACE_ID
-		? "Place block"
-		: toolId === SELECT_ID
-			? "Select pixels"
-			: (toolOf(toolId)?.name ?? "Eyedropper");
+	toolOf(toolId)?.name ?? NAMES[toolId] ?? "Eyedropper";
 
 /** What a tool touches the picture with. */
 export const tipOf = (
