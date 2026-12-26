@@ -11,6 +11,7 @@ import type { IPixelTool, TToolGroup } from "./tool";
 
 export { type IBrushTip, type ICanvas, type IToolOptions, newCanvas } from "./canvas";
 export { OWN_BRUSH_ID } from "./draw";
+export { amountIn, isOnIn, type TToolSets, type TToolSetting } from "./ownSettings";
 export { alongLine, isInked, type TSpot, visitTip } from "./places";
 export { drawOnce, strokeWith, type TPenTip } from "./stroke";
 export type { IPixelTool, TToolGroup } from "./tool";

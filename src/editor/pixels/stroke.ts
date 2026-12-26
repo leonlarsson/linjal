@@ -193,6 +193,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		size: tip.size,
 		tipShape: tip.shape,
 		hardness: tip.hardness,
+		sets: options.toolSets[tool.id] ?? {},
 		seed: Math.floor(Math.random() * 0x7fffffff),
 	};
 	const before = isOnThings ? seenUnder(pixels, layer, frameId) : shown;
@@ -367,7 +368,7 @@ export const endStroke = () => {
 					spot,
 					size: options.size,
 					frameId: frameInHand(shape.pixels),
-					tool: tool.name,
+					tool,
 				}),
 			);
 		}

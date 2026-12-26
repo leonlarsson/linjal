@@ -1,7 +1,7 @@
 import { drawPixels, type IDrawnPixels, NOTHING, newDrawnPixels } from "#/doc/pixels/draw";
 import type { IPixelBox } from "#/doc/pixels/paint";
 import { isBlockLayer, isPaintLayer, type TPixelLayer, type TPixels } from "#/doc/pixels/schema";
-import type { TSpot } from "#/doc/pixels/tools";
+import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 
 import { layerInHand } from "./pictures";
 
@@ -98,16 +98,19 @@ export const seenUnder = (pixels: TPixels, layer: TPixelLayer, frameId: string):
 export const whyNothingAt = (
 	pixels: TPixels,
 	layer: TPixelLayer,
-	{ spot, size, frameId, tool }: { spot: TSpot; size: number; frameId: string; tool: string },
-): [string, string] => {
+	{ spot, size, frameId, tool }: { spot: TSpot; size: number; frameId: string; tool: IPixelTool },
+): readonly [string, string] => {
+	if (tool.foundNothing) {
+		return tool.foundNothing;
+	}
 	const seen = layerSeenIn(pixels, { spot, size, frameId });
 	if (seen && isBlockLayer(seen)) {
-		return tool === "Eraser"
+		return tool.id === "eraser"
 			? [
 					"Nothing painted there",
 					"That's a block. Pick it with the Select tool to move or delete it.",
 				]
-			: [`${tool} changed nothing there`, "Try it somewhere else on the block."];
+			: [`${tool.name} changed nothing there`, "Try it somewhere else on the block."];
 	}
 	return seen && seen.id !== layer.id
 		? [
@@ -115,7 +118,7 @@ export const whyNothingAt = (
 				`What you see is on ${seen.name || "another layer"}. Pick that one in Layers.`,
 			]
 		: [
-				`Nothing there for ${tool} to work on`,
+				`Nothing there for ${tool.name} to work on`,
 				"It works on what's drawn. Stroke over something, like a roof or a tree.",
 			];
 };

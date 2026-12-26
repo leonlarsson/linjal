@@ -39,6 +39,7 @@ import {
 } from "../kit";
 import { useNarrowLayout } from "../useMediaQuery";
 
+import { ToolSettings } from "./ToolSettings";
 import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
@@ -261,6 +262,8 @@ export const PixelOptions = () => {
 					onChange={(next) => set({ isFilled: next })}
 				/>
 			)}
+
+			{tool?.settings && <ToolSettings key={tool.id} tool={tool} />}
 
 			{isInkTaken && (
 				<LabeledSwitch

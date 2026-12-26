@@ -170,3 +170,8 @@
 	flex: 1;
 	min-width: 0;
 }
+
+/* Holds a number of a tool, so its tooltip has something to stand by. */
+.toolSetting {
+	display: flex;
+}

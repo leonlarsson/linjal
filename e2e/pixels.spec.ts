@@ -350,6 +350,33 @@ test("a block in hand changes size where it's shown, and paint over a 3D one say
 	await expect(page.getByText("Painting over a 3D block")).toBeVisible();
 });
 
+test("a brush has settings of its own, which can be put back", async ({ page }) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Grass");
+	await browser.getByRole("button", { name: "Grass", exact: true }).first().click();
+	const height = page.getByRole("textbox", { name: "Height", exact: true });
+	const reset = page.getByRole("button", { name: "Reset Grass's settings" });
+	await expect(height).toHaveValue("100");
+	await expect(reset).toBeDisabled();
+	await height.fill("250");
+	await height.press("Enter");
+	await expect(reset).toBeEnabled();
+	await reset.click();
+	await expect(height).toHaveValue("100");
+});
+
+test("a block of any version shows its settings", async ({ page }) => {
+	const errors: string[] = [];
+	page.on("pageerror", ({ message }) => errors.push(message));
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Thatched cottage");
+	await browser.getByRole("button", { name: "Thatched cottage", exact: true }).click();
+	await expect(page.getByText("Wall color")).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
 test("a texture shows as picked only with a brush that paints with it", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });

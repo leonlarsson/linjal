@@ -8,6 +8,8 @@ import { type IMask, isInMask } from "../selection";
 import { textureOf } from "../textureList";
 import { texelAt } from "../textures";
 
+import type { TToolSets } from "./ownSettings";
+
 /** What a brush touches the picture with. */
 export interface IBrushTip {
 	size: number;
@@ -34,6 +36,8 @@ export interface IToolOptions {
 	isFilled: boolean;
 	letters: ILettersInHand;
 	stamp: IStampInHand;
+	/** The tool's own settings, as far as they're changed (`ownSettings.ts`). */
+	sets: TToolSets;
 	seed: number;
 }
 

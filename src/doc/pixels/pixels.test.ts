@@ -18,7 +18,15 @@ import { SHADES } from "./ramps";
 import { colorIdsOf, isPaintLayer, newPixels, PixelsSchema, type TPixels } from "./schema";
 import { pixelShape, pixelsAcross } from "./shape";
 import { TEXTURES } from "./textureList";
-import { drawOnce, type IToolOptions, newCanvas, reachOf, TOOLS, toolOf } from "./tools";
+import {
+	drawOnce,
+	type IToolOptions,
+	newCanvas,
+	reachOf,
+	TOOLS,
+	type TSpot,
+	toolOf,
+} from "./tools";
 
 const OPTIONS: IToolOptions = {
 	of: "bloom",
@@ -33,6 +41,7 @@ const OPTIONS: IToolOptions = {
 	isFilled: true,
 	letters: LETTERS,
 	stamp: NO_STAMP,
+	sets: {},
 	seed: 1,
 };
 
@@ -52,6 +61,26 @@ const drawn = (pixels: TPixels, toolId: string, options: Partial<IToolOptions>):
 		...pixels,
 		layers: [{ ...layer, sheets: [{ ...layer.sheets[0], paint: boxes }] }],
 	};
+};
+
+/** A tool over a round thing in two shades with something else beside it, as what it leaves of the paint. */
+const overThing = (toolId: string, options: Partial<IToolOptions>) => {
+	const pixels = newPixels(48, 32);
+	const paint = newPaint(48, 32);
+	const ids = colorIdsOf(pixels);
+	const [layer] = pixels.layers;
+	const use = (id: string, more: Partial<IToolOptions>, from: TSpot, to: TSpot) => {
+		const tool = toolOf(id);
+		if (tool) {
+			const before = drawPixels(pixels, { inHand: { layerId: layer.id, paint } });
+			drawOnce(tool, newCanvas(paint, before, ids, { ...OPTIONS, ...more }), from, to);
+		}
+	};
+	use("ellipse", { of: "cloth", shade: 3 }, [6, 8], [36, 30]);
+	use("ellipse", { of: "cloth", shade: 5 }, [12, 10], [24, 20]);
+	use("rectangle", { of: "cloth", shade: 3 }, [42, 2], [46, 6]);
+	use(toolId, { size: 9, shade: 4, ...options }, [14, 14], [38, 18]);
+	return JSON.stringify(packedPaint(paint, ids));
 };
 
 const docWith = (pixels: TPixels): TDoc =>
@@ -263,5 +292,51 @@ describe("paint written as rows", () => {
 				.map(({ message }) => message)
 				.join(),
 		).toContain('"x"');
+	});
+});
+
+describe("a tool's own settings", () => {
+	it("each change what the tool draws, both ways where there are two", () => {
+		const idle = TOOLS.flatMap((tool) =>
+			(tool.settings ?? []).flatMap((setting) => {
+				// What another setting has to be for this one to matter.
+				const options = { isFilled: !setting.whyOff, size: 9 };
+				const others: IToolOptions["sets"] = setting.id === "dash" ? { gap: 3 } : {};
+				const asItStarts = overThing(tool.id, { ...options, sets: others });
+				const values =
+					setting.kind === "switch"
+						? [!setting.starts]
+						: [setting.least, setting.most].filter((value) => value !== setting.starts);
+				return values
+					.filter(
+						(value) =>
+							overThing(tool.id, { ...options, sets: { ...others, [setting.id]: value } }) ===
+							asItStarts,
+					)
+					.map((value) => `${tool.name}: ${setting.name} at ${value}`);
+			}),
+		);
+		expect(idle).toEqual([]);
+	});
+
+	it("let ivy hang in the open only when it needn't have an edge", () => {
+		const bare = newPixels(40, 30);
+		const at = (sets: IToolOptions["sets"]) => {
+			const paint = newPaint(40, 30);
+			const ivy = toolOf("ivy");
+			const ids = colorIdsOf(bare);
+			if (ivy) {
+				const before = drawPixels(newPixels(40, 30));
+				drawOnce(
+					ivy,
+					newCanvas(paint, before, ids, { ...OPTIONS, size: 12, sets }),
+					[5, 8],
+					[30, 8],
+				);
+			}
+			return packedPaint(paint, ids);
+		};
+		expect(at({})).toEqual(packedPaint(newPaint(40, 30), colorIdsOf(bare)));
+		expect(at({ fromEdges: false })).not.toEqual(at({}));
 	});
 });

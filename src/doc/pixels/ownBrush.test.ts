@@ -44,6 +44,7 @@ describe("a brush of one's own", () => {
 				isFilled: true,
 				letters: { text: "", face: "tall", size: 1 },
 				stamp: { ...NO_STAMP, brush: made(), takesInk, spacing: 1.5 },
+				sets: {},
 				seed: 1,
 			});
 			if (!tool) {

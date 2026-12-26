@@ -52,6 +52,7 @@ const PLAIN: IToolOptions = {
 	isFilled: true,
 	letters: LETTERS,
 	stamp: NO_STAMP,
+	sets: {},
 	seed: 7,
 };
 

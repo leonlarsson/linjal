@@ -9,6 +9,8 @@ import {
 	type IPixelTool,
 	type IToolOptions,
 	type TPenTip,
+	type TToolSets,
+	type TToolSetting,
 	toolOf,
 } from "#/doc/pixels/tools";
 
@@ -110,6 +112,8 @@ export interface IPixelOptions extends TKeptOptions {
 	toolBeforePick: string;
 	/** Each tool's own tip, as far as it's been changed. */
 	tips: Record<string, Partial<IBrushTip>>;
+	/** Each tool's own settings, as far as they've been changed. */
+	toolSets: Record<string, TToolSets>;
 	/** A color made here that may not be in the picture yet: painting with it puts it there. */
 	ownColor: TOwnColor | null;
 	/** How large a new picture's pixels are, in the page's px; null goes by the artboard. */
@@ -151,6 +155,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		toolId: "pencil",
 		toolBeforePick: "pencil",
 		tips: {},
+		toolSets: {},
 		of: "leaf",
 		shade: 4,
 		texture: null,
@@ -230,6 +235,21 @@ export const penTip = (
 		size: Math.max(1, Math.round(size * share("size"))),
 		hardness: hardness * share("hardness"),
 	};
+};
+
+export const setToolSetting = (
+	{ id }: IPixelTool,
+	setting: TToolSetting,
+	value: number | boolean,
+) => {
+	const { toolSets, set } = pixelOptions();
+	set({ toolSets: { ...toolSets, [id]: { ...toolSets[id], [setting.id]: value } } });
+};
+
+/** A tool's own settings as they start. */
+export const resetToolSettings = ({ id }: IPixelTool) => {
+	const { [id]: _, ...toolSets } = pixelOptions().toolSets;
+	pixelOptions().set({ toolSets });
 };
 
 /** The largest a tool can be. */

@@ -1,4 +1,5 @@
 import type { ICanvas } from "./canvas";
+import type { TToolSetting } from "./ownSettings";
 import type { TSpot } from "./places";
 
 export type TToolGroup = "draw" | "nature" | "light" | "change";
@@ -30,6 +31,10 @@ export interface IPixelTool {
 	key?: string;
 	sample?: IToolSample;
 	takes: readonly TOption[];
+	/** What only it can be set to, in the order the options bar shows them. */
+	settings?: readonly TToolSetting[];
+	/** What to say, in two parts, when a stroke found nothing to work on. */
+	foundNothing?: readonly [string, string];
 	size?: number;
 	/** How hard its tip is until it's changed; solid unless given. */
 	hardness?: number;

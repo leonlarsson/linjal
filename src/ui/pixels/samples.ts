@@ -28,6 +28,7 @@ const OPTIONS: IToolOptions = {
 	isFilled: true,
 	letters: { text: "Aa", face: "tall", size: 2 },
 	stamp: NO_STAMP,
+	sets: {},
 	seed: 5,
 };
 
