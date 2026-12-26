@@ -163,7 +163,12 @@ describe("the moving pattern examples", () => {
 			expect(pointsOf(motion.duration)).toBe(pointsOf(0));
 			for (const share of [0.2, 0.55, 0.85]) {
 				const time = share * motion.duration;
-				const namesAt = (at: number) => shapesAt(at).map((shape) => shape.name);
+				// A dither's dots are a shape to each size, and a size can be empty for a frame: its colors can't.
+				const isSized = settings.kind === "dither";
+				const namesAt = (at: number) => {
+					const names = shapesAt(at).map((shape) => shape.name);
+					return isSized ? [...new Set(names)] : names;
+				};
 				expect(namesAt(time + 1 / 30)).toEqual(namesAt(time));
 			}
 		},

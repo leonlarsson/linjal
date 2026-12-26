@@ -326,6 +326,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				heat: { ...DEFAULT_PATTERN.heat, glowStrength: settings.heat.glowStrength },
 				dither: DEFAULT_PATTERN.dither,
 				nuIndustrial: DEFAULT_PATTERN.nuIndustrial,
+				truchet: DEFAULT_PATTERN.truchet,
 				sashiko: DEFAULT_PATTERN.sashiko,
 				ridgelines: DEFAULT_PATTERN.ridgelines,
 				city: DEFAULT_PATTERN.city,
@@ -4314,7 +4315,7 @@ export const PatternSettings = ({
 	const markShapeField = uses("markShape") && kind.markShapes && (
 		<SelectField
 			label={kind.markName ?? "Shape"}
-			hint="The outline each one takes."
+			hint={kind.markHint ?? "The outline each one takes."}
 			value={markShapeOf(settings)}
 			options={kind.markShapes.map((value) => ({
 				value,
