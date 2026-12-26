@@ -5,7 +5,7 @@ import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import { changePixels, freeName, layerInHand, type TPixelShape } from "./pictures";
 
-/** The layers of a picture, as the inspector's Picture layers works on them. Each is one step of undo. */
+/** The layers of a picture, as the Layers panel works on them. Each is one step of undo. */
 
 const pickLayer = (layerId: string) => pixelOptions().set({ layerId });
 
@@ -43,6 +43,26 @@ export const moveLayer = (shape: TPixelShape, layerId: string, by: 1 | -1) =>
 			layers.splice(to, 0, ...layers.splice(from, 1));
 		}
 	});
+
+/** Puts a dragged layer in front of another one or behind it. */
+export const dropLayer = (
+	shape: TPixelShape,
+	layerId: string,
+	{ besideId, side }: { besideId: string; side: "above" | "below" },
+) => {
+	const isHere = shape.pixels.layers.some(({ id }) => id === layerId);
+	if (!isHere || layerId === besideId) {
+		return;
+	}
+	changePixels(shape.id, ({ layers }) => {
+		const [dragged] = layers.splice(
+			layers.findIndex(({ id }) => id === layerId),
+			1,
+		);
+		const beside = layers.findIndex(({ id }) => id === besideId);
+		layers.splice(side === "above" ? beside + 1 : beside, 0, dragged);
+	});
+};
 
 /** What can be set on a layer of any kind, or of one kind alone. */
 type TLayerSettings = Partial<

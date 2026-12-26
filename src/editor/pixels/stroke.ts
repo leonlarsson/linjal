@@ -176,7 +176,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	if (layer.keepsEmpty && !mask) {
 		notify(
 			selected ? "Nothing painted there" : "Nothing painted on this layer",
-			"Its empty pixels are locked. Turn off Lock empty under Picture layers to paint on them.",
+			"Its empty pixels are locked. Turn off Lock empty under Layer to paint on them.",
 		);
 		return;
 	}

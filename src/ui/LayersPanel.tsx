@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { groupIdsUnder, membersOf, pathOfGroup } from "#/doc/groups";
 import { mainColorOf } from "#/doc/paint";
+import type { TPixelLayer } from "#/doc/pixels/schema";
 import { type IMotionKinds, motionKindsOf } from "#/doc/pose";
 import type { TGroup, TShape } from "#/doc/schema";
 import { searchTextOf } from "#/doc/search";
@@ -21,6 +22,7 @@ import {
 	setShapeLocked,
 } from "#/editor/commands";
 import { linkCounts } from "#/editor/links";
+import type { TPixelShape } from "#/editor/pixels/pictures";
 import { enteredGroupOf, NO_SELECTION, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
 import { hotkeyWhen } from "#/editor/typing";
@@ -35,6 +37,8 @@ import {
 	Tooltip,
 	useKeepsFocus,
 } from "./kit";
+import { PixelLayerActions, PixelLayerRow } from "./pixels/PictureLayers";
+import { usePicture } from "./pixels/usePicture";
 
 import styles from "./LayersPanel.module.css";
 
@@ -57,6 +61,8 @@ interface ILayerRowProps {
 	/** One of several linked copies of the same drawing. */
 	isLinked: boolean;
 	isSelected: boolean;
+	/** One of its own layers is what's in hand, and wears the stronger color. */
+	isRoundInHand: boolean;
 	isEditing: boolean;
 	/** Whether keyframes move it, and whether effects do. */
 	motion: IMotionKinds;
@@ -260,6 +266,7 @@ const LayerRow = ({
 	isMask,
 	isLinked,
 	isSelected,
+	isRoundInHand,
 	isEditing,
 	motion,
 	isRenaming,
@@ -282,7 +289,8 @@ const LayerRow = ({
 			{...place}
 			data-layer-row={shape.id}
 			style={{ top, paddingLeft: 10 + depth * STEP_IN }}
-			data-selected={isSelected || undefined}
+			data-selected={(isSelected && !isRoundInHand) || undefined}
+			data-partly-selected={(isSelected && isRoundInHand) || undefined}
 			data-hidden={shape.isHidden || undefined}
 			data-drop={dropSide ?? undefined}
 			onPointerEnter={() => setOverlay({ pointedIds: [shape.id] })}
@@ -405,7 +413,9 @@ const LayerRow = ({
 
 type TLayerRow =
 	| { kind: "group"; group: TGroup; members: TShape[]; isUnfolded: boolean; depth: number }
-	| { kind: "shape"; shape: TShape; depth: number; isMask: boolean; isLinked: boolean };
+	| { kind: "shape"; shape: TShape; depth: number; isMask: boolean; isLinked: boolean }
+	/** A layer of the pixel picture in hand, under the picture. */
+	| { kind: "pixels"; shape: TPixelShape; layer: TPixelLayer; depth: number };
 
 /**
  * The list's rows, the top one first: a row for each group over the rows of what's in it,
@@ -494,7 +504,27 @@ const layerRows = (
 	return rows;
 };
 
-const idOfRow = (row: TLayerRow) => (row.kind === "group" ? row.group.id : row.shape.id);
+const idOfRow = (row: TLayerRow) =>
+	row.kind === "group" ? row.group.id : row.kind === "pixels" ? row.layer.id : row.shape.id;
+
+/** The rows with a picture's own layers under it, the front one first; a search keeps those it finds. */
+const withPixelLayers = (rows: TLayerRow[], picture: TPixelShape | null, words: string[]) => {
+	const at = rows.findIndex((row) => row.kind === "shape" && row.shape.id === picture?.id);
+	if (!picture || at < 0) {
+		return rows;
+	}
+	const has = (name: string) => words.every((word) => name.toLowerCase().includes(word));
+	const layers = picture.pixels.layers.filter(({ name }) => has(picture.name) || has(name));
+	const inside = layers.reverse().map(
+		(layer): TLayerRow => ({
+			kind: "pixels",
+			shape: picture,
+			layer,
+			depth: rows[at].depth + 1,
+		}),
+	);
+	return [...rows.slice(0, at + 1), ...inside, ...rows.slice(at + 1)];
+};
 
 const NO_GROUPS: TGroup[] = [];
 
@@ -526,7 +556,9 @@ export const LayersPanel = () => {
 	const count = selection.shapeIds.length;
 
 	const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-	const rows = layerRows(shapes, groups, words, unfoldedGroupIds);
+	const { shape: inHand } = usePicture();
+	const picture = isInPixels ? inHand : null;
+	const rows = withPixelLayers(layerRows(shapes, groups, words, unfoldedGroupIds), picture, words);
 	const found = rows.filter((row) => row.kind === "shape").length;
 	const from = Math.max(Math.floor(scroll.top / ROW_HEIGHT) - SPARE_ROWS, 0);
 	const to = Math.min(
@@ -573,9 +605,13 @@ export const LayersPanel = () => {
 				unfolded = [...unfolded, group.id];
 			}
 		}
-		const shown = layerRows(state.doc.shapes, state.doc.groups, words, unfolded);
+		const shown = withPixelLayers(
+			layerRows(state.doc.shapes, state.doc.groups, words, unfolded),
+			picture,
+			words,
+		);
 		const at = shown.findIndex((row) =>
-			row.kind === "shape" ? row.shape.id === firstSelectedId : row.group.id === whole?.id,
+			row.kind === "group" ? row.group.id === whole?.id : row.shape.id === firstSelectedId,
 		);
 		if (at < 0) {
 			return;
@@ -692,50 +728,58 @@ export const LayersPanel = () => {
 
 				<h2 className={styles.title}>Layers</h2>
 
-				<span className={styles.count}>{shapes.length}</span>
+				<span className={styles.count}>
+					{picture ? picture.pixels.layers.length : shapes.length}
+				</span>
 
 				<span className={styles.spacer} />
 
-				<IconButton
-					size="sm"
-					icon="group"
-					label="Group"
-					shortcut={formatForDisplay("Mod+G")}
-					disabled={count === 0}
-					onClick={groupSelection}
-				/>
+				{picture ? (
+					<PixelLayerActions shape={picture} />
+				) : (
+					<>
+						<IconButton
+							size="sm"
+							icon="group"
+							label="Group"
+							shortcut={formatForDisplay("Mod+G")}
+							disabled={count === 0}
+							onClick={groupSelection}
+						/>
 
-				<IconButton
-					size="sm"
-					icon="bringForward"
-					label="Bring forward"
-					disabled={count === 0}
-					onClick={() => arrange("forward")}
-				/>
+						<IconButton
+							size="sm"
+							icon="bringForward"
+							label="Bring forward"
+							disabled={count === 0}
+							onClick={() => arrange("forward")}
+						/>
 
-				<IconButton
-					size="sm"
-					icon="sendBackward"
-					label="Send backward"
-					disabled={count === 0}
-					onClick={() => arrange("backward")}
-				/>
+						<IconButton
+							size="sm"
+							icon="sendBackward"
+							label="Send backward"
+							disabled={count === 0}
+							onClick={() => arrange("backward")}
+						/>
 
-				<IconButton
-					size="sm"
-					icon="duplicate"
-					label="Duplicate"
-					disabled={count === 0}
-					onClick={duplicateSelection}
-				/>
+						<IconButton
+							size="sm"
+							icon="duplicate"
+							label="Duplicate"
+							disabled={count === 0}
+							onClick={duplicateSelection}
+						/>
 
-				<IconButton
-					size="sm"
-					icon="trash"
-					label="Delete"
-					disabled={count === 0}
-					onClick={deleteSelection}
-				/>
+						<IconButton
+							size="sm"
+							icon="trash"
+							label="Delete"
+							disabled={count === 0}
+							onClick={deleteSelection}
+						/>
+					</>
+				)}
 			</header>
 
 			{!isFolded && (
@@ -842,6 +886,22 @@ export const LayersPanel = () => {
 								);
 							}
 							const { shape } = row;
+							if (row.kind === "pixels") {
+								const { id } = row.layer;
+								return (
+									<PixelLayerRow
+										key={id}
+										shape={row.shape}
+										layer={row.layer}
+										place={place}
+										style={{ top, paddingLeft: 10 + row.depth * STEP_IN }}
+										isRenaming={renamingId === id}
+										onRename={(isRenaming) => setRenaming(id, isRenaming)}
+										dropSide={drop?.id === id ? drop.side : null}
+										onDragOver={(side) => setDrop(side ? { id, side } : null)}
+									/>
+								);
+							}
 							return (
 								<LayerRow
 									key={shape.id}
@@ -852,6 +912,7 @@ export const LayersPanel = () => {
 									isMask={row.isMask}
 									isLinked={row.isLinked}
 									isSelected={selection.shapeIds.includes(shape.id)}
+									isRoundInHand={shape.id === picture?.id}
 									isEditing={selection.editingId === shape.id}
 									motion={motionKindsOf({ animation }, [shape])}
 									isRenaming={renamingId === shape.id}

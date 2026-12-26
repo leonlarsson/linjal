@@ -4,9 +4,14 @@ import { hexOf } from "#/doc/pixels/draw";
 import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
-import { addLayer } from "#/editor/pixels/layers";
 import { LIGHTS_ID, pickColor, usePixelOptions } from "#/editor/pixels/options";
-import { makeColor, pickPalette, pixelSizeOf, type TPixelShape } from "#/editor/pixels/pictures";
+import {
+	layerInHand,
+	makeColor,
+	pickPalette,
+	pixelSizeOf,
+	type TPixelShape,
+} from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 
 import {
@@ -14,7 +19,6 @@ import {
 	ColorField,
 	ColorSwatch,
 	Hint,
-	IconButton,
 	PictureTile,
 	Section,
 	SelectField,
@@ -24,7 +28,7 @@ import {
 import { BlockPanel, useBlocksShown } from "./BlockPanel";
 import { nameOfMaterial } from "./colorNames";
 import { Lights } from "./Lights";
-import { PictureLayers } from "./PictureLayers";
+import { PixelLayerSettings } from "./PictureLayers";
 import { Sample } from "./Sample";
 import { pictureOfPalette, pictureOfTexture } from "./samples";
 import { usePicture } from "./usePicture";
@@ -186,6 +190,7 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 export const PixelPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions((s) => s.texture);
+	const layerId = usePixelOptions((s) => s.layerId);
 	const blocks = useBlocksShown();
 	const isPixelTool = useEditor((s) => s.tool === "pixels");
 	const areLightsInHand = usePixelOptions((s) => s.toolId === LIGHTS_ID) && isPixelTool;
@@ -243,21 +248,12 @@ export const PixelPanel = () => {
 			{!areLightsInHand && lights}
 
 			<Section
-				title="Picture layers"
+				title="Layer"
 				id="pixels.layers"
 				defaultOpen={false}
-				summary={shape ? String(shape.pixels.layers.length) : undefined}
-				action={
-					<IconButton
-						icon="plus"
-						label="Add layer"
-						size="sm"
-						disabled={!shape || isLocked}
-						onClick={() => shape && addLayer(shape)}
-					/>
-				}
+				summary={shape ? layerInHand(shape.pixels, layerId)?.name : undefined}
 			>
-				{shape ? <PictureLayers shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
+				{shape ? <PixelLayerSettings shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
 			</Section>
 		</>
 	);

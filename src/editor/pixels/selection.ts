@@ -214,7 +214,7 @@ export const beginSelecting = (
 		if (up && isBare && seenIn(shape.pixels, before).some((value) => value !== NOTHING)) {
 			notify(
 				"This layer has nothing there",
-				"Pick the layer it's on under Picture layers. Blocks are moved with the Select tool.",
+				"Pick the layer it's on in Layers. Blocks are moved with the Select tool.",
 			);
 		}
 		drag = {

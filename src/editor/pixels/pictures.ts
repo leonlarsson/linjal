@@ -198,9 +198,9 @@ export const canChange = (
 		: shape.isLocked
 			? ["The picture is locked", "Unlock it in the layers list to draw on it."]
 			: !layer
-				? ["The picture has no layer to paint on", "Add one under Picture layers in the inspector."]
+				? ["The picture has no layer to paint on", "Add one with the plus in Layers."]
 				: layer.isHidden
-					? ["The layer is hidden", "Show it under Picture layers in the inspector to draw on it."]
+					? ["The layer is hidden", "Show it in Layers to draw on it."]
 					: layer.isLocked
 						? ["The layer is locked", "Unlock it, or pick another, to draw."]
 						: null;

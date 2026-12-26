@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, type HTMLAttributes, useEffect, useRef } from "react";
 
 import { drawPixels } from "#/doc/pixels/draw";
 import { frameAt } from "#/doc/pixels/frames";
-import { baseOf, whyNoMerge } from "#/doc/pixels/layerStack";
+import { whyNoMerge } from "#/doc/pixels/layerStack";
 import { isKnownLayer } from "#/doc/pixels/layers";
 import { isPaintLayer, type TPixelLayer, type TPixels, tableOf } from "#/doc/pixels/schema";
 import {
+	addLayer,
+	dropLayer,
 	duplicateLayer,
 	mergeLayerDown,
 	moveLayer,
@@ -17,13 +19,21 @@ import { layerInHand, type TPixelShape } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
-import { Button, IconButton, InlineText, SwitchField } from "../kit";
+import {
+	Hint,
+	IconButton,
+	InlineText,
+	releaseFocusAfterPointerClick,
+	SwitchField,
+	Tooltip,
+} from "../kit";
 import { useIsNear } from "../useIsNear";
 
+import rows from "../LayersPanel.module.css";
 import styles from "./Pixels.module.css";
 
 /** The room a layer's picture has, and how much finer it's drawn. */
-const ROOM = { width: 32, height: 22 };
+const ROOM = { width: 32, height: 20 };
 const FINER = 2;
 
 /** What's on one layer, small. */
@@ -67,132 +77,198 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 	);
 };
 
-interface ILayerRowProps {
+interface IPixelLayerRowProps {
 	shape: TPixelShape;
 	layer: TPixelLayer;
+	/** What makes it a row of the list: its place there, for a screen reader. */
+	place: HTMLAttributes<HTMLDivElement>;
+	style: CSSProperties;
 	isRenaming: boolean;
-	setRenaming: (isRenaming: boolean) => void;
+	onRename: (isRenaming: boolean) => void;
+	/** Where a dragged row would land: above or below this one. */
+	dropSide: "above" | "below" | null;
+	onDragOver: (side: "above" | "below" | null) => void;
 }
 
-/** One layer: what it is, whether it's locked and whether it shows. */
-const LayerRow = ({ shape, layer, isRenaming, setRenaming }: ILayerRowProps) => {
+const DRAGGED = "pixel-layer:";
+
+/** One layer of a picture, as a row of the Layers panel: what it is, whether it's locked and shows. */
+export const PixelLayerRow = ({
+	shape,
+	layer,
+	place,
+	style,
+	isRenaming,
+	onRename,
+	dropSide,
+	onDragOver,
+}: IPixelLayerRowProps) => {
 	const { pixels } = shape;
 	const isInHand = usePixelOptions((s) => layerInHand(pixels, s.layerId)?.id === layer.id);
 	const setOptions = usePixelOptions((s) => s.set);
 	const name = layer.name || "Layer";
 	const isKnown = isKnownLayer(layer);
+	const button = (
+		<button
+			type="button"
+			className={rows.name}
+			data-layer-name=""
+			aria-pressed={isInHand}
+			aria-keyshortcuts="F2"
+			disabled={!isKnown}
+			onClick={(event) => {
+				releaseFocusAfterPointerClick(event);
+				setOptions({ layerId: layer.id });
+			}}
+			onDoubleClick={() => onRename(true)}
+		>
+			{name}
+		</button>
+	);
 	return (
 		<div
-			className={styles.layer}
+			className={rows.row}
+			{...place}
+			style={style}
+			data-layer-row={layer.id}
+			data-selected={isInHand || undefined}
 			data-hidden={layer.isHidden || undefined}
-			data-clipped={baseOf(pixels.layers, layer) !== null || undefined}
+			data-drop={dropSide ?? undefined}
+			draggable={!isRenaming}
+			onDragStart={(event) => {
+				event.dataTransfer.setData("text/plain", `${DRAGGED}${layer.id}`);
+				event.dataTransfer.effectAllowed = "move";
+			}}
+			onDragOver={(event) => {
+				event.preventDefault();
+				const box = event.currentTarget.getBoundingClientRect();
+				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
+			}}
+			onDragLeave={() => onDragOver(null)}
+			onDrop={(event) => {
+				event.preventDefault();
+				const data = event.dataTransfer.getData("text/plain");
+				onDragOver(null);
+				if (data.startsWith(DRAGGED) && dropSide) {
+					dropLayer(shape, data.slice(DRAGGED.length), { besideId: layer.id, side: dropSide });
+				}
+			}}
 		>
 			<LayerPicture pixels={pixels} layer={layer} />
 
-			{isRenaming ? (
+			{isRenaming && isKnown ? (
 				<InlineText
 					label={`Name of ${name}`}
 					value={name}
 					startsFocused
 					onChange={(value) => setLayer(shape, layer.id, { name: value.slice(0, 80) })}
-					onDone={() => setRenaming(false)}
+					onDone={() => onRename(false)}
 				/>
+			) : isKnown ? (
+				button
 			) : (
-				<span className={styles.layerName} onDoubleClick={() => isKnown && setRenaming(true)}>
-					<Button
-						variant="ghost"
-						size="sm"
-						block
-						isActive={isInHand}
-						disabled={!isKnown}
-						disabledReason={isKnown ? undefined : "Made with a newer version: it's kept as it is"}
-						onClick={() => setOptions({ layerId: layer.id })}
-					>
-						{name}
-					</Button>
-				</span>
+				<Tooltip label="Made with a newer version: it's kept as it is">{button}</Tooltip>
 			)}
 
-			<IconButton
-				icon={layer.isLocked ? "lock" : "unlock"}
-				label={layer.isLocked ? `Unlock ${name}` : `Lock ${name}`}
-				isSaidByLabel
-				isActive={layer.isLocked}
-				isBare
-				size="sm"
-				onClick={() => setLayer(shape, layer.id, { isLocked: !layer.isLocked })}
-			/>
+			<span className={rows.switches} data-set={layer.isLocked || layer.isHidden || undefined}>
+				<IconButton
+					size="sm"
+					icon={layer.isLocked ? "lock" : "unlock"}
+					label={layer.isLocked ? `Unlock ${name}` : `Lock ${name}`}
+					isBare
+					isActive={layer.isLocked}
+					isSaidByLabel
+					onClick={() => setLayer(shape, layer.id, { isLocked: !layer.isLocked })}
+				/>
 
-			<IconButton
-				icon={layer.isHidden ? "eyeOff" : "eye"}
-				label={layer.isHidden ? `Show ${name}` : `Hide ${name}`}
-				size="sm"
-				onClick={() => setLayer(shape, layer.id, { isHidden: !layer.isHidden })}
-			/>
+				<IconButton
+					size="sm"
+					icon={layer.isHidden ? "eyeOff" : "eye"}
+					label={layer.isHidden ? `Show ${name}` : `Hide ${name}`}
+					isBare
+					isActive={layer.isHidden}
+					isSaidByLabel
+					onClick={() => setLayer(shape, layer.id, { isHidden: !layer.isHidden })}
+				/>
+			</span>
 		</div>
 	);
 };
 
-interface ILayerInHandProps {
-	shape: TPixelShape;
-	layer: TPixelLayer;
-	onRename: () => void;
-}
-
-/** What can be done with the layer in hand. */
-const LayerInHand = ({ shape, layer, onRename }: ILayerInHandProps) => {
+/** The Layers panel's buttons while a picture is in hand: they work on the layer in hand. */
+export const PixelLayerActions = ({ shape }: { shape: TPixelShape }) => {
+	const layerId = usePixelOptions((s) => s.layerId);
+	const layer = layerInHand(shape.pixels, layerId);
 	const { layers } = shape.pixels;
-	const at = layers.indexOf(layer);
-	const whyNot = whyNoMerge(shape.pixels, layer);
+	const at = layer ? layers.indexOf(layer) : -1;
+	const whyNot = layer ? whyNoMerge(shape.pixels, layer) : "No layer is picked";
 	const whyNoDelete =
-		layers.length === 1 ? "A picture has at least one" : layer.isLocked ? "Unlock it first" : null;
+		layers.length === 1 ? "A picture has at least one" : layer?.isLocked ? "Unlock it first" : null;
 	return (
 		<>
-			<div className={styles.layerActions}>
-				<IconButton
-					icon="arrowUp"
-					label="Move layer up"
-					size="sm"
-					disabled={at === layers.length - 1}
-					onClick={() => moveLayer(shape, layer.id, 1)}
-				/>
+			<IconButton
+				icon="plus"
+				label="Add layer"
+				size="sm"
+				disabled={shape.isLocked}
+				onClick={() => addLayer(shape)}
+			/>
 
-				<IconButton
-					icon="arrowDown"
-					label="Move layer down"
-					size="sm"
-					disabled={at === 0}
-					onClick={() => moveLayer(shape, layer.id, -1)}
-				/>
+			<IconButton
+				icon="arrowUp"
+				label="Move layer up"
+				size="sm"
+				disabled={!layer || at === layers.length - 1}
+				onClick={() => layer && moveLayer(shape, layer.id, 1)}
+			/>
 
-				<IconButton icon="pencil" label="Rename layer" size="sm" onClick={onRename} />
+			<IconButton
+				icon="arrowDown"
+				label="Move layer down"
+				size="sm"
+				disabled={at <= 0}
+				onClick={() => layer && moveLayer(shape, layer.id, -1)}
+			/>
 
-				<IconButton
-					icon="copy"
-					label="Duplicate layer"
-					size="sm"
-					onClick={() => duplicateLayer(shape, layer)}
-				/>
+			<IconButton
+				icon="copy"
+				label="Duplicate layer"
+				size="sm"
+				disabled={!layer}
+				onClick={() => layer && duplicateLayer(shape, layer)}
+			/>
 
-				<IconButton
-					icon="merge"
-					label="Merge down"
-					about={whyNot ?? "Paints it into the layer below"}
-					size="sm"
-					disabled={whyNot !== null}
-					onClick={() => mergeLayerDown(shape, layer)}
-				/>
+			<IconButton
+				icon="merge"
+				label="Merge down"
+				about={whyNot ?? "Paints it into the layer below"}
+				size="sm"
+				disabled={whyNot !== null}
+				onClick={() => layer && mergeLayerDown(shape, layer)}
+			/>
 
-				<IconButton
-					icon="trash"
-					label="Delete layer"
-					about={whyNoDelete ?? undefined}
-					size="sm"
-					disabled={whyNoDelete !== null}
-					onClick={() => removeLayer(shape, layer.id)}
-				/>
-			</div>
+			<IconButton
+				icon="trash"
+				label="Delete layer"
+				about={whyNoDelete ?? undefined}
+				size="sm"
+				disabled={!layer || whyNoDelete !== null}
+				onClick={() => layer && removeLayer(shape, layer.id)}
+			/>
+		</>
+	);
+};
 
+/** How the layer in hand is painted on and shown. */
+export const PixelLayerSettings = ({ shape }: { shape: TPixelShape }) => {
+	const layerId = usePixelOptions((s) => s.layerId);
+	const layer = layerInHand(shape.pixels, layerId);
+	if (!layer) {
+		return <Hint>For the layer that's picked in Layers.</Hint>;
+	}
+	const at = shape.pixels.layers.indexOf(layer);
+	return (
+		<>
 			<SwitchField
 				label="Lock empty"
 				checked={isPaintLayer(layer) && layer.keepsEmpty}
@@ -216,33 +292,6 @@ const LayerInHand = ({ shape, layer, onRename }: ILayerInHandProps) => {
 				}
 				onChange={(clipsToBelow) => setLayer(shape, layer.id, { clipsToBelow })}
 			/>
-		</>
-	);
-};
-
-/** A picture's own layers, the front one first, and what can be done with the one in hand. */
-export const PictureLayers = ({ shape }: { shape: TPixelShape }) => {
-	const layerId = usePixelOptions((s) => s.layerId);
-	const [renamedId, setRenamedId] = useState<string | null>(null);
-	const { layers } = shape.pixels;
-	const inHand = layerInHand(shape.pixels, layerId);
-	return (
-		<>
-			<div className={styles.layers}>
-				{[...layers].reverse().map((layer) => (
-					<LayerRow
-						key={layer.id}
-						shape={shape}
-						layer={layer}
-						isRenaming={layer.id === renamedId}
-						setRenaming={(isRenaming) => setRenamedId(isRenaming ? layer.id : null)}
-					/>
-				))}
-			</div>
-
-			{inHand && (
-				<LayerInHand shape={shape} layer={inHand} onRename={() => setRenamedId(inHand.id)} />
-			)}
 		</>
 	);
 };
