@@ -45,12 +45,12 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 }) => {
 	await openEditor(page, "/", true);
 	await drawLine(page);
-	const made = page.getByRole("link", { name: /^Open Heat map, / });
+	const made = page.getByRole("link", { name: /^Open Heat map, .+ in pattern generator$/ });
 	await expect(made).toHaveCount(4);
 	// Each opens as the pattern it is, and the lines are still there on coming back.
 	await made.first().click();
-	await page.waitForURL("**/patterns");
-	await expect(page.getByRole("link", { name: "Open this pattern: Heat map" })).toBeVisible();
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await expect(kindInHand(page)).toHaveText("Heat map");
 	await page.goBack();
 	await expect(made).toHaveCount(4);
 	// Undone, the ready-made ones are back; done again, the heat maps.
@@ -94,19 +94,19 @@ test("what turns by itself in the place to draw can be paused, and turned again"
 	await expect.poll(turning).toBeGreaterThan(0);
 });
 
-test("a pattern on the start page hangs on the patterns' wall, and goes on to the generator", async ({
+test("the start page's patterns open in the generator, and Patterns their own start page", async ({
 	page,
 }) => {
 	await openEditor(page, "/", true);
-	await page.getByRole("link", { name: "Open Contours" }).click();
-	await page.waitForURL("**/patterns");
-	await expect(page.getByRole("link", { name: "Open this pattern: Contours" })).toBeVisible();
+	await page.getByRole("link", { name: "Open Contours in pattern generator" }).click();
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await expect(kindInHand(page)).toHaveText("Contours");
 	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
 	await goToPage(page, "Editor");
-	await page.getByRole("link", { name: "Open Flow" }).click();
-	await expect(page.getByRole("link", { name: "Open this pattern: Flow" })).toBeVisible();
-	await page.getByRole("link", { name: "Continue with this pattern" }).click();
-	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await page.getByRole("link", { name: /^Patterns/ }).click();
+	await expect(page.getByRole("link", { name: "Open this pattern: Contours" })).toBeVisible();
+	await goToPage(page, "Editor");
+	await page.getByRole("link", { name: "Open Flow in pattern generator" }).click();
 	await expect(kindInHand(page)).toHaveText("Flow");
 	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Undo", exact: true }).click();

@@ -4,6 +4,7 @@ import {
 	act,
 	expect,
 	goToPage,
+	kindInHand,
 	onCanvas,
 	openEditor,
 	openMore,
@@ -1386,6 +1387,8 @@ test("the patterns page makes a pattern, keeps it in its link, saves it and open
 	await pickPatternKind(page, "Tilings", "Squares");
 	await page.goto("about:blank");
 	await page.goto(link);
+	await expect(kindInHand(page)).toHaveText("Hexagons");
+	await goToPage(page, "Pattern editor");
 	await expect(patternKind(page, "Hexagons")).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByRole("button", { name: "Deep sea" })).toHaveAttribute(
 		"aria-pressed",

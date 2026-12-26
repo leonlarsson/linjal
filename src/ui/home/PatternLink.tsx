@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
-import { takeInHand } from "#/editor/patternInHand";
+import { sizeOfThrow } from "#/editor/firstPatterns";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
-import { openPatternPage } from "#/editor/persistence";
+import { type IPatternsPlace, openPatternPage } from "#/editor/persistence";
 
 import { isPlainClick } from "../plainClick";
 
 interface IPatternLinkProps {
-	/** What's to hang there, made when it's asked for; without one, whatever does already. */
+	/** What the generator opens with, made when it's asked for; the patterns' start page without one. */
 	picture?: () => IPatternPicture;
 	/** Its accessible name, where what's in it isn't that. */
 	label?: string;
@@ -16,16 +16,25 @@ interface IPatternLinkProps {
 }
 
 /**
- * The way to the patterns' start page, with a pattern to hang on its wall: a real link, whose plain
- * click leaves without loading the page again. In a tab of its own the pattern opens in the
- * generator, since an address can hold one there alone. It goes into the address as it's pointed at
- * or pressed, since a page full of them needn't write them all.
+ * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real
+ * link, so it opens in a tab of its own too, whose plain click leaves without loading the page
+ * again. The pattern goes into the address as it's pointed at or pressed, since a page full of them
+ * needn't write them all; on a phone it's one of a phone's shape.
  */
 export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
-	const write = (element: HTMLAnchorElement) => {
-		if (picture) {
-			element.href = `/patterns/generator#${patternToLink(picture())}`;
+	const placeOf = (): IPatternsPlace => {
+		if (!picture) {
+			return { to: "/patterns" };
 		}
+		const shown = picture();
+		return {
+			to: "/patterns/generator",
+			link: patternToLink({ ...shown, ...sizeOfThrow(shown) }),
+		};
+	};
+	const write = (element: HTMLAnchorElement) => {
+		const { to, link } = placeOf();
+		element.href = link ? `${to}#${link}` : to;
 	};
 	return (
 		<a
@@ -38,10 +47,7 @@ export const PatternLink = ({ picture, label, className, children }: IPatternLin
 			onClick={(event) => {
 				if (isPlainClick(event)) {
 					event.preventDefault();
-					if (picture) {
-						takeInHand(picture());
-					}
-					void openPatternPage({ to: "/patterns" });
+					void openPatternPage(placeOf());
 				}
 			}}
 		>
