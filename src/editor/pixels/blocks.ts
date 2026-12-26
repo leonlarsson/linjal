@@ -494,6 +494,12 @@ export const nudgeBlocks = (dx: number, dy: number) =>
 		placed.y += dy;
 	}, "nudge");
 
+/** Takes off what's painted on the picked blocks by hand. */
+export const cleanBlocks = () =>
+	changeBlocks((placed) => {
+		delete placed.paints;
+	});
+
 export const removeBlocks = () => {
 	const { shape, blocks } = pickedBlocks();
 	if (!shape || blocks.length === 0) {
@@ -591,7 +597,7 @@ export const paintBlocks = () => {
 	const painted = (frameId: string) => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 		// The front one is first among those picked.
-		paintBlocksInto(paint, [...blocks].reverse(), { daylight: pixels.daylight });
+		paintBlocksInto(paint, [...blocks].reverse(), { daylight: pixels.daylight, ids });
 		return packedPaint(paint, ids);
 	};
 	const picked = new Set(blocks.map(({ id }) => id));

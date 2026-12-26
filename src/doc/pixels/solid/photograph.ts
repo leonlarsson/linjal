@@ -243,7 +243,7 @@ const trimmed = (image: IBlockImage): IBlockImage => {
 	if (right <= left) {
 		return image;
 	}
-	const cut = <T extends Int8Array | Uint8Array | Float32Array>(from: T): T => {
+	const cut = <T extends IBlockImage["of"] | Uint8Array | Float32Array>(from: T): T => {
 		const to = from.slice(0, (right - left) * (bottom - top)) as T;
 		for (let y = top; y < bottom; y++) {
 			to.set(from.subarray(y * width + left, y * width + right), (y - top) * (right - left));

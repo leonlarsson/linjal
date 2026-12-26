@@ -281,7 +281,7 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	]);
 	expect(await places()).toEqual([85, 225]);
 
-	// What works on what's there works on a block, on a layer over it, and says so where there's nothing.
+	// What works on what's there paints on the block itself, and says so where there's nothing.
 	await browser.getByLabel("Search blocks").fill("Recolor");
 	await browser.getByRole("button", { name: "Recolor", exact: true }).click();
 	await drag(page, [
@@ -294,7 +294,22 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 		[890, 490],
 		[910, 490],
 	]);
-	expect((await picture())?.layers.map(({ kind }) => kind)).toEqual(["blocks", "paint"]);
+	expect((await picture())?.layers.map(({ kind }) => kind)).toEqual(["blocks"]);
+	const paints = async () =>
+		(await picture())?.layers.flatMap((layer) =>
+			layer.kind === "blocks" ? (layer.blocks as TPlacedBlock[]).map((one) => one.paints) : [],
+		);
+	const [oak, well] = (await paints()) ?? [];
+	expect([oak, well?.length]).toEqual([undefined, 1]);
+
+	// It goes where the block goes, and comes off again.
+	await layers.getByLabel("Search layers").fill("well");
+	await layers.getByRole("button", { name: "Well" }).click();
+	await page.keyboard.press("ArrowRight");
+	expect(await places()).toEqual([85, 226]);
+	expect((await paints())?.[1]).toEqual(well);
+	await page.getByRole("button", { name: "Remove paint" }).click();
+	expect(await paints()).toEqual([undefined, undefined]);
 });
 
 test("a building turns up in the picture once it's made", async ({ page }) => {

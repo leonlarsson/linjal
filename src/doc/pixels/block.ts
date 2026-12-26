@@ -301,8 +301,8 @@ export interface IBlockImage {
 	/** Where its foot's middle is, from its top left. */
 	footX: number;
 	footY: number;
-	/** The material's place in `MATERIALS`, or -1 for nothing. */
-	of: Int8Array;
+	/** The material's place in `MATERIALS` (what's painted on it by hand, in the picture's colors), or -1 for nothing. */
+	of: Int8Array | Int16Array;
 	shade: Float32Array;
 	nx: Float32Array;
 	ny: Float32Array;

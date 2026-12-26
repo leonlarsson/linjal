@@ -122,6 +122,19 @@ const PaintLayerSchema = z.looseObject({
 });
 export type TPaintLayer = z.output<typeof PaintLayerSchema>;
 
+/** Paint on a block: a sheet measured from the block's foot, and how the block was when it was painted. */
+const OwnPaintSchema = z.looseObject({
+	id: IdSchema,
+	left: PlaceSchema.int(),
+	top: PlaceSchema.int(),
+	width: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	height: z.number().int().min(1).max(MOST_PIXELS_ACROSS),
+	/** Once the block has another size or side, its paint takes them too. */
+	size: z.number().min(0.25).max(4).default(1),
+	isFlipped: z.boolean().default(false),
+	paint: PaintSchema,
+});
+
 /**
  * A block standing in the picture (`block.ts`): which one, in which version, and where, never its
  * pixels. Only what was changed about it is kept, so a block that's drawn better later is better here too.
@@ -142,6 +155,8 @@ export const PlacedBlockSchema = z.looseObject({
 	isFlipped: z.boolean().default(false),
 	/** Its settings, by their ids: those that were changed. */
 	sets: z.record(z.string().max(64), z.unknown()).default({}),
+	/** What's painted on it by hand (`ownPaint.ts`), over it from first to last; not there when nothing is. */
+	paints: z.array(OwnPaintSchema).max(64).optional(),
 });
 export type TPlacedBlock = z.output<typeof PlacedBlockSchema>;
 
@@ -199,7 +214,12 @@ export const colorIdsOf = (pixels: TPixels): readonly string[] => {
 	if (!ids) {
 		const found = new Set<string>([...MATERIALS, ...pixels.colors.map(({ id }) => id)]);
 		for (const layer of pixels.layers) {
-			for (const { paint } of isPaintLayer(layer) ? layer.sheets : []) {
+			const painted = isPaintLayer(layer)
+				? layer.sheets
+				: isBlockLayer(layer)
+					? layer.blocks.flatMap(({ paints = [] }) => paints)
+					: [];
+			for (const { paint } of painted) {
 				for (const id of paint.flatMap(({ colors }) => colors)) {
 					found.add(id);
 				}

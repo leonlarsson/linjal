@@ -3,7 +3,7 @@ import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
 import { colorOfPlace } from "#/doc/pixels/drawn";
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
 import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
-import { colorIdsOf, type TPaintLayer } from "#/doc/pixels/schema";
+import { colorIdsOf, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import { type IMask, maskOfPainted } from "#/doc/pixels/selection";
 import {
 	type ICanvas,
@@ -23,6 +23,7 @@ import { NO_SELECTION, useEditor } from "../store";
 import { notify } from "../toasts";
 import type { IPointer } from "../tools/types";
 
+import { blockToPaint, closedAt, type IOnBlock, openedAt } from "./blockPaint";
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
 import { penTip, pickColor, pixelOptions, pixelToolOf, tipOf } from "./options";
@@ -54,6 +55,8 @@ interface IStroke {
 	/** The picture isn't in the document yet: this stroke makes it. */
 	isNew: boolean;
 	layer: TPaintLayer;
+	/** The block it's painted on, and the picture that's in, not opened up for the stroke. */
+	onBlock: (IOnBlock & { whole: TPixels }) | null;
 	tool: IPixelTool;
 	options: IToolOptions;
 	/** From the page to the shape's own space, as the shape lay when it was pressed. */
@@ -145,14 +148,20 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const found = inHand ?? newPicture(state.doc);
 	const isOnThings = tool?.sees === "thing";
 	const pressed = pixelUnder(found, invert(placeOf(found)), localBoundsOf(found), at);
-	const { pixels: layered, layer } =
-		tool && isOnThings
-			? layerToWorkOn(found.pixels, options.layerId, {
-					spot: pressed,
-					size: tipOf(options, tool).size,
-					frameId: frameInHand(found.pixels),
-				})
-			: paintLayerFor(found.pixels, options.layerId);
+	const press = {
+		spot: pressed,
+		size: tool ? tipOf(options, tool).size : 1,
+		frameId: frameInHand(found.pixels),
+	};
+	const { layerId, pickedBlockIds: pickedIds } = options;
+	const onBlock =
+		tool && inHand ? blockToPaint(found.pixels, tool, { ...press, layerId, pickedIds }) : null;
+	const { pixels: layered, layer } = onBlock
+		? openedAt(found.pixels, onBlock)
+		: paintLayerFor(
+				found.pixels,
+				isOnThings ? (layerToWorkOn(found.pixels, layerId, press)?.id ?? null) : layerId,
+			);
 	if (!tool || !canChange(found, layer) || !layer) {
 		return;
 	}
@@ -202,6 +211,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		shape,
 		isNew: inHand === null,
 		layer,
+		onBlock: onBlock && { ...onBlock, whole: withBrushColors(withColorInHand(found.pixels)) },
 		tool,
 		options: toolOptions,
 		inverse,
@@ -354,6 +364,12 @@ export const endStroke = () => {
 				}),
 			);
 		}
+		return;
+	}
+	if (now.onBlock) {
+		const { whole, layerId } = now.onBlock;
+		commitPixels(now, closedAt(whole, now.onBlock, paint));
+		pixelOptions().set({ layerId });
 		return;
 	}
 	rememberPaint(boxes, paint, colorIds);

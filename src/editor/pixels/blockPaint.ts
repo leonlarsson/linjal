@@ -1,0 +1,127 @@
+import { blockAt } from "#/doc/pixels/layers/blocks";
+import { ownPaintIn, takesPaint, withOwnPaintFrom } from "#/doc/pixels/ownPaint";
+import { type IPaint, packedPaint } from "#/doc/pixels/paint";
+import {
+	colorIdsOf,
+	isBlockLayer,
+	newPaintLayer,
+	type TBlockLayer,
+	type TPaintLayer,
+	type TPixels,
+	type TPlacedBlock,
+} from "#/doc/pixels/schema";
+import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
+
+import { type IPress, layerToWorkOn } from "./under";
+
+/**
+ * Painting on a block (`doc/pixels/ownPaint.ts`). While a stroke goes on, its paint is a layer like any
+ * other, right over the block and under whatever stands before it, so a tool needs to know nothing of
+ * blocks; when it ends that paint is the block's own.
+ */
+export interface IOnBlock {
+	blockId: string;
+	layerId: string;
+}
+
+/** Whether a block has something within reach of a spot. */
+const isUnder = (placed: TPlacedBlock, [x, y]: TSpot, reach: number) => {
+	const found = blockAt(placed);
+	if (!found) {
+		return false;
+	}
+	const { image, left, top, right, bottom } = found;
+	for (let v = Math.max(top, y - reach); v < Math.min(bottom, y + reach + 1); v++) {
+		for (let u = Math.max(left, x - reach); u < Math.min(right, x + reach + 1); u++) {
+			if (image.of[(v - top) * image.width + u - left] >= 0) {
+				return true;
+			}
+		}
+	}
+	return false;
+};
+
+const frontAt = ({ blocks }: TBlockLayer, press: IPress) => {
+	const near = [...blocks].reverse();
+	return (
+		near.find((placed) => isUnder(placed, press.spot, 0)) ??
+		near.find((placed) => isUnder(placed, press.spot, Math.floor(press.size / 2)))
+	);
+};
+
+/**
+ * The block a stroke paints on: the one that's picked, where it's begun on or beside it, and for a tool
+ * that works on what's there also the one that's seen there. Null when it goes on a layer.
+ */
+export const blockToPaint = (
+	pixels: TPixels,
+	tool: IPixelTool,
+	press: IPress & { layerId: string | null; pickedIds: readonly string[] },
+): IOnBlock | null => {
+	const { pickedIds, spot, size } = press;
+	const layers = pixels.layers.filter(isBlockLayer).filter(({ isHidden }) => !isHidden);
+	const [pickedId, ...others] = pickedIds;
+	const layer =
+		others.length === 0 && layers.find((one) => one.blocks.some(({ id }) => id === pickedId));
+	const picked = layer ? layer.blocks.find(({ id }) => id === pickedId) : undefined;
+	if (layer && picked && takesPaint(picked) && isUnder(picked, spot, Math.max(size, 4))) {
+		return { blockId: picked.id, layerId: layer.id };
+	}
+	const isEraser = tool.id === "eraser";
+	const seen =
+		tool.sees === "thing" || isEraser ? layerToWorkOn(pixels, press.layerId, press) : null;
+	const block = seen && isBlockLayer(seen) ? frontAt(seen, press) : undefined;
+	return seen && block && takesPaint(block) && (!isEraser || block.paints)
+		? { blockId: block.id, layerId: seen.id }
+		: null;
+};
+
+/** The picture with a block by itself and a layer of its paint right over it, for as long as a stroke goes on. */
+export const openedAt = (
+	pixels: TPixels,
+	{ blockId, layerId }: IOnBlock,
+): { pixels: TPixels; layer: TPaintLayer | null } => {
+	let paintLayer: TPaintLayer | null = null;
+	const layers = pixels.layers.flatMap((layer) => {
+		const at = layer.id === layerId && isBlockLayer(layer) ? indexIn(layer, blockId) : -1;
+		if (!isBlockLayer(layer) || at < 0) {
+			return [layer];
+		}
+		const placed = layer.blocks[at];
+		const { paints: _, ...bare } = placed;
+		const { isHidden, isLocked, clipsToBelow } = layer;
+		const frameId = pixels.frames[0].id;
+		paintLayer = {
+			...newPaintLayer(layer.name, frameId),
+			isHidden,
+			isLocked,
+			clipsToBelow,
+			sheets: [{ frameId, paint: packedPaint(ownPaintIn(pixels, placed), colorIdsOf(pixels)) }],
+		};
+		return [
+			{ ...layer, id: `${layer.id} behind`, blocks: layer.blocks.slice(0, at) },
+			{ ...layer, blocks: [bare] },
+			paintLayer,
+			{ ...layer, id: `${layer.id} before`, blocks: layer.blocks.slice(at + 1) },
+		];
+	});
+	return { pixels: { ...pixels, layers }, layer: paintLayer };
+};
+
+const indexIn = ({ blocks }: TBlockLayer, blockId: string) =>
+	blocks.findIndex(({ id }) => id === blockId);
+
+/** The picture as it was, with the stroke's paint the block's own. */
+export const closedAt = (pixels: TPixels, { blockId }: IOnBlock, paint: IPaint): TPixels => ({
+	...pixels,
+	layers: pixels.layers.map((layer) =>
+		isBlockLayer(layer) && indexIn(layer, blockId) >= 0
+			? {
+					...layer,
+					blocks: layer.blocks.map((placed) =>
+						placed.id === blockId ? withOwnPaintFrom(pixels, placed, paint) : placed,
+					),
+				}
+			: layer,
+	),
+});

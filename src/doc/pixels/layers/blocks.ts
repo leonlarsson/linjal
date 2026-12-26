@@ -3,24 +3,29 @@ import { blocksHere } from "../blockLoader";
 import { type IDrawnPixels, NOTHING } from "../drawn";
 import { clamp, ditherAt } from "../field";
 import { darknessOf, type TLight } from "../light";
+import { withOwnPaint } from "../ownPaint";
 import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
 import { SHADES } from "../ramps";
-import type { TBlockLayer, TPlacedBlock } from "../schema";
+import { colorIdsOf, type TBlockLayer, type TPlacedBlock } from "../schema";
 
 import type { ILayerKind } from "./kind";
+import { problemsInBoxes } from "./paint";
 
 /**
  * A placed block's image, the last one while a new one is built, and where its top left is; null while there's none to draw. `time` is how far
- * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next.
+ * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next. `ids` are the picture's colors,
+ * for whoever draws it.
  */
 export const blockAt = (
 	placed: TPlacedBlock,
 	time = 0,
+	ids?: readonly string[],
 ): (IPixelBox & { image: IBlockImage }) | null => {
-	const image = blocksHere()?.imageToShow(placed, time);
-	if (!image) {
+	const bare = blocksHere()?.imageToShow(placed, time);
+	if (!bare) {
 		return null;
 	}
+	const image = withOwnPaint(bare, placed, ids);
 	const left = Math.round(placed.x) - image.footX;
 	const top = Math.round(placed.y) - image.footY;
 	return { image, left, top, right: left + image.width, bottom: top + image.height };
@@ -55,8 +60,9 @@ const drawBlockInto = (
 	time: number,
 	light: TLight,
 	box: IPixelBox,
+	ids: readonly string[],
 ) => {
-	const found = blockAt(placed, time);
+	const found = blockAt(placed, time, ids);
 	if (!found) {
 		return;
 	}
@@ -86,12 +92,12 @@ const drawBlockInto = (
 export const paintBlocksInto = (
 	paint: IPaint,
 	blocks: readonly TPlacedBlock[],
-	{ time = 0, daylight }: { time?: number; daylight: number },
+	{ time = 0, daylight, ids }: { time?: number; daylight: number; ids: readonly string[] },
 ) => {
 	const dark = darknessOf(daylight);
 	const { width, height } = paint;
 	for (const placed of blocks) {
-		const found = blockAt(placed, time);
+		const found = blockAt(placed, time, ids);
 		if (!found) {
 			continue;
 		}
@@ -121,21 +127,26 @@ export const paintBlocksInto = (
 
 /** Blocks standing in the picture, the first furthest back. They stand there in every frame. */
 export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
-	draw: ({ blocks }, { into, time, light, box }) => {
+	draw: ({ blocks }, { into, pixels, time, light, box }) => {
 		for (const placed of blocks) {
-			drawBlockInto(into, placed, time, light, box);
+			drawBlockInto(into, placed, time, light, box, colorIdsOf(pixels));
 		}
 	},
 	paintInto: ({ blocks }, { paint, pixels, time }) =>
-		paintBlocksInto(paint, blocks, { time, daylight: pixels.daylight }),
+		paintBlocksInto(paint, blocks, { time, daylight: pixels.daylight, ids: colorIdsOf(pixels) }),
 	isComing: ({ blocks }) => !areDrawable(blocks),
 	isEmpty: ({ blocks }) => blocks.length === 0,
-	problemsIn: (_, { blocks }) =>
-		blocks.flatMap(({ id, block, version, sets }) =>
-			(blocksHere()?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []).map(
+	problemsIn: (pixels, { blocks }) => {
+		const ids = colorIdsOf({ ...pixels, layers: [] });
+		return blocks.flatMap(({ id, block, version, sets, paints = [] }) => [
+			...(blocksHere()?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []).map(
 				(problem) => `its block "${id}": ${problem}`,
 			),
-		),
+			...paints.flatMap((sheet) =>
+				problemsInBoxes(sheet.paint, sheet, ids, `the paint on its block "${id}"`),
+			),
+		]);
+	},
 	// A flame flickers.
 	movesByTime: true,
 	lampsOf: ({ blocks }) =>

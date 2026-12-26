@@ -7,7 +7,7 @@ import { settingsOf, stirred } from "../settings";
 import { Model } from "./model";
 import { photograph } from "./photograph";
 
-const pixelsOf = (image: { of: Int8Array }) => image.of.filter((of) => of >= 0).length;
+const pixelsOf = (image: { of: Int8Array | Int16Array }) => image.of.filter((of) => of >= 0).length;
 const drawn = (id: string, options: IDrawOptions = {}) =>
 	drawBlock(blockOf(id) as IBlockRecipe, options, blockOf);
 

@@ -3,11 +3,13 @@ import { useEffect } from "react";
 import type { TSets, TSetting } from "#/doc/pixels/blockKit";
 import type { TBlockKit } from "#/doc/pixels/blockLoader";
 import { hexOf } from "#/doc/pixels/draw";
+import { takesPaint } from "#/doc/pixels/ownPaint";
 import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, type TPixels, tableOf } from "#/doc/pixels/schema";
 import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
 import {
 	changeLooks,
+	cleanBlocks,
 	duplicateBlocks,
 	finerPixelsFor,
 	orderBlocks,
@@ -274,6 +276,7 @@ export const BlockPanel = () => {
 				}
 			/>
 		));
+	const blocksPainted = looks.some((look) => "paints" in look && look.paints !== undefined);
 	const isPlaceable = !arePicked && looks.length === 1;
 	const finer = isPlaceable && first.size < 1 ? finerPixelsFor(first) : null;
 	return (
@@ -398,29 +401,61 @@ export const BlockPanel = () => {
 			)}
 
 			{arePicked ? (
-				<Section title="Arrange" id="pixels.block-arrange" keywords="order front back layer pixels">
-					<div className={styles.buttons}>
-						<Button size="sm" icon="bringForward" onClick={() => stepBlocks("forward")}>
-							Forward
-						</Button>
+				<>
+					<Section title="Paint" id="pixels.block-paint" keywords="draw ivy smudge recolor">
+						{looks.every(takesPaint) ? (
+							<Hint>
+								Pick a brush and draw on it. The paint belongs to the block: it moves, flips and is
+								copied with it.
+							</Hint>
+						) : (
+							<Hint>
+								This one can change shape, so paint on it goes on a layer above and stays where it
+								is.
+							</Hint>
+						)}
 
-						<Button size="sm" icon="sendBackward" onClick={() => stepBlocks("backward")}>
-							Backward
-						</Button>
+						<div className={styles.buttons}>
+							<Button
+								size="sm"
+								icon="eraser"
+								disabled={!blocksPainted}
+								disabledReason="Nothing is painted on it"
+								onClick={cleanBlocks}
+							>
+								Remove paint
+							</Button>
+						</div>
+					</Section>
 
-						<Button size="sm" icon="bringFront" onClick={() => orderBlocks("front")}>
-							To front
-						</Button>
+					<Section
+						title="Arrange"
+						id="pixels.block-arrange"
+						keywords="order front back layer pixels"
+					>
+						<div className={styles.buttons}>
+							<Button size="sm" icon="bringForward" onClick={() => stepBlocks("forward")}>
+								Forward
+							</Button>
 
-						<Button size="sm" icon="sendBack" onClick={() => orderBlocks("back")}>
-							To back
-						</Button>
+							<Button size="sm" icon="sendBackward" onClick={() => stepBlocks("backward")}>
+								Backward
+							</Button>
 
-						<Button size="sm" icon="pencil" onClick={paintBlocks}>
-							Turn into pixels
-						</Button>
-					</div>
-				</Section>
+							<Button size="sm" icon="bringFront" onClick={() => orderBlocks("front")}>
+								To front
+							</Button>
+
+							<Button size="sm" icon="sendBack" onClick={() => orderBlocks("back")}>
+								To back
+							</Button>
+
+							<Button size="sm" icon="pencil" onClick={paintBlocks}>
+								Turn into pixels
+							</Button>
+						</div>
+					</Section>
+				</>
 			) : (
 				<Section title="Placing" id="pixels.block-placing" keywords="varies spacing row">
 					<SwitchField

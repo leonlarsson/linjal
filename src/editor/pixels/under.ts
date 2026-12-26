@@ -3,18 +3,18 @@ import type { IPixelBox } from "#/doc/pixels/paint";
 import { isBlockLayer, isPaintLayer, type TPixelLayer, type TPixels } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 
-import { layerInHand, paintLayerFor } from "./pictures";
+import { layerInHand } from "./pictures";
 
 /**
  * What a tool that works on what's there works on. That's the layer in hand where it has something, and
- * else the blocks one sees there: they can't be painted, so what's done to them goes on a layer right
- * over theirs, and what stands in front of them stays in front.
+ * else the blocks one sees there: what's done to one is painted on it (`blockPaint.ts`), or where it can be
+ * turned, on a layer right over its own, so what stands in front stays in front.
  */
 
-/** The front layer that fills at least half of a box; null when none does. */
+/** The front layer that fills at least a third of a box; null when none does. */
 const layerSeenIn = (pixels: TPixels, box: IPixelBox, frameId: string) => {
 	const into = newDrawnPixels(pixels.width, pixels.height);
-	const least = ((box.right - box.left) * (box.bottom - box.top)) / 2;
+	const least = ((box.right - box.left) * (box.bottom - box.top)) / 3;
 	return (
 		[...pixels.layers].reverse().find((layer) => {
 			if (layer.isHidden) {
@@ -47,11 +47,18 @@ const boxRound = ({ width, height }: TPixels, [x, y]: TSpot, size: number): IPix
 	return box.left < box.right && box.top < box.bottom ? box : null;
 };
 
-/** The layer to paint on when a tool that works on what's there is pressed at a spot. */
+/** Where a tool is pressed, and how much round there it works on. */
+export interface IPress {
+	spot: TSpot;
+	size: number;
+	frameId: string;
+}
+
+/** The layer a tool pressed at a spot works on; one of blocks may be painted on over it, or on a block itself. */
 export const layerToWorkOn = (
 	pixels: TPixels,
 	layerId: string | null,
-	{ spot, size, frameId }: { spot: TSpot; size: number; frameId: string },
+	{ spot, size, frameId }: IPress,
 ) => {
 	const inHand = layerInHand(pixels, layerId);
 	const box = boxRound(pixels, spot, size);
@@ -61,10 +68,10 @@ export const layerToWorkOn = (
 			: 0;
 		const seen = own === 0 ? layerSeenIn(pixels, box, frameId) : null;
 		if (seen && isBlockLayer(seen)) {
-			return paintLayerFor(pixels, seen.id);
+			return seen;
 		}
 	}
-	return paintLayerFor(pixels, layerId);
+	return inHand;
 };
 
 /** What such a tool sees: the layer it paints on, and the blocks right under it. */

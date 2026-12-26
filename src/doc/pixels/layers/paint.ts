@@ -99,40 +99,44 @@ const paintFrom = (paint: IPaint, across: readonly number[], down: readonly numb
 	return made;
 };
 
-/** What of a painted layer would be dropped, in words. */
-const problemsIn = (pixels: TPixels, layer: TPaintLayer) => {
+/** What of a kept paint would be dropped, in words; `whose` says what it's on. */
+export const problemsInBoxes = (
+	boxes: readonly TPaintBox[],
+	{ width, height }: { width: number; height: number },
+	ids: readonly string[],
+	whose: string,
+) => {
 	const problems: string[] = [];
-	const ids = colorIdsOf({ ...pixels, layers: [] });
-	const frames = new Set(pixels.frames.map(({ id }) => id));
-	for (const { frameId, paint } of layer.sheets) {
-		if (!frames.has(frameId)) {
-			problems.push(`its layer "${layer.id}" has a sheet for "${frameId}", which is no frame.`);
+	for (const box of boxes) {
+		const where = `the box at ${box.x}, ${box.y} of ${whose}`;
+		const unknown = box.colors.find((id) => !ids.includes(id));
+		if (unknown !== undefined) {
+			problems.push(`${where} has the color "${unknown}", which is none here: it's gray.`);
 		}
-		for (const box of paint) {
-			const where = `the box at ${box.x}, ${box.y} of its layer "${layer.id}"`;
-			const unknown = box.colors.find((id) => !ids.includes(id));
-			if (unknown !== undefined) {
-				problems.push(`${where} has the color "${unknown}", which is none here: it's gray.`);
-			}
-			if (box.looks.some((look) => look.length === 0 || look.length > PIXEL_LOOK_LENGTH)) {
-				problems.push(`${where} has a look that isn't one to ${PIXEL_LOOK_LENGTH} numbers.`);
-			}
-			if (!looksIn(box).isWhole) {
-				problems.push(
-					`${where} is empty from where its "pixels" can't be read: too few of them, or a kind, a look or a distance there is none of.`,
-				);
-			}
-			if (
-				box.x < 0 ||
-				box.y < 0 ||
-				box.x + box.width > pixels.width ||
-				box.y + box.height > pixels.height
-			) {
-				problems.push(`${where} reaches past the picture, and is cut off there.`);
-			}
+		if (box.looks.some((look) => look.length === 0 || look.length > PIXEL_LOOK_LENGTH)) {
+			problems.push(`${where} has a look that isn't one to ${PIXEL_LOOK_LENGTH} numbers.`);
+		}
+		if (!looksIn(box).isWhole) {
+			problems.push(
+				`${where} is empty from where its "pixels" can't be read: too few of them, or a kind, a look or a distance there is none of.`,
+			);
+		}
+		if (box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height) {
+			problems.push(`${where} reaches past its edge, and is cut off there.`);
 		}
 	}
 	return problems;
+};
+
+/** What of a painted layer would be dropped, in words. */
+const problemsIn = (pixels: TPixels, layer: TPaintLayer) => {
+	const ids = colorIdsOf({ ...pixels, layers: [] });
+	const frames = new Set(pixels.frames.map(({ id }) => id));
+	const whose = `its layer "${layer.id}"`;
+	return layer.sheets.flatMap(({ frameId, paint }) => [
+		...(frames.has(frameId) ? [] : [`${whose} has a sheet for "${frameId}", which is no frame.`]),
+		...problemsInBoxes(paint, pixels, ids, whose),
+	]);
 };
 
 /** A layer painted by hand: a drawing of its own in each frame that has one. */
