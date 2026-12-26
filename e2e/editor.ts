@@ -164,6 +164,12 @@ export const patternKind = (within: Page | Locator, kind: string) =>
 		.getByRole("group", { name: "Pattern", exact: true })
 		.getByRole("button", { name: kind, exact: true });
 
+/** The kind in hand, by its name: under the generator's picture, or pressed among the pattern editor's. */
+export const kindInHand = (page: Page) =>
+	page.locator(
+		'button[data-tour="kinds"] > :last-child, fieldset[data-tour="kinds"] [aria-pressed=true]',
+	);
+
 /** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
 export const openExamples = async (page: Page) => {
 	await page.getByRole("button", { name: /^Show all \d+$/ }).click();

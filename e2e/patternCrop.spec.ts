@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 const openOn = async (page: Page, pattern: object) => {
 	const picture = { v: 15, pattern: { seed: 5, ...pattern }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByLabel("The pattern", { exact: true })).toBeVisible();
 };
 

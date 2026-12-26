@@ -110,7 +110,7 @@ test("starts from the generator's pattern, and hands back the one that's gone to
 	await near.click();
 	await expect.poll(() => middle(page), { timeout: 20_000 }).toMatch(/\/0$/);
 	await page.getByRole("button", { name: "Open in pattern generator" }).click();
-	await expect(page).toHaveURL(/\/patterns\/editor/);
+	await expect(page).toHaveURL(/\/patterns\/generator/);
 });
 
 test("plays the one in the middle when asked, and still takes a click on it", async ({ page }) => {

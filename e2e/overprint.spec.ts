@@ -138,7 +138,7 @@ test("a print opens in the editor with each ink a pattern of its own", async ({ 
 
 test("the generator's pattern is printed over others", async ({ page }) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await openMore(page);
 	await page.getByRole("menuitem", { name: /Open in Overprint/ }).click();
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);

@@ -1,6 +1,5 @@
 import { createFileRoute, redirect, useMatch } from "@tanstack/react-router";
 
-import { makingAddress } from "#/editor/patternsPlace";
 import { PATTERN_ARRIVAL_SCRIPT } from "#/lib/patternArrival";
 import { PatternErrorScreen } from "#/ui/PatternErrorScreen";
 import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
@@ -14,7 +13,7 @@ import { PatternsHome } from "#/ui/patternsHome/PatternsHome";
 export const Route = createFileRoute("/_patterns")({
 	beforeLoad: ({ location: { hash, state } }) => {
 		if (hash) {
-			throw redirect({ to: makingAddress(), hash, state, replace: true });
+			throw redirect({ to: "/patterns/generator", hash, state, replace: true });
 		}
 	},
 	// Which print it begins on and which examples it shows, others at each load. Asked for here, so

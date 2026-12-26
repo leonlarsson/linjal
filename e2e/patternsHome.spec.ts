@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 
-import { expect, goToPage, test } from "./editor";
+import { expect, goToPage, kindInHand, test } from "./editor";
 
 const KIND_COUNT = Object.keys(PATTERN_KIND_PAGES).length;
 
@@ -26,9 +26,6 @@ const isAt = (page: Page, path: string) =>
 /** The start page is the browser's: what's in hand is known, and its buttons work. */
 const isReady = (page: Page) =>
 	expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
-
-const kindInHand = (page: Page) =>
-	page.getByRole("group", { name: "Pattern", exact: true }).locator("[aria-pressed=true]");
 
 test("a newcomer works on the print right there and takes it along to the generator and back", async ({
 	page,
@@ -61,19 +58,21 @@ test("a newcomer works on the print right there and takes it along to the genera
 	await expect.poll(() => kept(page)).toEqual(colored);
 
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	expect(await kept(page)).toEqual(colored);
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 
+	// The address says so a moment before the generator shows.
+	await expect(kindInHand(page)).toBeVisible();
 	// Their start page which goes on with what's in hand.
 	await goToPage(page, "Patterns start page");
 	await isAt(page, "/patterns");
 	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
 		"href",
-		"/patterns/editor",
+		"/patterns/generator",
 	);
 	await page.goBack();
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 });
 
 test("the signs lead to the pages there are to play with patterns on", async ({ page }) => {
@@ -122,10 +121,13 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 
 	// The picture is of that shape in the generator too, and a double click puts it back.
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
+	await expect(kindInHand(page)).toBeVisible();
+	await goToPage(page, "Pattern editor");
 	const size = await page.getByRole("button", { name: /^Custom/ }).textContent();
 	const [across = 0, down = 1] = (size?.match(/\d+/g) ?? []).map(Number);
 	expect(across / down).toBeCloseTo(narrow[0] / narrow[1], 2);
+	await page.goBack();
 	await page.goBack();
 	await isReady(page);
 	await page.mouse.dblclick(x + width / 2 + 250, y + 300);
@@ -156,7 +158,7 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 test("the start page shows a pattern of one's own at once, never another first", async ({
 	page,
 }) => {
-	await page.goto(`/patterns#${linkTo("weave")}`);
+	await page.goto(`/patterns/editor#${linkTo("weave")}`);
 	await expect.poll(async () => (await kept(page))?.kind).toBe("weave");
 	await page.goto("/patterns");
 	await isReady(page);
@@ -180,7 +182,7 @@ test("the light over one's own print is the keyboard's to move, and a mouse on i
 		const pattern = (await kept(page)) as { engraving?: { lights: { x: number }[] } } | null;
 		return pattern?.engraving?.lights[0].x;
 	};
-	await page.goto(`/patterns#${linkTo("engraving")}`);
+	await page.goto(`/patterns/editor#${linkTo("engraving")}`);
 	await expect.poll(async () => (await kept(page))?.kind).toBe("engraving");
 	await page.goto("/patterns");
 	await isReady(page);
@@ -199,7 +201,7 @@ test("the light over one's own print is the keyboard's to move, and a mouse on i
 	await print.hover({ position: { x: 300, y: 300 } });
 	await print.hover({ position: { x: 320, y: 320 } });
 	await print.click({ position: { x: 320, y: 320 } });
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	expect(await lightKept()).toBe(0);
 });
 
@@ -221,18 +223,18 @@ test("a pattern after the start page's address opens in the generator, however i
 		requestAnimationFrame(look);
 	});
 	await page.goto(`/patterns#${linkTo("weave")}`);
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Weave");
-	await expect.poll(() => shown).toEqual(["/patterns/editor"]);
+	await expect.poll(() => shown).toEqual(["/patterns/generator"]);
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 
 	await page.goto(`/mönster#${linkTo("cubes")}`);
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Cubes");
 
 	// The address the generator had at first.
 	await page.goto(`/patterns/edit#${linkTo("weave")}`);
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Weave");
 
 	// Pasted into the address bar of the start page itself, which then isn't loaded again.
@@ -241,7 +243,7 @@ test("a pattern after the start page's address opens in the generator, however i
 	await page.evaluate((link) => {
 		location.hash = link;
 	}, linkTo("scales"));
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Scales");
 });
 
@@ -408,7 +410,7 @@ const paintedOf = async (page: Page) => {
 test("loaded again further down, it's painted whole and there, with one's own pattern on the wall", async ({
 	page,
 }) => {
-	await page.goto(`/patterns#${linkTo("scales")}`);
+	await page.goto(`/patterns/editor#${linkTo("scales")}`);
 	await expect.poll(async () => (await kept(page))?.kind).toBe("scales");
 	await page.goto("/patterns");
 	await expect
@@ -462,7 +464,7 @@ test("the sets of colors keep their places, whichever is pressed", async ({ page
 			height: 540,
 		}),
 	).toString("base64url");
-	await page.goto(`/patterns#${link}`);
+	await page.goto(`/patterns/editor#${link}`);
 	await expect.poll(async () => (await kept(page))?.kind).toBe("cubes");
 	await page.goto("/patterns");
 	await isReady(page);

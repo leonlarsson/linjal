@@ -21,7 +21,7 @@ const linkOf = async (page: Page) => (await kept(page))?.link;
 
 const open = async (page: Page, pattern: object = { kind: "bricks", seed: 5 }) => {
 	const picture = { v: 4, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect.poll(() => linkOf(page)).toBeTruthy();
 };
 
@@ -218,7 +218,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		width: 1920,
 		height: 1080,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(pattern)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(pattern)).toString("base64url")}`);
 	const menu = page.getByRole("banner").getByRole("button", { name: "More", exact: true });
 	await expect(menu).toBeVisible();
 	const picture = page.locator("main canvas").first();

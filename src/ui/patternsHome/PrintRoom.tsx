@@ -14,7 +14,6 @@ import { flushSync } from "react-dom";
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { nextPrint } from "#/editor/handpicked";
 import type { IPatternPicture } from "#/editor/patternLink";
-import { makingAddress } from "#/editor/patternsPlace";
 import { shapeOfSheet, type TSheet } from "#/editor/prints";
 import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 
@@ -200,8 +199,7 @@ export const PrintRoom = ({
 		}
 	};
 	const goOn = {
-		// Which of the two was used last is known in the browser alone.
-		to: isKnown ? makingAddress() : ("/patterns/generator" as const),
+		to: "/patterns/generator" as const,
 		state: { isNewHere: !hand.isReturning },
 		activeOptions: { exact: true },
 	};

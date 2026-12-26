@@ -1,11 +1,8 @@
 import type { Page } from "@playwright/test";
 
-import { expect, openMore, patternKind, test } from "./editor";
+import { expect, goToPage, kindInHand, openMore, patternKind, test } from "./editor";
 
 /** The kind in hand, as its picture in the column says. */
-const kindInHand = (page: Page) =>
-	page.getByRole("group", { name: "Pattern" }).locator("[aria-pressed=true]");
-
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
 
 const linkTo = (kind: string, more: object = {}) =>
@@ -116,7 +113,7 @@ test.describe("with a finger", () => {
 test("Make your own opens the page's picture in the generator, what was in hand one undo back", async ({
 	page,
 }) => {
-	await page.goto(`/patterns#${linkTo("triangles")}`);
+	await page.goto(`/patterns/editor#${linkTo("triangles")}`);
 	await expect.poll(() => keptKind(page)).toBe("triangles");
 	await page.goto("/patterns/weave");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Weave");
@@ -124,7 +121,8 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	expect(await keptKind(page)).toBe("triangles");
 	await isDrawn(page);
 	await page.getByRole("link", { name: "Make your own", exact: true }).click();
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
+	await goToPage(page, "Pattern editor");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Loom/ }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -136,8 +134,10 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 
 	// Back is the page again, and each picture on it opens as it's shown.
 	await page.goBack();
+	await page.goBack();
 	await page.getByRole("link", { name: "Make your own from Fireflies" }).click();
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
+	await goToPage(page, "Pattern editor");
 	await expect(
 		page.getByRole("group", { name: "Examples" }).getByRole("button", { name: /^Fireflies/ }),
 	).toHaveAttribute("aria-pressed", "true");
@@ -148,7 +148,7 @@ test("Copy link's menu has the link to the kind's page, greyed for a grid", asyn
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto(`/patterns#${linkTo("wash")}`);
+	await page.goto(`/patterns/editor#${linkTo("wash")}`);
 	await openMore(page);
 	await page.getByRole("menuitem", { name: /^Copy link to the Color wash page/ }).click();
 	await expect(page.getByText("Link copied", { exact: true })).toBeVisible();
@@ -163,7 +163,7 @@ test("Copy link's menu has the link to the kind's page, greyed for a grid", asyn
 
 test("the generator's address and title never change, whatever is done there", async ({ page }) => {
 	await page.goto("/");
-	await page.goto(`/patterns#${linkTo("triangles")}`);
+	await page.goto(`/patterns/editor#${linkTo("triangles")}`);
 	await isAt(page, "/patterns/editor");
 	const visited: string[] = [];
 	page.on("framenavigated", (frame) => visited.push(new URL(frame.url()).pathname));
@@ -182,7 +182,7 @@ test("the generator's address and title never change, whatever is done there", a
 
 test("a pattern after a kind's address opens in the generator", async ({ page }) => {
 	await page.goto(`/patterns/weave#${linkTo("squares")}`);
-	await isAt(page, "/patterns/editor");
+	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await expect(page.getByRole("button", { name: "Back to link" })).toBeVisible();
 });
@@ -200,7 +200,7 @@ const shuffle = (page: Page) => page.getByRole("button", { name: /^Shuffle/ }).c
 test("the generator loaded again has the pattern in hand, with its undo and redo", async ({
 	page,
 }) => {
-	await page.goto(`/patterns#${linkTo("triangles")}`);
+	await page.goto(`/patterns/editor#${linkTo("triangles")}`);
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await patternKind(page, "Hexagons").click();
 	await expect.poll(() => keptKind(page)).toBe("hexagons");
@@ -226,10 +226,10 @@ test("the generator loaded again has the pattern in hand, with its undo and redo
 test("a link leaves what was in hand an undo away, and Back to link outlives a reload", async ({
 	page,
 }) => {
-	await page.goto(`/patterns#${linkTo("triangles")}`);
+	await page.goto(`/patterns/editor#${linkTo("triangles")}`);
 	await expect.poll(() => keptKind(page)).toBe("triangles");
 	await page.goto("/");
-	await page.goto(`/patterns#${linkTo("squares")}`);
+	await page.goto(`/patterns/editor#${linkTo("squares")}`);
 	await expect(kindInHand(page)).toHaveText("Squares");
 	const back = page.getByRole("button", { name: "Back to link" });
 	await expect(back).toBeDisabled();
@@ -251,10 +251,10 @@ test("two tabs each come back to their own, and a new one opens on the one last 
 	page,
 	context,
 }) => {
-	await page.goto(`/patterns#${linkTo("triangles")}`);
+	await page.goto(`/patterns/editor#${linkTo("triangles")}`);
 	await expect.poll(() => keptKind(page)).toBe("triangles");
 	const other = await context.newPage();
-	await other.goto(`/patterns#${linkTo("squares")}`);
+	await other.goto(`/patterns/editor#${linkTo("squares")}`);
 	await expect.poll(() => keptKind(other)).toBe("squares");
 
 	await page.reload();

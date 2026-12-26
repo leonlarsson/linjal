@@ -13,7 +13,6 @@ import {
 	ownColorsOf,
 	withColorSet,
 } from "#/editor/patternsHome";
-import { makingAddress } from "#/editor/patternsPlace";
 import { pageHistory, startHistory } from "#/editor/pictureHistory";
 import type { TSheet } from "#/editor/prints";
 import { unlessTyping } from "#/editor/typing";
@@ -110,7 +109,7 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		name: picture.grid.enabled ? "Grid" : patternKindOf(picture.settings.kind).name,
 		link: isKept
 			? {
-					to: makingAddress(),
+					to: "/patterns/generator" as const,
 					state: { isNewHere: inHand === null },
 					activeOptions: { exact: true },
 				}

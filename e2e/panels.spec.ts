@@ -39,7 +39,7 @@ const onCleanPatternsPage = (page: Page) =>
 /** The patterns page on a kind with no lists or borders of its own: a first visit's can be any. */
 const openTriangles = async (page: Page) => {
 	const picture = { v: 3, pattern: { kind: "triangles" }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	expect(await keptPattern(page)).toMatchObject({ pattern: { kind: "triangles" } });
 };
@@ -1424,7 +1424,7 @@ test("a pattern moves on the patterns page: a preset plays, greyed where it can'
 		height: 300,
 	};
 	const hash = Buffer.from(JSON.stringify(picture)).toString("base64url");
-	await page.goto(`/patterns#${hash}`);
+	await page.goto(`/patterns/editor#${hash}`);
 	// Folded, Motion says what moves it.
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await motion.click();
@@ -1497,7 +1497,7 @@ test("a moving example is put in hand with one click on the patterns page, to ch
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await unfold(page, /^Motion/);
 	// One click: the example's pattern and motion, still until it's played, and its link carries both.
 	await pickExample(page, "Prism");
@@ -1552,7 +1552,7 @@ test("Heat map and Dither are picked, changed by settings of their own, move, an
 	page,
 }) => {
 	const picture = { v: 3, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await page.getByText("All", { exact: true }).last().click();
@@ -1625,7 +1625,7 @@ test("Nu Industrial is calmed by Fullness under Simple, has a style for each use
 	page,
 }) => {
 	const picture = { v: 4, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Scattered", "Nu Industrial");
@@ -1673,7 +1673,7 @@ test("Sashiko is pieced from patches under Simple, sewn by settings of its own, 
 	page,
 }) => {
 	const picture = { v: 5, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Lines", "Sashiko");
@@ -1734,7 +1734,7 @@ test("Ridgelines has suns and a filling, a land for each style, is flown over, a
 	page,
 }) => {
 	const picture = { v: 6, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Lines", "Ridgelines");
@@ -1809,7 +1809,7 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 		width: 960,
 		height: 540,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Layers", "Weave");
@@ -1884,7 +1884,7 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 	page,
 }) => {
 	const picture = { v: 8, pattern: { kind: "waves", hasLines: false }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const settings = async () => (await keptPattern(page)).pattern;
 	await pickPatternKind(page, "Lines", "One line");
@@ -1959,7 +1959,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 		width: 1920,
 		height: 1080,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const line = page.locator("main footer");
 	for (const [width, isNarrow] of [
 		[1440, false],
@@ -1993,7 +1993,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 
 test("hotspots are placed, moved and removed on the picture itself", async ({ page }) => {
 	const picture = { v: 3, pattern: { kind: "heatmap", margin: 60 }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const places = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2064,7 +2064,7 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		width: 960,
 		height: 540,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const orbs = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2130,7 +2130,7 @@ test("peaks and valleys are added, placed on the picture and given their heights
 	page,
 }) => {
 	const picture = { v: 6, pattern: { kind: "ridgelines" }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const landforms = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2170,7 +2170,7 @@ test("a low wave is dragged on the picture from where others lie too, and goes a
 }) => {
 	const pattern = { kind: "ridgelines", variant: "waves", height: 0.05 };
 	const picture = { v: 14, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const waves = async () => {
 		const kept = (await keptPattern(page)) as {
@@ -2199,7 +2199,7 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	page,
 }) => {
 	const picture = { v: 8, pattern: { kind: "oneLine" }, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const shapes = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2249,7 +2249,7 @@ test("a tunnel is added to Op art on the picture and dragged there, and undone s
 	const opArt = { warps: [], overallStrength: 0 };
 	const pattern = { kind: "opArt", variant: "tunnel", opArt };
 	const picture = { v: 9, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const kept = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2285,7 +2285,7 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 }) => {
 	const pattern = { kind: "guilloche", size: 14 };
 	const picture = { v: 10, pattern, width: 540, height: 960 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const kept = async () => {
 		type TPlaces = { x: number; y: number }[];
@@ -2329,7 +2329,7 @@ test("a plant is put in Botanical by a click, drawn out by its tip, and undone s
 }) => {
 	const pattern = { kind: "botanical", variant: "meadow", size: 90 };
 	const picture = { v: 15, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const kept = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2368,7 +2368,7 @@ test("a plant whose tip lies on its root is still moved by its root on the pictu
 		botanical: { plants: [plant] },
 	};
 	const picture = { v: 15, pattern, width: 960, height: 540 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const root = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2396,7 +2396,9 @@ test("the arrow keys move a plant's tip any way on the picture, and a peak's up 
 	const placing = async (pattern: object, list: string) => {
 		const picture = { v: 15, pattern, width: 960, height: 540 };
 		await page.goto("about:blank");
-		await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+		await page.goto(
+			`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`,
+		);
 		await onCleanPatternsPage(page);
 		await page.getByRole("button", { name: `Place on picture, ${list}` }).click();
 	};
@@ -2436,7 +2438,7 @@ test("a ball is put in an Engraving on the picture and dragged there, stays when
 	page,
 }) => {
 	const picture = { v: 13, pattern: { kind: "engraving" }, width: 480, height: 270 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const placed = async () => {
 		const { pattern } = (await keptPattern(page)) as {
@@ -2491,7 +2493,7 @@ test("what plays behind the export dialog waits while it's open, then plays on",
 		width: 480,
 		height: 300,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	// A link someone sent is still until it's played.
 	await page.getByRole("button", { name: "Play", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
@@ -2525,7 +2527,7 @@ test("a still pattern is made to move by hand: a first keyframe stays, and a cha
 	const hash = Buffer.from(
 		JSON.stringify({ v: 4, pattern: { kind: "triangles", size: 60 }, width: 480, height: 300 }),
 	).toString("base64url");
-	await page.goto(`/patterns#${hash}`);
+	await page.goto(`/patterns/editor#${hash}`);
 	const size = page.getByRole("slider", { name: "Size", exact: true });
 	const time = page.getByRole("slider", { name: "Time" });
 	const add = page.getByRole("button", { name: "Add size keyframe" });
@@ -2552,7 +2554,7 @@ test("a still pattern is made to move by hand: a first keyframe stays, and a cha
 
 test("Randomize drops a moving pattern's own keyframes and keeps its presets", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "rings", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const motion = page.getByRole("button", { name: /^Motion/ });
 	await unfold(page, /^Motion/);
 	// Vortex: its own keyframes on the twist, and Cycle colors.
@@ -2588,7 +2590,7 @@ test("Change pattern on a moving pattern shows it at the playhead, keyframes wha
 		height: 300,
 		motion: { duration: 4, tracks: [{ property: "size", keys }] },
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await page.getByRole("button", { name: "Open in editor" }).click();
 	await expect.poll(() => read(page, (s) => s.doc.animation.tracks.length)).toBe(1);
 	// Half way through, the dialog shows the size as it is there, with a diamond that says so.
@@ -2664,7 +2666,7 @@ test("the pattern editor shows every setting, and the generator keeps what it le
 			height: 600,
 		}),
 	).toString("base64url");
-	await page.goto(`/patterns#${link}`);
+	await page.goto(`/patterns/editor#${link}`);
 	const side = page.locator("aside");
 	await expect(side.getByText("Color 1")).toBeVisible();
 	await expect(side.getByText("Margin", { exact: true })).toBeVisible();
@@ -2693,7 +2695,7 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 			height: 600,
 		}),
 	).toString("base64url");
-	await page.goto(`/patterns#${link}`);
+	await page.goto(`/patterns/editor#${link}`);
 	const side = page.locator("aside");
 	await side.locator("button", { hasText: /^All/ }).click();
 	// Dash length is greyed for dots: pointing at its slider, not only its name, says why.
@@ -2703,7 +2705,7 @@ test("a greyed setting says why on its control as well as its name", async ({ pa
 
 test("the pattern settings' search finds any setting, and kinds by name", async ({ page }) => {
 	const picture = { v: 2, pattern: { kind: "contours", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	// The magnifier swaps the throws for the box, which takes the keyboard at once.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	await page.keyboard.type("dash");
@@ -3325,7 +3327,7 @@ test("a pattern's colors take the shares dragged out on one strip, which follow 
 			height: 800,
 		}),
 	).toString("base64url");
-	await page.goto(`/patterns#${link}`);
+	await page.goto(`/patterns/editor#${link}`);
 	const keptShares = async () => (await keptPattern(page)).pattern?.colorShares;
 	const even = page.getByRole("button", { name: "Even shares" });
 	await expect(even).toBeDisabled();
@@ -3382,7 +3384,7 @@ test("the patterns page keeps its address clean: the pattern is kept here, Copy 
 		JSON.stringify({ pattern: { kind: "chevrons", seed: 77, colors: ["#d90a26", "#1d1e21"] } }),
 	).toString("base64url");
 	await page.goto("about:blank");
-	await page.goto(`/patterns#${shared}`);
+	await page.goto(`/patterns/editor#${shared}`);
 	await onCleanPatternsPage(page);
 	await expect(patternKind(page, "Chevrons")).toHaveAttribute("aria-pressed", "true");
 	await expect
@@ -3394,7 +3396,7 @@ test("a pattern's seed is typed as a word or a number, from a right-click on Shu
 	page,
 }) => {
 	await page.goto(
-		`/patterns#${Buffer.from(JSON.stringify({ pattern: { kind: "triangles", seed: 5 } })).toString("base64url")}`,
+		`/patterns/editor#${Buffer.from(JSON.stringify({ pattern: { kind: "triangles", seed: 5 } })).toString("base64url")}`,
 	);
 	await onCleanPatternsPage(page);
 	const shuffle = page.getByRole("button", { name: /^Shuffle:/ });
@@ -3438,7 +3440,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 		width: 1920,
 		height: 1080,
 	};
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await onCleanPatternsPage(page);
 	const zoom = page.getByRole("button", { name: /^Zoom, / });
 	const fit = page.getByRole("button", { name: "Fit", exact: true });
@@ -3952,7 +3954,7 @@ test("a pattern's line settings fold away while its lines are off, and its gradi
 		height: 540,
 	};
 	await showsAllPatternSettings(page);
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const lines = page.getByRole("switch", { name: "Cell lines" });
 	await expect(lines).not.toBeChecked();
 	const dashLength = page

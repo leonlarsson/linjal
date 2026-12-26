@@ -13,7 +13,7 @@ const openPattern = async (
 ) => {
 	const picture = { v: 4, pattern, width, height };
 	await page.goto("about:blank");
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByRole("button", { name: `${width} × ${height}` })).toBeVisible();
 };
 

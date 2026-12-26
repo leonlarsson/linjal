@@ -24,7 +24,7 @@ export const ExploreErrorScreen = (props: ErrorComponentProps) => (
 		title="Explore stopped working"
 		startLabel="Start over"
 		onStartAnew={startOver}
-		elsewhere={<PageButton to="/patterns">Open pattern generator</PageButton>}
+		elsewhere={<PageButton to="/patterns">Go to patterns</PageButton>}
 		addressInHand={addressInHand}
 		copiedNote="It holds the pattern that was in the middle."
 	>

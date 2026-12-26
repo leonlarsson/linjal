@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
+import { takeInHand } from "#/editor/patternInHand";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
-import { type IPatternsPlace, openPatternPage } from "#/editor/persistence";
+import { openPatternPage } from "#/editor/persistence";
 
 import { isPlainClick } from "../plainClick";
 
 interface IPatternLinkProps {
-	/** What the generator opens with, made when it's asked for; the patterns' start page without one. */
+	/** What's to hang there, made when it's asked for; without one, whatever does already. */
 	picture?: () => IPatternPicture;
 	/** Its accessible name, where what's in it isn't that. */
 	label?: string;
@@ -15,17 +16,16 @@ interface IPatternLinkProps {
 }
 
 /**
- * The way to the pattern generator with a pattern in hand, or to the patterns' start page: a real
- * link, so it opens in a tab of its own too, whose plain click leaves without loading the page
- * again. The pattern goes into the address as it's pointed at or pressed, since a page full of them
- * needn't write them all.
+ * The way to the patterns' start page, with a pattern to hang on its wall: a real link, whose plain
+ * click leaves without loading the page again. In a tab of its own the pattern opens in the
+ * generator, since an address can hold one there alone. It goes into the address as it's pointed at
+ * or pressed, since a page full of them needn't write them all.
  */
 export const PatternLink = ({ picture, label, className, children }: IPatternLinkProps) => {
-	const placeOf = (): IPatternsPlace =>
-		picture ? { to: "/patterns/generator", link: patternToLink(picture()) } : { to: "/patterns" };
 	const write = (element: HTMLAnchorElement) => {
-		const { to, link } = placeOf();
-		element.href = link ? `${to}#${link}` : to;
+		if (picture) {
+			element.href = `/patterns/generator#${patternToLink(picture())}`;
+		}
 	};
 	return (
 		<a
@@ -38,7 +38,10 @@ export const PatternLink = ({ picture, label, className, children }: IPatternLin
 			onClick={(event) => {
 				if (isPlainClick(event)) {
 					event.preventDefault();
-					void openPatternPage(placeOf());
+					if (picture) {
+						takeInHand(picture());
+					}
+					void openPatternPage({ to: "/patterns" });
 				}
 			}}
 		>

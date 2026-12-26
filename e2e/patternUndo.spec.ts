@@ -12,7 +12,7 @@ const kept = (page: Page) =>
 /** Opens the page on one pattern, not a random one: a few of those can't be turned. */
 const openOnSquares = async (page: Page) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
-	await page.goto(`/patterns#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
+	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
 		"aria-pressed",
 		"true",

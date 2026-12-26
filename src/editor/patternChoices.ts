@@ -10,6 +10,7 @@ import { keepOnHotReload } from "#/lib/hot";
 
 const HELD_KEY = `${APP_NAME.toLowerCase()}:pattern-holds`;
 const VIEW_KEY = `${APP_NAME.toLowerCase()}:pattern-view`;
+const SIZE_KEY = `${APP_NAME.toLowerCase()}:pattern-size`;
 const HANDLES_KEY = `${APP_NAME.toLowerCase()}:pattern-handles`;
 
 const keptHeld = (): THeld => {
@@ -59,6 +60,25 @@ export const onHeldChange = (listener: () => void) => {
 	return () => {
 		shared.listeners.delete(listener);
 	};
+};
+
+const sizeInWords = ({ width, height }: { width: number; height: number }) => `${width}x${height}`;
+
+/** Whether this is the size last picked by hand here, which a throw then leaves as it is. */
+export const isChosenSize = (size: { width: number; height: number }) => {
+	try {
+		return localStorage.getItem(SIZE_KEY) === sizeInWords(size);
+	} catch {
+		return false;
+	}
+};
+
+export const rememberChosenSize = (size: { width: number; height: number }) => {
+	try {
+		localStorage.setItem(SIZE_KEY, sizeInWords(size));
+	} catch {
+		// Not known at the next throw, which may then fit it to the phone's screen.
+	}
 };
 
 /** One pattern on the patterns page: alone, or with six variations round it. */

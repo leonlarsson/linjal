@@ -32,7 +32,7 @@ interface IPatternTileProps extends ITileColors {
 	children: ReactNode;
 }
 
-/** A pattern as a picture to press, its name along its foot: it opens in the generator as it is here. */
+/** A pattern as a picture to press, its name along its foot: it hangs on the wall of the patterns' start page, as it is here. */
 export const PatternTile = ({
 	placeRef,
 	name,
@@ -47,11 +47,7 @@ export const PatternTile = ({
 		data-large={isLarge || undefined}
 		style={{ "--ground": ground, "--ink": ink } as CSSProperties}
 	>
-		<PatternLink
-			className={styles.link}
-			label={`Open ${name} in pattern generator`}
-			picture={picture}
-		>
+		<PatternLink className={styles.link} label={`Open ${name}`} picture={picture}>
 			<span ref={placeRef} className={styles.place}>
 				{children}
 			</span>

@@ -9,7 +9,7 @@ import styles from "./GeneratorSign.module.css";
 /** A tile with words only, among the patterns, and filled by them: the way in to all of them. */
 export const GeneratorSign = () => (
 	<PatternLink className={styles.sign}>
-		<span className={styles.name}>Pattern generator</span>
+		<span className={styles.name}>Patterns</span>
 
 		<span className={styles.arrow}>
 			<Icon name="chevronRight" size={28} />

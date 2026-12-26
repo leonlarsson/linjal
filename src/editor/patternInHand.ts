@@ -1,7 +1,7 @@
 import { PATTERN_IN_HAND_KEY } from "#/lib/patternArrival";
 
-import { type IPatternPicture, patternFromLink } from "./patternLink";
-import { pageHistory, startHistory } from "./pictureHistory";
+import { type IPatternPicture, patternFromLink, patternToLink } from "./patternLink";
+import { MOST_STEPS, pageHistory, startHistory } from "./pictureHistory";
 import { type ITabSteps, readTabSteps } from "./tabSteps";
 
 /**
@@ -43,4 +43,17 @@ export const patternInHand = (fallback: IPatternPicture): ITabSteps | null => {
 	}
 	const last = patternFromLink(lastPatternLink(), fallback);
 	return last && { history: startHistory(last), linked: null };
+};
+
+/**
+ * Puts a pattern in hand from a page that has none, for the page gone to next. What was in hand is
+ * the step before it, so Undo there gives it back.
+ */
+export const takeInHand = (picture: IPatternPicture) => {
+	const before = patternInHand(picture)?.history;
+	pageHistory.history = before
+		? { past: [...before.past, before.picture].slice(-MOST_STEPS), picture, future: [], step: null }
+		: startHistory(picture);
+	pageHistory.linked = null;
+	rememberPattern(patternToLink(picture));
 };

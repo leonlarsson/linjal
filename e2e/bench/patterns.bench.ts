@@ -18,7 +18,7 @@ test("patterns", async ({ page }) => {
 			const settings = { ...withKind({ ...DEFAULT_PATTERN }, kind), size: 10 };
 			return patternToLink({ settings, grid: DEFAULT_GRID, width: 1920, height: 1080 });
 		}, kind);
-		await page.goto(`/patterns#${link}`);
+		await page.goto(`/patterns/editor#${link}`);
 		await page.waitForTimeout(1500);
 		await page.getByRole("slider", { name: "Size", exact: true }).focus();
 		const result = await page.evaluate(async () => {

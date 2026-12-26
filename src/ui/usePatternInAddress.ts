@@ -1,8 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { makingAddress } from "#/editor/patternsPlace";
-
 /**
  * Goes on to the generator with a pattern that's come after the address's `#` while a page of the
  * patterns is open, as when a link is pasted into the address bar. One that's there as the page
@@ -19,7 +17,7 @@ export const usePatternInAddress = () => {
 	});
 	useEffect(() => {
 		if (hash) {
-			void navigate({ to: makingAddress(), hash, replace: true });
+			void navigate({ to: "/patterns/generator", hash, replace: true });
 		}
 	}, [hash]);
 };

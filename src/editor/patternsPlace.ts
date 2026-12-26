@@ -1,7 +1,4 @@
 import { keepOnHotReload } from "#/lib/hot";
-import { MAKING_PAGE_KEY, SETTINGS_MODE_KEY } from "#/lib/patternArrival";
-
-import { lastPatternLink } from "./patternInHand";
 
 /** The pages patterns are made on: with a pattern, its colors and the throws, or every setting. */
 export type TMakingAddress = "/patterns/generator" | "/patterns/editor";
@@ -21,40 +18,11 @@ const last = keepOnHotReload("patternsPlace", () => ({
 
 export const rememberPatternsPlace = (address: TPatternsAddress) => {
 	last.address = address;
-	if (address === "/patterns/generator" || address === "/patterns/editor") {
-		try {
-			localStorage.setItem(
-				MAKING_PAGE_KEY,
-				address === "/patterns/editor" ? "editor" : "generator",
-			);
-		} catch {
-			// Known for this visit only.
-		}
-	}
 };
 
 /**
- * Where a pattern is made: the one of the two pages last used, the generator for who's new. Who
- * was here before there were two, and had every setting showing, goes on in the editor.
+ * Where Patterns leads from the rest of the app: back to the page this visit left, else to their
+ * start page, which has what's in hand and all there is to do with it. It needs nothing of the
+ * editor, so any page can ask.
  */
-export const makingAddress = (): TMakingAddress => {
-	if (last.address === "/patterns/generator" || last.address === "/patterns/editor") {
-		return last.address;
-	}
-	try {
-		const kept = localStorage.getItem(MAKING_PAGE_KEY);
-		const mode = localStorage.getItem(SETTINGS_MODE_KEY);
-		const isEditor = kept ? kept === "editor" : mode === "all" || mode === "animate";
-		return isEditor ? "/patterns/editor" : "/patterns/generator";
-	} catch {
-		return "/patterns/generator";
-	}
-};
-
-/**
- * Where Patterns leads from the rest of the app: back to the page this visit left, else on with the
- * pattern this browser has in hand, else to the start page. It needs nothing of the editor, so any
- * page can ask.
- */
-export const patternsAddress = (): TPatternsAddress =>
-	last.address ?? (lastPatternLink() ? makingAddress() : "/patterns");
+export const patternsAddress = (): TPatternsAddress => last.address ?? "/patterns";

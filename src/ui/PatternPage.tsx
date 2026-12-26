@@ -24,9 +24,10 @@ import {
 } from "#/doc/patternMotion";
 import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
 import { addressOfKind } from "#/doc/patternPages";
+import { isRepeating } from "#/doc/patternRepeats";
 import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
 import { addressOfExample } from "#/editor/exampleLinks";
-import { FIRST_SIZE, firstPattern, firstSizeHere } from "#/editor/firstPatterns";
+import { FIRST_SIZE, firstPattern, firstSizeHere, sizeOfThrow } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { patternBrought } from "#/editor/patternBrought";
 import {
@@ -34,6 +35,7 @@ import {
 	newThrow,
 	readPatternView,
 	readShowsHandles,
+	rememberChosenSize,
 	rememberPatternView,
 	rememberShowsHandles,
 	type TPatternView,
@@ -58,7 +60,6 @@ import {
 	wholeSizeOf,
 } from "#/editor/patternLink";
 import { readSettingsMode, rememberSettingsMode, type TPatternSettings } from "#/editor/patterns";
-import { makingAddress } from "#/editor/patternsPlace";
 import { openOnArrival, readKeptSoon } from "#/editor/persistence";
 import {
 	historyFor,
@@ -1075,7 +1076,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
 			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
 			onClose={close}
-			onEdit={() => void navigate({ to: makingAddress(), hash: patternToLink(picture) })}
+			onEdit={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
 		/>
 	);
 };
@@ -1358,16 +1359,19 @@ const OwnPatternPage = ({
 	);
 	// A throw is new settings, a variation taken too: what moves the pattern is made again for it,
 	// and of keyframes of one's own Remix (`keepsOwn`) keeps those it didn't change.
-	const takeThrow = (taken: TPatternSettings, keepsOwn = true) => {
+	const takeThrow = (taken: TPatternSettings, keepsOwn = true, size = { width, height }) => {
 		const next = keepsOwn ? withMovingSkyKept(motion, settings, taken) : taken;
 		if (motion.tracks.length === 0) {
-			setPicture({ ...picture, settings: next });
+			setPicture({ ...picture, ...size, settings: next });
 			return;
 		}
 		const moved = motionAfterThrow(motion, settings, next, keepsOwn);
-		setPicture({ ...picture, settings: next, motion: moved });
+		setPicture({ ...picture, ...size, settings: next, motion: moved });
 		followMotion(moved);
 	};
+	/** The generator's throws fit the phone it's on; a tile that repeats is the size it is. */
+	const sizeToThrow = () =>
+		isRepeating(settings) ? { width, height } : sizeOfThrow({ width, height });
 	// Hotspots or orbs placed on the picture itself; it ends when another kind is picked, and with a throw or an example (`PatternSettings`).
 	const [placingIn, setPlacingIn] = useState<IPlacedList["id"] | null>(null);
 	const placedList = grid.enabled
@@ -1578,6 +1582,7 @@ const OwnPatternPage = ({
 				const size = SIZES.find((one) => one.value === name);
 				setIsCustom(name === "custom");
 				if (size && name !== "custom") {
+					rememberChosenSize(size);
 					setPicture({ ...picture, width: size.width, height: size.height });
 				}
 			}}
@@ -1602,7 +1607,9 @@ const OwnPatternPage = ({
 				setIsCustom(true);
 				const sideOf = (side: number) =>
 					Math.min(Math.max(Math.round(side), 16), MOST_PICTURE_SIDE);
-				setPicture({ ...picture, width: sideOf(nextWidth), height: sideOf(nextHeight) });
+				const size = { width: sideOf(nextWidth), height: sideOf(nextHeight) };
+				rememberChosenSize(size);
+				setPicture({ ...picture, ...size });
 			}}
 		/>
 	);
@@ -1774,7 +1781,14 @@ const OwnPatternPage = ({
 					}
 					openIn={{ label: "Open in editor", icon: "edit", onClick: openInEditor }}
 					exportMenu={(look) => (
-						<PatternExportMenu picture={picture} time={playhead} onHold={setHeld} {...look} />
+						<PatternExportMenu
+							picture={picture}
+							time={playhead}
+							onHold={setHeld}
+							// The generator doesn't make them move, but one that came moving can be saved so.
+							hasAnimation={!isGenerator || motion.tracks.length > 0}
+							{...look}
+						/>
 					)}
 					more={
 						<>
@@ -1807,8 +1821,14 @@ const OwnPatternPage = ({
 					<SimpleBar
 						settings={shownSettings}
 						onChange={changeSettings}
-						onRandomize={() => takeThrow(thrownApart(settings, picture), false)}
-						onRemix={() => takeThrow(thrownFrom(settings, newThrow(), heldNow(), true, picture))}
+						onRandomize={() => {
+							const size = sizeToThrow();
+							takeThrow(thrownApart(settings, size), false, size);
+						}}
+						onRemix={() => {
+							const size = sizeToThrow();
+							takeThrow(thrownFrom(settings, newThrow(), heldNow(), true, size), true, size);
+						}}
 						onShuffle={() =>
 							changeSettings(
 								withMovingSkyKept(

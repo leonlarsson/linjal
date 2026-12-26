@@ -48,10 +48,10 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 		"aria-pressed",
 		"true",
 	);
-	// A pattern gone to from elsewhere opens where one was made last.
+	// A pattern gone to from elsewhere opens in the generator, whichever was used last.
 	await page.goto("/patterns/cubes");
 	await page.locator('a[href^="/patterns/generator#"]').first().click();
-	await expect(page).toHaveURL(/\/patterns\/editor/);
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
 	await page.goBack();
 	await goToPage(page, "Pattern editor");
 	await goToPage(page, "Pattern generator");
@@ -106,3 +106,29 @@ for (const [width, height] of [
 		}
 	});
 }
+
+test("on a phone a throw fits the phone, unless its size was picked, and saves no loop", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	const link = Buffer.from(
+		JSON.stringify({ v: 17, pattern: { kind: "waves", seed: 5 }, width: 1920, height: 1080 }),
+	).toString("base64url");
+	await page.goto(`/patterns#${link}`);
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	const bar = page.getByRole("region", { name: "Pattern", exact: true });
+	const size = page.getByRole("combobox", { name: "Image size" });
+	await bar.getByRole("button", { name: "Randomize" }).click();
+	await bar.getByRole("button", { name: "Settings" }).click();
+	await expect(size).toContainText("1080 × 1920");
+	await size.click();
+	await page.getByRole("option", { name: /^Desktop/ }).click();
+	await page.keyboard.press("Escape");
+	await bar.getByRole("button", { name: "Randomize" }).click();
+	await bar.getByRole("button", { name: "Settings" }).click();
+	await expect(size).toContainText("1920 × 1080");
+	await page.keyboard.press("Escape");
+	await page.getByRole("button", { name: "Export", exact: true }).click();
+	await expect(page.getByRole("menuitem", { name: /^Print/ })).toBeVisible();
+	await expect(page.getByRole("menuitem", { name: /^Export animation/ })).toHaveCount(0);
+});

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { act, expect, goToPage, openEditor, read, test } from "./editor";
+import { act, expect, goToPage, kindInHand, openEditor, read, test } from "./editor";
 
 /** Keeps a document under each of these names, the last one latest, and shows the start page. */
 const keepDocs = async (page: Page, names: string[]) => {
@@ -45,16 +45,12 @@ test("a line drawn on the start page becomes heat maps, and opens in the editor 
 }) => {
 	await openEditor(page, "/", true);
 	await drawLine(page);
-	const made = page.getByRole("link", { name: /^Open Heat map, .+ in pattern generator$/ });
+	const made = page.getByRole("link", { name: /^Open Heat map, / });
 	await expect(made).toHaveCount(4);
 	// Each opens as the pattern it is, and the lines are still there on coming back.
 	await made.first().click();
-	await page.waitForURL((url) => url.pathname === "/patterns/editor" && url.hash === "");
-	await expect(
-		page
-			.getByRole("group", { name: "Pattern", exact: true })
-			.getByRole("button", { name: "Heat map", exact: true }),
-	).toHaveAttribute("aria-pressed", "true");
+	await page.waitForURL("**/patterns");
+	await expect(page.getByRole("link", { name: "Open this pattern: Heat map" })).toBeVisible();
 	await page.goBack();
 	await expect(made).toHaveCount(4);
 	// Undone, the ready-made ones are back; done again, the heat maps.
@@ -98,25 +94,23 @@ test("what turns by itself in the place to draw can be paused, and turned again"
 	await expect.poll(turning).toBeGreaterThan(0);
 });
 
-test("a pattern on the start page opens in the pattern generator", async ({ page }) => {
+test("a pattern on the start page hangs on the patterns' wall, and goes on to the generator", async ({
+	page,
+}) => {
 	await openEditor(page, "/", true);
-	await page.getByRole("link", { name: "Open Contours in pattern generator" }).click();
-	await page.waitForURL((url) => url.pathname === "/patterns/editor" && url.hash === "");
-	await expect(
-		page
-			.getByRole("group", { name: "Pattern", exact: true })
-			.getByRole("button", { name: "Contours", exact: true }),
-	).toHaveAttribute("aria-pressed", "true");
+	await page.getByRole("link", { name: "Open Contours" }).click();
+	await page.waitForURL("**/patterns");
+	await expect(page.getByRole("link", { name: "Open this pattern: Contours" })).toBeVisible();
 	// It's one the site offered, not a link to go back to. Another from there is a step of its own.
-	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await goToPage(page, "Editor");
-	await page.getByRole("link", { name: "Open Flow in pattern generator" }).click();
-	const kindInHand = page
-		.getByRole("group", { name: "Pattern", exact: true })
-		.locator("[aria-pressed=true]");
-	await expect(kindInHand).toHaveText("Flow");
+	await page.getByRole("link", { name: "Open Flow" }).click();
+	await expect(page.getByRole("link", { name: "Open this pattern: Flow" })).toBeVisible();
+	await page.getByRole("link", { name: "Continue with this pattern" }).click();
+	await expect(page).toHaveURL(/\/patterns\/generator$/);
+	await expect(kindInHand(page)).toHaveText("Flow");
+	await expect(page.getByRole("button", { name: "Back to link" })).toHaveCount(0);
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
-	await expect(kindInHand).toHaveText("Contours");
+	await expect(kindInHand(page)).toHaveText("Contours");
 });
 
 test("the start page shows the last document first, and the next one once it's deleted", async ({
