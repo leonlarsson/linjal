@@ -30,7 +30,7 @@ import type { IPointer } from "../tools/types";
 
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
-import { PICK_ID, penTip, pickColor, pickTool, pixelOptions, pixelToolOf, tipOf } from "./options";
+import { penTip, pickColor, pixelOptions, pixelToolOf, tipOf } from "./options";
 import { withBrushColors } from "./ownBrushes";
 import {
 	canChange,
@@ -139,11 +139,6 @@ type TPlace = Pick<IPointer, "doc" | "shift" | "pressure" | "passed" | "isEraser
 export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: TPlace) => {
 	const state = useEditor.getState();
 	const options = pixelOptions();
-	if (options.toolId === PICK_ID) {
-		pickAt(at);
-		pickTool(options.toolBeforePick);
-		return;
-	}
 	const tool = isEraser ? toolOf("eraser") : pixelToolOf(options);
 	if (state.isPlaying) {
 		state.setPlaying(false);
@@ -276,10 +271,9 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	const penAt = (hard: number | undefined) => penTip(pixelOptions(), now.options, hard);
 	const under = spotAt(doc);
 	const pen = penAt(pressure);
-	const isLine = !["rectangle", "ellipse", "box"].includes(tool.id);
 	// A straight part of a stroke starts where Shift was pressed, and one goes on by hand from its end.
 	const start = (tool.dab && path.at(-1)?.spot) || from;
-	const spot = isStraight ? straightened(start, under, isLine) : under;
+	const spot = isStraight ? straightened(start, under, !tool.isBoxed) : under;
 	const isStraightStill = isStraight === (now.straightTo !== null);
 	const isHere = spot[0] === now.last[0] && spot[1] === now.last[1];
 	if (isHere && (tool.drag || (isStraightStill && !pen))) {

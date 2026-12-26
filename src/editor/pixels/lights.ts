@@ -13,7 +13,7 @@ import { reachScale } from "../pointer";
 import { editor } from "../store";
 import { notify } from "../toasts";
 
-import { LIGHTS_ID, pixelOptions } from "./options";
+import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "./options";
 import { changePixels, pictureInHand, type TPixelShape } from "./pictures";
 import { placeOf } from "./stroke";
 
@@ -132,10 +132,10 @@ export const removeLight = (shape: TPixelShape, id: string) => {
 
 /** The light the keys work on: the picked one, while the lights are in hand. */
 const lightInHand = () => {
-	const { toolId, pickedLightId } = pixelOptions();
 	const state = editor();
-	const shape = state.tool === "pixels" && toolId === LIGHTS_ID ? pictureInHand(state) : null;
-	const light = shape?.pixels.lights.find(({ id }) => id === pickedLightId);
+	const options = pixelOptions();
+	const shape = isPixelToolInHand(state, options, LIGHTS_ID) ? pictureInHand(state) : null;
+	const light = shape?.pixels.lights.find(({ id }) => id === options.pickedLightId);
 	return shape && light ? { shape, light } : null;
 };
 

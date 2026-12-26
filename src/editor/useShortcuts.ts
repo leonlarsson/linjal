@@ -50,23 +50,14 @@ import { flipBlocks, nudgeBlocks } from "./pixels/blocks";
 import { usePixelBrowser } from "./pixels/browser";
 import { addFrame, stepPixelFrame } from "./pixels/frames";
 import { nudgeLight } from "./pixels/lights";
-import {
-	LIGHTS_ID,
-	PICK_ID,
-	PIXEL_KEYS,
-	pickTool,
-	pixelOptions,
-	pixelToolOf,
-	SELECT_ID,
-	stepSize,
-	type TSelectKind,
-} from "./pixels/options";
+import { pickTool, pixelOptions, SELECT_ID, stepSize, type TSelectKind } from "./pixels/options";
 import { leavePixels } from "./pixels/pictures";
 import { nudgePixels, turnPixels } from "./pixels/selection";
 import { editor, isForBothModes, type TToolId, useEditor } from "./store";
 import { SYMMETRY_KEY, toggleSymmetry } from "./symmetry";
 import { isTabForPoints } from "./tabKey";
 import { TOOLS, toolOf } from "./tools";
+import { PIXEL_KEYS, pixelToolInfo } from "./tools/pixels";
 import { hotkeyWhen, onSlider, unlessTyping } from "./typing";
 import {
 	fitArtboard,
@@ -117,7 +108,7 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 		([key, id]) =>
 			[
 				key,
-				{ name: `${pixelToolOf({ toolId: id })?.name} tool`, callback: pickPixelTool(id) },
+				{ name: `${pixelToolInfo({ toolId: id }).name} tool`, callback: pickPixelTool(id) },
 			] as const,
 	),
 	[
@@ -144,8 +135,6 @@ const IN_PIXELS = new Map<string, { name: string; callback: () => void }>([
 			},
 		},
 	],
-	["Y", { name: "Lights tool", callback: pickPixelTool(LIGHTS_ID) }],
-	["I", { name: "Eyedropper tool", callback: pickPixelTool(PICK_ID) }],
 	["Alt+N", { name: "Duplicate frame", callback: () => addFrame() }],
 	["Alt+B", { name: "Add empty frame", callback: () => addFrame(true) }],
 	["[", { name: "Smaller", callback: () => stepSize(-1) }],

@@ -8,7 +8,6 @@ import {
 	type IBrushTip,
 	type IPixelTool,
 	type IToolOptions,
-	TOOLS,
 	type TPenTip,
 	toolOf,
 } from "#/doc/pixels/tools";
@@ -165,16 +164,6 @@ export const offerPixels = () => {
 export const pixelToolOf = ({ toolId }: Pick<IPixelOptions, "toolId">): IPixelTool | undefined =>
 	toolOf(toolId);
 
-const NAMES: Record<string, string> = {
-	[PLACE_ID]: "Place block",
-	[SELECT_ID]: "Select pixels",
-	[LIGHTS_ID]: "Lights",
-	[PICK_ID]: "Eyedropper",
-};
-
-export const nameOfPixelTool = ({ toolId }: Pick<IPixelOptions, "toolId">) =>
-	toolOf(toolId)?.name ?? NAMES[toolId] ?? "Eyedropper";
-
 /** What a tool touches the picture with. */
 export const tipOf = (
 	{ tips }: Pick<IPixelOptions, "tips">,
@@ -241,7 +230,9 @@ export const pickTool = (id: string) => {
 export const pickColor = (of: string, shade: number) =>
 	pixelOptions().set({ of, shade: Math.min(Math.max(shade, 0), SHADES - 1), texture: null });
 
-/** The tools that have a key, by it. */
-export const PIXEL_KEYS = new Map(
-	TOOLS.flatMap(({ id, key }) => (key ? [[key, id] as const] : [])),
-);
+/** Whether one pixel tool is the one in hand: the editor can have another in hand meanwhile. */
+export const isPixelToolInHand = (
+	{ isInPixels, tool }: { isInPixels: boolean; tool: string },
+	{ toolId }: Pick<IPixelOptions, "toolId">,
+	id: string,
+) => isInPixels && tool === "pixels" && toolId === id;

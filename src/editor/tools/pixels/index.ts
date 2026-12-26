@@ -1,0 +1,100 @@
+import { TOOLS, toolOf } from "#/doc/pixels/tools";
+
+import { type IPixelOptions, pixelOptions, usePixelOptions } from "../../pixels/options";
+import { pointAtPixel } from "../../pixels/pointer";
+import { clearOverlay, setOverlay } from "../../toolOverlay";
+import type { ITool } from "../types";
+
+import { drawHand } from "./draw";
+import type { IPixelHand } from "./hand";
+import { lightsHand } from "./lights";
+import { pickHand } from "./pick";
+import { placeHand } from "./place";
+import { isResizing } from "./resize";
+import { selectHand } from "./select";
+
+/** The pixel tools that do something else than paint. */
+const HANDS: readonly IPixelHand[] = [selectHand, placeHand, lightsHand, pickHand];
+
+type TInHand = Pick<IPixelOptions, "toolId">;
+
+const handOf = ({ toolId }: TInHand): IPixelHand =>
+	HANDS.find(({ id }) => id === toolId) ?? drawHand;
+
+/** A pixel tool as people know it, whichever kind it is. */
+export const pixelToolInfo = ({ toolId }: TInHand) => {
+	const tool = toolOf(toolId);
+	if (!tool) {
+		const { name, key, about, hint } = handOf({ toolId });
+		return { name, key, about, hint };
+	}
+	const sizes = tool.takes.includes("size") ? " · Alt+right-drag: size and hardness" : "";
+	return {
+		name: tool.name,
+		key: tool.key ?? "",
+		about: tool.hint,
+		hint: `${tool.hint} · ${drawHand.hint}${sizes}`,
+	};
+};
+
+/** Every pixel tool that has a key, by it. */
+export const PIXEL_KEYS: ReadonlyMap<string, string> = new Map(
+	[...TOOLS, ...HANDS].flatMap(({ id, key }) => (key ? [[key, id] as const] : [])),
+);
+
+/** Whoever got the press keeps it until it ends, though a key may pick another tool meanwhile. */
+let pressed: IPixelHand | null = null;
+
+const inHand = () => pressed ?? handOf(pixelOptions());
+
+const putDown = (hand: IPixelHand) => {
+	hand.onOut?.();
+	hand.onLeave?.();
+	setOverlay({ cursor: null });
+};
+
+usePixelOptions.subscribe((now, before) => {
+	const left = handOf(before);
+	if (left !== handOf(now) && left !== pressed) {
+		putDown(left);
+	}
+});
+
+/** Every pixel tool as one tool of the editor's: which of them it is, the pixel options say. */
+export const pixelsTool: ITool = {
+	id: "pixels",
+	name: "Pixels",
+	key: "",
+	hint: "",
+	cursor: "crosshair",
+	takesMenuPress: (pointer) => inHand().takesMenuPress?.(pointer) ?? false,
+	onDown: (pointer) => {
+		pressed = inHand();
+		pressed.onDown?.(pointer);
+	},
+	onMove: (pointer, isDown) => {
+		setOverlay({ hover: null });
+		inHand().onMove?.(pointer, isDown);
+		pointAtPixel(isResizing() ? null : pointer.doc);
+	},
+	onUp: (pointer) => {
+		const hand = inHand();
+		hand.onUp?.(pointer);
+		pressed = null;
+		if (hand !== inHand()) {
+			putDown(hand);
+		}
+	},
+	onOut: () => {
+		pointAtPixel(null);
+		inHand().onOut?.();
+	},
+	onCancel: () => inHand().onCancel?.() ?? false,
+	onLeave: () => {
+		pointAtPixel(null);
+		inHand().onLeave?.();
+		pressed = null;
+		setOverlay({ cursor: null });
+		clearOverlay();
+	},
+};

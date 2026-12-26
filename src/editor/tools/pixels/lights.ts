@@ -1,0 +1,28 @@
+import { beginLight, dropLight, endLight, goOnLight, gripUnder } from "../../pixels/lights";
+import { LIGHTS_ID } from "../../pixels/options";
+import { pictureInHand } from "../../pixels/pictures";
+import { editor } from "../../store";
+import { setOverlay } from "../../toolOverlay";
+
+import type { IPixelHand } from "./hand";
+
+/** The sun and the lamps in a picture, put there and moved. */
+export const lightsHand: IPixelHand = {
+	id: LIGHTS_ID,
+	name: "Lights",
+	key: "Y",
+	about: "The sun and lamps in the picture, moved on the canvas.",
+	hint: "Click: put a lamp · Drag: move a light, or how far it reaches · Delete: remove · Arrow keys: a pixel at a time",
+	onDown: ({ doc, screen }) => beginLight(doc, screen),
+	onMove: ({ doc, screen }, isDown) => {
+		if (isDown) {
+			goOnLight(doc);
+			return;
+		}
+		const shape = pictureInHand(editor());
+		setOverlay({ cursor: shape && gripUnder(shape, screen) ? "move" : null });
+	},
+	onUp: endLight,
+	onCancel: dropLight,
+	onLeave: endLight,
+};

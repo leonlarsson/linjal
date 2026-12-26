@@ -2,16 +2,11 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
-import {
-	LIGHTS_ID,
-	PLACE_ID,
-	pixelToolOf,
-	SELECT_ID,
-	usePixelOptions,
-} from "#/editor/pixels/options";
+import { usePixelOptions } from "#/editor/pixels/options";
 import { editedShape, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
+import { pixelToolInfo } from "#/editor/tools/pixels";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
 import { Button, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
@@ -96,31 +91,13 @@ const TIMELINE_HINT =
 /** Before what the tool does, while what it draws repeats: that it does, and how to stop it. */
 const SYMMETRY_HINT = `Symmetry repeats what you draw · ${formatForDisplay(SYMMETRY_KEY)}: off · `;
 
-/** What holds for every pixel tool, after what the one in hand does. */
-const PLACE_HINT =
-	"Click: place · Drag: a row, level with Shift · X: flip · [ ]: size · Escape: pick and move blocks";
-const SELECT_HINT =
-	"Drag: select, or move what's selected · Shift: add · Alt: take away · Ctrl+Alt+drag: copy · Arrow keys: a pixel at a time";
-const LIGHTS_HINT =
-	"Click: put a lamp · Drag: move a light, or how far it reaches · Delete: remove · Arrow keys: a pixel at a time";
-const PIXEL_HINT = "Shift: straight line · Alt+click: take a color";
-const SIZE_HINT = " · Alt+right-drag: size and hardness";
-
 /** The line along the bottom: what the tool does, what's selected, the artboard and the zoom. */
 export const StatusBar = () => {
 	const tool = useEditor((s) => s.tool);
 	const status = useEditor((s) => s.status);
 	const isOverTimeline = useEditor((s) => s.isOverTimeline);
 	const isRepeating = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
-	const pixelHint = usePixelOptions((s) =>
-		s.toolId === PLACE_ID
-			? PLACE_HINT
-			: s.toolId === SELECT_ID
-				? SELECT_HINT
-				: s.toolId === LIGHTS_ID
-					? LIGHTS_HINT
-					: `${pixelToolOf(s)?.hint ?? "Click: take a color"} · ${PIXEL_HINT}${pixelToolOf(s)?.takes.includes("size") ? SIZE_HINT : ""}`,
-	);
+	const pixelHint = usePixelOptions((s) => pixelToolInfo(s).hint);
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);
 	return (

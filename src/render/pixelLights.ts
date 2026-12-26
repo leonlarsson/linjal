@@ -1,5 +1,5 @@
 import { lightToScreen, reachHandleOf } from "#/editor/pixels/lights";
-import { LIGHTS_ID, pixelOptions } from "#/editor/pixels/options";
+import { isPixelToolInHand, LIGHTS_ID, pixelOptions } from "#/editor/pixels/options";
 import { pictureInHand } from "#/editor/pixels/pictures";
 import type { IEditorState } from "#/editor/store";
 
@@ -11,11 +11,8 @@ const RAYS = 8;
 
 /** The lights of the picture that's drawn on, while they're in hand: the sun with rays, a lamp as a ring. */
 export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
-	const { toolId, pickedLightId } = pixelOptions();
-	const shape =
-		state.isInPixels && state.tool === "pixels" && toolId === LIGHTS_ID
-			? pictureInHand(state)
-			: null;
+	const { pickedLightId } = pixelOptions();
+	const shape = isPixelToolInHand(state, pixelOptions(), LIGHTS_ID) ? pictureInHand(state) : null;
 	if (!shape) {
 		return;
 	}

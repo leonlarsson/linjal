@@ -3,12 +3,13 @@ import { useState } from "react";
 import { hexOf } from "#/doc/pixels/draw";
 import { SHADES } from "#/doc/pixels/ramps";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
-import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS, toolOf } from "#/doc/pixels/tools";
+import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
 import { LIGHTS_ID, PICK_ID, pickTool, SELECT_ID, usePixelOptions } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
 import { useEditor } from "#/editor/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
+import { pixelToolInfo } from "#/editor/tools/pixels";
 
 import { ColorWell, IconButton, PictureTile, Popover, type TIconName } from "../kit";
 import { RailFrame } from "../RailFrame";
@@ -21,6 +22,7 @@ import styles from "./Pixels.module.css";
 
 /** The tools with a button of their own; the others are behind their group's. */
 const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
+	{ id: SELECT_ID, icon: "selectPixels" },
 	{ id: "pencil", icon: "pencil" },
 	{ id: "eraser", icon: "eraser" },
 	{ id: "line", icon: "line" },
@@ -29,6 +31,12 @@ const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: "text", icon: "text" },
 	{ id: "fill", icon: "bucket" },
 	{ id: "gradient", icon: "gradient" },
+];
+
+/** Those under the groups. */
+const AT_THE_FOOT: typeof ON_THE_RAIL = [
+	{ id: LIGHTS_ID, icon: "lamp" },
+	{ id: PICK_ID, icon: "eyedropper" },
 ];
 
 const GROUP_ICONS: Record<IPixelTool["group"], TIconName> = {
@@ -53,6 +61,30 @@ const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 const pick = (id: string) => {
 	pickTool(id);
 	useEditor.getState().setTool("pixels");
+};
+
+/** A pixel tool's own button. */
+const PixelTool = ({
+	id,
+	icon,
+	inHand,
+}: {
+	id: string;
+	icon: TIconName;
+	inHand: string | null;
+}) => {
+	const { name, about, key } = pixelToolInfo({ toolId: id });
+	return (
+		<IconButton
+			icon={icon}
+			label={name}
+			about={about}
+			shortcut={key}
+			tooltipSide="right"
+			isActive={inHand === id}
+			onClick={() => pick(id)}
+		/>
+	);
 };
 
 /** A group's button, and its tools by their pictures. */
@@ -147,7 +179,7 @@ const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	);
 };
 
-const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + 9;
+const SLOT_COUNT = ON_THE_RAIL.length + GROUPS.length + AT_THE_FOOT.length + 6;
 
 /** The pixel tools, where the vector ones are. */
 export const PixelRail = () => {
@@ -159,27 +191,8 @@ export const PixelRail = () => {
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={2}>
 			<SharedTool id="select" />
 
-			<IconButton
-				icon="selectPixels"
-				label="Select pixels"
-				about="Part of the picture, to move, copy, flip or paint in."
-				shortcut="M"
-				tooltipSide="right"
-				isActive={inHand === SELECT_ID}
-				onClick={() => pick(SELECT_ID)}
-			/>
-
-			{ON_THE_RAIL.map(({ id, icon }) => (
-				<IconButton
-					key={id}
-					icon={icon}
-					label={toolOf(id)?.name ?? id}
-					about={toolOf(id)?.hint}
-					shortcut={toolOf(id)?.key}
-					tooltipSide="right"
-					isActive={inHand === id}
-					onClick={() => pick(id)}
-				/>
+			{ON_THE_RAIL.map((one) => (
+				<PixelTool key={one.id} {...one} inHand={inHand} />
 			))}
 
 			<div className={styles.divider} data-rail-divider="" />
@@ -190,25 +203,9 @@ export const PixelRail = () => {
 
 			<div className={styles.divider} data-rail-divider="" />
 
-			<IconButton
-				icon="lamp"
-				label="Lights"
-				about="The sun and lamps in the picture, moved on the canvas."
-				shortcut="Y"
-				tooltipSide="right"
-				isActive={inHand === LIGHTS_ID}
-				onClick={() => pick(LIGHTS_ID)}
-			/>
-
-			<IconButton
-				icon="eyedropper"
-				label="Eyedropper"
-				about="Takes a color from the picture. With any tool: Alt+click."
-				shortcut="I"
-				tooltipSide="right"
-				isActive={inHand === PICK_ID}
-				onClick={() => pick(PICK_ID)}
-			/>
+			{AT_THE_FOOT.map((one) => (
+				<PixelTool key={one.id} {...one} inHand={inHand} />
+			))}
 
 			<IconButton
 				icon="shapes"
