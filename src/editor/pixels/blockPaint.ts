@@ -1,3 +1,4 @@
+import { blocksHere } from "#/doc/pixels/blockLoader";
 import { blockAt } from "#/doc/pixels/layers/blocks";
 import { ownPaintIn, takesPaint, withOwnPaintFrom } from "#/doc/pixels/ownPaint";
 import { type IPaint, packedPaint } from "#/doc/pixels/paint";
@@ -12,7 +13,9 @@ import {
 } from "#/doc/pixels/schema";
 import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 
-import { type IPress, layerToWorkOn } from "./under";
+import { notify } from "../toasts";
+
+import { type IPress, layerSeenIn, layerToWorkOn } from "./under";
 
 /**
  * Painting on a block (`doc/pixels/ownPaint.ts`). While a stroke goes on, its paint is a layer like any
@@ -74,6 +77,27 @@ export const blockToPaint = (
 	return seen && block && takesPaint(block) && (!isEraser || block.paints)
 		? { blockId: block.id, layerId: seen.id }
 		: null;
+};
+
+/** The blocks it's been said of already, by their ids: once each is enough. */
+const saidOf = new Set<string>();
+
+/**
+ * Says that a stroke begun on a block that can't have paint of its own goes on a layer over it. What's
+ * in front there counts, whichever layer the stroke is on.
+ */
+export const sayIfOver = (pixels: TPixels, press: IPress) => {
+	const seen = layerSeenIn(pixels, press);
+	const block = seen && isBlockLayer(seen) ? frontAt(seen, press) : undefined;
+	if (block && !takesPaint(block) && !saidOf.has(block.id)) {
+		saidOf.add(block.id);
+		notify(
+			blocksHere()?.blockOf(block.block)?.solid
+				? "Painting over a 3D block"
+				: "Painting over a block that can change shape",
+			"Your paint goes on a layer above it, so it stays put if you move or turn the block.",
+		);
+	}
 };
 
 /** The picture with a block by itself and a layer of its paint right over it, for as long as a stroke goes on. */

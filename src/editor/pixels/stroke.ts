@@ -23,7 +23,7 @@ import { NO_SELECTION, useEditor } from "../store";
 import { notify } from "../toasts";
 import type { IPointer } from "../tools/types";
 
-import { blockToPaint, closedAt, type IOnBlock, openedAt } from "./blockPaint";
+import { blockToPaint, closedAt, type IOnBlock, openedAt, sayIfOver } from "./blockPaint";
 import { around, commitPixels, hideLive, showLive, withPaint } from "./live";
 import { selectedMask } from "./mask";
 import { penTip, pickColor, pixelOptions, pixelToolOf, tipOf } from "./options";
@@ -37,7 +37,7 @@ import {
 	type TPixelShape,
 	withColorInHand,
 } from "./pictures";
-import { layerToWorkOn, seenUnder, whyNothingAt } from "./under";
+import { type IPress, layerToWorkOn, seenUnder, whyNothingAt } from "./under";
 
 /**
  * A stroke with a pixel tool. While the pointer is down it's painted on a copy of the layer, and only
@@ -55,6 +55,8 @@ interface IStroke {
 	/** The picture isn't in the document yet: this stroke makes it. */
 	isNew: boolean;
 	layer: TPaintLayer;
+	/** What it was begun over, until it's been said where the paint goes; null where that's plain. */
+	over: { pixels: TPixels; press: IPress } | null;
 	/** The block it's painted on, and the picture that's in, not opened up for the stroke. */
 	onBlock: (IOnBlock & { whole: TPixels }) | null;
 	tool: IPixelTool;
@@ -113,6 +115,10 @@ export const placeOf = (shape: TShape): TMatrix => {
 const show = (now: IStroke) => {
 	const box = now.canvas.takeChanged();
 	if (box) {
+		if (!now.changed && now.over) {
+			sayIfOver(now.over.pixels, now.over.press);
+			now.over = null;
+		}
 		now.changed = around(now.changed, box);
 		const { layer, paint } = now;
 		showLive(now, now.shape.pixels, now.changed, { layerId: layer.id, paint }, box);
@@ -211,6 +217,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		shape,
 		isNew: inHand === null,
 		layer,
+		over: onBlock || !inHand || tool.id === "eraser" ? null : { pixels: found.pixels, press },
 		onBlock: onBlock && { ...onBlock, whole: withBrushColors(withColorInHand(found.pixels)) },
 		tool,
 		options: toolOptions,

@@ -15,6 +15,7 @@ import {
 } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import type { TDoc } from "#/doc/schema";
+import { keepOnHotReload } from "#/lib/hot";
 import { invert, type TVec } from "#/lib/math";
 
 import { editor, NO_SELECTION, toDoc } from "../store";
@@ -23,7 +24,7 @@ import { requestRedraw } from "../toolOverlay";
 
 import { noteUsed } from "./browser";
 import { around, commitPixels, hideLive, type IFound, isShown, showLive } from "./live";
-import { type IBlockInHand, PLACE_ID, pickTool, pixelOptions } from "./options";
+import { type IBlockInHand, PLACE_ID, pickTool, pixelOptions, usePixelOptions } from "./options";
 import {
 	blockLayerFor,
 	canChange,
@@ -107,11 +108,15 @@ let placing: { found: IFound; layer: TBlockLayer; pixels: TPixels; placed: TPlac
 /** Where one was just put down: the next isn't shown on top of it until the pointer has left. */
 let restsAt: TSpot | null = null;
 
+/** Where on the page the pointer is with a block in hand; null while it's off the canvas. */
+let heldAt: TVec | null = null;
+
 export const spotIn = ({ shape }: IFound, at: TVec) =>
 	pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
 
 /** Shows the block in hand where it would stand. */
 export const showBlockAt = (at: TVec) => {
+	heldAt = at;
 	const { block } = pixelOptions();
 	if (!block || !blocksHere()) {
 		return;
@@ -131,6 +136,16 @@ export const showBlockAt = (at: TVec) => {
 	const ghost = { ...placedOf(block, spot), id: "in-hand" };
 	showLive(found, withBlocks(pixels, layer.id, [...layer.blocks, ghost]), reachOfBlocks([ghost]));
 };
+
+// Another size, side or look of the block in hand shows at once, not at the pointer's next move.
+keepOnHotReload("pixels-in-hand", () =>
+	usePixelOptions.subscribe(({ block }, before) => {
+		if (block && block !== before.block && heldAt && !placing) {
+			restsAt = null;
+			showBlockAt(heldAt);
+		}
+	}),
+);
 
 /** The block in hand with the look the next one gets: another throw of it, unless each is to be alike. */
 const takeNextLook = () => {
@@ -218,12 +233,14 @@ export const endPlacing = () => {
 export const dropPlacing = () => {
 	const wasPlacing = placing !== null;
 	placing = null;
+	heldAt = null;
 	hideLive();
 	return wasPlacing;
 };
 
 /** Nothing's about to be placed: the pointer is elsewhere, or another tool is in hand. */
 export const hideBlock = () => {
+	heldAt = null;
 	if (!placing) {
 		restsAt = null;
 		hideLive();

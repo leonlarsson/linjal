@@ -11,21 +11,6 @@ import { layerInHand } from "./pictures";
  * turned, on a layer right over its own, so what stands in front stays in front.
  */
 
-/** The front layer that fills at least a third of a box; null when none does. */
-const layerSeenIn = (pixels: TPixels, box: IPixelBox, frameId: string) => {
-	const into = newDrawnPixels(pixels.width, pixels.height);
-	const least = ((box.right - box.left) * (box.bottom - box.top)) / 3;
-	return (
-		[...pixels.layers].reverse().find((layer) => {
-			if (layer.isHidden) {
-				return false;
-			}
-			drawPixels(pixels, { layerId: layer.id, frameId, box, into });
-			return countIn(into, box) >= least;
-		}) ?? null
-	);
-};
-
 const countIn = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelBox) => {
 	let count = 0;
 	for (let y = top; y < bottom; y++) {
@@ -54,6 +39,25 @@ export interface IPress {
 	frameId: string;
 }
 
+/** The front layer that fills at least a third of what's round a spot; null when none does. */
+export const layerSeenIn = (pixels: TPixels, { spot, size, frameId }: IPress) => {
+	const box = boxRound(pixels, spot, size);
+	if (!box) {
+		return null;
+	}
+	const into = newDrawnPixels(pixels.width, pixels.height);
+	const least = ((box.right - box.left) * (box.bottom - box.top)) / 3;
+	return (
+		[...pixels.layers].reverse().find((layer) => {
+			if (layer.isHidden) {
+				return false;
+			}
+			drawPixels(pixels, { layerId: layer.id, frameId, box, into });
+			return countIn(into, box) >= least;
+		}) ?? null
+	);
+};
+
 /** The layer a tool pressed at a spot works on; one of blocks may be painted on over it, or on a block itself. */
 export const layerToWorkOn = (
 	pixels: TPixels,
@@ -66,7 +70,7 @@ export const layerToWorkOn = (
 		const own = isPaintLayer(inHand)
 			? countIn(drawPixels(pixels, { layerId: inHand.id, frameId, box }), box)
 			: 0;
-		const seen = own === 0 ? layerSeenIn(pixels, box, frameId) : null;
+		const seen = own === 0 ? layerSeenIn(pixels, { spot, size, frameId }) : null;
 		if (seen && isBlockLayer(seen)) {
 			return seen;
 		}
@@ -96,8 +100,7 @@ export const whyNothingAt = (
 	layer: TPixelLayer,
 	{ spot, size, frameId, tool }: { spot: TSpot; size: number; frameId: string; tool: string },
 ): [string, string] => {
-	const box = boxRound(pixels, spot, size);
-	const seen = box && layerSeenIn(pixels, box, frameId);
+	const seen = layerSeenIn(pixels, { spot, size, frameId });
 	if (seen && isBlockLayer(seen)) {
 		return tool === "Eraser"
 			? [
@@ -113,6 +116,6 @@ export const whyNothingAt = (
 			]
 		: [
 				`Nothing there for ${tool} to work on`,
-				"It changes what's already drawn. Draw something first.",
+				"It works on what's drawn. Stroke over something, like a roof or a tree.",
 			];
 };

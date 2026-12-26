@@ -312,6 +312,44 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	expect(await paints()).toEqual([undefined, undefined]);
 });
 
+test("a block in hand changes size where it's shown, and paint over a 3D one says where it goes", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Outcrop");
+	await browser.getByRole("button", { name: /^Outcrop/ }).click();
+	const canvas = await page.locator("canvas").first().boundingBox();
+	const [x, y] = [
+		(canvas?.x ?? 0) + (canvas?.width ?? 0) / 2,
+		(canvas?.y ?? 0) + (canvas?.height ?? 0) / 2,
+	];
+	await page.mouse.move(x, y, { steps: 3 });
+	/** The size of the block that's shown but not put down yet. */
+	const shownSize = () =>
+		read(page, (s) => {
+			const doc = s.preview?.apply(s.doc);
+			const layers = doc?.shapes.at(-1)?.pixels?.layers ?? [];
+			return layers.flatMap((layer) =>
+				layer.kind === "blocks" ? (layer.blocks as TPlacedBlock[]).map(({ size }) => size) : [],
+			);
+		});
+	await expect.poll(async () => (await shownSize()).length).toBe(1);
+	const [before] = await shownSize();
+	await page.keyboard.press("[");
+	expect((await shownSize())[0]).toBeLessThan(before);
+
+	await page.mouse.down();
+	await page.mouse.up();
+	await browser.getByLabel("Search blocks").fill("Pencil");
+	await browser.getByRole("button", { name: "Pencil", exact: true }).first().click();
+	await page.mouse.move(x, y - 30);
+	await page.mouse.down();
+	await page.mouse.move(x + 20, y - 30, { steps: 3 });
+	await page.mouse.up();
+	await expect(page.getByText("Painting over a 3D block")).toBeVisible();
+});
+
 test("a texture shows as picked only with a brush that paints with it", async ({ page }) => {
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });
