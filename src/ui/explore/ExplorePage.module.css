@@ -54,7 +54,7 @@
 	margin: 0;
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 	white-space: nowrap;
 }
 

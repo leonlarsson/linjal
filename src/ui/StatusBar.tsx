@@ -2,12 +2,15 @@ import { formatForDisplay } from "@tanstack/react-hotkeys";
 
 import { topologyOf } from "#/doc/topology";
 import { showDocumentSettings } from "#/editor/commands";
+import { usePixelOptions } from "#/editor/pixels/options";
 import { editedShape, useEditor } from "#/editor/store";
 import { canRepeat, SYMMETRY_KEY } from "#/editor/symmetry";
 import { toolOf } from "#/editor/tools";
+import { pixelToolInfo } from "#/editor/tools/pixels";
 import { fitArtboard, zoomAt, zoomToActualSize, zoomToSelection } from "#/editor/view";
 
 import { Button, Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger, Tooltip } from "./kit";
+import { PixelReadout } from "./pixels/PixelReadout";
 
 import styles from "./StatusBar.module.css";
 
@@ -94,6 +97,7 @@ export const StatusBar = () => {
 	const status = useEditor((s) => s.status);
 	const isOverTimeline = useEditor((s) => s.isOverTimeline);
 	const isRepeating = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
+	const pixelHint = usePixelOptions((s) => pixelToolInfo(s).hint);
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);
 	return (
@@ -104,8 +108,10 @@ export const StatusBar = () => {
 				{status ??
 					(isOverTimeline
 						? TIMELINE_HINT
-						: `${isRepeating ? SYMMETRY_HINT : ""}${toolOf(tool).hint}`)}
+						: `${isRepeating ? SYMMETRY_HINT : ""}${tool === "pixels" ? pixelHint : toolOf(tool).hint}`)}
 			</span>
+
+			{tool === "pixels" && <PixelReadout />}
 
 			<Tooltip
 				label="Artboard size"

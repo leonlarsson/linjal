@@ -3,6 +3,7 @@ import { z } from "zod";
 import { storedColorOf } from "#/lib/cssColor";
 
 import { PLANT_NAMES, plantNamed } from "./patternPlantsNamed";
+import { PixelsSchema } from "./pixels/schema";
 
 /**
  * The document: everything that is drawn, exported or animated. It's plain JSON, checked by
@@ -854,6 +855,8 @@ export const ShapeSchema = z.object({
 	linkId: z.string().nullable().default(null),
 	/** Only on a finishing sheet: what it does to what's under it (`doc/finishes.ts`). */
 	finish: FinishSheetSchema.optional(),
+	/** Only on a pixel picture: what's painted on it, laid across the box of its points. */
+	pixels: PixelsSchema.optional(),
 });
 export type TShape = z.output<typeof ShapeSchema>;
 

@@ -15,7 +15,7 @@
 	justify-content: center;
 	min-width: 0;
 	overflow: hidden;
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
@@ -41,7 +41,7 @@
 	justify-content: center;
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

@@ -132,6 +132,81 @@ A shape is a network of **points** joined by **edges**. It isn't a path with a s
 
 Make something its own shape when it has its own color, its own motion, or a person would want to select it by itself. Put the parts of one thing (a lighthouse, a planet, a sign) in a group.
 
+## Pixel pictures
+
+A shape can hold a picture made of pixels in place of a fill: `pixels`, laid across the box around the shape's points, so its points say where it is and how large each pixel comes out (a 320-pixel picture on a shape 1280 px wide has pixels of 4 px). It's a shape in every other way: it's moved, turned, put in a group, masked, keyframed, given effects, and drawn between the shapes under and over it, so a pixel town can stand under a vector moon. Its edges stay sharp in every export. **Give one picture's pixels the same width and height, whole px on the artboard, and use the same size for every picture in the document**: mixed pixel sizes look like a mistake. This is a heart, 7 × 6 pixels:
+
+```json
+{
+	"id": "heart-doc",
+	"name": "Heart",
+	"width": 512,
+	"height": 512,
+	"shapes": [
+		{
+			"id": "heart",
+			"name": "Heart",
+			"points": [
+				{ "id": "p1", "x": 32, "y": 64 },
+				{ "id": "p2", "x": 480, "y": 64 },
+				{ "id": "p3", "x": 480, "y": 448 },
+				{ "id": "p4", "x": 32, "y": 448 }
+			],
+			"edges": [
+				{ "id": "e1", "a": "p1", "b": "p2" },
+				{ "id": "e2", "a": "p2", "b": "p3" },
+				{ "id": "e3", "a": "p3", "b": "p4" },
+				{ "id": "e4", "a": "p4", "b": "p1" }
+			],
+			"stroke": { "enabled": false },
+			"pixels": {
+				"width": 7,
+				"height": 6,
+				"paletteId": "morning",
+				"frames": [{ "id": "f1" }],
+				"layers": [
+					{
+						"id": "l1",
+						"kind": "paint",
+						"sheets": [
+							{
+								"frameId": "f1",
+								"paint": [
+									{
+										"x": 0,
+										"y": 0,
+										"width": 7,
+										"height": 6,
+										"colors": ["bloom"],
+										"looks": [[0, 40, 0, 0, 1], [0, 56, 0, 0, 1]],
+										"pixels": "AAQEAAQEAAQECAUECAUEAAUEAQIFAgEEBAEC"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	]
+}
+```
+
+- **A pixel isn't a color but what it's of and how light.** The materials are `sky`, `water`, `leaf`, `pine`, `earth`, `sand`, `stone`, `brick`, `wood`, `metal`, `cloth`, `skin`, `bloom` and `light`, eight shades each from dark (0) to light (7), and the palette (`paletteId`; `/api/pixel-blocks` on the site and `src/doc/pixels/ramps.ts` list them) says what color each is. Changing the palette recolors the picture. A color of your own goes in `colors` as an id, a name and its eight `shades`.
+- **Paint is written as rows of text.** A box of paint is `{ "x": 68, "y": 70, "rows": [ "..hh..", ".hssh." ], "marks": { "h": "wood 1", "s": "skin 5" } }`: where its top left is, a character a pixel from the top down (a dot or a space is empty), and what each character stands for, a color and its shade. A sheet holds as many boxes as you like, the later over the earlier, at most 512 pixels a side each. `{ "color": "leaf", "shade": 3, "takesLight": true, "faces": [0.6, -0.4] }` in place of the text is a pixel the picture's light works on, facing right and up. It's packed as it's read, so a document saved by the editor has the next two instead.
+- **As the editor keeps it**, a box's `looks` are the different pixels in it: a place in the box's `colors`, how light in eighths of a shade (shade 5 is 40), which way it faces in eighths to the right and down, and 1 where the light mustn't change it. Zeros at the end are left out.
+- **A box's `pixels`** is base64 of whole numbers (seven bits to a byte, lowest first, the eighth bit on when more follow), row by row. Each is four times a thing plus a kind: kind 0 is one pixel of look n, counted from 1 (0 is empty); kind 1 is the same, and the next number says how many more are alike; kind 2 is n pixels copied from as far back as the next number says. The editor writes boxes of at most 128 pixels a side; a small picture is easiest as one.
+- **In a builder**, don't pack by hand: draw on a `newPaint()` with the editor's own tools and textures (`drawOnce()`, `#/doc/pixels/tools`), `packedPaint()` it into the layer, and put it on the page with `pixelShape()` (`#/doc/pixels/shape`). `src/doc/pixels/pixels.test.ts` does exactly that.
+- **Light.** `lights` (a `sun` at a place in the picture) and `daylight` (0 to 1) light every pixel that isn't fixed, by the way it faces. Below about 0.6 it gets darker fast, and at 0 it's night, about three shades down. A `lamp` (`"kind": "lamp"`, `x`, `y`, `reach` in pixels, `strength`) lights what's near it, more the darker it is, in rings of dots; so for a night scene paint in ordinary daytime shades, set `daylight` to 0.1 and put lamps where windows, fires and street lights are.
+- **Blocks** are ready-made things (trees, houses, furniture, food, people, clouds …) that draw themselves in the picture's palette and light. Put them on a layer of their own: `{ "id": "l2", "kind": "blocks", "name": "Trees", "blocks": [{ "id": "b1", "block": "oak", "x": 40, "y": 70 }] }`. `x` and `y` are where the middle of its foot stands, in the picture's pixels; the later in the list, the further in front, so list what stands higher up (further away) first. `version` picks another look (`"autumn"`), `seed` another throw of the same (no two trees alike: give each its own), `size` 0.25 to 4, `isFlipped` its other side, `rotation` turns it round its foot in degrees clockwise (90, 180 and 270 keep its pixels exactly; for a flat block, while a 3D one is turned by `"sets": { "turn": 90 }`), and `sets` its settings (`{ "body": "leaf-1" }`; colors are materials, with `+1` or `-2` for lighter or darker). `GET /api/pixel-blocks` lists every one by group with its versions; `/api/pixel-blocks/oak` or `/oak/autumn` after it says its size in pixels and all its settings, and with `.png` at the end it's its picture (in a checkout, `cardOf("oak")` in `src/doc/pixels/cards.ts` says the same). `paints` is what someone painted on a block by hand in the app: keep it as it is when you change a document, and to paint on a block yourself use a paint layer over it. The checker says when a block, version or setting isn't there. **Start from blocks and paint only what there is none of.**
+- **Blocks seen from above** (`great-church`, `timber-house`, `smithy`, `old-tree`, `tall-fir`, `outcrop`, and to bring them to life `passer-by`, `street-fence`, `lantern-post`) are marked 3D in the app: each is a small 3D model drawn as pixels. **They're experimental: use the ordinary blocks and your own paint first, and these only when asked for them, or for a building that has to be seen from another angle.** They're large, 80 to 300 pixels each way, and throw their shadow on the ground. They go together, and not with the blocks seen from the side. Give them a picture of 640 × 360 or more, place them from the back to the front, and leave ground between them for the shadows. `sets` has `turn` for every one of them (degrees; 0, 90, 180 and 270 show a building's four sides and look cleanest), `tilt` (how far from above it's seen, in degrees: leave it, or give it to all of them), `lit`, and `snow` for all; at night (`daylight` 0.3, palette `winter-night`) lit windows and doors light the ground in front of them. The scene Winter night is a whole picture of them.
+- **Landscapes** are built of large pieces that stand behind each other, each as wide as its `sets` say (`width`, `height`): `alps` (`peaks`, `snowline`, `haze`), `wooded-hill` (`trees` is their height, `hump` and `top` where it rises, `haze`), `crag` (a cliff with ledges and trees), `alpine-meadow` (`hasPath`), `dirt-road` (a road with ruts and grass at its sides, `verge`), `stand-of-firs`, `cloud-bank`, `mist`. Make each a little wider than the picture, the furthest first with the most haze and the smallest trees, and frame the front with two stands of firs. `fairy-castle` is seen from the ground and belongs in one: put a wooded hill behind it and another before its foot, both going on well past its ends, or it looks as if it stood on a stone. Any of them but the mist and the firs can have an outline of its own, `sets.area`: `"left,top,width,height:"` and then, row by row from its top left, how many pixels are out, in, out … in base 36 with commas between; the block's `x` is then the middle of its foot (`left + width / 2`) and its `y` the bottom (`top + height`). Give each part of a scene a layer with a name (clouds, mountains, the trees behind, the building, the trees before it), so any can be hidden. The scene Fairy-tale castle, in the palette `golden-hour`, is all of it at 800 × 450. A building needs ground it visibly stands on and a way there: level land before its door that goes on past both its ends, and a road from the door to the front of the picture, narrower the further off it is. `fairy-castle` comes on a hill of its own (`ground: "hill"`; `"walls"` for foundations); on land you draw yourself give it `"ground": "nothing"`. `turn` turns it (`20` is straight from the front) and `tilt` (9 to begin with, up to 80) looks at it from higher up.
+- **Look at what you drew.** `POST /api/pixel-picture?scale=4` with the document gives its first pixel picture as a PNG, and `&frame=2` its second frame. Look at it at its own size too (`scale=1`): what can't be read there needs a stronger shape, not more pixels.
+- **What makes it look good.** Decide the size first: 160 × 90 or 320 × 180 across a 1280 × 720 page. Fill the ground and the sky, place blocks from the back to the front, and only then paint what there's no block of. Keep a thing to three or four shades of one material, lighter where the sun is, and its darkest shade for its outline or none. Never a lone pixel in a flat area, unless it's a star. A figure 12 pixels wide has two pixels for its head's shade and one for its eye; what tells who it is is its outline.
+- **A walk** is the same body in every frame with other legs, one sheet each: legs apart, one passing the other, apart the other way, passing again, the body a pixel lower where they're apart. Everything that stands still is on other layers with one sheet.
+- **Shade a thing on a layer of its own.** A layer with `"clipsToBelow": true` shows only where the layer below has something, so shading, a pattern or snow painted broadly over a shape never runs outside it.
+- `layers` is a list, the first furthest back. `frames` is one too, for a picture that's drawn again step by step: `{ "id": "f1", "seconds": 0.125 }`, how long each shows (an eighth of a second falls on whole frames at 24 a second). They play a whole number of times in the loop, stretched a little where they must be, so make `duration` the sum of their seconds, or a whole number of times it, and they keep their pace. A layer has a sheet for each frame it's drawn anew in and holds the last one in between, so a background is one sheet in the first frame. Four to eight frames make a walk, two a blink. Blocks stand in every frame, and one that burns flickers through them. To move a whole picture, move its shape: that's smoother than frames and takes no drawing.
+
 ## Paints
 
 A paint fills a surface or colors a stroke.

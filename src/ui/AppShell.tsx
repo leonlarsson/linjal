@@ -41,6 +41,7 @@ import {
 	setPatternPageGoer,
 	startAutosave,
 } from "#/editor/persistence";
+import { usePixelBrowser } from "#/editor/pixels/browser";
 import { openReadyMotions, useReadyMotionsCommandName } from "#/editor/readyMotions";
 import { NO_SELECTION, PANEL_SIZES, useEditor } from "#/editor/store";
 import { setOverlay } from "#/editor/toolOverlay";
@@ -94,6 +95,10 @@ import { PasteSvgDialog } from "./PasteSvgDialog";
 import { PatternDialog } from "./PatternDialog";
 import { PlayBar } from "./PlayBar";
 import { PreferencesDialog } from "./PreferencesDialog";
+import { usePixelLook } from "./pixelLook/usePixelLook";
+import { PixelBrowser } from "./pixels/PixelBrowser";
+import { PixelSizeDialog } from "./pixels/PixelSizeDialog";
+import { TurnIntoPixelsDialog } from "./pixels/TurnIntoPixelsDialog";
 import { ReadyMotionsDialog } from "./ReadyMotionsDialog";
 import { RepeatDialog } from "./RepeatDialog";
 import { ScatterDialog } from "./ScatterDialog";
@@ -132,6 +137,7 @@ const CanvasMenu = ({
 	const none = count === 0;
 	// Read when the menu opens: the pointer is on the menu after that.
 	const under = at ? shapesUnderPointer() : [];
+	const isInPixels = useEditor((s) => s.isInPixels);
 	const patternCommand = usePatternCommandName();
 	const motionCommand = useReadyMotionsCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
@@ -195,14 +201,18 @@ const CanvasMenu = ({
 
 					<MenuSeparator />
 
-					<MenuItem
-						label="Edit points"
-						shortcut="Tab"
-						disabled={count !== 1}
-						onClick={toggleEditing}
-					/>
+					{!isInPixels && (
+						<>
+							<MenuItem
+								label="Edit points"
+								shortcut="Tab"
+								disabled={count !== 1}
+								onClick={toggleEditing}
+							/>
 
-					<MenuSeparator />
+							<MenuSeparator />
+						</>
+					)}
 
 					<MenuItem
 						label="Cut"
@@ -249,7 +259,13 @@ const CanvasMenu = ({
 						onClick={() => flipSelection("horizontal")}
 					/>
 
-					<MenuItem label="Shade facets" disabled={none} onClick={() => shadeSelectionAsFacets()} />
+					{!isInPixels && (
+						<MenuItem
+							label="Shade facets"
+							disabled={none}
+							onClick={() => shadeSelectionAsFacets()}
+						/>
+					)}
 
 					<MenuItem label="Add keyframe" shortcut="K" disabled={none} onClick={keySelection} />
 
@@ -261,19 +277,23 @@ const CanvasMenu = ({
 
 					<MenuSeparator />
 
-					<MenuItem
-						label={patternCommand}
-						shortcut={formatForDisplay("Shift+G")}
-						onClick={() => openPatternDialog()}
-					/>
+					{!isInPixels && (
+						<>
+							<MenuItem
+								label={patternCommand}
+								shortcut={formatForDisplay("Shift+G")}
+								onClick={() => openPatternDialog()}
+							/>
 
-					<MenuItem
-						label="Fill with pattern…"
-						disabled={!canFillWithPattern}
-						onClick={() => openPatternDialog("outline")}
-					/>
+							<MenuItem
+								label="Fill with pattern…"
+								disabled={!canFillWithPattern}
+								onClick={() => openPatternDialog("outline")}
+							/>
 
-					<MenuSeparator />
+							<MenuSeparator />
+						</>
+					)}
 
 					<MenuItem label="Select all" shortcut={formatForDisplay("Mod+A")} onClick={selectAll} />
 
@@ -702,6 +722,8 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 /** The whole editor: bars, tools, the canvas, the panels and the timeline. */
 export const AppShell = () => {
 	const preferences = useEditor((s) => s.preferences);
+	const isInPixels = useEditor((s) => s.isInPixels);
+	const showsBrowser = usePixelBrowser((s) => s.isOpen) && isInPixels;
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
 	const setPreferences = useEditor((s) => s.setPreferences);
 	// A file held over the canvas: it says it can be let go there.
@@ -714,6 +736,7 @@ export const AppShell = () => {
 	const [isReady, setReady] = useState(isOpenAlready);
 	const isHome = useEditorAddress(isReady);
 	const isViewing = useEditor((s) => s.viewing !== null);
+	usePixelLook(isInPixels && isReady && !isHome && !isViewing && preferences.hasPixelLook);
 	const isLinkArriving = useLinkArrival((s) => s.isFetching || s.failure !== null);
 	const navigate = useNavigate();
 	// Going to the patterns page is the router's to do, so nothing is loaded again.
@@ -794,6 +817,7 @@ export const AppShell = () => {
 
 			<div
 				className={styles.shell}
+				data-mode={isInPixels ? "pixels" : "vector"}
 				style={
 					{
 						"--timeline-height": `${preferences.timelineHeight}px`,
@@ -808,7 +832,11 @@ export const AppShell = () => {
 				<OptionsBar />
 
 				<div className={styles.main}>
-					<ToolRail />
+					<div className={styles.tools}>
+						<ToolRail />
+
+						{showsBrowser && <PixelBrowser />}
+					</div>
 
 					<main
 						className={styles.canvas}
@@ -908,6 +936,10 @@ export const AppShell = () => {
 			<GuidePositionDialog />
 
 			<ScatterDialog />
+
+			<TurnIntoPixelsDialog />
+
+			<PixelSizeDialog />
 
 			<PatternDialog />
 

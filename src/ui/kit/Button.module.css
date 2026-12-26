@@ -23,7 +23,7 @@
 .button[data-size="md"] {
 	height: 28px;
 	padding: 0 10px;
-	font-size: 12px;
+	font-size: var(--text-value);
 }
 
 /* The main action of a page to read, beside a title many times its size. */
@@ -36,7 +36,7 @@
 .button[data-size="sm"] {
 	height: 24px;
 	padding: 0 8px;
-	font-size: 12px;
+	font-size: var(--text-value);
 }
 
 .button[data-block] {
@@ -62,6 +62,12 @@
 	width: 1px;
 	height: 1px;
 	clip-path: inset(50%);
+}
+
+.button[data-variant="primary"],
+.button[data-variant="secondary"],
+.button[data-variant="danger"] {
+	box-shadow: var(--control-edge);
 }
 
 .button[data-variant="primary"] {
@@ -117,6 +123,7 @@
 .button[aria-pressed="true"],
 .button[aria-pressed="true"]:hover:not([data-disabled]) {
 	background: var(--control-on);
+	box-shadow: var(--control-edge-on);
 	color: var(--text);
 }
 
@@ -221,6 +228,7 @@
 .iconButton[data-active]:hover:not([data-disabled]) {
 	--tone: var(--text);
 	background: var(--control-on);
+	box-shadow: var(--control-edge-on);
 	color: var(--tone);
 }
 

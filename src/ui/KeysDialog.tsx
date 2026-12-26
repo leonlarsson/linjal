@@ -8,6 +8,7 @@ import styles from "./KeysDialog.module.css";
 
 const GROUPS = [
 	"Tools",
+	"Pixels",
 	"Edit",
 	"Select",
 	"Points",

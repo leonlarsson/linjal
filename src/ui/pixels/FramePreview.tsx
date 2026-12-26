@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from "react";
+
+import { pictureOf } from "#/doc/pixels/draw";
+import type { TPixels } from "#/doc/pixels/schema";
+import { pixelCanvasOf } from "#/render/drawCanvas";
+
+import { IconButton } from "../kit";
+
+import styles from "./FrameStrip.module.css";
+
+/** The room the picture has, and how much finer it's drawn. */
+const ROOM = { width: 112, height: 76 };
+const FINER = 2;
+
+/** The frame that shows so many seconds in, going round. */
+const frameAfter = ({ frames }: TPixels, seconds: number) => {
+	const total = frames.reduce((sum, frame) => sum + frame.seconds, 0);
+	let left = total > 0 ? seconds % total : 0;
+	for (const { id, seconds: long } of frames) {
+		if (left < long) {
+			return id;
+		}
+		left -= long;
+	}
+	return frames[0].id;
+};
+
+/**
+ * The frames playing, small, while one of them is drawn on: the playhead stays where it is. Still, it
+ * shows the frame that's drawn on.
+ */
+export const FramePreview = ({ pixels, shown }: { pixels: TPixels; shown: string }) => {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const [isPlaying, setPlaying] = useState(false);
+	const { width, height } = pixels;
+	const fits = Math.min(ROOM.width / width, ROOM.height / height);
+	const wide = Math.max(Math.round(width * fits), 1);
+	const tall = Math.max(Math.round(height * fits), 1);
+	// What plays is as it was last drawn, without starting over at each stroke.
+	const latest = useRef(pixels);
+	useEffect(() => {
+		latest.current = pixels;
+	}, [pixels]);
+	// Playing, a change is picked up at the next frame.
+	const still = isPlaying ? null : pixels;
+	const shownStill = isPlaying ? null : shown;
+	useEffect(() => {
+		const ctx = canvas.current?.getContext("2d");
+		if (!ctx) {
+			return;
+		}
+		const draw = (of: TPixels, frameId: string) => {
+			ctx.clearRect(0, 0, wide * FINER, tall * FINER);
+			ctx.imageSmoothingEnabled = width > wide * FINER;
+			ctx.imageSmoothingQuality = "high";
+			const picture = pixelCanvasOf(pictureOf(of, frameId));
+			ctx.drawImage(picture, 0, 0, wide * FINER, tall * FINER);
+		};
+		if (still && shownStill) {
+			draw(still, shownStill);
+			return;
+		}
+		const began = performance.now();
+		let last = "";
+		let lastOf: TPixels | null = null;
+		let request = 0;
+		const step = () => {
+			const id = frameAfter(latest.current, (performance.now() - began) / 1000);
+			if (id !== last || lastOf !== latest.current) {
+				draw(latest.current, id);
+				last = id;
+				lastOf = latest.current;
+			}
+			request = requestAnimationFrame(step);
+		};
+		step();
+		return () => cancelAnimationFrame(request);
+	}, [isPlaying, still, shownStill, width, wide, tall]);
+	return (
+		<div className={styles.preview}>
+			<div className={styles.previewPicture}>
+				<canvas
+					ref={canvas}
+					width={wide * FINER}
+					height={tall * FINER}
+					style={{ width: wide, height: tall }}
+				/>
+			</div>
+
+			<IconButton
+				icon={isPlaying ? "pause" : "play"}
+				label={isPlaying ? "Pause preview" : "Play preview"}
+				about="Plays the frames here while you go on drawing."
+				size="sm"
+				onClick={() => setPlaying(!isPlaying)}
+			/>
+		</div>
+	);
+};

@@ -63,6 +63,8 @@ import {
 import { polygonPath, rectPath, type TPath, transformPath } from "./path";
 import { withPatternsAt } from "./patternMotion";
 import { makePattern } from "./patterns";
+import { pictureOf, recoloredPicture } from "./pixels/draw";
+import { frameAt } from "./pixels/frames";
 import { isPlainLines, walkPlainLines } from "./plainLines";
 import { atRest, poseBackground, poseGroup, poseShape, tracksOfShape } from "./pose";
 import {
@@ -126,6 +128,8 @@ export interface IDrawItem {
 	};
 	/** Only what's inside this path (in the same space, even-odd) is drawn. */
 	clip?: TPath;
+	/** Its edges aren't softened where a file can say so: pixels side by side show no seam. */
+	isCrisp?: boolean;
 }
 
 /** One shape's items, drawn together: faded, blended and glowing as one thing. */
@@ -197,6 +201,8 @@ export interface IPosedShape {
 	masks: IPosedShape[];
 	/** The groups it's in that fade or blend as one, the outermost first. */
 	layers: IDrawLayer[];
+	/** Which of its pixel picture's frames shows. */
+	pixelFrameId?: string;
 	/** Where the lights of its facets are, when they're other shapes: in its own space, with how far each reaches there. */
 	facetLights?: IFacetLightSpot[];
 }
@@ -456,6 +462,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			index: outlineOf(topologyOf(base), shape).index,
 			masks: NO_MASKS,
 			layers: NO_LAYERS,
+			pixelFrameId: base.pixels && frameAt(base.pixels, time, doc.animation.duration),
 		};
 	});
 	poseGroups(doc, time, shapes);
@@ -1359,13 +1366,23 @@ export const paintBoxOf = (
 	return surface ? unionOf(polygonsOfSurface(surface, index)) : shapeBox;
 };
 
+/** Whether a shape is the box of its points and nothing else: a rectangle lying straight, no corner rounded. */
+const isPlainBox = ({ points, edges }: TShape, { corners }: IShapeIndex, box: IBounds) =>
+	!corners &&
+	points.length === 4 &&
+	edges.length === 4 &&
+	edges.every(({ handleA, handleB }) => !handleA && !handleB) &&
+	points.every(
+		({ x, y }) => (x === box.minX || x === box.maxX) && (y === box.minY || y === box.maxY),
+	);
+
 /** One shape's items, in its own space (every item's matrix is the identity). */
 /**
  * A shape's items, in its own space. With `reach` (a box in that space, where a mask lets it
  * show), surfaces, lines and dots wholly outside it are left out before they're built.
  */
 const itemsOfShape = (
-	{ shape, topology, index, facetLights }: IPosedShape,
+	{ shape, topology, index, facetLights, pixelFrameId }: IPosedShape,
 	reach: IBounds | null = null,
 ): IDrawItem[] => {
 	const items: IDrawItem[] = [];
@@ -1611,6 +1628,28 @@ const itemsOfShape = (
 		const first = items.length;
 		fillWith(shape.fill, together, shapeBox);
 		items.unshift(...items.splice(first));
+	}
+
+	// A pixel picture, over the fill (which shows where nothing's painted) and under the lines.
+	if (shape.pixels) {
+		const picture = pictureOf(shape.pixels, pixelFrameId);
+		items.push({
+			path: topology.surfaces.flatMap((surface) => pathOfSurface(surface, index)),
+			matrix: IDENTITY,
+			fill: {
+				paint: {
+					kind: "pixels",
+					picture:
+						hue === 0 ? picture : recoloredPicture(picture, hue, (color) => tint(color, hue)),
+					x: shapeBox.minX,
+					y: shapeBox.minY,
+					width: shapeBox.maxX - shapeBox.minX,
+					height: shapeBox.maxY - shapeBox.minY,
+					isWhole: isPlainBox(shape, index, shapeBox),
+				},
+				hasSeam: false,
+			},
+		});
 	}
 
 	// Strokes: the shape's own, then edges with a colour or width of their own.

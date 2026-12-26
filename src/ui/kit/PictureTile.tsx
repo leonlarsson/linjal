@@ -15,6 +15,8 @@ interface IPictureTileProps {
 	name: ReactNode;
 	/** Shows the picture alone, for many small ones: its name is its tooltip. */
 	hidesName?: boolean;
+	/** What it does, when it's pointed at, for a name that doesn't say enough alone. */
+	about?: string;
 	/** What a screen reader says, when that's more than the name. */
 	label?: string;
 	/** It's the one in hand: pressed, with a thicker outline and a louder name. */
@@ -32,6 +34,7 @@ export const PictureTile = ({
 	children,
 	name,
 	hidesName,
+	about,
 	label,
 	isPicked,
 	href,
@@ -63,5 +66,11 @@ export const PictureTile = ({
 			}}
 		/>
 	);
-	return hidesName ? <Tooltip label={name}>{button}</Tooltip> : button;
+	return hidesName || about ? (
+		<Tooltip label={name} about={about}>
+			{button}
+		</Tooltip>
+	) : (
+		button
+	);
 };

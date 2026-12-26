@@ -3,6 +3,8 @@ import type { EncodedPacket } from "mediabunny";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/paper";
+import { blocksFor } from "#/doc/pixels/blockLoader";
+import { rateOfFrames } from "#/doc/pixels/frames";
 import { withPixelsPerInch } from "#/doc/pngSize";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -180,25 +182,38 @@ const VIDEO_FRAME_RATES = [24, 30, 60];
 /** From few enough to keep a file small. */
 const SVG_FRAME_RATES = [12, 15, 24, 30, 60];
 
+/** Whether a GIF can hold a rate: as it is, its frames being whole hundredths of a second long. */
+const isGifRate = (rate: number) =>
+	rate <= 50 && Math.abs(100 / rate - Math.round(100 / rate)) < 1e-6;
+
 /** The frame rates a format can be made at. Empty for the formats that use the document's own. */
 export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
+	const ofFrames = rateOfFrames(doc);
 	if (format === "gif") {
-		return GIF_FRAME_RATES;
+		return ofFrames !== null && isGifRate(ofFrames)
+			? [...new Set([...GIF_FRAME_RATES, ofFrames])].sort((a, b) => a - b)
+			: GIF_FRAME_RATES;
 	}
 	if (format === "video" || format === "animatedSvg") {
 		const own = doc.animation.framesPerSecond;
 		const rates = format === "video" ? VIDEO_FRAME_RATES : SVG_FRAME_RATES;
-		return [...new Set([...rates, own])].sort((a, b) => a - b);
+		const besides = format === "animatedSvg" && ofFrames !== null ? [own, ofFrames] : [own];
+		return [...new Set([...rates, ...besides])].sort((a, b) => a - b);
 	}
 	return [];
 };
 
 /**
  * The rate a format starts on: the nearest to the document's for a GIF, the smoothest for video,
- * the document's own for the rest.
+ * the document's own for the rest. Where only a pixel picture's frames move, one frame of a file is one
+ * of those, but for video, which players expect to be smooth.
  */
 export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	const own = doc.animation.framesPerSecond;
+	const ofFrames = rateOfFrames(doc);
+	if (ofFrames !== null && format !== "video" && (format !== "gif" || isGifRate(ofFrames))) {
+		return ofFrames;
+	}
 	if (format === "gif") {
 		return GIF_FRAME_RATES.reduce((best, rate) =>
 			Math.abs(rate - own) < Math.abs(best - own) ? rate : best,
@@ -573,7 +588,7 @@ const exportAnimatedSvg = async (
 
 /** How a sprite sheet is laid out: frames left to right, top to bottom. */
 export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
-	const count = frameCountOf(doc, undefined, span);
+	const count = frameCountOf(doc, defaultFrameRateOf("spriteSheet", doc), span);
 	const columns = Math.ceil(Math.sqrt(count));
 	return { count, columns, rows: Math.ceil(count / columns) };
 };
@@ -638,6 +653,7 @@ const exportMoving = async (
 
 /** The document in a format, as a file's contents. */
 export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<Blob> => {
+	await blocksFor(whole);
 	// A slower or faster loop is the same document with its loop that much longer or shorter.
 	const isAnimated = EXPORT_FORMATS.some((each) => each.id === options.format && each.isAnimated);
 	const speed = options.speed ?? 1;

@@ -36,6 +36,6 @@
 	border-radius: var(--radius-sm);
 	background: var(--surface);
 	color: var(--text);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-variant-numeric: tabular-nums;
 }

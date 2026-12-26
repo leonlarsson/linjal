@@ -65,7 +65,9 @@ export type TToolId =
 	| "eyedropper"
 	| "artboard"
 	| "hand"
-	| "zoom";
+	| "zoom"
+	/** The pixel tools, all of them: `editor/pixels/options.ts` says which is in hand. */
+	| "pixels";
 
 export interface ISelection {
 	/** The selected shapes. While editing one, it's the only one here. */
@@ -147,6 +149,8 @@ export interface IPreferences {
 	showsInspector: boolean;
 	/** Plays at the document's frame rate, as exports will, instead of as smoothly as the screen can. */
 	playsInFrames: boolean;
+	/** Whether the interface is dressed in pixels while pixels are drawn. */
+	hasPixelLook: boolean;
 	/** The panels' sizes, in px, as they were last dragged to. */
 	sidePanelWidth: number;
 	layersHeight: number;
@@ -197,6 +201,7 @@ export const DEFAULT_PREFERENCES: IPreferences = {
 	showsLayers: true,
 	showsInspector: true,
 	playsInFrames: false,
+	hasPixelLook: true,
 	...PANEL_SIZES,
 	isLayersFolded: false,
 	isTimelineFolded: false,
@@ -239,6 +244,8 @@ export type TDialog =
 	| "offset"
 	| "guidePosition"
 	| "scatter"
+	| "turnIntoPixels"
+	| "pixelSize"
 	| "pattern"
 	| "repeat"
 	| "readyMotions"
@@ -297,6 +304,8 @@ export interface IEditorState {
 
 	selection: ISelection;
 	tool: TToolId;
+	/** The tools at hand are the pixel ones, in place of the vector ones. */
+	isInPixels: boolean;
 	view: IView;
 	viewportSize: { width: number; height: number };
 	/** The playhead, in seconds. */
@@ -441,6 +450,10 @@ const selectionIn = (doc: TDoc, selection: ISelection): ISelection => {
  */
 const unopened = { doc: null as TDoc | null };
 
+/** Tools for either kind of drawing: the others are the vector ones, or the pixel ones. */
+export const isForBothModes = (tool: TToolId) =>
+	tool === "select" || tool === "artboard" || tool === "hand" || tool === "zoom";
+
 export const useEditor = keepOnHotReload("editor-store", () =>
 	create<IEditorState>()((set, get) => ({
 		get doc() {
@@ -453,6 +466,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 
 		selection: NO_SELECTION,
 		tool: "select",
+		isInPixels: false,
 		view: { zoom: 1, x: 0, y: 0 },
 		viewportSize: { width: 0, height: 0 },
 		time: 0,
@@ -639,16 +653,24 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 				}
 			}
 			// Text has no points of its own to work on: its outline is drawn from its words.
-			const isText =
+			// Nor has a pixel picture: they're only the box it lies in.
+			const hasNoPoints =
 				next.editingId !== null &&
-				get().doc.shapes.some((shape) => shape.id === next.editingId && shape.text !== null);
+				get().doc.shapes.some(
+					(shape) => shape.id === next.editingId && (shape.text !== null || shape.pixels),
+				);
 			set({
-				selection: isText
+				selection: hasNoPoints
 					? { ...NO_SELECTION, shapeIds: next.editingId ? [next.editingId] : [] }
 					: next,
 			});
 		},
-		setTool: (tool) => set({ tool, status: null }),
+		setTool: (tool) =>
+			set({
+				tool,
+				status: null,
+				isInPixels: tool === "pixels" || (get().isInPixels && isForBothModes(tool)),
+			}),
 		setView: (view) => set({ view: { ...view, zoom: clamp(view.zoom, MIN_ZOOM, MAX_ZOOM) } }),
 		setViewportSize: (width, height) => set({ viewportSize: { width, height } }),
 		setTime: (time) => {

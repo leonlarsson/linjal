@@ -13,6 +13,7 @@ import {
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "./displayList";
 import type { TResolvedPaint } from "./paint";
 import { type IPen, type TPath, walkPath } from "./path";
+import { withFlatPixels } from "./pixels/flat";
 import type { TBlend, TGradientStop } from "./schema";
 
 /**
@@ -119,7 +120,8 @@ const inkOf = (
 		ink.set([r / 255, g / 255, b / 255, a]);
 		return () => undefined;
 	}
-	if (paint.kind === "specks") {
+	if (paint.kind === "specks" || paint.kind === "pixels") {
+		// A pixel picture is plain lines by now (`withFlatPixels()`).
 		return null;
 	}
 	const ramp = rampOf(paint.stops);
@@ -249,9 +251,10 @@ const runsOf = (path: TPath, toGrid: TMatrix): { points: TVec[]; isClosed: boole
 
 /** The colors of a picture, four numbers for each place: red, green and blue from 0 to 1, and 1. */
 export const lightOfPicture = (
-	groups: IDrawGroup[],
+	drawn: IDrawGroup[],
 	{ width, height, matrix, ground }: IPictureGrid,
 ): Float32Array => {
+	const groups = withFlatPixels(drawn);
 	const count = width * height;
 	const spare: ISheet[] = [];
 	const newSheet = (): ISheet =>

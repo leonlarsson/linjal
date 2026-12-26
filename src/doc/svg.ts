@@ -11,6 +11,7 @@ import {
 import { GRAIN_TILE, grainDataUrl } from "./grain";
 import { conicWedges, type TResolvedPaint } from "./paint";
 import { pathToSvg } from "./path";
+import { withFlatPixels } from "./pixels/flat";
 import type { TBlend } from "./schema";
 import { SPECK_TILE, speckUrl } from "./specks";
 
@@ -91,6 +92,10 @@ const paintAttribute = (
 		);
 		return `${which}="url(#${id})"`;
 	}
+	if (paint.kind === "pixels") {
+		// Written as lines before it gets here (`withFlatPixels()`).
+		return `${which}="none"`;
+	}
 	if (paint.kind === "conic") {
 		// Written as wedges in place of the path (`conicToSvg`); as a line's colour, its first.
 		const { color } = splitAlpha(paint.stops[0]?.color ?? "#000000");
@@ -151,6 +156,7 @@ const conicToSvg = (
 };
 
 const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
+	const crisp = item.isCrisp ? ' shape-rendering="crispEdges"' : "";
 	if (item.fill?.paint.kind === "conic" && !item.stroke) {
 		return conicToSvg(item, item.fill.paint, definitions);
 	}
@@ -195,7 +201,7 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 		);
 		attributes.push(`clip-path="url(#${id})"`);
 	}
-	return `<path ${attributes.join(" ")}${matrixAttribute(item.matrix)}/>`;
+	return `<path ${attributes.join(" ")}${crisp}${matrixAttribute(item.matrix)}/>`;
 };
 
 const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definitions) => {
@@ -377,7 +383,8 @@ const wrap = (
 };
 
 /** One moment of a document as an SVG picture. */
-export const displayListToSvg = (list: IDisplayList, options: ISvgOptions = {}) => {
+export const displayListToSvg = (drawn: IDisplayList, options: ISvgOptions = {}) => {
+	const list = { ...drawn, groups: withFlatPixels(drawn.groups) };
 	const definitions = new Definitions("d");
 	const body = frameToSvg(list, definitions);
 	return wrap(list, definitions, body, options);

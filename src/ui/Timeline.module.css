@@ -48,7 +48,7 @@
 .readoutFrame {
 	min-width: 3ch;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 500;
 	text-align: right;
 }
@@ -56,7 +56,7 @@
 /* "Keyframe" before the readout while one is dragged: amber, as keyframes are, and said in words. */
 .readoutKey {
 	color: var(--amber);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 .readoutTotal {
@@ -91,7 +91,7 @@
 .easeLabel {
 	margin-right: 6px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 /* No keyframe is selected: nothing to say but that. */
@@ -142,7 +142,7 @@
 	padding: 0 10px;
 	border-right: 1px solid var(--border);
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	line-height: 22px;
 	font-weight: 600;
 }
@@ -176,7 +176,7 @@
 	bottom: 9px;
 	left: 3px;
 	color: var(--text-muted);
-	font-size: 10px;
+	font-size: var(--text-tiny);
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
 }
@@ -236,7 +236,7 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--text-muted);
-	font-size: 10px;
+	font-size: var(--text-tiny);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }

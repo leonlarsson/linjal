@@ -131,7 +131,7 @@
 	cursor: grab;
 	user-select: none;
 	touch-action: none;
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: 600;
 	color: var(--text);
 }

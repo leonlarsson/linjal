@@ -30,10 +30,12 @@ import { valueAt, writeAnimated } from "../animate";
 import { changeAnimated } from "../change";
 import { copiesWithTracks, exitGroup, selectUnderPointer } from "../commands";
 import { isRiding, releaseFollow, slideRidersTo } from "../follow";
-import { gizmoOf, HANDLE_CURSORS, type TGizmoHandle } from "../gizmo";
+import { cursorOfHandle, gizmoHandleAt, gizmoOf, OPPOSITE, type TGizmoHandle } from "../gizmo";
 import { type IFollowingSide, snapDragToGuides, snapResizeToGuides } from "../guides";
 import { drawnBoundsOf } from "../hitTest";
 import { coneHandlesOf } from "../lightCone";
+import { pixelOptions } from "../pixels/options";
+import { enterPixels } from "../pixels/pictures";
 import { reachScale } from "../pointer";
 import { editor, enteredGroupOf, type IEditorState, NO_SELECTION, shapeById } from "../store";
 import { changeText } from "../text";
@@ -240,17 +242,6 @@ const followingSides = (
 	return [...sideOf(0), ...sideOf(1)];
 };
 
-const OPPOSITE: Record<TGizmoHandle, TGizmoHandle> = {
-	nw: "se",
-	n: "s",
-	ne: "sw",
-	e: "w",
-	se: "nw",
-	s: "n",
-	sw: "ne",
-	w: "e",
-};
-
 const TEXT_BOX_HINT = "Drag: set the width the text wraps at · Double-click: no wrapping";
 
 /** The bar beside the selected text, when the pointer is on it. */
@@ -304,17 +295,10 @@ const coneHandleAt = (pointer: IPointer): { posed: IPosedShape; handle: TConeHan
 };
 
 /** The gizmo handle under the pointer, or "turn" for the one that turns. */
-const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
+export const handleAt = (pointer: IPointer): TGizmoHandle | "turn" | null => {
 	const state = editor();
 	const gizmo = gizmoOf(state);
-	if (!gizmo) {
-		return null;
-	}
-	const reach = (7 * reachScale()) / state.view.zoom;
-	if (distance(gizmo.turnAt, pointer.doc) <= reach * 1.2) {
-		return "turn";
-	}
-	return gizmo.handles.find((handle) => distance(handle.at, pointer.doc) <= reach)?.id ?? null;
+	return gizmo && gizmoHandleAt(gizmo, pointer.doc, state.view.zoom);
 };
 
 /** A line being asked for: the next press on one hands it over, anything else calls it off. */
@@ -571,6 +555,14 @@ const onDown = (pointer: IPointer) => {
 		setTimeout(() => editText(id), 0);
 		return;
 	}
+	if (pointer.clickCount >= 2 && !pointer.alt && hit.base.pixels) {
+		// Double click on a pixel picture: to the pixel tools, on it.
+		drag = null;
+		if (pixelOptions().isOffered) {
+			setTimeout(() => enterPixels(id), 0);
+		}
+		return;
+	}
 	if (pointer.clickCount >= 2 && !pointer.alt) {
 		// Double click: into the shape, to work on its points. Not with Alt, which is clicked
 		// again and again to go deeper.
@@ -651,11 +643,7 @@ const hover = (pointer: IPointer) => {
 		? "ew-resize"
 		: !handle && (coneHandleAt(pointer) || originAt(pointer))
 			? "crosshair"
-			: handle === "turn"
-				? "grab"
-				: handle
-					? HANDLE_CURSORS[handle]
-					: null;
+			: handle && cursorOfHandle(handle);
 	const hit =
 		handle || textBox || coneHandleAt(pointer) || originAt(pointer)
 			? null

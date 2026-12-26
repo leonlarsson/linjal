@@ -71,6 +71,8 @@ interface IInlineTextProps {
 	value: string;
 	/** Called on Enter or on leaving the box, if the text changed. */
 	onChange: (value: string) => void;
+	/** Called at every key, for what follows the text as it's typed. */
+	onType?: (value: string) => void;
 	/** Called when the box is left, changed or not: a rename in a list ends here. */
 	onDone?: () => void;
 	/** Takes the keyboard as soon as it shows, with its text selected. */
@@ -78,13 +80,21 @@ interface IInlineTextProps {
 }
 
 /** A bare text box for a row in a list, e.g. renaming a layer in place. */
-export const InlineText = ({ label, value, onChange, onDone, startsFocused }: IInlineTextProps) => {
+export const InlineText = ({
+	label,
+	value,
+	onChange,
+	onType,
+	onDone,
+	startsFocused,
+}: IInlineTextProps) => {
 	return (
 		<div className={styles.well} data-inline-text="">
 			<DraftInput
 				ariaLabel={label}
 				value={value}
 				onCommit={onChange}
+				onType={onType}
 				onDone={onDone}
 				startsFocused={startsFocused}
 			/>

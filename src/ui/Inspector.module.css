@@ -104,7 +104,7 @@
 
 .kind {
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 400;
 }
 
@@ -120,7 +120,7 @@
 .count {
 	margin-top: 2px;
 	color: var(--amber);
-	font-size: 11px;
+	font-size: var(--text-label);
 	font-weight: 600;
 }
 
@@ -139,7 +139,7 @@
 
 .gone {
 	color: var(--text-muted);
-	font-size: 12px;
+	font-size: var(--text-value);
 }
 
 /* Two sets of buttons on one row, a little apart. */

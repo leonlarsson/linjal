@@ -1059,7 +1059,7 @@ const IconsBlock = () => {
 		<Block title={`Icons (${ICON_NAMES.length})`}>
 			<div className={styles.icons}>
 				{ICON_NAMES.map((name) => (
-					<div key={name} className={styles.iconCell}>
+					<div key={name} className={styles.iconCell} data-icon-name={name}>
 						<Icon name={name} />
 
 						<span className={styles.iconName}>{name}</span>

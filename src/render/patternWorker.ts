@@ -1,3 +1,4 @@
+import { blocksFor } from "#/doc/pixels/blockLoader";
 import type { IPatternPicture } from "#/editor/patternLink";
 
 import { type IExportStart, newExportAnswerer, type TExportJob } from "./exportWork";
@@ -40,17 +41,20 @@ const scope = self as unknown as {
 };
 
 let send = newListSender();
-let answerExport: ReturnType<typeof newExportAnswerer> | null = null;
+/** Ready once the blocks its pixel pictures are made of are here, which most documents have none of. */
+let answerExport: Promise<ReturnType<typeof newExportAnswerer>> | null = null;
 
 scope.onmessage = ({ data }) => {
 	if ("exporting" in data) {
-		answerExport = newExportAnswerer(data);
+		answerExport = blocksFor(data.exporting).then(() => newExportAnswerer(data));
 		return;
 	}
 	if ("work" in data) {
 		if ("thing" in data.work) {
-			answerExport?.(data as IPoolRequest<TExportJob>, (reply, handedOver) =>
-				scope.postMessage(reply, handedOver),
+			void answerExport?.then((answer) =>
+				answer(data as IPoolRequest<TExportJob>, (reply, handedOver) =>
+					scope.postMessage(reply, handedOver),
+				),
 			);
 			return;
 		}

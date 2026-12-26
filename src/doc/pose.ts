@@ -239,12 +239,21 @@ export const docMoves = (doc: TDoc) =>
 	[...doc.shapes, ...doc.groups].some(
 		(owner) => owner.follow !== null || owner.effects.some((effect) => effect.enabled),
 	) ||
-	doc.shapes.some((shape) => shape.stamps.enabled && shape.stamps.flowLaps !== 0);
+	doc.shapes.some(
+		(shape) =>
+			(shape.stamps.enabled && shape.stamps.flowLaps !== 0) ||
+			(shape.pixels !== undefined && shape.pixels.frames.length > 1),
+	);
 
 /** The document with nothing moving: the drawing itself, without its keyframes and effects. */
 export const atRest = (doc: TDoc): TDoc => ({
 	...doc,
-	shapes: doc.shapes.map((shape) => (shape.effects.length > 0 ? { ...shape, effects: [] } : shape)),
+	shapes: doc.shapes.map((shape) => {
+		const still = shape.effects.length > 0 ? { ...shape, effects: [] } : shape;
+		return still.pixels && still.pixels.frames.length > 1
+			? { ...still, pixels: { ...still.pixels, frames: still.pixels.frames.slice(0, 1) } }
+			: still;
+	}),
 	groups: doc.groups.map((group) => (group.effects.length > 0 ? { ...group, effects: [] } : group)),
 	animation: { ...doc.animation, tracks: [] },
 });

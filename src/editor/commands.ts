@@ -41,6 +41,7 @@ import {
 	transformPoints,
 } from "#/doc/operations";
 import { mainColorOf } from "#/doc/paint";
+import { paced } from "#/doc/pixels/frames";
 import { trackOf } from "#/doc/pose";
 import { retimed } from "#/doc/retime";
 import { repeatKeys, reverseKeys, spanOfKeys } from "#/doc/retimeKeys";
@@ -66,6 +67,20 @@ import { applyMatrix, centerOf, clamp, isEmptyBounds, scaleOf, type TVec } from 
 
 import { ownerOf, removeKeyAt, SAME_TIME, setKey, valueAt, writeAnimated } from "./animate";
 import { boundsOfShape, boundsOfShapes, shapesAt } from "./hitTest";
+import { arrangeBlocks, duplicateBlocks, removeBlocks } from "./pixels/blocks";
+import { removePickedLight } from "./pixels/lights";
+import { pixelOptions } from "./pixels/options";
+import { enterPixels } from "./pixels/pictures";
+import {
+	copyPixels,
+	deselectPixels,
+	duplicatePixels,
+	forgetCopiedPixels,
+	invertPixels,
+	pastePixels,
+	removePixels,
+	selectAllPixels,
+} from "./pixels/selection";
 import { pointerOnCanvas } from "./pointer";
 import { soloOf } from "./shown";
 import {
@@ -96,6 +111,9 @@ export const selectAll = () => {
 	// After a press in the timeline, everything is every keyframe it lists.
 	if (isTimelineInHand()) {
 		state.setSelectedKeyIds(listedKeyIds());
+		return;
+	}
+	if (selectAllPixels()) {
 		return;
 	}
 	const editing = editedShape(state);
@@ -148,6 +166,9 @@ export const deselectAll = () => {
 		state.setSelectedKeyIds([]);
 		return;
 	}
+	if (deselectPixels()) {
+		return;
+	}
 	if (state.selection.editingId) {
 		state.select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	} else {
@@ -158,6 +179,9 @@ export const deselectAll = () => {
 };
 
 export const invertSelection = () => {
+	if (invertPixels()) {
+		return;
+	}
 	const state = editor();
 	const editing = editedShape(state);
 	if (editing) {
@@ -217,6 +241,12 @@ export const toggleEditing = () => {
 		notify("Text has no points to edit", "Use Object → Convert to shapes first.");
 		return;
 	}
+	if (first?.pixels) {
+		if (pixelOptions().isOffered) {
+			enterPixels(first.id);
+		}
+		return;
+	}
 	if (first) {
 		state.select({ ...NO_SELECTION, shapeIds: [first.id], editingId: first.id });
 		state.setTool("edit");
@@ -227,6 +257,9 @@ export const toggleEditing = () => {
 
 export const deleteSelection = () => {
 	const state = editor();
+	if (state.isInPixels && (removePickedLight() || removePixels() || removeBlocks())) {
+		return;
+	}
 	const { selection } = state;
 	const editing = editedShape(state);
 	if (editing) {
@@ -298,6 +331,9 @@ export const copiesWithTracks = (shapes: TShape[], tracks: TTrack[], offset: num
 
 export const duplicateSelection = () => {
 	const state = editor();
+	if (state.isInPixels && (duplicatePixels() || duplicateBlocks())) {
+		return;
+	}
 	if (state.selection.editingId) {
 		return;
 	}
@@ -379,10 +415,18 @@ export const copySelection = () => {
 	if (copySelectedKeys()) {
 		return;
 	}
+	const ofPixels = copyPixels();
+	if (ofPixels) {
+		copiedLast = "shapes";
+		ownCopyIs(ofPixels);
+		notify("Copied the selected pixels");
+		return;
+	}
 	const shapes = selectedShapes(state);
 	if (shapes.length === 0) {
 		return;
 	}
+	forgetCopiedPixels();
 	copiedLast = "shapes";
 	const ids = new Set(shapes.map((shape) => shape.id));
 	clipboard = {
@@ -412,6 +456,9 @@ export const pasteClipboard = () => {
 	const state = editor();
 	if (hasKeyClipboard()) {
 		pasteKeys();
+		return;
+	}
+	if (pastePixels()) {
 		return;
 	}
 	if (!clipboard || clipboard.shapes.length === 0) {
@@ -493,6 +540,9 @@ export type TArrange = "front" | "forward" | "backward" | "back";
 
 export const arrange = (how: TArrange) => {
 	const state = editor();
+	if (state.isInPixels && arrangeBlocks(how)) {
+		return;
+	}
 	const ids = new Set(state.selection.shapeIds);
 	if (ids.size === 0) {
 		return;
@@ -613,8 +663,9 @@ const eachSelected = (recipe: (shape: TShape) => void, changesSurfaces = false) 
 
 export const flipSelection = (across: "horizontal" | "vertical") =>
 	eachSelected((shape) => {
-		if (shape.text) {
-			// Text is flipped by its transform: its points are drawn again from its words.
+		if (shape.text || shape.pixels) {
+			// Text is flipped by its transform: its points are drawn again from its words. A pixel
+			// picture too: its points are only the box it lies in.
 			if (across === "horizontal") {
 				shape.transform.scaleX *= -1;
 			} else {
@@ -645,20 +696,23 @@ export const centerOrigins = () => eachSelected(centerOrigin);
 /** Makes the symmetry of what's selected real points and edges (`applySymmetry()`). */
 export const applySymmetries = () =>
 	eachSelected((shape) => {
-		// Not text: its points are drawn from its words.
-		if (!shape.text && shape.symmetry.kind !== "none") {
+		// Not text: its points are drawn from its words. Nor a pixel picture, which has none.
+		if (!shape.text && !shape.pixels && shape.symmetry.kind !== "none") {
 			applySymmetry(shape, symmetryMatrices(shape));
 		}
 	});
 
 /** Whether anything selected has a symmetry to make real. */
 export const hasSymmetryToApply = () =>
-	selectedShapes(editor()).some((shape) => !shape.text && shape.symmetry.kind !== "none");
+	selectedShapes(editor()).some(
+		(shape) => !shape.text && !shape.pixels && shape.symmetry.kind !== "none",
+	);
 
 export const applyTransforms = () =>
 	eachSelected((shape) => {
 		// Not text: its points are drawn from its words, so there's nothing to work a transform into.
-		if (!shape.text) {
+		// Nor a pixel picture: it's laid across the box of its points, which stands straight.
+		if (!shape.text && !shape.pixels) {
 			applyTransform(shape);
 		}
 	});
@@ -668,10 +722,19 @@ export const resetTransforms = () =>
 		shape.transform = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
 	});
 
+/** Those that can be made one shape: a pixel picture has no outline to join, and would be lost. */
+const withOutlines = (shapes: TShape[]) => {
+	const drawn = shapes.filter((shape) => !shape.pixels);
+	if (drawn.length < shapes.length) {
+		notify("Pixel pictures were left out", "They have no outline to join or combine.");
+	}
+	return drawn;
+};
+
 /** Makes the selected shapes one shape, so their lines can be joined into surfaces. */
 export const joinShapes = () => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state));
+	const shapes = withOutlines(unlocked(selectedShapes(state)));
 	if (shapes.length < 2) {
 		return;
 	}
@@ -737,7 +800,7 @@ const COMBINED: Record<TBooleanKind, string> = {
  */
 export const combineSelection = (kind: TBooleanKind) => {
 	const state = editor();
-	const shapes = unlocked(selectedShapes(state));
+	const shapes = withOutlines(unlocked(selectedShapes(state)));
 	if (shapes.length < 2) {
 		return;
 	}
@@ -851,6 +914,7 @@ const takeOutline = (shape: TShape, outline: ICombined, paint: TPaint | null) =>
 	delete shape.crossing;
 	shape.cornerRadius = 0;
 	shape.text = null;
+	delete shape.pixels;
 	shape.fill = paint;
 	const filled = new Set(outline.filledKeys);
 	shape.surfaces = paint
@@ -898,7 +962,7 @@ export const outlineStroke = () => {
 				continue;
 			}
 			const paint = structuredClone(before.stroke.paint);
-			if (ownPaintOf(before) === null) {
+			if (ownPaintOf(before) === null && !before.pixels) {
 				takeOutline(shape, structuredClone(outline), paint);
 				shape.stroke.enabled = false;
 				dropPointTracks(doc, shape.id);
@@ -2199,6 +2263,11 @@ export const setLoopLength = (seconds: number) => {
 				for (const track of doc.animation.tracks) {
 					for (const key of track.keys) {
 						key.time = retimed(key.time, length / before);
+					}
+				}
+				for (const shape of doc.shapes) {
+					if (shape.pixels) {
+						shape.pixels = paced(shape.pixels, length / before);
 					}
 				}
 				for (const motion of doc.animation.readyMotions ?? []) {

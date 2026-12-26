@@ -1,5 +1,6 @@
 import type { ISize } from "#/doc/artboard";
 import { buildDisplayList } from "#/doc/displayList";
+import { blocksFor } from "#/doc/pixels/blockLoader";
 import { readDoc } from "#/editor/library";
 
 import { renderToCanvas, spareCanvas } from "./drawCanvas";
@@ -29,6 +30,9 @@ export interface IDocStillReply {
  */
 export const stillOf = async ({ docId, width, height }: IDocStillAsk) => {
 	const doc = await readDoc(docId);
+	if (doc) {
+		await blocksFor(doc);
+	}
 	const picture = spareCanvas();
 	picture.width = width;
 	picture.height = height;

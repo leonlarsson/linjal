@@ -3,6 +3,7 @@ import { type PointerEvent as ReactPointerEvent, type RefObject, useEffect, useR
 import { guideDrag, startGuideDrag } from "#/editor/guides";
 import { useEditor } from "#/editor/store";
 import { onRedrawRequest } from "#/editor/toolOverlay";
+import { chromeFont, useLook } from "#/lib/look";
 
 import { canvasTokens } from "./tokens";
 
@@ -85,7 +86,7 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 			const last = (length - offset) / view.zoom;
 			ctx.strokeStyle = withAlpha(tokens.muted, 0.7);
 			ctx.fillStyle = tokens.muted;
-			ctx.font = "9px Inter Variable, sans-serif";
+			ctx.font = chromeFont(9);
 			ctx.textBaseline = "top";
 			ctx.lineWidth = 1;
 			ctx.beginPath();
@@ -149,11 +150,13 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 		};
 		window.addEventListener("pointermove", onMove);
 		const unsubscribe = useEditor.subscribe(schedule);
+		const unsubscribeLook = useLook.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
 		schedule();
 		return () => {
 			window.removeEventListener("pointermove", onMove);
 			unsubscribe();
+			unsubscribeLook();
 			stopListening();
 			cancelAnimationFrame(scheduled);
 		};

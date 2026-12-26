@@ -9,6 +9,8 @@ export const AGENT_PATHS = {
 	schema: "/schema.json",
 	check: "/api/check",
 	starters: "/api/starters",
+	pixelBlocks: "/api/pixel-blocks",
+	pixelPicture: "/api/pixel-picture",
 	share: "/api/user-docs",
 	sharePattern: "/api/user-patterns",
 } as const;

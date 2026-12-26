@@ -33,7 +33,7 @@
 	height: 100%;
 	padding: 0 5px 0 8px;
 	border-radius: calc(var(--radius-sm) - 1px);
-	font-size: 12px;
+	font-size: var(--text-value);
 	font-weight: inherit;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .description {
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 }
 
@@ -250,7 +250,7 @@
 	flex: none;
 	margin-left: 20px;
 	font-family: inherit;
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 	white-space: nowrap;
 }
@@ -302,7 +302,7 @@
 
 .groupLabel {
 	padding: 6px 8px 3px 6px;
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 	cursor: default;
 	user-select: none;

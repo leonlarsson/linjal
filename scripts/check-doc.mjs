@@ -33,6 +33,8 @@ const server = await createServer({
 });
 try {
 	const { checkDoc } = await server.ssrLoadModule("/src/doc/check.ts");
+	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
+	await blocksForUnknown(input);
 	const result = checkDoc(input);
 	const list = (title, lines) => {
 		if (lines.length > 0) {

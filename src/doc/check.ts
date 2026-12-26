@@ -8,6 +8,8 @@ import {
 	surfaceOfProperty,
 } from "./animatable";
 import { matrixOfShape } from "./displayList";
+import { plainIssues } from "./issues";
+import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
 import { freshTopologyOf } from "./topology";
 
@@ -54,7 +56,8 @@ const draws = (shape: TShape) =>
 	shape.fill !== null ||
 	Object.values(shape.surfaces).some((paint) => paint !== null) ||
 	(shape.dots.enabled && shape.points.length > 0) ||
-	(shape.stamps.enabled && shape.stamps.sourceId !== "");
+	(shape.stamps.enabled && shape.stamps.sourceId !== "") ||
+	(shape.pixels !== undefined && isPainted(shape.pixels));
 
 const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: string[]) => {
 	const say = (text: string) => warnings.push(`Shape "${shape.name}" (${shape.id}): ${text}`);
@@ -91,6 +94,14 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 		say(
 			"it has a fill, but its lines close no loop, so nothing is filled. Join the last point back to the first.",
 		);
+	}
+	if (shape.pixels) {
+		for (const problem of problemsInPixels(shape.pixels)) {
+			say(problem);
+		}
+		if (surfaceKeys.size === 0) {
+			say("it has pixels, but its lines close no loop, so none are drawn. Give it a rectangle's.");
+		}
 	}
 	if (shape.groupId !== null && !doc.groups.some((group) => group.id === shape.groupId)) {
 		say(`its group "${shape.groupId}" isn't in "groups"; it's left ungrouped.`);
@@ -274,11 +285,12 @@ export const checkDoc = (input: unknown): IDocCheck => {
 	}
 	const parsed = DocSchema.safeParse(input);
 	if (!parsed.success) {
-		const errors = parsed.error.issues
+		const issues = plainIssues(parsed.error.issues);
+		const errors = issues
 			.slice(0, MAX_LISTED)
 			.map((issue) => `${issue.path.join(".") || "(the document)"}: ${issue.message}`);
-		if (parsed.error.issues.length > MAX_LISTED) {
-			errors.push(`… and ${parsed.error.issues.length - MAX_LISTED} more.`);
+		if (issues.length > MAX_LISTED) {
+			errors.push(`… and ${issues.length - MAX_LISTED} more.`);
 		}
 		// The one mistake that isn't a mistake: the editor gives a document without an id one.
 		const onlyId = parsed.error.issues.every((issue) => issue.path.join(".") === "id");

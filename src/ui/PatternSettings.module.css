@@ -43,7 +43,7 @@
 /* A quiet name over a group of tiles or chips. */
 .motionLabel {
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 }
 
 /* How it moves: a tile per preset, an icon over its name, chosen as a kind is. */
@@ -65,7 +65,7 @@
 	gap: 3px;
 	min-width: 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: var(--text-label);
 	text-align: center;
 	cursor: pointer;
 }
@@ -160,7 +160,7 @@
 /* How many more settings All has, said as a value is: what there is to find. */
 .footLabel {
 	overflow: hidden;
-	font-size: 12px;
+	font-size: var(--text-value);
 	color: var(--text);
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -209,7 +209,7 @@
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
-	font-size: 12px;
+	font-size: var(--text-value);
 	color: var(--text);
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -405,7 +405,7 @@
 .pickText {
 	overflow: hidden;
 	color: var(--text);
-	font-size: 12px;
+	font-size: var(--text-value);
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
@@ -430,7 +430,7 @@
 	margin: 0 calc(-1 * var(--column-pad, 10px));
 	padding: 8px var(--column-pad, 10px) 0;
 	border-top: 1px solid var(--border);
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 }
 
@@ -440,7 +440,7 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 }
 
@@ -486,7 +486,7 @@
 .nothingFound {
 	display: none;
 	margin: 0;
-	font-size: 11px;
+	font-size: var(--text-label);
 	color: var(--text-muted);
 }
 

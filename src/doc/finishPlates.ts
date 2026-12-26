@@ -16,6 +16,7 @@ import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "./displayList";
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";
 import { BARE_GROUND } from "./finishReading";
 import type { TResolvedPaint } from "./paint";
+import { withFlatPixels } from "./pixels/flat";
 import type { TFinish, TGradientStop } from "./schema";
 
 /**
@@ -294,6 +295,9 @@ const inkedPaint = (
 			return { kind: "solid", color: inked(paint.color) };
 		case "specks":
 			return { ...paint, color: inked(paint.color) };
+		case "pixels":
+			// Plain lines by now (`withFlatPixels()`).
+			return paint;
 		case "grain":
 			return {
 				...paint,
@@ -322,7 +326,7 @@ export const recolored = (
 		paints: new Map<TResolvedPaint, TResolvedPaint>(),
 		stops: new Map<string, TGradientStop[]>(),
 	}));
-	return groups.map((group) => {
+	return withFlatPixels(groups).map((group) => {
 		const isAdded = group.blend === "add" || group.blend === "screen";
 		const { paints, stops } = known[isAdded ? 1 : 0];
 		const paintOf = (paint: TResolvedPaint) => {

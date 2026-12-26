@@ -1,0 +1,65 @@
+/*
+ * The interface while pixels are drawn: the same parts in the same places, dressed by other tokens.
+ * Nothing here knows a component by name. What a part looks like is said once, by its tokens, so a
+ * new panel or dialog wears this without a line of its own; if something looks wrong in it, that
+ * part has a color, a corner or a size written out where a token belongs.
+ *
+ * Fetched only when Pixels is first opened (`usePixelLook.ts`).
+ */
+@font-face {
+	font-family: "Linjal Pixels";
+	src: url("./linjal-pixels.otf") format("opentype");
+	font-weight: 100 500;
+	font-display: block;
+}
+
+@font-face {
+	font-family: "Linjal Pixels";
+	src: url("./linjal-pixels-bold.otf") format("opentype");
+	font-weight: 501 900;
+	font-display: block;
+}
+
+:root[data-look="pixels"] {
+	/* A night blue in place of the grey, in the same steps of light. */
+	--bg: #14152a;
+	--surface: #262b44;
+	--surface-raised: #323857;
+	--surface-sunken: #181a30;
+	--panel-header: #1f2338;
+	--divider: #0f1020;
+	--tooltip-bg: #434b70;
+	--tooltip-text: #f4f4ff;
+	--border: #3a4466;
+	--border-strong: #4c5880;
+	--text: #ececf6;
+	--text-muted: #a6aecb;
+	--text-muted-lit: #c0c7df;
+	--text-faint: #6f7899;
+	--control-line: #8c96b8;
+	--accent: #1579c4;
+	--accent-hover: #0f6bb0;
+	--accent-soft: rgb(21 121 196 / 0.3);
+	--focus-ring: #7cc4ff;
+	--selected: #1d4f86;
+	--control-on: #4a5580;
+
+	/* Corners are corners. A slider's thumb and a dot are squares. */
+	--radius-sm: 0;
+	--radius-md: 0;
+	--radius-lg: 0;
+	--radius-pill: 0;
+
+	/* One size of letter, each of its pixels one of the page's. */
+	--text-tiny: 12px;
+	--text-label: 12px;
+	--text-value: 12px;
+	--text-large: 12px;
+	--font-sans: "Linjal Pixels", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+	/* A button of a game: lit from above, and pressed in when it's on. */
+	--control-edge: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 0 rgb(8 9 22 / 0.45);
+	--control-edge-on: inset 0 2px 0 rgb(8 9 22 / 0.5);
+
+	-webkit-font-smoothing: none;
+}
