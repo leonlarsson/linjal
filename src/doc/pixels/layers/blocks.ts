@@ -1,4 +1,5 @@
 import type { IBlockImage, TSets } from "../block";
+import { blocksInFrame, looksOfBlock, withOtherFrames } from "../blockFrames";
 import { blocksHere } from "../blockLoader";
 import { type IDrawnPixels, NOTHING } from "../drawn";
 import { clamp, ditherAt } from "../field";
@@ -125,22 +126,42 @@ export const paintBlocksInto = (
 	}
 };
 
-/** Blocks standing in the picture, the first furthest back. They stand there in every frame. */
+/** What stands in the picture and in every pose, put somewhere else or made larger. */
+const placedAnew = (
+	placed: TPlacedBlock,
+	change: (at: Pick<TPlacedBlock, "x" | "y" | "size">) => Partial<TPlacedBlock>,
+): TPlacedBlock => ({
+	...placed,
+	...change(placed),
+	...(placed.inFrames && {
+		inFrames: placed.inFrames.map((pose) => ({ ...pose, ...change(pose) })),
+	}),
+});
+
+/** Blocks standing in the picture, the first furthest back, as each is in the frame. */
 export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
-	draw: ({ blocks }, { into, pixels, time, light, box }) => {
-		for (const placed of blocks) {
+	draw: ({ blocks }, { into, pixels, frameId, time, light, box }) => {
+		for (const placed of blocksInFrame(blocks, pixels.frames, frameId)) {
 			drawBlockInto(into, placed, time, light, box, colorIdsOf(pixels));
 		}
 	},
-	paintInto: ({ blocks }, { paint, pixels, time }) =>
-		paintBlocksInto(paint, blocks, { time, daylight: pixels.daylight, ids: colorIdsOf(pixels) }),
-	isComing: ({ blocks }) => !areDrawable(blocks),
+	paintInto: ({ blocks }, { paint, pixels, frameId, time }) =>
+		paintBlocksInto(paint, blocksInFrame(blocks, pixels.frames, frameId), {
+			time,
+			daylight: pixels.daylight,
+			ids: colorIdsOf(pixels),
+		}),
+	isComing: ({ blocks }) => !areDrawable(blocks.flatMap(looksOfBlock)),
 	isEmpty: ({ blocks }) => blocks.length === 0,
 	problemsIn: (pixels, { blocks }) => {
 		const ids = colorIdsOf({ ...pixels, layers: [] });
-		return blocks.flatMap(({ id, block, version, sets, paints = [] }) => [
+		const frameIds = new Set(pixels.frames.map(({ id }) => id));
+		return blocks.flatMap(({ id, block, version, sets, paints = [], inFrames = [] }) => [
 			...(blocksHere()?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []).map(
 				(problem) => `its block "${id}": ${problem}`,
+			),
+			...inFrames.flatMap(({ frameId }) =>
+				frameIds.has(frameId) ? [] : [`its block "${id}" is changed in a frame there isn't`],
 			),
 			...paints.flatMap((sheet) =>
 				problemsInBoxes(sheet.paint, sheet, ids, `the paint on its block "${id}"`),
@@ -149,8 +170,8 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	},
 	// A flame flickers.
 	movesByTime: true,
-	lampsOf: ({ blocks }) =>
-		blocks.flatMap((placed) => {
+	lampsOf: ({ blocks }, { frames }, frameId) =>
+		blocksInFrame(blocks, frames, frameId).flatMap((placed) => {
 			const found = blockAt(placed);
 			return (found?.image.lamps ?? []).map(({ x, y, reach }) => ({
 				kind: "lamp",
@@ -162,18 +183,25 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 				...(found?.image.lit && { of: placed }),
 			}));
 		}),
+	withFrames: ({ frames }, layer, after) => ({
+		...layer,
+		blocks: layer.blocks.map((placed) => withOtherFrames(placed, frames, after)),
+	}),
 	moved: (layer, across, down) => ({
 		...layer,
-		blocks: layer.blocks.map((block) => ({ ...block, x: block.x + across, y: block.y + down })),
+		blocks: layer.blocks.map((block) =>
+			placedAnew(block, ({ x, y }) => ({ x: x + across, y: y + down })),
+		),
 	}),
 	// Drawn afresh at another size, not stretched.
 	scaled: (layer, byX, byY) => ({
 		...layer,
-		blocks: layer.blocks.map((block) => ({
-			...block,
-			x: Math.round(block.x * byX),
-			y: Math.round(block.y * byY),
-			size: Math.min(Math.max(block.size * Math.min(byX, byY), 0.25), 4),
-		})),
+		blocks: layer.blocks.map((block) =>
+			placedAnew(block, ({ x, y, size }) => ({
+				x: Math.round(x * byX),
+				y: Math.round(y * byY),
+				size: Math.min(Math.max(size * Math.min(byX, byY), 0.25), 4),
+			})),
+		),
 	}),
 };

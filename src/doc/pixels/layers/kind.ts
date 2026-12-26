@@ -50,7 +50,7 @@ export interface ILayerKind<TLayer extends TPixelLayer> {
 		partOf: (pixels: TPixels, layer: TLayer, id: string) => unknown;
 	};
 	/** The lamps it brings: a street lamp lights the ground under it. */
-	lampsOf?: (layer: TLayer) => ILighting["lights"];
+	lampsOf?: (layer: TLayer, pixels: TPixels, frameId?: string) => ILighting["lights"];
 	/** The picture gets other frames, or the same in another order. */
 	withFrames?: (pixels: TPixels, layer: TLayer, frames: readonly TPixelFrame[]) => TLayer;
 	/** The picture gets another size: what it holds pixel by pixel, taken from the one before. */

@@ -39,9 +39,10 @@ import {
 } from "../kit";
 
 import { ABOUT_3D } from "./about3d";
+import { BlockFrames } from "./BlockFrames";
 import { BlockPicture } from "./BlockPicture";
 import { useBlocks } from "./useBlocks";
-import { usePicture } from "./usePicture";
+import { useFrameShown, usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
@@ -51,12 +52,13 @@ export const useBlocksShown = () => {
 	const selection = useEditor((s) => s.selection);
 	const tool = useEditor((s) => s.tool);
 	const { pickedBlockIds, block, toolId } = usePixelOptions();
-	const { blocks } = pickedBlocks({ doc, selection }, pickedBlockIds);
+	const frameId = useFrameShown(usePicture().pixels);
+	const { blocks } = pickedBlocks({ doc, selection }, pickedBlockIds, frameId);
 	if (blocks.length > 0) {
-		return { looks: blocks, arePicked: true };
+		return { looks: blocks, picked: blocks, frameId, arePicked: true };
 	}
 	return tool === "pixels" && toolId === PLACE_ID && block
-		? { looks: [block], arePicked: false }
+		? { looks: [block], picked: [], frameId, arePicked: false }
 		: null;
 };
 
@@ -243,7 +245,7 @@ export const BlockPanel = () => {
 	if (!shown) {
 		return null;
 	}
-	const { looks, arePicked } = shown;
+	const { looks, picked, frameId, arePicked } = shown;
 	const [first] = looks;
 	const recipe = kit?.blockOf(first.block);
 	const isAlike = looks.every(({ block }) => block === first.block);
@@ -357,6 +359,8 @@ export const BlockPanel = () => {
 					</div>
 				)}
 			</Section>
+
+			{arePicked && <BlockFrames pixels={pixels} blocks={picked} frameId={frameId} />}
 
 			{(versions.length > 0 || settings.some(({ setting }) => !isView(setting.id))) && (
 				<Section title="Look" id="pixels.block-settings" keywords={`${name} version settings`}>

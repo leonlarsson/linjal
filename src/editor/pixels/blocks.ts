@@ -1,5 +1,15 @@
 import { localBoundsOf } from "#/doc/displayList";
 import { newId } from "#/doc/ids";
+import type { TSets } from "#/doc/pixels/block";
+import {
+	blocksInFrame,
+	gapBefore,
+	heldStill,
+	type INumberSet,
+	type IPosing,
+	withBlockChanged,
+	withGapFilled,
+} from "#/doc/pixels/blockFrames";
 import { blocksHere } from "#/doc/pixels/blockLoader";
 import { withBlocksStepped } from "#/doc/pixels/blockOrder";
 import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
@@ -29,6 +39,7 @@ import {
 	blockLayerFor,
 	canChange,
 	changePixels,
+	frameInHand,
 	newPicture,
 	paintLayerFor,
 	pictureInHand,
@@ -63,6 +74,13 @@ export const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 	}
 	return box;
 };
+
+/** How a change to a block of a picture is made: from the frame that shows on, or in all of them. */
+export const posingIn = (pixels: TPixels): IPosing => ({
+	frames: pixels.frames,
+	frameId: frameInHand(pixels),
+	isAll: pixelOptions().changesAllFrames,
+});
 
 /** An empty picture to place on, the same one for as long as the document is. */
 let empty: { doc: TDoc; key: string; shape: TPixelShape } | null = null;
@@ -355,20 +373,23 @@ export const takeBlock = (block: string, version = "plain") => {
 
 // The blocks that stand in the picture.
 
-/** Every block that can be picked in a picture, the front one first. */
-const pickable = ({ pixels }: TPixelShape) =>
+/** Every block that can be picked in a picture, as it is in a frame, the front one first. */
+const pickable = ({ pixels }: TPixelShape, frameId = frameInHand(pixels)) =>
 	pixels.layers
 		.filter((layer) => isBlockLayer(layer) && !layer.isHidden && !layer.isLocked)
-		.flatMap((layer) => (isBlockLayer(layer) ? layer.blocks : []))
+		.flatMap((layer) =>
+			isBlockLayer(layer) ? blocksInFrame(layer.blocks, pixels.frames, frameId) : [],
+		)
 		.reverse();
 
 /** Those picked, of the picture in hand. */
 export const pickedBlocks = (
 	state: Parameters<typeof pictureInHand>[0] = editor(),
 	ids: readonly string[] = pixelOptions().pickedBlockIds,
+	frameId?: string,
 ) => {
 	const shape = ids.length > 0 ? pictureInHand(state) : null;
-	const blocks = shape ? pickable(shape).filter(({ id }) => ids.includes(id)) : [];
+	const blocks = shape ? pickable(shape, frameId).filter(({ id }) => ids.includes(id)) : [];
 	return { shape, blocks };
 };
 
@@ -470,18 +491,25 @@ export const changeBlocks = (recipe: (placed: TPlacedBlock) => void, coalesce?: 
 		return false;
 	}
 	const ids = blocks.map(({ id }) => id);
+	const posing = posingIn(shape.pixels);
 	changePixels(
 		shape.id,
 		({ layers }) => {
 			for (const layer of layers) {
-				for (const placed of isBlockLayer(layer) ? layer.blocks : []) {
-					if (ids.includes(placed.id)) {
-						recipe(placed);
-					}
+				if (isBlockLayer(layer)) {
+					layer.blocks = layer.blocks.map((placed) => {
+						const after = blocks.find(({ id }) => id === placed.id);
+						if (!after) {
+							return placed;
+						}
+						const changed = { ...after };
+						recipe(changed);
+						return withBlockChanged(placed, changed, posing);
+					});
 				}
 			}
 		},
-		coalesce && `blocks:${ids.join()}:${coalesce}`,
+		coalesce && `blocks:${ids.join()}:${posing.isAll ? "all" : posing.frameId}:${coalesce}`,
 	);
 	return true;
 };
@@ -511,6 +539,64 @@ export const nudgeBlocks = (dx: number, dy: number) =>
 		placed.y += dy;
 	}, "nudge");
 
+/** Changes the picked blocks as they're stored, with all their frames, as one step of undo. */
+const changeStored = (change: (placed: TPlacedBlock) => TPlacedBlock) => {
+	const { shape, blocks } = pickedBlocks();
+	const ids = new Set(blocks.map(({ id }) => id));
+	if (shape && ids.size > 0) {
+		changePixels(shape.id, ({ layers }) => {
+			for (const layer of layers) {
+				if (isBlockLayer(layer)) {
+					layer.blocks = layer.blocks.map((placed) =>
+						ids.has(placed.id) ? change(placed) : placed,
+					);
+				}
+			}
+		});
+	}
+};
+
+/** The picked blocks are the same in every frame, as they are in this one. */
+export const holdBlocksStill = () => {
+	const pixels = pickedBlocks().shape?.pixels;
+	if (pixels) {
+		const frameId = frameInHand(pixels);
+		changeStored((placed) => heldStill(placed, pixels.frames, frameId));
+	}
+};
+
+/** Whether there are frames to fill between the change in a frame and the one before it. */
+export const hasGap = ({ frames }: TPixels, blocks: readonly TPlacedBlock[], frameId: string) =>
+	blocks.some((placed) => gapBefore(placed, frames, frameId) !== null);
+
+/** The frames from the change before to this one get the steps between. */
+export const fillFrames = () => {
+	const kit = blocksHere();
+	const pixels = pickedBlocks().shape?.pixels;
+	if (!kit || !pixels) {
+		return;
+	}
+	const frameId = frameInHand(pixels);
+	const numbersOf = (placed: TPlacedBlock): INumberSet[] => {
+		const recipe = kit.blockOf(placed.block);
+		const settings = recipe ? kit.settingsOf(recipe, placed.version) : [];
+		return settings.flatMap((setting) =>
+			recipe && setting.kind === "number"
+				? [
+						{
+							id: setting.id,
+							step: setting.step ?? 1,
+							turns: setting.id === "turn",
+							valueIn: (one: TPlacedBlock) =>
+								Number(kit.valuesOfPlaced(recipe, { ...one, sets: one.sets as TSets })[setting.id]),
+						},
+					]
+				: [],
+		);
+	};
+	changeStored((placed) => withGapFilled(placed, pixels.frames, frameId, numbersOf(placed)));
+};
+
 /** Takes off what's painted on the picked blocks by hand. */
 export const cleanBlocks = () =>
 	changeBlocks((placed) => {
@@ -534,6 +620,17 @@ export const removeBlocks = () => {
 	return true;
 };
 
+/** A copy so far from its block in every frame. */
+const copyBeside = (placed: TPlacedBlock, id: string, [across, down]: TSpot): TPlacedBlock => ({
+	...placed,
+	id,
+	x: placed.x + across,
+	y: placed.y + down,
+	...(placed.inFrames && {
+		inFrames: placed.inFrames.map((pose) => ({ ...pose, x: pose.x + across, y: pose.y + down })),
+	}),
+});
+
 /** A copy of each picked block just beside it, which are then the ones picked. */
 export const duplicateBlocks = () => {
 	const { shape, blocks } = pickedBlocks();
@@ -546,7 +643,7 @@ export const duplicateBlocks = () => {
 			if (isBlockLayer(layer)) {
 				layer.blocks = layer.blocks.flatMap((placed) => {
 					const id = newIds.get(placed.id);
-					return id ? [placed, { ...placed, id, x: placed.x + 6, y: placed.y + 3 }] : [placed];
+					return id ? [placed, copyBeside(placed, id, [6, 3])] : [placed];
 				});
 			}
 		}
@@ -583,7 +680,12 @@ export const stepBlocks = (way: "forward" | "backward") => {
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
-	const next = withBlocksStepped(shape.pixels, new Set(blocks.map(({ id }) => id)), way);
+	const next = withBlocksStepped(
+		shape.pixels,
+		new Set(blocks.map(({ id }) => id)),
+		way,
+		frameInHand(shape.pixels),
+	);
 	if (next) {
 		commitPixels({ shape, isNew: false }, next);
 	} else {
@@ -610,19 +712,25 @@ export const paintBlocks = () => {
 		return;
 	}
 	const ids = colorIdsOf(pixels);
+	const picked = new Set(blocks.map(({ id }) => id));
+	const stored = pixels.layers.flatMap((one) =>
+		isBlockLayer(one) ? one.blocks.filter(({ id }) => picked.has(id)) : [],
+	);
 	/** A drawing with the blocks painted on it, from the back, as they stand. */
 	const painted = (frameId: string) => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
-		// The front one is first among those picked.
-		paintBlocksInto(paint, [...blocks].reverse(), { daylight: pixels.daylight, ids });
+		const there = blocksInFrame(stored, pixels.frames, frameId);
+		paintBlocksInto(paint, there, { daylight: pixels.daylight, ids });
 		return packedPaint(paint, ids);
 	};
-	const picked = new Set(blocks.map(({ id }) => id));
-	const firstId = pixels.frames[0].id;
-	// They stood in every frame, so they're in every drawing the layer has.
-	const sheets = layer.sheets.some(({ frameId }) => frameId === firstId)
-		? layer.sheets
-		: [{ frameId: firstId, paint: [] }, ...layer.sheets];
+	// They stood in every frame, so they're in every drawing the layer has, and in one where they change.
+	const isDrawn = (id: string) => layer.sheets.some(({ frameId }) => frameId === id);
+	const changeIds = new Set(
+		stored.flatMap(({ inFrames = [] }) => inFrames.map(({ frameId }) => frameId)),
+	);
+	const sheets = pixels.frames
+		.filter(({ id }, i) => i === 0 || isDrawn(id) || changeIds.has(id))
+		.map(({ id }) => ({ ...layer.sheets.find(({ frameId }) => frameId === id), frameId: id }));
 	const next: TPixels = {
 		...pixels,
 		layers: pixels.layers.map((one) =>
@@ -676,6 +784,7 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 			},
 		]),
 	);
+	const posing = posingIn(shape.pixels);
 	const next: TPixels = {
 		...shape.pixels,
 		layers: shape.pixels.layers.map((layer) =>
@@ -684,7 +793,12 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 						...layer,
 						blocks: layer.blocks.flatMap((placed) => {
 							const there = places.get(placed.id);
-							return there ? (copies ? [placed, there] : [there]) : [placed];
+							if (!there) {
+								return [placed];
+							}
+							return copies
+								? [placed, copyBeside(placed, there.id, [across, down])]
+								: [withBlockChanged(placed, there, posing)];
 						}),
 					}
 				: layer,
@@ -726,7 +840,11 @@ export const pickedAsShown = () => {
 	return {
 		shape,
 		blocks: moved.next.layers.flatMap((layer) =>
-			isBlockLayer(layer) ? layer.blocks.filter(({ id }) => ids.has(id)) : [],
+			isBlockLayer(layer)
+				? blocksInFrame(layer.blocks, shape.pixels.frames, frameInHand(shape.pixels)).filter(
+						({ id }) => ids.has(id),
+					)
+				: [],
 		),
 	};
 };

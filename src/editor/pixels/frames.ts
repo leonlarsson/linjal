@@ -8,7 +8,7 @@ import {
 	withFrames,
 	withOwnSheet,
 } from "#/doc/pixels/frames";
-import type { TPaintLayer, TPixels } from "#/doc/pixels/schema";
+import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import { docMoves } from "#/doc/pose";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
@@ -19,6 +19,7 @@ import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import {
 	frameInHand,
+	layerInHand,
 	newPicture,
 	paintLayerFor,
 	pictureInHand,
@@ -88,7 +89,12 @@ const shapeHere = () => pictureInHand(editor());
 export const addFrame = (isEmpty = false) => {
 	const inHand = shapeHere();
 	const shape = inHand ?? newPicture(editor().doc);
-	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
+	const onto = layerInHand(shape.pixels, pixelOptions().layerId);
+	// With a layer of blocks in hand it's they that go on from here, and nothing is to be drawn.
+	const { pixels, layer } =
+		onto && isBlockLayer(onto)
+			? { pixels: shape.pixels, layer: undefined }
+			: paintLayerFor(shape.pixels, pixelOptions().layerId);
 	const { next, frameId } = withFrameAdded(pixels, frameInHand(pixels), layer?.id, isEmpty);
 	if (layer) {
 		pixelOptions().set({ layerId: layer.id });

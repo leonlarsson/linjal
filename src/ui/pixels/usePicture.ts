@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 
+import { frameAt } from "#/doc/pixels/frames";
 import { newPixels, type TPixels } from "#/doc/pixels/schema";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { pictureInHand, type TPixelShape } from "#/editor/pixels/pictures";
@@ -14,3 +15,7 @@ export const usePicture = (): { shape: TPixelShape | null; pixels: TPixels } => 
 	const shape = pictureInHand({ doc, selection });
 	return { shape, pixels: shape?.pixels ?? empty };
 };
+
+/** The frame of a picture that shows. */
+export const useFrameShown = (pixels: TPixels) =>
+	useEditor((s) => frameAt(pixels, s.time, s.doc.animation.duration));

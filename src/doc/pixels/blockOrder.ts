@@ -1,3 +1,4 @@
+import { blockInFrame } from "./blockFrames";
 import { blockAt } from "./layers/blocks";
 import { isBlockLayer, type TPixels, type TPlacedBlock } from "./schema";
 
@@ -33,17 +34,21 @@ export const withBlocksStepped = (
 	pixels: TPixels,
 	ids: ReadonlySet<string>,
 	way: "forward" | "backward",
+	/** What covers what is as it is in this frame. */
+	frameId?: string,
 ): TPixels | null => {
 	const all = pixels.layers.flatMap((layer) =>
 		isBlockLayer(layer)
 			? layer.blocks.map((placed) => ({
 					placed,
+					here: blockInFrame(placed, pixels.frames, frameId),
 					layerId: layer.id,
 					isFree: !layer.isHidden && !layer.isLocked,
 				}))
 			: [],
 	);
-	const moved = all.filter(({ placed }) => ids.has(placed.id)).map(({ placed }) => placed);
+	const picked = all.filter(({ placed }) => ids.has(placed.id));
+	const moved = picked.map(({ placed }) => placed);
 	const at = all.map(({ placed }, i) => (ids.has(placed.id) ? i : -1)).filter((i) => i >= 0);
 	if (at.length === 0) {
 		return null;
@@ -51,7 +56,7 @@ export const withBlocksStepped = (
 	const past =
 		way === "backward" ? all.slice(0, at[0]).reverse() : all.slice(at[at.length - 1] + 1);
 	const target = past.find(
-		({ placed, isFree }) => isFree && moved.some((one) => overlap(one, placed)),
+		({ here, isFree }) => isFree && picked.some((one) => overlap(one.here, here)),
 	);
 	if (!target) {
 		return null;

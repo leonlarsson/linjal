@@ -1,6 +1,7 @@
 import type { TDoc } from "../schema";
 
 import type { IBlockImage } from "./block";
+import { looksOfBlock } from "./blockFrames";
 import type * as blockKit from "./blockKit";
 import { isBlockLayer } from "./schema";
 
@@ -96,7 +97,9 @@ export const blocksFor = async ({
 	shapes: Pick<TDoc["shapes"][number], "pixels">[];
 }) => {
 	const placed = shapes.flatMap(({ pixels }) =>
-		(pixels?.layers ?? []).flatMap((layer) => (isBlockLayer(layer) ? layer.blocks : [])),
+		(pixels?.layers ?? []).flatMap((layer) =>
+			isBlockLayer(layer) ? layer.blocks.flatMap(looksOfBlock) : [],
+		),
 	);
 	if (placed.length > 0) {
 		const { whenBuilt } = await loadBlocks();

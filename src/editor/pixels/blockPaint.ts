@@ -1,3 +1,4 @@
+import { blockInFrame, blocksInFrame } from "#/doc/pixels/blockFrames";
 import { blocksHere } from "#/doc/pixels/blockLoader";
 import { blockAt } from "#/doc/pixels/layers/blocks";
 import { ownPaintIn, takesPaint, withOwnPaintFrom } from "#/doc/pixels/ownPaint";
@@ -26,6 +27,16 @@ export interface IOnBlock {
 	blockId: string;
 	layerId: string;
 }
+
+/** A picture whose blocks are as they are in a frame: to ask it where they stand, never to keep. */
+const withBlocksOf = (pixels: TPixels, frameId: string): TPixels => ({
+	...pixels,
+	layers: pixels.layers.map((layer) =>
+		isBlockLayer(layer)
+			? { ...layer, blocks: [...blocksInFrame(layer.blocks, pixels.frames, frameId)] }
+			: layer,
+	),
+});
 
 /** Whether a block has something within reach of a spot. */
 const isUnder = (placed: TPlacedBlock, [x, y]: TSpot, reach: number) => {
@@ -57,11 +68,12 @@ const frontAt = ({ blocks }: TBlockLayer, press: IPress) => {
  * that works on what's there also the one that's seen there. Null when it goes on a layer.
  */
 export const blockToPaint = (
-	pixels: TPixels,
+	given: TPixels,
 	tool: IPixelTool,
 	press: IPress & { layerId: string | null; pickedIds: readonly string[] },
 ): IOnBlock | null => {
 	const { pickedIds, spot, size } = press;
+	const pixels = withBlocksOf(given, press.frameId);
 	const layers = pixels.layers.filter(isBlockLayer).filter(({ isHidden }) => !isHidden);
 	const [pickedId, ...others] = pickedIds;
 	const layer =
@@ -86,7 +98,8 @@ const saidOf = new Set<string>();
  * Says that a stroke begun on a block that can't have paint of its own goes on a layer over it. What's
  * in front there counts, whichever layer the stroke is on.
  */
-export const sayIfOver = (pixels: TPixels, press: IPress) => {
+export const sayIfOver = (given: TPixels, press: IPress) => {
+	const pixels = withBlocksOf(given, press.frameId);
 	const seen = layerSeenIn(pixels, press);
 	const block = seen && isBlockLayer(seen) ? frontAt(seen, press) : undefined;
 	if (block && !takesPaint(block) && !saidOf.has(block.id)) {
@@ -104,6 +117,7 @@ export const sayIfOver = (pixels: TPixels, press: IPress) => {
 export const openedAt = (
 	pixels: TPixels,
 	{ blockId, layerId }: IOnBlock,
+	shownId: string,
 ): { pixels: TPixels; layer: TPaintLayer | null } => {
 	let paintLayer: TPaintLayer | null = null;
 	const layers = pixels.layers.flatMap((layer) => {
@@ -120,7 +134,15 @@ export const openedAt = (
 			isHidden,
 			isLocked,
 			clipsToBelow,
-			sheets: [{ frameId, paint: packedPaint(ownPaintIn(pixels, placed), colorIdsOf(pixels)) }],
+			sheets: [
+				{
+					frameId,
+					paint: packedPaint(
+						ownPaintIn(pixels, blockInFrame(placed, pixels.frames, shownId)),
+						colorIdsOf(pixels),
+					),
+				},
+			],
 		};
 		return [
 			{ ...layer, id: `${layer.id} behind`, blocks: layer.blocks.slice(0, at) },
@@ -135,15 +157,28 @@ export const openedAt = (
 const indexIn = ({ blocks }: TBlockLayer, blockId: string) =>
 	blocks.findIndex(({ id }) => id === blockId);
 
+/** The block with what was painted on it as it is in a frame; the paint goes with it in all of them. */
+const painted = (pixels: TPixels, placed: TPlacedBlock, paint: IPaint, shownId: string) => {
+	const here = blockInFrame(placed, pixels.frames, shownId);
+	const { paints: _, ...bare } = placed;
+	const { paints } = withOwnPaintFrom(pixels, here, paint);
+	return paints ? { ...bare, paints } : bare;
+};
+
 /** The picture as it was, with the stroke's paint the block's own. */
-export const closedAt = (pixels: TPixels, { blockId }: IOnBlock, paint: IPaint): TPixels => ({
+export const closedAt = (
+	pixels: TPixels,
+	{ blockId }: IOnBlock,
+	paint: IPaint,
+	shownId: string,
+): TPixels => ({
 	...pixels,
 	layers: pixels.layers.map((layer) =>
 		isBlockLayer(layer) && indexIn(layer, blockId) >= 0
 			? {
 					...layer,
 					blocks: layer.blocks.map((placed) =>
-						placed.id === blockId ? withOwnPaintFrom(pixels, placed, paint) : placed,
+						placed.id === blockId ? painted(pixels, placed, paint, shownId) : placed,
 					),
 				}
 			: layer,

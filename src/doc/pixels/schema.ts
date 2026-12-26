@@ -135,14 +135,9 @@ const OwnPaintSchema = z.looseObject({
 	paint: PaintSchema,
 });
 
-/**
- * A block standing in the picture (`block.ts`): which one, in which version, and where, never its
- * pixels. Only what was changed about it is kept, so a block that's drawn better later is better here too.
- */
-export const PlacedBlockSchema = z.looseObject({
-	id: IdSchema,
-	/** The block's id, and its version's: "kitchen-sink" and "70s". */
-	block: z.string().min(1).max(64),
+/** What can differ of a block from one frame to another (`blockFrames.ts`). */
+const blockLook = {
+	/** Its version's id: "70s". */
 	version: z.string().max(64).default("plain"),
 	/** Where the middle of its foot is, in pixels of the picture. */
 	x: PlaceSchema,
@@ -155,12 +150,29 @@ export const PlacedBlockSchema = z.looseObject({
 	isFlipped: z.boolean().default(false),
 	/** Its settings, by their ids: those that were changed. */
 	sets: z.record(z.string().max(64), z.unknown()).default({}),
+};
+
+/** How a block is from a frame on. */
+const BlockPoseSchema = z.looseObject({ frameId: IdSchema, ...blockLook });
+export type TBlockPose = z.output<typeof BlockPoseSchema>;
+
+/**
+ * A block standing in the picture (`block.ts`): which one, in which version, and where, never its
+ * pixels. Only what was changed about it is kept, so a block that's drawn better later is better here too.
+ */
+export const PlacedBlockSchema = z.looseObject({
+	id: IdSchema,
+	/** The block's id: "kitchen-sink". */
+	block: z.string().min(1).max(64),
+	...blockLook,
 	/** What's painted on it by hand (`ownPaint.ts`), over it from first to last; not there when nothing is. */
 	paints: z.array(OwnPaintSchema).max(64).optional(),
+	/** How it is from other frames on, in their order; not there for one that's the same in all of them. */
+	inFrames: z.array(BlockPoseSchema).max(1024).optional(),
 });
 export type TPlacedBlock = z.output<typeof PlacedBlockSchema>;
 
-/** A layer of blocks, the first furthest back. They stand there in every frame. */
+/** A layer of blocks, the first furthest back. */
 const BlockLayerSchema = z.looseObject({
 	...layerShape,
 	kind: z.literal("blocks"),

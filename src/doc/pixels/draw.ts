@@ -76,7 +76,7 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		loadBlocks().catch(() => {});
 	}
 	const lamps = pixels.layers.flatMap((layer) =>
-		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer) ?? []),
+		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer, pixels, frameId) ?? []),
 	);
 	const light = lightingOf(
 		{ lights: [...pixels.lights, ...lamps], daylight: pixels.daylight },

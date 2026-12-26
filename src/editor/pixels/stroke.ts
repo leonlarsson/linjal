@@ -166,7 +166,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const onBlock =
 		tool && inHand ? blockToPaint(found.pixels, tool, { ...press, layerId, pickedIds }) : null;
 	const { pixels: layered, layer } = onBlock
-		? openedAt(found.pixels, onBlock)
+		? openedAt(found.pixels, onBlock, press.frameId)
 		: paintLayerFor(
 				found.pixels,
 				isOnThings ? (layerToWorkOn(found.pixels, layerId, press)?.id ?? null) : layerId,
@@ -379,7 +379,7 @@ export const endStroke = () => {
 	}
 	if (now.onBlock) {
 		const { whole, layerId } = now.onBlock;
-		commitPixels(now, closedAt(whole, now.onBlock, paint));
+		commitPixels(now, closedAt(whole, now.onBlock, paint, frameInHand(whole)));
 		pixelOptions().set({ layerId });
 		return;
 	}

@@ -1,7 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 
 import { pictureOf } from "#/doc/pixels/draw";
-import { frameAt, hasOwnSheet } from "#/doc/pixels/frames";
+import { hasOwnSheet } from "#/doc/pixels/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import {
 	addFrame,
@@ -14,14 +14,13 @@ import {
 } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
 import { pixelCanvasOf } from "#/render/drawCanvas";
 
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
 import { useIsNear } from "../useIsNear";
 
 import { FramePreview } from "./FramePreview";
-import { usePicture } from "./usePicture";
+import { useFrameShown, usePicture } from "./usePicture";
 
 import styles from "./FrameStrip.module.css";
 
@@ -47,8 +46,6 @@ const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string })
 };
 
 /** Which frame shows at the playhead: only a change of that draws the strip again. */
-const useFrameShown = (pixels: TPixels) =>
-	useEditor((s) => frameAt(pixels, s.time, s.doc.animation.duration));
 
 /** The frames of the picture that's drawn on, one after another, and what the one in hand is like. */
 export const FrameStrip = () => {
@@ -157,7 +154,7 @@ export const FrameStrip = () => {
 					disabled={!paintLayer || at === 0}
 					about={
 						!paintLayer
-							? "Blocks stand in every frame. Pick a layer you paint on."
+							? "For layers you paint on. A block changes between frames by itself: pick it and see Animate."
 							: at === 0
 								? "The first frame always has a drawing of its own."
 								: `Off, "${paintLayer.name}" goes on with the drawing before, and what you draw changes both.`

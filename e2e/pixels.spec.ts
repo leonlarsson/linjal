@@ -873,6 +873,19 @@ test("a building too large for the picture is placed as large as fits, and steps
 	expect(castle.size).toBeLessThan(0.8);
 	expect(barrel.size).toBe(1);
 
+	// Until the castle is built there's nothing to see of it, and nothing to go behind.
+	await expect
+		.poll(() =>
+			page.evaluate(async () => {
+				const { blockAt } = await import("/src/doc/pixels/layers/blocks.ts" as string);
+				const [layer] = globalThis.__editorStore.getState().doc.shapes[0]?.pixels?.layers ?? [];
+				return ((layer?.blocks ?? []) as TPlacedBlock[]).every(
+					(placed) => blockAt(placed) !== null,
+				);
+			}),
+		)
+		.toBe(true);
+
 	// Behind the castle it's covering, picked from the front.
 	await page.keyboard.press("Escape");
 	await putAt(640, 552);
@@ -901,4 +914,58 @@ test("a building too large for the picture is placed as large as fits, and steps
 		),
 	);
 	expect(views).toEqual([undefined, 90]);
+});
+
+test("a block moved in a later frame goes there from that frame on, with the steps between filled in", async ({
+	page,
+}) => {
+	await openPixels(page);
+	const browser = page.getByRole("complementary", { name: "Browser" });
+	await browser.getByLabel("Search blocks").fill("Castle");
+	await browser.getByRole("button", { name: "Castle", exact: true }).last().click();
+	const canvas = await page.locator("canvas").first().boundingBox();
+	const [x, y] = [
+		(canvas?.x ?? 0) + (canvas?.width ?? 0) * 0.35,
+		(canvas?.y ?? 0) + (canvas?.height ?? 0) * 0.7,
+	];
+	const across = () =>
+		read(page, ({ doc }) =>
+			doc.shapes.flatMap(({ pixels }) =>
+				(pixels?.layers ?? []).flatMap((layer) =>
+					"blocks" in layer
+						? (layer.blocks as { x: number; inFrames?: { x: number }[] }[]).map((block) => [
+								block.x,
+								...(block.inFrames ?? []).map((pose) => pose.x),
+							])
+						: [],
+				),
+			),
+		);
+	await expect(async () => {
+		await page.mouse.move(x, y);
+		await page.mouse.click(x, y);
+		expect(await across()).toHaveLength(1);
+	}).toPass();
+	await page.keyboard.press("v");
+	await page.mouse.click(x, y - 25);
+	const add = page.getByRole("button", { name: "Add frame", exact: true }).last();
+	for (let i = 0; i < 4; i++) {
+		await add.click();
+	}
+	const [[from]] = await across();
+	await page.mouse.move(x, y - 25);
+	await page.mouse.down();
+	await page.mouse.move(x + 200, y - 25, { steps: 5 });
+	await page.mouse.up();
+	const [[first, last, ...none]] = await across();
+	expect(first).toBe(from);
+	expect(last).toBeGreaterThan(from);
+	expect(none).toEqual([]);
+	await page.getByRole("button", { name: "Fill in between" }).click();
+	const [steps] = await across();
+	expect(steps).toHaveLength(5);
+	expect(steps).toEqual([...steps].sort((a, b) => a - b));
+	expect(new Set(steps).size).toBe(5);
+	await page.getByRole("button", { name: "Same in all" }).click();
+	expect(await across()).toEqual([[last]]);
 });

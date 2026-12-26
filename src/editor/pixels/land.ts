@@ -1,4 +1,5 @@
 import { newId } from "#/doc/ids";
+import { withBlockChanged } from "#/doc/pixels/blockFrames";
 import { blocksHere, loadBlocks } from "#/doc/pixels/blockLoader";
 import {
 	areaOfText,
@@ -24,6 +25,7 @@ import {
 	pickBlocks,
 	pickedBlocks,
 	pictureToPlaceOn,
+	posingIn,
 	reachOfBlocks,
 	spotIn,
 	withBlocks,
@@ -165,7 +167,9 @@ const dab = ({ sheet, size, isCarving }: IPainting, [x, y]: TSpot) =>
 const withPiece = ({ layer, pixels, was }: IPainting, piece: TPlacedBlock | null) => {
 	const holds = was !== null && layer.blocks.some(({ id }) => id === was.id);
 	const blocks = holds
-		? layer.blocks.flatMap((one) => (one.id === was.id ? (piece ?? []) : one))
+		? layer.blocks.flatMap((one) =>
+				one.id === was.id ? (piece ? withBlockChanged(one, piece, posingIn(pixels)) : []) : one,
+			)
 		: [...layer.blocks, ...(piece ? [piece] : [])];
 	return withBlocks(pixels, layer.id, blocks);
 };

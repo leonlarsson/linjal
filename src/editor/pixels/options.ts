@@ -132,6 +132,8 @@ export interface IPixelOptions extends TKeptOptions {
 	carvesLand: boolean;
 	/** Whether every block put down is another throw of it, so no two are alike. */
 	variesBlocks: boolean;
+	/** A change to a block is made in every frame, and not from the one that shows on. */
+	changesAllFrames: boolean;
 	/** How far apart blocks come while the pointer's dragged, in their own widths. */
 	blockSpacing: number;
 	selectKind: TSelectKind;
@@ -175,6 +177,7 @@ export const usePixelOptions = keepOnHotReload("pixel-options", () =>
 		land: "crag",
 		carvesLand: false,
 		variesBlocks: true,
+		changesAllFrames: false,
 		blockSpacing: 1,
 		selectKind: "box",
 		selectsAnywhere: false,
