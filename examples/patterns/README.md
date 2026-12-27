@@ -187,6 +187,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Tall echo](https://linjal.app/patterns/examples/tall-echo)** (Figures, Rings, 12 s): The word stands behind, as tall as the room, and the figure lies over it.
 - **[Ticket fan](https://linjal.app/patterns/examples/ticket-fan)** (Figures, Pleats, 12 s): Pleats, wider to one side. Swell says by how much.
 - **[Tied in lines](https://linjal.app/patterns/examples/tied-in-lines)** (Figures, Knot, 12 s): A knot of five strands that goes over and under itself.
+- **[Around the stones](https://linjal.app/patterns/examples/around-the-stones)** (Coral, Brain coral, 16 s): Three stones put in by hand. The coral has to find its way round.
+- **[Brain in ink](https://linjal.app/patterns/examples/brain-in-ink)** (Coral, Brain coral, 16 s): Grown past the picture's sides, with nothing but ink.
+- **[Eight ages](https://linjal.app/patterns/examples/clownfish-ages)** (Coral, Ages, 14 s): The same coral at eight ages, the youngest on top.
+- **[Frost flower](https://linjal.app/patterns/examples/frost-flower)** (Coral, Snowflake, 14 s): Six arms that grow alike.
+- **[Growing up](https://linjal.app/patterns/examples/growing-up)** (Coral, Coral, 14 s): It starts as a small round thing and folds its way out.
+- **[Grown maze](https://linjal.app/patterns/examples/grown-maze)** (Coral, Brain coral, 16 s): The same growth on a square grid: a maze nobody drew.
+- **[Lettuce rows](https://linjal.app/patterns/examples/lettuce-rows)** (Coral, Ripples, 12 s): Straight bars, before they started to grow.
+- **[Living coral](https://linjal.app/patterns/examples/living-reef-head)** (Coral, Coral, 14 s): One line that got too long for the room it had.
+- **[Quiet opening](https://linjal.app/patterns/examples/quiet-opening)** (Coral, Frame, 14 s): Folds all round, and room left in the middle.
+- **[Sea swirls](https://linjal.app/patterns/examples/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
+- **[Tide, overgrown](https://linjal.app/patterns/examples/tide-word)** (Coral, Word, 14 s): A word left in the water for too long.
+- **[Tiny creatures](https://linjal.app/patterns/examples/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
 
 ## Lines
 

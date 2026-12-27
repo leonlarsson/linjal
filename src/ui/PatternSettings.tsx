@@ -40,6 +40,7 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patternCityThings";
+import { CORAL_PIECE_NAMES } from "#/doc/patternCoral";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import { FIGURE_NAMES, figureCardsIn, type TFigureCard } from "#/doc/patternFigures";
@@ -89,6 +90,7 @@ import {
 	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
+	CORAL_PIECE_SETTINGS,
 	cityListOf,
 	companionListOf,
 	companionNameOf,
@@ -256,6 +258,7 @@ import { AsciiSceneSample } from "./AsciiSceneSample";
 import { BottomBar } from "./BottomBar";
 import { CircuitPartSample } from "./CircuitPartSample";
 import { ColorShares } from "./ColorShares";
+import { CoralPieceSample } from "./CoralPieceSample";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
 import { FigureCardSample } from "./FigureCardSample";
@@ -376,6 +379,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				coral: DEFAULT_PATTERN.coral,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,
 				marbling: DEFAULT_PATTERN.marbling,
@@ -2719,6 +2723,24 @@ const CircuitParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The pieces put on a Coral, and the settings of the one picked. */
+const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { coral, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={coral.pieces}
+			path="coral.pieces"
+			itemSettings={CORAL_PIECE_SETTINGS}
+			hint="Puts another coral where you want it, or a stone they grow round."
+			nameOf={({ kind }) => CORAL_PIECE_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <CoralPieceSample kind={kind} colors={colors} />}
+			onItemsChange={(pieces) => rest.onChange({ coral: { ...coral, pieces } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -3044,6 +3066,7 @@ const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	coralPieces: CoralPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
 	inkTouches: InkTouches,
@@ -4659,6 +4682,19 @@ export const PatternSettings = ({
 			{placedListIn("circuitParts", !isAll)}
 		</Group>
 	);
+	const placedCoral = listOf("coralPieces");
+	const coralPiecesGroup = placedCoral && (
+		<Group
+			title={placedCoral.names}
+			foldId={isAll ? "coral-pieces-list" : "coral-pieces-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedCoral.items.length} in the picture`}
+			keywords="coral stone circle ring heart star place add move"
+		>
+			{placedListIn("coralPieces", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -5009,6 +5045,8 @@ export const PatternSettings = ({
 						{!isAll && readoutCardsGroup}
 
 						{!isAll && figureCardsGroup}
+
+						{!isAll && coralPiecesGroup}
 
 						{!isAll && circuitPartsGroup}
 
@@ -5376,6 +5414,8 @@ export const PatternSettings = ({
 					{isAll && readoutCardsGroup}
 
 					{isAll && figureCardsGroup}
+
+					{isAll && coralPiecesGroup}
 
 					{isAll && circuitPartsGroup}
 

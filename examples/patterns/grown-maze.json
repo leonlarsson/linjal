@@ -1,0 +1,47 @@
+{
+	"name": "Grown maze",
+	"note": "The same growth on a square grid: a maze nobody drew.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 20,
+		"angle": 0,
+		"count": 4,
+		"variant": "brain",
+		"seed": 6,
+		"colors": [
+			"#0c2420",
+			"#2f9e78",
+			"#c9f299",
+			"#ffd166"
+		],
+		"coral": {
+			"boxiness": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

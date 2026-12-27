@@ -1,0 +1,70 @@
+{
+	"name": "Tide, overgrown",
+	"note": "A word left in the water for too long.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 17,
+		"angle": 0,
+		"count": 4,
+		"variant": "word",
+		"seed": 1,
+		"colors": [
+			"#1b0f3b",
+			"#8b5cf6",
+			"#f472b6",
+			"#fde68a"
+		],
+		"coral": {
+			"word": "TIDE"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "coral.grown",
+				"keys": [
+					{
+						"id": "coral.grown-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "coral.grown-1",
+						"time": 7.0,
+						"value": 0.02,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "coral.grown-2",
+						"time": 14,
+						"value": 1,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,46 @@
+{
+	"name": "Quiet opening",
+	"note": "Folds all round, and room left in the middle.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 20,
+		"angle": 0,
+		"count": 4,
+		"variant": "frame",
+		"seed": 12,
+		"colors": [
+			"#ffd6ec",
+			"#ff4fa3",
+			"#6a35ff"
+		],
+		"coral": {
+			"startSize": 1.05
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

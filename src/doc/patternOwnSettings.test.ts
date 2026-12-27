@@ -68,6 +68,7 @@ const KINDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"coral",
 	"circuitBoard",
 	"turing",
 	"marbling",
@@ -134,6 +135,8 @@ const NEVER_MOVING = [
 	"marbling.sliceCount",
 	"turing.layerCount",
 	"circuitBoard.lightRounds",
+	"coral.symmetry",
+	"coral.layerCount",
 	"figures.lobeCount",
 	"figures.sliceCount",
 	"figures.copyCount",
@@ -206,6 +209,7 @@ describe("the settings only one kind goes by", () => {
 						"marbling.touches",
 						"turing.places",
 						"circuitBoard.parts",
+						"coral.pieces",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",
@@ -840,19 +844,17 @@ describe("the kinds with settings of their own", () => {
 		},
 	);
 
-	it("draw the same wherever the pattern is", () => {
-		for (const kind of KINDS) {
-			const start = startingSettingsOf(kind);
-			const settings = { ...start, truchet: { ...start.truchet, swell: 0.5 }, size: 12 };
-			const at = (x: number, y: number) =>
-				makePattern({
-					...settings,
-					box: { minX: x, minY: y, maxX: x + 480, maxY: y + 300 },
-				}).shapes.map((shape) =>
-					shape.points.slice(0, 400).map((p) => [Math.round(p.x - x) + 0, Math.round(p.y - y) + 0]),
-				);
-			expect(at(640, 320)).toEqual(at(0, 0));
-		}
+	it.each(KINDS)("draw %s the same wherever the pattern is", (kind) => {
+		const start = startingSettingsOf(kind);
+		const settings = { ...start, truchet: { ...start.truchet, swell: 0.5 }, size: 12 };
+		const at = (x: number, y: number) =>
+			makePattern({
+				...settings,
+				box: { minX: x, minY: y, maxX: x + 480, maxY: y + 300 },
+			}).shapes.map((shape) =>
+				shape.points.slice(0, 400).map((p) => [Math.round(p.x - x) + 0, Math.round(p.y - y) + 0]),
+			);
+		expect(at(640, 320)).toEqual(at(0, 0));
 	});
 
 	// What drifts and what flows goes by the style for the first two; the rest have a test of their own

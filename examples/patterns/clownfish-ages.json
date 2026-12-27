@@ -1,0 +1,49 @@
+{
+	"name": "Eight ages",
+	"note": "The same coral at eight ages, the youngest on top.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 26,
+		"angle": 0,
+		"count": 4,
+		"variant": "ages",
+		"seed": 30,
+		"colors": [
+			"#0b3b5a",
+			"#ff7a1a",
+			"#ffffff",
+			"#ffc34d"
+		],
+		"coral": {
+			"twist": 0.7,
+			"layerCount": 8,
+			"layerGap": 0.08
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

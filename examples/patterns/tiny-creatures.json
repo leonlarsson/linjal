@@ -1,0 +1,48 @@
+{
+	"name": "Tiny creatures",
+	"note": "A colony with hair along every fold.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 18,
+		"angle": 0,
+		"count": 6,
+		"variant": "colony",
+		"seed": 7,
+		"colors": [
+			"#1a1a1c",
+			"#efe9dc"
+		],
+		"coral": {
+			"bristleLength": 1,
+			"bristleSpacing": 1,
+			"ripple": 0.6,
+			"crowding": 0.75
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,43 @@
+{
+	"name": "Brain in ink",
+	"note": "Grown past the picture's sides, with nothing but ink.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 20,
+		"angle": 0,
+		"count": 4,
+		"variant": "brain",
+		"seed": 3,
+		"colors": [
+			"#f5f0e6",
+			"#1b1d22"
+		],
+		"coral": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

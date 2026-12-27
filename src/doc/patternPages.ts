@@ -788,6 +788,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(28, [2, 14, 25, 33]),
 		related: ["oneLine", "truchet", "nuIndustrial", "turing"],
 	},
+	coral: {
+		slug: "coral",
+		word: "Coral",
+		paragraphs: [
+			"One line that keeps getting longer and can't touch itself, so it folds and folds until it fills the picture like brain coral.",
+		],
+		examples: [
+			{ id: "living-reef-head" },
+			{ id: "sea-swirls" },
+			{ id: "tide-word" },
+			{ id: "grown-maze" },
+			{ id: "clownfish-ages" },
+			{ id: "around-the-stones" },
+		],
+		throws: thrownAsOf(29, [4, 14, 19, 30]),
+		related: ["turing", "growth", "marbling", "contours"],
+	},
 	figures: {
 		slug: "figures",
 		word: "Figure",

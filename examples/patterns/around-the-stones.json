@@ -1,0 +1,71 @@
+{
+	"name": "Around the stones",
+	"note": "Three stones put in by hand. The coral has to find its way round.",
+	"v": 29,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 18,
+		"angle": 0,
+		"count": 4,
+		"variant": "brain",
+		"seed": 16,
+		"colors": [
+			"#f7d9d4",
+			"#7a1236",
+			"#d13a5e"
+		],
+		"coral": {
+			"pieces": [
+				{
+					"id": "c1",
+					"kind": "stone",
+					"x": 0.33,
+					"y": 0.55,
+					"size": 0.42,
+					"turn": 0
+				},
+				{
+					"id": "c2",
+					"kind": "stone",
+					"x": 0.72,
+					"y": 0.3,
+					"size": 0.2,
+					"turn": 0
+				},
+				{
+					"id": "c3",
+					"kind": "stone",
+					"x": 0.66,
+					"y": 0.78,
+					"size": 0.13,
+					"turn": 0
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
