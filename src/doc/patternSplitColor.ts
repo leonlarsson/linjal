@@ -804,6 +804,8 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 	const way = (split.angle / 360) * TAU;
 	const between = lights.length > 1 ? (split.distance * shorter) / (lights.length - 1) : 0;
 	const isLight = mixesAsLight(options);
+	// One color has none to mix with, and unmixed it can be printed on any paper.
+	const isAlone = lights.length === 1 && !isLight && lightnessOf(colors[0]) > 0.999;
 	const shapes = lights.map((color, k): TShape => {
 		const off = k - (lights.length - 1) / 2;
 		const figures = together ?? drawnFigures(options, off * split.turnLag);
@@ -845,7 +847,7 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 				name: `Color ${k + 1}`,
 				groupId: inside.id,
 				fill: null,
-				blend: isLight ? "add" : "multiply",
+				blend: isAlone ? "normal" : isLight ? "add" : "multiply",
 				stroke: patternStrokeOf(options, ownLinePaint(options, { kind: "solid", color })),
 			}),
 			points,
