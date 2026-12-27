@@ -1,5 +1,5 @@
 import { mixColors } from "#/lib/color";
-import { clamp, type IBounds, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
+import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { isInsidePolygons } from "./bezier";
 import { makeEdge, makeGroup, makePoint, newShape, rectShape } from "./makers";
@@ -12,7 +12,6 @@ import {
 	spacedOut,
 	turnOf,
 } from "./patternCoralGrowth";
-import { wordOf } from "./patternFigures";
 import { ownLinePaint, patternStrokeOf } from "./patternMarks";
 import {
 	backdropOf,
@@ -29,7 +28,6 @@ import {
 } from "./patternParts";
 import {
 	CORAL_STYLES,
-	CORAL_WORDS,
 	CoralPieceSchema,
 	type TCoral,
 	type TCoralPiece,
@@ -45,7 +43,7 @@ type TGrows = Exclude<TCoral["growsAt"], "auto">;
 /** What a style is. Settings of the same name go on from there. */
 interface ICoralLook {
 	label: string;
-	start: TStart | "word" | "frame";
+	start: TStart | "frame";
 	/** One in the middle, strewn, or one above the other from side to side. */
 	layout: "middle" | "strewn" | "rows" | "floor";
 	/** How large it starts, as a share of the picture's shorter side. */
@@ -125,7 +123,6 @@ export const CORALS: Record<TCoralStyle, ICoralLook> = {
 	},
 	ring: { label: "Ring", start: "ring", layout: "middle", size: 0.62, reach: 0.6 },
 	heart: { label: "Heart", start: "heart", layout: "middle", size: 0.62, reach: 0.45 },
-	word: { label: "Word", start: "word", layout: "middle", size: 0.8, reach: 0.34 },
 	reef: {
 		label: "Reef",
 		inset: -0.05,
@@ -239,9 +236,6 @@ const outlineOf = (kind: TStart, arms = 5): TVec[][] => {
 			return [circle(0.5)];
 	}
 };
-
-export const wordOfCoral = ({ seed, coral }: Pick<TPatternOptions, "seed" | "coral">) =>
-	coral.word === "auto" ? CORAL_WORDS[mod(seed, CORAL_WORDS.length)] : coral.word;
 
 /** A color for each coral, by its place among them: those of one color as far apart as can be. */
 const colorsApart = (middles: TVec[], count: number): number[] => {
@@ -361,39 +355,10 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 		}
 	}
 	const start: ICoralLook["start"] =
-		own.startsFrom === "auto" || style.start === "word" || style.start === "frame"
-			? style.start
-			: own.startsFrom;
+		own.startsFrom === "auto" || style.start === "frame" ? style.start : own.startsFrom;
 	const large = Math.max(style.size * own.startSize * unit, apart * 1.2);
 	const random = seededRandom(seed * 61 + 5);
-	if (start === "word") {
-		const word = wordOfCoral(options);
-		const set = wordOf(word, "wide", 1.12);
-		// As large as fits, whichever way it's turned.
-		const [cos, sin] = turned.map(Math.abs);
-		const scale =
-			Math.min(
-				wide / (set.width * cos + 1.6 * sin),
-				tall / (set.width * sin + 1.6 * cos),
-				tall * 0.6,
-			) *
-			0.86 *
-			own.startSize;
-		for (const outlines of set.letters) {
-			const holes = set.holesIn(outlines);
-			const placed = outlines.map((outline) =>
-				outline.map(([x, y]): TVec => {
-					const [dx, dy] = [(x - set.width / 2) * scale, (y + 0.5) * scale];
-					return [
-						middle[0] + dx * turned[0] - dy * turned[1],
-						middle[1] + dx * turned[1] + dy * turned[0],
-					];
-				}),
-			);
-			const first = placed[0]?.[0] ?? middle;
-			addOutlines(placed, first, (i) => holes.has(i));
-		}
-	} else if (start === "frame") {
+	if (start === "frame") {
 		// Only the opening grows: what's round it is the picture's own edge.
 		const [w, h] = [wide, tall].map(
 			(long) => (long / 2) * clamp(style.size * own.startSize, 0.1, 0.96),
@@ -567,7 +532,7 @@ const bedFor = (options: TPatternOptions): ICoralBed => {
 	const { box, size, count, angle, seed, variant, coral: own } = options;
 	const key = JSON.stringify([
 		...[box, size, count, angle, seed, variant],
-		...[own.reach, own.startsFrom, own.startSize, own.word, own.growsAt, own.growthBias],
+		...[own.reach, own.startsFrom, own.startSize, own.growsAt, own.growthBias],
 		...[own.crowding, own.stiffness, own.boxiness, own.twist, own.current, own.currentSize],
 		...[own.symmetry, own.inset, own.pieces],
 	]);
@@ -971,8 +936,7 @@ export const coralLook = <T extends Omit<TPatternOptions, "box">>(
 		variant,
 		size: Math.round(9 + large ** 1.6 * 24),
 		count: layout === "floor" ? 4 + Math.floor(many * 6) : 3 + Math.floor(many * 7),
-		angle:
-			turned < 0.4 || variant === "word" ? 0 : [45, 90, -45, 30, 180][Math.floor(turned * 997) % 5],
+		angle: turned < 0.4 ? 0 : [45, 90, -45, 30, 180][Math.floor(turned * 997) % 5],
 		hasLines: false,
 		colors,
 		coral: {

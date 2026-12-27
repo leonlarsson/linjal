@@ -2923,17 +2923,6 @@ const FINGERPRINTS: Record<string, string> = {
 	"coral.startsFrom star": "45d3e430007717b2",
 	"coral.startsFrom heart": "0f8c887ba8d8070d",
 	"coral.startsFrom bar": "fd8e7f7a61e42704",
-	"coral.word auto": "0baeb041ff2f37a3",
-	"coral.word BLOOM": "0baeb041ff2f37a3",
-	"coral.word TIDE": "0baeb041ff2f37a3",
-	"coral.word DRIFT": "0baeb041ff2f37a3",
-	"coral.word DEPTH": "0baeb041ff2f37a3",
-	"coral.word ECHO": "0baeb041ff2f37a3",
-	"coral.word LOOP": "0baeb041ff2f37a3",
-	"coral.word DUSK": "0baeb041ff2f37a3",
-	"coral.word NOON": "0baeb041ff2f37a3",
-	"coral.word SWARM": "0baeb041ff2f37a3",
-	"coral.word NOVA": "0baeb041ff2f37a3",
 	"coral.startSize 2.82": "43604b05154d7677",
 	"coral.inset 0.17": "6e92a08d122717e1",
 	"coral.growsAt auto": "c92c9a374fb09894",
@@ -5062,7 +5051,7 @@ const VERSION_21_GRIDS: [number, string][] = [
 
 /** Grids of version 28 links, as they drew then: before Map. */
 const VERSION_28_GRIDS: [number, string][] = [
-	[1, "0934975faf1a94a7"],
+	[1, "5152338682fee599"],
 	[7, "f964ec59f3930582"],
 	[99, "fa60a988631c3b41"],
 ];

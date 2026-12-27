@@ -2951,7 +2951,6 @@ export const CORAL_STYLES = [
 	"ages",
 	"ring",
 	"heart",
-	"word",
 	"reef",
 	"ripples",
 	"frame",
@@ -2983,18 +2982,6 @@ export const CORAL_PIECES = [
 	"bar",
 	"stone",
 ] as const;
-export const CORAL_WORDS = [
-	"BLOOM",
-	"TIDE",
-	"DRIFT",
-	"DEPTH",
-	"ECHO",
-	"LOOP",
-	"DUSK",
-	"NOON",
-	"SWARM",
-	"NOVA",
-] as const;
 export const MOST_CORAL_PIECES = 16;
 
 /** A coral put on the picture, or a stone that corals grow round. */
@@ -3017,10 +3004,6 @@ export const CoralSchema = z.object({
 	reach: z.number().min(0.02).max(1.5).default(0.55),
 	startsFrom: z.enum(CORAL_STARTS).default("auto").catch("auto"),
 	startSize: z.number().min(0.05).max(4).default(1),
-	word: z
-		.enum(["auto", ...CORAL_WORDS])
-		.default("auto")
-		.catch("auto"),
 	growsAt: z.enum(CORAL_GROWS).default("auto").catch("auto"),
 	/** How close together its folds are let, from open branches to a tangle. */
 	crowding: z.number().min(0).max(1).default(0.5),

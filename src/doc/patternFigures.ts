@@ -141,7 +141,7 @@ const outlinesOf = (font: TFigures["wordFont"], letter: string) => {
 };
 
 /** A word in large letters, as wide as one unit of capitals' height makes it. */
-export const wordOf = (word: string, font: TFigures["wordFont"], spacing: number) => {
+const wordOf = (word: string, font: TFigures["wordFont"], spacing: number) => {
 	const { capHeight, glyphs } = FONTS[font];
 	let x = 0;
 	const letters = [...word].map((letter) => {

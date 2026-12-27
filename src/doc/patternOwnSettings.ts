@@ -9159,13 +9159,11 @@ const MAP_GROUPS: IOwnGroup[] = [
 /** Why a Coral has no other start: its style is one. */
 const whyNoCoralStart = ({ variant }: TSettings) => {
 	const { start, layout } = styleOfCoral(variant);
-	return start === "word"
-		? "This style starts from a word."
-		: start === "frame"
-			? "This style starts from the picture's sides."
-			: layout === "rows" || layout === "floor"
-				? "This style starts from bars."
-				: null;
+	return start === "frame"
+		? "This style starts from the picture's sides."
+		: layout === "rows" || layout === "floor"
+			? "This style starts from bars."
+			: null;
 };
 
 const whyNoCoralBias = ({ variant, coral }: TSettings) =>
@@ -9245,28 +9243,6 @@ const CORAL_GROUPS: IOwnGroup[] = [
 				],
 				thrown: ["auto"],
 				whyOff: whyNoCoralStart,
-			},
-			{
-				type: "choice",
-				path: "coral.word",
-				name: "Word",
-				hint: "What it grows from.",
-				options: [
-					{ value: "auto", label: "Random" },
-					{ value: "BLOOM", label: "Bloom" },
-					{ value: "TIDE", label: "Tide" },
-					{ value: "DRIFT", label: "Drift" },
-					{ value: "DEPTH", label: "Depth" },
-					{ value: "ECHO", label: "Echo" },
-					{ value: "LOOP", label: "Loop" },
-					{ value: "DUSK", label: "Dusk" },
-					{ value: "NOON", label: "Noon" },
-					{ value: "SWARM", label: "Swarm" },
-					{ value: "NOVA", label: "Nova" },
-				],
-				thrown: ["auto"],
-				whyOff: ({ variant }) =>
-					styleOfCoral(variant).start === "word" ? null : "Only Word grows from one.",
 			},
 			percent("coral.startSize", "Start size", "How large it is before it grows.", {
 				min: 5,
