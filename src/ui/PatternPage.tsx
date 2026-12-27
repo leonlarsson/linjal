@@ -1281,6 +1281,11 @@ const OwnPatternPage = ({
 		loop,
 		isPlaying,
 	} = usePatternPlayback(picture, opening.startsAt);
+	// The generator and the pattern editor are one page, kept from one to the other: what played on
+	// the one is still on the other, until it's played there.
+	useEffect(() => {
+		setPlaying(false);
+	}, [isGenerator]);
 	// A pattern that starts moving plays, so the choice shows at once; one that stops, stops. An
 	// example put in hand is still, at its start, until someone plays it: it was picked for its
 	// looks. A first keyframe set by hand moves nothing yet: the playhead stays where it is, to be

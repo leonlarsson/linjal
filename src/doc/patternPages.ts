@@ -779,7 +779,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "two-links" },
 			{ id: "the-watcher" },
 		],
-		preview: { id: "ringed-planet", focus: [0.47, 0.46], scale: 0.62, runsUnderWords: true },
+		preview: { id: "ringed-planet", focus: [0.47, 0.471], scale: 0.62, runsUnderWords: true },
 		throws: thrownAsOf(23, [4, 8, 21, 60]),
 		related: ["dither", "pixelLand", "scanlines", "nuIndustrial"],
 	},
