@@ -1,0 +1,43 @@
+{
+	"name": "The glassblower",
+	"note": "Packed close, and lit from one side by something hot.",
+	"v": 22,
+	"pattern": {
+		"kind": "lightBubbles",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "froth",
+		"count": 7,
+		"colors": [
+			"#080302",
+			"#ff2a10",
+			"#ff8a1e",
+			"#ffe6a8"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

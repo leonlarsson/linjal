@@ -681,7 +681,9 @@ const drawItem = (ctx: TContext, item: IPicturedItem, view: TMatrix, isSaved = f
 		ctx.setLineDash(dash ?? []);
 		ctx.lineDashOffset = dashOffset;
 		const isTurned = Math.abs(matrix[1]) > 1e-9 || Math.abs(matrix[2]) > 1e-9;
-		const parts = isTurned && !dash && isOpaque(paint) ? rowPartsOf(item.path) : null;
+		// Parts drawn one by one would show where they lie over each other if they blended.
+		const isPlain = ctx.globalAlpha === 1 && ctx.globalCompositeOperation === "source-over";
+		const parts = isTurned && !dash && isPlain && isOpaque(paint) ? rowPartsOf(item.path) : null;
 		if (parts) {
 			for (const part of parts) {
 				ctx.stroke(part);
@@ -1238,11 +1240,13 @@ const drawUnmasked = (ctx: TContext, group: IDrawGroup, view: TMatrix) => {
 		drawItems(ctx, group.items, view);
 		return;
 	}
-	// One fill and nothing else fades and blends straight onto the canvas as it would from a
+	// One fill or one line and nothing else fades and blends straight onto the canvas as it would from a
 	// spare one: only overlapping parts (a stroke over its fill, seams) need drawing together.
 	const [only] = group.items;
 	const isPlain =
-		!group.glow && group.items.length === 1 && only.fill && !only.fill.hasSeam && !only.stroke;
+		!group.glow &&
+		group.items.length === 1 &&
+		(only.fill ? !only.fill.hasSeam && !only.stroke : only.stroke);
 	// Not worth keeping either, unless it's thousands of dots.
 	if (isPlain && !(keeping && only.path.some(([kind]) => kind === "D"))) {
 		ctx.save();

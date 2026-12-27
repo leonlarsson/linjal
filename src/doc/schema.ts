@@ -177,6 +177,7 @@ export const StrokePaintSchema = z.discriminatedUnion("kind", [
 	SolidPaintSchema,
 	LinearPaintSchema,
 	RadialPaintSchema,
+	ConicPaintSchema,
 ]);
 export type TStrokePaint = z.output<typeof StrokePaintSchema>;
 
@@ -1061,6 +1062,7 @@ export const PATTERN_KIND_IDS = [
 	"growth",
 	"splitColor",
 	"lightBars",
+	"lightBubbles",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
@@ -2883,6 +2885,69 @@ export const LightRowSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
+export const MOST_LIGHT_BUBBLES = 24;
+
+/** A bubble: dark inside, lit along its rim. */
+export const LightBubbleSchema = z.object({
+	id: ItemIdSchema,
+	x: z.number().min(-3).max(4).default(0.5),
+	y: z.number().min(-3).max(4).default(0.5),
+	/** How large it is across, as a share of the picture's shorter side. */
+	size: z.number().min(0.01).max(8).default(0.5),
+	strength: z.number().min(0).max(3).default(1),
+	/** How far in from its rim the light reaches, and how much its film glows, next to the pattern's own. */
+	rim: z.number().min(0.1).max(4).default(1),
+	film: z.number().min(0).max(1).default(0),
+	/** Which way its light comes from, next to the pattern's own angle. */
+	angle: z.number().min(-360).max(360).default(0),
+	/** How far along the colors it begins. */
+	colorShift: z.number().min(-2).max(2).default(0),
+	/** How many times its light goes round while Flow goes once, below 0 the other way. */
+	pace: z.number().int().min(-8).max(8).default(1),
+});
+
+/** What only Light in bubbles goes by. */
+export const LightBubblesSchema = z.object({
+	/** Whether the seed places the bubbles, by the pattern's style; else they're `bubbles`. */
+	dealsBubbles: z.boolean().default(true),
+	bubbles: z.array(LightBubbleSchema).max(MOST_LIGHT_BUBBLES).default([]),
+	scale: z.number().min(0.1).max(4).default(1),
+	brightness: z.number().min(0).max(4).default(1),
+	/** How far in the light of a rim reaches, as a share of the bubble's radius. */
+	rimWidth: z.number().min(0.04).max(1).default(0.45),
+	/** How much of the rim is lit. */
+	litShare: z.number().min(0.05).max(1).default(0.45),
+	/** How far each color lies from the last, across the rim, and how often they change along it. */
+	split: z.number().min(0).max(1).default(0.35),
+	filmBands: z.number().min(0).max(8).default(1.5),
+	/** How much the film itself glows, across the whole bubble. */
+	film: z.number().min(0).max(1).default(0.12),
+	/** The rims seen again inside: how many, how bright, and how far off to one side. */
+	echoCount: z.number().int().min(0).max(8).default(2),
+	echoStrength: z.number().min(0).max(1).default(0.55),
+	lopsided: z.number().min(-1).max(1).default(0.45),
+	/** The light that gets out: a glow round each rim, sparks along it, and clouds behind. */
+	glow: z.number().min(0).max(1).default(0.35),
+	sparkAmount: z.number().min(0).max(1).default(0.25),
+	hazeStrength: z.number().min(0).max(1).default(0.2),
+	mixing: z.enum(["auto", "light", "ink"]).default("auto"),
+	/** Bent out of round: how flat, how many corners and how sharp, how many swells and how deep. */
+	squash: z.number().min(-0.8).max(0.8).default(0),
+	cornerCount: z.number().int().min(3).max(9).default(3),
+	angularity: z.number().min(0).max(1).default(0),
+	wobbleCount: z.number().int().min(2).max(16).default(5),
+	wobbleDepth: z.number().min(0).max(0.5).default(0),
+	/** How far the light has turned at a rim's inner side, in degrees. */
+	swirl: z.number().min(-720).max(720).default(0),
+	/** Fainter copies of each trailing off behind it, and how far apart. */
+	trailCount: z.number().int().min(0).max(8).default(0),
+	trailStep: z.number().min(0).max(2).default(0.3),
+	/** How far they float about as they flow. */
+	drift: z.number().min(0).max(1).default(0.25),
+	grainStrength: z.number().min(0).max(1).default(0.4),
+	grainSize: z.number().min(0.5).max(8).default(1.1),
+});
+
 /** What only Light bars go by. */
 export const LightBarsSchema = z.object({
 	/** Whether the seed lays the rows out, by the pattern's style; else they're `rows`. */
@@ -3735,6 +3800,8 @@ export const PatternSchema = z.object({
 	split: SplitSchema.prefault({}),
 	/** What only Light bars go by. */
 	lightBars: LightBarsSchema.prefault({}),
+	/** What only Light in bubbles goes by. */
+	lightBubbles: LightBubblesSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.

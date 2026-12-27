@@ -1,0 +1,48 @@
+{
+	"name": "Inner weather",
+	"note": "Eight rims inside every rim, all of them bright, until a bubble has clouds.",
+	"v": 22,
+	"pattern": {
+		"kind": "lightBubbles",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 4,
+		"variant": "froth",
+		"count": 5,
+		"colors": [
+			"#05060a",
+			"#5f7cff",
+			"#c8d8ff"
+		],
+		"lightBubbles": {
+			"echoCount": 8,
+			"echoStrength": 0.9,
+			"rimWidth": 0.9,
+			"sparkAmount": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

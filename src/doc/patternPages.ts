@@ -737,6 +737,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	lightBubbles: {
+		slug: "light-in-bubbles",
+		word: "Light in bubbles",
+		paragraphs: [
+			"Dark bubbles lit only along their rims, where the colors part as they do in soap film, with light that glints, breaks up and slips past.",
+		],
+		examples: [
+			{ id: "one-breath" },
+			{ id: "three-sided" },
+			{ id: "violet-hour" },
+			{ id: "double-moon" },
+			{ id: "deep-water" },
+			{ id: "slow-shutter" },
+		],
+		throws: thrownAsOf(22, [4, 8, 21, 60]),
+		related: ["bubbles", "lightBars", "splitColor", "wash"],
+	},
 	lightBars: {
 		slug: "light-bars",
 		word: "Light bars",

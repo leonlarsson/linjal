@@ -1,5 +1,5 @@
 import { rotateHue } from "#/lib/color";
-import { centerOf, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/lib/math";
+import { centerOf, clamp, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/lib/math";
 
 import { colorAtOffset } from "./gradientStops";
 import { polygonPath, type TPath } from "./path";
@@ -251,6 +251,16 @@ export const conicOf = (paint: Extract<TPaint, { kind: "conic" }>, box: IBounds)
 /** How many wedges a conic gradient is cut into where nothing draws one whole (SVG). */
 const WEDGES = 360;
 
+/** And for a line, which shows only a sliver of each: enough that each is a few px long on it. */
+export const wedgesOfLine = (
+	path: TPath,
+	{ cx, cy }: Extract<TResolvedPaint, { kind: "conic" }>,
+) => {
+	const [first] = path;
+	const out = first?.[0] === "M" ? Math.hypot(first[1] - cx, first[2] - cy) : 0;
+	return Math.round(clamp((out * TAU) / 5, 48, WEDGES));
+};
+
 /** A spiral's wedges each carry a gradient of their own, so there are fewer of them. */
 const SPIRAL_WEDGES = 240;
 
@@ -292,11 +302,11 @@ const wedgePath = (
  * overlap, so whoever draws them must draw them without smoothing their edges, or a
  * hairline shows between each pair.
  */
-export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>) => {
-	const step = TAU / WEDGES;
-	return Array.from({ length: WEDGES }, (_, wedge) => ({
+export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>, count = WEDGES) => {
+	const step = TAU / count;
+	return Array.from({ length: count }, (_, wedge) => ({
 		path: wedgePath(paint.cx, paint.cy, paint.far, paint.angle + wedge * step, step, 1),
-		color: colorAtOffset(paint.stops, (wedge + 0.5) / WEDGES),
+		color: colorAtOffset(paint.stops, (wedge + 0.5) / count),
 	}));
 };
 

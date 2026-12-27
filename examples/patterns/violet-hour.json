@@ -1,0 +1,43 @@
+{
+	"name": "Violet hour",
+	"note": "Bubbles inside bubbles, each resting on the one around it.",
+	"v": 22,
+	"pattern": {
+		"kind": "lightBubbles",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "nested",
+		"count": 6,
+		"colors": [
+			"#08040c",
+			"#ff2f9a",
+			"#7a3cff",
+			"#38c6ff"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

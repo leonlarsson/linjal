@@ -51,6 +51,7 @@ import {
 } from "#/doc/patternGuillocheParts";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
+import type { TLightBubble } from "#/doc/patternLightFroth";
 import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
 import { motifOf } from "#/doc/patternMotifs";
 import {
@@ -100,9 +101,11 @@ import {
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
+	LIGHT_BUBBLE_SETTINGS,
 	LIGHT_ROW_SETTINGS,
 	LINE_WAVE_SETTINGS,
 	landformSettingsOf,
+	lightBubblesAt,
 	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
@@ -276,6 +279,7 @@ import {
 	usePanelFilter,
 	VectorField,
 } from "./kit";
+import { LightBubbleSample } from "./LightBubbleSample";
 import { LightRowSample } from "./LightRowSample";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
@@ -351,6 +355,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				growth: DEFAULT_PATTERN.growth,
 				split: DEFAULT_PATTERN.split,
 				lightBars: DEFAULT_PATTERN.lightBars,
+				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -2622,6 +2627,37 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The bubbles of Light in bubbles, and the settings of the one picked. */
+const LightBubbles = ({ settings, picture, ...rest }: IOrbsProps) => {
+	const { colors, lightBubbles } = settings;
+	const withBubbles = (dealsBubbles: boolean, bubbles: TLightBubble[]) =>
+		rest.onChange({ lightBubbles: { ...lightBubbles, dealsBubbles, bubbles } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={lightBubbles.dealsBubbles ? () => null : rest.keyOf}
+				items={lightBubblesAt(settings, picture)}
+				path="lightBubbles.bubbles"
+				itemSettings={LIGHT_BUBBLE_SETTINGS}
+				hint="Puts one more bubble in the picture."
+				nameOf={({ id }) => `Bubble ${id.slice(1)}`}
+				textOf={({ size }) => `${Math.round(size * 100)}%`}
+				sampleOf={(one) => <LightBubbleSample bubble={one} colors={colors} />}
+				onItemsChange={(bubbles) => withBubbles(false, bubbles)}
+			/>
+
+			{!lightBubbles.dealsBubbles && (
+				<BackToAuto
+					hint="Drops these and lets the seed place the bubbles again."
+					onClick={() => withBubbles(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The rows of Light bars, and the settings of the one picked. */
 const LightRows = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, lightBars } = settings;
@@ -2810,6 +2846,7 @@ const PLACED_LISTS = {
 	faults: ScreenFaults,
 	figures: SplitFigures,
 	lightRows: LightRows,
+	lightBubbles: LightBubbles,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4383,6 +4420,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedLightBubbles = listOf("lightBubbles");
+	const lightBubblesGroup = placedLightBubbles && (
+		<Group
+			title={placedLightBubbles.names}
+			foldId={isAll ? "light-bubbles-list" : "light-bubbles-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedLightBubbles.items.length} in the picture`}
+			keywords="bubble ring orb size place add move"
+		>
+			{placedListIn("lightBubbles", !isAll)}
+		</Group>
+	);
 	const placedLightRows = listOf("lightRows");
 	const lightRowsGroup = placedLightRows && (
 		<Group
@@ -4675,6 +4725,8 @@ export const PatternSettings = ({
 						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
+
+						{!isAll && lightBubblesGroup}
 
 						{!isAll && lightRowsGroup}
 
@@ -5028,6 +5080,8 @@ export const PatternSettings = ({
 					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
+
+					{isAll && lightBubblesGroup}
 
 					{isAll && lightRowsGroup}
 

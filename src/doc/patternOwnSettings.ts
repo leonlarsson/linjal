@@ -74,6 +74,7 @@ import {
 	withStandAt,
 	withTipAt,
 } from "./patternLandforms";
+import { lightBubblesIn, newLightBubble, type TLightBubble } from "./patternLightFroth";
 import {
 	LIGHT_ROW_ADDS,
 	LIGHT_SHAPE_NAMES,
@@ -162,6 +163,7 @@ import {
 	MOST_ENGRAVING_FORMS,
 	MOST_GUILLOCHE,
 	MOST_LANDFORMS,
+	MOST_LIGHT_BUBBLES,
 	MOST_LIGHT_ROWS,
 	MOST_LINE_WAVES,
 	MOST_ORBS,
@@ -3575,6 +3577,56 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 	percent("y", "Down", "How far down the screen its middle is.", { isUnderAll: true }),
 ];
 
+/** The settings of each bubble of Light in bubbles (`lightBubbles.bubbles`). */
+export const LIGHT_BUBBLE_SETTINGS: TOwnSetting<TLightBubble>[] = [
+	percent("size", "Size", "How large it is across, next to the picture's shorter side.", {
+		min: 1,
+		max: 800,
+	}),
+	percent("strength", "Strength", "How strong its light is, next to the others.", { max: 300 }),
+	percent("film", "Film", "How much more than the others it glows right through.", {}),
+	{
+		type: "number",
+		path: "angle",
+		name: "Light from",
+		hint: "Which way its light comes from, next to the others.",
+		min: -360,
+		max: 360,
+		step: 1,
+		suffix: "°",
+	},
+	percent("colorShift", "Color start", "How far along the colors it begins.", {
+		min: -200,
+		max: 200,
+	}),
+	percent("rim", "Rim width", "How far in its light reaches, next to the others.", {
+		min: 10,
+		max: 400,
+		isUnderAll: true,
+	}),
+	{
+		type: "number",
+		path: "pace",
+		name: "Flow speed",
+		hint: "How many times its light goes round while Flow goes once, below 0 the other way.",
+		min: -8,
+		max: 8,
+		step: 1,
+		suffix: "",
+		isUnderAll: true,
+	},
+	percent("x", "Across", "How far across the picture it is.", {
+		min: -300,
+		max: 400,
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture it is.", {
+		min: -300,
+		max: 400,
+		isUnderAll: true,
+	}),
+];
+
 /** The settings of each row of Light bars (`lightBars.rows`). */
 export const LIGHT_ROW_SETTINGS: TOwnSetting<TLightRow>[] = [
 	{
@@ -4768,7 +4820,8 @@ export interface IPlacedList extends IItemList {
 		| "faults"
 		| "lamps"
 		| "figures"
-		| "lightRows";
+		| "lightRows"
+		| "lightBubbles";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
@@ -5287,6 +5340,40 @@ const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): I
 export const splitFiguresIn = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
 	return figuresIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+};
+
+/** The bubbles of Light in bubbles in a picture of a size, which says where the seed puts them. */
+export const lightBubblesAt = (settings: TSettings, picture = USUAL_SIZE) => {
+	const { width, height } = insideMargin(settings, picture);
+	return lightBubblesIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+};
+
+/** The bubbles. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedLightBubblesOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
+	const { lightBubbles } = settings;
+	const bubbles = lightBubblesAt(settings, picture);
+	const withThem = (next: TLightBubble[]) => ({
+		lightBubbles: { ...lightBubbles, dealsBubbles: false, bubbles: next },
+	});
+	return {
+		id: "lightBubbles",
+		name: "Bubble",
+		names: "Bubbles",
+		items: bubbles.map(({ id, x, y }) => ({ id, x, y })),
+		most: MOST_LIGHT_BUBBLES,
+		withAdded: (at, _what, pickedId) => {
+			const id = freeIdIn(bubbles, "b");
+			const like = bubbles.find((one) => one.id === pickedId);
+			const added = like ? { ...like, id } : newLightBubble(id);
+			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			return { patch: withThem([...bubbles, placed]), id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				bubbles.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(bubbles.filter((one) => one.id !== id)),
+	};
 };
 
 /** The rows of Light bars in a picture of a size, which says how the seed lays out several. */
@@ -6247,6 +6334,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedVoicesOf(settings, insideMargin(settings, picture))];
 		case "scanlines":
 			return [placedPicturesOf(settings), placedBandsOf(settings), placedFaultsOf(settings)];
+		case "lightBubbles":
+			return [placedLightBubblesOf(settings, picture)];
 		case "lightBars":
 			return [placedLightRowsOf(settings, picture)];
 		case "splitColor":
@@ -7185,6 +7274,11 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => pictureNameOf(item as TScanlinesPicture),
 		settings: SCREEN_PICTURE_SETTINGS,
 	},
+	"lightBubbles.bubbles": {
+		item: "Bubble",
+		itemOf: () => "Bubble",
+		settings: LIGHT_BUBBLE_SETTINGS,
+	},
 	"lightBars.rows": {
 		item: "Row",
 		itemOf: (item) => LIGHT_SHAPE_NAMES[(item as TLightRow).shape],
@@ -7411,6 +7505,213 @@ const noTurns = (settings: TSettings) =>
 				figuresIn(settings).every((one) => woundOf(one) === null)
 			? "Strokes are straight here: give them a Line bend first."
 			: null;
+
+const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
+	{
+		id: "bubble-light",
+		title: "Light",
+		keywords: "glow bright rim glass soap film iridescent rainbow",
+		settings: [
+			percent("lightBubbles.scale", "Size", "How large every bubble is, next to its own size.", {
+				min: 10,
+				max: 400,
+				thrown: [85, 120],
+			}),
+			percent(
+				"lightBubbles.brightness",
+				"Brightness",
+				"How strong the light is. Past 100% it burns towards white.",
+				{ max: 400, thrown: [90, 135] },
+			),
+			percent("lightBubbles.rimWidth", "Rim width", "How far in from each rim its light reaches.", {
+				min: 4,
+				thrown: [25, 75],
+			}),
+			percent(
+				"lightBubbles.litShare",
+				"Lit",
+				"How much of the way round a rim is lit: a glint, or all of it.",
+				{ min: 5 },
+			),
+			percent(
+				"lightBubbles.split",
+				"Color split",
+				"How far the colors part at each rim, as light does through glass.",
+				{},
+			),
+			{
+				type: "number",
+				path: "lightBubbles.filmBands",
+				name: "Color changes",
+				hint: "How much the colors change on their way round a rim.",
+				min: 0,
+				max: 8,
+				step: 0.1,
+				suffix: "",
+				thrown: [0.8, 3],
+			},
+			percent("lightBubbles.film", "Film", "How much the bubbles glow right through.", {
+				thrown: [0, 25],
+			}),
+			{
+				type: "choice",
+				path: "lightBubbles.mixing",
+				name: "Colors mix",
+				hint: "As light, which adds up to white, or as ink, which adds up to black.",
+				options: [
+					{ value: "auto", label: "Auto", hint: "Light on a dark ground, ink on a pale one." },
+					{ value: "light", label: "Light" },
+					{ value: "ink", label: "Ink" },
+				],
+				thrown: ["auto"],
+			},
+		],
+	},
+	{
+		id: "bubble-inside",
+		title: "Inside and around",
+		keywords: "echo reflection rings glow halo sparks haze clouds",
+		settings: [
+			{
+				type: "number",
+				path: "lightBubbles.echoCount",
+				name: "Rims inside",
+				hint: "How many times a rim is seen again inside its bubble.",
+				min: 0,
+				max: 8,
+				step: 1,
+				suffix: "",
+				thrown: [1, 4],
+			},
+			percent("lightBubbles.echoStrength", "Strength", "How bright those are.", {
+				ownerPath: "lightBubbles.echoCount",
+				thrown: [40, 80],
+				whyOff: ({ lightBubbles }) =>
+					lightBubbles.echoCount === 0 ? "Turn Rims inside up first." : null,
+			}),
+			percent(
+				"lightBubbles.lopsided",
+				"Lopsided",
+				"How far to one side the light inside lies, or below 0% to the other.",
+				{ min: -100, thrown: [15, 80] },
+			),
+			percent("lightBubbles.glow", "Glow", "How much light gets out round each bubble.", {
+				thrown: [15, 60],
+			}),
+			percent(
+				"lightBubbles.sparkAmount",
+				"Slivers",
+				"Slivers of light that got past a rim, bent as it is.",
+				{ thrown: [0, 45] },
+			),
+			percent(
+				"lightBubbles.hazeStrength",
+				"Haze",
+				"How strong the faint clouds of color behind are.",
+				{ thrown: [0, 35] },
+			),
+		],
+	},
+	{
+		id: "bubble-warp",
+		title: "Warp",
+		keywords: "squash oval corners triangle polygon star wobble swirl trail distort",
+		settings: [
+			percent("lightBubbles.squash", "Squash", "How flat bubbles are, or below 0% how tall.", {
+				min: -80,
+				max: 80,
+			}),
+			percent(
+				"lightBubbles.angularity",
+				"Angular",
+				"How much of the round is cut into straight sides.",
+				{},
+			),
+			{
+				type: "number",
+				path: "lightBubbles.cornerCount",
+				name: "Corners",
+				hint: "How many corners they then have.",
+				min: 3,
+				max: 9,
+				step: 1,
+				suffix: "",
+				ownerPath: "lightBubbles.angularity",
+				whyOff: ({ lightBubbles }) =>
+					lightBubbles.angularity === 0 ? "Turn Angular up first." : null,
+			},
+			percent("lightBubbles.wobbleDepth", "Wobble", "How far their outline swells in and out.", {
+				max: 50,
+			}),
+			{
+				type: "number",
+				path: "lightBubbles.wobbleCount",
+				name: "Swells",
+				hint: "How many times it does on the way round.",
+				min: 2,
+				max: 16,
+				step: 1,
+				suffix: "",
+				ownerPath: "lightBubbles.wobbleDepth",
+				whyOff: ({ lightBubbles }) =>
+					lightBubbles.wobbleDepth === 0 ? "Turn Wobble up first." : null,
+			},
+			{
+				type: "number",
+				path: "lightBubbles.swirl",
+				name: "Swirl",
+				hint: "How far round the light has turned by the middle of a bubble.",
+				min: -720,
+				max: 720,
+				step: 5,
+				suffix: "°",
+			},
+			{
+				type: "number",
+				path: "lightBubbles.trailCount",
+				name: "Trail",
+				hint: "How many fainter copies of each trail off behind it.",
+				min: 0,
+				max: 8,
+				step: 1,
+				suffix: "",
+			},
+			percent("lightBubbles.trailStep", "Trail step", "How far apart those are.", {
+				max: 200,
+				ownerPath: "lightBubbles.trailCount",
+				whyOff: ({ lightBubbles }) =>
+					lightBubbles.trailCount === 0 ? "Turn Trail up first." : null,
+			}),
+			percent("lightBubbles.drift", "Float", "How far bubbles float about while Flow plays.", {
+				whyOff: ({ flowShift }) => (flowShift === 0 ? "Shows while Flow plays." : null),
+			}),
+		],
+	},
+	{
+		id: "bubble-grain",
+		title: "Grain",
+		keywords: "noise film texture speckle",
+		settings: [
+			percent("lightBubbles.grainStrength", "Grain", "How strong the specks over all of it are.", {
+				thrown: [20, 60],
+			}),
+			{
+				type: "number",
+				path: "lightBubbles.grainSize",
+				name: "Speck size",
+				hint: "How large a speck is.",
+				min: 0.5,
+				max: 8,
+				step: 0.1,
+				suffix: "px",
+				isInPx: true,
+				ownerPath: "lightBubbles.grainStrength",
+				whyOff: ({ lightBubbles }) =>
+					lightBubbles.grainStrength === 0 ? "Turn Grain up first." : null,
+			},
+		],
+	},
+];
 
 /** Why the seed's own rows can't be changed here: they're the user's own now. */
 const onlyDealtRows = ({ lightBars }: TSettings) =>
@@ -8010,6 +8311,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	growth: GROWTH_GROUPS,
 	splitColor: SPLIT_GROUPS,
 	lightBars: LIGHT_BAR_GROUPS,
+	lightBubbles: LIGHT_BUBBLE_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -8056,6 +8358,7 @@ export const OWN_KEYS = [
 	"growth",
 	"split",
 	"lightBars",
+	"lightBubbles",
 ] as const;
 
 /**

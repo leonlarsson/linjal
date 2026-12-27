@@ -137,7 +137,7 @@ export const PaintField = ({
 	isSectionsOwn = false,
 }: IPaintFieldProps) => {
 	const choices = isForStroke
-		? CHOICES.filter((choice) => ["solid", "linear", "radial"].includes(choice.value))
+		? CHOICES.filter((choice) => ["solid", "linear", "radial", "conic"].includes(choice.value))
 		: CHOICES;
 	const spanField = value && "span" in value && !isForStroke && !isOneSurface && (
 		<SegmentedField
@@ -249,16 +249,18 @@ export const PaintField = ({
 						onChange={(gradientAngle) => onChange({ ...value, gradientAngle })}
 					/>
 
-					<SliderField
-						label="Spiral"
-						hint="How many times the colors go round on their way out to the radius. 0 is a plain turn round the middle."
-						action={action}
-						value={value.gradientTurns}
-						min={-8}
-						max={8}
-						step={0.25}
-						onChange={(gradientTurns) => onChange({ ...value, gradientTurns })}
-					/>
+					{!isForStroke && (
+						<SliderField
+							label="Spiral"
+							hint="How many times the colors go round on their way out to the radius. 0 is a plain turn round the middle."
+							action={action}
+							value={value.gradientTurns}
+							min={-8}
+							max={8}
+							step={0.25}
+							onChange={(gradientTurns) => onChange({ ...value, gradientTurns })}
+						/>
+					)}
 
 					<SliderField
 						label="Radius"

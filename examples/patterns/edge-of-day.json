@@ -1,0 +1,44 @@
+{
+	"name": "Edge of day",
+	"note": "A bubble so large that only its edge is in the picture, like a sunrise seen from far up.",
+	"v": 22,
+	"pattern": {
+		"kind": "lightBubbles",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 3,
+		"variant": "horizon",
+		"count": 4,
+		"colors": [
+			"#070406",
+			"#ff5a1f",
+			"#ffb03a",
+			"#d02bd8",
+			"#1fc8c0"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -45,6 +45,8 @@ import { heatmapIn } from "./patternHeat";
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
 import { lightBars as lightBarsIn } from "./patternLightBars";
+import { lightBubbles as lightBubblesDrawn } from "./patternLightBubbles";
+import { lightBubblesLook } from "./patternLightFroth";
 import { lightBarsLook } from "./patternLightLook";
 import {
 	archesIn,
@@ -184,6 +186,7 @@ import {
 	GuillocheSchema,
 	HeatSchema,
 	LightBarsSchema,
+	LightBubblesSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
@@ -1580,6 +1583,40 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Gelatin", colors: ["#fbf6ee", "#ff8a5c", "#ff5fa2", "#5b8cff"] },
 		],
 	},
+	{
+		id: "lightBubbles",
+		name: "Light in bubbles",
+		family: "strewn",
+		uses: ["count", "angle"],
+		addedIn: 22,
+		countName: "Bubbles",
+		countHint: "How many bubbles there are.",
+		variants: [
+			{ value: "loose", label: "Loose" },
+			{ value: "horizon", label: "Horizon" },
+			{ value: "planet", label: "Planet" },
+			{ value: "nested", label: "Nested" },
+			{ value: "froth", label: "Froth" },
+			{ value: "string", label: "String" },
+		],
+		randomSizes: [40, 40],
+		randomCounts: [3, 8],
+		countRange: [1, 24],
+		picture: { size: 40, count: 3, lineWidth: 1 },
+		startsWith: { angle: 0 },
+		simpleOwn: ["lightBubbles.rimWidth", "lightBubbles.split"],
+		// The ground, then the lights from the inside of a rim to its outside.
+		colorSets: [
+			{ name: "White light", colors: ["#050508", "#ff3322", "#2fe07a", "#3a46ff"] },
+			{ name: "Oil and gold", colors: ["#070406", "#ff5a1f", "#ffb03a", "#d02bd8", "#1fc8c0"] },
+			{ name: "Midnight zone", colors: ["#02060c", "#0f6bff", "#18e0d0", "#8a4dff", "#f4ffd8"] },
+			{ name: "Magenta glass", colors: ["#08040c", "#ff2f9a", "#7a3cff", "#38c6ff"] },
+			{ name: "Blown glass", colors: ["#080302", "#ff2a10", "#ff8a1e", "#ffe6a8"] },
+			{ name: "Two lamps", colors: ["#04050a", "#ff4a2a", "#26b8ff"] },
+			{ name: "Moon glass", colors: ["#05060a", "#5f7cff", "#c8d8ff"] },
+			{ name: "Soap on paper", colors: ["#f4f1ea", "#ff5f7e", "#ffb52e", "#3aa7e8", "#7a58d8"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -2046,6 +2083,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	growth: GrowthSchema.parse({}),
 	split: SplitSchema.parse({}),
 	lightBars: LightBarsSchema.parse({}),
+	lightBubbles: LightBubblesSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2274,6 +2312,7 @@ export const randomPattern = (
 		growth: GrowthSchema.parse({}),
 		split: SplitSchema.parse({}),
 		lightBars: LightBarsSchema.parse({}),
+		lightBubbles: LightBubblesSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2382,6 +2421,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "lightBubbles") {
+		return lightBubblesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "lightBars") {
 		return lightBarsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2513,6 +2555,13 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				dealsVoices: false,
 				voices: from.spectrogram.voices,
 				laneCount: from.spectrogram.laneCount,
+			}),
+		},
+		lightBubbles: {
+			...next.lightBubbles,
+			...(!from.lightBubbles.dealsBubbles && {
+				dealsBubbles: false,
+				bubbles: from.lightBubbles.bubbles,
 			}),
 		},
 		lightBars: {
@@ -3664,6 +3713,7 @@ const OTHERS: Partial<
 	growth: grownIn,
 	splitColor: splitColorIn,
 	lightBars: lightBarsIn,
+	lightBubbles: lightBubblesDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4627,6 +4677,7 @@ const underAll = (
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
+		[settings.kind === "lightBubbles", !settings.lightBubbles.dealsBubbles, "Bubbles"],
 		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],

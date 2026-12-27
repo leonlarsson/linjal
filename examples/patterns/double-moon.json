@@ -1,0 +1,65 @@
+{
+	"name": "Double moon",
+	"note": "Two bubbles placed by hand, each running its light the other way.",
+	"v": 22,
+	"pattern": {
+		"kind": "lightBubbles",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 6,
+		"variant": "loose",
+		"count": 2,
+		"colors": [
+			"#050508",
+			"#ff3322",
+			"#2fe07a",
+			"#3a46ff"
+		],
+		"lightBubbles": {
+			"dealsBubbles": false,
+			"split": 0.6,
+			"bubbles": [
+				{
+					"id": "b1",
+					"x": 0.4,
+					"y": 0.5,
+					"size": 0.78,
+					"film": 0.12
+				},
+				{
+					"id": "b2",
+					"x": 0.62,
+					"y": 0.42,
+					"size": 0.42,
+					"pace": -1,
+					"colorShift": 0.5,
+					"angle": 150
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
