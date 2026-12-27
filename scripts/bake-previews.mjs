@@ -331,7 +331,6 @@ try {
 					focus,
 					at: own ? (own.at ?? 0) : opensAt,
 					scale: own?.scale,
-					ink: own?.ink,
 				};
 			}),
 			examples: PATTERN_EXAMPLES.map((example) => {
@@ -389,7 +388,7 @@ try {
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
-	for (const { slug, word, id, colors, focus, at, scale, ink } of pages) {
+	for (const { slug, word, id, colors, focus, at, scale } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
 			continue;
@@ -414,7 +413,6 @@ try {
 				picture,
 				style,
 				...cardColorsOf(colors),
-				...(ink ? { ink } : {}),
 			}),
 		);
 		await fitCard(pageCard);
