@@ -128,6 +128,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		spectrogram,
 		scanlines,
 		growth,
+		split,
 	} = to;
 	return {
 		...next,
@@ -147,6 +148,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		spectrogram,
 		scanlines,
 		growth,
+		split,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

@@ -27,6 +27,14 @@ export const sharesOf = ({
 	return whole > 0 ? raw.map((one) => one / whole) : colors.map(() => 1 / colors.length);
 };
 
+/** A number from 0 to 1 for a place, the same every time. */
+export const throwAt = (x: number, y: number, seed: number) => {
+	let h = Math.imul(x + 0x9e37, 0x85ebca6b) ^ Math.imul(y + 0x79b9, 0xc2b2ae35) ^ seed;
+	h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+	h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
+
 /**
  * Which throw one of a list has: its own by its id, so taking another away or putting them in
  * another order leaves it as it was. The ids the panel gives (`c1`, `c2`) count from 0.
