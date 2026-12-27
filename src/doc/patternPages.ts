@@ -796,6 +796,23 @@ const KINDS = Object.keys(PATTERN_KIND_PAGES) as TPatternKind[];
 export const addressOfKind = (kind: TPatternKind) =>
 	`/patterns/${PATTERN_KIND_PAGES[kind].slug}` as const;
 
+/** An example as its address names it: by its id, on its kind's page. */
+interface IAddressedExample {
+	id: string;
+	kind: TPatternKind;
+}
+
+/** Where an example is shown by itself. */
+export const addressOfExample = ({ id, kind }: IAddressedExample) =>
+	`${addressOfKind(kind)}/${id}` as const;
+
+/** The same for a link of the router's. */
+export const linkToExample = ({ id, kind }: IAddressedExample) =>
+	({
+		to: "/patterns/$kind/$id",
+		params: { kind: PATTERN_KIND_PAGES[kind].slug, id },
+	}) as const;
+
 /** Each kind's page to link to, by its address and what it's called. */
 export const KIND_PAGE_LINKS = KINDS.map((kind) => ({
 	kind,
