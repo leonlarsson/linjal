@@ -48,7 +48,13 @@ import {
 	withLightTip,
 } from "./patternEngravingLook";
 import { FIGURE_SHAPES, type TFigure, type TFigureSetting } from "./patternFigureShapes";
-import { FIGURE_NAMES, figureCardsIn, newFigureCard, type TFigureCard } from "./patternFigures";
+import {
+	FIGURE_NAMES,
+	figureCardsToEdit,
+	newFigureCard,
+	type TFigureCard,
+	withFigureCards,
+} from "./patternFigures";
 import { glassLightsIn, newGlassLight, type TGlassLight } from "./patternGlassLayout";
 import { GLASS_SHAPE_OPTIONS, glassShapeOf } from "./patternGlassShapes";
 import {
@@ -130,7 +136,7 @@ import { PLANT_NAMES, plantLabelOf } from "./patternPlantsNamed";
 import {
 	newReadoutCard,
 	READOUT_NAMES,
-	readoutCardsIn,
+	readoutCardsToEdit,
 	type TReadoutCard,
 } from "./patternReadouts";
 import {
@@ -5600,13 +5606,9 @@ export const splitFiguresIn = (settings: TSettings, picture = USUAL_SIZE) => {
 
 /** The cards. Those the style lays out are taken over once one is changed or another is added. */
 const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList => {
-	const { figures } = settings;
-	const cards = figureCardsIn({
-		...settings,
-		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
-	});
+	const cards = figureCardsToEdit(settings, picture);
 	const withThem = (next: TFigureCard[]) => ({
-		figures: { ...figures, dealsCards: false, cards: next },
+		figures: withFigureCards(settings, next, picture),
 	});
 	return {
 		id: "figureCards",
@@ -5635,10 +5637,7 @@ const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlaced
 /** The cards. Those the style lays out are taken over once one is changed or another is added. */
 const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList => {
 	const { readouts } = settings;
-	const cards = readoutCardsIn({
-		...settings,
-		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
-	});
+	const cards = readoutCardsToEdit(settings, picture);
 	const withThem = (next: TReadoutCard[]) => ({
 		readouts: { ...readouts, dealsCards: false, cards: next },
 	});

@@ -6,7 +6,16 @@ import { clamp, lerp, mod, seededRandom, type TVec } from "#/lib/math";
 import { isInsidePolygons } from "./bezier";
 import { CHARACTER_WIDTH } from "./characters";
 import { makeGroup } from "./makers";
-import { bendOf, cardRectOf, fadedInks, frameOf, inksOf, placesOf, rounded } from "./patternCards";
+import {
+	bendOf,
+	cardRectOf,
+	fadedInks,
+	frameOf,
+	heldCards,
+	inksOf,
+	placesOf,
+	rounded,
+} from "./patternCards";
 import { FIGURE_SHAPES, figureTurnOf, type IFigureRoom, type TFigure } from "./patternFigureShapes";
 import type { IFact } from "./patternInstruments";
 import {
@@ -69,6 +78,43 @@ export const figureCardsIn = ({
 			colorShift: Math.floor(color * accents),
 		});
 	});
+};
+
+/**
+ * The cards as they're worked on one by one. Dealt ones come with the place and the word they're
+ * drawn with, so that taking them over changes nothing but what was meant.
+ */
+export const figureCardsToEdit = (
+	settings: Omit<TPatternOptions, "box">,
+	picture: { width: number; height: number },
+): TFigureCard[] => {
+	const { figures: own, seed } = settings;
+	if (!own.dealsCards) {
+		return own.cards;
+	}
+	const box = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
+	return heldCards(figureCardsIn({ ...settings, box }), picture, own.gap).map((card, i) => {
+		const { words } = FIGURE_SHAPES[card.figure];
+		return own.word === "auto" ? { ...card, word: words[mod(seed + i, words.length)] } : card;
+	});
+};
+
+/** What Figures goes by with cards of someone's own in place of the dealt ones. */
+export const withFigureCards = (
+	{ figures: own }: Pick<TPatternOptions, "figures">,
+	cards: TFigureCard[],
+	picture: { width: number; height: number },
+): TFigures => {
+	// A tall card that's dealt alone has its word in the middle, which one of several hasn't.
+	const isTallAlone =
+		own.dealsCards && own.wordPlace === "auto" && cards.length === 1 && own.word !== "none";
+	const aspect = (cards[0]?.width * picture.width) / (cards[0]?.height * picture.height);
+	return {
+		...own,
+		...(isTallAlone && aspect < 0.7 && { wordPlace: "centered" }),
+		dealsCards: false,
+		cards,
+	};
 };
 
 const FONTS: Record<TFigures["wordFont"], IBakedFont> = {

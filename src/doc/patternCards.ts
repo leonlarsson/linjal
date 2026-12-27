@@ -214,6 +214,29 @@ export const cardRectOf = (
 	return outer;
 };
 
+/**
+ * Cards that were dealt, as ones of someone's own that are drawn in the very same places: dealt
+ * ones stand a whole gap from the picture's edge, and others half of one.
+ */
+export const heldCards = <T extends { x: number; y: number; width: number; height: number }>(
+	cards: T[],
+	{ width, height }: { width: number; height: number },
+	gapShare: number,
+): T[] => {
+	const whole = { minX: 0, minY: 0, maxX: width, maxY: height };
+	const gap = gapShare * Math.min(width, height);
+	return cards.map((card) => {
+		const drawn = cardRectOf(whole, card, gap, true);
+		return {
+			...card,
+			x: rounded((drawn.x + drawn.width / 2) / width),
+			y: rounded((drawn.y + drawn.height / 2) / height),
+			width: rounded((drawn.width + gap) / width),
+			height: rounded((drawn.height + gap) / height),
+		};
+	});
+};
+
 export const frameOf = (
 	pen: TPen,
 	{ x, y, width, height }: IRect,

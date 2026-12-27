@@ -5,7 +5,16 @@ import { clamp, lerp, seededRandom } from "#/lib/math";
 
 import { CHARACTER_WIDTH } from "./characters";
 import { makeGroup } from "./makers";
-import { bendOf, cardRectOf, fadedInks, frameOf, inksOf, placesOf, rounded } from "./patternCards";
+import {
+	bendOf,
+	cardRectOf,
+	fadedInks,
+	frameOf,
+	heldCards,
+	inksOf,
+	placesOf,
+	rounded,
+} from "./patternCards";
 import { type IFact, INSTRUMENTS, type TInstrument } from "./patternInstruments";
 import {
 	backdropOf,
@@ -61,6 +70,21 @@ export const readoutCardsIn = ({
 			colorShift: Math.floor(color * accents),
 		});
 	});
+};
+
+/**
+ * The cards as they're worked on one by one: dealt ones come with the place they're drawn in, so
+ * that taking them over moves none of them.
+ */
+export const readoutCardsToEdit = (
+	settings: Omit<TPatternOptions, "box">,
+	picture: { width: number; height: number },
+): TReadoutCard[] => {
+	const { readouts: own } = settings;
+	const box = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
+	return own.dealsCards
+		? heldCards(readoutCardsIn({ ...settings, box }), picture, own.gap)
+		: own.cards;
 };
 
 export const readouts = (options: TPatternOptions): IPatternMade => {
