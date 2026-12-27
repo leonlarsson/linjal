@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { TPatternMotion } from "#/doc/patternMotion";
+import { addressOfExample } from "#/doc/patternPages";
 import { patternKindOf } from "#/doc/patterns";
-import { addressOfExample } from "#/editor/exampleLinks";
 import {
 	EXAMPLES_IN_ROW,
 	exampleInHand,

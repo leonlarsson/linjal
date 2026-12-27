@@ -20,6 +20,9 @@ const kept = (page: Page) =>
 			: (null as { kind: string; colors: string[] } | null);
 	});
 
+/** An example's own page, on its kind's. */
+const ONE_EXAMPLE = /\/patterns\/(?!examples)[^/]+\/[^/]+$/;
+
 const isAt = (page: Page, path: string) =>
 	expect(page).toHaveURL((url) => url.pathname === path && url.hash === "");
 
@@ -287,12 +290,12 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(examples).toHaveCount(4);
 	const first = await examples.allTextContents();
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(first);
 	// That example's page loaded again, and then back.
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.reload();
 	await page.goBack();
 	await expect(examples).toHaveText(first);
@@ -307,7 +310,7 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(examples).not.toHaveText(loaded);
 	const others = await examples.allTextContents();
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(others);
 	// The server sends them, so none is shown only to be swapped for another.
@@ -350,7 +353,7 @@ test("all the examples open where the few are, are found there, and Back finds t
 	await expect(region.locator("a[tabindex='-1']")).toHaveCount(found.length - 1);
 	const { y } = await page.evaluate(() => ({ y: window.scrollY }));
 	await page.keyboard.press("Enter");
-	await expect(page).toHaveURL(/\/patterns\/examples\/\w/);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(found);
 	await expect(tab("Lines")).toHaveAttribute("aria-selected", "true");
@@ -367,8 +370,8 @@ test("all the examples open where the few are, are found there, and Back finds t
 	// It has an address, sent whole and with what's looked for; one that means no example goes to it.
 	const html = await (await request.get("/patterns/examples?family=lines")).text();
 	expect(html).toContain("<title>Pattern examples");
-	expect(html).toContain('href="/patterns/examples/canyon"');
-	expect(html).not.toContain('href="/patterns/examples/volt"');
+	expect(html).toContain('href="/patterns/ridgelines/canyon"');
+	expect(html).not.toContain('href="/patterns/shards/volt"');
 	await page.goto("/patterns/examples/nope");
 	await isAt(page, "/patterns/examples");
 	await expect(examples).toHaveCount(total);

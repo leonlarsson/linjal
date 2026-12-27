@@ -1,7 +1,7 @@
 import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf, type TPatternKind } from "#/doc/patterns";
 import {
 	type IShownExample,
@@ -107,8 +107,7 @@ const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) => {
 	return example ? (
 		<Link
 			{...passedDown}
-			to="/patterns/examples/$id"
-			params={{ id: example.id }}
+			{...linkToExample(example)}
 			draggable={false}
 			onClick={(event) => {
 				if (isPlainClick(event)) {

@@ -8,7 +8,7 @@ import {
 	useState,
 } from "react";
 
-import { addressOfExample } from "#/editor/exampleLinks";
+import { addressOfExample } from "#/doc/patternPages";
 import { ALL_EXAMPLES, examplesFound, type ILookedFor } from "#/editor/exampleList";
 import type { IPatternExample } from "#/editor/patternExamples";
 import { keepOnHotReload } from "#/lib/hot";
