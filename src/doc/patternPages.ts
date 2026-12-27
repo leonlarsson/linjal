@@ -761,6 +761,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "three-on-blue" },
 			{ id: "orbit-table" },
 		],
+		preview: { id: "night-watch", focus: [0.71, 0.53], scale: 0.75 },
 		throws: thrownAsOf(24, [5, 7, 18, 15]),
 		related: ["nuIndustrial", "spectrogram", "ridgelines", "ascii"],
 	},
