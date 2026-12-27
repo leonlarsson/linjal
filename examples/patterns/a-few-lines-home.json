@@ -1,0 +1,49 @@
+{
+	"name": "A few lines home",
+	"note": "Next to nothing: a bundle of traces and the light on them.",
+	"v": 27,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 34,
+		"angle": 0,
+		"count": 4,
+		"variant": "calm",
+		"seed": 12,
+		"colors": [
+			"#dff1ec",
+			"#4fb3a5",
+			"#0f3d4c",
+			"#0f3d4c",
+			"#ff7a59"
+		],
+		"circuitBoard": {
+			"lightShare": 0.8,
+			"lightLength": 9
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 9,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 9,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

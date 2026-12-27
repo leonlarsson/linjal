@@ -1,0 +1,49 @@
+{
+	"name": "Midnight core",
+	"note": "One large chip, mirrored both ways, with every trace leading away from it.",
+	"v": 27,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 34,
+		"angle": 0,
+		"count": 1,
+		"variant": "processor",
+		"seed": 6,
+		"colors": [
+			"#0a0f24",
+			"#2f5bd8",
+			"#8fd3ff",
+			"#05070f",
+			"#ffffff"
+		],
+		"circuitBoard": {
+			"mirror": "four",
+			"chipDetail": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

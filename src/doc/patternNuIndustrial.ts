@@ -311,7 +311,7 @@ const plainOf = (made: () => string) => {
 	return "07";
 };
 
-const codeOf = (random: () => number) => plainOf(() => anyCodeOf(random));
+export const codeOf = (random: () => number) => plainOf(() => anyCodeOf(random));
 
 const anyCodeOf = (random: () => number) => {
 	const letter = pick(random, LETTERS.split(""));

@@ -1,0 +1,49 @@
+{
+	"name": "Night bus",
+	"note": "Traces come in from the left, side by side.",
+	"v": 27,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 32,
+		"angle": 0,
+		"count": 4,
+		"variant": "bus",
+		"seed": 6,
+		"colors": [
+			"#1d0b36",
+			"#6b35c9",
+			"#f0b429",
+			"#0c0417",
+			"#ff7ad9"
+		],
+		"circuitBoard": {
+			"lightShare": 0.6,
+			"lightLength": 8
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 8,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
