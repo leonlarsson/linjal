@@ -71,7 +71,7 @@ export const cardColorsOf = (colors) => {
  * - `word`: the page's name, or nothing for the app's own card, which has the app's name large.
  * - `line`: what one does there, in one or two short lines (`<br>`).
  * - `art`: a picture that fills the card (its left side empty), or `picture`: one that's put at the
- *   right, `style` saying where.
+ *   right, `style` saying where; it's cut where the words' side begins unless it `runsUnderWords`.
  */
 export const previewCard = ({
 	app,
@@ -81,6 +81,7 @@ export const previewCard = ({
 	art,
 	picture,
 	style = "",
+	runsUnderWords = false,
 	ground = CARD_COLORS.ground,
 	ink = CARD_COLORS.ink,
 }) => `<!doctype html>
@@ -90,7 +91,7 @@ export const previewCard = ({
 	body { position: relative; width: ${CARD_SIZE.width}px; height: ${CARD_SIZE.height}px; overflow: hidden; background: ${ground}; color: ${ink}; font-family: Inter; letter-spacing: -0.02em; }
 	img { position: absolute; max-width: none; }
 	.art { left: 0; top: 0; width: 100%; }
-	.beside { position: absolute; inset: 0 0 0 ${ART_LEFT}px; overflow: hidden; }
+	.beside { position: absolute; inset: 0 0 0 ${ART_LEFT}px; ${runsUnderWords ? "" : "overflow: hidden; "}}
 	.app { position: absolute; left: ${INSET}px; top: 48px; display: flex; align-items: center; gap: 12px; font-size: 34px; font-weight: 600; }
 	.app svg { width: ${word ? 46 : 78}px; height: ${word ? 46 : 78}px; }
 	.app span { margin-left: -3px; font-weight: 400; }
