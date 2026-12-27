@@ -232,10 +232,12 @@ describe("the six", () => {
 	it("begin with a small step when no seed changes the pattern", async () => {
 		const settings = { ...DEFAULT_PATTERN, kind: "hexagons" as const };
 		const seedless = (one: TSettings) => lookAt({ ...one, seed: 1 });
-		const [first] = await pickVariations(settings, { seed: 1 }, seedless);
-		expect(first).not.toBeNull();
-		expect(first?.change).not.toBe("Shuffled");
-		expect(first?.settings.kind).toBe("hexagons");
+		for (let seed = 1; seed <= 12; seed++) {
+			const [first] = await pickVariations(settings, { seed }, seedless);
+			expect(first).not.toBeNull();
+			expect(first?.change).not.toBe("Shuffled");
+			expect(first?.settings.kind, `seed ${seed}`).toBe("hexagons");
+		}
 	});
 
 	it("are all steps away for going somewhere, never the same settings only thrown again", () => {
