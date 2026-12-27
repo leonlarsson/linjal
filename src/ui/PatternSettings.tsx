@@ -40,6 +40,7 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patternCityThings";
+import { CORAL_PIECE_NAMES } from "#/doc/patternCoral";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patternFigures";
@@ -57,6 +58,7 @@ import {
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
+import { MAP_PIECE_NAMES } from "#/doc/patternMap";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -89,6 +91,7 @@ import {
 	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
 	CONNECTION_SETTINGS,
+	CORAL_PIECE_SETTINGS,
 	cityListOf,
 	companionListOf,
 	companionNameOf,
@@ -116,6 +119,7 @@ import {
 	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
+	MAP_PIECE_SETTINGS,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -255,6 +259,7 @@ import { AsciiSceneSample } from "./AsciiSceneSample";
 import { BottomBar } from "./BottomBar";
 import { CircuitPartSample } from "./CircuitPartSample";
 import { ColorShares } from "./ColorShares";
+import { CoralPieceSample } from "./CoralPieceSample";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
 import { FigureCardSample } from "./FigureCardSample";
@@ -296,6 +301,7 @@ import {
 	VectorField,
 } from "./kit";
 import { LightRowSample } from "./LightRowSample";
+import { MapPieceSample } from "./MapPieceSample";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
@@ -374,6 +380,8 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				glassLights: DEFAULT_PATTERN.glassLights,
 				ascii: DEFAULT_PATTERN.ascii,
+				coral: DEFAULT_PATTERN.coral,
+				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,
 				figures: {
@@ -2698,6 +2706,42 @@ const CircuitParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The pieces put on a Coral, and the settings of the one picked. */
+const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { coral, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={coral.pieces}
+			path="coral.pieces"
+			itemSettings={CORAL_PIECE_SETTINGS}
+			hint="Puts another coral where you want it, or a stone they grow round."
+			nameOf={({ kind }) => CORAL_PIECE_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <CoralPieceSample kind={kind} colors={colors} />}
+			onItemsChange={(pieces) => rest.onChange({ coral: { ...coral, pieces } })}
+		/>
+	);
+};
+
+/** What's put on a Map, and the settings of the one picked. */
+const MapPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { map, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={map.pieces}
+			path="map.pieces"
+			itemSettings={MAP_PIECE_SETTINGS}
+			hint="Puts a hill, a town, a compass or an X where you want it."
+			nameOf={({ kind }) => MAP_PIECE_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <MapPieceSample kind={kind} colors={colors} />}
+			onItemsChange={(pieces) => rest.onChange({ map: { ...map, pieces } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -3019,6 +3063,8 @@ const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	coralPieces: CoralPieces,
+	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
 };
@@ -4620,6 +4666,32 @@ export const PatternSettings = ({
 			{placedListIn("circuitParts", !isAll)}
 		</Group>
 	);
+	const placedCoral = listOf("coralPieces");
+	const coralPiecesGroup = placedCoral && (
+		<Group
+			title={placedCoral.names}
+			foldId={isAll ? "coral-pieces-list" : "coral-pieces-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedCoral.items.length} in the picture`}
+			keywords="coral stone circle ring heart star place add move"
+		>
+			{placedListIn("coralPieces", !isAll)}
+		</Group>
+	);
+	const placedMap = listOf("mapPieces");
+	const mapPiecesGroup = placedMap && (
+		<Group
+			title={placedMap.names}
+			foldId={isAll ? "map-pieces-list" : "map-pieces-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedMap.items.length} in the picture`}
+			keywords="hill volcano crater town airfield flag cross x target zone compass place add move"
+		>
+			{placedListIn("mapPieces", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -4970,6 +5042,10 @@ export const PatternSettings = ({
 						{!isAll && readoutCardsGroup}
 
 						{!isAll && figureCardsGroup}
+
+						{!isAll && coralPiecesGroup}
+
+						{!isAll && mapPiecesGroup}
 
 						{!isAll && circuitPartsGroup}
 
@@ -5335,6 +5411,10 @@ export const PatternSettings = ({
 					{isAll && readoutCardsGroup}
 
 					{isAll && figureCardsGroup}
+
+					{isAll && coralPiecesGroup}
+
+					{isAll && mapPiecesGroup}
 
 					{isAll && circuitPartsGroup}
 

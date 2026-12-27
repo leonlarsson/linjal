@@ -33,6 +33,7 @@ import {
 	type TCityVehicles,
 } from "./patternCityThings";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
+import { CORAL_PIECE_NAMES, canRepeat, newCoralPiece, styleOfCoral } from "./patternCoral";
 import {
 	FORM_ADDS,
 	formNameOf,
@@ -101,6 +102,7 @@ import {
 	type TLightRow,
 	turnedInPicture,
 } from "./patternLightLook";
+import { MAP_PIECE_NAMES, mapHas, newMapPiece } from "./patternMap";
 import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
@@ -181,14 +183,17 @@ import { marksDealt, stripesFor, type TWeaveStripe } from "./patternWeaveStripes
 import {
 	BotanicalShadowSchema,
 	CIRCUIT_PARTS,
+	CORAL_PIECES,
 	FIGURE_WORDS,
 	GuillocheShineSchema,
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	MAP_PIECES,
 	MOST_ASCII_SCENES,
 	MOST_CIRCUIT_PARTS,
 	MOST_CITY_PLACES,
 	MOST_COMPANIONS,
+	MOST_CORAL_PIECES,
 	MOST_ENGRAVING_FORMS,
 	MOST_FIGURE_CARDS,
 	MOST_GLASS_PIECES,
@@ -196,6 +201,7 @@ import {
 	MOST_LANDFORMS,
 	MOST_LIGHT_ROWS,
 	MOST_LINE_WAVES,
+	MOST_MAP_PIECES,
 	MOST_ORBS,
 	MOST_PIXEL_THINGS,
 	MOST_PLANTS,
@@ -239,6 +245,8 @@ import {
 	ScanlinesStrokeSchema,
 	SpectrogramSweepSchema,
 	type TCircuitPart,
+	type TCoralPiece,
+	type TMapPiece,
 	type TPattern,
 	type TTuringPlace,
 	TURING_PLACES,
@@ -3926,6 +3934,76 @@ export const CIRCUIT_PART_SETTINGS: TOwnSetting<TCircuitPart>[] = [
 	}),
 ];
 
+/** The settings of each thing put on a Map (`map.pieces`). */
+export const MAP_PIECE_SETTINGS: TOwnSetting<TMapPiece>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it is.",
+		options: MAP_PIECES.map((value) => ({ value, label: MAP_PIECE_NAMES[value] })),
+		thrown: [],
+	},
+	percent("size", "Size", "How wide it is, next to the picture's shorter side.", {
+		min: 1,
+		max: 300,
+	}),
+	percent("height", "Height", "How high it rises. Below 0 it's a hollow.", {
+		min: -100,
+		max: 200,
+		whyOff: ({ kind }) =>
+			kind === "hill" || kind === "volcano" || kind === "crater" ? null : "It lies on the land.",
+	}),
+	percent("x", "Across", "How far across the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+];
+
+/** The settings of each part put on a Coral (`coral.pieces`). */
+export const CORAL_PIECE_SETTINGS: TOwnSetting<TCoralPiece>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What it is.",
+		options: CORAL_PIECES.map((value) => ({ value, label: CORAL_PIECE_NAMES[value] })),
+		thrown: [],
+	},
+	percent("size", "Size", "How wide it starts, next to the picture's shorter side.", {
+		min: 1,
+		max: 300,
+	}),
+	{
+		type: "number",
+		path: "turn",
+		name: "Angle",
+		hint: "How far it's turned.",
+		min: -180,
+		max: 180,
+		step: 1,
+		suffix: "°",
+		whyOff: ({ kind }) =>
+			kind === "circle" || kind === "ring" || kind === "stone" ? "It's round." : null,
+	},
+	percent("x", "Across", "How far across the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+];
+
 /** The settings of each place of Turing (`turing.places`). */
 export const TURING_PLACE_SETTINGS: TOwnSetting<TTuringPlace>[] = [
 	{
@@ -5151,6 +5229,8 @@ export interface IPlacedList extends IItemList {
 		| "asciiScenes"
 		| "turingPlaces"
 		| "circuitParts"
+		| "coralPieces"
+		| "mapPieces"
 		| "figureCards"
 		| "readoutCards";
 	items: IPlacedItem[];
@@ -5825,6 +5905,70 @@ const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
 				parts.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
 			),
 		without: (id) => withThem(parts.filter((one) => one.id !== id)),
+	};
+};
+
+/** Parts put on a Coral. */
+const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
+	const { pieces } = coral;
+	const withThem = (next: TCoralPiece[]) => ({ coral: { ...coral, pieces: next } });
+	return {
+		id: "coralPieces",
+		name: "Piece",
+		names: "Pieces",
+		items: pieces.map(({ id, x, y, kind }) => ({
+			id,
+			x,
+			y,
+			name: CORAL_PIECE_NAMES[kind],
+			addedAs: kind,
+		})),
+		most: MOST_CORAL_PIECES,
+		adds: CORAL_PIECES.map((value) => ({ value, label: CORAL_PIECE_NAMES[value] })),
+		withAdded: (at, what, pickedId) => {
+			const id = freeIdIn(pieces, "c");
+			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
+			const added = like ? { ...like, id } : newCoralPiece(id, what as TCoralPiece["kind"]);
+			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			return { patch: withThem([...pieces, placed]), id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				pieces.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
+	};
+};
+
+/** Parts put on a Map. */
+const placedMapOf = ({ map }: TSettings): IPlacedList => {
+	const { pieces } = map;
+	const withThem = (next: TMapPiece[]) => ({ map: { ...map, pieces: next } });
+	return {
+		id: "mapPieces",
+		name: "Place",
+		names: "Places",
+		items: pieces.map(({ id, x, y, kind }) => ({
+			id,
+			x,
+			y,
+			name: MAP_PIECE_NAMES[kind],
+			addedAs: kind,
+		})),
+		most: MOST_MAP_PIECES,
+		adds: MAP_PIECES.map((value) => ({ value, label: MAP_PIECE_NAMES[value] })),
+		withAdded: (at, what, pickedId) => {
+			const id = freeIdIn(pieces, "m");
+			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
+			const added = like ? { ...like, id } : newMapPiece(id, what as TMapPiece["kind"]);
+			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			return { patch: withThem([...pieces, placed]), id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				pieces.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
 	};
 };
 
@@ -6827,6 +6971,10 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedTuringOf(settings)];
 		case "circuitBoard":
 			return [placedCircuitOf(settings)];
+		case "coral":
+			return [placedCoralOf(settings)];
+		case "map":
+			return [placedMapOf(settings)];
 		case "figures":
 			return [placedFigureCardsOf(settings, picture)];
 		case "readouts":
@@ -7782,6 +7930,16 @@ const ITEM_LISTS: Record<
 		item: "Part",
 		itemOf: (item) => CIRCUIT_PART_NAMES[(item as TCircuitPart).kind],
 		settings: CIRCUIT_PART_SETTINGS,
+	},
+	"map.pieces": {
+		item: "Place",
+		itemOf: (item) => MAP_PIECE_NAMES[(item as TMapPiece).kind],
+		settings: MAP_PIECE_SETTINGS,
+	},
+	"coral.pieces": {
+		item: "Piece",
+		itemOf: (item) => CORAL_PIECE_NAMES[(item as TCoralPiece).kind],
+		settings: CORAL_PIECE_SETTINGS,
 	},
 	"figures.cards": {
 		item: "Card",
@@ -8822,6 +8980,469 @@ const CIRCUIT_GROUPS: IOwnGroup[] = [
 				],
 				thrown: ["none"],
 			},
+		],
+	},
+];
+
+const whyNoMapWords = ({ variant, map }: TSettings) =>
+	!map.hasFrame && (map.names === 0 || (map.names <= 1 && mapHas(variant, "names") === 0))
+		? "Turn Names up first."
+		: null;
+
+/** A Map's parts go from none, by what its type has, to all it can hold. */
+const mapPart = (part: string, name: string, hint: string, thrown: [number, number] = [70, 130]) =>
+	percent(`map.${part}`, name, `${hint} 100% is what this type has.`, { max: 200, thrown });
+
+const MAP_GROUPS: IOwnGroup[] = [
+	{
+		id: "map-land",
+		title: "Land",
+		keywords:
+			"terrain mountains hills islands coast canyon volcano rain erosion rivers sea water level flood tide steps shelves twist 3d relief",
+		settings: [
+			{
+				type: "choice",
+				path: "map.land",
+				name: "Land",
+				hint: "What sort of country it is.",
+				options: [
+					{ value: "auto", label: "The type's own" },
+					{ value: "hills", label: "Hills" },
+					{ value: "mountains", label: "Mountains" },
+					{ value: "plains", label: "Plains" },
+					{ value: "canyon", label: "Canyons" },
+					{ value: "coast", label: "Coast" },
+					{ value: "islands", label: "Islands" },
+					{ value: "island", label: "One island" },
+					{ value: "volcano", label: "Volcano" },
+					{ value: "craters", label: "Craters" },
+				],
+				thrown: ["auto"],
+			},
+			percent("map.rain", "Rain", "How deep rain has cut its valleys.", { thrown: [40, 80] }),
+			percent("map.roughness", "Roughness", "How broken the ground is.", { thrown: [35, 65] }),
+			percent(
+				"map.seaLevel",
+				"Water level",
+				"How high the water stands. Below 0 it draws back from its shores.",
+				{ min: -40, thrown: [0, 0] },
+			),
+			percent("map.terraces", "Shelves", "Cuts the land into steps.", { thrown: [0, 0] }),
+			percent("map.swirl", "Swirl", "Stirs the land round its middle, one way or the other.", {
+				min: -100,
+				thrown: [0, 0],
+			}),
+			percent("map.lift", "Lift", "Raises the hills off the paper, so it's seen from one side.", {
+				thrown: [0, 0],
+			}),
+			{
+				type: "choice",
+				path: "map.mirror",
+				name: "Mirror",
+				hint: "Folds the land over, so what's on one side is on the other too.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "sides", label: "Side to side" },
+					{ value: "ends", label: "Top to bottom" },
+					{ value: "four", label: "Both ways" },
+				],
+				thrown: ["none"],
+			},
+		],
+	},
+	{
+		id: "map-parts",
+		title: "On the map",
+		keywords:
+			"shadow hillshade tint height forest trees streams lakes roads trains villages cities signs symbols routes overlay airspace names labels grid lines layers",
+		settings: [
+			mapPart(
+				"overprint",
+				"Overlay",
+				"What the trade prints on top: trails, airspace, runs, routes.",
+			),
+			mapPart("symbols", "Signs", "The small signs strewn over it."),
+			mapPart("shading", "Shading", "How strong the sun's shadows are."),
+			mapPart("heightColors", "Height colors", "How far the land is colored by its height."),
+			mapPart("woods", "Woods", "How much of it is wood."),
+			mapPart("rivers", "Rivers", "How many streams are drawn."),
+			mapPart("towns", "Towns", "How many towns there are."),
+			mapPart("roads", "Roads", "How many of the roads are drawn."),
+			mapPart("railways", "Railways", "How many railways there are.", [100, 100]),
+			mapPart("grid", "Grid", "How strong the grid is."),
+			percent("map.gridSpacing", "Grid spacing", "How far apart its lines are.", {
+				min: 25,
+				max: 400,
+				thrown: [100, 100],
+				ownerPath: "map.grid",
+				label: "Spacing",
+				whyOff: ({ variant, map }) =>
+					map.grid === 0 || (map.grid <= 1 && mapHas(variant, "grid") === 0)
+						? "Turn Grid up first."
+						: null,
+			}),
+		],
+	},
+	{
+		id: "map-lettering",
+		title: "Lettering",
+		keywords:
+			"text font type names labels words serif italic typewriter size title frame border scale",
+		settings: [
+			mapPart("names", "Names", "How many of its words are written.", [100, 100]),
+			percent("map.letterSize", "Letter size", "How large its words are.", {
+				min: 40,
+				max: 400,
+				thrown: [90, 120],
+				whyOff: whyNoMapWords,
+			}),
+			{
+				type: "choice",
+				path: "map.lettering",
+				name: "Letters",
+				hint: "What its words are set in.",
+				options: [
+					{ value: "auto", label: "The type's own" },
+					{ value: "plain", label: "Plain" },
+					{ value: "serif", label: "Serif" },
+					{ value: "italic", label: "Italic" },
+					{ value: "typewriter", label: "Typewriter" },
+				],
+				thrown: ["auto"],
+				whyOff: whyNoMapWords,
+			},
+			{
+				type: "switch",
+				path: "map.hasFrame",
+				name: "Map frame",
+				hint: "A border with degrees along it, a title and a scale.",
+				thrown: 0,
+			},
+		],
+	},
+	{
+		id: "map-life",
+		title: "Life",
+		keywords: "move motion travel planes ships trains clouds climb rise weather flow",
+		settings: [
+			mapPart("travelers", "Travelers", "How many planes, ships and trains are on their way."),
+			percent("map.clouds", "Clouds", "How much of it lies under clouds.", { thrown: [0, 0] }),
+			{
+				type: "number",
+				path: "map.climb",
+				name: "Climb",
+				hint: "How many steps its heights climb each time it flows round. 0 holds them still.",
+				min: 0,
+				max: 4,
+				step: 1,
+				suffix: "",
+				thrown: [0, 0],
+				isForMotion: true,
+			},
+		],
+	},
+	{
+		id: "map-paper",
+		title: "Paper",
+		keywords: "old used worn fold crease print misregister offset riso",
+		settings: [
+			percent("map.folds", "Folds", "How often it's been folded up and put in a pocket.", {
+				thrown: [0, 0],
+			}),
+			percent("map.misprint", "Misprint", "How far its inks were printed out of place.", {
+				thrown: [0, 0],
+			}),
+		],
+	},
+];
+
+/** Why a Coral has no other start: its style is one. */
+const whyNoCoralStart = ({ variant }: TSettings) => {
+	const { start, layout } = styleOfCoral(variant);
+	return start === "frame"
+		? "This style starts from the picture's sides."
+		: layout === "rows" || layout === "floor"
+			? "This style starts from bars."
+			: null;
+};
+
+const whyNoCoralBias = ({ variant, coral }: TSettings) =>
+	coral.growsAt === "everywhere" || (coral.growsAt === "auto" && !styleOfCoral(variant).grows)
+		? "It grows everywhere: pick a place under Grows at."
+		: null;
+
+const whyNoCoralSymmetry = ({ variant, coral }: TSettings) => {
+	const style = styleOfCoral(variant);
+	return style.layout !== "middle"
+		? "It's for a coral by itself."
+		: coral.pieces.length > 0
+			? "Not with something put in by hand."
+			: canRepeat(
+						whyNoCoralStart({ variant, coral } as TSettings) || coral.startsFrom === "auto"
+							? style.start
+							: coral.startsFrom,
+					)
+				? null
+				: "It's for a circle, a ring or a star.";
+};
+
+const areCoralBeads = ({ variant, coral }: TSettings) =>
+	coral.drawnAs === "dots" || (coral.drawnAs === "filled" && !!styleOfCoral(variant).isBeads);
+
+const whyNoCoralColoring = (settings: TSettings) => {
+	const { variant, coral, colors } = settings;
+	return colors.length < 3
+		? "It needs a third color."
+		: (coral.layerCount || styleOfCoral(variant).layers || 1) > 1
+			? "Each age has a color of its own."
+			: areCoralBeads(settings)
+				? "Beads have a color for each coral."
+				: null;
+};
+
+const whyNoCoralBristles = ({ variant, coral }: TSettings) =>
+	coral.bristleLength === 0 && !styleOfCoral(variant).bristles ? "Turn Bristles up first." : null;
+
+const whyNoCoralShadow = (settings: TSettings) =>
+	settings.coral.drawnAs === "lines" || areCoralBeads(settings)
+		? "Only what's filled casts a shadow."
+		: null;
+
+const CORAL_GROUPS: IOwnGroup[] = [
+	{
+		id: "coral-growth",
+		title: "Growth",
+		keywords:
+			"age young old time grown larger smaller full empty start circle star heart word frame inset margin",
+		settings: [
+			percent(
+				"coral.grown",
+				"Grown",
+				"How far through its life it is, from its first outline to as far as it goes.",
+				{ thrown: [100, 100] },
+			),
+			percent("coral.reach", "Fills", "How much of the picture it takes up in the end.", {
+				min: 2,
+				max: 150,
+				thrown: [35, 75],
+			}),
+			{
+				type: "choice",
+				path: "coral.startsFrom",
+				name: "Starts from",
+				hint: "What it is before it grows.",
+				options: [
+					{ value: "auto", label: "The style's own" },
+					{ value: "circle", label: "Circle" },
+					{ value: "ring", label: "Ring" },
+					{ value: "square", label: "Square" },
+					{ value: "triangle", label: "Triangle" },
+					{ value: "star", label: "Star" },
+					{ value: "heart", label: "Heart" },
+					{ value: "bar", label: "Bar" },
+				],
+				thrown: ["auto"],
+				whyOff: whyNoCoralStart,
+			},
+			percent("coral.startSize", "Start size", "How large it is before it grows.", {
+				min: 5,
+				max: 400,
+				thrown: [70, 130],
+			}),
+			percent(
+				"coral.inset",
+				"Keeps inside",
+				"How far it keeps from the picture's sides. Below 0 it grows past them.",
+				{ min: -50, max: 45, thrown: [5, 5] },
+			),
+		],
+	},
+	{
+		id: "coral-folds",
+		title: "Folds",
+		keywords:
+			"tips outside patches square boxy angular twist swirl curl spiral stiff smooth current carried symmetry snowflake",
+		settings: [
+			{
+				type: "choice",
+				path: "coral.growsAt",
+				name: "Grows at",
+				hint: "Where new folds come.",
+				options: [
+					{ value: "auto", label: "The style's own" },
+					{ value: "everywhere", label: "Everywhere" },
+					{ value: "tips", label: "Tips" },
+					{ value: "outside", label: "Outer edge" },
+					{ value: "patches", label: "Patches" },
+					{ value: "along", label: "One way" },
+				],
+				thrown: ["auto"],
+			},
+			percent("coral.growthBias", "Only there", "How much less it grows anywhere else.", {
+				thrown: [80, 80],
+				whyOff: whyNoCoralBias,
+			}),
+			percent(
+				"coral.crowding",
+				"Crowding",
+				"How tightly it folds, from open branches to a tangle.",
+				{
+					thrown: [15, 95],
+				},
+			),
+			percent("coral.stiffness", "Stiffness", "How evenly its outline runs.", { thrown: [20, 60] }),
+			percent("coral.boxiness", "Square", "How square its folds are, from round to a maze.", {
+				thrown: [0, 0],
+			}),
+			percent("coral.twist", "Twist", "Curls every fold, one way or the other.", {
+				min: -100,
+				thrown: [0, 0],
+			}),
+			percent("coral.current", "Current", "How far the water carries it as it grows.", {
+				thrown: [0, 0],
+			}),
+			percent("coral.currentSize", "Current width", "How wide the currents are.", {
+				min: 5,
+				max: 400,
+				thrown: [100, 100],
+				whyOff: ({ coral }) => (coral.current === 0 ? "Turn Current up first." : null),
+			}),
+			{
+				type: "number",
+				path: "coral.symmetry",
+				name: "Repeats round",
+				hint: "How many times it's the same on its way round. 1 is not at all.",
+				min: 1,
+				max: 16,
+				step: 1,
+				suffix: "×",
+				whyOff: whyNoCoralSymmetry,
+				thrown: [1, 1],
+			},
+		],
+	},
+	{
+		id: "coral-look",
+		title: "Look",
+		keywords:
+			"filled lines beads dots fat thin wide color gradient radial layers ages old hair spines bristles polyps shadow relief depth",
+		settings: [
+			{
+				type: "choice",
+				path: "coral.drawnAs",
+				name: "Drawn as",
+				hint: "How its folds are drawn.",
+				options: [
+					{ value: "filled", label: "Filled" },
+					{ value: "lines", label: "Lines" },
+					{ value: "dots", label: "Beads" },
+				],
+				thrown: ["filled"],
+			},
+			percent("coral.fatness", "Fatness", "How wide folds are next to the gaps between them.", {
+				min: -100,
+				thrown: [-20, 20],
+				whyOff: ({ coral }) => (coral.drawnAs === "lines" ? "Lines go by Line width." : null),
+			}),
+			{
+				type: "choice",
+				path: "coral.coloring",
+				name: "Colors go",
+				hint: "How it takes its colors.",
+				options: [
+					{ value: "auto", label: "The style's own" },
+					{ value: "across", label: "Across" },
+					{ value: "outward", label: "Outward" },
+					{ value: "each", label: "One each" },
+					{ value: "one", label: "One color" },
+				],
+				thrown: ["auto"],
+				whyOff: whyNoCoralColoring,
+			},
+			{
+				type: "number",
+				path: "coral.layerCount",
+				name: "Ages",
+				hint: "How many ages of it lie on each other. 0 is the style's own.",
+				min: 0,
+				max: 9,
+				step: 1,
+				suffix: "",
+
+				thrown: [0, 0],
+			},
+			percent(
+				"coral.layerGap",
+				"Between ages",
+				"How much younger each one is than the one under it.",
+				{
+					min: 2,
+					max: 60,
+					thrown: [10, 18],
+					whyOff: ({ variant, coral }) =>
+						(coral.layerCount || styleOfCoral(variant).layers || 1) > 1
+							? null
+							: "It has one age: turn Ages up.",
+				},
+			),
+			percent("coral.bristleLength", "Bristles", "How long the hairs along its outline are.", {
+				max: 300,
+				thrown: [0, 0],
+			}),
+			{
+				type: "number",
+				path: "coral.bristleSpacing",
+				name: "Bristles apart",
+				hint: "How many places along its outline from one to the next.",
+				min: 1,
+				max: 12,
+				step: 1,
+				suffix: "",
+				whyOff: whyNoCoralBristles,
+				thrown: [2, 2],
+			},
+			percent("coral.bristleWidth", "Bristle width", "How thick each one is.", {
+				min: 2,
+				thrown: [10, 16],
+				whyOff: whyNoCoralBristles,
+			}),
+			percent("coral.relief", "Height", "How high it stands over the ground, by its shadow.", {
+				thrown: [0, 0],
+				whyOff: whyNoCoralShadow,
+			}),
+			{
+				type: "choice",
+				path: "coral.mirror",
+				name: "Mirror",
+				hint: "Folds the picture over, so what's on one side is on the other too.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "sides", label: "Side to side" },
+					{ value: "ends", label: "Top to bottom" },
+					{ value: "four", label: "Both ways" },
+				],
+				thrown: ["none"],
+			},
+		],
+	},
+	{
+		id: "coral-water",
+		title: "Water",
+		keywords: "wave ripple sway breathe move motion swell pulse",
+		settings: [
+			percent("coral.ripple", "Ripples", "How far folds swell as waves go through them.", {
+				thrown: [25, 50],
+			}),
+			percent("coral.rippleLength", "Ripple length", "How far it is from one wave to the next.", {
+				min: 5,
+				max: 400,
+				thrown: [50, 100],
+				whyOff: ({ coral }) => (coral.ripple === 0 ? "Turn Ripples up first." : null),
+			}),
+			percent("coral.sway", "Sway", "How far the water moves it about.", {
+				max: 300,
+				thrown: [20, 60],
+			}),
 		],
 	},
 ];
@@ -10056,6 +10677,8 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	ascii: ASCII_GROUPS,
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
+	coral: CORAL_GROUPS,
+	map: MAP_GROUPS,
 	circuitBoard: CIRCUIT_GROUPS,
 	turing: TURING_GROUPS,
 };
@@ -10108,6 +10731,8 @@ export const OWN_KEYS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"coral",
+	"map",
 	"circuitBoard",
 	"turing",
 ] as const;

@@ -331,6 +331,8 @@ export const DotsSchema = z.object({
 	/** The character each dot is, `size` its cell's height; one there's no outline of is an empty box. */
 	character: z.string().max(2).optional(),
 	isBold: z.boolean().optional(),
+	/** The face a character is set in, where it isn't the typewriter's: letters, digits and a few signs. */
+	face: z.enum(["plain", "serif", "italic"]).optional(),
 	/** The dots' colour; null uses the stroke's. */
 	color: ColorSchema.nullable().default(null),
 });
@@ -1079,6 +1081,8 @@ export const PATTERN_KIND_IDS = [
 	"figures",
 	"turing",
 	"circuitBoard",
+	"coral",
+	"map",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
@@ -2938,6 +2942,221 @@ export const GlassLightSchema = z.object({
 });
 
 /** What Turing grows. */
+export const CORAL_STYLES = [
+	"coral",
+	"brain",
+	"colony",
+	"snowflake",
+	"polyps",
+	"ages",
+	"ring",
+	"heart",
+	"reef",
+	"ripples",
+	"frame",
+	"beads",
+	"small",
+] as const;
+export type TCoralStyle = (typeof CORAL_STYLES)[number];
+
+export const CORAL_STARTS = [
+	"auto",
+	"circle",
+	"ring",
+	"square",
+	"triangle",
+	"star",
+	"heart",
+	"bar",
+] as const;
+export const CORAL_GROWS = ["auto", "everywhere", "tips", "outside", "patches", "along"] as const;
+export const CORAL_DRAWN = ["filled", "lines", "dots"] as const;
+export const CORAL_COLORINGS = ["auto", "across", "outward", "each", "one"] as const;
+export const CORAL_PIECES = [
+	"circle",
+	"ring",
+	"square",
+	"triangle",
+	"star",
+	"heart",
+	"bar",
+	"stone",
+] as const;
+export const MOST_CORAL_PIECES = 16;
+
+/** A coral put on the picture, or a stone that corals grow round. */
+export const CoralPieceSchema = z.object({
+	id: z.string(),
+	kind: z.enum(CORAL_PIECES).default("circle").catch("circle"),
+	/** Where its middle is, as shares of the picture. */
+	x: z.number().min(-1).max(2).default(0.5),
+	y: z.number().min(-1).max(2).default(0.5),
+	/** How wide it is as it starts, as a share of the picture's shorter side. */
+	size: z.number().min(0.01).max(3).default(0.16),
+	turn: z.number().min(-360).max(360).default(0),
+});
+
+/** The settings of Coral. */
+export const CoralSchema = z.object({
+	/** How far through its life it is. */
+	grown: z.number().min(0).max(1).default(1),
+	/** How much there will be of it in the end, next to what there's room for. */
+	reach: z.number().min(0.02).max(1.5).default(0.55),
+	startsFrom: z.enum(CORAL_STARTS).default("auto").catch("auto"),
+	startSize: z.number().min(0.05).max(4).default(1),
+	growsAt: z.enum(CORAL_GROWS).default("auto").catch("auto"),
+	/** How close together its folds are let, from open branches to a tangle. */
+	crowding: z.number().min(0).max(1).default(0.5),
+	/** How much more it grows there than anywhere else. */
+	growthBias: z.number().min(0).max(1).default(0.8),
+	stiffness: z.number().min(0).max(1).default(0.4),
+	/** How square its folds are, how far they swirl, and what carries it along. */
+	boxiness: z.number().min(0).max(1).default(0),
+	twist: z.number().min(-1).max(1).default(0),
+	current: z.number().min(0).max(1).default(0),
+	currentSize: z.number().min(0.05).max(4).default(1),
+	/** How many times it repeats itself round its middle; at 1 it doesn't. */
+	symmetry: z.number().int().min(1).max(16).default(1),
+	/** How far it keeps from the picture's sides, as a share of the shorter one; below 0 it goes past them. */
+	inset: z.number().min(-0.5).max(0.45).default(0.05),
+	drawnAs: z.enum(CORAL_DRAWN).default("filled").catch("filled"),
+	coloring: z.enum(CORAL_COLORINGS).default("auto").catch("auto"),
+	/** How fat its folds are, from thin threads to nearly touching. */
+	fatness: z.number().min(-1).max(1).default(0),
+	/** How many ages of it lie on each other; 0 leaves it to the style. */
+	layerCount: z.number().int().min(0).max(9).default(0),
+	layerGap: z.number().min(0.02).max(0.6).default(0.14),
+	/** Hairs along its outline: how long, next to a fold's width, and how close. */
+	bristleLength: z.number().min(0).max(3).default(0),
+	bristleSpacing: z.number().min(1).max(12).default(2),
+	bristleWidth: z.number().min(0.02).max(1).default(0.12),
+	relief: z.number().min(0).max(1).default(0),
+	/** Waves that go through it, and a slow sway. */
+	ripple: z.number().min(0).max(1).default(0.35),
+	rippleLength: z.number().min(0.05).max(4).default(0.7),
+	sway: z.number().min(0).max(3).default(0.35),
+	mirror: z.enum(["none", "sides", "ends", "four"]).default("none").catch("none"),
+	/** What's been put in place by hand. */
+	pieces: z.array(CoralPieceSchema).max(MOST_CORAL_PIECES).default([]),
+});
+export type TCoral = z.output<typeof CoralSchema>;
+export type TCoralPiece = z.output<typeof CoralPieceSchema>;
+
+/** The trades a map is drawn for, each with its own inks, signs and lettering. */
+export const MAP_STYLES = [
+	"hiking",
+	"military",
+	"flight",
+	"sea",
+	"orienteering",
+	"atlas",
+	"geology",
+	"ski",
+	"oldWorld",
+	"weather",
+	"survey",
+	"relief",
+	"cutPaper",
+	"laserScan",
+	"recon",
+	"moon",
+] as const;
+export type TMapStyle = (typeof MAP_STYLES)[number];
+
+export const MAP_LANDS = [
+	"auto",
+	"hills",
+	"mountains",
+	"plains",
+	"canyon",
+	"coast",
+	"islands",
+	"island",
+	"volcano",
+	"craters",
+] as const;
+export type TMapLand = (typeof MAP_LANDS)[number];
+
+export const MAP_LETTERINGS = ["auto", "plain", "serif", "italic", "typewriter"] as const;
+
+export const MAP_PIECES = [
+	"hill",
+	"volcano",
+	"crater",
+	"town",
+	"airfield",
+	"flag",
+	"cross",
+	"target",
+	"zone",
+	"compass",
+] as const;
+export const MOST_MAP_PIECES = 24;
+
+/** Something put on a map: a hill that shapes its land, or a town, a sign or an area on it. */
+export const MapPieceSchema = z.object({
+	id: z.string(),
+	kind: z.enum(MAP_PIECES).default("hill").catch("hill"),
+	/** Where it is, as shares of the picture. */
+	x: z.number().min(-1).max(2).default(0.5),
+	y: z.number().min(-1).max(2).default(0.5),
+	/** How wide it is, as a share of the picture's shorter side. */
+	size: z.number().min(0.01).max(3).default(0.4),
+	/** How high a hill is, and below 0 how deep a hollow. */
+	height: z.number().min(-1).max(2).default(0.6),
+});
+
+/**
+ * How much there is of a part of a map: 1 is what its style has, 0 none, and 2 all it can hold.
+ */
+const MapShareSchema = z.number().min(0).max(2).default(1);
+
+/** The settings of Map. */
+export const MapSchema = z.object({
+	land: z.enum(MAP_LANDS).default("auto").catch("auto"),
+	/** How much rain has cut the land down, and how rough it was before. */
+	rain: z.number().min(0).max(1).default(0.6),
+	roughness: z.number().min(0).max(1).default(0.5),
+	/** How high the water stands, as a share of the highest top; below 0 it draws back from its shores. */
+	seaLevel: z.number().min(-0.4).max(1).default(0),
+	/** How far the land is stepped in shelves, and stirred round its middle. */
+	terraces: z.number().min(0).max(1).default(0),
+	swirl: z.number().min(-1).max(1).default(0),
+	/** How far the land rises off the paper. */
+	lift: z.number().min(0).max(1).default(0),
+	shading: MapShareSchema,
+	heightColors: MapShareSchema,
+	woods: MapShareSchema,
+	rivers: MapShareSchema,
+	towns: MapShareSchema,
+	roads: MapShareSchema,
+	railways: MapShareSchema,
+	/** The signs a style strews over its map, and what it prints on top. */
+	symbols: MapShareSchema,
+	overprint: MapShareSchema,
+	names: MapShareSchema,
+	letterSize: z.number().min(0.4).max(4).default(1),
+	lettering: z.enum(MAP_LETTERINGS).default("auto").catch("auto"),
+	grid: MapShareSchema,
+	/** How far its lines are apart, next to what the style has. */
+	gridSpacing: z.number().min(0.25).max(4).default(1),
+	/** A border with degrees along it, a title and a scale. */
+	hasFrame: z.boolean().default(false),
+	/** How many heavy contour lines' worth the lines climb as it flows once. */
+	climb: z.int().min(0).max(4).default(0),
+	/** How many travel over it as it flows. */
+	travelers: MapShareSchema,
+	clouds: z.number().min(0).max(1).default(0),
+	/** The marks of a map that's been used: folds, and inks printed out of place. */
+	folds: z.number().min(0).max(1).default(0),
+	misprint: z.number().min(0).max(1).default(0),
+	mirror: z.enum(["none", "sides", "ends", "four"]).default("none").catch("none"),
+	/** What's been put in place by hand. */
+	pieces: z.array(MapPieceSchema).max(MOST_MAP_PIECES).default([]),
+});
+export type TMap = z.output<typeof MapSchema>;
+export type TMapPiece = z.output<typeof MapPieceSchema>;
+
 export const CIRCUIT_STYLES = [
 	"board",
 	"processor",
@@ -4361,6 +4580,8 @@ export const PatternSchema = z.object({
 	figures: FiguresSchema.prefault({}),
 	turing: TuringSchema.prefault({}),
 	circuitBoard: CircuitBoardSchema.prefault({}),
+	coral: CoralSchema.prefault({}),
+	map: MapSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.

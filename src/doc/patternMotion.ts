@@ -5,6 +5,7 @@ import { withInkAtRest, withoutInkAtRest } from "./finishInk";
 import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
 import { movesOf } from "./patternEngravingLook";
+import { whyNoMapFlow } from "./patternMap";
 import { whyNoSwell } from "./patternMarks";
 import { MOST_SQUARES } from "./patternOneLineCourse";
 import { hasLife } from "./patternPixelDealt";
@@ -697,11 +698,15 @@ const whyNoFlow = (settings: TSettings) => {
 			"ascii",
 			"readouts",
 			"figures",
+			"coral",
 			"circuitBoard",
 			"turing",
 		].includes(settings.kind)
 	) {
 		return null;
+	}
+	if (settings.kind === "map") {
+		return whyNoMapFlow(settings);
 	}
 	if (settings.kind === "growth") {
 		return settings.growth.glintStrength > 0
@@ -785,7 +790,8 @@ const going = (
 const swaying = (
 	preset: Omit<IPatternMotionPreset, "trackFor" | "tuneOf"> & { amount: IPresetAmount },
 	peakOf: (from: number, amount: number, settings: TSettings) => number,
-	amountOf: (from: number, to: number) => number,
+	/** The amount a far value came of, or null where none does. */
+	amountOf: (from: number, to: number, settings: TSettings) => number | null,
 ): IPatternMotionPreset => ({
 	...preset,
 	trackFor: (settings, duration, tune) => {
@@ -794,11 +800,10 @@ const swaying = (
 		const to = peakOf(from, tune.amount, settings);
 		return outAndBack(property, from, to, duration, tune.speed);
 	},
-	tuneOf: (track, _settings, duration) => {
+	tuneOf: (track, settings, duration) => {
 		const read = outAndBackOf(track, duration);
-		return read && read.from > 0
-			? { speed: read.times, amount: amountOf(read.from, read.to) }
-			: null;
+		const amount = read && amountOf(read.from, read.to, settings);
+		return read && amount !== null ? { speed: read.times, amount } : null;
 	},
 });
 
@@ -894,6 +899,8 @@ interface IBreath {
 	/** What it's rounded to, and the most the setting takes. */
 	step: number;
 	most: number;
+	/** It rises by so much of the whole instead of by a share of what it is, which may be nothing. */
+	adds?: boolean;
 	whyOff?: (settings: TSettings) => string | null;
 }
 
@@ -943,6 +950,23 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		path: "circuitBoard.traceWidth",
 		hint: "Traces widen until they all but meet, and thin again.",
 		seconds: 8,
+		amount: 40,
+		step: 0.01,
+		most: 0.9,
+	},
+	map: {
+		path: "map.seaLevel",
+		hint: "The tide comes in over the land, and goes out again.",
+		seconds: 12,
+		amount: 16,
+		step: 0.001,
+		most: 1,
+		adds: true,
+	},
+	coral: {
+		path: "coral.grown",
+		hint: "It shrinks back towards its first outline, and grows again.",
+		seconds: 12,
 		amount: 40,
 		step: 0.01,
 		most: 0.9,
@@ -1086,10 +1110,16 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			},
 		},
 		(from, amount, { kind }) => {
-			const { step = 0.1, most = Number.POSITIVE_INFINITY } = BREATHS[kind] ?? {};
-			return Math.min(roundTo(from * (1 + amount / 100), step), most);
+			const { step = 0.1, most = Number.POSITIVE_INFINITY, adds } = BREATHS[kind] ?? {};
+			const to = adds ? from + amount / 100 : from * (1 + amount / 100);
+			return Math.min(roundTo(to, step), most);
 		},
-		(from, to) => Math.round((to / from - 1) * 100),
+		(from, to, { kind }) =>
+			BREATHS[kind]?.adds
+				? Math.round((to - from) * 100)
+				: from > 0
+					? Math.round((to / from - 1) * 100)
+					: null,
 	),
 	going(
 		{
@@ -1099,15 +1129,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			hintOf: (settings) =>
 				isAngleOfColors(settings)
 					? "Turns the way its colors run all the way round. The shapes stay where they are."
-					: settings.kind === "oneLine"
-						? "Turns the broad pen it's drawn with: what was thick thins, and comes back."
-						: "Turns the pattern's angle all the way round.",
+					: settings.kind === "map"
+						? "The sun goes all the way round, and the shadows with it."
+						: settings.kind === "oneLine"
+							? "Turns the broad pen it's drawn with: what was thick thins, and comes back."
+							: "Turns the pattern's angle all the way round.",
 			property: "angle",
 			// Cloth has so many edges that a quick turn is only flicker.
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: (settings) =>
 				patternKindOf(settings.kind).growsAnew
-					? "At every angle its plants grow another way, so they can't turn."
+					? "At every angle it grows another way, so they can't turn."
 					: (whyNoAngle(settings) ?? whyNoTurning(settings)),
 		},
 		360,
@@ -1183,15 +1215,19 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																						? "Light runs along the traces, from pad to pad."
 																						: kind === "turing"
 																							? "Waves go through the ridges, which swell and sway."
-																							: kind === "figures"
-																								? "The figure turns, folds or rises and falls, and comes back to where it was."
-																								: kind === "readouts"
-																									? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																									: kind === "ascii"
-																										? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																										: kind === "glassLights"
-																											? "Light runs round every rim, and the pieces of glass float about."
-																											: "Its ripples, stripes or light travel on.",
+																							: kind === "map"
+																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
+																								: kind === "coral"
+																									? "Waves go through its folds, and the water moves it about."
+																									: kind === "figures"
+																										? "The figure turns, folds or rises and falls, and comes back to where it was."
+																										: kind === "readouts"
+																											? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																											: kind === "ascii"
+																												? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																												: kind === "glassLights"
+																													? "Light runs round every rim, and the pieces of glass float about."
+																													: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>

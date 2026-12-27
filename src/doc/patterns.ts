@@ -31,6 +31,7 @@ import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
 import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
 import { listedMotifs, threadsOn } from "./patternCloth";
+import { CORAL_NAMES, coral, coralLook, finestCoral, whyNoCoralAngle } from "./patternCoral";
 import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop";
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
@@ -51,6 +52,16 @@ import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternId
 import { withLandStyle } from "./patternLandforms";
 import { lightBars as lightBarsIn } from "./patternLightBars";
 import { lightBarsLook } from "./patternLightLook";
+import {
+	finestMap,
+	MAP_COLOR_SETS,
+	MAP_NAMES,
+	MAP_START,
+	map,
+	mapLook,
+	whyNoMapAngle,
+	withMapStyle,
+} from "./patternMap";
 import {
 	archesIn,
 	confettiIn,
@@ -186,6 +197,7 @@ import {
 	BotanicalSchema,
 	CircuitBoardSchema,
 	CitySchema,
+	CoralSchema,
 	DitherSchema,
 	EngravingSchema,
 	FacetsSchema,
@@ -195,6 +207,7 @@ import {
 	GuillocheSchema,
 	HeatSchema,
 	LightBarsSchema,
+	MapSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
@@ -1783,6 +1796,62 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Sea glass", colors: ["#dff1ec", "#4fb3a5", "#0f3d4c", "#0f3d4c", "#ff7a59"] },
 		],
 	},
+	{
+		id: "coral",
+		name: "Coral",
+		family: "strewn",
+		uses: ["size", "count", "angle"],
+		addedIn: 28,
+		growsAnew: true,
+		sizeName: "Fold width",
+		sizeHint: "How wide each fold is, and the gap beside it.",
+		finestSize: finestCoral,
+		countName: "Corals",
+		countHint: "How many there are, as far as there's room.",
+		variants: CORAL_NAMES,
+		randomSizes: [14, 34],
+		randomCounts: [3, 9],
+		countRange: [1, 40],
+		picture: { size: 7, count: 4, lineWidth: 1 },
+		simpleAmount: "size",
+		simpleOwn: ["coral.grown", "coral.reach"],
+		colorSets: [
+			{ name: "Living coral", colors: ["#ffe9dc", "#ff7a59", "#c2335b"] },
+			{ name: "Deep reef", colors: ["#04182b", "#ff5d8f", "#ffb86b", "#7ce0d3"] },
+			{ name: "Sea fan", colors: ["#1b0f3b", "#8b5cf6", "#f472b6", "#fde68a"] },
+			{ name: "Bone", colors: ["#1a1a1c", "#efe9dc"] },
+			{ name: "Lettuce", colors: ["#eef7d8", "#3f8f3a", "#a6d64b"] },
+			{ name: "Clownfish", colors: ["#0b3b5a", "#ff7a1a", "#ffffff", "#ffc34d"] },
+			{ name: "Pen and paper", colors: ["#f5f0e6", "#1b1d22"] },
+			{ name: "Candy reef", colors: ["#ffd6ec", "#ff4fa3", "#6a35ff"] },
+			{ name: "Kelp", colors: ["#0c2420", "#2f9e78", "#c9f299", "#ffd166"] },
+			{ name: "Sunset flats", colors: ["#2a0f2e", "#e8435a", "#ff9a5a", "#ffe08a"] },
+			{ name: "Ice bloom", colors: ["#e8f3fb", "#2b6cb0", "#7fd0f5"] },
+			{ name: "Beetroot", colors: ["#f7d9d4", "#7a1236", "#d13a5e"] },
+		],
+	},
+	{
+		id: "map",
+		name: "Map",
+		family: "strewn",
+		uses: ["size", "count", "angle", "heavyLines"],
+		addedIn: 29,
+		sizeName: "Map size",
+		sizeHint: "How large everything on it is: a smaller one shows more land.",
+		finestSize: finestMap,
+		countName: "Contour lines",
+		countHint: "How many heights are drawn between the shore and the highest top.",
+		variants: MAP_NAMES,
+		randomSizes: [80, 130],
+		randomCounts: [14, 30],
+		countRange: [1, 60],
+		picture: { size: 26, count: 12, lineWidth: 0.7 },
+		simpleAmount: "size",
+		simpleOwn: ["map.land", "map.overprint"],
+		mostColors: 8,
+		startsWith: MAP_START,
+		colorSets: MAP_COLOR_SETS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1838,7 +1907,9 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		? withLandStyle(next, next.variant)
 		: id === "guilloche"
 			? withGuillocheStyle(next, variantOf(next))
-			: next;
+			: id === "map"
+				? withMapStyle({ ...next, colors: MAP_COLOR_SETS[0].colors }, variantOf(next))
+				: next;
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -1866,7 +1937,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 						? withSpectrogramStyle(settings, variant)
 						: settings.kind === "scanlines"
 							? withScanlinesStyle(settings, variant)
-							: { ...settings, variant };
+							: settings.kind === "map"
+								? withMapStyle(settings, variant)
+								: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1931,9 +2004,23 @@ export const whyNoLineWidth = ({ kind }: Pick<TPatternOptions, "kind">): string 
 export const whyNoAngle = (
 	options: Pick<
 		TPatternOptions,
-		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor" | "oneLine"
+		| "kind"
+		| "variant"
+		| "coloring"
+		| "gradientShape"
+		| "colors"
+		| "lineColor"
+		| "oneLine"
+		| "coral"
+		| "map"
 	>,
 ): string | null => {
+	if (options.kind === "map") {
+		return whyNoMapAngle(options);
+	}
+	if (options.kind === "coral") {
+		return whyNoCoralAngle(options);
+	}
 	if (options.kind === "oneLine" && options.oneLine.nib > 0) {
 		return null;
 	}
@@ -2086,7 +2173,9 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (drawsLines(options)) {
 		return "pattern";
 	}
-	return options.kind === "contours" && variantOf(options) === "bands" ? "contours" : "outlines";
+	return options.kind === "map" || (options.kind === "contours" && variantOf(options) === "bands")
+		? "contours"
+		: "outlines";
 };
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
@@ -2255,6 +2344,8 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	figures: FiguresSchema.parse({}),
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
+	coral: CoralSchema.parse({}),
+	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2489,6 +2580,8 @@ export const randomPattern = (
 		figures: FiguresSchema.parse({}),
 		turing: TuringSchema.parse({}),
 		circuitBoard: CircuitBoardSchema.parse({}),
+		coral: CoralSchema.parse({}),
+		map: MapSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2603,6 +2696,12 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "circuitBoard") {
 		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "coral") {
+		return coralLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "map") {
+		return mapLook(thrown, random);
 	}
 	if (thrown.kind === "figures") {
 		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2750,6 +2849,8 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		},
 		turing: { ...next.turing, places: from.turing.places },
 		circuitBoard: { ...next.circuitBoard, parts: from.circuitBoard.parts },
+		coral: { ...next.coral, pieces: from.coral.pieces },
+		map: { ...next.map, pieces: from.map.pieces },
 		figures: {
 			...next.figures,
 			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
@@ -3924,6 +4025,8 @@ const OTHERS: Partial<
 	figures: figuresDrawn,
 	turing: turingDrawn,
 	circuitBoard,
+	coral,
+	map,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4889,6 +4992,8 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
+		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
+		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],

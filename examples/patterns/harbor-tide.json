@@ -1,0 +1,72 @@
+{
+	"name": "Harbor tide",
+	"note": "A sea chart where the tide comes in and goes out.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "sea",
+		"seed": 71,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#f2e2b2",
+			"#a88c4e",
+			"#94cadd",
+			"#c9d99a",
+			"#b0308c",
+			"#26282c"
+		],
+		"count": 14,
+		"lineWidth": 0.7,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "map.seaLevel",
+				"keys": [
+					{
+						"id": "map.seaLevel-0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "map.seaLevel-1",
+						"time": 8.0,
+						"value": 0.14,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "map.seaLevel-2",
+						"time": 16,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

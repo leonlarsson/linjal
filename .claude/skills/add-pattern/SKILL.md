@@ -102,6 +102,7 @@ Do it once the stills are good, and again after any change to how things are lai
 - `src/doc/patternPages.ts`: the page about the kind, `/patterns/<slug>`, which the types ask for. Its slug is public and never changes, so settle it with the name. The first of its `paragraphs` is a sentence or two that's true of this kind and no other, in the words someone would search for. The first of its `examples` is the page's large picture: the one that says at a glance what the kind is. If its loop starts near empty, `opensAt` starts it later; if its best part is off to a side, `focus` keeps that in view (look at the page 390 wide and 844 × 390). Its `throws` are seeds picked by eye that fill the page up to six under it where there are fewer examples, as far from each other and from the examples as the kind goes; where a throw alone is dull or too like the others, give it `settings` of its own (a mark's shape, a size, colors). `related` is two or three kinds someone who likes this one may like. Then `node scripts/bake-previews.mjs` with the dev server up, which makes the picture a link to it is previewed with (look at it, as small as in a chat too: the middle of the example is what shows, right of the name; where another example catches the eye better, `preview` lays that one across the whole card, by the place in its middle and a `scale` that keeps pixel art's pixels whole) and adds the page to `public/sitemap.xml`. `kindPages.test.ts` says what's missing.
 - Its pictures: `node scripts/bake-previews.mjs` (its page's and its examples' link previews, the sitemap) and `node scripts/bake-start-page.mjs kinds <id>` (the start page's; name the shelf and the id, or it bakes everything).
 - `docs/drawing-documents.md`, `AGENTS.md`, `README.md` (the number of kinds), `TODO.md`.
+- `src/editor/overprints.ts`: try it as a plate, in black on white. What's one clear thing in one ink (a coral, a fingerprint) belongs in Overprint too, with its lights off, since on paper they're gaps.
 
 ## Data that lasts
 
@@ -183,6 +184,13 @@ Links are public and other apps make them, so what's in the data now stays.
 - **Many cells are a few shapes when each step holds all that's at least as strong.** A picture of tens of thousands of cells in 14 colors is 14 shapes of level lines, drawn over one another from the faintest, with no hairline between two steps. Such lines are packed by the display list when each has two points of its own.
 - **Where it can't get any finer, its size field says so.** A kind with a most of its own gives `finestSize` in its entry: the slider then starts there and the hint names it. Someone who looks for more detail drags that slider to its end, and an end where nothing changes reads as broken.
 - **When something is there and when it isn't is one list,** made in one place, that all it's drawn from reads (`stretchesOf()` in `doc/patternSpectrogramSound.ts`). Even repeats fill it today, any rhythm can later. Give each stretch whole cells and its own fades: worked out from the whole thing's length, short ones came out dim and ran together.
+- **Something that's simulated step by step adds, subtracts, multiplies, divides and takes square roots, and nothing else.** Those come out alike in every browser; a sine's last digit doesn't, and after four hundred steps it's another drawing.
+- **Whatever is written as it moves is a shape at every moment.** Letters gathered by character come and go with the numbers they spell, and a selection is lost with them. Ask for every character first (`ready()` of the pen), and run the examples' tests before the pictures: they found it in five maps that looked right.
+- **What's said to be impossible is counted.** Coral's line "can't touch itself", yet it crossed itself a thousand times in one style, all in the crowded middle and along the edges, and no sheet of tiles showed it. Count crossings in every style and at both ends of the setting that crowds things, and look at the densest place at four times its size. Letting it grow only where there's room cured it and made a better slider than any that was planned.
+- **An outline read off a grid has kinks.** They hide in a tile and show in the link picture. Smooth it (its ends along the edge held where they are) before taking points away.
+- **Don't trust which way an outline runs once it has met the picture's edge.** Ask of a place whether it's inside.
+- **Find crossings and order on the thing at rest,** and carry them along as it moves. Found again each frame, they swap.
+- **Lights, labels and small parts grow in** over a stretch of the setting that brings them. Switched on at a threshold, they blink as it's animated.
 
 **Light and time of day**
 - **Turn a color's hue round, never straight across.** Orange mixed with blue is gray halfway, and a whole city went gray at dusk. Let the hue go the short way round (by red and violet, or by turquoise), and lower its strength only a little.
@@ -226,6 +234,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - **A few sliders nobody expects give the most variety.** Wring, ripple, slip and lag what's drawn, or let what looked like a fault (corners where a curve was too coarse) be a setting. Each works on what's there already, so every one multiplies all the others.
 - Curves are looked at closely in an 8K export: zoom in on a round one before calling it done.
 - A group's place among the settings is the same in the schema, `DEFAULT_PATTERN` and `randomPattern()`: pictures are told apart as text, and a print stops being known as one when the order differs.
+- A color set's name is its own among every kind's (a test counts them): there are several inks on paper by now, so look before naming.
 
 **Motion**
 - The first frame of a loop is the still pattern. An animation with a special case at `flow === 0` jumps there. Write it so 0 falls out of the same formula.
@@ -294,6 +303,8 @@ Links are public and other apps make them, so what's in the data now stays.
 - Judge pictures made by the code as it is now: a contact sheet from before the last edit has fooled us.
 - **The scaling test draws every kind at two sizes and compares the outlines** (`artboard.test.ts`, through `doc/pictureTesting.ts`). In a group with a mask it looks only at what the mask lets show: a plant that runs over the picture's edge is cut off outside it at another place at another size, where nobody sees it, and the test called that a difference. It also looks for each spot from the piece the last one was by, or outlines of thousands of points take minutes.
 - Screenshots of the page: wait for the canvas, open the link the page would, and take the phone's too.
+- A change to how a kind draws moves what later kinds' grids throw, so on stacked branches retake those too, from the lowest up.
+- A test of grids that isn't about new kinds gives its grid a `kindsAsOf`. Without one it deals whatever came last, and fails for a kind it isn't about.
 
 ## Done when
 

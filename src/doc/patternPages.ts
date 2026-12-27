@@ -783,6 +783,40 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(27, [2, 14, 25, 33]),
 		related: ["oneLine", "truchet", "nuIndustrial", "turing"],
 	},
+	map: {
+		slug: "map",
+		word: "Map",
+		paragraphs: [
+			"Made-up land drawn as one of sixteen kinds of map, from hiking map and sea chart to weather map and the moon.",
+		],
+		examples: [
+			{ id: "field-exercise", focus: [0.62, 0.45] },
+			{ id: "crowded-sky" },
+			{ id: "folded-rock" },
+			{ id: "near-side" },
+			{ id: "paper-lagoon" },
+			{ id: "here-be-serpents" },
+		],
+		throws: thrownAsOf(29, [2, 5, 9, 14]),
+		related: ["contours", "ridgelines", "readouts", "isometricCity"],
+	},
+	coral: {
+		slug: "coral",
+		word: "Coral",
+		paragraphs: [
+			"A line that keeps growing and can't touch itself, so it folds until it fills the picture like brain coral.",
+		],
+		examples: [
+			{ id: "living-reef-head" },
+			{ id: "sea-swirls" },
+			{ id: "frost-flower" },
+			{ id: "grown-maze" },
+			{ id: "lettuce-rows" },
+			{ id: "quiet-opening" },
+		],
+		throws: thrownAsOf(28, [4, 14, 19, 30]),
+		related: ["turing", "growth", "guilloche", "contours"],
+	},
 	figures: {
 		slug: "figures",
 		word: "Figure",

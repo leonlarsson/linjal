@@ -1,0 +1,49 @@
+{
+	"name": "Echo canyon",
+	"note": "A canyon drawn from laser scan points.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "laserScan",
+		"seed": 83,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#07041a",
+			"#2a1560",
+			"#7b2482",
+			"#d94a5e",
+			"#fca65a",
+			"#fdf0a0"
+		],
+		"count": 12,
+		"lineWidth": 0.7,
+		"heavyLineEvery": 4,
+		"hasLines": false,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

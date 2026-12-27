@@ -1,0 +1,66 @@
+{
+	"name": "Near side",
+	"note": "Moon craters and a rover's route between them.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "moon",
+		"seed": 43,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#a39e97",
+			"#f6f0e4",
+			"#5c5752",
+			"#d8d2c6",
+			"#ff6a3a",
+			"#1e1b1a"
+		],
+		"count": 14,
+		"lineWidth": 0.8,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "angle",
+				"keys": [
+					{
+						"id": "angle-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "angle-1",
+						"time": 18,
+						"value": 360,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,52 @@
+{
+	"name": "Storm front",
+	"note": "A weather map with fronts and wind.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "weather",
+		"seed": 82,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#26323c",
+			"#93a4b4",
+			"#0f1a26",
+			"#33493f",
+			"#ff5a4a",
+			"#e6eef4",
+			"#4aa8ff"
+		],
+		"count": 18,
+		"lineWidth": 1.1,
+		"heavyLineEvery": 4,
+		"hasLines": true,
+		"map": {
+			"overprint": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

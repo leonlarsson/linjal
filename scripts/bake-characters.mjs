@@ -5,6 +5,9 @@
  * plain data made without a browser, so they can't load a font: pictures made of characters are
  * typed with these.
  *
+ * It also writes src/doc/letterOutlines.ts: letters and digits from the app's plain font and its
+ * display font, upright and leaning, each with how wide it is, for names set on a drawing.
+ *
  *   node scripts/bake-characters.mjs
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -88,29 +91,37 @@ const withCubics = (commands) => {
 	});
 };
 
+const fontIn = (file) => {
+	const data = readFileSync(require.resolve(file));
+	return opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+};
+
+const pathDataOf = (commands) =>
+	withCubics(commands)
+		.map(({ type, x1, y1, x2, y2, x, y }) =>
+			type === "Z"
+				? "Z"
+				: `${type}${[x1, y1, x2, y2, x, y]
+						.filter((value) => value !== undefined)
+						.map(round)
+						.join(" ")}`,
+		)
+		.join("");
+
+const keyOf = (character) =>
+	/^[A-Za-z_$]$/.test(character) || /^\d$/.test(character) ? character : JSON.stringify(character);
+
 const weights = {};
 for (const [name, weight] of Object.entries(WEIGHTS)) {
-	const data = readFileSync(
-		require.resolve(`@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${weight}-normal.woff`),
-	);
-	const font = opentype.parse(
-		data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
+	const font = fontIn(
+		`@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${weight}-normal.woff`,
 	);
 	const wide = (font.charToGlyph("H").advanceWidth * SIZE) / font.unitsPerEm;
 	const capital = (font.charToGlyph("H").getBoundingBox().y2 * SIZE) / font.unitsPerEm;
 	weights[name] = {};
 	for (const character of CHARACTERS) {
 		const path = font.charToGlyph(character).getPath(-wide / 2, capital / 2, SIZE);
-		const d = withCubics(path.commands)
-			.map(({ type, x1, y1, x2, y2, x, y }) =>
-				type === "Z"
-					? "Z"
-					: `${type}${[x1, y1, x2, y2, x, y]
-							.filter((value) => value !== undefined)
-							.map(round)
-							.join(" ")}`,
-			)
-			.join("");
+		const d = pathDataOf(path.commands);
 		weights[name][character] = { d, ink: inkOf(path.commands, wide * SIZE) };
 	}
 }
@@ -130,14 +141,52 @@ const lines = [
 for (const [name, characters] of Object.entries(weights)) {
 	lines.push(`\t${name}: {`);
 	for (const [character, { d, ink }] of Object.entries(characters)) {
-		const key =
-			/^[A-Za-z_$]$/.test(character) || /^\d$/.test(character)
-				? character
-				: JSON.stringify(character);
-		lines.push(`\t\t${key}: { d: "${d}", ink: ${ink} },`);
+		lines.push(`\t\t${keyOf(character)}: { d: "${d}", ink: ${ink} },`);
 	}
 	lines.push("\t},");
 }
 lines.push("};", "");
 writeFileSync(join(ROOT, "src/doc/characterOutlines.ts"), lines.join("\n"));
 console.log(`${CHARACTERS.length} characters in ${Object.keys(weights).length} weights`);
+
+const FACES = {
+	plain: "@fontsource/inter/files/inter-latin-600-normal.woff",
+	serif: "@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff",
+	italic: "@fontsource/dm-serif-display/files/dm-serif-display-latin-400-italic.woff",
+};
+const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,-/()&'"];
+
+const faceLines = [
+	"// Written by scripts/bake-characters.mjs: don't edit by hand.",
+	"",
+	"export interface IBakedLetter {",
+	"\t/** Its outline, 100 units to the em, round the middle of its own width. */",
+	"\td: string;",
+	"\t/** How wide it is, with the room it keeps on either side. */",
+	"\twide: number;",
+	"}",
+	"",
+	`export const LETTER_OUTLINES: Record<${Object.keys(FACES)
+		.map((name) => JSON.stringify(name))
+		.join(" | ")}, Record<string, IBakedLetter>> = {`,
+];
+for (const [name, file] of Object.entries(FACES)) {
+	const font = fontIn(file);
+	const capital = (font.charToGlyph("H").getBoundingBox().y2 * SIZE) / font.unitsPerEm;
+	faceLines.push(`\t${name}: {`);
+	for (const letter of LETTERS) {
+		const glyph = font.charToGlyph(letter);
+		const wide = round((glyph.advanceWidth * SIZE) / font.unitsPerEm);
+		const { commands } = glyph.getPath(-wide / 2, capital / 2, SIZE);
+		// A font's curves often start with a side of no length, which says nothing here.
+		const whole = commands.filter(
+			(one, i) =>
+				!(one.type === "L" && one.x === commands[i - 1]?.x && one.y === commands[i - 1]?.y),
+		);
+		faceLines.push(`\t\t${keyOf(letter)}: { d: "${pathDataOf(whole)}", wide: ${wide} },`);
+	}
+	faceLines.push("\t},");
+}
+faceLines.push("};", "");
+writeFileSync(join(ROOT, "src/doc/letterOutlines.ts"), faceLines.join("\n"));
+console.log(`${LETTERS.length} letters in ${Object.keys(FACES).length} faces`);

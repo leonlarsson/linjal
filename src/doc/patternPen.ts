@@ -2,7 +2,7 @@ import type { z } from "zod";
 
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
-import { CHARACTER_WIDTH } from "./characters";
+import { letterWidth, type TLetterFace } from "./characters";
 import { newShapeOf } from "./makers";
 import { cutBy, NO_STROKE } from "./patternParts";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "./schema";
@@ -36,6 +36,12 @@ export interface IPenLine {
 	/** Round ends rather than cut off ones. */
 	isRound?: boolean;
 	glows?: boolean;
+	/** Curved through its spots rather than straight between them. */
+	isSmooth?: boolean;
+	/** How much of its width it has at each spot, for one that swells and thins. */
+	widthShares?: number[];
+	/** A stroke worked out elsewhere, in place of its color, width and dashes. */
+	stroke?: TShape["stroke"];
 }
 
 export interface IPenText {
@@ -45,6 +51,14 @@ export interface IPenText {
 	align?: "left" | "center" | "right";
 	/** Whether it's a reading that changes as it moves, so every digit has its shape in each frame. */
 	isLive?: boolean;
+	/** The face it's set in, where it isn't the typewriter's. */
+	face?: TLetterFace;
+	/** Room between letters, as a share of its size. */
+	spacing?: number;
+	/** A color round every letter, so it's read over whatever is under it. */
+	halo?: string;
+	/** Which way it runs, in degrees, about the place it's put. */
+	turn?: number;
 }
 
 /** What a shape says of how it looks, with the rest left to the defaults. */
@@ -161,6 +175,21 @@ export const arcOf = (
 
 const DIGITS = "0123456789.-";
 
+/** Type lies over everything, and what's round its letters just under all of it. */
+const levelOf = (key: string) => (key.startsWith("text") ? 2 : key.startsWith("halo") ? 1 : 0);
+
+/** The cosine and sine of an angle in degrees, rounded to what every browser agrees on. */
+const turnedBy = (turn: number) =>
+	[Math.cos, Math.sin].map((of) => Math.round(of((turn / 180) * Math.PI) * 1e9) / 1e9);
+
+/** How wide words are set. */
+export const textWidth = (
+	words: string,
+	{ size, face, spacing = 0 }: Pick<IPenText, "size" | "face" | "spacing">,
+) =>
+	[...words].reduce((sum, one) => sum + (letterWidth(one, face) + spacing) * size, 0) -
+	spacing * size;
+
 export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	const all = new Map<string, IGathered>();
 	let areas = 0;
@@ -179,25 +208,44 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		return made;
 	};
 
-	const put = ({ points, edges }: IGathered, spots: TVec[], isClosed: boolean) => {
+	const put = (
+		{ points, edges }: IGathered,
+		spots: TVec[],
+		isClosed: boolean,
+		{ isSmooth, widthShares }: Pick<IPenLine, "isSmooth" | "widthShares"> = {},
+	) => {
 		const first = count;
-		for (const [x, y] of spots) {
+		for (const [i, [x, y]] of spots.entries()) {
 			points.push({
 				id: `p${count}`,
 				x: rounded(x),
 				y: rounded(y),
 				isDot: false,
 				cornerRadius: null,
+				...(widthShares && { widthShare: rounded(widthShares[i] ?? 1) }),
 			});
 			count++;
 		}
+		const handleAt = (i: number, next: number, way: 1 | -1): TVec | null => {
+			if (!isSmooth) {
+				return null;
+			}
+			const last = spots.length - 1;
+			const [before, after] = isClosed
+				? [spots[i === 0 ? last : i - 1], spots[i === last ? 0 : i + 1]]
+				: [spots[Math.max(i - 1, 0)], spots[Math.min(i + 1, last)]];
+			const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
+			const [ex, ey] = [spots[next][0] - spots[i][0], spots[next][1] - spots[i][1]];
+			const by = (Math.sqrt(ex * ex + ey * ey) / 3 / (Math.sqrt(dx * dx + dy * dy) || 1)) * way;
+			return [rounded(dx * by), rounded(dy * by)];
+		};
 		const join = (a: number, b: number) =>
 			edges.push({
 				id: `e${a}`,
 				a: `p${a}`,
 				b: `p${b}`,
-				handleA: null,
-				handleB: null,
+				handleA: handleAt(a - first, b - first, 1),
+				handleB: handleAt(b - first, a - first, -1),
 				color: null,
 				width: null,
 				isHidden: false,
@@ -233,13 +281,24 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	const line = (
 		spots: TVec[],
-		{ color, width: wanted, isClosed = false, dash, gap, isRound, glows }: IPenLine,
+		{
+			color,
+			width: wanted,
+			isClosed = false,
+			dash,
+			gap,
+			isRound,
+			glows,
+			isSmooth,
+			widthShares,
+			stroke,
+		}: IPenLine,
 	) => {
 		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
 		const into = gathered(key, "Lines", () => ({
 			fill: null,
-			stroke: {
+			stroke: stroke ?? {
 				enabled: true,
 				paint: { kind: "solid", color },
 				width: rounded(width),
@@ -259,7 +318,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 				}),
 		}));
 		for (const run of shownOf(spots, isClosed)) {
-			put(into, run.spots, run.isClosed);
+			put(into, run.spots, run.isClosed, { isSmooth, widthShares });
 		}
 	};
 
@@ -272,12 +331,20 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		color: string,
 		name = "Area",
 		holes: ReadonlySet<number> | null = null,
+		{ isSmooth, line: round }: { isSmooth?: boolean; line?: { color: string; width: number } } = {},
 	) => {
 		areas++;
 		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
 			fill: { kind: "solid", color },
-			stroke: NO_STROKE,
+			stroke: round
+				? {
+						enabled: true,
+						paint: { kind: "solid", color: round.color },
+						width: rounded(round.width),
+						join: "round",
+					}
+				: NO_STROKE,
 			...(holes && { surfaces }),
 		}));
 		const by = bend;
@@ -286,7 +353,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			const left = window ? clipArea(bent, window) : bent;
 			if (left.length > 2) {
 				const first = into.edges.length;
-				put(into, left, true);
+				put(into, left, true, { isSmooth });
 				if (holes?.has(i)) {
 					surfaces[surfaceKeyOf(into.edges.slice(first).map(({ id }) => id))] = null;
 				}
@@ -361,43 +428,100 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}
 	};
 
-	/** Type of one width, `y` the middle of its capitals. It's never bent or cut. */
+	/** The shape that holds one character in one style, made the first time it's asked for. */
+	const letterOf = (
+		character: string,
+		{ color, size, isBold, face, turn = 0 }: IPenText,
+		level = "text",
+	) =>
+		gathered(
+			`${level} ${color} ${rounded(size)} ${isBold ? 1 : 0} ${face ? `${face} ` : ""}${turn ? `${turn} ` : ""}${character}`,
+			`Type ${character}`,
+			() => ({
+				fill: null,
+				stroke: NO_STROKE,
+				dots: {
+					enabled: true,
+					placement: "everyPoint",
+					shape: "character",
+					character,
+					...(isBold && { isBold }),
+					...(face && { face }),
+					size: Math.max(rounded(size), 0.5),
+					color,
+				},
+				...(turn && { transform: { rotation: turn } }),
+			}),
+		);
+
+	/**
+	 * Asks for every character that words in a style may come to hold as it moves, so each is a
+	 * shape all the way through, whatever's written at the moment.
+	 */
+	const ready = (style: IPenText, characters = DIGITS) => {
+		for (const character of characters) {
+			letterOf(character, style);
+			if (style.halo) {
+				letterOf(character, { ...style, color: style.halo }, "halo");
+			}
+		}
+	};
+
+	/** Type, `y` the middle of its capitals. It's never bent or cut. */
 	const text = (
 		words: string,
 		[x, y]: TVec,
-		{ color, size, isBold = false, align = "left", isLive = false }: IPenText,
+		{
+			color,
+			size,
+			isBold = false,
+			align = "left",
+			isLive = false,
+			face,
+			spacing = 0,
+			halo,
+			turn = 0,
+		}: IPenText,
 	) => {
-		const step = size * CHARACTER_WIDTH;
 		const letters = [...words];
-		const start =
-			x - (align === "right" ? letters.length : align === "center" ? letters.length / 2 : 0) * step;
-		const into = (character: string) =>
-			gathered(
-				`text ${color} ${rounded(size)} ${isBold ? 1 : 0} ${character}`,
-				`Type ${character}`,
-				() => ({
-					fill: null,
-					stroke: NO_STROKE,
-					dots: {
-						enabled: true,
-						placement: "everyPoint",
-						shape: "character",
-						character,
-						...(isBold && { isBold }),
-						size: Math.max(rounded(size), 0.5),
-						color,
-					},
-				}),
-			);
+		const steps = letters.map((character) => (letterWidth(character, face) + spacing) * size);
+		const wide = steps.reduce((sum, step) => sum + step, 0) - spacing * size;
+		const start = x - (align === "right" ? wide : align === "center" ? wide / 2 : 0);
+		const into = (character: string, ink: string, level?: string) =>
+			letterOf(character, { color: ink, size, isBold, face, turn }, level);
 		if (isLive) {
-			for (const digit of DIGITS) {
-				into(digit);
-			}
+			ready({ color, size, isBold, face, turn, halo });
 		}
+		// A shape that's turned is turned about the pattern's middle: its letters are put where
+		// that brings them to theirs.
+		const [cos, sin] = turn ? turnedBy(turn) : [1, 0];
+		const placed = (along: number, off: number): TVec => {
+			if (!turn) {
+				return [along, y + off];
+			}
+			const [dx, dy] = [x - origin[0], y - origin[1]];
+			return [origin[0] + dx * cos + dy * sin + along - x, origin[1] - dx * sin + dy * cos + off];
+		};
+		let along = start;
 		letters.forEach((character, i) => {
 			if (character !== " ") {
-				put({ ...into(character), edges: [] }, [[start + (i + 0.5) * step, y]], false);
+				const middle = along + letterWidth(character, face) * size * 0.5;
+				if (halo) {
+					const by = size * 0.085;
+					put(
+						{ ...into(character, halo, "halo"), edges: [] },
+						[
+							placed(middle - by, -by),
+							placed(middle + by, -by),
+							placed(middle - by, by),
+							placed(middle + by, by),
+						],
+						false,
+					);
+				}
+				put({ ...into(character, color), edges: [] }, [placed(middle, 0)], false);
 			}
+			along += steps[i];
 		});
 	};
 
@@ -410,6 +534,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		area,
 		dots,
 		text,
+		ready,
 		/** Lets what's drawn from here on through this window only, bent on its way there. */
 		through: (box: IRect | null, by: ((at: TVec) => TVec) | null = null) => {
 			window = box;
@@ -418,7 +543,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		shapes: () =>
 			[...all.entries()]
 				// Type lies over everything.
-				.sort(([a], [b]) => Number(a.startsWith("text")) - Number(b.startsWith("text")))
+				.sort(([a], [b]) => levelOf(a) - levelOf(b))
 				.map(([, { name, points, edges, look }]) =>
 					newShapeOf({ name, groupId, points, edges, origin, ...look } as Partial<TShape>),
 				),

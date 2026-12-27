@@ -1,0 +1,44 @@
+{
+	"name": "Living coral",
+	"note": "One line, folded until it fills the picture.",
+	"v": 28,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 20,
+		"angle": 0,
+		"count": 4,
+		"variant": "coral",
+		"seed": 1,
+		"colors": [
+			"#ffe9dc",
+			"#ff7a59",
+			"#c2335b"
+		],
+		"coral": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -70,13 +70,15 @@ const amounts = (settings: TPatternSettings): IAxis[] => {
 	const [least, most] = kind.randomSizes;
 	const [fewest, many] = kind.randomCounts ?? [2, 12];
 	const all: (IAxis | false)[] = [
-		takes("size") && {
-			path: "size",
-			name: nameOf("size"),
-			from: Math.max(least * 0.7, 6),
-			to: most * 1.5,
-			kind: "amount",
-		},
+		// A map of another size is another stretch of land, not the same one drawn larger.
+		takes("size") &&
+			settings.kind !== "map" && {
+				path: "size",
+				name: nameOf("size"),
+				from: Math.max(least * 0.7, 6),
+				to: most * 1.5,
+				kind: "amount",
+			},
 		takes("height") && { path: "height", name: nameOf("height"), from: 1, to: 0, kind: "share" },
 		takes("stray") && { path: "stray", name: nameOf("stray"), from: 1, to: 0, kind: "share" },
 		!kind.growsAnew &&

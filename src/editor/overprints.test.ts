@@ -80,8 +80,14 @@ describe("a random print", () => {
 	});
 
 	const quiet = new Set(["plain", "rings", "land"]);
+	/** How many there are, one that's printed again counted once. */
 	const loudIn = ({ inks }: TOverprint) =>
-		inks.filter(({ pattern }) => !quiet.has(platePatternIn(pattern)?.part ?? "")).length;
+		new Set(
+			inks
+				.map(({ pattern }) => platePatternIn(pattern))
+				.filter((plate) => !quiet.has(plate?.part ?? ""))
+				.map((plate) => plate?.id),
+		).size;
 
 	test("has no more than one pattern that isn't quiet, or one printed again", () => {
 		for (const print of prints) {
