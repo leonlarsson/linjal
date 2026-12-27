@@ -1,0 +1,48 @@
+{
+	"name": "Night watch",
+	"note": "One sweep with Echoes: where it was a moment ago is still there, fainter.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 12,
+		"variant": "single",
+		"colors": [
+			"#111214",
+			"#e9e6dd",
+			"#ff9d2e"
+		],
+		"readouts": {
+			"instrument": "sweep",
+			"gap": 0.09,
+			"echoCount": 4,
+			"echoStep": 0.02,
+			"numberSize": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

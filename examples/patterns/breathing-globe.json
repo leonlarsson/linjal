@@ -1,0 +1,73 @@
+{
+	"name": "Breathing globe",
+	"note": "Bulge lets it swell in its middle, with no words round it.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 11,
+		"variant": "single",
+		"colors": [
+			"#26343c",
+			"#dbe7ea",
+			"#7fe0d0"
+		],
+		"readouts": {
+			"instrument": "globe",
+			"gap": 0.1,
+			"captions": 0,
+			"frame": "none",
+			"glowStrength": 0.6,
+			"detail": 0.8,
+			"lineWeight": 1.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "readouts.bulge",
+				"keys": [
+					{
+						"id": "readouts.bulge-0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "readouts.bulge-1",
+						"time": 6.0,
+						"value": 0.9,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "readouts.bulge-2",
+						"time": 12,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

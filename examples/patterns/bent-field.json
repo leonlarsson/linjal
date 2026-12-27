@@ -1,0 +1,70 @@
+{
+	"name": "Bent field",
+	"note": "Twist winds the needles round the middle, and unwinds them again.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 7,
+		"variant": "single",
+		"colors": [
+			"#111214",
+			"#e9e6dd",
+			"#ff9d2e"
+		],
+		"readouts": {
+			"instrument": "field",
+			"gap": 0.09,
+			"twist": 0.9,
+			"detail": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "readouts.twist",
+				"keys": [
+					{
+						"id": "readouts.twist-0",
+						"time": 0,
+						"value": 0.9,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "readouts.twist-1",
+						"time": 6.0,
+						"value": -0.6,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "readouts.twist-2",
+						"time": 12,
+						"value": 0.9,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

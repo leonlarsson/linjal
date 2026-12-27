@@ -82,6 +82,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	scanlines: "A screen is of one picture, whose edges never meet.",
 	growth: "Growth runs from one side to the other, so those never meet.",
 	lightBubbles: "Light in bubbles is of a few bubbles in the dark, whose edges never meet.",
+	readouts: "Its cards are laid out in one picture, whose edges never meet.",
 	ascii: "ASCII is one picture, whose edges never meet.",
 	lightBars: "Light bars are rows of light with dark around them, whose edges never meet.",
 	splitColor: "Split color is of one figure or a few, whose edges never meet.",

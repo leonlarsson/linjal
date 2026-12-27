@@ -7,8 +7,10 @@ arcade
 archipelago
 aria
 backbeat
+bent-field
 blocks
 breaking-wave
+breathing-globe
 campfire
 canyon
 cathedral
@@ -29,6 +31,7 @@ descent
 dial
 dock
 doodle
+double-exposure
 double-moon
 downtown
 drapes
@@ -46,6 +49,7 @@ filigree
 fireflies
 foothills
 forest-shore
+four-dials
 fracture
 furnace
 garland
@@ -89,6 +93,7 @@ meltwater
 mending
 midnight
 mirrorball
+mixed-reports
 moonrise
 moonrise-typed
 moorings
@@ -99,12 +104,14 @@ night-bloom
 night-crossing
 night-garden
 night-shift
+night-watch
 noodles
 off-the-air
 old-screen
 one-breath
 opal
 open-water
+orbit-table
 paper-fan
 paper-kaleidoscope
 parasol
@@ -117,6 +124,7 @@ plunge
 poker-face
 portal
 prism
+proof-sheet
 quayside
 receding
 riad
@@ -133,6 +141,7 @@ sherbet
 shoreline
 shortwave
 silk
+six-instruments
 skyline
 slipstream
 slow-shutter
@@ -142,6 +151,7 @@ sorbet
 soundcheck
 spiral
 stemware
+stepped-hills
 stillwater
 stone-head
 streamers
@@ -157,6 +167,7 @@ terrazzo
 the-watcher
 thistle
 three-minds
+three-on-blue
 three-sided
 tide
 timepiece
@@ -165,6 +176,7 @@ trellis
 two-links
 two-moons
 undergrowth
+unsteady-hand
 unwind
 valley
 venetian

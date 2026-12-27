@@ -676,6 +676,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"lightBars",
 			"lightBubbles",
 			"ascii",
+			"readouts",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -908,6 +909,14 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		step: 0.01,
 		most: 1,
 	},
+	readouts: {
+		path: "readouts.zoom",
+		hint: "What each card shows grows in its frame, and shrinks again.",
+		seconds: 8,
+		amount: 40,
+		step: 0.01,
+		most: 4,
+	},
 	ascii: {
 		path: "ascii.characterScale",
 		hint: "Every character grows where it is, and shrinks again.",
@@ -1124,11 +1133,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																				? "The figures turn round, and pieces come loose and find their places again."
 																				: kind === "lightBars"
 																					? "The colors run through the copies, one after the other."
-																					: kind === "ascii"
-																						? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																						: kind === "lightBubbles"
-																							? "Light runs round every rim, and the bubbles float about."
-																							: "Its ripples, stripes or light travel on.",
+																					: kind === "readouts"
+																						? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																						: kind === "ascii"
+																							? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																							: kind === "lightBubbles"
+																								? "Light runs round every rim, and the bubbles float about."
+																								: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>

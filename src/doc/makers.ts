@@ -46,7 +46,7 @@ export const newDocOf = ({ shapes = [], ...rest }: Partial<TDoc>): TDoc => ({
 	shapes,
 });
 
-type TShapeInput = Partial<Omit<TShape, "id">>;
+export type TShapeInput = Partial<Omit<TShape, "id">>;
 
 export const newShape = (partial: TShapeInput = {}): TShape =>
 	ShapeSchema.parse({ id: newId(), ...partial });

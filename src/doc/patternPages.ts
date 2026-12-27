@@ -737,6 +737,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	readouts: {
+		slug: "readouts",
+		word: "Readout",
+		paragraphs: [
+			"Cards from instruments that never were: globes, orbits, sweeps and star charts in fine lines, each with readings that are true.",
+		],
+		examples: [
+			{ id: "six-instruments" },
+			{ id: "night-watch" },
+			{ id: "mixed-reports" },
+			{ id: "bent-field" },
+			{ id: "three-on-blue" },
+			{ id: "orbit-table" },
+		],
+		throws: thrownAsOf(24, [5, 7, 18, 15]),
+		related: ["nuIndustrial", "spectrogram", "ridgelines", "ascii"],
+	},
 	ascii: {
 		slug: "ascii",
 		word: "ASCII",

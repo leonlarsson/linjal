@@ -37,7 +37,7 @@ describe("the examples on the patterns' start page", () => {
 		const seen = new Set<string>();
 		// One run of numbers for all of them: runs from seeds close together begin alike.
 		const random = dealtFrom(20261224);
-		for (let visit = 0; visit < 600; visit++) {
+		for (let visit = 0; visit < 1000; visit++) {
 			const picked = pickExamples(LISTED, random);
 			expect(picked).toHaveLength(EXAMPLES_SHOWN);
 			expect(new Set(picked.map(({ kind }) => kind)).size).toBe(EXAMPLES_SHOWN);

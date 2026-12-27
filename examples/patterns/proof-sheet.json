@@ -1,0 +1,45 @@
+{
+	"name": "Proof sheet",
+	"note": "Twelve cards in ink alone, with no accent to find.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 12,
+		"seed": 21,
+		"variant": "sheet",
+		"colors": [
+			"#0d0d0d",
+			"#f1efe9"
+		],
+		"readouts": {
+			"gap": 0.03,
+			"frame": "none",
+			"detail": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

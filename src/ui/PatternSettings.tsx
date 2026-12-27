@@ -129,6 +129,7 @@ import {
 	PLANT_SETTINGS,
 	pickedIn,
 	plantNameOf,
+	READOUT_CARD_SETTINGS,
 	RIBBON_SETTINGS,
 	RIM_SETTINGS,
 	ROSETTE_SETTINGS,
@@ -155,6 +156,7 @@ import {
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
+	USUAL_SIZE,
 	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WEAVE_AREAS_GROUP,
@@ -166,6 +168,7 @@ import { thingsIn } from "#/doc/patternPixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
+import { READOUT_NAMES, readoutCardsIn, type TReadoutCard } from "#/doc/patternReadouts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
 import {
@@ -290,6 +293,7 @@ import { PatternExamples } from "./PatternExamples";
 import { FinishColors, FinishLooks, FinishSample, finishSummaryOf } from "./PatternFinishes";
 import { HeldNote, HoldButtons, heldWords, useHeld } from "./PatternHolds";
 import { PatternMoods } from "./PatternMoods";
+import { ReadoutCardSample } from "./ReadoutCardSample";
 import { RepeatFields } from "./RepeatFields";
 import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
@@ -360,6 +364,13 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				readouts: {
+					...DEFAULT_PATTERN.readouts,
+					captions: 0,
+					gap: 0.06,
+					lineWeight: 2.2,
+					detail: 0.2,
+				},
 			},
 			OWN_IN_PICTURE,
 		),
@@ -2631,6 +2642,42 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The cards of Readouts, and the settings of the one picked. */
+const ReadoutCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
+	const { readouts, colors } = settings;
+	const cards = readoutCardsIn({
+		...settings,
+		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
+	});
+	const withCards = (dealsCards: boolean, next: TReadoutCard[]) =>
+		rest.onChange({ readouts: { ...readouts, dealsCards, cards: next } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				keyOf={readouts.dealsCards ? () => null : rest.keyOf}
+				items={cards}
+				path="readouts.cards"
+				itemSettings={READOUT_CARD_SETTINGS}
+				hint="Puts one more card in the picture."
+				nameOf={({ instrument }) =>
+					READOUT_NAMES.find(({ value }) => value === instrument)?.label ?? "Card"
+				}
+				textOf={({ width, height }) => `${Math.round(width * 100)} × ${Math.round(height * 100)}%`}
+				sampleOf={(card) => <ReadoutCardSample card={card} colors={colors} />}
+				onItemsChange={(next) => withCards(false, next)}
+			/>
+
+			{!readouts.dealsCards && (
+				<BackToAuto
+					hint="Drops these and lets the style and the seed lay cards out again."
+					onClick={() => withCards(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The scenes of ASCII, and the settings of the one picked. */
 const AsciiScenes = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { ascii, colors } = settings;
@@ -2884,6 +2931,7 @@ const PLACED_LISTS = {
 	lightRows: LightRows,
 	lightBubbles: LightBubbles,
 	asciiScenes: AsciiScenes,
+	readoutCards: ReadoutCards,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4457,6 +4505,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedReadoutCards = listOf("readoutCards");
+	const readoutCardsGroup = placedReadoutCards && (
+		<Group
+			title={placedReadoutCards.names}
+			foldId={isAll ? "readout-cards-list" : "readout-cards-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedReadoutCards.items.length} in the picture`}
+			keywords="card panel instrument chart add place move ground"
+		>
+			{placedListIn("readoutCards", !isAll)}
+		</Group>
+	);
 	const placedAsciiScenes = listOf("asciiScenes");
 	const asciiScenesGroup = placedAsciiScenes && (
 		<Group
@@ -4777,6 +4838,8 @@ export const PatternSettings = ({
 						{!isAll && picturesGroup}
 
 						{!isAll && asciiScenesGroup}
+
+						{!isAll && readoutCardsGroup}
 
 						{!isAll && lightBubblesGroup}
 
@@ -5134,6 +5197,8 @@ export const PatternSettings = ({
 					{isAll && picturesGroup}
 
 					{isAll && asciiScenesGroup}
+
+					{isAll && readoutCardsGroup}
 
 					{isAll && lightBubblesGroup}
 

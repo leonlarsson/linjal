@@ -1,0 +1,47 @@
+{
+	"name": "Orbit table",
+	"note": "Echoes leave every planet a trail of where it's been.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 6,
+		"variant": "single",
+		"colors": [
+			"#143a8c",
+			"#e8efff",
+			"#ffd45e"
+		],
+		"readouts": {
+			"instrument": "orbits",
+			"gap": 0.09,
+			"echoCount": 8,
+			"echoStep": 0.012
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
