@@ -37,9 +37,12 @@ export interface IPagePreview {
 	focus: [x: number, y: number];
 	/**
 	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom. Pixel art keeps
-	 * its pixels square and sharp where each comes to a whole number of the preview's.
+	 * its pixels square and sharp where each comes to a whole number of the preview's. Just as tall
+	 * as the preview without one.
 	 */
-	scale: number;
+	scale?: number;
+	/** What the words beside it are written in, where none of the pattern's own colors suits them. */
+	ink?: string;
 }
 
 /**
@@ -721,6 +724,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"One figure drawn in lines, once in every color and each a step aside: white where they meet, colored where they part, whole or in pieces.",
 		],
 		examples: [
+			{ id: "stemware" },
 			{ id: "centrifuge" },
 			{ id: "passerby" },
 			{ id: "cut-glass" },
@@ -728,12 +732,12 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "wrung-out" },
 			{ id: "three-minds" },
 			{ id: "smoke-signal" },
-			{ id: "stemware" },
 			{ id: "heartstrings" },
 			{ id: "slipstream" },
 			{ id: "receding" },
 			{ id: "lantern-net" },
 		],
+		preview: { id: "stemware", focus: [0.5, 0.5], ink: "#ffffff" },
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
