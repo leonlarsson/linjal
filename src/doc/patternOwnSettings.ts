@@ -7697,7 +7697,7 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 		keywords: "noise film texture speckle",
 		settings: [
 			percent("lightBubbles.grainStrength", "Grain", "How strong the specks over all of it are.", {
-				thrown: [20, 60],
+				thrown: [10, 30],
 			}),
 			{
 				type: "number",
