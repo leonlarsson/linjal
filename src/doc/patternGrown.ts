@@ -2,7 +2,7 @@ import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";
 
 import { makeGroup } from "./makers";
-import { backdropOf, type IPatternMade, type TPatternOptions, throwAt } from "./patternParts";
+import { backdropOf, type IPatternMade, type TPatternOptions } from "./patternParts";
 import { type IScreenPlace, screenPlaceOf, shapesOfPixels } from "./patternPixelScreen";
 
 /**
@@ -96,6 +96,14 @@ const bedsOf = (options: TPatternOptions, wide: number): IBed[] => {
 			off: (h * 2 - 1) * Math.abs(h * 2 - 1),
 		};
 	});
+};
+
+/** A number from 0 to 1 for a place, the same every time. */
+const throwAt = (x: number, y: number, seed: number) => {
+	let h = Math.imul(x + 0x9e37, 0x85ebca6b) ^ Math.imul(y + 0x79b9, 0xc2b2ae35) ^ seed;
+	h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+	h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
 interface IGrown {

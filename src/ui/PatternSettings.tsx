@@ -133,11 +133,9 @@ import {
 	SCREEN_PICTURE_SETTINGS,
 	SCREEN_STROKE_SETTINGS,
 	SPECIES_SETTINGS,
-	SPLIT_FIGURE_SETTINGS,
 	STRIPE_SETTINGS,
 	speciesListOf,
 	speciesNameOf,
-	splitFiguresIn,
 	strokeListOf,
 	type TChosenMotif,
 	type TConnection,
@@ -169,8 +167,6 @@ import {
 } from "#/doc/patternScanlinesLook";
 import { soundNameOf, voicesIn } from "#/doc/patternSpectrogramLook";
 import type { TSpectrogramVoice } from "#/doc/patternSpectrogramSound";
-import type { TSplitFigure } from "#/doc/patternSplitFigures";
-import { SPLIT_FIGURE_NAMES } from "#/doc/patternSplitLook";
 import {
 	changedUnderAll,
 	colorSetPatch,
@@ -283,7 +279,6 @@ import { RepeatFields } from "./RepeatFields";
 import { ScreenPictureSample } from "./ScreenPictureSample";
 import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { SoundSample } from "./SoundSample";
-import { SplitFigureSample } from "./SplitFigureSample";
 import { TrackPicture } from "./TrackPicture";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
@@ -345,7 +340,6 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
 				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
 				growth: DEFAULT_PATTERN.growth,
-				split: DEFAULT_PATTERN.split,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -1168,8 +1162,6 @@ const usePickedPlace = (places?: IListPlaces) => {
 
 interface IPlacedListProps {
 	settings: TPatternSettings;
-	/** The size of the picture they're in, for those the seed lays out by it. */
-	picture?: { width: number; height: number };
 	list: IPlacedList;
 	places?: IListPlaces;
 	keyOf: (path: string, name: string) => ReactNode;
@@ -2617,39 +2609,6 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** What Split color draws, as a list, and the settings of the one picked. */
-const SplitFigures = ({ settings, picture, ...rest }: IOrbsProps) => {
-	const { colors, split } = settings;
-	const withFigures = (dealsFigures: boolean, figures: TSplitFigure[]) =>
-		rest.onChange({ split: { ...split, dealsFigures, figures } });
-	return (
-		<>
-			<PlacedRows
-				{...rest}
-				// The seed's own can't be keyframed: they're no settings until one is changed.
-				keyOf={split.dealsFigures ? () => null : rest.keyOf}
-				items={splitFiguresIn(settings, picture)}
-				path="split.figures"
-				itemSettings={SPLIT_FIGURE_SETTINGS}
-				hint="Puts one more figure in the picture."
-				nameOf={({ figure }) => SPLIT_FIGURE_NAMES[figure]}
-				textOf={({ figure, letter, size }) =>
-					`${figure === "letter" ? `${letter}, ` : ""}${inPercent(size)}% tall`
-				}
-				sampleOf={({ figure }) => <SplitFigureSample figure={figure} colors={colors} />}
-				onItemsChange={(figures) => withFigures(false, figures)}
-			/>
-
-			{!split.dealsFigures && (
-				<BackToAuto
-					hint="Drops these and lets the seed pick the figure again."
-					onClick={() => withFigures(true, [])}
-				/>
-			)}
-		</>
-	);
-};
-
 /** The bands of light on a screen, as a list, and the settings of the one picked. */
 const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, scanlines } = settings;
@@ -2772,7 +2731,6 @@ const PLACED_LISTS = {
 	pictures: ScreenPictures,
 	bands: ScreenBands,
 	faults: ScreenFaults,
-	figures: SplitFigures,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4297,7 +4255,6 @@ export const PatternSettings = ({
 			list && (
 				<List
 					isFolded={isFolded}
-					picture={pictureSize}
 					settings={settings}
 					list={list}
 					places={placesOfList(places, id)}
@@ -4344,19 +4301,6 @@ export const PatternSettings = ({
 			keywords="screen sun moon ball globe cross star heart letter boxes wireframe floor grid hills trace bars place"
 		>
 			{placedListIn("pictures", !isAll)}
-		</Group>
-	);
-	const placedFigures = listOf("figures");
-	const figuresGroup = placedFigures && (
-		<Group
-			title={placedFigures.names}
-			foldId={isAll ? "split-figures" : "split-figures-simple"}
-			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedFigures.items.length} in the picture`}
-			keywords="split color figure object solid ring cube heart letter place"
-		>
-			{placedListIn("figures", !isAll)}
 		</Group>
 	);
 	// A weave's own structure, drawn crossing by crossing.
@@ -4625,8 +4569,6 @@ export const PatternSettings = ({
 						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
-
-						{!isAll && figuresGroup}
 
 						{!isAll && placedListIn("rosettes", true)}
 
@@ -4976,8 +4918,6 @@ export const PatternSettings = ({
 					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
-
-					{isAll && figuresGroup}
 
 					{isAll && kind.id === "scanlines" && (
 						<Group

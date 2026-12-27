@@ -222,10 +222,6 @@ Links are public and other apps make them, so what's in the data now stays.
 - Reuse the shared line settings where they mean the same. Where the kind's own setting takes the place of one, gray that one with a reason naming the other.
 - Color is never the only signal: pair it with a word, an icon or a shape.
 
-- **A few sliders nobody expects give the most variety.** Wring, ripple, slip and lag what's drawn, or let what looked like a fault (corners where a curve was too coarse) be a setting. Each works on what's there already, so every one multiplies all the others.
-- Curves are looked at closely in an 8K export: zoom in on a round one before calling it done.
-- A group's place among the settings is the same in the schema, `DEFAULT_PATTERN` and `randomPattern()`: pictures are told apart as text, and a print stops being known as one when the order differs.
-
 **Motion**
 - The first frame of a loop is the still pattern. An animation with a special case at `flow === 0` jumps there. Write it so 0 falls out of the same formula.
 - **What's chosen by a direction is chosen at rest:** which half of a leaf is in shade, which petals have an edge. Asked again on every frame, it changes over at once in the middle of a swing (Botanical's leaves turned inside out as they passed upright). To find these, take steps of a 250th of a loop and measure how far each point goes from one to the next.
@@ -275,8 +271,6 @@ Links are public and other apps make them, so what's in the data now stays.
 - Specks and dots a whole look rests on vanish in a picture a finger wide. Draw a small picture's coarser, or all the looks look alike.
 
 **Tests and checks**
-- In the fingerprints of settings, one goes from its value in `withSomeOfAll` to 70% of its range: give it another value there, or it "doesn't move".
-- `patternExamples.test.ts -u` writes the examples' list, and the previews are baked after it: a file changed meanwhile loads the page again and stops the bake.
 - A test over all kinds, styles or settings goes past CI's 5 seconds. Split it with `it.each`, or give it a `timeout`.
 - **A test earns its time.** Before adding one, ask what fault it alone would find. Draw a picture once and ask it several things, take the fewest throws that show the fault, and look at how long the file takes: the slowest file is how long everyone waits.
 - Every setting that takes keyframes needs a `MOVING` recipe where it visibly moves. One whose style ignores it "doesn't move": choose the style for the setting.

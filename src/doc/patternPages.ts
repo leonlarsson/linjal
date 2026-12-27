@@ -714,29 +714,6 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(19, [10, 18, 7, 19]),
 		related: ["dither", "steps", "nuIndustrial", "wash"],
 	},
-	splitColor: {
-		slug: "split-color",
-		word: "Split color",
-		paragraphs: [
-			"One figure drawn in lines, once in every color and each a step aside: white where they meet, colored where they part, whole or in pieces.",
-		],
-		examples: [
-			{ id: "centrifuge" },
-			{ id: "passerby" },
-			{ id: "cut-glass" },
-			{ id: "lost-signal" },
-			{ id: "wrung-out" },
-			{ id: "three-minds" },
-			{ id: "smoke-signal" },
-			{ id: "stemware" },
-			{ id: "heartstrings" },
-			{ id: "slipstream" },
-			{ id: "receding" },
-			{ id: "lantern-net" },
-		],
-		throws: thrownAsOf(20, [4, 8, 21, 60]),
-		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
-	},
 };
 
 /** The kinds, in the order their pages are listed in. */
