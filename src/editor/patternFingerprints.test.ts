@@ -2075,6 +2075,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"split.figureCount 7": "f0fa1a6c846c1a46",
 	"split.finerBy 0.7": "16e43a4a61125d4d",
 	"split.smallerBy 0.42": "b99bc77af7998976",
+	"split.showsFarSide true": "95a352375998e5b8",
 	"split.distance 0.21": "eb2667c53ccac835",
 	"split.angle 72": "e72013cadf4ff50e",
 	"split.fan 0.7": "9994812252aaab80",
