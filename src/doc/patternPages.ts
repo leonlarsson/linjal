@@ -750,6 +750,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [
 			{ id: "glasshouse" },
+			{ id: "night-kite" },
 			{ id: "curtain-call" },
 			{ id: "night-bloom" },
 			{ id: "eclipse-season" },

@@ -110,6 +110,7 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Heliotrope](https://linjal.app/patterns/examples/heliotrope)** (Light bars, Spiral, 18 s): Seeds of light laid out as a sunflower lays its own.
 - **[Long exposure](https://linjal.app/patterns/examples/long-exposure)** (Light bars, Wave, 12 s): A wave of bars in one cold blue, as a passing train leaves behind on film.
 - **[Night bloom](https://linjal.app/patterns/examples/night-bloom)** (Light bars, Bloom, 14 s): Petals all the way round, wide enough that five lie over each other.
+- **[Night kite](https://linjal.app/patterns/examples/night-kite)** (Light bars, Nested, 14 s): Diamonds one inside another, with a band of dark that crosses them as the colors turn.
 - **[Paper fan](https://linjal.app/patterns/examples/paper-fan)** (Light bars, Fan): The same light on a pale ground is ink: where bars overlap they get darker, not brighter.
 - **[Sugar ring](https://linjal.app/patterns/examples/sugar-ring)** (Light bars, Bloom): Circles round a middle in three soft inks.
 - **[Two moons](https://linjal.app/patterns/examples/two-moons)** (Light bars, Bloom, 14 s): Hoops round two middles, each running its colors the other way.
