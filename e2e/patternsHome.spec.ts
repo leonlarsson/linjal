@@ -290,12 +290,12 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(examples).toHaveCount(4);
 	const first = await examples.allTextContents();
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(first);
 	// That example's page loaded again, and then back.
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.reload();
 	await page.goBack();
 	await expect(examples).toHaveText(first);
@@ -310,7 +310,7 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(examples).not.toHaveText(loaded);
 	const others = await examples.allTextContents();
 	await examples.first().click();
-	await expect(page).toHaveURL(/\/patterns\/examples\//);
+	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(others);
 	// The server sends them, so none is shown only to be swapped for another.
