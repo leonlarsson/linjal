@@ -696,6 +696,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"glassLights",
 			"ascii",
 			"readouts",
+			"figures",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -928,6 +929,14 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		step: 0.01,
 		most: 1,
 	},
+	figures: {
+		path: "figures.size",
+		hint: "The figure grows in its room, and shrinks again.",
+		seconds: 8,
+		amount: 15,
+		step: 0.01,
+		most: 4,
+	},
 	readouts: {
 		path: "readouts.zoom",
 		hint: "What each card shows grows in its frame, and shrinks again.",
@@ -1152,13 +1161,15 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																				? "The figures turn round, and pieces come loose and find their places again."
 																				: kind === "lightBars"
 																					? "The colors run through the copies, one after the other."
-																					: kind === "readouts"
-																						? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																						: kind === "ascii"
-																							? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																							: kind === "glassLights"
-																								? "Light runs round every rim, and the pieces of glass float about."
-																								: "Its ripples, stripes or light travel on.",
+																					: kind === "figures"
+																						? "The figure turns, folds or rises and falls, and comes back to where it was."
+																						: kind === "readouts"
+																							? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																							: kind === "ascii"
+																								? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																								: kind === "glassLights"
+																									? "Light runs round every rim, and the pieces of glass float about."
+																									: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>

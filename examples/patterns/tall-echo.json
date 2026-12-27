@@ -1,0 +1,46 @@
+{
+	"name": "Tall echo",
+	"note": "The word stands behind, as tall as the room, and the figure lies over it.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 33,
+		"variant": "rings",
+		"colors": [
+			"#3b0a12",
+			"#f4cfc2"
+		],
+		"figures": {
+			"wordPlace": "behind",
+			"wordFont": "tall",
+			"density": 0.6,
+			"hole": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

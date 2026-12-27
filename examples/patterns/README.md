@@ -156,6 +156,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Stepped hills](https://linjal.app/patterns/readouts/stepped-hills)** (Readouts, One card, 12 s): Steps keeps every line to coarse squares, so the hills come out in stairs.
 - **[Three on blue](https://linjal.app/patterns/readouts/three-on-blue)** (Readouts, Strip, 12 s): A strip of three, two of them on grounds of their own.
 - **[Unsteady hand](https://linjal.app/patterns/readouts/unsteady-hand)** (Readouts, Board, 14 s): Wobble draws them as by hand, on graph paper.
+- **[Cobalt quarry](https://linjal.app/patterns/figures/cobalt-quarry)** (Figures, Blocks, 12 s): Blocks rise and fall as waves go over them, one side hatched.
+- **[Cut globe](https://linjal.app/patterns/figures/cut-globe)** (Figures, Orb, 12 s): Slices slides strips of the ball aside, and Bends the word does the same to the word.
+- **[Eight exhibits](https://linjal.app/patterns/figures/eight-exhibits)** (Figures, Rings, 12 s): Eight cards, each with another figure, some of them turned over.
+- **[Flipped tiles](https://linjal.app/patterns/figures/flipped-tiles)** (Figures, Emblem, 12 s): The same tiles eight ways round a middle. They turn over from the inside out.
+- **[Following hexagons](https://linjal.app/patterns/figures/following-hexagons)** (Figures, Nested, 12 s): Copies: each a little smaller and further round than the one before.
+- **[Gilded turbine](https://linjal.app/patterns/figures/gilded-turbine)** (Figures, Whorl, 20 s): Drawn far past its card, with no word: Figure size does that.
+- **[Lone corona](https://linjal.app/patterns/figures/lone-corona)** (Figures, Rosette, 16 s): One figure and one word in ink on a single color.
+- **[One-sided band](https://linjal.app/patterns/figures/one-sided-band)** (Figures, Slats, 14 s): Slats round a band with a half turn in it: follow one side and you come to the other.
+- **[Slow basalt](https://linjal.app/patterns/figures/slow-basalt)** (Figures, Rings, 12 s): Rings thick on one side and thin on the other, and the thick side goes round.
+- **[Tall echo](https://linjal.app/patterns/figures/tall-echo)** (Figures, Rings, 12 s): The word stands behind, as tall as the room, and the figure lies over it.
+- **[Ticket fan](https://linjal.app/patterns/figures/ticket-fan)** (Figures, Pleats, 12 s): Pleats, wider to one side. Swell says by how much.
+- **[Tied in lines](https://linjal.app/patterns/figures/tied-in-lines)** (Figures, Knot, 12 s): A knot of five strands that goes over and under itself.
 
 ## Lines
 

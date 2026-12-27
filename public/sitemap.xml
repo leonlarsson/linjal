@@ -56,6 +56,7 @@
 	<url><loc>https://linjal.app/patterns/glass-lights</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts</loc></url>
+	<url><loc>https://linjal.app/patterns/figures</loc></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/adagio</loc></url>
 	<url><loc>https://linjal.app/patterns/triangles/afterglow</loc></url>
@@ -76,11 +77,13 @@
 	<url><loc>https://linjal.app/patterns/heat-map/charcoal</loc></url>
 	<url><loc>https://linjal.app/patterns/truchet/circuit</loc></url>
 	<url><loc>https://linjal.app/patterns/arches/cloister</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/cobalt-quarry</loc></url>
 	<url><loc>https://linjal.app/patterns/nu-industrial/conveyor</loc></url>
 	<url><loc>https://linjal.app/patterns/one-line/courier</loc></url>
 	<url><loc>https://linjal.app/patterns/scanlines/crossing</loc></url>
 	<url><loc>https://linjal.app/patterns/light-bars/curtain-call</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/cut-glass</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/cut-globe</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/cutaway</loc></url>
 	<url><loc>https://linjal.app/patterns/blobs/cutouts</loc></url>
 	<url><loc>https://linjal.app/patterns/stripes/deckchair</loc></url>
@@ -98,6 +101,7 @@
 	<url><loc>https://linjal.app/patterns/flow/dust</loc></url>
 	<url><loc>https://linjal.app/patterns/light-bars/eclipse-season</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/edge-of-day</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/eight-exhibits</loc></url>
 	<url><loc>https://linjal.app/patterns/contours/ember</loc></url>
 	<url><loc>https://linjal.app/patterns/dither/embers</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/fathoms</loc></url>
@@ -106,6 +110,8 @@
 	<url><loc>https://linjal.app/patterns/guilloche/filigree</loc></url>
 	<url><loc>https://linjal.app/patterns/weave/fireflies</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/first-rain</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/flipped-tiles</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/following-hexagons</loc></url>
 	<url><loc>https://linjal.app/patterns/peaks/foothills</loc></url>
 	<url><loc>https://linjal.app/patterns/pixel-land/forest-shore</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts/four-dials</loc></url>
@@ -114,6 +120,7 @@
 	<url><loc>https://linjal.app/patterns/growth/furnace</loc></url>
 	<url><loc>https://linjal.app/patterns/botanical/garland</loc></url>
 	<url><loc>https://linjal.app/patterns/op-art/geode</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/gilded-turbine</loc></url>
 	<url><loc>https://linjal.app/patterns/shards/glacier</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/glassblower</loc></url>
 	<url><loc>https://linjal.app/patterns/light-bars/glasshouse</loc></url>
@@ -145,6 +152,7 @@
 	<url><loc>https://linjal.app/patterns/squares/lido</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/lockstep</loc></url>
 	<url><loc>https://linjal.app/patterns/plaid/lodge</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/lone-corona</loc></url>
 	<url><loc>https://linjal.app/patterns/scanlines/long-distance</loc></url>
 	<url><loc>https://linjal.app/patterns/light-bars/long-exposure</loc></url>
 	<url><loc>https://linjal.app/patterns/scanlines/lookout</loc></url>
@@ -172,6 +180,7 @@
 	<url><loc>https://linjal.app/patterns/scanlines/off-the-air</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/old-screen</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/one-breath</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/one-sided-band</loc></url>
 	<url><loc>https://linjal.app/patterns/color-wash/opal</loc></url>
 	<url><loc>https://linjal.app/patterns/engraving/open-water</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts/orbit-table</loc></url>
@@ -208,6 +217,7 @@
 	<url><loc>https://linjal.app/patterns/readouts/six-instruments</loc></url>
 	<url><loc>https://linjal.app/patterns/steps/skyline</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/slipstream</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/slow-basalt</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/slow-shutter</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/smoke-signal</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/soap-on-paper</loc></url>
@@ -227,6 +237,7 @@
 	<url><loc>https://linjal.app/patterns/scanlines/sweetheart</loc></url>
 	<url><loc>https://linjal.app/patterns/waves/swell</loc></url>
 	<url><loc>https://linjal.app/patterns/op-art/taffy</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/tall-echo</loc></url>
 	<url><loc>https://linjal.app/patterns/quilt/tangram</loc></url>
 	<url><loc>https://linjal.app/patterns/cells/terrazzo</loc></url>
 	<url><loc>https://linjal.app/patterns/ascii/the-watcher</loc></url>
@@ -234,7 +245,9 @@
 	<url><loc>https://linjal.app/patterns/split-color/three-minds</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts/three-on-blue</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/three-sided</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/ticket-fan</loc></url>
 	<url><loc>https://linjal.app/patterns/scales/tide</loc></url>
+	<url><loc>https://linjal.app/patterns/figures/tied-in-lines</loc></url>
 	<url><loc>https://linjal.app/patterns/guilloche/timepiece</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/transit</loc></url>
 	<url><loc>https://linjal.app/patterns/botanical/trellis</loc></url>

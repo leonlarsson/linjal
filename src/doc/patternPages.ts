@@ -749,6 +749,25 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	figures: {
+		slug: "figures",
+		word: "Figure",
+		paragraphs: [
+			"Posters with one bold shape and one big word: a rosette, a knot, a folded fan, a stack of blocks.",
+		],
+		examples: [
+			{ id: "one-sided-band", focus: [0.71, 0.57] },
+			{ id: "lone-corona" },
+			{ id: "slow-basalt" },
+			{ id: "cobalt-quarry" },
+			{ id: "following-hexagons" },
+			{ id: "eight-exhibits" },
+		],
+		preview: { id: "one-sided-band", focus: [0.71, 0.51], scale: 0.6, ink: "#fff3e2" },
+		tile: { id: "tall-echo" },
+		throws: thrownAsOf(25, [14, 12, 21, 9]),
+		related: ["readouts", "guilloche", "opArt", "nuIndustrial"],
+	},
 	readouts: {
 		slug: "readouts",
 		word: "Readout",

@@ -6,12 +6,17 @@ import { CHARACTER_WIDTH } from "./characters";
 import { newShapeOf } from "./makers";
 import { cutBy, NO_STROKE } from "./patternParts";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "./schema";
+import { surfaceKeyOf } from "./topology";
 
 /**
  * A pen for patterns that are drawings of things rather than tilings: thin lines, areas, dots and
  * small type, each in a color. Everything alike that's drawn after the same area is one shape, so
  * a sheet of twenty instruments is a hundred shapes and not thousands.
  */
+
+/** As wide and as far as a shape's line and glow can be (`StrokeSchema`, `GlowSchema`). */
+const WIDEST_LINE = 200;
+const WIDEST_GLOW = 2000;
 
 export interface IRect {
 	x: number;
@@ -226,8 +231,9 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	const line = (
 		spots: TVec[],
-		{ color, width, isClosed = false, dash, isRound, glows }: IPenLine,
+		{ color, width: wanted, isClosed = false, dash, isRound, glows }: IPenLine,
 	) => {
+		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
 		const into = gathered(key, "Lines", () => ({
 			fill: null,
@@ -244,7 +250,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					glow: {
 						enabled: true,
 						strength: glow.strength,
-						radius: glow.radius,
+						radius: Math.min(glow.radius, WIDEST_GLOW),
 						color,
 					},
 				}),
@@ -254,21 +260,35 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}
 	};
 
-	/** Areas of one color, which mustn't cross each other: one inside another is a hole in it. */
-	const area = (outlines: TVec[][], color: string, name = "Area") => {
+	/**
+	 * Areas of one color, which mustn't cross each other. With `holes`, those outlines (by their
+	 * place in the list) are holes in the ones round them.
+	 */
+	const area = (
+		outlines: TVec[][],
+		color: string,
+		name = "Area",
+		holes: ReadonlySet<number> | null = null,
+	) => {
 		areas++;
+		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
 			fill: { kind: "solid", color },
 			stroke: NO_STROKE,
+			...(holes && { surfaces }),
 		}));
 		const by = bend;
-		for (const outline of outlines) {
+		outlines.forEach((outline, i) => {
 			const bent = by ? shownWhole(outline, by) : outline;
 			const left = window ? clipArea(bent, window) : bent;
 			if (left.length > 2) {
+				const first = into.edges.length;
 				put(into, left, true);
+				if (holes?.has(i)) {
+					surfaces[surfaceKeyOf(into.edges.slice(first).map(({ id }) => id))] = null;
+				}
 			}
-		}
+		});
 	};
 	const shownWhole = (outline: TVec[], by: (at: TVec) => TVec) =>
 		outline.flatMap(([ax, ay], i) => {
@@ -323,7 +343,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 						glow: {
 							enabled: true,
 							strength: glow.strength,
-							radius: glow.radius,
+							radius: Math.min(glow.radius, WIDEST_GLOW),
 							color,
 						},
 					}),
@@ -380,6 +400,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	return {
 		line,
+		/** What's drawn from here on lies over all that's been drawn. */
+		lift: () => {
+			areas++;
+		},
 		area,
 		dots,
 		text,

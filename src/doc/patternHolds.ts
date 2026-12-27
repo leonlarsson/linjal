@@ -134,6 +134,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		glassLights,
 		ascii,
 		readouts,
+		figures,
 	} = to;
 	return {
 		...next,
@@ -158,6 +159,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		glassLights,
 		ascii,
 		readouts,
+		figures,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

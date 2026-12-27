@@ -1,0 +1,47 @@
+{
+	"name": "Gilded turbine",
+	"note": "Drawn far past its card, with no word: Figure size does that.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 11,
+		"variant": "whorl",
+		"colors": [
+			"#0d1330",
+			"#f0c987"
+		],
+		"figures": {
+			"size": 2.1,
+			"word": "none",
+			"captions": 0,
+			"density": 0.55,
+			"gap": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

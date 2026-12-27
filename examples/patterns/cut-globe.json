@@ -1,0 +1,69 @@
+{
+	"name": "Cut globe",
+	"note": "Slices slides strips of the ball aside, and Bends the word does the same to the word.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 9,
+		"variant": "orb",
+		"colors": [
+			"#cbb8f0",
+			"#20123d"
+		],
+		"figures": {
+			"sliced": 0.32,
+			"sliceCount": 11,
+			"word": "GLOBE",
+			"bendsWord": true
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "figures.sliced",
+				"keys": [
+					{
+						"id": "figures.sliced-0",
+						"time": 0,
+						"value": 0.32,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "figures.sliced-1",
+						"time": 6.0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "figures.sliced-2",
+						"time": 12,
+						"value": 0.32,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

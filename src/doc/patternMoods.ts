@@ -188,6 +188,10 @@ const partOf = (
 		}
 		case "count": {
 			const [fewest, most] = thrownCountsOf(settings);
+			if (fewest === most) {
+				// Made with one count: how many there are is another picture, not a busier one.
+				return null;
+			}
 			const [least, limit] = kind.countRange ?? [1, 100];
 			return partBetween(
 				settings.count,

@@ -590,6 +590,8 @@ export const pickVariations = async (
 		(one.rich < leastRich[place] * 0.7 ? 0.5 : 0) -
 		// A step close to the pattern stays among the close ones.
 		(differsIn || one.place < NEAR_COUNT === place < NEAR_COUNT ? 0 : 0.6) -
+		// The first is the safe one: another kind there is worse than one that's too like or too bare.
+		(place === 0 && one.variation.settings.kind !== settings.kind ? 2 : 0) -
 		(isWhatItSays(one, inHand) ? 0 : 1);
 	const take = (place: number, one: ITried | null) => {
 		taken[place] = one;

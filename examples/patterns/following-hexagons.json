@@ -1,0 +1,50 @@
+{
+	"name": "Following hexagons",
+	"note": "Copies: each a little smaller and further round than the one before.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 42,
+		"variant": "nested",
+		"colors": [
+			"#0b62c9",
+			"#eaf6ff",
+			"#ffd23f"
+		],
+		"figures": {
+			"copyCount": 3,
+			"copyTurn": 14,
+			"copyScale": 0.42,
+			"hole": 0.42,
+			"lobeCount": 6,
+			"lean": 0,
+			"accentShare": 0.12
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
