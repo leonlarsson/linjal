@@ -137,6 +137,8 @@ export const newLoopFrames = <T>(
 	};
 
 	return {
+		/** How many frames there are, and what they take. */
+		held: () => ({ kept: kept.size, bytes }),
 		/** The latest frame made at the playhead, or up to so many before it, and its place. */
 		nearest: (now: number, mostBack: number) => {
 			if (kept.size === 0) {

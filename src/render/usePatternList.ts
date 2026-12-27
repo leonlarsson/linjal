@@ -13,6 +13,7 @@ import {
 import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 import { listOfPicture } from "./pictureList";
+import { playLog } from "./playLog";
 import { isSmallDevice } from "./smallDevice";
 import { startPatternWorker } from "./startPatternWorker";
 
@@ -168,6 +169,14 @@ export const usePatternList = (
 			}
 			// A tenth is left over for what else the computer does.
 			const stride = strideFor((workers.current.length * 900) / frameTime.current);
+			if (playLog.isOn) {
+				playLog.making = {
+					ms: frameTime.current,
+					stride,
+					workers: workers.current.length,
+					...frames.held(),
+				};
+			}
 			const next = frames.next({
 				now: frameNowOf(from),
 				// One takes that long, and one more to be safe.

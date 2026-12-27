@@ -8,6 +8,7 @@ import {
 	type IStillRuns,
 	spareCanvas,
 } from "../drawCanvas";
+import { playLog } from "../playLog";
 
 import { encodeFrame } from "./encode";
 import { type IPlayer, newPlayer } from "./play";
@@ -42,19 +43,28 @@ const playerNow = (): IPlayer | null => {
 	return card.player;
 };
 
-/** Whether the card drew it, on its own canvas. */
+/** The card's own canvas with it drawn there, or why it isn't. */
 const drawnByCard = (list: IDisplayList, view: TMatrix, width: number, height: number) => {
+	if (playLog.wanted === "canvas") {
+		return "not asked to";
+	}
 	const player = playerNow();
-	if (!player || player.isLost() || card.slow >= MOST_SLOW) {
-		return null;
+	if (!player) {
+		return "no graphics card to use";
+	}
+	if (player.isLost()) {
+		return "the card was lost";
+	}
+	if (card.slow >= MOST_SLOW) {
+		return "the card was too slow";
 	}
 	const startedAt = performance.now();
 	const frame = encodeFrame(list, Math.hypot(view[0], view[1]));
+	const encoding = performance.now() - startedAt;
 	if (!frame || !player.draw(frame, view, width, height)) {
-		return null;
+		return "something only the canvas draws";
 	}
-	card.slow = performance.now() - startedAt > SLOW ? card.slow + 1 : Math.min(card.slow, 0);
-	return player.canvas;
+	return { canvas: player.canvas, encoding };
 };
 
 /** Draws a frame of what plays, cropped to its artboard, over what's on the canvas. */
@@ -65,17 +75,30 @@ export const drawPlaying = (
 	options: { stillRuns?: IStillRuns } = {},
 ) => {
 	const { width, height } = ctx.canvas;
+	const startedAt = performance.now();
 	const drawn = drawnByCard(list, view, width, height);
-	if (!drawn) {
+	if (typeof drawn === "string") {
 		drawDisplayList(ctx, list, view, { clipsToArtboard: true, ...options });
-		return;
+	} else {
+		ctx.save();
+		ctx.setTransform(...view);
+		ctx.beginPath();
+		ctx.rect(0, 0, list.width, list.height);
+		ctx.clip();
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.drawImage(drawn.canvas, 0, 0);
+		ctx.restore();
 	}
-	ctx.save();
-	ctx.setTransform(...view);
-	ctx.beginPath();
-	ctx.rect(0, 0, list.width, list.height);
-	ctx.clip();
-	ctx.setTransform(1, 0, 0, 1, 0, 0);
-	ctx.drawImage(drawn, 0, 0);
-	ctx.restore();
+	const took = performance.now() - startedAt;
+	if (typeof drawn !== "string") {
+		card.slow = took - drawn.encoding > SLOW ? card.slow + 1 : Math.min(card.slow, 0);
+	}
+	if (playLog.isOn) {
+		playLog.whyNotCard = typeof drawn === "string" ? drawn : null;
+		playLog.drawn.push(
+			typeof drawn === "string"
+				? { by: "canvas", took, encoding: 0 }
+				: { by: "card", took, encoding: drawn.encoding },
+		);
+	}
 };

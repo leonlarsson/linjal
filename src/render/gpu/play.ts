@@ -98,6 +98,15 @@ export interface IPlayer {
 	isLost: () => boolean;
 }
 
+/** Names of cards that are none: the processor does all the work, slower than the canvas would. */
+const NO_CARD = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/** What the browser says draws for it. */
+export const cardNameOf = (gl: WebGL2RenderingContext) => {
+	const info = gl.getExtension("WEBGL_debug_renderer_info");
+	return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+};
+
 /** The largest a glow's spread is on what it's blurred on: a wider one is blurred on a smaller picture. */
 const MOST_SPREAD = 4;
 
@@ -154,7 +163,7 @@ export const newPlayer = ({
 		powerPreference: "high-performance",
 		failIfMajorPerformanceCaveat: !allowsSlow,
 	});
-	if (!context) {
+	if (!context || (!allowsSlow && NO_CARD.test(cardNameOf(context)))) {
 		return null;
 	}
 	const gl = context;

@@ -31,6 +31,7 @@ import { Route as PatternsEditRouteImport } from './routes/patterns_.edit'
 import { Route as PatternsExploreRouteImport } from './routes/patterns_.explore'
 import { Route as PatternsOverprintRouteImport } from './routes/patterns_.overprint'
 import { Route as PatternsSliceRouteImport } from './routes/patterns_.slice'
+import { Route as PatternsSpeedRouteImport } from './routes/patterns_.speed'
 import { Route as EditorDIdRouteImport } from './routes/_editor.d.$id'
 import { Route as EditorEditorPixelsRouteImport } from './routes/_editor.editor_.pixels'
 import { Route as EditorTemplateIdRouteImport } from './routes/_editor.template.$id'
@@ -158,6 +159,11 @@ const PatternsSliceRoute = PatternsSliceRouteImport.update({
   path: '/patterns/slice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsSpeedRoute = PatternsSpeedRouteImport.update({
+  id: '/patterns_/speed',
+  path: '/patterns/speed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EditorDIdRoute = EditorDIdRouteImport.update({
   id: '/d/$id',
   path: '/d/$id',
@@ -275,6 +281,7 @@ export interface FileRoutesByFullPath {
   '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/patterns/slice': typeof PatternsSliceRoute
+  '/patterns/speed': typeof PatternsSpeedRoute
   '/d/$id': typeof EditorDIdRoute
   '/editor/pixels': typeof EditorEditorPixelsRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/patterns/explore': typeof PatternsExploreRoute
   '/patterns/overprint': typeof PatternsOverprintRoute
   '/patterns/slice': typeof PatternsSliceRoute
+  '/patterns/speed': typeof PatternsSpeedRoute
   '/d/$id': typeof EditorDIdRoute
   '/editor/pixels': typeof EditorEditorPixelsRoute
   '/template/$id': typeof EditorTemplateIdRoute
@@ -358,6 +366,7 @@ export interface FileRoutesById {
   '/patterns_/explore': typeof PatternsExploreRoute
   '/patterns_/overprint': typeof PatternsOverprintRoute
   '/patterns_/slice': typeof PatternsSliceRoute
+  '/patterns_/speed': typeof PatternsSpeedRoute
   '/_editor/': typeof EditorIndexRoute
   '/_editor/d/$id': typeof EditorDIdRoute
   '/_editor/editor_/pixels': typeof EditorEditorPixelsRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/patterns/explore'
     | '/patterns/overprint'
     | '/patterns/slice'
+    | '/patterns/speed'
     | '/d/$id'
     | '/editor/pixels'
     | '/template/$id'
@@ -441,6 +451,7 @@ export interface FileRouteTypes {
     | '/patterns/explore'
     | '/patterns/overprint'
     | '/patterns/slice'
+    | '/patterns/speed'
     | '/d/$id'
     | '/editor/pixels'
     | '/template/$id'
@@ -483,6 +494,7 @@ export interface FileRouteTypes {
     | '/patterns_/explore'
     | '/patterns_/overprint'
     | '/patterns_/slice'
+    | '/patterns_/speed'
     | '/_editor/'
     | '/_editor/d/$id'
     | '/_editor/editor_/pixels'
@@ -525,6 +537,7 @@ export interface RootRouteChildren {
   PatternsExploreRoute: typeof PatternsExploreRoute
   PatternsOverprintRoute: typeof PatternsOverprintRoute
   PatternsSliceRoute: typeof PatternsSliceRoute
+  PatternsSpeedRoute: typeof PatternsSpeedRoute
   ApiPixelBlocksSplatRoute: typeof ApiPixelBlocksSplatRoute
   ApiPixelExamplesSplatRoute: typeof ApiPixelExamplesSplatRoute
   ApiPixelPalettesSplatRoute: typeof ApiPixelPalettesSplatRoute
@@ -693,6 +706,13 @@ declare module '@tanstack/react-router' {
       path: '/patterns/slice'
       fullPath: '/patterns/slice'
       preLoaderRoute: typeof PatternsSliceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patterns_/speed': {
+      id: '/patterns_/speed'
+      path: '/patterns/speed'
+      fullPath: '/patterns/speed'
+      preLoaderRoute: typeof PatternsSpeedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_editor/d/$id': {
@@ -909,6 +929,7 @@ const rootRouteChildren: RootRouteChildren = {
   PatternsExploreRoute: PatternsExploreRoute,
   PatternsOverprintRoute: PatternsOverprintRoute,
   PatternsSliceRoute: PatternsSliceRoute,
+  PatternsSpeedRoute: PatternsSpeedRoute,
   ApiPixelBlocksSplatRoute: ApiPixelBlocksSplatRoute,
   ApiPixelExamplesSplatRoute: ApiPixelExamplesSplatRoute,
   ApiPixelPalettesSplatRoute: ApiPixelPalettesSplatRoute,
