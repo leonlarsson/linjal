@@ -14,6 +14,10 @@ import { surfaceKeyOf } from "./topology";
  * a sheet of twenty instruments is a hundred shapes and not thousands.
  */
 
+/** As wide and as far as a shape's line and glow can be (`StrokeSchema`, `GlowSchema`). */
+const WIDEST_LINE = 200;
+const WIDEST_GLOW = 2000;
+
 export interface IRect {
 	x: number;
 	y: number;
@@ -227,8 +231,9 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	const line = (
 		spots: TVec[],
-		{ color, width, isClosed = false, dash, isRound, glows }: IPenLine,
+		{ color, width: wanted, isClosed = false, dash, isRound, glows }: IPenLine,
 	) => {
+		const width = Math.min(wanted, WIDEST_LINE);
 		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
 		const into = gathered(key, "Lines", () => ({
 			fill: null,
@@ -245,7 +250,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					glow: {
 						enabled: true,
 						strength: glow.strength,
-						radius: glow.radius,
+						radius: Math.min(glow.radius, WIDEST_GLOW),
 						color,
 					},
 				}),
@@ -338,7 +343,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 						glow: {
 							enabled: true,
 							strength: glow.strength,
-							radius: glow.radius,
+							radius: Math.min(glow.radius, WIDEST_GLOW),
 							color,
 						},
 					}),

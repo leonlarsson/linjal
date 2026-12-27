@@ -1,0 +1,82 @@
+{
+	"name": "Night kite",
+	"note": "Diamonds one inside another, with a band of dark that crosses them as the colors turn.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"size": 40,
+		"stray": 0.46,
+		"count": 26,
+		"height": 0.57,
+		"angle": 29,
+		"coloring": "palette",
+		"gradientShape": "conic",
+		"hasLines": false,
+		"lineWidth": 1,
+		"colors": [
+			"#07060d",
+			"#3a12a8",
+			"#c2169a",
+			"#ff4a26",
+			"#ffb23e",
+			"#1f9c96"
+		],
+		"variant": "nested",
+		"markShape": "mixed",
+		"seed": 5363,
+		"lightBars": {
+			"length": 1.23,
+			"width": 1.57,
+			"brightness": 1.2,
+			"colorSpan": 1.17,
+			"slide": 0.33,
+			"darkShare": 0.48,
+			"sideFade": 0.95,
+			"endFade": 0.5,
+			"edgeStrength": 0.89,
+			"grainStrength": 0.17,
+			"grainSize": 1.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "colorOffset",
+				"keys": [
+					{
+						"id": "colorOffset-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "colorOffset-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

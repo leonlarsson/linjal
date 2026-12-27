@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { PATTERN_KINDS } from "#/doc/patterns";
 import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
 import { APP_NAME } from "#/lib/app";
@@ -10,12 +12,15 @@ import styles from "./PatternWelcome.module.css";
 /** Patterns as unlike each other as they come, by their examples' ids: what this place makes. */
 const SHOWN = ["afterglow", "sun-and-moon", "jukebox", "trellis", "downtown", "moonrise"];
 
-/** Their own pattern; its first color until it's drawn. */
+/**
+ * Their own pattern as it was when they were greeted, its first color until it's drawn: another for
+ * each moment of one that plays would never be done, and blink.
+ */
 const OwnPicture = ({ picture }: { picture: IPatternPicture }) => {
-	const still = { ...picture, motion: undefined };
+	const [still] = useState(() => ({ ...picture, motion: undefined }));
 	const address = usePatternPicture(`welcome ${patternToLink(still)}`, () => still);
 	return (
-		<div className={styles.own} style={{ background: picture.settings.colors[0] }}>
+		<div className={styles.own} style={{ background: still.settings.colors[0] }}>
 			{address && <img src={address} alt="Your pattern" />}
 		</div>
 	);

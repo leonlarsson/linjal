@@ -2,7 +2,6 @@ adagio
 afterglow
 agate
 airways
-all-night-rain
 arcade
 archipelago
 aria
@@ -50,12 +49,14 @@ field-notes
 fiesta
 filigree
 fireflies
+first-rain
 flipped-tiles
 following-hexagons
 foothills
 forest-shore
 four-dials
 fracture
+full-heart
 furnace
 garland
 geode
@@ -68,6 +69,7 @@ goldwork
 gossamer
 groundswell
 gumballs
+hackerman
 heartbeat
 heartstrings
 held-note
@@ -83,6 +85,7 @@ labyrinth
 lagoon
 lamplight
 lantern-net
+last-round
 last-train
 last-transmission
 lava-lamp
@@ -101,8 +104,8 @@ mending
 midnight
 mirrorball
 mixed-reports
+moon-over-the-sea
 moonrise
-moonrise-typed
 moorings
 mountain-lake
 nectar
@@ -110,6 +113,7 @@ needle
 night-bloom
 night-crossing
 night-garden
+night-kite
 night-shift
 night-watch
 noodles
@@ -126,6 +130,7 @@ parasol
 parquet
 passerby
 pebbles
+perihelion
 planets
 plaster
 plunge
@@ -168,6 +173,7 @@ sugar-ring
 sun-and-moon
 sundown
 survey
+sweet-shop
 sweetheart
 swell
 taffy

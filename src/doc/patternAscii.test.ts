@@ -4,6 +4,7 @@ import { characterMark, characterPath } from "./characters";
 import { buildDisplayList } from "./displayList";
 import { newDoc } from "./makers";
 import { ASCII_SCENE_NAMES } from "./patternAscii";
+import { placedListsOf } from "./patternOwnSettings";
 import { makePattern, startingSettingsOf, type TPatternOptions } from "./patterns";
 import { ASCII_SCENES, type TShape } from "./schema";
 import { displayListToSvg } from "./svg";
@@ -29,6 +30,19 @@ const placesOf = (shapes: TShape[]) =>
 	shapes.map(({ name, points }) => [name, points.map(({ x, y }) => [x, y])]);
 
 describe("ascii", () => {
+	it("has each scene's handle where it's drawn, though the center moves the whole picture", () => {
+		const start = startingSettingsOf("ascii");
+		const [middle] = placedListsOf(start)[0].items;
+		const shifted = { ...start, center: [0.3, 0.6] as [number, number] };
+		const [list] = placedListsOf(shifted);
+		const [{ id, x, y }] = list.items;
+		expect(x - middle.x).toBeCloseTo(-0.2);
+		expect(y - middle.y).toBeCloseTo(0.1);
+		const [dragged] = placedListsOf({ ...shifted, ...list.withMoved(id, 0.8, 0.2) })[0].items;
+		expect(dragged.x).toBeCloseTo(0.8);
+		expect(dragged.y).toBeCloseTo(0.2);
+	});
+
 	it.each(ASCII_SCENES)(
 		"comes back after a whole turn, in the same shapes all along: %s",
 		(variant) => {

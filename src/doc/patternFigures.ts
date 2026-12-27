@@ -22,7 +22,7 @@ import { type IBakedFont, LETTERING } from "./starters/lettering";
 import { flattenSubpath, parsePathData } from "./svgPath";
 
 /**
- * Figures: one object alone in a quiet room, in ink on one ground, with a large word and small type
+ * Figures: posters, each one bold shape in ink on one ground, with a large word and small type
  * that counts what's drawn. A picture holds one card, or many.
  */
 

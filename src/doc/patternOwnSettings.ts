@@ -49,6 +49,8 @@ import {
 } from "./patternEngravingLook";
 import { FIGURE_SHAPES, type TFigure, type TFigureSetting } from "./patternFigureShapes";
 import { FIGURE_NAMES, figureCardsIn, newFigureCard, type TFigureCard } from "./patternFigures";
+import { glassLightsIn, newGlassLight, type TGlassLight } from "./patternGlassLayout";
+import { GLASS_SHAPE_OPTIONS, glassShapeOf } from "./patternGlassShapes";
 import {
 	ADDED,
 	BAND_DESIGNS,
@@ -83,7 +85,6 @@ import {
 	withStandAt,
 	withTipAt,
 } from "./patternLandforms";
-import { lightBubblesIn, newLightBubble, type TLightBubble } from "./patternLightFroth";
 import {
 	LIGHT_ROW_ADDS,
 	LIGHT_SHAPE_NAMES,
@@ -91,6 +92,7 @@ import {
 	lightRowsIn,
 	newLightRow,
 	type TLightRow,
+	turnedInPicture,
 } from "./patternLightLook";
 import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
@@ -179,9 +181,9 @@ import {
 	MOST_COMPANIONS,
 	MOST_ENGRAVING_FORMS,
 	MOST_FIGURE_CARDS,
+	MOST_GLASS_PIECES,
 	MOST_GUILLOCHE,
 	MOST_LANDFORMS,
-	MOST_LIGHT_BUBBLES,
 	MOST_LIGHT_ROWS,
 	MOST_LINE_WAVES,
 	MOST_ORBS,
@@ -3810,12 +3812,30 @@ export const ASCII_SCENE_SETTINGS: TOwnSetting<TAsciiScene>[] = [
 	}),
 ];
 
-/** The settings of each bubble of Light in bubbles (`lightBubbles.bubbles`). */
-export const LIGHT_BUBBLE_SETTINGS: TOwnSetting<TLightBubble>[] = [
+/** The settings of each piece of Glass lights (`glassLights.pieces`). */
+export const GLASS_LIGHT_SETTINGS: TOwnSetting<TGlassLight>[] = [
+	{
+		type: "choice",
+		path: "shape",
+		name: "Shape",
+		hint: "What it's shaped as. With Auto, it's as the others are.",
+		options: [{ value: "auto", label: "Auto" }, ...GLASS_SHAPE_OPTIONS],
+		thrown: [],
+	},
 	percent("size", "Size", "How large it is across, next to the picture's shorter side.", {
 		min: 1,
 		max: 800,
 	}),
+	{
+		type: "number",
+		path: "turn",
+		name: "Turn",
+		hint: "How far it's turned, next to the others.",
+		min: -360,
+		max: 360,
+		step: 1,
+		suffix: "°",
+	},
 	percent("strength", "Strength", "How strong its light is, next to the others.", { max: 300 }),
 	percent("film", "Film", "How much more than the others it glows right through.", {}),
 	{
@@ -5054,7 +5074,7 @@ export interface IPlacedList extends IItemList {
 		| "lamps"
 		| "figures"
 		| "lightRows"
-		| "lightBubbles"
+		| "glassLights"
 		| "asciiScenes"
 		| "figureCards"
 		| "readoutCards";
@@ -5653,59 +5673,60 @@ const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 	const withThem = (next: TAsciiScene[]) => ({
 		ascii: { ...ascii, dealsScenes: false, scenes: next },
 	});
+	// The pattern's center moves the whole picture, so they're seen elsewhere than they're kept.
+	const [across, down] = settings.center.map((share) => share - 0.5);
+	const keptAt = (x: number, y: number) => ({ x: keptShare(x - across), y: keptShare(y - down) });
 	return {
 		id: "asciiScenes",
 		name: "Scene",
 		names: "Scenes",
-		items: scenes.map(({ id, x, y }) => ({ id, x, y })),
+		items: scenes.map(({ id, x, y }) => ({ id, x: x + across, y: y + down })),
 		most: MOST_ASCII_SCENES,
 		withAdded: (at, _what, pickedId) => {
 			const id = freeIdIn(scenes, "s");
 			const like = scenes.find((one) => one.id === pickedId);
 			// A smaller one beside what's there, so that both are seen.
 			const added = like ? { ...like, id } : { ...newAsciiScene(id), size: 0.5, x: 0.78, y: 0.28 };
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
 			return { patch: withThem([...scenes, placed]), id };
 		},
 		withMoved: (id, x, y) =>
-			withThem(
-				scenes.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
-			),
+			withThem(scenes.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
 		without: (id) => withThem(scenes.filter((one) => one.id !== id)),
 	};
 };
 
-/** The bubbles of Light in bubbles in a picture of a size, which says where the seed puts them. */
-export const lightBubblesAt = (settings: TSettings, picture = USUAL_SIZE) => {
+/** The pieces of Glass lights in a picture of a size, which says where the seed puts them. */
+export const glassLightsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
-	return lightBubblesIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+	return glassLightsIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
-/** The bubbles. Those the seed dealt are taken over, all of them, once one is changed. */
-const placedLightBubblesOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
-	const { lightBubbles } = settings;
-	const bubbles = lightBubblesAt(settings, picture);
-	const withThem = (next: TLightBubble[]) => ({
-		lightBubbles: { ...lightBubbles, dealsBubbles: false, bubbles: next },
+/** The pieces of glass. Those the seed dealt are taken over, all of them, once one is changed. */
+const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
+	const { glassLights } = settings;
+	const pieces = glassLightsAt(settings, picture);
+	const withThem = (next: TGlassLight[]) => ({
+		glassLights: { ...glassLights, dealsPieces: false, pieces: next },
 	});
 	return {
-		id: "lightBubbles",
-		name: "Bubble",
-		names: "Bubbles",
-		items: bubbles.map(({ id, x, y }) => ({ id, x, y })),
-		most: MOST_LIGHT_BUBBLES,
+		id: "glassLights",
+		name: "Piece",
+		names: "Pieces",
+		items: pieces.map(({ id, x, y }) => ({ id, x, y })),
+		most: MOST_GLASS_PIECES,
 		withAdded: (at, _what, pickedId) => {
-			const id = freeIdIn(bubbles, "b");
-			const like = bubbles.find((one) => one.id === pickedId);
-			const added = like ? { ...like, id } : newLightBubble(id);
+			const id = freeIdIn(pieces, "b");
+			const like = pieces.find((one) => one.id === pickedId);
+			const added = like ? { ...like, id } : newGlassLight(id);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
-			return { patch: withThem([...bubbles, placed]), id };
+			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
 			withThem(
-				bubbles.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+				pieces.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
 			),
-		without: (id) => withThem(bubbles.filter((one) => one.id !== id)),
+		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
 	};
 };
 
@@ -5719,6 +5740,12 @@ export const lightRowsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
 	const { lightBars } = settings;
 	const rows = lightRowsAt(settings, picture);
+	// The pattern's angle turns all the rows round the middle, so they're seen elsewhere than they're kept.
+	const size = insideMargin(settings, picture);
+	const keptAt = (x: number, y: number) => {
+		const [across, down] = settings.angle ? turnedInPicture([x, y], -settings.angle, size) : [x, y];
+		return { x: keptShare(across), y: keptShare(down) };
+	};
 	const withThem = (next: TLightRow[]) => ({
 		lightBars: { ...lightBars, dealsRows: false, rows: next },
 	});
@@ -5726,13 +5753,12 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 		id: "lightRows",
 		name: "Row",
 		names: "Rows",
-		items: rows.map(({ id, x, y, layout, shape }) => ({
-			id,
-			x,
-			y,
-			name: LIGHT_SHAPE_NAMES[shape],
-			addedAs: layout,
-		})),
+		items: rows.map(({ id, x, y, layout, shape }) => {
+			const [across, down] = settings.angle
+				? turnedInPicture([x, y], settings.angle, size)
+				: [x, y];
+			return { id, x: across, y: down, name: LIGHT_SHAPE_NAMES[shape], addedAs: layout };
+		}),
 		most: MOST_LIGHT_ROWS,
 		adds: LIGHT_ROW_ADDS,
 		withAdded: (at, what, pickedId) => {
@@ -5740,13 +5766,11 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 			const like = rows.find((one) => one.id === pickedId && one.layout === what);
 			const layout = what as TLightRow["layout"];
 			const added = like ? { ...like, id } : newLightRow(id, layout, rows[0]?.shape ?? "bar");
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
 			return { patch: withThem([...rows, placed]), id };
 		},
 		withMoved: (id, x, y) =>
-			withThem(
-				rows.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
-			),
+			withThem(rows.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
 		without: (id) => withThem(rows.filter((one) => one.id !== id)),
 	};
 };
@@ -6673,8 +6697,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedReadoutCardsOf(settings, picture)];
 		case "ascii":
 			return [placedAsciiScenesOf(settings)];
-		case "lightBubbles":
-			return [placedLightBubblesOf(settings, picture)];
+		case "glassLights":
+			return [placedGlassLightsOf(settings, picture)];
 		case "lightBars":
 			return [placedLightRowsOf(settings, picture)];
 		case "splitColor":
@@ -7628,10 +7652,10 @@ const ITEM_LISTS: Record<
 		itemOf: () => "Scene",
 		settings: ASCII_SCENE_SETTINGS,
 	},
-	"lightBubbles.bubbles": {
-		item: "Bubble",
-		itemOf: () => "Bubble",
-		settings: LIGHT_BUBBLE_SETTINGS,
+	"glassLights.pieces": {
+		item: "Piece",
+		itemOf: () => "Piece",
+		settings: GLASS_LIGHT_SETTINGS,
 	},
 	"lightBars.rows": {
 		item: "Row",
@@ -7863,12 +7887,18 @@ const noTurns = (settings: TSettings) =>
 /** Why a setting of the figures does nothing: none of those that can show goes by it. */
 const whyNotOnFigure =
 	(setting: TFigureSetting) =>
-	({ variant, figures }: TSettings) =>
-		figures.dealsCards &&
-		figures.mixedFigures === 0 &&
-		!(FIGURE_SHAPES[variant as TFigure] ?? FIGURE_SHAPES.rosette).uses.includes(setting)
-			? `${(FIGURE_SHAPES[variant as TFigure] ?? FIGURE_SHAPES.rosette).label} doesn't go by it.`
-			: null;
+	({ variant, figures }: TSettings) => {
+		const goesByIt = (figure: string) =>
+			(FIGURE_SHAPES[figure as TFigure] ?? FIGURE_SHAPES.rosette).uses.includes(setting);
+		if (!figures.dealsCards) {
+			return figures.cards.some(({ figure }) => goesByIt(figure))
+				? null
+				: "No figure on these cards goes by it.";
+		}
+		return figures.mixedFigures > 0 || goesByIt(variant)
+			? null
+			: `${(FIGURE_SHAPES[variant as TFigure] ?? FIGURE_SHAPES.rosette).label} doesn't go by it.`;
+	};
 
 const whyNoWord = ({ figures }: TSettings) =>
 	figures.wordSize === 0 || (figures.word === "none" && figures.dealsCards)
@@ -7928,6 +7958,7 @@ const FIGURES_GROUPS: IOwnGroup[] = [
 			}),
 			percent("figures.accentShare", "Accent", "How much of it takes the accent, color 3.", {
 				thrown: [0, 23],
+				whyOff: oneColor,
 			}),
 			percent(
 				"figures.size",
@@ -8561,42 +8592,81 @@ const ASCII_GROUPS: IOwnGroup[] = [
 	},
 ];
 
-const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
+const GLASS_LIGHT_GROUPS: IOwnGroup[] = [
 	{
-		id: "bubble-light",
+		id: "glass-shape",
+		title: "Shape",
+		keywords: "bubble circle triangle square star flower heart drop blob mixed outline turn",
+		settings: [
+			{
+				type: "choice",
+				path: "glassLights.shape",
+				name: "Shape",
+				hint: "What each piece of glass is shaped as. With Mixed, Shuffle deals them again.",
+				options: [...GLASS_SHAPE_OPTIONS, { value: "mixed", label: "Mixed" }],
+				thrown: [],
+				whyOff: ({ glassLights: { dealsPieces, pieces } }) =>
+					!dealsPieces && pieces.every(({ shape }) => shape !== "auto")
+						? "Each piece has a shape of its own: change them in the list."
+						: null,
+			},
+			{
+				type: "number",
+				path: "glassLights.turn",
+				name: "Turn",
+				hint: "How far every piece is turned. The light stays where it is.",
+				min: -180,
+				max: 180,
+				step: 1,
+				suffix: "°",
+				whyOff: (settings) =>
+					settings.glassLights.squash === 0 &&
+					settings.glassLights.angularity === 0 &&
+					settings.glassLights.wobbleDepth === 0 &&
+					glassLightsIn(settings).every(
+						(one) =>
+							glassShapeOf(one, { ...settings.glassLights, seed: settings.seed }) === "bubble",
+					)
+						? "A bubble looks the same whichever way it's turned: pick another Shape first."
+						: null,
+			},
+		],
+	},
+	{
+		id: "glass-light",
 		title: "Light",
 		keywords: "glow bright rim glass soap film iridescent rainbow",
 		settings: [
-			percent("lightBubbles.scale", "Size", "How large every bubble is, next to its own size.", {
+			percent("glassLights.scale", "Size", "How large every piece is, next to its own size.", {
 				min: 10,
 				max: 400,
 				thrown: [85, 120],
 			}),
 			percent(
-				"lightBubbles.brightness",
+				"glassLights.brightness",
 				"Brightness",
 				"How strong the light is. Past 100% it burns towards white.",
 				{ max: 400, thrown: [90, 135] },
 			),
-			percent("lightBubbles.rimWidth", "Rim width", "How far in from each rim its light reaches.", {
+			percent("glassLights.rimWidth", "Rim width", "How far in from each rim its light reaches.", {
 				min: 4,
 				thrown: [25, 75],
 			}),
 			percent(
-				"lightBubbles.litShare",
+				"glassLights.litShare",
 				"Lit",
 				"How much of the way round a rim is lit: a glint, or all of it.",
 				{ min: 5 },
 			),
 			percent(
-				"lightBubbles.split",
+				"glassLights.split",
 				"Color split",
 				"How far the colors part at each rim, as light does through glass.",
 				{},
 			),
 			{
 				type: "number",
-				path: "lightBubbles.filmBands",
+				path: "glassLights.filmBands",
 				name: "Color changes",
 				hint: "How much the colors change on their way round a rim.",
 				min: 0,
@@ -8605,12 +8675,12 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 				suffix: "",
 				thrown: [0.8, 3],
 			},
-			percent("lightBubbles.film", "Film", "How much the bubbles glow right through.", {
+			percent("glassLights.film", "Film", "How much they glow right through.", {
 				thrown: [0, 25],
 			}),
 			{
 				type: "choice",
-				path: "lightBubbles.mixing",
+				path: "glassLights.mixing",
 				name: "Colors mix",
 				hint: "As light, which adds up to white, or as ink, which adds up to black.",
 				options: [
@@ -8623,44 +8693,44 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "bubble-inside",
+		id: "glass-inside",
 		title: "Inside and around",
 		keywords: "echo reflection rings glow halo sparks haze clouds",
 		settings: [
 			{
 				type: "number",
-				path: "lightBubbles.echoCount",
+				path: "glassLights.echoCount",
 				name: "Rims inside",
-				hint: "How many times a rim is seen again inside its bubble.",
+				hint: "How many times a rim is seen again inside its glass.",
 				min: 0,
 				max: 8,
 				step: 1,
 				suffix: "",
 				thrown: [1, 4],
 			},
-			percent("lightBubbles.echoStrength", "Strength", "How bright those are.", {
-				ownerPath: "lightBubbles.echoCount",
+			percent("glassLights.echoStrength", "Strength", "How bright those are.", {
+				ownerPath: "glassLights.echoCount",
 				thrown: [40, 80],
-				whyOff: ({ lightBubbles }) =>
-					lightBubbles.echoCount === 0 ? "Turn Rims inside up first." : null,
+				whyOff: ({ glassLights }) =>
+					glassLights.echoCount === 0 ? "Turn Rims inside up first." : null,
 			}),
 			percent(
-				"lightBubbles.lopsided",
+				"glassLights.lopsided",
 				"Lopsided",
 				"How far to one side the light inside lies, or below 0% to the other.",
 				{ min: -100, thrown: [15, 80] },
 			),
-			percent("lightBubbles.glow", "Glow", "How much light gets out round each bubble.", {
+			percent("glassLights.glow", "Glow", "How much light gets out round each piece.", {
 				thrown: [15, 60],
 			}),
 			percent(
-				"lightBubbles.sparkAmount",
+				"glassLights.sparkAmount",
 				"Slivers",
 				"Slivers of light that got past a rim, bent as it is.",
 				{ thrown: [0, 45] },
 			),
 			percent(
-				"lightBubbles.hazeStrength",
+				"glassLights.hazeStrength",
 				"Haze",
 				"How strong the faint clouds of color behind are.",
 				{ thrown: [0, 35] },
@@ -8668,54 +8738,54 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "bubble-warp",
+		id: "glass-warp",
 		title: "Warp",
 		keywords: "squash oval corners triangle polygon star wobble swirl trail distort",
 		settings: [
-			percent("lightBubbles.squash", "Squash", "How flat bubbles are, or below 0% how tall.", {
+			percent("glassLights.squash", "Squash", "How flat they are, or below 0% how tall.", {
 				min: -80,
 				max: 80,
 			}),
 			percent(
-				"lightBubbles.angularity",
+				"glassLights.angularity",
 				"Angular",
 				"How much of the round is cut into straight sides.",
 				{},
 			),
 			{
 				type: "number",
-				path: "lightBubbles.cornerCount",
+				path: "glassLights.cornerCount",
 				name: "Corners",
 				hint: "How many corners they then have.",
 				min: 3,
 				max: 9,
 				step: 1,
 				suffix: "",
-				ownerPath: "lightBubbles.angularity",
-				whyOff: ({ lightBubbles }) =>
-					lightBubbles.angularity === 0 ? "Turn Angular up first." : null,
+				ownerPath: "glassLights.angularity",
+				whyOff: ({ glassLights }) =>
+					glassLights.angularity === 0 ? "Turn Angular up first." : null,
 			},
-			percent("lightBubbles.wobbleDepth", "Wobble", "How far their outline swells in and out.", {
+			percent("glassLights.wobbleDepth", "Wobble", "How far their outline swells in and out.", {
 				max: 50,
 			}),
 			{
 				type: "number",
-				path: "lightBubbles.wobbleCount",
+				path: "glassLights.wobbleCount",
 				name: "Swells",
 				hint: "How many times it does on the way round.",
 				min: 2,
 				max: 16,
 				step: 1,
 				suffix: "",
-				ownerPath: "lightBubbles.wobbleDepth",
-				whyOff: ({ lightBubbles }) =>
-					lightBubbles.wobbleDepth === 0 ? "Turn Wobble up first." : null,
+				ownerPath: "glassLights.wobbleDepth",
+				whyOff: ({ glassLights }) =>
+					glassLights.wobbleDepth === 0 ? "Turn Wobble up first." : null,
 			},
 			{
 				type: "number",
-				path: "lightBubbles.swirl",
+				path: "glassLights.swirl",
 				name: "Swirl",
-				hint: "How far round the light has turned by the middle of a bubble.",
+				hint: "How far round the light has turned by the middle of a piece.",
 				min: -720,
 				max: 720,
 				step: 5,
@@ -8723,7 +8793,7 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 			},
 			{
 				type: "number",
-				path: "lightBubbles.trailCount",
+				path: "glassLights.trailCount",
 				name: "Trail",
 				hint: "How many fainter copies of each trail off behind it.",
 				min: 0,
@@ -8731,28 +8801,27 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 				step: 1,
 				suffix: "",
 			},
-			percent("lightBubbles.trailStep", "Trail step", "How far apart those are.", {
+			percent("glassLights.trailStep", "Trail step", "How far apart those are.", {
 				max: 200,
-				ownerPath: "lightBubbles.trailCount",
-				whyOff: ({ lightBubbles }) =>
-					lightBubbles.trailCount === 0 ? "Turn Trail up first." : null,
+				ownerPath: "glassLights.trailCount",
+				whyOff: ({ glassLights }) => (glassLights.trailCount === 0 ? "Turn Trail up first." : null),
 			}),
-			percent("lightBubbles.drift", "Float", "How far bubbles float about while Flow plays.", {
+			percent("glassLights.drift", "Float", "How far they float about while Flow plays.", {
 				whyOff: ({ flowShift }) => (flowShift === 0 ? "Shows while Flow plays." : null),
 			}),
 		],
 	},
 	{
-		id: "bubble-grain",
+		id: "glass-grain",
 		title: "Grain",
 		keywords: "noise film texture speckle",
 		settings: [
-			percent("lightBubbles.grainStrength", "Grain", "How strong the specks over all of it are.", {
-				thrown: [20, 60],
+			percent("glassLights.grainStrength", "Grain", "How strong the specks over all of it are.", {
+				thrown: [10, 30],
 			}),
 			{
 				type: "number",
-				path: "lightBubbles.grainSize",
+				path: "glassLights.grainSize",
 				name: "Speck size",
 				hint: "How large a speck is.",
 				min: 0.5,
@@ -8760,9 +8829,9 @@ const LIGHT_BUBBLE_GROUPS: IOwnGroup[] = [
 				step: 0.1,
 				suffix: "px",
 				isInPx: true,
-				ownerPath: "lightBubbles.grainStrength",
-				whyOff: ({ lightBubbles }) =>
-					lightBubbles.grainStrength === 0 ? "Turn Grain up first." : null,
+				ownerPath: "glassLights.grainStrength",
+				whyOff: ({ glassLights }) =>
+					glassLights.grainStrength === 0 ? "Turn Grain up first." : null,
 			},
 		],
 	},
@@ -8985,7 +9054,7 @@ const LIGHT_BAR_GROUPS: IOwnGroup[] = [
 		keywords: "noise film texture speckle",
 		settings: [
 			percent("lightBars.grainStrength", "Grain", "How strong the specks over all of it are.", {
-				thrown: [10, 45],
+				thrown: [0, 10],
 			}),
 			{
 				type: "number",
@@ -9052,6 +9121,17 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 						(settings.split.figureCount === 1 ? "Needs two figures or more." : null),
 				},
 			),
+			{
+				type: "switch",
+				path: "split.showsFarSide",
+				name: "See-through",
+				hint: "Lines on the far side of a round figure show through it, as through glass.",
+				thrown: 0.12,
+				whyOff: (settings) =>
+					figuresIn(settings).some((one) => woundOf(one) !== null)
+						? null
+						: "Only round figures can be seen through.",
+			},
 		],
 	},
 	{
@@ -9066,7 +9146,7 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				{
 					max: 30,
 					step: 0.1,
-					thrown: [3, 9],
+					thrown: [1.6, 4],
 					moods: { wild: 1 },
 					whyOff: ({ colors }) =>
 						colors.length < 3 ? "Add another color first: one alone can't part." : null,
@@ -9366,7 +9446,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	growth: GROWTH_GROUPS,
 	splitColor: SPLIT_GROUPS,
 	lightBars: LIGHT_BAR_GROUPS,
-	lightBubbles: LIGHT_BUBBLE_GROUPS,
+	glassLights: GLASS_LIGHT_GROUPS,
 	ascii: ASCII_GROUPS,
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
@@ -9416,7 +9496,7 @@ export const OWN_KEYS = [
 	"growth",
 	"split",
 	"lightBars",
-	"lightBubbles",
+	"glassLights",
 	"ascii",
 	"readouts",
 	"figures",

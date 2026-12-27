@@ -3,48 +3,53 @@ import type { z } from "zod";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import type { TPatternOptions } from "./patternParts";
-import { LightBubbleSchema, type LightBubblesSchema, MOST_LIGHT_BUBBLES } from "./schema";
+import {
+	GLASS_SHAPES,
+	GlassLightSchema,
+	type GlassLightsSchema,
+	MOST_GLASS_PIECES,
+} from "./schema";
 
-/** Which bubbles Light in bubbles has: those the seed lays out for each style, and a random look. */
+/** Which pieces of glass Glass lights has: those the seed lays out for each style, and a random look. */
 
-export type TLightBubble = z.output<typeof LightBubbleSchema>;
+export type TGlassLight = z.output<typeof GlassLightSchema>;
 
-export const newLightBubble = (id: string, size = 0.4): TLightBubble =>
-	LightBubbleSchema.parse({ id, size });
+export const newGlassLight = (id: string, size = 0.4): TGlassLight =>
+	GlassLightSchema.parse({ id, size });
 
-type TPlaced = Pick<TLightBubble, "x" | "y" | "size"> & Partial<TLightBubble>;
+type TPlaced = Pick<TGlassLight, "x" | "y" | "size"> & Partial<TGlassLight>;
 
 const rounded = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
-/** The bubbles of a pattern: its own, or those the seed deals for its style. */
-export const lightBubblesIn = ({
-	lightBubbles,
+/** The pieces of a pattern: its own, or those the seed deals for its style. */
+export const glassLightsIn = ({
+	glassLights,
 	variant,
 	count,
 	seed,
 	box,
-}: Omit<TPatternOptions, "box"> & Partial<Pick<TPatternOptions, "box">>): TLightBubble[] => {
-	if (!lightBubbles.dealsBubbles) {
-		return lightBubbles.bubbles;
+}: Omit<TPatternOptions, "box"> & Partial<Pick<TPatternOptions, "box">>): TGlassLight[] => {
+	if (!glassLights.dealsPieces) {
+		return glassLights.pieces;
 	}
 	const [wide, tall] = box ? [box.maxX - box.minX, box.maxY - box.minY] : [16, 9];
 	const shorter = Math.min(wide, tall);
 	/** A place in shorter sides from the picture's middle, as shares of the picture. */
-	const placed = ([x, y]: TVec, size: number, rest: Partial<TLightBubble> = {}): TPlaced => ({
+	const placed = ([x, y]: TVec, size: number, rest: Partial<TGlassLight> = {}): TPlaced => ({
 		x: rounded(0.5 + (x * shorter) / wide),
 		y: rounded(0.5 + (y * shorter) / tall),
 		size: rounded(size),
 		...rest,
 	});
 	const [halfWide, halfTall] = [wide / shorter / 2, tall / shorter / 2];
-	const most = Math.min(count, MOST_LIGHT_BUBBLES);
+	const most = Math.min(count, MOST_GLASS_PIECES);
 	// Each has numbers of its own, so that one more moves none of the others.
-	const thrown = Array.from({ length: MOST_LIGHT_BUBBLES }, (_, i) => {
+	const thrown = Array.from({ length: MOST_GLASS_PIECES }, (_, i) => {
 		const random = seededRandom(seed * 7919 + i * 131 + 5);
 		return Array.from({ length: 24 }, random);
 	});
 	const side = thrown[0][0] < 0.5 ? -1 : 1;
-	/** Bubbles strewn where they touch none before them, each smaller than the last. */
+	/** Pieces strewn where they touch none before them, each smaller than the last. */
 	const strewn = (first: TPlaced[], sizeOf: (i: number, roll: number) => number) => {
 		const all = [...first];
 		for (let i = first.length; i < most; i++) {
@@ -172,9 +177,11 @@ export const lightBubblesIn = ({
 		}
 	};
 	return laid().map((one, i) =>
-		LightBubbleSchema.parse({
+		GlassLightSchema.parse({
 			colorShift: i === 0 ? 0 : rounded(thrown[i][21]),
 			angle: i === 0 ? 0 : Math.round((thrown[i][22] - 0.5) * 80),
+			// Leaning a little each, but for those that lie in one another.
+			turn: i === 0 || variant === "nested" ? 0 : Math.round((thrown[i][22] - 0.5) * 80),
 			pace: thrown[i][23] < 0.25 && i > 0 ? -1 : 1,
 			...one,
 			id: `b${i + 1}`,
@@ -182,16 +189,16 @@ export const lightBubblesIn = ({
 	);
 };
 
-type TLook = z.output<typeof LightBubblesSchema>;
+type TLook = z.output<typeof GlassLightsSchema>;
 
-/** A random look: at most one thing bent out of round, so bubbles mostly stay bubbles. */
-export const lightBubblesLook = <T extends Omit<TPatternOptions, "box">>(
+/** A random look: as often bubbles as anything else, and at most one thing bent out of shape. */
+export const glassLightsLook = <T extends Omit<TPatternOptions, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,
 ): T => {
-	const [style, isOwn, dealt, many, warp, much, lit, split, leans] = Array.from(
-		{ length: 9 },
+	const [style, isOwn, dealt, many, warp, much, lit, split, leans, which] = Array.from(
+		{ length: 10 },
 		random,
 	);
 	const variants = ["loose", "loose", "horizon", "horizon", "planet", "nested", "froth", "string"];
@@ -204,6 +211,11 @@ export const lightBubblesLook = <T extends Omit<TPatternOptions, "box">>(
 		{ swirl: 90 + much * 270 },
 		{ trailCount: 3 + Math.floor(much * 4), trailStep: 0.12 + split * 0.3 },
 	];
+	const shapes = [...GLASS_SHAPES.slice(1), "mixed" as const];
+	const shape =
+		which < 0.45 ? "bubble" : shapes[Math.floor(((which - 0.45) / 0.55) * shapes.length)];
+	// A shape is enough by itself: bent as well, it can't be told what it is.
+	const bends = shape === "bubble" ? 0.36 : 0;
 	const [least, more] = {
 		froth: [7, 9],
 		nested: [3, 4],
@@ -217,11 +229,12 @@ export const lightBubblesLook = <T extends Omit<TPatternOptions, "box">>(
 		count: least + Math.floor(many * (more + 1)),
 		angle: Math.round(leans * 72) * 5,
 		colors: isOwn < 0.97 ? sets[Math.floor(dealt * sets.length)].colors : thrown.colors,
-		lightBubbles: {
-			...thrown.lightBubbles,
+		glassLights: {
+			...thrown.glassLights,
 			litShare: rounded(clamp(0.25 + lit * 0.45, 0, 1)),
 			split: rounded(0.2 + split * 0.4),
-			...(warp < 0.36 ? warps[Math.floor((warp / 0.36) * warps.length)] : {}),
+			shape,
+			...(warp < bends ? warps[Math.floor((warp / bends) * warps.length)] : {}),
 		},
 	};
 };

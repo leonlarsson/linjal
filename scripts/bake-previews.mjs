@@ -240,13 +240,13 @@ const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
 <div class="label">${mark}<h1>${name}</h1><p>${app} Patterns</p></div>`;
 
 /** The site map with every page about patterns in it, one after another: the kinds', then the examples'. */
-const withPages = (map, url, slugs, ids) => {
+const withPages = (map, url, slugs, addresses) => {
 	const lineOf = (path) => `\t<url><loc>${url}/patterns/${path}</loc></url>`;
 	const lines = map.split("\n");
 	const others = lines.filter((line) => !line.includes("/patterns/"));
-	const kinds = lines.filter((line) => /\/patterns\/(?!examples\b)/.test(line));
+	const kinds = lines.filter((line) => /\/patterns\/(?!examples<)[^/<]+</.test(line));
 	const added = slugs.map(lineOf).filter((line) => !kinds.includes(line));
-	const examples = ["examples", ...ids.map((id) => `examples/${id}`)].map(lineOf);
+	const examples = ["examples", ...addresses].map(lineOf);
 	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
 	return [...others.slice(0, at), ...kinds, ...added, ...examples, ...others.slice(at)].join("\n");
 };
@@ -312,7 +312,7 @@ try {
 	await app.goto(`${baseURL}/patterns`);
 	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
-		const { PATTERN_KIND_PAGES } = await import("/src/doc/patternPages.ts");
+		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patternPages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
@@ -331,11 +331,14 @@ try {
 					focus,
 					at: own ? (own.at ?? 0) : opensAt,
 					scale: own?.scale,
+					runsUnderWords: own?.runsUnderWords,
+					ink: own?.ink,
 				};
 			}),
 			examples: PATTERN_EXAMPLES.map((example) => {
 				const { opensAt = 0, focus = [0.5, 0.5] } = shownFromOf(example);
-				return { id: example.id, name: example.name, at: opensAt, focus };
+				const address = addressOfExample(example).replace("/patterns/", "");
+				return { id: example.id, name: example.name, address, at: opensAt, focus };
 			}).sort((one, other) => (one.id < other.id ? -1 : 1)),
 		};
 	});
@@ -357,7 +360,7 @@ try {
 			readFileSync(mapFile, "utf8"),
 			url,
 			pages.map(({ slug }) => slug),
-			examples.map(({ id }) => id),
+			examples.map(({ address }) => address),
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
@@ -388,7 +391,7 @@ try {
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
-	for (const { slug, word, id, colors, focus, at, scale } of pages) {
+	for (const { slug, word, id, colors, focus, at, scale, runsUnderWords, ink } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
 			continue;
@@ -412,7 +415,9 @@ try {
 				line: "Free vector<br>pattern generator",
 				picture,
 				style,
+				runsUnderWords,
 				...cardColorsOf(colors),
+				...(ink ? { ink } : {}),
 			}),
 		);
 		await fitCard(pageCard);

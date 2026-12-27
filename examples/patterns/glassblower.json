@@ -3,7 +3,7 @@
 	"note": "Packed close, and lit from one side by something hot.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 1,

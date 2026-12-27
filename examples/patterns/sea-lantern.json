@@ -3,7 +3,7 @@
 	"note": "Wobble swells each outline six times, and it breathes in and out.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 2,
@@ -15,7 +15,7 @@
 			"#7a3cff",
 			"#38c6ff"
 		],
-		"lightBubbles": {
+		"glassLights": {
 			"wobbleDepth": 0.12,
 			"wobbleCount": 6
 		}
@@ -43,22 +43,22 @@
 				]
 			},
 			{
-				"property": "lightBubbles.wobbleDepth",
+				"property": "glassLights.wobbleDepth",
 				"keys": [
 					{
-						"id": "lightBubbles.wobbleDepth-0",
+						"id": "glassLights.wobbleDepth-0",
 						"time": 0,
 						"value": 0.12,
 						"ease": "easeInOut"
 					},
 					{
-						"id": "lightBubbles.wobbleDepth-1",
+						"id": "glassLights.wobbleDepth-1",
 						"time": 9.0,
 						"value": 0.04,
 						"ease": "easeInOut"
 					},
 					{
-						"id": "lightBubbles.wobbleDepth-2",
+						"id": "glassLights.wobbleDepth-2",
 						"time": 18,
 						"value": 0.12,
 						"ease": "easeInOut"

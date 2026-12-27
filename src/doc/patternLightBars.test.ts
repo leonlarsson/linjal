@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { lightRowsIn } from "./patternLightLook";
-import { makePattern, startingSettingsOf, type TPatternOptions } from "./patterns";
+import { lightRowsIn, newLightRow } from "./patternLightLook";
+import { placedListsOf } from "./patternOwnSettings";
+import { makePattern, randomPattern, startingSettingsOf, type TPatternOptions } from "./patterns";
 import type { TShape } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 1200, maxY: 800 };
@@ -64,5 +65,28 @@ describe("light bars", () => {
 		const own = { dealsRows: false, rows };
 		expect(placesOf(drawn(own, { seed: 9 }))).toEqual(placesOf(drawn(own, { seed: 1 })));
 		expect(placesOf(drawn({ rowCount: 2 }, { seed: 1 }))).toEqual(placesOf(drawn(own)));
+	});
+
+	it("has each row's handle in the middle of its bloom, however the pattern is turned", () => {
+		const start = startingSettingsOf("lightBars");
+		const rows = [newLightRow("a", "bloom", "petal")].map((row) => ({ ...row, x: 0.7, y: 0.35 }));
+		const own = { dealsRows: false, rows };
+		const settings = { ...start, angle: 40, lightBars: { ...start.lightBars, ...own } };
+		const size = { width: 1200, height: 800 };
+		const listOf = (one: typeof settings) =>
+			placedListsOf(one, size).find(({ id }) => id === "lightRows");
+		const all = placesOf(drawn(own, { angle: 40 })).flat();
+		const [x, y] = [0, 1].map((k) => all.reduce((sum, at) => sum + at[k], 0) / all.length);
+		expect(Math.abs((listOf(settings)?.items[0].x ?? 0) * size.width - x)).toBeLessThan(8);
+		expect(Math.abs((listOf(settings)?.items[0].y ?? 0) * size.height - y)).toBeLessThan(8);
+		const moved = { ...settings, ...listOf(settings)?.withMoved("a", 0.2, 0.8) };
+		expect(listOf(moved)?.items[0].x).toBeCloseTo(0.2, 2);
+		expect(listOf(moved)?.items[0].y).toBeCloseTo(0.8, 2);
+	});
+
+	it("is never thrown with more than a little grain", () => {
+		for (let seed = 1; seed <= 60; seed++) {
+			expect(randomPattern(seed, "lightBars").lightBars.grainStrength).toBeLessThanOrEqual(0.1);
+		}
 	});
 });

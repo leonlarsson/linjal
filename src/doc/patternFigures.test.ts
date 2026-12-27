@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { FIGURE_SHAPES } from "./patternFigureShapes";
 import { figureCardsIn } from "./patternFigures";
+import { ownSettingsOf } from "./patternOwnSettings";
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "./patterns";
-import { FIGURES, FiguresSchema } from "./schema";
+import { FIGURES, FigureCardSchema, FiguresSchema } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 
@@ -95,5 +96,24 @@ describe("Figures", () => {
 		const looks = (figures: object) =>
 			looksOf(optionsOf({ layout: "board", gap: 0, word: "NOON", ...figures }, more));
 		expect(looks({ dealsCards: false, cards })).toEqual(looks({}));
+	});
+
+	it("draws its heaviest lines however large the picture is", () => {
+		const large = { minX: 0, minY: 0, maxX: 7680, maxY: 4320 };
+		const { shapes } = makePattern({
+			...optionsOf({ weight: 8, size: 4 }, { variant: "knot" }),
+			box: large,
+		});
+		expect(shapes.length).toBeGreaterThan(0);
+	});
+
+	it("says which settings the cards someone placed don't go by", () => {
+		const swell = ownSettingsOf("figures").find(({ path }) => path === "figures.swell");
+		const whyOff = (figure: string) =>
+			swell?.whyOff?.(
+				optionsOf({ dealsCards: false, cards: [FigureCardSchema.parse({ id: "a", figure })] }),
+			) ?? null;
+		expect(whyOff("rosette")).not.toBeNull();
+		expect(whyOff("rings")).toBeNull();
 	});
 });

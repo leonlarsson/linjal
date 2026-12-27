@@ -37,9 +37,17 @@ export interface IPagePreview {
 	focus: [x: number, y: number];
 	/**
 	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom. Pixel art keeps
-	 * its pixels square and sharp where each comes to a whole number of the preview's.
+	 * its pixels square and sharp where each comes to a whole number of the preview's. Just as tall
+	 * as the preview without one.
 	 */
-	scale: number;
+	scale?: number;
+	/**
+	 * Whether it goes on under the words' side rather than being cut where that begins: for one
+	 * thing on a plain ground that's wider than its own side.
+	 */
+	runsUnderWords?: boolean;
+	/** What the words beside it are written in, where none of the pattern's own colors suits them. */
+	ink?: string;
 }
 
 /**
@@ -63,6 +71,8 @@ export interface IPatternKindPage {
 	examples: IPageExample[];
 	/** What a link to it is previewed with, where that's better than the page's large picture. */
 	preview?: IPagePreview;
+	/** Its tile on the patterns' start page, where another example tells more when small. */
+	tile?: IPageExample;
 	/**
 	 * Random ones picked by eye, some with a setting or two changed, well apart from one another and
 	 * from the examples, so the page shows how different one kind can be. They fill it up, in this order, where the examples are few.
@@ -721,6 +731,8 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"One figure drawn in lines, once in every color and each a step aside: white where they meet, colored where they part, whole or in pieces.",
 		],
 		examples: [
+			{ id: "last-round" },
+			{ id: "stemware" },
 			{ id: "centrifuge" },
 			{ id: "passerby" },
 			{ id: "cut-glass" },
@@ -728,29 +740,31 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "wrung-out" },
 			{ id: "three-minds" },
 			{ id: "smoke-signal" },
-			{ id: "stemware" },
 			{ id: "heartstrings" },
 			{ id: "slipstream" },
 			{ id: "receding" },
 			{ id: "lantern-net" },
 		],
-		throws: thrownAsOf(20, [4, 8, 21, 60]),
+		preview: { id: "stemware", focus: [0.5, 0.5], ink: "#ffffff" },
+		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
 	figures: {
 		slug: "figures",
 		word: "Figure",
 		paragraphs: [
-			"One object alone in a quiet room, in ink on a single color: a rosette, a stack of plates, a knot, with one large word.",
+			"Posters with one bold shape and one big word: a rosette, a knot, a folded fan, a stack of blocks.",
 		],
 		examples: [
-			{ id: "gilded-turbine" },
+			{ id: "one-sided-band", focus: [0.71, 0.57] },
 			{ id: "lone-corona" },
 			{ id: "slow-basalt" },
 			{ id: "cobalt-quarry" },
-			{ id: "one-sided-band" },
+			{ id: "following-hexagons" },
 			{ id: "eight-exhibits" },
 		],
+		preview: { id: "one-sided-band", focus: [0.71, 0.51], scale: 0.6, ink: "#fff3e2" },
+		tile: { id: "tall-echo" },
 		throws: thrownAsOf(25, [14, 12, 21, 9]),
 		related: ["readouts", "guilloche", "opArt", "nuIndustrial"],
 	},
@@ -758,16 +772,18 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "readouts",
 		word: "Readout",
 		paragraphs: [
-			"Cards from instruments that never were: globes, orbits, sweeps and star charts in fine lines, each with readings that are true.",
+			"Cards of made-up instruments: globes, orbits, radar sweeps and star charts in fine lines. The numbers come from the drawings.",
 		],
 		examples: [
+			{ id: "night-watch", focus: [0.71, 0.545] },
 			{ id: "six-instruments" },
-			{ id: "night-watch" },
 			{ id: "mixed-reports" },
 			{ id: "bent-field" },
 			{ id: "three-on-blue" },
 			{ id: "orbit-table" },
 		],
+		preview: { id: "night-watch", focus: [0.71, 0.53], scale: 0.75 },
+		tile: { id: "six-instruments" },
 		throws: thrownAsOf(24, [5, 7, 18, 15]),
 		related: ["nuIndustrial", "spectrogram", "ridgelines", "ascii"],
 	},
@@ -781,27 +797,34 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "ringed-planet" },
 			{ id: "campfire" },
 			{ id: "stone-head" },
-			{ id: "all-night-rain" },
+			{ id: "hackerman" },
 			{ id: "two-links" },
 			{ id: "the-watcher" },
 		],
+		preview: { id: "ringed-planet", focus: [0.47, 0.471], scale: 0.62, runsUnderWords: true },
 		throws: thrownAsOf(23, [4, 8, 21, 60]),
 		related: ["dither", "pixelLand", "scanlines", "nuIndustrial"],
 	},
-	lightBubbles: {
-		slug: "light-in-bubbles",
-		word: "Light in bubbles",
+	glassLights: {
+		slug: "glass-lights",
+		word: "Glass lights",
 		paragraphs: [
-			"Dark bubbles lit only along their rims, where the colors part as they do in soap film, with light that glints, breaks up and slips past.",
+			"Bubbles, stars, hearts and drops of dark glass, lit only along their rims, where the light glints and parts into colors as it does in soap film.",
 		],
 		examples: [
+			{ id: "glassblower" },
 			{ id: "one-breath" },
+			{ id: "perihelion" },
+			{ id: "full-heart" },
 			{ id: "three-sided" },
 			{ id: "violet-hour" },
 			{ id: "double-moon" },
 			{ id: "deep-water" },
+			{ id: "sweet-shop" },
+			{ id: "first-rain" },
 			{ id: "slow-shutter" },
 		],
+		preview: { id: "glassblower", focus: [0.5, 0.5], ink: "#ffb765" },
 		throws: thrownAsOf(22, [4, 8, 21, 60]),
 		related: ["bubbles", "lightBars", "splitColor", "wash"],
 	},
@@ -813,6 +836,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [
 			{ id: "glasshouse" },
+			{ id: "night-kite" },
 			{ id: "curtain-call" },
 			{ id: "night-bloom" },
 			{ id: "eclipse-season" },
@@ -835,6 +859,23 @@ const KINDS = Object.keys(PATTERN_KIND_PAGES) as TPatternKind[];
 
 export const addressOfKind = (kind: TPatternKind) =>
 	`/patterns/${PATTERN_KIND_PAGES[kind].slug}` as const;
+
+/** An example as its address names it: by its id, on its kind's page. */
+interface IAddressedExample {
+	id: string;
+	kind: TPatternKind;
+}
+
+/** Where an example is shown by itself. */
+export const addressOfExample = ({ id, kind }: IAddressedExample) =>
+	`${addressOfKind(kind)}/${id}` as const;
+
+/** The same for a link of the router's. */
+export const linkToExample = ({ id, kind }: IAddressedExample) =>
+	({
+		to: "/patterns/$kind/$id",
+		params: { kind: PATTERN_KIND_PAGES[kind].slug, id },
+	}) as const;
 
 /** Each kind's page to link to, by its address and what it's called. */
 export const KIND_PAGE_LINKS = KINDS.map((kind) => ({

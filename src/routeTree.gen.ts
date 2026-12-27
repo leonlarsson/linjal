@@ -47,6 +47,7 @@ import { Route as ApiUserDocsIndexRouteImport } from './routes/api/user-docs/ind
 import { Route as ApiUserDocsIdRouteImport } from './routes/api/user-docs/$id'
 import { Route as ApiUserPatternsIndexRouteImport } from './routes/api/user-patterns/index'
 import { Route as ApiUserPatternsIdRouteImport } from './routes/api/user-patterns/$id'
+import { Route as PatternsKindIdRouteImport } from './routes/patterns_.$kind_.$id'
 import { Route as PatternsExamplesIdRouteImport } from './routes/patterns_.examples.$id'
 import { Route as PatternsPatternsExamplesIndexRouteImport } from './routes/_patterns.patterns_.examples.index'
 
@@ -237,6 +238,11 @@ const ApiUserPatternsIdRoute = ApiUserPatternsIdRouteImport.update({
   path: '/api/user-patterns/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PatternsKindIdRoute = PatternsKindIdRouteImport.update({
+  id: '/patterns_/$kind_/$id',
+  path: '/patterns/$kind/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatternsExamplesIdRoute = PatternsExamplesIdRouteImport.update({
   id: '/patterns_/examples/$id',
   path: '/patterns/examples/$id',
@@ -280,6 +286,7 @@ export interface FileRoutesByFullPath {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns/$kind/$id': typeof PatternsKindIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks/': typeof ApiPixelBlocksIndexRoute
   '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
@@ -319,6 +326,7 @@ export interface FileRoutesByTo {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns/$kind/$id': typeof PatternsKindIdRoute
   '/patterns/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks': typeof ApiPixelBlocksIndexRoute
   '/api/pixel-examples': typeof ApiPixelExamplesIndexRoute
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/api/starters/$id': typeof ApiStartersIdRoute
   '/api/user-docs/$id': typeof ApiUserDocsIdRoute
   '/api/user-patterns/$id': typeof ApiUserPatternsIdRoute
+  '/patterns_/$kind_/$id': typeof PatternsKindIdRoute
   '/patterns_/examples/$id': typeof PatternsExamplesIdRoute
   '/api/pixel-blocks/': typeof ApiPixelBlocksIndexRoute
   '/api/pixel-examples/': typeof ApiPixelExamplesIndexRoute
@@ -403,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns/$kind/$id'
     | '/patterns/examples/$id'
     | '/api/pixel-blocks/'
     | '/api/pixel-examples/'
@@ -442,6 +452,7 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns/$kind/$id'
     | '/patterns/examples/$id'
     | '/api/pixel-blocks'
     | '/api/pixel-examples'
@@ -484,6 +495,7 @@ export interface FileRouteTypes {
     | '/api/starters/$id'
     | '/api/user-docs/$id'
     | '/api/user-patterns/$id'
+    | '/patterns_/$kind_/$id'
     | '/patterns_/examples/$id'
     | '/api/pixel-blocks/'
     | '/api/pixel-examples/'
@@ -518,6 +530,7 @@ export interface RootRouteChildren {
   ApiPixelPalettesSplatRoute: typeof ApiPixelPalettesSplatRoute
   ApiUserDocsIdRoute: typeof ApiUserDocsIdRoute
   ApiUserPatternsIdRoute: typeof ApiUserPatternsIdRoute
+  PatternsKindIdRoute: typeof PatternsKindIdRoute
   PatternsExamplesIdRoute: typeof PatternsExamplesIdRoute
   ApiPixelBlocksIndexRoute: typeof ApiPixelBlocksIndexRoute
   ApiPixelExamplesIndexRoute: typeof ApiPixelExamplesIndexRoute
@@ -794,6 +807,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUserPatternsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/patterns_/$kind_/$id': {
+      id: '/patterns_/$kind_/$id'
+      path: '/patterns/$kind/$id'
+      fullPath: '/patterns/$kind/$id'
+      preLoaderRoute: typeof PatternsKindIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/patterns_/examples/$id': {
       id: '/patterns_/examples/$id'
       path: '/patterns/examples/$id'
@@ -894,6 +914,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPixelPalettesSplatRoute: ApiPixelPalettesSplatRoute,
   ApiUserDocsIdRoute: ApiUserDocsIdRoute,
   ApiUserPatternsIdRoute: ApiUserPatternsIdRoute,
+  PatternsKindIdRoute: PatternsKindIdRoute,
   PatternsExamplesIdRoute: PatternsExamplesIdRoute,
   ApiPixelBlocksIndexRoute: ApiPixelBlocksIndexRoute,
   ApiPixelExamplesIndexRoute: ApiPixelExamplesIndexRoute,

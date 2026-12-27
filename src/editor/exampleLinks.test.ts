@@ -1,10 +1,10 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { addressOfExample } from "#/doc/patternPages";
 import { APP_URL } from "#/lib/app";
 
 import {
-	addressOfExample,
 	exampleOfAddress,
 	examplesBeside,
 	previewOfExample,
@@ -85,7 +85,7 @@ describe("the page of each example", () => {
 	it("is in the site map, where the same script puts it", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
-			.filter((address) => address.startsWith(`${APP_URL}/patterns/examples/`));
+			.filter((address) => /\/patterns\/[^/]+\/[^/]+$/.test(address));
 		expect(listed.sort()).toEqual(
 			PATTERN_EXAMPLES.map((one) => `${APP_URL}${addressOfExample(one)}`).sort(),
 		);

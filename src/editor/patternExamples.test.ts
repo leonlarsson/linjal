@@ -4,12 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { copyOfShape } from "#/doc/operations";
 import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patternMotion";
+import { addressOfExample } from "#/doc/patternPages";
 import { paintPixelLand } from "#/doc/patternPixelLand";
 import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
 import { freshTopologyOf } from "#/doc/topology";
 import { APP_URL } from "#/lib/app";
 
-import { addressOfExample, exampleOfAddress } from "./exampleLinks";
+import { exampleOfAddress } from "./exampleLinks";
 import { mixedExamples } from "./exampleList";
 import {
 	EXAMPLE_SIZE,
@@ -51,7 +52,7 @@ const readmeOf = (examples: IPatternExample[]) =>
 		"# Pattern examples",
 		"Patterns to start from, still and moving, offered on the patterns page and in the editor's pattern settings (one click puts one in hand to change), and kept to look back at and to check against. Each file is what follows `/patterns#` in a link, as JSON (`{ v, pattern, width, height, motion }`, see `/llms.txt`), with a `name` and a `note` on what makes it work.",
 		"**To add one**, put its file here, named by its name in lower case with dashes for spaces, and run `pnpm examples`, which writes this list and checks every file: that it opens, that a moving one loops without a jump and that nothing drops out between its frames. There's no other list to put it in. Then `node scripts/bake-previews.mjs`, with the dev server up, makes the picture its link is previewed with; run it with `examples/<id>` after changing one. What it has to be to get in is in `AGENTS.md`, under *Pattern examples*; what was learned making the moving ones is in `docs/drawing-documents.md`, under *Patterns that move*.",
-		`**Each has a page**, \`${APP_URL}/patterns/examples/<id>\`, its id being its file's name, and links to it are sent about, so an id never stops working. Rename a file, or take one out, and its id goes in the \`formerIds\` of the one it now leads to (\`"formerIds": ["old-name"]\`): the same one renamed, or the nearest to it. \`public-ids.txt\` has every id there's been, which \`pnpm examples\` adds to and never takes from, and a test fails when one of them leads nowhere.`,
+		`**Each has a page**, \`${APP_URL}/patterns/<kind>/<id>\`, its kind as its page's address has it and its id being its file's name, and links to it are sent about, so an id never stops working. Rename a file, or take one out, and its id goes in the \`formerIds\` of the one it now leads to (\`"formerIds": ["old-name"]\`): the same one renamed, or the nearest to it. \`public-ids.txt\` has every id there's been, which \`pnpm examples\` adds to and never takes from, and a test fails when one of them leads nowhere.`,
 		...PATTERN_FAMILIES.map(({ id, name }) => ({
 			name,
 			found: examples.filter((one) => one.family === id),

@@ -183,7 +183,7 @@ To send someone to make a pattern of their own, with none in particular, link to
 
 To send someone to look for a pattern they like, rather than to set one up, link to ${origin}/patterns/explore: a wall of patterns to go into, each with others like it round it. To start them from one of yours, put what follows \`/patterns#\` after \`${origin}/patterns/explore#\` instead.
 
-To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or edit a copy of, and is previewed with its own picture: ${origin}/patterns/examples/<id>, such as ${origin}/patterns/examples/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
+To send someone one ready-made pattern, link to an example's page, which shows it alone to look at, export, or edit a copy of, and is previewed with its own picture: ${origin}/patterns/<kind>/<id>, such as ${origin}/patterns/ridgelines/canyon. ${origin}/sitemap.xml lists them all. The ids are for good.
 
 For example, one large V of red over a thinner grey stripe and black:
 

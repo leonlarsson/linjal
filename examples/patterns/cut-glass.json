@@ -4,7 +4,7 @@
 	"v": 20,
 	"pattern": {
 		"kind": "splitColor",
-		"size": 17,
+		"size": 14,
 		"lineWidth": 4,
 		"seed": 2,
 		"colors": [
@@ -17,7 +17,7 @@
 			"subject": "ball",
 			"angularity": 1,
 			"cornerCount": 6,
-			"distance": 0.05
+			"distance": 0.03
 		}
 	},
 	"width": 1920,

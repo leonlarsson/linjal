@@ -3,7 +3,7 @@
 	"note": "Two bubbles placed by hand, each running its light the other way.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 6,
@@ -15,10 +15,10 @@
 			"#2fe07a",
 			"#3a46ff"
 		],
-		"lightBubbles": {
-			"dealsBubbles": false,
+		"glassLights": {
+			"dealsPieces": false,
 			"split": 0.6,
-			"bubbles": [
+			"pieces": [
 				{
 					"id": "b1",
 					"x": 0.4,

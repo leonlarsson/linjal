@@ -3,7 +3,7 @@
 	"note": "On a pale ground the light is ink, and only the colors are left.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 2,
