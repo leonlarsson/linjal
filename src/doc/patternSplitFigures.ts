@@ -6,8 +6,8 @@ import { flattenSubpath, parsePathData } from "./svgPath";
 
 /**
  * What Split color draws, about 1 tall with its middle at 0. Three sorts: flat ones and solid ones
- * are sides, each an outline in a plane of its own, which lines are laid across; round ones are
- * see-through, a line wound round them from one end to the other.
+ * are sides, each an outline in a plane of its own, which lines are laid across; round ones have a
+ * line wound round them from one end to the other.
  */
 
 export type TSplitFigure = TPattern["split"]["figures"][number];

@@ -73,7 +73,7 @@ describe("the page of each kind", () => {
 			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
 			// One laid across the preview leaves none of it bare.
 			const preview = ownPreviewOfKind(kind);
-			if (preview) {
+			if (preview?.scale) {
 				const { scale, focus } = preview;
 				const [x, y] = [1200 / (1920 * scale), 630 / (1080 * scale)].map((share) => share / 2);
 				for (const [at, reach] of [

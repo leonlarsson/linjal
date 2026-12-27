@@ -37,6 +37,10 @@ interface ILine {
 	isCell?: boolean;
 	/** How many of its places it takes for one turn, there and back or once round. */
 	perTurn?: number;
+	/** Where its places are on the figure itself, where a straight piece cuts through it. */
+	onFigure?: TPlace[];
+	/** For each place whether it's seen: above 0, and at 0 just where the line goes out of sight. */
+	sight?: number[];
 }
 
 /** A place on the way from one to another. */
@@ -236,6 +240,7 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPatternOptions["s
 				};
 				return {
 					...line,
+					onFigure: places,
 					places: places.map((place, i) => {
 						const from = Math.floor(i / step + 1e-9) * step;
 						const to = Math.min(from + step, last);
@@ -401,13 +406,19 @@ const viewOf = (
 	};
 	const FAR = 3.6;
 	const middle: TVec = [box.minX + figure.x * wide, box.minY + figure.y * tall];
+	const seenAt = (place: TPlace): TPlace => {
+		const [x, y, z] = turnedTo(warped(place));
+		const near = (FAR / (FAR - z)) * size;
+		return [middle[0] + x * near, middle[1] + y * near, z];
+	};
 	return {
 		size,
 		middle,
+		/** Where a place is on the page, and how near it is to us, in the figure's own measure. */
+		seenAt,
 		onPage: (place: TPlace): TVec => {
-			const [x, y, z] = turnedTo(warped(place));
-			const near = (FAR / (FAR - z)) * size;
-			return [middle[0] + x * near, middle[1] + y * near];
+			const [x, y] = seenAt(place);
+			return [x, y];
 		},
 		isSeen: ({ facing, placeOf }: ISide) => {
 			// Wrung, a solid shows its sides from behind, so all of them are drawn.
@@ -422,6 +433,89 @@ const viewOf = (
 
 type TView = ReturnType<typeof viewOf>;
 
+/** How fine the picture of how near a figure is at each place is, along its longer side. */
+const NEARNESS_SIDE = 240;
+/** The patches a round figure is laid in there, round it and for each time it's as long as tall. */
+const PATCHES_ROUND = 48;
+const PATCHES_ALONG = 90;
+/** How far under its own surface a line may seem to lie and still be seen, as a share of a figure. */
+const SKIN = 0.005;
+
+/**
+ * Whether a place of a round figure is seen or lies behind some of it: above 0 where it's seen, and
+ * 0 where it goes out of sight, so that a line can be cut just there.
+ */
+const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) => {
+	const along = Math.ceil(PATCHES_ALONG * Math.max(1, wound.length / 1.6));
+	const spots = Array.from({ length: (along + 1) * (PATCHES_ROUND + 1) }, (_, i) =>
+		seenAt(
+			wound.placeOf(
+				Math.floor(i / (PATCHES_ROUND + 1)) / along,
+				(i % (PATCHES_ROUND + 1)) / PATCHES_ROUND,
+			),
+		),
+	);
+	let [left, top] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+	let [right, foot] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+	for (const [x, y] of spots) {
+		left = Math.min(left, x);
+		right = Math.max(right, x);
+		top = Math.min(top, y);
+		foot = Math.max(foot, y);
+	}
+	const step = Math.max(right - left, foot - top, 1e-6) / NEARNESS_SIDE;
+	const wide = Math.ceil((right - left) / step) + 2;
+	const tall = Math.ceil((foot - top) / step) + 2;
+	const nearest = new Float32Array(wide * tall).fill(Number.NEGATIVE_INFINITY);
+	const lay = (a: TPlace, b: TPlace, c: TPlace) => {
+		const [[ax, ay], [bx, by], [cx, cy]] = [a, b, c].map(([x, y]) => [
+			(x - left) / step,
+			(y - top) / step,
+		]);
+		const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+		if (Math.abs(area) < 1e-9) {
+			return;
+		}
+		const lastX = Math.floor(Math.max(ax, bx, cx));
+		const lastY = Math.floor(Math.max(ay, by, cy));
+		for (let y = Math.ceil(Math.min(ay, by, cy)); y <= lastY; y++) {
+			for (let x = Math.ceil(Math.min(ax, bx, cx)); x <= lastX; x++) {
+				const ofB = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
+				const ofC = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+				if (ofB >= -1e-6 && ofC >= -1e-6 && ofB + ofC <= 1 + 1e-6) {
+					const near = a[2] + (b[2] - a[2]) * ofB + (c[2] - a[2]) * ofC;
+					const at = y * wide + x;
+					nearest[at] = Math.max(nearest[at], near);
+				}
+			}
+		}
+	};
+	for (let row = 0; row < along; row++) {
+		for (let column = 0; column < PATCHES_ROUND; column++) {
+			const at = row * (PATCHES_ROUND + 1) + column;
+			const [a, b, c, d] = [at, at + 1, at + PATCHES_ROUND + 1, at + PATCHES_ROUND + 2].map(
+				(i) => spots[i],
+			);
+			lay(a, b, c);
+			lay(b, d, c);
+		}
+	}
+	return (place) => {
+		const [x, y, near] = seenAt(place);
+		const [u, v] = [(x - left) / step, (y - top) / step];
+		const column = clamp(Math.floor(u), 0, wide - 2);
+		const at = clamp(Math.floor(v), 0, tall - 2) * wide + column;
+		// By the farthest of those about it, or a line would be lost where the figure turns away.
+		const front = Math.min(
+			nearest[at],
+			nearest[at + 1],
+			nearest[at + wide],
+			nearest[at + wide + 1],
+		);
+		return Math.min(near + SKIN - front, 1);
+	};
+};
+
 const smooth = (t: number) => {
 	const at = clamp(t, 0, 1);
 	return at * at * (3 - 2 * at);
@@ -431,7 +525,39 @@ const smooth = (t: number) => {
 interface IDrawn {
 	spots: TVec[];
 	isClosed: boolean;
+	sight?: number[];
 }
+
+/**
+ * The stretches of lines that are seen. It's done last, once pieces have come loose, so that one
+ * going round the edge of a figure is cut shorter bit by bit and is the same piece all the while.
+ */
+const seenOf = (lines: IDrawn[]): IDrawn[] =>
+	lines.flatMap(({ spots, isClosed, sight }): IDrawn[] => {
+		if (!sight) {
+			return [{ spots, isClosed }];
+		}
+		if (isClosed) {
+			// Half of it in sight is enough, or a figure in few cells would have holes at its edge.
+			return sight.filter((one) => one > 0).length * 2 >= sight.length ? [{ spots, isClosed }] : [];
+		}
+		const runs: TVec[][] = [[]];
+		spots.forEach((spot, i) => {
+			const [before, here] = [sight[i - 1], sight[i]];
+			if (i > 0 && here > 0 !== before > 0) {
+				const share = before / (before - here);
+				const [from, to] = [spots[i - 1], spot];
+				runs[runs.length - 1].push([lerp(from[0], to[0], share), lerp(from[1], to[1], share)]);
+				if (here <= 0) {
+					runs.push([]);
+				}
+			}
+			if (here > 0) {
+				runs[runs.length - 1].push(spot);
+			}
+		});
+		return runs.filter((run) => run.length > 1).map((run) => ({ spots: run, isClosed: false }));
+	});
 
 /**
  * A figure's lines on the page, with what has come loose of them in pieces. They're cut where they
@@ -447,9 +573,10 @@ const loosened = (
 ): IDrawn[] => {
 	const { split, flowShift } = options;
 	const { onPage, middle, size } = view;
-	const whole = ({ places, isCell }: ILine): IDrawn => ({
+	const whole = ({ places, isCell, sight }: ILine): IDrawn => ({
 		spots: places.map(onPage),
 		isClosed: Boolean(isCell),
+		sight,
 	});
 	if (split.looseShare === 0) {
 		return lines.map(whole);
@@ -503,17 +630,21 @@ const loosened = (
 			const [a, , b] = spots;
 			const loose = looseAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
 			const moved = loose > 0 ? gone(spots, loose, which, 0, true) : spots;
-			return moved ? [{ spots: moved, isClosed: true }] : [];
+			return moved ? [{ spots: moved, isClosed: true, sight: line.sight }] : [];
 		}
 		const drawn: IDrawn[] = [];
+		const { sight } = line;
 		let run: TVec[] = [];
+		let runSight: number[] = [];
 		const endRun = () => {
 			if (run.length > 1) {
-				drawn.push({ spots: run, isClosed: false });
+				drawn.push({ spots: run, isClosed: false, sight: sight && runSight });
 			}
 			run = [];
+			runSight = [];
 		};
 		let piece: TVec[] = [onPage(line.places[0])];
+		let pieceSight = [sight?.[0] ?? 1];
 		let covered = 0;
 		let number = 0;
 		const endPiece = () => {
@@ -523,31 +654,39 @@ const loosened = (
 			const loose = looseAt(piece[Math.floor(piece.length / 2)]);
 			number++;
 			if (loose <= 0) {
-				run.push(...(run.length > 0 ? piece.slice(1) : piece));
+				const from = run.length > 0 ? 1 : 0;
+				run.push(...piece.slice(from));
+				runSight.push(...pieceSight.slice(from));
 				return;
 			}
 			endRun();
 			const spots = gone(piece, loose, which, number, false);
 			if (spots) {
-				drawn.push({ spots, isClosed: false });
+				drawn.push({ spots, isClosed: false, sight: sight && pieceSight });
 			}
 		};
 		for (let i = 1; i < line.places.length; i++) {
 			let at = line.places[i - 1];
+			let seen = sight?.[i - 1] ?? 1;
 			const to = line.places[i];
+			const seenNext = sight?.[i] ?? 1;
 			let left = Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]);
 			while (covered + left >= long) {
 				const share = (long - covered) / left;
 				at = [lerp(at[0], to[0], share), lerp(at[1], to[1], share), lerp(at[2], to[2], share)];
+				seen = lerp(seen, seenNext, share);
 				const cut = onPage(at);
 				piece.push(cut);
+				pieceSight.push(seen);
 				endPiece();
 				piece = [cut];
+				pieceSight = [seen];
 				left -= long - covered;
 				covered = 0;
 			}
 			covered += left;
 			piece.push(onPage(to));
+			pieceSight.push(seenNext);
 		}
 		endPiece();
 		endRun();
@@ -632,7 +771,12 @@ const drawnFigures = (options: TPatternOptions, lag = 0) => {
 							: linesAcross(side, options, spacing, own + i * 101)
 						: [],
 				);
-		const drawn = loosened(angular(lines, split), view, options, spacing, own);
+		const angled = angular(lines, split);
+		const sight = wound && !split.showsFarSide ? sightOf(wound, view) : null;
+		const sighted = sight
+			? angled.map((line) => ({ ...line, sight: (line.onFigure ?? line.places).map(sight) }))
+			: angled;
+		const drawn = seenOf(loosened(sighted, view, options, spacing, own));
 		return { view, lines: slid(drawn, view, options, own) };
 	});
 };

@@ -1528,7 +1528,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		finestSize: finestSplitSize,
 		picture: { size: 5, lineWidth: 1 },
 		startsWith: { lineWidth: 4 },
-		simpleOwn: ["split.subject", "split.looseShare"],
+		simpleOwn: ["split.subject", "split.distance", "split.looseShare"],
 		// The ground, then each color its lines are drawn in.
 		colorSets: [
 			{ name: "Three lights", colors: ["#050507", "#ff2a2a", "#1fff4e", "#2a48ff"] },

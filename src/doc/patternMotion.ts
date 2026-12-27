@@ -646,7 +646,7 @@ const whyNoDrift = (settings: TSettings) => {
 /** Why a Split color's colors can't draw further apart, or null when they can. */
 const whyNoParting = ({ split, colors }: TSettings) =>
 	split.distance === 0
-		? "Turn up Distance first: it's under All, in Split."
+		? "Turn up Distance first."
 		: colors.length < 3
 			? "Add another color first: one alone can't part."
 			: null;
