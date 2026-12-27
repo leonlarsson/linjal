@@ -99,6 +99,7 @@ const LEFT_OUT = [
 	"pattern.marbling.touches.*.parts",
 	"pattern.marbling.touches.*.colorShift",
 	"pattern.turing.layerCount",
+	"pattern.circuitBoard.lightRounds",
 	"pattern.figures.lobeCount",
 	"pattern.figures.sliceCount",
 	"pattern.figures.copyCount",

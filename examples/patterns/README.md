@@ -245,3 +245,15 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Stemware](https://linjal.app/patterns/examples/stemware)** (Split color, Scribble): Three goblets in ink on paper, each finer than the last. Inks add up to black where all three lie, so the finest is nearly drawn in black.
 - **[Three minds](https://linjal.app/patterns/examples/three-minds)** (Split color, Scribble, 16 s): A knot whose colors don't part to the side but in depth: each is turned further than the last (`turnLag`), and none is shifted (`distance` 0).
 - **[Wrung out](https://linjal.app/patterns/examples/wrung-out)** (Split color, Scribble, 18 s): A ball in straight pieces, four corners to a turn, wrung (`wring`) and rippled (`rippleDepth`): three sliders and it's something nobody planned.
+- **[A few lines home](https://linjal.app/patterns/examples/a-few-lines-home)** (Circuit board, A few traces, 9 s): Next to nothing: a bundle of traces and the light on them.
+- **[Board with a hole](https://linjal.app/patterns/examples/board-with-a-hole)** (Circuit board, Board, 10 s): A hole put in the middle by hand, and the traces find a way round.
+- **[Copper roots](https://linjal.app/patterns/examples/copper-roots)** (Circuit board, Processor, 14 s): The same board, melted.
+- **[Drawing itself](https://linjal.app/patterns/examples/drawing-itself)** (Circuit board, Round chip, 12 s): The traces set off from the chip, and go home again.
+- **[Green board](https://linjal.app/patterns/examples/green-board)** (Circuit board, Board, 10 s): Chips on a green board, with light running from pad to pad.
+- **[Midnight core](https://linjal.app/patterns/examples/midnight-core)** (Circuit board, Processor, 10 s): One large chip, folded both ways, and every trace leads away from it.
+- **[Neon noodles](https://linjal.app/patterns/examples/neon-noodles)** (Circuit board, Traces alone, 12 s): Wide, round and without a chip in sight: hardly a circuit any more.
+- **[Night bus](https://linjal.app/patterns/examples/night-bus)** (Circuit board, Bus, 8 s): Everything arrives from the left, side by side.
+- **[One ink board](https://linjal.app/patterns/examples/one-ink-board)** (Circuit board, Six ways, 10 s): Black on paper, six ways to turn.
+- **[Powder coated](https://linjal.app/patterns/examples/powder-coated)** (Circuit board, Modules, 10 s): White on white, held up by its shadow alone.
+- **[Radiator](https://linjal.app/patterns/examples/radiator)** (Circuit board, Windings, 12 s): Traces that run back and forth, colored by how long they are.
+- **[Slow whirlpool](https://linjal.app/patterns/examples/slow-whirlpool)** (Circuit board, Vortex, 12 s): Traces run round the chip instead of away from it.

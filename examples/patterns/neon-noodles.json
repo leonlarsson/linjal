@@ -1,0 +1,54 @@
+{
+	"name": "Neon noodles",
+	"note": "Wide, round and without a chip in sight: hardly a circuit any more.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 40,
+		"angle": 30,
+		"count": 4,
+		"variant": "traces",
+		"seed": 8,
+		"colors": [
+			"#1d0b36",
+			"#6b35c9",
+			"#f0b429",
+			"#0c0417",
+			"#ff7ad9"
+		],
+		"circuitBoard": {
+			"traceColoring": "across",
+			"traceWidth": 0.8,
+			"cornerRounding": 1,
+			"padSize": 0,
+			"partShare": 0,
+			"lightShare": 0.12,
+			"lightLength": 10
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

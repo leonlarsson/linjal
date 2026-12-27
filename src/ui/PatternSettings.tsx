@@ -30,6 +30,7 @@ import {
 } from "#/doc/finishSettings";
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patternAscii";
 import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
+import { CIRCUIT_PART_NAMES } from "#/doc/patternCircuitBoard";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
 	CITY_LISTS,
@@ -83,6 +84,7 @@ import {
 	ASCII_SCENE_SETTINGS,
 	BORDER_SETTINGS,
 	borderListOf,
+	CIRCUIT_PART_SETTINGS,
 	CITY_PLACE_SETTINGS,
 	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
@@ -252,6 +254,7 @@ import { drawKindSoon } from "#/render/drawKindSoon";
 
 import { AsciiSceneSample } from "./AsciiSceneSample";
 import { BottomBar } from "./BottomBar";
+import { CircuitPartSample } from "./CircuitPartSample";
 import { ColorShares } from "./ColorShares";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
@@ -373,6 +376,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,
 				marbling: DEFAULT_PATTERN.marbling,
 				figures: {
@@ -2697,6 +2701,24 @@ const TuringPlaces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The parts put on a Circuit board, and the settings of the one picked. */
+const CircuitParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { circuitBoard, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={circuitBoard.parts}
+			path="circuitBoard.parts"
+			itemSettings={CIRCUIT_PART_SETTINGS}
+			hint="Puts a chip or a hole where you want it. Traces go round it."
+			nameOf={({ kind }) => CIRCUIT_PART_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <CircuitPartSample kind={kind} colors={colors} />}
+			onItemsChange={(parts) => rest.onChange({ circuitBoard: { ...circuitBoard, parts } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -3022,6 +3044,7 @@ const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
 	inkTouches: InkTouches,
 };
@@ -4623,6 +4646,19 @@ export const PatternSettings = ({
 			{placedListIn("turingPlaces", !isAll)}
 		</Group>
 	);
+	const placedCircuit = listOf("circuitParts");
+	const circuitPartsGroup = placedCircuit && (
+		<Group
+			title={placedCircuit.names}
+			foldId={isAll ? "circuit-parts-list" : "circuit-parts-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedCircuit.items.length} in the picture`}
+			keywords="chip round connector hole place add move"
+		>
+			{placedListIn("circuitParts", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -4973,6 +5009,8 @@ export const PatternSettings = ({
 						{!isAll && readoutCardsGroup}
 
 						{!isAll && figureCardsGroup}
+
+						{!isAll && circuitPartsGroup}
 
 						{!isAll && turingPlacesGroup}
 
@@ -5338,6 +5376,8 @@ export const PatternSettings = ({
 					{isAll && readoutCardsGroup}
 
 					{isAll && figureCardsGroup}
+
+					{isAll && circuitPartsGroup}
 
 					{isAll && turingPlacesGroup}
 

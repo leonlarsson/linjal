@@ -68,6 +68,7 @@ const KINDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"circuitBoard",
 	"turing",
 	"marbling",
 ] as const;
@@ -132,6 +133,7 @@ const NEVER_MOVING = [
 	"marbling.foldCount",
 	"marbling.sliceCount",
 	"turing.layerCount",
+	"circuitBoard.lightRounds",
 	"figures.lobeCount",
 	"figures.sliceCount",
 	"figures.copyCount",
@@ -203,6 +205,7 @@ describe("the settings only one kind goes by", () => {
 						"figures.cards",
 						"marbling.touches",
 						"turing.places",
+						"circuitBoard.parts",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

@@ -1,0 +1,50 @@
+{
+	"name": "Powder coated",
+	"note": "White on white, held up by its shadow alone.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 30,
+		"angle": 0,
+		"count": 8,
+		"variant": "modules",
+		"seed": 4,
+		"colors": [
+			"#f3f4f1",
+			"#c3cbc9",
+			"#1d2a30",
+			"#1d2a30",
+			"#ff5a36"
+		],
+		"circuitBoard": {
+			"relief": 0.7,
+			"traceWidth": 0.34,
+			"chipDetail": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

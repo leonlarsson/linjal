@@ -25,6 +25,7 @@ import { type ILayerAcross, layersAcross, lengthOfEdges, shardsAcross } from "./
 import { ASCII_SCENE_NAMES, ascii as asciiDrawn, asciiLook, finestCharacter } from "./patternAscii";
 import { botanicalIn, PLANTS_PER_SQUARE } from "./patternBotanical";
 import { BOTANICAL_COLORS, botanicalLook, plantColorsOf } from "./patternBotanicalLooks";
+import { CIRCUIT_NAMES, circuitBoard, circuitLook, finestCircuit } from "./patternCircuitBoard";
 import { isometricCityIn } from "./patternCity";
 import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
@@ -189,6 +190,7 @@ import {
 import {
 	AsciiSchema,
 	BotanicalSchema,
+	CircuitBoardSchema,
 	CitySchema,
 	DitherSchema,
 	EngravingSchema,
@@ -1787,6 +1789,39 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Mint chip", colors: ["#d5f2e3", "#1b4d45", "#0f2d2f"] },
 		],
 	},
+	{
+		id: "circuitBoard",
+		name: "Circuit board",
+		family: "lines",
+		uses: ["size", "count", "angle"],
+		addedIn: 28,
+		sizeName: "Trace spacing",
+		sizeHint: "How far it is from one trace to the next.",
+		finestSize: finestCircuit,
+		countName: "Chips",
+		countHint: "How many chips there are, as far as there's room.",
+		variants: CIRCUIT_NAMES,
+		randomSizes: [16, 38],
+		randomCounts: [1, 7],
+		countRange: [1, 40],
+		picture: { size: 9, count: 2, lineWidth: 1 },
+		simpleAmount: "size",
+		simpleOwn: ["circuitBoard.fullness", "circuitBoard.lightShare"],
+		colorSets: [
+			{ name: "Green board", colors: ["#07261f", "#1f8f6b", "#f2c45a", "#0c0d10"] },
+			{ name: "Midnight", colors: ["#0a0f24", "#2f5bd8", "#8fd3ff", "#05070f", "#ffffff"] },
+			{ name: "Bare copper", colors: ["#1a0f0c", "#b5562f", "#f7b183", "#090505"] },
+			{ name: "White board", colors: ["#f3f4f1", "#c3cbc9", "#1d2a30", "#1d2a30", "#ff5a36"] },
+			{ name: "Red solder", colors: ["#a81b1b", "#e0543f", "#ffe1b8", "#240606"] },
+			{ name: "Purple lab", colors: ["#1d0b36", "#6b35c9", "#f0b429", "#0c0417", "#ff7ad9"] },
+			{ name: "Blue mask", colors: ["#1546a0", "#8fb8f5", "#ffffff", "#0d3079"] },
+			{ name: "Single ink", colors: ["#f6f1e7", "#17181c"] },
+			{ name: "Terminal", colors: ["#050a07", "#0f7a3d", "#58ff9b", "#000000"] },
+			{ name: "Candy board", colors: ["#ffd9e6", "#ff6f9c", "#3b2a8c", "#3b2a8c", "#ffffff"] },
+			{ name: "Amber", colors: ["#120d06", "#7a4a0e", "#ffb52e", "#050301", "#fff0c4"] },
+			{ name: "Sea glass", colors: ["#dff1ec", "#4fb3a5", "#0f3d4c", "#0f3d4c", "#ff7a59"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -2269,6 +2304,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	figures: FiguresSchema.parse({}),
 	marbling: MarblingSchema.parse({}),
 	turing: TuringSchema.parse({}),
+	circuitBoard: CircuitBoardSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2503,6 +2539,7 @@ export const randomPattern = (
 		figures: FiguresSchema.parse({}),
 		marbling: MarblingSchema.parse({}),
 		turing: TuringSchema.parse({}),
+		circuitBoard: CircuitBoardSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2617,6 +2654,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "turing") {
 		return turingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "circuitBoard") {
+		return circuitLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "figures") {
 		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2764,6 +2804,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		},
 		marbling: { ...next.marbling, touches: from.marbling.touches },
 		turing: { ...next.turing, places: from.turing.places },
+		circuitBoard: { ...next.circuitBoard, parts: from.circuitBoard.parts },
 		figures: {
 			...next.figures,
 			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
@@ -3938,6 +3979,7 @@ const OTHERS: Partial<
 	figures: figuresDrawn,
 	marbling: marblingDrawn,
 	turing: turingDrawn,
+	circuitBoard,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4903,6 +4945,7 @@ const underAll = (
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "marbling", settings.marbling.touches.length > 0, "Touches"],
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
+		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],

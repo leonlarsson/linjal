@@ -1,0 +1,71 @@
+{
+	"name": "Drawing itself",
+	"note": "The traces set off from the chip, and go home again.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 36,
+		"angle": 0,
+		"count": 1,
+		"variant": "round",
+		"seed": 3,
+		"colors": [
+			"#ffd9e6",
+			"#ff6f9c",
+			"#3b2a8c",
+			"#3b2a8c",
+			"#ffffff"
+		],
+		"circuitBoard": {
+			"lightShare": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "circuitBoard.drawn",
+				"keys": [
+					{
+						"id": "circuitBoard.drawn-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "circuitBoard.drawn-1",
+						"time": 6.0,
+						"value": 0.15,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "circuitBoard.drawn-2",
+						"time": 12,
+						"value": 1,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

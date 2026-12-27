@@ -6,6 +6,7 @@ import { isKeyframable, settingsAt, settingValue } from "#/doc/patternMotion";
 import {
 	ASCII_SCENE_SETTINGS,
 	BORDER_SETTINGS,
+	CIRCUIT_PART_SETTINGS,
 	CITY_PLACE_SETTINGS,
 	CITY_THING_SETTINGS,
 	COMPANION_SETTINGS,
@@ -59,6 +60,7 @@ import {
 import {
 	AsciiSchema,
 	BotanicalSchema,
+	CircuitBoardSchema,
 	CitySchema,
 	EngravingSchema,
 	FiguresSchema,
@@ -1888,9 +1890,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.ghosts x 0.4": "0523adcf19bfd0c6",
 	"scanlines.ghosts y 0.4": "91cc9afe17ed944f",
 	"scanlines.ghosts lag 0.7": "b626a1428379041f",
-	"grid seed 1": "f5b171e85c61bee7",
-	"grid seed 7": "d48d3d57873b84cc",
-	"grid seed 99": "ea17948da8da3f8f",
+	"grid seed 1": "15a9f3e8d4fa9ea3",
+	"grid seed 7": "3c4fc885126839fc",
+	"grid seed 99": "b6a09edb4d2af194",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "0e9fd2fa2efaa8f1",
 	"random seed 777": "0bf704d022a43c42",
@@ -2863,10 +2865,85 @@ const FINGERPRINTS: Record<string, string> = {
 	"turing.places strength 1.4": "b208be73336625dd",
 	"turing.places x 1.1": "ee95f859393a4804",
 	"turing.places y 1.1": "e879e02b42918d3e",
+	"circuitBoard seed 1": "3468668d9a807d0c",
+	"circuitBoard seed 4242": "cbe552a3f47f4762",
+	"circuitBoard board gradient": "3468668d9a807d0c",
+	"circuitBoard processor gradient": "0c35bc1b491ab198",
+	"circuitBoard round gradient": "a2906cece4348da6",
+	"circuitBoard modules gradient": "ecfb5969d381d24a",
+	"circuitBoard traces gradient": "72d983f6109a1bd9",
+	"circuitBoard bus gradient": "607814d5b3e60044",
+	"circuitBoard ribbon gradient": "a3a5763d98dbabcf",
+	"circuitBoard vortex gradient": "f73ec76b31741f1c",
+	"circuitBoard windings gradient": "fd078b844e5d191f",
+	"circuitBoard streets gradient": "fc17e64991e95272",
+	"circuitBoard honey gradient": "ba43f900f36f1d6a",
+	"circuitBoard calm gradient": "7a1d67f50c1f9a91",
+	"circuitBoard marks mixed": "3468668d9a807d0c",
+	"circuitBoard gradient linear": "292620cdccfeddc4",
+	"circuitBoard gradient radial": "292620cdccfeddc4",
+	"circuitBoard gradient conic": "292620cdccfeddc4",
+	"circuitBoard gradient spiral": "292620cdccfeddc4",
+	"circuitBoard lines solid": "8c12ec67a309f9da",
+	"circuitBoard lines dashed": "d89ea9f654efe464",
+	"circuitBoard lines dotted": "034b8be4e6c4394a",
+	"circuitBoard shares gradient": "3468668d9a807d0c",
+	"circuitBoard ends low": "f97be58ebe528c67",
+	"circuitBoard ends high": "18430092e1533111",
+	"circuitBoard.fullness 0.7": "d2ab93ef8e621c74",
+	"circuitBoard.traceLength 211": "7f8f42dcfe990c81",
+	"circuitBoard.straightness 0.7": "7e91578cedecb44b",
+	"circuitBoard.togetherness 0.7": "9d301f636ab2f075",
+	"circuitBoard.windings 0.7": "f687e72a57af8580",
+	"circuitBoard.corners auto": "9d7db92d8729244a",
+	"circuitBoard.corners eighths": "9d7db92d8729244a",
+	"circuitBoard.corners square": "df10098f72d502ca",
+	"circuitBoard.corners hex": "a3165d4f32581b0e",
+	"circuitBoard.cornerRounding 0.7": "95d0fdc409e1eb86",
+	"circuitBoard.traceWidth 0.71": "3ac5b035026faf13",
+	"circuitBoard.widthVariation 0.7": "efce3396393f0aa0",
+	"circuitBoard.traceStyle solid": "9d7db92d8729244a",
+	"circuitBoard.traceStyle hollow": "66faa095250ded53",
+	"circuitBoard.traceStyle dashed": "369da93f7544fd1e",
+	"circuitBoard.traceStyle dotted": "7d9e7a5a7dde3e87",
+	"circuitBoard.traceColoring one": "9d7db92d8729244a",
+	"circuitBoard.traceColoring bundles": "c21c187f424b3ea7",
+	"circuitBoard.traceColoring across": "40896459a3efb8ea",
+	"circuitBoard.traceColoring lengths": "831ce84db3286553",
+	"circuitBoard.accentShare 0.7": "87efeb30b79bfe04",
+	"circuitBoard.padSize 1.4": "9d88dd6429d3a55a",
+	"circuitBoard.pads rings": "9d7db92d8729244a",
+	"circuitBoard.pads dots": "816e0eeb1e4eb8d0",
+	"circuitBoard.pads squares": "d869c735ca06ccf2",
+	"circuitBoard.relief 0.7": "aac20fc1b763ae64",
+	"circuitBoard.chipSize 2.83": "21bc48acbfec4fba",
+	"circuitBoard.chipDetail 0.7": "5f336b6babc944ad",
+	"circuitBoard.partShare 0.7": "0e30fc18a453ca5d",
+	"circuitBoard.viaShare 0.7": "956225806cdc093a",
+	"circuitBoard.drawn 0.7": "b502cc6d0c939da9",
+	"circuitBoard.lightShare 0.7": "dcd574ac773a3724",
+	"circuitBoard.lightLength 42": "e9ed0c0ee7f18453",
+	"circuitBoard.lightRounds 6": "0ff7ada6d67b256d",
+	"circuitBoard.glow 2.1": "03eddbb980a80db2",
+	"circuitBoard.melt 0.7": "7ccb43d132c4d398",
+	"circuitBoard.bulge 0.4": "90a735d4f99dedfd",
+	"circuitBoard.mirror none": "9d7db92d8729244a",
+	"circuitBoard.mirror sides": "9c7e68ddb7c5168a",
+	"circuitBoard.mirror ends": "e2fbe6bdd67d42ab",
+	"circuitBoard.mirror four": "2561e2be5c444160",
+	"circuitBoard.parts kind chip": "1ebca4c69678bad4",
+	"circuitBoard.parts kind round": "56ee10b61c6792a4",
+	"circuitBoard.parts kind strip": "0a902b90a939dc45",
+	"circuitBoard.parts kind hole": "ba1d4168b8583c56",
+	"circuitBoard.parts kind bare": "5384d92f27c422fb",
+	"circuitBoard.parts size 2.1": "6f21d4bb6771c704",
+	"circuitBoard.parts stretch 7.03": "295ddd0501610c19",
+	"circuitBoard.parts x 1.1": "6383c4c8d31c728c",
+	"circuitBoard.parts y 1.1": "70b5670bb89a84b4",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 27;
+const FINGERPRINTS_VERSION = 28;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3199,6 +3276,22 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 			swell: 0.4,
 		},
 	}),
+	...(kind === "circuitBoard" && {
+		variant: "board",
+		size: 22,
+		count: 2,
+		flowShift: 0.13,
+		circuitBoard: {
+			...DEFAULT_PATTERN.circuitBoard,
+			cornerRounding: 0.4,
+			viaShare: 0.3,
+			relief: 0.3,
+			melt: 0.2,
+			bulge: 0.2,
+			drawn: 0.8,
+			traceLength: 12,
+		},
+	}),
 	...(kind === "figures" && {
 		variant: "rings",
 		flowShift: 0.13,
@@ -3517,6 +3610,11 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		// Only pixels are lit or not.
 		return withScreen({ pixelWidth: 2 });
 	}
+	if (/^circuitBoard\.(chipDetail|partShare|light|glow)/.test(path)) {
+		// Traces fine enough that a small picture has room for what these change.
+		const circuitBoard = { ...settings.circuitBoard, chipSize: 2, drawn: 1 };
+		return { ...settings, size: 10, circuitBoard };
+	}
 	if (path === "turing.dotGap") {
 		// Only dots have one.
 		return { ...settings, turing: { ...settings.turing, drawnAs: "dots" } };
@@ -3739,6 +3837,23 @@ const TURING_PLACE_ITEMS = TURING_PLACE_SETTINGS.map((setting) => ({
 	showing: (patch: object): TPatternSettings => ({
 		...withSomeOfAll("turing"),
 		turing: TuringSchema.parse({ places: [{ id: "p1", ...patch }] }),
+	}),
+}));
+
+const CIRCUIT_PART_ITEMS = CIRCUIT_PART_SETTINGS.map((setting) => ({
+	item: "circuitBoard.parts",
+	id: "c1",
+	setting,
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("circuitBoard"),
+		circuitBoard: CircuitBoardSchema.parse({
+			parts: [
+				{
+					id: "c1",
+					...patch,
+				},
+			],
+		}),
 	}),
 }));
 
@@ -4428,6 +4543,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
+		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 		...INK_TOUCH_ITEMS,
 	].flatMap(({ setting, item, showing }) =>
@@ -4766,6 +4882,13 @@ const VERSION_21_GRIDS: [number, string][] = [
 	[1, "f12254e043c8828a"],
 	[7, "fadef87653bd2727"],
 	[99, "7ed4f47872cc9613"],
+];
+
+/** Grids of version 27 links, as they drew then: before Circuit board. */
+const VERSION_27_GRIDS: [number, string][] = [
+	[1, "f5b171e85c61bee7"],
+	[7, "d48d3d57873b84cc"],
+	[99, "ea17948da8da3f8f"],
 ];
 
 /** Grids of version 26 links, as they drew then: before Turing. */
@@ -7518,6 +7641,84 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting turing.places y at 0.15": "617ad3d61e0d8c63",
 	"setting turing.places y at 0.4": "73680e5aa12067f2",
 	"setting turing.places y at 0.85": "617ad3d61e0d8c63",
+	"kind circuitBoard at 0.15": "82c45d687af24afd",
+	"kind circuitBoard at 0.4": "8716bf774112356e",
+	"kind circuitBoard at 0.85": "82c45d687af24afd",
+	"setting circuitBoard.fullness at 0.15": "134371317f0283ae",
+	"setting circuitBoard.fullness at 0.4": "6de96aae820f7f1a",
+	"setting circuitBoard.fullness at 0.85": "134371317f0283ae",
+	"setting circuitBoard.traceLength at 0.15": "dfca14332807c39a",
+	"setting circuitBoard.traceLength at 0.4": "7f8f42dcfe990c81",
+	"setting circuitBoard.traceLength at 0.85": "dfca14332807c39a",
+	"setting circuitBoard.straightness at 0.15": "1879ddf2694006e4",
+	"setting circuitBoard.straightness at 0.4": "7e91578cedecb44b",
+	"setting circuitBoard.straightness at 0.85": "1879ddf2694006e4",
+	"setting circuitBoard.togetherness at 0.15": "9d7db92d8729244a",
+	"setting circuitBoard.togetherness at 0.4": "9d301f636ab2f075",
+	"setting circuitBoard.togetherness at 0.85": "9d7db92d8729244a",
+	"setting circuitBoard.windings at 0.15": "b89a7d30265fec73",
+	"setting circuitBoard.windings at 0.4": "f687e72a57af8580",
+	"setting circuitBoard.windings at 0.85": "b89a7d30265fec73",
+	"setting circuitBoard.cornerRounding at 0.15": "3e8712d4390f30e6",
+	"setting circuitBoard.cornerRounding at 0.4": "b609ad5ae682e089",
+	"setting circuitBoard.cornerRounding at 0.85": "3e8712d4390f30e6",
+	"setting circuitBoard.traceWidth at 0.15": "d7ff4c1600a277d3",
+	"setting circuitBoard.traceWidth at 0.4": "2732a8f387215998",
+	"setting circuitBoard.traceWidth at 0.85": "d7ff4c1600a277d3",
+	"setting circuitBoard.widthVariation at 0.15": "c3968b74e6e6ba41",
+	"setting circuitBoard.widthVariation at 0.4": "b0bdab9d0242fb01",
+	"setting circuitBoard.widthVariation at 0.85": "c3968b74e6e6ba41",
+	"setting circuitBoard.accentShare at 0.15": "9d7db92d8729244a",
+	"setting circuitBoard.accentShare at 0.4": "87efeb30b79bfe04",
+	"setting circuitBoard.accentShare at 0.85": "9d7db92d8729244a",
+	"setting circuitBoard.padSize at 0.15": "3905333119cefb77",
+	"setting circuitBoard.padSize at 0.4": "35cc1a655efe6fe3",
+	"setting circuitBoard.padSize at 0.85": "3905333119cefb77",
+	"setting circuitBoard.relief at 0.15": "6cb5f5077c33a68c",
+	"setting circuitBoard.relief at 0.4": "8775769404eeee16",
+	"setting circuitBoard.relief at 0.85": "6cb5f5077c33a68c",
+	"setting circuitBoard.chipSize at 0.15": "4ade7fcf49079805",
+	"setting circuitBoard.chipSize at 0.4": "5f022ae66ab202ba",
+	"setting circuitBoard.chipSize at 0.85": "4ade7fcf49079805",
+	"setting circuitBoard.chipDetail at 0.15": "ec60e2c882bb695e",
+	"setting circuitBoard.chipDetail at 0.4": "e2b9381a253820af",
+	"setting circuitBoard.chipDetail at 0.85": "ec60e2c882bb695e",
+	"setting circuitBoard.partShare at 0.15": "3202d16b713a9315",
+	"setting circuitBoard.partShare at 0.4": "88b1cc4842633593",
+	"setting circuitBoard.partShare at 0.85": "3202d16b713a9315",
+	"setting circuitBoard.viaShare at 0.15": "a652c9ceda24e5b5",
+	"setting circuitBoard.viaShare at 0.4": "c5b68891b951fd3c",
+	"setting circuitBoard.viaShare at 0.85": "a652c9ceda24e5b5",
+	"setting circuitBoard.drawn at 0.15": "8ed39b9e3bd4f8eb",
+	"setting circuitBoard.drawn at 0.4": "7f19ba76950e4958",
+	"setting circuitBoard.drawn at 0.85": "8ed39b9e3bd4f8eb",
+	"setting circuitBoard.lightShare at 0.15": "c8b9c9e42eeb71fa",
+	"setting circuitBoard.lightShare at 0.4": "dcd574ac773a3724",
+	"setting circuitBoard.lightShare at 0.85": "c8b9c9e42eeb71fa",
+	"setting circuitBoard.lightLength at 0.15": "35579a8bd25e7a3c",
+	"setting circuitBoard.lightLength at 0.4": "e6786efb43861626",
+	"setting circuitBoard.lightLength at 0.85": "35579a8bd25e7a3c",
+	"setting circuitBoard.glow at 0.15": "e2c8726ac3ef3aac",
+	"setting circuitBoard.glow at 0.4": "222f1956b2191d34",
+	"setting circuitBoard.glow at 0.85": "e2c8726ac3ef3aac",
+	"setting circuitBoard.melt at 0.15": "631dde21c86129c6",
+	"setting circuitBoard.melt at 0.4": "7d2673e2d0700a66",
+	"setting circuitBoard.melt at 0.85": "631dde21c86129c6",
+	"setting circuitBoard.bulge at 0.15": "d896c8a347849d17",
+	"setting circuitBoard.bulge at 0.4": "1bcc3ea24ac2f470",
+	"setting circuitBoard.bulge at 0.85": "d896c8a347849d17",
+	"setting circuitBoard.parts size at 0.15": "1ebca4c69678bad4",
+	"setting circuitBoard.parts size at 0.4": "6f21d4bb6771c704",
+	"setting circuitBoard.parts size at 0.85": "1ebca4c69678bad4",
+	"setting circuitBoard.parts stretch at 0.15": "349258093fbf37e6",
+	"setting circuitBoard.parts stretch at 0.4": "295ddd0501610c19",
+	"setting circuitBoard.parts stretch at 0.85": "349258093fbf37e6",
+	"setting circuitBoard.parts x at 0.15": "38ac936957a6b3b5",
+	"setting circuitBoard.parts x at 0.4": "7b02cfdff485f44b",
+	"setting circuitBoard.parts x at 0.85": "38ac936957a6b3b5",
+	"setting circuitBoard.parts y at 0.15": "0107841d1b6863c9",
+	"setting circuitBoard.parts y at 0.4": "3a54ce0bd95a408f",
+	"setting circuitBoard.parts y at 0.85": "0107841d1b6863c9",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -7855,6 +8056,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
+		...CIRCUIT_PART_ITEMS,
 		...TURING_PLACE_ITEMS,
 		...INK_TOUCH_ITEMS,
 	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
@@ -8301,6 +8503,7 @@ describe("what links draw", () => {
 				[24, VERSION_24_GRIDS],
 				[25, VERSION_25_GRIDS],
 				[26, VERSION_26_GRIDS],
+				[27, VERSION_27_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

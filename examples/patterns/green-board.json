@@ -1,0 +1,48 @@
+{
+	"name": "Green board",
+	"note": "Chips on a green board, with light running from pad to pad.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 32,
+		"angle": 0,
+		"count": 4,
+		"variant": "board",
+		"seed": 1,
+		"colors": [
+			"#07261f",
+			"#1f8f6b",
+			"#f2c45a",
+			"#0c0d10"
+		],
+		"circuitBoard": {
+			"accentShare": 0.18,
+			"lightShare": 0.35
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

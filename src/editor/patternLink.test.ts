@@ -316,7 +316,8 @@ describe("a tile that repeats", () => {
 });
 
 describe("a grid's throws", () => {
-	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2 };
+	// Of older kinds, so that a new one that keeps more than its seed when shuffled isn't dealt here.
+	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2, kindsAsOf: 18 };
 	it("remix every tile, each keeping its kind", () => {
 		const remixed = remixedGrid({ ...FALLBACK, grid }, 42);
 		for (let index = 0; index < 6; index++) {

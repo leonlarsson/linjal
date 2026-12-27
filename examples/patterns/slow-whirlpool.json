@@ -1,0 +1,48 @@
+{
+	"name": "Slow whirlpool",
+	"note": "Traces run round the chip instead of away from it.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 34,
+		"angle": 0,
+		"count": 1,
+		"variant": "vortex",
+		"seed": 10,
+		"colors": [
+			"#1546a0",
+			"#8fb8f5",
+			"#ffffff",
+			"#0d3079"
+		],
+		"circuitBoard": {
+			"traceStyle": "hollow",
+			"traceWidth": 0.56
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

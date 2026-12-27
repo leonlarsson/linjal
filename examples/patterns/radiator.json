@@ -1,0 +1,53 @@
+{
+	"name": "Radiator",
+	"note": "Traces that run back and forth, colored by how long they are.",
+	"v": 28,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 36,
+		"angle": 0,
+		"count": 4,
+		"variant": "windings",
+		"seed": 18,
+		"colors": [
+			"#dff1ec",
+			"#4fb3a5",
+			"#0f3d4c",
+			"#0f3d4c",
+			"#ff7a59"
+		],
+		"circuitBoard": {
+			"traceLength": 80,
+			"traceWidth": 0.5,
+			"cornerRounding": 1,
+			"traceColoring": "lengths",
+			"padSize": 0,
+			"partShare": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

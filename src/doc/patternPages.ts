@@ -771,6 +771,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(27, [19, 11, 36, 4]),
 		related: ["growth", "marbling", "contours", "blobs"],
 	},
+	circuitBoard: {
+		slug: "circuit-board",
+		word: "Circuit board",
+		paragraphs: [
+			"Chips, pads and the traces between them, each finding its own way across the board, with light running along.",
+		],
+		examples: [
+			{ id: "green-board" },
+			{ id: "slow-whirlpool" },
+			{ id: "neon-noodles" },
+			{ id: "midnight-core" },
+			{ id: "one-ink-board" },
+			{ id: "copper-roots" },
+		],
+		throws: thrownAsOf(28, [2, 14, 25, 33]),
+		related: ["oneLine", "truchet", "nuIndustrial", "turing"],
+	},
 	figures: {
 		slug: "figures",
 		word: "Figure",

@@ -135,6 +135,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		ascii,
 		readouts,
 		figures,
+		circuitBoard,
 		turing,
 		marbling,
 	} = to;
@@ -162,6 +163,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		ascii,
 		readouts,
 		figures,
+		circuitBoard,
 		turing,
 		marbling,
 		size: samePlaceIn(
