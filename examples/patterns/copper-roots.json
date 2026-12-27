@@ -1,0 +1,49 @@
+{
+	"name": "Copper roots",
+	"note": "The same board, melted.",
+	"v": 27,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 30,
+		"angle": 0,
+		"count": 1,
+		"variant": "processor",
+		"seed": 7,
+		"colors": [
+			"#1a0f0c",
+			"#b5562f",
+			"#f7b183",
+			"#090505"
+		],
+		"circuitBoard": {
+			"melt": 0.4,
+			"cornerRounding": 0.8,
+			"traceWidth": 0.36
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

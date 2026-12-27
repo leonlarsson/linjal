@@ -31,6 +31,8 @@ export interface IPenLine {
 	isClosed?: boolean;
 	/** Dashes and gaps, as long as this many of its widths. */
 	dash?: number;
+	/** The space between them, if not as long. */
+	gap?: number;
 	/** Round ends rather than cut off ones. */
 	isRound?: boolean;
 	glows?: boolean;
@@ -231,10 +233,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	const line = (
 		spots: TVec[],
-		{ color, width: wanted, isClosed = false, dash, isRound, glows }: IPenLine,
+		{ color, width: wanted, isClosed = false, dash, gap, isRound, glows }: IPenLine,
 	) => {
 		const width = Math.min(wanted, WIDEST_LINE);
-		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
+		const key = `${areas} ${color} ${rounded(width)} ${dash ?? 0} ${gap ?? 0} ${isRound ? 1 : 0} ${glows ? 1 : 0}`;
 		const into = gathered(key, "Lines", () => ({
 			fill: null,
 			stroke: {
@@ -244,6 +246,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 				cap: isRound ? "round" : "butt",
 				join: "round",
 				...(dash && { dashLength: rounded(dash * width) }),
+				...(gap && { dashGap: rounded(gap * width) }),
 			},
 			...(glows &&
 				glow.strength > 0 && {

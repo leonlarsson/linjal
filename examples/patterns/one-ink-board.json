@@ -1,0 +1,45 @@
+{
+	"name": "One ink board",
+	"note": "Black on paper, six ways to turn.",
+	"v": 27,
+	"pattern": {
+		"kind": "circuitBoard",
+		"lineWidth": 3,
+		"size": 36,
+		"angle": 0,
+		"count": 4,
+		"variant": "honey",
+		"seed": 1,
+		"colors": [
+			"#f6f1e7",
+			"#17181c"
+		],
+		"circuitBoard": {
+			"lightShare": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
