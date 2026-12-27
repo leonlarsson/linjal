@@ -697,6 +697,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"ascii",
 			"readouts",
 			"figures",
+			"coral",
 			"circuitBoard",
 			"turing",
 		].includes(settings.kind)
@@ -947,6 +948,14 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		step: 0.01,
 		most: 0.9,
 	},
+	coral: {
+		path: "coral.grown",
+		hint: "It shrinks back towards its first outline, and grows again.",
+		seconds: 12,
+		amount: 40,
+		step: 0.01,
+		most: 0.9,
+	},
 	figures: {
 		path: "figures.size",
 		hint: "The figure grows in its room, and shrinks again.",
@@ -1107,7 +1116,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			lengthFor: ({ kind }) => (kind === "weave" ? 30 : null),
 			whyOff: (settings) =>
 				patternKindOf(settings.kind).growsAnew
-					? "At every angle its plants grow another way, so they can't turn."
+					? "At every angle it grows another way, so they can't turn."
 					: (whyNoAngle(settings) ?? whyNoTurning(settings)),
 		},
 		360,
@@ -1183,15 +1192,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																						? "Light runs along the traces, from pad to pad."
 																						: kind === "turing"
 																							? "Waves go through the ridges, which swell and sway."
-																							: kind === "figures"
-																								? "The figure turns, folds or rises and falls, and comes back to where it was."
-																								: kind === "readouts"
-																									? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																									: kind === "ascii"
-																										? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																										: kind === "glassLights"
-																											? "Light runs round every rim, and the pieces of glass float about."
-																											: "Its ripples, stripes or light travel on.",
+																							: kind === "coral"
+																								? "Waves go through its folds, and the water moves it about."
+																								: kind === "figures"
+																									? "The figure turns, folds or rises and falls, and comes back to where it was."
+																									: kind === "readouts"
+																										? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																										: kind === "ascii"
+																											? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																											: kind === "glassLights"
+																												? "Light runs round every rim, and the pieces of glass float about."
+																												: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>

@@ -1,0 +1,70 @@
+{
+	"name": "Growing up",
+	"note": "It starts as a small round thing and folds its way out.",
+	"v": 28,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 17,
+		"angle": 0,
+		"count": 4,
+		"variant": "coral",
+		"seed": 9,
+		"colors": [
+			"#2a0f2e",
+			"#e8435a",
+			"#ff9a5a",
+			"#ffe08a"
+		],
+		"coral": {
+			"crowding": 0.95
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "coral.grown",
+				"keys": [
+					{
+						"id": "coral.grown-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "coral.grown-1",
+						"time": 7.0,
+						"value": 0.12,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "coral.grown-2",
+						"time": 14,
+						"value": 1,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

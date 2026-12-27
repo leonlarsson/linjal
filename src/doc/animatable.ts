@@ -92,6 +92,8 @@ const LEFT_OUT = [
 	"pattern.lightBars.rows.*.pace",
 	"pattern.turing.layerCount",
 	"pattern.circuitBoard.lightRounds",
+	"pattern.coral.symmetry",
+	"pattern.coral.layerCount",
 	"pattern.figures.lobeCount",
 	"pattern.figures.sliceCount",
 	"pattern.figures.copyCount",

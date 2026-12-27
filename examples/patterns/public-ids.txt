@@ -65,6 +65,7 @@ four-dials
 four-tigers
 fracture
 from-spots-to-holes
+frost-flower
 full-heart
 furnace
 garland
@@ -79,6 +80,8 @@ goldwork
 gossamer
 green-board
 groundswell
+growing-up
+grown-maze
 gumballs
 hackerman
 heartbeat
@@ -100,7 +103,9 @@ last-round
 last-train
 last-transmission
 lava-lamp
+lettuce-rows
 lido
+living-reef-head
 lockstep
 lodge
 lone-corona
@@ -158,6 +163,7 @@ powder-coated
 prism
 proof-sheet
 quayside
+quiet-opening
 radiator
 receding
 riad
@@ -169,6 +175,7 @@ rotor
 round-the-clock
 rush-hour
 sea-lantern
+sea-swirls
 sequins
 sherbet
 shoreline
@@ -211,6 +218,7 @@ ticket-fan
 tide
 tied-in-lines
 timepiece
+tiny-creatures
 transit
 trellis
 two-links

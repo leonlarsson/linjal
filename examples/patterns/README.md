@@ -180,6 +180,14 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Tall echo](https://linjal.app/patterns/figures/tall-echo)** (Figures, Rings, 12 s): The word stands behind, as tall as the room, and the figure lies over it.
 - **[Ticket fan](https://linjal.app/patterns/figures/ticket-fan)** (Figures, Pleats, 12 s): Pleats, wider to one side. Swell says by how much.
 - **[Tied in lines](https://linjal.app/patterns/figures/tied-in-lines)** (Figures, Knot, 12 s): A knot of five strands that goes over and under itself.
+- **[Frost flower](https://linjal.app/patterns/coral/frost-flower)** (Coral, Snowflake, 14 s): Six arms that grow alike.
+- **[Growing up](https://linjal.app/patterns/coral/growing-up)** (Coral, Coral, 14 s): It starts as a small round thing and folds its way out.
+- **[Grown maze](https://linjal.app/patterns/coral/grown-maze)** (Coral, Brain coral, 16 s): The same growth on a square grid, which makes a maze.
+- **[Lettuce rows](https://linjal.app/patterns/coral/lettuce-rows)** (Coral, Ripples, 12 s): Straight bars, before they started to grow.
+- **[Living coral](https://linjal.app/patterns/coral/living-reef-head)** (Coral, Coral, 14 s): One line, folded until it fills the picture.
+- **[Quiet opening](https://linjal.app/patterns/coral/quiet-opening)** (Coral, Frame, 14 s): Folds all round, and room left in the middle.
+- **[Sea swirls](https://linjal.app/patterns/coral/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
+- **[Tiny creatures](https://linjal.app/patterns/coral/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
 
 ## Lines
 

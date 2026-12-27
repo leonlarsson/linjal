@@ -1,0 +1,48 @@
+{
+	"name": "Frost flower",
+	"note": "Six arms that grow alike.",
+	"v": 28,
+	"pattern": {
+		"kind": "coral",
+		"lineWidth": 2,
+		"size": 20,
+		"angle": 0,
+		"count": 4,
+		"variant": "snowflake",
+		"seed": 4,
+		"colors": [
+			"#e8f3fb",
+			"#2b6cb0",
+			"#7fd0f5"
+		],
+		"coral": {
+			"symmetry": 6,
+			"reach": 0.7,
+			"crowding": 0.85
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
