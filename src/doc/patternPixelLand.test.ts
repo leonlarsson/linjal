@@ -19,7 +19,6 @@ import {
 	randomPattern,
 	startingSettingsOf,
 	withKind,
-	withOwnListsOf,
 } from "./patterns";
 
 const boxOf = (width: number, height: number) => ({ minX: 0, minY: 0, maxX: width, maxY: height });
@@ -195,8 +194,6 @@ describe("the things in a Pixel land", () => {
 		expect(moved.pixelLand.dealsThings).toBe(false);
 		expect(moved.pixelLand.things).toHaveLength(dealt.length);
 		expect(moved.pixelLand.things[0]).toMatchObject({ x: 0.2, y: 0.3 });
-		const remixed = withOwnListsOf(moved, randomPattern(9, "pixelLand"));
-		expect(remixed.pixelLand.things).toEqual(moved.pixelLand.things);
 	});
 
 	it("can each be taken away, the first and the last too", () => {

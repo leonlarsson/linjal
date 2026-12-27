@@ -34,6 +34,7 @@ import {
 } from "./patternCityThings";
 import { dealtMotifs, listedMotifs, threadsOn } from "./patternCloth";
 import { CORAL_PIECE_NAMES, canRepeat, newCoralPiece, styleOfCoral } from "./patternCoral";
+import { dealtAnew } from "./patternDealt";
 import {
 	FORM_ADDS,
 	formNameOf,
@@ -286,6 +287,11 @@ interface IOwnSetting<T = TSettings> {
 	isLeftOut?: (settings: T) => boolean;
 	/** Moves something along or draws it over time: only Animate shows it. */
 	isForMotion?: boolean;
+	/**
+	 * Says how the kind lays its things out, so once some are someone's own a change to it lays them
+	 * out again (`dealtAnew()`), rather than doing nothing.
+	 */
+	laysOut?: boolean;
 	/** Of one in a list Simple shows too: a finer thing, which only All shows. */
 	isUnderAll?: boolean;
 }
@@ -376,6 +382,7 @@ const percent = <T = TSettings>(
 			| "isLeftOut"
 			| "isForMotion"
 			| "isUnderAll"
+			| "laysOut"
 		>
 	> = {},
 ): IOwnNumber<T> => ({
@@ -8166,8 +8173,6 @@ const GROWTH_GROUPS: IOwnGroup[] = [
 
 const noLoose = ({ split }: TSettings) =>
 	split.looseShare === 0 ? "Turn up Comes apart first." : null;
-const onlyDealt = ({ split }: TSettings) =>
-	split.dealsFigures ? null : "The figures are your own now: change them in the list.";
 /** Whether every figure is wound round by its line, so lines across it have no say. */
 const isAllRound = (settings: TSettings) =>
 	figuresIn(settings).every((one) => woundOf(one) !== null);
@@ -8380,12 +8385,8 @@ const FIGURES_GROUPS: IOwnGroup[] = [
 					{ value: "board", label: "Board" },
 				],
 				thrown: ["sheet"],
-				whyOff: ({ figures, count }) =>
-					!figures.dealsCards
-						? "The cards are your own now, under Cards."
-						: count < 2
-							? "There's one card: raise Cards."
-							: null,
+				laysOut: true,
+				whyOff: ({ count }) => (count < 2 ? "There's one card: raise Cards." : null),
 			},
 			percent(
 				"figures.mixedFigures",
@@ -8393,8 +8394,7 @@ const FIGURES_GROUPS: IOwnGroup[] = [
 				"How many of the cards show another figure than the style's.",
 				{
 					thrown: [0, 100],
-					whyOff: ({ figures }) =>
-						figures.dealsCards ? null : "The cards are your own now, under Cards.",
+					laysOut: true,
 				},
 			),
 			{
@@ -8448,8 +8448,7 @@ const FIGURES_GROUPS: IOwnGroup[] = [
 				"How many of the cards are on ink or on an accent.",
 				{
 					thrown: [0, 50],
-					whyOff: ({ figures }) =>
-						figures.dealsCards ? null : "The cards are your own now, under Cards.",
+					laysOut: true,
 				},
 			),
 		],
@@ -9460,8 +9459,7 @@ const READOUTS_GROUPS: IOwnGroup[] = [
 				hint: "What the cards show: a mix of them all, or one of them read again and again.",
 				options: [{ value: "mixed", label: "A mix" }, ...READOUT_NAMES],
 				thrown: ["mixed"],
-				whyOff: ({ readouts }) =>
-					readouts.dealsCards ? null : "Each card has an instrument of its own now, under Cards.",
+				laysOut: true,
 			},
 			percent(
 				"readouts.detail",
@@ -9545,8 +9543,7 @@ const READOUTS_GROUPS: IOwnGroup[] = [
 				"How many cards are turned over: on the ink, or on their accent.",
 				{
 					thrown: [0, 0],
-					whyOff: ({ readouts }) =>
-						readouts.dealsCards ? null : "Each card has a ground of its own now, under Cards.",
+					laysOut: true,
 				},
 			),
 		],
@@ -10065,8 +10062,6 @@ const GLASS_LIGHT_GROUPS: IOwnGroup[] = [
 ];
 
 /** Why the seed's own rows can't be changed here: they're the user's own now. */
-const onlyDealtRows = ({ lightBars }: TSettings) =>
-	lightBars.dealsRows ? null : "The rows are your own now: change them in the list.";
 const noCuts = ({ lightBars }: TSettings) =>
 	lightBars.cutShare === 0 ? "Turn Cuts up first." : null;
 const lightRowsOf = (settings: TSettings) => lightRowsIn(settings);
@@ -10092,7 +10087,7 @@ const LIGHT_BAR_GROUPS: IOwnGroup[] = [
 				hint: "What each copy is shaped as. With Any, Shuffle picks another.",
 				options: [{ value: "any", label: "Any" }, ...LIGHT_SHAPE_OPTIONS],
 				thrown: ["any"],
-				whyOff: onlyDealtRows,
+				laysOut: true,
 			},
 			{
 				type: "number",
@@ -10103,7 +10098,7 @@ const LIGHT_BAR_GROUPS: IOwnGroup[] = [
 				max: 4,
 				step: 1,
 				suffix: "",
-				whyOff: onlyDealtRows,
+				laysOut: true,
 			},
 			percent("lightBars.length", "Length", "How long each copy is, next to what suits its row.", {
 				min: 10,
@@ -10313,7 +10308,7 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				hint: "What it draws. With Any, Shuffle picks another.",
 				options: [{ value: "any", label: "Any" }, ...SPLIT_ADDS],
 				thrown: ["any"],
-				whyOff: onlyDealt,
+				laysOut: true,
 			},
 			{
 				type: "number",
@@ -10323,7 +10318,7 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				min: 1,
 				max: 9,
 				step: 1,
-				whyOff: onlyDealt,
+				laysOut: true,
 			},
 			percent(
 				"split.finerBy",
@@ -10331,9 +10326,8 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				"How much finer each figure is drawn than the one before.",
 				{
 					ownerPath: "split.figureCount",
-					whyOff: (settings) =>
-						onlyDealt(settings) ??
-						(settings.split.figureCount === 1 ? "Needs two figures or more." : null),
+					laysOut: true,
+					whyOff: ({ split }) => (split.figureCount === 1 ? "Needs two figures or more." : null),
 				},
 			),
 			percent(
@@ -10343,9 +10337,8 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				{
 					max: 60,
 					ownerPath: "split.figureCount",
-					whyOff: (settings) =>
-						onlyDealt(settings) ??
-						(settings.split.figureCount === 1 ? "Needs two figures or more." : null),
+					laysOut: true,
+					whyOff: ({ split }) => (split.figureCount === 1 ? "Needs two figures or more." : null),
 				},
 			),
 			{
@@ -10806,6 +10799,17 @@ export const ownPatch = (settings: TSettings, path: string, value: unknown): Par
 	const { group, name, key, list, first } = placeOf(settings, path);
 	const next = list && first ? [{ ...first, [key as string]: value }, ...list.slice(1)] : value;
 	return { [group]: { ...settings[group], [name]: next } };
+};
+
+/** The change a field makes: `ownPatch()`, and what's laid out by it laid out anew. */
+export const patchByHand = (
+	settings: TSettings,
+	{ path, laysOut }: Pick<TOwnSetting, "path" | "laysOut">,
+	value: unknown,
+): Partial<TSettings> => {
+	const anew = laysOut ? dealtAnew(settings) : {};
+
+	return { ...anew, ...ownPatch({ ...settings, ...anew }, path, value) };
 };
 
 /**

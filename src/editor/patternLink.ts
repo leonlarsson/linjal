@@ -17,7 +17,6 @@ import {
 import { OWN_KEYS, withOwnScaled } from "#/doc/patternOwnSettings";
 import { USUAL_HEIGHT } from "#/doc/patternRidgelineWaves";
 import { roomOfScanlines } from "#/doc/patternScanlinesLook";
-import { withSkyPlacedAnew } from "#/doc/patternSky";
 import { roomOfStyle } from "#/doc/patternSpectrogramLook";
 import {
 	DEFAULT_PATTERN,
@@ -27,7 +26,6 @@ import {
 	randomPattern,
 	type TPatternOptions,
 	variantOf,
-	withOwnListsOf,
 } from "#/doc/patterns";
 import {
 	AnimationSchema,
@@ -137,13 +135,11 @@ const withEveryTile = (
 });
 
 /** Remix all: new colors, style and settings for every tile, each keeping its kind, from a seed. */
-export const remixedGrid = (picture: IPatternPicture, seed: number): TPatternGrid => {
-	const size = fullTileOf(picture);
-	return withEveryTile(picture.grid, (tile, index) => {
-		const thrown = withOwnListsOf(tile, randomPattern(seed * 1009 + index, tile.kind));
-		return withSkyPlacedAnew({ ...thrown, margin: 0 }, size);
-	});
-};
+export const remixedGrid = (picture: IPatternPicture, seed: number): TPatternGrid =>
+	withEveryTile(picture.grid, (tile, index) => ({
+		...randomPattern(seed * 1009 + index, tile.kind),
+		margin: 0,
+	}));
 
 /** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
 export const shuffledGrid = (picture: IPatternPicture): TPatternGrid => {

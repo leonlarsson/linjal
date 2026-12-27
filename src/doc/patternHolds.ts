@@ -1,17 +1,17 @@
 import { lightnessOf } from "#/lib/color";
 
+import { withExtraThrow } from "./patternExtraThrows";
 import { withLandformsStanding } from "./patternLandforms";
 import { withPlacesDealt } from "./patternOpArtLook";
 import { ownPatch, ownValueOf } from "./patternOwnSettings";
 import { whyNoRepeat } from "./patternRepeats";
-import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
+import { withSkyKeptInSight } from "./patternSky";
 import {
 	makePattern,
 	patternKindOf,
 	randomPattern,
 	type TPatternOptions,
 	thrownCountsOf,
-	withOwnListsOf,
 } from "./patterns";
 
 /**
@@ -262,8 +262,9 @@ export const shuffled = <T extends TSettings>(
 ): T => withPlacesDealt(withSkyKeptInSight(settings, { ...settings, seed }, picture));
 
 /**
- * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. In a picture as
- * large as `picture`, which says where the land comes to stand in it.
+ * A throw of everything that isn't held: Randomize, or with `keepsKind` Remix. What someone placed
+ * goes too, unless the layout is held, so a throw always gives another picture (Undo brings back
+ * the one before). In a picture as large as `picture`, which says where the land comes to stand in it.
  */
 export const thrownFrom = <T extends TSettings>(
 	settings: T,
@@ -274,18 +275,16 @@ export const thrownFrom = <T extends TSettings>(
 ): T => {
 	const kind = keepsKind || held.kind ? settings.kind : undefined;
 	const thrown = randomPatternFor(settings, seed, kind);
-	// What someone placed or chose is theirs to keep, as long as the pattern stays what it is.
-	const kept = kind ? withOwnListsOf(settings, thrown) : thrown;
-	const all = { ...settings, ...withHeld(settings, kept, held) };
-	if (!kind) {
-		return all;
+	const all = { ...settings, ...withHeld(settings, thrown, held) };
+
+	if (held.layout) {
+		// Suns and moons, peaks and valleys someone placed stay where they are, in sight.
+		return kind ? withSkyKeptInSight(settings, withLandformsStanding(settings, all), picture) : all;
 	}
-	// Peaks and valleys someone placed stay where they are on the land, however it's looked at.
-	const made = withLandformsStanding(settings, all);
-	// Suns and moons someone placed are kept for what they are; another land gives them new places.
-	return held.layout
-		? withSkyKeptInSight(settings, made, picture)
-		: withSkyPlacedAnew(made, picture);
+
+	const extra = withExtraThrow(all, seed, held.colors);
+	// A pattern that repeats has to stay one that can.
+	return settings.repeats && whyNoRepeat(extra) ? all : extra;
 };
 
 /** A pattern small enough to make in a moment, whose lines and marks are where they'd be in a large one. */

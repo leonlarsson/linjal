@@ -22,7 +22,6 @@ import {
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
-	withOwnListsOf,
 	withVariant,
 } from "./patterns";
 import { bentPlace, type IBend } from "./patternWarps";
@@ -295,16 +294,6 @@ describe("Op art", () => {
 		const { shapes } = makePattern({ ...START, size: 1, box: BOX });
 		const edges = shapes.reduce((sum, shape) => sum + shape.edges.length, 0);
 		expect(edges).toBeLessThan(MOST_CELLS * 16);
-	});
-
-	it("keeps warps someone placed when it's thrown again", () => {
-		const [list] = placedListsOf(START);
-		const { patch } = list.withAdded({ x: 0.2, y: 0.8 }, "twirl");
-		const mine = { ...START, ...patch };
-		expect(mine.opArt.warps.at(-1)).toMatchObject({ kind: "twirl", x: 0.2, y: 0.8 });
-		const thrown = randomPattern(5, "opArt");
-		expect(withOwnListsOf(mine, thrown).opArt.warps).toEqual(mine.opArt.warps);
-		expect(withOwnListsOf(START, thrown).opArt.warps).toEqual(thrown.opArt.warps);
 	});
 
 	it("still shows the figure inside many bulges on one spot", () => {

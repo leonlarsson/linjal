@@ -62,24 +62,22 @@ describe("a pattern in a link", () => {
 		expect(opened({ rosettes: [] })).toMatchObject({ rosettes: [], ribbons: [] });
 	});
 
-	it("keeps every setting only one kind goes by, whatever it's set to", () => {
-		for (const { id } of PATTERN_KINDS) {
-			const start = startingSettingsOf(id);
-			for (const one of ownSettingsOf(id)) {
-				const values =
-					one.type === "number"
-						? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
-						: one.type === "choice"
-							? one.options.map((option) => option.value)
-							: one.type === "color"
-								? [null, one.autoColor]
-								: [true, false];
-				for (const value of values) {
-					const settings = { ...start, ...ownPatch(start, one.path, value) };
-					const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
-					const read = patternFromLink(`#${patternToLink(picture)}`, FALLBACK);
-					expect(read, `${one.path} ${value}`).toEqual(picture);
-				}
+	it.each(PATTERN_KINDS)("keeps every setting only $id goes by, whatever it's set to", ({ id }) => {
+		const start = startingSettingsOf(id);
+		for (const one of ownSettingsOf(id)) {
+			const values =
+				one.type === "number"
+					? [one.min / (one.by ?? 1), one.max / (one.by ?? 1)]
+					: one.type === "choice"
+						? one.options.map((option) => option.value)
+						: one.type === "color"
+							? [null, one.autoColor]
+							: [true, false];
+			for (const value of values) {
+				const settings = { ...start, ...ownPatch(start, one.path, value) };
+				const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
+				const read = patternFromLink(`#${patternToLink(picture)}`, FALLBACK);
+				expect(read, `${one.path} ${value}`).toEqual(picture);
 			}
 		}
 	});

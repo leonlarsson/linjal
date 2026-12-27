@@ -190,7 +190,7 @@ describe("the six", () => {
 		}
 	});
 
-	it("keep motifs chosen by hand, and offer no style those make nothing of", () => {
+	it("keep motifs chosen by hand in what's only arranged anew, never where the style is another", () => {
 		const cloth = randomPattern(6, "sashiko");
 		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
 		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
@@ -198,10 +198,9 @@ describe("the six", () => {
 			for (let seed = 0; seed < 30; seed++) {
 				const { settings, change } = variationAt(chosen, { seed }, place, seed % 5);
 				if (settings.kind === "sashiko") {
-					expect(settings.sashiko.motifs, change).toEqual(motifs);
-				}
-				if (change !== "Remixed" && change !== "Another layout" && settings.kind === "sashiko") {
-					expect(settings.variant, change).toBe(chosen.variant);
+					const isAnew =
+						settings.variant !== chosen.variant || ["Remixed", "Another layout"].includes(change);
+					expect(settings.sashiko.motifs, change).toEqual(isAnew ? [] : motifs);
 				}
 			}
 		}
