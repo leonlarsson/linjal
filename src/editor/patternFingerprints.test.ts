@@ -2035,7 +2035,7 @@ const FINGERPRINTS: Record<string, string> = {
 	"splitColor hatching gradient": "cb4e3b92cf378f6f",
 	"splitColor zigzag gradient": "bc6c3ee6d8b43a27",
 	"splitColor loops gradient": "e98bd50cf9fad404",
-	"splitColor mesh gradient": "438aea5a7e2bbbe9",
+	"splitColor mesh gradient": "faed1a9289f99d2a",
 	"splitColor marks mixed": "9a614a6f52931435",
 	"splitColor gradient linear": "9a614a6f52931435",
 	"splitColor gradient radial": "9a614a6f52931435",

@@ -724,6 +724,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"One figure drawn in lines, once in every color and each a step aside: white where they meet, colored where they part, whole or in pieces.",
 		],
 		examples: [
+			{ id: "last-round" },
 			{ id: "stemware" },
 			{ id: "centrifuge" },
 			{ id: "passerby" },

@@ -538,7 +538,8 @@ const seenOf = (lines: IDrawn[]): IDrawn[] =>
 			return [{ spots, isClosed }];
 		}
 		if (isClosed) {
-			return sight.reduce((sum, one) => sum + one, 0) > 0 ? [{ spots, isClosed }] : [];
+			// Half of it in sight is enough, or a figure in few cells would have holes at its edge.
+			return sight.filter((one) => one > 0).length * 2 >= sight.length ? [{ spots, isClosed }] : [];
 		}
 		const runs: TVec[][] = [[]];
 		spots.forEach((spot, i) => {

@@ -60,6 +60,7 @@ labyrinth
 lagoon
 lamplight
 lantern-net
+last-round
 last-train
 lido
 lockstep
