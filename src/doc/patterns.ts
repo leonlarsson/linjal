@@ -168,6 +168,7 @@ import {
 	quiltIn,
 	twistedRaysIn,
 } from "./patternTilings";
+import { finestTuring, TURING_NAMES, turing as turingDrawn, turingLook } from "./patternTuring";
 import { weaveIn } from "./patternWeave";
 import { WEAVE_STYLES } from "./patternWeaveDrafts";
 import { finestWeave } from "./patternWeaveLays";
@@ -217,6 +218,7 @@ import {
 	TruchetSchema,
 	type TShape,
 	type TTransform,
+	TuringSchema,
 	WeaveSchema,
 } from "./schema";
 import { filledShapeFromPathData } from "./svgPath";
@@ -1756,6 +1758,35 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Acid house", colors: ["#111111", "#d8ff3e", "#ff4fd8", "#3ee6ff", "#ffffff"] },
 		],
 	},
+	{
+		id: "turing",
+		name: "Turing",
+		family: "layers",
+		uses: ["size", "angle"],
+		addedIn: 27,
+		sizeName: "Ridge size",
+		sizeHint: "How wide each ridge or spot grows.",
+		finestSize: finestTuring,
+		variants: TURING_NAMES,
+		randomSizes: [12, 40],
+		picture: { size: 7, lineWidth: 1 },
+		simpleAmount: "size",
+		simpleOwn: ["turing.ink", "turing.age"],
+		colorSets: [
+			{ name: "Glow worm", colors: ["#0b2b26", "#f6e27a", "#7ccf7a", "#2f8fb0"] },
+			{ name: "Pufferfish", colors: ["#f4ead2", "#2a2118"] },
+			{ name: "Coral trout", colors: ["#e2452f", "#ffe9d6"] },
+			{ name: "Poison frog", colors: ["#0c1020", "#1f7bff", "#38d6ff"] },
+			{ name: "Angelfish", colors: ["#13243f", "#ffd23f", "#f7f3e3"] },
+			{ name: "Lichen", colors: ["#2b2f2a", "#d9dca8", "#e9a23b", "#8fae8b"] },
+			{ name: "Leopard", colors: ["#e8b76a", "#2c1a12", "#5a3218"] },
+			{ name: "Brain coral", colors: ["#7c2446", "#ffb199", "#ffe3cf"] },
+			{ name: "Fingerprint ink", colors: ["#f6f4ee", "#1d2a63"] },
+			{ name: "Zebra", colors: ["#fafaf7", "#131313"] },
+			{ name: "Peach fuzz", colors: ["#ffd9c0", "#ff6b4a", "#c72c6a", "#5b2a86"] },
+			{ name: "Mint chip", colors: ["#d5f2e3", "#1b4d45", "#0f2d2f"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -2237,6 +2268,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	readouts: ReadoutsSchema.parse({}),
 	figures: FiguresSchema.parse({}),
 	marbling: MarblingSchema.parse({}),
+	turing: TuringSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2470,6 +2502,7 @@ export const randomPattern = (
 		readouts: ReadoutsSchema.parse({}),
 		figures: FiguresSchema.parse({}),
 		marbling: MarblingSchema.parse({}),
+		turing: TuringSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2581,6 +2614,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "marbling") {
 		return marblingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "turing") {
+		return turingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "figures") {
 		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2727,6 +2763,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 			}),
 		},
 		marbling: { ...next.marbling, touches: from.marbling.touches },
+		turing: { ...next.turing, places: from.turing.places },
 		figures: {
 			...next.figures,
 			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
@@ -3900,6 +3937,7 @@ const OTHERS: Partial<
 	readouts: readoutsDrawn,
 	figures: figuresDrawn,
 	marbling: marblingDrawn,
+	turing: turingDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4864,6 +4902,7 @@ const underAll = (
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
 		[settings.kind === "marbling", settings.marbling.touches.length > 0, "Touches"],
+		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],

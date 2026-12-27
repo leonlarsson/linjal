@@ -68,6 +68,7 @@ const KINDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"turing",
 	"marbling",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
@@ -130,6 +131,7 @@ const NEVER_MOVING = [
 	"marbling.speckCount",
 	"marbling.foldCount",
 	"marbling.sliceCount",
+	"turing.layerCount",
 	"figures.lobeCount",
 	"figures.sliceCount",
 	"figures.copyCount",
@@ -200,6 +202,7 @@ describe("the settings only one kind goes by", () => {
 						"figures.dealsCards",
 						"figures.cards",
 						"marbling.touches",
+						"turing.places",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

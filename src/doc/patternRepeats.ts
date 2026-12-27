@@ -83,6 +83,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	growth: "Growth runs from one side to the other, so those never meet.",
 	lightBubbles: "Light in bubbles is of a few bubbles in the dark, whose edges never meet.",
 	marbling: "Drops push each other from edge to edge, so its edges never meet.",
+	turing: "What grows at one edge knows nothing of the other, so its edges never meet.",
 	figures: "Its cards are laid out in one picture, whose edges never meet.",
 	readouts: "Its cards are laid out in one picture, whose edges never meet.",
 	ascii: "ASCII is one picture, whose edges never meet.",

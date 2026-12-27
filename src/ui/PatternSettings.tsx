@@ -160,6 +160,7 @@ import {
 	type TOrb,
 	type TOwnSetting,
 	TUNNEL_SETTINGS,
+	TURING_PLACE_SETTINGS,
 	USUAL_SIZE,
 	VOICE_SETTINGS,
 	WARP_SETTINGS,
@@ -224,6 +225,7 @@ import {
 	withKind,
 	withVariant,
 } from "#/doc/patterns";
+import { TURING_PLACE_NAMES } from "#/doc/patternTuring";
 import type { TWeaveArea } from "#/doc/patternWeaveAreas";
 import { hasDraft } from "#/doc/patternWeaveDrafts";
 import {
@@ -306,6 +308,7 @@ import { type ISeedWord, SeedField, useSeedWord } from "./SeedField";
 import { SoundSample } from "./SoundSample";
 import { SplitFigureSample } from "./SplitFigureSample";
 import { TrackPicture } from "./TrackPicture";
+import { TuringPlaceSample } from "./TuringPlaceSample";
 import { type IUndoButtonsProps, UndoButtons } from "./UndoButtons";
 import { WeaveDraft } from "./WeaveDraft";
 
@@ -370,6 +373,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				turing: DEFAULT_PATTERN.turing,
 				marbling: DEFAULT_PATTERN.marbling,
 				figures: {
 					...DEFAULT_PATTERN.figures,
@@ -2675,6 +2679,24 @@ const InkTouches = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The places where a Turing grows otherwise, and the settings of the one picked. */
+const TuringPlaces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { turing, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={turing.places}
+			path="turing.places"
+			itemSettings={TURING_PLACE_SETTINGS}
+			hint="Makes the pattern grow otherwise in one place."
+			nameOf={({ kind }) => TURING_PLACE_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <TuringPlaceSample kind={kind} colors={colors} />}
+			onItemsChange={(places) => rest.onChange({ turing: { ...turing, places } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -3000,6 +3022,7 @@ const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	turingPlaces: TuringPlaces,
 	inkTouches: InkTouches,
 };
 
@@ -4587,6 +4610,19 @@ export const PatternSettings = ({
 			{placedListIn("inkTouches", !isAll)}
 		</Group>
 	);
+	const placedTuring = listOf("turingPlaces");
+	const turingPlacesGroup = placedTuring && (
+		<Group
+			title={placedTuring.names}
+			foldId={isAll ? "turing-places-list" : "turing-places-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedTuring.items.length} in the picture`}
+			keywords="more less ink coarse fine whorl place add move"
+		>
+			{placedListIn("turingPlaces", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -4937,6 +4973,8 @@ export const PatternSettings = ({
 						{!isAll && readoutCardsGroup}
 
 						{!isAll && figureCardsGroup}
+
+						{!isAll && turingPlacesGroup}
 
 						{!isAll && inkTouchesGroup}
 
@@ -5300,6 +5338,8 @@ export const PatternSettings = ({
 					{isAll && readoutCardsGroup}
 
 					{isAll && figureCardsGroup}
+
+					{isAll && turingPlacesGroup}
 
 					{isAll && inkTouchesGroup}
 

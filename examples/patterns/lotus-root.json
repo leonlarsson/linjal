@@ -1,0 +1,61 @@
+{
+	"name": "Lotus root",
+	"note": "Two whorls placed in the stripes, stronger than they can bear.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 28,
+		"angle": 0,
+		"variant": "stripes",
+		"seed": 3,
+		"colors": [
+			"#f6f4ee",
+			"#1d2a63"
+		],
+		"turing": {
+			"places": [
+				{
+					"id": "p1",
+					"kind": "whorl",
+					"x": 0.3,
+					"y": 0.5,
+					"size": 1,
+					"strength": 1.6
+				},
+				{
+					"id": "p2",
+					"kind": "whorl",
+					"x": 0.75,
+					"y": 0.4,
+					"size": 0.8,
+					"strength": 2
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

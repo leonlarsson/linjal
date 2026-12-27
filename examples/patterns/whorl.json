@@ -1,0 +1,46 @@
+{
+	"name": "Whorl",
+	"note": "One fingertip, as large as the picture.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 26,
+		"angle": 0,
+		"variant": "fingerprint",
+		"seed": 2,
+		"colors": [
+			"#ffd9c0",
+			"#ff6b4a",
+			"#c72c6a",
+			"#5b2a86"
+		],
+		"turing": {
+			"swell": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

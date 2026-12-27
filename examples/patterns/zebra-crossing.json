@@ -1,0 +1,45 @@
+{
+	"name": "Zebra crossing",
+	"note": "Stripes that part and join, larger towards one side.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 26,
+		"angle": 0,
+		"variant": "scales",
+		"seed": 9,
+		"colors": [
+			"#fafaf7",
+			"#131313"
+		],
+		"turing": {
+			"sizeDrift": 0.3,
+			"wander": 0.9
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

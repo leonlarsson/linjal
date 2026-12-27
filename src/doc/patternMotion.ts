@@ -678,6 +678,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"ascii",
 			"readouts",
 			"figures",
+			"turing",
 			"marbling",
 		].includes(settings.kind)
 	) {
@@ -919,6 +920,14 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		step: 0.01,
 		most: 4,
 	},
+	turing: {
+		path: "turing.ink",
+		hint: "The ink swells until ridges meet, and draws back.",
+		seconds: 10,
+		amount: 12,
+		step: 0.01,
+		most: 0.96,
+	},
 	figures: {
 		path: "figures.size",
 		hint: "The figure grows in its room, and shrinks again.",
@@ -1153,15 +1162,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																					? "The colors run through the copies, one after the other."
 																					: kind === "marbling"
 																						? "The combs pass on through the ink, and the water carries it about."
-																						: kind === "figures"
-																							? "The figure turns, folds or rises and falls, and comes back to where it was."
-																							: kind === "readouts"
-																								? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
-																								: kind === "ascii"
-																									? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																									: kind === "lightBubbles"
-																										? "Light runs round every rim, and the bubbles float about."
-																										: "Its ripples, stripes or light travel on.",
+																						: kind === "turing"
+																							? "Waves go through the ridges, which swell and sway."
+																							: kind === "figures"
+																								? "The figure turns, folds or rises and falls, and comes back to where it was."
+																								: kind === "readouts"
+																									? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
+																									: kind === "ascii"
+																										? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																										: kind === "lightBubbles"
+																											? "Light runs round every rim, and the bubbles float about."
+																											: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>

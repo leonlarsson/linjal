@@ -1,0 +1,49 @@
+{
+	"name": "Snowed star",
+	"note": "Grown from a star instead of specks.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 26,
+		"angle": 0,
+		"variant": "maze",
+		"seed": 4,
+		"colors": [
+			"#ffd9c0",
+			"#ff6b4a",
+			"#c72c6a",
+			"#5b2a86"
+		],
+		"turing": {
+			"startsFrom": "star",
+			"swell": 0.7,
+			"swellLength": 0.7,
+			"sway": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

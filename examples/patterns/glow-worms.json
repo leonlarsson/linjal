@@ -1,0 +1,47 @@
+{
+	"name": "Glow worms",
+	"note": "A maze grown from specks, its ridges swelling as waves pass through.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 30,
+		"angle": 0,
+		"variant": "maze",
+		"seed": 1,
+		"colors": [
+			"#0b2b26",
+			"#f6e27a",
+			"#7ccf7a",
+			"#2f8fb0"
+		],
+		"turing": {
+			"swell": 0.35,
+			"sway": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

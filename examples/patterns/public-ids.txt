@@ -7,9 +7,11 @@ arcade
 archipelago
 aria
 backbeat
+beaded-print
 bent-field
 blocks
 bookbinders-comb
+brain-coral
 breaking-wave
 breathing-globe
 by-hand
@@ -20,6 +22,7 @@ centrifuge
 charcoal
 circuit
 cloister
+coat-of-spots
 cobalt-quarry
 conveyor
 courier
@@ -59,7 +62,9 @@ following-hexagons
 foothills
 forest-shore
 four-dials
+four-tigers
 fracture
+from-spots-to-holes
 furnace
 garland
 geode
@@ -68,6 +73,7 @@ gilded-turbine
 glacier
 glassblower
 glasshouse
+glow-worms
 glyphs
 goldwork
 gossamer
@@ -101,6 +107,7 @@ lookout
 loom
 lost-signal
 lotus
+lotus-root
 meltwater
 mending
 midnight
@@ -132,10 +139,12 @@ paper-kaleidoscope
 parasol
 parquet
 passerby
+patchwork-maze
 pebbles
 planets
 plaster
 plunge
+poison-corridors
 poker-face
 portal
 prism
@@ -167,6 +176,7 @@ slipstream
 slow-basalt
 slow-shutter
 smoke-signal
+snowed-star
 soap-on-paper
 sorbet
 soundcheck
@@ -210,7 +220,9 @@ volt
 vortex
 whirl
 whirlpool
+whorl
 wildfire
 wildflowers
 wrung-light
 wrung-out
+zebra-crossing

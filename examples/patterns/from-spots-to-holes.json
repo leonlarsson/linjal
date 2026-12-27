@@ -1,0 +1,45 @@
+{
+	"name": "From spots to holes",
+	"note": "Ink drift: spots at one end, holes at the other, and a maze between them.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 30,
+		"angle": 0,
+		"variant": "fade",
+		"seed": 7,
+		"colors": [
+			"#d5f2e3",
+			"#1b4d45",
+			"#0f2d2f"
+		],
+		"turing": {
+			"swell": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

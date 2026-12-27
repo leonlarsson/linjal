@@ -1,0 +1,45 @@
+{
+	"name": "Four tigers",
+	"note": "Mirror folds a maze both ways, and faces look back.",
+	"v": 27,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 28,
+		"angle": 0,
+		"variant": "maze",
+		"seed": 5,
+		"colors": [
+			"#e2452f",
+			"#ffe9d6"
+		],
+		"turing": {
+			"mirror": "four",
+			"sway": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

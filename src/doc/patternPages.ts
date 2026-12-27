@@ -754,6 +754,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(26, [52, 61, 44, 71]),
 		related: ["contours", "scales", "blobs", "opArt"],
 	},
+	turing: {
+		slug: "turing",
+		word: "Turing",
+		paragraphs: [
+			"The spots of a leopard, the stripes of a zebra and the maze on a pufferfish, all grown by one rule from random specks.",
+		],
+		examples: [
+			{ id: "glow-worms" },
+			{ id: "whorl" },
+			{ id: "from-spots-to-holes" },
+			{ id: "zebra-crossing" },
+			{ id: "four-tigers" },
+			{ id: "beaded-print" },
+		],
+		throws: thrownAsOf(27, [19, 11, 36, 4]),
+		related: ["growth", "marbling", "contours", "blobs"],
+	},
 	figures: {
 		slug: "figures",
 		word: "Figure",
