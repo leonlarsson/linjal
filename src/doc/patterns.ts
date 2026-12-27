@@ -33,6 +33,8 @@ import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop"
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
+import { glassLightsLook } from "./patternGlassLayout";
+import { glassLights as glassLightsDrawn } from "./patternGlassLights";
 import { grownIn } from "./patternGrown";
 import { guillocheIn } from "./patternGuilloche";
 import {
@@ -45,8 +47,6 @@ import { heatmapIn } from "./patternHeat";
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
 import { lightBars as lightBarsIn } from "./patternLightBars";
-import { lightBubbles as lightBubblesDrawn } from "./patternLightBubbles";
-import { lightBubblesLook } from "./patternLightFroth";
 import { lightBarsLook } from "./patternLightLook";
 import {
 	archesIn,
@@ -182,11 +182,11 @@ import {
 	DitherSchema,
 	EngravingSchema,
 	FacetsSchema,
+	GlassLightsSchema,
 	GrowthSchema,
 	GuillocheSchema,
 	HeatSchema,
 	LightBarsSchema,
-	LightBubblesSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
@@ -1584,13 +1584,13 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		],
 	},
 	{
-		id: "lightBubbles",
-		name: "Light in bubbles",
+		id: "glassLights",
+		name: "Glass lights",
 		family: "strewn",
 		uses: ["count", "angle"],
 		addedIn: 22,
-		countName: "Bubbles",
-		countHint: "How many bubbles there are.",
+		countName: "Pieces",
+		countHint: "How many pieces of glass there are.",
 		variants: [
 			{ value: "loose", label: "Loose" },
 			{ value: "horizon", label: "Horizon" },
@@ -1604,7 +1604,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		countRange: [1, 24],
 		picture: { size: 40, count: 3, lineWidth: 1 },
 		startsWith: { angle: 0 },
-		simpleOwn: ["lightBubbles.rimWidth", "lightBubbles.split"],
+		simpleOwn: ["glassLights.shape", "glassLights.rimWidth", "glassLights.split"],
 		// The ground, then the lights from the inside of a rim to its outside.
 		colorSets: [
 			{ name: "White light", colors: ["#050508", "#ff3322", "#2fe07a", "#3a46ff"] },
@@ -2083,7 +2083,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	growth: GrowthSchema.parse({}),
 	split: SplitSchema.parse({}),
 	lightBars: LightBarsSchema.parse({}),
-	lightBubbles: LightBubblesSchema.parse({}),
+	glassLights: GlassLightsSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2312,7 +2312,7 @@ export const randomPattern = (
 		growth: GrowthSchema.parse({}),
 		split: SplitSchema.parse({}),
 		lightBars: LightBarsSchema.parse({}),
-		lightBubbles: LightBubblesSchema.parse({}),
+		glassLights: GlassLightsSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2422,8 +2422,8 @@ const withOwnLook = (
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
-	if (thrown.kind === "lightBubbles") {
-		return lightBubblesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	if (thrown.kind === "glassLights") {
+		return glassLightsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "lightBars") {
 		return lightBarsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2557,11 +2557,11 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				laneCount: from.spectrogram.laneCount,
 			}),
 		},
-		lightBubbles: {
-			...next.lightBubbles,
-			...(!from.lightBubbles.dealsBubbles && {
-				dealsBubbles: false,
-				bubbles: from.lightBubbles.bubbles,
+		glassLights: {
+			...next.glassLights,
+			...(!from.glassLights.dealsPieces && {
+				dealsPieces: false,
+				pieces: from.glassLights.pieces,
 			}),
 		},
 		lightBars: {
@@ -3713,7 +3713,7 @@ const OTHERS: Partial<
 	growth: grownIn,
 	splitColor: splitColorIn,
 	lightBars: lightBarsIn,
-	lightBubbles: lightBubblesDrawn,
+	glassLights: glassLightsDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4677,7 +4677,7 @@ const underAll = (
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
-		[settings.kind === "lightBubbles", !settings.lightBubbles.dealsBubbles, "Bubbles"],
+		[settings.kind === "glassLights", !settings.glassLights.dealsPieces, "Pieces"],
 		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],

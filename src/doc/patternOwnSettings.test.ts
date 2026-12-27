@@ -64,7 +64,7 @@ const KINDS = [
 	"growth",
 	"splitColor",
 	"lightBars",
-	"lightBubbles",
+	"glassLights",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -120,10 +120,10 @@ const NEVER_MOVING = [
 	"split.figureCount",
 	"lightBars.rowCount",
 	"lightBars.cutCount",
-	"lightBubbles.echoCount",
-	"lightBubbles.cornerCount",
-	"lightBubbles.wobbleCount",
-	"lightBubbles.trailCount",
+	"glassLights.echoCount",
+	"glassLights.cornerCount",
+	"glassLights.wobbleCount",
+	"glassLights.trailCount",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -180,8 +180,8 @@ describe("the settings only one kind goes by", () => {
 						"engraving.folds",
 						"spectrogram.voices",
 						"spectrogram.dealsVoices",
-						"lightBubbles.dealsBubbles",
-						"lightBubbles.bubbles",
+						"glassLights.dealsPieces",
+						"glassLights.pieces",
 						"lightBars.dealsRows",
 						"lightBars.rows",
 						"split.dealsFigures",

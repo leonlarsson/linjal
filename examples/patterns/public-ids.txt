@@ -42,9 +42,11 @@ field-notes
 fiesta
 filigree
 fireflies
+first-rain
 foothills
 forest-shore
 fracture
+full-heart
 furnace
 garland
 geode
@@ -106,6 +108,7 @@ parasol
 parquet
 passerby
 pebbles
+perihelion
 planets
 plaster
 plunge
@@ -141,6 +144,7 @@ sugar-ring
 sun-and-moon
 sundown
 survey
+sweet-shop
 sweetheart
 swell
 taffy

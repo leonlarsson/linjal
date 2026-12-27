@@ -3,7 +3,7 @@
 	"note": "Angular at its highest with three corners: the bubbles are prisms now.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 2,
@@ -16,7 +16,7 @@
 			"#d02bd8",
 			"#1fc8c0"
 		],
-		"lightBubbles": {
+		"glassLights": {
 			"angularity": 1,
 			"cornerCount": 3
 		}

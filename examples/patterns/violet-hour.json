@@ -3,7 +3,7 @@
 	"note": "Bubbles inside bubbles, each resting on the one around it.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 1,

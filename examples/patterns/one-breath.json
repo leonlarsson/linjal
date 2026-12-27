@@ -3,7 +3,7 @@
 	"note": "One large bubble and a few that got away. The light only touches the rims.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 1,

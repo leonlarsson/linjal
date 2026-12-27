@@ -1,0 +1,57 @@
+{
+	"name": "Perihelion",
+	"note": "A sun at the edge of the picture and four planets passing it, as near as they ever come.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 150,
+		"seed": 7762,
+		"variant": "horizon",
+		"count": 5,
+		"colors": [
+			"#080302",
+			"#ff2a10",
+			"#ff8a1e",
+			"#ffe6a8"
+		],
+		"glassLights": {
+			"scale": 0.97,
+			"brightness": 1.2,
+			"rimWidth": 0.8,
+			"litShare": 0.64,
+			"filmBands": 2.6,
+			"film": 0.08,
+			"echoCount": 4,
+			"echoStrength": 0.6,
+			"lopsided": 0.55,
+			"glow": 0.45,
+			"sparkAmount": 0,
+			"hazeStrength": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

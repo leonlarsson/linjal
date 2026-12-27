@@ -674,7 +674,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"scanlines",
 			"splitColor",
 			"lightBars",
-			"lightBubbles",
+			"glassLights",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -705,7 +705,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars and Light in bubbles flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars and Glass lights flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -945,7 +945,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "The colors draw further apart, and come together again."
 						: kind === "lightBars"
 							? "Every copy widens over its neighbors, and narrows again."
-							: kind === "lightBubbles"
+							: kind === "glassLights"
 								? "The colors part at the rims, and come back together."
 								: "Grows a little and comes back.",
 			property: "size",
@@ -956,15 +956,15 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "split.distance"
 						: kind === "lightBars"
 							? "lightBars.width"
-							: kind === "lightBubbles"
-								? "lightBubbles.split"
+							: kind === "glassLights"
+								? "glassLights.split"
 								: "size",
 			lengthFor: ({ kind }) =>
 				kind === "guilloche"
 					? 8
 					: kind === "splitColor"
 						? 6
-						: ["lightBars", "lightBubbles"].includes(kind)
+						: ["lightBars", "glassLights"].includes(kind)
 							? 8
 							: null,
 			whyOff: (settings) =>
@@ -980,7 +980,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? "A tunnel has a whole number of squares round it, so they can't grow a little."
 									: settings.kind === "splitColor"
 										? whyNoParting(settings)
-										: ["lightBars", "lightBubbles"].includes(settings.kind)
+										: ["lightBars", "glassLights"].includes(settings.kind)
 											? null
 											: ["pixelLand", "growth"].includes(settings.kind)
 												? "Its pixels are whole px, so they'd grow in jumps."
@@ -1002,7 +1002,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? 30
 						: kind === "splitColor"
 							? 90
-							: ["lightBars", "lightBubbles"].includes(kind)
+							: ["lightBars", "glassLights"].includes(kind)
 								? 60
 								: 10,
 			},
@@ -1014,7 +1014,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? Math.min(roundTo(from * (1 + amount / 100), 0.0001), 0.3)
 					: kind === "lightBars"
 						? Math.min(roundTo(from * (1 + amount / 100), 0.01), 6)
-						: kind === "lightBubbles"
+						: kind === "glassLights"
 							? Math.min(roundTo(from * (1 + amount / 100), 0.01), 1)
 							: roundTo(from * (1 + amount / 100), 0.1),
 		(from, to) => Math.round((to / from - 1) * 100),
@@ -1107,8 +1107,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																				? "The figures turn round, and pieces come loose and find their places again."
 																				: kind === "lightBars"
 																					? "The colors run through the copies, one after the other."
-																					: kind === "lightBubbles"
-																						? "Light runs round every rim, and the bubbles float about."
+																					: kind === "glassLights"
+																						? "Light runs round every rim, and the pieces of glass float about."
 																						: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
@@ -1143,9 +1143,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "lightBubbles"].includes(
-																			settings.kind,
-																		)
+																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,

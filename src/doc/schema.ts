@@ -1062,7 +1062,7 @@ export const PATTERN_KIND_IDS = [
 	"growth",
 	"splitColor",
 	"lightBars",
-	"lightBubbles",
+	"glassLights",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
@@ -2885,11 +2885,24 @@ export const LightRowSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
-export const MOST_LIGHT_BUBBLES = 24;
+export const MOST_GLASS_PIECES = 24;
 
-/** A bubble: dark inside, lit along its rim. */
-export const LightBubbleSchema = z.object({
+export const GLASS_SHAPES = [
+	"bubble",
+	"triangle",
+	"square",
+	"star",
+	"flower",
+	"heart",
+	"drop",
+	"blob",
+] as const;
+
+/** A piece of glass: dark inside, lit along its rim. */
+export const GlassLightSchema = z.object({
 	id: ItemIdSchema,
+	/** Its outline, or the pattern's own. */
+	shape: z.enum(["auto", ...GLASS_SHAPES]).default("auto"),
 	x: z.number().min(-3).max(4).default(0.5),
 	y: z.number().min(-3).max(4).default(0.5),
 	/** How large it is across, as a share of the picture's shorter side. */
@@ -2898,6 +2911,8 @@ export const LightBubbleSchema = z.object({
 	/** How far in from its rim the light reaches, and how much its film glows, next to the pattern's own. */
 	rim: z.number().min(0.1).max(4).default(1),
 	film: z.number().min(0).max(1).default(0),
+	/** How far it's turned, in degrees, next to the pattern's own turn. */
+	turn: z.number().min(-360).max(360).default(0),
 	/** Which way its light comes from, next to the pattern's own angle. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far along the colors it begins. */
@@ -2906,21 +2921,25 @@ export const LightBubbleSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
-/** What only Light in bubbles goes by. */
-export const LightBubblesSchema = z.object({
-	/** Whether the seed places the bubbles, by the pattern's style; else they're `bubbles`. */
-	dealsBubbles: z.boolean().default(true),
-	bubbles: z.array(LightBubbleSchema).max(MOST_LIGHT_BUBBLES).default([]),
+/** What only Glass lights goes by. */
+export const GlassLightsSchema = z.object({
+	/** Whether the seed places the pieces, by the pattern's style; else they're `pieces`. */
+	dealsPieces: z.boolean().default(true),
+	pieces: z.array(GlassLightSchema).max(MOST_GLASS_PIECES).default([]),
+	/** The outline of every piece without one of its own; mixed, the seed gives each another. */
+	shape: z.enum([...GLASS_SHAPES, "mixed"]).default("bubble"),
+	/** How far each is turned, in degrees. */
+	turn: z.number().min(-180).max(180).default(0),
 	scale: z.number().min(0.1).max(4).default(1),
 	brightness: z.number().min(0).max(4).default(1),
-	/** How far in the light of a rim reaches, as a share of the bubble's radius. */
+	/** How far in the light of a rim reaches, as a share of the piece's radius. */
 	rimWidth: z.number().min(0.04).max(1).default(0.45),
 	/** How much of the rim is lit. */
 	litShare: z.number().min(0.05).max(1).default(0.45),
 	/** How far each color lies from the last, across the rim, and how often they change along it. */
 	split: z.number().min(0).max(1).default(0.35),
 	filmBands: z.number().min(0).max(8).default(1.5),
-	/** How much the film itself glows, across the whole bubble. */
+	/** How much the film itself glows, across the whole piece. */
 	film: z.number().min(0).max(1).default(0.12),
 	/** The rims seen again inside: how many, how bright, and how far off to one side. */
 	echoCount: z.number().int().min(0).max(8).default(2),
@@ -3802,8 +3821,8 @@ export const PatternSchema = z.object({
 	split: SplitSchema.prefault({}),
 	/** What only Light bars go by. */
 	lightBars: LightBarsSchema.prefault({}),
-	/** What only Light in bubbles goes by. */
-	lightBubbles: LightBubblesSchema.prefault({}),
+	/** What only Glass lights goes by. */
+	glassLights: GlassLightsSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.

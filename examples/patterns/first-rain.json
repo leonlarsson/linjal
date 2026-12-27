@@ -1,0 +1,45 @@
+{
+	"name": "First rain",
+	"note": "Drops, each larger than the one before, with the light sliding down them.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 8,
+		"variant": "string",
+		"count": 7,
+		"colors": [
+			"#05060a",
+			"#5f7cff",
+			"#c8d8ff"
+		],
+		"glassLights": {
+			"shape": "drop"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
