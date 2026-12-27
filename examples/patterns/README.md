@@ -188,6 +188,24 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Quiet opening](https://linjal.app/patterns/coral/quiet-opening)** (Coral, Frame, 14 s): Folds all round, and room left in the middle.
 - **[Sea swirls](https://linjal.app/patterns/coral/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
 - **[Tiny creatures](https://linjal.app/patterns/coral/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
+- **[Clay country](https://linjal.app/patterns/map/clay-country)** (Map, Survey, 14 s): Height lines on red clay.
+- **[Crowded sky](https://linjal.app/patterns/map/crowded-sky)** (Map, Flight, 20 s): A flight chart with airspace, beacons and warnings.
+- **[Echo canyon](https://linjal.app/patterns/map/echo-canyon)** (Map, Laser scan, 12 s): A canyon drawn from laser scan points.
+- **[Field exercise](https://linjal.app/patterns/map/field-exercise)** (Map, Military, 16 s): A military map with units moving through the woods.
+- **[First lift](https://linjal.app/patterns/map/first-lift)** (Map, Ski map, 14 s): A ski map with lifts and slopes.
+- **[Folded rock](https://linjal.app/patterns/map/folded-rock)** (Map, Geology, 20 s): A geology map with a fault line across it.
+- **[Forest sprint](https://linjal.app/patterns/map/forest-sprint)** (Map, Orienteering, 14 s): An orienteering course through the woods.
+- **[Harbor tide](https://linjal.app/patterns/map/harbor-tide)** (Map, Sea chart, 16 s): A sea chart where the tide comes in and goes out.
+- **[Here be serpents](https://linjal.app/patterns/map/here-be-serpents)** (Map, Old world, 16 s): An old map with a route to the X.
+- **[Late shift](https://linjal.app/patterns/map/late-shift)** (Map, Road atlas, 14 s): A road atlas at night.
+- **[Long dawn](https://linjal.app/patterns/map/long-dawn)** (Map, Relief, 16 s): The sun goes round and the shadows turn with it.
+- **[Near side](https://linjal.app/patterns/map/near-side)** (Map, Moon, 18 s): Moon craters and a rover's route between them.
+- **[Out of the sea](https://linjal.app/patterns/map/out-of-the-sea)** (Map, Relief, 16 s): An island sinks and comes back up.
+- **[Paper lagoon](https://linjal.app/patterns/map/paper-lagoon)** (Map, Cut paper, 14 s): Land cut from eleven sheets of paper.
+- **[Red sector](https://linjal.app/patterns/map/red-sector)** (Map, Recon, 14 s): A recon map with a radar sweep.
+- **[Ridge walk](https://linjal.app/patterns/map/ridge-walk)** (Map, Hiking, 16 s): A hiking map with a three-day trail.
+- **[Stirred country](https://linjal.app/patterns/map/stirred-country)** (Map, Survey, 16 s): Height lines stirred into a spiral.
+- **[Storm front](https://linjal.app/patterns/map/storm-front)** (Map, Weather, 16 s): A weather map with fronts and wind.
 
 ## Lines
 

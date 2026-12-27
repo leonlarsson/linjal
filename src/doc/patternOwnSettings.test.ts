@@ -69,6 +69,7 @@ const KINDS = [
 	"readouts",
 	"figures",
 	"coral",
+	"map",
 	"circuitBoard",
 	"turing",
 ] as const;
@@ -128,6 +129,7 @@ const NEVER_MOVING = [
 	"lightBars.cutCount",
 	"turing.layerCount",
 	"circuitBoard.lightRounds",
+	"map.climb",
 	"coral.symmetry",
 	"coral.layerCount",
 	"figures.lobeCount",
@@ -202,6 +204,7 @@ describe("the settings only one kind goes by", () => {
 						"turing.places",
 						"circuitBoard.parts",
 						"coral.pieces",
+						"map.pieces",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

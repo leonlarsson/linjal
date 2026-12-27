@@ -1,0 +1,49 @@
+{
+	"name": "Ridge walk",
+	"note": "A hiking map with a three-day trail.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "hiking",
+		"seed": 11,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#f7efd9",
+			"#b8693a",
+			"#3f8cc0",
+			"#a5cc86",
+			"#d8343a",
+			"#2f2a24"
+		],
+		"count": 22,
+		"lineWidth": 0.8,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

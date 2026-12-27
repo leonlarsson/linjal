@@ -136,6 +136,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		readouts,
 		figures,
 		coral,
+		map,
 		circuitBoard,
 		turing,
 	} = to;
@@ -164,6 +165,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		readouts,
 		figures,
 		coral,
+		map,
 		circuitBoard,
 		turing,
 		size: samePlaceIn(

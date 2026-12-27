@@ -1,0 +1,50 @@
+{
+	"name": "Crowded sky",
+	"note": "A flight chart with airspace, beacons and warnings.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "flight",
+		"seed": 23,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#cfe2b8",
+			"#a5683a",
+			"#1b4a9c",
+			"#8cba78",
+			"#a8246b",
+			"#1c1c1c",
+			"#fff04a"
+		],
+		"count": 18,
+		"lineWidth": 0.7,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

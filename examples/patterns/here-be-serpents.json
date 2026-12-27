@@ -1,0 +1,52 @@
+{
+	"name": "Here be serpents",
+	"note": "An old map with a route to the X.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "oldWorld",
+		"seed": 85,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#efdcae",
+			"#8a5a2c",
+			"#cfb27a",
+			"#a98a4c",
+			"#a83a24",
+			"#2e180a"
+		],
+		"count": 10,
+		"lineWidth": 0.7,
+		"heavyLineEvery": 5,
+		"hasLines": false,
+		"map": {
+			"hasFrame": true,
+			"land": "islands"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -783,6 +783,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(27, [2, 14, 25, 33]),
 		related: ["oneLine", "truchet", "nuIndustrial", "turing"],
 	},
+	map: {
+		slug: "map",
+		word: "Map",
+		paragraphs: [
+			"Made-up land drawn as one of sixteen kinds of map, from hiking map and sea chart to weather map and the moon.",
+		],
+		examples: [
+			{ id: "here-be-serpents" },
+			{ id: "crowded-sky" },
+			{ id: "folded-rock" },
+			{ id: "near-side" },
+			{ id: "paper-lagoon" },
+			{ id: "ridge-walk" },
+		],
+		throws: thrownAsOf(29, [2, 5, 9, 14]),
+		related: ["contours", "ridgelines", "readouts", "isometricCity"],
+	},
 	coral: {
 		slug: "coral",
 		word: "Coral",

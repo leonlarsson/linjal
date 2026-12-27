@@ -1,0 +1,50 @@
+{
+	"name": "Forest sprint",
+	"note": "An orienteering course through the woods.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "orienteering",
+		"seed": 124,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#fffefa",
+			"#c8763a",
+			"#22a6e0",
+			"#2fa05a",
+			"#c2188f",
+			"#1c1c1c",
+			"#fdc24a"
+		],
+		"count": 26,
+		"lineWidth": 0.9,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

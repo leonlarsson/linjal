@@ -53,6 +53,16 @@ import { withLandStyle } from "./patternLandforms";
 import { lightBars as lightBarsIn } from "./patternLightBars";
 import { lightBarsLook } from "./patternLightLook";
 import {
+	finestMap,
+	MAP_COLOR_SETS,
+	MAP_NAMES,
+	MAP_START,
+	map,
+	mapLook,
+	whyNoMapAngle,
+	withMapStyle,
+} from "./patternMap";
+import {
 	archesIn,
 	confettiIn,
 	contoursIn,
@@ -197,6 +207,7 @@ import {
 	GuillocheSchema,
 	HeatSchema,
 	LightBarsSchema,
+	MapSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
@@ -1819,6 +1830,28 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Beetroot", colors: ["#f7d9d4", "#7a1236", "#d13a5e"] },
 		],
 	},
+	{
+		id: "map",
+		name: "Map",
+		family: "strewn",
+		uses: ["size", "count", "angle", "heavyLines"],
+		addedIn: 29,
+		sizeName: "Map size",
+		sizeHint: "How large everything on it is: a smaller one shows more land.",
+		finestSize: finestMap,
+		countName: "Contour lines",
+		countHint: "How many heights are drawn between the shore and the highest top.",
+		variants: MAP_NAMES,
+		randomSizes: [80, 130],
+		randomCounts: [14, 30],
+		countRange: [1, 60],
+		picture: { size: 26, count: 12, lineWidth: 0.7 },
+		simpleAmount: "size",
+		simpleOwn: ["map.land", "map.overprint"],
+		mostColors: 8,
+		startsWith: MAP_START,
+		colorSets: MAP_COLOR_SETS,
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1874,7 +1907,9 @@ export const withKind = <T extends TPatternSettingsLike>(settings: T, id: TPatte
 		? withLandStyle(next, next.variant)
 		: id === "guilloche"
 			? withGuillocheStyle(next, variantOf(next))
-			: next;
+			: id === "map"
+				? withMapStyle({ ...next, colors: MAP_COLOR_SETS[0].colors }, variantOf(next))
+				: next;
 };
 
 /** The variant a pattern takes: the one asked for when its kind has it, else the kind's first. */
@@ -1902,7 +1937,9 @@ export const withVariant = <T extends Omit<TPatternOptions, "box">>(
 						? withSpectrogramStyle(settings, variant)
 						: settings.kind === "scanlines"
 							? withScanlinesStyle(settings, variant)
-							: { ...settings, variant };
+							: settings.kind === "map"
+								? withMapStyle(settings, variant)
+								: { ...settings, variant };
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1967,9 +2004,20 @@ export const whyNoLineWidth = ({ kind }: Pick<TPatternOptions, "kind">): string 
 export const whyNoAngle = (
 	options: Pick<
 		TPatternOptions,
-		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor" | "oneLine" | "coral"
+		| "kind"
+		| "variant"
+		| "coloring"
+		| "gradientShape"
+		| "colors"
+		| "lineColor"
+		| "oneLine"
+		| "coral"
+		| "map"
 	>,
 ): string | null => {
+	if (options.kind === "map") {
+		return whyNoMapAngle(options);
+	}
 	if (options.kind === "coral") {
 		return whyNoCoralAngle(options);
 	}
@@ -2125,7 +2173,9 @@ export const linesOf = (options: Pick<TPatternOptions, "kind" | "variant">): TPa
 	if (drawsLines(options)) {
 		return "pattern";
 	}
-	return options.kind === "contours" && variantOf(options) === "bands" ? "contours" : "outlines";
+	return options.kind === "map" || (options.kind === "contours" && variantOf(options) === "bands")
+		? "contours"
+		: "outlines";
 };
 
 /** What the switch that turns its lines on is called, or null where there's none to turn on. */
@@ -2295,6 +2345,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
 	coral: CoralSchema.parse({}),
+	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2530,6 +2581,7 @@ export const randomPattern = (
 		turing: TuringSchema.parse({}),
 		circuitBoard: CircuitBoardSchema.parse({}),
 		coral: CoralSchema.parse({}),
+		map: MapSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2647,6 +2699,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "coral") {
 		return coralLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "map") {
+		return mapLook(thrown, random);
 	}
 	if (thrown.kind === "figures") {
 		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2795,6 +2850,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 		turing: { ...next.turing, places: from.turing.places },
 		circuitBoard: { ...next.circuitBoard, parts: from.circuitBoard.parts },
 		coral: { ...next.coral, pieces: from.coral.pieces },
+		map: { ...next.map, pieces: from.map.pieces },
 		figures: {
 			...next.figures,
 			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
@@ -3970,6 +4026,7 @@ const OTHERS: Partial<
 	turing: turingDrawn,
 	circuitBoard,
 	coral,
+	map,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4936,6 +4993,7 @@ const underAll = (
 		[settings.kind === "turing", settings.turing.places.length > 0, "Places"],
 		[settings.kind === "circuitBoard", settings.circuitBoard.parts.length > 0, "Parts"],
 		[settings.kind === "coral", settings.coral.pieces.length > 0, "Pieces"],
+		[settings.kind === "map", settings.map.pieces.length > 0, "Places"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],

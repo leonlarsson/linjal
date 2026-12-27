@@ -1,4 +1,5 @@
 import { CHARACTER_OUTLINES } from "./characterOutlines";
+import { LETTER_OUTLINES } from "./letterOutlines";
 import type { TPath, TSegment } from "./path";
 
 /** The baked outlines are this many units to the em. */
@@ -157,9 +158,24 @@ const BOLD = "b";
 export const hasOutline = (character: string) =>
 	Object.hasOwn(DRAWN, character) || Object.hasOwn(CHARACTER_OUTLINES.regular, character);
 
+/** The faces letters are set in besides the typewriter's, each told by a letter of its own. */
+export type TLetterFace = keyof typeof LETTER_OUTLINES;
+
+const FACES: Record<string, TLetterFace> = { p: "plain", s: "serif", i: "italic" };
+
 /** The name of a character's outline among a drawing's marks (`TMarkOutline`). */
-export const characterMark = (character: string, isBold = false) =>
-	`char ${isBold ? BOLD : "r"}${character}` as const;
+export const characterMark = (character: string, isBold = false, face?: TLetterFace) =>
+	`char ${face && Object.hasOwn(LETTER_OUTLINES[face], character) ? face[0] : isBold ? BOLD : "r"}${character}` as const;
+
+/** How wide a letter is set, for every px it's tall: the typewriter's are all alike. */
+export const letterWidth = (character: string, face?: TLetterFace) =>
+	character === " "
+		? face
+			? 0.26
+			: CHARACTER_WIDTH
+		: face && Object.hasOwn(LETTER_OUTLINES[face], character)
+			? LETTER_OUTLINES[face][character].wide / BAKED_EM
+			: CHARACTER_WIDTH;
 
 /** A character's outline round the middle of its cell, 1 tall, by the name of its mark. */
 export const characterPath = (mark: string): TPath => {
@@ -169,11 +185,14 @@ export const characterPath = (mark: string): TPath => {
 	}
 	const [weight, character] = [mark[5], mark.slice(6)];
 	const baked = CHARACTER_OUTLINES[weight === BOLD ? "bold" : "regular"];
-	const path = Object.hasOwn(DRAWN, character)
-		? DRAWN[character]
-		: Object.hasOwn(baked, character)
-			? pathOf(baked[character].d)
-			: MISSING;
+	const face = FACES[weight];
+	const path = face
+		? pathOf(LETTER_OUTLINES[face][character].d)
+		: Object.hasOwn(DRAWN, character)
+			? DRAWN[character]
+			: Object.hasOwn(baked, character)
+				? pathOf(baked[character].d)
+				: MISSING;
 	read.set(mark, path);
 	return path;
 };

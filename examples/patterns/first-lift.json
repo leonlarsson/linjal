@@ -1,0 +1,52 @@
+{
+	"name": "First lift",
+	"note": "A ski map with lifts and slopes.",
+	"v": 29,
+	"pattern": {
+		"kind": "map",
+		"variant": "ski",
+		"seed": 75,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#f4f9fd",
+			"#7ca5cc",
+			"#1f74c4",
+			"#5e9a83",
+			"#d62f2f",
+			"#16324a"
+		],
+		"count": 20,
+		"lineWidth": 0.7,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {
+			"lift": 0.55,
+			"land": "volcano"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
