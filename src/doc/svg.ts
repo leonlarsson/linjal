@@ -133,11 +133,13 @@ const matrixAttribute = (matrix: TMatrix) =>
  */
 const conicToSvg = (
 	item: IDrawItem,
-	paint: Extract<TResolvedPaint, { kind: "conic" }>,
+	given: Extract<TResolvedPaint, { kind: "conic" }>,
 	definitions: Definitions,
 ) => {
 	const rule = item.fill?.isNonzero ? "nonzero" : "evenodd";
 	const { stroke } = item;
+	// The paint reaches as far as the path, and a line of it further, by its width.
+	const paint = stroke ? { ...given, far: given.far + stroke.width } : given;
 	const dash = stroke?.dash
 		? ` stroke-dasharray="${n(stroke.dash[0])} ${n(stroke.dash[1])}" stroke-dashoffset="${n(stroke.dashOffset)}"`
 		: "";

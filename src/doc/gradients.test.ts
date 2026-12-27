@@ -85,6 +85,17 @@ describe("gradients", () => {
 		expect(gradientAxisOf(conic({ gradientAngle: 90 }), BOX)[1][1]).toBeCloseTo(100);
 	});
 
+	it("reaches the outer side of a line wider than what it runs round, in SVG", () => {
+		const shape = rectShape(40, 40, 20, 20, {
+			fill: null,
+			stroke: { enabled: true, width: 40, paint: conic() },
+		} as unknown as Partial<TShape>);
+		const svg = displayListToSvg(buildDisplayList(newDoc({ shapes: [shape] }), 0));
+		// The line's own corner is 42 px from the middle, and its box's 14.
+		const wedge = svg.match(/<path d="M50 50L([\d.-]+) ([\d.-]+)/);
+		expect(Math.hypot(Number(wedge?.[1]) - 50, Number(wedge?.[2]) - 50)).toBeGreaterThan(42.5);
+	});
+
 	it("gives each surface one flat colour when the gradient is per surface", () => {
 		const fill: TPaint = {
 			kind: "linear",
