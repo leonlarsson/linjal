@@ -2907,7 +2907,7 @@ export const LightBarsSchema = z.object({
 	/** The thin bright line round each copy. */
 	edgeStrength: z.number().min(0).max(1).default(0.6),
 	/** Grain over all of it, which also hides the steps in a dark gradient. */
-	grainStrength: z.number().min(0).max(1).default(0.25),
+	grainStrength: z.number().min(0).max(1).default(0.05),
 	grainSize: z.number().min(0.5).max(8).default(1.4),
 	/** How much further each copy is turned round its own middle than the last, all of it in degrees. */
 	twist: z.number().min(-720).max(720).default(0),

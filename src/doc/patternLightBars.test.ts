@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { lightRowsIn, newLightRow } from "./patternLightLook";
 import { placedListsOf } from "./patternOwnSettings";
-import { makePattern, startingSettingsOf, type TPatternOptions } from "./patterns";
+import { makePattern, randomPattern, startingSettingsOf, type TPatternOptions } from "./patterns";
 import type { TShape } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 1200, maxY: 800 };
@@ -82,5 +82,11 @@ describe("light bars", () => {
 		const moved = { ...settings, ...listOf(settings)?.withMoved("a", 0.2, 0.8) };
 		expect(listOf(moved)?.items[0].x).toBeCloseTo(0.2, 2);
 		expect(listOf(moved)?.items[0].y).toBeCloseTo(0.8, 2);
+	});
+
+	it("is never thrown with more than a little grain", () => {
+		for (let seed = 1; seed <= 60; seed++) {
+			expect(randomPattern(seed, "lightBars").lightBars.grainStrength).toBeLessThanOrEqual(0.1);
+		}
 	});
 });

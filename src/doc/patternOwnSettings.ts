@@ -7633,7 +7633,7 @@ const LIGHT_BAR_GROUPS: IOwnGroup[] = [
 		keywords: "noise film texture speckle",
 		settings: [
 			percent("lightBars.grainStrength", "Grain", "How strong the specks over all of it are.", {
-				thrown: [10, 45],
+				thrown: [0, 10],
 			}),
 			{
 				type: "number",
