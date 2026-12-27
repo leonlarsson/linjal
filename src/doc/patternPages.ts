@@ -71,6 +71,8 @@ export interface IPatternKindPage {
 	examples: IPageExample[];
 	/** What a link to it is previewed with, where that's better than the page's large picture. */
 	preview?: IPagePreview;
+	/** Its tile on the patterns' start page, where another example tells more when small. */
+	tile?: IPageExample;
 	/**
 	 * Random ones picked by eye, some with a setting or two changed, well apart from one another and
 	 * from the examples, so the page shows how different one kind can be. They fill it up, in this order, where the examples are few.
@@ -746,6 +748,25 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		preview: { id: "stemware", focus: [0.5, 0.5], ink: "#ffffff" },
 		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
+	},
+	readouts: {
+		slug: "readouts",
+		word: "Readout",
+		paragraphs: [
+			"Cards of made-up instruments: globes, orbits, radar sweeps and star charts in fine lines. The numbers come from the drawings.",
+		],
+		examples: [
+			{ id: "night-watch", focus: [0.71, 0.545] },
+			{ id: "six-instruments" },
+			{ id: "mixed-reports" },
+			{ id: "bent-field" },
+			{ id: "three-on-blue" },
+			{ id: "orbit-table" },
+		],
+		preview: { id: "night-watch", focus: [0.71, 0.53], scale: 0.75 },
+		tile: { id: "six-instruments" },
+		throws: thrownAsOf(24, [5, 7, 18, 15]),
+		related: ["nuIndustrial", "spectrogram", "ridgelines", "ascii"],
 	},
 	ascii: {
 		slug: "ascii",

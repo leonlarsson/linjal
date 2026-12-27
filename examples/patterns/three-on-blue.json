@@ -1,0 +1,76 @@
+{
+	"name": "Three on blue",
+	"note": "A strip of three, two of them on grounds of their own.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 3,
+		"seed": 7,
+		"variant": "strip",
+		"colors": [
+			"#143a8c",
+			"#e8efff",
+			"#ffd45e"
+		],
+		"readouts": {
+			"dealsCards": false,
+			"gap": 0.03,
+			"cards": [
+				{
+					"id": "c1",
+					"instrument": "pendulum",
+					"x": 0.16666666666666666,
+					"y": 0.5,
+					"width": 0.3333333333333333,
+					"height": 1,
+					"ground": "ink",
+					"reading": 116
+				},
+				{
+					"id": "c2",
+					"instrument": "phases",
+					"x": 0.5,
+					"y": 0.5,
+					"width": 0.3333333333333333,
+					"height": 1,
+					"ground": "accent",
+					"reading": 337
+				},
+				{
+					"id": "c3",
+					"instrument": "globe",
+					"x": 0.8333333333333334,
+					"y": 0.5,
+					"width": 0.3333333333333333,
+					"height": 1,
+					"reading": 473
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

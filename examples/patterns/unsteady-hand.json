@@ -1,0 +1,49 @@
+{
+	"name": "Unsteady hand",
+	"note": "Wobble draws them as by hand, on graph paper.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 5,
+		"seed": 31,
+		"variant": "board",
+		"colors": [
+			"#e4e8e6",
+			"#22302f",
+			"#2456e0",
+			"#e4472b"
+		],
+		"readouts": {
+			"wobble": 0.35,
+			"gridStrength": 0.45,
+			"frame": "none",
+			"gap": 0.03,
+			"lineWeight": 1.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

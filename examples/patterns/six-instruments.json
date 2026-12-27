@@ -1,0 +1,44 @@
+{
+	"name": "Six instruments",
+	"note": "A sheet of six. Each has a reading in the accent that's true of what's drawn.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 6,
+		"seed": 8,
+		"variant": "sheet",
+		"colors": [
+			"#efede6",
+			"#1c1c1a",
+			"#e4472b"
+		],
+		"readouts": {
+			"gap": 0.035
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,47 @@
+{
+	"name": "Double exposure",
+	"note": "Overlap draws a second instrument faintly over the first.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 8,
+		"variant": "single",
+		"colors": [
+			"#efede6",
+			"#1c1c1a",
+			"#e4472b"
+		],
+		"readouts": {
+			"instrument": "cube",
+			"overlap": 0.75,
+			"gap": 0.09,
+			"frame": "crosses"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

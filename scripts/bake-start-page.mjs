@@ -113,7 +113,7 @@ try {
 			"/src/editor/startPatterns.ts"
 		);
 		const home = await import("/src/editor/patternsHome.ts");
-		const { openingOfKind } = await import("/src/editor/kindShowcase.ts");
+		const { tileOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PRINTS, pictureOfPrint } = await import("/src/editor/prints.ts");
 		const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { docOfPicture } = await import("/src/editor/patternLink.ts");
@@ -124,13 +124,13 @@ try {
 			makers.set(`${shelf}/${id}`, make);
 			return { shelf, id, ...shown };
 		};
-		/** A kind as its tile shows it: the throw picked for it, else what its own page opens with. */
+		/** A kind as its tile shows it: the throw picked for it, else its own, or what its page opens with. */
 		const addKind = (kind) => {
 			const picked = home.FIRST_KINDS.find((one) => one.kind === kind);
 			if (picked) {
 				return add("kinds", kind, () => docOfPicture(home.pictureOfPicked(picked)));
 			}
-			const { example, opensAt, focus } = openingOfKind(kind);
+			const { example, opensAt, focus } = tileOfKind(kind);
 			return add("kinds", kind, () => docOfPicture(pictureOfExample(example)), { opensAt, focus });
 		};
 		const listed = [

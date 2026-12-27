@@ -144,6 +144,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Stone head](https://linjal.app/patterns/ascii/stone-head)** (ASCII, Bust, 10 s): On paper the shadows are typed and the light is left blank.
 - **[The watcher](https://linjal.app/patterns/ascii/the-watcher)** (ASCII, Eye, 8 s): It looks from side to side, and blinks once a loop.
 - **[Two links](https://linjal.app/patterns/ascii/two-links)** (ASCII, Links, 10 s): Two rings through each other, each in a color of its own.
+- **[Bent field](https://linjal.app/patterns/readouts/bent-field)** (Readouts, One card, 12 s): Twist winds the needles round the middle, and unwinds them again.
+- **[Breathing globe](https://linjal.app/patterns/readouts/breathing-globe)** (Readouts, One card, 12 s): Bulge lets it swell in its middle, with no words round it.
+- **[Double exposure](https://linjal.app/patterns/readouts/double-exposure)** (Readouts, One card, 14 s): Overlap draws a second instrument faintly over the first.
+- **[Four dials](https://linjal.app/patterns/readouts/four-dials)** (Readouts, Sheet, 16 s): The same instrument read four times.
+- **[Mixed reports](https://linjal.app/patterns/readouts/mixed-reports)** (Readouts, Board, 12 s): A board with some of its cards turned over, onto the ink or their accent.
+- **[Night watch](https://linjal.app/patterns/readouts/night-watch)** (Readouts, One card, 10 s): One sweep with Echoes: where it was a moment ago is still there, fainter.
+- **[Orbit table](https://linjal.app/patterns/readouts/orbit-table)** (Readouts, One card, 16 s): Echoes leave every planet a trail of where it's been.
+- **[Proof sheet](https://linjal.app/patterns/readouts/proof-sheet)** (Readouts, Sheet, 14 s): Twelve cards in ink alone, with no accent to find.
+- **[Six instruments](https://linjal.app/patterns/readouts/six-instruments)** (Readouts, Sheet, 12 s): A sheet of six. Each has a reading in the accent that's true of what's drawn.
+- **[Stepped hills](https://linjal.app/patterns/readouts/stepped-hills)** (Readouts, One card, 12 s): Steps keeps every line to coarse squares, so the hills come out in stairs.
+- **[Three on blue](https://linjal.app/patterns/readouts/three-on-blue)** (Readouts, Strip, 12 s): A strip of three, two of them on grounds of their own.
+- **[Unsteady hand](https://linjal.app/patterns/readouts/unsteady-hand)** (Readouts, Board, 14 s): Wobble draws them as by hand, on graph paper.
 
 ## Lines
 

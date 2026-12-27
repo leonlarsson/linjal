@@ -126,6 +126,12 @@ import {
 } from "./patternPixelThings";
 import { PLANT_NAMES, plantLabelOf } from "./patternPlantsNamed";
 import {
+	newReadoutCard,
+	READOUT_NAMES,
+	readoutCardsIn,
+	type TReadoutCard,
+} from "./patternReadouts";
+import {
 	newWave,
 	type TLineWave,
 	waveStandOf,
@@ -179,6 +185,7 @@ import {
 	MOST_ORBS,
 	MOST_PIXEL_THINGS,
 	MOST_PLANTS,
+	MOST_READOUT_CARDS,
 	MOST_RIBBON_PLACES,
 	MOST_RIMS,
 	MOST_SCANLINES_BANDS,
@@ -3587,6 +3594,74 @@ export const SCREEN_PICTURE_SETTINGS: TOwnSetting<TScanlinesPicture>[] = [
 	percent("y", "Down", "How far down the screen its middle is.", { isUnderAll: true }),
 ];
 
+/** The settings of each card of Readouts (`readouts.cards`). */
+export const READOUT_CARD_SETTINGS: TOwnSetting<TReadoutCard>[] = [
+	{
+		type: "choice",
+		path: "instrument",
+		name: "Instrument",
+		hint: "What it shows.",
+		options: READOUT_NAMES,
+		thrown: ["trace"],
+	},
+	{
+		type: "choice",
+		path: "ground",
+		name: "Ground",
+		hint: "What it's drawn on.",
+		options: [
+			{ value: "paper", label: "Paper", hint: "Color 1, as the picture's." },
+			{ value: "ink", label: "Ink", hint: "Color 2, written on in color 1." },
+			{ value: "accent", label: "Accent", hint: "The card's own accent." },
+		],
+		thrown: ["paper"],
+	},
+	{
+		type: "number",
+		path: "reading",
+		name: "Reading",
+		hint: "Which of its instrument's thousand readings it has.",
+		min: 0,
+		max: 999,
+		step: 1,
+		suffix: "",
+	},
+	percent("width", "Width", "How wide it is: 100% is the whole picture.", { min: 3, max: 200 }),
+	percent("height", "Height", "How tall it is: 100% is the whole picture.", { min: 3, max: 200 }),
+	{
+		type: "number",
+		path: "colorShift",
+		name: "Accent",
+		hint: "Which of the colors after the second it takes, counted from 0.",
+		min: 0,
+		max: 5,
+		step: 1,
+		suffix: "",
+		isUnderAll: true,
+	},
+	{
+		type: "number",
+		path: "pace",
+		name: "Flow speed",
+		hint: "How many times it goes round while Flow goes once, below 0 the other way.",
+		min: -8,
+		max: 8,
+		step: 1,
+		suffix: "",
+		isUnderAll: true,
+	},
+	percent("x", "Across", "How far across the picture its middle is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture its middle is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+];
+
 /** The settings of each scene of ASCII (`ascii.scenes`). */
 export const ASCII_SCENE_SETTINGS: TOwnSetting<TAsciiScene>[] = [
 	{
@@ -4898,7 +4973,8 @@ export interface IPlacedList extends IItemList {
 		| "figures"
 		| "lightRows"
 		| "glassLights"
-		| "asciiScenes";
+		| "asciiScenes"
+		| "readoutCards";
 	items: IPlacedItem[];
 	withMoved: (id: string, x: number, y: number) => Partial<TSettings>;
 	/** What of one its tip shows, for those that have one: its height, or its size. */
@@ -5405,7 +5481,7 @@ const placedPicturesOf = (settings: TSettings): IPlacedList => {
 };
 
 /** The picture settings are read for where nobody says which. */
-const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
+export const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
 
 /** What's inside a pattern's margin, of a picture of a size. */
 const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): IPictureSize => {
@@ -5417,6 +5493,40 @@ const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): I
 export const splitFiguresIn = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
 	return figuresIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
+};
+
+/** The cards. Those the style lays out are taken over once one is changed or another is added. */
+const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlacedList => {
+	const { readouts } = settings;
+	const cards = readoutCardsIn({
+		...settings,
+		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
+	});
+	const withThem = (next: TReadoutCard[]) => ({
+		readouts: { ...readouts, dealsCards: false, cards: next },
+	});
+	return {
+		id: "readoutCards",
+		name: "Card",
+		names: "Cards",
+		items: cards.map(({ id, x, y }) => ({ id, x, y })),
+		most: MOST_READOUT_CARDS,
+		withAdded: (at, _what, pickedId) => {
+			const id = freeIdIn(cards, "c");
+			const like = cards.find((one) => one.id === pickedId);
+			// The next reading of the picked one, or a card half the picture's size over the others.
+			const added: TReadoutCard = like
+				? { ...like, id, reading: (like.reading + 1) % 1000 }
+				: { ...newReadoutCard(id), width: 0.4, height: 0.5 };
+			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			return { patch: withThem([...cards, placed]), id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				cards.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(cards.filter((one) => one.id !== id)),
+	};
 };
 
 /** The scenes. The one the style has is taken over once it's changed or another is added. */
@@ -6444,6 +6554,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedVoicesOf(settings, insideMargin(settings, picture))];
 		case "scanlines":
 			return [placedPicturesOf(settings), placedBandsOf(settings), placedFaultsOf(settings)];
+		case "readouts":
+			return [placedReadoutCardsOf(settings, picture)];
 		case "ascii":
 			return [placedAsciiScenesOf(settings)];
 		case "glassLights":
@@ -7386,6 +7498,11 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => pictureNameOf(item as TScanlinesPicture),
 		settings: SCREEN_PICTURE_SETTINGS,
 	},
+	"readouts.cards": {
+		item: "Card",
+		itemOf: () => "Card",
+		settings: READOUT_CARD_SETTINGS,
+	},
 	"ascii.scenes": {
 		item: "Scene",
 		itemOf: () => "Scene",
@@ -7622,6 +7739,156 @@ const noTurns = (settings: TSettings) =>
 				figuresIn(settings).every((one) => woundOf(one) === null)
 			? "Strokes are straight here: give them a Line bend first."
 			: null;
+
+const READOUTS_GROUPS: IOwnGroup[] = [
+	{
+		id: "readouts-instruments",
+		title: "Instruments",
+		keywords: "chart graph diagram data radar globe wave plot dial accent detail zoom",
+		settings: [
+			{
+				type: "choice",
+				path: "readouts.instrument",
+				name: "Instrument",
+				hint: "What the cards show: a mix of them all, or one of them read again and again.",
+				options: [{ value: "mixed", label: "A mix" }, ...READOUT_NAMES],
+				thrown: ["mixed"],
+				whyOff: ({ readouts }) =>
+					readouts.dealsCards ? null : "Each card has an instrument of its own now, under Cards.",
+			},
+			percent(
+				"readouts.detail",
+				"Detail",
+				"How fine they're drawn: more needles, rings and bars.",
+				{
+					thrown: [30, 80],
+				},
+			),
+			percent("readouts.zoom", "Zoom", "How large they are: past 100% the frame cuts them off.", {
+				min: 20,
+				max: 400,
+				thrown: [100, 100],
+			}),
+			percent("readouts.accentShare", "Accent", "How much of each drawing takes the accent.", {
+				thrown: [12, 37],
+			}),
+			percent("readouts.lineWeight", "Line weight", "How thick lines are.", {
+				min: 20,
+				max: 800,
+				thrown: [90, 130],
+			}),
+			percent("readouts.glowStrength", "Glow", "How much what's in the accent glows.", {
+				max: 200,
+				thrown: [0, 0],
+			}),
+		],
+	},
+	{
+		id: "readouts-cards",
+		title: "Card design",
+		keywords: "frame border words text captions labels numbers graph paper margin padding",
+		settings: [
+			{
+				type: "choice",
+				path: "readouts.frame",
+				name: "Frame",
+				hint: "What's round each card.",
+				options: [
+					{ value: "corners", label: "Corners" },
+					{ value: "line", label: "Line" },
+					{ value: "both", label: "Line and corners" },
+					{ value: "ruler", label: "Rulers" },
+					{ value: "crosses", label: "Crosses" },
+					{ value: "none", label: "None" },
+				],
+				thrown: ["corners"],
+			},
+			percent(
+				"readouts.captions",
+				"Captions",
+				"How much is written: nothing, names, or readings too.",
+				{
+					thrown: [100, 100],
+				},
+			),
+			percent("readouts.textSize", "Text size", "How large the small type is.", {
+				min: 40,
+				max: 400,
+				thrown: [100, 100],
+				whyOff: ({ readouts }) => (readouts.captions < 0.25 ? "Turn Captions up first." : null),
+			}),
+			percent("readouts.numberSize", "Large number", "How large each card's number is.", {
+				thrown: [0, 0],
+				whyOff: ({ readouts }) => (readouts.captions < 0.25 ? "Turn Captions up first." : null),
+			}),
+			percent("readouts.gap", "Gap", "How much room there is round each card.", {
+				max: 20,
+				thrown: [2, 5],
+			}),
+			percent("readouts.padding", "Padding", "How much room there is inside each frame.", {
+				max: 20,
+				thrown: [3, 3],
+			}),
+			percent("readouts.gridStrength", "Graph paper", "Fine squares under the drawings.", {
+				thrown: [0, 0],
+			}),
+			percent(
+				"readouts.mixedGrounds",
+				"Mixed grounds",
+				"How many cards are turned over: on the ink, or on their accent.",
+				{
+					thrown: [0, 0],
+					whyOff: ({ readouts }) =>
+						readouts.dealsCards ? null : "Each card has a ground of its own now, under Cards.",
+				},
+			),
+		],
+	},
+	{
+		id: "readouts-disturb",
+		title: "Disturbance",
+		keywords: "echo trail overlap glitch shaky hand drawn pixel steps twist warp bulge",
+		settings: [
+			{
+				type: "number",
+				path: "readouts.echoCount",
+				name: "Echoes",
+				hint: "How many earlier readings are left behind, each fainter than the next.",
+				min: 0,
+				max: 12,
+				step: 1,
+				suffix: "",
+				thrown: [0, 0],
+			},
+			percent("readouts.echoStep", "Echo step", "How much of a loop lies between them.", {
+				min: 0.2,
+				max: 25,
+				step: 0.1,
+				ownerPath: "readouts.echoCount",
+				thrown: [1, 3],
+				whyOff: ({ readouts }) => (readouts.echoCount === 0 ? "Turn Echoes up first." : null),
+			}),
+			percent("readouts.overlap", "Overlap", "Another instrument drawn faintly over each.", {
+				thrown: [0, 0],
+			}),
+			percent("readouts.wobble", "Wobble", "How unsteady the hand that draws them is.", {
+				thrown: [0, 0],
+			}),
+			percent("readouts.stepped", "Steps", "How coarse the squares are that every line keeps to.", {
+				thrown: [0, 0],
+			}),
+			percent("readouts.twist", "Twist", "How far each is wound round its middle.", {
+				min: -200,
+				max: 200,
+				thrown: [0, 0],
+			}),
+			percent("readouts.bulge", "Bulge", "How far each swells in its middle, or shrinks there.", {
+				min: -100,
+				thrown: [0, 0],
+			}),
+		],
+	},
+];
 
 const ASCII_GROUPS: IOwnGroup[] = [
 	{
@@ -8701,6 +8968,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	lightBars: LIGHT_BAR_GROUPS,
 	glassLights: GLASS_LIGHT_GROUPS,
 	ascii: ASCII_GROUPS,
+	readouts: READOUTS_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -8749,6 +9017,7 @@ export const OWN_KEYS = [
 	"lightBars",
 	"glassLights",
 	"ascii",
+	"readouts",
 ] as const;
 
 /**

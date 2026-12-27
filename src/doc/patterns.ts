@@ -123,6 +123,7 @@ import {
 import { screenPlaceOf } from "./patternPixelScreen";
 import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
 import { LAND_STEPS } from "./patternPixelTime";
+import { readouts as readoutsDrawn, readoutsLook } from "./patternReadouts";
 import {
 	colorAcross,
 	gridAcross,
@@ -193,6 +194,7 @@ import {
 	OneLineSchema,
 	OpArtSchema,
 	PixelLandSchema,
+	ReadoutsSchema,
 	RidgelinesOrbSchema,
 	RidgelinesSchema,
 	SashikoSchema,
@@ -1649,6 +1651,40 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Tomato soup", colors: ["#e2361f", "#8a1409", "#ffd9c2", "#fff8ee"] },
 		],
 	},
+	{
+		id: "readouts",
+		name: "Readouts",
+		family: "strewn",
+		uses: ["count"],
+		addedIn: 24,
+		countName: "Cards",
+		countHint: "How many cards there are, each with an instrument of its own.",
+		variants: [
+			{ value: "sheet", label: "Sheet" },
+			{ value: "single", label: "One card", leavesOut: { count: "One card is all there is" } },
+			{ value: "strip", label: "Strip" },
+			{ value: "board", label: "Board" },
+		],
+		randomSizes: [40, 40],
+		randomCounts: [6, 6],
+		picture: { size: 40, count: 1, lineWidth: 1 },
+		simpleOwn: ["readouts.instrument", "readouts.detail"],
+		// The paper, the ink, then the accents: one to a card.
+		colorSets: [
+			{ name: "Lab notebook", colors: ["#efede6", "#1c1c1a", "#e4472b"] },
+			{ name: "Night bench", colors: ["#111214", "#e9e6dd", "#ff9d2e"] },
+			{ name: "Tracing paper", colors: ["#e4e8e6", "#22302f", "#2456e0", "#e4472b"] },
+			{ name: "Slate board", colors: ["#26343c", "#dbe7ea", "#7fe0d0"] },
+			{ name: "Signal room", colors: ["#0c0e12", "#dfe5ea", "#c6ff3d", "#ff5a3c", "#58b8ff"] },
+			{ name: "Manila folder", colors: ["#e6d5b0", "#2b2418", "#b3361e"] },
+			{ name: "Deep blueprint", colors: ["#143a8c", "#e8efff", "#ffd45e"] },
+			{ name: "Mint report", colors: ["#d5e8dc", "#14352b", "#f0573c"] },
+			{ name: "Rose index", colors: ["#f1d9d4", "#3a1220", "#c21f4a"] },
+			{ name: "Plain proof", colors: ["#f6f5f2", "#111111"] },
+			{ name: "Plain negative", colors: ["#0d0d0d", "#f1efe9"] },
+			{ name: "Orange cover", colors: ["#f0522a", "#1a0d08", "#fff1df"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -2117,6 +2153,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lightBars: LightBarsSchema.parse({}),
 	glassLights: GlassLightsSchema.parse({}),
 	ascii: AsciiSchema.parse({}),
+	readouts: ReadoutsSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2347,6 +2384,7 @@ export const randomPattern = (
 		lightBars: LightBarsSchema.parse({}),
 		glassLights: GlassLightsSchema.parse({}),
 		ascii: AsciiSchema.parse({}),
+		readouts: ReadoutsSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2455,6 +2493,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "readouts") {
+		return readoutsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "ascii") {
 		return asciiLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2593,6 +2634,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				voices: from.spectrogram.voices,
 				laneCount: from.spectrogram.laneCount,
 			}),
+		},
+		readouts: {
+			...next.readouts,
+			...(!from.readouts.dealsCards && { dealsCards: false, cards: from.readouts.cards }),
 		},
 		ascii: {
 			...next.ascii,
@@ -3756,6 +3801,7 @@ const OTHERS: Partial<
 	lightBars: lightBarsIn,
 	glassLights: glassLightsDrawn,
 	ascii: asciiDrawn,
+	readouts: readoutsDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4719,6 +4765,7 @@ const underAll = (
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
+		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],
 		[settings.kind === "glassLights", !settings.glassLights.dealsPieces, "Pieces"],
 		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],

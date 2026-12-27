@@ -16,7 +16,12 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
 
 const WEIGHTS = { regular: 500, bold: 800 };
-const CHARACTERS = Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i));
+const CHARACTERS = [
+	...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)),
+	// What readings are written with besides.
+	"°",
+	"×",
+];
 /** Characters are baked this tall (the em box). */
 const SIZE = 100;
 

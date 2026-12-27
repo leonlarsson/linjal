@@ -1,0 +1,47 @@
+{
+	"name": "Four dials",
+	"note": "The same instrument read four times.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 4,
+		"seed": 30,
+		"variant": "sheet",
+		"colors": [
+			"#f1d9d4",
+			"#3a1220",
+			"#c21f4a"
+		],
+		"readouts": {
+			"instrument": "dial",
+			"numberSize": 0.8,
+			"frame": "line",
+			"gap": 0.04
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

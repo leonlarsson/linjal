@@ -51,6 +51,12 @@ const namedExamplesOf = (kind: TPatternKind): IShownExample[] =>
 /** What's large at the top of a kind's page, which its link's preview shows too unless it has its own. */
 export const openingOfKind = (kind: TPatternKind): IShownExample => namedExamplesOf(kind)[0];
 
+/** What a kind's tile shows: an example of its own, else what the page opens with. */
+export const tileOfKind = (kind: TPatternKind): IShownExample => {
+	const { tile } = PATTERN_KIND_PAGES[kind];
+	return tile ? { ...tile, example: exampleNamed(tile.id, kind) } : openingOfKind(kind);
+};
+
 /** What the preview of a link to a kind's page has of its own, or null where it shows the opening. */
 export const ownPreviewOfKind = (
 	kind: TPatternKind,

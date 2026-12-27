@@ -1,0 +1,47 @@
+{
+	"name": "Stepped hills",
+	"note": "Steps keeps every line to coarse squares, so the hills come out in stairs.",
+	"v": 24,
+	"pattern": {
+		"kind": "readouts",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 9,
+		"variant": "single",
+		"colors": [
+			"#e6d5b0",
+			"#2b2418",
+			"#b3361e"
+		],
+		"readouts": {
+			"instrument": "relief",
+			"gap": 0.09,
+			"stepped": 0.5,
+			"frame": "ruler"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
