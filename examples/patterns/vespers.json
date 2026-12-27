@@ -1,0 +1,24 @@
+{
+	"name": "Vespers",
+	"note": "Nine shades and cells of 10 px: with so few, the gradient falls into flat bands and the rods into strokes of a broad brush.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "drifting",
+		"size": 10,
+		"seed": 12,
+		"colors": [
+			"#141b3c",
+			"#3a4a8c",
+			"#9a8fc4",
+			"#f2b8a8",
+			"#ffe6b8"
+		],
+		"growth": {
+			"rodAmount": 0.35,
+			"shadeCount": 9
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

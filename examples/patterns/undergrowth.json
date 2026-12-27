@@ -1,0 +1,46 @@
+{
+	"name": "Undergrowth",
+	"note": "Upright beds in five greens, flat (`flatness` 1), over half of them bare of rods. The glints run down it slowly, as light does through leaves.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "falling",
+		"size": 6,
+		"seed": 14,
+		"colors": [
+			"#f5efdc",
+			"#d9dc8f",
+			"#7fae5a",
+			"#2f6d4f",
+			"#123a3c"
+		],
+		"growth": {
+			"calmShare": 0.6,
+			"flatness": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 8,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

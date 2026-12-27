@@ -1,0 +1,27 @@
+{
+	"name": "Quayside",
+	"note": "The calm end: a few large flat beds far from the gradient (`bedStray` 0.7), hardly any small ones and hardly a rod.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "terraces",
+		"size": 6,
+		"seed": 31,
+		"colors": [
+			"#0d1b1e",
+			"#17424a",
+			"#3d8c86",
+			"#e8dcc0",
+			"#e08a4a",
+			"#8a2f1f"
+		],
+		"growth": {
+			"rodAmount": 0.06,
+			"fineBeds": 0.1,
+			"flatness": 1,
+			"bedStray": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

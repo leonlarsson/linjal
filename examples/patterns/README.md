@@ -61,6 +61,12 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Mountain lake](https://linjal.app/patterns/examples/mountain-lake)** (Pixel land, Alpine lake, 24 s): Every part has a place chosen for it, from the range at the back to the boulder in front, and rock, trees, water and sand each have a color of their own. The one red thing is the canoe, so that's where the eye goes first. It's paddled ahead a little and drifts back while the clouds pass over the ridge.
 - **[Night crossing](https://linjal.app/patterns/examples/night-crossing)** (Pixel land, Forest shore, 24 s): One light and one boat. Everything is blue but the moon, its broken streak on the water and the wood of the canoe, which is on its way into it. The land keeps colors of its own, pale ones, since the hour takes most of the light out of them.
 - **[Sun and moon](https://linjal.app/patterns/examples/sun-and-moon)** (Pixel land, Lake, 24 s): A whole day over one lake in twenty-four seconds: the sun goes down behind the far hills, a crescent moon crosses in its turn, and the snow and the clouds take the color of each hour. Nine colors do it all, five for the sky and four for the land, and a coarse grid mixes them, so every hour is made of the same few.
+- **[Furnace](https://linjal.app/patterns/examples/furnace)** (Growth, Mixed, 10 s): One half is the other's reflection, so it reads as a building with its fires lit. It draws back into the dark and is built again, strand by strand.
+- **[Meltwater](https://linjal.app/patterns/examples/meltwater)** (Growth, Slanted, 10 s): Everything runs one way, at 45 degrees, from white to the deepest blue, and the glints run with it.
+- **[Quayside](https://linjal.app/patterns/examples/quayside)** (Growth, Terraces): The calm end: a few large flat beds far from the gradient (`bedStray` 0.7), hardly any small ones and hardly a rod.
+- **[Sherbet](https://linjal.app/patterns/examples/sherbet)** (Growth, Slanted): Grown from the left at a slant, in four colors that don't belong to one another. The blends between them are half the picture.
+- **[Undergrowth](https://linjal.app/patterns/examples/undergrowth)** (Growth, Falling, 8 s): Upright beds in five greens, flat (`flatness` 1), over half of them bare of rods. The glints run down it slowly, as light does through leaves.
+- **[Vespers](https://linjal.app/patterns/examples/vespers)** (Growth, Drifting): Nine shades and cells of 10 px: with so few, the gradient falls into flat bands and the rods into strokes of a broad brush.
 
 ## Scattered
 

@@ -1,0 +1,45 @@
+{
+	"name": "Meltwater",
+	"note": "Everything runs one way, at 45 degrees, from white to the deepest blue, and the glints run with it.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "slanted",
+		"size": 6,
+		"seed": 5,
+		"colors": [
+			"#f6fbfa",
+			"#c3e2ea",
+			"#6fb0d0",
+			"#2a639c",
+			"#10264f"
+		],
+		"growth": {
+			"rodAmount": 0.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

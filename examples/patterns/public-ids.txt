@@ -37,6 +37,7 @@ fireflies
 foothills
 forest-shore
 fracture
+furnace
 garland
 geode
 glacier
@@ -63,6 +64,7 @@ long-distance
 lookout
 loom
 lotus
+meltwater
 mending
 midnight
 mirrorball
@@ -86,6 +88,7 @@ plaster
 plunge
 portal
 prism
+quayside
 riad
 ribbons
 ripples
@@ -94,6 +97,7 @@ rotor
 round-the-clock
 rush-hour
 sequins
+sherbet
 shoreline
 shortwave
 silk
@@ -116,8 +120,10 @@ tide
 timepiece
 transit
 trellis
+undergrowth
 unwind
 valley
+vespers
 volt
 vortex
 whirl

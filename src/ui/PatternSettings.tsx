@@ -339,6 +339,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				engraving: picture.engraving ?? DEFAULT_PATTERN.engraving,
 				spectrogram: picture.spectrogram ?? DEFAULT_PATTERN.spectrogram,
 				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
+				growth: DEFAULT_PATTERN.growth,
 			},
 			OWN_IN_PICTURE,
 		),

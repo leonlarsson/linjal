@@ -80,6 +80,7 @@ const NEVER_REPEATS: Partial<Record<TKind, string>> = {
 	spectrogram:
 		"A spectrogram has low notes at the bottom and high ones at the top, so those never meet.",
 	scanlines: "A screen is of one picture, whose edges never meet.",
+	growth: "Growth runs from one side to the other, so those never meet.",
 	dither: "A dither is of one picture, whose edges never meet.",
 };
 
