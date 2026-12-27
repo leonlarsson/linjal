@@ -1,0 +1,65 @@
+{
+	"name": "Furnace",
+	"note": "One half is the other's reflection, so it reads as a building with its fires lit. It draws back into the dark and is built again, strand by strand.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "mixed",
+		"size": 8,
+		"seed": 21,
+		"colors": [
+			"#120a10",
+			"#4a1220",
+			"#b02a22",
+			"#f47a2a",
+			"#ffd27a"
+		],
+		"growth": {
+			"isMirrored": true,
+			"rodAmount": 0.4,
+			"bedStray": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "growth.grown",
+				"keys": [
+					{
+						"id": "growth.grown-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "growth.grown-1",
+						"time": 1.8,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "growth.grown-2",
+						"time": 3.8,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "growth.grown-3",
+						"time": 4.1,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "growth.grown-4",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

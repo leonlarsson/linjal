@@ -1,0 +1,23 @@
+{
+	"name": "Sherbet",
+	"note": "Grown from the left at a slant, in four colors that don't belong to one another. The blends between them are half the picture.",
+	"v": 19,
+	"pattern": {
+		"kind": "growth",
+		"variant": "slanted",
+		"size": 5,
+		"seed": 10,
+		"colors": [
+			"#fff6e9",
+			"#ff5d73",
+			"#4b5dff",
+			"#ffd05c"
+		],
+		"growth": {
+			"growsFrom": "left",
+			"rodAmount": 0.25
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

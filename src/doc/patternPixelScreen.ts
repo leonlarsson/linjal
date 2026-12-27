@@ -164,7 +164,9 @@ const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden:
  * Pixels as shapes, one to a color: each row's runs of it as lines a pixel wide. The colors are
  * laid over one another in the order given, and each also lies under the pixels of a later one
  * beside its own, so where two meet no sliver of what's under both can show, at any zoom; and a
- * color under a dithered other is one long line, not a hundred short ones.
+ * color under a dithered other is one long line, not a hundred short ones. Where the colors are a
+ * run of shades, `shadesUnder` lays each under that many after it too: rows of one shade then show
+ * the next to it between them, at a zoom that puts them between px, and not whatever is behind.
  */
 export const shapesOfPixels = (
 	pixels: Uint16Array,
@@ -172,6 +174,7 @@ export const shapesOfPixels = (
 	order: number[],
 	{ box, colors }: { box: TPatternOptions["box"]; colors: string[] },
 	groupId: string,
+	shadesUnder = 0,
 ): TShape[] => {
 	const { cell, columns, rows, left, top } = place;
 	const rankOf = new Uint16Array(colors.length);
@@ -199,6 +202,9 @@ export const shapesOfPixels = (
 		for (let x = 0; x < columns; x++, at++) {
 			const own = ranks[at];
 			lay(own, y, x);
+			for (let under = 1; under <= shadesUnder && under <= own; under++) {
+				lay(own - under, y, x);
+			}
 			// It lies under those of a later color right beside, over or under it too.
 			const l = x > 0 ? ranks[at - 1] : own;
 			const r = x < columns - 1 ? ranks[at + 1] : own;

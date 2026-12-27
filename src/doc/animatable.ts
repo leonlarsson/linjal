@@ -86,6 +86,9 @@ const LEFT_OUT = [
 	"pattern.spectrogram.voices.*.echoes",
 	"pattern.spectrogram.voices.*.repeats",
 	// Nor whole times round a loop, what's counted, and what every stroke's place hangs on.
+	"pattern.growth.rodWidth",
+	"pattern.growth.shadeCount",
+	"pattern.growth.fineBeds",
 	"pattern.scanlines.lightSteps",
 	"pattern.scanlines.pixelWidth",
 	"pattern.scanlines.pictures.*.count",

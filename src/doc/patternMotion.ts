@@ -668,6 +668,11 @@ const whyNoFlow = (settings: TSettings) => {
 	) {
 		return null;
 	}
+	if (settings.kind === "growth") {
+		return settings.growth.glintStrength > 0
+			? null
+			: "Turn up Glints first: they're under All, in Rods and glints.";
+	}
 	if (settings.kind === "botanical") {
 		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
 	}
@@ -689,7 +694,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram and Scanlines flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines and Growth flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -831,6 +836,11 @@ const firstLampOf = ({ finishes }: TSettings) => {
 };
 
 const GROWTH = "botanical.growth";
+const GROWN = "growth.grown";
+
+/** How much of what grows is there, on the kinds that do. */
+const grownShareOf = ({ kind, growth, botanical }: TSettings) =>
+	kind === "growth" ? growth.grown : botanical.growth;
 
 /**
  * When in a round of growing what's there stops waiting, has gone back, and sets out again, as shares
@@ -839,7 +849,13 @@ const GROWTH = "botanical.growth";
 const [WAITS, GONE, SETS_OUT] = [0.18, 0.38, 0.41];
 
 /** What grew goes back into the ground, and grows again, `times` times over the loop. */
-const grownAgain = (whole: number, least: number, duration: number, times: number) => {
+const grownAgain = (
+	property: string,
+	whole: number,
+	least: number,
+	duration: number,
+	times: number,
+) => {
 	const round = duration / times;
 	const keys = Array.from({ length: times }, (_, i) => [
 		{ at: i, value: whole, ease: "easeInOut" as const },
@@ -848,9 +864,9 @@ const grownAgain = (whole: number, least: number, duration: number, times: numbe
 		{ at: i + SETS_OUT, value: least, ease: "linear" as const },
 	]).flat();
 	return {
-		property: GROWTH,
+		property,
 		keys: [...keys, { at: times, value: whole, ease: "linear" as const }].map(
-			({ at, ...key }, index) => ({ id: `${GROWTH}-${index}`, time: at * round, ...key }),
+			({ at, ...key }, index) => ({ id: `${property}-${index}`, time: at * round, ...key }),
 		),
 	};
 };
@@ -894,7 +910,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								: "Each color turns into the next, round and round.",
 			property: "colorOffset",
 			lengthFor: ({ kind, colors }) =>
-				patternKindOf(kind).turnsOwnColors ? colors.length * 3 : null,
+				patternKindOf(kind).turnsOwnColors || kind === "growth" ? colors.length * 3 : null,
 			whyOff: (settings) =>
 				settings.kind === "pixelLand"
 					? "Its colors are its light. Use Day instead."
@@ -929,7 +945,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 								? "At every size the line goes another way, so it can't grow a little."
 								: settings.kind === "opArt" && settings.variant === "tunnel"
 									? "A tunnel has a whole number of squares round it, so they can't grow a little."
-									: settings.kind === "pixelLand"
+									: ["pixelLand", "growth"].includes(settings.kind)
 										? "Its pixels are whole px, so they'd grow in jumps."
 										: settings.kind === "guilloche"
 											? null
@@ -1035,7 +1051,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																	? "Time goes by, and comes round again."
 																	: kind === "scanlines"
 																		? "What's on the screen turns, or goes by."
-																		: "Its ripples, stripes or light travel on.",
+																		: kind === "growth"
+																			? "Glints run along beds and rods, the way they grew."
+																			: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -1067,7 +1085,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 														? ENGRAVING_FLOWS[movesOf(settings.variant)].seconds
 														: settings.kind === "spectrogram"
 															? 20
-															: settings.kind === "scanlines"
+															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
 																: null,
 			whyOff: whyNoFlow,
@@ -1146,12 +1164,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		id: "grow",
 		name: "Grow",
 		hint: "Plants go back into the ground and grow again: stems, then leaves, and flowers open last.",
+		hintOf: ({ kind }) =>
+			kind === "growth"
+				? "It draws back to the side it grew from, and grows again strand by strand."
+				: "Plants go back into the ground and grow again: stems, then leaves, and flowers open last.",
 		property: GROWTH,
-		lengthFor: () => 16,
-		whyOff: ({ kind, botanical }) =>
-			kind !== "botanical"
-				? "Only Botanical grows."
-				: botanical.growth === 0
+		propertyIn: ({ kind }) => (kind === "growth" ? GROWN : GROWTH),
+		lengthFor: ({ kind }) => (kind === "growth" ? 10 : 16),
+		whyOff: (settings) =>
+			!["botanical", "growth"].includes(settings.kind)
+				? "Only Botanical and Growth grow."
+				: grownShareOf(settings) === 0
 					? "Turn up Grown first: it's under Animate."
 					: null,
 		amount: {
@@ -1163,15 +1186,18 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			suffix: "%",
 			start: 0,
 		},
-		trackFor: ({ botanical: { growth } }, duration, { speed, amount }) =>
-			grownAgain(growth, Math.min(amount / 100, growth), duration, speed),
+		trackFor: (settings, duration, { speed, amount }) => {
+			const whole = grownShareOf(settings);
+			const property = settings.kind === "growth" ? GROWN : GROWTH;
+			return grownAgain(property, whole, Math.min(amount / 100, whole), duration, speed);
+		},
 		tuneOf: (track, _settings, duration) => {
 			const times = (track.keys.length - 1) / 4;
 			const [whole, least] = [track.keys[0]?.value, track.keys[2]?.value];
 			if (!Number.isInteger(times) || typeof whole !== "number" || typeof least !== "number") {
 				return null;
 			}
-			const own = grownAgain(whole, least, duration, times).keys;
+			const own = grownAgain(track.property, whole, least, duration, times).keys;
 			const isOwn = track.keys.every(
 				({ time, value, ease }, i) =>
 					isNear(time, own[i].time) && value === own[i].value && ease === own[i].ease,

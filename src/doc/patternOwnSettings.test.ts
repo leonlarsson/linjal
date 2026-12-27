@@ -61,6 +61,7 @@ const KINDS = [
 	"engraving",
 	"spectrogram",
 	"scanlines",
+	"growth",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -110,6 +111,9 @@ const NEVER_MOVING = [
 	// Counts.
 	"scanlines.lightSteps",
 	"scanlines.pixelWidth",
+	"growth.rodWidth",
+	"growth.shadeCount",
+	"growth.fineBeds",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);

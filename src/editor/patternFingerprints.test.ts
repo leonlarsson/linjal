@@ -1872,9 +1872,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.ghosts x 0.4": "0523adcf19bfd0c6",
 	"scanlines.ghosts y 0.4": "91cc9afe17ed944f",
 	"scanlines.ghosts lag 0.7": "b626a1428379041f",
-	"grid seed 1": "86439c92950bfe68",
-	"grid seed 7": "f15741ce7078ece4",
-	"grid seed 99": "d4b78a8e10fc6939",
+	"grid seed 1": "2f259985f067acf9",
+	"grid seed 7": "10ee13cf1b642157",
+	"grid seed 99": "68bc85f3d5b32a83",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "8a6a5ab5190edef3",
 	"random seed 777": "60e4f835a093a39a",
@@ -1987,10 +1987,50 @@ const FINGERPRINTS: Record<string, string> = {
 	"spectrogram.voices repeatGap 0.67": "2058054e5b1c468d",
 	"spectrogram.voices x 0.7": "fd06e056594c434d",
 	"spectrogram.voices y 0.7": "a3b4af926430d0d6",
+	"growth seed 1": "77c58502f31b358e",
+	"growth seed 4242": "fb24f677b4dbd801",
+	"growth mixed gradient": "77c58502f31b358e",
+	"growth falling gradient": "73f79de7015323d5",
+	"growth drifting gradient": "962f430ae867bcd8",
+	"growth slanted gradient": "ac16e5aa6c3c2f50",
+	"growth terraces gradient": "149ccc83900f4f29",
+	"growth misty gradient": "cc686a7638e60163",
+	"growth marks mixed": "77c58502f31b358e",
+	"growth gradient linear": "77c58502f31b358e",
+	"growth gradient radial": "77c58502f31b358e",
+	"growth gradient conic": "77c58502f31b358e",
+	"growth gradient spiral": "77c58502f31b358e",
+	"growth lines solid": "77c58502f31b358e",
+	"growth lines dashed": "77c58502f31b358e",
+	"growth lines dotted": "77c58502f31b358e",
+	"growth shares gradient": "77c58502f31b358e",
+	"growth ends low": "77c58502f31b358e",
+	"growth ends high": "d7333c8f59a3a898",
+	"growth.growsFrom top": "d798845a1513351e",
+	"growth.growsFrom bottom": "a9898018ffaea704",
+	"growth.growsFrom left": "57fb6220788eab8d",
+	"growth.growsFrom right": "df595489128190dc",
+	"growth.isMirrored true": "a453ce34b58594cd",
+	"growth.bedSize 0.7": "bc6303ebbd5ed941",
+	"growth.fineBeds 0.7": "d2134194b401aa74",
+	"growth.asideShare 0.7": "f03c3f5d99a5b813",
+	"growth.slantShare 0.7": "a4768f864e636963",
+	"growth.grown 0.7": "67b9bf7f60a5c283",
+	"growth.rodAmount 0.7": "9ada4688457f6593",
+	"growth.rodWidth 9": "7d072f0df6675a6d",
+	"growth.colorStray 0.7": "d15305d53dab1a87",
+	"growth.calmShare 0.7": "bbc8198b3dcdc449",
+	"growth.glintStrength 0.7": "cae970c27d2141de",
+	"growth.glintLength 170": "a5e314d36cd52b83",
+	"growth.bedStray 0.7": "d3d9e3cba1feb952",
+	"growth.flatness 0.7": "26349b1bbc7dc16c",
+	"growth.gradientHold 0.7": "66bc4a96dff9049d",
+	"growth.gradientTilt 30": "a3f0ce88407cae7f",
+	"growth.shadeCount 45": "e5009239678b60be",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 18;
+const FINGERPRINTS_VERSION = 19;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -2258,6 +2298,11 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	}),
 	...(kind === "pixelLand" && withPixelLand()),
 	...(kind === "scanlines" && withScreen()),
+	// Fine, and with rods enough that each of their settings shows.
+	...(kind === "growth" && {
+		size: 6,
+		growth: { ...DEFAULT_PATTERN.growth, rodAmount: 0.9, fineBeds: 0.6 },
+	}),
 	...(kind === "sashiko" && {
 		size: 90,
 		lineWidth: 3,
@@ -3620,6 +3665,13 @@ const VERSION_16_GRIDS: [number, string][] = [
 
 /** Grids of version 17 links, as they drew then: before Dither had marks larger than specks. */
 const VERSION_17_GRIDS: [number, string][] = [
+	[1, "86439c92950bfe68"],
+	[7, "f15741ce7078ece4"],
+	[99, "d4b78a8e10fc6939"],
+];
+
+/** Grids of version 18 links, as they drew then: before Growth. */
+const VERSION_18_GRIDS: [number, string][] = [
 	[1, "86439c92950bfe68"],
 	[7, "f15741ce7078ece4"],
 	[99, "d4b78a8e10fc6939"],
@@ -5647,6 +5699,48 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting scanlines.ghosts lag at 0.15": "8448947c120005f4",
 	"setting scanlines.ghosts lag at 0.4": "0a61e483da87fa89",
 	"setting scanlines.ghosts lag at 0.85": "8448947c120005f4",
+	"kind growth at 0.15": "a67b2cc5b6ecf1f5",
+	"kind growth at 0.4": "4120c6041071f23f",
+	"kind growth at 0.85": "a67b2cc5b6ecf1f5",
+	"setting growth.bedSize at 0.15": "0e23ccc075509f4d",
+	"setting growth.bedSize at 0.4": "7c5a573435a41767",
+	"setting growth.bedSize at 0.85": "0e23ccc075509f4d",
+	"setting growth.asideShare at 0.15": "d798845a1513351e",
+	"setting growth.asideShare at 0.4": "f03c3f5d99a5b813",
+	"setting growth.asideShare at 0.85": "d798845a1513351e",
+	"setting growth.slantShare at 0.15": "6a65126e8bd645f1",
+	"setting growth.slantShare at 0.4": "ee5ac58947290fbb",
+	"setting growth.slantShare at 0.85": "6a65126e8bd645f1",
+	"setting growth.grown at 0.15": "d798845a1513351e",
+	"setting growth.grown at 0.4": "dac8c0c44e9a3dd1",
+	"setting growth.grown at 0.85": "d798845a1513351e",
+	"setting growth.rodAmount at 0.15": "5de7962526fdaaab",
+	"setting growth.rodAmount at 0.4": "c4fb64e956d337c7",
+	"setting growth.rodAmount at 0.85": "5de7962526fdaaab",
+	"setting growth.colorStray at 0.15": "caf6d52c492b7e98",
+	"setting growth.colorStray at 0.4": "e05bec2c297c38f6",
+	"setting growth.colorStray at 0.85": "caf6d52c492b7e98",
+	"setting growth.calmShare at 0.15": "20f31080f4b3b82b",
+	"setting growth.calmShare at 0.4": "feeea57757ff2269",
+	"setting growth.calmShare at 0.85": "20f31080f4b3b82b",
+	"setting growth.glintStrength at 0.15": "2b2a41ab7ca3b154",
+	"setting growth.glintStrength at 0.4": "91878bd8ab2219e9",
+	"setting growth.glintStrength at 0.85": "2b2a41ab7ca3b154",
+	"setting growth.glintLength at 0.15": "8343952945409528",
+	"setting growth.glintLength at 0.4": "816167441b57be1c",
+	"setting growth.glintLength at 0.85": "8343952945409528",
+	"setting growth.bedStray at 0.15": "422ad8389691df27",
+	"setting growth.bedStray at 0.4": "a766f174b89987e3",
+	"setting growth.bedStray at 0.85": "422ad8389691df27",
+	"setting growth.flatness at 0.15": "bcea5fb48b163e5a",
+	"setting growth.flatness at 0.4": "47d4d4b251da8cfe",
+	"setting growth.flatness at 0.85": "bcea5fb48b163e5a",
+	"setting growth.gradientHold at 0.15": "7fc297e4b788ce54",
+	"setting growth.gradientHold at 0.4": "f0875a897a63b9df",
+	"setting growth.gradientHold at 0.85": "7fc297e4b788ce54",
+	"setting growth.gradientTilt at 0.15": "0d5d6cfed2497707",
+	"setting growth.gradientTilt at 0.4": "6c926082cc4cda06",
+	"setting growth.gradientTilt at 0.85": "0d5d6cfed2497707",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -6408,6 +6502,7 @@ describe("what links draw", () => {
 				[15, VERSION_15_GRIDS],
 				[16, VERSION_16_GRIDS],
 				[17, VERSION_17_GRIDS],
+				[18, VERSION_18_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

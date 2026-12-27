@@ -697,6 +697,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(17, [46, 57, 56, 60]),
 		related: ["dither", "pixelLand", "dots", "heatmap"],
 	},
+	growth: {
+		slug: "growth",
+		word: "Growth",
+		paragraphs: [
+			"A gradient that grew cell by cell: flat slabs, thin rods and stepped edges, each color carried on from the one before it.",
+		],
+		examples: [
+			{ id: "quayside" },
+			{ id: "undergrowth" },
+			{ id: "sherbet" },
+			{ id: "furnace" },
+			{ id: "meltwater" },
+			{ id: "vespers" },
+		],
+		throws: thrownAsOf(19, [10, 18, 7, 19]),
+		related: ["dither", "steps", "nuIndustrial", "wash"],
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */
