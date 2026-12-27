@@ -29,22 +29,18 @@ import { CIRCUIT_NAMES, circuitBoard, circuitLook, finestCircuit } from "./patte
 import { isometricCityIn } from "./patternCity";
 import { CITY_CELLS } from "./patternCityBuilt";
 import { cityLook } from "./patternCityPlaces";
-import { CITY_LISTS, type ICityItem, type TCityList } from "./patternCityThings";
-import { listedMotifs, threadsOn } from "./patternCloth";
+import { CITY_LISTS, type TCityList } from "./patternCityThings";
+import { threadsOn } from "./patternCloth";
 import { CORAL_NAMES, coral, coralLook, finestCoral, whyNoCoralAngle } from "./patternCoral";
 import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop";
+import { dealtAnew } from "./patternDealt";
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
 import { FIGURE_NAMES, figures as figuresDrawn, figuresLook } from "./patternFigures";
 import { grownIn } from "./patternGrown";
 import { guillocheIn } from "./patternGuilloche";
-import {
-	guillocheLook,
-	hasPlacedParts,
-	partsOfStyle,
-	withGuillocheStyle,
-} from "./patternGuillocheLook";
+import { guillocheLook, partsOfStyle, withGuillocheStyle } from "./patternGuillocheLook";
 import { heatmapIn } from "./patternHeat";
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./patternIds";
 import { withLandStyle } from "./patternLandforms";
@@ -140,7 +136,7 @@ import {
 	type TLandColors,
 } from "./patternPixelLook";
 import { screenPlaceOf } from "./patternPixelScreen";
-import { isAllThings, LAND_STYLES, landStyleOf } from "./patternPixelThings";
+import { LAND_STYLES } from "./patternPixelThings";
 import { LAND_STEPS } from "./patternPixelTime";
 import { readouts as readoutsDrawn, readoutsLook } from "./patternReadouts";
 import {
@@ -1961,24 +1957,44 @@ export const variantOf = (options: Pick<TPatternOptions, "kind" | "variant">) =>
 
 /** Settings in another of their kind's styles, with what that style starts with where it has more to it. */
 export const withVariant = <T extends Omit<TPatternOptions, "box">>(
-	settings: T,
+	from: T,
 	variant: string,
-): T =>
-	settings.kind === "ridgelines"
-		? withLandStyle(settings, variant)
-		: settings.kind === "opArt"
-			? withOpArtStyle(settings, variant)
-			: settings.kind === "guilloche"
-				? withGuillocheStyle(settings, variant)
-				: settings.kind === "engraving"
-					? withEngravingStyle(settings, variant)
-					: settings.kind === "spectrogram"
-						? withSpectrogramStyle(settings, variant)
-						: settings.kind === "scanlines"
-							? withScanlinesStyle(settings, variant)
-							: settings.kind === "map"
-								? withMapStyle(settings, variant)
-								: { ...settings, variant };
+): T => {
+	const settings =
+		variant === variantOf(from) ? from : { ...from, ...dealtAnew(from, "goesByStyle") };
+
+	switch (settings.kind) {
+		case "ridgelines":
+			return withLandStyle(settings, variant);
+
+		case "opArt":
+			return withOpArtStyle(settings, variant);
+
+		case "guilloche":
+			return withGuillocheStyle(settings, variant);
+
+		case "engraving":
+			return withEngravingStyle(settings, variant);
+
+		case "spectrogram":
+			return withSpectrogramStyle(settings, variant);
+
+		case "scanlines":
+			return withScanlinesStyle(settings, variant);
+
+		case "map":
+			return withMapStyle(settings, variant);
+
+		case "sashiko":
+			// Motifs chosen by hand would hide what the style is made of.
+			return variant === variantOf(from)
+				? settings
+				: { ...settings, variant, sashiko: { ...settings.sashiko, motifs: [] } };
+
+		default:
+			return { ...settings, variant };
+	}
+};
 
 /** The outline its marks take: the one asked for when its kind offers it, else the kind's first. */
 export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">): TMarkShape => {
@@ -1988,32 +2004,11 @@ export const markShapeOf = (options: Pick<TPatternOptions, "kind" | "markShape">
 		: (markShapes?.[0] ?? "circle");
 };
 
-/** Why a kind's style changes nothing it draws, or null when it does. */
-export const whyNoStyle = ({
-	kind,
-	sashiko,
-	lightBars: { dealsRows },
-}: Pick<TPatternOptions, "kind" | "sashiko" | "lightBars">): string | null =>
-	kind === "sashiko" && listedMotifs(sashiko).length > 0
-		? "It's sewn with the motifs chosen under Motifs, in All."
-		: kind === "lightBars" && !dealsRows
-			? "The rows are your own now: change how each is laid out in the list."
-			: null;
-
 /** Why a style doesn't draw by a setting of its kind, or null when it does. */
 export const whyLeftOut = (
 	options: Pick<TPatternOptions, "kind" | "variant"> & Partial<Pick<TPatternOptions, "pixelLand">>,
 	setting: TPatternSetting,
 ): string | null => {
-	const { kind, pixelLand } = options;
-	if (
-		kind === "pixelLand" &&
-		isAllThings(landStyleOf(options.variant)) &&
-		pixelLand?.dealsThings === false &&
-		["count", "height"].includes(setting)
-	) {
-		return "All of this land is in Things: change it there.";
-	}
 	const variant = variantOf(options);
 	return (
 		patternKindOf(options.kind).variants?.find((one) => one.value === variant)?.leavesOut?.[
@@ -2780,164 +2775,6 @@ const withOwnLook = (
 		center: [0.5, 0.5],
 		// Light can't shine on paper.
 		heat: lightnessOf(thrown.colors[0]) > 0.62 ? { ...thrown.heat, glowStrength: 0 } : thrown.heat,
-	};
-};
-
-/** Settings with the hotspots placed in others and what connects them, and no fewer hotspots than that. */
-const withHotspotsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T =>
-	from.heat.points.length === 0
-		? to
-		: {
-				...to,
-				count: Math.max(to.count, from.heat.points.length),
-				heat: { ...to.heat, points: from.heat.points, connections: from.heat.connections },
-			};
-
-const CITY_LIST_KEYS = Object.keys(CITY_LISTS) as TCityList[];
-
-/**
- * Settings with the lists someone made in others one by one, which a throw leaves alone: placed
- * hotspots with what connects them, chosen motifs, a weave's stripes and areas, a land's peaks and
- * valleys, and its suns and moons, once one of them was placed or changed, and its lights from
- * beside it and the colors of its peaks where there are several (one is a setting like the rest),
- * and its waves and rims once someone changed one;
- * a city's places, trees, traffic, lights, clouds and color sets by the same; the shapes in a line
- * and the lines beside it, once someone put one there; Op art's warps, tunnels and lights by the
- * same; what's in a Pixel land and the sounds of a Spectrogram, once somebody took hold of one; and
- * all of a guilloche's parts, with the style they're of. An Engraving's things, lights, folds and
- * layings of lines, and what spoils the screen of Scanlines, are kept as Op art's are; what's on
- * that screen as a Pixel land's things.
- */
-export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, to: T): T => {
-	const next = withHotspotsOf(from, to);
-	const { motifs } = from.sashiko;
-	const { landforms, orbs, lights, peakBands, waves, rims } = from.ridgelines;
-	const { warpStripes, weftStripes, areas } = from.weave;
-	const { focuses, companions } = from.oneLine;
-	const kept = {
-		...(warpStripes.length > 0 && {
-			warpStripes,
-			mirrorsWarpStripes: from.weave.mirrorsWarpStripes,
-			// Whether the weft takes them too, or has colors of its own.
-			weftOrder: from.weave.weftOrder,
-			splitsColors: from.weave.splitsColors,
-		}),
-		...(weftStripes.length > 0 && {
-			weftStripes,
-			mirrorsWeftStripes: from.weave.mirrorsWeftStripes,
-		}),
-		...(areas.length > 0 && { areas }),
-	};
-	const { opArt, botanical, engraving, scanlines } = from;
-	// A guilloche is composed as one: once a part of it is someone's own, it stays whole.
-	const isComposed = from.kind === "guilloche" && hasPlacedParts(from.guilloche);
-	// A plant is of a species, so those stay with it.
-	const { species, plants } = botanical;
-	const { forms, lights: lamps, hatches, folds } = engraving;
-	return {
-		...next,
-		...(isComposed && { variant: from.variant, guilloche: from.guilloche }),
-		sashiko: { ...next.sashiko, ...(motifs.length > 0 && { motifs }) },
-		ridgelines: {
-			...next.ridgelines,
-			...(landforms.some((one) => one.isPlaced) && { landforms }),
-			...(orbs.some((orb) => orb.isPlaced) && { orbs }),
-			...(lights.length > 1 && { lights }),
-			...(peakBands.length > 1 && { peakBands }),
-			...(waves.some((one) => one.isPlaced) && { waves }),
-			...(rims.some((one) => one.isPlaced) && { rims }),
-		},
-		city: {
-			...next.city,
-			...Object.fromEntries(
-				CITY_LIST_KEYS.filter((list) => {
-					const items: ICityItem[] = from.city[list];
-					return items.some((one) => one.isPlaced);
-				}).map((list) => [list, from.city[list]]),
-			),
-			// Colors for one place's buildings need it to be there still.
-			...((from.city.places.some((one) => one.isPlaced) ||
-				from.city.colorSets.some((one) => one.placeId !== null)) && { places: from.city.places }),
-		},
-		weave: { ...next.weave, ...kept },
-		oneLine: {
-			...next.oneLine,
-			...(focuses.some((one) => one.isPlaced) && { focuses }),
-			...(companions.some((one) => one.isPlaced) && { companions }),
-		},
-		opArt: {
-			...next.opArt,
-			...(opArt.warps.some((one) => one.isPlaced) && { warps: opArt.warps }),
-			...(opArt.tunnels.some((one) => one.isPlaced) && { tunnels: opArt.tunnels }),
-			...(opArt.lights.length > 1 && { lights: opArt.lights }),
-		},
-		pixelLand: {
-			...next.pixelLand,
-			...(!from.pixelLand.dealsThings && { dealsThings: false, things: from.pixelLand.things }),
-		},
-		botanical: {
-			...next.botanical,
-			...(plants.some((one) => one.isPlaced) && { plants, species }),
-		},
-		engraving: {
-			...next.engraving,
-			...(forms.some((one) => one.isPlaced) && { forms }),
-			...(lamps.some((one) => one.isPlaced) && { lights: lamps }),
-			...(hatches.some((one) => one.isPlaced) && { hatches }),
-			...(folds.some((one) => one.isPlaced) && { folds }),
-		},
-		spectrogram: {
-			...next.spectrogram,
-			// Placed in so many rows, they stay in as many.
-			...(!from.spectrogram.dealsVoices && {
-				dealsVoices: false,
-				voices: from.spectrogram.voices,
-				laneCount: from.spectrogram.laneCount,
-			}),
-		},
-		marbling: { ...next.marbling, touches: from.marbling.touches },
-		turing: { ...next.turing, places: from.turing.places },
-		circuitBoard: { ...next.circuitBoard, parts: from.circuitBoard.parts },
-		coral: { ...next.coral, pieces: from.coral.pieces },
-		map: { ...next.map, pieces: from.map.pieces },
-		figures: {
-			...next.figures,
-			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
-		},
-		readouts: {
-			...next.readouts,
-			...(!from.readouts.dealsCards && { dealsCards: false, cards: from.readouts.cards }),
-		},
-		ascii: {
-			...next.ascii,
-			...(!from.ascii.dealsScenes && { dealsScenes: false, scenes: from.ascii.scenes }),
-		},
-		lightBubbles: {
-			...next.lightBubbles,
-			...(!from.lightBubbles.dealsBubbles && {
-				dealsBubbles: false,
-				bubbles: from.lightBubbles.bubbles,
-			}),
-		},
-		lightBars: {
-			...next.lightBars,
-			...(!from.lightBars.dealsRows && { dealsRows: false, rows: from.lightBars.rows }),
-		},
-		split: {
-			...next.split,
-			...(!from.split.dealsFigures && { dealsFigures: false, figures: from.split.figures }),
-		},
-		scanlines: {
-			...next.scanlines,
-			...(!scanlines.dealsPictures && { dealsPictures: false, pictures: scanlines.pictures }),
-			...(scanlines.strokes.length > 0 && {
-				strokes: scanlines.strokes,
-				strokeLayout: scanlines.strokeLayout,
-			}),
-			...(scanlines.bands.some((one) => one.isPlaced) && { bands: scanlines.bands }),
-			...(scanlines.faults.some((one) => one.isPlaced) && { faults: scanlines.faults }),
-			...(scanlines.ghosts.some((one) => one.isPlaced) && { ghosts: scanlines.ghosts }),
-		},
 	};
 };
 
@@ -4963,11 +4800,13 @@ const underAll = (
 				ownValueOf(settings, one.path) !== ownValueOf(start, one.path),
 				one.name,
 			]),
-		...(["places", ...CITY_LIST_KEYS] as const).map((list): [boolean, boolean, string] => [
-			settings.kind === "isometricCity",
-			!same(settings.city[list], start.city[list]),
-			list === "places" ? "Places" : CITY_LISTS[list].names,
-		]),
+		...(["places", ...(Object.keys(CITY_LISTS) as TCityList[])] as const).map(
+			(list): [boolean, boolean, string] => [
+				settings.kind === "isometricCity",
+				!same(settings.city[list], start.city[list]),
+				list === "places" ? "Places" : CITY_LISTS[list].names,
+			],
+		),
 		[
 			settings.kind === "heatmap",
 			!same(settings.heat.points, start.heat.points),

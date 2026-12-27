@@ -17,14 +17,7 @@ import {
 	placedListsOf,
 	type TOwnSetting,
 } from "./patternOwnSettings";
-import {
-	makePattern,
-	patternKindOf,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withOwnListsOf,
-} from "./patterns";
+import { makePattern, patternKindOf, startingSettingsOf, type TPatternOptions } from "./patterns";
 import { CityCloudsSchema, CityColorSetSchema } from "./schema";
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -228,18 +221,6 @@ describe("an isometric city", () => {
 			expect(Math.abs(now - tip), place.kind).toBeLessThan(0.03);
 			expect(next.isPlaced).toBe(true);
 		}
-	});
-
-	it("keeps what someone placed through a throw, and only that", () => {
-		const settings = start();
-		const thrown = randomPattern(12, "isometricCity");
-		expect(withOwnListsOf(settings, thrown).city).toEqual(thrown.city);
-		const [list] = placedListsOf(settings);
-		const placed = { ...settings, ...list.withAdded({ x: 0.2, y: 0.8 }, "park").patch };
-		expect(withOwnListsOf(placed, thrown).city.places).toEqual(placed.city.places);
-		const added = { ...settings, ...cityListOf("trees", settings).withAdded().patch };
-		const kept = withOwnListsOf(added, thrown).city;
-		expect([kept.trees, kept.places]).toEqual([added.city.trees, thrown.city.places]);
 	});
 
 	it.each(STYLES)(

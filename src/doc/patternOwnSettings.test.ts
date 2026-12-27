@@ -38,8 +38,7 @@ import {
 	startingSettingsOf,
 	type TPatternOptions,
 	variantOf,
-	whyNoStyle,
-	withOwnListsOf,
+	withVariant,
 } from "./patterns";
 import { withStripeColors } from "./patternWeaveStripes";
 import { HeatSchema, PatternSchema, SashikoSchema, WeaveSchema } from "./schema";
@@ -540,10 +539,10 @@ describe("motifs chosen for a Sashiko", () => {
 		expect(newMotif(full)).toMatchObject({ id: "m15", motif: variantOf(settings) });
 	});
 
-	it("leave the style and what's dealt nothing to do, and say so", () => {
+	it("leave what's dealt nothing to do and say so, and go when another style is picked", () => {
 		const settings = chosen("waves", "net");
 		const count = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.motifCount");
-		expect(whyNoStyle(settings)).not.toBeNull();
+		expect(withVariant(settings, "rice").sashiko.motifs).toEqual([]);
 		expect(count?.whyOff?.(settings)).toBeTruthy();
 		// Colored by motif, its threads go by the list too.
 		for (const threadColoring of ["patch", "motif"] as const) {
@@ -551,7 +550,6 @@ describe("motifs chosen for a Sashiko", () => {
 			expect(drawn({ ...own, variant: "rice" })).toBe(drawn(own));
 			expect(drawn({ ...own, sashiko: { ...own.sashiko, motifCount: 2 } })).toBe(drawn(own));
 		}
-		expect(whyNoStyle(chosen())).toBeNull();
 		expect(changedUnderAll(settings, chosen())).toEqual(["Chosen motifs"]);
 	});
 
@@ -569,13 +567,6 @@ describe("motifs chosen for a Sashiko", () => {
 		const motifs = settings.sashiko.motifs.filter((one) => one.id !== "m2");
 		const without = { ...settings, sashiko: { ...settings.sashiko, motifs } };
 		expect(withSettingsEdit(settings, motion, settings, without, 0).motion.tracks).toEqual([]);
-	});
-
-	it("are kept by Remix, as hotspots are", () => {
-		const settings = chosen("waves", "net");
-		const remixed = withOwnListsOf(settings, randomPattern(3, "sashiko"));
-		expect(remixed.sashiko.motifs).toEqual(settings.sashiko.motifs);
-		expect(remixed.sashiko.patchCount).toBe(randomPattern(3, "sashiko").sashiko.patchCount);
 	});
 });
 
@@ -608,10 +599,7 @@ describe("stripes and areas of a Weave", () => {
 		expect(withSettingsEdit(listed, motion, listed, without, 0).motion.tracks).toEqual([]);
 	});
 
-	it("are kept by Remix, and marked as changed", () => {
-		const remixed = withOwnListsOf(listed, randomPattern(3, "weave"));
-		expect(remixed.weave).toMatchObject({ warpStripes, areas });
-		expect(remixed.variant).toBe(randomPattern(3, "weave").variant);
+	it("are marked as changed", () => {
 		expect(changedUnderAll(listed, start)).toEqual(["Warp stripes", "Areas"]);
 	});
 
@@ -697,13 +685,6 @@ describe("hotspots placed by hand", () => {
 		} as TPatternMotion;
 		const without = { ...settings, heat: { ...settings.heat, points: [settings.heat.points[0]] } };
 		expect(withSettingsEdit(settings, motion, settings, without, 0).motion.tracks).toEqual([]);
-	});
-
-	it("are kept by Remix", () => {
-		const settings = placed([0.5, 0.5, 0.7], [0.2, 0.2, 0.7], [0.8, 0.2, 0.7]);
-		const remixed = withOwnListsOf(settings, { ...randomPattern(3, "heatmap"), count: 1 });
-		expect(remixed.heat.points).toEqual(settings.heat.points);
-		expect(remixed.count).toBe(3);
 	});
 });
 

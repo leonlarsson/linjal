@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { NOTHING_HELD, shuffled, thrownFrom } from "./patternHolds";
 import { withMood } from "./patternMoods";
 import { motionAfterThrow, PatternMotionSchema, withMovingSkyKept } from "./patternMotion";
-import { ORB_SETTINGS, placedListsOf, type TOrb } from "./patternOwnSettings";
+import { type IPictureSize, ORB_SETTINGS, placedListsOf, type TOrb } from "./patternOwnSettings";
 import { skylineOf } from "./patternRidgelines";
-import { withSkyKeptInSight } from "./patternSky";
-import { startingSettingsOf, type TPatternOptions } from "./patterns";
+import { withSkyKeptInSight, withSkyPlacedAnew } from "./patternSky";
+import { randomPattern, startingSettingsOf, type TPatternOptions } from "./patterns";
 import { variationAt } from "./patternVariations";
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -55,6 +55,13 @@ const placed: TSettings = {
 		],
 	},
 };
+/** The land another seed gives, under the sky of these settings. */
+const underNewLand = (settings: TSettings, seed: number, size?: IPictureSize): TSettings => {
+	const { ridgelines, ...land } = randomPattern(seed, "ridgelines");
+	const { orbs } = settings.ridgelines;
+
+	return withSkyPlacedAnew({ ...land, ridgelines: { ...ridgelines, orbs } }, size);
+};
 const withoutPlaces = ({ ridgelines }: TSettings) =>
 	ridgelines.orbs.map(({ x: _x, y: _y, ...rest }) => rest);
 const placesOf = ({ ridgelines }: TSettings) => ridgelines.orbs.map(({ x, y }) => [x, y]);
@@ -65,7 +72,7 @@ describe("a sky someone placed, over a new land", () => {
 		(size) => {
 			const places = new Set<string>();
 			for (const seed of SEEDS) {
-				const thrown = thrownFrom(placed, seed, NOTHING_HELD, true, size);
+				const thrown = underNewLand(placed, seed, size);
 				expect(withoutPlaces(thrown)).toEqual(withoutPlaces(placed));
 				expect(leastSeen(thrown, size), `seed ${seed}`).toBeGreaterThan(0.33);
 				const [one, other] = thrown.ridgelines.orbs;
@@ -87,7 +94,7 @@ describe("a sky someone placed, over a new land", () => {
 			},
 		};
 		for (const seed of SEEDS.slice(0, 4)) {
-			const thrown = thrownFrom(many, seed, NOTHING_HELD, true);
+			const thrown = underNewLand(many, seed);
 			expect(leastSeen(thrown, PICTURES[0]), `seed ${seed}`).toBeGreaterThan(0.33);
 		}
 	});
@@ -162,9 +169,7 @@ describe("a sky someone placed, over a new land", () => {
 	});
 
 	it("has only places a setting can hold", () => {
-		const orbs = SEEDS.flatMap(
-			(seed) => thrownFrom(placed, seed, NOTHING_HELD, true).ridgelines.orbs,
-		);
+		const orbs = SEEDS.flatMap((seed) => underNewLand(placed, seed).ridgelines.orbs);
 		for (const setting of ORB_SETTINGS) {
 			if (setting.type === "number") {
 				const values = orbs.map((orb) => (orb[setting.path as "x"] ?? 0) * (setting.by ?? 1));
@@ -180,7 +185,7 @@ describe("a sky someone placed, over a new land", () => {
 			duration: 4,
 			tracks: [{ property: "ridgelines.orbs.o2.y", keys }],
 		});
-		const thrown = thrownFrom(placed, 5, NOTHING_HELD, true);
+		const thrown = underNewLand(placed, 5);
 		const kept = withMovingSkyKept(motion, placed, thrown);
 		expect(placesOf(kept)).toEqual([placesOf(thrown)[0], placesOf(placed)[1]]);
 		expect(motionAfterThrow(motion, placed, kept, true).tracks).toHaveLength(1);

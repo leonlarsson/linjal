@@ -42,6 +42,7 @@ import {
 } from "#/doc/patternCityThings";
 import { CORAL_PIECE_NAMES } from "#/doc/patternCoral";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
+import { dealtAnew, hasOwnThings } from "#/doc/patternDealt";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
 import { FIGURE_NAMES, figureCardsIn, type TFigureCard } from "#/doc/patternFigures";
 import {
@@ -131,12 +132,12 @@ import {
 	ORB_SETTINGS,
 	oneColor,
 	ownGroupsOf,
-	ownPatch,
 	ownPathIn,
 	ownSettingsOf,
 	ownValueOf,
 	PIXEL_THING_SETTINGS,
 	PLANT_SETTINGS,
+	patchByHand,
 	pickedIn,
 	plantNameOf,
 	READOUT_CARD_SETTINGS,
@@ -226,7 +227,6 @@ import {
 	whyLineStyleIsOff,
 	whyNoAngle,
 	whyNoLineWidth,
-	whyNoStyle,
 	whySharesDontApply,
 	withKind,
 	withVariant,
@@ -4574,7 +4574,11 @@ export const PatternSettings = ({
 	const ownField = (one: TOwnSetting) => (
 		<OwnField
 			key={one.path}
-			setting={one}
+			setting={
+				one.laysOut && hasOwnThings(settings)
+					? { ...one, hint: `${one.hint} Changing it lays out again what you've placed.` }
+					: one
+			}
 			value={ownValueOf(settings, one.path)}
 			off={one.whyOff?.(settings) ?? null}
 			options={optionsFor(one, settings, ownValueOf(settings, one.path))}
@@ -4583,12 +4587,12 @@ export const PatternSettings = ({
 				one.type === "number" &&
 				isPictured(one.path) &&
 				trackOf(
-					(value) => ownPatch(base, one.path, value / (one.by ?? 1)),
+					(value) => patchByHand(base, one, value / (one.by ?? 1)),
 					[one.min, one.max],
 					one.step,
 				)
 			}
-			onChange={(value) => change(ownPatch(settings, one.path, value))}
+			onChange={(value) => change(patchByHand(settings, one, value))}
 		/>
 	);
 	/** The setting an angle is shown under, for a kind that leaves out what has nothing to do. */
@@ -4851,8 +4855,7 @@ export const PatternSettings = ({
 	const styleField = kind.variants && (
 		<ChoiceField
 			label="Style"
-			hint={whyNoStyle(settings) ?? `The ways ${kind.name} can be drawn.`}
-			disabled={!!whyNoStyle(settings)}
+			hint={`The ways ${kind.name} can be drawn.`}
 			value={variantOf(settings)}
 			// A style kept for old links shows only while it's the one in use.
 			options={kind.variants.filter(
@@ -4902,8 +4905,8 @@ export const PatternSettings = ({
 			max={most}
 			step={1}
 			disabled={!!leftOut("count")}
-			track={trackOf((count) => ({ count }), [fewest, most])}
-			onChange={(count) => change({ count })}
+			track={trackOf((count) => ({ ...dealtAnew(base, "goesByCount"), count }), [fewest, most])}
+			onChange={(count) => change({ ...dealtAnew(settings, "goesByCount"), count })}
 		/>
 	);
 	const strayField = shows("stray") && !isLeftOut("stray") && (

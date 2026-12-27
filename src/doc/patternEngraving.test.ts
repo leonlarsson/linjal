@@ -32,14 +32,7 @@ import {
 	placedListsOf,
 	type TOwnSetting,
 } from "./patternOwnSettings";
-import {
-	makePattern,
-	patternKindOf,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withOwnListsOf,
-} from "./patterns";
+import { makePattern, patternKindOf, startingSettingsOf, type TPatternOptions } from "./patterns";
 import { EngravingSchema } from "./schema";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
@@ -335,14 +328,12 @@ describe("Engraving", () => {
 		expect(new Set(turned).size).toBe(1);
 	});
 
-	it("keeps what someone placed when it's thrown or shuffled, and deals the rest", () => {
+	it("keeps what someone placed when it's shuffled, and deals the rest", () => {
 		const settings = inStyle("spheres");
 		const placed = newForm(settings, "o9", "ring", [0.2, 0.3]);
 		const engraving = { ...settings.engraving, forms: [...settings.engraving.forms, placed] };
 		const own = { ...settings, engraving };
 		expect(withEngravingDealt({ ...own, seed: 8 }).engraving.forms).toEqual(engraving.forms);
-		const thrown = withOwnListsOf(own, randomPattern(5, "engraving"));
-		expect(thrown.engraving.forms).toEqual(engraving.forms);
 		const dealt = [1, 2, 3].map((seed) => withEngravingDealt({ ...settings, seed }));
 		expect(new Set(dealt.map(({ engraving: { forms } }) => JSON.stringify(forms))).size).toBe(3);
 	});

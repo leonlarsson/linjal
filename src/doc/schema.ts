@@ -3458,7 +3458,7 @@ export const LightBubblesSchema = z.object({
 	trailStep: z.number().min(0).max(2).default(0.3),
 	/** How far they float about as they flow. */
 	drift: z.number().min(0).max(1).default(0.25),
-	grainStrength: z.number().min(0).max(1).default(0.4),
+	grainStrength: z.number().min(0).max(1).default(0.15),
 	grainSize: z.number().min(0.5).max(8).default(1.1),
 });
 

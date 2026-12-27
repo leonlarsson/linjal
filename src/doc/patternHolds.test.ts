@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { hasOwnThings } from "./patternDealt";
+import { withExtraThrow } from "./patternExtraThrows";
 import {
 	NOTHING_HELD,
 	OWN_COLOR_SETTINGS,
@@ -8,14 +10,7 @@ import {
 	thrownFrom,
 	withFrameOf,
 } from "./patternHolds";
-import {
-	companionListOf,
-	newHotspot,
-	ownPatch,
-	ownSettingsOf,
-	ownValueOf,
-	placedListsOf,
-} from "./patternOwnSettings";
+import { ownPatch, ownSettingsOf, ownValueOf, placedListsOf } from "./patternOwnSettings";
 import {
 	DEFAULT_PATTERN,
 	makePattern,
@@ -23,9 +18,10 @@ import {
 	patternKindOf,
 	randomPattern,
 	type TPatternKind,
+	withVariant,
 } from "./patterns";
 import { draftOf, hasDraft, showsHookedCross } from "./patternWeaveDrafts";
-import { OneLineFocusSchema, WeaveSchema } from "./schema";
+import { WeaveSchema } from "./schema";
 
 const EVERYTHING_HELD = { kind: true, colors: true, layout: true };
 /** Those a hold treats each in a way of its own, and one of each sort of the rest. */
@@ -131,6 +127,52 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 	});
 });
 
+/** Things of a pattern that can be moved, each kind that has any with its first one moved. */
+const MOVED = KINDS.flatMap((kind) => {
+	const settings = [6, 7, 8, 9, 10, 11]
+		.map((seed) => randomPattern(seed, kind))
+		.find((one) =>
+			placedListsOf(one).some(({ items }) => items.some((item) => !item.isEverywhere)),
+		);
+	const list = settings && placedListsOf(settings).find(({ items }) => items.length > 0);
+	const item = list?.items.find((one) => !one.isEverywhere);
+
+	return settings && list && item
+		? [{ kind, id: list.id, moved: { ...settings, ...list.withMoved(item.id, 0.31, 0.47) } }]
+		: [];
+});
+
+const itemsOf = (settings: Parameters<typeof placedListsOf>[0], id: string) =>
+	placedListsOf(settings).find((list) => list.id === id)?.items ?? [];
+
+describe.each(MOVED)("$kind with one of its $id moved", ({ kind, id, moved }) => {
+	it("is another picture once it's remixed, unless its layout is held", () => {
+		const remixed = thrownFrom(moved, 9, NOTHING_HELD, true);
+		const held = thrownFrom(moved, 9, { ...NOTHING_HELD, layout: true }, true);
+
+		expect(itemsOf(remixed, id)).not.toEqual(itemsOf(moved, id));
+		expect(hasOwnThings(remixed)).toBe(false);
+
+		if (hasOwnThings(moved)) {
+			expect(hasOwnThings(held)).toBe(true);
+		}
+	});
+
+	it("is laid out anew by another style, wherever the style lays it out", () => {
+		const other = patternKindOf(kind).variants?.find(
+			(one) => !one.isForOldLinks && !one.isMadeByHand && one.value !== moved.variant,
+		);
+
+		if (!other || !hasOwnThings(moved) || kind === "splitColor") {
+			return;
+		}
+
+		expect(hasOwnThings(withVariant(moved, other.value))).toBe(false);
+		// The style it has already is no change.
+		expect(hasOwnThings(withVariant(moved, moved.variant))).toBe(true);
+	});
+});
+
 describe("throws with holds", () => {
 	it("are Randomize and Remix as ever with nothing held", () => {
 		for (const seed of [1, 20, 300]) {
@@ -142,43 +184,6 @@ describe("throws with holds", () => {
 				...DEFAULT_PATTERN,
 				...randomPattern(seed, DEFAULT_PATTERN.kind),
 			});
-		}
-	});
-
-	it("keep hotspots someone placed, as Remix does", () => {
-		const heat = randomPattern(2, "heatmap");
-		const point = newHotspot(heat.heat.points, { x: 0.2, y: 0.3 });
-		const placed = { ...heat, heat: { ...heat.heat, points: [point] } };
-		expect(thrownFrom(placed, 9, NOTHING_HELD, true).heat.points).toEqual([point]);
-		expect(thrownFrom(placed, 9, { ...NOTHING_HELD, kind: true }).heat.points).toEqual([point]);
-	});
-
-	it("keep a shape or a line someone put in One line, as Remix does, and make thrown ones anew", () => {
-		const start = randomPattern(2, "oneLine");
-		const plain = { ...start, oneLine: { ...start.oneLine, focuses: [], companions: [] } };
-		const [list] = placedListsOf(plain);
-		const { patch, id } = list.withAdded({ x: 0.2, y: 0.7 }, "star");
-		const shaped = { ...plain, ...patch };
-		const placed = { ...shaped, ...companionListOf(shaped).withAdded(undefined, "shadow").patch };
-		expect(id).toBe("f1");
-		expect(placed.oneLine.focuses).toMatchObject([{ shape: "star", x: 0.2, y: 0.7 }]);
-		for (const seed of [3, 9]) {
-			for (const [held, keepsKind] of [
-				[NOTHING_HELD, true],
-				[{ ...NOTHING_HELD, kind: true }, false],
-				[{ ...NOTHING_HELD, colors: true }, true],
-			] as const) {
-				const { focuses, companions } = thrownFrom(placed, seed, held, keepsKind).oneLine;
-				expect(focuses).toEqual(placed.oneLine.focuses);
-				expect(companions).toEqual(placed.oneLine.companions);
-			}
-			// One a throw put there is its look's, which the next throw makes anew.
-			const thrown = {
-				...plain,
-				oneLine: { ...plain.oneLine, focuses: [OneLineFocusSchema.parse({ id: "f1", x: 0.2 })] },
-			};
-			const [next] = thrownFrom(thrown, seed, NOTHING_HELD, true).oneLine.focuses;
-			expect(next?.x).not.toBe(0.2);
 		}
 	});
 
@@ -203,20 +208,6 @@ describe("throws with holds", () => {
 		}
 	});
 
-	it("keep motifs someone chose, as Remix does, and leave them behind with the kind", () => {
-		const cloth = randomPattern(2, "sashiko");
-		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
-		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
-		expect(thrownFrom(chosen, 9, NOTHING_HELD, true).sashiko.motifs).toEqual(motifs);
-		expect(thrownFrom(chosen, 9, { ...NOTHING_HELD, kind: true }).sashiko.motifs).toEqual(motifs);
-		for (const seed of [1, 2, 3]) {
-			const other = thrownFrom(chosen, seed, { ...NOTHING_HELD, layout: true });
-			expect(other.sashiko).toEqual(
-				other.kind === "sashiko" ? chosen.sashiko : randomPattern(seed).sashiko,
-			);
-		}
-	});
-
 	it("keep how a kind deals its own colors with the colors, and not with the layout", () => {
 		const cloth = randomPattern(2, "sashiko");
 		const { threadColoring, accentShare, shadeVariation } = {
@@ -228,7 +219,9 @@ describe("throws with holds", () => {
 			...cloth,
 			sashiko: { ...cloth.sashiko, threadColoring, accentShare, shadeVariation },
 		};
-		for (const seed of [1, 2, 3]) {
+		// Seeds whose throw changes nothing more (`patternExtraThrows.ts`).
+		const seeds = [1, 2, 3, 4, 5, 6, 7, 8].filter((seed) => withExtraThrow(cloth, seed) === cloth);
+		for (const seed of seeds) {
 			const own = randomPattern(seed, "sashiko").sashiko;
 			expect(thrownFrom(sewn, seed, { ...NOTHING_HELD, colors: true }, true).sashiko).toEqual({
 				...own,
@@ -243,23 +236,6 @@ describe("throws with holds", () => {
 				shadeVariation: own.shadeVariation,
 			});
 		}
-	});
-
-	it("keep a sky someone changed, and lights of their own, but throw one that was thrown", () => {
-		const land = randomPattern(2, "ridgelines");
-		const placed = { ...land, ...placedListsOf(land)[1].withAdded({ x: 0.2, y: 0.3 }).patch };
-		const { orbs } = placed.ridgelines;
-		expect(orbs.length).toBe(land.ridgelines.orbs.length + 1);
-		// Each is what it was; where it is goes by the new land (`patternSky.test.ts`).
-		const kept = thrownFrom(placed, 9, NOTHING_HELD, true).ridgelines.orbs;
-		expect(kept.map((orb, i) => ({ ...orb, x: orbs[i].x, y: orbs[i].y }))).toEqual(orbs);
-		expect(thrownFrom(land, 9, NOTHING_HELD, true).ridgelines).toEqual(
-			randomPattern(9, "ridgelines").ridgelines,
-		);
-		const [light] = land.ridgelines.lights;
-		const lights = [light, { ...light, id: "l2", strength: -0.5 }];
-		const lit = { ...land, ridgelines: { ...land.ridgelines, lights } };
-		expect(thrownFrom(lit, 9, NOTHING_HELD, true).ridgelines.lights).toEqual(lights);
 	});
 
 	it("hold how a land lays its colors with the colors", () => {
@@ -289,7 +265,7 @@ describe("throws with holds", () => {
 		}
 	});
 
-	it("keep a weave's stripes and areas whatever is held, and how its strands take the colors with those", () => {
+	it("keep a weave's stripes and areas with its layout, and how its strands take the colors with those", () => {
 		const { warpStripes, areas } = WeaveSchema.parse({
 			warpStripes: [{ id: "t1" }, { id: "t2", colorNumber: 4, widthScale: 2 }],
 			areas: [{ id: "a1", shape: "checks" }],
@@ -299,11 +275,8 @@ describe("throws with holds", () => {
 		const listed = { ...plain, weave: { ...plain.weave, ...own, warpStripes, areas } };
 		const drawn = { ...plain, variant: "own", weave: { ...plain.weave, ownDraft: ["110", "011"] } };
 		for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-			for (const hold of [null, ...PATTERN_HOLDS]) {
-				const held = { ...NOTHING_HELD, ...(hold && { [hold]: true }) };
-				const { weave } = thrownFrom(listed, seed, held, true);
-				expect(weave).toMatchObject({ ...own, warpStripes, areas });
-			}
+			const laid = thrownFrom(listed, seed, { ...NOTHING_HELD, layout: true }, true).weave;
+			expect(laid).toMatchObject({ warpStripes, areas });
 			const colored = thrownFrom(plain, seed, { ...NOTHING_HELD, colors: true }, true).weave;
 			const { warpOrder, warpRun, weftOrder, weftRun, splitsColors } = plain.weave;
 			expect(colored).toMatchObject({ warpOrder, warpRun, weftOrder, weftRun, splitsColors });
