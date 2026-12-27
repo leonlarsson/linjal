@@ -2215,7 +2215,7 @@ test("a low wave is dragged on the picture from where others lie too, and goes a
 	expect(third.height).toBeGreaterThan(0);
 });
 
-test("shapes are placed in One line by a click, sized and dragged there, and Remix keeps them", async ({
+test("shapes are placed in One line by a click, sized and dragged there, and Remix lets go of them", async ({
 	page,
 }) => {
 	const picture = { v: 8, pattern: { kind: "oneLine" }, width: 960, height: 540 };
@@ -2258,6 +2258,8 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: /^Done placing/ })).toHaveCount(0);
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
+	await expect.poll(shapes).not.toEqual(kept);
+	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect.poll(shapes).toEqual(kept);
 	await page.getByRole("button", { name: "Remove star 2" }).click();
 	await expect.poll(async () => (await shapes()).length).toBe(1);

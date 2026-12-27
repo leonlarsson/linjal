@@ -15,7 +15,6 @@ import {
 	randomPattern,
 	startingSettingsOf,
 	type TPatternOptions,
-	withOwnListsOf,
 } from "./patterns";
 import {
 	MOST_SCANLINES_PICTURES,
@@ -256,17 +255,6 @@ describe("Scanlines", () => {
 			);
 		});
 		expect(lengths[1]).toBeCloseTo(lengths[0], 0);
-	});
-
-	it("a throw keeps the pictures somebody put on, and deals others until then", () => {
-		const dealt = screenOf();
-		const [list] = placedListsOf(dealt, { width: 480, height: 270 });
-		const [first] = picturesIn(dealt);
-		const own = { ...dealt, ...list.withMoved(first.id, 0.25, 0.75) };
-		const thrown = withOwnListsOf(own, randomPattern(8, "scanlines"));
-		expect(picturesIn(thrown)).toEqual(picturesIn(own));
-		expect(picturesIn(own)[0]).toMatchObject({ x: 0.25, y: 0.75 });
-		expect(withOwnListsOf(dealt, randomPattern(8, "scanlines")).scanlines.dealsPictures).toBe(true);
 	});
 
 	it("a picture's size follows its handle, on any shape of screen", () => {

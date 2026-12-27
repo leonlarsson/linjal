@@ -13,13 +13,7 @@ import {
 	ROSETTE_SETTINGS,
 	type TOwnSetting,
 } from "./patternOwnSettings";
-import {
-	makePattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withOwnListsOf,
-	withVariant,
-} from "./patterns";
+import { makePattern, startingSettingsOf, type TPatternOptions, withVariant } from "./patterns";
 import type { TShape } from "./schema";
 
 type TSettings = Omit<TPatternOptions, "box">;
@@ -189,12 +183,11 @@ describe("Guilloche", () => {
 		}
 	});
 
-	it("keeps what was added through another style, and a part someone changed through a throw", () => {
+	it("keeps what was added through another style", () => {
 		const added = withOneMore(START, "rosettes", "star");
 		const { rosettes } = withVariant(added, "lace").guilloche;
 		expect(rosettes).toHaveLength(withVariant(START, "lace").guilloche.rosettes.length + 1);
 		expect(rosettes.at(-1)).toEqual(added.guilloche.rosettes.at(-1));
-		expect(withOwnListsOf(added, withVariant(START, "dial")).guilloche).toEqual(added.guilloche);
 	});
 
 	describe("changes by each setting of each part", () => {

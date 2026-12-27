@@ -879,7 +879,7 @@ describe("peaks and valleys put on a land", () => {
 		expect(withVariant(placed, "range").ridgelines.landforms).toEqual(MET.landforms);
 	});
 
-	it("a throw has one at most, on a plain, and Remix keeps those someone placed", () => {
+	it("a throw has one at most, on a plain, and Remix keeps those someone placed with the layout held", () => {
 		for (let seed = 1; seed < 60; seed++) {
 			const { variant, ridgelines } = randomPattern(seed, "ridgelines");
 			const isPlain = variant === "massif" || variant === "crater";
@@ -888,7 +888,10 @@ describe("peaks and valleys put on a land", () => {
 		}
 		const placed = withLand(MET);
 		for (const seed of [3, 4, 5]) {
-			const kept = thrownFrom(placed, seed, NOTHING_HELD, true).ridgelines.landforms;
+			const held = { ...NOTHING_HELD, layout: true };
+			const kept = thrownFrom(placed, seed, held, true).ridgelines.landforms;
+			const thrown = thrownFrom(placed, seed, NOTHING_HELD, true).ridgelines.landforms;
+			expect(thrown.some((one) => one.isPlaced)).toBe(false);
 			// Where they stand in the picture goes by the new land's horizon and front.
 			expect(kept.map(({ y, ...one }) => one)).toEqual(
 				(MET.landforms ?? []).map(({ y, ...one }) => one),
