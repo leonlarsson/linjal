@@ -127,6 +127,34 @@ const FINE_LINE = 3;
  */
 export const TOUCH = { line: 1, comesFrom: 2, isRound: 4 };
 
+/**
+ * In how many straight pieces each curve of a frame was drawn. Handed on to the next frame, its
+ * curves are cut the same, so the two have as many places and those between them can be worked out
+ * (`glide.ts`).
+ */
+export interface IBends {
+	pieces: number[];
+	at: number;
+	isKnown: boolean;
+}
+
+export const newBends = (): IBends => ({ pieces: [], at: 0, isKnown: false });
+
+/** The ones of the frame that's being encoded, if it's one of a row. */
+let bendsNow: IBends | null = null;
+
+/** How many pieces to cut a curve in: as the frame before did, else `count` and some to spare. */
+const piecesFor = (count: number) => {
+	if (!bendsNow) {
+		return count;
+	}
+	const at = bendsNow.at++;
+	if (!bendsNow.isKnown) {
+		bendsNow.pieces[at] = count > 1 ? Math.ceil(count * 1.2) : 1;
+	}
+	return bendsNow.pieces[at] ?? count;
+};
+
 /** Thrown inside `encodeFrame()` alone, by what only the canvas can draw. */
 class NotForTheCard extends Error {}
 
@@ -333,7 +361,9 @@ const walkLoops = (path: TPath, matrix: TMatrix, scale: number, box: TBox, onLoo
 					Math.abs(x0 - 2 * x1 + x2) + Math.abs(y0 - 2 * y1 + y2),
 					Math.abs(x1 - 2 * x2 + x3) + Math.abs(y1 - 2 * y2 + y3),
 				);
-				const pieces = Math.min(Math.ceil(Math.sqrt((0.75 * bend * scale) / TOLERANCE)), 64) || 1;
+				const pieces = piecesFor(
+					Math.min(Math.ceil(Math.sqrt((0.75 * bend * scale) / TOLERANCE)), 64) || 1,
+				);
 				for (let i = 1; i < pieces; i++) {
 					const t = i / pieces;
 					const s = 1 - t;
@@ -357,9 +387,11 @@ const walkLoops = (path: TPath, matrix: TMatrix, scale: number, box: TBox, onLoo
 			case "O": {
 				end(false);
 				const [, cx, cy, r] = segment;
-				const pieces = Math.max(
-					Math.ceil(Math.PI / Math.acos(1 - Math.min(TOLERANCE / (r * scale + 1e-6), 0.9))),
-					8,
+				const pieces = piecesFor(
+					Math.max(
+						Math.ceil(Math.PI / Math.acos(1 - Math.min(TOLERANCE / (r * scale + 1e-6), 0.9))),
+						8,
+					),
 				);
 				for (let i = 0; i < pieces; i++) {
 					const angle = (i / pieces) * Math.PI * 2;
@@ -617,7 +649,15 @@ const fitting = (clips: IClipRun[]) => {
 };
 
 /** Encodes a list to draw at `scale` canvas pixels to one of the document's; null if the card can't. */
-export const encodeFrame = (list: IDisplayList, scale: number): IGpuFrame | null => {
+export const encodeFrame = (
+	list: IDisplayList,
+	scale: number,
+	bends: IBends | null = null,
+): IGpuFrame | null => {
+	bendsNow = bends;
+	if (bends) {
+		bends.at = 0;
+	}
 	numbers.at = 0;
 	ramps.rows.clear();
 	const steps: TStep[] = [];
@@ -901,6 +941,9 @@ export const encodeFrame = (list: IDisplayList, scale: number): IGpuFrame | null
 			return null;
 		}
 		throw error;
+	}
+	if (bends) {
+		bends.isKnown = true;
 	}
 	return {
 		width: list.width,

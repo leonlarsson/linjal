@@ -22,113 +22,84 @@ import styles from "./SpeedTest.module.css";
 const TESTED = ["lamplight", "lotus", "loom", "full-heart", "goldwork", "campfire", "groundswell"];
 
 const WAYS: TPlayedBy[] = ["canvas", "card"];
-/** How long each way plays, and how many times a frame is drawn to say what one costs. */
-const PLAYED_MS = 5000;
-const DRAWS = 6;
+/** For how many seconds each way plays. */
+const PLAYED_SECONDS = 8;
 
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const meanOf = (all: number[]) => all.reduce((sum, one) => sum + one, 0) / Math.max(all.length, 1);
 
-/** Waits until all that was drawn on a canvas is there: a pixel of it can't be read before. */
-const settled = (canvas: HTMLCanvasElement) => {
-	const probe = spareCanvas();
-	probe.width = 1;
-	probe.height = 1;
-	const ctx = probe.getContext("2d");
-	ctx?.drawImage(canvas, 0, 0, 1, 1);
-	ctx?.getImageData(0, 0, 1, 1);
-};
+interface IRun {
+	example: IPatternExample;
+	by: TPlayedBy;
+}
 
 interface IRunProps {
 	example: IPatternExample;
-	onDone: (lines: string[]) => void;
+	by: TPlayedBy;
+	onDone: (line: string) => void;
 }
 
-const Run = ({ example, onDone }: IRunProps) => {
-	const box = useRef<HTMLDivElement>(null);
+const Run = ({ example, by, onDone }: IRunProps) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const picture = useMemo(() => pictureOfExample(example), [example]);
 	const { shownPicture, loop, setPlaying } = usePatternPlayback(picture);
 	const list = usePatternList(shownPicture, loop, { waits: true });
-	const latest = useRef(list);
-
-	const draw = (of: typeof list) => {
+	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
-		if (shown && ctx && of) {
-			const scale = shown.width / of.width;
+		if (shown && ctx && list) {
+			const scale = shown.width / list.width;
 			const view: TMatrix = [scale, 0, 0, scale, 0, 0];
-			drawPlaying(ctx, of, view);
+			drawPlaying(ctx, list, view);
 		}
-	};
-	useLayoutEffect(() => {
-		latest.current = list;
-		draw(list);
 	}, [list]);
 
 	const isReady = list !== null;
 	useEffect(() => {
-		const shown = canvas.current;
-		if (!isReady || !shown) {
+		if (!isReady) {
 			return;
 		}
 		let isLeft = false;
 		let asked = 0;
 		const measure = async () => {
-			const lines: string[] = [];
 			setPlaying(true);
-			for (const by of WAYS) {
-				playLog.wanted = by;
-				playLog.drawn = [];
-				const gaps: number[] = [];
-				let last = performance.now();
-				const tick = (now: number) => {
-					gaps.push(now - last);
-					last = now;
-					asked = requestAnimationFrame(tick);
-				};
+			playLog.drawn = [];
+			const gaps: number[] = [];
+			const newBySecond: number[] = [];
+			let last = performance.now();
+			const tick = (now: number) => {
+				gaps.push(now - last);
+				last = now;
 				asked = requestAnimationFrame(tick);
-				const since = performance.now();
-				await pause(PLAYED_MS);
-				cancelAnimationFrame(asked);
-				if (isLeft) {
-					return;
-				}
-				const seconds = (performance.now() - since) / 1000;
-				const drawn: IDrawnFrame[] = playLog.drawn;
-				const slowest = gaps.sort((a, b) => b - a).slice(0, 5);
-				const { ms, stride, workers, kept, bytes } = playLog.making;
-				lines.push(
-					[
-						`${example.id} ${by}${by === "card" && drawn.some((one) => one.by !== "card") ? ` (NOT: ${playLog.whyNotCard})` : ""}`,
-						`new ${(drawn.length / seconds).toFixed(0)}/s`,
-						`page ${(gaps.length / seconds).toFixed(0)}/s`,
-						`longest ${slowest.map((gap) => gap.toFixed(0)).join(" ")}`,
-						`page work ${meanOf(drawn.map((one) => one.took)).toFixed(1)} (encoding ${meanOf(drawn.map((one) => one.encoding)).toFixed(1)})`,
-						`making ${ms.toFixed(0)} x${workers} every ${stride}`,
-						`kept ${kept}, ${(bytes / 2 ** 20).toFixed(0)} MB`,
-					].join(" | "),
-				);
+			};
+			asked = requestAnimationFrame(tick);
+			const since = performance.now();
+			let before = 0;
+			for (let second = 0; second < PLAYED_SECONDS; second++) {
+				await pause(1000);
+				newBySecond.push(playLog.drawn.length - before);
+				before = playLog.drawn.length;
 			}
-			setPlaying(false);
-			await pause(400);
-			for (const by of WAYS) {
-				playLog.wanted = by;
-				draw(latest.current);
-				settled(shown);
-				const since = performance.now();
-				for (let i = 0; i < DRAWS; i++) {
-					draw(latest.current);
-				}
-				settled(shown);
-				lines.push(
-					`${example.id} ${by} | whole frame ${((performance.now() - since) / DRAWS).toFixed(1)}`,
-				);
-				await pause(50);
+			cancelAnimationFrame(asked);
+			if (isLeft) {
+				return;
 			}
-			if (!isLeft) {
-				onDone(lines);
-			}
+			const seconds = (performance.now() - since) / 1000;
+			const drawn: IDrawnFrame[] = playLog.drawn;
+			const slowest = gaps.sort((a, b) => b - a).slice(0, 5);
+			const { ms, stride, workers, kept, bytes } = playLog.making;
+			const isCanvasInstead = by === "card" && drawn.some((one) => one.by !== "card");
+			onDone(
+				[
+					`${example.id} ${by}${isCanvasInstead ? ` (NOT: ${playLog.whyNotCard})` : ""}`,
+					`new each second ${newBySecond.join(" ")}`,
+					`page ${(gaps.length / seconds).toFixed(0)}/s`,
+					`longest ${slowest.map((gap) => gap.toFixed(0)).join(" ")}`,
+					`page work ${meanOf(drawn.map((one) => one.took)).toFixed(1)}`,
+					`making ${ms.toFixed(0)} x${workers} every ${stride}`,
+					`kept ${kept}, ${(bytes / 2 ** 20).toFixed(0)} MB`,
+				].join(" | "),
+			);
 		};
 		void measure();
 		return () => {
@@ -141,7 +112,7 @@ const Run = ({ example, onDone }: IRunProps) => {
 	const width = Math.min(window.innerWidth - 48, (window.innerHeight - 140) * (16 / 9));
 	const height = (width * EXAMPLE_SIZE.height) / EXAMPLE_SIZE.width;
 	return (
-		<div ref={box}>
+		<div>
 			<canvas
 				ref={canvas}
 				width={Math.round(width * sharpness)}
@@ -171,14 +142,17 @@ const aboutComputer = () => {
  * and says what every step takes on this computer: what a look at it can't tell apart.
  */
 export const SpeedTest = () => {
-	const examples = useMemo(
-		() => TESTED.flatMap((id) => MOVING_EXAMPLES.filter((one) => one.id === id)),
+	const runs = useMemo<IRun[]>(
+		() =>
+			TESTED.flatMap((id) => MOVING_EXAMPLES.filter((one) => one.id === id)).flatMap((example) =>
+				WAYS.map((by) => ({ example, by })),
+			),
 		[],
 	);
 	const [at, setAt] = useState<number | null>(null);
 	const [lines, setLines] = useState<string[]>([]);
 	const { isDone, markDone } = useDone();
-	const isRunning = at !== null && at < examples.length;
+	const isRunning = at !== null && at < runs.length;
 	useEffect(() => {
 		playLog.isOn = isRunning;
 		return () => {
@@ -186,6 +160,11 @@ export const SpeedTest = () => {
 			playLog.wanted = null;
 		};
 	}, [isRunning]);
+	/** Begins a run: what's to draw is said first, as its frames are made for that. */
+	const begin = (run: number) => {
+		playLog.wanted = runs[run]?.by ?? null;
+		setAt(run);
+	};
 	useEffect(() => {
 		const note = () => {
 			if (document.hidden && playLog.isOn) {
@@ -206,7 +185,7 @@ export const SpeedTest = () => {
 					disabled={isRunning}
 					onClick={() => {
 						setLines(aboutComputer());
-						setAt(0);
+						begin(0);
 					}}
 				>
 					Start
@@ -225,21 +204,21 @@ export const SpeedTest = () => {
 
 				<span>
 					{isRunning
-						? `${at + 1} of ${examples.length}: ${examples[at].name}. Keep this tab in front.`
+						? `${at + 1} of ${runs.length}: ${runs[at].example.name}. Keep this tab in front.`
 						: lines.length > 0
 							? "Done."
-							: "Takes about a minute and a half. Keep this tab in front."}
+							: "Takes about two and a half minutes. Keep this tab in front."}
 				</span>
 			</div>
 
 			{isRunning ? (
 				<div className={styles.stage}>
 					<Run
-						key={examples[at].id}
-						example={examples[at]}
-						onDone={(more) => {
-							setLines((all) => [...all, ...more]);
-							setAt(at + 1);
+						key={at}
+						{...runs[at]}
+						onDone={(line) => {
+							setLines((all) => [...all, line]);
+							begin(at + 1);
 						}}
 					/>
 				</div>

@@ -10,7 +10,8 @@ import {
 } from "../drawCanvas";
 import { playLog } from "../playLog";
 
-import { encodeFrame, type IGpuFrame } from "./encode";
+import { encodeFrame } from "./encode";
+import { type IPackedFrame, openFrame } from "./packed";
 import { type IPlayer, newPlayer } from "./play";
 
 /**
@@ -43,25 +44,31 @@ const playerNow = (): IPlayer | null => {
 	return card.player;
 };
 
-/** What a worker made ready for the card, by the list it's the same as, and for how large. */
-const readyFor = new WeakMap<IDisplayList, IReadyFrame>();
+/** The frames a worker made ready for the card alone, by the list that stands for each. */
+const readyFor = new WeakMap<IDisplayList, IPackedFrame>();
 
-export interface IReadyFrame {
-	frame: IGpuFrame;
-	scale: number;
-}
+/**
+ * A list for a frame only the card has. `standIn` is what the canvas draws should the card be lost
+ * before others are made.
+ */
+export const listForCard = (frame: IPackedFrame, standIn: IDisplayList | null): IDisplayList => {
+	const { width, height } = frame;
+	const list = { ...(standIn ?? { backdrop: [], groups: [] }), width, height };
+	readyFor.set(list, frame);
+	return list;
+};
 
-export const keepReady = (list: IDisplayList, ready: IReadyFrame) => readyFor.set(list, ready);
+/** Whether only the card has a frame, so it's drawn by it even where it's held. */
+export const isForCardAlone = (list: IDisplayList) => readyFor.has(list);
 
 /** How large what plays was drawn last. */
 let scaleNow = 1;
 
 /** How large to make frames ready for the card, or null where there's none to draw them. */
 export const cardScaleNow = (): number | null =>
-	playerNow()?.isLost() === false && card.slow < MOST_SLOW ? scaleNow : null;
-
-/** Made for another size, curves are too coarse or finer than they need be past this. */
-const isMadeFor = (scale: number, wanted: number) => wanted < scale * 1.5 && wanted > scale / 3;
+	playLog.wanted !== "canvas" && playerNow()?.isLost() === false && card.slow < MOST_SLOW
+		? scaleNow
+		: null;
 
 /** Past this long on the page, in ms, one that wasn't made ready is quicker drawn by the canvas. */
 const MOST_ENCODING = 5;
@@ -86,7 +93,7 @@ const drawnByCard = (list: IDisplayList, view: TMatrix, width: number, height: n
 	scaleNow = scale;
 	const ready = readyFor.get(list);
 	const startedAt = performance.now();
-	let frame = ready && isMadeFor(ready.scale, scale) ? ready.frame : null;
+	let frame = ready ? openFrame(ready) : null;
 	if (!frame) {
 		if (lastEncoding > MOST_ENCODING) {
 			// Asked again now and then: another pattern may be quick.

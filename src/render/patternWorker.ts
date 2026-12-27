@@ -2,7 +2,9 @@ import { blocksFor } from "#/doc/pixels/blockLoader";
 import type { IPatternPicture } from "#/editor/patternLink";
 
 import { type IExportStart, newExportAnswerer, type TExportJob } from "./exportWork";
-import { encodeFrame, type IGpuFrame } from "./gpu/encode";
+import { encodeFrame } from "./gpu/encode";
+import { type IGlide, newGlider } from "./gpu/glide";
+import { buffersOf, newFrameSender, packFrame, type TSentFrame } from "./gpu/packed";
 import { type IPaintRequest, paintAsked } from "./paintPicture";
 import { type ISentList, newListSender } from "./patternWire";
 import { listOfPicture } from "./pictureList";
@@ -22,15 +24,21 @@ export interface IPatternRequest {
 	picture: IPatternPicture;
 	/** It's one of a loop's many, kept as they're made. */
 	isFrame?: boolean;
-	/** How large the graphics card draws it, where it's to: it's then made ready for that as well. */
+	/**
+	 * How large the graphics card draws it, where it's to: it's then made ready for that instead,
+	 * unless there's something in it only the canvas draws.
+	 */
 	cardScale?: number;
+	/** It's one of a row this worker makes, to have those between them too. */
+	glide?: IGlide;
 }
 
 export interface IPatternReply {
 	id: number;
 	list: ISentList | null;
-	/** The same for the graphics card, if it can draw all that's in it. */
-	forCard?: IGpuFrame | null;
+	/** In place of the list, ready for the graphics card. */
+	forCard?: TSentFrame | null;
+	glided?: { back: number; frames: TSentFrame[] | null }[];
 }
 
 type TRequest =
@@ -45,6 +53,8 @@ const scope = self as unknown as {
 	postMessage: (reply: unknown, handedOver?: Transferable[]) => void;
 };
 
+const glideTo = newGlider();
+const sendFrame = newFrameSender();
 let send = newListSender();
 /** Ready once the blocks its pixel pictures are made of are here, which most documents have none of. */
 let answerExport: Promise<ReturnType<typeof newExportAnswerer>> | null = null;
@@ -72,15 +82,35 @@ scope.onmessage = ({ data }) => {
 		void paintAsked(data, (reply, handedOver) => scope.postMessage(reply, handedOver));
 		return;
 	}
-	const { id, picture, isFrame, cardScale } = data;
+	const { id, picture, isFrame, cardScale, glide } = data;
 	try {
 		const made = listOfPicture(picture);
+		if (cardScale) {
+			const encoded = glide ? null : encodeFrame(made, cardScale);
+			const { frame, glided } = glide
+				? glideTo(made, cardScale, glide)
+				: { frame: encoded && packFrame(encoded).packed, glided: [] };
+			if (frame) {
+				// The next of a row is held against this one, so a copy of it is what's handed over.
+				const { numbers, values, ramps } = frame;
+				const kept = glide
+					? { ...frame, numbers: numbers.slice(), values: values.slice(), ramps: ramps.slice() }
+					: frame;
+				const reply: IPatternReply = {
+					id,
+					list: null,
+					forCard: sendFrame(kept),
+					glided: glided.map(({ back, frames }) => ({
+						back,
+						frames: frames?.map(sendFrame) ?? null,
+					})),
+				};
+				scope.postMessage(reply, buffersOf([kept, ...glided.flatMap((one) => one.frames ?? [])]));
+				return;
+			}
+		}
 		const list = send(made, isFrame);
-		const forCard = cardScale ? encodeFrame(made, cardScale) : null;
-		scope.postMessage({ id, list, forCard } satisfies IPatternReply, [
-			list.numbers.buffer,
-			...(forCard ? [forCard.numbers.buffer, forCard.ramps.buffer] : []),
-		]);
+		scope.postMessage({ id, list } satisfies IPatternReply, [list.numbers.buffer]);
 	} catch {
 		// The page makes it itself, and hasn't had what the next one would leave out.
 		send = newListSender();

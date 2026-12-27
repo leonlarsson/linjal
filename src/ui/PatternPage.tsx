@@ -76,7 +76,7 @@ import { APP_NAME } from "#/lib/app";
 import type { TMatrix } from "#/lib/math";
 import { SHARE_KINDS } from "#/lib/shares";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
-import { drawPlaying } from "#/render/gpu/drawPlaying";
+import { drawPlaying, isForCardAlone } from "#/render/gpu/drawPlaying";
 import type { IPatternLoop } from "#/render/patternLoop";
 import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
@@ -572,6 +572,7 @@ const Preview = ({
 	const list = usePatternList(picture, loop, {
 		isIdle: canPaint && !loop && (isFinished || painter.isHeavy),
 		rests: isHeld,
+		isDrawnOver: isFinished || copies !== null,
 	});
 	// Not asked while it plays: each frame's outlines would have to be read for it.
 	const isListHeavy = useMemo(
@@ -665,7 +666,7 @@ const Preview = ({
 			return;
 		}
 		const view: TMatrix = [placing.scale, 0, 0, placing.scale, placing.x, placing.y];
-		if (loop && isPlaying) {
+		if (loop && (isPlaying || isForCardAlone(list))) {
 			drawPlaying(ctx, list, view, { stillRuns: stillRuns.current });
 			return;
 		}

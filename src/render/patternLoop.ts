@@ -71,6 +71,36 @@ export const strideFor = (perSecond: number) => {
 	return stride;
 };
 
+/**
+ * How many frames apart to make them where those between can be worked out from them
+ * (`gpu/glide.ts`): the further, the fewer to make, but the less they say of what's between. A row
+ * makes one more than it has gaps, so not all of what's made counts.
+ */
+export const glideFor = (perSecond: number) =>
+	PLAYED_FRAME_RATE / 4 <= perSecond * (ROW_GAPS / (ROW_GAPS + 1)) ? 4 : 8;
+
+/** How many gaps a worker fills in a row, each frame it makes ending one and beginning the next. */
+export const ROW_GAPS = 4;
+
+/**
+ * How many frames ahead of the playhead a row has to begin for the last of it to be there in time:
+ * a gap takes the frame at its end and one more, and the playhead passes several while one's made.
+ */
+export const lagOfRow = (frameMs: number, every: number) => {
+	const each = (frameMs / 1000) * PLAYED_FRAME_RATE;
+	return Math.ceil(Math.max(each * 3, each * (ROW_GAPS + 1) - every * (ROW_GAPS - 1))) + 1;
+};
+
+interface INextRow {
+	now: number;
+	lag: number;
+	every: number;
+	/** The frames being made or already claimed, by their places. */
+	inHand: ReadonlySet<number>;
+	/** The gaps that were tried and can't be filled, by the frame each begins at. */
+	failed: ReadonlySet<number>;
+}
+
 interface INextFrame {
 	/** The frame at the playhead, and how many it moves on while one is made; none while it's held. */
 	now: number;
@@ -103,7 +133,7 @@ export const newLoopFrames = <T>(
 	const placeOfFrame: number[] = [];
 	const framesAt = new Map<number, number[]>();
 	const placeOfPicture = new Map<string, number>();
-	const kept = new Map<number, { made: T; bytes: number }>();
+	const kept = new Map<number, { made: T; bytes: number; isForCard: boolean }>();
 	let bytes = 0;
 
 	const placeOf = (frame: number) => {
@@ -136,7 +166,14 @@ export const newLoopFrames = <T>(
 		kept.delete(last);
 	};
 
+	/** Whether the list of a frame it's held on is still to be made: the canvas draws what stands still. */
+	const isToMake = (frame: number, inHand: ReadonlySet<number>) => {
+		const place = placeOf(frame);
+		return !inHand.has(place) && (kept.get(place)?.isForCard ?? true);
+	};
+
 	return {
+		isToMake,
 		/** How many frames there are, and what they take. */
 		held: () => ({ kept: kept.size, bytes }),
 		/** The latest frame made at the playhead, or up to so many before it, and its place. */
@@ -153,13 +190,41 @@ export const newLoopFrames = <T>(
 			}
 			return null;
 		},
-		/** Keeps a frame. Past what there's room for, those the playhead gets to last go. */
-		keep: (place: number, made: T, size: number, now: number) => {
-			bytes += size - (kept.get(place)?.bytes ?? 0);
-			kept.set(place, { made, bytes: size });
+		/**
+		 * Keeps a frame. Past what there's room for, those the playhead gets to last go. One for the
+		 * card alone never takes the place of a list, which is what's drawn of one that's held.
+		 */
+		keep: (place: number, made: T, size: number, now: number, isForCard = false) => {
+			const before = kept.get(place);
+			if (isForCard && before && !before.isForCard) {
+				return;
+			}
+			bytes += size - (before?.bytes ?? 0);
+			kept.set(place, { made, bytes: size, isForCard });
 			while (bytes > mostBytes && kept.size > 1) {
 				dropLast(now);
 			}
+		},
+		placeOf,
+		/**
+		 * The next row to work frames out in: the frame it begins at, with nothing between it and the
+		 * next made or claimed yet. Null when there's none, or no room for more.
+		 */
+		nextRow: ({ now, lag, every, inHand, failed }: INextRow): number | null => {
+			// What doesn't come out even at the loop's end is made frame by frame.
+			const gaps = Math.floor(count / every);
+			const room = kept.size === 0 ? count : Math.floor((mostBytes / bytes) * kept.size);
+			const most = room >= count ? gaps : Math.floor((room - lag) / every) - ROW_GAPS * 2;
+			const first = Math.floor((now + lag) / every);
+			for (let gap = 0; gap < most; gap++) {
+				const start = ((first + gap) % gaps) * every;
+				const between = placeOf(start + every / 2);
+				if (!failed.has(start) && !kept.has(between) && !inHand.has(between)) {
+					// Two frames say nothing of how it moves: a row's no shorter than three.
+					return Math.min(start, Math.max(count - every * 2, 0));
+				}
+			}
+			return null;
 		},
 		/**
 		 * The frame to make next, by its place: the one it's held on first, then those the playhead
@@ -170,8 +235,9 @@ export const newLoopFrames = <T>(
 			const isWanted = (place: number) => !kept.has(place) && !inHand.has(place);
 			if (lag === 0 || isOne) {
 				const held = placeOf(now);
-				if (isWanted(held) || isOne) {
-					return isWanted(held) ? { place: held, canWait: false, isFirst: true } : null;
+				const isHeldToMake = isToMake(now, inHand);
+				if (isHeldToMake || isOne) {
+					return isHeldToMake ? { place: held, canWait: false, isFirst: true } : null;
 				}
 			}
 			const room = kept.size === 0 ? count : Math.floor((mostBytes / bytes) * kept.size);

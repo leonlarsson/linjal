@@ -9,7 +9,7 @@ import type { INearStep } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
 import type { TMatrix } from "#/lib/math";
 import { drawDisplayList } from "#/render/drawCanvas";
-import { drawPlaying } from "#/render/gpu/drawPlaying";
+import { drawPlaying, isForCardAlone } from "#/render/gpu/drawPlaying";
 import type { IPatternLoop } from "#/render/patternLoop";
 import { usePatternList } from "#/render/usePatternList";
 import { type IShownVariation, usePatternVariations } from "#/render/usePatternVariations";
@@ -221,7 +221,7 @@ export const PatternVariations = ({
 		}
 		ctx.clearRect(0, 0, width, height);
 		const view: TMatrix = [width / list.width, 0, 0, height / list.height, 0, 0];
-		if (loop && isPlaying) {
+		if (loop && (isPlaying || isForCardAlone(list))) {
 			drawPlaying(ctx, list, view);
 		} else {
 			drawDisplayList(ctx, list, view, { clipsToArtboard: true });
