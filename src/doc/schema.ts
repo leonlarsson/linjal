@@ -1077,6 +1077,7 @@ export const PATTERN_KIND_IDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"marbling",
 ] as const;
 
 /** The outline a pattern's marks take: dots, bubbles, confetti, a ring; the last three are Dither's alone (`patternDitherMarks.ts`). */
@@ -2920,6 +2921,108 @@ export const LightBubbleSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
+/** The ways Marbling lays its ink down and works it. */
+export const MARBLING_STYLES = [
+	"nonpareil",
+	"bouquet",
+	"combed",
+	"feathers",
+	"chevrons",
+	"curls",
+	"stones",
+	"rings",
+	"agate",
+	"flames",
+	"waves",
+	"whirl",
+	"hearts",
+	"blooms",
+] as const;
+
+/** Where the drops fall. */
+export const DROP_LAYOUTS = ["auto", "scattered", "grid", "rows", "rings", "ring"] as const;
+
+/** What a hand can do to the ink at one place. */
+export const INK_TOUCHES = ["swirl", "stroke", "drop", "bloom", "ripple"] as const;
+
+export const MOST_INK_TOUCHES = 32;
+
+/** One thing done to the ink by hand, after everything the style does. */
+export const InkTouchSchema = z.object({
+	id: ItemIdSchema,
+	kind: z.enum(INK_TOUCHES).default("swirl"),
+	/** Where, as shares of the picture: its middle, or where a stroke starts. */
+	x: z.number().min(-1).max(2).default(0.5),
+	y: z.number().min(-1).max(2).default(0.5),
+	/** How far it reaches, as a share of the picture's shorter side. */
+	size: z.number().min(0.01).max(4).default(0.3),
+	/** How far a swirl turns, in whole turns; how far a stroke is drawn or a ripple sways, by its size. */
+	strength: z.number().min(-4).max(4).default(0.6),
+	/** Which way a stroke or a ripple goes. */
+	angle: z.number().min(-360).max(360).default(0),
+	/** How many rings a drop has, or petals a flower. */
+	parts: z.number().int().min(1).max(24).default(5),
+	/** Which ink a drop begins with, by its place among the colors. */
+	colorShift: z.number().int().min(0).max(24).default(0),
+	/** How much it gives and takes while the pattern flows. */
+	unrest: z.number().min(0).max(1).default(0.25),
+});
+
+/**
+ * What only Marbling goes by. Amounts next to a style's own are 1 where it's as the style has it,
+ * so the same setting does the same to them all.
+ */
+export const MarblingSchema = z.object({
+	dropLayout: z.enum(DROP_LAYOUTS).default("auto"),
+	/** How unlike in size the drops are. */
+	dropVariation: z.number().min(0).max(1).default(0.5),
+	/** How many rings each drop has: 0 as the style has it. */
+	ringCount: z.number().int().min(0).max(40).default(0),
+	/** How many of the drops are of the first color, the water's own. */
+	bareShare: z.number().min(0).max(0.9).default(0.2),
+	/** How far combs are drawn, from tooth to tooth, and how closely the ink keeps to them. */
+	pull: z.number().min(-4).max(4).default(1),
+	combGap: z.number().min(0.15).max(6).default(1),
+	grip: z.number().min(0).max(4).default(1),
+	/** How far a comb sways as it's drawn. */
+	combSway: z.number().min(0).max(4).default(1),
+	/** A comb of its own drawn across all the others, in teeth. */
+	crossPull: z.number().min(-4).max(4).default(0),
+	/** Swirls strewn over it: how many more than the style has, how large and how far round. */
+	swirlCount: z.number().int().min(0).max(80).default(0),
+	swirlSize: z.number().min(0.1).max(6).default(1),
+	swirlTurn: z.number().min(-6).max(6).default(1),
+	/** Lines a stylus is drawn along, right through the ink. */
+	strokeCount: z.number().int().min(0).max(40).default(0),
+	strokeWidth: z.number().min(0.05).max(6).default(1),
+	/** How far the water moves the ink about, and how long its waves are. */
+	stir: z.number().min(0).max(3).default(0.25),
+	stirLength: z.number().min(0.1).max(4).default(1),
+	/** Small drops let fall last, on top of what's combed. */
+	speckCount: z.number().int().min(0).max(600).default(0),
+	speckSize: z.number().min(0.1).max(8).default(1),
+	speckSpread: z.number().min(0.02).max(2).default(1),
+	/** How dense the ink is: thin, what lies under it shows through. */
+	inkOpacity: z.number().min(0.05).max(1).default(1),
+	/** How many of the inks are drawn as lines alone. */
+	hollowShare: z.number().min(0).max(1).default(0),
+	/** Folds of light and shade over the sheet. */
+	foldStrength: z.number().min(0).max(1).default(0),
+	foldCount: z.number().int().min(1).max(60).default(12),
+	/** Folds the sheet over, so what's on one half is on the other too. */
+	mirror: z.enum(["none", "sides", "ends", "four"]).default("none"),
+	/** How roughly it's cut, as from paper with a knife. */
+	cut: z.number().min(0).max(1).default(0),
+	/** How far strips of it have slid aside, and how many there are. */
+	sliced: z.number().min(0).max(1).default(0),
+	sliceCount: z.number().int().min(2).max(60).default(12),
+	/** How far each ink has slipped from where it was printed. */
+	slip: z.number().min(0).max(1).default(0),
+	/** The paper's own grain. */
+	grainStrength: z.number().min(0).max(1).default(0),
+	touches: z.array(InkTouchSchema).max(MOST_INK_TOUCHES).default([]),
+});
+
 /** What only Light in bubbles goes by. */
 export const LightBubblesSchema = z.object({
 	/** Whether the seed places the bubbles, by the pattern's style; else they're `bubbles`. */
@@ -4175,7 +4278,9 @@ export const PatternSchema = z.object({
 	lightBubbles: LightBubblesSchema.prefault({}),
 	ascii: AsciiSchema.prefault({}),
 	readouts: ReadoutsSchema.prefault({}),
+	/** What only Figures goes by. */
 	figures: FiguresSchema.prefault({}),
+	marbling: MarblingSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
 	 * every moment it moves (`doc/patternRepeats.ts`). A kind that can't repeat draws as it is.
@@ -4269,3 +4374,6 @@ export const DocSchema = z.object({
 	guides: z.array(GuideSchema).default([]),
 });
 export type TDoc = z.output<typeof DocSchema>;
+
+export type TMarbling = z.output<typeof MarblingSchema>;
+export type TInkTouch = z.output<typeof InkTouchSchema>;

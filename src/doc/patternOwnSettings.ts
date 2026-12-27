@@ -92,6 +92,7 @@ import {
 	newLightRow,
 	type TLightRow,
 } from "./patternLightLook";
+import { INK_TOUCH_NAMES, newInkTouch, styleOfMarbling } from "./patternMarbling";
 import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
 import { compositionOf } from "./patternNuIndustrial";
@@ -174,12 +175,14 @@ import {
 	GuillocheShineSchema,
 	HeatGroundSchema,
 	HeatSpecksSchema,
+	INK_TOUCHES,
 	MOST_ASCII_SCENES,
 	MOST_CITY_PLACES,
 	MOST_COMPANIONS,
 	MOST_ENGRAVING_FORMS,
 	MOST_FIGURE_CARDS,
 	MOST_GUILLOCHE,
+	MOST_INK_TOUCHES,
 	MOST_LANDFORMS,
 	MOST_LIGHT_BUBBLES,
 	MOST_LIGHT_ROWS,
@@ -225,6 +228,7 @@ import {
 	ScanlinesGhostSchema,
 	ScanlinesStrokeSchema,
 	SpectrogramSweepSchema,
+	type TInkTouch,
 	type TPattern,
 	WeaveAreaSchema,
 	WeaveFinishSchema,
@@ -3810,6 +3814,78 @@ export const ASCII_SCENE_SETTINGS: TOwnSetting<TAsciiScene>[] = [
 	}),
 ];
 
+/** The settings of each touch of Marbling (`marbling.touches`). */
+export const INK_TOUCH_SETTINGS: TOwnSetting<TInkTouch>[] = [
+	{
+		type: "choice",
+		path: "kind",
+		name: "Kind",
+		hint: "What's done to the ink there.",
+		options: INK_TOUCHES.map((value) => ({ value, label: INK_TOUCH_NAMES[value] })),
+		thrown: [],
+	},
+	percent("size", "Size", "How far it reaches, next to the picture's shorter side.", {
+		min: 1,
+		max: 400,
+	}),
+	percent("strength", "Strength", "How far it turns, is drawn or sways; below 0% the other way.", {
+		min: -400,
+		max: 400,
+		whyOff: ({ kind }: TInkTouch) => (kind === "drop" ? "A drop only falls." : null),
+	}),
+	{
+		type: "number",
+		path: "angle",
+		name: "Direction",
+		hint: "Which way it's drawn.",
+		min: -360,
+		max: 360,
+		step: 1,
+		suffix: "°",
+		whyOff: ({ kind }: TInkTouch) =>
+			kind === "swirl" || kind === "drop" ? "It's round, so it has no direction." : null,
+	},
+	{
+		type: "number",
+		path: "parts",
+		name: "Rings or petals",
+		hint: "How many rings a drop has, or petals a flower.",
+		min: 1,
+		max: 24,
+		step: 1,
+		suffix: "",
+		whyOff: ({ kind }: TInkTouch) =>
+			kind === "drop" || kind === "bloom" ? null : "Only drops and flowers have them.",
+	},
+	{
+		type: "number",
+		path: "colorShift",
+		name: "First ink",
+		hint: "Which color its first ring has: 0 is the first of them.",
+		min: 0,
+		max: 24,
+		step: 1,
+		suffix: "",
+		whyOff: ({ kind }: TInkTouch) =>
+			kind === "drop" || kind === "bloom" ? null : "It brings no ink of its own.",
+	},
+	percent("unrest", "Give and take", "How much it eases and pulls again while the pattern flows.", {
+		isUnderAll: true,
+		whyOff: ({ kind }: TInkTouch) =>
+			kind === "swirl" || kind === "stroke" ? null : "Only swirls and strokes do.",
+	}),
+	percent("x", "Across", "How far across the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+	percent("y", "Down", "How far down the picture it is.", {
+		min: -100,
+		max: 200,
+		isUnderAll: true,
+	}),
+];
+
 /** The settings of each bubble of Light in bubbles (`lightBubbles.bubbles`). */
 export const LIGHT_BUBBLE_SETTINGS: TOwnSetting<TLightBubble>[] = [
 	percent("size", "Size", "How large it is across, next to the picture's shorter side.", {
@@ -5056,6 +5132,7 @@ export interface IPlacedList extends IItemList {
 		| "lightRows"
 		| "lightBubbles"
 		| "asciiScenes"
+		| "inkTouches"
 		| "figureCards"
 		| "readoutCards";
 	items: IPlacedItem[];
@@ -5672,6 +5749,38 @@ const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 				scenes.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
 			),
 		without: (id) => withThem(scenes.filter((one) => one.id !== id)),
+	};
+};
+
+/** What's done to the ink by hand, after all the style does. */
+const placedInkTouchesOf = ({ marbling }: TSettings): IPlacedList => {
+	const { touches } = marbling;
+	const withThem = (next: TInkTouch[]) => ({ marbling: { ...marbling, touches: next } });
+	return {
+		id: "inkTouches",
+		name: "Touch",
+		names: "Touches",
+		items: touches.map(({ id, x, y, kind }) => ({
+			id,
+			x,
+			y,
+			name: INK_TOUCH_NAMES[kind],
+			addedAs: kind,
+		})),
+		most: MOST_INK_TOUCHES,
+		adds: INK_TOUCHES.map((value) => ({ value, label: INK_TOUCH_NAMES[value] })),
+		withAdded: (at, what, pickedId) => {
+			const id = freeIdIn(touches, "t");
+			const like = touches.find((one) => one.id === pickedId && one.kind === what);
+			const added = like ? { ...like, id } : newInkTouch(id, what as TInkTouch["kind"]);
+			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			return { patch: withThem([...touches, placed]), id };
+		},
+		withMoved: (id, x, y) =>
+			withThem(
+				touches.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
+			),
+		without: (id) => withThem(touches.filter((one) => one.id !== id)),
 	};
 };
 
@@ -6667,6 +6776,8 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedVoicesOf(settings, insideMargin(settings, picture))];
 		case "scanlines":
 			return [placedPicturesOf(settings), placedBandsOf(settings), placedFaultsOf(settings)];
+		case "marbling":
+			return [placedInkTouchesOf(settings)];
 		case "figures":
 			return [placedFigureCardsOf(settings, picture)];
 		case "readouts":
@@ -7613,6 +7724,11 @@ const ITEM_LISTS: Record<
 		itemOf: (item) => pictureNameOf(item as TScanlinesPicture),
 		settings: SCREEN_PICTURE_SETTINGS,
 	},
+	"marbling.touches": {
+		item: "Touch",
+		itemOf: (item) => INK_TOUCH_NAMES[(item as TInkTouch).kind],
+		settings: INK_TOUCH_SETTINGS,
+	},
 	"figures.cards": {
 		item: "Card",
 		itemOf: () => "Card",
@@ -8185,6 +8301,281 @@ const FIGURES_GROUPS: IOwnGroup[] = [
 				thrown: [90, 90],
 				whyOff: ({ figures }) => (figures.copyCount === 0 ? "Raise Copies first." : null),
 			}),
+		],
+	},
+];
+
+/** Why a setting does nothing in a style of Marbling: it draws no comb, or none that sways. */
+const whyNotInMarbling =
+	(setting: "pull" | "combGap" | "grip" | "combSway") =>
+	({ variant, marbling }: TSettings) => {
+		const { label, leavesOut = [] } = styleOfMarbling(variant);
+		if (!leavesOut.includes(setting)) {
+			return null;
+		}
+		// The second comb goes by the same teeth.
+		return marbling.crossPull !== 0 && (setting === "combGap" || setting === "grip")
+			? null
+			: `${label} doesn't go by it.`;
+	};
+
+const whyNoSwirls = ({ variant, marbling }: TSettings) =>
+	styleOfMarbling(variant).leavesOut?.includes("swirl") && marbling.swirlCount === 0
+		? "Turn Swirls up first."
+		: null;
+
+const MARBLING_GROUPS: IOwnGroup[] = [
+	{
+		id: "marbling-ink",
+		title: "Ink",
+		keywords: "drops rings water float color thin transparent dense",
+		settings: [
+			{
+				type: "choice",
+				path: "marbling.dropLayout",
+				name: "Drops fall",
+				hint: "Where on the water the drops fall.",
+				options: [
+					{ value: "auto", label: "The style's way" },
+					{ value: "scattered", label: "Anywhere" },
+					{ value: "grid", label: "In a grid" },
+					{ value: "rows", label: "In rows" },
+					{ value: "rings", label: "In a few places" },
+					{ value: "ring", label: "Round one place" },
+				],
+				thrown: ["auto"],
+			},
+			{
+				type: "number",
+				path: "marbling.ringCount",
+				name: "Rings",
+				hint: "How many times ink falls in the same place; at 0 the style says.",
+				min: 0,
+				max: 40,
+				step: 1,
+				suffix: "",
+
+				thrown: [0, 0],
+			},
+			percent("marbling.dropVariation", "Unlike", "How different in size the drops are.", {
+				moods: { wild: 1 },
+				thrown: [25, 85],
+			}),
+			percent(
+				"marbling.bareShare",
+				"Bare water",
+				"How many of the drops are of color 1, the water's own.",
+				{ max: 90, thrown: [8, 43] },
+			),
+			percent(
+				"marbling.inkOpacity",
+				"Ink density",
+				"How dense the inks are: thin ones show what lies under them.",
+				{ min: 5, thrown: [100, 100] },
+			),
+			percent(
+				"marbling.hollowShare",
+				"Lines alone",
+				"How many of the inks are drawn as outlines alone.",
+				{ thrown: [0, 0] },
+			),
+		],
+	},
+	{
+		id: "marbling-comb",
+		title: "Combs",
+		keywords: "rake teeth pull drag comb nonpareil feather sharp",
+		settings: [
+			percent("marbling.pull", "Pull", "How far the ink is drawn along; below 0% the other way.", {
+				min: -400,
+				max: 400,
+				thrown: [75, 135],
+				whyOff: whyNotInMarbling("pull"),
+			}),
+			percent(
+				"marbling.combGap",
+				"Tooth gap",
+				"How far apart the teeth are, next to the style's own.",
+				{ min: 15, max: 600, thrown: [70, 160], whyOff: whyNotInMarbling("combGap") },
+			),
+			percent(
+				"marbling.grip",
+				"Sharpness",
+				"How closely the ink keeps to the teeth: low hangs in arches, high stands in spikes.",
+				{ max: 400, thrown: [100, 100], whyOff: whyNotInMarbling("grip") },
+			),
+			percent("marbling.combSway", "Sway", "How far the comb sways to the sides as it's drawn.", {
+				max: 400,
+				thrown: [100, 100],
+				whyOff: whyNotInMarbling("combSway"),
+			}),
+			percent(
+				"marbling.crossPull",
+				"Second comb",
+				"A finer comb drawn across all of it afterwards.",
+				{ min: -400, max: 400, thrown: [0, 0] },
+			),
+		],
+	},
+	{
+		id: "marbling-stir",
+		title: "Swirls and stirring",
+		keywords: "swirl curl spiral stylus stroke wave ripple water move",
+		settings: [
+			{
+				type: "number",
+				path: "marbling.swirlCount",
+				name: "Swirls",
+				hint: "How many swirls there are besides the style's own.",
+				min: 0,
+				max: 80,
+				step: 1,
+				suffix: "",
+
+				thrown: [0, 0],
+			},
+			percent("marbling.swirlSize", "Swirl size", "How far each swirl reaches.", {
+				min: 10,
+				max: 600,
+				thrown: [100, 100],
+				whyOff: whyNoSwirls,
+			}),
+			percent(
+				"marbling.swirlTurn",
+				"Swirl turns",
+				"How far round swirls go; below 0% the other way.",
+				{ min: -600, max: 600, thrown: [100, 100], whyOff: whyNoSwirls },
+			),
+			{
+				type: "number",
+				path: "marbling.strokeCount",
+				name: "Strokes",
+				hint: "How many lines a stylus is drawn along, right through the ink.",
+				min: 0,
+				max: 40,
+				step: 1,
+				suffix: "",
+
+				thrown: [0, 0],
+			},
+			percent("marbling.strokeWidth", "Stroke width", "How much ink the stylus takes along.", {
+				min: 5,
+				max: 600,
+				thrown: [100, 100],
+				whyOff: ({ marbling, variant }) =>
+					marbling.strokeCount === 0 && variant !== "hearts" ? "Turn Strokes up first." : null,
+			}),
+			percent("marbling.stir", "Stir", "How far the water carries the ink about, last of all.", {
+				max: 300,
+				moods: { wild: 1 },
+				thrown: [0, 60],
+			}),
+			percent("marbling.stirLength", "Wave length", "How long the water's waves are.", {
+				min: 10,
+				max: 400,
+				thrown: [100, 100],
+				whyOff: ({ marbling, variant }) =>
+					marbling.stir === 0 && variant !== "rings" && variant !== "agate"
+						? "Turn Stir up first."
+						: null,
+			}),
+		],
+	},
+	{
+		id: "marbling-specks",
+		title: "Late drops",
+		keywords: "specks spatter spray stones splash dots",
+		settings: [
+			{
+				type: "number",
+				path: "marbling.speckCount",
+				name: "Late drops",
+				hint: "How many small drops fall last, on top of what's combed.",
+				min: 0,
+				max: 600,
+				step: 1,
+				suffix: "",
+
+				thrown: [0, 0],
+			},
+			percent("marbling.speckSize", "Drop size", "How large those are.", {
+				min: 10,
+				max: 800,
+				thrown: [100, 100],
+				whyOff: ({ marbling }) => (marbling.speckCount === 0 ? "Turn Late drops up first." : null),
+			}),
+			percent("marbling.speckSpread", "Spread", "How far out from the middle they fall.", {
+				min: 2,
+				max: 200,
+				thrown: [100, 100],
+				whyOff: ({ marbling }) => (marbling.speckCount === 0 ? "Turn Late drops up first." : null),
+			}),
+		],
+	},
+	{
+		id: "marbling-paper",
+		title: "Paper and accidents",
+		keywords: "fold mirror kaleidoscope cut slice glitch misprint grain paper odd",
+		settings: [
+			{
+				type: "choice",
+				path: "marbling.mirror",
+				name: "Mirror",
+				hint: "Folds the sheet over, so what's on one side is on the other too.",
+				options: [
+					{ value: "none", label: "None" },
+					{ value: "sides", label: "Side to side" },
+					{ value: "ends", label: "Top to bottom" },
+					{ value: "four", label: "Both ways" },
+				],
+				thrown: ["none"],
+			},
+			percent(
+				"marbling.foldStrength",
+				"Folds",
+				"How dark the soft folds are that a sheet laid down in jerks gets.",
+				{ thrown: [0, 0] },
+			),
+			{
+				type: "number",
+				path: "marbling.foldCount",
+				name: "Fold count",
+				hint: "How many folds there are.",
+				min: 1,
+				max: 60,
+				step: 1,
+				suffix: "",
+				whyOff: ({ marbling }) => (marbling.foldStrength === 0 ? "Turn Folds up first." : null),
+				thrown: [12, 12],
+			},
+			percent(
+				"marbling.cut",
+				"Cut paper",
+				"How roughly the inks are cut, straight from place to place.",
+				{ thrown: [0, 0] },
+			),
+			percent("marbling.sliced", "Slices", "How far strips of it have slid aside.", {
+				thrown: [0, 0],
+			}),
+			{
+				type: "number",
+				path: "marbling.sliceCount",
+				name: "Slice count",
+				hint: "How many strips it's cut in.",
+				min: 2,
+				max: 60,
+				step: 1,
+				suffix: "",
+				whyOff: ({ marbling }) => (marbling.sliced === 0 ? "Turn Slices up first." : null),
+				thrown: [12, 12],
+			},
+			percent(
+				"marbling.slip",
+				"Slip",
+				"How far each ink has slipped from its place, as in a careless print.",
+				{ thrown: [0, 0] },
+			),
+			percent("marbling.grainStrength", "Grain", "How rough the paper is.", { thrown: [0, 0] }),
 		],
 	},
 ];
@@ -9370,6 +9761,7 @@ const OWN_GROUPS: Partial<Record<TPattern["kind"], IOwnGroup[]>> = {
 	ascii: ASCII_GROUPS,
 	readouts: READOUTS_GROUPS,
 	figures: FIGURES_GROUPS,
+	marbling: MARBLING_GROUPS,
 };
 
 /** The groups of settings only this kind goes by, in the order they're shown. */
@@ -9420,6 +9812,7 @@ export const OWN_KEYS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"marbling",
 ] as const;
 
 /**

@@ -1,0 +1,82 @@
+{
+	"name": "By hand",
+	"note": "Touches put in place one by one: a flower, two swirls and a stroke. Drag them about.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 170,
+		"size": 105,
+		"variant": "stones",
+		"seed": 44,
+		"colors": [
+			"#eef0ea",
+			"#16243f",
+			"#4a6fa5",
+			"#b9c7d6"
+		],
+		"marbling": {
+			"bareShare": 0.4,
+			"touches": [
+				{
+					"id": "t1",
+					"kind": "bloom",
+					"x": 0.32,
+					"y": 0.5,
+					"size": 0.75,
+					"strength": 1,
+					"parts": 7
+				},
+				{
+					"id": "t2",
+					"kind": "swirl",
+					"x": 0.7,
+					"y": 0.32,
+					"size": 0.55,
+					"strength": 1.4
+				},
+				{
+					"id": "t3",
+					"kind": "swirl",
+					"x": 0.82,
+					"y": 0.78,
+					"size": 0.4,
+					"strength": -1.2
+				},
+				{
+					"id": "t4",
+					"kind": "stroke",
+					"x": 0.55,
+					"y": 0.85,
+					"size": 0.2,
+					"strength": 0.7,
+					"angle": 8
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

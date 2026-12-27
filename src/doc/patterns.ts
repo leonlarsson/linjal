@@ -51,6 +51,12 @@ import { lightBubbles as lightBubblesDrawn } from "./patternLightBubbles";
 import { lightBubblesLook } from "./patternLightFroth";
 import { lightBarsLook } from "./patternLightLook";
 import {
+	MARBLING_NAMES,
+	marbling as marblingDrawn,
+	marblingLook,
+	whyNoMarblingAngle,
+} from "./patternMarbling";
+import {
 	archesIn,
 	confettiIn,
 	contoursIn,
@@ -192,6 +198,7 @@ import {
 	HeatSchema,
 	LightBarsSchema,
 	LightBubblesSchema,
+	MarblingSchema,
 	NuIndustrialSchema,
 	OneLineSchema,
 	OpArtSchema,
@@ -1717,6 +1724,38 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Pool side", colors: ["#0b62c9", "#eaf6ff", "#ffd23f"] },
 		],
 	},
+	{
+		id: "marbling",
+		name: "Marbling",
+		family: "layers",
+		uses: ["size", "count", "angle"],
+		addedIn: 26,
+		sizeName: "Drop size",
+		sizeHint: "How large each drop of ink is as it falls.",
+		countName: "Drops",
+		countHint: "How many drops of ink fall, each pushing the others aside.",
+		variants: MARBLING_NAMES,
+		randomSizes: [64, 114],
+		randomCounts: [110, 280],
+		countRange: [1, 600],
+		picture: { size: 20, count: 60, lineWidth: 1 },
+		simpleAmount: "size",
+		simpleOwn: ["marbling.pull", "marbling.stir"],
+		colorSets: [
+			{ name: "Bookbinder", colors: ["#f3e6cc", "#1c3a5e", "#b8352a", "#d99a35", "#2f6b5e"] },
+			{ name: "Black on paper", colors: ["#f4efe4", "#17181c"] },
+			{ name: "Ink and indigo", colors: ["#eef0ea", "#16243f", "#4a6fa5", "#b9c7d6"] },
+			{ name: "Malachite", colors: ["#052e2b", "#0c6b58", "#2fae87", "#a9e5c4", "#f1fbe9"] },
+			{ name: "Rose endpaper", colors: ["#fbeee6", "#d8476b", "#8b1e3f", "#f4b4a6", "#2b2440"] },
+			{ name: "Oil slick", colors: ["#0b0b14", "#5b2bd6", "#12b5c9", "#f0459a", "#f7d154"] },
+			{ name: "Sherbet", colors: ["#fff6e9", "#ff7a59", "#ffc145", "#5ec8c0", "#ff9ecb"] },
+			{ name: "Gilded night", colors: ["#0e1426", "#d8a94a", "#f4e3b2", "#2c4a7c", "#7a2f3b"] },
+			{ name: "River stone", colors: ["#e9e4da", "#8a8f8c", "#3f4a4d", "#c2a98a", "#1f2628"] },
+			{ name: "Red cinnabar", colors: ["#c8321f", "#f7e7d0", "#1a1414", "#eda53a"] },
+			{ name: "Cobalt glaze", colors: ["#f7f7f2", "#1746d1", "#0a1f66", "#8fb4ff"] },
+			{ name: "Acid house", colors: ["#111111", "#d8ff3e", "#ff4fd8", "#3ee6ff", "#ffffff"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1865,9 +1904,19 @@ export const whyNoLineWidth = ({ kind }: Pick<TPatternOptions, "kind">): string 
 export const whyNoAngle = (
 	options: Pick<
 		TPatternOptions,
-		"kind" | "variant" | "coloring" | "gradientShape" | "colors" | "lineColor" | "oneLine"
+		| "kind"
+		| "variant"
+		| "coloring"
+		| "gradientShape"
+		| "colors"
+		| "lineColor"
+		| "oneLine"
+		| "marbling"
 	>,
 ): string | null => {
+	if (options.kind === "marbling") {
+		return whyNoMarblingAngle(options);
+	}
 	if (options.kind === "oneLine" && options.oneLine.nib > 0) {
 		return null;
 	}
@@ -2187,6 +2236,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	ascii: AsciiSchema.parse({}),
 	readouts: ReadoutsSchema.parse({}),
 	figures: FiguresSchema.parse({}),
+	marbling: MarblingSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2419,6 +2469,7 @@ export const randomPattern = (
 		ascii: AsciiSchema.parse({}),
 		readouts: ReadoutsSchema.parse({}),
 		figures: FiguresSchema.parse({}),
+		marbling: MarblingSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2527,6 +2578,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "marbling") {
+		return marblingLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "figures") {
 		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2672,6 +2726,7 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				laneCount: from.spectrogram.laneCount,
 			}),
 		},
+		marbling: { ...next.marbling, touches: from.marbling.touches },
 		figures: {
 			...next.figures,
 			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
@@ -3844,6 +3899,7 @@ const OTHERS: Partial<
 	ascii: asciiDrawn,
 	readouts: readoutsDrawn,
 	figures: figuresDrawn,
+	marbling: marblingDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4807,6 +4863,7 @@ const underAll = (
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
+		[settings.kind === "marbling", settings.marbling.touches.length > 0, "Touches"],
 		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],

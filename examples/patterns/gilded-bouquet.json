@@ -1,0 +1,47 @@
+{
+	"name": "Gilded bouquet",
+	"note": "A fine comb, then a wide one drawn in waves.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 200,
+		"size": 100,
+		"variant": "bouquet",
+		"seed": 7,
+		"colors": [
+			"#0e1426",
+			"#d8a94a",
+			"#f4e3b2",
+			"#2c4a7c",
+			"#7a2f3b"
+		],
+		"marbling": {
+			"combGap": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

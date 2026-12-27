@@ -57,6 +57,7 @@
 	<url><loc>https://linjal.app/patterns/ascii</loc></url>
 	<url><loc>https://linjal.app/patterns/readouts</loc></url>
 	<url><loc>https://linjal.app/patterns/figures</loc></url>
+	<url><loc>https://linjal.app/patterns/marbling</loc></url>
 	<url><loc>https://linjal.app/patterns/examples</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/adagio</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/afterglow</loc></url>
@@ -69,8 +70,10 @@
 	<url><loc>https://linjal.app/patterns/examples/backbeat</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/bent-field</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/blocks</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/bookbinders-comb</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/breaking-wave</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/breathing-globe</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/by-hand</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/campfire</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/canyon</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cathedral</loc></url>
@@ -85,6 +88,7 @@
 	<url><loc>https://linjal.app/patterns/examples/curtain-call</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cut-glass</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cut-globe</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/cut-malachite</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cutaway</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/cutouts</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/deckchair</loc></url>
@@ -111,6 +115,7 @@
 	<url><loc>https://linjal.app/patterns/examples/filigree</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/fireflies</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/flipped-tiles</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/folded-in-four</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/following-hexagons</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/foothills</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/forest-shore</loc></url>
@@ -119,6 +124,7 @@
 	<url><loc>https://linjal.app/patterns/examples/furnace</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/garland</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/geode</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/gilded-bouquet</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/gilded-turbine</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/glacier</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/glassblower</loc></url>
@@ -174,8 +180,10 @@
 	<url><loc>https://linjal.app/patterns/examples/night-watch</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/noodles</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/off-the-air</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/oil-on-a-puddle</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/old-screen</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/one-breath</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/one-long-turn</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/one-sided-band</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/opal</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/open-water</loc></url>
@@ -198,11 +206,15 @@
 	<url><loc>https://linjal.app/patterns/examples/riad</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/ribbons</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/ringed-planet</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/rings-on-still-water</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/ripples</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/river-bed</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/rooftops</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/rotor</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/round-the-clock</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/rows-of-hearts</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/rush-hour</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/scissors-and-ink</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/sea-lantern</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/sequins</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/sherbet</loc></url>
@@ -211,6 +223,7 @@
 	<url><loc>https://linjal.app/patterns/examples/silk</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/six-instruments</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/skyline</loc></url>
+	<url><loc>https://linjal.app/patterns/examples/slipped-comb</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/slipstream</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/slow-basalt</loc></url>
 	<url><loc>https://linjal.app/patterns/examples/slow-shutter</loc></url>

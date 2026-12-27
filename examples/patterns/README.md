@@ -67,6 +67,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Sherbet](https://linjal.app/patterns/examples/sherbet)** (Growth, Slanted): Grown from the left at a slant, in four colors that don't belong to one another. The blends between them are half the picture.
 - **[Undergrowth](https://linjal.app/patterns/examples/undergrowth)** (Growth, Falling, 8 s): Upright beds in five greens, flat (`flatness` 1), over half of them bare of rods. The glints run down it slowly, as light does through leaves.
 - **[Vespers](https://linjal.app/patterns/examples/vespers)** (Growth, Drifting): Nine shades and cells of 10 px: with so few, the gradient falls into flat bands and the rods into strokes of a broad brush.
+- **[Bookbinder's comb](https://linjal.app/patterns/examples/bookbinders-comb)** (Marbling, Nonpareil, 14 s): Ink drawn one way and then combed across with fine teeth, as in the covers of old books.
+- **[By hand](https://linjal.app/patterns/examples/by-hand)** (Marbling, Stones, 14 s): Touches put in place one by one: a flower, two swirls and a stroke. Drag them about.
+- **[Cut malachite](https://linjal.app/patterns/examples/cut-malachite)** (Marbling, Agate, 18 s): One place, a hundred drops: the rings bend where the water carries them.
+- **[Folded in four](https://linjal.app/patterns/examples/folded-in-four)** (Marbling, Bouquet, 14 s): Mirror folds the wet sheet both ways, so every accident happens four times.
+- **[Gilded bouquet](https://linjal.app/patterns/examples/gilded-bouquet)** (Marbling, Bouquet, 14 s): A fine comb, then a wide one drawn in waves.
+- **[Oil on a puddle](https://linjal.app/patterns/examples/oil-on-a-puddle)** (Marbling, Curls, 12 s): Curls dealt over the whole sheet, turning a little and easing back.
+- **[One long turn](https://linjal.app/patterns/examples/one-long-turn)** (Marbling, Whirl, 14 s): The whole sheet turned once round its middle.
+- **[Rings on still water](https://linjal.app/patterns/examples/rings-on-still-water)** (Marbling, Rings on water, 16 s): Ink dropped over and over in the same few places. Each drop pushes the rings before it outward.
+- **[River bed](https://linjal.app/patterns/examples/river-bed)** (Marbling, Stones, 16 s): Drops alone, left as they fell, with a little grain in the paper.
+- **[Rows of hearts](https://linjal.app/patterns/examples/rows-of-hearts)** (Marbling, Hearts, 10 s): A drop in a drop, and one stroke of a stylus through each.
+- **[Scissors and ink](https://linjal.app/patterns/examples/scissors-and-ink)** (Marbling, Flames, 12 s): Cut paper takes the curves away, as if each ink were cut out by hand.
+- **[Slipped comb](https://linjal.app/patterns/examples/slipped-comb)** (Marbling, Feathers, 10 s): Slices slides strips of the finished sheet aside, and they slide back.
 
 ## Scattered
 

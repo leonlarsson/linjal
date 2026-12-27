@@ -1,0 +1,47 @@
+{
+	"name": "Bookbinder's comb",
+	"note": "Ink drawn one way and then combed across with fine teeth, as in the covers of old books.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 230,
+		"size": 96,
+		"variant": "nonpareil",
+		"seed": 21,
+		"colors": [
+			"#f3e6cc",
+			"#1c3a5e",
+			"#b8352a",
+			"#d99a35",
+			"#2f6b5e"
+		],
+		"marbling": {
+			"bareShare": 0.15
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

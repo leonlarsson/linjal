@@ -1,0 +1,44 @@
+{
+	"name": "Rings on still water",
+	"note": "Ink dropped over and over in the same few places. Each drop pushes the rings before it outward.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 210,
+		"size": 52,
+		"variant": "rings",
+		"seed": 20,
+		"colors": [
+			"#f4efe4",
+			"#17181c"
+		],
+		"marbling": {
+			"stir": 0.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

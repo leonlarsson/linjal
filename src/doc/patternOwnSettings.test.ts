@@ -68,6 +68,7 @@ const KINDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"marbling",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -123,6 +124,12 @@ const NEVER_MOVING = [
 	"split.figureCount",
 	"lightBars.rowCount",
 	"lightBars.cutCount",
+	"marbling.ringCount",
+	"marbling.swirlCount",
+	"marbling.strokeCount",
+	"marbling.speckCount",
+	"marbling.foldCount",
+	"marbling.sliceCount",
 	"figures.lobeCount",
 	"figures.sliceCount",
 	"figures.copyCount",
@@ -192,6 +199,7 @@ describe("the settings only one kind goes by", () => {
 						"spectrogram.dealsVoices",
 						"figures.dealsCards",
 						"figures.cards",
+						"marbling.touches",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

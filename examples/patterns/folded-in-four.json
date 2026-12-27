@@ -1,0 +1,47 @@
+{
+	"name": "Folded in four",
+	"note": "Mirror folds the wet sheet both ways, so every accident happens four times.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 190,
+		"size": 110,
+		"variant": "bouquet",
+		"seed": 16,
+		"colors": [
+			"#c8321f",
+			"#f7e7d0",
+			"#1a1414",
+			"#eda53a"
+		],
+		"marbling": {
+			"mirror": "four",
+			"combGap": 1.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

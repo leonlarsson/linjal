@@ -1,0 +1,68 @@
+{
+	"name": "Rows of hearts",
+	"note": "A drop in a drop, and one stroke of a stylus through each.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 96,
+		"size": 112,
+		"variant": "hearts",
+		"seed": 12,
+		"colors": [
+			"#fbeee6",
+			"#d8476b",
+			"#8b1e3f",
+			"#f4b4a6",
+			"#2b2440"
+		],
+		"marbling": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "marbling.pull",
+				"keys": [
+					{
+						"id": "marbling.pull-0",
+						"time": 0,
+						"value": 1,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.pull-1",
+						"time": 5.0,
+						"value": 1.35,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.pull-2",
+						"time": 10,
+						"value": 1,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

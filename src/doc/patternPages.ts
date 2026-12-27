@@ -737,6 +737,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	marbling: {
+		slug: "marbling",
+		word: "Marbling",
+		paragraphs: [
+			"Ink dropped on water, then drawn through with combs, a stylus and swirls, as endpapers in old books are made.",
+		],
+		examples: [
+			{ id: "gilded-bouquet" },
+			{ id: "bookbinders-comb" },
+			{ id: "rings-on-still-water" },
+			{ id: "oil-on-a-puddle" },
+			{ id: "by-hand" },
+			{ id: "one-long-turn" },
+		],
+		throws: thrownAsOf(26, [52, 61, 44, 71]),
+		related: ["contours", "scales", "blobs", "opArt"],
+	},
 	figures: {
 		slug: "figures",
 		word: "Figure",

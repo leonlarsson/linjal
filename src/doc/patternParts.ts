@@ -854,3 +854,26 @@ export const markOutline = (
 			return null;
 	}
 };
+
+/**
+ * What a kind draws, worked out as if its box began at 0, 0 and moved to where it does: so what's
+ * thrown by where a place is comes out the same wherever the pattern lies.
+ */
+export const madeFromCorner = (
+	options: TPatternOptions,
+	make: (options: TPatternOptions) => IPatternMade,
+): IPatternMade => {
+	const { minX, minY, maxX, maxY } = options.box;
+	const made = make({
+		...options,
+		box: { minX: 0, minY: 0, maxX: maxX - minX, maxY: maxY - minY },
+	});
+	return {
+		...made,
+		shapes: made.shapes.map((shape) => ({
+			...shape,
+			origin: [shape.origin[0] + minX, shape.origin[1] + minY] as TVec,
+			points: shape.points.map((point) => ({ ...point, x: point.x + minX, y: point.y + minY })),
+		})),
+	};
+};

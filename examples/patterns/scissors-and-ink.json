@@ -1,0 +1,46 @@
+{
+	"name": "Scissors and ink",
+	"note": "Cut paper takes the curves away, as if each ink were cut out by hand.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 170,
+		"size": 120,
+		"variant": "flames",
+		"seed": 31,
+		"colors": [
+			"#f7f7f2",
+			"#1746d1",
+			"#0a1f66",
+			"#8fb4ff"
+		],
+		"marbling": {
+			"cut": 0.75
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

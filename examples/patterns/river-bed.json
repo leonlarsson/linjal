@@ -1,0 +1,49 @@
+{
+	"name": "River bed",
+	"note": "Drops alone, left as they fell, with a little grain in the paper.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 200,
+		"size": 112,
+		"variant": "stones",
+		"seed": 60,
+		"colors": [
+			"#e9e4da",
+			"#8a8f8c",
+			"#3f4a4d",
+			"#c2a98a",
+			"#1f2628"
+		],
+		"marbling": {
+			"grainStrength": 0.35,
+			"dropVariation": 0.8,
+			"bareShare": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

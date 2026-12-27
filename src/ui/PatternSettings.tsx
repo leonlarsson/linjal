@@ -55,6 +55,7 @@ import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import type { TLightBubble } from "#/doc/patternLightFroth";
 import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
+import { INK_TOUCH_NAMES } from "#/doc/patternMarbling";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -103,6 +104,7 @@ import {
 	HOTSPOT_SETTINGS,
 	hatchListOf,
 	type IItemList,
+	INK_TOUCH_SETTINGS,
 	type IOwnGroup,
 	type IPlacedList,
 	LIGHT_BUBBLE_SETTINGS,
@@ -253,6 +255,7 @@ import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
 import { FigureCardSample } from "./FigureCardSample";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
+import { InkTouchSample } from "./InkTouchSample";
 import { KeyToggle } from "./KeyButton";
 import {
 	Button,
@@ -367,6 +370,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				marbling: DEFAULT_PATTERN.marbling,
 				figures: {
 					...DEFAULT_PATTERN.figures,
 					captions: 0,
@@ -2653,6 +2657,24 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What's done to a Marbling's ink by hand, and the settings of the one picked. */
+const InkTouches = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { marbling, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={marbling.touches}
+			path="marbling.touches"
+			itemSettings={INK_TOUCH_SETTINGS}
+			hint="Does one more thing to the ink."
+			nameOf={({ kind }) => INK_TOUCH_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <InkTouchSample kind={kind} colors={colors} />}
+			onItemsChange={(touches) => rest.onChange({ marbling: { ...marbling, touches } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -2978,6 +3000,7 @@ const PLACED_LISTS = {
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
+	inkTouches: InkTouches,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4551,6 +4574,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedInkTouches = listOf("inkTouches");
+	const inkTouchesGroup = placedInkTouches && (
+		<Group
+			title={placedInkTouches.names}
+			foldId={isAll ? "ink-touches-list" : "ink-touches-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedInkTouches.items.length} in the picture`}
+			keywords="swirl stroke drop flower ripple place add move stylus"
+		>
+			{placedListIn("inkTouches", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -4901,6 +4937,8 @@ export const PatternSettings = ({
 						{!isAll && readoutCardsGroup}
 
 						{!isAll && figureCardsGroup}
+
+						{!isAll && inkTouchesGroup}
 
 						{!isAll && lightBubblesGroup}
 
@@ -5262,6 +5300,8 @@ export const PatternSettings = ({
 					{isAll && readoutCardsGroup}
 
 					{isAll && figureCardsGroup}
+
+					{isAll && inkTouchesGroup}
 
 					{isAll && lightBubblesGroup}
 

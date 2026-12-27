@@ -1,0 +1,47 @@
+{
+	"name": "One long turn",
+	"note": "The whole sheet turned once round its middle.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 170,
+		"size": 110,
+		"variant": "whirl",
+		"seed": 9,
+		"colors": [
+			"#fff6e9",
+			"#ff7a59",
+			"#ffc145",
+			"#5ec8c0",
+			"#ff9ecb"
+		],
+		"marbling": {
+			"swirlTurn": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

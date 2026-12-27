@@ -437,6 +437,17 @@ What works: one row, large, on a ground nearly black, with colors that lie next 
 
 What works: one card, two strong colors and nothing else; the accent on a few parts at most. For a wallpaper with no words, `size` about 2, `word: "none"` and `captions: 0`. `sliced` suits `orb` and `rings`, `copyCount` suits line figures and `nested`.
 
+**Marbling** (`kind: "marbling"`) is ink dropped on water and drawn through with combs, a stylus and swirls. The first color is the water, the others the inks. `variant` is what's done: `nonpareil`, `bouquet`, `combed`, `feathers`, `chevrons`, `curls`, `stones` (drops alone), `rings`, `agate` (rings round one place), `flames`, `waves`, `whirl`, `hearts` or `blooms`; `size` is a drop's radius in px (80 to 120 at 1920 wide, 40 to 60 for `rings` and `agate`), `count` the drops (120 to 250) and `angle` turns the combs. Its own settings are in `marbling`:
+- The ink: `bareShare` (drops of the water's own color), `dropVariation`, `ringCount`, `dropLayout`, `inkOpacity`, `hollowShare`.
+- The combs: `pull`, `combGap`, `grip`, `combSway`, `crossPull` (a second comb across).
+- Beside the style's own: `swirlCount`, `swirlSize`, `swirlTurn`, `strokeCount`, `strokeWidth`, `stir`, `stirLength`, `speckCount`, `speckSize`, `speckSpread`.
+- To disturb it: `mirror` (`sides`, `ends`, `four`), `cut` (straight edges, as if cut from paper), `sliced` and `sliceCount`, `slip`, `foldStrength` and `foldCount`, `grainStrength`.
+- By hand: `touches`, each an `id`, a `kind` (`swirl`, `stroke`, `drop`, `bloom`, `ripple`), `x`, `y`, `size` (a share of the shorter side), `strength`, `angle` and, for drops and flowers, `parts` and `colorShift`.
+
+`flowShift` moves it: combs pass on, swirls ease and pull, the water carries the ink about.
+
+What works: three to five inks with one clearly dark and one clearly pale; two colors for `rings` and `agate`. The calm ones are `rings`, `hearts` and `blooms` with few drops; `stones` with two or three touches makes a picture of your own. One thing from the last two groups at a time.
+
 **Readouts** (`kind: "readouts"`) are cards from instruments: fine lines on quiet paper, one accent, small type with readings that are true of what's drawn. The first color is the paper, the second the ink, the rest the accents, one to a card. `variant` lays them out: `sheet` (a grid), `single`, `strip` or `board` (large beside small); `count` is how many. Its own settings are in `readouts`:
 - `instrument`: `mixed`, or one for all: `field`, `trace`, `sweep`, `merge`, `lattice`, `punch`, `strata`, `aperture`, `orbits`, `spectrum`, `globe`, `figure`, `drum`, `phases`, `sky`, `seedhead`, `lens`, `pendulum`, `dial`, `wake`, `coil`, `cube`, `gauges` or `relief`. `detail`, `zoom` (past 1 the frame cuts it off), `accentShare`, `lineWeight`, `glowStrength`.
 - The card: `frame` (`corners`, `line`, `both`, `ruler`, `crosses`, `none`), `gap`, `padding`, `captions` (0 none, 0.5 names, 1 readings too), `textSize`, `numberSize` (a large number), `gridStrength` (graph paper), `mixedGrounds` (how many cards are turned over).

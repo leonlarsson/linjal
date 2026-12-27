@@ -1,0 +1,70 @@
+{
+	"name": "Slipped comb",
+	"note": "Slices slides strips of the finished sheet aside, and they slide back.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 190,
+		"size": 110,
+		"variant": "feathers",
+		"seed": 24,
+		"colors": [
+			"#111111",
+			"#d8ff3e",
+			"#ff4fd8",
+			"#3ee6ff",
+			"#ffffff"
+		],
+		"marbling": {
+			"sliceCount": 9
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "marbling.sliced",
+				"keys": [
+					{
+						"id": "marbling.sliced-0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.sliced-1",
+						"time": 5.0,
+						"value": 0.4,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "marbling.sliced-2",
+						"time": 10,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

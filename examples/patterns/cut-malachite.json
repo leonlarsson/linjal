@@ -1,0 +1,48 @@
+{
+	"name": "Cut malachite",
+	"note": "One place, a hundred drops: the rings bend where the water carries them.",
+	"v": 26,
+	"pattern": {
+		"kind": "marbling",
+		"lineWidth": 1.5,
+		"count": 96,
+		"size": 54,
+		"variant": "agate",
+		"seed": 5,
+		"colors": [
+			"#052e2b",
+			"#0c6b58",
+			"#2fae87",
+			"#a9e5c4",
+			"#f1fbe9"
+		],
+		"marbling": {
+			"stir": 0.7,
+			"stirLength": 0.7
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -9,8 +9,10 @@ aria
 backbeat
 bent-field
 blocks
+bookbinders-comb
 breaking-wave
 breathing-globe
+by-hand
 campfire
 canyon
 cathedral
@@ -25,6 +27,7 @@ crossing
 curtain-call
 cut-glass
 cut-globe
+cut-malachite
 cutaway
 cutouts
 deckchair
@@ -51,6 +54,7 @@ fiesta
 filigree
 fireflies
 flipped-tiles
+folded-in-four
 following-hexagons
 foothills
 forest-shore
@@ -59,6 +63,7 @@ fracture
 furnace
 garland
 geode
+gilded-bouquet
 gilded-turbine
 glacier
 glassblower
@@ -114,8 +119,10 @@ night-shift
 night-watch
 noodles
 off-the-air
+oil-on-a-puddle
 old-screen
 one-breath
+one-long-turn
 one-sided-band
 opal
 open-water
@@ -138,11 +145,15 @@ receding
 riad
 ribbons
 ringed-planet
+rings-on-still-water
 ripples
+river-bed
 rooftops
 rotor
 round-the-clock
+rows-of-hearts
 rush-hour
+scissors-and-ink
 sea-lantern
 sequins
 sherbet
@@ -151,6 +162,7 @@ shortwave
 silk
 six-instruments
 skyline
+slipped-comb
 slipstream
 slow-basalt
 slow-shutter
