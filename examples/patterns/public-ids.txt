@@ -7,6 +7,7 @@ archipelago
 aria
 backbeat
 blocks
+breaking-wave
 canyon
 cathedral
 centrifuge
@@ -16,6 +17,7 @@ cloister
 conveyor
 courier
 crossing
+curtain-call
 cut-glass
 cutaway
 cutouts
@@ -29,6 +31,7 @@ drapes
 duet
 dune
 dust
+eclipse-season
 ember
 embers
 fathoms
@@ -43,6 +46,7 @@ furnace
 garland
 geode
 glacier
+glasshouse
 glyphs
 goldwork
 gossamer
@@ -50,6 +54,7 @@ groundswell
 gumballs
 heartbeat
 heartstrings
+heliotrope
 highlands
 honeycomb
 inkwell
@@ -66,6 +71,7 @@ lido
 lockstep
 lodge
 long-distance
+long-exposure
 lookout
 loom
 lost-signal
@@ -79,13 +85,16 @@ moorings
 mountain-lake
 nectar
 needle
+night-bloom
 night-crossing
 night-garden
+night-kite
 night-shift
 noodles
 off-the-air
 opal
 open-water
+paper-fan
 parasol
 parquet
 passerby
@@ -118,6 +127,7 @@ spiral
 stemware
 stillwater
 streamers
+sugar-ring
 sun-and-moon
 sundown
 survey
@@ -132,9 +142,11 @@ tide
 timepiece
 transit
 trellis
+two-moons
 undergrowth
 unwind
 valley
+venetian
 vespers
 volt
 vortex
@@ -142,4 +154,5 @@ whirl
 whirlpool
 wildfire
 wildflowers
+wrung-light
 wrung-out

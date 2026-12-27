@@ -1,0 +1,53 @@
+{
+	"name": "Heliotrope",
+	"note": "Seeds of light laid out as a sunflower lays its own.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "spiral",
+		"count": 46,
+		"colors": [
+			"#07060d",
+			"#3a12a8",
+			"#c2169a",
+			"#ff4a26",
+			"#ffb23e",
+			"#1f9c96"
+		],
+		"lightBars": {
+			"shape": "drop",
+			"width": 0.85,
+			"length": 0.8,
+			"slide": 1.4,
+			"spread": 1.15,
+			"edgeStrength": 0.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

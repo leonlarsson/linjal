@@ -103,6 +103,19 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Off the air](https://linjal.app/patterns/examples/off-the-air)** (Scanlines, Torn, 12 s): Six colors that would be plain by themselves, with a ring and a clock cut out of them in the dark. The rows that slide are what makes it a screen.
 - **[Sweetheart](https://linjal.app/patterns/examples/sweetheart)** (Scanlines, Close up): A white heart over a dim swell of violet: one bright thing, one faint one, and nothing else.
 - **[Whirlpool](https://linjal.app/patterns/examples/whirlpool)** (Scanlines, Slot, 16 s): Violet arms are red and blue strokes with no green between them, so the red middle is the same screen with one color fewer. The cells step half a row, which keeps the curves smooth.
+- **[Breaking wave](https://linjal.app/patterns/examples/breaking-wave)** (Light bars, Side by side, 14 s): Wave shortens every bar in turn, and the crest travels along the row.
+- **[Curtain call](https://linjal.app/patterns/examples/curtain-call)** (Light bars, Fan, 16 s): Two fans, one from the floor and one hung from above. Each of them starts its colors at another place.
+- **[Eclipse season](https://linjal.app/patterns/examples/eclipse-season)** (Light bars, Nested, 16 s): Circles inside circles, a warm light low in the middle.
+- **[Glasshouse](https://linjal.app/patterns/examples/glasshouse)** (Light bars, Side by side, 14 s): Tall bars side by side, one spectrum sliding through all of them. The plain thing, and the one to start from.
+- **[Heliotrope](https://linjal.app/patterns/examples/heliotrope)** (Light bars, Spiral, 18 s): Seeds of light laid out as a sunflower lays its own.
+- **[Long exposure](https://linjal.app/patterns/examples/long-exposure)** (Light bars, Wave, 12 s): A wave of bars in one cold blue, as a passing train leaves behind on film.
+- **[Night bloom](https://linjal.app/patterns/examples/night-bloom)** (Light bars, Bloom, 14 s): Petals all the way round, wide enough that five lie over each other.
+- **[Night kite](https://linjal.app/patterns/examples/night-kite)** (Light bars, Nested, 14 s): Diamonds one inside another, with a band of dark that crosses them as the colors turn.
+- **[Paper fan](https://linjal.app/patterns/examples/paper-fan)** (Light bars, Fan): The same light on a pale ground is ink: where bars overlap they get darker, not brighter.
+- **[Sugar ring](https://linjal.app/patterns/examples/sugar-ring)** (Light bars, Bloom): Circles round a middle in three soft inks.
+- **[Two moons](https://linjal.app/patterns/examples/two-moons)** (Light bars, Bloom, 14 s): Hoops round two middles, each running its colors the other way.
+- **[Venetian](https://linjal.app/patterns/examples/venetian)** (Light bars, Side by side, 16 s): Cuts slice every bar like a blind, and step along from one to the next.
+- **[Wrung light](https://linjal.app/patterns/examples/wrung-light)** (Light bars, Side by side, 18 s): Twist turns each bar a little further than the last, so a flat row folds over itself.
 
 ## Lines
 

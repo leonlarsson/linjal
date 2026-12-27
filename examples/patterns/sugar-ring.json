@@ -1,0 +1,27 @@
+{
+	"name": "Sugar ring",
+	"note": "Circles round a middle in three soft inks.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "bloom",
+		"count": 30,
+		"colors": [
+			"#fbf6ee",
+			"#ff8a5c",
+			"#ff5fa2",
+			"#5b8cff"
+		],
+		"lightBars": {
+			"shape": "circle",
+			"length": 1.2,
+			"width": 1.2,
+			"edgeStrength": 0.45
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

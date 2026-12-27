@@ -1,0 +1,76 @@
+{
+	"name": "Curtain call",
+	"note": "Two fans, one from the floor and one hung from above. Each of them starts its colors at another place.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "fan",
+		"count": 30,
+		"colors": [
+			"#07060d",
+			"#3a12a8",
+			"#c2169a",
+			"#ff4a26",
+			"#ffb23e",
+			"#1f9c96"
+		],
+		"lightBars": {
+			"dealsRows": false,
+			"edgeStrength": 0.55,
+			"rows": [
+				{
+					"id": "r1",
+					"layout": "fan",
+					"shape": "bar",
+					"x": 0.5,
+					"y": 1.04,
+					"length": 0.86,
+					"width": 0.17,
+					"spread": 0.95,
+					"inset": 0.16
+				},
+				{
+					"id": "r2",
+					"layout": "fan",
+					"shape": "petal",
+					"x": 0.5,
+					"y": -0.05,
+					"length": 0.46,
+					"width": 0.15,
+					"spread": 0.95,
+					"inset": 0.1,
+					"angle": 180,
+					"colorShift": 0.4,
+					"pace": -1
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

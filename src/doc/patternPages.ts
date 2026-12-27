@@ -742,6 +742,30 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	lightBars: {
+		slug: "light-bars",
+		word: "Light bars",
+		paragraphs: [
+			"One shape many times over, each a step further on and all of them light, so their colors add up where they overlap and a glow slides through.",
+		],
+		examples: [
+			{ id: "glasshouse" },
+			{ id: "night-kite" },
+			{ id: "curtain-call" },
+			{ id: "night-bloom" },
+			{ id: "eclipse-season" },
+			{ id: "long-exposure" },
+			{ id: "venetian" },
+			{ id: "wrung-light" },
+			{ id: "paper-fan" },
+			{ id: "sugar-ring" },
+			{ id: "two-moons" },
+			{ id: "heliotrope" },
+			{ id: "breaking-wave" },
+		],
+		throws: thrownAsOf(21, [4, 8, 21, 60]),
+		related: ["wash", "splitColor", "bubbles", "arches"],
+	},
 };
 
 /** The kinds, in the order their pages are listed in. */

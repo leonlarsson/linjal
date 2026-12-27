@@ -1,0 +1,51 @@
+{
+	"name": "Night bloom",
+	"note": "Petals all the way round, wide enough that five lie over each other.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "bloom",
+		"count": 26,
+		"colors": [
+			"#050b14",
+			"#123f9c",
+			"#18b7c9",
+			"#7df5b4",
+			"#8a5cff"
+		],
+		"lightBars": {
+			"shape": "petal",
+			"width": 1.5,
+			"length": 1.12,
+			"slide": 0.5,
+			"edgeStrength": 0.8
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

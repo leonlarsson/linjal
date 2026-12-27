@@ -1,0 +1,50 @@
+{
+	"name": "Eclipse season",
+	"note": "Circles inside circles, a warm light low in the middle.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "nested",
+		"count": 26,
+		"colors": [
+			"#120a12",
+			"#7a1f5c",
+			"#ff3f5e",
+			"#ff9d3c",
+			"#ffe08a"
+		],
+		"lightBars": {
+			"shape": "circle",
+			"slide": 0.8,
+			"brightness": 1.1,
+			"edgeStrength": 0.55
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
