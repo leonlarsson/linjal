@@ -9,12 +9,14 @@ backbeat
 blocks
 canyon
 cathedral
+centrifuge
 charcoal
 circuit
 cloister
 conveyor
 courier
 crossing
+cut-glass
 cutaway
 cutouts
 deckchair
@@ -47,6 +49,7 @@ gossamer
 groundswell
 gumballs
 heartbeat
+heartstrings
 highlands
 honeycomb
 inkwell
@@ -56,6 +59,8 @@ kiln
 labyrinth
 lagoon
 lamplight
+lantern-net
+last-round
 last-train
 lido
 lockstep
@@ -63,6 +68,7 @@ lodge
 long-distance
 lookout
 loom
+lost-signal
 lotus
 meltwater
 mending
@@ -82,6 +88,7 @@ opal
 open-water
 parasol
 parquet
+passerby
 pebbles
 planets
 plaster
@@ -89,6 +96,7 @@ plunge
 portal
 prism
 quayside
+receding
 riad
 ribbons
 ripples
@@ -102,9 +110,12 @@ shoreline
 shortwave
 silk
 skyline
+slipstream
+smoke-signal
 sorbet
 soundcheck
 spiral
+stemware
 stillwater
 streamers
 sun-and-moon
@@ -116,6 +127,7 @@ taffy
 tangram
 terrazzo
 thistle
+three-minds
 tide
 timepiece
 transit
@@ -130,3 +142,4 @@ whirl
 whirlpool
 wildfire
 wildflowers
+wrung-out

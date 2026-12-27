@@ -1,0 +1,26 @@
+{
+	"name": "Last round",
+	"note": "Five of one glass, each drawn finer than the last (`finerBy`), from a few open turns to all but solid light. A row fits a wide, low place where one tall figure would be cut.",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"variant": "scribble",
+		"size": 11,
+		"lineWidth": 3.4,
+		"seed": 2,
+		"colors": [
+			"#050507",
+			"#ff2a2a",
+			"#1fff4e",
+			"#2a48ff"
+		],
+		"split": {
+			"subject": "goblet",
+			"figureCount": 5,
+			"finerBy": 0.6,
+			"distance": 0.024
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}

@@ -1,0 +1,49 @@
+{
+	"name": "Centrifuge",
+	"note": "A knot wound with one line in red, green and blue, coming apart on the right as it turns. A piece goes by where it is on the page, so the line breaks there and is whole again on the other side.",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"size": 16,
+		"lineWidth": 3.5,
+		"seed": 3,
+		"colors": [
+			"#050507",
+			"#ff2a2a",
+			"#1fff4e",
+			"#2a48ff"
+		],
+		"split": {
+			"subject": "knot",
+			"looseShare": 0.4,
+			"looseAngle": -12,
+			"looseReach": 0.9,
+			"looseGather": 0.25,
+			"distance": 0.024
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

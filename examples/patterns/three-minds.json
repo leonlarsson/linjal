@@ -1,0 +1,46 @@
+{
+	"name": "Three minds",
+	"note": "A knot whose colors don't part to the side but in depth: each is turned further than the last (`turnLag`), and none is shifted (`distance` 0).",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"size": 16,
+		"lineWidth": 3.5,
+		"seed": 2,
+		"colors": [
+			"#050507",
+			"#ff2a2a",
+			"#1fff4e",
+			"#2a48ff"
+		],
+		"split": {
+			"subject": "knot",
+			"turnLag": 7,
+			"distance": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -34,6 +34,7 @@ import {
 	SCREEN_PICTURE_SETTINGS,
 	SCREEN_STROKE_SETTINGS,
 	SPECIES_SETTINGS,
+	SPLIT_FIGURE_SETTINGS,
 	type TOwnSetting,
 	VOICE_SETTINGS,
 	WARP_SETTINGS,
@@ -65,6 +66,7 @@ import {
 	ScanlinesSchema,
 	SPECTROGRAM_SOUNDS,
 	SpectrogramSchema,
+	SplitSchema,
 	type TEase,
 	WeaveSchema,
 } from "#/doc/schema";
@@ -1872,11 +1874,11 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.ghosts x 0.4": "0523adcf19bfd0c6",
 	"scanlines.ghosts y 0.4": "91cc9afe17ed944f",
 	"scanlines.ghosts lag 0.7": "b626a1428379041f",
-	"grid seed 1": "2f259985f067acf9",
-	"grid seed 7": "10ee13cf1b642157",
-	"grid seed 99": "68bc85f3d5b32a83",
+	"grid seed 1": "27f5050f54fe67d8",
+	"grid seed 7": "437d347acf68de18",
+	"grid seed 99": "c39defbdfd86f117",
 	"random seed 3": "48d40c917b9048c3",
-	"random seed 1234": "8a6a5ab5190edef3",
+	"random seed 1234": "0e9fd2fa2efaa8f1",
 	"random seed 777": "60e4f835a093a39a",
 	"random seed 31337": "d33d0dae72f769a1",
 	"spectrogram seed 1": "dce79c0de05d5354",
@@ -2027,10 +2029,127 @@ const FINGERPRINTS: Record<string, string> = {
 	"growth.gradientHold 0.7": "66bc4a96dff9049d",
 	"growth.gradientTilt 30": "a3f0ce88407cae7f",
 	"growth.shadeCount 45": "e5009239678b60be",
+	"splitColor seed 1": "9a614a6f52931435",
+	"splitColor seed 4242": "86ad177fa00adf5d",
+	"splitColor scribble gradient": "9a614a6f52931435",
+	"splitColor hatching gradient": "cb4e3b92cf378f6f",
+	"splitColor zigzag gradient": "bc6c3ee6d8b43a27",
+	"splitColor loops gradient": "e98bd50cf9fad404",
+	"splitColor mesh gradient": "faed1a9289f99d2a",
+	"splitColor marks mixed": "9a614a6f52931435",
+	"splitColor gradient linear": "9a614a6f52931435",
+	"splitColor gradient radial": "9a614a6f52931435",
+	"splitColor gradient conic": "9a614a6f52931435",
+	"splitColor gradient spiral": "9a614a6f52931435",
+	"splitColor lines solid": "d71b665943842221",
+	"splitColor lines dashed": "fd0be3adb8d0bc7f",
+	"splitColor lines dotted": "21584db3670d326e",
+	"splitColor shares gradient": "9a614a6f52931435",
+	"splitColor ends low": "9a614a6f52931435",
+	"splitColor ends high": "fc679ae41421b8f6",
+	"split.subject any": "d4c83417df5085ce",
+	"split.subject ring": "f2baf1c7ba6f6a6d",
+	"split.subject knot": "d4c83417df5085ce",
+	"split.subject ball": "41c159149da98b90",
+	"split.subject shell": "04caf30233f15ec1",
+	"split.subject spring": "bda19dbaa2a1de4a",
+	"split.subject vase": "11aae9611a7a0e51",
+	"split.subject goblet": "d0bcc407cac71227",
+	"split.subject pawn": "8933ab0c7c9083ba",
+	"split.subject cloth": "3b070f2b4c3ea3e0",
+	"split.subject cube": "3e2196d86264f019",
+	"split.subject gem": "1aea7d8e9b6a015d",
+	"split.subject crystal": "3f8cd4a032e538d2",
+	"split.subject column": "d3a4ba635e2249ce",
+	"split.subject pyramid": "86ca4d8c75c618b3",
+	"split.subject disc": "bdffc20320d34118",
+	"split.subject donut": "4afaf56a76e5c1cd",
+	"split.subject crescent": "678427eb4d3e9fb9",
+	"split.subject heart": "95a352375998e5b8",
+	"split.subject star": "691806cb47c3ad57",
+	"split.subject flower": "9cf663c9fecbaf46",
+	"split.subject drop": "6f4356296ce9304d",
+	"split.subject arch": "c2d9cedafd5031a3",
+	"split.subject person": "65f85a995153085c",
+	"split.subject letter": "d80fdb734780a871",
+	"split.figureCount 7": "f0fa1a6c846c1a46",
+	"split.finerBy 0.7": "16e43a4a61125d4d",
+	"split.smallerBy 0.42": "b99bc77af7998976",
+	"split.showsFarSide true": "95a352375998e5b8",
+	"split.distance 0.21": "eb2667c53ccac835",
+	"split.angle 72": "e72013cadf4ff50e",
+	"split.fan 0.7": "9994812252aaab80",
+	"split.twist 18": "63b6c4de956e07be",
+	"split.mixing auto": "95a352375998e5b8",
+	"split.mixing light": "95a352375998e5b8",
+	"split.mixing ink": "c3aad0e221803d23",
+	"split.lineAngle 36": "767e44e70d8aee10",
+	"split.lineBend 0.4": "3d6b4814a60855ca",
+	"split.angularity 0.7": "2aa3e4c589aaed85",
+	"split.cornerCount 9": "1537093b27f1e639",
+	"split.crowding 0.4": "8604f00f2d3f5964",
+	"split.raggedness 0.7": "0b4ebb7a8ca41579",
+	"split.wring 0.8": "36fbf113b03f8d72",
+	"split.rippleDepth 0.7": "0235369118647699",
+	"split.rippleCount 8.5": "57141697f8006283",
+	"split.slipDistance 0.7": "e7890f7d5e3e8198",
+	"split.slipCount 29": "b903427ff8b95b68",
+	"split.turnLag 24": "84a17954e36a9454",
+	"split.looseShare 0.7": "ecda39a2cae61632",
+	"split.looseAngle 72": "c51d1a7d6020c63e",
+	"split.looseReach 1.4": "dad8b1e7904335f6",
+	"split.looseGather 0.4": "b42405c3f0823bb4",
+	"split.pieceLength 5.7": "714ebb2d60fcbf8d",
+	"split.pieceSpin 0.7": "64c425545501b92d",
+	"split.pieceLoss 0.7": "257be9338caeaba5",
+	"split.figures letter A": "e67378c0b4774057",
+	"split.figures letter B": "1dc617cb19fdc218",
+	"split.figures letter C": "256a381a260f5b41",
+	"split.figures letter D": "54657cdb6fec13e8",
+	"split.figures letter E": "f15b31f2bed81ddc",
+	"split.figures letter F": "bc3d12894e8a17f7",
+	"split.figures letter G": "de09d550a9073906",
+	"split.figures letter H": "de9274b7ae4fcfff",
+	"split.figures letter I": "0e85d8e4c9de1f85",
+	"split.figures letter J": "4f7fbd6c9353885e",
+	"split.figures letter K": "b49c1b0b3e058c0a",
+	"split.figures letter L": "f7995a56954da681",
+	"split.figures letter M": "30e525f64e96332b",
+	"split.figures letter N": "b72ea31e464d3542",
+	"split.figures letter O": "78683e58ee771140",
+	"split.figures letter P": "75db0916f976ca66",
+	"split.figures letter Q": "58e04a14cdd59676",
+	"split.figures letter R": "452467153902a993",
+	"split.figures letter S": "99b9aba7ed18f36f",
+	"split.figures letter T": "fa0086ed33ed8b44",
+	"split.figures letter U": "8642e748a0f29481",
+	"split.figures letter V": "71d42d857bbc1830",
+	"split.figures letter W": "a7f6cab3cd98bbef",
+	"split.figures letter X": "0d1c0bea53f8587b",
+	"split.figures letter Y": "d426f383a067866f",
+	"split.figures letter Z": "1a7aec9f1a0abe7d",
+	"split.figures letter 0": "185ef1672bf35418",
+	"split.figures letter 1": "41ec9ad869f71924",
+	"split.figures letter 2": "4785490082d1ac66",
+	"split.figures letter 3": "9e36655d5d4d5be6",
+	"split.figures letter 4": "dddaa011aa2b0fd4",
+	"split.figures letter 5": "7b60aa9602aff611",
+	"split.figures letter 6": "03197bd1aadf7565",
+	"split.figures letter 7": "ff75d8abbb8fc9e4",
+	"split.figures letter 8": "499dd8be9a738e2a",
+	"split.figures letter 9": "b9e7ae093db0d841",
+	"split.figures size 2.81": "96321101f5a7e596",
+	"split.figures turn 72": "95f2ac4ebcd40c63",
+	"split.figures tilt 36": "223ac87fd8377da2",
+	"split.figures angle 72": "2e0434b52732503b",
+	"split.figures lineScale 8.5": "9886c32bb851e28f",
+	"split.figures pace 3": "95f2ac4ebcd40c63",
+	"split.figures x 0.7": "9a2437fde46442d6",
+	"split.figures y 0.7": "f273c90bcb5841ae",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 19;
+const FINGERPRINTS_VERSION = 20;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -2302,6 +2421,22 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 	...(kind === "growth" && {
 		size: 6,
 		growth: { ...DEFAULT_PATTERN.growth, rodAmount: 0.9, fineBeds: 0.6 },
+	}),
+	// Separate strokes of two flat figures, half come apart: there each setting shows.
+	...(kind === "splitColor" && {
+		variant: "hatching",
+		lineWidth: 3,
+		split: {
+			...DEFAULT_PATTERN.split,
+			subject: "heart" as const,
+			figureCount: 2,
+			finerBy: 0.3,
+			lineBend: 0.75,
+			angularity: 0.5,
+			rippleDepth: 0.3,
+			slipDistance: 0.2,
+			looseShare: 0.5,
+		},
 	}),
 	...(kind === "sashiko" && {
 		size: 90,
@@ -2736,6 +2871,21 @@ const SCREEN_ITEMS = [
 			withScreen({ ghosts: [{ id: "g1", x: 0.1, strength: 0.5, ...patch }] }),
 	})),
 ];
+
+/** The settings of a Split color's figure, turned partway so that its pace shows. */
+const SPLIT_ITEMS = SPLIT_FIGURE_SETTINGS.map((setting) => ({
+	setting,
+	item: "split.figures",
+	id: "f1",
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("splitColor"),
+		flowShift: 0.1,
+		split: SplitSchema.parse({
+			dealsFigures: false,
+			figures: [{ id: "f1", figure: setting.path === "letter" ? "letter" : "cube", ...patch }],
+		}),
+	}),
+}));
 
 const ENGRAVED_ITEMS = (
 	[
@@ -3359,14 +3509,20 @@ const PICTURES: [string, IPatternPicture][] = [
 	...(["forms", "lights", "hatches", "folds"] as const).map((list) =>
 		one(`engraving without ${list}`, engraved("shells", { [list]: [] })),
 	),
-	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS, ...SOUND_ITEMS, ...SCREEN_ITEMS].flatMap(
-		({ setting, item, showing }) =>
-			(setting.type === "choice"
-				? setting.options.map((option) => option.value)
-				: setting.type === "number"
-					? [ownFarOf(setting)]
-					: []
-			).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
+	...[
+		...LINE_ITEMS,
+		...LAND_ITEMS,
+		...ENGRAVED_ITEMS,
+		...SOUND_ITEMS,
+		...SCREEN_ITEMS,
+		...SPLIT_ITEMS,
+	].flatMap(({ setting, item, showing }) =>
+		(setting.type === "choice"
+			? setting.options.map((option) => option.value)
+			: setting.type === "number"
+				? [ownFarOf(setting)]
+				: []
+		).map((value) => one(`${item} ${setting.path} ${value}`, showing({ [setting.path]: value }))),
 	),
 	...PART_SETTINGS.flatMap(({ list, setting }) =>
 		(setting.type === "choice"
@@ -3675,6 +3831,13 @@ const VERSION_18_GRIDS: [number, string][] = [
 	[1, "86439c92950bfe68"],
 	[7, "f15741ce7078ece4"],
 	[99, "d4b78a8e10fc6939"],
+];
+
+/** Grids of version 19 links, as they drew then: before Split color. */
+const VERSION_19_GRIDS: [number, string][] = [
+	[1, "2f259985f067acf9"],
+	[7, "10ee13cf1b642157"],
+	[99, "68bc85f3d5b32a83"],
 ];
 
 /**
@@ -5741,6 +5904,105 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting growth.gradientTilt at 0.15": "0d5d6cfed2497707",
 	"setting growth.gradientTilt at 0.4": "6c926082cc4cda06",
 	"setting growth.gradientTilt at 0.85": "0d5d6cfed2497707",
+	"kind splitColor at 0.15": "f6437ae4dde65b65",
+	"kind splitColor at 0.4": "541fde1f19db709d",
+	"kind splitColor at 0.85": "f6437ae4dde65b65",
+	"setting split.finerBy at 0.15": "90b2174ac054a0e9",
+	"setting split.finerBy at 0.4": "ab96ee83340c4236",
+	"setting split.finerBy at 0.85": "90b2174ac054a0e9",
+	"setting split.smallerBy at 0.15": "52f90590bbb6acb2",
+	"setting split.smallerBy at 0.4": "0883c0a53a4188ae",
+	"setting split.smallerBy at 0.85": "52f90590bbb6acb2",
+	"setting split.distance at 0.15": "f0abc4479aa350fa",
+	"setting split.distance at 0.4": "c61f01e7345e5ba9",
+	"setting split.distance at 0.85": "f0abc4479aa350fa",
+	"setting split.angle at 0.15": "6226fbfdcb7e2d62",
+	"setting split.angle at 0.4": "c65a0f0b9d89338d",
+	"setting split.angle at 0.85": "6226fbfdcb7e2d62",
+	"setting split.fan at 0.15": "3d0b6a95de374a01",
+	"setting split.fan at 0.4": "36269ec1f5d64526",
+	"setting split.fan at 0.85": "3d0b6a95de374a01",
+	"setting split.twist at 0.15": "ece2c389cdb1ea65",
+	"setting split.twist at 0.4": "2b510a90c49a41bc",
+	"setting split.twist at 0.85": "ece2c389cdb1ea65",
+	"setting split.lineAngle at 0.15": "b0dde56049be243f",
+	"setting split.lineAngle at 0.4": "e139043df81c6e33",
+	"setting split.lineAngle at 0.85": "b0dde56049be243f",
+	"setting split.lineBend at 0.15": "c2527a80399a7448",
+	"setting split.lineBend at 0.4": "385b591efe07200f",
+	"setting split.lineBend at 0.85": "c2527a80399a7448",
+	"setting split.angularity at 0.15": "c10188300fce07b3",
+	"setting split.angularity at 0.4": "6c67d6fdc85e0b68",
+	"setting split.angularity at 0.85": "c10188300fce07b3",
+	"setting split.cornerCount at 0.15": "95a352375998e5b8",
+	"setting split.cornerCount at 0.4": "1537093b27f1e639",
+	"setting split.cornerCount at 0.85": "95a352375998e5b8",
+	"setting split.crowding at 0.15": "b7744773169fdbda",
+	"setting split.crowding at 0.4": "698322175b6dfa58",
+	"setting split.crowding at 0.85": "b7744773169fdbda",
+	"setting split.raggedness at 0.15": "8f3054d590f3acb4",
+	"setting split.raggedness at 0.4": "641b6199f631a6d1",
+	"setting split.raggedness at 0.85": "8f3054d590f3acb4",
+	"setting split.wring at 0.15": "ffab13277e53ce7b",
+	"setting split.wring at 0.4": "25fd8b9dc87b800a",
+	"setting split.wring at 0.85": "ffab13277e53ce7b",
+	"setting split.rippleDepth at 0.15": "9c44589cd506a909",
+	"setting split.rippleDepth at 0.4": "865f5849ad3c0cd7",
+	"setting split.rippleDepth at 0.85": "9c44589cd506a909",
+	"setting split.rippleCount at 0.15": "1dded03707da6927",
+	"setting split.rippleCount at 0.4": "7e3457f585dbb880",
+	"setting split.rippleCount at 0.85": "1dded03707da6927",
+	"setting split.slipDistance at 0.15": "c254e13b18941bc0",
+	"setting split.slipDistance at 0.4": "4f699dccdc353475",
+	"setting split.slipDistance at 0.85": "c254e13b18941bc0",
+	"setting split.slipCount at 0.15": "e2ac3e42ad5bf620",
+	"setting split.slipCount at 0.4": "6eb159ec4ea76927",
+	"setting split.slipCount at 0.85": "e2ac3e42ad5bf620",
+	"setting split.turnLag at 0.15": "ca7fdbbba355cedd",
+	"setting split.turnLag at 0.4": "ad851730a9b2f251",
+	"setting split.turnLag at 0.85": "ca7fdbbba355cedd",
+	"setting split.looseShare at 0.15": "b43d098fb3d5c996",
+	"setting split.looseShare at 0.4": "705555ab3fbb335a",
+	"setting split.looseShare at 0.85": "b43d098fb3d5c996",
+	"setting split.looseAngle at 0.15": "680defa1b8802c35",
+	"setting split.looseAngle at 0.4": "fb6376932ee97b76",
+	"setting split.looseAngle at 0.85": "680defa1b8802c35",
+	"setting split.looseReach at 0.15": "58edb95e7d0db917",
+	"setting split.looseReach at 0.4": "0d919cc1daaac146",
+	"setting split.looseReach at 0.85": "58edb95e7d0db917",
+	"setting split.looseGather at 0.15": "ba7722a82aa55dde",
+	"setting split.looseGather at 0.4": "5488d1d7a29195e1",
+	"setting split.looseGather at 0.85": "ba7722a82aa55dde",
+	"setting split.pieceLength at 0.15": "9e8767a182b56924",
+	"setting split.pieceLength at 0.4": "72652637e0bbad53",
+	"setting split.pieceLength at 0.85": "9e8767a182b56924",
+	"setting split.pieceSpin at 0.15": "06bc3f2650e0fc1c",
+	"setting split.pieceSpin at 0.4": "c6fff79c4149aa0d",
+	"setting split.pieceSpin at 0.85": "06bc3f2650e0fc1c",
+	"setting split.pieceLoss at 0.15": "319c0fcd1430b7e4",
+	"setting split.pieceLoss at 0.4": "e283d45cd220d000",
+	"setting split.pieceLoss at 0.85": "319c0fcd1430b7e4",
+	"setting split.figures size at 0.15": "7f20c7bd884102a0",
+	"setting split.figures size at 0.4": "b712197c38b19f29",
+	"setting split.figures size at 0.85": "7f20c7bd884102a0",
+	"setting split.figures turn at 0.15": "d5cec8ea38cbf8f7",
+	"setting split.figures turn at 0.4": "2e07af1469e778dc",
+	"setting split.figures turn at 0.85": "d5cec8ea38cbf8f7",
+	"setting split.figures tilt at 0.15": "b2163a7bcbaec355",
+	"setting split.figures tilt at 0.4": "d5026d428a837226",
+	"setting split.figures tilt at 0.85": "b2163a7bcbaec355",
+	"setting split.figures angle at 0.15": "54d085f67ec9fe8e",
+	"setting split.figures angle at 0.4": "f0694ebcb871732e",
+	"setting split.figures angle at 0.85": "54d085f67ec9fe8e",
+	"setting split.figures lineScale at 0.15": "032aae499ebf8cd5",
+	"setting split.figures lineScale at 0.4": "7747de5aa8abd2e7",
+	"setting split.figures lineScale at 0.85": "032aae499ebf8cd5",
+	"setting split.figures x at 0.15": "2e4442c057a031fc",
+	"setting split.figures x at 0.4": "b87caff87f4530a8",
+	"setting split.figures x at 0.85": "2e4442c057a031fc",
+	"setting split.figures y at 0.15": "51f97f5f9a4fc284",
+	"setting split.figures y at 0.4": "26489b1fa2df66a9",
+	"setting split.figures y at 0.85": "51f97f5f9a4fc284",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -6066,24 +6328,30 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		`flowShift engraving ${variant}`,
 		{ pattern: engraved(variant), motion: outAndBack({ flowShift: [0, 0.7] }) },
 	]),
-	...[...LINE_ITEMS, ...LAND_ITEMS, ...ENGRAVED_ITEMS, ...SOUND_ITEMS, ...SCREEN_ITEMS].flatMap(
-		({ setting, item, id, showing }): (typeof MOVING)[number][] =>
-			setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
-				? [
-						[
-							`setting ${item} ${setting.path}`,
-							{
-								pattern: showing({}),
-								motion: outAndBack({
-									[`${item}.${id}.${setting.path}`]: [
-										Math.max(setting.min, 0) / (setting.by ?? 1),
-										ownFarOf(setting),
-									],
-								}),
-							},
-						],
-					]
-				: [],
+	...[
+		...LINE_ITEMS,
+		...LAND_ITEMS,
+		...ENGRAVED_ITEMS,
+		...SOUND_ITEMS,
+		...SCREEN_ITEMS,
+		...SPLIT_ITEMS,
+	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
+		setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
+			? [
+					[
+						`setting ${item} ${setting.path}`,
+						{
+							pattern: showing({}),
+							motion: outAndBack({
+								[`${item}.${id}.${setting.path}`]: [
+									Math.max(setting.min, 0) / (setting.by ?? 1),
+									ownFarOf(setting),
+								],
+							}),
+						},
+					],
+				]
+			: [],
 	),
 	...ORB_SETTINGS.flatMap((setting): (typeof MOVING)[number][] =>
 		setting.type === "number"
@@ -6503,6 +6771,7 @@ describe("what links draw", () => {
 				[16, VERSION_16_GRIDS],
 				[17, VERSION_17_GRIDS],
 				[18, VERSION_18_GRIDS],
+				[19, VERSION_19_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

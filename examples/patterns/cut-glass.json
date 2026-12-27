@@ -1,0 +1,47 @@
+{
+	"name": "Cut glass",
+	"note": "A ball wound in straight pieces (`angularity` 1), six corners to a turn (`cornerCount`), so its line reads as a cut stone. It turns slowly in three lights.",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"size": 14,
+		"lineWidth": 4,
+		"seed": 2,
+		"colors": [
+			"#050507",
+			"#ff2a2a",
+			"#1fff4e",
+			"#2a48ff"
+		],
+		"split": {
+			"subject": "ball",
+			"angularity": 1,
+			"cornerCount": 6,
+			"distance": 0.03
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

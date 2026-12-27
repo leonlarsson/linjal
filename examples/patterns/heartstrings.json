@@ -1,0 +1,25 @@
+{
+	"name": "Heartstrings",
+	"note": "One heart in two inks, its lines bent and crowded towards the top, so it's round without a shade in it.",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"size": 17,
+		"lineWidth": 5,
+		"seed": 9,
+		"colors": [
+			"#f3ede0",
+			"#ff5a47",
+			"#1f6fd6"
+		],
+		"split": {
+			"subject": "heart",
+			"lineAngle": -24,
+			"lineBend": 0.75,
+			"crowding": -0.45,
+			"distance": 0.04
+		}
+	},
+	"width": 1920,
+	"height": 1080
+}
