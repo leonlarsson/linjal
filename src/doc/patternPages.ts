@@ -760,6 +760,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "first-rain" },
 			{ id: "slow-shutter" },
 		],
+		preview: { id: "glassblower", focus: [0.5, 0.5], ink: "#ffb765" },
 		throws: thrownAsOf(22, [4, 8, 21, 60]),
 		related: ["bubbles", "lightBars", "splitColor", "wash"],
 	},
