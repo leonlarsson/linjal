@@ -41,7 +41,7 @@ import {
 } from "#/doc/patternCityThings";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
-import { FIGURE_NAMES, figureCardsIn, type TFigureCard } from "#/doc/patternFigures";
+import { FIGURE_NAMES, figureCardsToEdit, withFigureCards } from "#/doc/patternFigures";
 import type { TGlassLight } from "#/doc/patternGlassLayout";
 import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patternGlassShapes";
 import {
@@ -171,7 +171,7 @@ import { thingsIn } from "#/doc/patternPixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patternPixelIcons";
 import { pixelThingNameOf, type TPixelThing } from "#/doc/patternPixelThings";
 import { inksOf } from "#/doc/patternPlantInks";
-import { READOUT_NAMES, readoutCardsIn, type TReadoutCard } from "#/doc/patternReadouts";
+import { READOUT_NAMES, readoutCardsToEdit, type TReadoutCard } from "#/doc/patternReadouts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patternRepeats";
 import type { TScanlinesPicture } from "#/doc/patternScanlinePictures";
 import {
@@ -2657,12 +2657,7 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
-	const cards = figureCardsIn({
-		...settings,
-		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
-	});
-	const withCards = (dealsCards: boolean, next: TFigureCard[]) =>
-		rest.onChange({ figures: { ...figures, dealsCards, cards: next } });
+	const cards = figureCardsToEdit(settings, picture);
 	return (
 		<>
 			<PlacedRows
@@ -2675,13 +2670,15 @@ const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) =>
 				nameOf={({ figure }) => FIGURE_NAMES.find(({ value }) => value === figure)?.label ?? "Card"}
 				textOf={({ width, height }) => `${Math.round(width * 100)} × ${Math.round(height * 100)}%`}
 				sampleOf={(card) => <FigureCardSample card={card} colors={colors} />}
-				onItemsChange={(next) => withCards(false, next)}
+				onItemsChange={(next) =>
+					rest.onChange({ figures: withFigureCards(settings, next, picture) })
+				}
 			/>
 
 			{!figures.dealsCards && (
 				<BackToAuto
 					hint="Drops these and lets the style and the seed lay cards out again."
-					onClick={() => withCards(true, [])}
+					onClick={() => rest.onChange({ figures: { ...figures, dealsCards: true, cards: [] } })}
 				/>
 			)}
 		</>
@@ -2691,10 +2688,7 @@ const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) =>
 /** The cards of Readouts, and the settings of the one picked. */
 const ReadoutCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { readouts, colors } = settings;
-	const cards = readoutCardsIn({
-		...settings,
-		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
-	});
+	const cards = readoutCardsToEdit(settings, picture);
 	const withCards = (dealsCards: boolean, next: TReadoutCard[]) =>
 		rest.onChange({ readouts: { ...readouts, dealsCards, cards: next } });
 	return (
