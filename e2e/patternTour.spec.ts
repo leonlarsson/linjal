@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { openMore } from "./editor";
@@ -75,6 +76,41 @@ test("a newcomer who passes over the print on the way is still offered the tour"
 	await page.getByRole("button", { name: "Go to the pattern editor" }).click();
 	await expect(page.getByRole("dialog", { name: "Welcome" })).toBeVisible();
 	expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
+});
+
+test("a pattern that played in the generator is still once the pattern editor greets", async ({
+	page,
+}) => {
+	// Been in the generator once, so the greeting waits for them; then a link to one that moves.
+	await page.goto("/patterns/generator");
+	await expect(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible({
+		timeout: 30_000,
+	});
+	const link = readFileSync("examples/patterns/breaking-wave.json").toString("base64url");
+	await page.goto("/patterns");
+	await page.goto(`/patterns/generator#${link}`);
+	await page.getByRole("button", { name: "Play", exact: true }).click({ timeout: 30_000 });
+	await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+	await page.getByRole("button", { name: "Settings", exact: true }).click();
+	await page.getByRole("button", { name: "Go to the pattern editor" }).click();
+	const theirs = page.getByRole("dialog", { name: "Welcome" }).getByAltText("Your pattern");
+	await expect(theirs).toBeVisible({ timeout: 30_000 });
+	await expect(page.locator("button", { hasText: /^Play$/ })).toHaveCount(1);
+	// The one picture, never taken away for another.
+	const changes = await theirs.evaluate(async (picture) => {
+		let count = 0;
+		const watcher = new MutationObserver((records) => {
+			count += records.length;
+		});
+		watcher.observe(picture.parentElement as Element, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+		});
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		return count;
+	});
+	expect(changes).toBe(0);
 });
 
 test("a refresh goes on with the tour where it was", async ({ page }) => {
