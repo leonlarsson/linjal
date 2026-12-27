@@ -127,7 +127,9 @@ A pattern that plays on the patterns pages is drawn by the graphics card itself 
 - Areas are drawn into the stencil and then covered, so no outline is cut into triangles. Characters come from a sheet each is drawn on once (`markSheet.ts`). Fine lines are worked out per pixel, up to three px wide. A glow is blurred on a small picture.
 - Stills, paused frames and exports are always the canvas's own. So is a frame with something the card isn't taught (`encodeFrame()` gives null), and all of it where there's no card, or one that's too slow to help.
 - The two must look alike. Of the 138 moving examples 137 are drawn by the card, and compared with the canvas pixel by pixel the mean difference is 1 to 4 of 255 for most, along edges. The finest engraving differs the most.
-- Encoding is 0.5 ms for the rain and up to some 60 ms for the finest weaves, on the page.
+- The workers that make a loop's frames encode them too (`cardScale`, `forCard`), 0.5 to 20 ms each. Encoded on the page, it cost more than the canvas did for everything but characters: 85 ms a frame of Loom on a fast graphics card, where the canvas took 26.
+- The page then reads no outlines while it plays (`lazilyOpened()`); it does for a paused frame, or one the canvas draws.
+- `/patterns/speed` plays heavy examples both ways and says what each step takes on that computer. Making the frames is what most of them wait for.
 - A new look in the display list is taught to `encode.ts` too, or it plays on the canvas.
 
 ### A document that plays

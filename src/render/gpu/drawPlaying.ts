@@ -10,7 +10,7 @@ import {
 } from "../drawCanvas";
 import { playLog } from "../playLog";
 
-import { encodeFrame } from "./encode";
+import { encodeFrame, type IGpuFrame } from "./encode";
 import { type IPlayer, newPlayer } from "./play";
 
 /**
@@ -43,6 +43,30 @@ const playerNow = (): IPlayer | null => {
 	return card.player;
 };
 
+/** What a worker made ready for the card, by the list it's the same as, and for how large. */
+const readyFor = new WeakMap<IDisplayList, IReadyFrame>();
+
+export interface IReadyFrame {
+	frame: IGpuFrame;
+	scale: number;
+}
+
+export const keepReady = (list: IDisplayList, ready: IReadyFrame) => readyFor.set(list, ready);
+
+/** How large what plays was drawn last. */
+let scaleNow = 1;
+
+/** How large to make frames ready for the card, or null where there's none to draw them. */
+export const cardScaleNow = (): number | null =>
+	playerNow()?.isLost() === false && card.slow < MOST_SLOW ? scaleNow : null;
+
+/** Made for another size, curves are too coarse or finer than they need be past this. */
+const isMadeFor = (scale: number, wanted: number) => wanted < scale * 1.5 && wanted > scale / 3;
+
+/** Past this long on the page, in ms, one that wasn't made ready is quicker drawn by the canvas. */
+const MOST_ENCODING = 5;
+let lastEncoding = 0;
+
 /** The card's own canvas with it drawn there, or why it isn't. */
 const drawnByCard = (list: IDisplayList, view: TMatrix, width: number, height: number) => {
 	if (playLog.wanted === "canvas") {
@@ -58,8 +82,20 @@ const drawnByCard = (list: IDisplayList, view: TMatrix, width: number, height: n
 	if (card.slow >= MOST_SLOW) {
 		return "the card was too slow";
 	}
+	const scale = Math.hypot(view[0], view[1]);
+	scaleNow = scale;
+	const ready = readyFor.get(list);
 	const startedAt = performance.now();
-	const frame = encodeFrame(list, Math.hypot(view[0], view[1]));
+	let frame = ready && isMadeFor(ready.scale, scale) ? ready.frame : null;
+	if (!frame) {
+		if (lastEncoding > MOST_ENCODING) {
+			// Asked again now and then: another pattern may be quick.
+			lastEncoding *= 0.95;
+			return "not made ready for the card yet";
+		}
+		frame = encodeFrame(list, scale);
+		lastEncoding = performance.now() - startedAt;
+	}
 	const encoding = performance.now() - startedAt;
 	if (!frame || !player.draw(frame, view, width, height)) {
 		return "something only the canvas draws";

@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { IDisplayList } from "#/doc/displayList";
 import type { IPatternPicture } from "#/editor/patternLink";
 
+import { cardScaleNow, type IReadyFrame, keepReady } from "./gpu/drawPlaying";
+import type { IGpuFrame } from "./gpu/encode";
 import {
 	frameNowOf,
 	type IPatternLoop,
@@ -10,14 +12,26 @@ import {
 	PLAYED_FRAME_RATE,
 	strideFor,
 } from "./patternLoop";
-import { type IKeptList, newListReceiver, openedList, type TOutlinePool } from "./patternWire";
+import {
+	type IKeptList,
+	lazilyOpened,
+	newListReceiver,
+	openedList,
+	type TOutlinePool,
+} from "./patternWire";
 import type { IPatternReply, IPatternRequest } from "./patternWorker";
 import { listOfPicture } from "./pictureList";
 import { playLog } from "./playLog";
 import { isSmallDevice } from "./smallDevice";
 import { startPatternWorker } from "./startPatternWorker";
 
-type TFrames = ReturnType<typeof newLoopFrames<IKeptList>>;
+/** A frame as it's kept: to draw by the canvas, and made ready for the graphics card. */
+interface IKeptFrame {
+	list: IKeptList;
+	forCard: IReadyFrame | null;
+}
+
+type TFrames = ReturnType<typeof newLoopFrames<IKeptFrame>>;
 
 /** What each list was made from, for whoever has to know what's shown while the next is made. */
 const madeFrom = new WeakMap<IDisplayList, IPatternPicture>();
@@ -29,6 +43,17 @@ const listFrom = (picture: IPatternPicture, made?: IKeptList | null) => {
 	return list;
 };
 
+const listOfFrame = ({ list, forCard }: IKeptFrame) => {
+	const opened = lazilyOpened(list);
+	if (forCard) {
+		keepReady(opened, forCard);
+	}
+	return opened;
+};
+
+const bytesOfReady = ({ numbers, ramps, steps }: IGpuFrame) =>
+	numbers.byteLength + ramps.byteLength + steps.length * 300;
+
 const workerOf = (): Worker | null => {
 	try {
 		return startPatternWorker();
@@ -39,12 +64,13 @@ const workerOf = (): Worker | null => {
 
 /**
  * How many workers make a moving pattern's frames: frames don't wait on each other, so a few
- * make a loop that many times sooner. One makes everything else.
+ * make a loop that many times sooner. One makes everything else. Some of the computer is left for
+ * showing them.
  */
-const FRAME_WORKERS = Math.max(
-	1,
-	Math.min(4, (typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency) - 1),
-);
+const FRAME_WORKERS = (() => {
+	const cores = typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency;
+	return cores > 4 ? Math.min(cores - 2, isSmallDevice() ? 4 : 8) : Math.max(cores - 1, 1);
+})();
 
 /** How far back from the playhead a frame already made may stand in for the one not made yet. */
 const STAND_IN_FRAMES = 24;
@@ -59,7 +85,7 @@ const LOOP_REST_MS = 400;
 const HELD_WORKERS = 2;
 
 /** How much memory a loop's frames take at most: a phone, or a small computer, has less to give. */
-const mostBytesKept = () => (isSmallDevice() ? 64 : 256) * 1024 * 1024;
+const mostBytesKept = () => (isSmallDevice() ? 96 : 512) * 1024 * 1024;
 
 /**
  * What to draw for one pattern's picture (null for a grid, which draws its tiles itself). The
@@ -112,7 +138,9 @@ export const usePatternList = (
 	const nextId = useRef(1);
 	/** The loop that plays and what's made of its frames, by their places, and which are being made. */
 	const playing = useRef<{ loop: IPatternLoop; frames: TFrames; since: number } | null>(null);
-	const making = useRef(new Map<number, { place: number; frames: TFrames; isFirst: boolean }>());
+	const making = useRef(
+		new Map<number, { place: number; frames: TFrames; isFirst: boolean; scale: number }>(),
+	);
 	const isResting = useRef(rests);
 	isResting.current = rests;
 	/** Starts the workers that make a loop's frames, once there's a worker at all. */
@@ -136,7 +164,7 @@ export const usePatternList = (
 		if (nearest && nearest.place !== shownPlace.current) {
 			shownPlace.current = nearest.place;
 			shown.current = nextId.current++;
-			setList(openedList(nearest.made));
+			setList(listOfFrame(nearest.made));
 		}
 	};
 
@@ -196,12 +224,14 @@ export const usePatternList = (
 			}
 			const { place, isFirst } = next;
 			const id = nextId.current++;
-			making.current.set(id, { place, frames, isFirst });
+			const cardScale = cardScaleNow() ?? undefined;
+			making.current.set(id, { place, frames, isFirst, scale: cardScale ?? 1 });
 			busy.current.set(made, { id, since });
 			made.postMessage({
 				id,
 				picture: from.pictureAt(place),
 				isFrame: true,
+				cardScale,
 			} satisfies IPatternRequest);
 		}
 	};
@@ -216,8 +246,8 @@ export const usePatternList = (
 		const pool: TOutlinePool = new Map();
 		const listen = (made: Worker) => {
 			const received = newListReceiver(pool);
-			made.onmessage = ({ data: { id, list } }: MessageEvent<IPatternReply>) =>
-				answer(made, id, list && received(list));
+			made.onmessage = ({ data: { id, list, forCard } }: MessageEvent<IPatternReply>) =>
+				answer(made, id, list && received(list), forCard ?? null);
 		};
 		listen(first);
 		addWorkers.current = () => {
@@ -230,22 +260,28 @@ export const usePatternList = (
 				workers.current.push(more);
 			}
 		};
-		const answer = (made: Worker, id: number, list: IKeptList | null) => {
+		const answer = (made: Worker, id: number, list: IKeptList | null, ready: IGpuFrame | null) => {
 			const took = performance.now() - (busy.current.get(made)?.since ?? performance.now());
 			busy.current.delete(made);
 			const frame = making.current.get(id);
 			if (frame) {
 				making.current.delete(id);
 				frameTime.current += (took - frameTime.current) * 0.2;
-				if (list && playing.current?.frames === frame.frames) {
-					frame.frames.keep(frame.place, list, list.bytes, frameNowOf(playing.current.loop));
+				const kept = list && { list, forCard: ready && { frame: ready, scale: frame.scale } };
+				if (kept && playing.current?.frames === frame.frames) {
+					frame.frames.keep(
+						frame.place,
+						kept,
+						list.bytes + (ready ? bytesOfReady(ready) : 0),
+						frameNowOf(playing.current.loop),
+					);
 					showNearest();
-				} else if (list && playing.current && shownPlace.current === -1) {
+				} else if (kept && playing.current && shownPlace.current === -1) {
 					// Of a loop since left (a setting changed while it was made): nearer to what's wanted
 					// than what's shown, while the loop in hand has nothing yet.
 					if (frame.isFirst && id > shown.current) {
 						shown.current = id;
-						setList(openedList(list));
+						setList(listOfFrame(kept));
 					}
 				}
 			} else {

@@ -573,7 +573,11 @@ const Preview = ({
 		isIdle: canPaint && !loop && (isFinished || painter.isHeavy),
 		rests: isHeld,
 	});
-	const isListHeavy = useMemo(() => list !== null && isHeavy(list), [list]);
+	// Not asked while it plays: each frame's outlines would have to be read for it.
+	const isListHeavy = useMemo(
+		() => !isPlaying && list !== null && isHeavy(list),
+		[list, isPlaying],
+	);
 	const isPlainGrid = isGrid && !isFinished;
 	const isPainted =
 		canPaint && (isFinished || isListHeavy || (!isPlainGrid && (!list || painter.isHeavy)));

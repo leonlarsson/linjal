@@ -77,7 +77,8 @@ export type TStep =
 	/** Triangles, which may lie over each other, painted as one. */
 	| ({ does: "mesh" } & IRun & IPainted)
 	/** Fine lines: places in a row, each with what's drawn on the way to it (`TOUCH`). */
-	| ({ does: "lines"; width: number } & IRun & IPainted)
+	/** With `isOne` where they lie over each other they're as one: a line drawn twice is no bolder. */
+	| ({ does: "lines"; width: number; isOne?: boolean } & IRun & IPainted)
 	/** Level lines: two ends across and how far down, `width` thick. */
 	| ({ does: "rows"; width: number } & IRun & IPainted)
 	/** Marks alike, each by its middle. */
@@ -130,10 +131,10 @@ export const TOUCH = { line: 1, comesFrom: 2, isRound: 4 };
 class NotForTheCard extends Error {}
 
 /** The rows of `ramps` made so far, by the stops they're of. */
-const ramps = { rows: new Map<string, number>(), all: new Uint8Array(RAMP_SIZE * 4 * 16) };
+const ramps = { rows: new Map<object, number>(), all: new Uint8Array(RAMP_SIZE * 4 * 16) };
 
-const rampOf = (offsets: number[], stops: TColor[]): number => {
-	const key = `${offsets.join()} ${stops.join()}`;
+/** The row that holds a gradient, worked out from one stop to the next: a frame can have hundreds. */
+const rampOf = (key: object, offsets: number[], stops: TColor[]): number => {
 	const known = ramps.rows.get(key);
 	if (known !== undefined) {
 		return known;
@@ -150,22 +151,26 @@ const rampOf = (offsets: number[], stops: TColor[]): number => {
 		ramps.all = larger;
 	}
 	const { all } = ramps;
-	let next = 0;
-	for (let i = 0; i < RAMP_SIZE; i++) {
-		const t = i / (RAMP_SIZE - 1);
-		while (next < offsets.length && offsets[next] <= t) {
-			next += 1;
+	const last = offsets.length - 1;
+	let i = 0;
+	for (let next = 0; next <= last + 1; next++) {
+		const one = stops[Math.max(next - 1, 0)];
+		const other = stops[Math.min(next, last)];
+		const from = offsets[Math.max(next - 1, 0)];
+		const to = next > last ? 1 : offsets[next];
+		const gap = to - from;
+		const [r, g, b, a] = one;
+		const [dr, dg, db, da] = [other[0] - r, other[1] - g, other[2] - b, other[3] - a];
+		const until = next > last ? RAMP_SIZE : Math.ceil(to * (RAMP_SIZE - 1));
+		for (; i < until; i++) {
+			const share = gap > 0 ? Math.max((i / (RAMP_SIZE - 1) - from) / gap, 0) : 0;
+			const alpha = (a + da * share) * 255;
+			const at = start + i * 4;
+			all[at] = (r + dr * share) * alpha + 0.5;
+			all[at + 1] = (g + dg * share) * alpha + 0.5;
+			all[at + 2] = (b + db * share) * alpha + 0.5;
+			all[at + 3] = alpha + 0.5;
 		}
-		const from = Math.max(next - 1, 0);
-		const to = Math.min(next, offsets.length - 1);
-		const gap = offsets[to] - offsets[from];
-		const share = gap > 0 ? Math.max((t - offsets[from]) / gap, 0) : 0;
-		const [one, other] = [stops[from], stops[to]];
-		const alpha = one[3] + (other[3] - one[3]) * share;
-		for (let c = 0; c < 3; c++) {
-			all[start + i * 4 + c] = (one[c] + (other[c] - one[c]) * share) * alpha * 255 + 0.5;
-		}
-		all[start + i * 4 + 3] = alpha * 255 + 0.5;
 	}
 	return row;
 };
@@ -240,7 +245,7 @@ const paintOf = (paint: TResolvedPaint, matrix: TMatrix): TGpuPaint => {
 		inverse,
 		offsets: isLong ? [] : offsets,
 		colors: isLong ? [] : stops,
-		ramp: isLong ? rampOf(offsets, stops) : null,
+		ramp: isLong ? rampOf(paint.stops, offsets, stops) : null,
 		isOpaque: stops.every(([, , , a]) => a >= 1),
 	};
 };
@@ -432,6 +437,152 @@ const addLine = (count: number, isClosed: boolean, hasRoundEnds: boolean) => {
 	}
 };
 
+/** Past this much of a turn (its cosine) two pieces make a corner, where one of a curve bends less. */
+const CORNER = 0.9;
+
+/** Whether the line of `count` places in `loop` turns sharply anywhere. */
+const hasCorner = (count: number, isClosed: boolean) => {
+	const at = (i: number) => (i % count) * 2;
+	for (let i = 1; i < (isClosed ? count + 1 : count - 1); i++) {
+		const [before, here, after] = [at(i - 1), at(i), at(i + 1)];
+		const ax = loop[here] - loop[before];
+		const ay = loop[here + 1] - loop[before + 1];
+		const bx = loop[after] - loop[here];
+		const by = loop[after + 1] - loop[here + 1];
+		const along = ax * bx + ay * by;
+		const far = (ax * ax + ay * ay) * (bx * bx + by * by);
+		if (far > 0 && (along < 0 || along * along < CORNER * CORNER * far)) {
+			return true;
+		}
+	}
+	return false;
+};
+
+/** Whether the line in `loop` bends one way only and goes round once at most, so it can't cross itself. */
+const goesRoundOnce = (count: number, isClosed: boolean) => {
+	const at = (i: number) => (i % count) * 2;
+	let way = 0;
+	let turns = 0;
+	let wasRight: boolean | null = null;
+	for (let i = 1; i < (isClosed ? count + 1 : count); i++) {
+		const [before, here, after] = [at(i - 1), at(i), at(i + 1)];
+		const ax = loop[here] - loop[before];
+		const ay = loop[here + 1] - loop[before + 1];
+		if (ax !== 0) {
+			turns += wasRight !== null && wasRight !== ax > 0 ? 1 : 0;
+			wasRight = ax > 0;
+		}
+		if (isClosed || i < count - 1) {
+			const turn = ax * (loop[after + 1] - loop[here + 1]) - ay * (loop[after] - loop[here]);
+			if (turn * way < 0) {
+				return false;
+			}
+			way = Math.abs(turn) > 1e-9 ? Math.sign(turn) : way;
+		}
+	}
+	return turns <= (isClosed ? 2 : 1);
+};
+
+/** Writes the dashes of the `count` places in `loop`, each a fine line of its own. */
+const addDashes = (
+	count: number,
+	isClosed: boolean,
+	{ dash: [on, off], offset, hasRoundEnds }: IDashes & { hasRoundEnds: boolean },
+) => {
+	const end = hasRoundEnds ? TOUCH.isRound : 0;
+	const put = (x: number, y: number, touch: number) => {
+		numbers.room(3);
+		numbers.all[numbers.at++] = x;
+		numbers.all[numbers.at++] = y;
+		numbers.all[numbers.at++] = touch;
+	};
+	const whole = on + off;
+	const along = ((offset % whole) + whole) % whole;
+	let isOn = along < on;
+	let left = isOn ? on - along : whole - along;
+	let [x, y] = [loop[0], loop[1]];
+	if (isOn) {
+		put(x, y, end);
+	}
+	for (let i = 1; i < (isClosed ? count + 1 : count); i++) {
+		const next = (i % count) * 2;
+		const [toX, toY] = [loop[next], loop[next + 1]];
+		let far = Math.hypot(toX - x, toY - y);
+		while (far > left) {
+			const share = left / far;
+			x += (toX - x) * share;
+			y += (toY - y) * share;
+			far -= left;
+			put(x, y, (isOn ? TOUCH.line : 0) + end);
+			isOn = !isOn;
+			left = isOn ? on : off;
+		}
+		left -= far;
+		[x, y] = [toX, toY];
+		if (isOn) {
+			put(x, y, TOUCH.line);
+		}
+	}
+	if (isOn) {
+		numbers.all[numbers.at - 1] += end;
+	}
+};
+
+interface IDashes {
+	dash: [number, number];
+	offset: number;
+}
+
+interface ILineLook {
+	hasRoundEnds: boolean;
+	/** Corners come out rounded, or there's nothing to see of them. */
+	hasCorners: boolean;
+	/** What lies over itself would show, so nothing may. */
+	isSeenThrough: boolean;
+	dashes: IDashes | null;
+}
+
+/** Lines worked out per pixel, or null for ones that can't be: `ILineLook` says what matters. */
+const linesRun = (
+	path: TPath,
+	matrix: TMatrix,
+	scale: number,
+	{ hasRoundEnds, hasCorners, isSeenThrough, dashes }: ILineLook,
+): (IRun & { box: TBox }) | null => {
+	const start = startRun(3);
+	// A place that's nothing before the first and after the last, to be read as theirs.
+	numbers.at += 3;
+	const from = numbers.at;
+	const box = EMPTY_BOX();
+	let isFit = true;
+	let lines = 0;
+	walkLoops(path, matrix, scale, box, (count, closes) => {
+		const isClosed = closes && count > 2;
+		lines += 1;
+		isFit &&=
+			(hasCorners || !hasCorner(count, isClosed)) &&
+			(!isSeenThrough || (lines === 1 && goesRoundOnce(count, isClosed)));
+		if (!isFit) {
+			return;
+		}
+		if (dashes) {
+			addDashes(count, isClosed, { ...dashes, hasRoundEnds });
+		} else {
+			addLine(count, isClosed, hasRoundEnds);
+		}
+	});
+	if (!isFit) {
+		numbers.at = start;
+		return null;
+	}
+	const count = (numbers.at - from) / 3;
+	numbers.room(3);
+	numbers.all.fill(0, start, from);
+	numbers.all.fill(0, numbers.at, numbers.at + 3);
+	numbers.at += 3;
+	return { from: from / 3, count: Math.max(count - 1, 0), box };
+};
+
 const rowsRun = (
 	rows: Float32Array,
 	[a, , , d, e, f]: TMatrix,
@@ -577,36 +728,61 @@ export const encodeFrame = (list: IDisplayList, scale: number): IGpuFrame | null
 			// Where it's seen through, what lies over itself would show twice.
 			const isSolid =
 				paint.kind === "solid" ? paint.color[3] >= 1 : paint.kind !== "grain" && paint.isOpaque;
-			if (isWhole && isSolid && !stroke.dash && stroke.width * own * scale < FINE_LINE) {
-				const start = startRun(3);
-				// A place that's nothing before the first and after the last, to be read as theirs.
-				numbers.at += 3;
-				const from = numbers.at;
-				const reached = EMPTY_BOX();
-				walkLoops(path, matrix, scale, reached, (count, isClosed) => {
-					if (count > 1) {
-						addLine(count, isClosed && count > 2, stroke.cap !== "butt");
+			const isFine = stroke.width * own * scale < FINE_LINE;
+			if (stroke.cap !== "square") {
+				const look = {
+					hasRoundEnds: stroke.cap !== "butt",
+					hasCorners: isFine || stroke.join === "round",
+					dashes:
+						stroke.dash && stroke.dash[0] + stroke.dash[1] > 0.01
+							? {
+									dash: [stroke.dash[0] * own, stroke.dash[1] * own] as [number, number],
+									offset: stroke.dashOffset * own,
+								}
+							: null,
+				};
+				const width = stroke.width * own;
+				const isSeenThrough = !isWhole || !isSolid;
+				const run = linesRun(path, matrix, scale, { ...look, isSeenThrough });
+				if (run) {
+					if (run.count > 0) {
+						steps.push({ does: "lines", width, ...run, paint, opacity, blend });
+						grow(box, run.box, width);
 					}
-				});
-				const count = (numbers.at - from) / 3;
-				numbers.room(3);
-				numbers.all.fill(0, start, from);
-				numbers.all.fill(0, numbers.at, numbers.at + 3);
-				numbers.at += 3;
-				if (count > 1) {
+					return box;
+				}
+				// Lines over each other in one see-through color: drawn whole by themselves, then faded.
+				const alpha = paint.kind === "solid" ? paint.color[3] : isSolid ? 1 : 0;
+				const whole =
+					alpha > 0 && blend !== "overlay"
+						? linesRun(path, matrix, scale, { ...look, isSeenThrough: false })
+						: null;
+				if (whole && whole.count > 0) {
+					const within = clip ? [...clips, clipRunOf(clip, matrix)] : clips;
+					grow(box, whole.box, width);
+					open(true);
 					steps.push({
 						does: "lines",
-						width: stroke.width * own,
-						from: from / 3,
-						count: count - 1,
-						box: reached,
-						paint,
-						opacity,
-						blend,
+						width,
+						isOne: true,
+						...whole,
+						paint:
+							paint.kind === "solid"
+								? { ...paint, color: [paint.color[0], paint.color[1], paint.color[2], 1] }
+								: paint,
+						opacity: 1,
+						blend: "normal",
 					});
-					grow(box, reached, stroke.width * own);
+					close({
+						opacity: opacity * alpha,
+						blend,
+						glow: null,
+						blur: 0,
+						box: [...box],
+						clips: within,
+					});
+					return box;
 				}
-				return box;
 			}
 			// A line finer than a pixel is a pixel wide and as much fainter.
 			const width = Math.max(stroke.width * own, 1 / scale);

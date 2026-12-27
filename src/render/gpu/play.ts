@@ -524,8 +524,11 @@ export const newPlayer = ({
 	const drawLines = (on: ISheet, step: Extract<TStep, { does: "lines" }>) => {
 		showWithin(on);
 		const at = use(fineLines);
-		paintWith(at, step.paint, 1);
-		blendAs("normal");
+		paintWith(at, step.paint, step.opacity);
+		blendAs(step.blend);
+		if (step.isOne) {
+			gl.blendEquation(gl.MAX);
+		}
 		gl.uniform1f(at("uHalf"), (step.width / 2) * scaleOf(view));
 		// Each piece's two ends with the place before and the one after, from the same numbers.
 		readPlaces(3, step.from - 1, true);
@@ -535,6 +538,7 @@ export const newPlayer = ({
 			gl.vertexAttribDivisor(i, 1);
 		}
 		gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, step.count);
+		gl.blendEquation(gl.FUNC_ADD);
 		for (let i = 1; i < 4; i++) {
 			gl.disableVertexAttribArray(i);
 		}

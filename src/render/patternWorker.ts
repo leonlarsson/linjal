@@ -2,6 +2,7 @@ import { blocksFor } from "#/doc/pixels/blockLoader";
 import type { IPatternPicture } from "#/editor/patternLink";
 
 import { type IExportStart, newExportAnswerer, type TExportJob } from "./exportWork";
+import { encodeFrame, type IGpuFrame } from "./gpu/encode";
 import { type IPaintRequest, paintAsked } from "./paintPicture";
 import { type ISentList, newListSender } from "./patternWire";
 import { listOfPicture } from "./pictureList";
@@ -21,11 +22,15 @@ export interface IPatternRequest {
 	picture: IPatternPicture;
 	/** It's one of a loop's many, kept as they're made. */
 	isFrame?: boolean;
+	/** How large the graphics card draws it, where it's to: it's then made ready for that as well. */
+	cardScale?: number;
 }
 
 export interface IPatternReply {
 	id: number;
 	list: ISentList | null;
+	/** The same for the graphics card, if it can draw all that's in it. */
+	forCard?: IGpuFrame | null;
 }
 
 type TRequest =
@@ -67,10 +72,15 @@ scope.onmessage = ({ data }) => {
 		void paintAsked(data, (reply, handedOver) => scope.postMessage(reply, handedOver));
 		return;
 	}
-	const { id, picture, isFrame } = data;
+	const { id, picture, isFrame, cardScale } = data;
 	try {
-		const list = send(listOfPicture(picture), isFrame);
-		scope.postMessage({ id, list } satisfies IPatternReply, [list.numbers.buffer]);
+		const made = listOfPicture(picture);
+		const list = send(made, isFrame);
+		const forCard = cardScale ? encodeFrame(made, cardScale) : null;
+		scope.postMessage({ id, list, forCard } satisfies IPatternReply, [
+			list.numbers.buffer,
+			...(forCard ? [forCard.numbers.buffer, forCard.ramps.buffer] : []),
+		]);
 	} catch {
 		// The page makes it itself, and hasn't had what the next one would leave out.
 		send = newListSender();

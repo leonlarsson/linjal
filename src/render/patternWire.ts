@@ -350,3 +350,21 @@ export const openedList = ({ list, backdrop, groups }: IKeptList): IDisplayList 
 		}),
 	};
 };
+
+/** The same, its outlines read only once something asks for them: the graphics card draws from numbers of its own. */
+export const lazilyOpened = (kept: IKeptList): IDisplayList => {
+	let opened: IDisplayList | null = null;
+	const all = () => {
+		opened ??= openedList(kept);
+		return opened;
+	};
+	return {
+		...kept.list,
+		get backdrop() {
+			return all().backdrop;
+		},
+		get groups() {
+			return all().groups;
+		},
+	};
+};
