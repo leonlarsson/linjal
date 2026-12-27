@@ -331,6 +331,7 @@ try {
 					focus,
 					at: own ? (own.at ?? 0) : opensAt,
 					scale: own?.scale,
+					runsUnderWords: own?.runsUnderWords,
 					ink: own?.ink,
 				};
 			}),
@@ -390,7 +391,7 @@ try {
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
-	for (const { slug, word, id, colors, focus, at, scale, ink } of pages) {
+	for (const { slug, word, id, colors, focus, at, scale, runsUnderWords, ink } of pages) {
 		const file = `${OUT}${slug}.jpg`;
 		if (!isWanted(slug, file)) {
 			continue;
@@ -414,6 +415,7 @@ try {
 				line: "Free vector<br>pattern generator",
 				picture,
 				style,
+				runsUnderWords,
 				...cardColorsOf(colors),
 				...(ink ? { ink } : {}),
 			}),

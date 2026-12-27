@@ -41,6 +41,11 @@ export interface IPagePreview {
 	 * as the preview without one.
 	 */
 	scale?: number;
+	/**
+	 * Whether it goes on under the words' side rather than being cut where that begins: for one
+	 * thing on a plain ground that's wider than its own side.
+	 */
+	runsUnderWords?: boolean;
 	/** What the words beside it are written in, where none of the pattern's own colors suits them. */
 	ink?: string;
 }
@@ -756,6 +761,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "two-links" },
 			{ id: "the-watcher" },
 		],
+		preview: { id: "ringed-planet", focus: [0.47, 0.46], scale: 0.62, runsUnderWords: true },
 		throws: thrownAsOf(23, [4, 8, 21, 60]),
 		related: ["dither", "pixelLand", "scanlines", "nuIndustrial"],
 	},
