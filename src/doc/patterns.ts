@@ -1457,6 +1457,7 @@ export const PATTERN_KINDS: IPatternKind[] = [
 		name: "Growth",
 		family: "layers",
 		uses: ["size"],
+		mostColors: 8,
 		addedIn: 19,
 		sizeName: "Cell size",
 		sizeHint: "How large a cell is: a rod is as wide as one.",
