@@ -1,0 +1,69 @@
+{
+	"name": "Patchwork maze",
+	"note": "Each ridge that hangs together has a color of its own, and the ink comes and goes.",
+	"v": 26,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 26,
+		"angle": 0,
+		"variant": "maze",
+		"seed": 9,
+		"colors": [
+			"#0b2b26",
+			"#f6e27a",
+			"#7ccf7a",
+			"#2f8fb0"
+		],
+		"turing": {
+			"inkColoring": "islands"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "turing.bleed",
+				"keys": [
+					{
+						"id": "turing.bleed-0",
+						"time": 0,
+						"value": -0.08,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "turing.bleed-1",
+						"time": 7.0,
+						"value": 0.16,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "turing.bleed-2",
+						"time": 14,
+						"value": -0.08,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

@@ -284,7 +284,9 @@ const surfacesOfWalks = (
 	// Each surface's box is asked first: a shape of many loose pieces (a pattern's dots) would
 	// otherwise test every piece against every other's whole outline.
 	const boxes = inner.map(({ polygon }) => boxOfPolygon(polygon));
-	const surfacesNear = byColumn(boxes);
+	// The smallest first, so the first one found to be round a piece is the one.
+	const bySize = inner.map((_, i) => i).sort((a, b) => inner[a].area - inner[b].area);
+	const near = byColumn(bySize.map((i) => boxes[i]));
 	for (const one of outer) {
 		const { polygon, piece, area } = one;
 		const spot = polygon[0];
@@ -297,7 +299,8 @@ const surfacesOfWalks = (
 			return middle !== null && isInsidePolygons([other.polygon], middle);
 		};
 		let around = -1;
-		for (const i of surfacesNear(spot[0])) {
+		for (const at of near(spot[0])) {
+			const i = bySize[at];
 			const box = boxes[i];
 			if (
 				inner[i].piece !== piece &&
@@ -305,10 +308,10 @@ const surfacesOfWalks = (
 				spot[0] <= box.maxX &&
 				spot[1] >= box.minY &&
 				spot[1] <= box.maxY &&
-				(around < 0 || inner[i].area < inner[around].area) &&
 				isIn(inner[i])
 			) {
 				around = i;
+				break;
 			}
 		}
 		if (around >= 0) {

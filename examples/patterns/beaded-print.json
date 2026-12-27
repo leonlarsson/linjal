@@ -1,0 +1,47 @@
+{
+	"name": "Beaded print",
+	"note": "The same ridges in dots, larger the deeper in they lie.",
+	"v": 26,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 36,
+		"angle": 0,
+		"variant": "fingerprint",
+		"seed": 8,
+		"colors": [
+			"#13243f",
+			"#ffd23f",
+			"#f7f3e3"
+		],
+		"turing": {
+			"drawnAs": "dots",
+			"inkColoring": "layers",
+			"dotGap": 0.45
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

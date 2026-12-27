@@ -1,0 +1,46 @@
+{
+	"name": "Brain coral",
+	"note": "Ridges in layers, each inside the one before.",
+	"v": 26,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 20,
+		"angle": 0,
+		"variant": "ridges",
+		"seed": 9,
+		"colors": [
+			"#7c2446",
+			"#ffb199",
+			"#ffe3cf"
+		],
+		"turing": {
+			"inkColoring": "layers",
+			"layerCount": 3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
