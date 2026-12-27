@@ -94,8 +94,22 @@ const blurred = (
 			return sums[low] + (sums[low + 1] - sums[low]) * (at - low);
 		};
 		for (let i = 0; i < length; i++) {
-			const half = Math.min(reach[start + i * step] * grown, length - 1);
-			target[start + i * step] = (upTo(i + 0.5 + half) - upTo(i + 0.5 - half)) / (2 * half);
+			const place = start + i * step;
+			const half = Math.min(reach[place] * grown, length - 1);
+			const from = i + 0.5 - half;
+			const to = i + 0.5 + half;
+			if (from > 0 && to < length) {
+				// As `upTo()` has it, written out: nearly every place is here, dozens of times.
+				const low = Math.floor(from);
+				const high = Math.floor(to);
+				target[place] =
+					(sums[high] +
+						(sums[high + 1] - sums[high]) * (to - high) -
+						(sums[low] + (sums[low + 1] - sums[low]) * (from - low))) /
+					(2 * half);
+			} else {
+				target[place] = (upTo(to) - upTo(from)) / (2 * half);
+			}
 		}
 	};
 	for (let r = 0; r < rows; r++) {
@@ -147,10 +161,13 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	const half = new Float64Array(count);
 	const led = new Float64Array(count);
 	const read = (field: Float64Array, x: number, y: number) => {
-		const cx = clamp(x, 0, columns - 1.001);
-		const cy = clamp(y, 0, rows - 1.001);
-		const [c, r] = [Math.floor(cx), Math.floor(cy)];
-		const [u, v] = [cx - c, cy - r];
+		// Asked eight times a place in every round, so without a list or a call it could do without.
+		const cx = x < 0 ? 0 : x > columns - 1.001 ? columns - 1.001 : x;
+		const cy = y < 0 ? 0 : y > rows - 1.001 ? rows - 1.001 : y;
+		const c = cx | 0;
+		const r = cy | 0;
+		const u = cx - c;
+		const v = cy - r;
 		const i = r * columns + c;
 		return (
 			(field[i] * (1 - u) + field[i + 1] * u) * (1 - v) +
@@ -166,7 +183,8 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 				let weights = 1;
 				for (let k = 1; k <= 4; k++) {
 					const weight = 1 - k * 0.17;
-					const [dx, dy] = [acrossX[i] * k, acrossY[i] * k];
+					const dx = acrossX[i] * k;
+					const dy = acrossY[i] * k;
 					sum += weight * (read(near, c + dx, r + dy) + read(near, c - dx, r - dy));
 					weights += 2 * weight;
 				}
