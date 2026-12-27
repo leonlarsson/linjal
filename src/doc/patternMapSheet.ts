@@ -194,6 +194,9 @@ interface IRegions {
 	holes: Set<number>;
 }
 
+/** How far apart contour lines can be, in meters. */
+const INTERVALS = [5, 10, 20, 25, 50, 100, 200, 250, 500];
+
 const MOST_LEVELS = 60;
 
 export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: string) => {
@@ -466,7 +469,12 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	// Contour lines climb by whole heavy ones a loop, so they end as they began.
 	const heavy = Math.round(options.heavyLineEvery);
 	const levels = clamp(Math.round(options.count), 1, MOST_LEVELS);
-	const levelStep = (1 - Math.max(sea, 0)) / (levels + 0.6);
+	const levelStep = 1 / (levels + 0.6);
+	// The land is as high as makes each contour line a round number of meters, so that what's
+	// written beside a top and what's written on the lines round it agree.
+	const wanted = (780 + seededRandom(seed * 3 + 1)() * 2400) * levelStep;
+	const interval = INTERVALS.find((meters) => meters >= wanted * 0.8) ?? 1000;
+	const highest = interval / levelStep;
 	const climb = mod(options.flowShift, 1) * own.climb * Math.max(heavy, 1);
 	const contours = (
 		color: string,
@@ -486,10 +494,11 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 			line([], { color: name, width: 1, stroke: strokes[i] });
 		}
 		const [from, to] = isSea
-			? [-Math.ceil(0.6 / levelStep), 0]
+			? [-Math.ceil(0.6 / levelStep), Math.ceil(Math.max(sea, 0) / levelStep)]
 			: [1 - Math.ceil(climb), levels + 1];
 		for (let k = from; k < to; k++) {
-			const level = Math.max(sea, 0) + (k + (isSea ? 0 : climb)) * levelStep;
+			// Where they lie on the land, whatever the water does: a tide goes over them.
+			const level = (k + (isSea ? 0 : climb)) * levelStep;
 			if (isSea ? level > sea - levelStep * 0.4 : level <= sea) {
 				continue;
 			}
@@ -801,7 +810,6 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 			at[0] + (x * cos - y * sin) * size,
 			at[1] + (x * sin + y * cos) * size,
 		]);
-	const highest = 780 + Math.round(seededRandom(seed * 3 + 1)() * 2400);
 
 	return {
 		options,
@@ -849,9 +857,11 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		strewn,
 		travelers,
 		placed,
-		/** How high a place is in meters, for what's written beside it. */
 		dryRuns,
+		/** How high a place is in meters, for what's written beside it. */
 		metersAt: ([x, y]: TVec) => Math.max(Math.round(heightAt(x, y) * highest), 0),
+		/** What's written on a contour line, always a round number, also while it climbs. */
+		metersOf: (level: number) => Math.round(level / levelStep) * interval,
 		random: (name: number) => seededRandom(seed * 577 + name * 131 + 17),
 	};
 };

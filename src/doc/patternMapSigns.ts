@@ -425,7 +425,13 @@ export const drawTops = (
 		sort = "triangle",
 		size = 8.5,
 		most = 40,
-	}: { sort?: "triangle" | "dot" | "ring"; size?: number; most?: number } = {},
+		heightAt = sheet.metersAt,
+	}: {
+		sort?: "triangle" | "dot" | "ring";
+		size?: number;
+		most?: number;
+		heightAt?: (at: TVec) => number;
+	} = {},
 ) => {
 	const signs: TVec[][] = [];
 	const amount = sheet.share("symbols");
@@ -456,7 +462,7 @@ export const drawTops = (
 				),
 			);
 		}
-		sheet.label(at, [String(sheet.metersAt(at))], { color, size, face: "plain", gap: 7 });
+		sheet.label(at, [String(heightAt(at))], { color, size, face: "plain", gap: 7 });
 	}
 	if (sort === "triangle") {
 		sheet.area(signs, color, { name: "Tops" });
@@ -471,8 +477,6 @@ export const drawTops = (
 		);
 	}
 };
-
-const heightOf = (level: number) => String(Math.round((level * 1900) / 50) * 50);
 
 /** Where a field comes past each of some levels, down a few upright lines across the map. */
 export const drawCrossings = (
@@ -512,7 +516,7 @@ export const drawContourNumbers = (
 		const levels = [...new Set(heavy.map(({ level }) => level))];
 		const uprights = [-0.33, 0.02, 0.36].slice(0, Math.round(sheet.share("names") * 3));
 		drawCrossings(sheet, uprights, sheet.land.heightAt, levels, (at, level) =>
-			sheet.write(heightOf(level), at, style),
+			sheet.write(String(sheet.metersOf(level)), at, style),
 		);
 		return;
 	}
@@ -531,7 +535,7 @@ export const drawContourNumbers = (
 			let turn = Math.round(angle / 15) * 15;
 			turn = turn > 90 ? turn - 180 : turn < -90 ? turn + 180 : turn;
 			sheet.keep(at, 13, 8);
-			sheet.write(heightOf(level), at, {
+			sheet.write(String(sheet.metersOf(level)), at, {
 				color,
 				size: 7.5,
 				align: "center",

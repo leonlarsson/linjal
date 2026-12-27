@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { mapStyleOf, newMapPiece, whyNoMapFlow } from "./patternMap";
+import { makeSheet } from "./patternMapSheet";
+import { MAP_LOOKS } from "./patternMapStyles";
 import { DEFAULT_PATTERN, makePattern, type TPatternOptions, withVariant } from "./patterns";
 import { MAP_LANDS, MAP_PIECES, MAP_STYLES, MapSchema } from "./schema";
 
@@ -61,6 +63,22 @@ describe("Map", () => {
 		expect(looksOf(optionsOf("hiking", { pieces: [piece] }))).not.toEqual(
 			looksOf(optionsOf("hiking")),
 		);
+	});
+
+	it("writes heights beside its tops that agree with the numbers on the lines round them", () => {
+		for (const seaLevel of [-0.2, 0, 0.3]) {
+			for (let seed = 1; seed <= 6; seed++) {
+				const options = optionsOf("military", { seaLevel }, { seed, hasLines: true });
+				const sheet = makeSheet(options, MAP_LOOKS.military.look, "a");
+				const levels = sheet.contours("#000000").map(({ level }) => level);
+				expect(levels.length).toBeGreaterThan(0);
+				for (const { at, height } of sheet.land.tops) {
+					for (const level of levels) {
+						expect(sheet.metersAt(at) >= sheet.metersOf(level)).toBe(height >= level);
+					}
+				}
+			}
+		}
 	});
 
 	it("reads a style it doesn't know as the first", () => {

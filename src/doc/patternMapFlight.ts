@@ -12,6 +12,9 @@ import { drawGrid, drawRailways, drawRoads, drawTops, drawTravelers } from "./pa
  * with their data, masts, warnings, and the highest thing in every square of the grid.
  */
 
+/** Charts to fly by are in feet. */
+const feetAt = (sheet: TMapSheet, at: TVec) => Math.round(sheet.metersAt(at) * 3.28);
+
 const MORSE: Record<string, string> = {
 	A: "•-",
 	B: "-•••",
@@ -323,7 +326,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 		}
 		sheet.keep(at, radius + 2);
 		const mhz = (118 + Math.floor(call * 18) + Math.floor(first * 10) / 10).toFixed(1);
-		const up = sheet.metersAt(at);
+		const up = feetAt(sheet, at);
 		sheet.label(
 			at,
 			isLarge
@@ -363,7 +366,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 			}
 		}
 		const rises = Math.floor(tall ? 340 + high * 200 : 70 + high * 160);
-		sheet.label(at, [String(sheet.metersAt(at) + rises), `(${rises})`], {
+		sheet.label(at, [String(feetAt(sheet, at) + rises), `(${rises})`], {
 			color: blue,
 			size: 7,
 			face: "plain",
@@ -404,7 +407,12 @@ export const drawFlight = (sheet: TMapSheet) => {
 			sheet.label(at, WARNED[i % WARNED.length], { color, size: 7.6, box: cream, gap: 3 });
 		}
 	});
-	drawTops(sheet, ink, { sort: "dot", size: 8, most: 26 });
+	drawTops(sheet, ink, {
+		sort: "dot",
+		size: 8,
+		most: 26,
+		heightAt: (at) => feetAt(sheet, at),
+	});
 	for (const { at, name, rank } of towns) {
 		sheet.label(at, [rank > 0 ? name.toUpperCase() : name], {
 			color: ink,
@@ -427,14 +435,14 @@ export const drawFlight = (sheet: TMapSheet) => {
 						y + (Math.floor(k / 8) + 0.5) * (step / 8),
 					];
 					if (Math.abs(spot[0]) < width / 2 && Math.abs(spot[1]) < height / 2) {
-						most = Math.max(most, sheet.metersAt(spot));
+						most = Math.max(most, feetAt(sheet, spot));
 					}
 				}
 				const at: TVec = [x + step / 2, y + step / 2];
 				if (Math.abs(at[0]) > width / 2 - 34 || Math.abs(at[1]) > height / 2 - 30 || most === 0) {
 					continue;
 				}
-				const feet = Math.ceil((most * 3.28 + 700) / 100);
+				const feet = Math.ceil((most + 700) / 100);
 				const color = withAlpha(blue, clamp(sheet.share("names"), 0, 1) * 0.55);
 				sheet.write(String(Math.floor(feet / 10)), [at[0] - 6, at[1]], {
 					color,

@@ -1869,6 +1869,7 @@ const drawRecon = (sheet: TMapSheet) => {
 const drawMoon = (sheet: TMapSheet) => {
 	const { inks } = sheet;
 	const dark = inks.ink;
+	const pale = mixColors(inks.paper, "#ffffff", 0.35);
 	const maria = noiseField(sheet.options.seed + 73, 380, 0.35);
 	sheet.fillWhere(
 		sheet.gridOf((x, y) => maria(x, y), 12),
@@ -1904,11 +1905,13 @@ const drawMoon = (sheet: TMapSheet) => {
 		"Lowe",
 	];
 	sheet.strewn(75, 135, 12).forEach((at, i) => {
-		sheet.label(at, [names[i]], {
-			color: "#ffffff",
-			size: 10 + (i % 3) * 3,
+		sheet.label(at, [names[i].toUpperCase()], {
+			color: dark,
+			size: 8.5 + (i % 3) * 2,
+			spacing: 0.16,
 			isCentered: true,
-			halo: dark,
+			halo: pale,
+			face: "plain",
 		});
 	});
 	const sites = sheet.strewn(76, 190, 8);
@@ -1925,8 +1928,8 @@ const drawMoon = (sheet: TMapSheet) => {
 			color: inks.accent,
 			size: 9,
 			gap: 15,
-			halo: dark,
-			face: "typewriter",
+			halo: pale,
+			face: "plain",
 			isBold: true,
 		});
 		const to = topsOn(sheet, 8)[i % 8];
@@ -1938,8 +1941,8 @@ const drawMoon = (sheet: TMapSheet) => {
 			}
 		}
 	});
-	drawTops(sheet, "#ffffff", { size: 7.5, most: 10 });
-	drawContourNumbers(sheet, heavy, "#ffffff", dark);
+	drawTops(sheet, dark, { size: 7.5, most: 10 });
+	drawContourNumbers(sheet, heavy, dark, pale);
 	drawTravelers(sheet, drives, {
 		kind: "dot",
 		color: inks.accent,
