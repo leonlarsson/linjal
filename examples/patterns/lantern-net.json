@@ -1,0 +1,45 @@
+{
+	"name": "Lantern net",
+	"note": "A vase as a net in two lights, and slowly turning. Wherever both lie it's white.",
+	"v": 20,
+	"pattern": {
+		"kind": "splitColor",
+		"variant": "mesh",
+		"size": 20,
+		"lineWidth": 3,
+		"seed": 1,
+		"colors": [
+			"#06060a",
+			"#ff3b30",
+			"#00e0ff"
+		],
+		"split": {
+			"subject": "vase",
+			"distance": 0.06
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
