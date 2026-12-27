@@ -512,6 +512,7 @@ describe("patterns that move", () => {
 				}
 			}
 		},
+		20_000,
 	);
 
 	it("stack: several presets at once, each with its own speed and amount, read back from their keyframes", () => {

@@ -67,6 +67,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Sherbet](https://linjal.app/patterns/growth/sherbet)** (Growth, Slanted): Grown from the left at a slant, in four colors that don't belong to one another. The blends between them are half the picture.
 - **[Undergrowth](https://linjal.app/patterns/growth/undergrowth)** (Growth, Falling, 8 s): Upright beds in five greens, flat (`flatness` 1), over half of them bare of rods. The glints run down it slowly, as light does through leaves.
 - **[Vespers](https://linjal.app/patterns/growth/vespers)** (Growth, Drifting): Nine shades and cells of 10 px: with so few, the gradient falls into flat bands and the rods into strokes of a broad brush.
+- **[Beaded print](https://linjal.app/patterns/turing/beaded-print)** (Turing, Fingerprint, 14 s): The same ridges in dots, larger the deeper in they lie.
+- **[Brain coral](https://linjal.app/patterns/turing/brain-coral)** (Turing, Ridges, 14 s): Ridges in layers, each inside the one before.
+- **[Coat of spots](https://linjal.app/patterns/turing/coat-of-spots)** (Turing, Rosettes, 16 s): Rings broken up, as on a leopard.
+- **[Four tigers](https://linjal.app/patterns/turing/four-tigers)** (Turing, Maze, 14 s): A maze mirrored both ways, so it looks like faces.
+- **[From spots to holes](https://linjal.app/patterns/turing/from-spots-to-holes)** (Turing, Spots to holes, 12 s): Ink drift: spots at one end, holes at the other, and a maze between them.
+- **[Glow worms](https://linjal.app/patterns/turing/glow-worms)** (Turing, Maze, 12 s): A maze grown from specks, its ridges swelling as waves pass through.
+- **[Lotus root](https://linjal.app/patterns/turing/lotus-root)** (Turing, Stripes, 12 s): Two whorls placed among stripes, which bend round them.
+- **[Patchwork maze](https://linjal.app/patterns/turing/patchwork-maze)** (Turing, Maze, 14 s): Each ridge that hangs together has a color of its own, and the ink comes and goes.
+- **[Poison corridors](https://linjal.app/patterns/turing/poison-corridors)** (Turing, Corridors, 10 s): Square corners only.
+- **[Snowed star](https://linjal.app/patterns/turing/snowed-star)** (Turing, Maze, 10 s): Grown from a star instead of specks.
+- **[Whorl](https://linjal.app/patterns/turing/whorl)** (Turing, Fingerprint, 14 s): One fingertip, as large as the picture.
+- **[Zebra crossing](https://linjal.app/patterns/turing/zebra-crossing)** (Turing, Stripes to spots, 12 s): Stripes that part and join, larger towards one side.
 
 ## Scattered
 

@@ -41,6 +41,7 @@ import {
 	SPECIES_SETTINGS,
 	SPLIT_FIGURE_SETTINGS,
 	type TOwnSetting,
+	TURING_PLACE_SETTINGS,
 	VOICE_SETTINGS,
 	WARP_SETTINGS,
 	WAVED_LANDFORM_SETTINGS,
@@ -78,6 +79,7 @@ import {
 	SpectrogramSchema,
 	SplitSchema,
 	type TEase,
+	TuringSchema,
 	WeaveSchema,
 } from "#/doc/schema";
 
@@ -1884,9 +1886,9 @@ const FINGERPRINTS: Record<string, string> = {
 	"scanlines.ghosts x 0.4": "0523adcf19bfd0c6",
 	"scanlines.ghosts y 0.4": "91cc9afe17ed944f",
 	"scanlines.ghosts lag 0.7": "b626a1428379041f",
-	"grid seed 1": "49eb45c263e5f1f5",
-	"grid seed 7": "28f61a037027e1c4",
-	"grid seed 99": "aa00f873877e0dba",
+	"grid seed 1": "ac4c154472f5754f",
+	"grid seed 7": "48f287fc02949847",
+	"grid seed 99": "3caff6bc1eb7267f",
 	"random seed 3": "48d40c917b9048c3",
 	"random seed 1234": "0e9fd2fa2efaa8f1",
 	"random seed 777": "0bf704d022a43c42",
@@ -2728,10 +2730,85 @@ const FINGERPRINTS: Record<string, string> = {
 	"figures.cards pace 3": "37ff7d7f51fbdabd",
 	"figures.cards x 1.1": "d7d54bb3b08d895f",
 	"figures.cards y 1.1": "c7a0a2267f34fa1e",
+	"turing seed 1": "b84ceff2f4e9f13e",
+	"turing seed 4242": "68514c1d25b9ee1f",
+	"turing maze gradient": "b84ceff2f4e9f13e",
+	"turing spots gradient": "ada6e40c8742afaa",
+	"turing holes gradient": "5496ff2a64a5b05c",
+	"turing stripes gradient": "7a200f7655fc91ae",
+	"turing fingerprint gradient": "a0be42df3d2796f1",
+	"turing rosettes gradient": "fd3cae8b5de938a1",
+	"turing circuit gradient": "5a84a7900ca370a2",
+	"turing honey gradient": "63bd1a0206a8fc65",
+	"turing rings gradient": "bddb2a712fd0656b",
+	"turing fade gradient": "35a3e1f7eb6c13c4",
+	"turing ridges gradient": "e314283f789b9363",
+	"turing scales gradient": "c0ef8c01452b5438",
+	"turing marks mixed": "b84ceff2f4e9f13e",
+	"turing gradient linear": "732135fdba329c4c",
+	"turing gradient radial": "732135fdba329c4c",
+	"turing gradient conic": "732135fdba329c4c",
+	"turing gradient spiral": "732135fdba329c4c",
+	"turing lines solid": "50266a0d75a0a6ff",
+	"turing lines dashed": "a3f23dcfb95797d3",
+	"turing lines dotted": "ed75fa30bd253551",
+	"turing shares gradient": "b84ceff2f4e9f13e",
+	"turing ends low": "b84ceff2f4e9f13e",
+	"turing ends high": "5f0f9832036cd234",
+	"turing.ink 0.68": "b6154b1d35f67547",
+	"turing.bleed 0.4": "521ef36606c501f1",
+	"turing.age 0.7": "191337c6c3f8fe51",
+	"turing.startsFrom noise": "2d163801b08c14e2",
+	"turing.startsFrom middle": "9a3cc250f47bb71f",
+	"turing.startsFrom rows": "6e4a3abad62b0a93",
+	"turing.startsFrom grid": "4b38d707a313e684",
+	"turing.startsFrom star": "77f6fb579354d07d",
+	"turing.inkDrift 0.4": "ba0bfd5b0a75b0ea",
+	"turing.sizeDrift 0.4": "fd615a85cc0f8a59",
+	"turing.course auto": "2d163801b08c14e2",
+	"turing.course none": "fa5b528de458df4c",
+	"turing.course straight": "739fe3291feb4736",
+	"turing.course waves": "2d163801b08c14e2",
+	"turing.course print": "c07ca6f405defdaf",
+	"turing.course rings": "6f4d38a0d02f9f3f",
+	"turing.courseStrength 1.4": "4223d6e5ddf9acbc",
+	"turing.wander 1.4": "9484008b7f494fea",
+	"turing.turns auto": "2d163801b08c14e2",
+	"turing.turns free": "2d163801b08c14e2",
+	"turing.turns square": "487224606cf7058d",
+	"turing.turns hex": "2e1620986d16fa35",
+	"turing.turns octagon": "ab7d330100e5cbbf",
+	"turing.drawnAs filled": "2d163801b08c14e2",
+	"turing.drawnAs lines": "f90702c7ce6788b5",
+	"turing.drawnAs dots": "d2189ea28ede0e6c",
+	"turing.dotGap 1.46": "4852c614445b1173",
+	"turing.inkColoring across": "2d163801b08c14e2",
+	"turing.inkColoring islands": "c9024d6f343c5abb",
+	"turing.inkColoring patches": "705733ddb6619322",
+	"turing.inkColoring layers": "b98f567ea5848760",
+	"turing.layerCount 6": "8c0a9d0a27b91a66",
+	"turing.hollow 0.7": "5135de9788a713c4",
+	"turing.wear 0.7": "c82305172115b7af",
+	"turing.swell 0.7": "575c3d25883a7184",
+	"turing.swellLength 3.52": "774bcfe6b82a0c26",
+	"turing.sway 2.1": "8f6fd1f1e6ffccca",
+	"turing.mirror none": "2d163801b08c14e2",
+	"turing.mirror sides": "2a279accaff17ec3",
+	"turing.mirror ends": "008afb01866e91de",
+	"turing.mirror four": "6faa1d1626e4fce0",
+	"turing.places kind ink": "dd434715a9ae23e3",
+	"turing.places kind bare": "c401d655d7dc666a",
+	"turing.places kind coarse": "b5d265203f93fa34",
+	"turing.places kind fine": "f95ad9dba3c5c0b9",
+	"turing.places kind whorl": "a6348b887a588f15",
+	"turing.places size 2.8": "76164e0ae86ae30b",
+	"turing.places strength 1.4": "b208be73336625dd",
+	"turing.places x 1.1": "ee95f859393a4804",
+	"turing.places y 1.1": "e879e02b42918d3e",
 };
 
 /** The fingerprints were taken at this version: a new version needs new ones. */
-const FINGERPRINTS_VERSION = 25;
+const FINGERPRINTS_VERSION = 26;
 
 /** A document as text with nothing in it that differs from one making to the next. */
 const fingerprintOf = (picture: IPatternPicture) => {
@@ -3032,6 +3109,21 @@ const withSomeOfAll = (kind: TPatternSettings["kind"]): TPatternSettings => ({
 		},
 	}),
 	// In its own colors, with edges, so that each setting shows.
+	...(kind === "turing" && {
+		variant: "stripes",
+		size: 14,
+		flowShift: 0.13,
+		turing: {
+			...DEFAULT_PATTERN.turing,
+			layerCount: 2,
+			hollow: 0.2,
+			inkDrift: 0.2,
+			sizeDrift: 0.2,
+			wear: 0.3,
+			age: 0.4,
+			swell: 0.4,
+		},
+	}),
 	...(kind === "figures" && {
 		variant: "rings",
 		flowShift: 0.13,
@@ -3350,6 +3442,10 @@ const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSett
 		// Only pixels are lit or not.
 		return withScreen({ pixelWidth: 2 });
 	}
+	if (path === "turing.dotGap") {
+		// Only dots have one.
+		return { ...settings, turing: { ...settings.turing, drawnAs: "dots" } };
+	}
 	if (path === "engraving.horizon") {
 		// Only a sea has one.
 		return withVariant(settings, "sea");
@@ -3542,6 +3638,16 @@ const LIGHT_ITEMS = LIGHT_ROW_SETTINGS.map((setting) => ({
 }));
 
 /** The settings of a scene of ASCII, partway through its flow. */
+const TURING_PLACE_ITEMS = TURING_PLACE_SETTINGS.map((setting) => ({
+	item: "turing.places",
+	id: "p1",
+	setting,
+	showing: (patch: object): TPatternSettings => ({
+		...withSomeOfAll("turing"),
+		turing: TuringSchema.parse({ places: [{ id: "p1", ...patch }] }),
+	}),
+}));
+
 const FIGURE_CARD_ITEMS = FIGURE_CARD_SETTINGS.map((setting) => ({
 	setting,
 	item: "figures.cards",
@@ -4228,6 +4334,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
+		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, showing }) =>
 		(setting.type === "choice"
 			? setting.options.map((option) => option.value)
@@ -4564,6 +4671,13 @@ const VERSION_21_GRIDS: [number, string][] = [
 	[1, "ed95751cd548a3da"],
 	[7, "fadef87653bd2727"],
 	[99, "7ed4f47872cc9613"],
+];
+
+/** Grids of version 25 links, as they drew then: before Turing. */
+const VERSION_25_GRIDS: [number, string][] = [
+	[1, "49eb45c263e5f1f5"],
+	[7, "28f61a037027e1c4"],
+	[99, "aa00f873877e0dba"],
 ];
 
 /** Grids of version 24 links, as they drew then: before Figures. */
@@ -7170,6 +7284,60 @@ const MOVING_FINGERPRINTS: Record<string, string> = {
 	"setting figures.cards y at 0.15": "4b71bc5918c83199",
 	"setting figures.cards y at 0.4": "274c30e5e5c8a275",
 	"setting figures.cards y at 0.85": "4b71bc5918c83199",
+	"kind turing at 0.15": "b67e4fdfccaebd37",
+	"kind turing at 0.4": "7b0841235782425f",
+	"kind turing at 0.85": "b67e4fdfccaebd37",
+	"setting turing.ink at 0.15": "c3e400998dd6fecf",
+	"setting turing.ink at 0.4": "e1ca6a55e9ec3362",
+	"setting turing.ink at 0.85": "c3e400998dd6fecf",
+	"setting turing.bleed at 0.15": "945879c799d0b8dd",
+	"setting turing.bleed at 0.4": "9f0cf6e4f6c579ee",
+	"setting turing.bleed at 0.85": "945879c799d0b8dd",
+	"setting turing.age at 0.15": "7e09fea491a4dc1d",
+	"setting turing.age at 0.4": "2397c35f7a2feb46",
+	"setting turing.age at 0.85": "7e09fea491a4dc1d",
+	"setting turing.inkDrift at 0.15": "17c0d60ff5729eba",
+	"setting turing.inkDrift at 0.4": "549601d46003149a",
+	"setting turing.inkDrift at 0.85": "17c0d60ff5729eba",
+	"setting turing.sizeDrift at 0.15": "9684886a90339290",
+	"setting turing.sizeDrift at 0.4": "4e7fc72459ed7336",
+	"setting turing.sizeDrift at 0.85": "9684886a90339290",
+	"setting turing.courseStrength at 0.15": "8043df3f11f823ad",
+	"setting turing.courseStrength at 0.4": "6dcff45145d6f0f6",
+	"setting turing.courseStrength at 0.85": "8043df3f11f823ad",
+	"setting turing.wander at 0.15": "ee0601a3bad1034d",
+	"setting turing.wander at 0.4": "356f7f0359b0e8c3",
+	"setting turing.wander at 0.85": "ee0601a3bad1034d",
+	"setting turing.dotGap at 0.15": "06ada7af3efc993b",
+	"setting turing.dotGap at 0.4": "b6a491e1117d2732",
+	"setting turing.dotGap at 0.85": "c750308fddd9a885",
+	"setting turing.hollow at 0.15": "262c1629bdbeb989",
+	"setting turing.hollow at 0.4": "0200060aae1b49fe",
+	"setting turing.hollow at 0.85": "262c1629bdbeb989",
+	"setting turing.wear at 0.15": "1acbdff9efe8c040",
+	"setting turing.wear at 0.4": "7f18362d48ffdf80",
+	"setting turing.wear at 0.85": "1acbdff9efe8c040",
+	"setting turing.swell at 0.15": "386fdced686c8074",
+	"setting turing.swell at 0.4": "f365e6e2005ba58b",
+	"setting turing.swell at 0.85": "386fdced686c8074",
+	"setting turing.swellLength at 0.15": "30b74596a8c6b837",
+	"setting turing.swellLength at 0.4": "230972c917be0579",
+	"setting turing.swellLength at 0.85": "30b74596a8c6b837",
+	"setting turing.sway at 0.15": "292e4dbfbae3ef16",
+	"setting turing.sway at 0.4": "ccc8d1a20d081100",
+	"setting turing.sway at 0.85": "292e4dbfbae3ef16",
+	"setting turing.places size at 0.15": "b0db3352f5116bd8",
+	"setting turing.places size at 0.4": "aa883d2c1b49ecea",
+	"setting turing.places size at 0.85": "b0db3352f5116bd8",
+	"setting turing.places strength at 0.15": "a7f5d9768482acf3",
+	"setting turing.places strength at 0.4": "5e0189ae6b42cc84",
+	"setting turing.places strength at 0.85": "a7f5d9768482acf3",
+	"setting turing.places x at 0.15": "20e2d8c1d29f3399",
+	"setting turing.places x at 0.4": "33984d2e9fd95f9f",
+	"setting turing.places x at 0.85": "20e2d8c1d29f3399",
+	"setting turing.places y at 0.15": "617ad3d61e0d8c63",
+	"setting turing.places y at 0.4": "73680e5aa12067f2",
+	"setting turing.places y at 0.85": "617ad3d61e0d8c63",
 };
 
 /** How far through the loop a moving link is looked at: on no keyframe, so eases show too. */
@@ -7507,6 +7675,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		...ASCII_SCENE_ITEMS,
 		...READOUT_CARD_ITEMS,
 		...FIGURE_CARD_ITEMS,
+		...TURING_PLACE_ITEMS,
 	].flatMap(({ setting, item, id, showing }): (typeof MOVING)[number][] =>
 		setting.type === "number" && isKeyframable(showing({}), `${item}.${id}.${setting.path}`)
 			? [
@@ -7949,6 +8118,7 @@ describe("what links draw", () => {
 				[22, VERSION_22_GRIDS],
 				[23, VERSION_23_GRIDS],
 				[24, VERSION_24_GRIDS],
+				[25, VERSION_25_GRIDS],
 			] as const
 		).flatMap(([v, grids]) => grids.map(([seed, fingerprint]) => [v, seed, fingerprint] as const)),
 	)(

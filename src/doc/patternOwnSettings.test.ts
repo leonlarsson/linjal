@@ -68,6 +68,7 @@ const KINDS = [
 	"ascii",
 	"readouts",
 	"figures",
+	"turing",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -123,6 +124,7 @@ const NEVER_MOVING = [
 	"split.figureCount",
 	"lightBars.rowCount",
 	"lightBars.cutCount",
+	"turing.layerCount",
 	"figures.lobeCount",
 	"figures.sliceCount",
 	"figures.copyCount",
@@ -192,6 +194,7 @@ describe("the settings only one kind goes by", () => {
 						"spectrogram.dealsVoices",
 						"figures.dealsCards",
 						"figures.cards",
+						"turing.places",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

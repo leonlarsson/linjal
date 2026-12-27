@@ -1,0 +1,43 @@
+{
+	"name": "Coat of spots",
+	"note": "Rings broken up, as on a leopard.",
+	"v": 26,
+	"pattern": {
+		"kind": "turing",
+		"lineWidth": 3,
+		"size": 38,
+		"angle": 0,
+		"variant": "rosettes",
+		"seed": 11,
+		"colors": [
+			"#e8b76a",
+			"#2c1a12",
+			"#5a3218"
+		],
+		"turing": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

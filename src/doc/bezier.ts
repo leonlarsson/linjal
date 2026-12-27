@@ -194,8 +194,10 @@ export const isInsidePolygons = (polygons: TVec[][], p: TVec) => {
 	let inside = false;
 	for (const polygon of polygons) {
 		for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-			const [xi, yi] = polygon[i];
-			const [xj, yj] = polygon[j];
+			const xi = polygon[i][0];
+			const yi = polygon[i][1];
+			const xj = polygon[j][0];
+			const yj = polygon[j][1];
 			if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) {
 				inside = !inside;
 			}
@@ -205,15 +207,21 @@ export const isInsidePolygons = (polygons: TVec[][], p: TVec) => {
 };
 
 /** Whether a point lies on an outline itself, where asking if it's inside goes by rounding. */
-export const isOnPolygon = (polygon: TVec[], [x, y]: TVec, tolerance = 1e-6) =>
-	polygon.some(([bx, by], i) => {
-		const [ax, ay] = polygon[(i + polygon.length - 1) % polygon.length];
-		const [dx, dy] = [bx - ax, by - ay];
+export const isOnPolygon = (polygon: TVec[], [x, y]: TVec, tolerance = 1e-6) => {
+	for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+		const ax = polygon[j][0];
+		const ay = polygon[j][1];
+		const dx = polygon[i][0] - ax;
+		const dy = polygon[i][1] - ay;
 		const long = dx * dx + dy * dy;
 		const share = long > 0 ? ((x - ax) * dx + (y - ay) * dy) / long : 0;
-		const at = Math.min(Math.max(share, 0), 1);
-		return Math.abs(ax + dx * at - x) < tolerance && Math.abs(ay + dy * at - y) < tolerance;
-	});
+		const at = share < 0 ? 0 : share > 1 ? 1 : share;
+		if (Math.abs(ax + dx * at - x) < tolerance && Math.abs(ay + dy * at - y) < tolerance) {
+			return true;
+		}
+	}
+	return false;
+};
 
 /** A point well inside the outlines (holes respected), or null when they enclose nothing. */
 export const pointInsidePolygons = (polygons: TVec[][]): TVec | null => {

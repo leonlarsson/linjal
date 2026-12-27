@@ -438,6 +438,16 @@ What works: one row, large, on a ground nearly black, with colors that lie next 
 
 What works: one card, two strong colors and nothing else; the accent on a few parts at most. For a wallpaper with no words, `size` about 2, `word: "none"` and `captions: 0`. `sliced` suits `orb` and `rings`, `copyCount` suits line figures and `nested`.
 
+**Turing** (`kind: "turing"`) grows spots, stripes and mazes from random specks, by one rule: be like what's close by and unlike what's further off. The first color is the ground, the others the inks. `variant` is what grows: `maze`, `spots`, `holes`, `stripes`, `fingerprint`, `rosettes` (a leopard's), `circuit` (square corners), `honey` (six ways), `rings`, `fade` (spots to holes), `ridges` (in layers) or `scales` (stripes to spots); `size` is a ridge's width in px (20 to 40 at 1920 wide) and `angle` turns stripes, prints, drifts and the gradient. Its own settings are in `turing`:
+- The ink: `ink` (0.5 is the style's own; less gives spots, more gives holes), `bleed` (how far it runs out after it grew), `age` (0 is the first blots), `startsFrom` (`noise`, `middle`, `rows`, `grid`, `star`), `inkDrift` and `sizeDrift` along the angle.
+- The way ridges run: `course` (`straight`, `waves`, `print`, `rings`), `courseStrength`, `wander`, `turns` (`square`, `hex`, `octagon`).
+- How it's drawn: `drawnAs` (`filled`, `lines`, `dots`), `dotGap`, `inkColoring` (`across` the picture, `islands`: a color to each piece, `patches`, `layers`), `layerCount`, `hollow`, `wear`.
+- To move and fold it: `swell` and `swellLength` (waves that go through the ridges), `sway`, `mirror`.
+- By hand: `places`, each an `id`, a `kind` (`ink`, `bare`, `coarse`, `fine`, `whorl`), `x`, `y`, `size` and `strength`.
+- `flowShift` from 0 to 1 sends the waves through once.
+
+What works: two colors, or a dark ground with a gradient of two or three inks across it; ridges large enough to follow with a finger. A `whorl` at `strength` 1 is rings, and past 1.4 it breaks up into petals. `mirror: "four"` finds faces in a maze.
+
 **Readouts** (`kind: "readouts"`) are cards from instruments: fine lines on quiet paper, one accent, small type with readings that are true of what's drawn. The first color is the paper, the second the ink, the rest the accents, one to a card. `variant` lays them out: `sheet` (a grid), `single`, `strip` or `board` (large beside small); `count` is how many. Its own settings are in `readouts`:
 - `instrument`: `mixed`, or one for all: `field`, `trace`, `sweep`, `merge`, `lattice`, `punch`, `strata`, `aperture`, `orbits`, `spectrum`, `globe`, `figure`, `drum`, `phases`, `sky`, `seedhead`, `lens`, `pendulum`, `dial`, `wake`, `coil`, `cube`, `gauges` or `relief`. `detail`, `zoom` (past 1 the frame cuts it off), `accentShare`, `lineWeight`, `glowStrength`.
 - The card: `frame` (`corners`, `line`, `both`, `ruler`, `crosses`, `none`), `gap`, `padding`, `captions` (0 none, 0.5 names, 1 readings too), `textSize`, `numberSize` (a large number), `gridStrength` (graph paper), `mixedGrounds` (how many cards are turned over).
