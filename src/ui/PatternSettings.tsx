@@ -51,6 +51,7 @@ import {
 } from "#/doc/patternGuillocheParts";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
+import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
 import { motifOf } from "#/doc/patternMotifs";
 import {
 	hasOwnKeys,
@@ -99,8 +100,10 @@ import {
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
+	LIGHT_ROW_SETTINGS,
 	LINE_WAVE_SETTINGS,
 	landformSettingsOf,
+	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
 	MOST_AREAS,
@@ -273,6 +276,7 @@ import {
 	usePanelFilter,
 	VectorField,
 } from "./kit";
+import { LightRowSample } from "./LightRowSample";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
@@ -346,6 +350,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				scanlines: picture.scanlines ?? DEFAULT_PATTERN.scanlines,
 				growth: DEFAULT_PATTERN.growth,
 				split: DEFAULT_PATTERN.split,
+				lightBars: DEFAULT_PATTERN.lightBars,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -2617,6 +2622,37 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The rows of Light bars, and the settings of the one picked. */
+const LightRows = ({ settings, picture, ...rest }: IOrbsProps) => {
+	const { colors, lightBars } = settings;
+	const withRows = (dealsRows: boolean, rows: TLightRow[]) =>
+		rest.onChange({ lightBars: { ...lightBars, dealsRows, rows } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={lightBars.dealsRows ? () => null : rest.keyOf}
+				items={lightRowsAt(settings, picture)}
+				path="lightBars.rows"
+				itemSettings={LIGHT_ROW_SETTINGS}
+				hint="Puts one more row of light in the picture."
+				nameOf={({ shape }) => LIGHT_SHAPE_NAMES[shape]}
+				textOf={({ layout }) => LIGHT_LAYOUT_NAMES[layout]}
+				sampleOf={(row) => <LightRowSample row={row} colors={colors} />}
+				onItemsChange={(rows) => withRows(false, rows)}
+			/>
+
+			{!lightBars.dealsRows && (
+				<BackToAuto
+					hint="Drops these and lets the seed lay the rows out again."
+					onClick={() => withRows(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** What Split color draws, as a list, and the settings of the one picked. */
 const SplitFigures = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, split } = settings;
@@ -2773,6 +2809,7 @@ const PLACED_LISTS = {
 	bands: ScreenBands,
 	faults: ScreenFaults,
 	figures: SplitFigures,
+	lightRows: LightRows,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4346,6 +4383,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedLightRows = listOf("lightRows");
+	const lightRowsGroup = placedLightRows && (
+		<Group
+			title={placedLightRows.names}
+			foldId={isAll ? "light-rows-list" : "light-rows-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedLightRows.items.length} in the picture`}
+			keywords="light bars row fan bloom nested wave spiral place"
+		>
+			{placedListIn("lightRows", !isAll)}
+		</Group>
+	);
 	const placedFigures = listOf("figures");
 	const figuresGroup = placedFigures && (
 		<Group
@@ -4625,6 +4675,8 @@ export const PatternSettings = ({
 						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
+
+						{!isAll && lightRowsGroup}
 
 						{!isAll && figuresGroup}
 
@@ -4976,6 +5028,8 @@ export const PatternSettings = ({
 					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
+
+					{isAll && lightRowsGroup}
 
 					{isAll && figuresGroup}
 

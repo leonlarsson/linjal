@@ -52,7 +52,7 @@ const SettingsSchema = PatternSchema.omit({ box: true });
  * something else, this goes up by one, and `patternFromLink()` turns an older link's settings
  * into ones that draw what it drew, so no link out there changes.
  */
-export const PATTERN_LINK_VERSION = 20;
+export const PATTERN_LINK_VERSION = 21;
 
 /**
  * A picture of many patterns: tiles in columns and rows, each a random pattern of its own
@@ -451,6 +451,9 @@ const version18To19 = (pattern: Record<string, unknown>) => pattern;
 /** Version 19 to 20 added Split color: again, only what's thrown changed. */
 const version19To20 = (pattern: Record<string, unknown>) => pattern;
 
+/** Version 20 to 21 added Light bars: again, only what's thrown changed. */
+const version20To21 = (pattern: Record<string, unknown>) => pattern;
+
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
@@ -523,6 +526,7 @@ const STEPS = [
 	version17To18,
 	version18To19,
 	version19To20,
+	version20To21,
 ];
 
 /**

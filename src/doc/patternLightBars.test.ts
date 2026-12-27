@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+
+import { lightRowsIn } from "./patternLightLook";
+import { makePattern, startingSettingsOf, type TPatternOptions } from "./patterns";
+import type { TShape } from "./schema";
+
+const BOX = { minX: 0, minY: 0, maxX: 1200, maxY: 800 };
+
+const drawn = (own: Partial<TPatternOptions["lightBars"]>, rest: Partial<TPatternOptions> = {}) => {
+	const start = startingSettingsOf("lightBars");
+	const { shapes } = makePattern({
+		...start,
+		box: BOX,
+		...rest,
+		lightBars: { ...start.lightBars, ...own },
+	});
+	return shapes.filter(({ name }) => /^\d+: \d+$/.test(name));
+};
+
+const placesOf = (shapes: TShape[]) => shapes.map(({ points }) => points.map(({ x, y }) => [x, y]));
+const stopsOf = ({ fill }: TShape) => (fill?.kind === "linear" ? fill.stops : []);
+
+describe("light bars", () => {
+	it("is each row's shape as many times as Copies says", () => {
+		expect(drawn({}, { count: 14 })).toHaveLength(14);
+		expect(drawn({ rowCount: 3 }, { count: 14 })).toHaveLength(42);
+	});
+
+	it("is as it was after a whole turn of its flow, in every style", () => {
+		for (const variant of ["side", "fan", "bloom", "nested", "wave", "spiral"]) {
+			const warped = { waveDepth: 0.5, cutShare: 0.4, rowCount: 2 };
+			const still = drawn(warped, { variant });
+			const around = drawn(warped, { variant, flowShift: 1 });
+			expect(placesOf(around)).toEqual(placesOf(still));
+			expect(around.map(stopsOf)).toEqual(still.map(stopsOf));
+			expect(drawn(warped, { variant, flowShift: 0.4 }).map(stopsOf)).not.toEqual(
+				still.map(stopsOf),
+			);
+		}
+	});
+
+	it("goes round smoothly: a bloom all but closed is all but the closed one", () => {
+		const [closed, nearly] = [1, 0.999].map((spread) =>
+			placesOf(drawn({ spread }, { variant: "bloom" })).flat(),
+		);
+		const most = Math.max(
+			...closed.map(([x, y], i) => Math.hypot(x - nearly[i][0], y - nearly[i][1])),
+		);
+		expect(most).toBeLessThan(3);
+	});
+
+	it("turns all of it round the picture's middle", () => {
+		const middleOf = (angle: number) => {
+			const all = placesOf(drawn({ sideFade: 0 }, { variant: "fan", angle })).flat();
+			const [x, y] = [0, 1].map((k) => all.reduce((sum, at) => sum + at[k], 0) / all.length);
+			return Math.hypot(x - 600, y - 400);
+		};
+		expect(middleOf(130)).toBeCloseTo(middleOf(0), 1);
+	});
+
+	it("keeps its own rows whatever the seed, and those of a seed otherwise", () => {
+		const start = startingSettingsOf("lightBars");
+		const rows = lightRowsIn({ ...start, lightBars: { ...start.lightBars, rowCount: 2 } });
+		const own = { dealsRows: false, rows };
+		expect(placesOf(drawn(own, { seed: 9 }))).toEqual(placesOf(drawn(own, { seed: 1 })));
+		expect(placesOf(drawn({ rowCount: 2 }, { seed: 1 }))).toEqual(placesOf(drawn(own)));
+	});
+});

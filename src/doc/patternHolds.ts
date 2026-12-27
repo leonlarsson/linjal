@@ -94,7 +94,8 @@ export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
 
 /** An amount at the same place in another range as in its own, by even times. */
 const samePlaceIn = (value: number, [low, high]: [number, number], [to, end]: [number, number]) => {
-	const place = Math.log(value / low) / Math.log(high / low || 2);
+	// A kind thrown at one size alone has no place in its range: it goes to the other's middle.
+	const place = high > low && low > 0 ? Math.log(value / low) / Math.log(high / low) : 0.5;
 	return Math.round(to * (end / to) ** Math.min(Math.max(place, -0.3), 1.3));
 };
 
@@ -129,6 +130,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		scanlines,
 		growth,
 		split,
+		lightBars,
 	} = to;
 	return {
 		...next,
@@ -149,6 +151,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		scanlines,
 		growth,
 		split,
+		lightBars,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

@@ -1,0 +1,51 @@
+{
+	"name": "Long exposure",
+	"note": "A wave of bars in one cold blue, as a passing train leaves behind on film.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "wave",
+		"count": 44,
+		"colors": [
+			"#06070c",
+			"#1c2fff",
+			"#6d8bff",
+			"#e6f0ff"
+		],
+		"lightBars": {
+			"shape": "bar",
+			"spread": 1.12,
+			"width": 0.8,
+			"length": 1.1,
+			"slide": 0.8,
+			"edgeStrength": 0.35
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

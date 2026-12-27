@@ -1,0 +1,73 @@
+{
+	"name": "Two moons",
+	"note": "Hoops round two middles, each running its colors the other way.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "bloom",
+		"count": 34,
+		"colors": [
+			"#06070c",
+			"#3a12a8",
+			"#ff4fd0",
+			"#ffe08a"
+		],
+		"lightBars": {
+			"dealsRows": false,
+			"edgeStrength": 0.7,
+			"rows": [
+				{
+					"id": "r1",
+					"layout": "bloom",
+					"shape": "circle",
+					"x": 0.35,
+					"y": 0.5,
+					"length": 0.38,
+					"width": 0.38,
+					"spread": 2,
+					"inset": 0.05
+				},
+				{
+					"id": "r2",
+					"layout": "bloom",
+					"shape": "circle",
+					"x": 0.68,
+					"y": 0.42,
+					"length": 0.24,
+					"width": 0.24,
+					"spread": 2,
+					"inset": 0.03,
+					"colorShift": 0.5,
+					"pace": -1
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

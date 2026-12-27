@@ -1,0 +1,53 @@
+{
+	"name": "Wrung light",
+	"note": "Twist turns each bar a little further than the last, so a flat row folds over itself.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "side",
+		"count": 40,
+		"colors": [
+			"#14121c",
+			"#5a2ba8",
+			"#ff3d3d",
+			"#ffd02e",
+			"#3ddc6b",
+			"#2f7dff"
+		],
+		"lightBars": {
+			"shape": "bar",
+			"twist": 230,
+			"spread": 0.85,
+			"length": 1.15,
+			"slide": 0.7,
+			"edgeStrength": 0.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

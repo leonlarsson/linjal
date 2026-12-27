@@ -1,0 +1,52 @@
+{
+	"name": "Glasshouse",
+	"note": "Tall bars side by side, one spectrum sliding through all of them. The plain thing, and the one to start from.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "side",
+		"count": 22,
+		"colors": [
+			"#14121c",
+			"#5a2ba8",
+			"#ff3d3d",
+			"#ffd02e",
+			"#3ddc6b",
+			"#2f7dff"
+		],
+		"lightBars": {
+			"shape": "bar",
+			"slide": 0.62,
+			"spread": 1.25,
+			"width": 1.2,
+			"edgeStrength": 0.75
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

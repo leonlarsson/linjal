@@ -1,0 +1,55 @@
+{
+	"name": "Breaking wave",
+	"note": "Wave shortens every bar in turn, and the crest travels along the row.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "side",
+		"count": 48,
+		"colors": [
+			"#04080f",
+			"#0b3f7a",
+			"#1f9cc4",
+			"#8ff0dc",
+			"#fff3d6"
+		],
+		"lightBars": {
+			"shape": "bar",
+			"waveDepth": 0.72,
+			"waveCount": 2,
+			"spread": 1.6,
+			"length": 1.15,
+			"width": 0.8,
+			"slide": 0.4,
+			"climb": 0.12,
+			"edgeStrength": 0.4
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

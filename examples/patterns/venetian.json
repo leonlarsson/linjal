@@ -1,0 +1,53 @@
+{
+	"name": "Venetian",
+	"note": "Cuts slice every bar like a blind, and step along from one to the next.",
+	"v": 21,
+	"pattern": {
+		"kind": "lightBars",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "side",
+		"count": 26,
+		"colors": [
+			"#0a0812",
+			"#5b21ff",
+			"#ff4fd0",
+			"#c6ff3a"
+		],
+		"lightBars": {
+			"shape": "bar",
+			"spread": 1.4,
+			"length": 1.08,
+			"cutShare": 0.42,
+			"cutCount": 8,
+			"cutStep": 1.6,
+			"slide": 0.7,
+			"edgeStrength": 0.3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
