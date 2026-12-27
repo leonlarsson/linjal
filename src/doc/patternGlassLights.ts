@@ -101,9 +101,10 @@ const isRound = ({ own, shape }: Pick<IOutline, "own" | "shape">) =>
 const bentBy = ({ own, turn }: IOutline) => {
 	const [across, down] = [Math.exp(own.squash * 0.55), Math.exp(-own.squash * 0.55)];
 	const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+	// Never -0, which a file gives back as 0.
 	return (x: number, y: number): TVec => [
-		x * across * cos - y * down * sin,
-		x * across * sin + y * down * cos,
+		x * across * cos - y * down * sin + 0,
+		x * across * sin + y * down * cos + 0,
 	];
 };
 
