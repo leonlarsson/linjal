@@ -71,6 +71,7 @@ labyrinth
 lagoon
 lamplight
 lantern-net
+last-round
 last-train
 lido
 lockstep
@@ -93,6 +94,7 @@ needle
 night-bloom
 night-crossing
 night-garden
+night-kite
 night-shift
 noodles
 off-the-air

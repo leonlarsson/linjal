@@ -82,6 +82,7 @@ import {
 	lightRowsIn,
 	newLightRow,
 	type TLightRow,
+	turnedInPicture,
 } from "./patternLightLook";
 import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
@@ -5386,6 +5387,12 @@ export const lightRowsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
 	const { lightBars } = settings;
 	const rows = lightRowsAt(settings, picture);
+	// The pattern's angle turns all the rows round the middle, so they're seen elsewhere than they're kept.
+	const size = insideMargin(settings, picture);
+	const keptAt = (x: number, y: number) => {
+		const [across, down] = settings.angle ? turnedInPicture([x, y], -settings.angle, size) : [x, y];
+		return { x: keptShare(across), y: keptShare(down) };
+	};
 	const withThem = (next: TLightRow[]) => ({
 		lightBars: { ...lightBars, dealsRows: false, rows: next },
 	});
@@ -5393,13 +5400,12 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 		id: "lightRows",
 		name: "Row",
 		names: "Rows",
-		items: rows.map(({ id, x, y, layout, shape }) => ({
-			id,
-			x,
-			y,
-			name: LIGHT_SHAPE_NAMES[shape],
-			addedAs: layout,
-		})),
+		items: rows.map(({ id, x, y, layout, shape }) => {
+			const [across, down] = settings.angle
+				? turnedInPicture([x, y], settings.angle, size)
+				: [x, y];
+			return { id, x: across, y: down, name: LIGHT_SHAPE_NAMES[shape], addedAs: layout };
+		}),
 		most: MOST_LIGHT_ROWS,
 		adds: LIGHT_ROW_ADDS,
 		withAdded: (at, what, pickedId) => {
@@ -5407,13 +5413,11 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 			const like = rows.find((one) => one.id === pickedId && one.layout === what);
 			const layout = what as TLightRow["layout"];
 			const added = like ? { ...like, id } : newLightRow(id, layout, rows[0]?.shape ?? "bar");
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
 			return { patch: withThem([...rows, placed]), id };
 		},
 		withMoved: (id, x, y) =>
-			withThem(
-				rows.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
-			),
+			withThem(rows.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
 		without: (id) => withThem(rows.filter((one) => one.id !== id)),
 	};
 };
@@ -7930,7 +7934,7 @@ const LIGHT_BAR_GROUPS: IOwnGroup[] = [
 		keywords: "noise film texture speckle",
 		settings: [
 			percent("lightBars.grainStrength", "Grain", "How strong the specks over all of it are.", {
-				thrown: [10, 45],
+				thrown: [0, 10],
 			}),
 			{
 				type: "number",
@@ -7997,6 +8001,17 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 						(settings.split.figureCount === 1 ? "Needs two figures or more." : null),
 				},
 			),
+			{
+				type: "switch",
+				path: "split.showsFarSide",
+				name: "See-through",
+				hint: "Lines on the far side of a round figure show through it, as through glass.",
+				thrown: 0.12,
+				whyOff: (settings) =>
+					figuresIn(settings).some((one) => woundOf(one) !== null)
+						? null
+						: "Only round figures can be seen through.",
+			},
 		],
 	},
 	{
@@ -8011,7 +8026,7 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				{
 					max: 30,
 					step: 0.1,
-					thrown: [3, 9],
+					thrown: [1.6, 4],
 					moods: { wild: 1 },
 					whyOff: ({ colors }) =>
 						colors.length < 3 ? "Add another color first: one alone can't part." : null,

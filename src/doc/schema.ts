@@ -2972,7 +2972,7 @@ export const LightBarsSchema = z.object({
 	/** The thin bright line round each copy. */
 	edgeStrength: z.number().min(0).max(1).default(0.6),
 	/** Grain over all of it, which also hides the steps in a dark gradient. */
-	grainStrength: z.number().min(0).max(1).default(0.25),
+	grainStrength: z.number().min(0).max(1).default(0.05),
 	grainSize: z.number().min(0.5).max(8).default(1.4),
 	/** How much further each copy is turned round its own middle than the last, all of it in degrees. */
 	twist: z.number().min(-720).max(720).default(0),
@@ -3007,8 +3007,10 @@ export const SplitSchema = z.object({
 		.max(MOST_SPLIT_FIGURES)
 		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
+	/** Lines on the far side of a round figure show through it, as through glass. */
+	showsFarSide: z.boolean().default(false),
 	/** How far the first and the last color lie from each other, as a share of the shorter side. */
-	distance: z.number().min(0).max(0.3).default(0.055),
+	distance: z.number().min(0).max(0.3).default(0.028),
 	/** Which way they part, in degrees: 0 along, 90 down. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far each color is turned against the next, in degrees. */
