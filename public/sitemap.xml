@@ -60,7 +60,6 @@
 	<url><loc>https://linjal.app/patterns/triangles/afterglow</loc></url>
 	<url><loc>https://linjal.app/patterns/dither/agate</loc></url>
 	<url><loc>https://linjal.app/patterns/heat-map/airways</loc></url>
-	<url><loc>https://linjal.app/patterns/ascii/all-night-rain</loc></url>
 	<url><loc>https://linjal.app/patterns/cubes/arcade</loc></url>
 	<url><loc>https://linjal.app/patterns/dither/archipelago</loc></url>
 	<url><loc>https://linjal.app/patterns/spectrogram/aria</loc></url>
@@ -118,6 +117,7 @@
 	<url><loc>https://linjal.app/patterns/guilloche/gossamer</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/groundswell</loc></url>
 	<url><loc>https://linjal.app/patterns/dots/gumballs</loc></url>
+	<url><loc>https://linjal.app/patterns/ascii/hackerman</loc></url>
 	<url><loc>https://linjal.app/patterns/one-line/heartbeat</loc></url>
 	<url><loc>https://linjal.app/patterns/split-color/heartstrings</loc></url>
 	<url><loc>https://linjal.app/patterns/glass-lights/held-note</loc></url>
@@ -150,8 +150,8 @@
 	<url><loc>https://linjal.app/patterns/sashiko/mending</loc></url>
 	<url><loc>https://linjal.app/patterns/op-art/midnight</loc></url>
 	<url><loc>https://linjal.app/patterns/op-art/mirrorball</loc></url>
+	<url><loc>https://linjal.app/patterns/ascii/moon-over-the-sea</loc></url>
 	<url><loc>https://linjal.app/patterns/ridgelines/moonrise</loc></url>
-	<url><loc>https://linjal.app/patterns/ascii/moonrise-typed</loc></url>
 	<url><loc>https://linjal.app/patterns/engraving/moorings</loc></url>
 	<url><loc>https://linjal.app/patterns/pixel-land/mountain-lake</loc></url>
 	<url><loc>https://linjal.app/patterns/bubbles/nectar</loc></url>

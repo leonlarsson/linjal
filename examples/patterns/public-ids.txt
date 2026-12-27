@@ -2,7 +2,6 @@ adagio
 afterglow
 agate
 airways
-all-night-rain
 arcade
 archipelago
 aria
@@ -60,6 +59,7 @@ goldwork
 gossamer
 groundswell
 gumballs
+hackerman
 heartbeat
 heartstrings
 held-note
@@ -92,8 +92,8 @@ meltwater
 mending
 midnight
 mirrorball
+moon-over-the-sea
 moonrise
-moonrise-typed
 moorings
 mountain-lake
 nectar

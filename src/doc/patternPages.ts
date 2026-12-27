@@ -752,7 +752,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "ringed-planet" },
 			{ id: "campfire" },
 			{ id: "stone-head" },
-			{ id: "all-night-rain" },
+			{ id: "hackerman" },
 			{ id: "two-links" },
 			{ id: "the-watcher" },
 		],
