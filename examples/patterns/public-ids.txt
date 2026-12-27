@@ -22,16 +22,19 @@ cut-glass
 cutaway
 cutouts
 deckchair
+deep-water
 descent
 dial
 dock
 doodle
+double-moon
 downtown
 drapes
 duet
 dune
 dust
 eclipse-season
+edge-of-day
 ember
 embers
 fathoms
@@ -39,13 +42,16 @@ field-notes
 fiesta
 filigree
 fireflies
+first-rain
 foothills
 forest-shore
 fracture
+full-heart
 furnace
 garland
 geode
 glacier
+glassblower
 glasshouse
 glyphs
 goldwork
@@ -54,10 +60,12 @@ groundswell
 gumballs
 heartbeat
 heartstrings
+held-note
 heliotrope
 highlands
 honeycomb
 inkwell
+inner-weather
 jukebox
 kelp
 kiln
@@ -92,6 +100,7 @@ night-kite
 night-shift
 noodles
 off-the-air
+one-breath
 opal
 open-water
 paper-fan
@@ -99,6 +108,7 @@ parasol
 parquet
 passerby
 pebbles
+perihelion
 planets
 plaster
 plunge
@@ -113,6 +123,7 @@ rooftops
 rotor
 round-the-clock
 rush-hour
+sea-lantern
 sequins
 sherbet
 shoreline
@@ -120,7 +131,9 @@ shortwave
 silk
 skyline
 slipstream
+slow-shutter
 smoke-signal
+soap-on-paper
 sorbet
 soundcheck
 spiral
@@ -131,6 +144,7 @@ sugar-ring
 sun-and-moon
 sundown
 survey
+sweet-shop
 sweetheart
 swell
 taffy
@@ -138,6 +152,7 @@ tangram
 terrazzo
 thistle
 three-minds
+three-sided
 tide
 timepiece
 transit
@@ -148,6 +163,7 @@ unwind
 valley
 venetian
 vespers
+violet-hour
 volt
 vortex
 whirl

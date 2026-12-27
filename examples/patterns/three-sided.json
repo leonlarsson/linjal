@@ -1,0 +1,48 @@
+{
+	"name": "Three-sided",
+	"note": "Angular at its highest with three corners: the bubbles are prisms now.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 2,
+		"variant": "loose",
+		"count": 6,
+		"colors": [
+			"#070406",
+			"#ff5a1f",
+			"#ffb03a",
+			"#d02bd8",
+			"#1fc8c0"
+		],
+		"glassLights": {
+			"angularity": 1,
+			"cornerCount": 3
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

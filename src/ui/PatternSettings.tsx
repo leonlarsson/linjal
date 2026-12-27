@@ -40,6 +40,8 @@ import {
 } from "#/doc/patternCityThings";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
+import type { TGlassLight } from "#/doc/patternGlassLayout";
+import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patternGlassShapes";
 import {
 	bandNameOf,
 	fieldNameOf,
@@ -93,7 +95,9 @@ import {
 	fieldListOf,
 	foldListOf,
 	freeIdIn,
+	GLASS_LIGHT_SETTINGS,
 	ghostListOf,
+	glassLightsAt,
 	HATCH_SETTINGS,
 	HOTSPOT_SETTINGS,
 	hatchListOf,
@@ -240,6 +244,7 @@ import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
+import { GlassLightSample } from "./GlassLightSample";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -351,6 +356,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				growth: DEFAULT_PATTERN.growth,
 				split: DEFAULT_PATTERN.split,
 				lightBars: DEFAULT_PATTERN.lightBars,
+				glassLights: DEFAULT_PATTERN.glassLights,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -2622,6 +2628,39 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The pieces of Glass lights, and the settings of the one picked. */
+const GlassLights = ({ settings, picture, ...rest }: IOrbsProps) => {
+	const { colors, glassLights } = settings;
+	const withPieces = (dealsPieces: boolean, pieces: TGlassLight[]) =>
+		rest.onChange({ glassLights: { ...glassLights, dealsPieces, pieces } });
+	const shapeOf = (one: TGlassLight) =>
+		glassShapeOf(one, { shape: glassLights.shape, seed: settings.seed });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				// The seed's own can't be keyframed: they're no settings until one is changed.
+				keyOf={glassLights.dealsPieces ? () => null : rest.keyOf}
+				items={glassLightsAt(settings, picture)}
+				path="glassLights.pieces"
+				itemSettings={GLASS_LIGHT_SETTINGS}
+				hint="Puts one more piece of glass in the picture."
+				nameOf={(one) => GLASS_SHAPE_NAMES[shapeOf(one)]}
+				textOf={({ size }) => `${Math.round(size * 100)}%`}
+				sampleOf={(one) => <GlassLightSample piece={one} shape={shapeOf(one)} colors={colors} />}
+				onItemsChange={(pieces) => withPieces(false, pieces)}
+			/>
+
+			{!glassLights.dealsPieces && (
+				<BackToAuto
+					hint="Drops these and lets the seed place the glass again."
+					onClick={() => withPieces(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The rows of Light bars, and the settings of the one picked. */
 const LightRows = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, lightBars } = settings;
@@ -2810,6 +2849,7 @@ const PLACED_LISTS = {
 	faults: ScreenFaults,
 	figures: SplitFigures,
 	lightRows: LightRows,
+	glassLights: GlassLights,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4383,6 +4423,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedGlassLights = listOf("glassLights");
+	const glassLightsGroup = placedGlassLights && (
+		<Group
+			title={placedGlassLights.names}
+			foldId={isAll ? "glass-lights-list" : "glass-lights-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedGlassLights.items.length} in the picture`}
+			keywords="bubble ring orb size place add move"
+		>
+			{placedListIn("glassLights", !isAll)}
+		</Group>
+	);
 	const placedLightRows = listOf("lightRows");
 	const lightRowsGroup = placedLightRows && (
 		<Group
@@ -4675,6 +4728,8 @@ export const PatternSettings = ({
 						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
+
+						{!isAll && glassLightsGroup}
 
 						{!isAll && lightRowsGroup}
 
@@ -5028,6 +5083,8 @@ export const PatternSettings = ({
 					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
+
+					{isAll && glassLightsGroup}
 
 					{isAll && lightRowsGroup}
 

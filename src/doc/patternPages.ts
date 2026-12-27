@@ -742,6 +742,27 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	glassLights: {
+		slug: "glass-lights",
+		word: "Glass lights",
+		paragraphs: [
+			"Bubbles, stars, hearts and drops of dark glass, lit only along their rims, where the light glints and parts into colors as it does in soap film.",
+		],
+		examples: [
+			{ id: "one-breath" },
+			{ id: "perihelion" },
+			{ id: "full-heart" },
+			{ id: "three-sided" },
+			{ id: "violet-hour" },
+			{ id: "double-moon" },
+			{ id: "deep-water" },
+			{ id: "sweet-shop" },
+			{ id: "first-rain" },
+			{ id: "slow-shutter" },
+		],
+		throws: thrownAsOf(22, [4, 8, 21, 60]),
+		related: ["bubbles", "lightBars", "splitColor", "wash"],
+	},
 	lightBars: {
 		slug: "light-bars",
 		word: "Light bars",

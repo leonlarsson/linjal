@@ -674,6 +674,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"scanlines",
 			"splitColor",
 			"lightBars",
+			"glassLights",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -704,7 +705,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color and Light bars flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars and Glass lights flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -944,7 +945,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "The colors draw further apart, and come together again."
 						: kind === "lightBars"
 							? "Every copy widens over its neighbors, and narrows again."
-							: "Grows a little and comes back.",
+							: kind === "glassLights"
+								? "The colors part at the rims, and come back together."
+								: "Grows a little and comes back.",
 			property: "size",
 			propertyIn: ({ kind }) =>
 				kind === "guilloche"
@@ -953,9 +956,17 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						? "split.distance"
 						: kind === "lightBars"
 							? "lightBars.width"
-							: "size",
+							: kind === "glassLights"
+								? "glassLights.split"
+								: "size",
 			lengthFor: ({ kind }) =>
-				kind === "guilloche" ? 8 : kind === "splitColor" ? 6 : kind === "lightBars" ? 8 : null,
+				kind === "guilloche"
+					? 8
+					: kind === "splitColor"
+						? 6
+						: ["lightBars", "glassLights"].includes(kind)
+							? 8
+							: null,
 			whyOff: (settings) =>
 				!usesOf(settings).includes("size")
 					? "This kind has no size."
@@ -969,7 +980,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 									? "A tunnel has a whole number of squares round it, so they can't grow a little."
 									: settings.kind === "splitColor"
 										? whyNoParting(settings)
-										: settings.kind === "lightBars"
+										: ["lightBars", "glassLights"].includes(settings.kind)
 											? null
 											: ["pixelLand", "growth"].includes(settings.kind)
 												? "Its pixels are whole px, so they'd grow in jumps."
@@ -987,7 +998,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				suffix: "%",
 				start: 10,
 				startOf: ({ kind }) =>
-					kind === "guilloche" ? 30 : kind === "splitColor" ? 90 : kind === "lightBars" ? 60 : 10,
+					kind === "guilloche"
+						? 30
+						: kind === "splitColor"
+							? 90
+							: ["lightBars", "glassLights"].includes(kind)
+								? 60
+								: 10,
 			},
 		},
 		(from, amount, { kind }) =>
@@ -997,7 +1014,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 					? Math.min(roundTo(from * (1 + amount / 100), 0.0001), 0.3)
 					: kind === "lightBars"
 						? Math.min(roundTo(from * (1 + amount / 100), 0.01), 6)
-						: roundTo(from * (1 + amount / 100), 0.1),
+						: kind === "glassLights"
+							? Math.min(roundTo(from * (1 + amount / 100), 0.01), 1)
+							: roundTo(from * (1 + amount / 100), 0.1),
 		(from, to) => Math.round((to / from - 1) * 100),
 	),
 	going(
@@ -1088,7 +1107,9 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																				? "The figures turn round, and pieces come loose and find their places again."
 																				: kind === "lightBars"
 																					? "The colors run through the copies, one after the other."
-																					: "Its ripples, stripes or light travel on.",
+																					: kind === "glassLights"
+																						? "Light runs round every rim, and the pieces of glass float about."
+																						: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
@@ -1122,7 +1143,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: settings.kind === "splitColor" || settings.kind === "lightBars"
+																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,

@@ -9,7 +9,7 @@ import {
 	MITER_LIMIT,
 } from "./displayList";
 import { GRAIN_TILE, grainDataUrl } from "./grain";
-import { conicWedges, type TResolvedPaint } from "./paint";
+import { conicWedges, type TResolvedPaint, wedgesOfLine } from "./paint";
 import { pathToSvg } from "./path";
 import { withFlatPixels } from "./pixels/flat";
 import type { TBlend } from "./schema";
@@ -97,7 +97,7 @@ const paintAttribute = (
 		return `${which}="none"`;
 	}
 	if (paint.kind === "conic") {
-		// Written as wedges in place of the path (`conicToSvg`); as a line's colour, its first.
+		// Written as wedges in place of the path or the line (`conicToSvg`); of both at once, its first.
 		const { color } = splitAlpha(paint.stops[0]?.color ?? "#000000");
 		return `${which}="${color}"`;
 	}
@@ -127,8 +127,9 @@ const matrixAttribute = (matrix: TMatrix) =>
 	isIdentity(matrix) ? "" : ` transform="matrix(${matrix.map(n).join(" ")})"`;
 
 /**
- * A path filled with a conic gradient, which SVG doesn't have: wedges of one colour each,
- * clipped to the path and drawn with crisp edges so no hairline shows between two of them.
+ * A path filled or drawn with a conic gradient, which SVG doesn't have: wedges of one colour each,
+ * clipped to the path (or masked by its line) and drawn with crisp edges so no hairline shows
+ * between two of them.
  */
 const conicToSvg = (
 	item: IDrawItem,
@@ -136,19 +137,32 @@ const conicToSvg = (
 	definitions: Definitions,
 ) => {
 	const rule = item.fill?.isNonzero ? "nonzero" : "evenodd";
-	const id = definitions.add(
-		"clipPath",
-		"",
-		`<path d="${pathToSvg(item.path)}" clip-rule="${rule}"/>`,
-	);
-	const wedges = conicWedges(paint)
+	const { stroke } = item;
+	const dash = stroke?.dash
+		? ` stroke-dasharray="${n(stroke.dash[0])} ${n(stroke.dash[1])}" stroke-dashoffset="${n(stroke.dashOffset)}"`
+		: "";
+	const far = n(paint.far * 2);
+	const within = stroke
+		? `mask="url(#${definitions.add(
+				"mask",
+				`maskUnits="userSpaceOnUse" x="${n(paint.cx - paint.far)}" y="${n(paint.cy - paint.far)}" width="${far}" height="${far}"`,
+				`<path d="${pathToSvg(item.path)}" fill="none" stroke="#fff" stroke-width="${n(stroke.width)}" stroke-linecap="${stroke.cap}" stroke-linejoin="${stroke.join}"${dash}/>`,
+			)})"`
+		: `clip-path="url(#${definitions.add(
+				"clipPath",
+				"",
+				`<path d="${pathToSvg(item.path)}" clip-rule="${rule}"/>`,
+			)})"`;
+	const wedges = conicWedges(paint, stroke ? wedgesOfLine(item.path, paint) : undefined)
+		// What shows nothing isn't written: light round a rim is mostly dark.
+		.filter(({ color }) => splitAlpha(color).alpha >= 0.004)
 		.map(({ path, color: whole }) => {
 			const { color, alpha } = splitAlpha(whole);
 			const opacity = alpha < 1 ? ` fill-opacity="${n(alpha)}"` : "";
 			return `<path d="${pathToSvg(path)}" fill="${color}"${opacity}/>`;
 		})
 		.join("");
-	const inside = `<g clip-path="url(#${id})" shape-rendering="crispEdges">${wedges}</g>`;
+	const inside = `<g ${within}><g shape-rendering="crispEdges">${wedges}</g></g>`;
 	const clips = item.clip
 		? ` clip-path="url(#${definitions.add("clipPath", "", `<path d="${pathToSvg(item.clip)}" clip-rule="evenodd"/>`)})"`
 		: "";
@@ -159,6 +173,9 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 	const crisp = item.isCrisp ? ' shape-rendering="crispEdges"' : "";
 	if (item.fill?.paint.kind === "conic" && !item.stroke) {
 		return conicToSvg(item, item.fill.paint, definitions);
+	}
+	if (item.stroke?.paint.kind === "conic" && !item.fill) {
+		return conicToSvg(item, item.stroke.paint, definitions);
 	}
 	const attributes: string[] = [`d="${pathToSvg(item.path)}"`];
 	if (item.fill) {

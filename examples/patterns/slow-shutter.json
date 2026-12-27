@@ -1,0 +1,47 @@
+{
+	"name": "Slow shutter",
+	"note": "Trail leaves copies of every bubble behind it, each a little fainter.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 2,
+		"variant": "loose",
+		"count": 4,
+		"colors": [
+			"#04050a",
+			"#ff4a2a",
+			"#26b8ff"
+		],
+		"glassLights": {
+			"trailCount": 7,
+			"trailStep": 0.22,
+			"sparkAmount": 0.1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

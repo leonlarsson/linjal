@@ -1,0 +1,70 @@
+{
+	"name": "Sea lantern",
+	"note": "Wobble swells each outline six times, and it breathes in and out.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 2,
+		"variant": "loose",
+		"count": 5,
+		"colors": [
+			"#08040c",
+			"#ff2f9a",
+			"#7a3cff",
+			"#38c6ff"
+		],
+		"glassLights": {
+			"wobbleDepth": 0.12,
+			"wobbleCount": 6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			},
+			{
+				"property": "glassLights.wobbleDepth",
+				"keys": [
+					{
+						"id": "glassLights.wobbleDepth-0",
+						"time": 0,
+						"value": 0.12,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "glassLights.wobbleDepth-1",
+						"time": 9.0,
+						"value": 0.04,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "glassLights.wobbleDepth-2",
+						"time": 18,
+						"value": 0.12,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

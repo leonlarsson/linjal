@@ -1,0 +1,22 @@
+{
+	"name": "Soap on paper",
+	"note": "On a pale ground the light is ink, and only the colors are left.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 2,
+		"variant": "loose",
+		"count": 6,
+		"colors": [
+			"#f4f1ea",
+			"#ff5f7e",
+			"#ffb52e",
+			"#3aa7e8",
+			"#7a58d8"
+		]
+	},
+	"width": 1920,
+	"height": 1080
+}

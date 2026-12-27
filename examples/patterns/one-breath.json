@@ -1,0 +1,43 @@
+{
+	"name": "One breath",
+	"note": "One large bubble and a few that got away. The light only touches the rims.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "loose",
+		"count": 5,
+		"colors": [
+			"#050508",
+			"#ff3322",
+			"#2fe07a",
+			"#3a46ff"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

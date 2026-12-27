@@ -1,0 +1,44 @@
+{
+	"name": "Deep water",
+	"note": "Film lets a bubble glow right through, and the whole of it becomes a world.",
+	"v": 22,
+	"pattern": {
+		"kind": "glassLights",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"seed": 1,
+		"variant": "planet",
+		"count": 6,
+		"colors": [
+			"#02060c",
+			"#0f6bff",
+			"#18e0d0",
+			"#8a4dff",
+			"#f4ffd8"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 18,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 18,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

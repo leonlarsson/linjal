@@ -116,6 +116,22 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Two moons](https://linjal.app/patterns/examples/two-moons)** (Light bars, Bloom, 14 s): Hoops round two middles, each running its colors the other way.
 - **[Venetian](https://linjal.app/patterns/examples/venetian)** (Light bars, Side by side, 16 s): Cuts slice every bar like a blind, and step along from one to the next.
 - **[Wrung light](https://linjal.app/patterns/examples/wrung-light)** (Light bars, Side by side, 18 s): Twist turns each bar a little further than the last, so a flat row folds over itself.
+- **[Deep water](https://linjal.app/patterns/examples/deep-water)** (Glass lights, Planet, 18 s): Film lets a bubble glow right through, and the whole of it becomes a world.
+- **[Double moon](https://linjal.app/patterns/examples/double-moon)** (Glass lights, Loose, 18 s): Two bubbles placed by hand, each running its light the other way.
+- **[Edge of day](https://linjal.app/patterns/examples/edge-of-day)** (Glass lights, Horizon, 20 s): A bubble so large that only its edge is in the picture, like a sunrise seen from far up.
+- **[First rain](https://linjal.app/patterns/examples/first-rain)** (Glass lights, String, 14 s): Drops, each larger than the one before, with the light sliding down them.
+- **[Full heart](https://linjal.app/patterns/examples/full-heart)** (Glass lights, Nested, 16 s): Shape on Heart, each one inside the last, until there's no more room.
+- **[Held note](https://linjal.app/patterns/examples/held-note)** (Glass lights, String, 14 s): One after the other, larger and larger, until they run into each other.
+- **[Inner weather](https://linjal.app/patterns/examples/inner-weather)** (Glass lights, Froth, 20 s): Eight rims inside every rim, all of them bright, until a bubble has clouds.
+- **[One breath](https://linjal.app/patterns/examples/one-breath)** (Glass lights, Loose, 16 s): One large bubble and a few that got away. The light only touches the rims.
+- **[Perihelion](https://linjal.app/patterns/examples/perihelion)** (Glass lights, Horizon, 20 s): A sun at the edge of the picture and four planets passing it, as near as they ever come.
+- **[Sea lantern](https://linjal.app/patterns/examples/sea-lantern)** (Glass lights, Loose, 18 s): Wobble swells each outline six times, and it breathes in and out.
+- **[Slow shutter](https://linjal.app/patterns/examples/slow-shutter)** (Glass lights, Loose, 16 s): Trail leaves copies of every bubble behind it, each a little fainter.
+- **[Soap on paper](https://linjal.app/patterns/examples/soap-on-paper)** (Glass lights, Loose): On a pale ground the light is ink, and only the colors are left.
+- **[Sweet shop](https://linjal.app/patterns/examples/sweet-shop)** (Glass lights, Froth, 16 s): Shape on Mixed: every piece of glass is another, packed as close as they'll go.
+- **[The glassblower](https://linjal.app/patterns/examples/glassblower)** (Glass lights, Froth, 16 s): Packed close, and lit from one side by something hot.
+- **[Three-sided](https://linjal.app/patterns/examples/three-sided)** (Glass lights, Loose, 16 s): Angular at its highest with three corners: the bubbles are prisms now.
+- **[Violet hour](https://linjal.app/patterns/examples/violet-hour)** (Glass lights, Nested, 18 s): Bubbles inside bubbles, each resting on the one around it.
 
 ## Lines
 
