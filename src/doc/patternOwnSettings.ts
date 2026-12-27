@@ -81,6 +81,7 @@ import {
 	lightRowsIn,
 	newLightRow,
 	type TLightRow,
+	turnedInPicture,
 } from "./patternLightLook";
 import { whyNoSwell } from "./patternMarks";
 import { MOTIF_IDS, type TMotifId } from "./patternMotifs";
@@ -5299,6 +5300,12 @@ export const lightRowsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedList => {
 	const { lightBars } = settings;
 	const rows = lightRowsAt(settings, picture);
+	// The pattern's angle turns all the rows round the middle, so they're seen elsewhere than they're kept.
+	const size = insideMargin(settings, picture);
+	const keptAt = (x: number, y: number) => {
+		const [across, down] = settings.angle ? turnedInPicture([x, y], -settings.angle, size) : [x, y];
+		return { x: keptShare(across), y: keptShare(down) };
+	};
 	const withThem = (next: TLightRow[]) => ({
 		lightBars: { ...lightBars, dealsRows: false, rows: next },
 	});
@@ -5306,13 +5313,12 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 		id: "lightRows",
 		name: "Row",
 		names: "Rows",
-		items: rows.map(({ id, x, y, layout, shape }) => ({
-			id,
-			x,
-			y,
-			name: LIGHT_SHAPE_NAMES[shape],
-			addedAs: layout,
-		})),
+		items: rows.map(({ id, x, y, layout, shape }) => {
+			const [across, down] = settings.angle
+				? turnedInPicture([x, y], settings.angle, size)
+				: [x, y];
+			return { id, x: across, y: down, name: LIGHT_SHAPE_NAMES[shape], addedAs: layout };
+		}),
 		most: MOST_LIGHT_ROWS,
 		adds: LIGHT_ROW_ADDS,
 		withAdded: (at, what, pickedId) => {
@@ -5320,13 +5326,11 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 			const like = rows.find((one) => one.id === pickedId && one.layout === what);
 			const layout = what as TLightRow["layout"];
 			const added = like ? { ...like, id } : newLightRow(id, layout, rows[0]?.shape ?? "bar");
-			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
 			return { patch: withThem([...rows, placed]), id };
 		},
 		withMoved: (id, x, y) =>
-			withThem(
-				rows.map((one) => (one.id === id ? { ...one, x: keptShare(x), y: keptShare(y) } : one)),
-			),
+			withThem(rows.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
 		without: (id) => withThem(rows.filter((one) => one.id !== id)),
 	};
 };
