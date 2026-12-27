@@ -1,5 +1,7 @@
 import { round, type TVec } from "#/lib/math";
 
+import { characterPath } from "./characters";
+
 /**
  * A path as the display list keeps it: move, line, cubic curve, close, and "O", a whole circle
  * by its centre and radius (dots and halftones are thousands of them, so it gets its own letter).
@@ -9,7 +11,14 @@ import { round, type TVec } from "#/lib/math";
  * three numbers a line: where it starts and ends across, and how far down it is. The last of it says
  * whether some lie right under others and touch, as pixel art's do, or all are lines by themselves.
  */
-export type TMarkOutline = "circle" | "square" | "diamond" | "cross" | "pill";
+export type TMarkOutline =
+	| "circle"
+	| "square"
+	| "diamond"
+	| "cross"
+	| "pill"
+	/** A character, `size` its cell's height: see `characterMark()`. */
+	| `char ${string}`;
 
 export type TSegment =
 	| ["M", number, number]
@@ -50,6 +59,30 @@ export const PILL_CURVES = [
 	[-1, -PILL_HANDLES.up, -PILL_HANDLES.across, -1, 0, -1],
 ] as const;
 
+/** A path around 0, 0 put somewhere at another size. */
+const placedPath = (path: TPath, x: number, y: number, size: number): TPath =>
+	path.map((segment): TSegment => {
+		switch (segment[0]) {
+			case "M":
+			case "L":
+				return [segment[0], x + segment[1] * size, y + segment[2] * size];
+			case "C":
+				return [
+					"C",
+					x + segment[1] * size,
+					y + segment[2] * size,
+					x + segment[3] * size,
+					y + segment[4] * size,
+					x + segment[5] * size,
+					y + segment[6] * size,
+				];
+			case "O":
+				return ["O", x + segment[1] * size, y + segment[2] * size, segment[3] * size];
+			default:
+				return segment;
+		}
+	});
+
 /** The outline of one mark, `size` across and, for a pill, `height` tall, round its middle. */
 export const markPath = (
 	outline: TMarkOutline,
@@ -63,7 +96,7 @@ export const markPath = (
 		case "circle":
 			return [["O", x, y, r]];
 		case "square":
-			return rectPath(x - r, y - r, size, size);
+			return rectPath(x - r, y - height / 2, size, height);
 		case "diamond":
 			return [["M", x, y - r], ["L", x + r, y], ["L", x, y + r], ["L", x - r, y], ["Z"]];
 		case "cross":
@@ -73,6 +106,8 @@ export const markPath = (
 				["M", x, y - r],
 				["L", x, y + r],
 			];
+		default:
+			return placedPath(characterPath(outline), x, y, size);
 		case "pill": {
 			const h = height / 2;
 			// Left open: a fill closes it, and closing thousands in one path is slow to draw.

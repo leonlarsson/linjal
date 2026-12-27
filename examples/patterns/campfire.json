@@ -1,0 +1,48 @@
+{
+	"name": "Campfire",
+	"note": "The hotter a place, the more ink its character has. Sparks go all the way up.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 2,
+		"variant": "fire",
+		"size": 15,
+		"colors": [
+			"#080403",
+			"#7a1408",
+			"#e8420c",
+			"#ffa31a",
+			"#fff3c4"
+		],
+		"ascii": {
+			"beatCount": 60
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 5,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 5,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

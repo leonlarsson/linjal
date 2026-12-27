@@ -1,0 +1,49 @@
+{
+	"name": "All-night rain",
+	"note": "Every column has a drop or two of its own, and each falls a whole number of times.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 4,
+		"variant": "rain",
+		"size": 18,
+		"colors": [
+			"#020a05",
+			"#0c7a3c",
+			"#2ee36f",
+			"#dcffe4"
+		],
+		"ascii": {
+			"characters": "numbers",
+			"unrest": 0.8,
+			"dust": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 8,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

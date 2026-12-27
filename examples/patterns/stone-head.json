@@ -1,0 +1,48 @@
+{
+	"name": "Stone head",
+	"note": "On paper the shadows are typed and the light is left blank.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 2,
+		"variant": "head",
+		"size": 14,
+		"colors": [
+			"#f3efe4",
+			"#8d8577",
+			"#1b1a18",
+			"#c8321f"
+		],
+		"ascii": {
+			"characters": "letters",
+			"dust": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

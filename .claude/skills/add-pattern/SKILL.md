@@ -181,6 +181,7 @@ Links are public and other apps make them, so what's in the data now stays.
 - Look at every color set at four hours on one sheet. A light tuned on one set is wrong on the next.
 
 **Marks of light**
+- **Everything a picture that moves can ever show is a shape in every frame,** empty while there's none of it. ASCII's brightest characters come and go, and shapes left out for a frame read as things dropping out.
 - **Work the light out first, then draw it.** A Scanlines lays its pictures into a raster of light and only then makes strokes of it. So ghosts, bands and torn rows are a line or two each, a new picture is one short function, and what draws the strokes knows nothing of patterns.
 - **Colors may never steer the deal.** Scanlines first dealt by how many colors there were, so choosing a color set turned three triangles into waves. Deal the scene from the seed alone, let each thing name its color by its place, and test a hundred seeds in every set for the very same scene. A thing somebody moved then follows the colors too.
 - **Look at every set any pattern takes, not only its own.** They run from dark to bright, so a kind that's drawn in its first color is dull in half of them: give it a `takesColors`.

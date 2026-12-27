@@ -37,6 +37,7 @@ import {
 	reverseCurve,
 	type TCurve,
 } from "./bezier";
+import { characterMark } from "./characters";
 import { bakeCorners } from "./corners";
 import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
@@ -1789,7 +1790,13 @@ const itemsOfShape = (
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
 		const spots: number[] = [];
-		const height = dots.shape === "pill" ? dots.size * (dots.stretch ?? PILL_STRETCH) : dots.size;
+		const stretch =
+			dots.shape === "pill"
+				? (dots.stretch ?? PILL_STRETCH)
+				: dots.shape === "square"
+					? dots.stretch
+					: undefined;
+		const height = dots.size * (stretch ?? 1);
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
@@ -1800,10 +1807,15 @@ const itemsOfShape = (
 			}
 		}
 		if (spots.length > 0) {
-			const outline = dots.shape === "ring" ? "circle" : dots.shape;
+			const outline =
+				dots.shape === "ring"
+					? "circle"
+					: dots.shape === "character"
+						? characterMark(dots.character ?? "*", dots.isBold)
+						: dots.shape;
 			const places = Float64Array.from(spots);
 			const path: TPath = [
-				outline === "pill"
+				stretch !== undefined
 					? ["D", outline, dots.size, places, height]
 					: ["D", outline, dots.size, places],
 			];

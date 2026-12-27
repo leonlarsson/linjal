@@ -1,3 +1,4 @@
+import { characterPath } from "#/doc/characters";
 import {
 	type IDisplayList,
 	type IDrawGroup,
@@ -127,10 +128,38 @@ const traceMarks = (
 		}
 		return;
 	}
+	if (outline.startsWith("char ")) {
+		const one = characterPath(outline);
+		for (let i = 0; i < spots.length; i += 2) {
+			const [x, y] = [spots[i], spots[i + 1]];
+			for (const piece of one) {
+				// Never closed: a fill does that, and closing thousands in one path is slow.
+				if (piece[0] === "M") {
+					onto.moveTo(x + piece[1] * size, y + piece[2] * size);
+				} else if (piece[0] === "L") {
+					onto.lineTo(x + piece[1] * size, y + piece[2] * size);
+				} else if (piece[0] === "C") {
+					onto.bezierCurveTo(
+						x + piece[1] * size,
+						y + piece[2] * size,
+						x + piece[3] * size,
+						y + piece[4] * size,
+						x + piece[5] * size,
+						y + piece[6] * size,
+					);
+				} else if (piece[0] === "O") {
+					const [cx, cy, radius] = [x + piece[1] * size, y + piece[2] * size, piece[3] * size];
+					onto.moveTo(cx + radius, cy);
+					onto.arc(cx, cy, radius, 0, TAU);
+				}
+			}
+		}
+		return;
+	}
 	for (let i = 0; i < spots.length; i += 2) {
 		const [x, y] = [spots[i], spots[i + 1]];
 		if (outline === "square") {
-			onto.rect(x - r, y - r, size, size);
+			onto.rect(x - r, y - height / 2, size, height);
 		} else if (outline === "circle") {
 			onto.moveTo(x + r, y);
 			onto.arc(x, y, r, 0, TAU);

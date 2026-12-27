@@ -737,6 +737,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	ascii: {
+		slug: "ascii",
+		word: "ASCII",
+		paragraphs: [
+			"Pictures typed in characters: planets, fire, rain and stone heads, in whichever characters have as much ink as the place is bright.",
+		],
+		examples: [
+			{ id: "ringed-planet" },
+			{ id: "campfire" },
+			{ id: "stone-head" },
+			{ id: "all-night-rain" },
+			{ id: "two-links" },
+			{ id: "the-watcher" },
+		],
+		throws: thrownAsOf(23, [4, 8, 21, 60]),
+		related: ["dither", "pixelLand", "scanlines", "nuIndustrial"],
+	},
 	lightBubbles: {
 		slug: "light-in-bubbles",
 		word: "Light in bubbles",

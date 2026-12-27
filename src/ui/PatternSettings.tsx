@@ -28,6 +28,7 @@ import {
 	lampsOf,
 	withLamps,
 } from "#/doc/finishSettings";
+import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patternAscii";
 import { speciesNamed, type TSpecies } from "#/doc/patternBotanicalLooks";
 import { CITY_PLACE_NAMES } from "#/doc/patternCityPlaces";
 import {
@@ -77,6 +78,7 @@ import type { TWarp } from "#/doc/patternOpArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patternOpArtLook";
 import {
 	AREA_SETTINGS,
+	ASCII_SCENE_SETTINGS,
 	BORDER_SETTINGS,
 	borderListOf,
 	CITY_PLACE_SETTINGS,
@@ -239,6 +241,7 @@ import { matchesFilter } from "#/lib/matchesFilter";
 import { round } from "#/lib/math";
 import { drawKindSoon } from "#/render/drawKindSoon";
 
+import { AsciiSceneSample } from "./AsciiSceneSample";
 import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
 import { CropFields } from "./CropFields";
@@ -356,6 +359,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				split: DEFAULT_PATTERN.split,
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
+				ascii: DEFAULT_PATTERN.ascii,
 			},
 			OWN_IN_PICTURE,
 		),
@@ -2627,6 +2631,38 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The scenes of ASCII, and the settings of the one picked. */
+const AsciiScenes = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { ascii, colors } = settings;
+	const withScenes = (dealsScenes: boolean, scenes: TAsciiScene[]) =>
+		rest.onChange({ ascii: { ...ascii, dealsScenes, scenes } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				keyOf={ascii.dealsScenes ? () => null : rest.keyOf}
+				items={asciiScenesIn(settings)}
+				path="ascii.scenes"
+				itemSettings={ASCII_SCENE_SETTINGS}
+				hint="Puts one more scene in the picture."
+				nameOf={({ scene }) =>
+					ASCII_SCENE_NAMES.find(({ value }) => value === scene)?.label ?? "Scene"
+				}
+				textOf={({ size }) => `${Math.round(size * 100)}%`}
+				sampleOf={({ size }) => <AsciiSceneSample size={size} colors={colors} />}
+				onItemsChange={(scenes) => withScenes(false, scenes)}
+			/>
+
+			{!ascii.dealsScenes && (
+				<BackToAuto
+					hint="Drops these and lets the style say what it's of again."
+					onClick={() => withScenes(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The bubbles of Light in bubbles, and the settings of the one picked. */
 const LightBubbles = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, lightBubbles } = settings;
@@ -2847,6 +2883,7 @@ const PLACED_LISTS = {
 	figures: SplitFigures,
 	lightRows: LightRows,
 	lightBubbles: LightBubbles,
+	asciiScenes: AsciiScenes,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4420,6 +4457,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedAsciiScenes = listOf("asciiScenes");
+	const asciiScenesGroup = placedAsciiScenes && (
+		<Group
+			title={placedAsciiScenes.names}
+			foldId={isAll ? "ascii-scenes-list" : "ascii-scenes-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedAsciiScenes.items.length} in the picture`}
+			keywords="planet fire rain moon combine add place move second"
+		>
+			{placedListIn("asciiScenes", !isAll)}
+		</Group>
+	);
 	const placedLightBubbles = listOf("lightBubbles");
 	const lightBubblesGroup = placedLightBubbles && (
 		<Group
@@ -4725,6 +4775,8 @@ export const PatternSettings = ({
 						{!isAll && soundsGroup}
 
 						{!isAll && picturesGroup}
+
+						{!isAll && asciiScenesGroup}
 
 						{!isAll && lightBubblesGroup}
 
@@ -5080,6 +5132,8 @@ export const PatternSettings = ({
 					{isAll && soundsGroup}
 
 					{isAll && picturesGroup}
+
+					{isAll && asciiScenesGroup}
 
 					{isAll && lightBubblesGroup}
 

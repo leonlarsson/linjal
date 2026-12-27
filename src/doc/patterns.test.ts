@@ -53,12 +53,21 @@ const optionsFor = (patch: Partial<TPatternOptions>): TPatternOptions => ({
 	...patch,
 });
 
+/** A document of a pattern, which its first group is known to be. */
+const docOf = ({ shapes, groups }: ReturnType<typeof makePattern>, pattern: TPatternOptions) =>
+	newDoc({
+		width: 400,
+		height: 240,
+		shapes,
+		groups: groups.map((group, i) => (i === 0 ? { ...group, pattern } : group)),
+	});
+
 describe("patterns", () => {
 	for (const kind of PATTERN_KINDS) {
 		it(`${kind.name} makes shapes that open as they are, inside the box`, () => {
 			const made = makePattern(optionsFor({ kind: kind.id }));
 			expect(made.shapes.length).toBeGreaterThan(0);
-			const doc = newDoc({ width: 400, height: 240, ...made });
+			const doc = docOf(made, optionsFor({ kind: kind.id }));
 			// Nothing is dropped or moved on opening, and the checker has no complaint.
 			expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
 			expect(checkDoc(doc).warnings).toEqual([]);
@@ -501,9 +510,10 @@ describe("pattern kinds' own takes", () => {
 	);
 	for (const { kind, variant } of variantsOf) {
 		it(`${kind.name} as ${variant} opens as it is`, () => {
-			const made = makePattern(optionsFor({ kind: kind.id, variant, hasLines: true }));
+			const options = optionsFor({ kind: kind.id, variant, hasLines: true });
+			const made = makePattern(options);
 			expect(made.shapes.length).toBeGreaterThan(0);
-			const doc = newDoc({ width: 400, height: 240, ...made });
+			const doc = docOf(made, options);
 			expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
 			expect(checkDoc(doc).warnings).toEqual([]);
 		});

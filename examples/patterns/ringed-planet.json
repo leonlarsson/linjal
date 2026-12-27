@@ -1,0 +1,45 @@
+{
+	"name": "Ringed planet",
+	"note": "The ring has the last color to itself, and its bands turn with the planet.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 5,
+		"variant": "planet",
+		"size": 17,
+		"colors": [
+			"#07070d",
+			"#6b3fd4",
+			"#f0683c",
+			"#ffd9a0",
+			"#59d6e6"
+		]
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

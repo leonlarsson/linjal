@@ -1,0 +1,48 @@
+{
+	"name": "Moonrise, typed",
+	"note": "A sea of slashes. Only the moon and its path are in the last color.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 6,
+		"variant": "sea",
+		"size": 15,
+		"colors": [
+			"#060a18",
+			"#23459c",
+			"#5fa4f2",
+			"#e9f3ff",
+			"#ffc46b"
+		],
+		"ascii": {
+			"characters": "slashes"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 10,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 10,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

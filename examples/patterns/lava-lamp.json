@@ -1,0 +1,51 @@
+{
+	"name": "Lava lamp",
+	"note": "Dots of four sizes, and Swell makes the bright ones larger still.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 3,
+		"variant": "lava",
+		"size": 20,
+		"colors": [
+			"#0a0414",
+			"#5a1fb8",
+			"#ff2f9a",
+			"#ffd0ea",
+			"#3df0ff"
+		],
+		"ascii": {
+			"characters": "dots",
+			"swell": 0.7,
+			"hasAccent": false,
+			"dust": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
