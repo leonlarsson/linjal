@@ -78,7 +78,9 @@ describe("the page of each kind", () => {
 			const preview = ownPreviewOfKind(kind);
 			if (preview?.scale) {
 				const { scale, focus } = preview;
-				const [x, y] = [(1200 - ART_LEFT) / (1920 * scale), 630 / (1080 * scale)].map((share) => share / 2);
+				const [x, y] = [(1200 - ART_LEFT) / (1920 * scale), 630 / (1080 * scale)].map(
+					(share) => share / 2,
+				);
 				for (const [at, reach] of [
 					[focus[0], x],
 					[focus[1], y],
