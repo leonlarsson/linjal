@@ -22,6 +22,18 @@ The owner asks for a lot, on purpose:
 
 Don't stop at the first version that works. Don't ask permission for every step either: build it, look, make it better, then show pictures.
 
+## Go further than what's known
+
+Art is beautiful, and so are graphic design and procedural design. Treat a new kind as that, not as a feature to tick off. People find new sorts of art by looking for what's special, so don't stop at what a look is already known for.
+
+- **A mistake may be a setting.** When a picture comes out wrong in an interesting way (colors that slip apart, a row that folds over itself, a circle cut into a triangle), don't only fix it. Ask whether it's a slider or a switch: off, it's the clean picture; turned up, it's something nobody planned.
+- **Give every kind a few sliders nobody would expect.** Bend, twist, cut, trail, swirl, break up: things the real look never does. They add more variety than one more careful version of what's already there, and often make the best pictures.
+- **Let them go far.** The random throws stay in the ranges that look good. The slider itself goes on past them, for whoever wants to see what's there.
+- **Combine them.** Try the odd ones two at a time, on every style, and keep the best finds as examples so others see what can be done.
+- We can just try things. Drawing one costs a minute; look at it, then decide.
+
+Being bold doesn't lower the bar above: the first look is still calm and lovely, a slider at rest changes nothing, and everything still loops.
+
 ## Inspiration
 
 - Take a design language (hatching, registration marks, flat loud color), never someone's composition, glyphs or logo. Draw everything from recipes of our own.
