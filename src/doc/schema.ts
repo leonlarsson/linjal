@@ -3641,8 +3641,9 @@ export const PatternSchema = z.object({
 	spectrogram: SpectrogramSchema.prefault({}),
 	/** What only Scanlines goes by. */
 	scanlines: ScanlinesSchema.prefault({}),
-	growth: GrowthSchema.prefault({}),
 	/** What only Growth goes by. */
+	growth: GrowthSchema.prefault({}),
+	/** What only Split color goes by. */
 	split: SplitSchema.prefault({}),
 	/**
 	 * The box is one tile: copies of it laid beside and under each other join without a seam, at
