@@ -3,7 +3,7 @@
 	"note": "Eight rims inside every rim, all of them bright, until a bubble has clouds.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 4,
@@ -14,7 +14,7 @@
 			"#5f7cff",
 			"#c8d8ff"
 		],
-		"lightBubbles": {
+		"glassLights": {
 			"echoCount": 8,
 			"echoStrength": 0.9,
 			"rimWidth": 0.9,

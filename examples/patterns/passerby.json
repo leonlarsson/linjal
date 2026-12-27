@@ -5,8 +5,8 @@
 	"pattern": {
 		"kind": "splitColor",
 		"variant": "hatching",
-		"size": 15,
-		"lineWidth": 5,
+		"size": 12,
+		"lineWidth": 4,
 		"seed": 2,
 		"colors": [
 			"#050507",
@@ -17,8 +17,8 @@
 		"split": {
 			"subject": "person",
 			"lineAngle": 0,
-			"raggedness": 0.8,
-			"distance": 0.07
+			"raggedness": 0.4,
+			"distance": 0.03
 		}
 	},
 	"width": 1920,

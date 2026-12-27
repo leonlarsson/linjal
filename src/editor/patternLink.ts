@@ -454,7 +454,7 @@ const version19To20 = (pattern: Record<string, unknown>) => pattern;
 /** Version 20 to 21 added Light bars: again, only what's thrown changed. */
 const version20To21 = (pattern: Record<string, unknown>) => pattern;
 
-/** Version 21 to 22 added Light in bubbles: again, only what's thrown changed. */
+/** Version 21 to 22 added Glass lights: again, only what's thrown changed. */
 const version21To22 = (pattern: Record<string, unknown>) => pattern;
 
 /** Version 22 to 23 added ASCII: again, only what's thrown changed. */

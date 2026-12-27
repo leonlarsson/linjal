@@ -64,7 +64,7 @@ const KINDS = [
 	"growth",
 	"splitColor",
 	"lightBars",
-	"lightBubbles",
+	"glassLights",
 	"ascii",
 	"readouts",
 ] as const;
@@ -126,10 +126,10 @@ const NEVER_MOVING = [
 	"ascii.chunk",
 	"ascii.mirrorCount",
 	"ascii.beatCount",
-	"lightBubbles.echoCount",
-	"lightBubbles.cornerCount",
-	"lightBubbles.wobbleCount",
-	"lightBubbles.trailCount",
+	"glassLights.echoCount",
+	"glassLights.cornerCount",
+	"glassLights.wobbleCount",
+	"glassLights.trailCount",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -190,8 +190,8 @@ describe("the settings only one kind goes by", () => {
 						"readouts.cards",
 						"ascii.dealsScenes",
 						"ascii.scenes",
-						"lightBubbles.dealsBubbles",
-						"lightBubbles.bubbles",
+						"glassLights.dealsPieces",
+						"glassLights.pieces",
 						"lightBars.dealsRows",
 						"lightBars.rows",
 						"split.dealsFigures",

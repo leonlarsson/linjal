@@ -1073,7 +1073,7 @@ export const PATTERN_KIND_IDS = [
 	"growth",
 	"splitColor",
 	"lightBars",
-	"lightBubbles",
+	"glassLights",
 	"ascii",
 	"readouts",
 ] as const;
@@ -2898,11 +2898,24 @@ export const LightRowSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
-export const MOST_LIGHT_BUBBLES = 24;
+export const MOST_GLASS_PIECES = 24;
 
-/** A bubble: dark inside, lit along its rim. */
-export const LightBubbleSchema = z.object({
+export const GLASS_SHAPES = [
+	"bubble",
+	"triangle",
+	"square",
+	"star",
+	"flower",
+	"heart",
+	"drop",
+	"blob",
+] as const;
+
+/** A piece of glass: dark inside, lit along its rim. */
+export const GlassLightSchema = z.object({
 	id: ItemIdSchema,
+	/** Its outline, or the pattern's own. */
+	shape: z.enum(["auto", ...GLASS_SHAPES]).default("auto"),
 	x: z.number().min(-3).max(4).default(0.5),
 	y: z.number().min(-3).max(4).default(0.5),
 	/** How large it is across, as a share of the picture's shorter side. */
@@ -2911,6 +2924,8 @@ export const LightBubbleSchema = z.object({
 	/** How far in from its rim the light reaches, and how much its film glows, next to the pattern's own. */
 	rim: z.number().min(0.1).max(4).default(1),
 	film: z.number().min(0).max(1).default(0),
+	/** How far it's turned, in degrees, next to the pattern's own turn. */
+	turn: z.number().min(-360).max(360).default(0),
 	/** Which way its light comes from, next to the pattern's own angle. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far along the colors it begins. */
@@ -2919,21 +2934,25 @@ export const LightBubbleSchema = z.object({
 	pace: z.number().int().min(-8).max(8).default(1),
 });
 
-/** What only Light in bubbles goes by. */
-export const LightBubblesSchema = z.object({
-	/** Whether the seed places the bubbles, by the pattern's style; else they're `bubbles`. */
-	dealsBubbles: z.boolean().default(true),
-	bubbles: z.array(LightBubbleSchema).max(MOST_LIGHT_BUBBLES).default([]),
+/** What only Glass lights goes by. */
+export const GlassLightsSchema = z.object({
+	/** Whether the seed places the pieces, by the pattern's style; else they're `pieces`. */
+	dealsPieces: z.boolean().default(true),
+	pieces: z.array(GlassLightSchema).max(MOST_GLASS_PIECES).default([]),
+	/** The outline of every piece without one of its own; mixed, the seed gives each another. */
+	shape: z.enum([...GLASS_SHAPES, "mixed"]).default("bubble"),
+	/** How far each is turned, in degrees. */
+	turn: z.number().min(-180).max(180).default(0),
 	scale: z.number().min(0.1).max(4).default(1),
 	brightness: z.number().min(0).max(4).default(1),
-	/** How far in the light of a rim reaches, as a share of the bubble's radius. */
+	/** How far in the light of a rim reaches, as a share of the piece's radius. */
 	rimWidth: z.number().min(0.04).max(1).default(0.45),
 	/** How much of the rim is lit. */
 	litShare: z.number().min(0.05).max(1).default(0.45),
 	/** How far each color lies from the last, across the rim, and how often they change along it. */
 	split: z.number().min(0).max(1).default(0.35),
 	filmBands: z.number().min(0).max(8).default(1.5),
-	/** How much the film itself glows, across the whole bubble. */
+	/** How much the film itself glows, across the whole piece. */
 	film: z.number().min(0).max(1).default(0.12),
 	/** The rims seen again inside: how many, how bright, and how far off to one side. */
 	echoCount: z.number().int().min(0).max(8).default(2),
@@ -2957,7 +2976,7 @@ export const LightBubblesSchema = z.object({
 	trailStep: z.number().min(0).max(2).default(0.3),
 	/** How far they float about as they flow. */
 	drift: z.number().min(0).max(1).default(0.25),
-	grainStrength: z.number().min(0).max(1).default(0.4),
+	grainStrength: z.number().min(0).max(1).default(0.2),
 	grainSize: z.number().min(0.5).max(8).default(1.1),
 });
 
@@ -3182,7 +3201,7 @@ export const LightBarsSchema = z.object({
 	/** The thin bright line round each copy. */
 	edgeStrength: z.number().min(0).max(1).default(0.6),
 	/** Grain over all of it, which also hides the steps in a dark gradient. */
-	grainStrength: z.number().min(0).max(1).default(0.25),
+	grainStrength: z.number().min(0).max(1).default(0.05),
 	grainSize: z.number().min(0.5).max(8).default(1.4),
 	/** How much further each copy is turned round its own middle than the last, all of it in degrees. */
 	twist: z.number().min(-720).max(720).default(0),
@@ -3217,8 +3236,10 @@ export const SplitSchema = z.object({
 		.max(MOST_SPLIT_FIGURES)
 		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
+	/** Lines on the far side of a round figure show through it, as through glass. */
+	showsFarSide: z.boolean().default(false),
 	/** How far the first and the last color lie from each other, as a share of the shorter side. */
-	distance: z.number().min(0).max(0.3).default(0.055),
+	distance: z.number().min(0).max(0.3).default(0.028),
 	/** Which way they part, in degrees: 0 along, 90 down. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far each color is turned against the next, in degrees. */
@@ -4010,8 +4031,8 @@ export const PatternSchema = z.object({
 	split: SplitSchema.prefault({}),
 	/** What only Light bars go by. */
 	lightBars: LightBarsSchema.prefault({}),
-	/** What only Light in bubbles goes by. */
-	lightBubbles: LightBubblesSchema.prefault({}),
+	/** What only Glass lights goes by. */
+	glassLights: GlassLightsSchema.prefault({}),
 	ascii: AsciiSchema.prefault({}),
 	readouts: ReadoutsSchema.prefault({}),
 	/**

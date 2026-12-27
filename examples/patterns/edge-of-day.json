@@ -3,7 +3,7 @@
 	"note": "A bubble so large that only its edge is in the picture, like a sunrise seen from far up.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 3,

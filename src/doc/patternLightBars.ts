@@ -2,7 +2,7 @@ import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, type TVec } from "#/lib/math";
 
 import { makeGroup, newShape, rectShape } from "./makers";
-import { copiesOf, lightRowsIn, type TLightRow } from "./patternLightLook";
+import { copiesOf, lightRowsIn, type TLightRow, turnedInPicture } from "./patternLightLook";
 import { outlinesOfLight } from "./patternLightShapes";
 import {
 	backdropOf,
@@ -62,12 +62,8 @@ const copiesIn = (
 	const copies = copiesOf(row, count);
 	const lean = ((row.angle + angle) / 360) * TAU;
 	// The pattern's angle turns all of it round the picture's middle, so no row leaves it.
-	const whole = (angle / 360) * TAU;
-	const [dx, dy] = [(row.x - 0.5) * width, (row.y - 0.5) * height];
-	const middle: TVec = [
-		(box.minX + box.maxX) / 2 + dx * Math.cos(whole) - dy * Math.sin(whole),
-		(box.minY + box.maxY) / 2 + dx * Math.sin(whole) + dy * Math.cos(whole),
-	];
+	const [across, down] = turnedInPicture([row.x, row.y], angle, { width, height });
+	const middle: TVec = [box.minX + across * width, box.minY + down * height];
 	const spread = row.spread * own.spread;
 	const [fullLong, fullWide] = [row.length * own.length * shorter, row.width * own.width * shorter];
 	/** How nearly a bloom goes all the way round, so its last meets its first: 1 when it does. */

@@ -247,7 +247,7 @@ describe("a pattern that fills the artboard", () => {
 			"botanical",
 			"engraving",
 			// Its rings run off the page, and which piece is the last on it is decided by a hair.
-			"lightBubbles",
+			"glassLights",
 		];
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));

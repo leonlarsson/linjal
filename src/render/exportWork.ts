@@ -1,6 +1,7 @@
 import { applyPalette, GIFEncoder } from "gifenc";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
+import { keepOnlyLatestFrame } from "#/doc/patternMotion";
 import type { TDoc } from "#/doc/schema";
 
 import { drawAsOnPage, renderToCanvas } from "./drawCanvas";
@@ -158,6 +159,8 @@ export type TExportSent = IExportSent[TExportThing] | IListSent;
 /** A worker's answers to one export, once it has been told what's exported. */
 export const newExportAnswerer = ({ exporting: doc, workerId, card }: IExportStart) => {
 	drawAsOnPage();
+	// Each frame is another worker's or this one's once: what's kept to play it again is for nothing.
+	keepOnlyLatestFrame();
 	// Nothing changes it here, and what's looked up in its groups is only kept for good ones.
 	Object.freeze(doc.groups);
 	const isDrawnAlike = newDrawingCheck(card);

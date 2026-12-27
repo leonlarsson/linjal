@@ -1,31 +1,30 @@
 {
-	"name": "All-night rain",
-	"note": "Every column has a drop or two of its own, and each falls a whole number of times.",
+	"name": "Moon over the sea",
+	"note": "A sea of slashes. Only the moon and its path are in the last color.",
 	"v": 23,
 	"pattern": {
 		"kind": "ascii",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"count": 1,
-		"seed": 4,
-		"variant": "rain",
-		"size": 18,
+		"seed": 6,
+		"variant": "sea",
+		"size": 15,
 		"colors": [
-			"#020a05",
-			"#0c7a3c",
-			"#2ee36f",
-			"#dcffe4"
+			"#060a18",
+			"#23459c",
+			"#5fa4f2",
+			"#e9f3ff",
+			"#ffc46b"
 		],
 		"ascii": {
-			"characters": "numbers",
-			"unrest": 0.8,
-			"dust": 0
+			"characters": "slashes"
 		}
 	},
 	"width": 1920,
 	"height": 1080,
 	"motion": {
-		"duration": 8,
+		"duration": 10,
 		"tracks": [
 			{
 				"property": "flowShift",
@@ -38,7 +37,7 @@
 					},
 					{
 						"id": "flowShift-1",
-						"time": 8,
+						"time": 10,
 						"value": 1,
 						"ease": "linear"
 					}

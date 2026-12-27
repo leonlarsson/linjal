@@ -26,7 +26,9 @@ import {
 	type TDoc,
 	type TGroup,
 	type TKeyValue,
+	type TPaint,
 	type TPattern as TPatternOptions,
+	type TShape,
 	type TTrack,
 } from "./schema";
 
@@ -91,22 +93,42 @@ export const posePatternOf = (
 };
 
 /**
- * How much of what's made is kept per document, by the points of the shapes made: every frame of
- * a light pattern's loop, so playing it again makes nothing, and the last few of a heavy one,
- * whose hundreds of frames would take all the memory there is. Each shares every shape but the
- * pattern's own with the document.
+ * How much of what's made is kept per document, by what the shapes made hold (`weightOf()`): every
+ * frame of a light pattern's loop, so playing it again makes nothing, and the last few of a heavy
+ * one, whose hundreds of frames would take all the memory there is. Each shares every shape but
+ * the pattern's own with the document.
  */
-const MOST_KEPT_POINTS = 400_000;
+const MOST_KEPT_WEIGHT = 400_000;
+let mostKeptWeight = MOST_KEPT_WEIGHT;
+
+/** Keeps no more than the latest, where no frame is asked for twice (a worker that exports). */
+export const keepOnlyLatestFrame = () => {
+	mostKeptWeight = 0;
+};
+
+/** What a shape takes besides its points and colors, as so many points. */
+const SHAPE_WEIGHT = 12;
+
+const stopsIn = (paint: TPaint | null) => (paint && "stops" in paint ? paint.stops.length : 0);
+
+/** How much a shape holds, in points: the stops of its gradients weigh as much, and can be many more. */
+const weightOf = ({ points, fill, stroke, surfaces }: TShape) =>
+	SHAPE_WEIGHT +
+	points.length +
+	stopsIn(fill) +
+	stopsIn(stroke.paint) +
+	Object.values(surfaces).reduce((sum, paint) => sum + 1 + stopsIn(paint), 0);
+
 /** And how many frames, however light. */
 const KEPT_FRAMES = 360;
 
 interface IMadeAt {
 	result: Pick<TDoc, "shapes" | "groups">;
-	pointCount: number;
+	weight: number;
 }
 
 /** Per document's shapes, the shapes and groups made for each set of posed settings, latest last. */
-const made = new WeakMap<TDoc["shapes"], { frames: Map<string, IMadeAt>; pointCount: number }>();
+const made = new WeakMap<TDoc["shapes"], { frames: Map<string, IMadeAt>; weight: number }>();
 
 /** Documents this made, which are already as they are at their time. */
 const posedDocs = new WeakSet<TDoc>();
@@ -144,7 +166,7 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 		return doc;
 	}
 	const key = JSON.stringify(changed.map(({ group, pattern }) => [group.id, pattern]));
-	const kept = made.get(doc.shapes) ?? { frames: new Map<string, IMadeAt>(), pointCount: 0 };
+	const kept = made.get(doc.shapes) ?? { frames: new Map<string, IMadeAt>(), weight: 0 };
 	made.set(doc.shapes, kept);
 	const known = kept.frames.get(key);
 	if (known) {
@@ -155,19 +177,16 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 		{ shapes: doc.shapes, groups: doc.groups },
 	);
 	const before = new Set(doc.shapes);
-	const pointCount = shapes.reduce(
-		(sum, shape) => sum + (before.has(shape) ? 0 : shape.points.length),
-		0,
-	);
-	kept.frames.set(key, { result: { shapes, groups }, pointCount });
-	kept.pointCount += pointCount;
-	for (const [oldest, { pointCount: freed }] of kept.frames) {
-		const isPast = kept.pointCount > MOST_KEPT_POINTS || kept.frames.size > KEPT_FRAMES;
+	const weight = shapes.reduce((sum, shape) => sum + (before.has(shape) ? 0 : weightOf(shape)), 0);
+	kept.frames.set(key, { result: { shapes, groups }, weight });
+	kept.weight += weight;
+	for (const [oldest, { weight: freed }] of kept.frames) {
+		const isPast = kept.weight > mostKeptWeight || kept.frames.size > KEPT_FRAMES;
 		if (!isPast || kept.frames.size === 1) {
 			break;
 		}
 		kept.frames.delete(oldest);
-		kept.pointCount -= freed;
+		kept.weight -= freed;
 	}
 	return { ...doc, shapes, groups };
 };
@@ -646,7 +665,7 @@ const whyNoDrift = (settings: TSettings) => {
 /** Why a Split color's colors can't draw further apart, or null when they can. */
 const whyNoParting = ({ split, colors }: TSettings) =>
 	split.distance === 0
-		? "Turn up Distance first: it's under All, in Split."
+		? "Turn up Distance first."
 		: colors.length < 3
 			? "Add another color first: one alone can't part."
 			: null;
@@ -674,7 +693,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"scanlines",
 			"splitColor",
 			"lightBars",
-			"lightBubbles",
+			"glassLights",
 			"ascii",
 			"readouts",
 		].includes(settings.kind)
@@ -707,7 +726,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars, Light in bubbles and ASCII flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars, Glass lights and ASCII flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -901,8 +920,8 @@ const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
 		step: 0.01,
 		most: 6,
 	},
-	lightBubbles: {
-		path: "lightBubbles.split",
+	glassLights: {
+		path: "glassLights.split",
 		hint: "The colors part at the rims, and come back together.",
 		seconds: 8,
 		amount: 60,
@@ -1137,8 +1156,8 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																						? "Every instrument runs: sweeps go round, pendulums swing, and what's written follows."
 																						: kind === "ascii"
 																							? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
-																							: kind === "lightBubbles"
-																								? "Light runs round every rim, and the bubbles float about."
+																							: kind === "glassLights"
+																								? "Light runs round every rim, and the pieces of glass float about."
 																								: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
@@ -1173,9 +1192,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "lightBubbles"].includes(
-																			settings.kind,
-																		)
+																: ["splitColor", "lightBars", "glassLights"].includes(settings.kind)
 																	? 12
 																	: null,
 			whyOff: whyNoFlow,

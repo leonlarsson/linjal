@@ -4,8 +4,8 @@
 	"v": 20,
 	"pattern": {
 		"kind": "splitColor",
-		"size": 18,
-		"lineWidth": 4,
+		"size": 16,
+		"lineWidth": 3.5,
 		"seed": 2,
 		"colors": [
 			"#050507",
@@ -15,7 +15,7 @@
 		],
 		"split": {
 			"subject": "knot",
-			"turnLag": 24,
+			"turnLag": 7,
 			"distance": 0
 		}
 	},
