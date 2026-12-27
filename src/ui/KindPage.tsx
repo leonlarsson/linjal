@@ -11,7 +11,9 @@ import {
 	showcaseOfKind,
 } from "#/editor/kindShowcase";
 import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
+import type { TMatrix } from "#/lib/math";
 import { drawDisplayList } from "#/render/drawCanvas";
+import { drawPlaying } from "#/render/gpu/drawPlaying";
 import { usePatternList } from "#/render/usePatternList";
 
 import { ByWidth } from "./ByWidth";
@@ -77,9 +79,14 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 			const scale = Math.max(size.width / list.width, size.height / list.height);
 			const left = startOf(size.width, list.width * scale, focus[0]);
 			const top = startOf(size.height, list.height * scale, focus[1]);
-			drawDisplayList(ctx, list, [scale, 0, 0, scale, left, top], { clipsToArtboard: true });
+			const view: TMatrix = [scale, 0, 0, scale, left, top];
+			if (moves) {
+				drawPlaying(ctx, list, view);
+			} else {
+				drawDisplayList(ctx, list, view, { clipsToArtboard: true });
+			}
 		}
-	}, [list, size]);
+	}, [list, size, moves]);
 	return (
 		<canvas
 			ref={canvas}

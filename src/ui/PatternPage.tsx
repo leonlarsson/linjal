@@ -73,8 +73,10 @@ import { startWithNewPattern } from "#/editor/startAnew";
 import { notify } from "#/editor/toasts";
 import { unlessTyping } from "#/editor/typing";
 import { APP_NAME } from "#/lib/app";
+import type { TMatrix } from "#/lib/math";
 import { SHARE_KINDS } from "#/lib/shares";
 import { drawDisplayList, newStillRuns, renderToCanvas } from "#/render/drawCanvas";
+import { drawPlaying } from "#/render/gpu/drawPlaying";
 import type { IPatternLoop } from "#/render/patternLoop";
 import { newPictureFollower } from "#/render/pictureFollower";
 import { isHeavy } from "#/render/pictureList";
@@ -658,11 +660,17 @@ const Preview = ({
 			keptTile.current = drawTiled(ctx, list, tiling, keptTile.current);
 			return;
 		}
-		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
+		const view: TMatrix = [placing.scale, 0, 0, placing.scale, placing.x, placing.y];
+		if (loop && isPlaying) {
+			drawPlaying(ctx, list, view, { stillRuns: stillRuns.current });
+			return;
+		}
+		drawDisplayList(ctx, list, view, {
 			clipsToArtboard: true,
 			...(loop && { stillRuns: stillRuns.current }),
 		});
 	}, [
+		isPlaying,
 		drawnFrom,
 		list,
 		isPainted,
@@ -2063,6 +2071,7 @@ const OwnPatternPage = ({
 							<PatternVariations
 								picture={shownPicture}
 								loop={loop}
+								isPlaying={isPlaying}
 								settings={settings}
 								onTake={(taken) => takeThrow(taken)}
 								earlier={earlier}

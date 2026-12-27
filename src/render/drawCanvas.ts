@@ -178,6 +178,17 @@ const traceMarks = (
 	}
 };
 
+/** One mark at the middle of the canvas's own space, as each of many is drawn. */
+export const drawMark = (
+	ctx: TContext,
+	{ outline, size, height }: { outline: TMarkOutline; size: number; height: number },
+) => {
+	ctx.beginPath();
+	traceMarks(ctx, outline, size, ONE_SPOT, height);
+	ctx.fill("evenodd");
+};
+const ONE_SPOT = new Float64Array(2);
+
 /** Level lines ("R") onto a path or the canvas. */
 const traceRows = (onto: Path2D | TContext, rows: Float32Array) => {
 	for (let i = 0; i < rows.length; i += 3) {
@@ -346,7 +357,7 @@ const clipTo = (ctx: TContext, path: TPath) => {
 const GRAIN_TILES_KEPT = 64;
 const grainTiles = keepOnHotReload("grainTiles", () => new Map<string, HTMLCanvasElement>());
 
-const grainTileOf = (look: IGrainLook) => {
+export const grainTileOf = (look: IGrainLook) => {
 	const key = `${look.color}|${look.backgroundColor}|${look.strength.toFixed(4)}|${look.seed}`;
 	const known = grainTiles.get(key);
 	if (known) {

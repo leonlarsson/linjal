@@ -119,6 +119,17 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
 25. **A tube screen over a picture reads all of it for every frame.** *Now:* it's read into a grid of two to four places a row and no finer (`lightOfPicture()`), a shape costs by the part of the grid it's in, a clip is held only as large as its own area and no more than 24 of them (hundreds of clipped parts would else take gigabytes), and a screen has at most 130,000 strokes, its rows no finer than that has room for (`finestScreenSize()`, where its slider starts). How bright a cell's strokes are for each color is read off a table made once per kind of cell (`screenColorsOf()`), never worked out per cell. Its halos are one blended layer of level bars, each in the color its cell's strokes make together: a halo to a stroke, added a step of light at a time, was seventeen layers and nineteen twentieths of the drawing. Reading a picture and making its strokes takes 0.1 to 0.35 s on a busy machine with four slow cores, a fine weave 1.1 s; a still picture is read once.
 22. **Each color set is a picture of the pattern in hand,** some twenty of them for each change. *How it's kept cheap:* one worker draws them all, one after the other, once the pattern has been left alone for a third of a second and only while they're in view, and what's asked for and out of date is let go. They're made from the picture at 960 px across, everything in it as much smaller, which takes a half to a third as long as at 1920 and looks the same so small.
 
+### Drawn by the graphics card
+
+A pattern that plays on the patterns pages is drawn by the graphics card itself (`render/gpu/`), not by the canvas. The canvas works every outline out anew each frame: a rain of 7,000 characters is 7,000 outlines, and each glowing group has a canvas, a blur and a stamp of its own. The card is told where things are and does the rest.
+
+- `encode.ts` turns a display list into steps and one array of numbers, with no DOM. `play.ts` runs them, and `drawPlaying.ts` is what a page calls.
+- Areas are drawn into the stencil and then covered, so no outline is cut into triangles. Characters come from a sheet each is drawn on once (`markSheet.ts`). Fine lines are worked out per pixel, up to three px wide. A glow is blurred on a small picture.
+- Stills, paused frames and exports are always the canvas's own. So is a frame with something the card isn't taught (`encodeFrame()` gives null), and all of it where there's no card, or one that's too slow to help.
+- The two must look alike. Of the 138 moving examples 137 are drawn by the card, and compared with the canvas pixel by pixel the mean difference is 1 to 4 of 255 for most, along edges. The finest engraving differs the most.
+- Encoding is 0.5 ms for the rain and up to some 60 ms for the finest weaves, on the page.
+- A new look in the display list is taught to `encode.ts` too, or it plays on the canvas.
+
 ### A document that plays
 
 19. **Closing a loop of a path cost by the whole path so far,** since the browser measures all of it each time: a path of a few thousand loops, as Nu Industrial's marks are, took 140 to 230 ms to trace and the drawing itself 10. *Now:* `tracePath2D()` traces 32 loops at a time and puts the pieces together, and a large mask is kept as one path too. Not a pixel differs, on the canvas and in exports alike.

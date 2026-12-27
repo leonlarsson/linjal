@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import type { IPatternPicture } from "#/editor/patternLink";
-import { drawDisplayList } from "#/render/drawCanvas";
+import { drawPlaying } from "#/render/gpu/drawPlaying";
 import { usePatternList } from "#/render/usePatternList";
 
 import { usePatternPlayback } from "../usePatternPlayback";
@@ -38,7 +38,7 @@ const PlayedPicture = ({
 		const ctx = canvas.current?.getContext("2d");
 		if (ctx && list) {
 			const scale = size.current / list.width;
-			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
+			drawPlaying(ctx, list, [scale, 0, 0, scale, 0, 0]);
 		}
 	}, [list]);
 	useLayoutEffect(() => {

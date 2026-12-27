@@ -7,7 +7,9 @@ import type { TPatternSettings } from "#/editor/patterns";
 import { singleKeysWork } from "#/editor/persistence";
 import type { INearStep } from "#/editor/pictureHistory";
 import { unlessTyping } from "#/editor/typing";
+import type { TMatrix } from "#/lib/math";
 import { drawDisplayList } from "#/render/drawCanvas";
+import { drawPlaying } from "#/render/gpu/drawPlaying";
 import type { IPatternLoop } from "#/render/patternLoop";
 import { usePatternList } from "#/render/usePatternList";
 import { type IShownVariation, usePatternVariations } from "#/render/usePatternVariations";
@@ -140,6 +142,7 @@ interface IPatternVariationsProps {
 	/** The pattern in hand as it's shown now (one that moves, at the playhead), and its loop. */
 	picture: IPatternPicture;
 	loop?: IPatternLoop;
+	isPlaying: boolean;
 	/** Its settings at rest, which the six are variations of. */
 	settings: TPatternSettings;
 	onTake: (settings: TPatternSettings) => void;
@@ -160,6 +163,7 @@ interface IPatternVariationsProps {
 export const PatternVariations = ({
 	picture,
 	loop,
+	isPlaying,
 	settings,
 	onTake,
 	earlier,
@@ -209,13 +213,20 @@ export const PatternVariations = ({
 		if (!shown || !ctx || !list || room.width < 1) {
 			return;
 		}
-		shown.width = Math.max(Math.round(layout.inHand.width * sharpness), 1);
-		shown.height = Math.max(Math.round(layout.inHand.height * sharpness), 1);
-		const scale = shown.width / list.width;
-		drawDisplayList(ctx, list, [scale, 0, 0, shown.height / list.height, 0, 0], {
-			clipsToArtboard: true,
-		});
-	}, [list, layout.inHand.width, layout.inHand.height, sharpness, room.width]);
+		const width = Math.max(Math.round(layout.inHand.width * sharpness), 1);
+		const height = Math.max(Math.round(layout.inHand.height * sharpness), 1);
+		if (shown.width !== width || shown.height !== height) {
+			shown.width = width;
+			shown.height = height;
+		}
+		ctx.clearRect(0, 0, width, height);
+		const view: TMatrix = [width / list.width, 0, 0, height / list.height, 0, 0];
+		if (loop && isPlaying) {
+			drawPlaying(ctx, list, view);
+		} else {
+			drawDisplayList(ctx, list, view, { clipsToArtboard: true });
+		}
+	}, [isPlaying, list, layout.inHand.width, layout.inHand.height, sharpness, room.width]);
 
 	// What flies to the middle stays over the pattern in hand until that's drawn as what flew.
 	const [flight, setFlight] = useState<IFlight | null>(null);
