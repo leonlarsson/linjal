@@ -738,7 +738,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "lantern-net" },
 		],
 		preview: { id: "stemware", focus: [0.5, 0.5], ink: "#ffffff" },
-		throws: thrownAsOf(20, [4, 8, 21, 60]),
+		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
 };

@@ -2854,8 +2854,10 @@ export const SplitSchema = z.object({
 		.max(MOST_SPLIT_FIGURES)
 		.refine(hasOwnIds, OWN_IDS)
 		.default([]),
+	/** Lines on the far side of a round figure show through it, as through glass. */
+	showsFarSide: z.boolean().default(false),
 	/** How far the first and the last color lie from each other, as a share of the shorter side. */
-	distance: z.number().min(0).max(0.3).default(0.055),
+	distance: z.number().min(0).max(0.3).default(0.028),
 	/** Which way they part, in degrees: 0 along, 90 down. */
 	angle: z.number().min(-360).max(360).default(0),
 	/** How far each color is turned against the next, in degrees. */

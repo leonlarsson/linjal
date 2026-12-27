@@ -1,6 +1,6 @@
 {
 	"name": "Stemware",
-	"note": "One goblet as an open mesh, in two colors set far apart (`distance` 0.13): where both lie the lines turn white, and what they share is a figure of its own. Wide cells and thin lines keep it easy on the eye.",
+	"note": "One goblet as an open mesh you see through (`showsFarSide`), in two colors set far apart (`distance` 0.13): where both lie the lines turn white, and what they share is a figure of its own. Wide cells and thin lines keep it easy on the eye.",
 	"v": 20,
 	"pattern": {
 		"kind": "splitColor",
@@ -15,7 +15,8 @@
 		],
 		"split": {
 			"subject": "goblet",
-			"distance": 0.13
+			"distance": 0.13,
+			"showsFarSide": true
 		}
 	},
 	"width": 1920,

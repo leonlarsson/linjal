@@ -7315,6 +7315,17 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 						(settings.split.figureCount === 1 ? "Needs two figures or more." : null),
 				},
 			),
+			{
+				type: "switch",
+				path: "split.showsFarSide",
+				name: "See-through",
+				hint: "Lines on the far side of a round figure show through it, as through glass.",
+				thrown: 0.12,
+				whyOff: (settings) =>
+					figuresIn(settings).some((one) => woundOf(one) !== null)
+						? null
+						: "Only round figures can be seen through.",
+			},
 		],
 	},
 	{
@@ -7329,7 +7340,7 @@ const SPLIT_GROUPS: IOwnGroup[] = [
 				{
 					max: 30,
 					step: 0.1,
-					thrown: [3, 9],
+					thrown: [1.6, 4],
 					moods: { wild: 1 },
 					whyOff: ({ colors }) =>
 						colors.length < 3 ? "Add another color first: one alone can't part." : null,

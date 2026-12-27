@@ -19,7 +19,8 @@
 			"wring": 1.5,
 			"rippleDepth": 0.4,
 			"rippleCount": 3,
-			"distance": 0.045
+			"distance": 0.035,
+			"showsFarSide": true
 		}
 	},
 	"width": 1920,

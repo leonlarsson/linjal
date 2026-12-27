@@ -4,7 +4,7 @@
 	"v": 20,
 	"pattern": {
 		"kind": "splitColor",
-		"size": 13,
+		"size": 11,
 		"lineWidth": 3.5,
 		"seed": 5,
 		"colors": [
@@ -32,7 +32,7 @@
 			"looseGather": 1,
 			"looseReach": 1.5,
 			"pieceLoss": 0.6,
-			"distance": 0.045
+			"distance": 0.03
 		}
 	},
 	"width": 1920,

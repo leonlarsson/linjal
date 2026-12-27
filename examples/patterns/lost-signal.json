@@ -1,10 +1,10 @@
 {
 	"name": "Lost signal",
-	"note": "A ball cut into eleven slices, each slid aside (`slipDistance`), like a picture that comes in badly.",
+	"note": "A ball cut into nine slices, each slid aside (`slipDistance`), like a picture that comes in badly.",
 	"v": 20,
 	"pattern": {
 		"kind": "splitColor",
-		"size": 17,
+		"size": 14,
 		"lineWidth": 4,
 		"seed": 2,
 		"colors": [
@@ -15,8 +15,9 @@
 		],
 		"split": {
 			"subject": "ball",
-			"slipDistance": 0.3,
-			"slipCount": 11
+			"slipDistance": 0.18,
+			"slipCount": 9,
+			"distance": 0.026
 		}
 	},
 	"width": 1920,
