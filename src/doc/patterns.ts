@@ -141,6 +141,8 @@ import {
 	spectrogramLook,
 	withSpectrogramStyle,
 } from "./patternSpectrogramLook";
+import { finestSplitSize, splitColor as splitColorIn } from "./patternSplitColor";
+import { splitColorLook } from "./patternSplitLook";
 import {
 	bricksIn,
 	cellsIn,
@@ -188,6 +190,7 @@ import {
 	SashikoSchema,
 	ScanlinesSchema,
 	SpectrogramSchema,
+	SplitSchema,
 	type TDoc,
 	type TGroup,
 	type TPaint,
@@ -1502,6 +1505,38 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Orchid", colors: ["#fff0ee", "#f7b6c8", "#c46bb0", "#6a3a9c", "#1f1850"] },
 		],
 	},
+	{
+		id: "splitColor",
+		name: "Split color",
+		family: "lines",
+		uses: ["size"],
+		addedIn: 20,
+		sizeName: "Line spacing",
+		sizeHint: "How far apart the lines are.",
+		variants: [
+			{ value: "scribble", label: "Scribble" },
+			{ value: "hatching", label: "Hatching" },
+			{ value: "zigzag", label: "Zigzag" },
+			{ value: "loops", label: "Loops" },
+			{ value: "mesh", label: "Mesh" },
+		],
+		randomSizes: [12, 24],
+		sizeRange: [4, 120],
+		finestSize: finestSplitSize,
+		picture: { size: 5, lineWidth: 1 },
+		startsWith: { lineWidth: 4 },
+		simpleOwn: ["split.subject", "split.looseShare"],
+		// The ground, then each color its lines are drawn in.
+		colorSets: [
+			{ name: "Three lights", colors: ["#050507", "#ff2a2a", "#1fff4e", "#2a48ff"] },
+			{ name: "Three inks", colors: ["#f6f2e8", "#00a9e0", "#ff3f9f", "#ffd90f"] },
+			{ name: "Two lights", colors: ["#06060a", "#ff3b30", "#00e0ff"] },
+			{ name: "Late neon", colors: ["#0b0714", "#ff2fa0", "#ff9a1f", "#3d5bff"] },
+			{ name: "Aurora", colors: ["#04100f", "#18ffb0", "#7a5cff", "#ff5c8a"] },
+			{ name: "Ember and ice", colors: ["#08080c", "#ff6a1a", "#2b8cff"] },
+			{ name: "Two plates", colors: ["#f3ede0", "#ff5a47", "#1f6fd6"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -1698,6 +1733,7 @@ export const drawsLines = (options: Pick<TPatternOptions, "kind" | "variant">) =
 		options.kind === "sashiko" ||
 		options.kind === "ridgelines" ||
 		options.kind === "oneLine" ||
+		options.kind === "splitColor" ||
 		options.kind === "guilloche" ||
 		(options.kind === "truchet" && variant !== "triangles") ||
 		(options.kind === "contours" && variant === "lines") ||
@@ -1962,6 +1998,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	spectrogram: SpectrogramSchema.parse({}),
 	scanlines: ScanlinesSchema.parse({}),
 	growth: GrowthSchema.parse({}),
+	split: SplitSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2188,6 +2225,7 @@ export const randomPattern = (
 		spectrogram: SpectrogramSchema.parse({}),
 		scanlines: ScanlinesSchema.parse({}),
 		growth: GrowthSchema.parse({}),
+		split: SplitSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2296,6 +2334,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "splitColor") {
+		return splitColorLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind !== "heatmap") {
 		return thrown;
@@ -2422,6 +2463,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				voices: from.spectrogram.voices,
 				laneCount: from.spectrogram.laneCount,
 			}),
+		},
+		split: {
+			...next.split,
+			...(!from.split.dealsFigures && { dealsFigures: false, figures: from.split.figures }),
 		},
 		scanlines: {
 			...next.scanlines,
@@ -3562,6 +3607,7 @@ const OTHERS: Partial<
 	spectrogram: spectrogramIn,
 	scanlines: scanlinesIn,
 	growth: grownIn,
+	splitColor: splitColorIn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4523,6 +4569,7 @@ const underAll = (
 		[settings.kind === "pixelLand", !settings.pixelLand.dealsThings, "Things"],
 		[settings.kind === "spectrogram", !settings.spectrogram.dealsVoices, "Sounds"],
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
+		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "scanlines", settings.scanlines.strokes.length > 0, "Strokes of a cell"],
 		// A tile that repeats has no frame.
 		[!isRepeating(settings), settings.margin > 0, "Margin"],

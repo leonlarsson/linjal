@@ -62,6 +62,7 @@ const KINDS = [
 	"spectrogram",
 	"scanlines",
 	"growth",
+	"splitColor",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -114,6 +115,7 @@ const NEVER_MOVING = [
 	"growth.rodWidth",
 	"growth.shadeCount",
 	"growth.fineBeds",
+	"split.figureCount",
 ];
 
 const CITY_THINGS = Object.keys(CITY_LISTS);
@@ -170,6 +172,8 @@ describe("the settings only one kind goes by", () => {
 						"engraving.folds",
 						"spectrogram.voices",
 						"spectrogram.dealsVoices",
+						"split.dealsFigures",
+						"split.figures",
 						...["pictures", "dealsPictures", "strokes", "bands", "faults", "ghosts"].map(
 							(path) => `scanlines.${path}`,
 						),
