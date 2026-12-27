@@ -375,7 +375,7 @@ export const lightOfPicture = (
 					? 1
 					: outline === "diamond"
 						? 0.5
-						: outline === "cross"
+						: outline === "cross" || outline.startsWith("char ")
 							? 0.5
 							: outline === "pill"
 								? 0.9

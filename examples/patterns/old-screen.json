@@ -1,0 +1,49 @@
+{
+	"name": "Old screen",
+	"note": "Bulge bows the page out as an old screen does, and Glitch lets a few lines slip.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 4,
+		"variant": "tunnel",
+		"size": 16,
+		"colors": [
+			"#0b0602",
+			"#a34e06",
+			"#ffab2e",
+			"#ffeec2"
+		],
+		"ascii": {
+			"characters": "blocks",
+			"bulge": 0.8,
+			"glitch": 0.12
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 6,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 6,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

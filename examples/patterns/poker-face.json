@@ -1,0 +1,48 @@
+{
+	"name": "Poker face",
+	"note": "Card suits for the light, and a line of slashes round the edge.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 13,
+		"variant": "heart",
+		"size": 19,
+		"colors": [
+			"#e2361f",
+			"#8a1409",
+			"#ffd9c2",
+			"#fff8ee"
+		],
+		"ascii": {
+			"characters": "cards",
+			"edgeStrength": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 3,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 3,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

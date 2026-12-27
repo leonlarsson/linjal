@@ -1,0 +1,48 @@
+{
+	"name": "The watcher",
+	"note": "It looks from side to side, and blinks once a loop.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 1,
+		"variant": "eye",
+		"size": 16,
+		"colors": [
+			"#0b0602",
+			"#a34e06",
+			"#ffab2e",
+			"#ffeec2"
+		],
+		"ascii": {
+			"characters": "numbers",
+			"hasAccent": false
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 8,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 8,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

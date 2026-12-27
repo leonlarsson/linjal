@@ -1,0 +1,49 @@
+{
+	"name": "Paper kaleidoscope",
+	"note": "Three drops in a pond, seen six times round, in blocks.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 4,
+		"variant": "ripples",
+		"size": 16,
+		"colors": [
+			"#efe9dc",
+			"#2b3a67",
+			"#0f1326",
+			"#e8472b"
+		],
+		"ascii": {
+			"characters": "blocks",
+			"mirrorCount": 6,
+			"contrast": 1.2
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

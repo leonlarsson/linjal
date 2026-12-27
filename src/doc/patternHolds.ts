@@ -132,6 +132,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		split,
 		lightBars,
 		glassLights,
+		ascii,
 	} = to;
 	return {
 		...next,
@@ -154,6 +155,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		split,
 		lightBars,
 		glassLights,
+		ascii,
 		size: samePlaceIn(
 			from.size,
 			patternKindOf(from.kind).randomSizes,

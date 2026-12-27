@@ -149,7 +149,12 @@ const SIZES: Record<string, number> = { M: 2, L: 2, C: 6, Z: 0, O: 3 };
 
 const shotOf = (given: TPath): IShot => {
 	const [mark] = given;
-	if (given.length === 1 && mark[0] === "D") {
+	// Characters and boxes are written out piece by piece: their makes don't say how they look.
+	const isMake =
+		mark?.[0] === "D" &&
+		!mark[1].startsWith("char ") &&
+		!(mark[1] === "square" && mark[4] !== undefined);
+	if (given.length === 1 && mark[0] === "D" && isMake) {
 		const row = new Float64Array(mark[3].length + 1);
 		row[0] = mark[2];
 		row.set(mark[3], 1);

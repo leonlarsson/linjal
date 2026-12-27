@@ -8,6 +8,7 @@ aria
 backbeat
 blocks
 breaking-wave
+campfire
 canyon
 cathedral
 centrifuge
@@ -58,6 +59,7 @@ goldwork
 gossamer
 groundswell
 gumballs
+hackerman
 heartbeat
 heartstrings
 held-note
@@ -75,6 +77,8 @@ lamplight
 lantern-net
 last-round
 last-train
+last-transmission
+lava-lamp
 lido
 lockstep
 lodge
@@ -88,6 +92,7 @@ meltwater
 mending
 midnight
 mirrorball
+moon-over-the-sea
 moonrise
 moorings
 mountain-lake
@@ -100,10 +105,12 @@ night-kite
 night-shift
 noodles
 off-the-air
+old-screen
 one-breath
 opal
 open-water
 paper-fan
+paper-kaleidoscope
 parasol
 parquet
 passerby
@@ -112,12 +119,14 @@ perihelion
 planets
 plaster
 plunge
+poker-face
 portal
 prism
 quayside
 receding
 riad
 ribbons
+ringed-planet
 ripples
 rooftops
 rotor
@@ -139,6 +148,7 @@ soundcheck
 spiral
 stemware
 stillwater
+stone-head
 streamers
 sugar-ring
 sun-and-moon
@@ -150,6 +160,7 @@ swell
 taffy
 tangram
 terrazzo
+the-watcher
 thistle
 three-minds
 three-sided
@@ -157,6 +168,7 @@ tide
 timepiece
 transit
 trellis
+two-links
 two-moons
 undergrowth
 unwind

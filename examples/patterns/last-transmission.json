@@ -1,0 +1,75 @@
+{
+	"name": "Last transmission",
+	"note": "Three scenes in one: rain at the back, then a planet, then mountains in front.",
+	"v": 23,
+	"pattern": {
+		"kind": "ascii",
+		"lineWidth": 1.5,
+		"angle": 0,
+		"count": 1,
+		"seed": 14,
+		"variant": "planet",
+		"size": 14,
+		"colors": [
+			"#07070d",
+			"#6b3fd4",
+			"#f0683c",
+			"#ffd9a0",
+			"#59d6e6"
+		],
+		"ascii": {
+			"dealsScenes": false,
+			"scenes": [
+				{
+					"id": "s1",
+					"scene": "rain",
+					"x": 0.5,
+					"y": 0.5,
+					"size": 1,
+					"strength": 0.42
+				},
+				{
+					"id": "s2",
+					"scene": "planet",
+					"x": 0.27,
+					"y": 0.34,
+					"size": 0.7,
+					"angle": 8
+				},
+				{
+					"id": "s3",
+					"scene": "mountains",
+					"x": 0.5,
+					"y": 0.62,
+					"size": 1.1,
+					"strength": 0.8,
+					"pace": 0
+				}
+			]
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

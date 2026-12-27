@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { hasOutline } from "#/doc/characters";
 import { mainColorOf } from "#/doc/paint";
 import {
 	MOST_PILL_STRETCH,
@@ -23,6 +24,7 @@ import {
 	SegmentedField,
 	SelectField,
 	SliderField,
+	TextField,
 	VectorField,
 } from "./kit";
 import { PaintField } from "./PaintField";
@@ -419,14 +421,37 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 					{ value: "diamond", label: "Diamond" },
 					{ value: "cross", label: "Cross" },
 					{ value: "pill", label: "Pill" },
+					{ value: "character", label: "Character" },
 				]}
 				onChange={(shape) =>
 					target.change((look) => {
 						look.dots.shape = shape;
 						if (shape === "pill") {
 							look.dots.stretch ??= PILL_STRETCH;
+						} else {
+							delete look.dots.stretch;
 						}
 					}, "dots-shape")
+				}
+			/>
+
+			<TextField
+				label="Character"
+				hint={
+					dots.shape === "character"
+						? "One letter, number or sign to type at every point"
+						: "Only dots in the shape of a character have one"
+				}
+				value={dots.character ?? "@"}
+				disabled={!dots.enabled || dots.shape !== "character"}
+				parse={(text) => {
+					const [first] = text.trim();
+					return first !== undefined && hasOutline(first) ? first : null;
+				}}
+				onChange={(character) =>
+					target.change((look) => {
+						look.dots.character = character;
+					}, "dots-character")
 				}
 			/>
 
@@ -444,16 +469,16 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 			<SliderField
 				label="Length"
 				hint={
-					dots.shape === "pill"
+					dots.shape === "pill" || dots.shape === "square"
 						? "How many times as tall as wide each dot is"
-						: "Only pills are taller than they're wide"
+						: "Only pills and squares can be taller than they're wide"
 				}
-				value={dots.stretch ?? PILL_STRETCH}
+				value={dots.stretch ?? (dots.shape === "square" ? 1 : PILL_STRETCH)}
 				min={0.1}
 				max={MOST_PILL_STRETCH}
 				sliderMax={20}
 				step={0.1}
-				disabled={!dots.enabled || dots.shape !== "pill"}
+				disabled={!dots.enabled || !["pill", "square"].includes(dots.shape)}
 				action={keyButton(target, "dots.stretch", "dot length")}
 				onChange={(stretch) => target.set("dots.stretch", stretch)}
 			/>

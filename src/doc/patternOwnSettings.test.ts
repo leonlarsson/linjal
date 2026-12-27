@@ -65,6 +65,7 @@ const KINDS = [
 	"splitColor",
 	"lightBars",
 	"glassLights",
+	"ascii",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -120,6 +121,9 @@ const NEVER_MOVING = [
 	"split.figureCount",
 	"lightBars.rowCount",
 	"lightBars.cutCount",
+	"ascii.chunk",
+	"ascii.mirrorCount",
+	"ascii.beatCount",
 	"glassLights.echoCount",
 	"glassLights.cornerCount",
 	"glassLights.wobbleCount",
@@ -180,6 +184,8 @@ describe("the settings only one kind goes by", () => {
 						"engraving.folds",
 						"spectrogram.voices",
 						"spectrogram.dealsVoices",
+						"ascii.dealsScenes",
+						"ascii.scenes",
 						"glassLights.dealsPieces",
 						"glassLights.pieces",
 						"lightBars.dealsRows",

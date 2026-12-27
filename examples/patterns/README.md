@@ -132,6 +132,18 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[The glassblower](https://linjal.app/patterns/glass-lights/glassblower)** (Glass lights, Froth, 16 s): Packed close, and lit from one side by something hot.
 - **[Three-sided](https://linjal.app/patterns/glass-lights/three-sided)** (Glass lights, Loose, 16 s): Angular at its highest with three corners: the bubbles are prisms now.
 - **[Violet hour](https://linjal.app/patterns/glass-lights/violet-hour)** (Glass lights, Nested, 18 s): Bubbles inside bubbles, each resting on the one around it.
+- **[Campfire](https://linjal.app/patterns/ascii/campfire)** (ASCII, Fire, 5 s): The hotter a place, the more ink its character has. Sparks go all the way up.
+- **[Hackerman](https://linjal.app/patterns/ascii/hackerman)** (ASCII, Rain, 8 s): Every column has a drop or two of its own, and each falls a whole number of times.
+- **[Last transmission](https://linjal.app/patterns/ascii/last-transmission)** (ASCII, Planet, 14 s): Three scenes in one: rain at the back, then a planet, then mountains in front.
+- **[Lava lamp](https://linjal.app/patterns/ascii/lava-lamp)** (ASCII, Lava lamp, 14 s): Dots of four sizes, and Swell makes the bright ones larger still.
+- **[Moon over the sea](https://linjal.app/patterns/ascii/moon-over-the-sea)** (ASCII, Sea, 10 s): A sea of slashes. Only the moon and its path are in the last color.
+- **[Old screen](https://linjal.app/patterns/ascii/old-screen)** (ASCII, Tunnel, 6 s): Bulge bows the page out as an old screen does, and Glitch lets a few lines slip.
+- **[Paper kaleidoscope](https://linjal.app/patterns/ascii/paper-kaleidoscope)** (ASCII, Ripples, 16 s): Three drops in a pond, seen six times round, in blocks.
+- **[Poker face](https://linjal.app/patterns/ascii/poker-face)** (ASCII, Heart, 3 s): Card suits for the light, and a line of slashes round the edge.
+- **[Ringed planet](https://linjal.app/patterns/ascii/ringed-planet)** (ASCII, Planet, 12 s): The ring has the last color to itself, and its bands turn with the planet.
+- **[Stone head](https://linjal.app/patterns/ascii/stone-head)** (ASCII, Bust, 10 s): On paper the shadows are typed and the light is left blank.
+- **[The watcher](https://linjal.app/patterns/ascii/the-watcher)** (ASCII, Eye, 8 s): It looks from side to side, and blinks once a loop.
+- **[Two links](https://linjal.app/patterns/ascii/two-links)** (ASCII, Links, 10 s): Two rings through each other, each in a color of its own.
 
 ## Lines
 

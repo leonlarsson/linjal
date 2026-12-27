@@ -7,8 +7,10 @@ import {
 	settingOfProperty,
 	surfaceOfProperty,
 } from "./animatable";
+import { hasOutline } from "./characters";
 import { clipTimesOf } from "./clips";
 import { matrixOfShape } from "./displayList";
+import { pathOfGroup } from "./groups";
 import { plainIssues } from "./issues";
 import { isPainted, problemsInPixels } from "./pixels/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc, type TShape } from "./schema";
@@ -68,6 +70,12 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 	}
 	for (const id of repeated(shape.edges.map((edge) => edge.id))) {
 		say(`edge id "${id}" is used more than once; surfaces are named by edge ids.`);
+	}
+	const { enabled, shape: dotShape, character = "" } = shape.dots;
+	if (enabled && dotShape === "character" && !hasOutline(character)) {
+		say(
+			`its dots are the character "${character}", which there's no outline of: an empty box is drawn.`,
+		);
 	}
 	const pointIds = new Set(shape.points.map((point) => point.id));
 	for (const edge of shape.edges) {
@@ -143,7 +151,10 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			'its facets shade a plain color, and its fill isn\'t one (fill must be { "kind": "solid" }).',
 		);
 	}
-	if (!shape.isHidden && !draws(shape) && !shape.finish && !usedIds.has(shape.id)) {
+	// A pattern that moves keeps a shape for what comes up later on, empty until then.
+	const isForLater =
+		shape.points.length === 0 && pathOfGroup(doc, shape.groupId).some(({ pattern }) => pattern);
+	if (!shape.isHidden && !isForLater && !draws(shape) && !shape.finish && !usedIds.has(shape.id)) {
 		say(
 			"it draws nothing: no stroke, no fill, no dots, no stamps, and nothing rides or is masked by it.",
 		);

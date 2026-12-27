@@ -694,6 +694,7 @@ const whyNoFlow = (settings: TSettings) => {
 			"splitColor",
 			"lightBars",
 			"glassLights",
+			"ascii",
 		].includes(settings.kind)
 	) {
 		return null;
@@ -724,7 +725,7 @@ const whyNoFlow = (settings: TSettings) => {
 			: "Turn up Shine or Streaks first.";
 	}
 	if (settings.kind !== "dither") {
-		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars and Glass lights flow.";
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars, Glass lights and ASCII flow.";
 	}
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
@@ -878,6 +879,64 @@ const grownShareOf = ({ kind, growth, botanical }: TSettings) =>
  */
 const [WAITS, GONE, SETS_OUT] = [0.18, 0.38, 0.41];
 
+/** What breathes in a kind whose size can't: a setting of its own that grows a little and comes back. */
+interface IBreath {
+	path: string;
+	hint: string;
+	/** How long a loop it takes, in seconds. */
+	seconds: number;
+	/** How much it grows by to begin with, in percent. */
+	amount: number;
+	/** What it's rounded to, and the most the setting takes. */
+	step: number;
+	most: number;
+	whyOff?: (settings: TSettings) => string | null;
+}
+
+const BREATHS: Partial<Record<TSettings["kind"], IBreath>> = {
+	guilloche: {
+		path: "guilloche.relief",
+		hint: "Petals and waves reach further out and settle again.",
+		seconds: 8,
+		amount: 30,
+		step: 0.01,
+		most: 2,
+	},
+	splitColor: {
+		path: "split.distance",
+		hint: "The colors draw further apart, and come together again.",
+		seconds: 6,
+		amount: 90,
+		step: 0.0001,
+		most: 0.3,
+		whyOff: (settings) => whyNoParting(settings),
+	},
+	lightBars: {
+		path: "lightBars.width",
+		hint: "Every copy widens over its neighbors, and narrows again.",
+		seconds: 8,
+		amount: 60,
+		step: 0.01,
+		most: 6,
+	},
+	glassLights: {
+		path: "glassLights.split",
+		hint: "The colors part at the rims, and come back together.",
+		seconds: 8,
+		amount: 60,
+		step: 0.01,
+		most: 1,
+	},
+	ascii: {
+		path: "ascii.characterScale",
+		hint: "Every character grows where it is, and shrinks again.",
+		seconds: 4,
+		amount: 30,
+		step: 0.01,
+		most: 3,
+	},
+};
+
 /** What grew goes back into the ground, and grows again, `times` times over the loop. */
 const grownAgain = (
 	property: string,
@@ -957,57 +1016,28 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			id: "breathe",
 			name: "Breathe",
 			hint: "Grows a little and comes back.",
-			hintOf: ({ kind }) =>
-				kind === "guilloche"
-					? "Petals and waves reach further out and settle again."
-					: kind === "splitColor"
-						? "The colors draw further apart, and come together again."
-						: kind === "lightBars"
-							? "Every copy widens over its neighbors, and narrows again."
-							: kind === "glassLights"
-								? "The colors part at the rims, and come back together."
-								: "Grows a little and comes back.",
+			hintOf: ({ kind }) => BREATHS[kind]?.hint ?? "Grows a little and comes back.",
 			property: "size",
-			propertyIn: ({ kind }) =>
-				kind === "guilloche"
-					? "guilloche.relief"
-					: kind === "splitColor"
-						? "split.distance"
-						: kind === "lightBars"
-							? "lightBars.width"
-							: kind === "glassLights"
-								? "glassLights.split"
-								: "size",
-			lengthFor: ({ kind }) =>
-				kind === "guilloche"
-					? 8
-					: kind === "splitColor"
-						? 6
-						: ["lightBars", "glassLights"].includes(kind)
-							? 8
-							: null,
+			propertyIn: ({ kind }) => BREATHS[kind]?.path ?? "size",
+			lengthFor: ({ kind }) => BREATHS[kind]?.seconds ?? null,
 			whyOff: (settings) =>
-				!usesOf(settings).includes("size")
-					? "This kind has no size."
-					: settings.kind === "nuIndustrial" && settings.variant !== "poster"
-						? "Its cells always fill the picture evenly, so they can't grow a little."
-						: patternKindOf(settings.kind).growsAnew
-							? "At every size its plants grow another way, so they can't grow a little."
-							: settings.kind === "oneLine"
-								? "At every size the line goes another way, so it can't grow a little."
-								: settings.kind === "opArt" && settings.variant === "tunnel"
-									? "A tunnel has a whole number of squares round it, so they can't grow a little."
-									: settings.kind === "splitColor"
-										? whyNoParting(settings)
-										: ["lightBars", "glassLights"].includes(settings.kind)
-											? null
-											: ["pixelLand", "growth"].includes(settings.kind)
-												? "Its pixels are whole px, so they'd grow in jumps."
-												: settings.kind === "guilloche"
-													? null
-													: settings.kind === "spectrogram"
-														? "At every size its cells lie elsewhere, so they can't grow a little."
-														: whyNoGrowing(settings),
+				BREATHS[settings.kind]
+					? (BREATHS[settings.kind]?.whyOff?.(settings) ?? null)
+					: !usesOf(settings).includes("size")
+						? "This kind has no size."
+						: settings.kind === "nuIndustrial" && settings.variant !== "poster"
+							? "Its cells always fill the picture evenly, so they can't grow a little."
+							: patternKindOf(settings.kind).growsAnew
+								? "At every size its plants grow another way, so they can't grow a little."
+								: settings.kind === "oneLine"
+									? "At every size the line goes another way, so it can't grow a little."
+									: settings.kind === "opArt" && settings.variant === "tunnel"
+										? "A tunnel has a whole number of squares round it, so they can't grow a little."
+										: ["pixelLand", "growth"].includes(settings.kind)
+											? "Its pixels are whole px, so they'd grow in jumps."
+											: settings.kind === "spectrogram"
+												? "At every size its cells lie elsewhere, so they can't grow a little."
+												: whyNoGrowing(settings),
 			amount: {
 				label: "Grows by",
 				hint: "How much larger it grows before it comes back.",
@@ -1016,26 +1046,13 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				step: 1,
 				suffix: "%",
 				start: 10,
-				startOf: ({ kind }) =>
-					kind === "guilloche"
-						? 30
-						: kind === "splitColor"
-							? 90
-							: ["lightBars", "glassLights"].includes(kind)
-								? 60
-								: 10,
+				startOf: ({ kind }) => BREATHS[kind]?.amount ?? 10,
 			},
 		},
-		(from, amount, { kind }) =>
-			kind === "guilloche"
-				? Math.min(roundTo(from * (1 + amount / 100), 0.01), 2)
-				: kind === "splitColor"
-					? Math.min(roundTo(from * (1 + amount / 100), 0.0001), 0.3)
-					: kind === "lightBars"
-						? Math.min(roundTo(from * (1 + amount / 100), 0.01), 6)
-						: kind === "glassLights"
-							? Math.min(roundTo(from * (1 + amount / 100), 0.01), 1)
-							: roundTo(from * (1 + amount / 100), 0.1),
+		(from, amount, { kind }) => {
+			const { step = 0.1, most = Number.POSITIVE_INFINITY } = BREATHS[kind] ?? {};
+			return Math.min(roundTo(from * (1 + amount / 100), step), most);
+		},
 		(from, to) => Math.round((to / from - 1) * 100),
 	),
 	going(
@@ -1126,9 +1143,11 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																				? "The figures turn round, and pieces come loose and find their places again."
 																				: kind === "lightBars"
 																					? "The colors run through the copies, one after the other."
-																					: kind === "glassLights"
-																						? "Light runs round every rim, and the pieces of glass float about."
-																						: "Its ripples, stripes or light travel on.",
+																					: kind === "ascii"
+																						? "Flames climb, rain falls, planets turn: whatever it's of moves, character by character."
+																						: kind === "glassLights"
+																							? "Light runs round every rim, and the pieces of glass float about."
+																							: "Its ripples, stripes or light travel on.",
 			property: "flowShift",
 			// A tape runs past whole in a loop, all its length; a line goes from the horizon to the front.
 			lengthFor: (settings) =>
