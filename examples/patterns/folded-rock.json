@@ -1,0 +1,53 @@
+{
+	"name": "Folded rock",
+	"note": "Beds of stone, laid flat, then bent and broken. They go on rising.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "geology",
+		"seed": 56,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#f6e58d",
+			"#f0a37a",
+			"#e2705c",
+			"#f2a7c3",
+			"#a58ad6",
+			"#5a9fd8",
+			"#7cc79a",
+			"#241c22"
+		],
+		"count": 18,
+		"lineWidth": 0.6,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {
+			"climb": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 20,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 20,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

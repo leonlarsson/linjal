@@ -1,0 +1,51 @@
+{
+	"name": "Long dawn",
+	"note": "The sun goes all the way round, and every ridge has its turn.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "relief",
+		"seed": 58,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#1e2a4a",
+			"#4a4a7e",
+			"#a05c8a",
+			"#ec8a72",
+			"#f8c98a",
+			"#fff4dc"
+		],
+		"count": 16,
+		"lineWidth": 0.6,
+		"heavyLineEvery": 5,
+		"hasLines": false,
+		"map": {
+			"land": "mountains"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "angle",
+				"keys": [
+					{
+						"id": "angle-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "angle-1",
+						"time": 16,
+						"value": 360,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

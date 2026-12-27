@@ -1,0 +1,50 @@
+{
+	"name": "Late shift",
+	"note": "The roads between small towns, after everyone has gone home.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "atlas",
+		"seed": 85,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#1b1f2b",
+			"#3a3f52",
+			"#264a6b",
+			"#24382f",
+			"#ff8a4a",
+			"#e9ecf4",
+			"#c9a24a"
+		],
+		"count": 10,
+		"lineWidth": 0.6,
+		"heavyLineEvery": 5,
+		"hasLines": false,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

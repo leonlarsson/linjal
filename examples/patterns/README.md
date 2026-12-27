@@ -199,6 +199,24 @@ Patterns to start from, still and moving, offered on the patterns page and in th
 - **[Sea swirls](https://linjal.app/patterns/examples/sea-swirls)** (Coral, Coral, 14 s): Every fold curls the same way.
 - **[Tide, overgrown](https://linjal.app/patterns/examples/tide-word)** (Coral, Word, 14 s): A word left in the water for too long.
 - **[Tiny creatures](https://linjal.app/patterns/examples/tiny-creatures)** (Coral, Colony, 12 s): A colony with hair along every fold.
+- **[Clay country](https://linjal.app/patterns/examples/clay-country)** (Map, Survey, 14 s): Nothing but height, on red clay, climbing.
+- **[Crowded sky](https://linjal.app/patterns/examples/crowded-sky)** (Map, Flight, 20 s): Everything a pilot has to know about one small piece of sky.
+- **[Echo canyon](https://linjal.app/patterns/examples/echo-canyon)** (Map, Laser scan, 12 s): A canyon as a laser saw it, one echo at a time.
+- **[Field exercise](https://linjal.app/patterns/examples/field-exercise)** (Map, Military, 16 s): Blue goes round by the woods. Red has seen it coming.
+- **[First lift](https://linjal.app/patterns/examples/first-lift)** (Map, Ski map, 14 s): Up before anyone else, and the whole hill to yourself.
+- **[Folded rock](https://linjal.app/patterns/examples/folded-rock)** (Map, Geology, 20 s): Beds of stone, laid flat, then bent and broken. They go on rising.
+- **[Forest sprint](https://linjal.app/patterns/examples/forest-sprint)** (Map, Orienteering, 14 s): From the triangle to the double ring, as fast as the woods allow.
+- **[Harbor tide](https://linjal.app/patterns/examples/harbor-tide)** (Map, Sea chart, 16 s): The water comes in over the flats and goes out again, twice a day.
+- **[Here be serpents](https://linjal.app/patterns/examples/here-be-serpents)** (Map, Old world, 16 s): A voyage to an X, past what lives on the way.
+- **[Late shift](https://linjal.app/patterns/examples/late-shift)** (Map, Road atlas, 14 s): The roads between small towns, after everyone has gone home.
+- **[Long dawn](https://linjal.app/patterns/examples/long-dawn)** (Map, Relief, 16 s): The sun goes all the way round, and every ridge has its turn.
+- **[Near side](https://linjal.app/patterns/examples/near-side)** (Map, Moon, 18 s): Craters on craters, and a slow drive between them.
+- **[Out of the sea](https://linjal.app/patterns/examples/out-of-the-sea)** (Map, Relief, 16 s): An island goes under, and comes back up.
+- **[Paper lagoon](https://linjal.app/patterns/examples/paper-lagoon)** (Map, Cut paper, 14 s): Eleven sheets of paper and a pair of scissors.
+- **[Red sector](https://linjal.app/patterns/examples/red-sector)** (Map, Recon, 14 s): Something was seen out there. The sweep goes round again.
+- **[Ridge walk](https://linjal.app/patterns/examples/ridge-walk)** (Map, Hiking, 16 s): Three days on foot, with the hut at the end of each.
+- **[Stirred country](https://linjal.app/patterns/examples/stirred-country)** (Map, Survey, 16 s): A whole land stirred round once, like a cup of tea.
+- **[Storm front](https://linjal.app/patterns/examples/storm-front)** (Map, Weather, 16 s): The night the fronts met over the coast.
 
 ## Lines
 

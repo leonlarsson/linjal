@@ -57,6 +57,7 @@ import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
 import type { TLightBubble } from "#/doc/patternLightFroth";
 import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
+import { MAP_PIECE_NAMES } from "#/doc/patternMap";
 import { INK_TOUCH_NAMES } from "#/doc/patternMarbling";
 import { motifOf } from "#/doc/patternMotifs";
 import {
@@ -119,6 +120,7 @@ import {
 	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
+	MAP_PIECE_SETTINGS,
 	MOST_AREAS,
 	MOST_MOTIFS,
 	MOST_STRIPES,
@@ -301,6 +303,7 @@ import {
 } from "./kit";
 import { LightBubbleSample } from "./LightBubbleSample";
 import { LightRowSample } from "./LightRowSample";
+import { MapPieceSample } from "./MapPieceSample";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
 import { PatternExamples } from "./PatternExamples";
@@ -380,6 +383,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
 				coral: DEFAULT_PATTERN.coral,
+				map: DEFAULT_PATTERN.map,
 				circuitBoard: DEFAULT_PATTERN.circuitBoard,
 				turing: DEFAULT_PATTERN.turing,
 				marbling: DEFAULT_PATTERN.marbling,
@@ -2741,6 +2745,24 @@ const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** What's put on a Map, and the settings of the one picked. */
+const MapPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
+	const { map, colors } = settings;
+	return (
+		<PlacedRows
+			{...rest}
+			items={map.pieces}
+			path="map.pieces"
+			itemSettings={MAP_PIECE_SETTINGS}
+			hint="Puts a hill, a town, a compass or an X where you want it."
+			nameOf={({ kind }) => MAP_PIECE_NAMES[kind]}
+			textOf={({ size }) => `${Math.round(size * 100)}%`}
+			sampleOf={({ kind }) => <MapPieceSample kind={kind} colors={colors} />}
+			onItemsChange={(pieces) => rest.onChange({ map: { ...map, pieces } })}
+		/>
+	);
+};
+
 /** The cards of Figures, and the settings of the one picked. */
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
@@ -3067,6 +3089,7 @@ const PLACED_LISTS = {
 	readoutCards: ReadoutCards,
 	figureCards: FigureCards,
 	coralPieces: CoralPieces,
+	mapPieces: MapPieces,
 	circuitParts: CircuitParts,
 	turingPlaces: TuringPlaces,
 	inkTouches: InkTouches,
@@ -4695,6 +4718,19 @@ export const PatternSettings = ({
 			{placedListIn("coralPieces", !isAll)}
 		</Group>
 	);
+	const placedMap = listOf("mapPieces");
+	const mapPiecesGroup = placedMap && (
+		<Group
+			title={placedMap.names}
+			foldId={isAll ? "map-pieces-list" : "map-pieces-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedMap.items.length} in the picture`}
+			keywords="hill volcano crater town airfield flag cross x target zone compass place add move"
+		>
+			{placedListIn("mapPieces", !isAll)}
+		</Group>
+	);
 	const placedFigureCards = listOf("figureCards");
 	const figureCardsGroup = placedFigureCards && (
 		<Group
@@ -5047,6 +5083,8 @@ export const PatternSettings = ({
 						{!isAll && figureCardsGroup}
 
 						{!isAll && coralPiecesGroup}
+
+						{!isAll && mapPiecesGroup}
 
 						{!isAll && circuitPartsGroup}
 
@@ -5416,6 +5454,8 @@ export const PatternSettings = ({
 					{isAll && figureCardsGroup}
 
 					{isAll && coralPiecesGroup}
+
+					{isAll && mapPiecesGroup}
 
 					{isAll && circuitPartsGroup}
 

@@ -1,0 +1,49 @@
+{
+	"name": "Red sector",
+	"note": "Something was seen out there. The sweep goes round again.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "recon",
+		"seed": 95,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#120506",
+			"#7a2626",
+			"#a04a2a",
+			"#2b1010",
+			"#ffd24a",
+			"#ff6a5a"
+		],
+		"count": 26,
+		"lineWidth": 0.8,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

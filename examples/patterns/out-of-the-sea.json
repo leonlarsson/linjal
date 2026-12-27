@@ -1,0 +1,58 @@
+{
+	"name": "Out of the sea",
+	"note": "An island goes under, and comes back up.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "relief",
+		"seed": 117,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#123f55",
+			"#2f7a5c",
+			"#a9c46c",
+			"#f0d98a",
+			"#d98a4c",
+			"#f7efe2"
+		],
+		"count": 16,
+		"lineWidth": 0.6,
+		"heavyLineEvery": 5,
+		"hasLines": false,
+		"map": {
+			"land": "island",
+			"seaLevel": 0
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "map.seaLevel",
+				"keys": [
+					{
+						"id": "map.seaLevel-0",
+						"time": 0,
+						"value": 0,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "map.seaLevel-1",
+						"time": 8.0,
+						"value": 0.62,
+						"ease": "easeInOut"
+					},
+					{
+						"id": "map.seaLevel-2",
+						"time": 16,
+						"value": 0,
+						"ease": "easeInOut"
+					}
+				]
+			}
+		]
+	}
+}

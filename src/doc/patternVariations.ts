@@ -267,11 +267,15 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
-			// Some styles bring colors and a size of their own, unless those are held.
+			// Some styles bring colors, a size and lines of their own, unless those are held.
 			const styled = {
 				...withVariant(settings, value),
 				...(held.colors && { colors: settings.colors }),
-				...(held.layout && { size: settings.size }),
+				...(held.layout && {
+					size: settings.size,
+					count: settings.count,
+					lineWidth: settings.lineWidth,
+				}),
 			};
 			return {
 				settings: withSkyPlacedAnew(styled, picture),

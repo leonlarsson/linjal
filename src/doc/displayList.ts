@@ -1811,7 +1811,7 @@ const itemsOfShape = (
 				dots.shape === "ring"
 					? "circle"
 					: dots.shape === "character"
-						? characterMark(dots.character ?? "*", dots.isBold)
+						? characterMark(dots.character ?? "*", dots.isBold, dots.face)
 						: dots.shape;
 			const places = Float64Array.from(spots);
 			const path: TPath = [

@@ -1,0 +1,55 @@
+{
+	"name": "Clay country",
+	"note": "Nothing but height, on red clay, climbing.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "survey",
+		"seed": 49,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#c9583a",
+			"#fbe4d0",
+			"#f0a987",
+			"#b84a30",
+			"#2a1418",
+			"#fff6ea"
+		],
+		"count": 34,
+		"lineWidth": 1,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {
+			"grid": 0,
+			"overprint": 0,
+			"symbols": 0,
+			"names": 0.7,
+			"climb": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

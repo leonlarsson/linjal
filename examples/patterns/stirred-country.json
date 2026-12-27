@@ -1,0 +1,55 @@
+{
+	"name": "Stirred country",
+	"note": "A whole land stirred round once, like a cup of tea.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "survey",
+		"seed": 108,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#0d1826",
+			"#6fc4d8",
+			"#2c5f7a",
+			"#16302f",
+			"#ffb35a",
+			"#dcecf0"
+		],
+		"count": 34,
+		"lineWidth": 1,
+		"heavyLineEvery": 5,
+		"hasLines": true,
+		"map": {
+			"swirl": 0.6,
+			"grid": 0,
+			"overprint": 0,
+			"symbols": 0,
+			"climb": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 16,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 16,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

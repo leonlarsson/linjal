@@ -1,0 +1,51 @@
+{
+	"name": "Paper lagoon",
+	"note": "Eleven sheets of paper and a pair of scissors.",
+	"v": 30,
+	"pattern": {
+		"kind": "map",
+		"variant": "cutPaper",
+		"seed": 82,
+		"size": 150,
+		"angle": 0,
+		"colors": [
+			"#0f2d44",
+			"#1c5872",
+			"#4f9a94",
+			"#e8c46a",
+			"#e2733f",
+			"#b23a2e"
+		],
+		"count": 11,
+		"lineWidth": 0.8,
+		"heavyLineEvery": 0,
+		"hasLines": true,
+		"map": {
+			"climb": 1
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}
