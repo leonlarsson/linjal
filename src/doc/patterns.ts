@@ -34,6 +34,7 @@ import { CROP_NAMES, cropOf, croppedShapes, WHOLE_PATTERN } from "./patternCrop"
 import { ditherIn } from "./patternDither";
 import { engravingIn } from "./patternEngraving";
 import { engravingLook, PICTURED_ENGRAVING, withEngravingStyle } from "./patternEngravingLook";
+import { FIGURE_NAMES, figures as figuresDrawn, figuresLook } from "./patternFigures";
 import { grownIn } from "./patternGrown";
 import { guillocheIn } from "./patternGuilloche";
 import {
@@ -185,6 +186,7 @@ import {
 	DitherSchema,
 	EngravingSchema,
 	FacetsSchema,
+	FiguresSchema,
 	GrowthSchema,
 	GuillocheSchema,
 	HeatSchema,
@@ -1685,6 +1687,36 @@ export const PATTERN_KINDS: IPatternKind[] = [
 			{ name: "Orange cover", colors: ["#f0522a", "#1a0d08", "#fff1df"] },
 		],
 	},
+	{
+		id: "figures",
+		name: "Figures",
+		family: "strewn",
+		uses: ["count"],
+		addedIn: 25,
+		countName: "Cards",
+		countHint: "How many cards there are, each with a figure alone in its room.",
+		variants: FIGURE_NAMES,
+		randomSizes: [40, 40],
+		randomCounts: [1, 1],
+		picture: { size: 40, count: 1, lineWidth: 1 },
+		simpleOwn: ["figures.density", "figures.weight", "figures.word"],
+		// The ground and the ink: a third is an accent, which few of them need.
+		colorSets: [
+			{ name: "Dark room", colors: ["#101011", "#f6f4ee"] },
+			{ name: "White room", colors: ["#f3f1ea", "#141414"] },
+			{ name: "Vermilion wall", colors: ["#e8401f", "#fff3e6"] },
+			{ name: "Cobalt wall", colors: ["#1d3ddb", "#f4f0e4"] },
+			{ name: "Pine board", colors: ["#0f3a2c", "#efe6cf"] },
+			{ name: "Butter", colors: ["#f4d35e", "#1c1a14"] },
+			{ name: "Lilac press", colors: ["#cbb8f0", "#20123d"] },
+			{ name: "Rust on cream", colors: ["#f2e6d0", "#a8361a"] },
+			{ name: "Gold on navy", colors: ["#0d1330", "#f0c987"] },
+			{ name: "Bordeaux", colors: ["#3b0a12", "#f4cfc2"] },
+			{ name: "Two inks", colors: ["#f4f0e6", "#161616", "#f0482c"] },
+			{ name: "Stage door", colors: ["#0e0e10", "#f4f2ec", "#ff5a2a"] },
+			{ name: "Pool side", colors: ["#0b62c9", "#eaf6ff", "#ffd23f"] },
+		],
+	},
 ];
 
 type TPatternSettingsLike = Pick<TPatternOptions, "kind" | "size" | "count"> &
@@ -2154,6 +2186,7 @@ export const DEFAULT_PATTERN: Omit<TPatternOptions, "box"> = {
 	lightBubbles: LightBubblesSchema.parse({}),
 	ascii: AsciiSchema.parse({}),
 	readouts: ReadoutsSchema.parse({}),
+	figures: FiguresSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",
 	finishes: [],
@@ -2385,6 +2418,7 @@ export const randomPattern = (
 		lightBubbles: LightBubblesSchema.parse({}),
 		ascii: AsciiSchema.parse({}),
 		readouts: ReadoutsSchema.parse({}),
+		figures: FiguresSchema.parse({}),
 		repeats: false,
 		repeatLayout: "straight",
 		// A throw is of the pattern alone: what's done to the picture is for whoever makes it.
@@ -2493,6 +2527,9 @@ const withOwnLook = (
 	}
 	if (thrown.kind === "scanlines") {
 		return scanlinesLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
+	}
+	if (thrown.kind === "figures") {
+		return figuresLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
 	}
 	if (thrown.kind === "readouts") {
 		return readoutsLook(thrown, patternKindOf(thrown.kind).colorSets ?? [], random);
@@ -2634,6 +2671,10 @@ export const withOwnListsOf = <T extends Omit<TPatternOptions, "box">>(from: T, 
 				voices: from.spectrogram.voices,
 				laneCount: from.spectrogram.laneCount,
 			}),
+		},
+		figures: {
+			...next.figures,
+			...(!from.figures.dealsCards && { dealsCards: false, cards: from.figures.cards }),
 		},
 		readouts: {
 			...next.readouts,
@@ -3802,6 +3843,7 @@ const OTHERS: Partial<
 	lightBubbles: lightBubblesDrawn,
 	ascii: asciiDrawn,
 	readouts: readoutsDrawn,
+	figures: figuresDrawn,
 };
 
 type TBox = TPatternOptions["box"];
@@ -4765,6 +4807,7 @@ const underAll = (
 		[settings.kind === "scanlines", !settings.scanlines.dealsPictures, "Pictures"],
 		[settings.kind === "splitColor", !settings.split.dealsFigures, "Figures"],
 		[settings.kind === "lightBars", !settings.lightBars.dealsRows, "Rows"],
+		[settings.kind === "figures", !settings.figures.dealsCards, "Cards"],
 		[settings.kind === "readouts", !settings.readouts.dealsCards, "Cards"],
 		[settings.kind === "ascii", !settings.ascii.dealsScenes, "Scenes"],
 		[settings.kind === "lightBubbles", !settings.lightBubbles.dealsBubbles, "Bubbles"],

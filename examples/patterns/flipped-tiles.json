@@ -1,0 +1,44 @@
+{
+	"name": "Flipped tiles",
+	"note": "The same tiles eight ways round a middle. They turn over from the inside out.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 16,
+		"variant": "emblem",
+		"colors": [
+			"#f2e6d0",
+			"#a8361a"
+		],
+		"figures": {
+			"density": 0.6,
+			"wordPlace": "beside"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

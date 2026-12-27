@@ -41,6 +41,7 @@ import {
 } from "#/doc/patternCityThings";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
+import { FIGURE_NAMES, figureCardsIn, type TFigureCard } from "#/doc/patternFigures";
 import {
 	bandNameOf,
 	fieldNameOf,
@@ -91,6 +92,7 @@ import {
 	dealtAsChosen,
 	ENGRAVING_LIGHT_SETTINGS,
 	FIELD_SETTINGS,
+	FIGURE_CARD_SETTINGS,
 	FOLD_SETTINGS,
 	FORM_SETTINGS,
 	fieldListOf,
@@ -249,6 +251,7 @@ import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
+import { FigureCardSample } from "./FigureCardSample";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -364,6 +367,14 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				lightBars: DEFAULT_PATTERN.lightBars,
 				lightBubbles: DEFAULT_PATTERN.lightBubbles,
 				ascii: DEFAULT_PATTERN.ascii,
+				figures: {
+					...DEFAULT_PATTERN.figures,
+					captions: 0,
+					word: "none",
+					gap: 0,
+					density: 0.3,
+					weight: 2.2,
+				},
 				readouts: {
 					...DEFAULT_PATTERN.readouts,
 					captions: 0,
@@ -2642,6 +2653,40 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	);
 };
 
+/** The cards of Figures, and the settings of the one picked. */
+const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
+	const { figures, colors } = settings;
+	const cards = figureCardsIn({
+		...settings,
+		box: { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height },
+	});
+	const withCards = (dealsCards: boolean, next: TFigureCard[]) =>
+		rest.onChange({ figures: { ...figures, dealsCards, cards: next } });
+	return (
+		<>
+			<PlacedRows
+				{...rest}
+				keyOf={figures.dealsCards ? () => null : rest.keyOf}
+				items={cards}
+				path="figures.cards"
+				itemSettings={FIGURE_CARD_SETTINGS}
+				hint="Puts one more card in the picture."
+				nameOf={({ figure }) => FIGURE_NAMES.find(({ value }) => value === figure)?.label ?? "Card"}
+				textOf={({ width, height }) => `${Math.round(width * 100)} × ${Math.round(height * 100)}%`}
+				sampleOf={(card) => <FigureCardSample card={card} colors={colors} />}
+				onItemsChange={(next) => withCards(false, next)}
+			/>
+
+			{!figures.dealsCards && (
+				<BackToAuto
+					hint="Drops these and lets the style and the seed lay cards out again."
+					onClick={() => withCards(true, [])}
+				/>
+			)}
+		</>
+	);
+};
+
 /** The cards of Readouts, and the settings of the one picked. */
 const ReadoutCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { readouts, colors } = settings;
@@ -2932,6 +2977,7 @@ const PLACED_LISTS = {
 	lightBubbles: LightBubbles,
 	asciiScenes: AsciiScenes,
 	readoutCards: ReadoutCards,
+	figureCards: FigureCards,
 };
 
 /** Where a line goes with another hotspot at one end; its other end picked there, the two change places. */
@@ -4505,6 +4551,19 @@ export const PatternSettings = ({
 			{placedListIn("pictures", !isAll)}
 		</Group>
 	);
+	const placedFigureCards = listOf("figureCards");
+	const figureCardsGroup = placedFigureCards && (
+		<Group
+			title={placedFigureCards.names}
+			foldId={isAll ? "figure-cards-list" : "figure-cards-list-simple"}
+			isFolding
+			isOpenAtFirst={isAll}
+			summary={`${placedFigureCards.items.length} in the picture`}
+			keywords="card panel figure chart add place move ground"
+		>
+			{placedListIn("figureCards", !isAll)}
+		</Group>
+	);
 	const placedReadoutCards = listOf("readoutCards");
 	const readoutCardsGroup = placedReadoutCards && (
 		<Group
@@ -4840,6 +4899,8 @@ export const PatternSettings = ({
 						{!isAll && asciiScenesGroup}
 
 						{!isAll && readoutCardsGroup}
+
+						{!isAll && figureCardsGroup}
 
 						{!isAll && lightBubblesGroup}
 
@@ -5199,6 +5260,8 @@ export const PatternSettings = ({
 					{isAll && asciiScenesGroup}
 
 					{isAll && readoutCardsGroup}
+
+					{isAll && figureCardsGroup}
 
 					{isAll && lightBubblesGroup}
 

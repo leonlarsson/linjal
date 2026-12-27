@@ -6,6 +6,7 @@ import { CHARACTER_WIDTH } from "./characters";
 import { newShapeOf } from "./makers";
 import { cutBy, NO_STROKE } from "./patternParts";
 import type { ShapeSchema, TEdge, TPoint, TShape } from "./schema";
+import { surfaceKeyOf } from "./topology";
 
 /**
  * A pen for patterns that are drawings of things rather than tilings: thin lines, areas, dots and
@@ -254,21 +255,35 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		}
 	};
 
-	/** Areas of one color, which mustn't cross each other: one inside another is a hole in it. */
-	const area = (outlines: TVec[][], color: string, name = "Area") => {
+	/**
+	 * Areas of one color, which mustn't cross each other. With `holes`, those outlines (by their
+	 * place in the list) are holes in the ones round them.
+	 */
+	const area = (
+		outlines: TVec[][],
+		color: string,
+		name = "Area",
+		holes: ReadonlySet<number> | null = null,
+	) => {
 		areas++;
+		const surfaces: TShape["surfaces"] = {};
 		const into = gathered(`${areas} area`, name, () => ({
 			fill: { kind: "solid", color },
 			stroke: NO_STROKE,
+			...(holes && { surfaces }),
 		}));
 		const by = bend;
-		for (const outline of outlines) {
+		outlines.forEach((outline, i) => {
 			const bent = by ? shownWhole(outline, by) : outline;
 			const left = window ? clipArea(bent, window) : bent;
 			if (left.length > 2) {
+				const first = into.edges.length;
 				put(into, left, true);
+				if (holes?.has(i)) {
+					surfaces[surfaceKeyOf(into.edges.slice(first).map(({ id }) => id))] = null;
+				}
 			}
-		}
+		});
 	};
 	const shownWhole = (outline: TVec[], by: (at: TVec) => TVec) =>
 		outline.flatMap(([ax, ay], i) => {
@@ -380,6 +395,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	return {
 		line,
+		/** What's drawn from here on lies over all that's been drawn. */
+		lift: () => {
+			areas++;
+		},
 		area,
 		dots,
 		text,

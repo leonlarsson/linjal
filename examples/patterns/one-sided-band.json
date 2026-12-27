@@ -1,0 +1,44 @@
+{
+	"name": "One-sided band",
+	"note": "Slats round a band with a half turn in it: follow one side and you come to the other.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 81,
+		"variant": "slats",
+		"colors": [
+			"#e8401f",
+			"#fff3e6"
+		],
+		"figures": {
+			"lobeCount": 1,
+			"density": 0.6
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 14,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 14,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

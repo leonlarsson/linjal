@@ -1,0 +1,46 @@
+{
+	"name": "Slow basalt",
+	"note": "Rings thick on one side and thin on the other, and the thick side goes round.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 12,
+		"variant": "rings",
+		"colors": [
+			"#f3f1ea",
+			"#141414"
+		],
+		"figures": {
+			"density": 0.62,
+			"swell": 0.8,
+			"bend": 0.5,
+			"word": "BASALT"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

@@ -18,11 +18,13 @@ centrifuge
 charcoal
 circuit
 cloister
+cobalt-quarry
 conveyor
 courier
 crossing
 curtain-call
 cut-glass
+cut-globe
 cutaway
 cutouts
 deckchair
@@ -40,6 +42,7 @@ dune
 dust
 eclipse-season
 edge-of-day
+eight-exhibits
 ember
 embers
 fathoms
@@ -47,6 +50,8 @@ field-notes
 fiesta
 filigree
 fireflies
+flipped-tiles
+following-hexagons
 foothills
 forest-shore
 four-dials
@@ -54,6 +59,7 @@ fracture
 furnace
 garland
 geode
+gilded-turbine
 glacier
 glassblower
 glasshouse
@@ -83,6 +89,7 @@ lava-lamp
 lido
 lockstep
 lodge
+lone-corona
 long-distance
 long-exposure
 lookout
@@ -109,6 +116,7 @@ noodles
 off-the-air
 old-screen
 one-breath
+one-sided-band
 opal
 open-water
 orbit-table
@@ -144,6 +152,7 @@ silk
 six-instruments
 skyline
 slipstream
+slow-basalt
 slow-shutter
 smoke-signal
 soap-on-paper
@@ -162,6 +171,7 @@ survey
 sweetheart
 swell
 taffy
+tall-echo
 tangram
 terrazzo
 the-watcher
@@ -169,7 +179,9 @@ thistle
 three-minds
 three-on-blue
 three-sided
+ticket-fan
 tide
+tied-in-lines
 timepiece
 transit
 trellis

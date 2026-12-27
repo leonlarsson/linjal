@@ -1,11 +1,12 @@
 import type { z } from "zod";
 
-import { contrastOf, mixColors } from "#/lib/color";
-import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
+import { mixColors } from "#/lib/color";
+import { clamp, lerp, seededRandom } from "#/lib/math";
 
 import { CHARACTER_WIDTH } from "./characters";
 import { makeGroup } from "./makers";
-import { type IFact, type IInks, INSTRUMENTS, type TInstrument } from "./patternInstruments";
+import { bendOf, cardRectOf, fadedInks, frameOf, inksOf, placesOf, rounded } from "./patternCards";
+import { type IFact, INSTRUMENTS, type TInstrument } from "./patternInstruments";
 import {
 	backdropOf,
 	type IPatternMade,
@@ -13,7 +14,7 @@ import {
 	type TPatternOptions,
 	throwOfId,
 } from "./patternParts";
-import { type IRect, makePen, type TPen } from "./patternPen";
+import { type IRect, makePen } from "./patternPen";
 import { READOUT_INSTRUMENTS, ReadoutCardSchema, type ReadoutsSchema } from "./schema";
 
 /**
@@ -26,73 +27,6 @@ export type TReadoutCard = z.output<typeof ReadoutCardSchema>;
 type TReadouts = z.output<typeof ReadoutsSchema>;
 
 export const newReadoutCard = (id: string) => ReadoutCardSchema.parse({ id });
-
-/** Ways a long side is cut in two, so a board has large cards beside small ones. */
-const CUTS = [0.382, 0.5, 0.618, 0.34, 0.66];
-
-const rounded = (value: number) => Math.round(value * 10000) / 10000;
-
-/** Where the cards of a layout are, as shares of the picture. */
-const placesOf = (variant: string, count: number, aspect: number, seed: number): IRect[] => {
-	const whole = { x: 0, y: 0, width: 1, height: 1 };
-	if (variant === "strip") {
-		return Array.from({ length: count }, (_, i) =>
-			aspect >= 1
-				? { x: i / count, y: 0, width: 1 / count, height: 1 }
-				: { x: 0, y: i / count, width: 1, height: 1 / count },
-		);
-	}
-	if (variant === "single") {
-		return [whole];
-	}
-	if (variant === "board") {
-		const random = seededRandom(seed * 131 + 77);
-		const places = [whole];
-		while (places.length < count) {
-			const sizes = places.map(({ width, height }) => width * height);
-			const largest = sizes.indexOf(Math.max(...sizes));
-			const { x, y, width, height } = places[largest];
-			const isAcross = width * aspect > height * 1.05;
-			// What's nearly square is cut near its middle, so that no card is a sliver.
-			const long = Math.max((width * aspect) / height, height / (width * aspect));
-			const free = CUTS[Math.floor(random() * CUTS.length)];
-			const cut = long < 1.35 ? 0.5 : free;
-			places.splice(
-				largest,
-				1,
-				...(isAcross
-					? [
-							{ x, y, width: width * cut, height },
-							{ x: x + width * cut, y, width: width * (1 - cut), height },
-						]
-					: [
-							{ x, y, width, height: height * cut },
-							{ x, y: y + height * cut, width, height: height * (1 - cut) },
-						]),
-			);
-		}
-		return places.sort((a, b) => a.y - b.y || a.x - b.x);
-	}
-	// The grid whose cells are nearest to square, with none left over where that can be.
-	let best = { columns: 1, cost: Number.POSITIVE_INFINITY };
-	for (let columns = 1; columns <= count; columns++) {
-		const rows = Math.ceil(count / columns);
-		const cost = Math.abs(Math.log((aspect / columns) * rows)) + (columns * rows - count) * 0.35;
-		best = cost < best.cost ? { columns, cost } : best;
-	}
-	const rows = Math.ceil(count / best.columns);
-	return Array.from({ length: count }, (_, i) => {
-		const row = Math.floor(i / best.columns);
-		// A last row that's short shares its width out.
-		const inRow = row === rows - 1 ? count - row * best.columns : best.columns;
-		return {
-			x: (i - row * best.columns) / inRow,
-			y: row / rows,
-			width: 1 / inRow,
-			height: 1 / rows,
-		};
-	});
-};
 
 /** The cards of a Readouts: its own, or as its style and seed lay them out. */
 export const readoutCardsIn = ({
@@ -129,182 +63,6 @@ export const readoutCardsIn = ({
 	});
 };
 
-/** How far an ink stands out from its paper for small type to be read. */
-const LEAST_CONTRAST = 4;
-
-const inksOf = (colors: string[], { ground, colorShift }: TReadoutCard): IInks => {
-	const [paper, ...rest] = colors.length > 1 ? colors : [...colors, "#888888"];
-	// The second color writes, unless it can't be read there: then the one that stands out most does.
-	const ink =
-		contrastOf(rest[0], paper) >= LEAST_CONTRAST
-			? rest[0]
-			: rest.reduce((best, one) => (contrastOf(one, paper) > contrastOf(best, paper) ? one : best));
-	const others = rest.filter((one) => one !== ink);
-	const accents = others.length > 0 ? others : [ink];
-	const accent = accents[colorShift % accents.length];
-	const under = ground === "paper" ? paper : ground === "ink" ? ink : accent;
-	const over =
-		ground === "paper"
-			? ink
-			: ground === "ink"
-				? paper
-				: contrastOf(paper, accent) > contrastOf(ink, accent)
-					? paper
-					: ink;
-	// On its own color an accent can't be seen: the other of the two inks stands out there.
-	const other = over === paper ? ink : paper;
-	// An accent has to be seen on its own ground too: else the one that is, or the ink itself.
-	const seen = (color: string) => contrastOf(color, under) >= 1.9;
-	const strong =
-		ground === "accent" ? (seen(other) ? other : over) : ([accent, ...accents].find(seen) ?? over);
-	return {
-		ground: under,
-		ink: over,
-		mid: mixColors(under, over, 0.55),
-		faint: mixColors(under, over, 0.2),
-		accent: strong,
-		tint: mixColors(under, strong, 0.24),
-	};
-};
-
-/** The same inks as they'd be left behind, `left` of the way still there. */
-const fadedInks = (inks: IInks, left: number): IInks => {
-	const fade = (color: string) => mixColors(inks.ground, color, left);
-	return {
-		ground: inks.ground,
-		ink: fade(inks.ink),
-		mid: fade(inks.mid),
-		faint: fade(inks.faint),
-		accent: fade(inks.accent),
-		tint: fade(inks.tint),
-	};
-};
-
-/** What the pen does to every place on its way: a hand's tremor, steps, a winding and a swelling. */
-const bendOf = (own: TReadouts, box: IRect, seed: number, thin: number) => {
-	if (own.wobble === 0 && own.stepped === 0 && own.twist === 0 && own.bulge === 0) {
-		return null;
-	}
-	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
-	const reach = Math.min(box.width, box.height) / 2;
-	const random = seededRandom(seed * 17 + 3);
-	const shakes = Array.from({ length: 5 }, (_, i) => ({
-		often: ((i + 1) * 2.4) / reach,
-		angle: random() * TAU,
-		from: random() * TAU,
-		way: random() * TAU,
-		size: (own.wobble * reach * 0.075) / (i + 1),
-	}));
-	const step = own.stepped * reach * 0.12 + thin * 0.01;
-	return ([x, y]: TVec): TVec => {
-		let [px, py] = [x, y];
-		for (const { often, angle, from, way, size } of own.wobble > 0 ? shakes : []) {
-			const by = Math.sin((x * Math.cos(angle) + y * Math.sin(angle)) * often + from) * size;
-			px += Math.cos(way) * by;
-			py += Math.sin(way) * by;
-		}
-		if (own.twist !== 0 || own.bulge !== 0) {
-			const [dx, dy] = [px - cx, py - cy];
-			const far = Math.min(Math.hypot(dx, dy) / reach, 1);
-			const by = own.twist * (1 - far) ** 2 * Math.PI;
-			// What's by the rim stays there; what's inside is drawn out from the middle, or in to it.
-			const grown = own.bulge === 0 ? 1 : Math.max(far, 1e-6) ** (-own.bulge * 0.45 * (1 - far));
-			const [cos, sin] = [Math.cos(by) * grown, Math.sin(by) * grown];
-			[px, py] = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
-		}
-		if (own.stepped > 0) {
-			[px, py] = [
-				cx + Math.round((px - cx) / step) * step,
-				cy + Math.round((py - cy) / step) * step,
-			];
-		}
-		return [px, py];
-	};
-};
-
-const frameOf = (
-	pen: TPen,
-	{ x, y, width, height }: IRect,
-	style: TReadouts["frame"],
-	inks: IInks,
-	thin: number,
-	unit: number,
-) => {
-	const [right, bottom] = [x + width, y + height];
-	if (style === "line" || style === "both") {
-		pen.line(
-			[
-				[x, y],
-				[right, y],
-				[right, bottom],
-				[x, bottom],
-			],
-			{ color: inks.faint, width: thin, isClosed: true },
-		);
-	}
-	if (style === "corners" || style === "both") {
-		const long = unit * 1.5;
-		for (const [cx, cy, dx, dy] of [
-			[x, y, 1, 1],
-			[right, y, -1, 1],
-			[right, bottom, -1, -1],
-			[x, bottom, 1, -1],
-		]) {
-			pen.line(
-				[
-					[cx + dx * long, cy],
-					[cx, cy],
-					[cx, cy + dy * long],
-				],
-				{ color: inks.ink, width: thin * 2 },
-			);
-		}
-	}
-	if (style === "crosses") {
-		const long = unit * 0.6;
-		for (const [cx, cy] of [
-			[x, y],
-			[right, y],
-			[right, bottom],
-			[x, bottom],
-		]) {
-			pen.line(
-				[
-					[cx - long, cy],
-					[cx + long, cy],
-				],
-				{ color: inks.ink, width: thin * 1.4 },
-			);
-			pen.line(
-				[
-					[cx, cy - long],
-					[cx, cy + long],
-				],
-				{ color: inks.ink, width: thin * 1.4 },
-			);
-		}
-	}
-	if (style === "ruler") {
-		const pieces = Math.max(Math.round(width / (unit * 0.5) / 10), 1) * 10;
-		for (let i = 0; i <= pieces; i++) {
-			const at = x + (width * i) / pieces;
-			const long = unit * (i % 10 === 0 ? 0.9 : i % 5 === 0 ? 0.6 : 0.32);
-			for (const [edge, way] of [
-				[y, 1],
-				[bottom, -1],
-			]) {
-				pen.line(
-					[
-						[at, edge],
-						[at, edge + way * long],
-					],
-					{ color: i % 10 === 0 ? inks.ink : inks.mid, width: thin },
-				);
-			}
-		}
-	}
-};
-
 export const readouts = (options: TPatternOptions): IPatternMade => {
 	const { box: whole, colors, flowShift = 0, readouts: own } = options;
 	const group = makeGroup("Readouts");
@@ -335,21 +93,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 
 	cards.forEach((card, i) => {
 		const inks = inksOf(colors, card);
-		const outer: IRect = {
-			x: whole.minX + (card.x - card.width / 2) * width + gap / 2,
-			y: whole.minY + (card.y - card.height / 2) * height + gap / 2,
-			width: card.width * width - gap,
-			height: card.height * height - gap,
-		};
-		// The outermost cards stand as far from the picture's edge as from each other.
-		if (own.dealsCards) {
-			const [left, top] = [card.x - card.width / 2 < 0.001, card.y - card.height / 2 < 0.001];
-			const [right, bottom] = [card.x + card.width / 2 > 0.999, card.y + card.height / 2 > 0.999];
-			outer.x += left ? gap / 2 : 0;
-			outer.y += top ? gap / 2 : 0;
-			outer.width -= ((left ? 1 : 0) + (right ? 1 : 0)) * (gap / 2);
-			outer.height -= ((top ? 1 : 0) + (bottom ? 1 : 0)) * (gap / 2);
-		}
+		const outer = cardRectOf(whole, card, gap, own.dealsCards);
 		if (outer.width < 8 || outer.height < 8) {
 			return;
 		}

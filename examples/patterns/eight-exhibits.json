@@ -1,0 +1,46 @@
+{
+	"name": "Eight exhibits",
+	"note": "Eight cards, each with another figure, some of them turned over.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 8,
+		"seed": 4,
+		"variant": "rings",
+		"colors": [
+			"#f4f0e6",
+			"#161616",
+			"#f0482c"
+		],
+		"figures": {
+			"mixedFigures": 1,
+			"mixedGrounds": 0.45,
+			"gap": 0.03
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

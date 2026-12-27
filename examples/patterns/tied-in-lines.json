@@ -1,0 +1,43 @@
+{
+	"name": "Tied in lines",
+	"note": "A knot of five strands that goes over and under itself.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 92,
+		"variant": "knot",
+		"colors": [
+			"#0f3a2c",
+			"#efe6cf"
+		],
+		"figures": {
+			"density": 0.5
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

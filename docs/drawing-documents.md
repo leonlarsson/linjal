@@ -427,6 +427,16 @@ What works: one figure, large, on black, and half of it whole. Close lines (`siz
 
 What works: one row, large, on a ground nearly black, with colors that lie next to each other on the way through and one hot one. Three rows across each other turn to mud.
 
+**Figures** (`kind: "figures"`) is one object alone in a room, in ink on one color, with a large word and small type that counts what's drawn. The first color is the ground, the second the ink, a third (if any) the accent. `variant` is the figure: `rosette`, `rings`, `nested`, `blocks`, `dots`, `pleats`, `orb`, `knot`, `whorl`, `burst`, `stack`, `slats`, `moire` or `emblem`; `count` is how many cards (1 unless said). Its own settings are in `figures`:
+- The figure: `density` (how many parts), `weight`, `lobeCount` (waves, corners or half turns; 0 leaves it to the seed), `hole`, `bend`, `swell` (heavier on one side), `lean` (off the middle), `accentShare`, `size` (past 1 it runs off the card), `turn`.
+- The word: `word` (`auto`, `none` or one of the list in the schema: no other words can be set), `wordPlace` (`auto`, `below`, `centered`, `beside`, `stacked`, `behind`), `wordFont` (`plain`, `wide`, `tall`), `wordSize`, `letterSpacing`.
+- The cards: `layout` (`sheet`, `strip`, `board`), `mixedFigures` (how many show another figure), `mixedGrounds`, `frame`, `showsRules`, `captions`, `textSize`, `gap`, `padding`.
+- To disturb it: `sliced` with `sliceCount`, `wobble`, `stepped`, `twist`, `bulge`, and `bendsWord` to do the same to the word; `copyCount`, `copyTurn` and `copyScale` for fainter copies.
+- For cards of your own, `dealsCards: false` and `cards`, each an `id`, `figure`, `x`, `y`, `width`, `height` (shares of the picture), `ground` (`paper`, `ink`, `accent`), `reading` (which throw), `word`, `size`, `turn`, `colorShift` and `pace`.
+- `flowShift` from 0 to 1 takes every figure once through its own motion.
+
+What works: one card, two strong colors and nothing else; the accent on a few parts at most. For a wallpaper with no words, `size` about 2, `word: "none"` and `captions: 0`. `sliced` suits `orb` and `rings`, `copyCount` suits line figures and `nested`.
+
 **Readouts** (`kind: "readouts"`) are cards from instruments: fine lines on quiet paper, one accent, small type with readings that are true of what's drawn. The first color is the paper, the second the ink, the rest the accents, one to a card. `variant` lays them out: `sheet` (a grid), `single`, `strip` or `board` (large beside small); `count` is how many. Its own settings are in `readouts`:
 - `instrument`: `mixed`, or one for all: `field`, `trace`, `sweep`, `merge`, `lattice`, `punch`, `strata`, `aperture`, `orbits`, `spectrum`, `globe`, `figure`, `drum`, `phases`, `sky`, `seedhead`, `lens`, `pendulum`, `dial`, `wake`, `coil`, `cube`, `gauges` or `relief`. `detail`, `zoom` (past 1 the frame cuts it off), `accentShare`, `lineWeight`, `glowStrength`.
 - The card: `frame` (`corners`, `line`, `both`, `ruler`, `crosses`, `none`), `gap`, `padding`, `captions` (0 none, 0.5 names, 1 readings too), `textSize`, `numberSize` (a large number), `gridStrength` (graph paper), `mixedGrounds` (how many cards are turned over).

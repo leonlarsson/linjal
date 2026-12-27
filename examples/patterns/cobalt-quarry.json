@@ -1,0 +1,45 @@
+{
+	"name": "Cobalt quarry",
+	"note": "Blocks rise and fall as waves go over them, one side hatched.",
+	"v": 25,
+	"pattern": {
+		"kind": "figures",
+		"lineWidth": 1.5,
+		"count": 1,
+		"seed": 67,
+		"variant": "blocks",
+		"colors": [
+			"#1d3ddb",
+			"#f4f0e4"
+		],
+		"figures": {
+			"density": 0.6,
+			"bend": 0.6,
+			"word": "QUARRY"
+		}
+	},
+	"width": 1920,
+	"height": 1080,
+	"motion": {
+		"duration": 12,
+		"tracks": [
+			{
+				"property": "flowShift",
+				"keys": [
+					{
+						"id": "flowShift-0",
+						"time": 0,
+						"value": 0,
+						"ease": "linear"
+					},
+					{
+						"id": "flowShift-1",
+						"time": 12,
+						"value": 1,
+						"ease": "linear"
+					}
+				]
+			}
+		]
+	}
+}

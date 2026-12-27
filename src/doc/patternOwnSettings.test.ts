@@ -67,6 +67,7 @@ const KINDS = [
 	"lightBubbles",
 	"ascii",
 	"readouts",
+	"figures",
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
@@ -122,6 +123,9 @@ const NEVER_MOVING = [
 	"split.figureCount",
 	"lightBars.rowCount",
 	"lightBars.cutCount",
+	"figures.lobeCount",
+	"figures.sliceCount",
+	"figures.copyCount",
 	"readouts.echoCount",
 	"ascii.chunk",
 	"ascii.mirrorCount",
@@ -186,6 +190,8 @@ describe("the settings only one kind goes by", () => {
 						"engraving.folds",
 						"spectrogram.voices",
 						"spectrogram.dealsVoices",
+						"figures.dealsCards",
+						"figures.cards",
 						"readouts.dealsCards",
 						"readouts.cards",
 						"ascii.dealsScenes",

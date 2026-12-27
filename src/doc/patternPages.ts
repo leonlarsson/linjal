@@ -737,6 +737,23 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(20, [4, 8, 21, 60]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
+	figures: {
+		slug: "figures",
+		word: "Figure",
+		paragraphs: [
+			"One object alone in a quiet room, in ink on a single color: a rosette, a stack of plates, a knot, with one large word.",
+		],
+		examples: [
+			{ id: "gilded-turbine" },
+			{ id: "lone-corona" },
+			{ id: "slow-basalt" },
+			{ id: "cobalt-quarry" },
+			{ id: "one-sided-band" },
+			{ id: "eight-exhibits" },
+		],
+		throws: thrownAsOf(25, [14, 12, 21, 9]),
+		related: ["readouts", "guilloche", "opArt", "nuIndustrial"],
+	},
 	readouts: {
 		slug: "readouts",
 		word: "Readout",
