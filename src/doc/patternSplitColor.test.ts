@@ -54,9 +54,20 @@ describe("split color", () => {
 		expect(second.map(([, y], i) => y - first[i][1]).every((off) => off === 0)).toBe(true);
 	});
 
+	it("hides the far side of a round figure, unless it's see-through", () => {
+		// A ball's lines round its middle: near half of them are in front.
+		const through = drawn({ subject: "ball", showsFarSide: true })[0].edges.length;
+		const solid = drawn({ subject: "ball" })[0];
+		expect(solid.edges.length / through).toBeGreaterThan(0.4);
+		expect(solid.edges.length / through).toBeLessThan(0.62);
+	});
+
 	it("goes in straight pieces with so many corners a turn, once it's angular", () => {
 		const [line] = placesOf(
-			drawn({ subject: "ring", angularity: 1, cornerCount: 5 }, { variant: "scribble", size: 40 }),
+			drawn(
+				{ subject: "ring", angularity: 1, cornerCount: 5, showsFarSide: true },
+				{ variant: "scribble", size: 40 },
+			),
 		);
 		const isCorner = line.map(([x, y], i) => {
 			const [[ax, ay], [bx, by]] = [line[i - 1] ?? [x, y], line[i + 1] ?? [x, y]];

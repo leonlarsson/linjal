@@ -3,7 +3,7 @@
 	"note": "Trail leaves copies of every bubble behind it, each a little fainter.",
 	"v": 22,
 	"pattern": {
-		"kind": "lightBubbles",
+		"kind": "glassLights",
 		"lineWidth": 1.5,
 		"angle": 0,
 		"seed": 2,
@@ -14,7 +14,7 @@
 			"#ff4a2a",
 			"#26b8ff"
 		],
-		"lightBubbles": {
+		"glassLights": {
 			"trailCount": 7,
 			"trailStep": 0.22,
 			"sparkAmount": 0.1

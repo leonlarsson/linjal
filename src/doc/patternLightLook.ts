@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { clamp, seededRandom } from "#/lib/math";
+import { clamp, seededRandom, type TVec } from "#/lib/math";
 
 import type { TLightShape } from "./patternLightShapes";
 import type { TPatternOptions } from "./patternParts";
@@ -49,6 +49,23 @@ export const newLightRow = (id: string, layout: TLightLayout, shape: TLightShape
 		countScale: layout === "spiral" ? 2 : 1,
 		y: layout === "fan" ? 0.98 : 0.5,
 	});
+};
+
+/**
+ * Where a place comes to when the whole pattern is turned round the picture's middle, both as shares
+ * of the picture. Turned by as much the other way, it's back.
+ */
+export const turnedInPicture = (
+	[x, y]: TVec,
+	degrees: number,
+	{ width, height }: { width: number; height: number },
+): TVec => {
+	const turn = (degrees / 180) * Math.PI;
+	const [dx, dy] = [(x - 0.5) * width, (y - 0.5) * height];
+	return [
+		0.5 + (dx * Math.cos(turn) - dy * Math.sin(turn)) / width,
+		0.5 + (dx * Math.sin(turn) + dy * Math.cos(turn)) / height,
+	];
 };
 
 /** The rows of a pattern: its own, or those the seed deals for its style. */

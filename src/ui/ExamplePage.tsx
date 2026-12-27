@@ -1,13 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
-import {
-	addressOfExample,
-	exampleOfAddress,
-	examplesBeside,
-	shownFromOf,
-} from "#/editor/exampleLinks";
+import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { exampleOfAddress, examplesBeside, shownFromOf } from "#/editor/exampleLinks";
 import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 
 import { generatorLinkTo } from "./generatorLink";
@@ -42,16 +37,14 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 						size="sm"
 						icon="chevronLeft"
 						label={`Previous example: ${previous.name}`}
-						to="/patterns/examples/$id"
-						params={{ id: previous.id }}
+						{...linkToExample(previous)}
 					/>
 
 					<IconPageButton
 						size="sm"
 						icon="chevronRight"
 						label={`Next example: ${next.name}`}
-						to="/patterns/examples/$id"
-						params={{ id: next.id }}
+						{...linkToExample(next)}
 					/>
 				</>
 			}
@@ -61,7 +54,7 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 	);
 };
 
-/** The page of an example (`/patterns/examples/<id>`), another's drawn afresh. */
+/** The page of an example (`/patterns/<its kind>/<id>`), another's drawn afresh. */
 export const ExamplePage = ({ id }: { id: string }) => {
 	const example = exampleOfAddress(id);
 	return example && <ExampleView key={example.id} example={example} />;

@@ -44,7 +44,7 @@ export const WithoutScripts = () => {
 		select: (matches) =>
 			matches.some(
 				({ routeId }) =>
-					routeId === "/patterns_/examples/$id" ||
+					routeId === "/patterns_/$kind_/$id" ||
 					routeId === "/patterns_/overprint" ||
 					routeId === "/patterns_/explore" ||
 					routeId === "/patterns_/slice",

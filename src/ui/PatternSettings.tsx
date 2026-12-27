@@ -41,6 +41,8 @@ import {
 } from "#/doc/patternCityThings";
 import { WHOLE_PATTERN } from "#/doc/patternCrop";
 import { formNameOf, type TEngravingForm } from "#/doc/patternEngravingLook";
+import type { TGlassLight } from "#/doc/patternGlassLayout";
+import { GLASS_SHAPE_NAMES, glassShapeOf } from "#/doc/patternGlassShapes";
 import {
 	bandNameOf,
 	fieldNameOf,
@@ -52,7 +54,6 @@ import {
 } from "#/doc/patternGuillocheParts";
 import { shuffled, thrownFrom } from "#/doc/patternHolds";
 import { landformNameOf, type TLandform } from "#/doc/patternLandforms";
-import type { TLightBubble } from "#/doc/patternLightFroth";
 import { LIGHT_LAYOUT_NAMES, LIGHT_SHAPE_NAMES, type TLightRow } from "#/doc/patternLightLook";
 import { motifOf } from "#/doc/patternMotifs";
 import {
@@ -96,18 +97,18 @@ import {
 	fieldListOf,
 	foldListOf,
 	freeIdIn,
+	GLASS_LIGHT_SETTINGS,
 	ghostListOf,
+	glassLightsAt,
 	HATCH_SETTINGS,
 	HOTSPOT_SETTINGS,
 	hatchListOf,
 	type IItemList,
 	type IOwnGroup,
 	type IPlacedList,
-	LIGHT_BUBBLE_SETTINGS,
 	LIGHT_ROW_SETTINGS,
 	LINE_WAVE_SETTINGS,
 	landformSettingsOf,
-	lightBubblesAt,
 	lightRowsAt,
 	lineShapeNameOf,
 	lineShapeSettingsOf,
@@ -246,6 +247,7 @@ import { BottomBar } from "./BottomBar";
 import { ColorShares } from "./ColorShares";
 import { CropFields } from "./CropFields";
 import { cropInWords } from "./CropOverlay";
+import { GlassLightSample } from "./GlassLightSample";
 import { InkField, inkOfPart, partPathOf } from "./GuillocheParts";
 import { KeyToggle } from "./KeyButton";
 import {
@@ -282,7 +284,6 @@ import {
 	usePanelFilter,
 	VectorField,
 } from "./kit";
-import { LightBubbleSample } from "./LightBubbleSample";
 import { LightRowSample } from "./LightRowSample";
 import { PaintField } from "./PaintField";
 import { PatternColorSets } from "./PatternColorSets";
@@ -358,7 +359,7 @@ const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPa
 				growth: DEFAULT_PATTERN.growth,
 				split: DEFAULT_PATTERN.split,
 				lightBars: DEFAULT_PATTERN.lightBars,
-				lightBubbles: DEFAULT_PATTERN.lightBubbles,
+				glassLights: DEFAULT_PATTERN.glassLights,
 				ascii: DEFAULT_PATTERN.ascii,
 			},
 			OWN_IN_PICTURE,
@@ -2663,31 +2664,33 @@ const AsciiScenes = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	);
 };
 
-/** The bubbles of Light in bubbles, and the settings of the one picked. */
-const LightBubbles = ({ settings, picture, ...rest }: IOrbsProps) => {
-	const { colors, lightBubbles } = settings;
-	const withBubbles = (dealsBubbles: boolean, bubbles: TLightBubble[]) =>
-		rest.onChange({ lightBubbles: { ...lightBubbles, dealsBubbles, bubbles } });
+/** The pieces of Glass lights, and the settings of the one picked. */
+const GlassLights = ({ settings, picture, ...rest }: IOrbsProps) => {
+	const { colors, glassLights } = settings;
+	const withPieces = (dealsPieces: boolean, pieces: TGlassLight[]) =>
+		rest.onChange({ glassLights: { ...glassLights, dealsPieces, pieces } });
+	const shapeOf = (one: TGlassLight) =>
+		glassShapeOf(one, { shape: glassLights.shape, seed: settings.seed });
 	return (
 		<>
 			<PlacedRows
 				{...rest}
 				// The seed's own can't be keyframed: they're no settings until one is changed.
-				keyOf={lightBubbles.dealsBubbles ? () => null : rest.keyOf}
-				items={lightBubblesAt(settings, picture)}
-				path="lightBubbles.bubbles"
-				itemSettings={LIGHT_BUBBLE_SETTINGS}
-				hint="Puts one more bubble in the picture."
-				nameOf={({ id }) => `Bubble ${id.slice(1)}`}
+				keyOf={glassLights.dealsPieces ? () => null : rest.keyOf}
+				items={glassLightsAt(settings, picture)}
+				path="glassLights.pieces"
+				itemSettings={GLASS_LIGHT_SETTINGS}
+				hint="Puts one more piece of glass in the picture."
+				nameOf={(one) => GLASS_SHAPE_NAMES[shapeOf(one)]}
 				textOf={({ size }) => `${Math.round(size * 100)}%`}
-				sampleOf={(one) => <LightBubbleSample bubble={one} colors={colors} />}
-				onItemsChange={(bubbles) => withBubbles(false, bubbles)}
+				sampleOf={(one) => <GlassLightSample piece={one} shape={shapeOf(one)} colors={colors} />}
+				onItemsChange={(pieces) => withPieces(false, pieces)}
 			/>
 
-			{!lightBubbles.dealsBubbles && (
+			{!glassLights.dealsPieces && (
 				<BackToAuto
-					hint="Drops these and lets the seed place the bubbles again."
-					onClick={() => withBubbles(true, [])}
+					hint="Drops these and lets the seed place the glass again."
+					onClick={() => withPieces(true, [])}
 				/>
 			)}
 		</>
@@ -2882,7 +2885,7 @@ const PLACED_LISTS = {
 	faults: ScreenFaults,
 	figures: SplitFigures,
 	lightRows: LightRows,
-	lightBubbles: LightBubbles,
+	glassLights: GlassLights,
 	asciiScenes: AsciiScenes,
 };
 
@@ -4470,17 +4473,17 @@ export const PatternSettings = ({
 			{placedListIn("asciiScenes", !isAll)}
 		</Group>
 	);
-	const placedLightBubbles = listOf("lightBubbles");
-	const lightBubblesGroup = placedLightBubbles && (
+	const placedGlassLights = listOf("glassLights");
+	const glassLightsGroup = placedGlassLights && (
 		<Group
-			title={placedLightBubbles.names}
-			foldId={isAll ? "light-bubbles-list" : "light-bubbles-list-simple"}
+			title={placedGlassLights.names}
+			foldId={isAll ? "glass-lights-list" : "glass-lights-list-simple"}
 			isFolding
 			isOpenAtFirst={isAll}
-			summary={`${placedLightBubbles.items.length} in the picture`}
+			summary={`${placedGlassLights.items.length} in the picture`}
 			keywords="bubble ring orb size place add move"
 		>
-			{placedListIn("lightBubbles", !isAll)}
+			{placedListIn("glassLights", !isAll)}
 		</Group>
 	);
 	const placedLightRows = listOf("lightRows");
@@ -4778,7 +4781,7 @@ export const PatternSettings = ({
 
 						{!isAll && asciiScenesGroup}
 
-						{!isAll && lightBubblesGroup}
+						{!isAll && glassLightsGroup}
 
 						{!isAll && lightRowsGroup}
 
@@ -5135,7 +5138,7 @@ export const PatternSettings = ({
 
 					{isAll && asciiScenesGroup}
 
-					{isAll && lightBubblesGroup}
+					{isAll && glassLightsGroup}
 
 					{isAll && lightRowsGroup}
 

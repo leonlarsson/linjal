@@ -7,13 +7,9 @@ import type { IShownExample } from "./kindShowcase";
 import { type IPatternExample, PATTERN_EXAMPLES } from "./patternExamples";
 
 /*
- * Every example has an address, `/patterns/examples/<id>`, which shows it alone to be looked at.
+ * Every example has an address, `/patterns/<its kind>/<id>`, which shows it alone to be looked at.
  * Links to it are sent about, so an id never stops working: see `formerIds` in `patternExamples.ts`.
  */
-
-/** Where an example is shown by itself. */
-export const addressOfExample = ({ id }: Pick<IPatternExample, "id">) =>
-	`/patterns/examples/${id}` as const;
 
 /** What a link to it is previewed with, in `public/`, which `scripts/bake-previews.mjs` makes. */
 export const previewOfExample = ({ id }: Pick<IPatternExample, "id">) => `/og-examples/${id}.jpg`;

@@ -2,7 +2,8 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { makeGroup, newShape, rectShape } from "./makers";
-import { lightBubblesIn, type TLightBubble } from "./patternLightFroth";
+import { glassLightsIn, type TGlassLight } from "./patternGlassLayout";
+import { glassShapeOf, outlineOf, pointWaysOf, type TGlassShape } from "./patternGlassShapes";
 import {
 	backdropOf,
 	type IPatternMade,
@@ -15,7 +16,7 @@ import {
 import type { TEdge, TGradientStop, TPoint, TShape } from "./schema";
 
 /**
- * Light in bubbles: dark bubbles lit along their rims, where the colors part as they do in soap
+ * Glass lights: dark pieces of glass lit along their rims, where the colors part as they do in soap
  * film and glass. A rim is so many fine rings of light, one inside the other, each in the color and
  * as strong as light is that far in, so nothing has to be blurred. Along a ring, the light falls off
  * from the side it comes from, and shows again on the far side.
@@ -49,63 +50,135 @@ const paintOfLight = (light: TLight, isLight: boolean): [color: string, strength
 const bump = (x: number, width: number) => Math.exp(-((x / width) ** 2));
 
 /** Whether colors add up as light here: on a dark ground, unless the pattern says. */
-export const bubblesAddLight = ({
+export const glassAddsLight = ({
 	colors,
-	lightBubbles,
-}: Pick<TPatternOptions, "colors" | "lightBubbles">) =>
-	lightBubbles.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : lightBubbles.mixing === "light";
+	glassLights,
+}: Pick<TPatternOptions, "colors" | "glassLights">) =>
+	glassLights.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : glassLights.mixing === "light";
 
 const fixed = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
-type TOwn = TPatternOptions["lightBubbles"];
+type TOwn = TPatternOptions["glassLights"];
 
-/** How far out the rim is, that way round from where the bubble's own angle points, round being 1. */
-const reachOf = (own: TOwn, way: number) => {
+/** How far out the rim is that way round, as the pattern's warps bend its outline, round being 1. */
+const reachOf = (own: TOwn, outAt: (way: number) => number, way: number) => {
 	const slice = TAU / own.cornerCount;
 	const from = (((way % slice) + slice) % slice) - slice / 2;
 	const flat = (Math.cos(slice / 2) / Math.cos(from)) * (1 + 0.32 / (own.cornerCount - 1.4));
 	return (
-		lerp(1, flat, own.angularity) * (1 + own.wobbleDepth * Math.sin(way * own.wobbleCount + 0.6))
+		lerp(outAt(way), flat, own.angularity) *
+		(1 + own.wobbleDepth * Math.sin(way * own.wobbleCount + 0.6))
 	);
 };
 
-/** A ring round a middle, as the pattern bends rings: a plain one is four curves. */
-const ringOf = (own: TOwn, [x, y]: TVec, radius: number, turn: number) => {
-	const isPlain = own.angularity === 0 && own.wobbleDepth === 0;
+const evenly = (count: number) => Array.from({ length: count }, (_, i) => (i / count) * TAU);
+
+const keptWays = new Map<string, number[]>();
+
+/** `pointWaysOf()`, worked out once for all the rings of a shape. */
+const waysOf = (shape: TGlassShape, count: number) => {
+	const key = `${shape} ${count}`;
+	const ways = keptWays.get(key) ?? pointWaysOf(shape, count);
+	keptWays.set(key, ways);
+	return ways;
+};
+
+/** What the outlines of a piece have in common, whatever their size. */
+interface IOutline {
+	own: TOwn;
+	shape: TGlassShape;
+	middle: TVec;
+	turn: number;
+	/** How many points an outline has, more on a large one, so that it stays smooth. */
+	pointCount: number;
+}
+
+/** Whether rings stay round, as four curves. */
+const isRound = ({ own, shape }: Pick<IOutline, "own" | "shape">) =>
+	shape === "bubble" && own.angularity === 0 && own.wobbleDepth === 0;
+
+/** What a piece's own turn and the pattern's squash make of a place on an outline. */
+const bentBy = ({ own, turn }: IOutline) => {
 	const [across, down] = [Math.exp(own.squash * 0.55), Math.exp(-own.squash * 0.55)];
 	const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
-	const turned = (px: number, py: number): TVec => [
-		px * across * cos - py * down * sin,
-		px * across * sin + py * down * cos,
+	// Never -0, which a file gives back as 0.
+	return (x: number, y: number): TVec => [
+		x * across * cos - y * down * sin + 0,
+		x * across * sin + y * down * cos + 0,
 	];
-	const steps = isPlain ? 4 : Math.ceil(72 / own.cornerCount) * own.cornerCount;
-	const points: TPoint[] = [];
-	const edges: TEdge[] = [];
-	for (let i = 0; i < steps; i++) {
-		const way = (i / steps) * TAU;
-		const out = radius * (isPlain ? 1 : reachOf(own, way));
-		const [px, py] = turned(Math.cos(way) * out, Math.sin(way) * out);
-		points.push({
-			id: `p${i}`,
-			x: fixed(x + px),
-			y: fixed(y + py),
-			isDot: false,
-			cornerRadius: null,
-		});
-		const next = way + TAU / steps;
-		const k = radius * QUARTER;
-		edges.push({
-			id: `e${i}`,
-			a: `p${i}`,
-			b: `p${(i + 1) % steps}`,
-			handleA: isPlain ? turned(-Math.sin(way) * k, Math.cos(way) * k) : null,
-			handleB: isPlain ? turned(Math.sin(next) * k, -Math.cos(next) * k) : null,
-			color: null,
-			width: null,
-			isHidden: false,
-		});
-	}
-	return { points, edges };
+};
+
+const pointAt = (i: number, x: number, y: number): TPoint => ({
+	id: `p${i}`,
+	x: fixed(x),
+	y: fixed(y),
+	isDot: false,
+	cornerRadius: null,
+});
+
+const edgeAfter = (i: number, count: number, handles: [TVec, TVec] | null = null): TEdge => ({
+	id: `e${i}`,
+	a: `p${i}`,
+	b: `p${(i + 1) % count}`,
+	handleA: handles?.[0] ?? null,
+	handleB: handles?.[1] ?? null,
+	color: null,
+	width: null,
+	isHidden: false,
+});
+
+/** A round ring's middle line: four curves. */
+const roundRing = (outline: IOutline, radius: number) => {
+	const [x, y] = outline.middle;
+	const bent = bentBy(outline);
+	const k = radius * QUARTER;
+	const ways = evenly(4);
+	return {
+		points: ways.map((way, i) => {
+			const [px, py] = bent(Math.cos(way) * radius, Math.sin(way) * radius);
+			return pointAt(i, x + px, y + py);
+		}),
+		edges: ways.map((way, i) => {
+			const next = way + TAU / 4;
+			return edgeAfter(i, 4, [
+				bent(-Math.sin(way) * k, Math.cos(way) * k),
+				bent(Math.sin(next) * k, -Math.cos(next) * k),
+			]);
+		}),
+	};
+};
+
+/**
+ * A ring of any other shape, as the area between two sizes of its outline: a line of one width would
+ * leave a comb at a star's tips, where the rings lie further apart than along its sides, and fold
+ * over itself there. It goes out round the one and back round the other, so that it's one surface.
+ */
+const bandRing = (outline: IOutline, inner: number, outer: number) => {
+	const { own, shape, pointCount } = outline;
+	const [x, y] = outline.middle;
+	const bent = bentBy(outline);
+	const outAt = outlineOf(shape);
+	// Cut to straight sides, the corners are its own and fall on points spread evenly.
+	const ways =
+		own.angularity > 0
+			? evenly(Math.ceil(pointCount / own.cornerCount) * own.cornerCount)
+			: waysOf(shape, pointCount);
+	const reaches = ways.map((way) => {
+		const out = reachOf(own, outAt, way);
+		return bent(Math.cos(way) * out, Math.sin(way) * out);
+	});
+	const loop = [...reaches, reaches[0]];
+	const places =
+		inner > 0
+			? [
+					...loop.map(([px, py]) => [px * outer, py * outer]),
+					...[...loop].reverse().map(([px, py]) => [px * inner, py * inner]),
+				]
+			: reaches.map(([px, py]) => [px * outer, py * outer]);
+	return {
+		points: places.map(([px, py], i) => pointAt(i, x + px, y + py)),
+		edges: places.map((_, i) => edgeAfter(i, places.length)),
+	};
 };
 
 /** A gradient that runs round a middle, on a shape. */
@@ -139,7 +212,7 @@ const unevenly = (random: () => number, waves: number) => {
 			(all * 4.4);
 };
 
-/** A line of light round a bubble: where it lies, how it falls off and how bright it is there. */
+/** A line of light round a piece: where it lies, how it falls off and how bright it is there. */
 interface IGleam {
 	/** How far in from the rim, in radii, and how much further on one side than on the other. */
 	deep: number;
@@ -156,7 +229,7 @@ interface IGleam {
 /** How many places on the way round light is worked out at once, for every ring to look up. */
 const PLACES = 360;
 
-/** What goes round a bubble, worked out once and then looked up, since every ring asks for it. */
+/** What goes round a piece, worked out once and then looked up, since every ring asks for it. */
 const lookedUp = (at: (way: number) => number) => {
 	const kept = Float64Array.from({ length: PLACES + 1 }, (_, i) => at((i / PLACES) * TAU));
 	return (way: number) => {
@@ -174,12 +247,12 @@ const ROUND = 72;
 
 const STOPS = 12;
 
-export const lightBubbles = (options: TPatternOptions): IPatternMade => {
-	const { box, colors, lightBubbles: own, flowShift, angle, seed } = options;
+export const glassLights = (options: TPatternOptions): IPatternMade => {
+	const { box, colors, glassLights: own, flowShift, angle, seed } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const shorter = Math.min(width, height);
-	const isLight = bubblesAddLight(options);
-	const group = makeGroup("Light in bubbles");
+	const isLight = glassAddsLight(options);
+	const group = makeGroup("Glass lights");
 	const inside = makeGroup("Light", { parentId: group.id, isClipped: true });
 	// Ink takes light away, so what's asked for is each color's own, laid on the ground.
 	const lights = markColorsOf(colors).map(lightOf);
@@ -214,7 +287,7 @@ export const lightBubbles = (options: TPatternOptions): IPatternMade => {
 	const strength = own.brightness * (isLight ? 1 : 1.7);
 	const ownRandomOf = (id: string) => seededRandom(Math.floor(throwOfId(id) * 1e9) + seed * 977);
 
-	const bubble = (one: TLightBubble, index: number) => {
+	const piece = (one: TGlassLight, index: number) => {
 		const random = ownRandomOf(one.id);
 		const rolls = Array.from({ length: 40 }, random);
 		const radius = (one.size * own.scale * shorter) / 2;
@@ -227,10 +300,11 @@ export const lightBubbles = (options: TPatternOptions): IPatternMade => {
 		];
 		// Light from up and to the left where nothing says otherwise.
 		const from = ((angle + one.angle - 125) / 360) * TAU + flow;
-		const bent = ((angle + one.angle) / 360) * TAU;
+		const bent = ((own.turn + one.turn) / 360) * TAU;
+		const shape = glassShapeOf(one, { shape: own.shape, seed });
 		const rim = clamp(own.rimWidth * one.rim, 0.02, 1);
 		const n = lights.length;
-		// Light comes from one side, and is seen again on the far one, where a bubble gathers it.
+		// Light comes from one side, and is seen again on the far one, where glass gathers it.
 		const narrow = 0.6 + (1 - own.litShare) * 9;
 		const lit = (way: number) =>
 			((1 + Math.cos(way - from)) / 2) ** narrow +
@@ -406,6 +480,7 @@ export const lightBubbles = (options: TPatternOptions): IPatternMade => {
 					// Never so wide that its rings can be told apart on a large one.
 					Math.max(0.004, (8 * step) / size),
 				);
+			const pointCount = Math.round(clamp(4 * Math.sqrt(size), 36, 120));
 			const inmost = film > 0 ? 0.02 : 0.25;
 			for (let out = 1 - next(0); out > inmost; out -= next(1 - out)) {
 				places.unshift(out);
@@ -421,17 +496,21 @@ export const lightBubbles = (options: TPatternOptions): IPatternMade => {
 					(_, k) =>
 						lightAt(out, (k / ROUND) * TAU).map((c) => c * 0.5 * faded * strength) as TLight,
 				);
-				const ring = ringOf(own, at, (size * (before + after)) / 2, bent);
-				push(`${index + 1}: light`, ring, {
-					stroke: {
-						width: fixed(clamp((after - before) * size, 0.4, 200)),
-						paint: roundPaint(
-							ring.points,
-							at,
-							Array.from({ length: ROUND + 1 }, (_, k) => stopOf(k / ROUND, lights[k % ROUND])),
-						),
-					},
-				});
+				const stops = Array.from({ length: ROUND + 1 }, (_, k) =>
+					stopOf(k / ROUND, lights[k % ROUND]),
+				);
+				const outline = { own, shape, middle: at, turn: bent, pointCount };
+				const thick = fixed(clamp((after - before) * size, 0.4, 200));
+				const along = (size * (before + after)) / 2;
+				if (isRound(outline)) {
+					const ring = roundRing(outline, along);
+					push(`${index + 1}: light`, ring, {
+						stroke: { width: thick, paint: roundPaint(ring.points, at, stops) },
+					});
+				} else {
+					const ring = bandRing(outline, before > 0 ? along - thick / 2 : 0, along + thick / 2);
+					push(`${index + 1}: light`, ring, { fill: roundPaint(ring.points, at, stops) });
+				}
 			};
 			// Each reaches from the one before it to the one after, so that they run together: every
 			// place is under two of them, the very middle too.
@@ -488,7 +567,7 @@ export const lightBubbles = (options: TPatternOptions): IPatternMade => {
 			);
 		}
 	}
-	lightBubblesIn(options).forEach(bubble);
+	glassLightsIn(options).forEach(piece);
 
 	const grain = (name: string, color: string, much: number, k: number, mixed: string) =>
 		rectShape(...across, {

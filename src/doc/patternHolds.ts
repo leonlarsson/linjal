@@ -131,7 +131,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		growth,
 		split,
 		lightBars,
-		lightBubbles,
+		glassLights,
 		ascii,
 	} = to;
 	return {
@@ -154,7 +154,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		growth,
 		split,
 		lightBars,
-		lightBubbles,
+		glassLights,
 		ascii,
 		size: samePlaceIn(
 			from.size,

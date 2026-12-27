@@ -37,9 +37,12 @@ export interface IPagePreview {
 	focus: [x: number, y: number];
 	/**
 	 * How large it is there, to its own 1920 × 1080: at least 0.59, to reach from top to bottom. Pixel art keeps
-	 * its pixels square and sharp where each comes to a whole number of the preview's.
+	 * its pixels square and sharp where each comes to a whole number of the preview's. Just as tall
+	 * as the preview without one.
 	 */
-	scale: number;
+	scale?: number;
+	/** What the words beside it are written in, where none of the pattern's own colors suits them. */
+	ink?: string;
 }
 
 /**
@@ -721,6 +724,8 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"One figure drawn in lines, once in every color and each a step aside: white where they meet, colored where they part, whole or in pieces.",
 		],
 		examples: [
+			{ id: "last-round" },
+			{ id: "stemware" },
 			{ id: "centrifuge" },
 			{ id: "passerby" },
 			{ id: "cut-glass" },
@@ -728,13 +733,13 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "wrung-out" },
 			{ id: "three-minds" },
 			{ id: "smoke-signal" },
-			{ id: "stemware" },
 			{ id: "heartstrings" },
 			{ id: "slipstream" },
 			{ id: "receding" },
 			{ id: "lantern-net" },
 		],
-		throws: thrownAsOf(20, [4, 8, 21, 60]),
+		preview: { id: "stemware", focus: [0.5, 0.5], ink: "#ffffff" },
+		throws: thrownAsOf(20, [2, 10, 19, 24]),
 		related: ["engraving", "heatmap", "scanlines", "ridgelines"],
 	},
 	ascii: {
@@ -754,20 +759,26 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		throws: thrownAsOf(23, [4, 8, 21, 60]),
 		related: ["dither", "pixelLand", "scanlines", "nuIndustrial"],
 	},
-	lightBubbles: {
-		slug: "light-in-bubbles",
-		word: "Light in bubbles",
+	glassLights: {
+		slug: "glass-lights",
+		word: "Glass lights",
 		paragraphs: [
-			"Dark bubbles lit only along their rims, where the colors part as they do in soap film, with light that glints, breaks up and slips past.",
+			"Bubbles, stars, hearts and drops of dark glass, lit only along their rims, where the light glints and parts into colors as it does in soap film.",
 		],
 		examples: [
+			{ id: "glassblower" },
 			{ id: "one-breath" },
+			{ id: "perihelion" },
+			{ id: "full-heart" },
 			{ id: "three-sided" },
 			{ id: "violet-hour" },
 			{ id: "double-moon" },
 			{ id: "deep-water" },
+			{ id: "sweet-shop" },
+			{ id: "first-rain" },
 			{ id: "slow-shutter" },
 		],
+		preview: { id: "glassblower", focus: [0.5, 0.5], ink: "#ffb765" },
 		throws: thrownAsOf(22, [4, 8, 21, 60]),
 		related: ["bubbles", "lightBars", "splitColor", "wash"],
 	},
@@ -779,6 +790,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		],
 		examples: [
 			{ id: "glasshouse" },
+			{ id: "night-kite" },
 			{ id: "curtain-call" },
 			{ id: "night-bloom" },
 			{ id: "eclipse-season" },
@@ -801,6 +813,23 @@ const KINDS = Object.keys(PATTERN_KIND_PAGES) as TPatternKind[];
 
 export const addressOfKind = (kind: TPatternKind) =>
 	`/patterns/${PATTERN_KIND_PAGES[kind].slug}` as const;
+
+/** An example as its address names it: by its id, on its kind's page. */
+interface IAddressedExample {
+	id: string;
+	kind: TPatternKind;
+}
+
+/** Where an example is shown by itself. */
+export const addressOfExample = ({ id, kind }: IAddressedExample) =>
+	`${addressOfKind(kind)}/${id}` as const;
+
+/** The same for a link of the router's. */
+export const linkToExample = ({ id, kind }: IAddressedExample) =>
+	({
+		to: "/patterns/$kind/$id",
+		params: { kind: PATTERN_KIND_PAGES[kind].slug, id },
+	}) as const;
 
 /** Each kind's page to link to, by its address and what it's called. */
 export const KIND_PAGE_LINKS = KINDS.map((kind) => ({

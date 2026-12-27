@@ -1,6 +1,7 @@
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { linkToExample } from "#/doc/patternPages";
 import { examplesFound, type ILookedFor } from "#/editor/exampleList";
 import {
 	type IListedExample,
@@ -42,8 +43,7 @@ const ExampleTile = ({ example, isLazy, ...ofLink }: IExampleTileProps) => (
 	<li>
 		<Link
 			{...ofLink}
-			to="/patterns/examples/$id"
-			params={{ id: example.id }}
+			{...linkToExample(example)}
 			className={`${shelf.tile} ${styles.example}`}
 			data-example={example.id}
 			draggable={false}

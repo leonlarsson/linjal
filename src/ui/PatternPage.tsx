@@ -23,10 +23,9 @@ import {
 	withSettingsEdit,
 } from "#/doc/patternMotion";
 import { type IPlacedList, pickedIn } from "#/doc/patternOwnSettings";
-import { addressOfKind } from "#/doc/patternPages";
+import { addressOfExample, addressOfKind } from "#/doc/patternPages";
 import { isRepeating } from "#/doc/patternRepeats";
 import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
-import { addressOfExample } from "#/editor/exampleLinks";
 import { FIRST_SIZE, firstPattern, firstSizeHere, sizeOfThrow } from "#/editor/firstPatterns";
 import { kindOfPicture } from "#/editor/kindShowcase";
 import { patternBrought } from "#/editor/patternBrought";

@@ -20,7 +20,7 @@ describe("the page of each kind", () => {
 	});
 
 	it("never takes an address that's another page's, or kept for one", () => {
-		const taken = ["editor", "edit", "examples", "overprint", "explore", "slice"];
+		const taken = ["generator", "editor", "edit", "examples", "overprint", "explore", "slice"];
 		expect(taken.filter((name) => kindOfSlug(name) !== null)).toEqual([]);
 		expect(PATTERN_KINDS.filter(({ id }) => taken.includes(id.toLowerCase()))).toEqual([]);
 	});
@@ -73,7 +73,7 @@ describe("the page of each kind", () => {
 			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
 			// One laid across the preview leaves none of it bare.
 			const preview = ownPreviewOfKind(kind);
-			if (preview) {
+			if (preview?.scale) {
 				const { scale, focus } = preview;
 				const [x, y] = [1200 / (1920 * scale), 630 / (1080 * scale)].map((share) => share / 2);
 				for (const [at, reach] of [
@@ -111,7 +111,7 @@ describe("the page of each kind", () => {
 	it("is in the site map, where the same script puts it, beside Overprint, Explore and Slice", () => {
 		const listed = [...readFileSync("public/sitemap.xml", "utf8").matchAll(/<loc>([^<]+)<\/loc>/g)]
 			.map(([, address]) => address)
-			.filter((address) => /\/patterns\/(?!examples\b)/.test(address));
+			.filter((address) => /\/patterns\/(?!examples$)[^/]+$/.test(address));
 		expect(listed.sort()).toEqual(
 			[
 				`${APP_URL}/patterns/overprint`,

@@ -5,9 +5,9 @@ test("an example's page shows it alone and still, with its kind, the next one an
 	context,
 }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/patterns/examples/Canyon");
+	await page.goto("/patterns/Ridgelines/Canyon");
 	await expect(page).toHaveTitle(/^Canyon, a free Ridgeline pattern/);
-	expect(new URL(page.url()).pathname).toBe("/patterns/examples/canyon");
+	expect(new URL(page.url()).pathname).toBe("/patterns/ridgelines/canyon");
 	await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Ridgelines" })).toHaveAttribute(
 		"href",
@@ -35,7 +35,7 @@ test("an example's tile is a link to its page, and a plain click still puts it i
 	await page.goto("/patterns/editor");
 	const gallery = await openExamples(page);
 	const tile = gallery.getByRole("button", { name: /^Volt,/ });
-	await expect(tile).toHaveAttribute("href", "/patterns/examples/volt");
+	await expect(tile).toHaveAttribute("href", "/patterns/shards/volt");
 	const opened = context.waitForEvent("page");
 	await tile.click({ modifiers: ["ControlOrMeta"] });
 	const tab = await opened;
@@ -48,5 +48,5 @@ test("an example's tile is a link to its page, and a plain click still puts it i
 	const row = page.getByRole("group", { name: "Examples" });
 	const inHand = row.getByRole("button", { name: /^Volt/ });
 	await expect(inHand).toHaveAttribute("aria-pressed", "true");
-	await expect(inHand).toHaveAttribute("href", "/patterns/examples/volt");
+	await expect(inHand).toHaveAttribute("href", "/patterns/shards/volt");
 });

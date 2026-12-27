@@ -201,6 +201,19 @@ describe("patterns that move", () => {
 		expect(withPatternsAt(moving, 0.01).shapes).not.toBe(first);
 	});
 
+	it("lets go of them by their colors too, where the points are few", { timeout: 30_000 }, () => {
+		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+		const { doc, groupId } = docWith({ kind: "glassLights", count: 5, box });
+		const moving = keyed(doc, groupId, "pattern.flowShift", [0, 1]);
+		const first = withPatternsAt(moving, 0.01).shapes;
+		const points = first.reduce((sum, shape) => sum + shape.points.length, 0);
+		for (let made = 0; made < 24; made++) {
+			withPatternsAt(moving, 0.02 + made * 0.01);
+		}
+		expect(points * 25).toBeLessThan(400_000);
+		expect(withPatternsAt(moving, 0.01).shapes).not.toBe(first);
+	});
+
 	it("isn't moved twice by an artboard whose corner moved, which moves the pattern's box too", () => {
 		const { doc, groupId } = docWith({ box: { minX: 50, minY: 50, maxX: 200, maxY: 150 } });
 		const next = withArtboard(doc, { minX: -40, minY: -30, maxX: 600, maxY: 500 }).doc;
