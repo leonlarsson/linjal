@@ -749,6 +749,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			"Bubbles, stars, hearts and drops of dark glass, lit only along their rims, where the light glints and parts into colors as it does in soap film.",
 		],
 		examples: [
+			{ id: "glassblower" },
 			{ id: "one-breath" },
 			{ id: "perihelion" },
 			{ id: "full-heart" },
