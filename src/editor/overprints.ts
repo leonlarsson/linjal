@@ -88,6 +88,22 @@ const UNSHADED: Pick<TPatternSettings, "kind" | "botanical"> = {
 	botanical: { ...DEFAULT_PATTERN.botanical, shadows: [] },
 };
 
+/** A figure without the words, small type and lines its card has round it. */
+const BARE_FIGURE: TPatternSettings["figures"] = {
+	...DEFAULT_PATTERN.figures,
+	word: "none",
+	captions: 0,
+	showsRules: false,
+	frame: "none",
+};
+
+/** A board without its lights, which on paper are gaps in the traces. */
+const UNLIT: TPatternSettings["circuitBoard"] = {
+	...DEFAULT_PATTERN.circuitBoard,
+	lightShare: 0,
+	glow: 0,
+};
+
 /** The patterns to put on a print, black where they take ink: each a different thing from afar. */
 export const PLATE_PATTERNS: IPlatePattern[] = [
 	plate(
@@ -202,6 +218,79 @@ export const PLATE_PATTERNS: IPlatePattern[] = [
 		count: 4,
 		lineWidth: 24,
 	}),
+	plate("fingerprint", "Fingerprint", "bold", {
+		kind: "turing",
+		variant: "fingerprint",
+		size: 34,
+	}),
+	plate("zebra", "Zebra", "bold", { kind: "turing", variant: "stripes", size: 60 }),
+	plate("spots", "Spots", "marks", { kind: "turing", variant: "spots", size: 50 }),
+	plate("agate", "Agate", "bold", { kind: "marbling", variant: "agate", size: 90, count: 30 }),
+	plate("curls", "Ink curls", "marks", {
+		kind: "marbling",
+		variant: "curls",
+		size: 90,
+		count: 60,
+	}),
+	plate("coral", "Coral", "figure", {
+		kind: "coral",
+		variant: "coral",
+		size: 40,
+		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.5 },
+	}),
+	plate("snowflake", "Snowflake", "figure", {
+		kind: "coral",
+		variant: "snowflake",
+		size: 46,
+		coral: { ...DEFAULT_PATTERN.coral, coloring: "one", reach: 0.45 },
+	}),
+	plate("circuit", "Circuit", "lines", {
+		kind: "circuitBoard",
+		variant: "vortex",
+		size: 46,
+		count: 1,
+		circuitBoard: UNLIT,
+	}),
+	plate("lanes", "Lanes", "bold", {
+		kind: "circuitBoard",
+		variant: "ribbon",
+		size: 46,
+		count: 1,
+		circuitBoard: {
+			...UNLIT,
+			padSize: 0,
+			partShare: 0,
+			viaShare: 0,
+			cornerRounding: 1,
+			traceWidth: 0.5,
+		},
+	}),
+	plate("burst", "Burst", "figure", {
+		kind: "figures",
+		variant: "burst",
+		count: 1,
+		figures: BARE_FIGURE,
+	}),
+	plate(
+		"shell",
+		"Shell",
+		"figure",
+		{ kind: "figures", variant: "rings", count: 1, figures: { ...BARE_FIGURE, weight: 1.6 } },
+		{ hasEcho: true },
+	),
+	plate("blinds", "Blinds", "figure", {
+		kind: "figures",
+		variant: "orb",
+		count: 1,
+		figures: BARE_FIGURE,
+	}),
+	plate(
+		"globe",
+		"Globe",
+		"figure",
+		{ kind: "splitColor", variant: "loops", size: 30, count: 26, lineWidth: 7 },
+		{ isOnlyPicked: true },
+	),
 ];
 
 export const platePatternOf = (id: string) =>
@@ -417,6 +506,45 @@ const OFFERED: IOffered[] = [
 		inks: [
 			["swell", 0],
 			["disc", 1, { scale: 0.5, x: -0.12, y: 0 }],
+		],
+	},
+	{
+		id: "witness",
+		name: "Witness",
+		set: "edition",
+		inks: [
+			["disc", 1, { scale: 0.72, x: -0.02, y: -0.06 }],
+			["fingerprint", 3],
+		],
+	},
+	{
+		id: "lagoon",
+		name: "Lagoon",
+		set: "lagoon",
+		inks: [
+			["waves", 0],
+			["disc", 1, { scale: 0.46, x: 0.15, y: -0.2 }],
+			["coral", 2],
+		],
+	},
+	{
+		id: "mainboard",
+		name: "Mainboard",
+		set: "orchard",
+		inks: [
+			["disc", 0, { scale: 0.86 }],
+			["disc", 1, { scale: 0.42, x: 0.2, y: 0.24 }],
+			["circuit", 3],
+		],
+	},
+	{
+		id: "orbit",
+		name: "Orbit",
+		set: "midnight",
+		inks: [
+			["globe", 1, { x: -0.07, y: -0.05 }],
+			["globe", 0, { x: 0.07, y: 0.05 }],
+			["disc", 3, { scale: 0.3, x: 0.12, y: -0.12 }],
 		],
 	},
 ];
