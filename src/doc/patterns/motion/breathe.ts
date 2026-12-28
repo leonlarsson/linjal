@@ -89,8 +89,8 @@ export const BREATHS: Partial<Record<TPatternSettings["kind"], IBreath>> = {
 		most: 1,
 		adds: true,
 	},
-	filaments: {
-		path: "filaments.power",
+	flux: {
+		path: "flux.power",
 		hint: "The light swells until it burns, and dims again.",
 		seconds: 8,
 		amount: 35,

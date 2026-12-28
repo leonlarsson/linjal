@@ -6,7 +6,7 @@ import { CoralSchema } from "./coral/coralSchema";
 import { DitherSchema } from "./dither/ditherSchema";
 import { EngravingSchema } from "./engraving/engravingSchema";
 import { FiguresSchema } from "./figures/figureSchema";
-import { FilamentsSchema } from "./filaments/filamentsSchema";
+import { FluxSchema } from "./flux/fluxSchema";
 import { GlassLightsSchema } from "./glassLights/glassLightSchema";
 import { GrowthSchema } from "./growth/growthSchema";
 import { partsOfStyle } from "./guilloche/guillocheLook";
@@ -93,7 +93,7 @@ export const DEFAULT_PATTERN: Omit<TPattern, "box"> = {
 	turing: TuringSchema.parse({}),
 	circuitBoard: CircuitBoardSchema.parse({}),
 	coral: CoralSchema.parse({}),
-	filaments: FilamentsSchema.parse({}),
+	flux: FluxSchema.parse({}),
 	map: MapSchema.parse({}),
 	repeats: false,
 	repeatLayout: "straight",

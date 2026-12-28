@@ -238,7 +238,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 																							? "Waves go through the ridges, which swell and sway."
 																							: kind === "map"
 																								? "Planes, ships and trains set out, the weather goes over, and what climbs or scans does."
-																								: kind === "filaments"
+																								: kind === "flux"
 																									? "Light runs outward and round, strings swing, and the wear drifts along the lines."
 																									: kind === "coral"
 																										? "Waves go through its folds, and the water moves it about."
@@ -282,7 +282,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 															? 20
 															: ["scanlines", "growth"].includes(settings.kind)
 																? 8
-																: ["splitColor", "lightBars", "glassLights", "filaments"].includes(
+																: ["splitColor", "lightBars", "glassLights", "flux"].includes(
 																			settings.kind,
 																		)
 																	? 12

@@ -2,9 +2,9 @@ import { lerp } from "#/lib/math";
 
 import type { TThrows } from "../shared/throws";
 
-import type { TFilamentPart, TFilamentPartKind, TFilamentStyle } from "./filamentsSchema";
+import type { TFluxPart, TFluxPartKind, TFluxStyle } from "./fluxSchema";
 
-export type TWantedPart = { kind: TFilamentPartKind } & Partial<Omit<TFilamentPart, "id" | "kind">>;
+export type TWantedPart = { kind: TFluxPartKind } & Partial<Omit<TFluxPart, "id" | "kind">>;
 
 /** What a seed deals a picture from. */
 export interface IDeal extends TThrows {
@@ -17,14 +17,14 @@ export interface IDeal extends TThrows {
 	inks: [number, number, number];
 }
 
-interface IFilamentStyle {
+interface IFluxStyle {
 	label: string;
 	deals: (deal: IDeal) => TWantedPart[];
 }
 
 const round = { spread: 360, uneven: 0 };
 
-export const FILAMENTS: Record<TFilamentStyle, IFilamentStyle> = {
+export const FLUX_SCENES: Record<TFluxStyle, IFluxStyle> = {
 	eclipse: {
 		label: "Eclipse",
 		deals: ({ between, chance, pick, at, near, inks: [a, b, c] }) => {

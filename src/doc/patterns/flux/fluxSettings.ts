@@ -4,20 +4,15 @@ import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 import { placedEdits } from "../settings/placedEdits";
 
-import { dealsOf, filamentPartsIn, newFilamentPart, partNameOf } from "./filamentDeals";
-import {
-	FILAMENT_PARTS,
-	MOST_FILAMENT_PARTS,
-	type TFilamentPart,
-	type TFilamentPartKind,
-} from "./filamentsSchema";
+import { dealsOf, fluxPartsIn, newFluxPart, partNameOf } from "./fluxDeals";
+import { FLUX_PARTS, MOST_FLUX_PARTS, type TFluxPart, type TFluxPartKind } from "./fluxSchema";
 
 const only =
-	(...kinds: TFilamentPartKind[]) =>
-	({ kind }: TFilamentPart) =>
+	(...kinds: TFluxPartKind[]) =>
+	({ kind }: TFluxPart) =>
 		!kinds.includes(kind);
 
-const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFilamentPart> => ({
+const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFluxPart> => ({
 	type: "number",
 	path,
 	name,
@@ -28,8 +23,8 @@ const colorOf = (path: string, name: string, hint: string): TOwnSetting<TFilamen
 	isUnderAll: true,
 });
 
-/** The settings of each part of a Filaments (`filaments.parts`). */
-export const FILAMENT_PART_SETTINGS: TOwnSetting<TFilamentPart>[] = [
+/** The settings of each part of a Flux (`flux.parts`). */
+export const FLUX_PART_SETTINGS: TOwnSetting<TFluxPart>[] = [
 	{
 		type: "choice",
 		path: "kind",
@@ -119,13 +114,13 @@ export const FILAMENT_PART_SETTINGS: TOwnSetting<TFilamentPart>[] = [
 	}),
 ];
 
-/** The parts of a Filaments, each where its middle is. */
-export const placedFilamentPartsOf = (settings: TPatternSettings): IPlacedList => {
-	const { filaments } = settings;
-	const parts = filamentPartsIn(settings);
+/** The parts of a Flux, each where its middle is. */
+export const placedFluxPartsOf = (settings: TPatternSettings): IPlacedList => {
+	const { flux } = settings;
+	const parts = fluxPartsIn(settings);
 
 	return {
-		id: "filamentParts",
+		id: "fluxParts",
 		name: "Part",
 		names: "Parts",
 		items: parts.map(({ id, x, y, kind }) => ({
@@ -135,57 +130,54 @@ export const placedFilamentPartsOf = (settings: TPatternSettings): IPlacedList =
 			name: partNameOf({ kind }),
 			addedAs: kind,
 		})),
-		most: MOST_FILAMENT_PARTS,
+		most: MOST_FLUX_PARTS,
 		adds: dealsOf(),
 		...placedEdits({
 			items: parts,
 			letter: "f",
-			withThem: (next: TFilamentPart[]) => ({
-				filaments: { ...filaments, dealsParts: false, parts: next },
+			withThem: (next: TFluxPart[]) => ({
+				flux: { ...flux, dealsParts: false, parts: next },
 			}),
-			newOne: (id, what) =>
-				newFilamentPart(id, FILAMENT_PARTS.find((one) => one === what) ?? "sweep"),
+			newOne: (id, what) => newFluxPart(id, FLUX_PARTS.find((one) => one === what) ?? "sweep"),
 			isLike: (one, what) => one.kind === what,
 		}),
 	};
 };
 
-const noGhosts = ({ filaments }: TPatternSettings) =>
-	filaments.ghostStrength === 0 ? "Turn up Ghosts first." : null;
+const noGhosts = ({ flux }: TPatternSettings) =>
+	flux.ghostStrength === 0 ? "Turn up Ghosts first." : null;
 
-const noWind = ({ filaments }: TPatternSettings) =>
-	filaments.windStrength === 0 ? "Turn up Wind first." : null;
+const noWind = ({ flux }: TPatternSettings) =>
+	flux.windStrength === 0 ? "Turn up Wind first." : null;
 
-export const FILAMENTS_GROUPS: IOwnGroup[] = [
+export const FLUX_GROUPS: IOwnGroup[] = [
 	{
-		id: "filaments-light",
+		id: "flux-light",
 		title: "Light",
 		keywords: "power bright burn glow bloom strong calm intensity exposure lines",
 		settings: [
 			percent(
-				"filaments.power",
+				"flux.power",
 				"Power",
 				"How much light there is, from a few dim threads to all of it burning.",
 				{ max: 200, thrown: [85, 150], moods: { loud: 1, busy: 1 } },
 			),
-			percent(
-				"filaments.burn",
-				"Burn",
-				"How much light adds up where lines cross, until it's white.",
-				{ thrown: [30, 100], moods: { loud: 1 } },
-			),
-			percent("filaments.bloom", "Soft light", "How much light lies round every line.", {
+			percent("flux.burn", "Burn", "How much light adds up where lines cross, until it's white.", {
+				thrown: [30, 100],
+				moods: { loud: 1 },
+			}),
+			percent("flux.bloom", "Soft light", "How much light lies round every line.", {
 				max: 200,
 				thrown: [30, 130],
 				moods: { light: 1 },
 			}),
-			percent("filaments.density", "Lines", "How many lines there are, next to usual.", {
+			percent("flux.density", "Lines", "How many lines there are, next to usual.", {
 				min: 10,
 				max: 300,
 				thrown: [60, 140],
 				moods: { busy: 1 },
 			}),
-			percent("filaments.thickness", "Line width", "How wide the lines are, next to usual.", {
+			percent("flux.thickness", "Line width", "How wide the lines are, next to usual.", {
 				min: 30,
 				max: 800,
 				thrown: [80, 160],
@@ -193,58 +185,53 @@ export const FILAMENTS_GROUPS: IOwnGroup[] = [
 		],
 	},
 	{
-		id: "filaments-wear",
+		id: "flux-wear",
 		title: "Wear",
 		keywords: "retro old worn faded ghost washed out tape glitch slip vhs double copy analog",
 		settings: [
 			percent(
-				"filaments.wear",
+				"flux.wear",
 				"Wear",
 				"How much of every line is lost on the way. At 0% they're all clean.",
 				{ thrown: [30, 90], moods: { wild: 1 } },
 			),
-			percent("filaments.wearLength", "Wear length", "How long the worn stretches are.", {
+			percent("flux.wearLength", "Wear length", "How long the worn stretches are.", {
 				min: 10,
 				max: 800,
 				thrown: [50, 250],
-				whyOff: ({ filaments }) => (filaments.wear === 0 ? "Turn up Wear first." : null),
-				ownerPath: "filaments.wear",
+				whyOff: ({ flux }) => (flux.wear === 0 ? "Turn up Wear first." : null),
+				ownerPath: "flux.wear",
 				label: "Length",
 			}),
-			percent("filaments.washed", "Washed out", "How far black is from really black.", {
+			percent("flux.washed", "Washed out", "How far black is from really black.", {
 				thrown: [10, 70],
 			}),
-			percent(
-				"filaments.ghostStrength",
-				"Ghosts",
-				"How strong the faint copies of every line are.",
-				{
-					max: 150,
-					thrown: [0, 100],
-				},
-			),
+			percent("flux.ghostStrength", "Ghosts", "How strong the faint copies of every line are.", {
+				max: 150,
+				thrown: [0, 100],
+			}),
 			{
 				type: "number",
-				path: "filaments.ghostCount",
+				path: "flux.ghostCount",
 				name: "Ghost copies",
 				hint: "How many copies each line has, every one fainter than the last.",
 				min: 1,
 				max: 6,
 				step: 1,
 				whyOff: noGhosts,
-				ownerPath: "filaments.ghostStrength",
+				ownerPath: "flux.ghostStrength",
 				label: "Copies",
 			},
-			percent("filaments.ghostShift", "Ghost distance", "How far each copy lies from the last.", {
+			percent("flux.ghostShift", "Ghost distance", "How far each copy lies from the last.", {
 				max: 30,
 				step: 0.1,
 				whyOff: noGhosts,
-				ownerPath: "filaments.ghostStrength",
+				ownerPath: "flux.ghostStrength",
 				label: "Distance",
 			}),
 			{
 				type: "number",
-				path: "filaments.ghostAngle",
+				path: "flux.ghostAngle",
 				name: "Ghost angle",
 				hint: "Which way the copies lie.",
 				min: -180,
@@ -253,55 +240,50 @@ export const FILAMENTS_GROUPS: IOwnGroup[] = [
 				suffix: "°",
 				thrown: [-180, 180],
 				whyOff: noGhosts,
-				ownerPath: "filaments.ghostStrength",
+				ownerPath: "flux.ghostStrength",
 				label: "Angle",
 			},
 			percent(
-				"filaments.slip",
+				"flux.slip",
 				"Tape slip",
 				"How far bands of the picture have slipped sideways, as on worn tape.",
 				{ thrown: [10, 50], thrownOften: 0.2, moods: { wild: 1 } },
 			),
 			{
 				type: "number",
-				path: "filaments.slipCount",
+				path: "flux.slipCount",
 				name: "Slipped bands",
 				hint: "How many bands the picture is cut into.",
 				min: 2,
 				max: 60,
 				step: 1,
 				thrown: [4, 24],
-				whyOff: ({ filaments }) => (filaments.slip === 0 ? "Turn up Tape slip first." : null),
-				ownerPath: "filaments.slip",
+				whyOff: ({ flux }) => (flux.slip === 0 ? "Turn up Tape slip first." : null),
+				ownerPath: "flux.slip",
 				label: "Bands",
 			},
 		],
 	},
 	{
-		id: "filaments-space",
+		id: "flux-space",
 		title: "Wind and dust",
 		keywords: "wind dust stars specks twist swirl background space",
 		settings: [
-			percent(
-				"filaments.windStrength",
-				"Wind",
-				"Long faint lines that blow across behind it all.",
-				{
-					thrown: [15, 60],
-					thrownOften: 0.35,
-				},
-			),
-			percent("filaments.windRoughness", "Wind roughness", "How much the wind is thrown about.", {
+			percent("flux.windStrength", "Wind", "Long faint lines that blow across behind it all.", {
+				thrown: [15, 60],
+				thrownOften: 0.35,
+			}),
+			percent("flux.windRoughness", "Wind roughness", "How much the wind is thrown about.", {
 				max: 300,
 				thrown: [0, 200],
 				whyOff: noWind,
-				ownerPath: "filaments.windStrength",
+				ownerPath: "flux.windStrength",
 				label: "Roughness",
 			}),
-			percent("filaments.dust", "Dust", "How many specks there are.", { thrown: [0, 80] }),
+			percent("flux.dust", "Dust", "How many specks there are.", { thrown: [0, 80] }),
 			{
 				type: "number",
-				path: "filaments.twist",
+				path: "flux.twist",
 				name: "Twist",
 				hint: "How far the whole picture is wound round its middle.",
 				min: -3,

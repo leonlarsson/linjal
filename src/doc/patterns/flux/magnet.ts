@@ -26,7 +26,10 @@ const FURTHEST = 9;
 export const edgeAt = ({ reach, tail }: IMagnet, angle: number) =>
 	reach * (((1 + Math.cos(angle)) / 2) ** (tail * 1.24) + FURTHEST ** -2) ** -0.5;
 
-/** Where something is about a magnet: the angle from the side the wind meets, and how far to the edge (1 is on it). */
+/**
+ * Where something is about a magnet: the angle from the side the wind meets, and how far out.
+ * At 1 it's on the edge.
+ */
 export const placeIn = (magnet: IMagnet, [x, y]: TVec) => {
 	const [dx, dy] = [x - magnet.at[0], y - magnet.at[1]];
 	const far = Math.sqrt(dx * dx + dy * dy);

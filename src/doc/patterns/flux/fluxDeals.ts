@@ -4,17 +4,17 @@ import { clamp, mod, type TVec, thousandths } from "#/lib/math";
 import type { TPattern } from "../patternSchema";
 import { throwsOf } from "../shared/throws";
 
-import { extraOf, FILAMENTS, type IDeal, type TWantedPart } from "./filamentStyles";
 import {
-	FILAMENT_PARTS,
-	FILAMENT_STYLES,
-	FilamentPartSchema,
-	FilamentsSchema,
-	type TFilamentPart,
-	type TFilamentPartKind,
-} from "./filamentsSchema";
+	FLUX_PARTS,
+	FLUX_STYLES,
+	FluxPartSchema,
+	FluxSchema,
+	type TFluxPart,
+	type TFluxPartKind,
+} from "./fluxSchema";
+import { extraOf, FLUX_SCENES, type IDeal, type TWantedPart } from "./fluxStyles";
 
-type TDealtBy = Pick<TPattern, "seed" | "variant" | "filaments">;
+type TDealtBy = Pick<TPattern, "seed" | "variant" | "flux">;
 
 const PLACES: TVec[] = [
 	[0.5, 0.5],
@@ -43,8 +43,8 @@ const INKS: [number, number, number][] = [
 	[4, 3, 2],
 ];
 
-const inFull = (part: TWantedPart, id: string): TFilamentPart =>
-	FilamentPartSchema.parse({
+const inFull = (part: TWantedPart, id: string): TFluxPart =>
+	FluxPartSchema.parse({
 		...part,
 		id,
 		x: thousandths(part.x ?? 0.5),
@@ -57,15 +57,15 @@ const inFull = (part: TWantedPart, id: string): TFilamentPart =>
 
 const styleNumberOf = (variant: string) =>
 	Math.max(
-		FILAMENT_STYLES.findIndex((one) => one === variant),
+		FLUX_STYLES.findIndex((one) => one === variant),
 		0,
 	);
 
 /** The parts a seed puts in. */
-export const dealtFilamentParts = ({
+export const dealtFluxParts = ({
 	seed,
 	variant,
-}: Pick<TDealtBy, "seed" | "variant">): TFilamentPart[] => {
+}: Pick<TDealtBy, "seed" | "variant">): TFluxPart[] => {
 	const style = styleNumberOf(variant);
 	const throws = throwsOf(Math.imul(seed + 1, 1597334677) + style * 7919);
 	const { between, pick, chance } = throws;
@@ -80,16 +80,16 @@ export const dealtFilamentParts = ({
 	};
 	const extras = Array.from({ length: pick([0, 0, 1, 1, 2]) }, () => extraOf(deal));
 
-	return [...FILAMENTS[FILAMENT_STYLES[style]].deals(deal), ...extras].map((part, i) =>
+	return [...FLUX_SCENES[FLUX_STYLES[style]].deals(deal), ...extras].map((part, i) =>
 		inFull(part, `f${i + 1}`),
 	);
 };
 
 /** The parts in one: somebody's own, or what the seed deals. */
-export const filamentPartsIn = (settings: TDealtBy) =>
-	settings.filaments.dealsParts ? dealtFilamentParts(settings) : settings.filaments.parts;
+export const fluxPartsIn = (settings: TDealtBy) =>
+	settings.flux.dealsParts ? dealtFluxParts(settings) : settings.flux.parts;
 
-const PART_NAMES: Record<TFilamentPartKind, string> = {
+const PART_NAMES: Record<TFluxPartKind, string> = {
 	sweep: "Sweep",
 	rings: "Rings",
 	beam: "Beam",
@@ -105,12 +105,12 @@ const PART_NAMES: Record<TFilamentPartKind, string> = {
 	streaks: "Streaks",
 };
 
-export const partNameOf = ({ kind }: Pick<TFilamentPart, "kind">) => PART_NAMES[kind];
+export const partNameOf = ({ kind }: Pick<TFluxPart, "kind">) => PART_NAMES[kind];
 
 /** What can be added, by what its button says. */
-export const dealsOf = () => FILAMENT_PARTS.map((value) => ({ value, label: PART_NAMES[value] }));
+export const dealsOf = () => FLUX_PARTS.map((value) => ({ value, label: PART_NAMES[value] }));
 
-const NEW_PARTS: Record<TFilamentPartKind, Partial<TFilamentPart>> = {
+const NEW_PARTS: Record<TFluxPartKind, Partial<TFluxPart>> = {
 	sweep: { size: 1, spread: 60, bend: 60, lines: 160 },
 	rings: { size: 0.5, spread: 360, lines: 40, hollow: 0.2, uneven: 0 },
 	beam: { size: 1, angle: -60, spread: 24, lines: 100 },
@@ -126,11 +126,11 @@ const NEW_PARTS: Record<TFilamentPartKind, Partial<TFilamentPart>> = {
 	streaks: { size: 1.4, spread: 360, lines: 260, hollow: 0.05, turns: 0 },
 };
 
-export const newFilamentPart = (id: string, kind: TFilamentPartKind) =>
+export const newFluxPart = (id: string, kind: TFluxPartKind) =>
 	inFull({ kind, ...NEW_PARTS[kind] }, id);
 
 /** What's in its small picture where it's picked: few lines, and those thick. */
-export const PICTURED_FILAMENTS = FilamentsSchema.parse({
+export const PICTURED_FLUX = FluxSchema.parse({
 	...{ dealsParts: false, wear: 0.2, dust: 0, thickness: 3, ghostStrength: 0, washed: 0 },
 	parts: [
 		inFull(
@@ -145,7 +145,7 @@ export const PICTURED_FILAMENTS = FilamentsSchema.parse({
 });
 
 /** A throw with its light, its wear and its colors picked to go together. */
-export const filamentsLook = <T extends TPatternSettings>(
+export const fluxLook = <T extends TPatternSettings>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,
@@ -159,8 +159,8 @@ export const filamentsLook = <T extends TPatternSettings>(
 	return {
 		...thrown,
 		colors,
-		filaments: {
-			...thrown.filaments,
+		flux: {
+			...thrown.flux,
 			...(isBroken && chance(0.7) && { slip: between(0.1, 0.4) }),
 			...(isBold && { thickness: pick([2.5, 4, 6]), density: 0.4, burn: 0.4 }),
 		},

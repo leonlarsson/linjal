@@ -1,8 +1,8 @@
-import type { TFilamentPart } from "#/doc/patterns/filaments/filamentsSchema";
+import type { TFluxPart } from "#/doc/patterns/flux/fluxSchema";
 
 import styles from "../PatternSettings.module.css";
 
-const PATHS: Record<TFilamentPart["kind"], string> = {
+const PATHS: Record<TFluxPart["kind"], string> = {
 	sweep: "M4 14C8 6 14 3 24 3M4 14C9 8 15 6 24 7M4 14C10 11 16 10 24 11",
 	rings: "M14 2a6 6 0 1 0 0 12a6 6 0 1 0 0 -12M14 5a3 3 0 1 0 0 6a3 3 0 1 0 0 -6",
 	beam: "M4 8L24 2V14ZM10 6V10M15 5V11M20 3V13",
@@ -19,11 +19,11 @@ const PATHS: Record<TFilamentPart["kind"], string> = {
 };
 
 /** A part's picture in its row, on the pattern's ground, in the color it starts in. */
-export const FilamentPartSample = ({
+export const FluxPartSample = ({
 	kind,
 	colorNumber,
 	colors,
-}: Pick<TFilamentPart, "kind" | "colorNumber"> & { colors: string[] }) => (
+}: Pick<TFluxPart, "kind" | "colorNumber"> & { colors: string[] }) => (
 	<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 		<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
 			<path d={PATHS[kind]} fill="none" stroke={colors[(colorNumber - 1) % colors.length]} />

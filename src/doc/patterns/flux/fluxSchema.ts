@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const FILAMENT_STYLES = [
+export const FLUX_STYLES = [
 	"eclipse",
 	"whirlpool",
 	"curtains",
@@ -18,10 +18,10 @@ export const FILAMENT_STYLES = [
 	"warp",
 ] as const;
 
-export type TFilamentStyle = (typeof FILAMENT_STYLES)[number];
+export type TFluxStyle = (typeof FLUX_STYLES)[number];
 
 /** What a picture is put together from. Each is lines of light. */
-export const FILAMENT_PARTS = [
+export const FLUX_PARTS = [
 	"sweep",
 	"rings",
 	"beam",
@@ -37,14 +37,14 @@ export const FILAMENT_PARTS = [
 	"streaks",
 ] as const;
 
-export type TFilamentPartKind = (typeof FILAMENT_PARTS)[number];
+export type TFluxPartKind = (typeof FLUX_PARTS)[number];
 
-export const MOST_FILAMENT_PARTS = 16;
+export const MOST_FLUX_PARTS = 16;
 
-/** One part of a Filaments. Places are shares of the picture, lengths of its shorter side. */
-export const FilamentPartSchema = z.object({
+/** One part of a Flux. Places are shares of the picture, lengths of its shorter side. */
+export const FluxPartSchema = z.object({
 	id: z.string(),
-	kind: z.enum(FILAMENT_PARTS).default("sweep").catch("sweep"),
+	kind: z.enum(FLUX_PARTS).default("sweep").catch("sweep"),
 	x: z.number().min(-2).max(3).default(0.5),
 	y: z.number().min(-2).max(3).default(0.5),
 	size: z.number().min(0.02).max(4).default(0.8),
@@ -69,10 +69,10 @@ export const FilamentPartSchema = z.object({
 	seenTo: z.number().min(0).max(1).default(1),
 });
 
-export type TFilamentPart = z.output<typeof FilamentPartSchema>;
+export type TFluxPart = z.output<typeof FluxPartSchema>;
 
-/** The settings of Filaments. */
-export const FilamentsSchema = z.object({
+/** The settings of Flux. */
+export const FluxSchema = z.object({
 	/** How much there is of it all, from a few dim threads to a burning sheet. */
 	power: z.number().min(0).max(2).default(1),
 	/** How much light adds up where lines cross. */
@@ -100,7 +100,7 @@ export const FilamentsSchema = z.object({
 	dust: z.number().min(0).max(1).default(0.3),
 	/** Whether the parts are the seed's own; else `parts` are somebody's. */
 	dealsParts: z.boolean().default(true),
-	parts: z.array(FilamentPartSchema).max(MOST_FILAMENT_PARTS).default([]),
+	parts: z.array(FluxPartSchema).max(MOST_FLUX_PARTS).default([]),
 });
 
-export type TFilaments = z.output<typeof FilamentsSchema>;
+export type TFlux = z.output<typeof FluxSchema>;

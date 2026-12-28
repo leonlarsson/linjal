@@ -4,7 +4,7 @@ import { clamp, degToRad, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/
 import { noiseField } from "../shared/noise";
 import { arcOf as openArcOf } from "../shared/pen";
 
-import type { TFilamentPart, TFilamentPartKind } from "./filamentsSchema";
+import type { TFluxPart, TFluxPartKind } from "./fluxSchema";
 import type { IRay } from "./light";
 import { edgeLine, fieldLine, type IMagnet, orbitAt } from "./magnet";
 
@@ -64,7 +64,7 @@ const besideOf =
 		at[1] + go * Math.sin(aim) + up * Math.cos(aim),
 	];
 
-const magnetOf = ({ hollow, turns, angle }: TFilamentPart, { at, far }: IPartDrawn): IMagnet => ({
+const magnetOf = ({ hollow, turns, angle }: TFluxPart, { at, far }: IPartDrawn): IMagnet => ({
 	at,
 	reach: far * 0.5,
 	tilt: degToRad(angle) + Math.PI / 2,
@@ -72,7 +72,7 @@ const magnetOf = ({ hollow, turns, angle }: TFilamentPart, { at, far }: IPartDra
 	body: Math.max(far * 0.12 * hollow, 1),
 });
 
-const DRAWN: Record<TFilamentPartKind, (part: TFilamentPart, room: IPartDrawn) => TPartRay[]> = {
+const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartRay[]> = {
 	sweep: ({ bend, hollow, uneven }, { at, far, aim, opens, count, random, time }) =>
 		Array.from({ length: count }, (_, i) => {
 			const share = (i + 0.5) / count;
@@ -469,7 +469,7 @@ const DRAWN: Record<TFilamentPartKind, (part: TFilamentPart, room: IPartDrawn) =
 };
 
 /** The lines of light that a part is made of. */
-export const raysOfPart = (part: TFilamentPart, room: IPartRoom, index: number) => {
+export const raysOfPart = (part: TFluxPart, room: IPartRoom, index: number) => {
 	const { colors, density, power, place, short, seed } = room;
 	const [first, last] = [part.colorNumber, part.endColorNumber].map(
 		(number) => colors[(number - 1) % colors.length],

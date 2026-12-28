@@ -1,19 +1,19 @@
 import type { IPatternKind } from "../kinds/kindTypes";
 
-import { PICTURED_FILAMENTS } from "./filamentDeals";
-import { FILAMENTS } from "./filamentStyles";
-import { FILAMENT_STYLES } from "./filamentsSchema";
+import { PICTURED_FLUX } from "./fluxDeals";
+import { FLUX_STYLES } from "./fluxSchema";
+import { FLUX_SCENES } from "./fluxStyles";
 
-export const filamentsKind: IPatternKind = {
-	id: "filaments",
-	name: "Filaments",
+export const fluxKind: IPatternKind = {
+	id: "flux",
+	name: "Flux",
 	family: "lines",
 	uses: [],
 	addedIn: 30,
-	variants: FILAMENT_STYLES.map((value) => ({ value, label: FILAMENTS[value].label })),
+	variants: FLUX_STYLES.map((value) => ({ value, label: FLUX_SCENES[value].label })),
 	randomSizes: [1, 1],
-	picture: { size: 1, filaments: PICTURED_FILAMENTS },
-	simpleOwn: ["filaments.power", "filaments.wear"],
+	picture: { size: 1, flux: PICTURED_FLUX },
+	simpleOwn: ["flux.power", "flux.wear"],
 	colorSets: [
 		{ name: "Burnt orange", colors: ["#0b0a09", "#e6e0c0", "#e4541a", "#9fc4b4"] },
 		{ name: "Deep signal", colors: ["#04070c", "#dfe9e4", "#e8702a", "#2f6fe8"] },

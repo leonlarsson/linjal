@@ -210,8 +210,8 @@ const SECTIONS: (IPlacedSection | IListSection)[] = [
 		inSimple: "section",
 	},
 	{
-		list: "filamentParts",
-		foldId: "filaments-parts",
+		list: "fluxParts",
+		foldId: "flux-parts",
 		keywords:
 			"sweep rings beam torn block slab curtain strings knot signal magnet orbit loops flare sun globe planet streaks stars place add move cut",
 		summary: inPicture,
