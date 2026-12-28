@@ -14,6 +14,7 @@ import { CHARACTER_WIDTH } from "#/doc/text/characters";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import type { IFact } from "../readouts/instruments";
 import {
 	bendOf,
@@ -25,13 +26,7 @@ import {
 	placesOf,
 	rounded,
 } from "../shared/cards";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	type TPatternOptions,
-	throwOfId,
-} from "../shared/parts";
+import { backdropOf, type IPatternMade, middleOf, throwOfId } from "../shared/parts";
 import { type IRect, makePen, type TPen } from "../shared/pen";
 
 import { FIGURE_SHAPES, figureTurnOf, type IFigureRoom, type TFigure } from "./figureShapes";
@@ -58,7 +53,7 @@ export const figureCardsIn = ({
 	variant,
 	colors,
 	figures: own,
-}: Pick<TPatternOptions, "box" | "seed" | "count" | "variant" | "colors" | "figures">) => {
+}: Pick<TPattern, "box" | "seed" | "count" | "variant" | "colors" | "figures">) => {
 	if (!own.dealsCards) {
 		return own.cards;
 	}
@@ -94,7 +89,7 @@ export const figureCardsIn = ({
  * drawn with, so that taking them over changes nothing but what was meant.
  */
 export const figureCardsToEdit = (
-	settings: Omit<TPatternOptions, "box">,
+	settings: Omit<TPattern, "box">,
 	picture: { width: number; height: number },
 ): TFigureCard[] => {
 	const { figures: own, seed } = settings;
@@ -114,7 +109,7 @@ export const figureCardsToEdit = (
 
 /** What Figures goes by with cards of someone's own in place of the dealt ones. */
 export const withFigureCards = (
-	{ figures: own }: Pick<TPatternOptions, "figures">,
+	{ figures: own }: Pick<TPattern, "figures">,
 	cards: TFigureCard[],
 	picture: { width: number; height: number },
 ): TFigures => {
@@ -232,7 +227,7 @@ const placeFor = (
 	return aspect > 1.15 ? "stacked" : isAlone && aspect < 0.7 ? "centered" : "below";
 };
 
-export const figures = (options: TPatternOptions): IPatternMade => {
+export const figures = (options: TPattern): IPatternMade => {
 	const { box: whole, colors, flowShift = 0, figures: own } = options;
 	const group = makeGroup("Figures");
 	const [width, height] = [whole.maxX - whole.minX, whole.maxY - whole.minY];
@@ -546,7 +541,7 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 export const FIGURE_NAMES = FIGURES.map((value) => ({ value, label: FIGURE_SHAPES[value].label }));
 
 /** A random look of Figures: one alone most of the time, plain and large. */
-export const figuresLook = <T extends Omit<TPatternOptions, "box">>(
+export const figuresLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

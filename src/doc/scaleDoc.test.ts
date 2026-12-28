@@ -5,7 +5,9 @@ import { repairDoc } from "./checking/repair";
 import { numbersIn } from "./checking/schemaWalk";
 import { buildDisplayList } from "./displayList";
 import { newDoc, rectShape } from "./makers";
-import { makePattern, PATTERN_KINDS, randomPattern } from "./patterns";
+import { PATTERN_KINDS } from "./patterns/kinds/kinds";
+import { makePattern } from "./patterns/makePattern";
+import { randomPattern } from "./patterns/random";
 import { ownSettingsOf } from "./patterns/settings/ownSettings";
 import {
 	difference,

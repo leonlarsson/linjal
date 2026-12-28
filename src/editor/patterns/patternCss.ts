@@ -1,6 +1,6 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern } from "#/doc/patterns";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { STILL, settingsAt } from "#/doc/patterns/motion";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { compactSvg, NotCompactError, svgDataUri } from "#/doc/svg/compactSvg";

@@ -10,22 +10,21 @@ import { KeyframeSchema, type TKeyValue, type TTrack } from "../schema/animation
 import { type TPaint } from "../schema/paint";
 import { type TShape } from "../schema/shape";
 
+import { canTurnColors } from "./colors";
 import { movesOf } from "./engraving/engravingLook";
+import { patternKindOf } from "./kinds/kinds";
+import { linesAreOn } from "./lines";
+import { whyNoMapFlow } from "./map/map";
+import { MOST_SQUARES } from "./oneLine/oneLineCourse";
+import type { TPattern } from "./patternSchema";
+import { hasLife } from "./pixelLand/pixelDealt";
+import { hiddenOfPattern, withPatternRemade } from "./remake";
 import {
-	canTurnColors,
-	hiddenOfPattern,
 	isAngleOfColors,
-	linesAreOn,
-	patternKindOf,
 	whyLineStyleIsOff,
 	whyNoAngle,
 	whyNoLineWidth,
-	withPatternRemade,
-} from "./index";
-import { whyNoMapFlow } from "./map/map";
-import { MOST_SQUARES } from "./oneLine/oneLineCourse";
-import { type TPattern as TPatternOptions } from "./patternSchema";
-import { hasLife } from "./pixelLand/pixelDealt";
+} from "./settings/whyGreyed";
 import { whyNoSwell } from "./shared/marks";
 import { isRepeating, whyNoGrowing, whyNoTurning } from "./shared/repeats";
 
@@ -63,9 +62,7 @@ export const hasMovingPatterns = (doc: Pick<TDoc, "groups" | "animation">) =>
  * The settings with what goes round on the last of its kind's steps, for a kind drawn as if frame
  * by frame: the frames of a loop that are alike then have the very same settings.
  */
-const inSteps = <T extends Pick<TPatternOptions, "kind" | "flowShift" | "pixelLand">>(
-	settings: T,
-): T => {
+const inSteps = <T extends Pick<TPattern, "kind" | "flowShift" | "pixelLand">>(settings: T): T => {
 	const steps = patternKindOf(settings.kind).flowSteps;
 
 	if (!steps) {
@@ -87,7 +84,7 @@ export const posePatternOf = (
 	doc: Pick<TDoc, "animation">,
 	group: TGroup,
 	time: number,
-): TPatternOptions | null => {
+): TPattern | null => {
 	const { pattern } = poseGroup(doc, group, time);
 
 	return pattern && group.pattern && withRestKept(inSteps(pattern), group.pattern);
@@ -185,7 +182,7 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 	}
 
 	const { shapes, groups } = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
-		(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
+		(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPattern),
 		{ shapes: doc.shapes, groups: doc.groups },
 	);
 	const before = new Set(doc.shapes);
@@ -280,7 +277,7 @@ export const withMotionOf = (
 };
 
 /** The pattern's settings as they are at `time`: the very settings given when nothing moves. */
-export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
+export const settingsAt = <T extends Omit<TPattern, "box">>(
 	settings: T,
 	motion: TPatternMotion,
 	time: number,
@@ -291,9 +288,9 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
-	const posed = poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions;
+	const posed = poseGroup({ animation }, group, time).pattern as unknown as T & TPattern;
 
-	return withRestKept<Omit<TPatternOptions, "box">>(inSteps(posed), settings) as T;
+	return withRestKept<Omit<TPattern, "box">>(inSteps(posed), settings) as T;
 };
 
 /** A setting's value in the settings, by its path. */
@@ -376,7 +373,7 @@ export const withKeyToggled = (
  * and the motion without its track: what's left when a diamond takes away the last keyframe
  * but one, since a single keyframe moves nothing but still holds the setting.
  */
-export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
+export const withTrackStopped = <T extends Omit<TPattern, "box">>(
 	settings: T,
 	motion: TPatternMotion,
 	path: string,
@@ -400,7 +397,7 @@ export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
  * setting one or none, the setting stops moving (`withTrackStopped()`), keeping the value of the
  * one left, or of the one taken. The first keyframe added is one alone too, and stays.
  */
-export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
+export const withKeyClicked = <T extends Omit<TPattern, "box">>(
 	settings: T,
 	motion: TPatternMotion,
 	shown: object,
@@ -439,7 +436,7 @@ const isRaisedByAdding = ({ opArt: before }: TSettings, { opArt: after }: TSetti
  * keyframe there, as a keyframed field does in the editor; the rest change the settings
  * themselves. Returns both, each the very one given when it's unchanged.
  */
-export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
+export const withSettingsEdit = <T extends Omit<TPattern, "box">>(
 	settings: T,
 	motion: TPatternMotion,
 	shown: T,
@@ -505,7 +502,7 @@ export interface IPresetTune {
 /** The most times a preset goes round in one loop. */
 export const MOST_PRESET_SPEED = 8;
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 /** A preset's Amount: how far it goes, as the field shows it. */
 export interface IPresetAmount {

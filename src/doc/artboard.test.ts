@@ -15,14 +15,12 @@ import {
 import { repairDoc } from "./checking/repair";
 import { buildDisplayList } from "./displayList";
 import { ellipseShape, newDoc, polylineShape, rectShape } from "./makers";
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternOptions,
-	withPatternAdded,
-} from "./patterns";
+import { DEFAULT_PATTERN } from "./patterns/defaults";
+import { PATTERN_KINDS } from "./patterns/kinds/kinds";
+import { makePattern } from "./patterns/makePattern";
+import type { TPattern } from "./patterns/patternSchema";
+import { randomPattern } from "./patterns/random";
+import { withPatternAdded } from "./patterns/remake";
 import {
 	difference,
 	enlarged,
@@ -49,7 +47,7 @@ const filled = (shape: TShape): TShape => ({
 });
 
 /** A document whose artboard a pattern fills, under some artwork. */
-const patterned = (settings: Partial<TPatternOptions> = {}, shapes: TShape[] = []): TDoc => {
+const patterned = (settings: Partial<TPattern> = {}, shapes: TShape[] = []): TDoc => {
 	const doc = newDoc({ width: 400, height: 300, shapes });
 	const whole = box(0, 0, 400, 300);
 	const { shapes: all, groups } = withPatternAdded(
@@ -215,7 +213,7 @@ describe("a pattern that fills the artboard", () => {
 		const doc = patterned(settings);
 		const { doc: next, keptPatternIds } = withArtboard(doc, box(-100, 0, 500, 700));
 		expect(patternOf(next)).toEqual({ ...patternOf(doc), box: box(0, 0, 600, 700) });
-		const fresh = makePattern(patternOf(next) as TPatternOptions);
+		const fresh = makePattern(patternOf(next) as TPattern);
 		expect(next.shapes.map((shape) => shape.points)).toEqual(
 			fresh.shapes.map((shape) => shape.points),
 		);
@@ -328,7 +326,7 @@ describe("a pattern that fills the artboard", () => {
 		doc.animation.tracks = [track(doc.groups[0].id, "pattern.size", 40, 80)];
 		const next = withArtboard(doc, box(-100, -100, 500, 400)).doc;
 		const wanted = makePattern({
-			...(patternOf(next) as TPatternOptions),
+			...(patternOf(next) as TPattern),
 			size: 80,
 		});
 		const drawn = buildDisplayList(next, 3);

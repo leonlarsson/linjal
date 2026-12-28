@@ -1346,7 +1346,7 @@ test("a new pattern clipped to its margin is selected whole, and takes the motio
 	);
 	await page.evaluate(async () => {
 		const patterns = await import("/src/editor/commands/patterns.ts" as string);
-		const { DEFAULT_PATTERN } = await import("/src/doc/patterns/index.ts" as string);
+		const { DEFAULT_PATTERN } = await import("/src/doc/patterns/defaults.ts" as string);
 		patterns.applyPattern(
 			{ ...DEFAULT_PATTERN, kind: "bubbles", margin: 30, clipsToMargin: true },
 			{ target: "artboard", isBehind: false, groupId: null },

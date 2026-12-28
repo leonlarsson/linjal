@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	makePattern,
-	patternKindOf,
-	startingSettingsOf,
-	type TPatternOptions,
-} from "#/doc/patterns";
 import { CityCloudsSchema, CityColorSetSchema } from "#/doc/patterns/city/citySchema";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { parseColor } from "#/lib/color";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -21,7 +19,7 @@ import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS, cityListOf } from "./citySett
 import { facePart, LEVEL, PART } from "./citySheet";
 import { CITY_LISTS, type TCityList } from "./cityThings";
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const SIZE = { width: 640, height: 400 };
 const BOX = { minX: 0, minY: 0, maxX: SIZE.width, maxY: SIZE.height };

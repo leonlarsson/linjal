@@ -20,7 +20,7 @@ describe("the code the server loads", () => {
 		try {
 			const [starters, patterns] = await Promise.all([
 				import("./starters"),
-				import("./patterns"),
+				import("./patterns/kinds/kinds"),
 				import("./displayList"),
 				import("../lib/agentGuide"),
 				import("../editor/examples/exampleLinks"),

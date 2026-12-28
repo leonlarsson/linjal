@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { boxInsideMargin } from "#/doc/patterns";
 import {
 	CROP_NAMES,
 	cropWith,
@@ -12,6 +11,7 @@ import {
 	whyNoCrop,
 	zoomOfCrop,
 } from "#/doc/patterns/shared/crop";
+import { boxInsideMargin } from "#/doc/patterns/sizes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { Button, SliderField } from "#/ui/kit";
 

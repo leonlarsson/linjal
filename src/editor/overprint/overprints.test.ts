@@ -3,7 +3,9 @@ import { describe, expect, test } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { colorsSeen } from "#/doc/finishes/finishReading";
-import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { randomPattern } from "#/doc/patterns/random";
 import {
 	docOfOverprint,
 	docOfPlate,

@@ -5,14 +5,8 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, type TVec } from "#/lib/math";
 
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	NO_STROKE,
-	rampOf,
-	type TPatternOptions,
-} from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { backdropOf, type IPatternMade, markColorsOf, NO_STROKE, rampOf } from "../shared/parts";
 
 import { copiesOf, lightRowsIn, type TLightRow, turnedInPicture } from "./lightLook";
 import { outlinesOfLight } from "./lightShapes";
@@ -52,7 +46,7 @@ const smooth = (t: number) => {
 /** Where each copy of a row is. */
 const copiesIn = (
 	row: TLightRow,
-	options: Pick<TPatternOptions, "box" | "count" | "angle" | "flowShift" | "lightBars">,
+	options: Pick<TPattern, "box" | "count" | "angle" | "flowShift" | "lightBars">,
 ): ICopy[] => {
 	const { box, count, angle, flowShift, lightBars: own } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -164,10 +158,7 @@ const turnShareOf = (turns: number) => {
 const fixed = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
 /** Whether colors add up as light here: on a dark ground, unless somebody has said. */
-export const barsAddLight = ({
-	lightBars,
-	colors,
-}: Pick<TPatternOptions, "lightBars" | "colors">) =>
+export const barsAddLight = ({ lightBars, colors }: Pick<TPattern, "lightBars" | "colors">) =>
 	lightBars.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : lightBars.mixing === "light";
 
 /** A few copies of a row by itself round 0, 0, a unit across, as path data: for its row in a list. */
@@ -195,7 +186,7 @@ export const sketchOfRow = (row: TLightRow): string[] => {
 	});
 };
 
-export const lightBars = (options: TPatternOptions): IPatternMade => {
+export const lightBars = (options: TPattern): IPatternMade => {
 	const { box, colors, lightBars: own, flowShift, lineWidth } = options;
 	const group = makeGroup("Light bars");
 	const inside = makeGroup("Light", { parentId: group.id, isClipped: true });

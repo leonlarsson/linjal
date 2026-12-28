@@ -15,13 +15,13 @@ import { type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, degToRad, lerp, mod, seededRandom, TAU } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	type IPatternMade,
 	markColorsOf,
 	middleOf,
 	NO_STROKE,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -36,7 +36,7 @@ import { sceneOf } from "./asciiScenes";
 export type TAsciiScene = z.output<typeof AsciiSceneSchema>;
 
 /** The smallest a character gets in its box: under it, there'd be more places than it can hold. */
-export const finestCharacter = ({ box, ascii: own }: Pick<TPatternOptions, "box" | "ascii">) =>
+export const finestCharacter = ({ box, ascii: own }: Pick<TPattern, "box" | "ascii">) =>
 	finestTyped(box, own);
 
 const SECOND_THINGS = ["planet", "sea", "links", "cube", "tunnel", "galaxy", "mountains", "eye"];
@@ -65,9 +65,7 @@ export const ASCII_SCENE_NAMES: { value: TAsciiScene["scene"]; label: string }[]
 ];
 
 /** Why keeping the last color apart changes nothing just now, in a few words. */
-export const whyNoAccent = (
-	settings: Pick<TPatternOptions, "variant" | "seed" | "ascii" | "colors">,
-) =>
+export const whyNoAccent = (settings: Pick<TPattern, "variant" | "seed" | "ascii" | "colors">) =>
 	markColorsOf(settings.colors).length < 3
 		? "It takes four colors or more."
 		: asciiScenesIn(settings).some(({ scene }) => SECOND_THINGS.includes(scene)) ||
@@ -97,7 +95,7 @@ export const asciiScenesIn = ({
 	variant,
 	seed,
 	ascii,
-}: Pick<TPatternOptions, "variant" | "seed" | "ascii">): TAsciiScene[] => {
+}: Pick<TPattern, "variant" | "seed" | "ascii">): TAsciiScene[] => {
 	if (!ascii.dealsScenes) {
 		return ascii.scenes;
 	}
@@ -119,7 +117,7 @@ export const asciiScenesIn = ({
 	];
 };
 
-export const ascii = (options: TPatternOptions): IPatternMade => {
+export const ascii = (options: TPattern): IPatternMade => {
 	const { box, colors, ascii: own, seed, angle, center } = options;
 	const group = makeGroup("ASCII");
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -501,7 +499,7 @@ const GOOD_SETS: TLook["characters"][] = [
 const IS_WHOLE = ["fire", "sea", "clouds", "ripples", "galaxy", "mountains"];
 
 /** A random look: a scene, a set of characters and at most one thing out of the ordinary. */
-export const asciiLook = <T extends Omit<TPatternOptions, "box">>(
+export const asciiLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

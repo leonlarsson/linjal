@@ -6,7 +6,8 @@ import { add, clamp, cross, distance, dot, normalize, scale, sub, type TVec } fr
 import { LARGEST_SIDE } from "../artboard";
 import { isStraightEdge } from "../geometry/bezier";
 import { newDocOf, polylineShape } from "../makers";
-import { makePattern, patternKindOf } from "../patterns";
+import { patternKindOf } from "../patterns/kinds/kinds";
+import { makePattern } from "../patterns/makePattern";
 import { PatternSchema } from "../patterns/patternSchema";
 import { BackgroundSchema, type TDoc, type TGroup } from "../schema";
 import { type TShape } from "../schema/shape";

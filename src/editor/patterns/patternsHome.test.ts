@@ -1,7 +1,8 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { PATTERN_COLOR_SETS, PATTERN_KINDS } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 
 import { patternToLink } from "./patternLink";
 import {

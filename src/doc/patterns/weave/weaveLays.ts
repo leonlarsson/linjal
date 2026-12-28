@@ -1,14 +1,7 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import { clamp, degToRad, dot, type IBounds, mod, rotate, type TVec } from "#/lib/math";
 
-import {
-	cornersOf,
-	markColorsOf,
-	middleOf,
-	rampOf,
-	type TPatternOptions,
-	throwOfId,
-} from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { cornersOf, markColorsOf, middleOf, rampOf, throwOfId } from "../shared/parts";
 
 import { wovenWith } from "./weaveAreas";
 import { draftOf, floatsOf, type IFloat } from "./weaveDrafts";
@@ -126,7 +119,7 @@ type TColoring = Pick<IStrand, "color" | "next">;
  * set's own colors, over and under the rest, and never in what lies between two of them.
  */
 const strandColorsOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	at: { sort: number; sorts: number; layIndex: number; sett: ISett | null },
 	/** How far its strands go either way from the middle, and how far across they lie unturned. */
 	reach: { along: number; across: number },
@@ -229,10 +222,7 @@ const settFor = (weave: TWeave, sort: number) => {
  * How far apart strands are: no closer than leaves few enough crossings to draw, `widths` times
  * as many of them fitting where strands down and across are that much wider than usual.
  */
-const pitchOf = (
-	{ box, size, weave }: Pick<TPatternOptions, "box" | "size" | "weave">,
-	widths = 1,
-) => {
+const pitchOf = ({ box, size, weave }: Pick<TPattern, "box" | "size" | "weave">, widths = 1) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
 
 	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
@@ -243,7 +233,7 @@ const pitchOf = (
  * finish of its own, else as the last of the weave's `finishes` it's one of, else as the rest.
  */
 const spunAs = (
-	{ weave, seed, stray }: TPatternOptions,
+	{ weave, seed, stray }: TPattern,
 	{ sort, layIndex, index }: { sort: number; layIndex: number; index: number },
 	stripe: TWeaveStripe | undefined,
 ): { finish: TFinish | null; widthShare: number } => {
@@ -305,11 +295,7 @@ interface IWarping {
 	placeOf: (index: number) => IStrandPlace;
 }
 
-const warpingOf = (
-	{ cellGap }: TPatternOptions,
-	sett: ISett | null,
-	spacing: number,
-): IWarping => ({
+const warpingOf = ({ cellGap }: TPattern, sett: ISett | null, spacing: number): IWarping => ({
 	spacing: spacing * (sett?.meanWidth ?? 1),
 	isEven: sett?.isEven ?? true,
 	sett,
@@ -427,7 +413,7 @@ const widthsOf = (setts: ReturnType<typeof settFor>[]) =>
 	setts.reduce((widths, sett) => widths * (sett?.meanWidth ?? 1), 1);
 
 /** The warp and the weft of a cloth, by its draft and those of the areas woven another way. */
-const clothOf = (options: TPatternOptions): IPass[] => {
+const clothOf = (options: TPattern): IPass[] => {
 	const { box, angle, variant, weave, seed, cellGap } = options;
 	const setts = [settFor(weave, 0), settFor(weave, 1)];
 	const pitch = pitchOf(options, widthsOf(setts));
@@ -621,7 +607,7 @@ interface IOpenLay {
 }
 
 /** Strands that leave holes between them, each lay with the ones that go over it. */
-const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, width: number) => {
+const openLaysOf = (options: TPattern, plan: IOpenLay[], sorts: number, width: number) => {
 	const { box, angle, weave, cellGap } = options;
 	const pitch = pitchOf(options);
 	const placed = plan.map((one) => ({ ...one, ...layAt(box, angle + one.turn) }));
@@ -684,7 +670,7 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
  * Three ways of strands, each over the next and under the last, which leaves holes with six
  * sides: an open basket's weave.
  */
-const hexagonalOf = (options: TPatternOptions): IPass[] => {
+const hexagonalOf = (options: TPattern): IPass[] => {
 	const pitch = pitchOf(options);
 	const spacing = pitch * 2.4;
 	// Halfway between strands every way, a hole is in the middle and no three strands meet.
@@ -718,7 +704,7 @@ const hexagonalOf = (options: TPatternOptions): IPass[] => {
  * Chair cane: pairs of strands down and across, woven plain, and one strand each way aslant
  * between them, which cuts the square holes to eight sides.
  */
-const caneOf = (options: TPatternOptions): IPass[] => {
+const caneOf = (options: TPattern): IPass[] => {
 	const pitch = pitchOf(options);
 	const repeat = pitch * 4.8;
 	const half = pitch * 0.42;
@@ -786,14 +772,14 @@ const caneOf = (options: TPatternOptions): IPass[] => {
 };
 
 /** The smallest size that still brings the strands of a weave closer in this box. */
-export const finestWeave = ({ box, weave, variant }: TPatternOptions) => {
+export const finestWeave = ({ box, weave, variant }: TPattern) => {
 	const isOpen = variant === "hexagonal" || variant === "cane";
 	const widths = isOpen ? 1 : widthsOf([settFor(weave, 0), settFor(weave, 1)]);
 
 	return pitchOf({ box, weave, size: 0 }, widths);
 };
 
-export const passesOf = (options: TPatternOptions): IPass[] =>
+export const passesOf = (options: TPattern): IPass[] =>
 	options.variant === "hexagonal"
 		? hexagonalOf(options)
 		: options.variant === "cane"

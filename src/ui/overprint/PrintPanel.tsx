@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { randomPattern } from "#/doc/patterns";
+import { randomPattern } from "#/doc/patterns/random";
 import { INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/print/overprint";
 import {
 	INK_SETS,

@@ -1,6 +1,7 @@
 import { colorOfLab, labOf } from "#/lib/color";
 import { hashToUnit, seededRandom } from "#/lib/math";
 
+import { colorSetPatch, colorSetsFor, colorsFor, PATTERN_COLOR_SETS, randomColors } from "./colors";
 import {
 	NOTHING_HELD,
 	randomPatternFor,
@@ -10,19 +11,10 @@ import {
 	withFrameOf,
 	withHeld,
 } from "./holds";
-import {
-	colorSetPatch,
-	colorSetsFor,
-	colorsFor,
-	MARK_SHAPE_NAMES,
-	PATTERN_COLOR_SETS,
-	patternKindOf,
-	randomColors,
-	type TPatternOptions,
-	variantOf,
-	withVariant,
-} from "./index";
+import { withVariant } from "./kinds/changeKind";
+import { MARK_SHAPE_NAMES, patternKindOf, variantOf } from "./kinds/kinds";
 import { moodOf, moodOfId, PATTERN_MOODS, whyMoodIsOff, withMood } from "./moods";
+import type { TPattern } from "./patternSchema";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -45,7 +37,7 @@ import { withSkyKeptInSight, withSkyPlacedAnew } from "./sky";
  * another of the six, or has too little in it.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 export interface IPatternVariation {
 	settings: TSettings;

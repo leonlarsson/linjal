@@ -10,6 +10,7 @@ import { CHARACTER_WIDTH } from "#/doc/text/characters";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	bendOf,
 	cardRectOf,
@@ -20,13 +21,7 @@ import {
 	placesOf,
 	rounded,
 } from "../shared/cards";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	type TPatternOptions,
-	throwOfId,
-} from "../shared/parts";
+import { backdropOf, type IPatternMade, middleOf, throwOfId } from "../shared/parts";
 import { type IRect, makePen } from "../shared/pen";
 
 import { type IFact, INSTRUMENTS, type TInstrument } from "./instruments";
@@ -50,7 +45,7 @@ export const readoutCardsIn = ({
 	variant,
 	colors,
 	readouts: own,
-}: Pick<TPatternOptions, "box" | "seed" | "count" | "variant" | "colors" | "readouts">) => {
+}: Pick<TPattern, "box" | "seed" | "count" | "variant" | "colors" | "readouts">) => {
 	if (!own.dealsCards) {
 		return own.cards;
 	}
@@ -85,7 +80,7 @@ export const readoutCardsIn = ({
  * that taking them over moves none of them.
  */
 export const readoutCardsToEdit = (
-	settings: Omit<TPatternOptions, "box">,
+	settings: Omit<TPattern, "box">,
 	picture: { width: number; height: number },
 ): TReadoutCard[] => {
 	const { readouts: own } = settings;
@@ -96,7 +91,7 @@ export const readoutCardsToEdit = (
 		: own.cards;
 };
 
-export const readouts = (options: TPatternOptions): IPatternMade => {
+export const readouts = (options: TPattern): IPatternMade => {
 	const { box: whole, colors, flowShift = 0, readouts: own } = options;
 	const group = makeGroup("Readouts");
 	const [width, height] = [whole.maxX - whole.minX, whole.maxY - whole.minY];
@@ -370,7 +365,7 @@ export const READOUT_NAMES = READOUT_INSTRUMENTS.map((value) => {
 });
 
 /** A random look of Readouts: one card or many, on quiet paper most of the time. */
-export const readoutsLook = <T extends Omit<TPatternOptions, "box">>(
+export const readoutsLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

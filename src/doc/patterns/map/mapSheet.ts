@@ -4,8 +4,9 @@ import { mixColors, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, round, seededRandom, type TVec } from "#/lib/math";
 
 import { turnOf } from "../coral/coralGrowth";
+import type { TPattern } from "../patternSchema";
 import { contourLines, type IContourGrid, isInsideOutline, patternStrokeOf } from "../shared/marks";
-import { markColorsOf, simplified, type TPatternOptions } from "../shared/parts";
+import { markColorsOf, simplified } from "../shared/parts";
 import { type IPenLine, type IPenText, makePen, textWidth } from "../shared/pen";
 
 import { type IMapLand, LAND_PIECES, landOf } from "./mapLand";
@@ -223,7 +224,7 @@ const INTERVALS = [5, 10, 20, 25, 50, 100, 200, 250, 500];
 
 const MOST_LEVELS = 60;
 
-export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: string) => {
+export const makeSheet = (options: TPattern, look: IMapLook, groupId: string) => {
 	const { box, seed, colors } = options;
 	const own: TMap = options.map;
 	const unit = Math.max(options.size, 8) / 100;

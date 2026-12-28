@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { randomPattern } from "#/doc/patterns";
+import { randomPattern } from "#/doc/patterns/random";
 import { TAB_STEPS_KEY } from "#/lib/patternArrival";
 
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";

@@ -1,6 +1,6 @@
 import { seededRandom } from "#/lib/math";
 
-import type { TPatternOptions } from "./index";
+import type { TPattern } from "./patternSchema";
 import { type IOwnGroup } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
@@ -13,7 +13,7 @@ import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
  * left as it is, so either list can change without a new link version.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 type TOwnSetting = IOwnGroup["settings"][number];
 
 interface IExtraThrow {

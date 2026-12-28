@@ -1,7 +1,8 @@
 import { Link, useHydrated } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
 
-import { patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { linkToExample, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
 import { type IPatternExample, pictureOfExample } from "#/editor/examples/patternExamples";
 import {

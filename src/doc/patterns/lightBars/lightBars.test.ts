@@ -1,20 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	makePattern,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-} from "#/doc/patterns";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { randomPattern } from "#/doc/patterns/random";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TShape } from "#/doc/schema/shape";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 
 import { lightRowsIn, newLightRow } from "./lightLook";
 
 const BOX = { minX: 0, minY: 0, maxX: 1200, maxY: 800 };
 
-const drawn = (own: Partial<TPatternOptions["lightBars"]>, rest: Partial<TPatternOptions> = {}) => {
+const drawn = (own: Partial<TPattern["lightBars"]>, rest: Partial<TPattern> = {}) => {
 	const start = startingSettingsOf("lightBars");
 	const { shapes } = makePattern({
 		...start,

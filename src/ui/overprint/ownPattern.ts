@@ -1,4 +1,4 @@
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import type { TOverprint } from "#/doc/print/overprint";
 import { patternForPlate } from "#/editor/overprint/overprints";
 import { patternInHand } from "#/editor/patterns/patternInHand";

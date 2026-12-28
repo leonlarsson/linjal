@@ -3,6 +3,7 @@ import { type TShape, type TTransform } from "#/doc/schema/shape";
 import { withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	type IPatternMade,
@@ -10,7 +11,6 @@ import {
 	NO_STROKE,
 	numberedIds,
 	rampOf,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import { voicesIn } from "./spectrogramLook";
@@ -25,8 +25,8 @@ import { loadOf, loudnessIn, type TSpectrogramVoice } from "./spectrogramSound";
  * itself after it; a sweep is a gradient laid over it.
  */
 
-type TOptions = Pick<TPatternOptions, "box" | "colors" | "seed" | "size" | "variant"> & {
-	spectrogram: TPatternOptions["spectrogram"];
+type TOptions = Pick<TPattern, "box" | "colors" | "seed" | "size" | "variant"> & {
+	spectrogram: TPattern["spectrogram"];
 };
 
 /** The most cells a picture has: past that they're drawn larger. */
@@ -717,7 +717,7 @@ const sweepShapes = (
 	];
 };
 
-export const spectrogramIn = (options: TPatternOptions): IPatternMade => {
+export const spectrogramIn = (options: TPattern): IPatternMade => {
 	const { box, flowShift, spectrogram } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const group = makeGroup("Spectrogram");

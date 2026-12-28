@@ -1,7 +1,8 @@
 import { lightnessOf } from "#/lib/color";
 import { clamp, degToRad, mod, TAU, type TVec } from "#/lib/math";
 
-import { atShareOf, MOST_CELLS, markColorsOf, type TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { atShareOf, MOST_CELLS, markColorsOf } from "../shared/parts";
 import { bentPlace, bentTo } from "../shared/warps";
 
 import {
@@ -193,7 +194,7 @@ interface ISideEnd {
 
 /** The squares of every tunnel, and the hole each ends in; null where there's no tunnel. */
 export const tunnelIn = (
-	{ box, opArt, size, angle, flowShift, colors }: TPatternOptions,
+	{ box, opArt, size, angle, flowShift, colors }: TPattern,
 	sheet: ISheet,
 	turns: number,
 ): IInked[] | null => {

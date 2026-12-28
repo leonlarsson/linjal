@@ -1,13 +1,14 @@
 import { surfaceKeyOf, topologyOf } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { makeEdge, makePoint, newShapeOf, rectShape } from "#/doc/makers";
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import { type TGroup } from "#/doc/schema";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { mixColors, parseColor } from "#/lib/color";
 import { pairTable } from "#/lib/maps";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
+
+import type { TPattern } from "../patternSchema";
 
 import { gridCell, type IWrap, looseGrid, roomShown } from "./wrap";
 
@@ -17,13 +18,8 @@ import { gridCell, type IWrap, looseGrid, roomShown } from "./wrap";
  * and the shapes all of those become. No kind lives here; `doc/patterns/index.ts` lists them.
  */
 
-export type TPatternOptions = TPattern;
-
 /** Each colour's share of a pattern, adding up to 1: alike unless `colorShares` says. */
-export const sharesOf = ({
-	colors,
-	colorShares,
-}: Pick<TPatternOptions, "colors" | "colorShares">) => {
+export const sharesOf = ({ colors, colorShares }: Pick<TPattern, "colors" | "colorShares">) => {
 	const raw = colors.map((_, i) => Math.max(colorShares[i] ?? 1, 0));
 	const whole = raw.reduce((sum, one) => sum + one, 0);
 
@@ -834,7 +830,7 @@ export const outlinesShape = (
 
 /** A rectangle over the whole box in the first colour, which the rest lies on. */
 export const backdropOf = (
-	{ box: whole, colors }: Pick<TPatternOptions, "box" | "colors">,
+	{ box: whole, colors }: Pick<TPattern, "box" | "colors">,
 	groupId: string,
 	wrap?: IWrap,
 ) => {
@@ -962,8 +958,8 @@ export const markOutline = (
  * thrown by where a place is comes out the same wherever the pattern lies.
  */
 export const madeFromCorner = (
-	options: TPatternOptions,
-	make: (options: TPatternOptions) => IPatternMade,
+	options: TPattern,
+	make: (options: TPattern) => IPatternMade,
 ): IPatternMade => {
 	const { minX, minY, maxX, maxY } = options.box;
 	const made = make({

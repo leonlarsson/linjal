@@ -17,46 +17,36 @@ import { membersOf } from "../groups";
 import { newDoc } from "../makers";
 import { type TShape } from "../schema/shape";
 
+import { PATTERN_COLOR_SETS, randomColors } from "./colors";
+import { DEFAULT_PATTERN } from "./defaults";
+import { withKind } from "./kinds/changeKind";
+import { markShapeOf, PATTERN_KINDS, variantOf, whyLeftOut } from "./kinds/kinds";
+import { type IColorSet } from "./kinds/kindTypes";
+import { drawsLines, drawsOwnLines, lineSwitchNameOf, linesOf, takesOutlines } from "./lines";
+import { makePattern } from "./makePattern";
+import type { TPattern } from "./patternSchema";
+import { PatternSchema } from "./patternSchema";
+import { randomPattern } from "./random";
+import { withPatternAdded, withPatternRemade } from "./remake";
 import {
 	changedUnderAll,
-	DEFAULT_PATTERN,
-	drawsLines,
-	drawsOwnLines,
-	type IColorSet,
-	lineSwitchNameOf,
-	linesOf,
-	makePattern,
-	markShapeOf,
-	PATTERN_COLOR_SETS,
-	PATTERN_KINDS,
-	randomColors,
-	randomPattern,
 	settingsUnderAll,
 	simpleSettingsOf,
 	startingSettingsOf,
-	type TPatternOptions,
-	takesOutlines,
-	variantOf,
-	whyLeftOut,
-	whyLinePositionIsOff,
-	whySharesDontApply,
-	withKind,
-	withPatternAdded,
-	withPatternRemade,
-} from "./index";
-import { PatternSchema } from "./patternSchema";
+} from "./settings/simple";
+import { whyLinePositionIsOff, whySharesDontApply } from "./settings/whyGreyed";
 import { areaOf, bandStartsOf, sharesOf } from "./shared/parts";
 import { chevronsIn } from "./tilings/tilings";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 240 };
-const optionsFor = (patch: Partial<TPatternOptions>): TPatternOptions => ({
+const optionsFor = (patch: Partial<TPattern>): TPattern => ({
 	...DEFAULT_PATTERN,
 	box: BOX,
 	...patch,
 });
 
 /** A document of a pattern, which its first group is known to be. */
-const docOf = ({ shapes, groups }: ReturnType<typeof makePattern>, pattern: TPatternOptions) =>
+const docOf = ({ shapes, groups }: ReturnType<typeof makePattern>, pattern: TPattern) =>
 	newDoc({
 		width: 400,
 		height: 240,
@@ -92,7 +82,7 @@ describe("patterns", () => {
 	}
 
 	it("a mesh is one shape with a surface for each cell, coloured by the setting", () => {
-		const squares = (coloring: TPatternOptions["coloring"]) =>
+		const squares = (coloring: TPattern["coloring"]) =>
 			makePattern(optionsFor({ kind: "squares", size: 40, coloring })).shapes[0];
 		const gradient = squares("gradient");
 		// 400 by 240 in cells of 40: ten by six.
@@ -180,7 +170,7 @@ describe("patterns", () => {
 		// A contour map draws its contours by its line width and style, outlined or not.
 		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "map" }))).toBe(true);
 		expect(drawsOwnLines(optionsFor({ kind: "contours", variant: "bands" }))).toBe(false);
-		const map = (patch: Partial<TPatternOptions>) =>
+		const map = (patch: Partial<TPattern>) =>
 			JSON.stringify(
 				makePattern(optionsFor({ kind: "contours", variant: "map", ...patch })).shapes.map(
 					(shape) => shape.stroke,
@@ -199,7 +189,7 @@ describe("patterns", () => {
 		expect(lineSwitchNameOf("contours")).toBe("Contour lines");
 		expect(lineSwitchNameOf("pattern")).toBeNull();
 		// Bands' contour lines take a Line color, and are a darker shade of each band without one.
-		const strokes = (patch: Partial<TPatternOptions>) =>
+		const strokes = (patch: Partial<TPattern>) =>
 			makePattern(optionsFor({ kind: "contours", variant: "bands", count: 6, ...patch }))
 				.shapes.filter((shape) => shape.stroke.enabled)
 				.map((shape) => (shape.stroke.paint.kind === "solid" ? shape.stroke.paint.color : ""));
@@ -232,7 +222,7 @@ describe("patterns", () => {
 	});
 
 	it("fades every kind's lines by Line opacity, and draws every so many contours heavier", () => {
-		const strokesOf = (patch: Partial<TPatternOptions>) =>
+		const strokesOf = (patch: Partial<TPattern>) =>
 			makePattern(optionsFor(patch)).shapes.filter((shape) => shape.stroke.enabled);
 		const [cell] = strokesOf({
 			kind: "squares",
@@ -261,7 +251,7 @@ describe("patterns", () => {
 	});
 
 	it("ends lines and dashes as asked, and keeps dots round", () => {
-		const capOf = (patch: Partial<TPatternOptions>) =>
+		const capOf = (patch: Partial<TPattern>) =>
 			makePattern(optionsFor({ kind: "squares", hasLines: true, ...patch })).shapes[0].stroke.cap;
 		expect(capOf({})).toBe("round");
 		expect(capOf({ lineStyle: "dashed" })).toBe("butt");
@@ -272,7 +262,7 @@ describe("patterns", () => {
 	});
 
 	it("spaces dashes and dots by Gap and Dash length, which grow with the width", () => {
-		const strokeOf = (patch: Partial<TPatternOptions>) =>
+		const strokeOf = (patch: Partial<TPattern>) =>
 			makePattern(optionsFor({ kind: "squares", hasLines: true, lineWidth: 2, ...patch })).shapes[0]
 				.stroke;
 		expect(strokeOf({ lineStyle: "dashed" })).toMatchObject({ dashLength: 8, dashGap: 6 });
@@ -285,7 +275,7 @@ describe("patterns", () => {
 	});
 
 	it("puts outlines and contour lines inside or outside their edges, by one helper", () => {
-		const contours = (linePosition: TPatternOptions["linePosition"]) =>
+		const contours = (linePosition: TPattern["linePosition"]) =>
 			makePattern(
 				optionsFor({
 					kind: "contours",
@@ -457,7 +447,7 @@ describe("patterns", () => {
 	});
 
 	it("lays a gradient across the cells in four ways", () => {
-		const colorsOf = (gradientShape: TPatternOptions["gradientShape"]) => {
+		const colorsOf = (gradientShape: TPattern["gradientShape"]) => {
 			const [mesh] = makePattern(
 				optionsFor({
 					kind: "squares",
@@ -561,7 +551,7 @@ describe("pattern kinds' own takes", () => {
 
 describe("tiled coloring", () => {
 	/** For each cell of a mesh, its colour, and which cells share a side. */
-	const tilingOf = (patch: Partial<TPatternOptions>) => {
+	const tilingOf = (patch: Partial<TPattern>) => {
 		const [mesh] = makePattern(optionsFor({ coloring: "tiled", ...patch })).shapes;
 		const surfaces = freshTopologyOf(mesh).surfaces;
 		const colorOf = (key: string) => {
@@ -715,7 +705,7 @@ describe("changing kind", () => {
 });
 
 describe("colour shares", () => {
-	const surfaceColors = (patch: Partial<TPatternOptions>) => {
+	const surfaceColors = (patch: Partial<TPattern>) => {
 		const { shapes } = makePattern(optionsFor(patch));
 		const mesh = shapes.find((shape) => Object.keys(shape.surfaces).length > 0);
 
@@ -827,7 +817,7 @@ describe("cube shading", () => {
 });
 
 describe("the margin", () => {
-	const frameOf = (patch: Partial<TPatternOptions>) =>
+	const frameOf = (patch: Partial<TPattern>) =>
 		makePattern(optionsFor({ kind: "squares", margin: 20, ...patch })).shapes.filter(
 			(shape) => shape.name === "Margin" || shape.name === "Border",
 		);

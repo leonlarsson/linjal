@@ -2,7 +2,7 @@ import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 /**
  * What Botanical's plants are drawn with: the colors of the pattern and the shades that go with
@@ -13,7 +13,7 @@ import type { TPatternOptions } from "../shared/parts";
 const STRONG_ENOUGH = 0.165;
 
 /** The colors things are drawn in, and the shades that go with each. */
-export const inksOf = ({ colors }: Pick<TPatternOptions, "colors">) => {
+export const inksOf = ({ colors }: Pick<TPattern, "colors">) => {
 	const [ground] = colors;
 	const isDark = lightnessOf(ground) < 0.55;
 	const lightest = colors.reduce((a, b) => (lightnessOf(b) > lightnessOf(a) ? b : a));
@@ -73,7 +73,7 @@ export interface IPen {
 }
 
 export interface IDrawing {
-	options: TPatternOptions;
+	options: TPattern;
 	inks: TInks;
 	/** Draws at a level of the layer a thing is in. */
 	put: (level: number, pen: IPen, loops: ILoop[]) => void;

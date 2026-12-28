@@ -1,19 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { freshTopologyOf } from "#/doc/geometry/topology";
-import {
-	changedUnderAll,
-	makePattern,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withVariant,
-} from "#/doc/patterns";
+import { withVariant } from "#/doc/patterns/kinds/changeKind";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { MOST_TUNNELS, OpArtTunnelSchema, OpArtWarpSchema } from "#/doc/patterns/opArt/opArtSchema";
+import { randomPattern } from "#/doc/patterns/random";
+import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { seededRandom } from "#/lib/math";
 
 import { shuffled } from "../holds";
 import { PatternMotionSchema, settingsAt, withSettingsEdit } from "../motion";
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type IOwnNumber } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -30,7 +27,7 @@ const START = startingSettingsOf("opArt");
 
 const STYLES = ["checks", "stripes", "dots", "cubes", "tunnel"];
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const drawn = (settings: TSettings) =>
 	JSON.stringify(

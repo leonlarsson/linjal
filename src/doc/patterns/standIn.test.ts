@@ -9,16 +9,18 @@ import { makeGroup, newDoc, newShape } from "../makers";
 import { type TDoc } from "../schema";
 import { type TShape } from "../schema/shape";
 
-import { DEFAULT_PATTERN, makePattern, type TPatternOptions, withPatternAdded } from "./index";
+import { DEFAULT_PATTERN } from "./defaults";
+import { makePattern } from "./makePattern";
 import { withPatternsAt } from "./motion";
-import { type TPattern } from "./patternSchema";
+import type { TPattern } from "./patternSchema";
+import { withPatternAdded } from "./remake";
 import { standInIdOf, standingPatternsOf, withStandIns } from "./standIn";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 
 /** A document with a pattern that grows, over a shape of its own. */
 const movingDoc = (kind: TPattern["kind"] = "squares", rest: Partial<TPattern> = {}) => {
-	const settings = { ...DEFAULT_PATTERN, box: BOX, kind, ...rest } as TPatternOptions;
+	const settings = { ...DEFAULT_PATTERN, box: BOX, kind, ...rest } as TPattern;
 	const added = withPatternAdded(
 		newDoc({ shapes: [newShape({ name: "Under" })] }),
 		settings,
@@ -68,7 +70,7 @@ describe("a picture's place in a document", () => {
 			transform: { x: 70, y: -20, rotation: 90, scaleX: 0.5, scaleY: 0.5 },
 		}));
 		const [pattern] = standingPatternsOf(moved);
-		const made = makePattern(pattern.group.pattern as TPatternOptions);
+		const made = makePattern(pattern.group.pattern as TPattern);
 		const shown = withStandIns(moved, [{ of: pattern, box: boxOf(made) }]);
 		const onPage = (one: TDoc) =>
 			boundsOf(

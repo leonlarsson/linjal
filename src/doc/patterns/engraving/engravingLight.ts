@@ -1,6 +1,6 @@
 import { clamp, type IBounds, TAU } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { IForm, TDarkAt } from "./engravingForms";
 import { HAIR, SURELY } from "./engravingLines";
@@ -21,7 +21,7 @@ export interface ILit {
 /** The least way round for a light near the picture's middle, in shares of half the picture. */
 const LEAST_ROUND = 0.35;
 
-export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): ILit[] => {
+export const litBy = ({ box, engraving, flowShift, variant }: TPattern): ILit[] => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const unit = Math.min(width, height);
@@ -46,7 +46,7 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): 
 };
 
 /** A shade from 0 to 1 with the pattern's contrast and brightness on it. */
-export const tonedBy = ({ contrast, brightness }: TPatternOptions["engraving"]) => {
+export const tonedBy = ({ contrast, brightness }: TPattern["engraving"]) => {
 	return (dark: number) => clamp(0.5 + (dark - 0.5) * contrast - brightness * 0.5, 0, 1);
 };
 
@@ -327,7 +327,7 @@ export const darkOn = (
 	form: IForm,
 	forms: IForm[],
 	lights: ILit[],
-	{ engraving }: TPatternOptions,
+	{ engraving }: TPattern,
 	unit: number,
 	darkness: number,
 ): TDarkAt => {

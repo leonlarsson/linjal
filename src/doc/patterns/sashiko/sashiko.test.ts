@@ -1,21 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 import { topologyOf } from "#/doc/geometry/topology";
-import {
-	changedUnderAll,
-	makePattern,
-	patternKindOf,
-	startingSettingsOf,
-	type TPatternOptions,
-	whyLineStyleIsOff,
-	withKind,
-} from "#/doc/patterns";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { SashikoSchema } from "#/doc/patterns/sashiko/sashikoSchema";
+import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/simple";
+import { whyLineStyleIsOff } from "#/doc/patterns/settings/whyGreyed";
 import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
 import { PATTERN_MOTIONS } from "../motion";
+import type { TPattern } from "../patternSchema";
 
 import { piecesOf, threadsOn } from "./cloth";
 import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./motifs";
@@ -23,7 +20,7 @@ import { type IMotif, type IMotifLine, MOTIF_IDS, motifOf } from "./motifs";
 const BOX = { minX: 0, minY: 0, maxX: 720, maxY: 480 };
 const STYLES = (patternKindOf("sashiko").variants ?? []).map((one) => one.value);
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const settingsOf = (
 	patch: Partial<Omit<TSettings, "sashiko">> = {},

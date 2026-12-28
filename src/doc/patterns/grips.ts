@@ -2,16 +2,12 @@ import { clamp, type TVec } from "#/lib/math";
 
 import { allPlacedOf } from "../finishes/finishSettings";
 
-import {
-	isAngleOfColors,
-	patternKindOf,
-	sizeRangeIn,
-	type TPatternSetting,
-	whyLeftOut,
-	whyNoAngle,
-} from "./index";
+import { patternKindOf, whyLeftOut } from "./kinds/kinds";
+import { type TPatternSetting } from "./kinds/kindTypes";
 import { type TPattern } from "./patternSchema";
 import { type IPictureSize, type IPlacedList } from "./settings/items";
+import { isAngleOfColors, whyNoAngle } from "./settings/whyGreyed";
+import { sizeRangeIn } from "./sizes";
 
 type TSettings = Omit<TPattern, "box">;
 

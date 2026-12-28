@@ -1,7 +1,8 @@
 import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, type IBounds, lerp, TAU } from "#/lib/math";
 
-import { middleOf, type TPatternOptions, throwOfId } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { middleOf, throwOfId } from "../shared/parts";
 
 import type { IForm } from "./engravingForms";
 import { AMBIENT, blockedBy, darkOf, givenBy, type ILit, tonedBy, unitOf } from "./engravingLight";
@@ -168,7 +169,7 @@ interface IFolds {
 }
 
 const freshFoldsOf = (
-	{ box, engraving, seed }: TPatternOptions,
+	{ box, engraving, seed }: TPattern,
 	field: IField,
 	flowShift: number,
 ): IFolds => {
@@ -240,7 +241,7 @@ const LAID_AT = 0.5 + HAIR;
 
 /** Cloth as it lies under what's on it, whatever the light. */
 const freshGroundOf = (
-	{ engraving }: TPatternOptions,
+	{ engraving }: TPattern,
 	field: IField,
 	folds: IFolds,
 	forms: IForm[],
@@ -301,7 +302,7 @@ const freshGroundOf = (
  * says what lies on it: while that's the same, so are its forms.
  */
 export const clothOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	forms: IForm[],
 	lights: ILit[],
 	thingsBy: string,
@@ -354,7 +355,7 @@ export const clothOf = (
 };
 
 /** How dark the sky is, by how far off each light is and whether one of its rays passes there. */
-export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
+export const skyOf = (options: TPattern, lights: ILit[]) => {
 	const { engraving, box, seed, flowShift } = options;
 	const unit = unitOf(box);
 	const toned = tonedBy(engraving);
@@ -415,7 +416,7 @@ const rayCut = newCut();
 
 /** Lines out from a light all round, more of them beginning the farther out it is. */
 export const cutRays = (
-	{ box }: TPatternOptions,
+	{ box }: TPattern,
 	light: Pick<ILit, "x" | "y">,
 	bottom: number,
 	darkAt: (x: number, y: number, ray: number) => number,

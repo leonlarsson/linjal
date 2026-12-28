@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { makePattern, startingSettingsOf } from "#/doc/patterns";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import type { TVec } from "#/lib/math";
 
 import { DRAWING_COLOR_SETS } from "./drawnLines";

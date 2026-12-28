@@ -1,7 +1,7 @@
 import { GuillocheShineSchema, MOST_GUILLOCHE } from "#/doc/patterns/guilloche/guillocheSchema";
 import { lightnessOf } from "#/lib/color";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import {
 	ADDED,
@@ -19,7 +19,7 @@ import {
 /** What a guilloche is given: the parts each style is composed of, and what a random throw makes. */
 
 type TParts = Pick<TGuilloche, "fields" | "ribbons" | "rosettes" | "borders">;
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** The same places with each drawn towards those beside it, so a composed ribbon bends gently. */
 const softlyThrough = (...places: [number, number][]) =>

@@ -3,15 +3,9 @@ import { type TEdge, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, shade, withAlpha } from "#/lib/color";
 import { clamp, degToRad, distance, lerp, lerpVec, mod, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
-import {
-	backdropOf,
-	cutBy,
-	type IPatternMade,
-	numberedIds,
-	type TPatternOptions,
-	throwOfId,
-} from "../shared/parts";
+import { backdropOf, cutBy, type IPatternMade, numberedIds, throwOfId } from "../shared/parts";
 
 import {
 	clothShapes,
@@ -166,14 +160,14 @@ interface ISizedMotif {
  */
 const pitchOf = (
 	{ motif, scale }: ISizedMotif,
-	{ stitchLength, stitchGap }: TPatternOptions["sashiko"],
+	{ stitchLength, stitchGap }: TPattern["sashiko"],
 ) =>
 	motif.isOneStitch
 		? Math.min(...motif.lines.map(({ spots }) => distance(spots[0], spots[1]))) * scale
 		: stitchLength * (1 + stitchGap);
 
 /** How many stitches a line of a motif takes, by the motif's own measure: grown, it keeps them. */
-const stitchesOn = (sized: ISizedMotif, length: number, sashiko: TPatternOptions["sashiko"]) =>
+const stitchesOn = (sized: ISizedMotif, length: number, sashiko: TPattern["sashiko"]) =>
 	sized.motif.isOneStitch
 		? 1
 		: Math.max(Math.round((length * sized.scale) / pitchOf(sized, sashiko)), 1);
@@ -190,11 +184,11 @@ interface ISewing {
 }
 
 /** The thickest thread that leaves a stitch longer than all its threads are wide. */
-const threadFor = (stitch: number, { strandCount }: TPatternOptions["sashiko"]) =>
+const threadFor = (stitch: number, { strandCount }: TPattern["sashiko"]) =>
 	(stitch * 0.62) / (1 + (strandCount - 1) * 0.6);
 
 /** The smallest size that takes no more stitches than there may be. */
-const finestSewn = ({ box, sashiko }: TPatternOptions, motifs: ISizedMotif[]) => {
+const finestSewn = ({ box, sashiko }: TPattern, motifs: ISizedMotif[]) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
 	// How many stitches the closest-sewn motif has to a square of its size.
 	const densest = Math.max(
@@ -212,7 +206,7 @@ const finestSewn = ({ box, sashiko }: TPatternOptions, motifs: ISizedMotif[]) =>
 	return Math.sqrt((area * densest * sashiko.strandCount) / MOST_STITCHES);
 };
 
-const sewingOf = (options: TPatternOptions, motifs: ISizedMotif[]): ISewing => {
+const sewingOf = (options: TPattern, motifs: ISizedMotif[]): ISewing => {
 	const { lineWidth, sashiko } = options;
 	const size = Math.max(options.size, finestSewn(options, motifs));
 	const stitch = size * sashiko.stitchLength;
@@ -235,7 +229,7 @@ const sewingOf = (options: TPatternOptions, motifs: ISizedMotif[]): ISewing => {
 };
 
 /** The sewing with thread fine enough for a motif so small that its stitches are too short for the rest's. */
-const finerFor = (sized: ISizedMotif, sewing: ISewing, sashiko: TPatternOptions["sashiko"]) => {
+const finerFor = (sized: ISizedMotif, sewing: ISewing, sashiko: TPattern["sashiko"]) => {
 	const stitch = (sewing.size * pitchOf(sized, sashiko)) / (1 + sashiko.stitchGap);
 	const thread = Math.min(sewing.thread, threadFor(stitch, sashiko));
 
@@ -265,7 +259,7 @@ interface ILaidLine {
 const laidLinesOf = (
 	sized: ISizedMotif,
 	{ size: ownSize, thread, wide }: ISewing,
-	{ sashiko }: TPatternOptions,
+	{ sashiko }: TPattern,
 ): ILaidLine[] => {
 	const { stitchGap, meetingGap } = sashiko;
 	const { motif } = sized;
@@ -314,7 +308,7 @@ const CHANGE = 0.06;
 
 /** When a change that runs across the picture comes to a place, from 0 to 1, each line a little its own. */
 const orderIn =
-	({ box }: TPatternOptions) =>
+	({ box }: TPattern) =>
 	(at: TVec, thrown: number) => {
 		const wide = box.maxX - box.minX;
 		const tall = (box.maxY - box.minY) * 0.35;
@@ -328,7 +322,7 @@ const orderIn =
  * What `flowShift` leaves of a stitch, as shares of it: a front goes across that pulls the
  * stitches out, from their starts, and one behind it that sews them in again.
  */
-const sewnIn = ({ flowShift, sashiko: { unpickedShare } }: TPatternOptions) => {
+const sewnIn = ({ flowShift, sashiko: { unpickedShare } }: TPattern) => {
 	const flow = mod(flowShift, 1);
 	const front = flow * (1 + unpickedShare + PULL * 2);
 
@@ -360,7 +354,7 @@ interface IThreadLook {
  * where each in its order is taken out and sewn again in the next color that reads on its cloth.
  * The cloth keeps its own.
  */
-const threadLooksIn = (options: TPatternOptions) => {
+const threadLooksIn = (options: TPattern) => {
 	const { box, colors, colorOffset, lineColor, sashiko } = options;
 	const turned = mod(colorOffset, 1);
 	const placeOf = (piece: IPiece, part: number, at: TVec) => {
@@ -442,7 +436,7 @@ interface IThread {
 }
 
 /** What the pattern is sewn with: takes stitches, and gives what they came to by color. */
-const sewer = (options: TPatternOptions, sewing: ISewing, pieces: IPiece[]) => {
+const sewer = (options: TPattern, sewing: ISewing, pieces: IPiece[]) => {
 	const { box, lineEnds, sashiko } = options;
 	const byLook = new Map<string, IThread>();
 	const idOf = numberedIds("s");
@@ -580,7 +574,7 @@ type TSewer = ReturnType<typeof sewer>;
 
 /** What every piece's sewing goes by. */
 interface IWork {
-	options: TPatternOptions;
+	options: TPattern;
 	sewing: ISewing;
 	sewer: TSewer;
 	orderOf: ReturnType<typeof orderIn>;
@@ -591,7 +585,7 @@ interface IWork {
 }
 
 /** Whether a line lies along the picture's own edge, `by` in from it. */
-const isAlongEdge = (from: TVec, to: TVec, box: TPatternOptions["box"], by: number) => {
+const isAlongEdge = (from: TVec, to: TVec, box: TPattern["box"], by: number) => {
 	const isOn = (axis: 0 | 1, edge: number) =>
 		Math.abs(from[axis] - edge) < 0.01 && Math.abs(to[axis] - edge) < 0.01;
 
@@ -603,10 +597,10 @@ const isAlongEdge = (from: TVec, to: TVec, box: TPatternOptions["box"], by: numb
 	);
 };
 
-const isOpen = (from: TVec, to: TVec, box: TPatternOptions["box"]) => isAlongEdge(from, to, box, 0);
+const isOpen = (from: TVec, to: TVec, box: TPattern["box"]) => isAlongEdge(from, to, box, 0);
 
-type THem = TPatternOptions["sashiko"]["hems"][number];
-type TSeam = TPatternOptions["sashiko"]["seams"][number];
+type THem = TPattern["sashiko"]["hems"][number];
+type TSeam = TPattern["sashiko"]["seams"][number];
 
 /** How far in from the picture's edge a hem's rows are, and where what's sewn inside them starts. */
 const hemRowsOf = (
@@ -624,7 +618,7 @@ const hemRowsOf = (
 };
 
 /** Where the motifs start inside every hem there is. */
-const insideHems = ({ sashiko }: TPatternOptions, sewing: ISewing) =>
+const insideHems = ({ sashiko }: TPattern, sewing: ISewing) =>
 	Math.max(0, ...sashiko.hems.map((hem) => hemRowsOf(hem, sewing).inside));
 
 /** Marks a line on the cloth to sew along, as far as it's on the piece and in the picture. */
@@ -653,7 +647,7 @@ interface ILaidMotif extends ISizedMotif {
 }
 
 /** How far in from a piece's edges its motif stops, so that it's clear of every seam. */
-const roomInsideSeams = ({ sashiko }: TPatternOptions, { size, stitch, gap, thread }: ISewing) => {
+const roomInsideSeams = ({ sashiko }: TPattern, { size, stitch, gap, thread }: ISewing) => {
 	const rooms = sashiko.seams.flatMap(({ style, inset, stitchScale }) => {
 		const long = stitch * stitchScale;
 
@@ -912,7 +906,7 @@ const edgeStitchOf = ({ style, own }: IEdgeLine, { stitch, gap, wide }: ISewing,
 };
 
 /** How much longer the stitches along the edges are made so that there are never too many. */
-const longerFor = (lines: IEdgeLine[], sewing: ISewing, { sashiko }: TPatternOptions) => {
+const longerFor = (lines: IEdgeLine[], sewing: ISewing, { sashiko }: TPattern) => {
 	const count = lines.reduce((sum, line) => {
 		const each = line.style === "cross" ? 2 : 1;
 
@@ -1014,7 +1008,7 @@ const unbent = (edge: TEdge, least: number): TEdge => {
 const threadShapes = (
 	threads: IThread[],
 	{ thread: usual }: ISewing,
-	options: TPatternOptions,
+	options: TPattern,
 	groupId: string,
 ): TShape[] => {
 	const { box, lineOpacity, sashiko } = options;
@@ -1095,10 +1089,10 @@ const sizedMotifsOf = (pieces: IPiece[], seed: number) =>
 	);
 
 /** The smallest size that still makes the motifs smaller in this box. */
-export const finestSashiko = (options: TPatternOptions) =>
+export const finestSashiko = (options: TPattern) =>
 	finestSewn(options, [...sizedMotifsOf(piecesOf(options).pieces, options.seed).values()]);
 
-export const sashikoIn = (options: TPatternOptions): IPatternMade => {
+export const sashikoIn = (options: TPattern): IPatternMade => {
 	const { box, colors, sashiko, seed } = options;
 	const group = makeGroup("Sashiko");
 	const { pieces, seams } = piecesOf(options);

@@ -20,7 +20,7 @@ const offFrom = (page: Page, lookId: string | null) =>
 			const { DEFAULT_GRID, pictureOfHeld } = await import(
 				"/src/editor/patterns/patternLink.ts" as string
 			);
-			const { DEFAULT_PATTERN } = await import("/src/doc/patterns/index.ts" as string);
+			const { DEFAULT_PATTERN } = await import("/src/doc/patterns/defaults.ts" as string);
 			const { listOfPicture } = await import("/src/render/pictures/pictureList.ts" as string);
 			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const picture = pictureOfHeld(JSON.parse(json as string), {

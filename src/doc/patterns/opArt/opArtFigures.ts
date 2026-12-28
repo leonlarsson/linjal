@@ -1,6 +1,7 @@
 import { degToRad, type IBounds, mod, TAU, type TVec } from "#/lib/math";
 
-import { middleOf, sizeFor, type TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { middleOf, sizeFor } from "../shared/parts";
 import { bentPlace, bentTo, type IBend, sheetShown } from "../shared/warps";
 
 /**
@@ -29,7 +30,7 @@ export interface ISpot {
 	stepOf: (du: number, dv: number) => TVec;
 }
 
-export const sheetOf = (options: TPatternOptions, bends: IBend[]): ISheet => {
+export const sheetOf = (options: TPattern, bends: IBend[]): ISheet => {
 	const { box, angle } = options;
 	const middle = middleOf(box);
 	const turn = degToRad(angle);
@@ -154,7 +155,7 @@ export interface IInked {
 }
 
 /** A figure's parts in ink, for so many inks in turn. */
-export type TFigure = (options: TPatternOptions, sheet: ISheet, turns: number) => IInked[];
+export type TFigure = (options: TPattern, sheet: ISheet, turns: number) => IInked[];
 
 /** Squares in every other place, their corners meeting. With more ink than ground, every other row is wider. */
 export const checksIn: TFigure = (options, sheet, turns) => {

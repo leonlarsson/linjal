@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, type TPatternOptions, withVariant } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { withVariant } from "#/doc/patterns/kinds/changeKind";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { MAP_LANDS, MAP_PIECES, MAP_STYLES, MapSchema } from "#/doc/patterns/map/mapSchema";
+
+import type { TPattern } from "../patternSchema";
 
 import { mapStyleOf, newMapPiece, whyNoMapFlow } from "./map";
 import { makeSheet } from "./mapSheet";
@@ -9,11 +13,7 @@ import { MAP_LOOKS } from "./mapStyles";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
-const optionsOf = (
-	variant: string,
-	map: object = {},
-	more: Partial<TPatternOptions> = {},
-): TPatternOptions => ({
+const optionsOf = (variant: string, map: object = {}, more: Partial<TPattern> = {}): TPattern => ({
 	...withVariant({ ...DEFAULT_PATTERN, kind: "map", size: 90 }, variant),
 	box: BOX,
 	...more,
@@ -21,7 +21,7 @@ const optionsOf = (
 });
 
 /** Everything drawn, without the ids that are new each time, to a thousandth of a px. */
-const looksOf = (options: TPatternOptions) =>
+const looksOf = (options: TPattern) =>
 	makePattern(options).shapes.map(({ name, fill, points }) => ({
 		name,
 		fill,

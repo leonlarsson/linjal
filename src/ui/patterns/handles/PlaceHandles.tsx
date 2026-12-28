@@ -1,10 +1,10 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
-import { boxInsideMargin } from "#/doc/patterns";
 import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { type IPlacedItem, type IPlacedList } from "#/doc/patterns/settings/items";
 import { placeSeenAt, seenAt, type TCrop } from "#/doc/patterns/shared/crop";
+import { boxInsideMargin } from "#/doc/patterns/sizes";
 import { clamp, type TVec } from "#/lib/math";
 import {
 	Button,

@@ -1,6 +1,7 @@
 import { clamp, lerp } from "#/lib/math";
 
-import { type TPatternOptions, throwOfId } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { throwOfId } from "../shared/parts";
 
 import { type IScene, skyToneAt } from "./pixelScene";
 import { SKY } from "./pixelScreen";
@@ -30,7 +31,7 @@ const billowsField = (seed: number) => {
 /** How far cloud drifts in a turn, of the picture's shorter side. */
 const CLOUD_DRIFT = 0.3;
 
-type TDeck = TPatternOptions["pixelLand"]["cloudDecks"][number];
+type TDeck = TPattern["pixelLand"]["cloudDecks"][number];
 
 /** How light the cloud is at each pixel of the sky, in steps of the sky's colors. */
 export const overcastOf = (scene: IScene, { id, layering }: Pick<TDeck, "id" | "layering">) => {

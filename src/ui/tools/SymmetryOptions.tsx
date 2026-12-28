@@ -1,6 +1,6 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 
-import { PATTERN_COLOR_SETS } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
 import { changeSymmetry, linesMove, SYMMETRY_KEY } from "#/editor/commands/symmetry";
 import type { ISymmetryOptions } from "#/editor/commands/symmetryOptions";
 import { useEditor } from "#/editor/store/store";

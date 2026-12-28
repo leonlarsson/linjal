@@ -1,16 +1,10 @@
 import { makeGroup } from "#/doc/makers";
 import { TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "../shared/horizon";
 import { patternStrokeOf } from "../shared/marks";
-import {
-	backdropOf,
-	type IPatternMade,
-	middleOf,
-	type TPatternOptions,
-	throwOfId,
-	withinBox,
-} from "../shared/parts";
+import { backdropOf, type IPatternMade, middleOf, throwOfId, withinBox } from "../shared/parts";
 
 import { builtCityOf, type IBuiltCity } from "./cityBuilt";
 import { cloudsOver, type ICloud } from "./cityClouds";
@@ -52,7 +46,7 @@ const CAR_SHARES = [0.2, 0.2 + 0.8 / 3, 0.2 + 1.6 / 3, 1];
 /** What drives, among what goes by. */
 const DRIVEN: TBody[] = ["cars", "buses"];
 
-export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
+export const isometricCityIn = (options: TPattern): IPatternMade => {
 	const { box, seed, city } = options;
 	const built = builtCityOf(options);
 	const group = makeGroup("Isometric city");
@@ -125,7 +119,7 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	};
 };
 
-type TCity = TPatternOptions["city"];
+type TCity = TPattern["city"];
 
 /** Those of a list that are of some kinds, each with its place in the whole list. */
 const sortsOf = <T extends { id: string; kind: string; amount: number }>(
@@ -217,7 +211,7 @@ const lightBeacons = (
 const layFlat = (
 	sheet: TCitySheet,
 	{ view }: IBuiltCity,
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	level: number,
 	part: ICityPart,
 	corners: TVec[],
@@ -240,12 +234,7 @@ const cornersOf = ({ i0, i1, j0, j1 }: IPlot): TVec[] => [
 ];
 
 /** The glints on the water, each growing and shrinking from its middle. */
-const layRipples = (
-	sheet: TCitySheet,
-	built: IBuiltCity,
-	box: TPatternOptions["box"],
-	flow: number,
-) => {
+const layRipples = (sheet: TCitySheet, built: IBuiltCity, box: TPattern["box"], flow: number) => {
 	for (const { i, j, long, turn } of built.ripples) {
 		const half = (long / 2) * (0.55 + 0.45 * Math.sin(TAU * (flow * 2 + turn)));
 
@@ -260,7 +249,7 @@ const layRipples = (
 const layGlints = (
 	sheet: TCitySheet,
 	{ breaks, morning, evening, lamps }: ILakeGlints,
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	flow: number,
 ) => {
 	const strokes = (glints: IGlint[]) =>
@@ -290,7 +279,7 @@ const layGlints = (
 	}
 };
 
-const carsIn = (built: IBuiltCity, options: TPatternOptions, flow: number): ICar[] => {
+const carsIn = (built: IBuiltCity, options: TPattern, flow: number): ICar[] => {
 	const { seed, city } = options;
 	const amount = totalOf(sortsOf(city.traffic, DRIVEN));
 
@@ -419,7 +408,7 @@ const rectangle = (from: number, to: number, wide: number): TVec[] => [
 
 /** Puts what's seen of a face, over what stands in front of it, on the sheet. */
 const seerOf =
-	(sheet: TCitySheet, box: TPatternOptions["box"], horizon: ReturnType<typeof newHorizon>) =>
+	(sheet: TCitySheet, box: TPattern["box"], horizon: ReturnType<typeof newHorizon>) =>
 	(level: number, part: ICityPart, face: IFace) => {
 		const pieces = horizon
 			.seenOf(face)
@@ -434,7 +423,7 @@ const seerOf =
 const drawCars = (
 	sheet: TCitySheet,
 	built: IBuiltCity,
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	{ front, cars }: IFrontOfCars,
 	night: number,
 	traffic: TCity["traffic"],
@@ -565,7 +554,7 @@ const shadeNear = new WeakMap<IPlot[], ReturnType<typeof byCell>>();
 const layCarShadows = (
 	sheet: TCitySheet,
 	built: IBuiltCity,
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	cars: ICar[],
 	ground: IPlot[],
 	length: number,
@@ -598,7 +587,7 @@ const layCarShadows = (
 const drawBoat = (
 	sheet: TCitySheet,
 	built: IBuiltCity,
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	boat: ReturnType<typeof boatAt>,
 	sort: number,
 ) => {

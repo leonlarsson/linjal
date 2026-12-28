@@ -1,6 +1,6 @@
 import type { ISize } from "#/doc/artboard";
-import { startingSettingsOf } from "#/doc/patterns";
 import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { clamp, type TVec } from "#/lib/math";
 
 import type { TPatternSettings } from "../commands/patterns";

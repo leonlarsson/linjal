@@ -12,7 +12,8 @@ import {
 	newShape,
 	rectShape,
 } from "../makers";
-import { makePattern, randomPattern } from "../patterns";
+import { makePattern } from "../patterns/makePattern";
+import { randomPattern } from "../patterns/random";
 import { type TDoc } from "../schema";
 import { StrokeSchema } from "../schema/look";
 import { type TPaint } from "../schema/paint";

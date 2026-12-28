@@ -5,6 +5,7 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { contrastOn, mixColors, shade } from "#/lib/color";
 import { clamp, degToRad, lerp, lerpVec, mod, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	circlesOf,
@@ -15,7 +16,6 @@ import {
 	NO_STROKE,
 	numberedIds,
 	outlinesParts,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import {
@@ -36,7 +36,7 @@ import {
  * length: color, swells, pulses, and how much of it is there yet.
  */
 
-type TOneLine = TPatternOptions["oneLine"];
+type TOneLine = TPattern["oneLine"];
 type TCompanion = TOneLine["companions"][number];
 
 /** However thick it's asked for, so much of its room stays bare: it never touches itself. */
@@ -91,7 +91,7 @@ const MOST_DASHES = 20_000;
 
 /** The parts of a stretch its dashes cover, where the line runs finest `width` wide in its `room`. */
 const dashesIn = (
-	options: TPatternOptions,
+	options: TPattern,
 	[from, to]: TStretch,
 	line: IOneLine,
 	width: number,
@@ -149,7 +149,7 @@ const pulseAt = (
 };
 
 /** The colors along the line, and how wide it is, as a function of where on it. */
-const lookOf = (options: TPatternOptions, line: IOneLine) => {
+const lookOf = (options: TPattern, line: IOneLine) => {
 	const { oneLine, colors, lineColor, colorOffset, flowShift } = options;
 	const box = boxOfLine(options);
 	const { thickness, evenWidth, nib, coloring, colorRuns } = oneLine;
@@ -575,7 +575,7 @@ type TCap = TShape["stroke"]["cap"];
 
 /** A line as a shape: its color and width said once for all of it where it has only one of either. */
 const lineShape = (
-	options: TPatternOptions,
+	options: TPattern,
 	name: string,
 	cap: TCap,
 	{ points, edges }: TDrawn,
@@ -622,7 +622,7 @@ const COMPANIONS = {
 	track: { name: "Track", colorOf: (_: string[], mark: string) => mark },
 };
 
-export const oneLineIn = (options: TPatternOptions): IPatternMade => {
+export const oneLineIn = (options: TPattern): IPatternMade => {
 	const { colors, oneLine, lineEnds, lineStyle, lineOpacity } = options;
 	const group = makeGroup("One line");
 	const groups = [group];

@@ -1,5 +1,5 @@
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { isAngleOfColors, patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import {
 	areAllFilled,
 	changedShareOf,
@@ -13,6 +13,7 @@ import {
 	WHOLE_PICTURE,
 } from "#/doc/patterns/pictureParts";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
+import { isAngleOfColors } from "#/doc/patterns/settings/whyGreyed";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { drawDisplayList, spareCanvas } from "../canvas/drawCanvas";

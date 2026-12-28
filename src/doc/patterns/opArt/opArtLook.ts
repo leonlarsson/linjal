@@ -3,7 +3,7 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, mod, seededRandom, type TVec } from "#/lib/math";
 
 import { withEngravingDealt } from "../engraving/engravingLook";
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { TWarp } from "./opArt";
 
@@ -12,7 +12,7 @@ import type { TWarp } from "./opArt";
  * dragging its handle does, where Shuffle deals those nobody placed, and what a random throw makes.
  */
 
-export type TTunnel = TPatternOptions["opArt"]["tunnels"][number];
+export type TTunnel = TPattern["opArt"]["tunnels"][number];
 
 type TWarpName = "Bulge" | "Pinch" | "Twirl" | "Roll" | "Fold" | "Wave";
 
@@ -65,7 +65,7 @@ const roomiest = (there: { x: number; y: number }[]) => {
 
 /** Another warp of a kind, at a place or where the others leave room for it. */
 export const newWarp = (
-	{ variant, angle, opArt }: Pick<TPatternOptions, "variant" | "angle" | "opArt">,
+	{ variant, angle, opArt }: Pick<TPattern, "variant" | "angle" | "opArt">,
 	id: string,
 	what = "bulge",
 	at?: TVec,
@@ -214,7 +214,7 @@ export const withSizeTip = <T extends { y: number; size: number; isPlaced: boole
 	return { ...one, size, isPlaced: true };
 };
 
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** Which warps go together: each bends one part of the picture and leaves another calm. */
 const LOOKS = ["ball", "ball", "pair", "pair", "pair", "balls", "twirl", "folds", "sea"] as const;

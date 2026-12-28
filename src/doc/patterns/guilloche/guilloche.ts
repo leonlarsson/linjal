@@ -2,7 +2,6 @@ import { surfaceKeyOf } from "#/doc/geometry/topology";
 import { newId } from "#/doc/ids";
 import { makeGroup, newShape, rectShape } from "#/doc/makers";
 import { GuillocheRingSchema } from "#/doc/patterns/guilloche/guillocheSchema";
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import { type TStroke } from "#/doc/schema/look";
 import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, parseColor, toHex } from "#/lib/color";
@@ -20,6 +19,7 @@ import {
 	translation,
 } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
 import {
 	backdropOf,
@@ -28,7 +28,6 @@ import {
 	middleOf,
 	NO_STROKE,
 	rampOf,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import {
@@ -365,7 +364,7 @@ const plainShapeOf = () => {
 };
 
 interface IMaking {
-	options: TPatternOptions;
+	options: TPattern;
 	groupId: string;
 	inks: IInks;
 }
@@ -455,7 +454,7 @@ const inksOfRing = ({ inks }: TRing, part: TPart) => (inks.length > 0 ? inks : p
 const HEAVIER_ON_PAPER = 1.35;
 
 /** How wide a part's lines are, in px. */
-const lineWidthOf = (part: TPart, { lineWidth, colors }: TPatternOptions) =>
+const lineWidthOf = (part: TPart, { lineWidth, colors }: TPattern) =>
 	lineWidth *
 	part.lineScale *
 	(part.design === "wheel" && lightnessOf(colors[0]) >= 0.5 ? HEAVIER_ON_PAPER : 1);
@@ -463,7 +462,7 @@ const lineWidthOf = (part: TPart, { lineWidth, colors }: TPatternOptions) =>
 /** The lines of a part's rings, drawn `coarser` times as far apart as asked for. */
 const wovenPart = (
 	{ part, rings, lay }: ILaidPart,
-	options: TPatternOptions,
+	options: TPattern,
 	coarser: number,
 ): IWoven[][] => {
 	const { colors, size, flowShift, guilloche } = options;
@@ -577,7 +576,7 @@ const partShapes = (
 /** The ground over what's outside each border that clears it. */
 const outsideShapes = (
 	borders: TBorder[],
-	{ box, colors, size }: TPatternOptions,
+	{ box, colors, size }: TPattern,
 	frame: IFrame,
 	groupId: string,
 ): TShape[] =>
@@ -716,7 +715,7 @@ const millionths = (value: number) => Math.round(value * 1e6) / 1e6;
  */
 const shineShape = (
 	{ strength, width, angle, place }: TShine,
-	{ box, flowShift, colors }: TPatternOptions,
+	{ box, flowShift, colors }: TPattern,
 	groupId: string,
 ): TShape => {
 	const isOnPaper = lightnessOf(colors[0]) >= 0.5;
@@ -769,7 +768,7 @@ const wavesAlong = (lay: ILay, waveLength: number, finest: number) => {
 	return lay.isClosed ? Math.max(Math.round(wanted / 4), 1) * 4 : Math.max(Math.round(wanted), 1);
 };
 
-export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
+export const guillocheIn = (asked: TPattern): IPatternMade => {
 	// Once round is where it started, line for line.
 	const options = { ...asked, flowShift: mod(asked.flowShift, 1) };
 	const { box, guilloche, seed, size, variant } = options;

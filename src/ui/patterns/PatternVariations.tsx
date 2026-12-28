@@ -1,7 +1,7 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { unlessTyping } from "#/editor/asking/typing";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { singleKeysWork } from "#/editor/keeping/persistence";

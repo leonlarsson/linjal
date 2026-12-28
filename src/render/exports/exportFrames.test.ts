@@ -2,7 +2,7 @@ import { GIFEncoder } from "gifenc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { startingSettingsOf } from "#/doc/patterns";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TDoc } from "#/doc/schema";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";
 

@@ -1,11 +1,11 @@
-import type { IColorSet } from "#/doc/patterns";
 import {
 	BotanicalPlantSchema,
 	BotanicalSpeciesSchema,
 } from "#/doc/patterns/botanical/botanicalSchema";
+import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import { colorOfLab, labOf, lightnessOf, mixColors } from "#/lib/color";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import { plantNamed, type TPlantName } from "./plantsNamed";
 
@@ -14,8 +14,8 @@ import { plantNamed, type TPlantName } from "./plantsNamed";
  * random throw makes.
  */
 
-type TThrown = Omit<TPatternOptions, "box">;
-type TBotanical = TPatternOptions["botanical"];
+type TThrown = Omit<TPattern, "box">;
+type TBotanical = TPattern["botanical"];
 export type TSpecies = TBotanical["species"][number];
 export type TPlant = TBotanical["plants"][number];
 

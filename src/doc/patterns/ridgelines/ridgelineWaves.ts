@@ -1,8 +1,7 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { clamp, lerp, mod, seededRandom } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import { boxOf, landViewOf, reachUpOf, type TPictureSize } from "./landforms";
 
@@ -83,7 +82,7 @@ const degrees = Math.PI / 180;
  * while the waves run.
  */
 export const lineWavesOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	noise: TNoise,
 	{ many, drift, deep }: { many: number; drift: [number, number]; deep: number },
 ) => {

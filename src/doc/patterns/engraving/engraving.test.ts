@@ -1,15 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	makePattern,
-	patternKindOf,
-	startingSettingsOf,
-	type TPatternOptions,
-} from "#/doc/patterns";
 import { EngravingSchema } from "#/doc/patterns/engraving/engravingSchema";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { TAU } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type IOwnNumber, type TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
@@ -40,7 +38,7 @@ import {
 } from "./engravingSettings";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 const START: TSettings = { ...startingSettingsOf("engraving"), size: 7 };
 const STYLES = (patternKindOf("engraving").variants ?? []).map(({ value }) => value);
 const inStyle = (variant: string) => withEngravingStyle(START, variant);

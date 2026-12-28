@@ -1,6 +1,6 @@
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import { smoothly } from "./cityLight";
 
@@ -12,7 +12,7 @@ import { smoothly } from "./cityLight";
  * place changes nothing in another.
  */
 
-export type TCity = TPatternOptions["city"];
+export type TCity = TPattern["city"];
 export type TCityPlace = TCity["places"][number];
 /** What a city's blocks are built up as. */
 export type TCityStyle = Exclude<TCityPlace["style"], "city">;
@@ -47,7 +47,7 @@ export interface ICityView {
 	planAt: (x: number, y: number) => TVec;
 }
 
-export const cityViewOf = ({ box, size, city }: Pick<TPatternOptions, "box" | "size" | "city">) => {
+export const cityViewOf = ({ box, size, city }: Pick<TPattern, "box" | "size" | "city">) => {
 	const halfWidth = size / 2;
 	const halfHeight = halfWidth * city.tilt;
 	// As high as a cube is that's a plot wide, seen from as far over it as the plots say.
@@ -95,7 +95,7 @@ export interface ICityHeights {
 
 /** How high a city stands in a picture of a size: close up it's lower, so its top is still in it. */
 export const cityHeightsOf = (
-	{ city, height, size }: Pick<TPatternOptions, "city" | "height" | "size">,
+	{ city, height, size }: Pick<TPattern, "city" | "height" | "size">,
 	picture: ICitySize,
 ): ICityHeights => {
 	const rise = (size / 2) * Math.sqrt(2 * (1 - city.tilt * city.tilt));
@@ -136,7 +136,7 @@ const AVENUE_EVERY = 3;
 
 /** The blocks and streets along one way of the plan, as far as they reach between two places. */
 export const tracksOf = (
-	{ seed, city }: Pick<TPatternOptions, "seed" | "city">,
+	{ seed, city }: Pick<TPattern, "seed" | "city">,
 	way: number,
 	from: number,
 	to: number,
@@ -227,7 +227,7 @@ export interface ICityPlan {
 const OWN_REACH = 0.62;
 
 /** How large on the page a reach of 1 is, in px: the picture's shorter side. */
-const reachIn = ({ box }: Pick<TPatternOptions, "box">) =>
+const reachIn = ({ box }: Pick<TPattern, "box">) =>
 	Math.min(box.maxX - box.minX, box.maxY - box.minY);
 
 /** The block a place on the plan is in, or the nearest to it where it's on a street. */
@@ -241,7 +241,7 @@ const blockAt = (tracks: ITrack[], at: number) =>
 		}, null)?.index ?? 0;
 
 /** `tallest` is how high the highest of it stands, in plots, which says how far below the picture it's laid. */
-export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan => {
+export const cityPlanOf = (options: TPattern, tallest: number): ICityPlan => {
 	const { box, seed, city } = options;
 	const view = cityViewOf(options);
 	const places = city.places.map((place): ILaidPlace => {

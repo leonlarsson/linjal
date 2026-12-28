@@ -1,6 +1,7 @@
 import { checkDoc } from "#/doc/checking/check";
 import { repairDoc } from "#/doc/checking/repair";
-import { DEFAULT_PATTERN, PATTERN_KINDS } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { safeJson } from "#/lib/safeJson";
 import { isShareId, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";

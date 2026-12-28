@@ -6,7 +6,8 @@ import { applyToDirection, clamp, degToRad, multiply, rotation, scaling } from "
 import { LARGEST_SIDE } from "../artboard";
 import { FinishesSchema } from "../finishes/finishSchema";
 import { makeGroup, newDocOf, rectShape } from "../makers";
-import { carriedPattern, makePattern } from "../patterns";
+import { carriedPattern } from "../patterns/carry";
+import { makePattern } from "../patterns/makePattern";
 import { PatternSchema } from "../patterns/patternSchema";
 import { cropOf } from "../patterns/shared/crop";
 import { BackgroundSchema, type TDoc, type TGroup } from "../schema";

@@ -1,4 +1,4 @@
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { sketchOfFigure } from "#/doc/patterns/splitColor/splitColor";
 import type { TSplitKind } from "#/doc/patterns/splitColor/splitFigures";
 

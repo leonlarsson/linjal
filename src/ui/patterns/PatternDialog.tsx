@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { motionOfGroup, STILL, settingsAt, withSettingsEdit } from "#/doc/patterns/motion";
 import { panelTimeOf } from "#/editor/animating/panelTime";
 import { setDialogUndo } from "#/editor/asking/dialogUndo";

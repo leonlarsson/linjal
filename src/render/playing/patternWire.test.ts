@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
-import { startingSettingsOf, type TPatternKind } from "#/doc/patterns";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";
 
 import { newListReceiver, newListSender, openedList, type TOutlinePool } from "./patternWire";

@@ -4,25 +4,22 @@ import { type ISize, LARGEST_SIDE } from "#/doc/artboard";
 import { finishSheetOf, finishSheetOver } from "#/doc/finishes/finishSheet";
 import { newId } from "#/doc/ids";
 import { newDocOf } from "#/doc/makers";
-import {
-	DEFAULT_PATTERN,
-	drawsLines,
-	makePattern,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternOptions,
-	variantOf,
-} from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { startingCompositionOf } from "#/doc/patterns/engraving/engravingLook";
 import { partsOfStyle } from "#/doc/patterns/guilloche/guillocheLook";
 import { shuffled } from "#/doc/patterns/holds";
+import { PATTERN_KINDS, variantOf } from "#/doc/patterns/kinds/kinds";
+import { drawsLines } from "#/doc/patterns/lines";
+import { makePattern } from "#/doc/patterns/makePattern";
 import {
 	PatternMotionSchema,
 	STILL,
 	type TPatternMotion,
 	tracksOfMotion,
 } from "#/doc/patterns/motion";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { randomPattern } from "#/doc/patterns/random";
 import { startingLandformsOf } from "#/doc/patterns/ridgelines/landforms";
 import { RidgelinesWaveSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { USUAL_HEIGHT } from "#/doc/patterns/ridgelines/ridgelineWaves";
@@ -161,11 +158,11 @@ export const wholeSizeOf = ({ grid, width, height }: IPatternPicture) =>
 		: { width, height };
 
 /** A grid's tiles: where each is on the picture, and the random pattern that fills it, sized down to it. */
-export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
+export const gridTilesOf = (picture: IPatternPicture): TPattern[] => {
 	const { grid } = picture;
 	const { columns, rows } = grid;
 	const { gap, width: tileWidth, height: tileHeight, scale } = tileRoomOf(picture);
-	const made: TPatternOptions[] = [];
+	const made: TPattern[] = [];
 
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);

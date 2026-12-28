@@ -5,6 +5,7 @@ import { mixColors } from "#/lib/color";
 import { boundsOf, clamp, type IBounds, lerp, type TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
+import type { TPattern } from "../patternSchema";
 import { wayAlong } from "../shared/growth";
 import { patternStrokeOf } from "../shared/marks";
 import {
@@ -14,7 +15,6 @@ import {
 	NO_STROKE,
 	numberedIds,
 	sizeFor,
-	type TPatternOptions,
 } from "../shared/parts";
 import { type IWrap, waysToShown, wrapOf } from "../shared/wrap";
 
@@ -306,7 +306,7 @@ const BARELY = 0.02;
 /** How many things grow to a square of its size, counted for against the most cells there can be. */
 export const PLANTS_PER_SQUARE = 10;
 
-export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const botanicalIn = (given: TPattern, wrap?: IWrap): IPatternMade => {
 	// Grown at the page's corner and moved into place, so where it is changes nothing.
 	const { minX: left, minY: top } = given.box;
 	const box = movedBy(given.box, [-left, -top]);

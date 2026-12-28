@@ -1,24 +1,21 @@
 import { describe, expect, it } from "vitest";
 
 import {
-	colorSetsFor,
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_COLOR_SETS,
-	patternKindOf,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withKind,
-} from "#/doc/patterns";
-import {
 	BotanicalPlantSchema,
 	BotanicalSpeciesSchema,
 } from "#/doc/patterns/botanical/botanicalSchema";
+import { colorSetsFor, PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { randomPattern } from "#/doc/patterns/random";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { lightnessOf } from "#/lib/color";
 
 import { NOTHING_HELD, withHeld } from "../holds";
 import { PATTERN_MOTIONS } from "../motion";
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";
 
@@ -32,9 +29,9 @@ import { plantNamed } from "./plantsNamed";
 const start = startingSettingsOf("botanical");
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const WIDE = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
-type TBotanical = TPatternOptions["botanical"];
+type TBotanical = TPattern["botanical"];
 
-const optionsOf = (patch: Partial<TPatternOptions> = {}, own: Partial<TBotanical> = {}) => ({
+const optionsOf = (patch: Partial<TPattern> = {}, own: Partial<TBotanical> = {}) => ({
 	...DEFAULT_PATTERN,
 	...start,
 	size: 90,
@@ -44,7 +41,7 @@ const optionsOf = (patch: Partial<TPatternOptions> = {}, own: Partial<TBotanical
 });
 
 /** What's drawn, without the ids of the shapes, to a thousandth of a px. */
-const drawn = (options: TPatternOptions) =>
+const drawn = (options: TPattern) =>
 	JSON.stringify(
 		makePattern(options).shapes.map(({ fill, stroke, points }) => [
 			fill,

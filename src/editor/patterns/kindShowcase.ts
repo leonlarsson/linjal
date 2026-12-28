@@ -2,10 +2,9 @@ import {
 	MARK_SHAPE_NAMES,
 	markShapeOf,
 	patternKindOf,
-	randomPattern,
-	type TPatternKind,
 	variantOf,
-} from "#/doc/patterns";
+} from "#/doc/patterns/kinds/kinds";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import {
 	type IPageExample,
 	type IPagePreview,
@@ -13,6 +12,7 @@ import {
 	KIND_PAGE_LINKS,
 	PATTERN_KIND_PAGES,
 } from "#/doc/patterns/pages";
+import { randomPattern } from "#/doc/patterns/random";
 import { colorWordsOf } from "#/lib/colorWords";
 
 import { mixedExamples } from "../examples/exampleList";

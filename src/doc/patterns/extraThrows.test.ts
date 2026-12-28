@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { EXTRA_THROWS, NEVER_THROWN, withExtraThrow } from "./extraThrows";
-import { PATTERN_KINDS, randomPattern, type TPatternKind } from "./index";
+import { PATTERN_KINDS } from "./kinds/kinds";
+import { type TPatternKind } from "./kinds/kindTypes";
+import { randomPattern } from "./random";
 import { ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 
 const KINDS = PATTERN_KINDS.map(({ id }) => id).filter((id) => ownSettingsOf(id).length > 0);

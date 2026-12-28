@@ -1,7 +1,7 @@
 import { CityCloudsSchema, CityPlaceSchema } from "#/doc/patterns/city/citySchema";
 import { lightnessOf } from "#/lib/color";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import {
 	cityHeightsOf,
@@ -72,7 +72,7 @@ const riseOf = (place: TCityPlace, heights: ICityHeights, size: ICitySize, tilt:
 		: Math.sign(place.height) * heights.usualHeight(Math.abs(place.height)) * heights.rise;
 };
 
-type TCitySettings = Pick<TPatternOptions, "city" | "height" | "size">;
+type TCitySettings = Pick<TPattern, "city" | "height" | "size">;
 
 /** Where the second handle of one is, as a share of the way down a picture. */
 export const cityTipOf = (settings: TCitySettings, place: TCityPlace, size: ICitySize) =>
@@ -116,7 +116,7 @@ export const withCityTip = (
  * center by the water, two centers, a city round a park or a lake), and now and then a calm one
  * of a few blocks.
  */
-export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box">>(
+export const cityLook = <T extends TPattern | Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

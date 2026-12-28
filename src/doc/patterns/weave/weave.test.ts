@@ -2,21 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import { checkDoc } from "#/doc/checking/check";
 import { newDoc } from "#/doc/makers";
-import {
-	makePattern,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-	withKind,
-} from "#/doc/patterns";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { randomPattern } from "#/doc/patterns/random";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { WeaveSchema } from "#/doc/patterns/weave/weaveSchema";
 import { add, dot, mod, scale, type TVec } from "#/lib/math";
+
+import type { TPattern } from "../patternSchema";
 
 import { draftOf, hasDraft, readOwnDraft, showsHookedCross, WEAVE_STYLES } from "./weaveDrafts";
 import { type ILay, type IPass, type IStrand, passesOf } from "./weaveLays";
 import { dealtStripes } from "./weaveStripes";
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = WEAVE_STYLES.map(({ value }) => value);
@@ -77,7 +76,7 @@ const topIn = (passes: IPass[], place: TVec, among?: string[]) => {
 	return top;
 };
 
-const topAt = (options: TPatternOptions, place: TVec, among?: string[]) =>
+const topAt = (options: TPattern, place: TVec, among?: string[]) =>
 	topIn(passesOf(options), place, among);
 
 /** Where two strands cross, from the middle of the picture. */

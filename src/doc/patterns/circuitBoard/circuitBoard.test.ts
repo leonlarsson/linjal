@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
 import { CIRCUIT_STYLES, CircuitBoardSchema } from "#/doc/patterns/circuitBoard/circuitSchema";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { makePattern } from "#/doc/patterns/makePattern";
 import type { TVec } from "#/lib/math";
+
+import type { TPattern } from "../patternSchema";
 
 import { LATTICES, partOfLine, roundedLine, routesOf } from "./circuitRoutes";
 
-const optionsOf = (circuitBoard: object, more: Partial<TPatternOptions> = {}): TPatternOptions => ({
+const optionsOf = (circuitBoard: object, more: Partial<TPattern> = {}): TPattern => ({
 	...DEFAULT_PATTERN,
 	kind: "circuitBoard",
 	variant: "board",
@@ -19,7 +22,7 @@ const optionsOf = (circuitBoard: object, more: Partial<TPatternOptions> = {}): T
 });
 
 /** Everything drawn, without the ids that are new each time. */
-const looksOf = (options: TPatternOptions) =>
+const looksOf = (options: TPattern) =>
 	makePattern(options).shapes.map(({ name, points }) => ({
 		name,
 		at: points.map(({ x, y }) => [Math.round(x * 100) / 100 + 0, Math.round(y * 100) / 100 + 0]),

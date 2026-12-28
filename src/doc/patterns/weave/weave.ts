@@ -15,6 +15,7 @@ import {
 } from "#/lib/color";
 import { add, boundsOf, clamp, dot, type IBounds, lerp, mod, scale, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
 import {
 	backdropOf,
@@ -23,7 +24,6 @@ import {
 	middleOf,
 	numberedIds,
 	QUARTER,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -640,7 +640,7 @@ const eased = (t: number) => t * t * (3 - 2 * t);
  * throw, whatever the other strands do.
  */
 const colorsAlong = (
-	options: TPatternOptions,
+	options: TPattern,
 	lay: ILay,
 	layIndex: number,
 	strand: IStrand,
@@ -851,7 +851,7 @@ const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {
 };
 
 /** What lines round strands are drawn with: the pattern's own line, no wider than leaves some of a strand. */
-const edgeStrokeOf = (options: TPatternOptions, pieces: IPiece[]): TStroke => {
+const edgeStrokeOf = (options: TPattern, pieces: IPiece[]): TStroke => {
 	const auto = { kind: "solid", color: mixColors(options.colors[0], "#000000", 0.55) } as const;
 	const width = pieces.reduce((least, one) => Math.min(least, one.width * 0.45), options.lineWidth);
 
@@ -860,7 +860,7 @@ const edgeStrokeOf = (options: TPatternOptions, pieces: IPiece[]): TStroke => {
 
 /** Lines round stretches of strands, just inside their edges: down either side where they go under, all round where they end. */
 const edgeLinesOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	lay: ILay,
 	pieces: IPiece[],
 	areClosed: boolean,
@@ -946,7 +946,7 @@ interface IColoredLay {
 }
 
 /** What draws a lay, level by level. */
-const drawingOf = (options: TPatternOptions, colored: IColoredLay, at: IPlace) => {
+const drawingOf = (options: TPattern, colored: IColoredLay, at: IPlace) => {
 	const { weave, seed } = options;
 	const { lay, sheens, colors } = colored;
 	const { middle } = at;
@@ -1081,7 +1081,7 @@ const floatsAt =
 		});
 
 /** A lay's floats, over all that crossed them: its shades from the lowest up, then what lies on them. */
-const floatsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace): TShape[] => {
+const floatsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShape[] => {
 	const { weave, hasLines, lineStyle } = options;
 	const { lay } = colored;
 	const drawing = drawingOf(options, colored, at);
@@ -1138,7 +1138,7 @@ const floatsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace)
 };
 
 /** A lay's strands from end to end, as deep as where they go under. */
-const strandsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace): TShape[] => {
+const strandsDrawn = (options: TPattern, colored: IColoredLay, at: IPlace): TShape[] => {
 	const { lay } = colored;
 	const drawing = drawingOf(options, colored, at);
 	const whole = wholeOf(lay);
@@ -1151,7 +1151,7 @@ const strandsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace
 };
 
 /** A lay as those of its strands that are spun alike, with the settings that draw them: mostly all of it. */
-const byFinish = (options: TPatternOptions, colored: IColoredLay) => {
+const byFinish = (options: TPattern, colored: IColoredLay) => {
 	const { strands } = colored.lay;
 	const kindOf = ({ finish }: IStrand) => (finish ? Object.values(finish).join() : "");
 	const kinds = strands.map(kindOf);
@@ -1171,7 +1171,7 @@ const byFinish = (options: TPatternOptions, colored: IColoredLay) => {
 	});
 };
 
-export const weaveIn = (asked: TPatternOptions): IPatternMade => {
+export const weaveIn = (asked: TPattern): IPatternMade => {
 	const { box, weave, flowShift } = asked;
 	const options = { ...asked, colors: inHalfLight(asked.colors, weave.shines) };
 	const group = makeGroup("Weave");

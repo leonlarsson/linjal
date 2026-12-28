@@ -1,5 +1,6 @@
 import { degToRad, type IBounds, seededRandom, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	areAllSurfaces,
 	areaOf,
@@ -15,7 +16,6 @@ import {
 	rayTurnsOf,
 	sharesOf,
 	sizeFor,
-	type TPatternOptions,
 	tidyOutline,
 	turnedAbout,
 	withinBox,
@@ -106,7 +106,7 @@ const rectanglesIn = (
  * Cells round points thrown about the box, each everything nearer its own point than any
  * other's: rounded, uneven polygons that fit together like cells under a lens.
  */
-export const cellsIn = ({ box, size, stray, seed }: TPatternOptions, wrap?: IWrap): IMesh => {
+export const cellsIn = ({ box, size, stray, seed }: TPattern, wrap?: IWrap): IMesh => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size, 1.1);
 	const width = box.maxX - box.minX;
@@ -188,7 +188,7 @@ const cubeTiles = (colorCount: number) => [
 const CUBE_SHADES = [0.14, 0, -0.16];
 
 /** Cubes seen from a corner, stacked without gaps: each hexagon a top and two sides. */
-export const cubesIn = ({ box, size }: TPatternOptions): IMesh => {
+export const cubesIn = ({ box, size }: TPattern): IMesh => {
 	// `size` is a cube from side to side; three cells to a cube.
 	const across = sizeFor(box, size, 2.6);
 	const radius = across / Math.sqrt(3);
@@ -238,7 +238,7 @@ export const cubesIn = ({ box, size }: TPatternOptions): IMesh => {
 };
 
 /** Bricks in rows, each row half a brick along; or stacked; or woven in pairs like a basket. */
-export const bricksIn = ({ box, size, variant }: TPatternOptions): IMesh => {
+export const bricksIn = ({ box, size, variant }: TPattern): IMesh => {
 	// `size` is a brick's height; a brick is twice as long.
 	const tall = sizeFor(box, size, 0.5);
 	const long = tall * 2;
@@ -284,7 +284,7 @@ export const bricksIn = ({ box, size, variant }: TPatternOptions): IMesh => {
  * Bricks laid in a herringbone: each one meets the side of the next at a right angle, in
  * zigzags that run along the angle.
  */
-export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
+export const herringboneIn = ({ box, size, angle }: TPattern): IMesh => {
 	// `size` is a brick's width; it's twice as long.
 	const unit = sizeFor(box, size, 0.5);
 	const turn = degToRad(angle - 45);
@@ -337,7 +337,7 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
  * zigzag turns every band and a quarter along, rises by `height` of that, and the colours are
  * counted from a band above the top. Kept exactly as it was, shares and all left out.
  */
-const classicChevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
+const classicChevronsIn = ({ box, size, height }: TPattern): IMesh => {
 	const band = sizeFor(box, size, 1);
 	const run = band * 1.25;
 	const rise = run * height * 2;
@@ -369,7 +369,7 @@ const classicChevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
 	return { cells, tilesOf: (colorCount) => bands.map((k) => k % colorCount) };
 };
 
-export const chevronsIn = (options: TPatternOptions): IMesh => {
+export const chevronsIn = (options: TPattern): IMesh => {
 	if (options.variant === "classic") {
 		return classicChevronsIn(options);
 	}
@@ -414,7 +414,7 @@ export const chevronsIn = (options: TPatternOptions): IMesh => {
  * Squares each cut on a diagonal, a dark half and a light, as in a quilt: turning in
  * pinwheels four at a time, or any way as it gets irregular.
  */
-export const quiltIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
+export const quiltIn = ({ box, size, stray, seed }: TPattern): IMesh => {
 	const random = seededRandom(seed);
 	const side = sizeFor(box, size, 2);
 	const width = box.maxX - box.minX;
@@ -464,7 +464,7 @@ export const quiltIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 const GOLDEN = (1 + Math.sqrt(5)) / 2;
 
 /** How far out from its middle a Penrose tiling begins, and how often that's halved for its size. */
-const halvingOf = ({ box, size, center }: Pick<TPatternOptions, "box" | "size" | "center">) => {
+const halvingOf = ({ box, size, center }: Pick<TPattern, "box" | "size" | "center">) => {
 	const middle = atShareOf(box, center);
 	const far =
 		(Math.max(
@@ -480,7 +480,7 @@ const halvingOf = ({ box, size, center }: Pick<TPatternOptions, "box" | "size" |
 };
 
 /** The largest size a Penrose tiling is still at its finest at: one more and it's halved once less. */
-export const finestPenrose = (options: TPatternOptions) => {
+export const finestPenrose = (options: TPattern) => {
 	const { far, halvings } = halvingOf({ ...options, size: 0 });
 
 	return Math.floor(far / GOLDEN ** (halvings - 1));
@@ -491,7 +491,7 @@ export const finestPenrose = (options: TPatternOptions) => {
  * middle halved again and again in the golden ratio, and each two that share a long side
  * made one rhomb.
  */
-export const penroseIn = (options: TPatternOptions): IMesh => {
+export const penroseIn = (options: TPattern): IMesh => {
 	const { box, angle } = options;
 	const { middle, far, halvings } = halvingOf(options);
 	type TTriangle = [number, TVec, TVec, TVec];
@@ -661,7 +661,7 @@ const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[
  * where a ray leaves the box and comes back).
  */
 export const twistedRaysIn = (
-	options: TPatternOptions,
+	options: TPattern,
 	tileOf: (ray: number, rays: number) => number,
 ): { cells: TVec[][]; rays: number[] } => {
 	const { box, count, stray, seed, twist, center } = options;

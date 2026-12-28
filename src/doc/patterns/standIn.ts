@@ -10,8 +10,8 @@ import { makeGroup, newDocOf, polylineShape } from "../makers";
 import { type TDoc, type TGroup } from "../schema";
 import { type TShape, type TTransform } from "../schema/shape";
 
-import { hiddenOfPattern, patternShapesOf, transformOfPattern, uncarriedShapesOf } from "./index";
 import { movingPatternsOf } from "./motion";
+import { hiddenOfPattern, patternShapesOf, transformOfPattern, uncarriedShapesOf } from "./remake";
 
 /**
  * A moving pattern shown by a picture of it instead of its shapes, while it plays

@@ -12,6 +12,7 @@ import { type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { contourLines, type IContourGrid, ownLinePaint, patternStrokeOf } from "../shared/marks";
 import type { IPatternMade } from "../shared/parts";
 import {
@@ -26,7 +27,6 @@ import {
 	rampOf,
 	simplified,
 	smoothLineParts,
-	type TPatternOptions,
 	throwAt,
 } from "../shared/parts";
 
@@ -90,13 +90,10 @@ export const TURING_NAMES = TURING_STYLES.map((value) => ({
 
 const TURNS: Record<string, number> = { square: TAU / 4, hex: TAU / 6, octagon: TAU / 8 };
 
-type TTuringOptions = Pick<
-	TPatternOptions,
-	"box" | "size" | "angle" | "seed" | "variant" | "turing"
->;
+type TTuringOptions = Pick<TPattern, "box" | "size" | "angle" | "seed" | "variant" | "turing">;
 
 /** The finest its ridges get in a box: below this size it draws the same. */
-export const finestTuring = ({ box, variant }: Pick<TPatternOptions, "box" | "variant">) =>
+export const finestTuring = ({ box, variant }: Pick<TPattern, "box" | "variant">) =>
 	finestWaveIn(box) / 2 / (styleOfTuring(variant).coarse ?? 1);
 
 /** What the settings come to, everywhere in the picture, as it stands still. */
@@ -435,7 +432,7 @@ const evened = (spots: TVec[], isHeld: (at: TVec) => boolean): TVec[] => {
 	return now;
 };
 
-const grownPattern = (options: TPatternOptions): IPatternMade => {
+const grownPattern = (options: TPattern): IPatternMade => {
 	const { box, colors, turing: own, seed } = options;
 	const style = styleOfTuring(options.variant);
 	const group = makeGroup("Turing");
@@ -769,8 +766,7 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
 };
 
-export const turing = (options: TPatternOptions): IPatternMade =>
-	madeFromCorner(options, grownPattern);
+export const turing = (options: TPattern): IPatternMade => madeFromCorner(options, grownPattern);
 
 export const TURING_PLACE_NAMES: Record<TTuringPlace["kind"], string> = {
 	ink: "More ink",
@@ -787,7 +783,7 @@ export const newTuringPlace = (id: string, kind: TTuringPlace["kind"]): TTuringP
 const rounded = (value: number) => Math.round(value * 1000) / 1000;
 
 /** A random look of Turing: a style as it is most of the time, often with one odd thing more. */
-export const turingLook = <T extends Omit<TPatternOptions, "box">>(
+export const turingLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

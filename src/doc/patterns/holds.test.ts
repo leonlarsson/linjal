@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_PATTERN } from "./defaults";
 import { withExtraThrow } from "./extraThrows";
 import {
 	NOTHING_HELD,
@@ -9,15 +10,11 @@ import {
 	thrownFrom,
 	withFrameOf,
 } from "./holds";
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	patternKindOf,
-	randomPattern,
-	type TPatternKind,
-	withVariant,
-} from "./index";
+import { withVariant } from "./kinds/changeKind";
+import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
+import { type TPatternKind } from "./kinds/kindTypes";
+import { makePattern } from "./makePattern";
+import { randomPattern } from "./random";
 import { placedListsOf } from "./settings/itemLists";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
 import { hasOwnThings } from "./shared/dealt";

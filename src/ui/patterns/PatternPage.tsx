@@ -14,8 +14,10 @@ import { buildDisplayList, type IDisplayList } from "#/doc/displayList";
 import { allPlacedOf } from "#/doc/finishes/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
 import { newDocOf } from "#/doc/makers";
-import { boxInsideMargin, DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { shuffled, thrownFrom } from "#/doc/patterns/holds";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
 import {
 	motionAfterThrow,
 	type TPatternMotion,
@@ -27,6 +29,7 @@ import { pickedIn } from "#/doc/patterns/settings/itemLists";
 import { type IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, whyNoCrop } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { boxInsideMargin } from "#/doc/patterns/sizes";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { unlessTyping } from "#/editor/asking/typing";
 import {

@@ -10,6 +10,7 @@ import { lightnessOf, mixColors } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
 import { codeOf } from "../nuIndustrial/nuIndustrial";
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	coverOfTurned,
@@ -19,7 +20,6 @@ import {
 	middleOf,
 	noiseField,
 	rampOf,
-	type TPatternOptions,
 	turnedAbout,
 } from "../shared/parts";
 import { arcOf, type IRect, makePen } from "../shared/pen";
@@ -122,14 +122,14 @@ interface IPlaced {
 }
 
 /** The least from one trace to the next, which is also the finest its size gets. */
-export const finestCircuit = ({ box, angle }: Pick<TPatternOptions, "box" | "angle">) => {
+export const finestCircuit = ({ box, angle }: Pick<TPattern, "box" | "angle">) => {
 	const cover = coverOfTurned(box, (angle / 360) * TAU);
 
 	return Math.sqrt(((cover.maxX - cover.minX) * (cover.maxY - cover.minY)) / MOST_PLACES);
 };
 
 /** Everything on a board as it lies before it's turned, melted and lit. */
-const boardOf = (options: TPatternOptions) => {
+const boardOf = (options: TPattern) => {
 	const { box, circuitBoard: own, seed } = options;
 	const style = styleOfCircuit(options.variant);
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -411,7 +411,7 @@ type TBoard = ReturnType<typeof boardOf>;
 const laidOut: { key: string; board: TBoard }[] = [];
 const MOST_KEPT = 4;
 
-const boardFor = (options: TPatternOptions): TBoard => {
+const boardFor = (options: TPattern): TBoard => {
 	const { box, size, count, angle, seed, variant, circuitBoard: own } = options;
 	const key = JSON.stringify([
 		...[box, size, count, angle, seed, variant],
@@ -454,7 +454,7 @@ export const circuitInks = (colors: string[]) => {
 	};
 };
 
-const circuitDrawn = (options: TPatternOptions): IPatternMade => {
+const circuitDrawn = (options: TPattern): IPatternMade => {
 	const { box, colors, circuitBoard: own, seed } = options;
 	const group = makeGroup("Circuit board");
 	const board = boardFor(options);
@@ -826,7 +826,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 };
 
 /** Chips, traces between them and light that runs along. */
-export const circuitBoard = (options: TPatternOptions): IPatternMade =>
+export const circuitBoard = (options: TPattern): IPatternMade =>
 	madeFromCorner(options, circuitDrawn);
 
 export const CIRCUIT_PART_NAMES: Record<TCircuitPart["kind"], string> = {
@@ -849,7 +849,7 @@ export const newCircuitPart = (id: string, kind: TCircuitPart["kind"]): TCircuit
 const rounded = (value: number) => Math.round(value * 1000) / 1000;
 
 /** A random look of Circuit board: a style as it is most of the time, often with one odd thing. */
-export const circuitLook = <T extends Omit<TPatternOptions, "box">>(
+export const circuitLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

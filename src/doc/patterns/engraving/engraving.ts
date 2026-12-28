@@ -4,6 +4,7 @@ import { lightnessOf } from "#/lib/color";
 import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, type IBounds, lerp, seededRandom, TAU } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	atShareOf,
 	backdropOf,
@@ -11,7 +12,6 @@ import {
 	markColorsOf,
 	middleOf,
 	rampOf,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -242,7 +242,7 @@ const chainOf = (
 /** A thing as the balls it's made of, where it stands in the picture. */
 const formOf = (
 	one: TEngravingForm,
-	{ box, seed, size, variant, engraving, flowShift }: TPatternOptions,
+	{ box, seed, size, variant, engraving, flowShift }: TPattern,
 ): IForm => {
 	const unit = unitOf(box);
 	const [x, y] = atShareOf(box, [one.x, one.y]);
@@ -477,7 +477,7 @@ const keptThings = keptByKey<{ forms: IForm[]; hidden: ReturnType<typeof hidesOf
 const keptOnThings = keptByKey<TPrints>(MOST_PICTURES);
 const keptRest = keptByKey<TPrints>(MOST_PICTURES);
 
-export const engravingIn = (asked: TPatternOptions): IPatternMade => {
+export const engravingIn = (asked: TPattern): IPatternMade => {
 	const { colors, engraving, seed } = asked;
 	// Drawn from a corner of 0, 0 and moved after, so it's the same wherever it is.
 	const { minX, minY, maxX, maxY } = asked.box;

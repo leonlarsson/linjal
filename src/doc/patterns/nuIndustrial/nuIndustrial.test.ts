@@ -2,20 +2,19 @@ import { describe, expect, it } from "vitest";
 
 import { isInsidePolygons } from "#/doc/geometry/bezier";
 import { topologyOf } from "#/doc/geometry/topology";
-import {
-	makePattern,
-	patternKindOf,
-	startingSettingsOf,
-	type TPatternOptions,
-	withPatternRemade,
-} from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { withPatternRemade } from "#/doc/patterns/remake";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
+
+import type { TPattern } from "../patternSchema";
 
 import { ICON_FAMILIES, iconOf } from "./icons";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 const STYLES = (patternKindOf("nuIndustrial").variants ?? []).map((one) => one.value);
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const settingsOf = (patch: Partial<TSettings> = {}): TSettings => ({
 	...startingSettingsOf("nuIndustrial"),

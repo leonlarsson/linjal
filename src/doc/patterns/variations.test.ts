@@ -2,15 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { lightnessOf } from "#/lib/color";
 
+import { DEFAULT_PATTERN } from "./defaults";
 import { NOTHING_HELD, randomPatternFor, type THeld, thrownFrom } from "./holds";
-import {
-	DEFAULT_PATTERN,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternKind,
-	type TPatternOptions,
-} from "./index";
+import { PATTERN_KINDS } from "./kinds/kinds";
+import { type TPatternKind } from "./kinds/kindTypes";
 import { withPlacesDealt } from "./opArt/opArtLook";
+import type { TPattern } from "./patternSchema";
 import {
 	type IPictureLook,
 	isNearlyBlank,
@@ -18,6 +15,7 @@ import {
 	lookDistance,
 	lookOfPixels,
 } from "./pictureLook";
+import { randomPattern } from "./random";
 import { ownSettingsOf } from "./settings/ownSettings";
 import { isRepeating, whyNoRepeat, whyNoRoundGradient } from "./shared/repeats";
 import {
@@ -28,7 +26,7 @@ import {
 	variationAt,
 } from "./variations";
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const [WIDTH, HEIGHT] = [48, 27];
 

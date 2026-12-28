@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PATTERN_KINDS } from "#/doc/patterns";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 import { APP_NAME } from "#/lib/app";
 import { usePatternPicture } from "#/render/pictures/usePatternPicture";

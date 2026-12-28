@@ -1,7 +1,8 @@
 import { makeGroup } from "#/doc/makers";
 import { clamp, lerp, mod, TAU } from "#/lib/math";
 
-import { backdropOf, type IPatternMade, type TPatternOptions, throwOfId } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { backdropOf, type IPatternMade, throwOfId } from "../shared/parts";
 
 import { CANOE_LONG, drawCanoe, type TCanoeInk } from "./pixelCanoe";
 import { paintFir, paintTallPine } from "./pixelConifers";
@@ -160,8 +161,7 @@ const LAND_TREES: Record<TLandStyle, TTree> = {
 };
 
 /** How much snow lies on trees and roofs, once it's well down the mountains. */
-const lowSnowOf = ({ snowCover }: TPatternOptions["pixelLand"]) =>
-	snowCover > 0.45 ? snowCover : 0;
+const lowSnowOf = ({ snowCover }: TPattern["pixelLand"]) => (snowCover > 0.45 ? snowCover : 0);
 
 interface IWood {
 	tall: number;
@@ -1783,7 +1783,7 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 	}
 };
 
-type TFall = TPatternOptions["pixelLand"]["falls"][number];
+type TFall = TPattern["pixelLand"]["falls"][number];
 
 /** Rain or snow, over everything. */
 const paintFall = (scene: IScene, { id, sort: fall, amount: fallAmount }: TFall) => {
@@ -1917,7 +1917,7 @@ const sceneFor = (scene: IScene, thing: TPixelThing): IScene => {
 };
 
 /** Everything there is to paint: the scene, its land from the back to the front, and its things. */
-const setOut = (options: TPatternOptions) => {
+const setOut = (options: TPattern) => {
 	const { box, colors, seed, pixelLand } = options;
 	const place = screenPlaceOf(box, options.size);
 	const { columns, rows } = place;
@@ -1975,14 +1975,14 @@ const setOut = (options: TPatternOptions) => {
 };
 
 /** How far down a picture each thing that stands in it has its foot, by its id. */
-export const standsOf = (options: TPatternOptions): Map<string, number> => {
+export const standsOf = (options: TPattern): Map<string, number> => {
 	const { scene, standing } = setOut(options);
 
 	return new Map(standing.map(({ thing, foot }) => [thing.id, Math.min(foot / scene.rows, 1)]));
 };
 
 /** The picture, pixel by pixel: which of the colors each one has. */
-export const paintPixelLand = (options: TPatternOptions) => {
+export const paintPixelLand = (options: TPattern) => {
 	const { scene, place, palette, things, layers, standing } = setOut(options);
 	const decks = options.pixelLand.cloudDecks.filter(({ cover }) => cover > 0);
 	paintSky(scene);
@@ -2077,7 +2077,7 @@ export const paintPixelLand = (options: TPatternOptions) => {
 	return { pixels: scene.screen.resolved(), place, palette };
 };
 
-export const pixelLandIn = (options: TPatternOptions): IPatternMade => {
+export const pixelLandIn = (options: TPattern): IPatternMade => {
 	const group = makeGroup("Pixel land");
 	const { pixels, place, palette } = paintPixelLand(options);
 	const { colors } = palette;

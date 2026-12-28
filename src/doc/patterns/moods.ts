@@ -1,22 +1,15 @@
 import { hashToUnit } from "#/lib/math";
 
-import {
-	drawsLines,
-	finestSizeIn,
-	isAngleOfColors,
-	linesAreOn,
-	patternKindOf,
-	SIZE_LIMITS,
-	type TPatternOptions,
-	type TPatternSetting,
-	thrownCountsOf,
-	variantOf,
-	whyLeftOut,
-	whyNoLineWidth,
-} from "./index";
+import { patternKindOf, variantOf, whyLeftOut } from "./kinds/kinds";
+import { type TPatternSetting } from "./kinds/kindTypes";
+import { drawsLines, linesAreOn } from "./lines";
 import { colorMoodOf, colorsTowards, type TGroundUse } from "./moodColors";
+import type { TPattern } from "./patternSchema";
+import { thrownCountsOf } from "./random";
 import { type IOwnNumber, type TPatternMood } from "./settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
+import { isAngleOfColors, whyNoLineWidth } from "./settings/whyGreyed";
+import { finestSizeIn, SIZE_LIMITS } from "./sizes";
 
 /**
  * Moods: a pattern moved between two words (calm and busy, neat and wild, quiet and loud, dark and
@@ -31,7 +24,7 @@ import { ownPatch, ownSettingsOf, ownValueOf } from "./settings/ownSettings";
  * entry says (`uses`, `randomSizes`, `randomCounts`) and by the `moods` of its own settings.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 /** The size of the picture a pattern fills, which says how fine its cells can get. */
 interface IPictureSize {

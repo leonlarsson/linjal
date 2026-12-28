@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 
 import { DEFAULT_GRID, type IPatternPicture } from "./patternLink";
 import {

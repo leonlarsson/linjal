@@ -4,6 +4,7 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { contourLines, isInsideOutline, ownLinePaint } from "../shared/marks";
 import {
 	atShareOf,
@@ -17,7 +18,6 @@ import {
 	outlinesParts,
 	rampOf,
 	regularOutline,
-	type TPatternOptions,
 	throwOfId,
 	withGapsEmpty,
 	withinBox,
@@ -47,7 +47,7 @@ interface ITrail {
 }
 
 /** The part of a line inside the box, or null when none is: lines end at its very edge. */
-const withinSides = (a: TVec, b: TVec, box: TPatternOptions["box"]): [TVec, TVec] | null => {
+const withinSides = (a: TVec, b: TVec, box: TPattern["box"]): [TVec, TVec] | null => {
 	const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
 	let [from, to] = [0, 1];
 
@@ -79,7 +79,7 @@ const withinSides = (a: TVec, b: TVec, box: TPatternOptions["box"]): [TVec, TVec
 /** A number from about -1 to 1, most often near 0. */
 const near = (random: () => number) => (random() + random() + random()) / 1.5 - 1;
 
-const hotspotsOf = ({ box, count, height, center, seed, heat }: TPatternOptions) => {
+const hotspotsOf = ({ box, count, height, center, seed, heat }: TPattern) => {
 	const random = seededRandom(seed * 6151 + 5);
 	const [cx, cy] = atShareOf(box, center);
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -125,7 +125,7 @@ const CHANGING_OVER = 0.03;
  * What the hotspots someone placed do to the paths: which end at them, and how those passing by
  * bend towards them. Both go smoothly with a hotspot's place and pull, so either can be keyframed.
  */
-const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) => {
+const placedOf = ({ box, count, heat }: TPattern, thrownWeight: number) => {
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const reach = Math.max(width, tall) * 0.24;
 	const spots = heat.points.map(({ x, y, pull }) => ({
@@ -202,7 +202,7 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 };
 
 /** The paths, each as places close along it. */
-const trailsOf = (options: TPatternOptions): ITrail[] => {
+const trailsOf = (options: TPattern): ITrail[] => {
 	const { box, size, stray, variant, seed, heat } = options;
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const longest = Math.max(width, tall);
@@ -413,7 +413,7 @@ const connectionsOf = ({
 	fieldShift,
 	fieldShiftReach,
 	flowShift,
-}: TPatternOptions): ITrail[] => {
+}: TPattern): ITrail[] => {
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const longest = Math.max(width, tall);
 	const drift = fieldShift - Math.round(fieldShift);
@@ -510,7 +510,7 @@ interface IHeat {
 }
 
 /** How much passes near every place: the paths' lengths laid on a grid, spread out and levelled. */
-const heatOf = ({ box, heat }: TPatternOptions, trails: ITrail[]): IHeat => {
+const heatOf = ({ box, heat }: TPattern, trails: ITrail[]): IHeat => {
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const step = Math.max(width, tall) / 220;
 	const pad = 12;
@@ -609,8 +609,8 @@ const spreadOut = (values: Float64Array, columns: number, rows: number, reach: n
 
 /** What lies under the paths: their heat in bands, squares or hexagons, each step a shape. */
 const groundOf = (
-	options: TPatternOptions,
-	ground: TPatternOptions["heat"]["grounds"][number],
+	options: TPattern,
+	ground: TPattern["heat"]["grounds"][number],
 	heat: IHeat,
 	colorAt: (share: number) => string,
 	groupId: string,
@@ -777,7 +777,7 @@ const gatherer = (prefix: string) => {
 	};
 };
 
-export const heatmapIn = (options: TPatternOptions): IPatternMade => {
+export const heatmapIn = (options: TPattern): IPatternMade => {
 	const { box, colors, heat, flowShift, lineWidth, lineStyle } = options;
 	const group = makeGroup("Heat map");
 	const trails = [...trailsOf(options), ...connectionsOf(options)];

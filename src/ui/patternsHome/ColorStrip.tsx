@@ -1,4 +1,4 @@
-import type { IColorSet } from "#/doc/patterns";
+import { type IColorSet } from "#/doc/patterns/kinds/kindTypes";
 import type { IKeptSets } from "#/lib/keptLook";
 
 import { Tooltip } from "../kit";

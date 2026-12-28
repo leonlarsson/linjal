@@ -1,8 +1,8 @@
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
 import type { ILoop } from "../opArt/opArtFigures";
+import type { TPattern } from "../patternSchema";
 import { lengthOfSpots, wayAlong } from "../shared/growth";
-import type { TPatternOptions } from "../shared/parts";
 import { type IWrap, nearestWave, wavesAt } from "../shared/wrap";
 
 import { flowerOpening } from "./flowers";
@@ -35,7 +35,7 @@ const gustAt = (turns: number) => {
  * gust crosses the picture each turn. At the start of a turn it does nothing anywhere: the still
  * picture is the one that grew, and it's bent from there.
  */
-const breezeOf = ({ flowShift, botanical: { breeze } }: TPatternOptions, round: IWrap) => {
+const breezeOf = ({ flowShift, botanical: { breeze } }: TPattern, round: IWrap) => {
 	const wave = nearestWave(round, WIND, { most: 1 });
 	const strengthAt = (at: TVec, late: number) => {
 		const since = -wavesAt(round, wave, at) - late;
@@ -68,7 +68,7 @@ const ENDLESS_REACH = 0.3;
 export const BREEZE_REACH = 2;
 
 /** Every stem and all that's on them, as the breeze has them at a moment. */
-export const blownBy = (garden: IGarden, options: TPatternOptions, round: IWrap) => {
+export const blownBy = (garden: IGarden, options: TPattern, round: IWrap) => {
 	const { size, flowShift, botanical } = options;
 	const isStill = botanical.breeze === 0 || flowShift % 1 === 0;
 	const { wind, push, flutter } = breezeOf(options, round);

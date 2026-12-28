@@ -5,6 +5,7 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { contrastOf, mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
 import {
 	backdropOf,
@@ -13,7 +14,6 @@ import {
 	middleOf,
 	NO_STROKE,
 	numberedIds,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -286,7 +286,7 @@ interface IPen {
 	accent: string;
 	/** How far round the loop its motion is, from 0 to under 1; at 0 it's still. */
 	flow: number;
-	nuIndustrial: TPatternOptions["nuIndustrial"];
+	nuIndustrial: TPattern["nuIndustrial"];
 }
 
 const pick = <T>(random: () => number, list: readonly T[]) =>
@@ -957,7 +957,7 @@ const MARKS: IMarkKind[] = [
 	{ id: "arrows", sort: "lettering", mark: arrows, shortest: 1.4, longest: 99 },
 ];
 
-const shareOf = (nuIndustrial: TPatternOptions["nuIndustrial"], sort: TSort) =>
+const shareOf = (nuIndustrial: TPattern["nuIndustrial"], sort: TSort) =>
 	({
 		icon: nuIndustrial.iconShare,
 		code: nuIndustrial.codeShare,
@@ -970,11 +970,7 @@ const shareOf = (nuIndustrial: TPatternOptions["nuIndustrial"], sort: TSort) =>
  * Marks in the order they'd be dealt: each draws a time to wait, shorter the larger its sort's
  * share, so a share turned up only ever brings its own sort forward and the rest keep their order.
  */
-const inTurn = (
-	random: () => number,
-	nuIndustrial: TPatternOptions["nuIndustrial"],
-	marks: IMarkKind[],
-) =>
+const inTurn = (random: () => number, nuIndustrial: TPattern["nuIndustrial"], marks: IMarkKind[]) =>
 	marks
 		.map((one) => {
 			const wait = -Math.log(1 - random());
@@ -992,7 +988,7 @@ const inTurn = (
  * their shares one at a time, so a sort turned up is sure to be there. The seed says which marks
  * of a sort come first, and which sort of two alike.
  */
-const marksOf = ({ seed, nuIndustrial }: TPatternOptions) => {
+const marksOf = ({ seed, nuIndustrial }: TPattern) => {
 	const random = seededRandom(seed * 3571 + 19);
 	const waiting = MARKS.map((one) => ({ one, at: random() }))
 		.sort((a, b) => a.at - b.at)
@@ -1067,7 +1063,7 @@ const finestCell = (width: number, height: number) =>
 	Math.max(Math.sqrt((width * height) / MOST_PLACES), 8);
 
 /** The smallest size that still changes a sheet, or a Poster, in this box. */
-export const finestNuIndustrial = ({ box, variant }: TPatternOptions) => {
+export const finestNuIndustrial = ({ box, variant }: TPattern) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 
 	return variant === "poster"
@@ -1076,7 +1072,7 @@ export const finestNuIndustrial = ({ box, variant }: TPatternOptions) => {
 };
 
 /** The sheet's grid: how large a cell is, how many there are, and which are taken. */
-const gridOf = ({ box, size }: TPatternOptions) => {
+const gridOf = ({ box, size }: TPattern) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const wanted = Math.max(size, finestCell(width, height));
 	const columns = Math.max(Math.round(width / wanted), 1);
@@ -1123,7 +1119,7 @@ type TGrid = ReturnType<typeof gridOf>;
 
 const plateLoop = (
 	{ x, y, width, height }: IRect,
-	{ cornerStyle, cornerSize }: TPatternOptions["nuIndustrial"],
+	{ cornerStyle, cornerSize }: TPattern["nuIndustrial"],
 	cell: number,
 	which: boolean[],
 ) => {
@@ -1152,7 +1148,7 @@ const groundsOf = (rect: IRect, groundAt: (x: number, y: number) => string) => {
 };
 
 /** Corners round a mark and a line out to what it's called, as on a drawing of a part. */
-const drawCallouts = (pen: IPen, rect: IRect, box: TPatternOptions["box"]) => {
+const drawCallouts = (pen: IPen, rect: IRect, box: TPattern["box"]) => {
 	const { sheet, random, unit, ink, accent, level, flow } = pen;
 	const thin = Math.max(unit * 0.09, 0.75);
 	const reach = unit * 1.4;
@@ -1214,8 +1210,8 @@ const drawCallouts = (pen: IPen, rect: IRect, box: TPatternOptions["box"]) => {
 
 /** The square a mark drawn large fills. */
 const roomOfHero = (
-	{ x, y, size }: TPatternOptions["nuIndustrial"]["heroes"][number],
-	box: TPatternOptions["box"],
+	{ x, y, size }: TPattern["nuIndustrial"]["heroes"][number],
+	box: TPattern["box"],
 ): IRect => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const side = Math.min(width, height) * size;
@@ -1230,7 +1226,7 @@ const roomOfHero = (
 
 /** The marks drawn large, in their order. What lies under each is left empty, whole cells of it. */
 const drawHeroes = (
-	options: TPatternOptions,
+	options: TPattern,
 	grid: TGrid,
 	penOn: (random: () => number, ground: string, level: TLevel) => IPen,
 	groundAt: (x: number, y: number) => string,
@@ -1419,7 +1415,7 @@ const drawHeroes = (
 
 /** The grids of marks everything lines up with. */
 const drawGrids = (
-	{ nuIndustrial, box }: TPatternOptions,
+	{ nuIndustrial, box }: TPattern,
 	grid: TGrid,
 	sheet: TSheet,
 	groundAt: (x: number, y: number) => string,
@@ -1532,7 +1528,7 @@ const COMPOSITIONS = [
 ] as const;
 
 /** Where a poster's few things are: as asked for, or as its seed has it. */
-export const compositionOf = ({ composition }: TPatternOptions["nuIndustrial"], seed: number) =>
+export const compositionOf = ({ composition }: TPattern["nuIndustrial"], seed: number) =>
 	composition === "auto" ? pick(seededRandom(seed * 6007 + 41), COMPOSITIONS) : composition;
 
 /**
@@ -1541,7 +1537,7 @@ export const compositionOf = ({ composition }: TPatternOptions["nuIndustrial"], 
  * one touch of a third colour.
  */
 const layPoster = (
-	{ box, colors, nuIndustrial, seed, size }: TPatternOptions,
+	{ box, colors, nuIndustrial, seed, size }: TPattern,
 	sheet: TSheet,
 	flow: number,
 	layPlate: (place: IRect, color: string, random: () => number, level?: TLevel) => void,
@@ -1824,7 +1820,7 @@ const layPoster = (
 
 /** Tapes across the box, each printed over and over, that run past as the loop goes. */
 const layTapes = (
-	options: TPatternOptions,
+	options: TPattern,
 	{ columns, rows, rectOf, cell }: TGrid,
 	penOn: (random: () => number, ground: string, level: TLevel) => IPen,
 	lay: (place: IRect, color: string, random: () => number, level?: TLevel) => void,
@@ -1885,7 +1881,7 @@ const layTapes = (
 };
 
 /** The sheet in one set of colors: its shapes, in a group. */
-const sheetIn = (options: TPatternOptions): IPatternMade => {
+const sheetIn = (options: TPattern): IPatternMade => {
 	const { box, colors, nuIndustrial, seed, stray, variant, cellGap } = options;
 	const group = makeGroup("Nu Industrial");
 	const sheet = makeSheet();
@@ -2142,7 +2138,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
  * How far `colorOffset` has the colors: how many places on they are, and how much of the box the
  * next place on has been wiped across, from 0 to 1. Each is held a while before the next comes.
  */
-const wipeOf = ({ colors, colorOffset }: TPatternOptions) => {
+const wipeOf = ({ colors, colorOffset }: TPattern) => {
 	if (colors.length < 2) {
 		return { turned: 0, share: 0 };
 	}
@@ -2163,7 +2159,7 @@ const wipeOf = ({ colors, colorOffset }: TPatternOptions) => {
  * too, is the whole sheet drawn in those colors, its inks picked for them, and the next one is
  * drawn over it as far across as it has come.
  */
-export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
+export const nuIndustrialIn = (options: TPattern): IPatternMade => {
 	const { box, colors } = options;
 	const { turned, share } = wipeOf(options);
 	const sheetTurned = (by: number) => {

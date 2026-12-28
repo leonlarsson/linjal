@@ -1,5 +1,7 @@
-import { PATTERN_COLOR_SETS, PATTERN_KINDS, type TPatternKind } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
 import { thrownFrom } from "#/doc/patterns/holds";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { APP_NAME } from "#/lib/app";
 
 import type { TPatternSettings } from "../commands/patterns";

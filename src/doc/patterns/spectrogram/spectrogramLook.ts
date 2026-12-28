@@ -1,4 +1,3 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SPECTROGRAM_VOICES,
 	SPECTROGRAM_SOUNDS,
@@ -7,7 +6,7 @@ import {
 } from "#/doc/patterns/spectrogram/spectrogramSchema";
 import { clamp, seededRandom } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { TSpectrogramVoice } from "./spectrogramSound";
 
@@ -457,7 +456,7 @@ const styleOf = (variant: string): IStyle => STYLES[variant as TStyle] ?? STYLES
 /** The room a style is in, where a link names the style alone. */
 export const roomOfStyle = (variant: string): TRoom => styleOf(variant).room;
 
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** Another style, in its own room unless somebody changed that of the last. */
 export const withSpectrogramStyle = <T extends TThrown>(settings: T, variant: string): T => {
@@ -478,7 +477,7 @@ export const withSpectrogramStyle = <T extends TThrown>(settings: T, variant: st
 };
 
 /** What the sounds are dealt by. */
-type TDealtBy = Pick<TPatternOptions, "seed" | "variant" | "spectrogram">;
+type TDealtBy = Pick<TPattern, "seed" | "variant" | "spectrogram">;
 
 /** The sounds a seed puts in, each lane its own. */
 export const dealtVoices = ({ seed, variant, spectrogram }: TDealtBy): TSpectrogramVoice[] => {

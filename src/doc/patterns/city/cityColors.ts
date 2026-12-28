@@ -1,7 +1,7 @@
 import { colorOfLab, labOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, lerp } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import { type ICityLight, smoothly } from "./cityLight";
 
@@ -40,7 +40,7 @@ const BEACON = "#ff4436";
 export const CITY_SHADES = 12;
 
 export const cityColorsOf = (
-	{ colors, city }: Pick<TPatternOptions, "colors" | "city">,
+	{ colors, city }: Pick<TPattern, "colors" | "city">,
 	{ night, gold, blue, fromLeft, shadowShare }: ICityLight,
 ) => {
 	const mixed = new Map<string, string>();

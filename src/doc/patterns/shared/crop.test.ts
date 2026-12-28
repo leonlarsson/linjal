@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, withPatternAdded, withPatternRemade } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { withPatternAdded, withPatternRemade } from "#/doc/patterns/remake";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 
 import {

@@ -1,11 +1,9 @@
+import { PATTERN_KINDS, patternKindOf, variantOf } from "#/doc/patterns/kinds/kinds";
 import {
 	PATTERN_FAMILIES,
-	PATTERN_KINDS,
-	patternKindOf,
 	type TPatternFamily,
 	type TPatternKind,
-	variantOf,
-} from "#/doc/patterns";
+} from "#/doc/patterns/kinds/kindTypes";
 import { colorWordsOf, toneWordOf } from "#/lib/colorWords";
 import { matchesFilter } from "#/lib/matchesFilter";
 

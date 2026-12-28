@@ -3,6 +3,7 @@ import { type TDotShape } from "#/doc/schema/look";
 import { type TPoint, type TShape } from "#/doc/schema/shape";
 import { clamp, degToRad, lerp, seededRandom, TAU } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	atShareOf,
 	backdropOf,
@@ -12,7 +13,6 @@ import {
 	NO_STROKE,
 	noiseField,
 	numberedIds,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import { LARGE_MARKS, largeMarksIn } from "./ditherMarks";
@@ -49,7 +49,7 @@ export const bayerOf = (side: number): number[][] => {
 
 /** When a speck goes on as the tone at its place rises, from 0 to 1. */
 const thresholdOf = (
-	method: TPatternOptions["dither"]["method"],
+	method: TPattern["dither"]["method"],
 	seed: number,
 ): ((column: number, row: number) => number) => {
 	if (method === "bayer2" || method === "bayer4" || method === "bayer8") {
@@ -112,7 +112,7 @@ const thresholdOf = (
 };
 
 /** How a method passes a speck's error on: to which specks after it, and how much of it. */
-const SPREADS: Partial<Record<TPatternOptions["dither"]["method"], [number, number, number][]>> = {
+const SPREADS: Partial<Record<TPattern["dither"]["method"], [number, number, number][]>> = {
 	smooth: [
 		[1, 0, 7 / 16],
 		[-1, 1, 3 / 16],
@@ -134,7 +134,7 @@ const SPREADS: Partial<Record<TPatternOptions["dither"]["method"], [number, numb
  * How light the picture is at a place, from 0 to 1: `x` and `y` from its middle, in shares of
  * the shorter side, already turned by the angle.
  */
-const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number) => {
+const pictureOf = (options: TPattern): ((x: number, y: number) => number) => {
 	const { variant, seed, count, stray, flowShift, fieldShiftReach } = options;
 	const drift = options.fieldShift - Math.round(options.fieldShift);
 	const land = noiseField(seed + 47, 100, stray * 0.8, drift, fieldShiftReach);
@@ -260,7 +260,7 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 /** The dots specks can be drawn as. */
 const DOT_SHAPES: TDotShape[] = ["square", "circle", "diamond", "cross", "ring"];
 
-export const ditherIn = (options: TPatternOptions): IPatternMade => {
+export const ditherIn = (options: TPattern): IPatternMade => {
 	const { box, colors, dither, seed } = options;
 	const group = makeGroup("Dither");
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];

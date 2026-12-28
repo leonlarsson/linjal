@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { TURING_DRAWN, TURING_STYLES, TuringSchema } from "#/doc/patterns/turing/turingSchema";
+
+import type { TPattern } from "../patternSchema";
 
 import { depthIn, levelFor, turingField } from "./turingField";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
-const optionsOf = (turing: object = {}, more: Partial<TPatternOptions> = {}): TPatternOptions => ({
+const optionsOf = (turing: object = {}, more: Partial<TPattern> = {}): TPattern => ({
 	...DEFAULT_PATTERN,
 	kind: "turing",
 	variant: "maze",
@@ -19,7 +22,7 @@ const optionsOf = (turing: object = {}, more: Partial<TPatternOptions> = {}): TP
 });
 
 /** Everything drawn, without the ids that are new each time. */
-const looksOf = (options: TPatternOptions) =>
+const looksOf = (options: TPattern) =>
 	makePattern(options).shapes.map(({ name, fill, points }) => ({
 		name,
 		fill,

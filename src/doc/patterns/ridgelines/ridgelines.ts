@@ -9,6 +9,7 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, parseColor, toHex, withAlpha } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { patternStrokeOf } from "../shared/marks";
 import {
 	alikeness,
@@ -20,7 +21,6 @@ import {
 	NO_STROKE,
 	numberedIds,
 	rampOf,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import { isPlain, landformsOf, landViewOf, tallestOf, widthAtSpread } from "./landforms";
@@ -37,7 +37,7 @@ import { lineWavesOf } from "./ridgelineWaves";
  * lines as there are is once round, back where it started, with no seam to hide.
  */
 
-type TSettings = TPatternOptions["ridgelines"];
+type TSettings = TPattern["ridgelines"];
 type TOrb = TSettings["orbs"][number];
 
 /** How many lines are drawn at most. */
@@ -147,7 +147,7 @@ interface IPlaces {
 	finest: number;
 }
 
-export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
+export const ridgelinesIn = (options: TPattern): IPatternMade => {
 	const { box } = options;
 	const group = makeGroup("Ridgelines");
 	const inside = makeGroup("Land", { parentId: group.id, isClipped: true });
@@ -169,7 +169,7 @@ export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
 };
 
 /** The land's lines, from the farthest to the nearest, as `flowShift` has the view over it. */
-const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } => {
+const landOf = (options: TPattern): { lines: ILine[]; places: IPlaces } => {
 	const { box, ridgelines: land, flowShift } = options;
 	const view = landViewOf(options);
 	const { width, height, shorter, left, right, top, bottom, far } = view;
@@ -247,7 +247,7 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 };
 
 /** Where the land ends in the sky at a place across the page, both in px: the box's foot beside it. */
-export const skylineOf = (options: TPatternOptions) => {
+export const skylineOf = (options: TPattern) => {
 	const { lines, places } = landOf(options);
 	const tops = places.xs.map((_, i) =>
 		Math.min(
@@ -303,7 +303,7 @@ interface IGround {
 }
 
 /** Whether its lines stay where they are, each with waves running along it. */
-const isWaved = ({ variant }: Pick<TPatternOptions, "variant">) => variant === "waves";
+const isWaved = ({ variant }: Pick<TPattern, "variant">) => variant === "waves";
 
 /**
  * Each style's land: how high it is at a place, from 0 to about 1. Massif and Crater have none:
@@ -358,7 +358,7 @@ let stillKept: { key: string; lines: Map<number, Partial<IStillLine>> } | null =
  * land's settings but how far they've run, and its colors, are the same as last time. The lines of
  * any other land move on over it, so nothing of them is.
  */
-const stillLinesOf = (options: TPatternOptions) => {
+const stillLinesOf = (options: TPattern) => {
 	if (!isWaved(options)) {
 		return null;
 	}
@@ -384,7 +384,7 @@ const ROUGH_LAYERS = 6;
 const DRIFT_PACES = [1, -1, 2, -3, 2, -1];
 
 /** Gives the heights of a line's places, from 0 to about 1. */
-const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; moved: number }) => {
+const heightsOf = (options: TPattern, { many, moved }: { many: number; moved: number }) => {
 	const { box, seed, ridgelines: land, stray } = options;
 	const noise = spaceNoise(seed);
 	const random = seededRandom(seed * 7919 + 5);
@@ -564,7 +564,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 };
 
 /** Gives how a line trembles at each place, about -1 to 1: a line's own, wherever it is. */
-const tremblesOf = (options: TPatternOptions) => {
+const tremblesOf = (options: TPattern) => {
 	const { seed, box, size } = options;
 	const noise = spaceNoise(seed + 977);
 	const stillOf = stillLinesOf(options);
@@ -625,11 +625,11 @@ const runOf = (colors: string[]) => {
 };
 
 /** Whether the ground is lit towards the horizon: only one that runs from edge to edge has one. */
-const hasSkyLight = ({ ridgelines: land }: TPatternOptions) =>
+const hasSkyLight = ({ ridgelines: land }: TPattern) =>
 	land.skyLight > 0 && land.roomBeside < 0.005 && land.roomAbove > 0;
 
 /** The ground's color at the horizon. */
-const horizonOf = (options: TPatternOptions) => {
+const horizonOf = (options: TPattern) => {
 	const marks = markColorsOf(options.colors);
 
 	return hasSkyLight(options)
@@ -642,7 +642,7 @@ const horizonOf = (options: TPatternOptions) => {
 };
 
 /** The ground, lit up towards the horizon when asked. */
-const skyOf = (options: TPatternOptions, groupId: string): TShape => {
+const skyOf = (options: TPattern, groupId: string): TShape => {
 	const { colors, ridgelines: land } = options;
 	const backdrop = backdropOf(options, groupId);
 
@@ -692,7 +692,7 @@ interface IHole {
 }
 
 /** The orbs behind the land and the air round each, the farthest first. */
-const orbsOf = (options: TPatternOptions): TShape[] => {
+const orbsOf = (options: TPattern): TShape[] => {
 	const { box, colors, ridgelines: land } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const orbs = land.orbs.map(
@@ -719,7 +719,7 @@ const orbsOf = (options: TPatternOptions): TShape[] => {
  * first, each without the holes it shows less in. A fainter one goes on under the stronger, so
  * there's no seam between them, and where two holes meet it shows as in the one that hides more.
  */
-const layersOf = (options: TPatternOptions, orb: IOrb, holes: IHole[]): TShape[] => {
+const layersOf = (options: TPattern, orb: IOrb, holes: IHole[]): TShape[] => {
 	const partly = holes.map(({ shows }) => shows).filter((shows) => shows > 0 && shows < 1);
 	const strengths = [...new Set(partly)].sort((a, b) => a - b);
 
@@ -794,7 +794,7 @@ const UNDER_EDGE = { full: 0.4, fading: 1.2 };
  * What a nearer orb takes out of one behind it: all it covers, and round a ring or lines, whose
  * edge is none, a gap as well. What's filled hides what's filled behind it by itself.
  */
-const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb): IHole[] => {
+const holeOf = ({ box, lineWidth }: TPattern, behind: IOrb, nearer: IOrb): IHole[] => {
 	const { style, separation, fillOpacity } = nearer.orb;
 	const shows = style === "full" ? 0 : 1 - fillOpacity;
 	const isBehindLined = behind.orb.style === "ring" || behind.orb.style === "lines";
@@ -843,7 +843,7 @@ const haloOf = ({ orb, at, radius, color, place }: IOrb): TShape[] =>
 
 /** An orb in its style, without what nearer ones hide of it, as one of its layers. */
 const orbOf = (
-	{ lineWidth }: TPatternOptions,
+	{ lineWidth }: TPattern,
 	{ orb, at, radius, color, place }: IOrb,
 	holes: IHole[],
 	layer: { until: number; from: number },
@@ -1162,7 +1162,7 @@ interface ILooks {
 	isLandPlain: boolean;
 }
 
-const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILooks => {
+const looksOf = (options: TPattern, { xs, step, finest }: IPlaces): ILooks => {
 	const { box, colors, ridgelines: land, lineColor } = options;
 	const marks = markColorsOf(colors);
 	const ground = rgbOf(colors[0]);
@@ -1761,7 +1761,7 @@ const paintOf = (spots: { share: number; color: TRgb }[], way: "across" | "down"
 };
 
 /** The land as shapes, the farthest first. */
-const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): TShape[] => {
+const drawnLand = (options: TPattern, lines: ILine[], places: IPlaces): TShape[] => {
 	const { box, colors, ridgelines: land, lineWidth } = options;
 	const looks = looksOf(options, places);
 	const xAt = (at: number) => places.xs[at] ?? places.xs[0] + at * places.step;
@@ -2053,7 +2053,7 @@ const backOf = (lines: ILine[], places: IPlaces, skyline: Float64Array | null) =
 };
 
 /** The land's two sides, from each line's ends to the next one's, and to its corners. */
-const sidesOfLand = (options: TPatternOptions, lines: ILine[], { xs, step }: IPlaces) => {
+const sidesOfLand = (options: TPattern, lines: ILine[], { xs, step }: IPlaces) => {
 	const { corners } = slabOf(options, 0);
 
 	return lines.map((line, i): TPiece[] => {
@@ -2075,7 +2075,7 @@ const sidesOfLand = (options: TPatternOptions, lines: ILine[], { xs, step }: IPl
  * The slab the land lies on as if it were flat, so far out from it: its corners from the back
  * left round to the front left, and how far its back and front bow down there.
  */
-const slabOf = (options: TPatternOptions, out: number) => {
+const slabOf = (options: TPattern, out: number) => {
 	const { box, ridgelines: land } = options;
 	const { left, right, top, bottom, height } = landViewOf(options);
 	const [middle, half] = [(left + right) / 2, (right - left) / 2];
@@ -2094,7 +2094,7 @@ const slabOf = (options: TPatternOptions, out: number) => {
 const FRONT_LEAN = 0.78;
 
 /** How far in the front's foot is on either side, so far down: seen from above it's a little narrower. */
-const frontLeanOf = (options: TPatternOptions, down: number) => {
+const frontLeanOf = (options: TPattern, down: number) => {
 	const { corners, half } = slabOf(options, 0);
 	const [backLeft, , , frontLeft] = corners;
 	const slant =
@@ -2104,7 +2104,7 @@ const frontLeanOf = (options: TPatternOptions, down: number) => {
 };
 
 /** The front of the slab, for land that's filled: as deep as the deepest rim on its edge. */
-const frontOf = (options: TPatternOptions) => {
+const frontOf = (options: TPattern) => {
 	const { box, ridgelines: land } = options;
 	const drop = Math.max(0, ...land.rims.map((rim) => (rim.offset === 0 ? rim.drop : 0)));
 
@@ -2139,7 +2139,7 @@ interface IRimmed {
 
 /** A rim's points and edges, without what the land in front of it hides. */
 const rimOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	rim: TSettings["rims"][number],
 	{ xs, step }: IPlaces,
 	{ sides, back, skyline }: IRimmed,
@@ -2313,7 +2313,7 @@ const silhouetteOf = (
 	return shapeOf({ name: "Ground", points, edges, fill: { kind: "solid", color } });
 };
 
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** The looks a random land is thrown in: how it's seen and drawn, which only goes well together. */
 type TLook = "pen" | "night" | "mist" | "relief" | "planet" | "flight";

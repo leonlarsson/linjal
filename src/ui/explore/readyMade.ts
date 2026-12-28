@@ -1,4 +1,4 @@
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import type { IMoodStep } from "#/doc/patterns/variations";
 import {
 	type IExploreStep,

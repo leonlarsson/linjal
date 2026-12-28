@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { membersOf } from "#/doc/groups";
 import { newDoc, polylineShape, rectShape } from "#/doc/makers";
-import { DEFAULT_PATTERN, type TPatternOptions, withPatternAdded } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import type { TPattern } from "#/doc/patterns/patternSchema";
+import { withPatternAdded } from "#/doc/patterns/remake";
 
 import { patternCommandName, patternOfSelection, whyNoPatternInside } from "./patterns";
 
 /** A line, and a pattern over it. */
-const withPattern = (settings: Partial<TPatternOptions>) => {
+const withPattern = (settings: Partial<TPattern>) => {
 	const line = polylineShape(
 		[
 			[0, 0],

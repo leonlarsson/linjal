@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern, startingSettingsOf, type TPatternOptions } from "#/doc/patterns";
 import { GLASS_SHAPES } from "#/doc/patterns/glassLights/glassLightSchema";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { TAU } from "#/lib/math";
+
+import type { TPattern } from "../patternSchema";
 
 import { glassLightsIn } from "./glassLayout";
 import { glassShapeOf, outlineOf } from "./glassShapes";
@@ -14,10 +17,7 @@ import { glassShapeOf, outlineOf } from "./glassShapes";
 const BOX = { minX: 0, minY: 0, maxX: 600, maxY: 400 };
 const VARIANTS = ["loose", "horizon", "planet", "nested", "froth", "string"];
 
-const drawn = (
-	own: Partial<TPatternOptions["glassLights"]> = {},
-	rest: Partial<TPatternOptions> = {},
-) => {
+const drawn = (own: Partial<TPattern["glassLights"]> = {}, rest: Partial<TPattern> = {}) => {
 	const start = startingSettingsOf("glassLights");
 	const { shapes } = makePattern({
 		...start,

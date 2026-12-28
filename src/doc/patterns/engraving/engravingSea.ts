@@ -1,7 +1,8 @@
 import { keptByKey } from "#/lib/maps";
 import { clamp, degToRad, lerp, TAU } from "#/lib/math";
 
-import { type TPatternOptions, throwOfId } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { throwOfId } from "../shared/parts";
 
 import { type ILit, tonedBy, unitOf } from "./engravingLight";
 import {
@@ -43,7 +44,7 @@ export interface ISea {
 const seaCut = newCut();
 
 /** Where the sea begins, down the page. */
-export const horizonOf = ({ box, variant, engraving }: TPatternOptions) =>
+export const horizonOf = ({ box, variant, engraving }: TPattern) =>
 	variant === "sea" ? lerp(box.minY, box.maxY, engraving.horizon) : box.maxY;
 
 /** How long a swell is for its size, and how high for its length, by how high up it's seen from. */
@@ -66,7 +67,7 @@ const FINER = 4;
  * The water's own course, whatever time it is: how each of its swells strays and gathers, how its
  * ripples lie and where they catch the light, at each corner of the grid it's measured by.
  */
-const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPatternOptions) => {
+const freshWaterOf = ({ box, engraving, seed, size, ...rest }: TPattern) => {
 	const unit = unitOf(box);
 	const horizon = horizonOf({ box, engraving, seed, size, ...rest });
 	const tall = Math.max(box.maxY - horizon, 1);
@@ -229,7 +230,7 @@ interface IWave {
 /** What stands still of a sea is worked out once, for a few pictures at a time. */
 const keptWater = keptByKey<ReturnType<typeof freshWaterOf>>(3);
 
-export const seaOf = (options: TPatternOptions, lights: ILit[], isPale: boolean): ISea => {
+export const seaOf = (options: TPattern, lights: ILit[], isPale: boolean): ISea => {
 	const { box, engraving, seed, size, flowShift } = options;
 	const { bend } = engraving;
 	const unit = unitOf(box);

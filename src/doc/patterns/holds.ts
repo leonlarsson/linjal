@@ -1,14 +1,11 @@
 import { lightnessOf } from "#/lib/color";
 
 import { withExtraThrow } from "./extraThrows";
-import {
-	makePattern,
-	patternKindOf,
-	randomPattern,
-	type TPatternOptions,
-	thrownCountsOf,
-} from "./index";
+import { patternKindOf } from "./kinds/kinds";
+import { makePattern } from "./makePattern";
 import { withPlacesDealt } from "./opArt/opArtLook";
+import type { TPattern } from "./patternSchema";
+import { randomPattern, thrownCountsOf } from "./random";
 import { withLandformsStanding } from "./ridgelines/landforms";
 import { ownPatch, ownValueOf } from "./settings/ownSettings";
 import { whyNoRepeat } from "./shared/repeats";
@@ -20,7 +17,7 @@ import { withSkyKeptInSight } from "./sky";
  * rest: how large, how many, how even, its lines and its frame.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 interface IPictureSize {
 	width: number;

@@ -31,43 +31,6 @@ import {
 	withLamps,
 } from "#/doc/finishes/finishSettings";
 import { hasSplitMiddle } from "#/doc/finishes/finishSplit";
-import {
-	changedUnderAll,
-	colorSetPatch,
-	colorSetsFor,
-	colorsFor,
-	DEFAULT_PATTERN,
-	drawsOwnLines,
-	type IColorSet,
-	lineSwitchNameOf,
-	linesAreOn,
-	linesOf,
-	MARK_SHAPE_NAMES,
-	markShapeOf,
-	PATTERN_FAMILIES,
-	PATTERN_KINDS,
-	patternKindOf,
-	patternLineColor,
-	SIZE_LIMITS,
-	settingsUnderAll,
-	simpleSettingsOf,
-	sizeRangeIn,
-	startingSettingsOf,
-	type TPatternColoring,
-	type TPatternKind,
-	type TPatternLines,
-	type TPatternOptions,
-	type TPatternSetting,
-	variantOf,
-	whyLeftOut,
-	whyLinePositionIsOff,
-	whyLineStyleIsOff,
-	whyNoAngle,
-	whyNoLineWidth,
-	whySharesDontApply,
-	withKind,
-	withVariant,
-} from "#/doc/patterns";
 import { ASCII_SCENE_NAMES, asciiScenesIn, type TAsciiScene } from "#/doc/patterns/ascii/ascii";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
 import { speciesNamed, type TSpecies } from "#/doc/patterns/botanical/botanicalLooks";
@@ -95,8 +58,10 @@ import {
 	type TCityColorSet,
 	type TCityList,
 } from "#/doc/patterns/city/cityThings";
+import { colorSetPatch, colorSetsFor, colorsFor } from "#/doc/patterns/colors";
 import { CORAL_PIECE_NAMES } from "#/doc/patterns/coral/coral";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { formNameOf, type TEngravingForm } from "#/doc/patterns/engraving/engravingLook";
 import {
 	ENGRAVING_LIGHT_SETTINGS,
@@ -137,12 +102,36 @@ import {
 	type THotspot,
 } from "#/doc/patterns/heatMap/heatSettings";
 import { shuffled, thrownFrom } from "#/doc/patterns/holds";
+import { withKind, withVariant } from "#/doc/patterns/kinds/changeKind";
+import {
+	MARK_SHAPE_NAMES,
+	markShapeOf,
+	PATTERN_KINDS,
+	patternKindOf,
+	variantOf,
+	whyLeftOut,
+} from "#/doc/patterns/kinds/kinds";
+import {
+	type IColorSet,
+	PATTERN_FAMILIES,
+	type TPatternColoring,
+	type TPatternKind,
+	type TPatternSetting,
+} from "#/doc/patterns/kinds/kindTypes";
 import { LIGHT_ROW_SETTINGS, lightRowsAt } from "#/doc/patterns/lightBars/lightBarSettings";
 import {
 	LIGHT_LAYOUT_NAMES,
 	LIGHT_SHAPE_NAMES,
 	type TLightRow,
 } from "#/doc/patterns/lightBars/lightLook";
+import {
+	drawsOwnLines,
+	lineSwitchNameOf,
+	linesAreOn,
+	linesOf,
+	patternLineColor,
+	type TPatternLines,
+} from "#/doc/patterns/lines";
 import { MAP_PIECE_NAMES } from "#/doc/patterns/map/map";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
 import {
@@ -170,6 +159,7 @@ import {
 import type { TWarp } from "#/doc/patterns/opArt/opArt";
 import { warpNameOf, withPlacesDealt } from "#/doc/patterns/opArt/opArtLook";
 import { TUNNEL_SETTINGS, WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { thingsIn } from "#/doc/patterns/pixelLand/pixelDealt";
 import { ICON_HEIGHT, ICON_WIDTH, iconOfThing } from "#/doc/patterns/pixelLand/pixelIcons";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
@@ -233,10 +223,24 @@ import {
 	patchByHand,
 	withOwnScaled,
 } from "#/doc/patterns/settings/ownSettings";
+import {
+	changedUnderAll,
+	settingsUnderAll,
+	simpleSettingsOf,
+	startingSettingsOf,
+} from "#/doc/patterns/settings/simple";
+import {
+	whyLinePositionIsOff,
+	whyLineStyleIsOff,
+	whyNoAngle,
+	whyNoLineWidth,
+	whySharesDontApply,
+} from "#/doc/patterns/settings/whyGreyed";
 import { WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import { dealtAnew, hasOwnThings } from "#/doc/patterns/shared/dealt";
 import { markColorsOf, rampOf, sharesOf } from "#/doc/patterns/shared/parts";
 import { isRepeating, whyNoRoundGradient } from "#/doc/patterns/shared/repeats";
+import { SIZE_LIMITS, sizeRangeIn } from "#/doc/patterns/sizes";
 import { soundNameOf, voicesIn } from "#/doc/patterns/spectrogram/spectrogramLook";
 import { VOICE_SETTINGS } from "#/doc/patterns/spectrogram/spectrogramSettings";
 import type { TSpectrogramVoice } from "#/doc/patterns/spectrogram/spectrogramSound";
@@ -385,7 +389,7 @@ const OWN_IN_PICTURE = 0.35;
 const EmptyPicture = () => <span className={styles.picture} />;
 
 /** What a kind's picture is of: the kind as it first is, in the settings' colours. */
-const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPatternOptions => {
+const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPattern => {
 	const { hasLines } = settings;
 	const { picture, startsWith } = patternKindOf(kind);
 

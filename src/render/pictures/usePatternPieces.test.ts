@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { startingSettingsOf } from "#/doc/patterns";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 
 import { canStay, trackKeyOf, trackWorkOf } from "./usePatternPieces";
 

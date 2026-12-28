@@ -2,8 +2,9 @@ import { makeGroup } from "#/doc/makers";
 import { mixColors } from "#/lib/color";
 import { clamp, lerp, seededRandom } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { type IScreenPlace, screenPlaceOf, shapesOfPixels } from "../pixelLand/pixelScreen";
-import { backdropOf, type IPatternMade, type TPatternOptions, throwAt } from "../shared/parts";
+import { backdropOf, type IPatternMade, throwAt } from "../shared/parts";
 
 /**
  * Growth: a gradient that grew. Every cell takes its color from the one it grew out of, over it,
@@ -46,7 +47,7 @@ const GROUND_WAYS: Record<string, TGrowthWay> = {
 	misty: "soft",
 };
 
-const waysOf = ({ variant, growth }: TPatternOptions) => {
+const waysOf = ({ variant, growth }: TPattern) => {
 	const [on, aside, slanted, soft] = WAYS_OF[variant] ?? WAYS_OF.mixed;
 
 	return [on, aside * growth.asideShare * 2, slanted * growth.slantShare * 2, soft];
@@ -77,7 +78,7 @@ const wayFor = (shares: number[], pick: number, side: number): TGrowthWay => {
 const MOST_BEDS = 700;
 
 /** The beds of a picture, those later over the earlier: large ones first and fine ones between. */
-const bedsOf = (options: TPatternOptions, wide: number): IBed[] => {
+const bedsOf = (options: TPattern, wide: number): IBed[] => {
 	const { bedSize, fineBeds, calmShare } = options.growth;
 	const random = seededRandom(options.seed * 7919 + 17);
 	const shares = waysOf(options);
@@ -111,7 +112,7 @@ interface IGrown {
 }
 
 /** Grows a picture `across` cells wide and `along` deep, from its first row on. */
-const grow = (options: TPatternOptions, across: number, along: number): IGrown => {
+const grow = (options: TPattern, across: number, along: number): IGrown => {
 	const { growth, seed } = options;
 	const { rodAmount, rodWidth, colorStray, flatness, gradientHold, gradientTilt } = growth;
 	const cells = across * along;
@@ -221,7 +222,7 @@ export const shadesOf = (colors: string[], count: number): string[] =>
 	});
 
 /** The cells of a picture and what shade each has. */
-const paintGrowth = (options: TPatternOptions) => {
+const paintGrowth = (options: TPattern) => {
 	const { box, size, growth, flowShift } = options;
 	const place: IScreenPlace = screenPlaceOf(box, size);
 	const { columns, rows } = place;
@@ -269,7 +270,7 @@ const paintGrowth = (options: TPatternOptions) => {
 	return { pixels, place };
 };
 
-export const grownIn = (options: TPatternOptions): IPatternMade => {
+export const grownIn = (options: TPattern): IPatternMade => {
 	const group = makeGroup("Growth");
 	const { pixels, place } = paintGrowth(options);
 	const shades = shadesOf(options.colors, options.growth.shadeCount);

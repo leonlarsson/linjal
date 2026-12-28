@@ -4,7 +4,7 @@ import { clamp } from "#/lib/math";
 
 import { defOf, innerOf } from "../checking/schemaWalk";
 import { paintOfSurface } from "../geometry/topology";
-import { patternSettingName } from "../patterns";
+import { patternSettingName } from "../patterns/settings/settingNames";
 import { BackgroundSchema, DOCUMENT_ID, GroupSchema, type IDocOwner, type TGroup } from "../schema";
 import { type TKeyValue } from "../schema/animation";
 import { PaintSchema, StrokePaintSchema, type TPaint } from "../schema/paint";

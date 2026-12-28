@@ -1,7 +1,7 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { PATTERN_KINDS, variantOf } from "#/doc/patterns";
+import { PATTERN_KINDS, variantOf } from "#/doc/patterns/kinds/kinds";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { type TDoc } from "#/doc/schema";
 import { notify } from "#/editor/asking/toasts";

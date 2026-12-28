@@ -2,13 +2,6 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
-import {
-	DEFAULT_PATTERN,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternOptions,
-	withVariant,
-} from "#/doc/patterns";
 import { AsciiSchema } from "#/doc/patterns/ascii/asciiSchema";
 import { ASCII_SCENE_SETTINGS } from "#/doc/patterns/ascii/asciiSettings";
 import { BotanicalSchema } from "#/doc/patterns/botanical/botanicalSchema";
@@ -20,6 +13,7 @@ import { CitySchema } from "#/doc/patterns/city/citySchema";
 import { CITY_PLACE_SETTINGS, CITY_THING_SETTINGS } from "#/doc/patterns/city/citySettings";
 import { CoralSchema } from "#/doc/patterns/coral/coralSchema";
 import { CORAL_PIECE_SETTINGS } from "#/doc/patterns/coral/coralSettings";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { EngravingSchema } from "#/doc/patterns/engraving/engravingSchema";
 import {
 	ENGRAVING_LIGHT_SETTINGS,
@@ -39,6 +33,8 @@ import {
 	ROSETTE_SETTINGS,
 } from "#/doc/patterns/guilloche/guillocheSettings";
 import { HeatSchema } from "#/doc/patterns/heatMap/heatSchema";
+import { withVariant } from "#/doc/patterns/kinds/changeKind";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
 import { LIGHT_ROW_SETTINGS } from "#/doc/patterns/lightBars/lightBarSettings";
 import { MapSchema } from "#/doc/patterns/map/mapSchema";
@@ -49,8 +45,10 @@ import { OneLineSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { COMPANION_SETTINGS, lineShapeSettingsOf } from "#/doc/patterns/oneLine/oneLineSettings";
 import { OpArtSchema } from "#/doc/patterns/opArt/opArtSchema";
 import { WARP_SETTINGS } from "#/doc/patterns/opArt/opArtSettings";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PixelLandSchema } from "#/doc/patterns/pixelLand/pixelLandSchema";
 import { PIXEL_THING_SETTINGS } from "#/doc/patterns/pixelLand/pixelLandSettings";
+import { randomPattern } from "#/doc/patterns/random";
 import { ReadoutsSchema } from "#/doc/patterns/readouts/readoutSchema";
 import { READOUT_CARD_SETTINGS } from "#/doc/patterns/readouts/readoutSettings";
 import { RidgelinesSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
@@ -4198,7 +4196,7 @@ const CONNECTIONS = [
 	["curved", { bend: -0.6, fan: 0.6, isInStep: true, pulseCount: 4 }],
 	["wavy", { waveCount: 4.5, pulseSpeed: -2, sway: 0.5 }],
 	["wandering", { bend: 0.9, pathCount: 40, pulseStrength: 0.2 }],
-].map(([route, more]): [string, TPatternOptions["heat"]] => [
+].map(([route, more]): [string, TPattern["heat"]] => [
 	route as string,
 	HeatSchema.parse({
 		pathCount: 6,

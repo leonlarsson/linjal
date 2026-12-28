@@ -326,7 +326,7 @@ try {
 	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
 		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patterns/pages.ts");
-		const { patternKindOf } = await import("/src/doc/patterns/index.ts");
+		const { patternKindOf } = await import("/src/doc/patterns/kinds/kinds.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import(
 			"/src/editor/patterns/kindShowcase.ts"
 		);

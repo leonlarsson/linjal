@@ -4,11 +4,14 @@ import { checkDoc } from "#/doc/checking/check";
 import { buildDisplayList } from "#/doc/displayList";
 import { FinishesSchema, FinishSchema } from "#/doc/finishes/finishSchema";
 import { finishSettingsOf, newFinish } from "#/doc/finishes/finishSettings";
-import { DEFAULT_PATTERN, PATTERN_KINDS, randomPattern, startingSettingsOf } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { partsOfStyle } from "#/doc/patterns/guilloche/guillocheLook";
 import { randomPatternFor } from "#/doc/patterns/holds";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { PATTERN_MOTIONS, startingTune } from "#/doc/patterns/motion";
+import { randomPattern } from "#/doc/patterns/random";
 import { ownPatch, ownSettingsOf } from "#/doc/patterns/settings/ownSettings";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { whyNoRepeat } from "#/doc/patterns/shared/repeats";
 import { agentIndex, EXAMPLE_PATTERN } from "#/lib/agentGuide";
 

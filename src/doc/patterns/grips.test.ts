@@ -12,17 +12,12 @@ import {
 	turnedTo,
 	withPlaceCopied,
 } from "./grips";
-import {
-	finestSizeIn,
-	makePattern,
-	PATTERN_KINDS,
-	patternKindOf,
-	SIZE_LIMITS,
-	sizeRangeIn,
-	startingSettingsOf,
-	whyNoAngle,
-} from "./index";
+import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
+import { makePattern } from "./makePattern";
+import { startingSettingsOf } from "./settings/simple";
+import { whyNoAngle } from "./settings/whyGreyed";
 import { MOST_CROP_ZOOM } from "./shared/crop";
+import { finestSizeIn, SIZE_LIMITS, sizeRangeIn } from "./sizes";
 
 const PICTURE = { width: 1920, height: 1080 };
 

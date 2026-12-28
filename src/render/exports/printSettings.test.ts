@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PrintSettingsSchema } from "#/doc/print/paper";
 import { DEFAULT_GRID, docOfPicture } from "#/editor/patterns/patternLink";
 

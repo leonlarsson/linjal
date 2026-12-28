@@ -1,7 +1,7 @@
 import { OneLineCompanionSchema, OneLineFocusSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { lightnessOf } from "#/lib/color";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 /**
  * What a random One line looks like. Its settings thrown each by itself would fight one another
@@ -9,7 +9,7 @@ import type { TPatternOptions } from "../shared/parts";
  * hold together, and moves about within it.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 type TOneLine = TSettings["oneLine"];
 
 /** The colors made for it, the ground first. */

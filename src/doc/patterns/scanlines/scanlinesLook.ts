@@ -1,4 +1,3 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	MOST_SCANLINES_PICTURES,
 	MOST_SCANLINES_STROKES,
@@ -9,7 +8,7 @@ import {
 import { parseColor, toHex } from "#/lib/color";
 import { clamp, seededRandom } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { TScanlinesPicture } from "./scanlinePictures";
 
@@ -85,7 +84,7 @@ export const lightsFrom = ([ground, ...rest]: string[]): string[] => {
 /** What a picture's light looks like, for the panel to show. */
 export const lightColorOf = (
 	{ color, inks }: Pick<TScanlinesPicture, "color" | "inks">,
-	{ colors, scanlines }: Pick<TPatternOptions, "colors" | "scanlines">,
+	{ colors, scanlines }: Pick<TPattern, "colors" | "scanlines">,
 ) => {
 	const own = colors.slice(1);
 	const isOver = scanlines.strokeLayout === "over";
@@ -642,7 +641,7 @@ export const roomOfScanlines = (variant: string): Partial<TScanlines> => styleOf
 
 const isAlike = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other);
 
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** Another style, with whatever it brings along where nobody changed what the last one brought. */
 export const withScanlinesStyle = <T extends TThrown>(settings: T, variant: string): T => {
@@ -667,7 +666,7 @@ export const withScanlinesStyle = <T extends TThrown>(settings: T, variant: stri
 };
 
 /** What the pictures are dealt by. */
-type TDealtBy = Pick<TPatternOptions, "seed" | "variant" | "scanlines">;
+type TDealtBy = Pick<TPattern, "seed" | "variant" | "scanlines">;
 
 /** The pictures a seed puts on. */
 export const dealtPictures = (settings: TDealtBy): TScanlinesPicture[] =>
@@ -693,7 +692,7 @@ export type TScanlinesStroke = TScanlines["strokes"][number];
 export const strokesIn = ({
 	colors,
 	scanlines: { strokes, strokeLayout, fringeDrop },
-}: Pick<TPatternOptions, "colors" | "scanlines">): TScanlinesStroke[] => {
+}: Pick<TPattern, "colors" | "scanlines">): TScanlinesStroke[] => {
 	if (strokes.length > 0) {
 		return strokes;
 	}

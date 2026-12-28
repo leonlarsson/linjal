@@ -1,6 +1,7 @@
 import { buildDisplayList } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
-import { makePattern, type TPatternOptions } from "#/doc/patterns";
+import { makePattern } from "#/doc/patterns/makePattern";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import type { TOverprint, TPlate } from "#/doc/print/overprint";
 import type { TSlice } from "#/doc/slice/slice";
 import { docOfPicture, type IPatternPicture } from "#/editor/patterns/patternLink";
@@ -60,7 +61,7 @@ export interface IWidthsWork extends Omit<IWholeWork, "kind" | "width"> {
 /** A pattern by itself, as large as its box, which is at 0, 0 (a kind's picture). */
 export interface ISwatchWork {
 	kind: "swatch";
-	options: TPatternOptions;
+	options: TPattern;
 	/** How many times finer than its box it's drawn. */
 	scale: number;
 }

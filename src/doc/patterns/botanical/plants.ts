@@ -1,5 +1,6 @@
 import { clamp, degToRad, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	archedTo,
 	type IRoom,
@@ -9,7 +10,7 @@ import {
 	voluteFrom,
 	wayAlong,
 } from "../shared/growth";
-import { atShareOf, middleOf, type TPatternOptions, throwOfId } from "../shared/parts";
+import { atShareOf, middleOf, throwOfId } from "../shared/parts";
 import { distanceAcross, heightOf, type IWrap, stepped, widthOf, wrapOf } from "../shared/wrap";
 
 import { flowerLookOf, type IFlowerLook, roomOfLook } from "./flowers";
@@ -22,7 +23,7 @@ import { type IRib, ribAt, tendrilSpots, widthsOf } from "./leaves";
  * one with more grown into it.
  */
 
-export type TBotanical = TPatternOptions["botanical"];
+export type TBotanical = TPattern["botanical"];
 export type TSpecies = TBotanical["species"][number];
 export type TLeaf = TSpecies["leaves"][number];
 export type TFlower = TSpecies["flowers"][number];
@@ -217,7 +218,7 @@ const roundsOfLeaf = (rib: IRib, leaf: TLeaf): IRound[] => {
 };
 
 interface IGrowing {
-	options: TPatternOptions;
+	options: TPattern;
 	own: TBotanical;
 	room: IRoom;
 	/** The longest leaf, in px. */
@@ -1265,7 +1266,7 @@ const dressed = (
 };
 
 /** A wreath's middle line: round, and drawn out where the picture is wide or tall. */
-const wreathOf = ({ box }: TPatternOptions, unit: number) => {
+const wreathOf = ({ box }: TPattern, unit: number) => {
 	const [wide, high] = [widthOf(box), heightOf(box)];
 	const shorter = Math.min(wide, high);
 	const radius = Math.max(shorter * 0.5 - Math.max(unit * 0.92, shorter * 0.12), shorter * 0.2);
@@ -1301,7 +1302,7 @@ const wreath: TLay = (growing) => {
 };
 
 /** A frame's middle line: how far in it runs, and how round its corners are. */
-const frameOf = ({ box, size }: TPatternOptions) => {
+const frameOf = ({ box, size }: TPattern) => {
 	const shorter = Math.min(widthOf(box), heightOf(box));
 	const inset = Math.min(size * 0.85, shorter * 0.2);
 	const [halfWide, halfHigh] = [widthOf(box) / 2 - inset, heightOf(box) / 2 - inset];
@@ -1550,7 +1551,7 @@ interface IStyle {
 	/** How much more than elsewhere its leaves may lie over each other, and how much closer they sit. */
 	lushness?: number;
 	/** How far a place is inside where its plants may grow, for one that leaves some of the picture free. */
-	allowed?: (options: TPatternOptions, unit: number) => (at: TVec) => number;
+	allowed?: (options: TPattern, unit: number) => (at: TVec) => number;
 }
 
 const STYLES: Record<string, IStyle> = {
@@ -1662,7 +1663,7 @@ const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
 };
 
 /** Grows them. */
-const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden => {
+const gardenGrown = (options: TPattern, wrap: IWrap | undefined): IGarden => {
 	const { box, botanical: own, size, seed } = options;
 	const style = STYLES[options.variant] ?? STYLES.trailing;
 	// Grown as if it repeated even where it doesn't: nothing then stops short at an edge.
@@ -1717,7 +1718,7 @@ const lately = new Map<string, IGarden>();
 const MOST_KEPT = 6;
 
 /** Everything a Botanical pattern grows, as it stands with no breeze. */
-export const gardenOf = (options: TPatternOptions, wrap: IWrap | undefined): IGarden => {
+export const gardenOf = (options: TPattern, wrap: IWrap | undefined): IGarden => {
 	const { box, size, stray, seed, angle, variant, botanical } = options;
 	const { species, plants, fullness, overlap } = botanical;
 	const own = { species, plants, fullness, overlap };
@@ -1735,7 +1736,7 @@ export const gardenOf = (options: TPatternOptions, wrap: IWrap | undefined): IGa
 
 /** What grows behind the rest: leaves alone, of the same plants, larger or smaller, by a throw of their own. */
 export const shadowOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	shadow: TBotanical["shadows"][number],
 	wrap: IWrap | undefined,
 ) => {

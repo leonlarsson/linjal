@@ -1,14 +1,10 @@
-import {
-	apartFromColors,
-	colorSetPatch,
-	colorSetsFor,
-	type IColorSet,
-	patternKindOf,
-	randomPattern,
-	type TPatternKind,
-} from "#/doc/patterns";
+import { colorSetPatch, colorSetsFor } from "#/doc/patterns/colors";
+import { apartFromColors } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { type IColorSet, type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { motionAfterThrow, STILL, settingsAt, withSettingsEdit } from "#/doc/patterns/motion";
 import { type IPageThrow, PATTERN_KIND_PAGES } from "#/doc/patterns/pages";
+import { randomPattern } from "#/doc/patterns/random";
 
 import type { TPatternSettings } from "../commands/patterns";
 

@@ -4,13 +4,13 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	type IPatternMade,
 	markColorsOf,
 	NO_STROKE,
 	QUARTER,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -58,12 +58,12 @@ const bump = (x: number, width: number) => Math.exp(-((x / width) ** 2));
 export const glassAddsLight = ({
 	colors,
 	glassLights,
-}: Pick<TPatternOptions, "colors" | "glassLights">) =>
+}: Pick<TPattern, "colors" | "glassLights">) =>
 	glassLights.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : glassLights.mixing === "light";
 
 const fixed = (n: number) => Math.round(n * 1000) / 1000 + 0;
 
-type TOwn = TPatternOptions["glassLights"];
+type TOwn = TPattern["glassLights"];
 
 /** How far out the rim is that way round, as the pattern's warps bend its outline, round being 1. */
 const reachOf = (own: TOwn, outAt: (way: number) => number, way: number) => {
@@ -264,7 +264,7 @@ const ROUND = 72;
 
 const STOPS = 12;
 
-export const glassLights = (options: TPatternOptions): IPatternMade => {
+export const glassLights = (options: TPattern): IPatternMade => {
 	const { box, colors, glassLights: own, flowShift, angle, seed } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const shorter = Math.min(width, height);

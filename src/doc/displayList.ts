@@ -88,7 +88,7 @@ import {
 	tint,
 } from "./look/paint";
 import { newDocOf } from "./makers";
-import { makePattern } from "./patterns";
+import { makePattern } from "./patterns/makePattern";
 import { withPatternsAt } from "./patterns/motion";
 import { pictureOf, recoloredPicture } from "./pixels/draw";
 import { frameAt } from "./pixels/frames";

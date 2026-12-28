@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "#/doc/displayList";
 import { indexShape, polygonsOfSurface, topologyOf } from "#/doc/geometry/topology";
 import { newDoc } from "#/doc/makers";
-import { DEFAULT_PATTERN, makePattern, PATTERN_KINDS, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { randomPattern } from "#/doc/patterns/random";
 import { cross, type TVec } from "#/lib/math";
 
 import { PATTERN_MOTIONS } from "../motion";
+import type { TPattern } from "../patternSchema";
 
-import type { TPatternOptions } from "./parts";
 import { isRepeating, repeatFitOf, whyNoRepeat } from "./repeats";
 import { colorsAcross, gapFault, seamFault, sheetFault } from "./seamTesting";
 import { stepped, type TRepeatLayout, wayIntoTile, wrapOf } from "./wrap";
@@ -19,7 +22,7 @@ const COLORINGS = ["gradient", "tiled", "palette", "facets"] as const;
 const LINE_STYLES = ["solid", "dashed", "dotted"] as const;
 
 /** What lies on nothing of its own, so what it's laid over shows between its marks. */
-const SEE_THROUGH: TPatternOptions["kind"][] = ["bubbles", "dots"];
+const SEE_THROUGH: TPattern["kind"][] = ["bubbles", "dots"];
 
 /** All of it takes minutes: `EVERY_SEAM=1 pnpm vitest run src/doc/patterns/shared/repeats.test.ts`. */
 const isThorough = !!process.env.EVERY_SEAM;
@@ -35,7 +38,7 @@ const boxOf = (x: number, y: number, width: number, height: number) => ({
 });
 
 /** Settings that differ in all that matters to a seam: sizes, angles, colorings, lines, motion. */
-const variedSettings = (kind: TPatternOptions["kind"], variant: string): TPatternOptions[] =>
+const variedSettings = (kind: TPattern["kind"], variant: string): TPattern[] =>
 	(
 		[
 			// seed, size, stray, count, angle, colors, the tile
@@ -65,13 +68,13 @@ const variedSettings = (kind: TPatternOptions["kind"], variant: string): TPatter
 		...(i % 2 === 1 && MOVED),
 	}));
 
-const drawn = (options: TPatternOptions, shown?: TPatternOptions["box"]) =>
+const drawn = (options: TPattern, shown?: TPattern["box"]) =>
 	colorsAcross(
 		buildDisplayList(newDoc({ width: 256, height: 256, ...makePattern(options, shown) }), 0),
 	);
 
 /** Where a pattern's tile doesn't join, doesn't match the sheet it's part of, or has a gap. */
-const faultOf = (options: TPatternOptions) => {
+const faultOf = (options: TPattern) => {
 	const { box } = options;
 	const wrap = wrapOf(box, options.repeatLayout);
 	const tile = drawn(options);
@@ -91,7 +94,7 @@ const stylesOf = ({ id, variants }: (typeof PATTERN_KINDS)[number]) =>
 	);
 
 /** What Randomize throws for a kind, on a tile of some size or other and at some moment of its motion. */
-const thrownOn = (seed: number, kind: TPatternOptions["kind"]): TPatternOptions => {
+const thrownOn = (seed: number, kind: TPattern["kind"]): TPattern => {
 	const thrown = { ...DEFAULT_PATTERN, ...randomPattern(seed, kind) };
 
 	return {
@@ -110,7 +113,7 @@ const thrownOn = (seed: number, kind: TPatternOptions["kind"]): TPatternOptions 
 };
 
 /** Throws whose tiles didn't join once: a side right on the edge of where it was looked for, and such. */
-const ONCE_AT_FAULT: [TPatternOptions["kind"], number][] = [
+const ONCE_AT_FAULT: [TPattern["kind"], number][] = [
 	["bricks", 6],
 	["herringbone", 37],
 	["contours", 5],
@@ -241,7 +244,7 @@ describe("Repeats", () => {
 
 	it("changes nothing while it's off, or on a kind that can't", () => {
 		const settings = { ...DEFAULT_PATTERN, box: boxOf(0, 0, 200, 150), seed: 3 };
-		const shapesOf = (patch: Partial<TPatternOptions>) =>
+		const shapesOf = (patch: Partial<TPattern>) =>
 			makePattern({ ...settings, ...patch }).shapes.map(({ points, fill, stroke }) => [
 				points.map(({ x, y }) => [x, y]),
 				fill,

@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	randomPattern,
-	startingSettingsOf,
-	withKind,
-} from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { randomPattern } from "#/doc/patterns/random";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf } from "../settings/ownSettings";
-import type { TPatternOptions } from "../shared/parts";
 
 import { thingsIn } from "./pixelDealt";
 import { paintPixelLand, standsOf } from "./pixelLand";
@@ -21,18 +19,18 @@ import { screenPlaceOf } from "./pixelScreen";
 import type { TPixelThing } from "./pixelThings";
 
 const boxOf = (width: number, height: number) => ({ minX: 0, minY: 0, maxX: width, maxY: height });
-const land: TPatternOptions = {
+const land: TPattern = {
 	...DEFAULT_PATTERN,
 	...startingSettingsOf("pixelLand"),
 	size: 6,
 	box: boxOf(960, 540),
 };
-const picture = (options: TPatternOptions) => {
+const picture = (options: TPattern) => {
 	const { pixels, palette } = paintPixelLand(options);
 
 	return Array.from(pixels, (color) => palette.colors[color]).join("");
 };
-const placed = (options: TPatternOptions) => {
+const placed = (options: TPattern) => {
 	const [list] = placedListsOf(options);
 
 	return list;
@@ -43,7 +41,7 @@ const placed = (options: TPatternOptions) => {
  * and by night, under no cloud, some and nothing but, with colors of its own and without, bare and
  * grown over, and with something falling.
  */
-const LOOKS: [string, Partial<TPatternOptions["pixelLand"]>][] = [
+const LOOKS: [string, Partial<TPattern["pixelLand"]>][] = [
 	["lake", {}],
 	["islands", { hour: 12, falls: [{ id: "f1", sort: "rain", amount: 0.4 }] }],
 	["desert", { hour: 23, rockColor: "#8a5a44" }],

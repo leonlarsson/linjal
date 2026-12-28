@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 
 import { listExamples } from "../../../scripts/listExamples";
 

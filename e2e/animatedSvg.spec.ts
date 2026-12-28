@@ -28,7 +28,7 @@ const showAnimatedSvg = (page: Page, source: ISource) =>
 				"/src/editor/patterns/patternLink.ts" as string
 			);
 			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
-			const { DocSchema } = await import("/src/doc/schema.ts" as string);
+			const { DocSchema } = await import("/src/doc/schema/index.ts" as string);
 			const isIt = (one: { id: string }) => one.id === (starter ?? example);
 			const { settings, motion } = PATTERN_EXAMPLES.find(isIt) ?? {};
 			const { finishes } =

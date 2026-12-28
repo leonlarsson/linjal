@@ -11,8 +11,10 @@ import { docMoves } from "./animation/pose";
 import { buildDisplayList } from "./displayList";
 import { drawnBoxOf } from "./geometry/drawnBox";
 import { membersOf, pathOfGroup } from "./groups";
-import { makePattern, type TPatternOptions, withPatternRemade } from "./patterns";
+import { makePattern } from "./patterns/makePattern";
 import { isPatternTrack } from "./patterns/motion";
+import type { TPattern } from "./patterns/patternSchema";
+import { withPatternRemade } from "./patterns/remake";
 import { withMotionsScaled } from "./readyMotions";
 import { scaleDoc } from "./scaleDoc";
 import { type TDoc, type TGroup } from "./schema";
@@ -220,7 +222,7 @@ const groupsWithin = (doc: TDoc, groupId: string) =>
  * Whether a pattern's shapes are still as its settings make them, so making it again loses
  * nothing anyone did to them by hand. (Names, locks and hiding are kept, so they don't count.)
  */
-const isAsMade = (doc: TDoc, group: TGroup, pattern: TPatternOptions) => {
+const isAsMade = (doc: TDoc, group: TGroup, pattern: TPattern) => {
 	const members = membersOf(doc, group.id);
 	const inner = groupsWithin(doc, group.id);
 	const ids = new Set([...members, ...inner].map((one) => one.id));

@@ -1,5 +1,6 @@
 import { newId } from "#/doc/ids";
-import { DEFAULT_PATTERN, patternKindOf } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { withOwnScaled } from "#/doc/patterns/settings/ownSettings";
 import { cropOf, WHOLE_PATTERN } from "#/doc/patterns/shared/crop";
 import {

@@ -10,7 +10,6 @@ import {
 
 import { allPlacedOf } from "#/doc/finishes/finishSettings";
 import { unfinishedMarginOf } from "#/doc/finishes/finishSheet";
-import { boxInsideMargin } from "#/doc/patterns";
 import {
 	centerAt,
 	type IPlaced,
@@ -23,6 +22,7 @@ import {
 import { type IPlacedItem, type IPlacedList } from "#/doc/patterns/settings/items";
 import { cropOf, placeSeenAt, seenAt } from "#/doc/patterns/shared/crop";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
+import { boxInsideMargin } from "#/doc/patterns/sizes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { add, angleOf, clamp, degToRad, radToDeg, rotate, scale, type TVec } from "#/lib/math";
 import { Icon, useArrows, useKeepsFocus } from "#/ui/kit";

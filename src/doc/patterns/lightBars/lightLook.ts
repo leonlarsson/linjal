@@ -7,7 +7,7 @@ import {
 } from "#/doc/patterns/lightBars/lightBarSchema";
 import { clamp, seededRandom, type TVec } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { TLightShape } from "./lightShapes";
 
@@ -81,7 +81,7 @@ export const lightRowsIn = ({
 	variant,
 	seed,
 	box,
-}: Omit<TPatternOptions, "box"> & Partial<Pick<TPatternOptions, "box">>): TLightRow[] => {
+}: Omit<TPattern, "box"> & Partial<Pick<TPattern, "box">>): TLightRow[] => {
 	if (!lightBars.dealsRows) {
 		return lightBars.rows;
 	}
@@ -148,7 +148,7 @@ export const lightRowsIn = ({
 };
 
 /** A random look: seldom more than two rows, and one warp at most, so it stays calm. */
-export const lightBarsLook = <T extends Omit<TPatternOptions, "box">>(
+export const lightBarsLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,
@@ -168,7 +168,7 @@ export const lightBarsLook = <T extends Omit<TPatternOptions, "box">>(
 		"wave",
 		"spiral",
 	];
-	const warps: Partial<TPatternOptions["lightBars"]>[] = [
+	const warps: Partial<TPattern["lightBars"]>[] = [
 		{ twist: (much - 0.5) * 260 },
 		{ waveDepth: 0.25 + much * 0.5, waveCount: 1 + Math.round(much * 3) },
 		{ climb: (much - 0.5) * 0.9 },

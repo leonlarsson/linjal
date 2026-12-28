@@ -3,13 +3,8 @@ import { describe, expect, it } from "vitest";
 import { buildDisplayList } from "#/doc/displayList";
 import { curveOfEdge, pointOnCurve } from "#/doc/geometry/bezier";
 import { newDoc } from "#/doc/makers";
-import {
-	makePattern,
-	patternKindOf,
-	randomPattern,
-	startingSettingsOf,
-	type TPatternOptions,
-} from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
 import {
 	MOST_SHAPES,
 	OneLineCompanionSchema,
@@ -17,11 +12,14 @@ import {
 	OneLineSchema,
 } from "#/doc/patterns/oneLine/oneLineSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { randomPattern } from "#/doc/patterns/random";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";
 import { ownPatch, ownSettingsOf, ownValueOf } from "../settings/ownSettings";
@@ -36,7 +34,7 @@ const FOCUS = OneLineFocusSchema.parse({ id: "f1" });
 const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
 const [PULSE] = START.oneLine.pulses;
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 type TOneLine = TSettings["oneLine"];
 
 const boxOf = (width: number, height: number) => ({ minX: 0, minY: 0, maxX: width, maxY: height });

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns";
+import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import { APP_NAME } from "#/lib/app";
 

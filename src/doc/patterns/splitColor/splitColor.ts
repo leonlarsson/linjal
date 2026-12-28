@@ -3,15 +3,9 @@ import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
-import {
-	backdropOf,
-	type IPatternMade,
-	markColorsOf,
-	type TPatternOptions,
-	throwAt,
-	throwOfId,
-} from "../shared/parts";
+import { backdropOf, type IPatternMade, markColorsOf, throwAt, throwOfId } from "../shared/parts";
 
 import {
 	type ISide,
@@ -63,7 +57,7 @@ interface IStrip {
 }
 
 /** The way lines run laid level, and bent straight, so that any side can be gone through row by row. */
-const layingOf = (options: TPatternOptions) => {
+const layingOf = (options: TPattern) => {
 	const { lineAngle, lineBend } = options.split;
 	const [c, s] = [Math.cos((lineAngle / 360) * TAU), Math.sin((lineAngle / 360) * TAU)];
 	const bend = lineBend * 1.6;
@@ -169,12 +163,7 @@ const PIECE = 0.05;
 /** The places a line that turns softly has between one end of its way and the other. */
 const TO_A_TURN = 14;
 
-const linesAcross = (
-	side: ISide,
-	options: TPatternOptions,
-	spacing: number,
-	seed: number,
-): ILine[] => {
+const linesAcross = (side: ISide, options: TPattern, spacing: number, seed: number): ILine[] => {
 	const { split, variant } = options;
 	const { laid, back } = layingOf(options);
 	const loops = side.loops.map((loop) =>
@@ -246,7 +235,7 @@ const linesAcross = (
 };
 
 /** Lines whose turns go over to so many straight pieces, by as much as they're to be angular. */
-const angular = (lines: ILine[], { angularity, cornerCount }: TPatternOptions["split"]): ILine[] =>
+const angular = (lines: ILine[], { angularity, cornerCount }: TPattern["split"]): ILine[] =>
 	angularity === 0
 		? lines
 		: lines.map((line) => {
@@ -278,7 +267,7 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPatternOptions["s
 			});
 
 /** A side in cells, those whose middles are on it. */
-const meshOf = ({ loops, placeOf }: ISide, options: TPatternOptions, spacing: number): ILine[] => {
+const meshOf = ({ loops, placeOf }: ISide, options: TPattern, spacing: number): ILine[] => {
 	const { laid, back } = layingOf(options);
 	const lying = loops.map((loop) => loop.map(laid));
 	const [xs, ys] = [0, 1].map((k) => lying.flatMap((loop) => loop.map((at) => at[k])));
@@ -324,7 +313,7 @@ const TO_A_ROUND = 60;
 
 const linesRound = (
 	wound: IWound,
-	{ variant, split }: TPatternOptions,
+	{ variant, split }: TPattern,
 	spacing: number,
 	seed: number,
 ): ILine[] => {
@@ -407,11 +396,7 @@ const NODDING: TSplitKind[] = ["ball", "vase", "goblet", "pawn"];
 const NOD = 24;
 
 /** From a figure's own room to the page, and whether a side is seen from here. */
-const viewOf = (
-	figure: TSplitFigure,
-	{ box, flowShift: flow, split }: TPatternOptions,
-	lag: number,
-) => {
+const viewOf = (figure: TSplitFigure, { box, flowShift: flow, split }: TPattern, lag: number) => {
 	const [wide, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const size = figure.size * Math.min(wide, tall);
 	const gone = isFlatFigure(figure.figure)
@@ -634,7 +619,7 @@ const seenOf = (lines: IDrawn[]): IDrawn[] =>
 const loosened = (
 	lines: ILine[],
 	view: TView,
-	options: TPatternOptions,
+	options: TPattern,
 	spacing: number,
 	seed: number,
 ): IDrawn[] => {
@@ -785,7 +770,7 @@ const loosened = (
 const slid = (
 	lines: IDrawn[],
 	{ middle, size }: TView,
-	{ split: { slipDistance, slipCount } }: TPatternOptions,
+	{ split: { slipDistance, slipCount } }: TPattern,
 	seed: number,
 ): IDrawn[] => {
 	if (slipDistance === 0) {
@@ -838,7 +823,7 @@ const closestOf = (figure: TSplitFigure) =>
 	Math.max(1, (woundOf(figure)?.length ?? 0) / 1.4) / MOST_ROWS;
 
 /** The line spacing under which no figure gets any finer. */
-export const finestSplitSize = (options: TPatternOptions) =>
+export const finestSplitSize = (options: TPattern) =>
 	Math.min(
 		...figuresIn(options).map(
 			(figure) =>
@@ -848,7 +833,7 @@ export const finestSplitSize = (options: TPatternOptions) =>
 	);
 
 /** Every figure's lines, with where its middle is and how large it is. */
-const drawnFigures = (options: TPatternOptions, lag = 0) => {
+const drawnFigures = (options: TPattern, lag = 0) => {
 	const { seed, size, split, variant } = options;
 
 	return figuresIn(options).map((figure) => {
@@ -880,7 +865,7 @@ const drawnFigures = (options: TPatternOptions, lag = 0) => {
 };
 
 /** Whether colors mix as light here: on a dark ground, unless somebody has said. */
-export const mixesAsLight = ({ split, colors }: Pick<TPatternOptions, "split" | "colors">) =>
+export const mixesAsLight = ({ split, colors }: Pick<TPattern, "split" | "colors">) =>
 	split.mixing === "auto" ? lightnessOf(colors[0]) < 0.55 : split.mixing === "light";
 
 const NO_HANDLES = {
@@ -891,7 +876,7 @@ const NO_HANDLES = {
 	isHidden: false,
 } as const;
 
-export const splitColor = (options: TPatternOptions): IPatternMade => {
+export const splitColor = (options: TPattern): IPatternMade => {
 	const { box, colors, split } = options;
 	const group = makeGroup("Split color");
 	// A cloth and what has come loose run on past the picture.
@@ -969,7 +954,7 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 };
 
 /** A figure as it stands, small and in few lines, for a row of the panel: a path about 1 tall. */
-export const sketchOfFigure = (options: TPatternOptions, figure: TSplitKind) => {
+export const sketchOfFigure = (options: TPattern, figure: TSplitKind) => {
 	const small = {
 		...options,
 		box: { minX: -0.5, minY: -0.5, maxX: 0.5, maxY: 0.5 },

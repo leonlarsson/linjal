@@ -4,7 +4,8 @@ import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
 
 import { bayerOf } from "../dither/dither";
-import { middleOf, numberedIds, type TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { middleOf, numberedIds } from "../shared/parts";
 
 /**
  * A screen of pixels to draw a picture on, one place in a row of a few colors to a pixel, and
@@ -39,7 +40,7 @@ export const rampsOf = (colors: string[]): IRamps => {
 	return { ramps: [byLight(all.slice(0, SKY_COLORS)), byLight(all.slice(SKY_COLORS))] };
 };
 
-export type TDitherGrid = TPatternOptions["pixelLand"]["ditherGrid"];
+export type TDitherGrid = TPattern["pixelLand"]["ditherGrid"];
 
 /** When a pixel takes the next color as the tone at its place rises, for each grid. */
 const thresholdsOf = (grid: TDitherGrid): ((x: number, y: number) => number) => {
@@ -135,7 +136,7 @@ export const MOST_PIXELS = 170_000;
  * the sides cut off with the picture; the rows stand on the bottom edge, and what's left over it
  * at the top, less than a pixel, is the backdrop's.
  */
-export const screenPlaceOf = (box: TPatternOptions["box"], size: number): IScreenPlace => {
+export const screenPlaceOf = (box: TPattern["box"], size: number): IScreenPlace => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const finest = Math.ceil(Math.sqrt((width * height) / MOST_PIXELS) - 1e-6);
 	// Never so large that there's no picture left.
@@ -182,7 +183,7 @@ export const shapesOfPixels = (
 	pixels: Uint16Array,
 	place: IScreenPlace,
 	order: number[],
-	{ box, colors }: { box: TPatternOptions["box"]; colors: string[] },
+	{ box, colors }: { box: TPattern["box"]; colors: string[] },
 	groupId: string,
 	shadesUnder = 0,
 ): TShape[] => {

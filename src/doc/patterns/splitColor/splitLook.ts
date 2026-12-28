@@ -1,7 +1,7 @@
 import { SPLIT_FIGURES, SplitFigureSchema } from "#/doc/patterns/splitColor/splitColorSchema";
 import { type IBounds, lerp, seededRandom } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import { isFlatFigure, type TSplitFigure, type TSplitKind, woundOf } from "./splitFigures";
 
@@ -82,7 +82,7 @@ export const figuresIn = ({
 	split,
 	seed,
 	box,
-}: Pick<TPatternOptions, "split" | "seed"> & { box?: IBounds }): TSplitFigure[] => {
+}: Pick<TPattern, "split" | "seed"> & { box?: IBounds }): TSplitFigure[] => {
 	if (!split.dealsFigures) {
 		return split.figures;
 	}
@@ -184,7 +184,7 @@ const THROWN_STYLES = [
 ];
 
 /** A random one's style, colors and lines, and how many figures there are. */
-export const splitColorLook = <T extends Omit<TPatternOptions, "box">>(
+export const splitColorLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

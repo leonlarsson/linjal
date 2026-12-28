@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { startingSettingsOf } from "#/doc/patterns";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type IPatternPicture, pictureAcross } from "#/editor/patterns/patternLink";
 import { applyMatrix, IDENTITY, invert, multiply, type TMatrix, type TVec } from "#/lib/math";
 

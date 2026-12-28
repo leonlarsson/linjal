@@ -2,7 +2,7 @@ import { newEffect } from "#/doc/animation/effects";
 import type { ISize } from "#/doc/artboard";
 import { localBoundsOf } from "#/doc/displayList";
 import { makeEdge, newShape } from "#/doc/makers";
-import { PATTERN_COLOR_SETS } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
 import { smoothLineParts } from "#/doc/patterns/shared/parts";
 import { GlowSchema, StrokeSchema } from "#/doc/schema/look";
 import { PaintSchema, type TGradientStop } from "#/doc/schema/paint";

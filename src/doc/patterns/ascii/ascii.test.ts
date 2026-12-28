@@ -2,22 +2,21 @@ import { describe, expect, it } from "vitest";
 
 import { buildDisplayList } from "#/doc/displayList";
 import { newDoc } from "#/doc/makers";
-import { makePattern, startingSettingsOf, type TPatternOptions } from "#/doc/patterns";
 import { ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TShape } from "#/doc/schema/shape";
 import { displayListToSvg } from "#/doc/svg/svg";
 import { characterMark, characterPath } from "#/doc/text/characters";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 
 import { ASCII_SCENE_NAMES } from "./ascii";
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 320 };
 
-const drawn = (
-	own: Partial<TPatternOptions["ascii"]> = {},
-	rest: Partial<TPatternOptions> = {},
-) => {
+const drawn = (own: Partial<TPattern["ascii"]> = {}, rest: Partial<TPattern> = {}) => {
 	const start = startingSettingsOf("ascii");
 
 	return makePattern({

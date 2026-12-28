@@ -18,19 +18,11 @@ import {
 } from "#/lib/math";
 
 import { whyNoPlantRepeat } from "../botanical/plants";
+import type { TPattern } from "../patternSchema";
 import type { IMesh } from "../tilings/tilings";
 
 import { bendsAcross } from "./across";
-import {
-	areaOf,
-	atShareOf,
-	bandColorOf,
-	cornersOf,
-	middleOf,
-	sharesOf,
-	sizeFor,
-	type TPatternOptions,
-} from "./parts";
+import { areaOf, atShareOf, bandColorOf, cornersOf, middleOf, sharesOf, sizeFor } from "./parts";
 import {
 	copiesShown,
 	fittedGrid,
@@ -62,7 +54,7 @@ import {
  * (`doc/patterns/shared/wrap.ts`) as it strews, joins and draws.
  */
 
-type TKind = TPatternOptions["kind"];
+type TKind = TPattern["kind"];
 
 const ROUND_A_MIDDLE = "is drawn round one middle, so its edges never meet.";
 
@@ -122,12 +114,12 @@ const WRAPPED: TKind[] = [
 /** How a tiling comes round to itself. */
 interface ITiling {
 	/** One column and one row of the grid it lies on, at a size. */
-	unit: (size: number, options: TPatternOptions) => TVec;
+	unit: (size: number, options: TPattern) => TVec;
 	/**
 	 * In those columns and rows, two ways on after which it's the same again. `colorCount` is how
 	 * many colors go by a cell's place, which then come round too; 0 when none do.
 	 */
-	again: (colorCount: number, options: TPatternOptions) => [TVec, TVec];
+	again: (colorCount: number, options: TPattern) => [TVec, TVec];
 	/** How many cells there are to a square of its size. */
 	density: number;
 	/** Every cell lies inside the tile, and which way each one goes is thrown one at a time. */
@@ -135,12 +127,12 @@ interface ITiling {
 	/** How far its corners stray, as a share of the shorter side of a cell. */
 	strayReach?: number;
 	/** How far it's turned, in degrees; nothing for one that always stands upright. */
-	turn?: (options: TPatternOptions) => number;
+	turn?: (options: TPattern) => number;
 	/**
 	 * How many go across is a setting of its own, not a matter of its size: the pairs of columns
 	 * nearest to it, whatever the rows are.
 	 */
-	goesByCount?: (options: TPatternOptions) => boolean;
+	goesByCount?: (options: TPattern) => boolean;
 }
 
 const EVERY_CELL: [TVec, TVec] = [
@@ -253,7 +245,7 @@ const TILINGS: Partial<Record<TKind, ITiling>> = {
 /** Styles kept for old links whose lines run round what they fill, along the box's edge too. */
 const OLD_CONTOURS = ["map", "outlined"];
 
-type TKindAndStyle = Pick<TPatternOptions, "kind"> & Partial<Pick<TPatternOptions, "variant">>;
+type TKindAndStyle = Pick<TPattern, "kind"> & Partial<Pick<TPattern, "variant">>;
 
 /** Why a pattern can't be a tile that repeats, or null when it can. Without a style, why its kind can't. */
 export const whyNoRepeat = ({ kind, variant }: TKindAndStyle): string | null => {
@@ -272,11 +264,11 @@ export const whyNoRepeat = ({ kind, variant }: TKindAndStyle): string | null => 
 };
 
 /** Whether a pattern is drawn as a tile that repeats. */
-export const isRepeating = (options: TKindAndStyle & Pick<TPatternOptions, "repeats">) =>
+export const isRepeating = (options: TKindAndStyle & Pick<TPattern, "repeats">) =>
 	options.repeats && whyNoRepeat(options) === null;
 
 /** After what steps a tiling is the same again as it's colored now. */
-const againOf = (tiling: ITiling, options: TPatternOptions) =>
+const againOf = (tiling: ITiling, options: TPattern) =>
 	tiling.again(options.coloring === "tiled" ? options.colors.length : 0, options);
 
 /** How a tiling is laid on its tile: made at `size`, then taken there by a matrix. */
@@ -290,7 +282,7 @@ interface IFit {
 }
 
 /** An upright tiling, stretched only across and down. */
-const uprightFit = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, size: number): IFit => {
+const uprightFit = (tiling: ITiling, options: TPattern, wrap: IWrap, size: number): IFit => {
 	const [across, down] = tiling.unit(size, options);
 	const pairs = tiling.goesByCount?.(options) && looseGrid(wrap, [across * 2, down]);
 	const { columns, rows, cell }: IFittedGrid = pairs
@@ -308,7 +300,7 @@ const uprightFit = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, size
 const turnedFit = (
 	tiling: ITiling,
 	turn: number,
-	options: TPatternOptions,
+	options: TPattern,
 	wrap: IWrap,
 	size: number,
 ): IFit => {
@@ -353,7 +345,7 @@ const turnedFit = (
 	return best ? { size, matrix: best.matrix } : turnedFit(tiling, turn, options, wrap, size * 0.7);
 };
 
-const fitOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, size: number): IFit =>
+const fitOf = (tiling: ITiling, options: TPattern, wrap: IWrap, size: number): IFit =>
 	tiling.turn
 		? turnedFit(tiling, tiling.turn(options), options, wrap, size)
 		: uprightFit(tiling, options, wrap, size);
@@ -366,7 +358,7 @@ const fitOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, size: num
 const ROOM_CORNER: TVec = [5.31371, 7.71927];
 
 /** The room a tiling is made in: the tile, in the generator's own px, with whole cells all round it. */
-const roomOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, fit: IFit) => {
+const roomOf = (tiling: ITiling, options: TPattern, wrap: IWrap, fit: IFit) => {
 	const { size, matrix, counts } = fit;
 	const [across, down] = tiling.unit(size, options);
 
@@ -428,7 +420,7 @@ const middleOfCell = (cell: TVec[]): TVec => [
 ];
 
 /** A size at which the room, too, holds no more cells than a generator makes. */
-const fittedAt = (tiling: ITiling, options: TPatternOptions, wrap: IWrap) => {
+const fittedAt = (tiling: ITiling, options: TPattern, wrap: IWrap) => {
 	let size = sizeFor(wrap.tile, options.size, tiling.density);
 
 	for (;;) {
@@ -447,9 +439,9 @@ const fittedAt = (tiling: ITiling, options: TPatternOptions, wrap: IWrap) => {
 /** The cells of one tile of a tiling, none cut: made by its own generator, then fitted to the tile. */
 const tilingCells = (
 	tiling: ITiling,
-	options: TPatternOptions,
+	options: TPattern,
 	wrap: IWrap,
-	generate: (options: TPatternOptions) => IMesh,
+	generate: (options: TPattern) => IMesh,
 ): IMesh => {
 	const { fit, room } = fittedAt(tiling, options, wrap);
 	// Even first: what strays does so by its place on the tile, below, so it strays alike in
@@ -519,9 +511,9 @@ const tilingCells = (
  * the same whichever edge they cross, so where cells overlap, and where dashes begin, is too.
  */
 export const meshAcross = (
-	options: TPatternOptions,
+	options: TPattern,
 	wrap: IWrap,
-	generate: (options: TPatternOptions, wrap?: IWrap) => IMesh,
+	generate: (options: TPattern, wrap?: IWrap) => IMesh,
 ): IMesh => {
 	const tiling = TILINGS[options.kind];
 	const made = tiling ? tilingCells(tiling, options, wrap, generate) : generate(options, wrap);
@@ -564,7 +556,7 @@ const FACETS = FacetsSchema.parse({ enabled: true, lightAngle: -60, contrast: 0.
 
 /** Why a gradient round a middle isn't drawn as asked on a tile that repeats, or null when it is. */
 export const whyNoRoundGradient = (
-	options: Pick<TPatternOptions, "kind" | "variant" | "repeats" | "gradientShape">,
+	options: Pick<TPattern, "kind" | "variant" | "repeats" | "gradientShape">,
 ) =>
 	isRepeating(options) && ["conic", "spiral"].includes(options.gradientShape)
 		? "Colors that turn round one middle can't repeat, so they run out from it instead."
@@ -580,7 +572,7 @@ const BY_FOURS: [TVec, TVec] = [
  * The grid that a pattern of marks lies on where its tile repeats: a cell as large as asked (`side`,
  * within what its kind makes), stretched by the little that puts a whole number into the tile.
  */
-export const gridAcross = (options: TPatternOptions, wrap: IWrap, side: TVec): IFittedGrid => {
+export const gridAcross = (options: TPattern, wrap: IWrap, side: TVec): IFittedGrid => {
 	const { kind, variant, colors } = options;
 
 	switch (kind) {
@@ -613,17 +605,17 @@ export const gridAcross = (options: TPatternOptions, wrap: IWrap, side: TVec): I
 const SIZED_FREELY: TKind[] = ["bubbles", "blobs", "confetti", "wash"];
 
 /** Why a repeating pattern can't grow a little and come back, or null when it can. */
-export const whyNoGrowing = (options: TKindAndStyle & Pick<TPatternOptions, "repeats">) =>
+export const whyNoGrowing = (options: TKindAndStyle & Pick<TPattern, "repeats">) =>
 	isRepeating(options) && !SIZED_FREELY.includes(options.kind)
 		? "A tile that repeats holds a whole number of cells, so they can't grow a little."
 		: null;
 
 /** Why a repeating pattern can't turn, or null when it can. */
-export const whyNoTurning = (options: TKindAndStyle & Pick<TPatternOptions, "repeats">) =>
+export const whyNoTurning = (options: TKindAndStyle & Pick<TPattern, "repeats">) =>
 	isRepeating(options) ? "A tile that repeats only meets itself at some angles." : null;
 
 /** How stripes lie on a tile: the wave they follow each other along, and how many one is. */
-const stripesFit = (options: TPatternOptions, wrap: IWrap) => {
+const stripesFit = (options: TPattern, wrap: IWrap) => {
 	const { colors, size, angle, coloring } = options;
 	const shares = sharesOf(options);
 	const isEven = shares.every((share) => Math.abs(share - shares[0]) < 1e-9);
@@ -646,7 +638,7 @@ const stripesFit = (options: TPatternOptions, wrap: IWrap) => {
  * and falls the same way. Each cell strays from it by its number, so its copies stray alike.
  */
 export const colorAcross = (
-	options: TPatternOptions,
+	options: TPattern,
 	wrap: IWrap,
 	stops: Extract<TPaint, { stops: unknown }>["stops"],
 	variation: number,
@@ -688,7 +680,7 @@ export const colorAcross = (
 };
 
 /** Stripes across a tile that repeats: each as long as what's shown, and the same again further on. */
-export const stripesAcross = (options: TPatternOptions, wrap: IWrap): IMesh => {
+export const stripesAcross = (options: TPattern, wrap: IWrap): IMesh => {
 	const { stray, seed, box } = options;
 	const { wave, bands, shares } = stripesFit(options, wrap);
 	const random = seededRandom(seed);
@@ -811,7 +803,7 @@ export interface IRepeatFit {
 }
 
 /** How large the cells of marks on a grid come out, by the size asked for. */
-const markSizeOf = (options: TPatternOptions, wrap: IWrap): TVec | undefined => {
+const markSizeOf = (options: TPattern, wrap: IWrap): TVec | undefined => {
 	const { size, kind, variant } = options;
 	const sizeOf = (side: TVec): TVec => {
 		const { cell } = gridAcross(options, wrap, side);
@@ -837,7 +829,7 @@ const markSizeOf = (options: TPatternOptions, wrap: IWrap): TVec | undefined => 
  * The size and angle a repeating pattern's cells come out at: a whole number of them goes into
  * the tile, at an angle that comes round to itself. Null when it doesn't repeat.
  */
-export const repeatFitOf = (options: TPatternOptions): IRepeatFit | null => {
+export const repeatFitOf = (options: TPattern): IRepeatFit | null => {
 	if (!isRepeating(options)) {
 		return null;
 	}

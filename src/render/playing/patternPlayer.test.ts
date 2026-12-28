@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { newDoc, newShape } from "#/doc/makers";
-import {
-	DEFAULT_PATTERN,
-	PATTERN_KINDS,
-	type TPatternOptions,
-	withPatternAdded,
-} from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import type { TPattern } from "#/doc/patterns/patternSchema";
+import { withPatternAdded } from "#/doc/patterns/remake";
 import { standInIdOf, standingPatternsOf } from "#/doc/patterns/standIn";
 import { type TDoc } from "#/doc/schema";
 import type { TMatrix } from "#/lib/math";
@@ -22,11 +20,11 @@ const OPEN_SIZE = 200 * 100 * 4;
 
 /** A pattern that moves over two seconds, twenty frames: its size goes from 40 to 60, unless told otherwise. */
 const movingDoc = (
-	kind: TPatternOptions["kind"] = "squares",
+	kind: TPattern["kind"] = "squares",
 	setting = "size",
 	[from, to] = [40, 60],
 ): TDoc => {
-	const settings = { ...DEFAULT_PATTERN, box: BOX, kind } as TPatternOptions;
+	const settings = { ...DEFAULT_PATTERN, box: BOX, kind } as TPattern;
 	const added = withPatternAdded(newDoc(), settings, false);
 	const doc = newDoc({ shapes: added.shapes, groups: added.groups });
 	const key = (time: number, value: number) => ({

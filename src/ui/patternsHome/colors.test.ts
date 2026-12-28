@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { PATTERN_COLOR_SETS, randomPattern } from "#/doc/patterns";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
+import { randomPattern } from "#/doc/patterns/random";
 import { PRINTS, pictureOfPrint } from "#/editor/patterns/prints";
 import { contrastOf, labOf, mixColors } from "#/lib/color";
 

@@ -4,15 +4,9 @@ import { type TPaint } from "#/doc/schema/paint";
 import { type TEdge, type TPoint } from "#/doc/schema/shape";
 import { boundsOf, dot, seededRandom, type TVec } from "#/lib/math";
 
-import {
-	areaOf,
-	backOf,
-	joined,
-	movedOffSide,
-	simplified,
-	sizeFor,
-	type TPatternOptions,
-} from "./parts";
+import type { TPattern } from "../patternSchema";
+
+import { areaOf, backOf, joined, movedOffSide, simplified, sizeFor } from "./parts";
 import {
 	fittedGrid,
 	gridCell,
@@ -350,7 +344,7 @@ export interface ILayerAcross {
 }
 
 /** The bends of Waves, Peaks and Steps: so many along each line, and as many lines as rows. */
-export const bendsAcross = (options: TPatternOptions, wrap: IWrap): IFittedGrid => {
+export const bendsAcross = (options: TPattern, wrap: IWrap): IFittedGrid => {
 	const { size, count, variant } = options;
 	const [width, height] = [widthOf(wrap.tile), heightOf(wrap.tile)];
 	const [fewest, most] = variant === "lines" ? [1, 60] : [2, 24];
@@ -364,7 +358,7 @@ export const bendsAcross = (options: TPatternOptions, wrap: IWrap): IFittedGrid 
  * whose heights are thrown once for the tile. Where the layout moves a neighbour down, a line
  * goes on into it as another of the tile's lines.
  */
-export const layersAcross = (options: TPatternOptions, wrap: IWrap): ILayerAcross[] => {
+export const layersAcross = (options: TPattern, wrap: IWrap): ILayerAcross[] => {
 	const { tile } = wrap;
 	const { kind, height } = options;
 	const random = seededRandom(options.seed);
@@ -439,7 +433,7 @@ export interface IShardsAcross {
  * Shards on a tile that repeats: points thrown on a grid that goes on over the edges, joined as
  * they lie among their own copies, and each triangle whose middle is on the tile kept once.
  */
-export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcross => {
+export const shardsAcross = (options: TPattern, wrap: IWrap): IShardsAcross => {
 	const { size, stray, seed } = options;
 	const { tile } = wrap;
 	const random = seededRandom(seed);

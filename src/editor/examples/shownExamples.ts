@@ -1,4 +1,4 @@
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { APP_NAME } from "#/lib/app";
 import { colorWordsOf } from "#/lib/colorWords";
 

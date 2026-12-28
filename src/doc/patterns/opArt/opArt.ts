@@ -13,6 +13,7 @@ import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors, withAlpha } from "#/lib/color";
 import { clamp, type IBounds, lerp, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	atShareOf,
 	backdropOf,
@@ -22,7 +23,6 @@ import {
 	NO_STROKE,
 	numberedIds,
 	rampOf,
-	type TPatternOptions,
 } from "../shared/parts";
 import { holdOf, type IBend, nearnessTo, wayOf } from "../shared/warps";
 
@@ -47,7 +47,7 @@ import { tunnelIn } from "./opArtTunnel";
  * two cells share a side that a hairline could show along.
  */
 
-export type TWarp = TPatternOptions["opArt"]["warps"][number];
+export type TWarp = TPattern["opArt"]["warps"][number];
 
 /** The most a warp swells, as a power of e, and how far a twirl turns, both at full strength. */
 const MOST_SWELL = 1.7;
@@ -68,7 +68,7 @@ const held = (value: number, limit: number) => limit * Math.tanh(value / limit);
 const TWIST_SIZE = 2;
 
 /** What bends the page: the warps, and round each tunnel the twirl that winds it. */
-const warpsOf = ({ variant, opArt }: TPatternOptions): TWarp[] => {
+const warpsOf = ({ variant, opArt }: TPattern): TWarp[] => {
 	const { warps, tunnels } = opArt;
 
 	return variant === "tunnel"
@@ -86,7 +86,7 @@ const warpsOf = ({ variant, opArt }: TPatternOptions): TWarp[] => {
 };
 
 /** The pattern's warps as they bend the page, those left out that would show nothing. */
-const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
+const bendsOf = (options: TPattern): { bend: IBend; warp: TWarp }[] => {
 	const { box, opArt, size } = options;
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const asked = warpsOf(options).flatMap((warp, i) => {
@@ -218,7 +218,7 @@ const ACCENT_REACH = 0.78;
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-export const opArtIn = (options: TPatternOptions): IPatternMade => {
+export const opArtIn = (options: TPattern): IPatternMade => {
 	const { box, opArt, colors } = options;
 	const group = makeGroup("Op art");
 	const inside = makeGroup("Figure", { parentId: group.id, isClipped: true });
@@ -399,7 +399,7 @@ const boundsOfPoints = ({ points }: TShape): IBounds =>
 
 /** The shade each light leaves on each bulge and roll: a disk or a strip that darkens away from it. */
 const shadesOf = (
-	{ box, colors, opArt }: TPatternOptions,
+	{ box, colors, opArt }: TPattern,
 	all: { bend: IBend; warp: TWarp }[],
 ): TShape[] => {
 	const darkest = colors.reduce((one, other) =>

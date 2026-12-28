@@ -8,7 +8,7 @@ import {
 } from "#/doc/patterns/glassLights/glassLightSchema";
 import { clamp, seededRandom, TAU, type TVec } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 /** Which pieces of glass Glass lights has: those the seed lays out for each style, and a random look. */
 
@@ -28,7 +28,7 @@ export const glassLightsIn = ({
 	count,
 	seed,
 	box,
-}: Omit<TPatternOptions, "box"> & Partial<Pick<TPatternOptions, "box">>): TGlassLight[] => {
+}: Omit<TPattern, "box"> & Partial<Pick<TPattern, "box">>): TGlassLight[] => {
 	if (!glassLights.dealsPieces) {
 		return glassLights.pieces;
 	}
@@ -213,7 +213,7 @@ export const glassLightsIn = ({
 type TLook = z.output<typeof GlassLightsSchema>;
 
 /** A random look: as often bubbles as anything else, and at most one thing bent out of shape. */
-export const glassLightsLook = <T extends Omit<TPatternOptions, "box">>(
+export const glassLightsLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { colors: string[] }[],
 	random: () => number,

@@ -3,13 +3,13 @@ import { type TDotShape } from "#/doc/schema/look";
 import { type TPoint, type TShape } from "#/doc/schema/shape";
 import { lerp, seededRandom, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	type markColorsOf,
 	middleOf,
 	NO_STROKE,
 	numberedIds,
 	outlinesParts,
-	type TPatternOptions,
 } from "../shared/parts";
 
 /**
@@ -28,7 +28,7 @@ const MOST_SMALL = 24_000;
 
 /** What's drawn, as the marks ask for it: places are shares of the box, from its top left. */
 export interface IDitherPicture {
-	options: TPatternOptions;
+	options: TPattern;
 	groupId: string;
 	marks: ReturnType<typeof markColorsOf>;
 	/** How light it is at a place, from 0 to 1; `aside` is how far a glitch has pushed it, in px. */

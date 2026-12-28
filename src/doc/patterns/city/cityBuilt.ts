@@ -1,7 +1,8 @@
 import { clamp, lerp, seededRandom, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { faceOf, type IFace, type IHorizonPart, newHorizon } from "../shared/horizon";
-import { middleOf, sizeFor, type TPatternOptions, withinBox } from "../shared/parts";
+import { middleOf, sizeFor, withinBox } from "../shared/parts";
 
 import { builtBlock, greenBlock, type IBlockSetting, type IPatch } from "./cityBlocks";
 import { dressed, type ITree, type IVolume, type TStanding } from "./cityBuildings";
@@ -306,7 +307,7 @@ export interface IBuiltCity {
 const BESIDE = 0.7;
 
 /** The settings a city is built by: the rest only color it, light it or move it. */
-const builtBy = (options: TPatternOptions) => {
+const builtBy = (options: TPattern) => {
 	const { box, size, seed, variant, stray, height, city } = options;
 	const { hour, clouds, contrast, shadowStrength, traffic, lights, trees, colorSets, ...own } =
 		city;
@@ -331,7 +332,7 @@ const builtBy = (options: TPatternOptions) => {
 const MOST_KEPT = 4;
 const kept = new Map<string, IBuiltCity>();
 
-export const builtCityOf = (asked: TPatternOptions): IBuiltCity => {
+export const builtCityOf = (asked: TPattern): IBuiltCity => {
 	const options = { ...asked, size: sizeFor(asked.box, asked.size, CITY_CELLS) };
 	const key = builtBy(options);
 	const known = kept.get(key) ?? buildCity(options);
@@ -346,7 +347,7 @@ export const builtCityOf = (asked: TPatternOptions): IBuiltCity => {
 	return known;
 };
 
-const buildCity = (options: TPatternOptions): IBuiltCity => {
+const buildCity = (options: TPattern): IBuiltCity => {
 	const { box, seed, city, stray } = options;
 	const cityStyle = (options.variant || "metropolis") as TCityStyle;
 	const sheet = newCitySheet();
@@ -1379,7 +1380,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 const isInSight = (
 	{ i0, j0, i1, j1 }: IPlot,
 	view: ICityPlan["view"],
-	box: TPatternOptions["box"],
+	box: TPattern["box"],
 	highest: number,
 ) =>
 	view.at(i1, j0)[0] > box.minX &&
@@ -1391,7 +1392,7 @@ const isInSight = (
 const BACK_OF_TOP = 0.75;
 
 /** The plots the towers put down by hand take, by the block they're in: none on another's. */
-const towersOn = (plan: ICityPlan, box: TPatternOptions["box"]) => {
+const towersOn = (plan: ICityPlan, box: TPattern["box"]) => {
 	const blocks = (tracks: ITrack[]) => tracks.filter((track) => !track.isStreet);
 	const taken = new Map<string, { place: ILaidPlace; plot: IPlot }[]>();
 

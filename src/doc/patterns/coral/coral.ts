@@ -13,6 +13,7 @@ import { type TShape } from "#/doc/schema/shape";
 import { mixColors } from "#/lib/color";
 import { clamp, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { ownLinePaint, patternStrokeOf } from "../shared/marks";
 import {
 	backdropOf,
@@ -25,7 +26,6 @@ import {
 	numberedIds,
 	rampOf,
 	smoothLineParts,
-	type TPatternOptions,
 } from "../shared/parts";
 
 import {
@@ -285,14 +285,14 @@ const finestApart = ({ minX, minY, maxX, maxY }: IBounds, reach: number) =>
 	Math.sqrt(((maxX - minX) * (maxY - minY) * 0.82 * reach) / (MOST_POINTS * 0.137));
 
 /** The narrowest its folds get in a box: below this size it draws the same. */
-export const finestCoral = ({ box, coral: own, variant }: TPatternOptions) => {
+export const finestCoral = ({ box, coral: own, variant }: TPattern) => {
 	const style = styleOfCoral(variant);
 
 	return finestApart(box, reachOf(own.reach, style)) / APART / (style.fold ?? 1);
 };
 
 /** What starts to grow, and how it will. */
-const bedOf = (options: TPatternOptions): ICoralBed => {
+const bedOf = (options: TPattern): ICoralBed => {
 	const { box, coral: own, seed } = options;
 	const style = styleOfCoral(options.variant);
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -550,7 +550,7 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 const grown: { key: string; bed: ICoralBed }[] = [];
 const MOST_KEPT = 3;
 
-const bedFor = (options: TPatternOptions): ICoralBed => {
+const bedFor = (options: TPattern): ICoralBed => {
 	const { box, size, count, angle, seed, variant, coral: own } = options;
 	const key = JSON.stringify([
 		...[box, size, count, angle, seed, variant],
@@ -571,7 +571,7 @@ const bedFor = (options: TPatternOptions): ICoralBed => {
 	return bed;
 };
 
-const coralDrawn = (options: TPatternOptions): IPatternMade => {
+const coralDrawn = (options: TPattern): IPatternMade => {
 	const { box, colors, coral: own, seed } = options;
 	const style = styleOfCoral(options.variant);
 	const group = makeGroup("Coral");
@@ -894,7 +894,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 };
 
 /** A gradient of the inks across the picture, or out from a coral's middle. */
-const paintOf = (coloring: string, { box, colors, angle }: TPatternOptions): TPaint => {
+const paintOf = (coloring: string, { box, colors, angle }: TPattern): TPaint => {
 	const marks = markColorsOf(colors);
 	const stops = marks.map((color, i) => ({ offset: i / (marks.length - 1), color }));
 
@@ -928,8 +928,7 @@ const paintOf = (coloring: string, { box, colors, angle }: TPatternOptions): TPa
 };
 
 /** Closed lines that grow, and fold because they can't touch. */
-export const coral = (options: TPatternOptions): IPatternMade =>
-	madeFromCorner(options, coralDrawn);
+export const coral = (options: TPattern): IPatternMade => madeFromCorner(options, coralDrawn);
 
 export const CORAL_PIECE_NAMES: Record<TCoralPiece["kind"], string> = {
 	circle: "Circle",
@@ -950,7 +949,7 @@ export const newCoralPiece = (id: string, kind: TCoralPiece["kind"]): TCoralPiec
 export const whyNoCoralAngle = ({
 	variant,
 	coral: own,
-}: Pick<TPatternOptions, "variant" | "coral">): string | null => {
+}: Pick<TPattern, "variant" | "coral">): string | null => {
 	const { layout } = styleOfCoral(variant);
 
 	return layout === "rows" && own.coloring !== "across" && own.growsAt !== "along"
@@ -961,7 +960,7 @@ export const whyNoCoralAngle = ({
 const rounded = (value: number) => Math.round(value * 100) / 100;
 
 /** A random look of its own. */
-export const coralLook = <T extends Omit<TPatternOptions, "box">>(
+export const coralLook = <T extends Omit<TPattern, "box">>(
 	thrown: T,
 	sets: { name: string; colors: string[] }[],
 	random: () => number,

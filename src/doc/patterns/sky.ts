@@ -1,9 +1,9 @@
 import { clamp, seededRandom } from "#/lib/math";
 
+import type { TPattern } from "./patternSchema";
 import { type TOrb } from "./ridgelines/ridgelineSettings";
 import { skylineOf } from "./ridgelines/ridgelines";
 import { keptShare } from "./settings/items";
-import type { TPatternOptions } from "./shared/parts";
 
 /**
  * Where a land's suns and moons go when what's under them changes. Someone placed them for one
@@ -12,7 +12,7 @@ import type { TPatternOptions } from "./shared/parts";
  * write what they get into the settings; a place someone types or drags is that place.
  */
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 interface IPictureSize {
 	width: number;

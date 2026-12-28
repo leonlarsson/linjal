@@ -2,13 +2,10 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ComponentProps } from "react";
 
 import { type TFinish } from "#/doc/finishes/finishSchema";
-import {
-	colorSetPatch,
-	type IColorSet,
-	patternKindOf,
-	type TPatternKind,
-	withKind,
-} from "#/doc/patterns";
+import { colorSetPatch } from "#/doc/patterns/colors";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { type IColorSet, type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 import type { IPatternExample } from "#/editor/examples/patternExamples";
 

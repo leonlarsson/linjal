@@ -8,6 +8,8 @@ import { mixColors, parseColor, toHex } from "#/lib/color";
 import { pairTable } from "#/lib/maps";
 import { boundsOf, degToRad, type IBounds, lerp, seededRandom, TAU, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
+
 import {
 	crossingsOf,
 	type ILineAcross,
@@ -36,7 +38,6 @@ import {
 	regularOutline,
 	simplified,
 	smoothLineParts,
-	type TPatternOptions,
 	withGapsEmpty,
 	withinBox,
 } from "./parts";
@@ -188,7 +189,7 @@ const strokePaintOf = (colors: string[], angle: number): TStroke["paint"] =>
  * kind's own colours for them (Auto).
  */
 export const ownLinePaint = (
-	options: Pick<TPatternOptions, "lineColor">,
+	options: Pick<TPattern, "lineColor">,
 	auto: TStroke["paint"],
 ): TStroke["paint"] => (options.lineColor ? { kind: "solid", color: options.lineColor } : auto);
 
@@ -211,10 +212,10 @@ const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] 
 
 /** A line of the pattern's own line width, style and opacity, in a paint. */
 export const patternStrokeOf = (
-	options: Pick<TPatternOptions, "lineWidth" | "lineStyle"> &
+	options: Pick<TPattern, "lineWidth" | "lineStyle"> &
 		Partial<
 			Pick<
-				TPatternOptions,
+				TPattern,
 				"lineOpacity" | "lineEnds" | "lineGapScale" | "lineDashScale" | "lineDashOffset"
 			>
 		>,
@@ -270,7 +271,7 @@ export interface IPlacedLine {
 export const placedLine = (
 	area: TShape,
 	line: TShape,
-	position: TPatternOptions["linePosition"],
+	position: TPattern["linePosition"],
 ): IPlacedLine => {
 	if (position === "center") {
 		return { under: [], over: [line], groups: [] };
@@ -308,7 +309,7 @@ const linesShape = (
 	groupId: string,
 	parts: ILines,
 	stroke: TStroke,
-	options: TPatternOptions,
+	options: TPattern,
 ) =>
 	newShapeOf({
 		name,
@@ -335,7 +336,7 @@ const linesAcross = (
 	groupId: string,
 	lines: ILineAcross[],
 	stroke: TStroke,
-	options: TPatternOptions,
+	options: TPattern,
 ): TShape[] => {
 	const shownOf = (some: ILineAcross[]) =>
 		together(some.flatMap((line) => linesShown(wrap, line, stroke.width * 2)));
@@ -376,7 +377,7 @@ const wholeTurnsRound = (wrap: IWrap, [across, down]: TVec): IBounds => {
  * gingham check of even stripes, or a tartan of stripes of many widths in a repeat that
  * mirrors itself.
  */
-export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const plaidIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const random = seededRandom(options.seed);
 	const group = makeGroup("Plaid");
@@ -621,7 +622,7 @@ export const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
  * over wide valleys when high. Map (its contour lines always, its Line color for the outlines
  * round each band) and Outlined (no contour lines) draw as links from before Bands had them.
  */
-export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const contoursIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const group = makeGroup("Contours");
 	const levels = Math.min(Math.max(Math.round(options.count), 1), 40);
@@ -908,7 +909,7 @@ export const MOST_ARCHES = 900;
  * A grid of arches: in each cell, bands of colour round a corner, rainbows standing on the
  * cell's floor, or rings round its middle.
  */
-export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const archesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant } = options;
 	const random = seededRandom(options.seed);
 	const group = makeGroup("Arches");
@@ -1034,7 +1035,7 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 
 /** One ring of a row of scales, in its color: the rows' in turn when flat, else the rings'. */
 const scalesShape = (
-	{ box, colors, variant }: TPatternOptions,
+	{ box, colors, variant }: TPattern,
 	groupId: string,
 	row: number,
 	ring: number,
@@ -1058,7 +1059,7 @@ const scalesShape = (
 
 /** Scales on a tile that repeats: whole ones everywhere, a hair wider or taller to fit it. */
 const scalesAcross = (
-	options: TPatternOptions,
+	options: TPattern,
 	wrap: IWrap,
 	groupId: string,
 	radius: number,
@@ -1095,7 +1096,7 @@ export const MOST_SCALES = 700;
  * Fish scales, each a fan of rings, in rows that each overlap the one above: the wave
  * pattern drawn in rings, or each scale one flat colour.
  */
-export const scalesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const scalesIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, variant } = options;
 	const group = makeGroup("Scales");
 	const width = box.maxX - box.minX;
@@ -1161,7 +1162,7 @@ export const scalesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 };
 
 /** Marks of an outline (or a mix of them) strewn about without touching, turned every way. */
-export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const confettiIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, markShape } = options;
 	const random = seededRandom(options.seed);
 	const group = makeGroup("Confetti");
@@ -1299,10 +1300,7 @@ export const withOwnEnds = ({ points, edges }: ILines): ILines => {
 export const MOST_TRUCHET_TILES = 2500;
 
 /** Why Truchet's lines can't swell, or null when they can. */
-export const whyNoSwell = ({
-	variant,
-	lineStyle,
-}: Pick<TPatternOptions, "variant" | "lineStyle">) =>
+export const whyNoSwell = ({ variant, lineStyle }: Pick<TPattern, "variant" | "lineStyle">) =>
 	variant === "lines" || variant === "triangles"
 		? "Only Arcs swell."
 		: lineStyle !== "solid"
@@ -1319,7 +1317,7 @@ const [FATTEST_ARC, FINEST_ARC] = [0.66, 0.6];
  * out as they wind. An arc is as wide where it leaves a tile as the next one begins there.
  */
 const swollenArcs = (
-	options: TPatternOptions,
+	options: TPattern,
 	groupId: string,
 	cells: { column: number; row: number; thrown: { turn: number } }[],
 	[wide, tall]: TVec,
@@ -1409,7 +1407,7 @@ const swollenArcs = (
  * one of two turns, which join from tile to tile into winding lines. Orderly, the turns
  * alternate into rings; irregular, they wander.
  */
-export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const truchetIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant, angle } = options;
 	const random = seededRandom(options.seed);
 	const group = makeGroup("Truchet");
@@ -1566,7 +1564,7 @@ export const MOST_FLOW_SQUARES = 1800;
  * Lines that flow side by side through a field of turns, kept about as far apart as `size`
  * all along: straight as the angle when even, swirling as they get irregular.
  */
-export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => {
+export const flowIn = (options: TPattern, wrap?: IWrap): IPatternMade => {
 	const { box, size, stray, colors, variant, angle } = options;
 	const random = seededRandom(options.seed);
 	const group = makeGroup("Flow");

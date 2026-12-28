@@ -24,7 +24,7 @@ import {
 import { lightOfPicture } from "#/doc/finishes/pictureLight";
 import { rectPath } from "#/doc/geometry/path";
 import { speckPixels } from "#/doc/look/specks";
-import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { thrownFrom } from "#/doc/patterns/holds";
 import {
 	motionAfterThrow,
@@ -33,6 +33,7 @@ import {
 	type TPatternMotion,
 	withPreset,
 } from "#/doc/patterns/motion";
+import { randomPattern } from "#/doc/patterns/random";
 import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { displayListToSvg } from "#/doc/svg/svg";
 import type { TPatternSettings } from "#/editor/commands/patterns";

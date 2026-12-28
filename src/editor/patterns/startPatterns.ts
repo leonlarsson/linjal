@@ -1,5 +1,5 @@
 import type { ISize } from "#/doc/artboard";
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { APP_NAME } from "#/lib/app";
 
 import { PATTERN_EXAMPLES } from "../examples/patternExamples";

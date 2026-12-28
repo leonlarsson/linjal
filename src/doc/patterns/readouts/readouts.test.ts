@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, type TPatternOptions } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { READOUT_INSTRUMENTS, ReadoutsSchema } from "#/doc/patterns/readouts/readoutSchema";
+
+import type { TPattern } from "../patternSchema";
 
 import { INSTRUMENTS } from "./instruments";
 import { readoutCardsIn } from "./readouts";
 
 const BOX = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 
-const optionsOf = (
-	readouts: object = {},
-	more: Partial<TPatternOptions> = {},
-): TPatternOptions => ({
+const optionsOf = (readouts: object = {}, more: Partial<TPattern> = {}): TPattern => ({
 	...DEFAULT_PATTERN,
 	kind: "readouts",
 	variant: "single",
@@ -23,7 +23,7 @@ const optionsOf = (
 });
 
 /** Everything drawn, without the ids that are new each time. */
-const looksOf = (options: TPatternOptions) =>
+const looksOf = (options: TPattern) =>
 	makePattern(options).shapes.map(({ id: _id, groupId: _groupId, points, edges, ...shape }) => ({
 		...shape,
 		surfaces: Object.values(shape.surfaces),
@@ -31,7 +31,7 @@ const looksOf = (options: TPatternOptions) =>
 		edges: edges.length,
 	}));
 
-const namesOf = (options: TPatternOptions) => makePattern(options).shapes.map(({ name }) => name);
+const namesOf = (options: TPattern) => makePattern(options).shapes.map(({ name }) => name);
 
 describe("Readouts", () => {
 	it.each(READOUT_INSTRUMENTS)("%s comes back where it started, and moves on the way", (one) => {

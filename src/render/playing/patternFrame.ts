@@ -1,6 +1,6 @@
 import { buildDisplayList, type IDisplayList, sceneOf } from "#/doc/displayList";
 import { newDocOf } from "#/doc/makers";
-import { makePattern } from "#/doc/patterns";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { type TPattern } from "#/doc/patterns/patternSchema";
 import { type TDoc } from "#/doc/schema";
 import { applyMatrix, boundsOf, type IBounds, type TMatrix, type TVec } from "#/lib/math";

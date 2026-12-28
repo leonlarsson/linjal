@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import { freshTopologyOf } from "#/doc/geometry/topology";
 import { copyOfShape } from "#/doc/operations";
-import { DEFAULT_PATTERN, makePattern, PATTERN_FAMILIES, PATTERN_KINDS } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { PATTERN_FAMILIES } from "#/doc/patterns/kinds/kindTypes";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { STILL, settingsAt, withDuration, withPatternsAt } from "#/doc/patterns/motion";
 import { addressOfExample } from "#/doc/patterns/pages";
 import { paintPixelLand } from "#/doc/patterns/pixelLand/pixelLand";

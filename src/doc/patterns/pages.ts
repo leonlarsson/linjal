@@ -1,4 +1,5 @@
-import type { TPatternKind, TPatternOptions } from "./index";
+import { type TPatternKind } from "./kinds/kindTypes";
+import type { TPattern } from "./patternSchema";
 
 /** An example on a page, by its file's name in `examples/patterns/`. */
 export interface IPageExample {
@@ -22,7 +23,7 @@ export interface IPageExample {
 export interface IPageThrow {
 	seed: number;
 	asOf: number;
-	settings?: Partial<Omit<TPatternOptions, "box" | "kind" | "seed">>;
+	settings?: Partial<Omit<TPattern, "box" | "kind" | "seed">>;
 }
 
 /**

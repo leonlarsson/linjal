@@ -1,4 +1,5 @@
-import { randomPattern, type TPatternKind } from "#/doc/patterns";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import { randomPattern } from "#/doc/patterns/random";
 import type { TVec } from "#/lib/math";
 
 import type { TPatternSettings } from "../commands/patterns";

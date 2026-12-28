@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 
 import { film } from "../../../docs/films/finish";
 import { DEFAULT_GRID, pictureOfHeld } from "../patterns/patternLink";

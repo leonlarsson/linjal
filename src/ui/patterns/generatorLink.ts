@@ -1,4 +1,4 @@
-import type { TPatternKind } from "#/doc/patterns";
+import { type TPatternKind } from "#/doc/patterns/kinds/kindTypes";
 import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 
 declare module "@tanstack/react-router" {

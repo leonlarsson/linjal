@@ -2,17 +2,14 @@ import { useMemo } from "react";
 
 import { topologyOf } from "#/doc/geometry/topology";
 import { membersOf, pathOfGroup } from "#/doc/groups";
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	randomPattern,
-	type TPatternOptions,
-	withPatternAdded,
-	withPatternRemade,
-} from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { shuffled } from "#/doc/patterns/holds";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion";
+import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
+import { randomPattern } from "#/doc/patterns/random";
+import { withPatternAdded, withPatternRemade } from "#/doc/patterns/remake";
 import { type TDoc } from "#/doc/schema";
 import { type TShape } from "#/doc/schema/shape";
 import { APP_NAME } from "#/lib/app";
@@ -30,7 +27,7 @@ import { editor, type IPreview, NO_SELECTION, useEditor } from "../store/store";
 export type TPatternTarget = "artboard" | "selection" | "outline";
 
 /** A pattern's settings without where it goes: what the dialog changes. */
-export type TPatternSettings = Omit<TPatternOptions, "box">;
+export type TPatternSettings = Omit<TPattern, "box">;
 
 const SETTINGS_KEY = `${APP_NAME.toLowerCase()}:pattern`;
 
@@ -238,7 +235,7 @@ export const boxOfPlace = (place: IPatternPlace): IBounds =>
 	editor().doc.groups.find((group) => group.id === place.groupId)?.pattern?.box ??
 	patternBox(place.target);
 
-const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPatternOptions => ({
+const optionsAt = (settings: TPatternSettings, place: IPatternPlace): TPattern => ({
 	...settings,
 	box: boxOfPlace(place),
 });
@@ -271,7 +268,7 @@ const addedGroupId = (before: Pick<TDoc, "groups">, after: Pick<TDoc, "groups">)
  */
 const made = (
 	doc: TDoc,
-	options: TPatternOptions,
+	options: TPattern,
 	place: IPatternPlace,
 	outline: TShape | null,
 	motion?: TPatternMotion,

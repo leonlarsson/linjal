@@ -13,7 +13,8 @@ import {
 	type TVec,
 } from "#/lib/math";
 
-import { noiseField, type TPatternOptions, throwOfId } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { noiseField, throwOfId } from "../shared/parts";
 
 import {
 	gridFor,
@@ -31,7 +32,7 @@ import {
  * `patternOneLine.ts`.
  */
 
-type TOneLine = TPatternOptions["oneLine"];
+type TOneLine = TPattern["oneLine"];
 export type TFocus = TOneLine["focuses"][number];
 
 /** The most squares the line comes by, however fine it's asked for: past it, it's slow to make. */
@@ -356,7 +357,7 @@ interface ICarried {
  * for a table of places and read off smoothly between them.
  */
 const carriedBy = (
-	options: TPatternOptions,
+	options: TPattern,
 	box: IBounds,
 	pulls: TFocus[],
 ): ((x: number, y: number) => ICarried) | null => {
@@ -535,7 +536,7 @@ const carriedBy = (
  * stays under its handle however much the line sways. It goes by the sway at rest: were it asked
  * anew as the sway drifts, the line would take another way at every frame.
  */
-export const amountsOf = (options: TPatternOptions, box: IBounds) => {
+export const amountsOf = (options: TPattern, box: IBounds) => {
 	const { focuses } = options.oneLine;
 	const carry = focuses.length > 0 ? carriedBy({ ...options, fieldShift: 0 }, box, focuses) : null;
 
@@ -578,7 +579,7 @@ export interface IOneLine {
 }
 
 /** The box the line fills: the picture's, less the ground left bare round it. */
-export const boxOfLine = ({ box, oneLine }: TPatternOptions): IBounds => {
+export const boxOfLine = ({ box, oneLine }: TPattern): IBounds => {
 	const room = oneLine.inset * Math.min(box.maxX - box.minX, box.maxY - box.minY);
 
 	return {
@@ -589,14 +590,14 @@ export const boxOfLine = ({ box, oneLine }: TPatternOptions): IBounds => {
 	};
 };
 
-export const styleOf = ({ variant }: Pick<TPatternOptions, "variant">) =>
+export const styleOf = ({ variant }: Pick<TPattern, "variant">) =>
 	ROUTES[variant] ? variant : "folded";
 
 /** The styles that run as much down as across, so there's no choosing which comes first. */
 const RUNS_EVERY_WAY = ["wander", "spiral"];
 
 /** The way it goes, in squares, and how many of them there are across and down. */
-export const wayOf = (options: TPatternOptions) => {
+export const wayOf = (options: TPattern) => {
 	const { seed, stray, count, oneLine } = options;
 	const box = boxOfLine(options);
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -844,7 +845,7 @@ const measureRooms = (
 };
 
 /** The whole line as it lies on the page. */
-export const lineOf = (options: TPatternOptions): IOneLine => {
+export const lineOf = (options: TPattern): IOneLine => {
 	const { oneLine } = options;
 	const { route, columns, rows, box } = wayOf(options);
 	const [w, h] = [(box.maxX - box.minX) / columns, (box.maxY - box.minY) / rows];

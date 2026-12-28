@@ -8,19 +8,19 @@ import {
 } from "#/doc/patterns/engraving/engravingSchema";
 import { clamp, seededRandom, type TVec } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 /**
  * What an Engraving is given: what stands in each style and how it's lit, where one more thing
  * goes, where Shuffle deals what nobody placed, and what a random throw makes.
  */
 
-type TEngraving = TPatternOptions["engraving"];
+type TEngraving = TPattern["engraving"];
 export type TEngravingForm = TEngraving["forms"][number];
 export type TEngravingLight = TEngraving["lights"][number];
 export type TEngravingHatch = TEngraving["hatches"][number];
 export type TEngravingFold = TEngraving["folds"][number];
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** Its styles that are out of doors: a sky with its light in it, and no cloth. */
 export const hasSky = (variant: string) => variant === "clouds" || variant === "sea";
@@ -305,7 +305,7 @@ const NEXT_PLACES: TVec[] = [
 
 /** Another thing, at a place or where the others leave the most room for it. */
 export const newForm = (
-	{ variant, engraving }: Pick<TPatternOptions, "variant" | "engraving">,
+	{ variant, engraving }: Pick<TPattern, "variant" | "engraving">,
 	id: string,
 	what = hasSky(variant) ? "cloud" : "ball",
 	at?: TVec,

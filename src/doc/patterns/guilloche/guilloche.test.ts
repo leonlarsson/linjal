@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { makePattern, startingSettingsOf, type TPatternOptions, withVariant } from "#/doc/patterns";
+import { withVariant } from "#/doc/patterns/kinds/changeKind";
+import { makePattern } from "#/doc/patterns/makePattern";
+import { startingSettingsOf } from "#/doc/patterns/settings/simple";
 import { type TShape } from "#/doc/schema/shape";
 import { clamp } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type TOwnSetting } from "../settings/kinds";
 
@@ -17,7 +20,7 @@ import {
 	ROSETTE_SETTINGS,
 } from "./guillocheSettings";
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 const START = startingSettingsOf("guilloche");

@@ -18,7 +18,7 @@ import {
 	setMirrorSide,
 	type TMirrorSide,
 } from "#/doc/operations";
-import { PATTERN_KINDS } from "#/doc/patterns";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { readyMotionOf } from "#/doc/readyMotions";
 import { DOCUMENT_ID, type TDoc, type TGroup } from "#/doc/schema";
 import { type TEase } from "#/doc/schema/animation";

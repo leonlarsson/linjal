@@ -12,15 +12,10 @@ import { type TDoc } from "../schema";
 import { type TKeyValue } from "../schema/animation";
 import { type TShape } from "../schema/shape";
 
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	startingSettingsOf,
-	turnedColors,
-	withPatternAdded,
-	withPatternRemade,
-} from "./index";
+import { turnedColors } from "./colors";
+import { DEFAULT_PATTERN } from "./defaults";
+import { PATTERN_KINDS } from "./kinds/kinds";
+import { makePattern } from "./makePattern";
 import {
 	hasMovingPatterns,
 	hasOwnKeys,
@@ -42,6 +37,8 @@ import {
 	withSettingsEdit,
 } from "./motion";
 import { type TPattern } from "./patternSchema";
+import { withPatternAdded, withPatternRemade } from "./remake";
+import { startingSettingsOf } from "./settings/simple";
 
 const BOX = { minX: 0, minY: 0, maxX: 400, maxY: 300 };
 

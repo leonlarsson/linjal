@@ -4,6 +4,7 @@ import { lightnessOf, shade, withAlpha } from "#/lib/color";
 import { addTo } from "#/lib/maps";
 import { clamp, distance, lerp, lerpVec, seededRandom, type TVec } from "#/lib/math";
 
+import type { TPattern } from "../patternSchema";
 import {
 	areaOf,
 	cornersOf,
@@ -11,7 +12,6 @@ import {
 	middleOf,
 	NO_STROKE,
 	numberedIds,
-	type TPatternOptions,
 	throwOfId,
 	tidyOutline,
 	withinBox,
@@ -25,8 +25,8 @@ import { MOTIF_IDS, type TMotifId } from "./motifs";
  * is drawn as: its weave, its wear, and the shade along its seams.
  */
 
-type TBox = TPatternOptions["box"];
-type TSashiko = TPatternOptions["sashiko"];
+type TBox = TPattern["box"];
+type TSashiko = TPattern["sashiko"];
 type TStripes = TSashiko["stripes"][number];
 type TMends = TSashiko["mends"][number];
 
@@ -285,7 +285,7 @@ interface ICut {
  * cut goes by how large each would be if every cut were through the middle, so that where the
  * cuts lie can change without another piece being chosen.
  */
-const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } => {
+const patchesOf = (options: TPattern): { cuts: ICut[]; seams: ISeam[] } => {
 	const { box, seed } = options;
 	const { patchCount, patchVariation, crookedness } = options.sashiko;
 	const cuts: ICut[] = [{ outline: cornersOf(box), near: [] }];
@@ -344,7 +344,7 @@ const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } =
  * A lot of mends' outlines, each going by those of the lot before it alone, so another lot changes
  * nothing about them; one there's no room for has none.
  */
-const mendsOf = ({ id, count, size }: TMends, options: TPatternOptions): TVec[][] => {
+const mendsOf = ({ id, count, size }: TMends, options: TPattern): TVec[][] => {
 	const { box, seed } = options;
 	const { crookedness } = options.sashiko;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
@@ -427,7 +427,7 @@ export const dealtMotifs = ({
 	seed,
 	variant,
 	sashiko,
-}: Pick<TPatternOptions, "seed" | "variant" | "sashiko">): TMotifId[] => {
+}: Pick<TPattern, "seed" | "variant" | "sashiko">): TMotifId[] => {
 	// As with any style, one that isn't among them is the first (settings start with none).
 	const style = MOTIF_IDS.find((id) => id === variant) ?? MOTIF_IDS[0];
 	const others = MOTIF_IDS.filter((id) => id !== style)
@@ -439,7 +439,7 @@ export const dealtMotifs = ({
 };
 
 /** Every piece of cloth with what it's cut from and sewn with, the mends after the rest. */
-export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: ISeam[] } => {
+export const piecesOf = (options: TPattern): { pieces: IPiece[]; seams: ISeam[] } => {
 	const { colors, seed, sashiko } = options;
 	const { cuts, seams } = patchesOf(options);
 	const dealt = dealtMotifs(options);
@@ -523,7 +523,7 @@ export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: I
 const isDarkCloth = (color: string) => lightnessOf(color) < 0.6;
 
 /** A piece's cloth: its color, as faded or as deep as pieces are to differ. */
-const clothColorOf = (piece: IPiece, { colors, sashiko }: TPatternOptions) => {
+const clothColorOf = (piece: IPiece, { colors, sashiko }: TPattern) => {
 	const color = colors[piece.clothColor];
 	const amount = piece.shadeStep * sashiko.shadeVariation;
 
@@ -535,7 +535,7 @@ const weavePitchOf = (size: number) => clamp(size * 0.022, 2, 8);
 
 /** What's drawn of the cloth, in order: its pieces, what shows on them, and what covers it all. */
 export const clothShapes = (
-	options: TPatternOptions,
+	options: TPattern,
 	pieces: IPiece[],
 	{ size, thread }: { size: number; thread: number },
 	groupId: string,
@@ -609,7 +609,7 @@ const pulledIn = (outline: TVec[]): TVec[] => {
 const colorsOfCloth = (
 	pieces: IPiece[],
 	name: string,
-	options: TPatternOptions,
+	options: TPattern,
 	groupId: string,
 ): TShape[] => {
 	const byColor = new Map<string, TVec[][]>();
@@ -636,7 +636,7 @@ const seamShades = (
 	pieces: IPiece[],
 	name: string,
 	thread: number,
-	{ box, sashiko }: TPatternOptions,
+	{ box, sashiko }: TPattern,
 	groupId: string,
 ): TShape[] => {
 	const outlines = pieces
@@ -667,12 +667,7 @@ const seamShades = (
 };
 
 /** The stripes of those pieces cut from striped cloth, each piece's its own. */
-const stripesOf = (
-	pieces: IPiece[],
-	size: number,
-	options: TPatternOptions,
-	groupId: string,
-): TShape[] =>
+const stripesOf = (pieces: IPiece[], size: number, options: TPattern, groupId: string): TShape[] =>
 	pieces
 		.flatMap((piece) => piece.stripes.map((own) => ({ piece, own })))
 		.flatMap(({ piece, own: { id, direction, spacing, thickness } }) => {
@@ -719,12 +714,7 @@ const stripesOf = (
 		});
 
 /** The loose threads at mends' raw edges: the cloth's own, run out past it. */
-const frayOf = (
-	mends: IPiece[],
-	size: number,
-	options: TPatternOptions,
-	groupId: string,
-): TShape[] => {
+const frayOf = (mends: IPiece[], size: number, options: TPattern, groupId: string): TShape[] => {
 	const { box, seed } = options;
 	const pitch = weavePitchOf(size) * 1.1;
 	const byColor = new Map<string, ILines>();
@@ -774,7 +764,7 @@ const frayOf = (
 };
 
 /** The cloth's own threads, across and down, some paler and some deeper, as homespun is. */
-const weaveOf = (size: number, options: TPatternOptions, groupId: string): TShape[] => {
+const weaveOf = (size: number, options: TPattern, groupId: string): TShape[] => {
 	const { box, colors, sashiko, seed } = options;
 	const pitch = weavePitchOf(size);
 	const isDark = isDarkCloth(colors[0]);
@@ -819,7 +809,7 @@ const weaveOf = (size: number, options: TPatternOptions, groupId: string): TShap
 };
 
 /** The cloth worn paler in one place, and left deeper far from it. */
-const fadeOf = (box: TBox, { colors, sashiko, seed }: TPatternOptions, groupId: string): TShape => {
+const fadeOf = (box: TBox, { colors, sashiko, seed }: TPattern, groupId: string): TShape => {
 	const isDark = isDarkCloth(colors[0]);
 	const strong = sashiko.fadeStrength;
 

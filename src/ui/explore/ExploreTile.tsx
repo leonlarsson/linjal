@@ -1,6 +1,6 @@
 import { type CSSProperties, memo, useLayoutEffect, useRef, useState } from "react";
 
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import type { IExploreStep } from "#/editor/explore/explore";
 
 import { releaseFocusAfterPointerClick, Unseen } from "../kit";

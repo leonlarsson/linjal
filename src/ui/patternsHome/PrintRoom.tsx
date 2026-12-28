@@ -11,7 +11,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { PATTERN_KINDS } from "#/doc/patterns";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 import { nextPrint } from "#/editor/patterns/handpicked";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { shapeOfSheet, type TSheet } from "#/editor/patterns/prints";

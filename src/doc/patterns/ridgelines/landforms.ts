@@ -1,9 +1,8 @@
-import { type TPattern } from "#/doc/patterns/patternSchema";
 import { RidgelinesLandformSchema } from "#/doc/patterns/ridgelines/ridgelineSchema";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 import { seedOfText } from "#/lib/seedText";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 /**
  * The peaks and valleys someone puts on the land of Ridgelines, each where they want it and as
@@ -61,10 +60,7 @@ export const withLandStyle = <T extends TSettings>(settings: T, variant: string)
 };
 
 /** How the land lies in its box: its sides, and what's how far off. */
-export const landViewOf = ({
-	box,
-	ridgelines: land,
-}: Pick<TPatternOptions, "box" | "ridgelines">) => {
+export const landViewOf = ({ box, ridgelines: land }: Pick<TPattern, "box" | "ridgelines">) => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const left = box.minX + land.roomBeside * width;
@@ -206,7 +202,7 @@ export interface IAskedLine {
 const LEAST_TALL = 0.12;
 
 /** How high the highest of a land can be, as a share of what the tallest can: colors go by it. */
-export const tallestOf = ({ variant, height, ridgelines }: TPatternOptions) =>
+export const tallestOf = ({ variant, height, ridgelines }: TPattern) =>
 	Math.max(
 		isPlain(variant) ? LEAST_TALL : height,
 		...ridgelines.landforms.map((one) => Math.abs(one.height)),
@@ -220,7 +216,7 @@ const WAVES_IN_VALLEY = 0.7;
  * on a line's heights. `wound` is how far the way has wound sideways by then, in hills.
  */
 export const landformsOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	{ many, moved, wound }: { many: number; moved: number; wound: number },
 ) => {
 	const view = landViewOf(options);

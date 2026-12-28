@@ -1,4 +1,6 @@
-import { patternKindOf, patternSettingName, whyLeftOut, whyNoAngle } from "#/doc/patterns";
+import { patternKindOf, whyLeftOut } from "#/doc/patterns/kinds/kinds";
+import { patternSettingName } from "#/doc/patterns/settings/settingNames";
+import { whyNoAngle } from "#/doc/patterns/settings/whyGreyed";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 
 /**

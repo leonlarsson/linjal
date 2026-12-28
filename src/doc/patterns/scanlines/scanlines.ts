@@ -23,13 +23,13 @@ import { mixColors, parseColor } from "#/lib/color";
 import { clamp, hashToUnit, type IBounds, lerp, mod, seededRandom } from "#/lib/math";
 
 import { bayerOf } from "../dither/dither";
+import type { TPattern } from "../patternSchema";
 import {
 	backdropOf,
 	type IPatternMade,
 	middleOf,
 	NO_STROKE,
 	numberedIds,
-	type TPatternOptions,
 	throwOfId,
 } from "../shared/parts";
 
@@ -42,7 +42,7 @@ import { ghostsShownWith, picturesIn, strokesIn } from "./scanlinesLook";
  * in the strokes of `doc/finishes/screenStrokes.ts`.
  */
 
-type TScanlines = TPatternOptions["scanlines"];
+type TScanlines = TPattern["scanlines"];
 
 /** The most strokes a screen has, lit or not: finer than that, its rows are taken larger. */
 export const MOST_SCREEN_STROKES = 100_000;
@@ -53,7 +53,7 @@ const thousandths = (value: number) => Math.round(value * 1000) / 1000;
 
 /** The strokes of a cell, each with the channel of light it shows. */
 const cellStrokesOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	accents: string[],
 ): { strokes: ICellStroke[]; channels: number } => {
 	const { colors, scanlines } = options;
@@ -206,7 +206,7 @@ const ditherLight = (light: TScreenLight, { pixels, rows }: IScreenView, strengt
 };
 
 /** The screen a box holds: how large its rows and cells are, and where its first row is. */
-const screenOf = (options: TPatternOptions, strokeCount: number, coarser = 1) => {
+const screenOf = (options: TPattern, strokeCount: number, coarser = 1) => {
 	const { box, size, scanlines } = options;
 	const { cellWidth, stagger, pixelWidth } = scanlines;
 	const [wide, tall] = [Math.max(box.maxX - box.minX, 1), Math.max(box.maxY - box.minY, 1)];
@@ -252,7 +252,7 @@ const accentOf = ({ color, inks }: TScanlinesPicture, colors: string[]) => {
 };
 
 /** Those colors, each once. */
-const accentsOf = (pictures: TScanlinesPicture[], { colors, scanlines }: TPatternOptions) =>
+const accentsOf = (pictures: TScanlinesPicture[], { colors, scanlines }: TPattern) =>
 	scanlines.strokeLayout === "beside"
 		? []
 		: [...new Set(pictures.flatMap((picture) => accentOf(picture, colors) ?? []))].slice(0, 6);
@@ -260,7 +260,7 @@ const accentsOf = (pictures: TScanlinesPicture[], { colors, scanlines }: TPatter
 /** How much of each channel of the light a picture is in. */
 const channelsLitBy = (
 	picture: TScanlinesPicture,
-	{ colors, scanlines }: TPatternOptions,
+	{ colors, scanlines }: TPattern,
 	{ strokes, channels }: { strokes: ICellStroke[]; channels: number },
 	accents: string[],
 ) => {
@@ -295,7 +295,7 @@ const channelsLitBy = (
 
 /** The light on the screen: every picture, and what's left of where they were. */
 const lightOf = (
-	options: TPatternOptions,
+	options: TPattern,
 	pictures: TScanlinesPicture[],
 	view: IScreenView,
 	{ strokes, channels }: { strokes: ICellStroke[]; channels: number },
@@ -391,7 +391,7 @@ const haloOf = ({ halo, strokeLayout }: TScanlines, row: number) =>
  * Whether strokes of a cell are so wide that they lie over each other, where their light has to
  * add up. The rest are drawn plainly, which takes a browser half as long.
  */
-const areCrowded = (strokes: ICellStroke[], layout: TPatternOptions["scanlines"]["strokeLayout"]) =>
+const areCrowded = (strokes: ICellStroke[], layout: TPattern["scanlines"]["strokeLayout"]) =>
 	layout === "beside" &&
 	strokes.some((one, i) =>
 		strokes.some((other, j) => {
@@ -405,7 +405,7 @@ const areCrowded = (strokes: ICellStroke[], layout: TPatternOptions["scanlines"]
  * Everything on a screen as strokes, the lowest first. There are as many lots whatever is on it,
  * empty where nothing is that bright, so what's one shape stays that shape while it all moves.
  */
-export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks[] => {
+export const screenMarks = (options: TPattern, coarser = 1): IScreenMarks[] => {
 	const { box, colors, scanlines, seed } = options;
 	const pictures = picturesIn(options);
 	const accents = accentsOf(pictures, options);
@@ -479,7 +479,7 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 	});
 };
 
-export const scanlines = (options: TPatternOptions): IPatternMade => {
+export const scanlines = (options: TPattern): IPatternMade => {
 	const { box, colors } = options;
 	const group = makeGroup("Scanlines");
 	// Strokes along the edge are cut by it, as a screen's are by its frame.

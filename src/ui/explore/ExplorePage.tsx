@@ -1,7 +1,7 @@
 import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { patternKindOf } from "#/doc/patterns";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
 import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
 import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore/explore";
 import { trailWhereLeft } from "#/editor/explore/exploreInHand";

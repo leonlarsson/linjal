@@ -11,21 +11,13 @@ import {
 	type TConnection,
 	withoutHotspot,
 } from "./heatMap/heatSettings";
-import {
-	changedUnderAll,
-	makePattern,
-	PATTERN_KINDS,
-	patternKindOf,
-	patternSettingName,
-	randomPattern,
-	settingsUnderAll,
-	startingSettingsOf,
-	type TPatternOptions,
-	variantOf,
-	withVariant,
-} from "./index";
+import { withVariant } from "./kinds/changeKind";
+import { PATTERN_KINDS, patternKindOf, variantOf } from "./kinds/kinds";
+import { makePattern } from "./makePattern";
 import { isKeyframable, PATTERN_MOTIONS, type TPatternMotion, withSettingsEdit } from "./motion";
+import type { TPattern } from "./patternSchema";
 import { PatternSchema } from "./patternSchema";
+import { randomPattern } from "./random";
 import { motifOf, type TMotifId } from "./sashiko/motifs";
 import { SashikoSchema } from "./sashiko/sashikoSchema";
 import { dealtAsChosen, newMotif } from "./sashiko/sashikoSettings";
@@ -40,6 +32,8 @@ import {
 	ownValueOf,
 	withOwnScaled,
 } from "./settings/ownSettings";
+import { patternSettingName } from "./settings/settingNames";
+import { changedUnderAll, settingsUnderAll, startingSettingsOf } from "./settings/simple";
 import { WeaveSchema } from "./weave/weaveSchema";
 import { withStripeColors } from "./weave/weaveStripes";
 
@@ -74,7 +68,7 @@ const KINDS = [
 ] as const;
 const BOX = { minX: 0, minY: 0, maxX: 480, maxY: 300 };
 
-type TSettings = Omit<TPatternOptions, "box">;
+type TSettings = Omit<TPattern, "box">;
 
 /** What settings draw, as one text: the same for two that draw alike. */
 const drawn = (settings: TSettings) =>

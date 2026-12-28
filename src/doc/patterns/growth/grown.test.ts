@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PATTERN, makePattern, patternKindOf } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { makePattern } from "#/doc/patterns/makePattern";
 import { type TPattern } from "#/doc/patterns/patternSchema";
 
 const BOX = { minX: 0, minY: 0, maxX: 320, maxY: 200 };

@@ -6,7 +6,9 @@ import { copyOfShape } from "../operations";
 import { type TShape } from "../schema/shape";
 
 import { callingBySize, newIdsIn, pairedPlaces, placesAsMade } from "./ids";
-import { makePattern, randomPattern, withPatternRemade } from "./index";
+import { makePattern } from "./makePattern";
+import { randomPattern } from "./random";
+import { withPatternRemade } from "./remake";
 
 /** Shapes by a letter each for their name and color, as in "L red". */
 const shapesOf = (...kinds: string[]) =>

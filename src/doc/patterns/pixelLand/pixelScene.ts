@@ -1,6 +1,6 @@
 import { clamp, lerp } from "#/lib/math";
 
-import type { TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
 
 import type { IHour } from "./pixelHours";
 import { hazeOf, type IPalette, type TLandPaint, TONES } from "./pixelPaints";
@@ -34,7 +34,7 @@ export interface IScene {
 	horizon: number;
 	style: TLandStyle;
 	hour: IHour;
-	options: TPatternOptions;
+	options: TPattern;
 	seed: number;
 	/** The suns and moons, the one the land is lit by first. */
 	lights: { x: number; y: number; r: number; restX: number }[];

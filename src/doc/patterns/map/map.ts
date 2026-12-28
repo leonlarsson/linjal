@@ -8,7 +8,8 @@ import {
 } from "#/doc/patterns/map/mapSchema";
 import { type TVec } from "#/lib/math";
 
-import { backdropOf, type IPatternMade, noiseField, type TPatternOptions } from "../shared/parts";
+import type { TPattern } from "../patternSchema";
+import { backdropOf, type IPatternMade, noiseField } from "../shared/parts";
 
 import { type IMapLook, makeSheet } from "./mapSheet";
 import { drawClouds, drawFolds, drawFrame, drawPieces } from "./mapSigns";
@@ -45,10 +46,10 @@ export const MAP_START = {
 /** The most land one map shows, in hundreds of its own units each way. */
 const MOST_LAND = 460;
 /** The smallest size a map is drawn at: any smaller, and there'd be too much land to make. */
-export const finestMap = ({ box }: Pick<TPatternOptions, "box">) =>
+export const finestMap = ({ box }: Pick<TPattern, "box">) =>
 	Math.sqrt((Math.max(box.maxX - box.minX, 1) * Math.max(box.maxY - box.minY, 1)) / MOST_LAND);
 
-type TThrown = Omit<TPatternOptions, "box">;
+type TThrown = Omit<TPattern, "box">;
 
 /** A map drawn by another trade: its inks, lines and climb come along where the last one's weren't changed. */
 export const withMapStyle = <T extends Partial<TThrown> & Pick<TThrown, "variant" | "colors">>(
@@ -82,7 +83,7 @@ export const withMapStyle = <T extends Partial<TThrown> & Pick<TThrown, "variant
 export const whyNoMapAngle = ({
 	variant,
 	map: own,
-}: Pick<TPatternOptions, "variant" | "map">): string | null =>
+}: Pick<TPattern, "variant" | "map">): string | null =>
 	own.shading > 1 || (own.shading > 0 && MAP_LOOKS[mapStyleOf(variant)].look.shares.shading > 0)
 		? null
 		: "It's where the sun is: turn up Shading first.";
@@ -96,7 +97,7 @@ export const whyNoMapFlow = ({
 	variant,
 	map: own,
 	hasLines,
-}: Pick<TPatternOptions, "variant" | "map" | "hasLines">): string | null => {
+}: Pick<TPattern, "variant" | "map" | "hasLines">): string | null => {
 	const style = mapStyleOf(variant);
 	const travels = own.travelers > 1 || (own.travelers > 0 && mapHas(style, "travelers") > 0);
 	const climbs =
@@ -178,7 +179,7 @@ export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T =
 	};
 };
 
-export const map = (options: TPatternOptions): IPatternMade => {
+export const map = (options: TPattern): IPatternMade => {
 	const { box, seed } = options;
 	const group = makeGroup("Map");
 	const inside = makeGroup("Sheet", { parentId: group.id, isClipped: true });
