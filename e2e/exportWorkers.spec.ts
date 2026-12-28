@@ -51,7 +51,7 @@ const countedOn = (page: Page) =>
 for (const [what, example, format, options] of [
 	["a GIF", "mountain-lake", "gif", { scale: 0.25, framesPerSecond: 25 }],
 	["a sprite sheet", "goldwork", "spriteSheet", { scale: 0.25 }],
-	["an animated SVG", "rush-hour", "animatedSvg", { scale: 1, framesPerSecond: 15 }],
+	["an animated SVG", "rush-hour", "animatedSvg", { scale: 1, framesPerSecond: 30 }],
 ] as const) {
 	test(`${what} is the same file whether workers make its frames or the page does`, async ({
 		page,

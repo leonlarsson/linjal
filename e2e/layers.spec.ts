@@ -99,18 +99,22 @@ test("pointing at a layer outlines it on the canvas", async ({ page }) => {
 	await page.keyboard.press("Control+f");
 	await page.keyboard.type("karaoke frame");
 	const canvas = page.locator("canvas").first().locator("..");
-	// The pointer somewhere that outlines nothing, and the picture as it is then.
+	const seen = async () => (await canvas.screenshot()).toString("base64");
+	// The pointer somewhere that outlines nothing, and the picture once it's drawn as fine as it gets.
 	await page.mouse.move(5, 5);
-	await page.waitForTimeout(200);
-	const plain = (await canvas.screenshot()).toString("base64");
-	const row = page.locator("[data-layer-row]").filter({ hasText: "Karaoke frame" });
-	await row.hover();
-	await page.waitForTimeout(200);
-	const pointed = (await canvas.screenshot()).toString("base64");
-	expect(pointed).not.toBe(plain);
+	let plain = "";
+	await expect
+		.poll(async () => {
+			const last = plain;
+			plain = await seen();
+
+			return plain === last;
+		})
+		.toBe(true);
+	await page.locator("[data-layer-row]").filter({ hasText: "Karaoke frame" }).hover();
+	await expect.poll(async () => (await seen()) === plain).toBe(false);
 	await page.mouse.move(5, 5);
-	await page.waitForTimeout(200);
-	expect((await canvas.screenshot()).toString("base64")).toBe(plain);
+	await expect.poll(async () => (await seen()) === plain).toBe(true);
 });
 
 test("drawn shapes are told apart by number, and one name names several", async ({ page }) => {
