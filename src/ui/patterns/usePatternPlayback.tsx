@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { keyTimesOf, STILL, settingsAt } from "#/doc/patterns/motion";
+import { keyTimesOf, STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import {
 	type IPatternLoop,

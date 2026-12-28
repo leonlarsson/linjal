@@ -35,7 +35,7 @@ import {
 	SliderField,
 	SwitchField,
 } from "../kit";
-import { PickList, PickRow } from "../patterns/settings/PatternSettings";
+import { PickList, PickRow } from "../patterns/settings/PickList";
 import { useIsNear } from "../shell/useIsNear";
 import { useMediaQuery } from "../shell/useMediaQuery";
 

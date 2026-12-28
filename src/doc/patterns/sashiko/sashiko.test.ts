@@ -11,7 +11,7 @@ import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import type { TVec } from "#/lib/math";
 
-import { PATTERN_MOTIONS } from "../motion";
+import { PATTERN_MOTIONS } from "../motion/presets";
 import type { TPattern } from "../patternSchema";
 
 import { piecesOf, threadsOn } from "./cloth";

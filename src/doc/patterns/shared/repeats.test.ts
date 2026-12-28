@@ -9,7 +9,7 @@ import { makePattern } from "#/doc/patterns/makePattern";
 import { randomPattern } from "#/doc/patterns/random";
 import { cross, type TVec } from "#/lib/math";
 
-import { PATTERN_MOTIONS } from "../motion";
+import { PATTERN_MOTIONS } from "../motion/presets";
 import type { TPattern } from "../patternSchema";
 
 import { isRepeating, repeatFitOf, whyNoRepeat } from "./repeats";

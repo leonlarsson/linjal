@@ -31,7 +31,7 @@ import {
 	SliderField,
 	VectorField,
 } from "../kit";
-import { PickList, PickRow } from "../patterns/settings/PatternSettings";
+import { PickList, PickRow } from "../patterns/settings/PickList";
 
 import { useBlocks } from "./useBlocks";
 import { useFrameShown } from "./usePicture";

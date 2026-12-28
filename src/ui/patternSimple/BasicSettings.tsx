@@ -4,8 +4,9 @@ import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { Button, Field, Popover } from "../kit";
 import { motionSummaryOf } from "../patterns/settings/MotionPresets";
+import { type IPatternMoves } from "../patterns/settings/MotionSettings";
 import { finishSummaryOf } from "../patterns/settings/PatternFinishes";
-import { type IPatternMoves, PatternSettings } from "../patterns/settings/PatternSettings";
+import { PatternSettings } from "../patterns/settings/PatternSettings";
 
 import { SHELVES, type TShelf } from "./shelves";
 

@@ -9,7 +9,8 @@ import { changedUnderAll, startingSettingsOf } from "#/doc/patterns/settings/sim
 import { seededRandom } from "#/lib/math";
 
 import { shuffled } from "../holds";
-import { PatternMotionSchema, settingsAt, withSettingsEdit } from "../motion";
+import { withSettingsEdit } from "../motion/keys";
+import { PatternMotionSchema, settingsAt } from "../motion/patternMotion";
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type IOwnNumber } from "../settings/kinds";

@@ -19,25 +19,23 @@ import { DEFAULT_PATTERN } from "./defaults";
 import { PATTERN_KINDS } from "./kinds/kinds";
 import { makePattern } from "./makePattern";
 import {
-	hasMovingPatterns,
-	hasOwnKeys,
-	isKeyframable,
 	keyStateIn,
-	motionAfterThrow,
-	PATTERN_MOTIONS,
-	presetsOn,
-	STILL,
-	settingsAt,
-	startingTune,
-	type TPatternMotion,
 	withDuration,
 	withKeyClicked,
 	withKeyToggled,
-	withMovedKept,
-	withPatternsAt,
-	withPreset,
 	withSettingsEdit,
-} from "./motion";
+} from "./motion/keys";
+import { isKeyframable, STILL, settingsAt, type TPatternMotion } from "./motion/patternMotion";
+import { hasMovingPatterns, withPatternsAt } from "./motion/patternsAt";
+import { PATTERN_MOTIONS } from "./motion/presets";
+import {
+	hasOwnKeys,
+	motionAfterThrow,
+	presetsOn,
+	startingTune,
+	withMovedKept,
+	withPreset,
+} from "./motion/usingPresets";
 import { type TPattern } from "./patternSchema";
 import { withPatternAdded, withPatternRemade } from "./remake";
 import { startingSettingsOf } from "./settings/simple";

@@ -1,0 +1,55 @@
+import { Plants } from "./BotanicalLists";
+import { CityPlaces } from "./CityLists";
+import { EngravingForms, EngravingLights } from "./EngravingLists";
+import { Ribbons, Rosettes } from "./GuillocheLists";
+import { LineShapes } from "./OneLineLists";
+import { Tunnels, Warps } from "./OpArtLists";
+import {
+	AsciiScenes,
+	CircuitParts,
+	CoralPieces,
+	FigureCards,
+	GlassLights,
+	LightRows,
+	MapPieces,
+	ReadoutCards,
+	Sounds,
+	SplitFigures,
+	TuringPlaces,
+} from "./PieceLists";
+import { PixelThings } from "./PixelThings";
+import { type IOrbsProps, Landforms, LineWaves, Orbs } from "./RidgelineLists";
+import { ScreenBands, ScreenFaults, ScreenPictures } from "./ScreenLists";
+
+export type TUnplacedProps = Pick<IOrbsProps, "settings" | "keyOf" | "onChange">;
+
+/** The lists of things placed on the picture that every kind with them shows alike. */
+export const PLACED_LISTS = {
+	forms: EngravingForms,
+	engravingLights: EngravingLights,
+	landforms: Landforms,
+	waves: LineWaves,
+	orbs: Orbs,
+	shapes: LineShapes,
+	cityPlaces: CityPlaces,
+	tunnels: Tunnels,
+	warps: Warps,
+	things: PixelThings,
+	voices: Sounds,
+	rosettes: Rosettes,
+	ribbons: Ribbons,
+	plants: Plants,
+	pictures: ScreenPictures,
+	bands: ScreenBands,
+	faults: ScreenFaults,
+	figures: SplitFigures,
+	lightRows: LightRows,
+	glassLights: GlassLights,
+	asciiScenes: AsciiScenes,
+	readoutCards: ReadoutCards,
+	figureCards: FigureCards,
+	coralPieces: CoralPieces,
+	mapPieces: MapPieces,
+	circuitParts: CircuitParts,
+	turingPlaces: TuringPlaces,
+};

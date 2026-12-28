@@ -12,7 +12,7 @@ import { buildDisplayList } from "./display/buildDisplayList";
 import { drawnBoxOf } from "./geometry/drawnBox";
 import { membersOf, pathOfGroup } from "./groups";
 import { makePattern } from "./patterns/makePattern";
-import { isPatternTrack } from "./patterns/motion";
+import { isPatternTrack } from "./patterns/motion/patternsAt";
 import type { TPattern } from "./patterns/patternSchema";
 import { withPatternRemade } from "./patterns/remake";
 import { withMotionsScaled } from "./readyMotions";

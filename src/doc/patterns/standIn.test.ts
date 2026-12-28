@@ -11,7 +11,7 @@ import { type TShape } from "../schema/shape";
 
 import { DEFAULT_PATTERN } from "./defaults";
 import { makePattern } from "./makePattern";
-import { withPatternsAt } from "./motion";
+import { withPatternsAt } from "./motion/patternsAt";
 import type { TPattern } from "./patternSchema";
 import { withPatternAdded } from "./remake";
 import { standInIdOf, standingPatternsOf, withStandIns } from "./standIn";

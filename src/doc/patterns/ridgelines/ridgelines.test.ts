@@ -15,7 +15,7 @@ import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf, parseColor } from "#/lib/color";
 
 import { NOTHING_HELD, thrownFrom } from "../holds";
-import { isKeyframable } from "../motion";
+import { isKeyframable } from "../motion/patternMotion";
 import type { TPattern } from "../patternSchema";
 import { placedListsOf } from "../settings/itemLists";
 import { type IOwnNumber } from "../settings/kinds";

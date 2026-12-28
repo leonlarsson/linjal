@@ -14,7 +14,9 @@ import {
 import { withVariant } from "./kinds/changeKind";
 import { PATTERN_KINDS, patternKindOf, variantOf } from "./kinds/kinds";
 import { makePattern } from "./makePattern";
-import { isKeyframable, PATTERN_MOTIONS, type TPatternMotion, withSettingsEdit } from "./motion";
+import { withSettingsEdit } from "./motion/keys";
+import { isKeyframable, type TPatternMotion } from "./motion/patternMotion";
+import { PATTERN_MOTIONS } from "./motion/presets";
 import type { TPattern } from "./patternSchema";
 import { PatternSchema } from "./patternSchema";
 import { randomPattern } from "./random";

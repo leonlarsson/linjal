@@ -8,7 +8,8 @@ import {
 	whyMoodIsOff,
 	withMood,
 } from "#/doc/patterns/moods";
-import { STILL, type TPatternMotion, withMovedKept } from "#/doc/patterns/motion";
+import { STILL, type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import { withMovedKept } from "#/doc/patterns/motion/usingPresets";
 import { type TPatternMood } from "#/doc/patterns/settings/kinds";
 import { withSkyKeptInSight } from "#/doc/patterns/sky";
 import type { TPatternSettings } from "#/editor/commands/patterns";

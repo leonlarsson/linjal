@@ -1,7 +1,7 @@
 import { createFileRoute, useMatch } from "@tanstack/react-router";
 
 import { PatternErrorScreen } from "#/ui/patterns/PatternErrorScreen";
-import { PatternPage } from "#/ui/patterns/PatternPage";
+import { PatternPage } from "#/ui/patterns/page/PatternPage";
 
 // Where patterns are made, which has two addresses: `/patterns/generator`, a pattern, its colors and
 // the throws, and `/patterns/editor`, every setting it has. It's drawn here, round both, so going

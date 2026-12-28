@@ -1,5 +1,6 @@
 import type { ISize } from "#/doc/artboard";
-import { motionAfterThrow, STILL, settingsAt } from "#/doc/patterns/motion";
+import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
+import { motionAfterThrow } from "#/doc/patterns/motion/usingPresets";
 import {
 	type IMoodStep,
 	type IPatternVariation,

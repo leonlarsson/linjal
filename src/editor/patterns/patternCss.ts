@@ -1,7 +1,7 @@
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
 import { newDoc } from "#/doc/makers";
 import { makePattern } from "#/doc/patterns/makePattern";
-import { STILL, settingsAt } from "#/doc/patterns/motion";
+import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { compactSvg, NotCompactError, svgDataUri } from "#/doc/svg/compactSvg";
 import { displayListToSvg, type ISvgOptions } from "#/doc/svg/svg";

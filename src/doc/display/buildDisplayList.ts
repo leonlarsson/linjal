@@ -18,7 +18,7 @@ import { groupIdsUnder, membersOf, pathOfGroup } from "../groups";
 import { tint } from "../look/paint";
 import { newDocOf } from "../makers";
 import { makePattern } from "../patterns/makePattern";
-import { withPatternsAt } from "../patterns/motion";
+import { withPatternsAt } from "../patterns/motion/patternsAt";
 import { type TDoc } from "../schema";
 import { type TShape } from "../schema/shape";
 

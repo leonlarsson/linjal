@@ -1,8 +1,8 @@
 import { clamp, seededRandom } from "#/lib/math";
 
 import type { TPattern } from "./patternSchema";
+import { skylineOf } from "./ridgelines/land";
 import { type TOrb } from "./ridgelines/ridgelineSettings";
-import { skylineOf } from "./ridgelines/ridgelines";
 import { keptShare } from "./settings/items";
 
 /**

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef } from "react";
 
-import { settingsAt } from "#/doc/patterns/motion";
+import { settingsAt } from "#/doc/patterns/motion/patternMotion";
 import {
 	EXAMPLE_SIZE,
 	type IPatternExample,

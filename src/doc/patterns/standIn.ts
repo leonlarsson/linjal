@@ -10,7 +10,7 @@ import { makeGroup, newDocOf, polylineShape } from "../makers";
 import { type TDoc, type TGroup } from "../schema";
 import { type TShape, type TTransform } from "../schema/shape";
 
-import { movingPatternsOf } from "./motion";
+import { movingPatternsOf } from "./motion/patternsAt";
 import { hiddenOfPattern, patternShapesOf, transformOfPattern, uncarriedShapesOf } from "./remake";
 
 /**

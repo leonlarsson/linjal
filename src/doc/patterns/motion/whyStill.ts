@@ -1,0 +1,160 @@
+import { movesOf } from "../engraving/engravingLook";
+import { patternKindOf } from "../kinds/kinds";
+import { whyNoMapFlow } from "../map/map";
+import { hasLife } from "../pixelLand/pixelDealt";
+import { whyNoSwell } from "../shared/marks";
+
+import { type TSettings } from "./presetTypes";
+
+export const usesOf = (settings: TSettings) => patternKindOf(settings.kind).uses;
+
+/** The kinds whose lines and land come from the noise that Drift moves. */
+/** What moves in an engraving as it flows, and in how many seconds it's back, by its style. */
+export const ENGRAVING_FLOWS: Record<
+	ReturnType<typeof movesOf>,
+	{ hint: string; seconds: number }
+> = {
+	light: { hint: "The light is carried all the way round, and the shadows swing.", seconds: 16 },
+	forms: { hint: "What stands there turns, and the light stays.", seconds: 16 },
+	cloth: { hint: "The cloth moves in its folds.", seconds: 12 },
+	sky: { hint: "Rays go round the light, and the swell rolls in.", seconds: 20 },
+};
+
+const DRIFTING = ["truchet", "contours", "flow", "heatmap", "dither", "oneLine"];
+
+/** Why Drift moves nothing in these settings, or null when it does. */
+export const whyNoDrift = (settings: TSettings) => {
+	if (settings.kind === "ridgelines") {
+		return null;
+	}
+
+	if (!DRIFTING.includes(settings.kind)) {
+		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
+	}
+
+	if (settings.kind === "truchet") {
+		return whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null);
+	}
+
+	if (settings.kind === "oneLine") {
+		return settings.oneLine.sways.every(({ strength }) => strength === 0)
+			? "Needs Sway: turn it up under All, in Sway and swell."
+			: null;
+	}
+
+	if (
+		settings.kind === "heatmap" &&
+		settings.heat.connections.some((one) => one.route === "wandering" && one.bend !== 0)
+	) {
+		return null;
+	}
+
+	if (settings.kind === "heatmap" && settings.variant === "streets") {
+		return "Streets stay on their grid.";
+	}
+
+	const needsRoughness =
+		settings.kind === "heatmap"
+			? settings.stray === 0
+			: settings.kind === "dither" &&
+				settings.stray === 0 &&
+				["balls", "ripples", "sweep"].includes(settings.variant);
+
+	if (needsRoughness) {
+		return `Turn up ${patternKindOf(settings.kind).strayName} first.`;
+	}
+
+	return settings.kind === "dither" && ["spiral", "waves"].includes(settings.variant)
+		? "This style flows instead: use Flow."
+		: null;
+};
+
+/** Why a Split color's colors can't draw further apart, or null when they can. */
+export const whyNoParting = ({ split, colors }: TSettings) =>
+	split.distance === 0
+		? "Turn up Distance first."
+		: colors.length < 3
+			? "Add another color first: one alone can't part."
+			: null;
+
+/** Why Flow moves nothing in these settings, or null when it does. */
+export const whyNoFlow = (settings: TSettings) => {
+	if (settings.kind === "heatmap") {
+		const { pulseStrength, pathCount, specks, connections } = settings.heat;
+
+		return (pulseStrength > 0 && pathCount > 0) ||
+			specks.some((one) => one.twinkle > 0 && one.count > 0) ||
+			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
+			? null
+			: "Turn up Pulses or Twinkle first.";
+	}
+
+	if (
+		[
+			"nuIndustrial",
+			"sashiko",
+			"ridgelines",
+			"isometricCity",
+			"opArt",
+			"guilloche",
+			"engraving",
+			"spectrogram",
+			"scanlines",
+			"splitColor",
+			"lightBars",
+			"glassLights",
+			"ascii",
+			"readouts",
+			"figures",
+			"coral",
+			"circuitBoard",
+			"turing",
+		].includes(settings.kind)
+	) {
+		return null;
+	}
+
+	if (settings.kind === "map") {
+		return whyNoMapFlow(settings);
+	}
+
+	if (settings.kind === "growth") {
+		return settings.growth.glintStrength > 0
+			? null
+			: "Turn up Glints first: they're under All, in Rods and glints.";
+	}
+
+	if (settings.kind === "botanical") {
+		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
+	}
+
+	if (settings.kind === "oneLine") {
+		const { pulses, swells } = settings.oneLine;
+
+		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
+			swells.some(({ strength }) => strength > 0)
+			? null
+			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
+	}
+
+	if (settings.kind === "pixelLand") {
+		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
+	}
+
+	if (settings.kind === "weave") {
+		const { shines, streaks } = settings.weave;
+
+		return shines.some((one) => one.strength > 0) ||
+			streaks.some((one) => one.share > 0 && one.speed !== 0)
+			? null
+			: "Turn up Shine or Streaks first.";
+	}
+
+	if (settings.kind !== "dither") {
+		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars, Glass lights and ASCII flow.";
+	}
+
+	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
+		? "This style drifts instead: use Drift."
+		: null;
+};

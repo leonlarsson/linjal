@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { NOTHING_HELD, shuffled, thrownFrom } from "./holds";
 import { withMood } from "./moods";
-import { motionAfterThrow, PatternMotionSchema, withMovingSkyKept } from "./motion";
+import { PatternMotionSchema } from "./motion/patternMotion";
+import { motionAfterThrow, withMovingSkyKept } from "./motion/usingPresets";
 import type { TPattern } from "./patternSchema";
 import { randomPattern } from "./random";
+import { skylineOf } from "./ridgelines/land";
 import { ORB_SETTINGS, type TOrb } from "./ridgelines/ridgelineSettings";
-import { skylineOf } from "./ridgelines/ridgelines";
 import { placedListsOf } from "./settings/itemLists";
 import { type IPictureSize } from "./settings/items";
 import { startingSettingsOf } from "./settings/simple";

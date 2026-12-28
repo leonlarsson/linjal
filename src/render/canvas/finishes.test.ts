@@ -27,13 +27,9 @@ import { rectPath } from "#/doc/geometry/path";
 import { speckPixels } from "#/doc/look/specks";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { thrownFrom } from "#/doc/patterns/holds";
-import {
-	motionAfterThrow,
-	PATTERN_MOTIONS,
-	presetsOn,
-	type TPatternMotion,
-	withPreset,
-} from "#/doc/patterns/motion";
+import { type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import { PATTERN_MOTIONS } from "#/doc/patterns/motion/presets";
+import { motionAfterThrow, presetsOn, withPreset } from "#/doc/patterns/motion/usingPresets";
 import { randomPattern } from "#/doc/patterns/random";
 import { type TOwnSetting } from "#/doc/patterns/settings/kinds";
 import { displayListToSvg } from "#/doc/svg/svg";

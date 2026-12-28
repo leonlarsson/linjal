@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react";
 
 import { seenSmall } from "#/doc/finishes/finishLooks";
-import {
-	type IPatternMotionPreset,
-	STILL,
-	settingsAt,
-	startingTune,
-	withPreset,
-} from "#/doc/patterns/motion";
+import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
+import { type IPatternMotionPreset } from "#/doc/patterns/motion/presetTypes";
+import { startingTune, withPreset } from "#/doc/patterns/motion/usingPresets";
 import type { TPatternSettings } from "#/editor/commands/patterns";
 
 import { type ITilePicture, useTilePictures } from "./useTilePictures";

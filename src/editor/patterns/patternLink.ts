@@ -16,7 +16,7 @@ import {
 	STILL,
 	type TPatternMotion,
 	tracksOfMotion,
-} from "#/doc/patterns/motion";
+} from "#/doc/patterns/motion/patternMotion";
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";

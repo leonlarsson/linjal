@@ -1,6 +1,7 @@
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
-import { STILL, type TPatternMotion, withDuration } from "#/doc/patterns/motion";
+import { withDuration } from "#/doc/patterns/motion/keys";
+import { STILL, type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
 import { BackgroundSchema } from "#/doc/schema";
 
 import type { TPatternSettings } from "../commands/patterns";

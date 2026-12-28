@@ -41,7 +41,7 @@ import { pixelLandLook } from "./pixelLand/pixelLook";
 import { ReadoutsSchema } from "./readouts/readoutSchema";
 import { readoutsLook } from "./readouts/readouts";
 import { RidgelinesSchema } from "./ridgelines/ridgelineSchema";
-import { ridgelinesLook } from "./ridgelines/ridgelines";
+import { ridgelinesLook } from "./ridgelines/ridgelineThrows";
 import { SashikoSchema } from "./sashiko/sashikoSchema";
 import { ScanlinesSchema } from "./scanlines/scanlineSchema";
 import { scanlinesLook } from "./scanlines/scanlinesLook";

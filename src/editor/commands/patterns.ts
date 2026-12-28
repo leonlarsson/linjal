@@ -5,7 +5,7 @@ import { membersOf, pathOfGroup } from "#/doc/groups";
 import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { shuffled } from "#/doc/patterns/holds";
 import { makePattern } from "#/doc/patterns/makePattern";
-import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion";
+import { type TPatternMotion, withMotionOf } from "#/doc/patterns/motion/patternMotion";
 import type { TPattern } from "#/doc/patterns/patternSchema";
 import { PatternSchema } from "#/doc/patterns/patternSchema";
 import { randomPattern } from "#/doc/patterns/random";

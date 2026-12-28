@@ -9,7 +9,7 @@ import { examplesStartingWith } from "#/editor/patterns/kindShowcase";
 import { IconPageButton, PageButton, useDialogInFront } from "#/ui/kit";
 
 import { generatorLinkTo } from "../generatorLink";
-import { PatternView } from "../PatternPage";
+import { PatternView } from "../page/PatternView";
 
 /**
  * An example alone, as a shared pattern is, with its kind's page and the examples beside it to go on

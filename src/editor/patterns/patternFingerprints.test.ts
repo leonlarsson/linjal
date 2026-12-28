@@ -39,7 +39,7 @@ import { LightBarsSchema } from "#/doc/patterns/lightBars/lightBarSchema";
 import { LIGHT_ROW_SETTINGS } from "#/doc/patterns/lightBars/lightBarSettings";
 import { MapSchema } from "#/doc/patterns/map/mapSchema";
 import { MAP_PIECE_SETTINGS } from "#/doc/patterns/map/mapSettings";
-import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion";
+import { isKeyframable, settingsAt, settingValue } from "#/doc/patterns/motion/patternMotion";
 import { NuIndustrialSchema } from "#/doc/patterns/nuIndustrial/nuIndustrialSchema";
 import { OneLineSchema } from "#/doc/patterns/oneLine/oneLineSchema";
 import { COMPANION_SETTINGS, lineShapeSettingsOf } from "#/doc/patterns/oneLine/oneLineSettings";

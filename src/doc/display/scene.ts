@@ -17,7 +17,7 @@ import { poseGroup, poseShape, tracksOfShape } from "../animation/pose";
 import { topologyOf } from "../geometry/topology";
 import { masksOf, pathOfGroup } from "../groups";
 import { type IFacetLightSpot } from "../look/facets";
-import { withPatternsAt } from "../patterns/motion";
+import { withPatternsAt } from "../patterns/motion/patternsAt";
 import { frameAt } from "../pixels/frames";
 import { type TDoc, type TGroup } from "../schema";
 import { type TShape } from "../schema/shape";

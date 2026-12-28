@@ -2,7 +2,7 @@ import { readPath } from "#/doc/animation/animatable";
 import { tracksOfShape } from "#/doc/animation/pose";
 import { type IDisplayList } from "#/doc/display/drawList";
 import { sceneOf } from "#/doc/display/scene";
-import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion";
+import { isPatternTrack, posePatternOf, withPatternsAt } from "#/doc/patterns/motion/patternsAt";
 import { type TPattern } from "#/doc/patterns/patternSchema";
 import {
 	type IStandingPattern,

@@ -4,7 +4,7 @@ import { type IDisplayList } from "#/doc/display/drawList";
 import { pathToSvg } from "#/doc/geometry/path";
 import { membersOf } from "#/doc/groups";
 import { variantOf } from "#/doc/patterns/kinds/kinds";
-import { withPatternsAt } from "#/doc/patterns/motion";
+import { withPatternsAt } from "#/doc/patterns/motion/patternsAt";
 import { withPatternRemade } from "#/doc/patterns/remake";
 import { isRepeating } from "#/doc/patterns/shared/repeats";
 import { writePdf } from "#/doc/pdf/pdfWriter";
