@@ -281,6 +281,22 @@ test("Show all shows every kind, and coming back finds them out", async ({ page 
 	await expect(kinds.getByRole("link")).toHaveCount(KIND_COUNT);
 });
 
+test("a word finds kinds among all of them, and is still there coming back", async ({ page }) => {
+	await page.goto("/patterns");
+	await isReady(page);
+	const kinds = page.getByRole("region", { name: "Kinds" });
+	const search = kinds.getByRole("textbox", { name: "Search the kinds" });
+	await search.fill("banknotes");
+	await expect(kinds.getByRole("link")).toHaveText(["Guilloche"]);
+	await kinds.getByRole("link").click();
+	await isAt(page, "/patterns/guilloche");
+	await page.goBack();
+	await expect(kinds.getByRole("link")).toHaveText(["Guilloche"]);
+	await search.fill("xyzzy");
+	await kinds.getByRole("button", { name: "Show all kinds" }).click();
+	await expect(kinds.getByRole("link")).toHaveCount(12);
+});
+
 test("the examples are others at each load, and the same after a look at one and back", async ({
 	page,
 	request,

@@ -1,26 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { plainIssues } from "#/doc/issues";
-import { PixelsSchema } from "#/doc/pixels/schema";
-import { AGENT_PATHS, jsonAnswer } from "#/lib/agentGuide";
+import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 import { safeJson } from "#/lib/safeJson";
 import { textUpTo } from "#/lib/textUpTo";
-import { blocksOnServer } from "#/server/keptBlocks";
-import { pngAnswer, pngOfFrames, pngOfPixels } from "#/server/pixelBlocks";
 import { rateLimitKeyOf } from "#/server/rateLimitKey";
-import { wholeNumberIn } from "#/server/wholeNumberIn";
 
 import { env } from "cloudflare:workers";
 
 /** The most that's read, in bytes. */
 const MOST_BYTES = 2_000_000;
-
-/** The first pixel picture in what was sent: a document's, a shape's, or what's in `pixels` itself. */
-const pixelsIn = (input: unknown) => {
-	const given = input as { shapes?: unknown; pixels?: unknown } | null;
-	const shapes = Array.isArray(given?.shapes) ? given.shapes : [given];
-	return shapes.find((shape) => shape?.pixels)?.pixels ?? input;
-};
 
 // Draws a pixel picture for whoever wrote one without a browser to see it in. Nothing sent is kept.
 export const Route = createFileRoute("/api/pixel-picture")({
@@ -60,40 +48,8 @@ export const Route = createFileRoute("/api/pixel-picture")({
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
-				const parsed = PixelsSchema.safeParse(pixelsIn(input));
-				if (!parsed.success) {
-					return jsonAnswer(
-						{
-							error: "The picture doesn't open.",
-							errors: plainIssues(parsed.error.issues)
-								.slice(0, 20)
-								.map(({ path, message }) => `pixels.${path.join(".")}: ${message}`),
-						},
-						400,
-					);
-				}
-				const pixels = parsed.data;
-				const { searchParams } = new URL(request.url);
-				const isAll = searchParams.get("frame") === "all";
-				const count = pixels.frames.length;
-				const frame = isAll ? 1 : wholeNumberIn(searchParams, "frame", 1, count);
-				const scale = wholeNumberIn(searchParams, "scale", 4, 64);
-				if (frame === null) {
-					return jsonAnswer(
-						{ error: `"frame" is a whole number from 1 to ${count}, as many as it has, or all.` },
-						400,
-					);
-				}
-				if (scale === null) {
-					return jsonAnswer({ error: '"scale" is a whole number from 1 to 64.' }, 400);
-				}
-				await blocksOnServer(pixels);
-				return pngAnswer(
-					await (isAll
-						? pngOfFrames(pixels, scale)
-						: pngOfPixels(pixels, scale, pixels.frames[frame - 1]?.id)),
-					0,
-				);
+				const { answerPicture } = await import("#/server/answers/pixelPicture");
+				return answerPicture(input, request);
 			},
 		},
 	},

@@ -61,6 +61,11 @@
 	.row:has(> .middle) > :not(.middle) {
 		height: calc(var(--app-row-height) - 4px);
 	}
+
+	/* No row for nothing: the generator has only a play bar here. */
+	.row:has(> .middle) > :empty {
+		display: none;
+	}
 }
 
 /* The smallest phones, where what's at the left says it needs a row (`data-is-crowded`). */
