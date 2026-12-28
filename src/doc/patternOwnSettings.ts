@@ -2,6 +2,7 @@ import { lightnessOf } from "#/lib/color";
 import { clamp, lerp, mod, seededRandom, TAU, type TVec } from "#/lib/math";
 import { MOST_SEED, seedOfText } from "#/lib/seedText";
 
+import { CHARACTER_SET_NAMES } from "./asciiCharacters";
 import {
 	ASCII_SCENE_NAMES,
 	asciiScenesIn,
@@ -9605,20 +9606,7 @@ const ASCII_GROUPS: IOwnGroup[] = [
 				path: "ascii.characters",
 				name: "Characters",
 				hint: "What it's typed with, from a character with little ink to one with much.",
-				options: [
-					{ value: "classic", label: "Classic" },
-					{ value: "code", label: "Code" },
-					{ value: "dots", label: "Dots" },
-					{ value: "blocks", label: "Blocks" },
-					{ value: "binary", label: "Binary" },
-					{ value: "numbers", label: "Numbers" },
-					{ value: "letters", label: "Letters" },
-					{ value: "slashes", label: "Slashes" },
-					{ value: "brackets", label: "Brackets" },
-					{ value: "arrows", label: "Arrows" },
-					{ value: "cards", label: "Card suits" },
-					{ value: "stars", label: "Stars" },
-				],
+				options: CHARACTER_SET_NAMES,
 				thrown: ["classic"],
 			},
 			{

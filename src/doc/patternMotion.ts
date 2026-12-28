@@ -505,6 +505,8 @@ export type TMotionPresetId =
 	| "grain"
 	| "shimmer"
 	| "light"
+	| "typing"
+	| "glass"
 	| "grow"
 	| "roll"
 	| "fault"
@@ -864,8 +866,14 @@ const daysFrom = (from: number, days: number, duration: number) => {
 	};
 };
 
+/** How many times typed characters are typed over in a loop: eight changes a second. */
+const typingTurnsIn = (duration: number) => Math.max(Math.round(duration / 3), 1);
+
 /** How many turns grain goes through in a loop to be another twelve times a second. */
 const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
+
+/** How many ribs glass moves on by in a loop. */
+const glassRibsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 const FLICKER = "scanlines.flickerShift";
 const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
@@ -1517,6 +1525,69 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, shimmerTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "typing",
+		name: "Retype",
+		hint: "Characters keep changing to one a little lighter or heavier.",
+		property: "finishes.ascii1.shift",
+		propertyIn: ({ finishes }) => {
+			const typed = finishes.find(({ kind }) => kind === "ascii");
+			return typed ? `finishes.${typed.id}.shift` : null;
+		},
+		whyOff: (settings) => {
+			const typed = settings.finishes.find((one) => one.kind === "ascii");
+			return isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: !typed
+					? "Needs ASCII: add it under Finish."
+					: typed.unrest === 0
+						? "Needs strays: turn Strays up under Finish."
+						: null;
+		},
+		trackFor: (settings, duration, { speed }) => {
+			const typed = settings.finishes.find((one) => one.kind === "ascii");
+			return evenly(
+				`finishes.${typed?.id}.shift`,
+				typed?.shift ?? 0,
+				speed * typingTurnsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, typingTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "glass",
+		name: "Slide glass",
+		hint: "The ribs slide along over the picture, which stays where it is.",
+		property: "finishes.glass1.shift",
+		propertyIn: ({ finishes }) => {
+			const glass = finishes.find(({ kind }) => kind === "glass");
+			return glass ? `finishes.${glass.id}.shift` : null;
+		},
+		whyOff: (settings) =>
+			isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: settings.finishes.some(({ kind }) => kind === "glass")
+					? null
+					: "Needs glass: add Ribbed glass under Finish.",
+		// A rib on every two seconds, whatever the loop's length.
+		trackFor: (settings, duration, { speed }) => {
+			const glass = settings.finishes.find((one) => one.kind === "glass");
+			return evenly(
+				`finishes.${glass?.id}.shift`,
+				glass?.shift ?? 0,
+				speed * glassRibsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, glassRibsIn(duration));
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},

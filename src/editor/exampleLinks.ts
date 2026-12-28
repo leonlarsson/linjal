@@ -34,9 +34,11 @@ export const shownFromOf = (example: IPatternExample): IShownExample => {
 	return { example, opensAt: named?.opensAt, focus: named?.focus };
 };
 
-/** The examples before and after one, going round, in the order the gallery's wall has them. */
-export const examplesBeside = (example: IPatternExample) => {
-	const wall = mixedExamples(PATTERN_EXAMPLES);
+/** The examples before and after one, going round, in the order the gallery's wall has them unless told of another. */
+export const examplesBeside = (
+	example: IPatternExample,
+	wall: IPatternExample[] = mixedExamples(PATTERN_EXAMPLES),
+) => {
 	const at = wall.indexOf(example);
 	return {
 		previous: wall[(at + wall.length - 1) % wall.length],

@@ -11,6 +11,7 @@ import {
 	shownFromOf,
 	wordsOfExample,
 } from "./exampleLinks";
+import { examplesStartingWith } from "./kindShowcase";
 import { examplesOf, PATTERN_EXAMPLES } from "./patternExamples";
 
 describe("the page of each example", () => {
@@ -47,6 +48,14 @@ describe("the page of each example", () => {
 		}
 		expect(seen.size).toBe(PATTERN_EXAMPLES.length);
 		expect(examplesBeside(examplesBeside(first).next).previous).toBe(first);
+	});
+
+	it("goes through a kind's own first, then every other once", () => {
+		const wall = examplesStartingWith("weave");
+		const own = PATTERN_EXAMPLES.filter(({ kind }) => kind === "weave");
+		expect(wall.slice(0, own.length).every(({ kind }) => kind === "weave")).toBe(true);
+		expect(new Set(wall).size).toBe(PATTERN_EXAMPLES.length);
+		expect(wall).toHaveLength(PATTERN_EXAMPLES.length);
 	});
 
 	it("opens one whose loop starts with little on it where its kind's page does", () => {

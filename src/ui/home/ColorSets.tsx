@@ -1,5 +1,6 @@
 import { DRAWING_COLOR_SETS } from "#/editor/drawnLines";
 
+import { ColorsInRow } from "../ColorsInRow";
 import { Tooltip } from "../kit";
 
 import styles from "./ColorSets.module.css";
@@ -22,9 +23,7 @@ export const ColorSets = ({ value, onChange }: IColorSetsProps) => (
 					aria-pressed={i === value}
 					onClick={() => onChange(i)}
 				>
-					{one.colors.slice(1, 4).map((color) => (
-						<span key={color} style={{ background: color }} />
-					))}
+					<ColorsInRow colors={one.colors.slice(1, 4)} />
 				</button>
 			</Tooltip>
 		))}

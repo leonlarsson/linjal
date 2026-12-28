@@ -51,19 +51,28 @@
 	scroll-margin: 8px 0 24px;
 }
 
-/* What to find one by, in the page's type and over its own ground: the wall's line is under it. */
-.filters {
+/* What to find one by, in the page's type and over its own ground. */
+.fields {
 	--border: var(--border-strong);
 	--control-line: var(--ink);
 	--accent: var(--ink);
 	--surface: var(--ground);
+}
 
+/* The wall's line is under them. */
+.filters {
 	margin-bottom: 14px;
 }
 
-.filters [role="tab"],
-.filters label,
-.filters input {
+.kindSearch {
+	flex: none;
+	width: 260px;
+	min-width: 0;
+}
+
+.fields [role="tab"],
+.fields label,
+.fields input {
 	font-size: 14px;
 }
 
@@ -108,8 +117,16 @@
 		margin-left: 0;
 	}
 
+	.kindSearch {
+		flex: 1;
+	}
+
+	.actions:has(.kindSearch) {
+		width: 100%;
+	}
+
 	/* Smaller, and a phone zooms in on what's typed in. */
-	.filters input {
+	.fields input {
 		font-size: 16px;
 	}
 

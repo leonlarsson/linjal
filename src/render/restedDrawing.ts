@@ -3,6 +3,7 @@ import type { IDisplayList, IDrawGroup } from "#/doc/displayList";
 import {
 	drawDisplayList,
 	type ILayerKeep,
+	isOnlyGlassNew,
 	newLayerKeep,
 	nextLayerFrame,
 	spareCanvas,
@@ -151,7 +152,8 @@ export const isMostlyKept = (
 ) =>
 	steady.size === sizeOf(canvas) &&
 	isSamePlace(steady.placing, placing) &&
-	alikeNow(steady, list) > list.groups.length / 2;
+	(alikeNow(steady, list) > list.groups.length / 2 ||
+		isOnlyGlassNew(list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y]));
 
 /** Draws a picture sharp, what's under the first thing that changed put back as it was kept. */
 export const drawSteady = (

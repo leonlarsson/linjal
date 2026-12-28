@@ -1,6 +1,7 @@
 import { type IColorSet, randomColors } from "#/doc/patterns";
 import { colorSetKey } from "#/render/usePatternPieces";
 
+import { ColorsInRow } from "./ColorsInRow";
 import { ImageCanvas } from "./ImageCanvas";
 import { Icon, Tooltip } from "./kit";
 
@@ -32,7 +33,7 @@ const Shown = ({ set, picture }: { set: IColorSet; picture?: ImageBitmap | strin
 	return picture ? (
 		<ImageCanvas image={picture} className={styles.picture} />
 	) : (
-		set.colors.map((color) => <span key={color} style={{ background: color }} />)
+		<ColorsInRow colors={set.colors} />
 	);
 };
 

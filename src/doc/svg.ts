@@ -5,6 +5,7 @@ import {
 	type IDisplayList,
 	type IDrawGroup,
 	type IDrawItem,
+	type IDrawLayer,
 	type IPrint,
 	MITER_LIMIT,
 } from "./displayList";
@@ -298,13 +299,41 @@ const curvesFilter = ({ curves }: IPrint, list: IDisplayList, definitions: Defin
 	);
 };
 
+/** What's behind glass as a picture, for the whole document; null where none can be drawn. */
+type TGlassDrawer = (
+	groups: IDrawGroup[],
+	layer: IDrawLayer,
+	size: { width: number; height: number },
+) => string | null;
+
+interface IDrawnInSvg extends IDisplayList {
+	drawGlass?: TGlassDrawer;
+}
+
+/**
+ * What's behind glass. SVG can only say it by drawing everything there again for each strip of
+ * each rib, which no program gets through, so it's the one thing that's put in as a picture.
+ */
+const glassToSvg = (
+	groups: IDrawGroup[],
+	layer: IDrawLayer,
+	{ drawGlass, width, height }: IDrawnInSvg,
+	depth: number,
+) => {
+	const inside = groups.map((group) => ({ ...group, layers: group.layers?.slice(depth + 1) }));
+	const href = drawGlass?.(inside, layer, { width, height });
+	return href
+		? `<image href="${href}" width="${n(width)}" height="${n(height)}" preserveAspectRatio="none"/>`
+		: null;
+};
+
 /**
  * The shapes in order, as parts. Neighbours that share a group drawn as one (`layers[depth]`)
  * are one part: a `<g>` that fades and blends everything in it together.
  */
 const partsOf = (
 	groups: IDrawGroup[],
-	list: IDisplayList,
+	list: IDrawnInSvg,
 	definitions: Definitions,
 	depth = 0,
 ): string[] => {
@@ -321,7 +350,10 @@ const partsOf = (
 		while (end < groups.length && groups[end].layers?.[depth]?.id === layer.id) {
 			end += 1;
 		}
-		const inside = partsOf(groups.slice(at, end), list, definitions, depth + 1).join("");
+		const together = groups.slice(at, end);
+		const inside =
+			(layer.glass && glassToSvg(together, layer, list, depth)) ??
+			partsOf(together, list, definitions, depth + 1).join("");
 		// Its clip is on the very group that blends: one around it would leave it nothing to blend with.
 		const cuts = (layer.clips ?? []).map((clip) => {
 			const id = definitions.add(
@@ -363,7 +395,7 @@ const partsOf = (
 	return parts;
 };
 
-const frameToSvg = (list: IDisplayList, definitions: Definitions) =>
+const frameToSvg = (list: IDrawnInSvg, definitions: Definitions) =>
 	[
 		...list.backdrop.map((item) => itemToSvg(item, definitions)),
 		...partsOf(list.groups, list, definitions),
@@ -375,12 +407,14 @@ export interface ISvgWidth {
 	unit: "mm" | "cm" | "in";
 }
 
-interface ISvgOptions {
+export interface ISvgOptions {
 	/** The picture's size in pixels is the document's times this. */
 	scale?: number;
 	/** A real width, in place of a size in pixels. */
 	width?: ISvgWidth;
 	title?: string;
+	/** Draws what's behind glass; without it the glass is left out. */
+	drawGlass?: TGlassDrawer;
 }
 
 const wrap = (
@@ -403,7 +437,11 @@ const wrap = (
 
 /** One moment of a document as an SVG picture. */
 export const displayListToSvg = (drawn: IDisplayList, options: ISvgOptions = {}) => {
-	const list = { ...drawn, groups: withFlatPixels(drawn.groups) };
+	const list = {
+		...drawn,
+		groups: withFlatPixels(drawn.groups),
+		drawGlass: options.drawGlass,
+	};
 	const definitions = new Definitions("d");
 	const body = frameToSvg(list, definitions);
 	return wrap(list, definitions, body, options);

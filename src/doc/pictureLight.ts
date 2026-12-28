@@ -126,26 +126,41 @@ const inkOf = (
 	}
 	const ramp = rampOf(paint.stops);
 	const [a, b, c, d, e, f] = invert(toGrid);
-	const alongAt = (x: number, y: number) => {
-		if (paint.kind === "linear") {
-			const [dx, dy] = [paint.x2 - paint.x1, paint.y2 - paint.y1];
-			return ((x - paint.x1) * dx + (y - paint.y1) * dy) / (dx * dx + dy * dy || 1);
-		}
-		const [dx, dy] = [x - paint.cx, y - paint.cy];
-		if (paint.kind === "radial") {
-			return Math.sqrt(dx * dx + dy * dy) / (paint.r || 1);
-		}
-		const turn = (Math.atan2(dy, dx) - paint.angle) / TAU;
-		return turn - Math.floor(turn);
-	};
-	return (px, py) => {
-		const [x, y] = [px + 0.5, py + 0.5];
-		const along = alongAt(a * x + c * y + e, b * x + d * y + f);
+	/** The ramp's color so far along it. */
+	const take = (along: number) => {
 		const at = clamp(Math.round(along * 255), 0, 255) * 4;
 		ink[0] = ramp[at];
 		ink[1] = ramp[at + 1];
 		ink[2] = ramp[at + 2];
 		ink[3] = ramp[at + 3];
+	};
+	// Asked for every place of every gradient, so each kind is worked out by itself, without a list.
+	if (paint.kind === "linear") {
+		const { x1, y1 } = paint;
+		const dx = paint.x2 - x1;
+		const dy = paint.y2 - y1;
+		const long = dx * dx + dy * dy || 1;
+		return (px, py) => {
+			const x = a * (px + 0.5) + c * (py + 0.5) + e;
+			const y = b * (px + 0.5) + d * (py + 0.5) + f;
+			take(((x - x1) * dx + (y - y1) * dy) / long);
+		};
+	}
+	const { cx, cy } = paint;
+	if (paint.kind === "radial") {
+		const reach = paint.r || 1;
+		return (px, py) => {
+			const dx = a * (px + 0.5) + c * (py + 0.5) + e - cx;
+			const dy = b * (px + 0.5) + d * (py + 0.5) + f - cy;
+			take(Math.sqrt(dx * dx + dy * dy) / reach);
+		};
+	}
+	const { angle } = paint;
+	return (px, py) => {
+		const dx = a * (px + 0.5) + c * (py + 0.5) + e - cx;
+		const dy = b * (px + 0.5) + d * (py + 0.5) + f - cy;
+		const turn = (Math.atan2(dy, dx) - angle) / TAU;
+		take(turn - Math.floor(turn));
 	};
 };
 
@@ -504,16 +519,22 @@ export const lightOfPicture = (
 			return;
 		}
 		const under = data[at + 3];
+		if (blend === "normal") {
+			const left = 1 - alpha;
+			data[at] = ink[0] * alpha + data[at] * left;
+			data[at + 1] = ink[1] * alpha + data[at + 1] * left;
+			data[at + 2] = ink[2] * alpha + data[at + 2] * left;
+			data[at + 3] = under + alpha * (1 - under);
+			return;
+		}
 		for (let i = 0; i < 3; i++) {
 			const [below, over] = [data[at + i], ink[i]];
 			data[at + i] =
-				blend === "normal"
-					? over * alpha + below * (1 - alpha)
-					: blend === "add"
-						? Math.min(over * alpha + below, 1)
-						: over * alpha * (1 - under) +
-							below * (1 - alpha) +
-							alpha * under * blended(blend, under > 0 ? below / under : 0, over);
+				blend === "add"
+					? Math.min(over * alpha + below, 1)
+					: over * alpha * (1 - under) +
+						below * (1 - alpha) +
+						alpha * under * blended(blend, under > 0 ? below / under : 0, over);
 		}
 		data[at + 3] = blend === "add" ? Math.min(under + alpha, 1) : under + alpha * (1 - under);
 	};

@@ -19,22 +19,33 @@ export const finishSummaryOf = (finishes: TFinish[]) =>
 		? "None"
 		: (lookOfFinishes(finishes)?.name ?? `Custom (${namesOf(finishes)})`);
 
+/** Why a tile that repeats has none. */
+export const NO_FINISH_ON_TILES =
+	"A tile that repeats takes no finish: light and folds would end where its copies meet.";
+
 interface IFinishLooksProps {
 	/** The pattern at rest, which each look is shown on. */
 	settings: TPatternSettings;
 	pictureSize: { width: number; height: number };
 	onChange: (finishes: TFinish[]) => void;
+	/** Clears the pictures as soon as the pattern is another, rather than as each new one is drawn. */
+	clearsAtOnce?: boolean;
 }
 
 /**
  * The looks as small pictures of the pattern in hand: a click gives it that one's finishes. Those
  * that are no look's have a tile of their own after None, so what's on is always marked.
  */
-export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksProps) => {
+export const FinishLooks = ({
+	settings,
+	pictureSize,
+	onChange,
+	clearsAtOnce,
+}: IFinishLooksProps) => {
 	const { finishes: given } = settings;
 	const inUse = given.length === 0 ? NO_LOOK : (lookOfFinishes(given)?.id ?? OWN_LOOK);
 	const isOwn = inUse === OWN_LOOK;
-	const pictures = useLookPictures(settings, pictureSize, isOwn ? given : null);
+	const pictures = useLookPictures(settings, pictureSize, isOwn ? given : null, clearsAtOnce);
 	const all = [
 		{ id: NO_LOOK, name: "None", hint: "The pattern as it is.", finishes: [] },
 		...(isOwn
@@ -52,7 +63,7 @@ export const FinishLooks = ({ settings, pictureSize, onChange }: IFinishLooksPro
 						aria-pressed={id === inUse}
 						onClick={() => onChange(finishes)}
 					>
-						<ImageCanvas image={pictures.get(id)} className={styles.picture} />
+						<ImageCanvas image={pictures.get(id)} className={styles.picture} showsWaiting />
 
 						<span className={styles.name}>{name}</span>
 					</button>
@@ -72,6 +83,8 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	folds: "folds",
 	screen: "screen",
 	pixels: "grid",
+	ascii: "text",
+	glass: "ribs",
 };
 
 /** What a finish does, as its row's small picture. */
