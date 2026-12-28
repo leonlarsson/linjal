@@ -9887,7 +9887,7 @@ const GLASS_LIGHT_GROUPS: IOwnGroup[] = [
 			),
 			percent(
 				"glassLights.split",
-				"Color split",
+				"Color fringe",
 				"How far the colors part at each rim, as light does through glass.",
 				{},
 			),
