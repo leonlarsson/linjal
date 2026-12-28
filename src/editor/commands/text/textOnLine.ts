@@ -1,5 +1,6 @@
 import { lineOfShape } from "#/doc/display/followers";
 import { sceneOf } from "#/doc/display/scene";
+import { isLineShape } from "#/doc/isLineShape";
 import { newShape } from "#/doc/makers";
 import { withWordsInStep } from "#/doc/readyMotions/keepUp";
 import { type TDoc } from "#/doc/schema";
@@ -84,7 +85,7 @@ export const placeText = async (
 /** The text and the line of a selection that is one of each, for putting the one on the other. */
 export const textAndLineOf = (shapes: TShape[]) => {
 	const [text, ...moreText] = shapes.filter((shape) => shape.text);
-	const [line, ...moreLines] = shapes.filter(canCarryText);
+	const [line, ...moreLines] = shapes.filter(isLineShape);
 
 	return text && line && moreText.length === 0 && moreLines.length === 0 && shapes.length === 2
 		? { text, line }
@@ -201,9 +202,6 @@ export const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 		: { ...next, shapes: next.shapes.map((shape) => changes.get(shape.id) ?? shape) };
 };
 
-/** Whether a shape can carry a text along it: anything drawn with lines, but not a text or an image. */
-export const canCarryText = (shape: TShape) => !shape.text && shape.edges.length > 0;
-
 /** The texts set along a line, for showing the line what it carries. */
 export const textsOnLine = (doc: TDoc, lineId: string) =>
 	doc.shapes.filter((shape) => shape.text?.onPath?.lineId === lineId);
@@ -218,7 +216,7 @@ export const putTextOnLine = (textId: string, lineId: string) => {
 	const text = shapeById(state.doc, textId);
 	const line = shapeById(state.doc, lineId);
 
-	if (!text?.text || text.isLocked || !line || !canCarryText(line)) {
+	if (!text?.text || text.isLocked || !line || !isLineShape(line)) {
 		return false;
 	}
 

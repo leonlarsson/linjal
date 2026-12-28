@@ -3,10 +3,10 @@ import { create } from "zustand";
 import { keepOnHotReload } from "./hot";
 
 /** How the interface is dressed: `pixels` is what it wears while pixels are drawn (`ui/pixelLook/`). */
-export type TLook = "usual" | "pixels";
+type TLook = "usual" | "pixels";
 
 /** An icon as rows of pixels, one drawing for each size (`ui/pixelLook/iconGrids.ts`). */
-export type TPixelIcons = Readonly<Record<string, readonly string[]>>;
+type TPixelIcons = Readonly<Record<string, readonly string[]>>;
 
 interface ILookState {
 	look: TLook;

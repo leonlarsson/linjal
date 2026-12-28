@@ -60,7 +60,7 @@ const MOST_KEPT_PIXELS = 60_000_000;
 const keys = new WeakMap<object, Map<string, string>>();
 
 /** What a plate goes by. Settings never change once made, so each is only read through once. */
-export const keyOfPlate = (plate: TPlate) => {
+const keyOfPlate = (plate: TPlate) => {
 	const { pattern, ...rest } = plate;
 	const sheet = JSON.stringify(rest);
 	const known = keys.get(pattern) ?? new Map<string, string>();

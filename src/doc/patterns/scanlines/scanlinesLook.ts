@@ -1,8 +1,9 @@
 import { type TPatternSettings } from "#/doc/patterns/patternSchema";
 import { throwsOf } from "#/doc/patterns/shared/throws";
+import { isAlike } from "#/lib/isAlike";
 import { clamp } from "#/lib/math";
 
-import { isAlike, screenOfStyle, styleOf, THROWN_STYLES, TUBE } from "./scanlinesStyles";
+import { screenOfStyle, styleOf, THROWN_STYLES, TUBE } from "./scanlinesStyles";
 
 /** A throw with its screen, its colors and what's on it picked to go together. */
 export const scanlinesLook = <T extends TPatternSettings>(

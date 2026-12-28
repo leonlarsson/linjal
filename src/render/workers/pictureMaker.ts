@@ -5,7 +5,7 @@ export const startDrawingWorker = () =>
 	new Worker(new URL("./drawingWorker.ts", import.meta.url), { type: "module" });
 
 /** Takes the picture while it's called: what a worker made is let go after. */
-export type TPictureAnswer = (picture: CanvasImageSource) => void;
+type TPictureAnswer = (picture: CanvasImageSource) => void;
 
 export interface IPictureMaker<TRequest> {
 	/** Gives back a way to drop what's no longer wanted. */

@@ -1,9 +1,10 @@
+import { isLineShape } from "#/doc/isLineShape";
 import type { TVec } from "#/lib/math";
 
 import { hitInShape, shapeAt } from "../canvas/hitTest";
 import { askForText, editText } from "../canvas/textInHand";
 import { setOverlay, toolOverlay } from "../canvas/toolOverlay";
-import { canCarryText, putTextOnLine } from "../commands/text/textOnLine";
+import { putTextOnLine } from "../commands/text/textOnLine";
 import { editor, NO_SELECTION, shapeById } from "../store/store";
 
 import { pickableAt, pickReach, sceneNow } from "./shared";
@@ -29,7 +30,7 @@ const lineAt = (at: TVec) => {
 
 	for (const posed of pickableAt(at)) {
 		if (
-			canCarryText(posed.base) &&
+			isLineShape(posed.base) &&
 			posed.base.id !== waitingTextId &&
 			hitInShape(posed, at, reach, { points: false, surfaces: "none" })?.kind === "edge"
 		) {

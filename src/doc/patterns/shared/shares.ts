@@ -38,10 +38,6 @@ export const throwOfId = (id: string) => {
 	return counted ? Number(counted[1]) - 1 : (seedOfText(id, 997) ?? 0) + 1000;
 };
 
-/** Which colour band `k` takes, for bands that take the colours in turn (`k` may be below 0). */
-export const bandColorOf = (k: number, colorCount: number) =>
-	((k % colorCount) + colorCount) % colorCount;
-
 /** Where band `k` starts, for bands that take the colours in turn, each as wide as its colour's share. */
 export const bandStartsOf = (shares: number[], width: number) => {
 	const turnWidth = width * shares.length;

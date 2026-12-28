@@ -144,7 +144,7 @@ interface IPlayerOptions<TImage> {
 	now?: () => number;
 }
 
-export interface IPlayAsked {
+interface IPlayAsked {
 	doc: TDoc;
 	time: number;
 	isPlaying: boolean;

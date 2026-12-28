@@ -90,7 +90,7 @@ const NEARER = 0.8;
 const COMPARED_WIDTH = 96;
 
 /** How far two pictures of a size are from each other. */
-export const apart = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
+const apart = (one: Uint8ClampedArray, other: Uint8ClampedArray) =>
 	one.reduce((sum, value, i) => sum + Math.abs(value - other[i]), 0) / one.length;
 
 interface IWanted {

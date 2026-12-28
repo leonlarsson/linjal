@@ -1,3 +1,4 @@
+import { isAlike } from "#/lib/isAlike";
 import { applyMatrix } from "#/lib/math";
 
 import {
@@ -31,8 +32,6 @@ export interface IDocCheck {
 }
 
 const MAX_LISTED = 40;
-
-const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Ids used more than once in a list. */
 const repeated = (ids: string[]) => {
@@ -292,7 +291,7 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 			typeof last === "number" &&
 			Math.abs((last - first) / 360 - Math.round((last - first) / 360)) < 1e-6;
 
-		if (track.keys.length > 1 && !isSame(first, last) && !isWholeTurns) {
+		if (track.keys.length > 1 && !isAlike(first, last) && !isWholeTurns) {
 			seams.push(`"${property}" of ${owner}`);
 		}
 	}

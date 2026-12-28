@@ -23,7 +23,7 @@ const TINTS: Record<Exclude<TGlassLight, "all">, string> = {
 };
 
 /** What this draws on by the way: spare canvases of its own, at least so large. */
-export type TSpareOf = (use: "seen" | "blurred" | "tinted" | "through", at: IRect) => ILayer | null;
+type TSpareOf = (use: "seen" | "blurred" | "tinted" | "through", at: IRect) => ILayer | null;
 
 interface IBehind {
 	source: HTMLCanvasElement;

@@ -4,10 +4,10 @@ import { type IMesh } from "#/doc/patterns/tilings/tilings";
 import { type TStroke } from "#/doc/schema/look";
 import { type TPaint } from "#/doc/schema/paint";
 import { shade } from "#/lib/color";
-import { hashToUnit, seededRandom, type TVec } from "#/lib/math";
+import { hashToUnit, mod, seededRandom, type TVec } from "#/lib/math";
 
 import { atShareOf, cornersOf } from "../outlines";
-import { bandColorOf, sharesOf } from "../shares";
+import { sharesOf } from "../shares";
 import {
 	type IWrap,
 	nearestMultiple,
@@ -149,7 +149,7 @@ export const stripesAcross = (options: TPattern, wrap: IWrap): IMesh => {
 		cells,
 		cellOf,
 		middles: starts.slice(0, bands).map((start, band) => startOf((start + starts[band + 1]) / 2)),
-		tilesOf: (colorCount) => cellOf.map((band) => bandColorOf(band, colorCount)),
+		tilesOf: (colorCount) => cellOf.map((band) => mod(band, colorCount)),
 		lineLength: long,
 	};
 };

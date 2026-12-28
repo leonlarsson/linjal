@@ -418,7 +418,7 @@ export interface ISlicePlace {
 }
 
 /** A path along places in a picture, in its own px. */
-export const traceOutline = (
+const traceOutline = (
 	context: CanvasRenderingContext2D,
 	outline: TVec[],
 	{ x, y, scale }: ISlicePlace,

@@ -37,8 +37,6 @@ interface IStoreOptions<TImage> {
 	mostPacked: number;
 }
 
-export type TFrameStore<TImage> = ReturnType<typeof newFrameStore<TImage>>;
-
 export const newFrameStore = <TImage>({
 	open,
 	close,

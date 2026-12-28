@@ -39,7 +39,7 @@ export interface IShareMeta {
 }
 
 /** `bytes` random bytes, base64url without padding. */
-export const randomKey = (bytes: number) => {
+const randomKey = (bytes: number) => {
 	const random = crypto.getRandomValues(new Uint8Array(bytes));
 
 	return btoa(String.fromCharCode(...random))
@@ -49,7 +49,7 @@ export const randomKey = (bytes: number) => {
 };
 
 /** SHA-256 of a text, as hex: what a delete key is kept as. */
-export const sha256 = async (text: string) => {
+const sha256 = async (text: string) => {
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
 
 	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");

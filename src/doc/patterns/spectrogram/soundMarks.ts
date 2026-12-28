@@ -1,3 +1,4 @@
+import { STRAIGHT_EDGE } from "#/doc/patterns/shared/straightEdge";
 import type { TMarks } from "#/doc/patterns/spectrogram/soundLevels";
 import { lerp, TAU, type TVec } from "#/lib/math";
 
@@ -21,8 +22,6 @@ const makeNames = () => {
 	};
 };
 
-const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden: false };
-
 const lineBetween = (marks: TMarks, nameOf: (i: number) => string, from: TVec, to: TVec) => {
 	const at = marks.edges.length * 3;
 	const [a, b] = [nameOf(at), nameOf(at + 1)];
@@ -30,7 +29,7 @@ const lineBetween = (marks: TMarks, nameOf: (i: number) => string, from: TVec, t
 		{ id: a, x: from[0], y: from[1], isDot: false, cornerRadius: null },
 		{ id: b, x: to[0], y: to[1], isDot: false, cornerRadius: null },
 	);
-	marks.edges.push({ ...LINE, id: nameOf(at + 2), a, b });
+	marks.edges.push({ ...STRAIGHT_EDGE, id: nameOf(at + 2), a, b });
 };
 
 /**

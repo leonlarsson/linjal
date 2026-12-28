@@ -5,6 +5,7 @@ import { sceneOf } from "#/doc/display/scene";
 import { stampsOf } from "#/doc/display/stamps";
 import { membersOf, unitOf } from "#/doc/groups";
 import { newId } from "#/doc/ids";
+import { isLineShape } from "#/doc/isLineShape";
 import { makeGroup } from "#/doc/makers";
 import { copyOfShape } from "#/doc/operations";
 import type { TShape } from "#/doc/schema/shape";
@@ -13,9 +14,6 @@ import { applyMatrix, invert, isEmptyBounds, multiply, radToDeg, type TMatrix } 
 import { notify } from "../asking/toasts";
 import { boundsOfShapes } from "../canvas/hitTest";
 import { editor, enteredGroupOf, NO_SELECTION, selectedShapes } from "../store/store";
-
-/** Whether a shape has lines to stamp along: anything drawn with lines, but not an image or a text. */
-export const canBeStampedAlong = (shape: TShape) => !shape.text && shape.edges.length > 0;
 
 /**
  * What's selected, as a line to stamp along and the shape or group to stamp.
@@ -45,7 +43,7 @@ export const stampPairOf = (
 
 	const [[aId, aShapes], [bId, bShapes]] = [...units];
 	const single = (list: TShape[], id: string) =>
-		list.length === 1 && list[0].id === id && canBeStampedAlong(list[0]) ? list[0] : null;
+		list.length === 1 && list[0].id === id && isLineShape(list[0]) ? list[0] : null;
 	const a = single(aShapes, aId);
 	const b = single(bShapes, bId);
 

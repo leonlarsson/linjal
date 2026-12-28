@@ -6,6 +6,7 @@ import {
 } from "#/doc/patterns/scanlines/scanlineSchema";
 import type { TThrows } from "#/doc/patterns/shared/throws";
 import { throwsOf } from "#/doc/patterns/shared/throws";
+import { isAlike } from "#/lib/isAlike";
 import { thousandths } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
@@ -564,9 +565,6 @@ export const screenOfStyle = (variant: string): TScanlines => ({
 
 /** What a style brings along, where a link names the style alone. */
 export const roomOfScanlines = (variant: string): Partial<TScanlines> => styleOf(variant).screen;
-
-export const isAlike = (one: unknown, other: unknown) =>
-	JSON.stringify(one) === JSON.stringify(other);
 
 /** Another style, with whatever it brings along where nobody changed what the last one brought. */
 export const withScanlinesStyle = <T extends TPatternSettings>(settings: T, variant: string): T => {

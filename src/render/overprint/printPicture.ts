@@ -30,7 +30,7 @@ const inColor = (plate: ImageBitmap, color: string) => {
 };
 
 /** Where an ink's plate is, from its own sheet to the print's. */
-export const matrixOfInk = (ink: TOverprintInk, print: TOverprint): TMatrix => {
+const matrixOfInk = (ink: TOverprintInk, print: TOverprint): TMatrix => {
 	const { matrix, by } = placeOfInk(ink, print);
 
 	return [matrix[0], matrix[1], matrix[2], matrix[3], by[0], by[1]];

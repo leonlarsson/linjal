@@ -1,4 +1,5 @@
 import { newShapeOf } from "#/doc/makers";
+import { STRAIGHT_EDGE } from "#/doc/patterns/shared/straightEdge";
 import type { TEdge, TPoint, TShape } from "#/doc/schema/shape";
 import { lightnessOf } from "#/lib/color";
 import { clamp } from "#/lib/math";
@@ -162,8 +163,6 @@ let lastMade: { place: string; rows: IMadeRows[] } = { place: "", rows: [] };
 const isSameRuns = (one: number[], other: number[]) =>
 	one.length === other.length && one.every((value, i) => value === other[i]);
 
-const LINE = { handleA: null, handleB: null, color: null, width: null, isHidden: false };
-
 /** Pixels as shapes, one to a color: each row's runs of it as lines a pixel wide. */
 export const shapesOfPixels = (
 	pixels: Uint16Array,
@@ -271,7 +270,7 @@ export const shapesOfPixels = (
 				{ id: a, x: clampX(list[i + 1]), y, isDot: false, cornerRadius: null },
 				{ id: b, x: clampX(list[i + 2]), y, isDot: false, cornerRadius: null },
 			);
-			edges.push({ ...LINE, id: nameOf(i + 2), a, b });
+			edges.push({ ...STRAIGHT_EDGE, id: nameOf(i + 2), a, b });
 		}
 
 		return { runs: list, points, edges };

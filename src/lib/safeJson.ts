@@ -4,7 +4,7 @@
  */
 
 /** The key that reaches a prototype when assigned: never copied from untrusted input. */
-export const UNSAFE_KEYS: ReadonlySet<string> = new Set(["__proto__"]);
+const UNSAFE_KEYS: ReadonlySet<string> = new Set(["__proto__"]);
 
 /** Deeper than this is refused: documents nest a dozen levels, and recursion must not overflow. */
 export const MOST_DEPTH = 64;

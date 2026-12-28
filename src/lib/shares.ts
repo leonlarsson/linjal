@@ -11,7 +11,7 @@ import {
 export type TShareKind = "document" | "pattern";
 
 /** How long a share is kept, as offered: seconds (0 is permanent) and words. */
-export interface IShareExpiry {
+interface IShareExpiry {
 	seconds: number;
 	label: string;
 }

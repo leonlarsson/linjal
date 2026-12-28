@@ -8,7 +8,7 @@ import type { IPaintReply, IPaintRequest } from "./paintPicture";
 import { type IDrawn, type IPlacing, isSamePlace, isWholeIn, REST_MS } from "./restedDrawing";
 
 /** What the page shows of a picture drawn elsewhere. */
-export interface IPainted {
+interface IPainted {
 	picture: IPatternPicture;
 	width: number;
 	height: number;

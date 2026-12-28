@@ -5,7 +5,7 @@ import { AGENT_PATHS } from "./agentAnswers";
 import { APP_NAME, APP_TAGLINE_OUTSIDE } from "./app";
 
 /** What follows `/patterns#` in a link to the patterns page: the JSON, in base64url. */
-export const patternLinkOf = (picture: object) => {
+const patternLinkOf = (picture: object) => {
 	const bytes = new TextEncoder().encode(JSON.stringify(picture));
 
 	return btoa(String.fromCharCode(...bytes))

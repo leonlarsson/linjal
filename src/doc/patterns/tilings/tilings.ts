@@ -15,7 +15,7 @@ import {
 	withinBox,
 } from "../shared/outlines";
 import { areAllSurfaces } from "../shared/outlinesShape";
-import { bandColorOf, bandStartsOf, rayTurnsOf, sharesOf } from "../shared/shares";
+import { bandStartsOf, rayTurnsOf, sharesOf } from "../shared/shares";
 import { fittedGrid, gridCell, type IWrap, movedBy } from "../shared/wrap";
 
 /**
@@ -384,7 +384,7 @@ export const chevronsIn = (options: TPattern): IMesh => {
 		}
 	}
 
-	return { cells, tilesOf: (colorCount) => bands.map((k) => bandColorOf(k, colorCount)) };
+	return { cells, tilesOf: (colorCount) => bands.map((k) => mod(k, colorCount)) };
 };
 
 /**
