@@ -1,7 +1,7 @@
-import { drawPixels, newDrawnPixels, pictureUrl } from "#/doc/pixels/draw";
-import { NO_STAMP, type TOwnBrush } from "#/doc/pixels/ownBrush";
-import { type IPaint, newPaint } from "#/doc/pixels/paint";
-import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
+import { NO_STAMP, type TOwnBrush } from "#/doc/pixels/paint/ownBrush";
+import { type IPaint, newPaint } from "#/doc/pixels/paint/paint";
+import { MATERIALS, SHADES } from "#/doc/pixels/paint/ramps";
+import { drawPixels, newDrawnPixels, pictureUrl } from "#/doc/pixels/picture/draw";
 import { colorIdsOf, isPaintLayer, newPixels, type TPixels, tableOf } from "#/doc/pixels/schema";
 import {
 	drawOnce,

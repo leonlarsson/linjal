@@ -6,18 +6,25 @@ import { repairDoc } from "../checking/repair";
 import { newDocOf } from "../makers";
 import type { TDoc } from "../schema";
 
-import { drawBlock, type IDrawOptions } from "./block";
-import { loadBlocks } from "./blockLoader";
-import { cardOf, nameOfVersion, versionOfName } from "./cards";
-import { problemsOf, problemsOfUse, recipeFromText } from "./checkBlock";
-import { NOTHING, pictureOf } from "./draw";
-import { BLOCK_GROUPS, blockOf } from "./library";
-import { MATERIALS } from "./ramps";
-import { type IBlockRecipe, isMadeByCode } from "./recipe";
+import { drawBlock, type IDrawOptions } from "./block/block";
+import { loadBlocks } from "./block/blockLoader";
+import { cardOf, nameOfVersion, versionOfName } from "./block/cards";
+import { problemsOf, problemsOfUse, recipeFromText } from "./block/checkBlock";
+import { BLOCK_GROUPS, blockOf } from "./block/library";
+import { type IBlockRecipe, isMadeByCode } from "./block/recipe";
+import {
+	colorOfText,
+	idleSettingsOf,
+	PLAIN,
+	settingsOf,
+	shadeOfTone,
+	stirred,
+} from "./block/settings";
+import { MATERIALS } from "./paint/ramps";
+import { TEXTURES } from "./paint/textureList";
+import { NOTHING, pictureOf } from "./picture/draw";
+import { pixelShape } from "./picture/shape";
 import { newBlockLayer, newPixels, type TPixels } from "./schema";
-import { colorOfText, idleSettingsOf, PLAIN, settingsOf, shadeOfTone, stirred } from "./settings";
-import { pixelShape } from "./shape";
-import { TEXTURES } from "./textureList";
 
 const ALL = BLOCK_GROUPS.flatMap(({ blocks }) => blocks);
 /** Those written as parts; the rest are drawn in `solid/solid.test.ts` and `scenery/scenery.test.ts`. */

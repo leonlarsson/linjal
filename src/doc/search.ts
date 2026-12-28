@@ -1,4 +1,4 @@
-import { blocksHere, type TBlockKit } from "./pixels/blockLoader";
+import { blocksHere, type TBlockKit } from "./pixels/block/blockLoader";
 import { isBlockLayer, type TPlacedBlock } from "./pixels/schema";
 import type { TShape } from "./schema/shape";
 

@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 
 import { checkDoc } from "../checking/check";
 
-import { loadBlocks } from "./blockLoader";
-import { drawPixels, newUnderlay } from "./draw";
-import { newPaint } from "./paint";
+import { loadBlocks } from "./block/blockLoader";
+import { newPaint } from "./paint/paint";
+import { drawPixels, newUnderlay } from "./picture/draw";
 import { docOfScene, PIXEL_SCENES } from "./scenes";
 
 it("every scene opens, with nothing in it dropped or missing", async () => {

@@ -1,13 +1,13 @@
-import type { TSetting } from "#/doc/pixels/recipe";
+import type { TSetting } from "#/doc/pixels/block/recipe";
+import { colorOfText, type TValues } from "#/doc/pixels/block/settings";
+import { hashAt } from "#/doc/pixels/paint/field";
+import type { TMaterial } from "#/doc/pixels/paint/ramps";
+import type { TLayout } from "#/doc/pixels/paint/textures";
 import { mod } from "#/lib/math";
 
-import { hashAt } from "../../field";
-import type { TMaterial } from "../../ramps";
-import { colorOfText, type TValues } from "../../settings";
 import { archOf, type IMade, type Model } from "../../solid/model";
 import type { TLook } from "../../solid/shapes";
 import type { T3 } from "../../solid/vector";
-import type { TLayout } from "../../textures";
 
 /** What built blocks share: how walls and roofs are laid, windows, trims, and the settings they all have. */
 

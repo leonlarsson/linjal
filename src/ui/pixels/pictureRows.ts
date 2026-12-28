@@ -1,4 +1,4 @@
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
 import {
 	isBlockLayer,
 	type TPixelLayer,

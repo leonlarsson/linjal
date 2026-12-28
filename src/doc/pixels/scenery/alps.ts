@@ -1,5 +1,5 @@
-import type { IBlockImage } from "../block";
-import { clamp, seededRandom } from "../field";
+import type { IBlockImage } from "../block/block";
+import { clamp, seededRandom } from "../paint/field";
 
 import { edgesOf, type IArea, isInArea } from "./area";
 import { layeredNoise, newSheet, noiseAt, ridgedNoise } from "./sheet";

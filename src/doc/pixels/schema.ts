@@ -10,8 +10,8 @@ import {
 	rampsOf,
 	SHADES,
 	type TColor,
-} from "./ramps";
-import { PaintRowsSchema } from "./written";
+} from "./paint/ramps";
+import { PaintRowsSchema } from "./paint/written";
 
 /** A pixel picture: what a shape holds in `pixels`, as a text holds its words in `text`. */
 

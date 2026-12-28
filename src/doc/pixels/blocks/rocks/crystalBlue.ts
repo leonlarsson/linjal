@@ -1,0 +1,102 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CRYSTAL_BLUE: IBlockRecipe = {
+	id: "crystal-blue",
+	name: "Blue crystals",
+	tags: "gem sapphire cave magic shard",
+	lamp: { at: [0, 12], reach: 26 },
+	outline: 0.4,
+	parts: [
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 2,
+			points: [
+				[-9, 0],
+				[-15, 14],
+				[-13, 18],
+				[-10, 16],
+				[-3, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 4,
+			points: [
+				[-6, 0],
+				[-12, 15],
+				[-13, 18],
+				[-10, 16],
+				[-2, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 2.6,
+			points: [
+				[4, 0],
+				[11, 17],
+				[14, 20],
+				[9, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 5,
+			points: [
+				[7, 0],
+				[12, 17],
+				[14, 20],
+				[15, 15],
+				[10, 0],
+			],
+			faces: [0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 2.8,
+			points: [
+				[-6, 0],
+				[-5, 24],
+				[0, 32],
+				[0, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 4.6,
+			points: [
+				[-1, 0],
+				[-1, 23],
+				[0, 32],
+				[6, 23],
+				[6, 0],
+			],
+			faces: [0.4, 0],
+		},
+		{ part: "bar", of: "cloth", shade: 6.6, from: [-1, 3], to: [-1, 22], thick: 1 },
+		{ part: "bar", of: "cloth", shade: 6.6, from: [-1, 22], to: [5, 23], thick: 1 },
+		{
+			part: "shape",
+			of: "cloth",
+			shade: 5.6,
+			points: [
+				[-7, 0],
+				[-6, 8],
+				[-4, 11],
+				[-2, 7],
+				[-2, 0],
+			],
+		},
+		{ part: "rock", of: "stone", shade: 3.4, at: [0, -1], size: [24, 5] },
+	],
+};

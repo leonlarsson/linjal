@@ -1,5 +1,5 @@
-import { drawPixels, type IDrawnPixels, NOTHING, newDrawnPixels } from "#/doc/pixels/draw";
-import type { IPixelBox } from "#/doc/pixels/paint";
+import type { IPixelBox } from "#/doc/pixels/paint/paint";
+import { drawPixels, type IDrawnPixels, NOTHING, newDrawnPixels } from "#/doc/pixels/picture/draw";
 import { isBlockLayer, isPaintLayer, type TPixelLayer, type TPixels } from "#/doc/pixels/schema";
 import type { IPixelTool, TSpot } from "#/doc/pixels/tools";
 

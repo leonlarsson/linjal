@@ -1,12 +1,12 @@
-import { colorOfPlace, type IDrawnPixels, NOTHING } from "../drawn";
-import { clamp, seededRandom } from "../field";
 import type { ILettersInHand } from "../letters";
-import type { IStampInHand } from "../ownBrush";
-import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
-import { SHADES } from "../ramps";
-import { type IMask, isInMask } from "../selection";
-import { textureOf } from "../textureList";
-import { texelAt } from "../textures";
+import { clamp, seededRandom } from "../paint/field";
+import type { IStampInHand } from "../paint/ownBrush";
+import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint/paint";
+import { SHADES } from "../paint/ramps";
+import { textureOf } from "../paint/textureList";
+import { texelAt } from "../paint/textures";
+import { colorOfPlace, type IDrawnPixels, NOTHING } from "../picture/drawn";
+import { type IMask, isInMask } from "../picture/selection";
 
 import type { TToolSets } from "./ownSettings";
 import { type ISight, sightOf } from "./sight";

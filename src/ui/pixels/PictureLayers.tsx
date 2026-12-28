@@ -1,10 +1,10 @@
 import { type CSSProperties, type HTMLAttributes, useEffect, useRef } from "react";
 
-import { onBlocks } from "#/doc/pixels/blockNews";
-import { drawPixels } from "#/doc/pixels/draw";
-import { frameAt } from "#/doc/pixels/frames";
-import { whyNoMerge } from "#/doc/pixels/layerStack";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 import { isKnownLayer, kindOf } from "#/doc/pixels/layers";
+import { drawPixels } from "#/doc/pixels/picture/draw";
+import { frameAt } from "#/doc/pixels/picture/frames";
+import { whyNoMerge } from "#/doc/pixels/picture/layerStack";
 import {
 	isBlockLayer,
 	isPaintLayer,

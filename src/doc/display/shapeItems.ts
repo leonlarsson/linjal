@@ -20,7 +20,7 @@ import {
 	type TResolvedPaint,
 	tint,
 } from "../look/paint";
-import { pictureOf, recoloredPicture } from "../pixels/draw";
+import { pictureOf, recoloredPicture } from "../pixels/picture/draw";
 import type { TBackground } from "../schema";
 import { PILL_STRETCH } from "../schema/look";
 import type { TPaint } from "../schema/paint";

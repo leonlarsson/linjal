@@ -7,7 +7,7 @@ import { placedListsOf } from "../patterns/settings/itemLists";
 import { freeIdIn, type IItemList, type IPlacedList } from "../patterns/settings/items";
 import type { IOwnNumber, TOwnSetting } from "../patterns/settings/kinds";
 import { isRepeating } from "../patterns/shared/repeats";
-import { PIXEL_PALETTES } from "../pixels/ramps";
+import { PIXEL_PALETTES } from "../pixels/paint/ramps";
 import type { TDoc } from "../schema";
 
 import { CHARACTER_SET_NAMES } from "./asciiCharacters";

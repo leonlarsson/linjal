@@ -1,7 +1,5 @@
-import type { IDrawnPixels } from "../drawn";
-import { clamp } from "../field";
-import { keepLately } from "../keep";
-import type { TLight } from "../light";
+import { clamp } from "../paint/field";
+import type { TLight } from "../paint/light";
 import {
 	FACING_PARTS,
 	type IPaint,
@@ -11,8 +9,10 @@ import {
 	packedPaint,
 	SHADE_PARTS,
 	unpackedPaint,
-} from "../paint";
-import { SHADES } from "../ramps";
+} from "../paint/paint";
+import { SHADES } from "../paint/ramps";
+import type { IDrawnPixels } from "../picture/drawn";
+import { keepLately } from "../picture/keep";
 import {
 	colorIdsOf,
 	PIXEL_LOOK_LENGTH,

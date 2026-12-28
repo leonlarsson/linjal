@@ -1,10 +1,10 @@
 import { type ReactNode, useRef, useState } from "react";
 
-import { hexOf } from "#/doc/pixels/draw";
-import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
+import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/paint/ramps";
+import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/paint/textureList";
+import { hexOf } from "#/doc/pixels/picture/draw";
+import { leastPixelSize } from "#/doc/pixels/picture/shape";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
-import { leastPixelSize } from "#/doc/pixels/shape";
-import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
 import { pickColor, pickTexture, textureInUse, usePixelOptions } from "#/editor/pixels/options";
 import {
 	makeColor,

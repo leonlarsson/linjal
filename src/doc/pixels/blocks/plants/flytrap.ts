@@ -1,0 +1,50 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const FLYTRAP: IBlockRecipe = {
+	id: "flytrap",
+	name: "Flytrap",
+	tags: "carnivorous plant teeth jaws",
+	outline: 0.4,
+	parts: [
+		{ part: "bar", of: "leaf", shade: 3.4, from: [0, 6], to: [-7, 15], thick: 1.6, sag: 2 },
+		{ part: "bar", of: "leaf", shade: 4, from: [0, 6], to: [7, 19], thick: 1.6, sag: 3 },
+		{
+			part: "fronds",
+			of: "leaf",
+			shade: 4,
+			at: [0, 6],
+			count: 6,
+			length: [5, 7],
+			spread: 1.5,
+			droop: 0.4,
+			thick: 2,
+		},
+		{
+			part: "pixels",
+			of: "leaf",
+			at: [6, 17],
+			rows: [
+				"...5665...",
+				".55666655.",
+				"5bbbbbb665",
+				"b7b7b7bb55",
+				"7.7.7.7b45",
+				"........44",
+				"7.7.7.7b44",
+				"b7b7b7bb4.",
+				"4bbbbbb44.",
+				".444444...",
+			],
+			key: { b: ["bloom", 3], "7": ["sky", 7] },
+		},
+		{
+			part: "pixels",
+			of: "leaf",
+			at: [-8, 13],
+			rows: ["7.7.7..", "b7b75..", "4bbb55.", ".44445.", "..444.."],
+			key: { b: ["bloom", 3], "7": ["sky", 7] },
+		},
+		{ part: "tube", of: "brick", shade: 4, size: [6, 5], top: 9 },
+		{ part: "box", of: "brick", shade: 5, at: [0, 5], size: [11, 2] },
+	],
+};

@@ -1,0 +1,57 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const DUNGEON_DOOR: IBlockRecipe = {
+	id: "dungeon-door",
+	name: "Dungeon door",
+	tags: "prison cell iron heavy locked",
+	outline: 0.4,
+	parts: [
+		{ part: "box", texture: "stone-blocks", shade: 4.6, size: [26, 18] },
+		{
+			part: "ball",
+			texture: "stone-blocks",
+			shade: 4.6,
+			at: [0, 18],
+			size: [26, 22],
+			keeps: "top",
+		},
+		{ part: "box", texture: "boards", shade: 3, size: [18, 18] },
+		{ part: "ball", texture: "boards", shade: 3, at: [0, 18], size: [18, 14], keeps: "top" },
+		{
+			part: "box",
+			of: "metal",
+			shade: 3,
+			at: [0, 4],
+			size: [18, 2],
+			repeat: { times: 2, by: [0, 9] },
+		},
+		{
+			part: "box",
+			of: "metal",
+			shade: 5.4,
+			at: [-7.5, 5],
+			size: [1, 1],
+			repeat: { times: 5, by: [3.6, 0] },
+		},
+		{
+			part: "box",
+			of: "metal",
+			shade: 5.4,
+			at: [-7.5, 14],
+			size: [1, 1],
+			repeat: { times: 5, by: [3.6, 0] },
+		},
+		{ part: "box", of: "metal", shade: 2.4, at: [0, 16], size: [10, 6] },
+		{ part: "box", of: "metal", shade: 0, at: [0, 17], size: [8, 4], isFlat: true },
+		{
+			part: "box",
+			of: "metal",
+			shade: 3.6,
+			at: [-2.5, 17],
+			size: [1, 4],
+			isFlat: true,
+			repeat: { times: 3, by: [2.5, 0] },
+		},
+		{ part: "pixels", of: "metal", at: [6, 6], rows: [".44.", "4..4", "5555", "5505", "4444"] },
+	],
+};

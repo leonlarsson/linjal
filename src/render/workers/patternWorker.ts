@@ -1,4 +1,4 @@
-import { blocksFor } from "#/doc/pixels/blockLoader";
+import { blocksFor } from "#/doc/pixels/block/blockLoader";
 import type { IPatternPicture } from "#/editor/patterns/patternLink";
 
 import { type IExportStart, newExportAnswerer, type TExportJob } from "../exports/exportWork";

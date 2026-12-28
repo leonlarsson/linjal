@@ -1,5 +1,5 @@
-import { clamp } from "../field";
-import { SHADES } from "../ramps";
+import { clamp } from "../paint/field";
+import { SHADES } from "../paint/ramps";
 
 import { CLUMPS } from "./nature";
 import {

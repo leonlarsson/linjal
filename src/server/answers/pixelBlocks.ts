@@ -1,5 +1,5 @@
-import { loadBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
-import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
+import { loadBlocks, type TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
 import { isPaletteOf } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 

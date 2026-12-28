@@ -9,13 +9,14 @@ import {
 	type IPosing,
 	withBlockChanged,
 	withGapFilled,
-} from "#/doc/pixels/blockFrames";
-import { blocksHere, type TBlockKit } from "#/doc/pixels/blockLoader";
-import { withBlocksStepped } from "#/doc/pixels/blockOrder";
+} from "#/doc/pixels/block/blockFrames";
+import { blocksHere, type TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { withBlocksStepped } from "#/doc/pixels/block/blockOrder";
+import type { TSets } from "#/doc/pixels/block/recipe";
+import { keptRotation } from "#/doc/pixels/block/turnedBlock";
 import { areDrawable, blockAt, paintBlocksInto } from "#/doc/pixels/layers/blocks";
 import { paintOf } from "#/doc/pixels/layers/paint";
-import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
-import type { TSets } from "#/doc/pixels/recipe";
+import { copyOfPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint/paint";
 import {
 	colorIdsOf,
 	isBlockLayer,
@@ -25,7 +26,6 @@ import {
 	type TPlacedBlock,
 } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
-import { keptRotation } from "#/doc/pixels/turnedBlock";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 import { invert, type TVec } from "#/lib/math";

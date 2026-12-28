@@ -35,7 +35,7 @@ try {
 	const { checkDoc } = await server.ssrLoadModule("/src/doc/checking/check.ts");
 	// As a file has it: plain JSON, with nothing a file couldn't hold.
 	const doc = JSON.parse(JSON.stringify(await made.build()));
-	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
+	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/block/blockLoader.ts");
 	await blocksForUnknown(doc);
 	const result = checkDoc(doc);
 	const list = (title, lines) => {

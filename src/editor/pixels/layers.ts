@@ -1,4 +1,4 @@
-import { withLayerCopied, withMergedDown } from "#/doc/pixels/layerStack";
+import { withLayerCopied, withMergedDown } from "#/doc/pixels/picture/layerStack";
 import { newPaintLayer, type TPixelLayer } from "#/doc/pixels/schema";
 
 import { commitPixels } from "./live";

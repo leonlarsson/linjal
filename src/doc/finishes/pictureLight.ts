@@ -13,7 +13,7 @@ import {
 import type { IDrawGroup, IDrawItem, IDrawLayer } from "../display/drawList";
 import { type IPen, type TPath, walkPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
-import { withFlatPixels } from "../pixels/flat";
+import { withFlatPixels } from "../pixels/picture/flat";
 import type { TBlend } from "../schema/look";
 import type { TGradientStop } from "../schema/paint";
 

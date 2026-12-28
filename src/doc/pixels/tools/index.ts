@@ -1,5 +1,5 @@
 import { type ILettersInHand, LETTERS, spotsOfText } from "../letters";
-import { type IStampInHand, NO_STAMP, pixelsOfBrush } from "../ownBrush";
+import { type IStampInHand, NO_STAMP, pixelsOfBrush } from "../paint/ownBrush";
 
 import type { IBrushTip } from "./canvas";
 import { CHANGE_TOOLS } from "./change";

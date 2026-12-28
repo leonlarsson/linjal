@@ -1,11 +1,11 @@
 import { localBoundsOf } from "#/doc/display/reach";
-import { blocksHere } from "#/doc/pixels/blockLoader";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
+import type { TSets } from "#/doc/pixels/block/recipe";
+import { keptRotation, wayOf } from "#/doc/pixels/block/turnedBlock";
 import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
-import type { IPixelBox } from "#/doc/pixels/paint";
-import type { TSets } from "#/doc/pixels/recipe";
+import type { IPixelBox } from "#/doc/pixels/paint/paint";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
-import { keptRotation, wayOf } from "#/doc/pixels/turnedBlock";
 import { applyMatrix, radToDeg, type TVec } from "#/lib/math";
 
 import {

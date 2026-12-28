@@ -1,0 +1,51 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const AQUARIUM: IBlockRecipe = {
+	id: "aquarium",
+	name: "Aquarium",
+	tags: "fish tank water pet",
+	outline: 0.8,
+	lamp: { at: [0, 14], reach: 18 },
+	parts: [
+		{ part: "box", of: "metal", shade: 2.6, size: [30, 3] },
+		{ part: "box", of: "water", shade: 4, at: [0, 3], size: [28, 16], isFlat: true },
+		{ part: "box", of: "water", shade: 6.4, at: [0, 17], size: [28, 1], isFlat: true },
+		{ part: "box", of: "metal", shade: 3.4, at: [0, 19], size: [30, 3] },
+		{ part: "puff", of: "sand", shade: 4, at: [0, 3], size: [28, 3] },
+		{
+			part: "fronds",
+			of: "leaf",
+			at: [-9, 4],
+			count: 5,
+			length: [7, 11],
+			spread: 0.3,
+			droop: 0.2,
+		},
+		{
+			part: "fronds",
+			of: "leaf",
+			at: [11, 4],
+			count: 3,
+			length: [5, 8],
+			spread: 0.3,
+			droop: 0.2,
+		},
+		{ part: "rock", at: [4, 3], size: [7, 5] },
+		{
+			part: "pixels",
+			at: [1, 11],
+			of: "light",
+			key: { e: ["metal", 0] },
+			rows: ["..222..", "32333.2", "3e33322", "32333.2", "..22..."],
+		},
+		{
+			part: "pixels",
+			at: [-5, 8],
+			of: "bloom",
+			key: { e: ["metal", 0] },
+			rows: ["4.45.", "444e5", "4.44."],
+		},
+		{ part: "pixels", at: [-6, 12], of: "sky", rows: ["7.", "..", ".7", "7."] },
+		{ part: "pixels", at: [11, 13], of: "sky", rows: ["..7", ".7.", "7.."] },
+	],
+};

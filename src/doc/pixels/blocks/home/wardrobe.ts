@@ -1,0 +1,40 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const WARDROBE: IBlockRecipe = {
+	id: "wardrobe",
+	name: "Wardrobe",
+	tags: "closet clothes cupboard",
+	outline: 0.9,
+	parts: [
+		{ part: "box", of: "wood", shade: 2.6, at: [-9, 0], size: [3, 3], isMirrored: true },
+		{ part: "box", of: "wood", shade: 3.6, at: [0, 2], size: [24, 33] },
+		{ part: "box", of: "wood", shade: 4.8, at: [0, 34], size: [28, 3], round: 1 },
+		{ part: "box", of: "wood", shade: 4.6, at: [0, 2], size: [26, 2] },
+		{ part: "box", of: "wood", shade: 4.6, at: [-5.5, 11], size: [10, 22] },
+		{ part: "box", of: "wood", shade: 4.8, at: [5.5, 11], size: [10, 22] },
+		{ part: "box", of: "wood", shade: 3.8, at: [-5.5, 13], size: [6, 18] },
+		{ part: "box", of: "wood", shade: 4, at: [5.5, 13], size: [6, 18] },
+		{ part: "box", of: "wood", shade: 4.8, at: [0, 5], size: [21, 5] },
+		{
+			part: "pixels",
+			at: [0, 7],
+			of: "light",
+			rows: [
+				".....56.56.....",
+				".....56.56.....",
+				".....45.45.....",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"",
+				"56...........56",
+			],
+		},
+	],
+};

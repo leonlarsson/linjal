@@ -1,5 +1,5 @@
-import type { TBlockLook, TSets } from "#/doc/pixels/blockKit";
-import { blocksHere, type TBlockKit } from "#/doc/pixels/blockLoader";
+import type { TBlockLook, TSets } from "#/doc/pixels/block/blockKit";
+import { blocksHere, type TBlockKit } from "#/doc/pixels/block/blockLoader";
 
 /** How long a block has been left as it is before its other looks are begun. */
 const RESTS_FOR = 250;

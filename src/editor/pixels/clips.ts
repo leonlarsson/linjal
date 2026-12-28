@@ -1,6 +1,6 @@
 import { clipTimesOf, freeClipName } from "#/doc/animation/clips";
 import { newId } from "#/doc/ids";
-import { framesOfClip } from "#/doc/pixels/clips";
+import { framesOfClip } from "#/doc/pixels/picture/clips";
 import type { TFrameClip, TPixels } from "#/doc/pixels/schema";
 
 import { useClipInHand } from "../animating/clips";

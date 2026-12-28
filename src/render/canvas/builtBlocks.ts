@@ -1,6 +1,6 @@
-import type { IBlockImage, TBlockLook } from "#/doc/pixels/blockKit";
-import { loadBlocks } from "#/doc/pixels/blockLoader";
-import { buildBlocksWith } from "#/doc/pixels/blockNews";
+import type { IBlockImage, TBlockLook } from "#/doc/pixels/block/blockKit";
+import { loadBlocks } from "#/doc/pixels/block/blockLoader";
+import { buildBlocksWith } from "#/doc/pixels/block/blockNews";
 
 import { openWorkerPool } from "../workers/workerPool";
 

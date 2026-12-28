@@ -1,0 +1,66 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const STANDING_STONE: IBlockRecipe = {
+	id: "standing-stone",
+	name: "Standing stone",
+	tags: "menhir runes ancient magic monolith",
+	lamp: { at: [0, 15], reach: 18 },
+	outline: 0.5,
+	parts: [
+		{
+			part: "shape",
+			of: "stone",
+			shade: 3.6,
+			texture: { layout: { kind: "plain" }, specks: 0.14, grain: [5, 7, 1.4] },
+			points: [
+				[-8, 0],
+				[-7, 22],
+				[-3, 28],
+				[3, 25],
+				[4, 0],
+			],
+			faces: [-0.1, 0],
+		},
+		{
+			part: "shape",
+			of: "stone",
+			shade: 4,
+			texture: { layout: { kind: "plain" }, specks: 0.14, grain: [5, 7, 1.4] },
+			points: [
+				[4, 0],
+				[3, 25],
+				[7, 20],
+				[8, 0],
+			],
+			faces: [0.6, 0],
+		},
+		{
+			part: "pixels",
+			at: [-2, 8],
+			rows: [
+				"..a..",
+				".a.a.",
+				"a...a",
+				".a.a.",
+				"..a..",
+				"..a..",
+				".aaa.",
+				"..a..",
+				"..a..",
+				".a.a.",
+			],
+			key: { a: ["water", 5, true] },
+		},
+		{
+			part: "fronds",
+			of: "leaf",
+			shade: 4,
+			at: [-7, 0],
+			count: 5,
+			length: [3, 6],
+			spread: 0.8,
+			droop: 0.3,
+			repeat: { times: 3, by: [7, 0] },
+		},
+	],
+};

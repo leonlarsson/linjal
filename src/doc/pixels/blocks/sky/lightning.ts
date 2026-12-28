@@ -1,0 +1,62 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const LIGHTNING: IBlockRecipe = {
+	id: "lightning",
+	name: "Lightning",
+	tags: "sky bolt thunder flash storm",
+	floats: true,
+	lamp: { at: [0, 20], reach: 60 },
+	parts: [
+		{
+			part: "bar",
+			of: "light",
+			shade: 5,
+			glows: true,
+			from: [2, 27],
+			to: [
+				[11, 14],
+				[14, 18],
+			],
+			thick: 2,
+			thin: 1,
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 5,
+			glows: true,
+			points: [
+				[1, 48],
+				[9, 48],
+				[4, 33],
+				[10, 33],
+				[1, 16],
+				[6, 16],
+				[-7, -1],
+				[-3, 13],
+				[-8, 13],
+				[-1, 29],
+				[-6, 29],
+			],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 7,
+			glows: true,
+			points: [
+				[3, 48],
+				[7, 48],
+				[2, 32],
+				[7, 32],
+				[-1, 15],
+				[3, 15],
+				[-5, 3],
+				[-1, 14],
+				[-5, 14],
+				[2, 30],
+				[-3, 30],
+			],
+		},
+	],
+};

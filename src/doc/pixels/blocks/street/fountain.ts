@@ -1,0 +1,41 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const FOUNTAIN: IBlockRecipe = {
+	id: "fountain",
+	name: "Fountain",
+	tags: "water park plaza square stone spray",
+	outline: 0.4,
+	parts: [
+		{ part: "ball", of: "stone", shade: 4.4, at: [0, 7], size: [50, 9] },
+		{ part: "ball", of: "water", shade: 4, texture: "water", at: [0, 8], size: [44, 6] },
+		{ part: "tube", of: "stone", shade: 4.6, at: [0, 7], size: [8, 13], top: 5 },
+		{ part: "ball", of: "stone", shade: 4.8, at: [0, 22], size: [24, 9], keeps: "bottom" },
+		{ part: "ball", of: "water", shade: 5, at: [0, 22], size: [22, 3] },
+		{ part: "tube", of: "stone", shade: 5, at: [0, 22], size: [4, 6], top: 3 },
+		{
+			part: "ring",
+			of: "water",
+			shade: 6,
+			at: [5, 25],
+			size: [9, 18],
+			from: 0,
+			to: 180,
+			isMirrored: true,
+		},
+		{
+			part: "ring",
+			of: "water",
+			shade: 5.4,
+			at: [13, 14],
+			size: [8, 20],
+			from: 0,
+			to: 110,
+			isMirrored: true,
+		},
+		{ part: "bar", of: "sky", shade: 7, from: [0, 28], to: [0, 36], thick: 2, thin: 1 },
+		{ part: "puff", of: "sky", shade: 6, at: [-16, 7], size: [7, 3], isMirrored: true },
+		{ part: "box", texture: "ashlar", size: [48, 7] },
+		{ part: "box", of: "stone", shade: 5.4, at: [0, 6], size: [52, 2], faces: [0, -0.4] },
+		{ part: "box", of: "stone", shade: 3.6, size: [52, 2] },
+	],
+};

@@ -1,0 +1,76 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+import { K, legs, SHOES, shirt } from "./creatureParts";
+
+export const KNIGHT: IBlockRecipe = {
+	id: "knight",
+	name: "Knight",
+	tags: "people person armor sword shield soldier guard",
+	outline: 0.8,
+	picks: { color: "brick|cloth|leaf|light" },
+	parts: [
+		{ part: "bar", of: "metal", shade: 6, from: [-8, 6], to: [-8, 21], thick: 2, thin: 1 },
+		{ part: "box", of: "light", shade: 3, at: [-7.5, 6], size: [5, 1] },
+		legs("metal", 3.6),
+		{ part: "pixels", of: "metal", shade: 3, rows: SHOES },
+		shirt("metal", 4.4),
+		{
+			part: "pixels",
+			of: "$color",
+			at: [0, 4],
+			rows: [
+				"...444444...",
+				"...444444...",
+				"...44yy44...",
+				"...4yyyy4...",
+				"...44yy44...",
+				"...444444...",
+				"...444444...",
+				"...44..44...",
+			],
+			key: { y: ["light", 5] },
+		},
+		{
+			part: "pixels",
+			of: "metal",
+			shade: 5,
+			at: [0, 13],
+			rows: [
+				"....4444....",
+				"...444444...",
+				"..44444444..",
+				"..44444444..",
+				"..kkk44kkk..",
+				"..444kk444..",
+				"..444kk444..",
+				"...44kk44...",
+			],
+			key: K,
+		},
+		{
+			part: "pixels",
+			of: "$color",
+			shade: 4.4,
+			at: [-1, 20],
+			rows: ["..444...", ".44444..", "444.444.", "44...44."],
+		},
+		{
+			part: "pixels",
+			of: "$color",
+			shade: 4,
+			at: [6, 3],
+			rows: [
+				"ssssssss",
+				"s444444s",
+				"s44yy44s",
+				"s4yyyy4s",
+				"s44yy44s",
+				"s444444s",
+				".s4444s.",
+				"..s44s..",
+				"...ss...",
+			],
+			key: { s: ["metal", 6], y: ["light", 5] },
+		},
+	],
+};

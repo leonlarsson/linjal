@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const INN: IBlockRecipe = {
+	id: "inn",
+	name: "Inn",
+	tags: "tavern pub hotel rest medieval timbered sign beer",
+	outline: 0.4,
+	lamp: { at: [-3, 8], reach: 34 },
+	picks: { roof: "roof-tiles|thatch|shingles" },
+	parts: [
+		{ part: "puff", of: "stone", shade: 6, at: [18, 52], size: [[8, 12], 7] },
+		{ part: "box", texture: "rubble", at: [16, 30], size: [8, 21] },
+		{ part: "box", of: "stone", shade: 5.4, at: [16, 50], size: [10, 2] },
+		{ part: "box", texture: "rubble", size: [46, 16] },
+		{ part: "box", of: "sand", shade: 5.4, at: [0, 16], size: [50, 14] },
+		{ part: "box", of: "wood", shade: 2.6, at: [0, 15], size: [52, 2] },
+		{
+			part: "box",
+			of: "wood",
+			shade: 2.6,
+			at: [-24, 17],
+			size: [2, 13],
+			repeat: { times: 5, by: [12, 0] },
+		},
+		{ part: "bar", of: "wood", shade: 2.6, from: [-23, 17], to: [-13, 29], isMirrored: true },
+		{ part: "block", block: "window-small", at: [-6, 20], isMirrored: true },
+		{
+			part: "shape",
+			texture: "$roof",
+			points: [
+				[-29, 29],
+				[-23, 46],
+				[23, 46],
+				[29, 29],
+			],
+			faces: [0.1, -0.4],
+		},
+		{ part: "block", block: "dormer-white", at: [-10, 31], repeat: { times: 2, by: [17, 0] } },
+		{ part: "block", block: "window-lit", at: [-15, 2], scale: 0.8 },
+		{ part: "block", block: "window-lit", at: [13, 2], scale: 0.8 },
+		{ part: "box", of: "wood", shade: 2, at: [-1, 0], size: [10, 13] },
+		{ part: "box", texture: "boards", shade: 3.6, at: [-1, 0], size: [8, 12], isFlat: true },
+		{ part: "box", of: "light", shade: 6, glows: true, at: [-1, 7], size: [4, 3] },
+		{ part: "bar", of: "metal", shade: 1.6, from: [22, 14], to: [31, 14] },
+		{
+			part: "pixels",
+			at: [27, 5],
+			rows: [".3...3.", "3333333", "3566443", "3555443", "3555343", "3555333", "3333333"],
+			key: { 3: ["wood", 3], 6: ["sky", 7], 5: ["light", 5], 4: ["light", 3] },
+		},
+	],
+};

@@ -1,5 +1,5 @@
-import { framesOfClip } from "../pixels/clips";
-import { spansOf } from "../pixels/frames";
+import { framesOfClip } from "../pixels/picture/clips";
+import { spansOf } from "../pixels/picture/frames";
 import type { TDoc } from "../schema";
 import type { TAnimationClip } from "../schema/animation";
 

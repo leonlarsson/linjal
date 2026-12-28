@@ -1,0 +1,53 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const APARTMENT_BLOCK: IBlockRecipe = {
+	id: "apartment-block",
+	name: "Apartment block",
+	tags: "flats city housing tenement building balcony",
+	outline: 0.4,
+	picks: { wall: "brick|sand|stone|skin" },
+	parts: [
+		{ part: "tube", of: "wood", shade: 4, at: [10, 60], size: [10, 8] },
+		{ part: "tube", of: "metal", shade: 3, at: [10, 68], size: [11, 4], top: 1 },
+		{
+			part: "bar",
+			of: "metal",
+			shade: 2,
+			from: [6, 55],
+			to: [6, 61],
+			repeat: { times: 2, by: [8, 0] },
+		},
+		{ part: "bar", of: "metal", shade: 3, from: [-12, 56], to: [-12, 66] },
+		{
+			part: "box",
+			of: "metal",
+			shade: 3,
+			at: [-12, 62],
+			size: [6, 1],
+			repeat: { times: 2, by: [0, 2] },
+		},
+		{
+			part: "box",
+			of: "$wall",
+			texture: { layout: { kind: "rows", heights: [2], widths: [7] }, joint: 0.7, vary: 0.4 },
+			shade: 4,
+			size: [44, 55],
+		},
+		{ part: "box", of: "stone", shade: 5.4, at: [0, 54], size: [46, 3] },
+		{ part: "block", block: "flat-floor", at: [0, 15], repeat: { times: 3, by: [0, 13] } },
+		{ part: "box", of: "stone", shade: 3.6, size: [44, 13] },
+		{ part: "box", of: "stone", shade: 5.4, at: [0, 12], size: [46, 2] },
+		{ part: "block", block: "window-tall", at: [-15, 2], isMirrored: true },
+		{ part: "box", of: "wood", shade: 2, size: [12, 11] },
+		{
+			part: "box",
+			of: "light",
+			shade: 5.4,
+			glows: true,
+			at: [-2.5, 1],
+			size: [3, 9],
+			isMirrored: true,
+			isFlat: true,
+		},
+	],
+};

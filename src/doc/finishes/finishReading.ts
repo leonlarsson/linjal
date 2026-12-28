@@ -4,7 +4,7 @@ import { applyMatrix, type IBounds, scaleOf, type TMatrix, type TVec } from "#/l
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
 import type { TResolvedPaint } from "../look/paint";
-import { withFlatPixels } from "../pixels/flat";
+import { withFlatPixels } from "../pixels/picture/flat";
 
 /**
  * How much of a picture there is of something, read off what's drawn at places strewn over it.

@@ -1,11 +1,11 @@
 import { dot3, unit3 } from "#/lib/vector3";
 
-import type { IBlockImage } from "../block";
-import { clamp, ditherAt, noiseAt } from "../field";
-import { keepLately } from "../keep";
-import { MATERIALS, type TMaterial } from "../ramps";
-import { type ITexel, type ITexture, texelAt } from "../textures";
-import { wayOf } from "../turnedBlock";
+import type { IBlockImage } from "../block/block";
+import { wayOf } from "../block/turnedBlock";
+import { clamp, ditherAt, noiseAt } from "../paint/field";
+import { MATERIALS, type TMaterial } from "../paint/ramps";
+import { type ITexel, type ITexture, texelAt } from "../paint/textures";
+import { keepLately } from "../picture/keep";
 
 import {
 	CUT,

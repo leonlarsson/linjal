@@ -11,7 +11,7 @@ import { clipTimesOf } from "../animation/clips";
 import { matrixOfShape } from "../display/posed";
 import { freshTopologyOf } from "../geometry/topology";
 import { pathOfGroup } from "../groups";
-import { isPainted, problemsInPixels } from "../pixels/shape";
+import { isPainted, problemsInPixels } from "../pixels/picture/shape";
 import { DOCUMENT_ID, DocSchema, docOwnerOf, type TDoc } from "../schema";
 import type { TShape } from "../schema/shape";
 import { hasOutline } from "../text/characters";

@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 
 import { checkDoc } from "../checking/check";
 import { newDoc } from "../makers";
+import { pixelShape } from "../pixels/picture/shape";
 import { newPixels } from "../pixels/schema";
-import { pixelShape } from "../pixels/shape";
 import { DocSchema, type TDoc } from "../schema";
 
 import { clipTimesOf } from "./clips";

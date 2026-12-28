@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import { blocksHere, loadBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
-import { onBlocks } from "#/doc/pixels/blockNews";
+import { blocksHere, loadBlocks, type TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 
 const none = () => null;
 

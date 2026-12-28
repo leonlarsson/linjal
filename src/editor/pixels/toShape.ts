@@ -1,6 +1,6 @@
-import { pictureOf } from "#/doc/pixels/draw";
-import { boxOfPicture } from "#/doc/pixels/resize";
-import { MOST_SIDES, outlinesOfPicture } from "#/doc/pixels/toShape";
+import { pictureOf } from "#/doc/pixels/picture/draw";
+import { boxOfPicture } from "#/doc/pixels/picture/resize";
+import { MOST_SIDES, outlinesOfPicture } from "#/doc/pixels/picture/toShape";
 
 import { notify } from "../asking/toasts";
 import { convertTextToShapes } from "../commands/text";

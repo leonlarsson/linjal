@@ -1,8 +1,7 @@
 import { localBoundsOf } from "#/doc/display/reach";
-import { NOTHING, pictureOf, pictureUrl } from "#/doc/pixels/draw";
 import { paintOf } from "#/doc/pixels/layers/paint";
-import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
-import { colorIdsOf, type TPaintLayer, type TPixels, tableOf } from "#/doc/pixels/schema";
+import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint/paint";
+import { NOTHING, pictureOf, pictureUrl } from "#/doc/pixels/picture/draw";
 import {
 	type IMask,
 	type IPiece,
@@ -22,7 +21,8 @@ import {
 	turnedPiece,
 	wholeMask,
 	wipe,
-} from "#/doc/pixels/selection";
+} from "#/doc/pixels/picture/selection";
+import { colorIdsOf, type TPaintLayer, type TPixels, tableOf } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
 import { applyMatrix, invert, type TVec } from "#/lib/math";
 

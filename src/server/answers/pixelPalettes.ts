@@ -1,4 +1,4 @@
-import { MATERIALS, PIXEL_PALETTES } from "#/doc/pixels/ramps";
+import { MATERIALS, PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
 import { colorsOf, newPixels } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 

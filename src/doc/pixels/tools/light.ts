@@ -1,4 +1,4 @@
-import { SHADES } from "../ramps";
+import { SHADES } from "../paint/ramps";
 
 import {
 	amount,

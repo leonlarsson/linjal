@@ -1,4 +1,4 @@
-import { type IDrawnPixels, NOTHING, warmFrom } from "../drawn";
+import { type IDrawnPixels, NOTHING, warmFrom } from "../picture/drawn";
 
 /** Off the picture, where nothing can be painted, and inside it with nothing there. */
 export const OUTSIDE = -2;

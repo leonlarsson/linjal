@@ -7,7 +7,7 @@ import { MITER_LIMIT } from "../display/drawList";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type ISpecksPaint, type TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckUrl } from "../look/specks";
-import { pictureUrl } from "../pixels/draw";
+import { pictureUrl } from "../pixels/picture/draw";
 import type { TEaseCurve } from "../schema/animation";
 import { numberOf, shortColor } from "../svg/compactSvg";
 

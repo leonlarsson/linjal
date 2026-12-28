@@ -1,5 +1,5 @@
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { blocksFor } from "#/doc/pixels/blockLoader";
+import { blocksFor } from "#/doc/pixels/block/blockLoader";
 import { readDoc } from "#/editor/keeping/library";
 import type { ISize } from "#/lib/size";
 

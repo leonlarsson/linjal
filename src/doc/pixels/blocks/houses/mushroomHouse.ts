@@ -1,0 +1,50 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const MUSHROOM_HOUSE: IBlockRecipe = {
+	id: "mushroom-house",
+	name: "Mushroom house",
+	tags: "fairy gnome toadstool elf tale",
+	outline: 0.4,
+	lamp: { at: [0, 10], reach: 24 },
+	picks: { cap: "brick|bloom|cloth" },
+	parts: [
+		{ part: "tube", of: "sand", shade: 5.4, size: [26, 22], top: 18, bulge: -1 },
+		{ part: "ball", of: "$cap", shade: 4, at: [0, 18], size: [46, 44], keeps: "top" },
+		{ part: "ball", of: "sand", shade: 3, at: [0, 19], size: [42, 6], keeps: "bottom" },
+		{ part: "ball", of: "stone", shade: 6.4, at: [-3, 32], size: [10, 8] },
+		{ part: "ball", of: "stone", shade: 6, at: [-15, 25], size: [6, 7], isMirrored: true },
+		{ part: "ball", of: "stone", shade: 6.4, at: [9, 34], size: [5, 4] },
+		{ part: "ball", of: "stone", shade: 6.4, at: [6, 23], size: [6, 4] },
+		{
+			part: "pixels",
+			of: "wood",
+			at: [-3, 0],
+			rows: [
+				"..222..",
+				".23332.",
+				"2333332",
+				"2333332",
+				"2333352",
+				"2333332",
+				"2333332",
+				"2333332",
+				"2333332",
+			],
+		},
+		{
+			part: "pixels",
+			at: [7, 6],
+			rows: [".2.", "2l2", "lll", "2l2", ".2."],
+			key: { l: ["light", 6, true], 2: ["wood", 2] },
+		},
+		{
+			part: "crown",
+			of: "leaf",
+			leaf: 1,
+			at: [-13, 3],
+			size: [10, 6],
+			fruit: { of: "bloom", count: 3 },
+		},
+		{ part: "crown", of: "leaf", leaf: 1, at: [13, 3], size: [9, 6] },
+	],
+};

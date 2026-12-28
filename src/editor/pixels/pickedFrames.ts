@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
-import { copyOfPaint, type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
+import { copyOfPaint, type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint/paint";
 import {
 	colorIdsOf,
 	isPaintLayer,

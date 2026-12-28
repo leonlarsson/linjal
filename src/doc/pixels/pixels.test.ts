@@ -9,16 +9,16 @@ import { startMotionSvg } from "../motionSvg";
 import type { TDoc } from "../schema";
 import { displayListToSvg } from "../svg/svg";
 
-import { loadBlocks } from "./blockLoader";
-import { drawPixels, NOTHING, pictureOf, placeAt } from "./draw";
+import { loadBlocks } from "./block/blockLoader";
 import { paintOf } from "./layers/paint";
 import { LETTERS } from "./letters";
-import { NO_STAMP } from "./ownBrush";
-import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint";
-import { SHADES } from "./ramps";
+import { NO_STAMP } from "./paint/ownBrush";
+import { looksIn, newPaint, packedPaint, unpackedPaint } from "./paint/paint";
+import { SHADES } from "./paint/ramps";
+import { TEXTURES } from "./paint/textureList";
+import { drawPixels, NOTHING, pictureOf, placeAt } from "./picture/draw";
+import { pixelShape, pixelsAcross } from "./picture/shape";
 import { colorIdsOf, isPaintLayer, newPixels, PixelsSchema, type TPixels } from "./schema";
-import { pixelShape, pixelsAcross } from "./shape";
-import { TEXTURES } from "./textureList";
 import {
 	drawOnce,
 	type IToolOptions,

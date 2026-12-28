@@ -136,8 +136,8 @@ Moving patterns played in the editor, in headless Chromium, which draws in softw
 
 ### Pixel pictures
 
-- **Turning a 3D block drew the whole picture again, all its layers, for each angle.** *Now:* a picture is drawn again only in the box where something standing in it looks different (`partToRedraw()` in `doc/pixels/redrawn.ts`), what lies behind that kept while only it changes, and its canvas takes the same box. A test holds that to the picture drawn whole.
-- **Each angle waited for a worker.** *Now:* while a block is looked at, its rough looks from the other angles are made ahead, the nearest first (`makeOneAhead()`, kept small in `doc/pixels/turnsAhead.ts`). What was asked for before the look that's shown is never shown after it, or the block turns back and forth.
+- **Turning a 3D block drew the whole picture again, all its layers, for each angle.** *Now:* a picture is drawn again only in the box where something standing in it looks different (`partToRedraw()` in `doc/pixels/picture/redrawn.ts`), what lies behind that kept while only it changes, and its canvas takes the same box. A test holds that to the picture drawn whole.
+- **Each angle waited for a worker.** *Now:* while a block is looked at, its rough looks from the other angles are made ahead, the nearest first (`makeOneAhead()`, kept small in `doc/pixels/block/turnsAhead.ts`). What was asked for before the look that's shown is never shown after it, or the block turns back and forth.
 - **The outline round what's picked was found through a set of its pixels as text.** *Now:* straight from the image, a line of it at a time (`sidesOfGrid()`).
 - **The layers' small pictures followed every step of a drag.** *Now:* they follow once it rests.
 

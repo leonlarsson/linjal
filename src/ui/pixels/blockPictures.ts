@@ -1,7 +1,7 @@
-import type { TBlockLook } from "#/doc/pixels/blockKit";
-import { blocksHere } from "#/doc/pixels/blockLoader";
-import { drawPixels, pictureUrl } from "#/doc/pixels/draw";
+import type { TBlockLook } from "#/doc/pixels/block/blockKit";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
 import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
+import { drawPixels, pictureUrl } from "#/doc/pixels/picture/draw";
 import {
 	newBlockLayer,
 	newPixels,

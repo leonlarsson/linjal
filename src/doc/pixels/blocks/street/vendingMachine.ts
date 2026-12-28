@@ -1,0 +1,42 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const VENDING_MACHINE: IBlockRecipe = {
+	id: "vending-machine",
+	name: "Vending machine",
+	tags: "drinks soda snacks cans street light",
+	outline: 0.7,
+	lamp: { at: [-2, 18], reach: 26 },
+	picks: { paint: "bloom|cloth|leaf" },
+	parts: [
+		{ part: "box", of: "metal", shade: 1.6, size: [18, 2] },
+		{ part: "box", of: "$paint", shade: 3.6, at: [0, 1], size: [20, 30], round: 1 },
+		{ part: "box", of: "sky", shade: 6.6, glows: true, at: [-2.5, 11], size: [13, 17] },
+		{
+			part: "pixels",
+			at: [-2, 12],
+			rows: [
+				"a.b.c.a.b.c",
+				"a.b.c.a.b.c",
+				"a.b.c.a.b.c",
+				"...........",
+				"sssssssssss",
+				"c.a.b.c.a.b",
+				"c.a.b.c.a.b",
+				"c.a.b.c.a.b",
+				"...........",
+				"sssssssssss",
+				"b.c.a.b.c.a",
+				"b.c.a.b.c.a",
+				"b.c.a.b.c.a",
+				"...........",
+				"sssssssssss",
+			],
+			key: { a: ["bloom", 3], b: ["leaf", 3], c: ["light", 3], s: ["metal", 3] },
+		},
+		{ part: "box", of: "metal", shade: 0.6, at: [-2.5, 4], size: [13, 4] },
+		{ part: "box", of: "metal", shade: 4, at: [7, 17], size: [3, 5] },
+		{ part: "box", of: "light", shade: 6, glows: true, at: [7, 20], size: [1, 1] },
+		{ part: "box", of: "metal", shade: 0.6, at: [7, 14], size: [1, 2] },
+		{ part: "box", of: "stone", shade: 7, at: [0, 29], size: [16, 1], isFlat: true },
+	],
+};

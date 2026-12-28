@@ -1,5 +1,5 @@
-import { hexOf, NOTHING, pictureOf } from "#/doc/pixels/draw";
-import { colorOfPlace } from "#/doc/pixels/drawn";
+import { hexOf, NOTHING, pictureOf } from "#/doc/pixels/picture/draw";
+import { colorOfPlace } from "#/doc/pixels/picture/drawn";
 import { colorIdsOf, paletteOf, type TPixels } from "#/doc/pixels/schema";
 import { capitalized } from "#/lib/words";
 

@@ -1,0 +1,63 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const TIMBERED_HOUSE: IBlockRecipe = {
+	id: "timbered-house",
+	name: "Timbered house",
+	tags: "tudor half-timbered medieval village",
+	outline: 0.4,
+	picks: { roof: "roof-tiles|roof-slates|shingles" },
+	parts: [
+		{ part: "box", texture: "rubble", size: [28, 13] },
+		{
+			part: "shape",
+			of: "sand",
+			shade: 5.6,
+			points: [
+				[-16, 14],
+				[-16, 26],
+				[0, 43],
+				[16, 26],
+				[16, 14],
+			],
+		},
+		{ part: "box", of: "wood", shade: 2.6, at: [0, 12], size: [34, 2] },
+		{ part: "box", of: "wood", shade: 2.6, at: [0, 25], size: [32, 2] },
+		{ part: "box", of: "wood", shade: 2.6, at: [-15, 14], size: [2, 11], isMirrored: true },
+		{ part: "box", of: "wood", shade: 2.6, at: [-5, 14], size: [1, 11], isMirrored: true },
+		{ part: "bar", of: "wood", shade: 2.6, from: [-14, 14], to: [-6, 24], isMirrored: true },
+		{ part: "bar", of: "wood", shade: 2.6, from: [-7, 27], to: [0, 37], isMirrored: true },
+		{ part: "block", block: "window-small", at: [0, 16] },
+		{ part: "block", block: "window-small", at: [0, 27] },
+		{ part: "block", block: "window-small", at: [8, 3] },
+		{
+			part: "shape",
+			texture: "$roof",
+			points: [
+				[-20, 21],
+				[-20, 26],
+				[0, 47],
+				[20, 26],
+				[20, 21],
+				[0, 42],
+			],
+			faces: [0, -0.3],
+		},
+		{
+			part: "pixels",
+			at: [-6, 0],
+			of: "wood",
+			rows: [
+				"..2222..",
+				".233332.",
+				"23333332",
+				"23333332",
+				"23333372",
+				"23333332",
+				"23333332",
+				"23333332",
+				"23333332",
+			],
+		},
+		{ part: "box", of: "stone", shade: 5.4, at: [-6, 0], size: [10, 1] },
+	],
+};

@@ -1,0 +1,102 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CRYSTAL_PINK: IBlockRecipe = {
+	id: "crystal-pink",
+	name: "Pink crystals",
+	tags: "gem quartz ruby cave magic shard",
+	lamp: { at: [0, 10], reach: 24 },
+	outline: 0.4,
+	parts: [
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 2,
+			points: [
+				[-4, 0],
+				[-9, 19],
+				[-6, 25],
+				[0, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 4.6,
+			points: [
+				[-2, 0],
+				[-7, 18],
+				[-6, 25],
+				[-2, 20],
+				[3, 0],
+			],
+			faces: [0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 2.4,
+			points: [
+				[2, 0],
+				[5, 26],
+				[9, 32],
+				[7, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 5,
+			points: [
+				[5, 0],
+				[8, 25],
+				[9, 32],
+				[13, 25],
+				[10, 0],
+			],
+			faces: [0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 2.6,
+			points: [
+				[-8, 0],
+				[-15, 9],
+				[-14, 12],
+				[-4, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 4.8,
+			points: [
+				[-6, 0],
+				[-14, 9],
+				[-14, 12],
+				[-10, 11],
+				[-2, 0],
+			],
+			faces: [0.2, 0],
+		},
+		{
+			part: "shape",
+			of: "bloom",
+			shade: 5.6,
+			points: [
+				[8, 0],
+				[14, 9],
+				[17, 11],
+				[17, 7],
+				[12, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{ part: "bar", of: "bloom", shade: 7, from: [6, 4], to: [8, 24], thick: 1 },
+		{ part: "bar", of: "bloom", shade: 7, from: [-3, 4], to: [-7, 18], thick: 1 },
+		{ part: "rock", of: "stone", shade: 3.4, at: [1, -1], size: [24, 5] },
+	],
+};

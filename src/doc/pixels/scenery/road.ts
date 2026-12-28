@@ -1,6 +1,6 @@
-import type { IBlockImage } from "../block";
-import { clamp } from "../field";
-import type { TMaterial } from "../ramps";
+import type { IBlockImage } from "../block/block";
+import { clamp } from "../paint/field";
+import type { TMaterial } from "../paint/ramps";
 
 import { areaUnder, type IArea, isInArea, roughened } from "./area";
 import { hashAt, layeredNoise, newSheet } from "./sheet";

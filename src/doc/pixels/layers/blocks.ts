@@ -1,14 +1,14 @@
-import type { IBlockImage } from "../block";
-import { blocksInFrame, looksOfBlock, withOtherFrames } from "../blockFrames";
-import { lampsOfBlock, ownLightOf } from "../blockLight";
-import { blocksHere } from "../blockLoader";
-import { type IDrawnPixels, NOTHING } from "../drawn";
-import { clamp, ditherAt } from "../field";
-import { darknessOf, type TLight } from "../light";
-import { withOwnPaint } from "../ownPaint";
-import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
-import { SHADES } from "../ramps";
-import type { TSets } from "../recipe";
+import type { IBlockImage } from "../block/block";
+import { blocksInFrame, looksOfBlock, withOtherFrames } from "../block/blockFrames";
+import { lampsOfBlock, ownLightOf } from "../block/blockLight";
+import { blocksHere } from "../block/blockLoader";
+import { withOwnPaint } from "../block/ownPaint";
+import type { TSets } from "../block/recipe";
+import { clamp, ditherAt } from "../paint/field";
+import { darknessOf, type TLight } from "../paint/light";
+import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint/paint";
+import { SHADES } from "../paint/ramps";
+import { type IDrawnPixels, NOTHING } from "../picture/drawn";
 import { colorIdsOf, type TBlockLayer, type TPlacedBlock } from "../schema";
 
 import type { ILayerKind } from "./kind";

@@ -1,5 +1,5 @@
-import { ditherAt } from "../field";
-import { SHADES } from "../ramps";
+import { ditherAt } from "../paint/field";
+import { SHADES } from "../paint/ramps";
 
 import type { IBrushTip, ICanvas } from "./canvas";
 

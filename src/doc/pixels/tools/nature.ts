@@ -1,7 +1,7 @@
-import { hashAt } from "../field";
-import { SHADES } from "../ramps";
-import { textureOf } from "../textureList";
-import { texelAt } from "../textures";
+import { hashAt } from "../paint/field";
+import { SHADES } from "../paint/ramps";
+import { textureOf } from "../paint/textureList";
+import { texelAt } from "../paint/textures";
 
 import {
 	amount,

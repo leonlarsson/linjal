@@ -4,10 +4,10 @@ import { distance3 } from "#/lib/vector3";
 
 import type { IDrawGroup, IDrawItem } from "../display/drawList";
 import type { TPath } from "../geometry/path";
-import type { IPixelPicture } from "../pixels/draw";
-import { ditherAt, hashAt } from "../pixels/field";
-import { countColors, mainColors } from "../pixels/fromPicture";
-import type { TColor } from "../pixels/ramps";
+import { ditherAt, hashAt } from "../pixels/paint/field";
+import { countColors, mainColors } from "../pixels/paint/fromPicture";
+import type { TColor } from "../pixels/paint/ramps";
+import type { IPixelPicture } from "../pixels/picture/draw";
 import { colorsOf, newPixels } from "../pixels/schema";
 
 import { boxPath, filled, type IFinishSheet, laid, sheetCut, unitOf } from "./finishParts";

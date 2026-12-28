@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
-import { leastPixelSize } from "#/doc/pixels/shape";
+import { PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
+import { leastPixelSize } from "#/doc/pixels/picture/shape";
 import type { TShape } from "#/doc/schema/shape";
 import { notify } from "#/editor/asking/toasts";
 import { newPixelSizeOf } from "#/editor/pixels/pictures";

@@ -1,10 +1,10 @@
-import { blocksInFrame } from "#/doc/pixels/blockFrames";
-import { onBlocks } from "#/doc/pixels/blockNews";
-import { drawPixels, type IDrawnPixels, newDrawnPixels } from "#/doc/pixels/draw";
+import { blocksInFrame } from "#/doc/pixels/block/blockFrames";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
+import { takesPaint } from "#/doc/pixels/block/ownPaint";
 import { blockAt } from "#/doc/pixels/layers/blocks";
-import { takesPaint } from "#/doc/pixels/ownPaint";
-import type { IPixelBox } from "#/doc/pixels/paint";
-import { SHADES } from "#/doc/pixels/ramps";
+import type { IPixelBox } from "#/doc/pixels/paint/paint";
+import { SHADES } from "#/doc/pixels/paint/ramps";
+import { drawPixels, type IDrawnPixels, newDrawnPixels } from "#/doc/pixels/picture/draw";
 import {
 	colorIdsOf,
 	isBlockLayer,

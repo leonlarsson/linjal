@@ -1,4 +1,4 @@
-import { drawLook, type IBlockImage, type TBlockLook } from "#/doc/pixels/blockKit";
+import { drawLook, type IBlockImage, type TBlockLook } from "#/doc/pixels/block/blockKit";
 
 import type { IPoolReply, IPoolRequest } from "../workers/workerPool";
 

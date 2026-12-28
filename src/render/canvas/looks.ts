@@ -1,5 +1,5 @@
 import type { IDrawGroup } from "#/doc/display/drawList";
-import { type IPixelPicture, pictureNumber } from "#/doc/pixels/draw";
+import { type IPixelPicture, pictureNumber } from "#/doc/pixels/picture/draw";
 
 /** Hashes a value's numbers and words into `state` (two 32-bit FNV-1a hashes run apart). */
 const numberBits = new Float64Array(1);

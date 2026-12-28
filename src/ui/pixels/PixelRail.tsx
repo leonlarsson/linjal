@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { hexOf } from "#/doc/pixels/draw";
-import { SHADES } from "#/doc/pixels/ramps";
+import { SHADES } from "#/doc/pixels/paint/ramps";
+import { hexOf } from "#/doc/pixels/picture/draw";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";

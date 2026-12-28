@@ -1,4 +1,4 @@
-import { changesOf } from "#/doc/pixels/blockFrames";
+import { changesOf } from "#/doc/pixels/block/blockFrames";
 import type { TPixels, TPlacedBlock } from "#/doc/pixels/schema";
 import { changeBlocks, fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
 import { addFrame, framesForTurn, turnAllRound } from "#/editor/pixels/frames";

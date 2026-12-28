@@ -1,8 +1,8 @@
-import { blockInFrame, blocksInFrame } from "#/doc/pixels/blockFrames";
-import { blocksHere } from "#/doc/pixels/blockLoader";
+import { blockInFrame, blocksInFrame } from "#/doc/pixels/block/blockFrames";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
+import { ownPaintIn, takesPaint, withOwnPaintFrom } from "#/doc/pixels/block/ownPaint";
 import { blockAt } from "#/doc/pixels/layers/blocks";
-import { ownPaintIn, takesPaint, withOwnPaintFrom } from "#/doc/pixels/ownPaint";
-import { type IPaint, packedPaint } from "#/doc/pixels/paint";
+import { type IPaint, packedPaint } from "#/doc/pixels/paint/paint";
 import {
 	colorIdsOf,
 	isBlockLayer,
@@ -18,7 +18,7 @@ import { notifyOfStroke } from "../asking/toasts";
 
 import { type IPress, layerSeenIn, layerToWorkOn } from "./under";
 
-/** Painting on a block (`doc/pixels/ownPaint.ts`). */
+/** Painting on a block (`doc/pixels/block/ownPaint.ts`). */
 export interface IOnBlock {
 	blockId: string;
 	layerId: string;

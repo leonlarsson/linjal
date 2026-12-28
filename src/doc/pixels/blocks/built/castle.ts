@@ -1,4 +1,4 @@
-import type { IBlockRecipe } from "#/doc/pixels/recipe";
+import type { IBlockRecipe } from "#/doc/pixels/block/recipe";
 
 import { archOf, type IMade, type Model } from "../../solid/model";
 import type { T3 } from "../../solid/vector";

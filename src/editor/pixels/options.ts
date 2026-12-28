@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 import { LETTERS } from "#/doc/pixels/letters";
-import { NO_STAMP } from "#/doc/pixels/ownBrush";
-import { SHADES } from "#/doc/pixels/ramps";
+import { NO_STAMP } from "#/doc/pixels/paint/ownBrush";
+import { SHADES } from "#/doc/pixels/paint/ramps";
 import type { TOwnColor, TPlacedBlock } from "#/doc/pixels/schema";
 import {
 	type IBrushTip,

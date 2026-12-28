@@ -1,7 +1,7 @@
-import { clamp, ditherAt } from "../field";
 import { spotsOfText } from "../letters";
-import { pixelsOfBrush } from "../ownBrush";
-import { SHADES } from "../ramps";
+import { clamp, ditherAt } from "../paint/field";
+import { pixelsOfBrush } from "../paint/ownBrush";
+import { SHADES } from "../paint/ramps";
 
 import {
 	amount,

@@ -1,15 +1,15 @@
 import { useEffect } from "react";
 
-import type { TSets, TSetting } from "#/doc/pixels/blockKit";
-import { lightOf } from "#/doc/pixels/blockLight";
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
-import { hexOf } from "#/doc/pixels/draw";
-import { takesPaint } from "#/doc/pixels/ownPaint";
-import type { TBlockLook } from "#/doc/pixels/placed";
-import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
+import type { TSets, TSetting } from "#/doc/pixels/block/blockKit";
+import { lightOf } from "#/doc/pixels/block/blockLight";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { takesPaint } from "#/doc/pixels/block/ownPaint";
+import type { TBlockLook } from "#/doc/pixels/block/placed";
+import { keptRotation } from "#/doc/pixels/block/turnedBlock";
+import { MATERIALS, SHADES } from "#/doc/pixels/paint/ramps";
+import { TEXTURES } from "#/doc/pixels/paint/textureList";
+import { hexOf } from "#/doc/pixels/picture/draw";
 import { colorIdsOf, type TPixels, tableOf } from "#/doc/pixels/schema";
-import { TEXTURES } from "#/doc/pixels/textureList";
-import { keptRotation } from "#/doc/pixels/turnedBlock";
 import {
 	changeLooks,
 	cleanBlocks,

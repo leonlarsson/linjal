@@ -1,4 +1,5 @@
-import { onBlocks } from "#/doc/pixels/blockNews";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
+import { type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint/paint";
 import {
 	drawPixels,
 	type IPixelPicture,
@@ -6,8 +7,7 @@ import {
 	newUnderlay,
 	pictureOf,
 	rememberPicture,
-} from "#/doc/pixels/draw";
-import { type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
+} from "#/doc/pixels/picture/draw";
 import {
 	colorIdsOf,
 	isPaintLayer,

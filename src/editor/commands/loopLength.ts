@@ -1,6 +1,6 @@
 import { retimedClips } from "#/doc/animation/clips";
 import { retimed } from "#/doc/animation/retime";
-import { paced } from "#/doc/pixels/frames";
+import { paced } from "#/doc/pixels/picture/frames";
 import type { TDoc } from "#/doc/schema";
 import { clamp } from "#/lib/math";
 

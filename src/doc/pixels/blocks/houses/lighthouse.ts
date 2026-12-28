@@ -1,0 +1,53 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const LIGHTHOUSE: IBlockRecipe = {
+	id: "lighthouse",
+	name: "Lighthouse",
+	tags: "sea coast beacon red white stripes",
+	outline: 0.4,
+	lamp: { at: [0, 57], reach: 70 },
+	picks: { band: "brick|cloth" },
+	parts: [
+		{ part: "rock", of: "stone", at: [0, 0], size: [40, 8] },
+		{ part: "tube", of: "stone", shade: 6, at: [0, 6], size: [22, 44], top: 14 },
+		{ part: "tube", of: "$band", shade: 4, at: [0, 13], size: [20.6, 8], top: 19 },
+		{ part: "tube", of: "$band", shade: 4, at: [0, 28], size: [17.6, 8], top: 16.4 },
+		{ part: "tube", of: "$band", shade: 4, at: [0, 43], size: [15.2, 7], top: 14 },
+		{ part: "box", of: "light", shade: 5.4, glows: true, at: [0, 52], size: [10, 10] },
+		{ part: "ball", of: "light", shade: 7, glows: true, at: [0, 57], size: [6, 7] },
+		{
+			part: "box",
+			of: "metal",
+			shade: 2,
+			at: [-4.5, 52],
+			size: [1, 10],
+			isFlat: true,
+			isMirrored: true,
+		},
+		{ part: "tube", of: "metal", shade: 2.6, at: [0, 50], size: [20, 2] },
+		{
+			part: "box",
+			of: "metal",
+			shade: 2,
+			at: [-9, 52],
+			size: [1, 3],
+			isFlat: true,
+			repeat: { times: 7, by: [3, 0] },
+		},
+		{ part: "box", of: "metal", shade: 3, at: [0, 55], size: [20, 1], isFlat: true },
+		{ part: "ball", of: "$band", shade: 3.6, at: [0, 62], size: [14, 12], keeps: "top" },
+		{ part: "ball", of: "metal", shade: 4, at: [0, 69], size: [4, 4] },
+		{
+			part: "pixels",
+			rows: [".22.", "2112", "2112", "2112"],
+			at: [0, 23],
+			repeat: { times: 2, by: [0, 15] },
+		},
+		{
+			part: "pixels",
+			of: "wood",
+			at: [0, 6],
+			rows: [".2222.", "233332", "233332", "233352", "233332", "233332", "233332"],
+		},
+	],
+};

@@ -1,9 +1,14 @@
 import { create } from "zustand";
 
 import { paintOf } from "#/doc/pixels/layers/paint";
-import { brushOfPiece, MOST_BRUSH, OwnBrushSchema, type TOwnBrush } from "#/doc/pixels/ownBrush";
+import {
+	brushOfPiece,
+	MOST_BRUSH,
+	OwnBrushSchema,
+	type TOwnBrush,
+} from "#/doc/pixels/paint/ownBrush";
+import { isEmptyPiece, pieceOf } from "#/doc/pixels/picture/selection";
 import { colorIdsOf, type TPixels } from "#/doc/pixels/schema";
-import { isEmptyPiece, pieceOf } from "#/doc/pixels/selection";
 import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 

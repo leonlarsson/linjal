@@ -2,7 +2,7 @@ import { rotateHue } from "#/lib/color";
 import { centerOf, clamp, degToRad, type IBounds, lerp, mod, TAU, type TVec } from "#/lib/math";
 
 import { polygonPath, type TPath } from "../geometry/path";
-import type { IPixelPicture } from "../pixels/draw";
+import type { IPixelPicture } from "../pixels/picture/draw";
 import type { TGradientStop, TPaint, TPaintSpan } from "../schema/paint";
 
 import { colorAtOffset } from "./gradientStops";

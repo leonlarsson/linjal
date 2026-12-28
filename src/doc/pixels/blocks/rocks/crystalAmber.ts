@@ -1,0 +1,100 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CRYSTAL_AMBER: IBlockRecipe = {
+	id: "crystal-amber",
+	name: "Amber crystals",
+	tags: "gem gold yellow topaz citrine cave magic shard",
+	lamp: { at: [0, 8], reach: 24 },
+	outline: 0.4,
+	parts: [
+		{
+			part: "shape",
+			of: "light",
+			shade: 0.6,
+			points: [
+				[-3, 0],
+				[-5, 14],
+				[-2, 20],
+				[1, 0],
+			],
+			faces: [-0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 3.4,
+			points: [
+				[0, 0],
+				[-3, 14],
+				[-2, 20],
+				[3, 14],
+				[5, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 0.6,
+			points: [
+				[-8, 0],
+				[-14, 11],
+				[-13, 15],
+				[-5, 0],
+			],
+			faces: [-0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 3.6,
+			points: [
+				[-7, 0],
+				[-13, 11],
+				[-13, 15],
+				[-9, 12],
+				[-3, 0],
+			],
+			faces: [0.2, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 1,
+			points: [
+				[5, 0],
+				[10, 10],
+				[14, 14],
+				[9, 0],
+			],
+			faces: [-0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 4.2,
+			points: [
+				[8, 0],
+				[12, 10],
+				[14, 14],
+				[16, 9],
+				[12, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "light",
+			shade: 4.4,
+			points: [
+				[-6, 0],
+				[-7, 5],
+				[-4, 8],
+				[-2, 4],
+				[-2, 0],
+			],
+		},
+		{ part: "bar", of: "light", shade: 6.6, from: [0, 2], to: [-2, 14], thick: 1 },
+		{ part: "rock", of: "stone", shade: 3.2, at: [0, -1], size: [26, 5] },
+	],
+};

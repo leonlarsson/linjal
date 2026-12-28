@@ -1,0 +1,101 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CRYSTAL_GREEN: IBlockRecipe = {
+	id: "crystal-green",
+	name: "Green crystal",
+	tags: "gem emerald jade cave magic tall",
+	lamp: { at: [0, 16], reach: 28 },
+	outline: 0.4,
+	parts: [
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 2.4,
+			points: [
+				[-7, 2],
+				[-9, 24],
+				[-4, 34],
+				[-2, 24],
+				[-2, 2],
+			],
+			faces: [-0.5, 0],
+		},
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 4,
+			points: [
+				[-2, 2],
+				[-2, 24],
+				[-4, 34],
+				[2, 39],
+				[4, 26],
+				[4, 2],
+			],
+		},
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 5.4,
+			points: [
+				[4, 2],
+				[4, 26],
+				[2, 39],
+				[9, 28],
+				[8, 2],
+			],
+			faces: [0.4, 0],
+		},
+		{ part: "bar", of: "leaf", shade: 7, from: [4, 4], to: [4, 26], thick: 1 },
+		{ part: "bar", of: "leaf", shade: 6.4, from: [-2, 24], to: [4, 26], thick: 1 },
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 3,
+			points: [
+				[-10, 0],
+				[-13, 8],
+				[-10, 13],
+				[-9, 0],
+			],
+			faces: [-0.4, 0],
+		},
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 5.2,
+			points: [
+				[-10, 0],
+				[-10, 13],
+				[-7, 8],
+				[-5, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 3.6,
+			points: [
+				[7, 0],
+				[9, 8],
+				[12, 11],
+				[11, 0],
+			],
+			faces: [-0.2, 0],
+		},
+		{
+			part: "shape",
+			of: "leaf",
+			shade: 6,
+			points: [
+				[11, 0],
+				[12, 11],
+				[15, 7],
+				[14, 0],
+			],
+			faces: [0.3, 0],
+		},
+		{ part: "rock", of: "stone", shade: 3.4, at: [1, -1], size: [27, 5] },
+	],
+};

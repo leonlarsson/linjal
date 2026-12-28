@@ -1,0 +1,47 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CATTAILS: IBlockRecipe = {
+	id: "cattails",
+	name: "Cattails",
+	tags: "bulrush marsh pond water",
+	sways: 2,
+	parts: [
+		{
+			part: "fronds",
+			of: "leaf",
+			shade: 3.8,
+			count: 9,
+			length: [13, 21],
+			spread: 0.6,
+			droop: 0.4,
+			thick: 2,
+		},
+		{
+			part: "pixels",
+			of: "wood",
+			at: [-6, [8, 11]],
+			rows: [
+				"..5..",
+				"..5..",
+				".233.",
+				".234.",
+				".234.",
+				".234.",
+				".234.",
+				".234.",
+				".123.",
+				"..g..",
+				"..g..",
+				"..g..",
+				"..g..",
+				"..g..",
+				"..g..",
+			],
+			key: { g: ["leaf", 4] },
+			repeat: { times: 3, by: [6, 0] },
+		},
+		{ part: "bar", of: "leaf", shade: 4, from: [-1, 0], to: [-6, 12], thick: 1 },
+		{ part: "bar", of: "leaf", shade: 5, from: [1, 0], to: [6, 12], thick: 1 },
+		{ part: "bar", of: "leaf", shade: 5, from: [0, 0], to: [0, 12], thick: 1 },
+	],
+};

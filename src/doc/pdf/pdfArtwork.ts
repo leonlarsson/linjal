@@ -24,7 +24,7 @@ import { type TPath, transformPath } from "../geometry/path";
 import { GRAIN_TILE } from "../look/grain";
 import type { ISpecksPaint, TResolvedPaint } from "../look/paint";
 import { SPECK_TILE, speckKey } from "../look/specks";
-import type { IPixelPicture } from "../pixels/draw";
+import type { IPixelPicture } from "../pixels/picture/draw";
 import type { TBlend } from "../schema/look";
 
 import { PdfContent } from "./pdfContent";

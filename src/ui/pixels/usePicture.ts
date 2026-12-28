@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { frameAt } from "#/doc/pixels/frames";
+import { frameAt } from "#/doc/pixels/picture/frames";
 import { newPixels, type TPixels } from "#/doc/pixels/schema";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { pictureInHand, type TPixelShape } from "#/editor/pixels/pictures";

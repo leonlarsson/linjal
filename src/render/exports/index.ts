@@ -3,8 +3,8 @@ import type { EncodedPacket } from "mediabunny";
 
 import { retimeDoc } from "#/doc/animation/retime";
 import { buildDisplayList } from "#/doc/display/buildDisplayList";
-import { blocksFor } from "#/doc/pixels/blockLoader";
-import { rateOfFrames } from "#/doc/pixels/frames";
+import { blocksFor } from "#/doc/pixels/block/blockLoader";
+import { rateOfFrames } from "#/doc/pixels/picture/frames";
 import { PrintSettingsSchema, type TPrintSettings } from "#/doc/print/paper";
 import { withPixelsPerInch } from "#/doc/print/pngSize";
 import type { TDoc } from "#/doc/schema";

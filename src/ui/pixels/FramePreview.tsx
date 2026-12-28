@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-import { framesOfClip } from "#/doc/pixels/clips";
-import { pictureOf } from "#/doc/pixels/draw";
+import { framesOfClip } from "#/doc/pixels/picture/clips";
+import { pictureOf } from "#/doc/pixels/picture/draw";
 import type { TPixelFrame, TPixels } from "#/doc/pixels/schema";
 import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 

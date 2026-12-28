@@ -5,7 +5,7 @@ import { stampsOf } from "#/doc/display/stamps";
 import { curveOfEdge, isInsidePolygons, nearestOnCurve } from "#/doc/geometry/bezier";
 import { paintOfSurface, polygonsOfSurface } from "#/doc/geometry/topology";
 import { sharesOfEdge } from "#/doc/geometry/widthProfile";
-import { pictureOf, placeAt } from "#/doc/pixels/draw";
+import { pictureOf, placeAt } from "#/doc/pixels/picture/draw";
 import { PILL_STRETCH } from "#/doc/schema/look";
 import type { TShape } from "#/doc/schema/shape";
 import {

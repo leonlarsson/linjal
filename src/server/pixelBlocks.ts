@@ -1,8 +1,8 @@
 import { pngAround, pngRowsOf } from "#/doc/look/grain";
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
-import { pictureOf, rgbaOf } from "#/doc/pixels/draw";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
 import { spotsOfText } from "#/doc/pixels/letters";
-import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
+import { MATERIALS, SHADES } from "#/doc/pixels/paint/ramps";
+import { pictureOf, rgbaOf } from "#/doc/pixels/picture/draw";
 import { colorsOf, newPixels, PlacedBlockSchema, type TPixels } from "#/doc/pixels/schema";
 
 /** The largest side of a picture that's sent, in px. */

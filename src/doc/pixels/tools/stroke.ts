@@ -1,4 +1,4 @@
-import { gapOfStamp } from "../ownBrush";
+import { gapOfStamp } from "../paint/ownBrush";
 
 import type { IBrushTip, ICanvas } from "./canvas";
 import { alongLine, type TSpot } from "./places";

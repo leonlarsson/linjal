@@ -7,7 +7,7 @@ import {
 	roomOfDrawing,
 	shapeWithRoom,
 	shapeWithScale,
-} from "#/doc/pixels/resize";
+} from "#/doc/pixels/picture/resize";
 import { MOST_PIXELS_ACROSS } from "#/doc/pixels/schema";
 import { frameInHand, pictureInHand, type TPixelShape } from "#/editor/pixels/pictures";
 import { putResized } from "#/editor/pixels/resize";

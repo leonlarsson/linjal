@@ -4,8 +4,8 @@ import { IDENTITY } from "#/lib/math";
 
 import type { IDrawGroup } from "../display/drawList";
 import { rectPath } from "../geometry/path";
-import { hexOf } from "../pixels/draw";
-import { PIXEL_PALETTES } from "../pixels/ramps";
+import { PIXEL_PALETTES } from "../pixels/paint/ramps";
+import { hexOf } from "../pixels/picture/draw";
 
 import { filled, type IFinishSheet } from "./finishParts";
 import { inPixels, pixelGrid, readForPixels, shadesIn } from "./finishPixels";

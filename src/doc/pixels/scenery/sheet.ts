@@ -1,6 +1,6 @@
-import type { IBlockImage } from "../block";
-import { ditherAt, hashAt, noiseAt } from "../field";
-import { MATERIALS, type TMaterial } from "../ramps";
+import type { IBlockImage } from "../block/block";
+import { ditherAt, hashAt, noiseAt } from "../paint/field";
+import { MATERIALS, type TMaterial } from "../paint/ramps";
 
 const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 const DOTS = 0.75;

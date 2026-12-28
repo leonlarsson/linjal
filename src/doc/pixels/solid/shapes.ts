@@ -1,7 +1,7 @@
 import { cross3, dot3, unit3 } from "#/lib/vector3";
 
-import type { TMaterial } from "../ramps";
-import type { ITexture } from "../textures";
+import type { TMaterial } from "../paint/ramps";
+import type { ITexture } from "../paint/textures";
 
 import { add, type T3 } from "./vector";
 

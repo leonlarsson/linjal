@@ -1,7 +1,7 @@
 import type { IDrawItem } from "#/doc/display/drawList";
 import type { TPath } from "#/doc/geometry/path";
 import type { IPixelsPaint } from "#/doc/look/paint";
-import { type IPixelPicture, rgbaOf } from "#/doc/pixels/draw";
+import { type IPixelPicture, rgbaOf } from "#/doc/pixels/picture/draw";
 import { applyMatrix, type TMatrix } from "#/lib/math";
 
 import { contextOf, type IRect, spareCanvas, type TContext } from "./context";

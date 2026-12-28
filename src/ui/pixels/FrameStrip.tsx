@@ -1,7 +1,7 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 
-import { pictureOf } from "#/doc/pixels/draw";
-import { hasOwnSheet } from "#/doc/pixels/frames";
+import { pictureOf } from "#/doc/pixels/picture/draw";
+import { hasOwnSheet } from "#/doc/pixels/picture/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import { useClipInHand } from "#/editor/animating/clips";
 import { addClip, clipInHand, pickClip, removeClip, renameClip } from "#/editor/pixels/clips";

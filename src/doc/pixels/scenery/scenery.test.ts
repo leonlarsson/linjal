@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { drawBlock } from "../block";
+import { drawBlock } from "../block/block";
+import { blockOf } from "../block/library";
+import { stirred } from "../block/settings";
 import { LANDSCAPE } from "../blocks/landscape";
-import { blockOf } from "../library";
-import { stirred } from "../settings";
 
 import { areaOfText, areaUnder, closeSmallHoles, isInArea, textOfArea } from "./area";
 

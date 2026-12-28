@@ -2,9 +2,9 @@ import { create } from "zustand";
 
 import { docMoves } from "#/doc/animation/pose";
 import { newId } from "#/doc/ids";
-import { withFullTurn } from "#/doc/pixels/blockFrames";
-import { blocksHere } from "#/doc/pixels/blockLoader";
-import { withClipsKept } from "#/doc/pixels/clips";
+import { withFullTurn } from "#/doc/pixels/block/blockFrames";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
+import { withClipsKept } from "#/doc/pixels/picture/clips";
 import {
 	loopFor,
 	spansOf,
@@ -12,7 +12,7 @@ import {
 	withFrameAdded,
 	withFrames,
 	withOwnSheet,
-} from "#/doc/pixels/frames";
+} from "#/doc/pixels/picture/frames";
 import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";

@@ -1,6 +1,6 @@
-import type { IDrawnPixels } from "../drawn";
-import type { ILighting, TLight } from "../light";
-import type { IPaint, IPixelBox } from "../paint";
+import type { ILighting, TLight } from "../paint/light";
+import type { IPaint, IPixelBox } from "../paint/paint";
+import type { IDrawnPixels } from "../picture/drawn";
 import type { TPixelFrame, TPixelLayer, TPixels } from "../schema";
 
 /** What a layer is drawn into, and by what. */

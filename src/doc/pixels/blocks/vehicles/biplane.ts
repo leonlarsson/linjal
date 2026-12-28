@@ -1,0 +1,56 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const BIPLANE: IBlockRecipe = {
+	id: "biplane",
+	name: "Biplane",
+	tags: "plane propeller fly sky flight old",
+	outline: 0.6,
+	floats: true,
+	picks: { paint: "brick|light|cloth|leaf" },
+	parts: [
+		{
+			part: "shape",
+			of: "$paint",
+			shade: 3.6,
+			points: [
+				[-20, 10],
+				[-25, 20],
+				[-19, 20],
+				[-13, 12],
+			],
+		},
+		{
+			part: "shape",
+			of: "$paint",
+			points: [
+				[-23, 10],
+				[-18, 13],
+				[12, 16],
+				[15, 13],
+				[15, 7],
+				[10, 5],
+				[-4, 5],
+			],
+		},
+		{ part: "ball", of: "sand", shade: 5, at: [-3, 16], size: [5, 5] },
+		{ part: "box", of: "wood", shade: 2, at: [-3, 17], size: [5, 2] },
+		{
+			part: "bar",
+			of: "wood",
+			shade: 3,
+			from: [2, 6],
+			to: [4, 22],
+			repeat: { times: 2, by: [7, 0] },
+		},
+		{ part: "box", of: "$paint", shade: 5, at: [6, 21], size: [18, 3], round: 1 },
+		{ part: "box", of: "$paint", shade: 5, at: [5, 5], size: [18, 3], round: 1 },
+		{ part: "box", of: "metal", shade: 3, at: [15, 6], size: [4, 9], round: 1 },
+		{ part: "box", of: "wood", shade: 4.6, at: [18, 1], size: [2, 19], round: 1 },
+		{ part: "ball", of: "light", shade: 4, at: [18, 10.5], size: [4, 4] },
+		{ part: "box", of: "$paint", shade: 3, at: [-22, 10], size: [9, 2] },
+		{ part: "bar", of: "metal", shade: 3, from: [6, 5], to: [8, 2], thick: 1 },
+		{ part: "ball", of: "metal", shade: 1.4, at: [8, 1], size: [6, 6] },
+		{ part: "ball", of: "stone", shade: 7, at: [-10, 10], size: [6, 6] },
+		{ part: "ball", of: "cloth", shade: 3, at: [-10, 10], size: [3, 3] },
+	],
+};

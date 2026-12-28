@@ -1,9 +1,9 @@
 import { cross3, unit3 } from "#/lib/vector3";
 
-import { seededRandom } from "../field";
-import type { TMaterial } from "../ramps";
-import { textureOf } from "../textureList";
-import type { ITexture } from "../textures";
+import { seededRandom } from "../paint/field";
+import type { TMaterial } from "../paint/ramps";
+import { textureOf } from "../paint/textureList";
+import type { ITexture } from "../paint/textures";
 
 import { ball, type IFinish, loft, planeOf, type TLook, type TSolid } from "./shapes";
 import { add, type T3 } from "./vector";

@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const WISTERIA: IBlockRecipe = {
+	id: "wisteria",
+	name: "Wisteria",
+	tags: "purple flowers hanging tree spring",
+	sways: 1,
+	parts: [
+		{
+			part: "bar",
+			of: "wood",
+			shade: 2.8,
+			from: [-4, 0],
+			to: [2, 14],
+			thick: 5,
+			thin: 4,
+			sag: 1,
+		},
+		{
+			part: "bar",
+			of: "wood",
+			shade: 3.2,
+			from: [5, 0],
+			to: [-2, 14],
+			thick: 4,
+			thin: 4,
+			sag: 1,
+		},
+		{ part: "bar", of: "wood", shade: 3.2, from: [0, 12], to: [0, 26], thick: 6, thin: 4 },
+		{ part: "crown", of: "leaf", shade: 3.8, at: [0, 30], size: [38, 14], leaf: 1 },
+		{
+			part: "tube",
+			of: "cloth",
+			shade: [2.6, 3.6],
+			texture: { layout: { kind: "plain" }, specks: 0.5 },
+			at: [-17, [13, 18]],
+			size: [2, 13],
+			top: 5,
+			repeat: { times: 10, by: [3.7, 0] },
+		},
+		{
+			part: "tube",
+			of: "cloth",
+			shade: [4.2, 5.6],
+			texture: { layout: { kind: "plain" }, specks: 0.5 },
+			at: [-15, [18, 23]],
+			size: [1, 9],
+			top: 5,
+			repeat: { times: 7, by: [5, 0] },
+		},
+	],
+};

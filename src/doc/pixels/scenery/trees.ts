@@ -1,5 +1,5 @@
-import { clamp } from "../field";
-import type { TMaterial } from "../ramps";
+import { clamp } from "../paint/field";
+import type { TMaterial } from "../paint/ramps";
 
 import { hashAt, type ISheet } from "./sheet";
 

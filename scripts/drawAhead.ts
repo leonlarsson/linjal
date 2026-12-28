@@ -67,9 +67,9 @@ export const drawAhead = async (root: string, folder: string) => {
 				throw new Error(`/api/${path} answered ${answer.status}: ${await answer.text()}`);
 			}
 		};
-		const { loadBlocks } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
+		const { loadBlocks } = await server.ssrLoadModule("/src/doc/pixels/block/blockLoader.ts");
 		const { PIXEL_EXAMPLES } = await server.ssrLoadModule("/src/doc/pixels/examples.ts");
-		const { PIXEL_PALETTES } = await server.ssrLoadModule("/src/doc/pixels/ramps.ts");
+		const { PIXEL_PALETTES } = await server.ssrLoadModule("/src/doc/pixels/paint/ramps.ts");
 		const { BLOCK_GROUPS, versionsOf } = await loadBlocks();
 
 		await ask("pixel-blocks/index.ts", "pixel-blocks");

@@ -1,9 +1,10 @@
 import { matrixOfShape } from "#/doc/display/posed";
 import { newId } from "#/doc/ids";
-import { type IPixelPicture, showPicture } from "#/doc/pixels/draw";
-import { frameAt } from "#/doc/pixels/frames";
 import { isKnownLayer } from "#/doc/pixels/layers";
-import { OWN_SHADE, rampRound } from "#/doc/pixels/ramps";
+import { OWN_SHADE, rampRound } from "#/doc/pixels/paint/ramps";
+import { type IPixelPicture, showPicture } from "#/doc/pixels/picture/draw";
+import { frameAt } from "#/doc/pixels/picture/frames";
+import { leastPixelSize, pixelsAcross, squareWithin } from "#/doc/pixels/picture/shape";
 import {
 	colorIdsOf,
 	isBlockLayer,
@@ -15,7 +16,6 @@ import {
 	type TPixelLayer,
 	type TPixels,
 } from "#/doc/pixels/schema";
-import { leastPixelSize, pixelsAcross, squareWithin } from "#/doc/pixels/shape";
 import type { TDoc } from "#/doc/schema";
 import type { TShape } from "#/doc/schema/shape";
 

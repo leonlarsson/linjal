@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { loadBlocks } from "#/doc/pixels/blockLoader";
+import { loadBlocks } from "#/doc/pixels/block/blockLoader";
 
 import { builtOfBytes, bytesOfBuilt } from "./builtImage";
 

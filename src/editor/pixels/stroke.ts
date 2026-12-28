@@ -1,10 +1,11 @@
 import { matrixOfShape } from "#/doc/display/posed";
 import { localBoundsOf } from "#/doc/display/reach";
-import { blockInFrame } from "#/doc/pixels/blockFrames";
-import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/draw";
-import { colorOfPlace } from "#/doc/pixels/drawn";
+import { blockInFrame } from "#/doc/pixels/block/blockFrames";
 import { paintOf, rememberPaint } from "#/doc/pixels/layers/paint";
-import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint";
+import { copyOfPaint, type IPaint, type IPixelBox, restorePaint } from "#/doc/pixels/paint/paint";
+import { type IDrawnPixels, pictureOf, placeAt } from "#/doc/pixels/picture/draw";
+import { colorOfPlace } from "#/doc/pixels/picture/drawn";
+import { type IMask, maskOfPainted } from "#/doc/pixels/picture/selection";
 import {
 	colorIdsOf,
 	isBlockLayer,
@@ -12,7 +13,6 @@ import {
 	type TPixels,
 	type TPlacedBlock,
 } from "#/doc/pixels/schema";
-import { type IMask, maskOfPainted } from "#/doc/pixels/selection";
 import {
 	type ICanvas,
 	type IPixelTool,

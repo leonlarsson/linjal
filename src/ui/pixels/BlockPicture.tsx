@@ -1,7 +1,7 @@
 import { useRef, useSyncExternalStore } from "react";
 
-import type { TBlockLook } from "#/doc/pixels/blockKit";
-import { onBlocks } from "#/doc/pixels/blockNews";
+import type { TBlockLook } from "#/doc/pixels/block/blockKit";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 import type { TPixels } from "#/doc/pixels/schema";
 
 import { useIsNear } from "../shell/useIsNear";

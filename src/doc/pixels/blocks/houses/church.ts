@@ -1,0 +1,61 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CHURCH: IBlockRecipe = {
+	id: "church",
+	name: "Church",
+	tags: "chapel steeple village bell cross spire",
+	outline: 0.4,
+	picks: { wall: "stone-blocks|brick|rubble", roof: "roof-slates|roof-tiles" },
+	parts: [
+		{ part: "box", texture: "$wall", at: [9, 0], size: [36, 18], faces: [0.3, 0] },
+		{
+			part: "shape",
+			texture: "$roof",
+			points: [
+				[-8, 33],
+				[22, 33],
+				[29, 17],
+				[-8, 17],
+			],
+			faces: [0.3, -0.5],
+		},
+		{ part: "box", texture: "$wall", at: [-13, 0], size: [18, 38], faces: [-0.1, 0] },
+		{ part: "box", of: "stone", shade: 5.6, at: [-13, 37], size: [20, 2] },
+		{ part: "box", of: "stone", shade: 5, at: [-13, 22], size: [18, 1], isFlat: true },
+		{ part: "tube", texture: "$roof", at: [-13, 39], size: [20, 24], top: 1, bulge: -1 },
+		{
+			part: "pixels",
+			of: "light",
+			shade: 4.6,
+			at: [-13, 62],
+			rows: ["..4..", "..4..", "44444", "..4..", "..4..", "..4.."],
+		},
+		{
+			part: "pixels",
+			at: [-13, 25],
+			rows: [
+				"..5555..",
+				".500005.",
+				"50000005",
+				"500ll005",
+				"500ll005",
+				"50llll05",
+				"50000005",
+				"55555555",
+			],
+			key: { l: ["light", 4] },
+		},
+		{
+			part: "pixels",
+			at: [2, 4],
+			rows: [".555.", "5bbb5", "5byb5", "5yly5", "5byb5", "5bbb5", "5bbb5", "5yyy5", "66666"],
+			key: { b: ["cloth", 4], y: ["light", 5, true], l: ["bloom", 5, true] },
+			repeat: { times: 3, by: [9, 0] },
+		},
+		{ part: "box", of: "stone", shade: 5, at: [-13, 0], size: [12, 9] },
+		{ part: "ball", of: "stone", shade: 5, at: [-13, 9], size: [12, 12], keeps: "top" },
+		{ part: "box", of: "wood", shade: 3, at: [-13, 0], size: [8, 9], isFlat: true },
+		{ part: "ball", of: "wood", shade: 3, at: [-13, 9], size: [8, 8], keeps: "top" },
+		{ part: "box", of: "wood", shade: 1.4, at: [-13, 0], size: [2, 12], isFlat: true },
+	],
+};

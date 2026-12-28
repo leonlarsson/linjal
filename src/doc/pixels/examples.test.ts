@@ -2,9 +2,9 @@ import { expect, it } from "vitest";
 
 import { checkDoc } from "../checking/check";
 
-import { loadBlocks } from "./blockLoader";
+import { loadBlocks } from "./block/blockLoader";
 import { PIXEL_EXAMPLES } from "./examples";
-import { PaintRowsSchema } from "./written";
+import { PaintRowsSchema } from "./paint/written";
 
 it("every example opens, with nothing in it that does nothing", async () => {
 	await loadBlocks();

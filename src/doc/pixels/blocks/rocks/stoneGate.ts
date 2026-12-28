@@ -1,0 +1,57 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const STONE_GATE: IBlockRecipe = {
+	id: "stone-gate",
+	name: "Ancient stone gate",
+	tags: "trilithon dolmen henge megalith druid",
+	parts: [
+		{
+			part: "box",
+			of: "stone",
+			shade: 3.8,
+			texture: { layout: { kind: "plain" }, specks: 0.12, grain: [5, 6, 2] },
+			at: [-13, 0],
+			size: [10, 28],
+			round: 1,
+		},
+		{
+			part: "box",
+			of: "stone",
+			shade: 4.2,
+			texture: { layout: { kind: "plain" }, specks: 0.12, grain: [5, 6, 2] },
+			at: [13, 0],
+			size: [10, 29],
+			round: 1,
+		},
+		{
+			part: "box",
+			of: "stone",
+			shade: 4.6,
+			texture: { layout: { kind: "plain" }, specks: 0.12, grain: [7, 4, 2] },
+			at: [0, 28],
+			size: [42, 9],
+			round: 2,
+		},
+		{ part: "crown", of: "leaf", shade: 4, at: [[-14, 10], 37], size: [14, 4], leaf: 1 },
+		{
+			part: "fronds",
+			of: "leaf",
+			at: [-18, 0],
+			count: 5,
+			length: [3, 6],
+			spread: 0.8,
+			droop: 0.3,
+			repeat: { times: 2, by: [9, 0] },
+		},
+		{
+			part: "fronds",
+			of: "leaf",
+			at: [9, 0],
+			count: 5,
+			length: [3, 6],
+			spread: 0.8,
+			droop: 0.3,
+			repeat: { times: 2, by: [9, 0] },
+		},
+	],
+};

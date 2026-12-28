@@ -1,4 +1,4 @@
-import type { IBlockGroup } from "#/doc/pixels/recipe";
+import type { IBlockGroup } from "#/doc/pixels/block/recipe";
 
 import { FAIRY_CASTLE } from "./castle";
 import { CHURCH } from "./church";

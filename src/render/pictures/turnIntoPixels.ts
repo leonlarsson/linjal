@@ -10,9 +10,10 @@ import {
 	matcherOf,
 	ownColorsOf,
 	paintFromPicture,
-} from "#/doc/pixels/fromPicture";
-import { packedPaint } from "#/doc/pixels/paint";
-import { MATERIALS } from "#/doc/pixels/ramps";
+} from "#/doc/pixels/paint/fromPicture";
+import { packedPaint } from "#/doc/pixels/paint/paint";
+import { MATERIALS } from "#/doc/pixels/paint/ramps";
+import { pixelShape } from "#/doc/pixels/picture/shape";
 import {
 	colorIdsOf,
 	colorsOf,
@@ -20,7 +21,6 @@ import {
 	newPixels,
 	type TPixels,
 } from "#/doc/pixels/schema";
-import { pixelShape } from "#/doc/pixels/shape";
 import type { TDoc } from "#/doc/schema";
 import type { TShape } from "#/doc/schema/shape";
 import type { IBounds } from "#/lib/math";

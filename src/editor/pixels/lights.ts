@@ -1,10 +1,10 @@
 import { localBoundsOf } from "#/doc/display/reach";
 import { newId } from "#/doc/ids";
-import { blocksInFrame } from "#/doc/pixels/blockFrames";
-import { lightOf } from "#/doc/pixels/blockLight";
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import { blocksInFrame } from "#/doc/pixels/block/blockFrames";
+import { lightOf } from "#/doc/pixels/block/blockLight";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
 import { blockAt } from "#/doc/pixels/layers/blocks";
-import { hasFixed, type IPixelBox, litPaint } from "#/doc/pixels/paint";
+import { hasFixed, type IPixelBox, litPaint } from "#/doc/pixels/paint/paint";
 import {
 	isBlockLayer,
 	isPaintLayer,

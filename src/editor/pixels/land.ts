@@ -1,6 +1,6 @@
 import { newId } from "#/doc/ids";
-import { withBlockChanged } from "#/doc/pixels/blockFrames";
-import { blocksHere, loadBlocks } from "#/doc/pixels/blockLoader";
+import { withBlockChanged } from "#/doc/pixels/block/blockFrames";
+import { blocksHere, loadBlocks } from "#/doc/pixels/block/blockLoader";
 import {
 	areaOfText,
 	closeSmallHoles,

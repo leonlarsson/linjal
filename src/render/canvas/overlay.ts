@@ -7,7 +7,12 @@ import { curveOfEdge, type TCurve } from "#/doc/geometry/bezier";
 import { polygonsOfSurface } from "#/doc/geometry/topology";
 import { pathOfGroup } from "#/doc/groups";
 import { mirrorAxesOf } from "#/doc/operations";
-import { type IDrawnPixels, type IPixelPicture, NOTHING, pictureOf } from "#/doc/pixels/draw";
+import {
+	type IDrawnPixels,
+	type IPixelPicture,
+	NOTHING,
+	pictureOf,
+} from "#/doc/pixels/picture/draw";
 import type { TToolSets } from "#/doc/pixels/tools";
 import { draggedFrame } from "#/editor/canvas/artboardFrame";
 import { cornerHandlesOf } from "#/editor/canvas/cornerHandles";

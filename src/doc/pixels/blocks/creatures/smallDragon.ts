@@ -1,0 +1,76 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+import { K } from "./creatureParts";
+
+export const SMALL_DRAGON: IBlockRecipe = {
+	id: "small-dragon",
+	name: "Small dragon",
+	tags: "monster fantasy wings fire lizard",
+	outline: 0.6,
+	picks: { scale: "leaf|brick|cloth|bloom|pine", wing: "light|brick|sand" },
+	parts: [
+		{
+			part: "shape",
+			of: "$wing",
+			shade: 4,
+			points: [
+				[6, 30],
+				[-1, 30],
+				[5, 24],
+			],
+			repeat: { times: 3, by: [-2.4, -5] },
+		},
+		{
+			part: "bar",
+			of: "$scale",
+			shade: 3.4,
+			from: [-7, 8],
+			to: [-24, 7],
+			thick: 7,
+			thin: 3,
+			sag: 4,
+		},
+		{ part: "bar", of: "$scale", shade: 3.4, from: [-24, 7], to: [-26, 14], thick: 3, thin: 1 },
+		{
+			part: "shape",
+			of: "$wing",
+			shade: 4,
+			points: [
+				[-29, 13],
+				[-26, 19],
+				[-23, 13],
+			],
+		},
+		{ part: "ball", of: "$scale", shade: 2.8, at: [6, 4], size: [7, 9] },
+		{ part: "ball", of: "$scale", at: [-1, 11], size: [20, 17] },
+		{ part: "bar", of: "$scale", from: [4, 14], to: [9, 24], thick: 8, thin: 6 },
+		{ part: "ball", of: "sand", shade: 5.4, at: [5, 10], size: [9, 13] },
+		{ part: "ball", of: "$scale", shade: 3.8, at: [-5, 5], size: [10, 10] },
+		{ part: "box", of: "$scale", shade: 3.8, at: [-3, 0], size: [10, 3], round: 1 },
+		{ part: "bar", of: "$scale", from: [6, 13], to: [11, 9], thick: 3, thin: 2 },
+		{ part: "ball", of: "$scale", shade: 4.2, at: [11, 26], size: [14, 12] },
+		{ part: "ball", of: "$scale", shade: 4.6, at: [18, 24], size: [10, 7] },
+		{ part: "bar", of: "sand", shade: 5.4, from: [7, 30], to: [3, 35], thick: 2, thin: 1 },
+		{ part: "bar", of: "sand", shade: 5.4, from: [11, 31], to: [9, 36], thick: 2, thin: 1 },
+		{ part: "pixels", of: "stone", shade: 7, at: [13, 26], rows: ["44", "4k", "4k"], key: K },
+		{ part: "box", of: "metal", shade: 1, at: [21, 25], size: [1, 1] },
+		{ part: "bar", of: "$scale", shade: 2, from: [15, 22], to: [22, 23] },
+		{
+			part: "shape",
+			of: "$wing",
+			shade: 4.4,
+			points: [
+				[-2, 16],
+				[-14, 36],
+				[-20, 28],
+				[-17, 26],
+				[-23, 21],
+				[-16, 20],
+				[-17, 15],
+			],
+		},
+		{ part: "bar", of: "$scale", shade: 3, from: [-2, 16], to: [-14, 36], thick: 2, thin: 1 },
+		{ part: "bar", of: "$wing", shade: 2.8, from: [-4, 17], to: [-17, 27] },
+		{ part: "bar", of: "$wing", shade: 2.8, from: [-4, 16], to: [-19, 21] },
+	],
+};

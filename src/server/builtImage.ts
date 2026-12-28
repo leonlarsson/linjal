@@ -1,4 +1,4 @@
-import type { IBlockImage } from "#/doc/pixels/blockKit";
+import type { IBlockImage } from "#/doc/pixels/block/blockKit";
 
 const LISTS = ["of", "shade", "nx", "ny", "glows", "darkens", "lit"] as const;
 const KINDS = { Int8Array, Int16Array, Uint8Array, Float32Array };

@@ -1,10 +1,12 @@
 import { newDoc } from "../makers";
 import type { TDoc } from "../schema";
 
-import { drawPixels } from "./draw";
 import { LETTERS } from "./letters";
-import { NO_STAMP } from "./ownBrush";
-import { newPaint, packedPaint } from "./paint";
+import { NO_STAMP } from "./paint/ownBrush";
+import { newPaint, packedPaint } from "./paint/paint";
+import { drawPixels } from "./picture/draw";
+import { maskInside } from "./picture/selection";
+import { pixelShape } from "./picture/shape";
 import { type IArea, textOfArea } from "./scenery/area";
 import {
 	colorIdsOf,
@@ -14,8 +16,6 @@ import {
 	PlacedBlockSchema,
 	type TPixels,
 } from "./schema";
-import { maskInside } from "./selection";
-import { pixelShape } from "./shape";
 import { drawOnce, type IToolOptions, newCanvas, type TSpot, toolOf } from "./tools";
 
 /**

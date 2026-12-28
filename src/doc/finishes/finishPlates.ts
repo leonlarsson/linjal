@@ -15,7 +15,7 @@ import { distance3, lerp3 } from "#/lib/vector3";
 
 import type { IDrawGroup, IDrawItem, IDrawLayer, IPrint } from "../display/drawList";
 import type { TResolvedPaint } from "../look/paint";
-import { withFlatPixels } from "../pixels/flat";
+import { withFlatPixels } from "../pixels/picture/flat";
 import type { TGradientStop } from "../schema/paint";
 
 import { boxPath, filled, grownBox, type IFinishSheet, laid, sheetCut } from "./finishParts";

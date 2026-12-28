@@ -1,6 +1,6 @@
-import { looksOfBlock } from "#/doc/pixels/blockFrames";
-import type { TBlockLook } from "#/doc/pixels/blockKit";
-import { loadBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
+import { looksOfBlock } from "#/doc/pixels/block/blockFrames";
+import type { TBlockLook } from "#/doc/pixels/block/blockKit";
+import { loadBlocks, type TBlockKit } from "#/doc/pixels/block/blockLoader";
 import { isBlockLayer, type TPixels } from "#/doc/pixels/schema";
 
 import { builtOfBytes, bytesOfBuilt } from "./builtImage";

@@ -1,0 +1,63 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const DAISIES: IBlockRecipe = {
+	id: "daisies",
+	name: "Daisies",
+	tags: "flower white meadow",
+	sways: 1,
+	parts: [
+		{
+			part: "pixels",
+			at: [-4, 0],
+			rows: [
+				".77.77.",
+				"7777777",
+				".7abb7.",
+				"77aab76",
+				".6aaa6.",
+				"6677666",
+				".66.66.",
+				"...g...",
+				"...g...",
+				".5.g...",
+				".55g.4.",
+				"..5g44.",
+				"...g4..",
+			],
+			key: {
+				a: ["light", 3],
+				b: ["light", 5],
+				"4": ["leaf", 4],
+				"5": ["leaf", 5],
+				g: ["leaf", 3],
+				"6": ["sky", 6],
+				"7": ["sky", 7],
+			},
+		},
+		{
+			part: "pixels",
+			at: [4, 0],
+			rows: [
+				".77.77.",
+				"7777777",
+				".7abb7.",
+				"77aab76",
+				".6aaa6.",
+				"6677666",
+				".66.66.",
+				"...g...",
+				".4.g.5.",
+				".44g55.",
+			],
+			key: {
+				a: ["light", 3],
+				b: ["light", 5],
+				"4": ["leaf", 3],
+				"5": ["leaf", 5],
+				g: ["leaf", 3],
+				"6": ["sky", 6],
+				"7": ["sky", 7],
+			},
+		},
+	],
+};

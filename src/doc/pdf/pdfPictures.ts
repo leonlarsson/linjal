@@ -3,7 +3,7 @@ import { clamp } from "#/lib/math";
 
 import { GRAIN_TILE, grainStrengths } from "../look/grain";
 import { type ISpeckLook, speckRows } from "../look/specks";
-import { type IPixelPicture, rgbaOf } from "../pixels/draw";
+import { type IPixelPicture, rgbaOf } from "../pixels/picture/draw";
 
 import { type PdfFile, refText, type TPdfRef } from "./pdfFile";
 

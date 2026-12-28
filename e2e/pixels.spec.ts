@@ -430,7 +430,7 @@ test("a building turns up in the picture once it's made", async ({ page }) => {
 	]);
 	const filled = () =>
 		page.evaluate(async () => {
-			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 			const pixels = globalThis.__editorStore.getState().doc.shapes[0]?.pixels;
 
 			return pixels ? pictureOf(pixels).at.filter((place: number) => place < 0xffff).length : 0;
@@ -561,7 +561,7 @@ test("a pen pressed harder draws wider", async ({ page }) => {
 	const tallAt = (x: number) =>
 		page.evaluate(
 			async ({ doc, x }) => {
-				const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+				const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 				const { at, width, height } = pictureOf(doc);
 
 				return Array.from({ length: height }, (_, y) => at[y * width + x]).filter(
@@ -645,8 +645,8 @@ test("text goes where it's clicked, and exports with a px for each pixel", async
 		const { doc } = globalThis.__editorStore.getState();
 		const { renderToCanvas } = await load("/src/render/canvas/drawCanvas.ts");
 		const { buildDisplayList } = await load("/src/doc/display/buildDisplayList.ts");
-		const { pictureOf } = await load("/src/doc/pixels/draw.ts");
-		const { pixelSizeIn } = await load("/src/doc/pixels/shape.ts");
+		const { pictureOf } = await load("/src/doc/pixels/picture/draw.ts");
+		const { pixelSizeIn } = await load("/src/doc/pixels/picture/shape.ts");
 		const { pixels } = doc.shapes[0];
 
 		if (!pixels) {
@@ -1158,7 +1158,7 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 	await page.keyboard.press("Alt+n");
 	const painted = () =>
 		page.evaluate(async () => {
-			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 			const store = (
 				globalThis as unknown as { __editorStore: typeof import("#/editor/store/store").useEditor }
 			).__editorStore;

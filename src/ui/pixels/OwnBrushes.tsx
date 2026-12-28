@@ -1,4 +1,4 @@
-import type { TOwnBrush } from "#/doc/pixels/ownBrush";
+import type { TOwnBrush } from "#/doc/pixels/paint/ownBrush";
 import { OWN_BRUSH_ID } from "#/doc/pixels/tools";
 import { ask } from "#/editor/asking/ask";
 import { closeBrowserIfNarrow } from "#/editor/pixels/browser";

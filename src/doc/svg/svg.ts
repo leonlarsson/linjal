@@ -14,7 +14,7 @@ import { pathToSvg } from "../geometry/path";
 import { GRAIN_TILE, grainDataUrl } from "../look/grain";
 import { conicWedges, type TResolvedPaint, wedgesOfLine } from "../look/paint";
 import { SPECK_TILE, speckUrl } from "../look/specks";
-import { withFlatPixels } from "../pixels/flat";
+import { withFlatPixels } from "../pixels/picture/flat";
 import type { TBlend } from "../schema/look";
 
 const n = (value: number) => String(round(value, 3));

@@ -1,0 +1,63 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+import { wheel, windows } from "./vehicleParts";
+
+export const TRAM: IBlockRecipe = {
+	id: "tram",
+	name: "Tram",
+	tags: "streetcar trolley rail city transport",
+	outline: 0.6,
+	picks: { paint: "brick|leaf|cloth" },
+	parts: [
+		{ part: "bar", of: "metal", shade: 3, from: [-4, 34], to: [3, 40] },
+		{ part: "bar", of: "metal", shade: 3, from: [3, 40], to: [-3, 46] },
+		{ part: "box", of: "metal", shade: 4, at: [-3, 46], size: [10, 1] },
+		{ part: "box", of: "metal", shade: 2, at: [0, 32], size: [42, 3], round: 1 },
+		{ part: "box", of: "sand", shade: 6, at: [0, 5], size: [72, 28], round: 4 },
+		{ part: "box", of: "$paint", shade: 3.6, at: [0, 5], size: [72, 12], round: 1 },
+		{ part: "box", of: "light", shade: 5, at: [0, 14], size: [72, 1], isFlat: true },
+		...windows(-14, 19, [8, 9], 4, 10),
+		{
+			part: "box",
+			of: "metal",
+			shade: 2,
+			at: [-26, 7],
+			size: [11, 22],
+			isMirrored: true,
+			isFlat: true,
+		},
+		{
+			part: "box",
+			of: "sky",
+			shade: 5,
+			at: [-28.5, 9],
+			size: [4, 19],
+			isMirrored: true,
+			isFlat: true,
+		},
+		{
+			part: "box",
+			of: "sky",
+			shade: 5,
+			at: [-23.5, 9],
+			size: [4, 19],
+			isMirrored: true,
+			isFlat: true,
+		},
+		{
+			part: "box",
+			of: "sky",
+			shade: 5.4,
+			at: [-34, 18],
+			size: [3, 10],
+			isMirrored: true,
+			isFlat: true,
+		},
+		{ part: "box", of: "light", shade: 7, glows: true, at: [34.5, 9], size: [3, 3] },
+		{ part: "box", of: "metal", shade: 1.6, at: [0, 3], size: [50, 3] },
+		...wheel(-20, 7, "metal", 0),
+		...wheel(-10, 7, "metal", 0),
+		...wheel(10, 7, "metal", 0),
+		...wheel(20, 7, "metal", 0),
+	],
+};

@@ -1,5 +1,5 @@
 import { withArtboard } from "#/doc/artboard";
-import { boxOfPicture, fillsArtboard } from "#/doc/pixels/resize";
+import { boxOfPicture, fillsArtboard } from "#/doc/pixels/picture/resize";
 import type { TDoc } from "#/doc/schema";
 
 import { fitArtboardIfLost } from "../canvas/view";

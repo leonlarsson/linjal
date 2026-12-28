@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { frameAt } from "#/doc/pixels/frames";
+import { frameAt } from "#/doc/pixels/picture/frames";
 import { usePixelPointer } from "#/editor/pixels/pointer";
 import { useEditor } from "#/editor/store/store";
 

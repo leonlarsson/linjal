@@ -1,4 +1,4 @@
-import { clamp } from "../field";
+import { clamp } from "../paint/field";
 
 import { layeredNoise } from "./sheet";
 
