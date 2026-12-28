@@ -3923,6 +3923,8 @@ interface ISettingsShownProps {
 	moreCount?: number;
 	/** Why there's nothing to choose between right now (a grid with no tile picked). */
 	disabledReason?: string;
+	/** Searched: what's found is open whatever its fold, so there's nothing to fold. */
+	isSearched?: boolean;
 	/** Why Animate can't be picked here (nothing moves), when it can't. */
 	animateOff?: string;
 }
@@ -3939,6 +3941,7 @@ export const SettingsShown = ({
 	hiddenChanges = [],
 	moreCount,
 	disabledReason,
+	isSearched = false,
 	animateOff,
 }: ISettingsShownProps) => {
 	const strip = (
@@ -3965,9 +3968,9 @@ export const SettingsShown = ({
 		<BottomBar
 			className={styles.foot}
 			start={
-				value === "simple" || disabledReason ? (
+				value === "simple" || disabledReason || isSearched ? (
 					<span className={styles.footLabel}>
-						{disabledReason || moreCount === undefined
+						{disabledReason || isSearched || moreCount === undefined
 							? "Settings"
 							: `${moreCount} more settings under All`}
 					</span>
@@ -6099,6 +6102,7 @@ export const PatternSettings = ({
 				hasSimple={!shown}
 				hiddenChanges={hiddenChanges}
 				moreCount={moreCount}
+				isSearched={isSearched}
 				animateOff={moves ? undefined : "Only one pattern moves, not a grid's tiles yet."}
 			/>
 		</SectionFolds>

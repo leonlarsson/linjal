@@ -1,6 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { act, goToPage, openEditor, read } from "./editor";
+import { act, expect, goToPage, openEditor, read, test } from "./editor";
 
 /** What the page keeps, which is the link of the pattern in view. */
 const kept = (page: Page) =>

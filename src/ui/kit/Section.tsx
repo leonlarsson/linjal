@@ -142,7 +142,7 @@ interface ISectionProps {
 		hint?: string;
 		/**
 		 * The section folds by its arrow like any other, on or off, with the switch at the right
-		 * end of its header. Switching it on opens it.
+		 * end of its header. Switching it on opens it, and off folds it.
 		 */
 		keepsArrow?: boolean;
 	};
@@ -302,9 +302,7 @@ export const Section = ({
 								checked={toggle.checked}
 								onChange={(checked) => {
 									toggle.onChange(checked);
-									if (checked) {
-										foldTo(true);
-									}
+									foldTo(checked);
 								}}
 							/>
 						</span>,
