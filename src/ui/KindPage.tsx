@@ -106,7 +106,7 @@ const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) =>
 		<Link
 			{...passedDown}
 			{...linkToExample(example)}
-			state={{ isAmongKind: true }}
+			state={{ openedFrom: "kind" }}
 			draggable={false}
 		/>
 	) : (

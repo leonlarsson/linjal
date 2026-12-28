@@ -138,7 +138,7 @@ test("Make your own opens the page's picture in the generator, what was in hand 
 	await isAt(page, "/patterns/weave");
 });
 
-test("a picture leads to its own page, the kind's others beside it, and Close back to where it was", async ({
+test("a picture leads to its own page, the kind's others beside it, and its link back to where it was", async ({
 	page,
 }) => {
 	await page.goto("/patterns/weave");
@@ -156,13 +156,24 @@ test("a picture leads to its own page, the kind's others beside it, and Close ba
 	await expect(page.getByRole("link", { name: "Previous example: Fireflies" })).toBeVisible();
 	await page.keyboard.press("ArrowLeft");
 	await isAt(page, "/patterns/weave/fireflies");
-	await page.getByRole("button", { name: "Close" }).click();
+	await page.getByRole("link", { name: "Weave", exact: true }).click();
 	await isAt(page, "/patterns/weave");
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
-	// Come to by its link, there's nowhere to go back to: its kind's page then.
+	// Come to by its link, it leads there all the same.
 	await page.goto("/patterns/weave/fireflies");
-	await page.getByRole("button", { name: "Close" }).click();
+	await page.getByRole("link", { name: "Weave", exact: true }).click();
 	await isAt(page, "/patterns/weave");
+	// Come to from all of them, it says so and leads back to what was looked for.
+	await page.goto("/patterns/examples");
+	await expect(async () => {
+		await page.getByLabel("Search the examples").fill("");
+		await page.getByLabel("Search the examples").fill("fireflies");
+		await expect(page).toHaveURL(/q=fireflies/, { timeout: 1000 });
+	}).toPass();
+	await page.getByRole("link", { name: "Fireflies" }).first().click();
+	await isAt(page, "/patterns/weave/fireflies");
+	await page.getByRole("link", { name: "All examples" }).click();
+	await expect(page.getByLabel("Search the examples")).toHaveValue("fireflies");
 });
 
 test("Copy link's menu has the link to the kind's page, greyed for a grid", async ({

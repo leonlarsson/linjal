@@ -1,6 +1,6 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
-import { Link, useHydrated, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useHydrated, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { type MouseEvent, useMemo } from "react";
 
 import { addressOfExample, linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { exampleOfAddress, examplesBeside, shownFromOf } from "#/editor/exampleLinks";
@@ -8,13 +8,14 @@ import { examplesOfKind } from "#/editor/kindShowcase";
 import { type IPatternExample, pictureOfExample } from "#/editor/patternExamples";
 
 import { generatorLinkTo } from "./generatorLink";
-import { IconPageButton, useDialogInFront } from "./kit";
+import { IconPageButton, PageButton, useDialogInFront } from "./kit";
 import { PatternView } from "./PatternPage";
 
 /**
  * An example alone, as a shared pattern is, with its kind's page and the examples beside it to go on
- * to, by a click, a key or a swipe. Each takes the last one's place in the history, so Close and the
- * browser's Back lead to where the first was opened.
+ * to, by a click, a key or a swipe. Each takes the last one's place in the history, so the
+ * browser's Back leads to where the first was opened, and so does the link at the top left where that's
+ * the page it names: its kind's, or all the examples.
  */
 const ExampleView = ({ example }: { example: IPatternExample }) => {
 	const navigate = useNavigate();
@@ -22,17 +23,17 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 	const router = useRouter();
 	// What the browser remembers of how it was come to, the page as it was sent can't know.
 	const state = useLocation({ select: (location) => location.state });
-	const isAmongKind = useHydrated() && !!state.isAmongKind;
+	const openedFrom = useHydrated() ? state.openedFrom : undefined;
 	const { previous, next } = useMemo(
 		() =>
 			examplesBeside(
 				example,
-				isAmongKind ? examplesOfKind(example.kind).map((one) => one.example) : undefined,
+				openedFrom === "kind" ? examplesOfKind(example.kind).map((one) => one.example) : undefined,
 			),
-		[example, isAmongKind],
+		[example, openedFrom],
 	);
 	const linkTo = (one: IPatternExample) =>
-		({ ...linkToExample(one), state: { isAmongKind }, replace: true }) as const;
+		({ ...linkToExample(one), state: { openedFrom }, replace: true }) as const;
 	const step = (by: -1 | 1) => void navigate(linkTo(by === 1 ? next : previous));
 	const stepByKey = (by: -1 | 1) => () => {
 		// Held by the keyboard, the picture is moved about by the arrows.
@@ -51,15 +52,12 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 		],
 		{ enabled: useDialogInFront() === null, conflictBehavior: "allow" },
 	);
-	const kindPage = {
-		to: "/patterns/$kind",
-		params: { kind: PATTERN_KIND_PAGES[example.kind].slug },
-	} as const;
-	const close = () => {
-		if (router.history.canGoBack()) {
+	const goBack = (event: MouseEvent) => {
+		// Come from there, it's gone back to as it was left, as far down and with what was looked for.
+		const isPlain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
+		if (openedFrom && isPlain && router.history.canGoBack()) {
+			event.preventDefault();
 			router.history.back();
-		} else {
-			void navigate(kindPage);
 		}
 	};
 	const { opensAt = 0 } = shownFromOf(example);
@@ -70,10 +68,18 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 			fileName={example.name}
 			address={addressOfExample(example)}
 			startsAt={opensAt * example.seconds}
-			note={
-				<>
-					An example of what <Link {...kindPage}>{example.kindName}</Link> can be.
-				</>
+			back={
+				<PageButton
+					variant="ghost"
+					size="sm"
+					icon="chevronLeft"
+					{...(openedFrom === "all"
+						? { to: "/patterns/examples" }
+						: { to: "/patterns/$kind", params: { kind: PATTERN_KIND_PAGES[example.kind].slug } })}
+					onClick={goBack}
+				>
+					{openedFrom === "all" ? "All examples" : example.kindName}
+				</PageButton>
 			}
 			steps={{
 				previous: (
@@ -96,7 +102,6 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 				),
 				onStep: step,
 			}}
-			onClose={close}
 			onOpen={() => void navigate(generatorLinkTo(picture, opensAt))}
 		/>
 	);

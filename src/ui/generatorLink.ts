@@ -8,8 +8,8 @@ declare module "@tanstack/react-router" {
 		opensAt?: number;
 		/** The pattern in hand is the first they ever had, made on the page they came from. */
 		isNewHere?: boolean;
-		/** An example come to from its kind's page: the ones beside it are the kind's own. */
-		isAmongKind?: boolean;
+		/** An example come to from its kind's page, whose own are then beside it, or from all of them. */
+		openedFrom?: "kind" | "all";
 	}
 }
 

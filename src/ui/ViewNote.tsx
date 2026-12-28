@@ -16,7 +16,9 @@ export const sharedByLinkWords = (expiresAt: string | null) =>
 
 interface IViewNoteProps {
 	/** Where it's from and what keeps it, said whole. */
-	children: ReactNode;
+	children?: ReactNode;
+	/** The way to the page it belongs to, for one that has such a page, in the eye's place. */
+	back?: ReactNode;
 	/** In a narrow window the name is here instead of in the bar, on a line of its own. */
 	name?: string;
 }
@@ -25,14 +27,14 @@ interface IViewNoteProps {
  * The line under a link preview's top bar (a document's or a pattern's): that it's only being
  * looked at, where it's from, and what keeps it.
  */
-export const ViewNote = ({ children, name }: IViewNoteProps) => (
+export const ViewNote = ({ children, back, name }: IViewNoteProps) => (
 	<aside className={styles.note} aria-label="About this link">
-		<Icon name="eye" size={14} />
+		{back ?? <Icon name="eye" size={14} />}
 
 		<div>
 			{name && <h1 className={styles.name}>{name}</h1>}
 
-			<p className={styles.words}>{children}</p>
+			{children && <p className={styles.words}>{children}</p>}
 		</div>
 	</aside>
 );

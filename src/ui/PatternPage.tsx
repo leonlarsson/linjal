@@ -1035,9 +1035,9 @@ interface ISharedArrival {
 
 /**
  * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is: the picture
- * alone under a bar with its name, a line on where it's from, and Close, Export and Open in generator.
+ * alone under a bar with its name, a line on where it's from, and Export and Open in generator.
  * Nothing is kept in this browser until Open in generator, which opens it there as a long
- * link would (so Back to link brings it back); Close goes to the page as it was.
+ * link would (so Back to link brings it back).
  */
 const SharedPatternView = ({ id }: { id: string }) => {
 	const navigate = useNavigate();
@@ -1098,7 +1098,6 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			name={nameOfPicture(picture)}
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
 			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you open it in the generator.`}
-			onClose={close}
 			onOpen={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
 		/>
 	);
@@ -1112,12 +1111,13 @@ interface IPatternViewProps {
 	/** The link it was opened by, from the slash: what Copy link copies. */
 	address: string;
 	/** Where it's from, on the line under the bar. */
-	note: ReactNode;
+	note?: ReactNode;
+	/** The way to the page it belongs to, on that line, where there is one. */
+	back?: ReactNode;
 	/** The ways on to others like it, one at either side of the picture; a swipe goes there too. */
 	steps?: { previous: ReactNode; next: ReactNode; onStep: (by: -1 | 1) => void };
 	/** How many seconds into its loop it opens, still. */
 	startsAt?: number;
-	onClose: () => void;
 	/** To the generator, with it in hand. */
 	onOpen: () => void;
 }
@@ -1132,9 +1132,9 @@ export const PatternView = ({
 	fileName,
 	address,
 	note,
+	back,
 	steps,
 	startsAt,
-	onClose: close,
 	onOpen,
 }: IPatternViewProps) => {
 	// The bar gives way as the window narrows: its name goes to the line under it and the coffee
@@ -1169,10 +1169,6 @@ export const PatternView = ({
 						<>
 							{!isTiny && <SupportLink isCompact={isNarrow} />}
 
-							<Button variant="ghost" onClick={close}>
-								Close
-							</Button>
-
 							<Button
 								variant="ghost"
 								icon="link"
@@ -1199,7 +1195,9 @@ export const PatternView = ({
 					}
 				/>
 
-				<ViewNote name={isNarrow ? name : undefined}>{note}</ViewNote>
+				<ViewNote back={back} name={isNarrow ? name : undefined}>
+					{note}
+				</ViewNote>
 
 				<main className={styles.viewMain}>
 					<PictureBoundary picture={shownPicture} controls={controls} player={player}>
