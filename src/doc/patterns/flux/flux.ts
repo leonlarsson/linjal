@@ -10,6 +10,7 @@ import { backdropOf } from "../shared/outlinesShape";
 import { type IRect, makePen } from "../shared/pen";
 
 import { fluxPartsIn } from "./fluxDeals";
+import { USUAL_LINES } from "./fluxSchema";
 import { makeLight } from "./light";
 import { raysOfPart } from "./partRays";
 
@@ -63,7 +64,7 @@ const warpOf = ({ flux: look, seed }: TPattern, [width, height]: TVec) => {
 
 /** Lines of light that burn where they cross, seen on an old screen. */
 export const flux = (options: TPattern): IPatternMade => {
-	const { box, colors, seed, flowShift, flux: look } = options;
+	const { box, colors, seed, flowShift, count, flux: look } = options;
 	const time = mod(flowShift, 1);
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const short = Math.min(width, height);
@@ -92,7 +93,8 @@ export const flux = (options: TPattern): IPatternMade => {
 	const warp = warpOf(options, [width, height]);
 	const shine = (ray: Parameters<typeof light.ray>[0]) =>
 		light.ray(warp ? { ...ray, spots: finely(ray.spots, short * 0.02).map(warp) } : ray);
-	const { power, density } = look;
+	const { power } = look;
+	const density = count / USUAL_LINES;
 	const room = { place, width, height, short, colors, seed, time, density, power, thin };
 	const ink = colors[1 % colors.length];
 

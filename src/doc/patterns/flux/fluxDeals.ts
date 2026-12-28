@@ -163,10 +163,11 @@ export const fluxLook = <T extends TPatternSettings>(
 	return {
 		...thrown,
 		colors,
+		...(isBold && { count: 2 }),
 		flux: {
 			...thrown.flux,
 			...(isBroken && chance(0.7) && { slip: between(0.1, 0.4) }),
-			...(isBold && { thickness: pick([2.5, 4, 6]), density: 0.4, burn: 0.4 }),
+			...(isBold && { thickness: pick([2.5, 4, 6]), burn: 0.4 }),
 		},
 	};
 };

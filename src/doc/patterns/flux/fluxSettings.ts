@@ -171,12 +171,6 @@ export const FLUX_GROUPS: IOwnGroup[] = [
 				thrown: [30, 130],
 				moods: { light: 1 },
 			}),
-			percent("flux.density", "Lines", "How many lines there are, next to usual.", {
-				min: 10,
-				max: 300,
-				thrown: [60, 140],
-				moods: { busy: 1 },
-			}),
 			percent("flux.thickness", "Line width", "How wide the lines are, next to usual.", {
 				min: 30,
 				max: 800,

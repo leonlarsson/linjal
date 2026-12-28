@@ -1,5 +1,8 @@
 import { z } from "zod";
 
+/** A pattern's `count` when it has as many lines as it was composed with. */
+export const USUAL_LINES = 5;
+
 export const FLUX_STYLES = [
 	"eclipse",
 	"whirlpool",
@@ -78,7 +81,6 @@ export const FluxSchema = z.object({
 	/** How much light adds up where lines cross. */
 	burn: z.number().min(0).max(1).default(0.5),
 	bloom: z.number().min(0).max(2).default(0.8),
-	density: z.number().min(0.1).max(3).default(1),
 	thickness: z.number().min(0.3).max(8).default(1),
 	/** How much of every line is lost on the way, and how long the runs are. */
 	wear: z.number().min(0).max(1).default(0.6),

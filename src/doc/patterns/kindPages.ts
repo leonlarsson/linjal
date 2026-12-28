@@ -707,7 +707,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 		slug: "flux",
 		word: "Flux",
 		paragraphs: [
-			"Hundreds of fine lines of light that burn where they cross, worn and ghosted as on an old screen: solar flares, eclipses, wire planets, magnets and torn signals.",
+			"Hundreds of fine lines of light that burn where they cross, worn as on an old screen: solar flares, eclipses, wire planets and torn signals.",
 		],
 		examples: [
 			{ id: "solar-storm" },
@@ -718,7 +718,7 @@ export const PATTERN_KIND_PAGES: Record<TPatternKind, IPatternKindPage> = {
 			{ id: "red-strings" },
 			{ id: "no-reception" },
 		],
-		throws: thrownAsOf(30, [1, 2, 3, 4]),
+		throws: thrownAsOf(30, [3, 7, 11, 20, 28, 19]),
 		related: ["spectrogram", "readouts", "lightBars", "guilloche"],
 	},
 	coral: {

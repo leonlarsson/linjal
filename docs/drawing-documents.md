@@ -471,7 +471,7 @@ What works: two or three colors, and one coral with room round it. `twist` near 
 
 Its own settings are in `flux`, shares of the whole unless it says otherwise:
 
-- Its light: `power` (0 to 2, the one that goes from calm to full), `burn` (how much adds up where lines cross), `bloom` (soft light round every line), `density` and `thickness` (lines and their width, next to usual).
+- Its light: `power` (0 to 2, the one that goes from calm to full), `burn` (how much adds up where lines cross), `bloom` (soft light round every line), `thickness` (next to usual); the pattern's own `count` is how many lines (5 is usual, 1 to 15).
 - Its age: `wear` (0 is clean lines) and `wearLength`, `washed` (how far black is from black), `ghostStrength`, `ghostCount`, `ghostShift` and `ghostAngle` (faint copies), `slip` and `slipCount` (bands of the picture slipped sideways, as on worn tape).
 - Behind it: `windStrength` and `windRoughness` (long faint lines blowing across), `dust`, and `twist` (radians, the whole picture wound round its middle).
 - By hand: `dealsParts: false` and `parts`, each an `id`, a `kind` (`sweep`, `rings`, `beam`, `slab`, `curtain`, `strings`, `knot`, `signal`, `magnet`, `orbit`, `loops`, `globe`, `streaks`), `x`, `y`, `size` (of the picture's shorter side), `angle` and `spread` in degrees, `bend`, `turns`, `lines`, `strength`, `hollow`, `uneven`, `colorNumber` and `endColorNumber` (2 is the first light), and `seenFrom` and `seenTo`, between which alone it's seen.
