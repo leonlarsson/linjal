@@ -49,7 +49,7 @@ const countedOn = (page: Page) =>
 	});
 
 for (const [what, example, format, options] of [
-	["a GIF", "mountain-lake", "gif", { scale: 0.25, framesPerSecond: 10 }],
+	["a GIF", "mountain-lake", "gif", { scale: 0.25, framesPerSecond: 25 }],
 	["a sprite sheet", "goldwork", "spriteSheet", { scale: 0.25 }],
 	["an animated SVG", "rush-hour", "animatedSvg", { scale: 1, framesPerSecond: 15 }],
 ] as const) {
