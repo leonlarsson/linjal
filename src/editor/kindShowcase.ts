@@ -15,6 +15,7 @@ import {
 } from "#/doc/patterns";
 import { colorWordsOf } from "#/lib/colorWords";
 
+import { mixedExamples } from "./exampleList";
 import {
 	EXAMPLE_SIZE,
 	groundColorOf,
@@ -101,16 +102,27 @@ const throwOf = (
 	};
 };
 
+/** Every example of a kind as its page has them: those it names, the one at its top first, then the rest. */
+export const examplesOfKind = (kind: TPatternKind): IShownExample[] => {
+	const named = namedExamplesOf(kind);
+	const rest = PATTERN_EXAMPLES.filter(
+		(one) => one.kind === kind && !named.some(({ example }) => example === one),
+	);
+	return [...named, ...rest.map((example) => ({ example }))];
+};
+
+/** Every example, a kind's own first in its page's order and then all the others, the kinds mixed. */
+export const examplesStartingWith = (kind: TPatternKind): IPatternExample[] => [
+	...examplesOfKind(kind).map(({ example }) => example),
+	...mixedExamples(PATTERN_EXAMPLES).filter((one) => one.kind !== kind),
+];
+
 /**
- * What a kind's page shows under its first picture: the other examples it names, the rest of the
- * kind's, then as many of its throws as make it two full rows.
+ * What a kind's page shows under its first picture: the other examples it has, then as many of its throws as make it two full rows.
  */
 export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
-	const [first, ...named] = namedExamplesOf(kind);
-	const rest = PATTERN_EXAMPLES.filter(
-		(one) => one.kind === kind && ![first, ...named].some(({ example }) => example === one),
-	).map((example) => ({ example }));
-	const examples = [...named, ...rest].map((shownExample: IShownExample) => ({
+	const [, ...others] = examplesOfKind(kind);
+	const examples = others.map((shownExample) => ({
 		id: shownExample.example.id,
 		name: shownExample.example.name,
 		groundColor: shownExample.example.groundColor,
