@@ -80,7 +80,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 			const angle = aim + (share - 0.5) * opens;
 			const turn = degToRad(bend) * lerp(1, 0.35 + share * 0.9, Math.min(uneven * 2, 1));
 			const long = far * lerp(1, 0.6 + random() * 0.6, uneven);
-			const pieces = 34 + Math.round(Math.abs(bend) / 14);
+			const pieces = 48 + Math.round(Math.abs(bend) / 14);
 			const inner = hollow * far;
 			let [x, y] = [at[0] + Math.cos(angle) * inner, at[1] + Math.sin(angle) * inner];
 			const spots: TVec[] = [[x, y]];
@@ -341,7 +341,7 @@ const DRAWN: Record<TFluxPartKind, (part: TFluxPart, room: IPartDrawn) => TPartR
 				const swell = 1 + 0.07 * Math.sin(time * TAU + late + share);
 
 				return {
-					spots: along(46, (k) => {
+					spots: along(100, (k) => {
 						const up = Math.sin(k * Math.PI);
 						const side = -Math.cos(k * Math.PI) * (1 + up * 0.55);
 						const angle = middle + (side * size + stray) * wide + lean * up * up * size;

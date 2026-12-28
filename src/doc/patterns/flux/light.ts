@@ -101,7 +101,7 @@ export const makeLight = (
 			const wide = WIDTH_STEP ** Math.round(Math.log(width) / Math.log(WIDTH_STEP));
 			sheets[mod(sheet, sheetCount)].push(() => {
 				pen.through({ ...window, x: window.x + corner[0], y: window.y + corner[1] });
-				const fewer = simplified(spots, short * 0.0005);
+				const fewer = simplified(spots, short * 0.0002);
 				const there = fewer.map(([x, y]): TVec => [x + corner[0], y + corner[1]]);
 				pen.line(there, { color: mixColors(nothing, color, step), width: wide });
 			});
