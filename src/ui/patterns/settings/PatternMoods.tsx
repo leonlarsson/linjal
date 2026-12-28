@@ -1,0 +1,108 @@
+import { useRef } from "react";
+
+import { withHeld } from "#/doc/patterns/holds";
+import {
+	type IPatternMood,
+	moodOf,
+	PATTERN_MOODS,
+	whyMoodIsOff,
+	withMood,
+} from "#/doc/patterns/moods";
+import { STILL, type TPatternMotion } from "#/doc/patterns/motion/patternMotion";
+import { withMovedKept } from "#/doc/patterns/motion/usingPresets";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import type { TPatternMood } from "#/doc/patterns/settings/kinds";
+import { withSkyKeptInSight } from "#/doc/patterns/sky";
+import { BetweenField } from "#/ui/kit";
+
+import { useHeld } from "./PatternHolds";
+import { TrackPicture } from "./TrackPicture";
+
+interface IMoved {
+	from: TPatternSettings;
+	motion: TPatternMotion;
+	to: TPatternSettings;
+	value: number;
+}
+
+const isSameColors = (one: TPatternSettings, other: TPatternSettings) =>
+	one.kind === other.kind &&
+	one.variant === other.variant &&
+	one.coloring === other.coloring &&
+	one.lineColor === other.lineColor &&
+	one.colors.join() === other.colors.join();
+
+interface IPatternMoodsProps {
+	/** The settings at rest: a moving pattern's without its motion. */
+	settings: TPatternSettings;
+	motion?: TPatternMotion;
+	picture?: { width: number; height: number };
+	onChange: (settings: TPatternSettings, motion: TPatternMotion) => void;
+}
+
+/** The moods as sliders, each between two words and starting where the pattern is. */
+export const PatternMoods = ({
+	settings,
+	motion = STILL,
+	picture,
+	onChange,
+}: IPatternMoodsProps) => {
+	const held = useHeld();
+	const moved = useRef(new Map<TPatternMood, IMoved>());
+
+	const startOf = ({ id, changes }: IPatternMood) => {
+		const last = moved.current.get(id);
+
+		if (last?.to === settings) {
+			return last;
+		}
+
+		// Only its layout was changed since, so its colors are still on their way from where they were.
+		if (last && changes === "colors" && isSameColors(last.to, settings)) {
+			const { colors, lineColor } = last.from;
+
+			return { ...last, from: { ...settings, colors, lineColor }, motion };
+		}
+
+		return null;
+	};
+	const movedTo = (from: TPatternSettings, { id }: IPatternMood, value: number) =>
+		withSkyKeptInSight(from, withHeld(from, withMood(from, id, value, picture), held), picture);
+
+	return PATTERN_MOODS.map((mood) => {
+		const start = startOf(mood);
+		const isHeld = held[mood.changes];
+		const why = isHeld
+			? `${mood.changes === "colors" ? "Colors are" : "Layout is"} held: release it to move this.`
+			: whyMoodIsOff(start?.from ?? settings, mood.id, picture);
+
+		return (
+			<BetweenField
+				key={mood.id}
+				from={mood.from}
+				to={mood.to}
+				hint={why ?? mood.about}
+				disabled={!!why}
+				value={start?.value ?? moodOf(settings, mood.id, picture)}
+				track={
+					picture && (
+						<TrackPicture
+							settings={settings}
+							at={(value) => movedTo(start?.from ?? settings, mood, value)}
+							min={0}
+							max={1}
+							step={0.01}
+							picture={picture}
+						/>
+					)
+				}
+				onChange={(value) => {
+					const { from, motion: wasMotion } = start ?? { from: settings, motion };
+					const kept = withMovedKept(wasMotion, from, movedTo(from, mood, value));
+					moved.current.set(mood.id, { from, motion: wasMotion, to: kept.settings, value });
+					onChange(kept.settings, kept.motion);
+				}}
+			/>
+		);
+	});
+};

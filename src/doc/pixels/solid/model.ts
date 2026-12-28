@@ -1,17 +1,18 @@
-import { seededRandom } from "../field";
-import type { TMaterial } from "../ramps";
-import { textureOf } from "../textureList";
-import type { ITexture } from "../textures";
+import { cross3, unit3 } from "#/lib/vector3";
+
+import { seededRandom } from "../paint/field";
+import type { TMaterial } from "../paint/ramps";
+import { textureOf } from "../paint/textureList";
+import type { ITexture } from "../paint/textures";
 
 import { ball, type IFinish, loft, planeOf, type TLook, type TSolid } from "./shapes";
-import { add, cross, type T3, unit } from "./vector";
+import { add, type T3 } from "./vector";
 
 /** What something is made of, as a model says it. */
 export interface IMade {
 	of?: TMaterial;
 	/** How light it is by itself, 0 to 7; 4 unless given. */
 	shade?: number;
-	/** A texture by its id, or one of one's own. */
 	texture?: string | ITexture;
 	look?: TLook;
 	glows?: boolean;
@@ -22,7 +23,6 @@ export interface IMade {
 }
 
 export interface IStood extends IMade {
-	/** Where the middle of its foot is. */
 	at?: T3;
 	/** How far it's turned round, in degrees. */
 	turn?: number;
@@ -39,12 +39,12 @@ const TURNS: Record<TFacing, number> = { x: 0, y: 90, "-x": 180, "-y": 270 };
 export interface IModelLamp {
 	at: T3;
 	reach: number;
-	/** How far from there it is toward whoever looks, whichever way the model is turned. */
 	before?: T3;
 }
 
 const finishOf = ({ of, shade = 4, texture, look, glows, isBare }: IMade): IFinish => {
 	const laid = typeof texture === "string" ? textureOf(texture) : texture;
+
 	return { of: of ?? laid?.of ?? "stone", shade, texture: laid, look, glows, isBare };
 };
 
@@ -55,16 +55,19 @@ export const archOf = (width: number, height: number, isPointed = true): TOutlin
 	const rise = isPointed ? Math.min(width * 0.87, height) : Math.min(half, height);
 	const right = Array.from({ length: steps }, (_, i): readonly [number, number] => {
 		const t = i / (isPointed ? steps : steps - 0.5);
+
 		if (isPointed) {
-			// Each side is part of a circle round the foot of the other.
 			const angle = (t * Math.PI) / 3;
+
 			return [
 				-half + width * Math.cos(angle),
 				height - rise + (rise * Math.sin(angle)) / Math.sin(Math.PI / 3),
 			];
 		}
+
 		return [half * Math.cos((t * Math.PI) / 2), height - rise + rise * Math.sin((t * Math.PI) / 2)];
 	});
+
 	return [
 		[-half, 0],
 		[half, 0],
@@ -75,8 +78,9 @@ export const archOf = (width: number, height: number, isPointed = true): TOutlin
 };
 
 /**
- * What a model is built with. Everything stands on the middle of its foot, in units that are a pixel wide
- * on a level edge. `at` and `turned` move all that's built inside them, so a tower is said once.
+ * What a model is built with.
+ * Everything stands on the middle of its foot, in units that are a pixel wide on a level edge.
+ * `at` and `turned` move all that's built inside them, so a tower is said once.
  */
 export class Model {
 	readonly solids: TSolid[] = [];
@@ -91,11 +95,11 @@ export class Model {
 		this.random = seededRandom(seed);
 	}
 
-	/** A number between two. */
 	between = (least: number, most: number) => least + (most - least) * this.random();
 
 	private put = ([x, y, z]: T3): T3 => {
 		const [c, s] = [Math.cos((this.angle * Math.PI) / 180), Math.sin((this.angle * Math.PI) / 180)];
+
 		return add(this.from, [x * c - y * s, x * s + y * c, z]);
 	};
 
@@ -107,10 +111,10 @@ export class Model {
 		const made = build();
 		this.from = from;
 		this.angle = angle;
+
 		return made;
 	};
 
-	/** The same on each of the ways given, as a tower has its windows. */
 	facing = (ways: readonly TFacing[], build: () => void) => {
 		for (const way of ways) {
 			this.within([0, 0, 0], TURNS[way], build);
@@ -121,6 +125,7 @@ export class Model {
 	hole = (build: () => void): TSolid[] => {
 		const count = this.solids.length;
 		build();
+
 		return this.solids.splice(count);
 	};
 
@@ -167,16 +172,17 @@ export class Model {
 		const at = (z: number, r: number) =>
 			Array.from({ length: sides }, (_, i): T3 => {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
-				// Its flat sides are as far out as asked, whatever their number.
 				const out = r / Math.cos(Math.PI / sides);
+
 				return [Math.cos(angle) * out, Math.sin(angle) * out, z];
 			});
 		this.stand(rest, at(0, radius), at(height, top), sides >= 12);
 	};
 
 	/**
-	 * Raised ground with a level top, its middle at `at`: each step is how far out it is there, as a share
-	 * of `size`, and how high. Longer than it's deep, with round corners and no straight side.
+	 * Raised ground with a level top, its middle at `at`.
+	 * Each step is how far out it is there, as a share of `size`, and how high.
+	 * Longer than it's deep, with round corners and no straight side.
 	 */
 	mound = ({
 		size: [x, y],
@@ -192,10 +198,12 @@ export class Model {
 			const [a, b] = [Math.cos(angle), Math.sin(angle)];
 			// Fuller than an ellipse, so what stands on it has room in its corners.
 			const out = (a ** 4 + b ** 4) ** -0.25 * this.between(0.97, 1.02);
+
 			return [(a * out * x) / 2, (b * out * y) / 2];
 		});
 		const at = ([share, up]: readonly [number, number]) =>
 			outline.map(([a, b]): T3 => [a * share, b * share, up]);
+
 		for (let i = 1; i < steps.length; i++) {
 			this.stand(rest, at(steps[i - 1]), at(steps[i]));
 		}
@@ -229,13 +237,14 @@ export class Model {
 		sides = 4,
 		...rest
 	}: Omit<IStood, "at"> & { from: T3; to: T3; thick: number; thin?: number; sides?: number }) => {
-		const way = unit(add(to, from, -1));
-		const across = Math.abs(way[2]) > 0.99 ? ([1, 0, 0] as const) : unit(cross([0, 0, 1], way));
-		const up = cross(way, across);
+		const way = unit3(add(to, from, -1));
+		const across = Math.abs(way[2]) > 0.99 ? ([1, 0, 0] as const) : unit3(cross3([0, 0, 1], way));
+		const up = cross3(way, across);
 		const at = (middle: T3, size: number) =>
 			Array.from({ length: sides }, (_, i): T3 => {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
 				const out = size / 2 / Math.cos(Math.PI / sides);
+
 				return add(add(middle, across, Math.cos(angle) * out), up, Math.sin(angle) * out);
 			});
 		this.stand(rest, at(from, thick), at(to, thin), sides >= 6);
@@ -260,8 +269,9 @@ export class Model {
 			const rise = 1 - (i / faces) * 1.3;
 			const angle = i * 2.399963 + this.between(-0.5, 0.5);
 			const out = Math.sqrt(Math.max(1 - rise * rise, 0));
-			const n = unit([Math.cos(angle) * out, Math.sin(angle) * out, rise]);
+			const n = unit3([Math.cos(angle) * out, Math.sin(angle) * out, rise]);
 			const reach = Math.hypot(n[0] * x * 0.5, n[1] * y * 0.5, n[2] * z * 0.65);
+
 			return planeOf(n, add(middle, n, reach * this.between(0.78, 1)), finish);
 		});
 		const points = [-1, 1].flatMap((a) =>
@@ -275,12 +285,10 @@ export class Model {
 				),
 			),
 		);
-		// Its foot is in the ground.
 		planes.push(planeOf([0, 0, -1], this.put(at), finish));
 		this.solids.push({ kind: "loft", planes, points, isLoose: true });
 	};
 
-	/** Light the block gives the picture. */
 	lamp = (at: T3, reach: number, before?: T3) => {
 		this.lamps.push({ at: this.put(at), reach, before });
 	};

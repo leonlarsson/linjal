@@ -20,7 +20,6 @@ interface IInlineNumberProps {
 	disabled?: boolean;
 	/** The box's width, in px, or "fill" to take the room it's given. */
 	width?: number | "fill";
-	/** What it does, in a sentence: a tooltip on its name. */
 	about?: string;
 }
 
@@ -44,6 +43,7 @@ export const InlineNumber = ({
 			<ScrubCursor />
 		</BaseNumberField.ScrubArea>
 	);
+
 	return (
 		<BaseNumberField.Root
 			className={styles.inline}
@@ -80,16 +80,13 @@ export const InlineNumber = ({
 };
 
 interface IInlineTextProps {
-	/** The accessible name. */
 	label: string;
 	value: string;
 	/** Called on Enter or on leaving the box, if the text changed. */
 	onChange: (value: string) => void;
-	/** Called at every key, for what follows the text as it's typed. */
 	onType?: (value: string) => void;
 	/** Called when the box is left, changed or not: a rename in a list ends here. */
 	onDone?: () => void;
-	/** Takes the keyboard as soon as it shows, with its text selected. */
 	startsFocused?: boolean;
 }
 

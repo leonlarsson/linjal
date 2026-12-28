@@ -20,7 +20,6 @@ interface ISelectFieldProps<TValue extends string> {
 }
 
 interface ISelectBoxProps<TValue extends string> {
-	/** The id its label points at. */
 	id: string;
 	value: TValue;
 	options: { value: TValue; label: string; disabled?: boolean }[];
@@ -39,6 +38,7 @@ export const SelectBox = <TValue extends string>({
 	const description = useDescription();
 	const trigger = useRef<HTMLButtonElement>(null);
 	const letsGo = useRef(false);
+
 	return (
 		<Select.Root
 			items={options}
@@ -55,8 +55,9 @@ export const SelectBox = <TValue extends string>({
 					event.detail > 0 &&
 					!trigger.current?.closest("[role=dialog]");
 			}}
-			// A closed select takes letters as a search of its options, so after a click the tools'
-			// keys would do nothing. Picked by key, or in a dialog, the keyboard stays where it was.
+			// A closed select takes letters as a search of its options.
+			// So after a click the tools' keys would do nothing.
+			// Picked by key, or in a dialog, the keyboard stays where it was.
 			onOpenChangeComplete={(isOpen) => {
 				if (!isOpen && letsGo.current) {
 					trigger.current?.blur();
@@ -119,6 +120,7 @@ export const SelectField = <TValue extends string>({
 	hint,
 }: ISelectFieldProps<TValue>) => {
 	const id = useId();
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<SelectBox id={id} value={value} options={options} onChange={onChange} disabled={disabled} />

@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-import { frameAt } from "#/doc/pixels/frames";
+import { frameAt } from "#/doc/pixels/picture/frames";
 import { usePixelPointer } from "#/editor/pixels/pointer";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { Unseen } from "../kit";
 
@@ -30,12 +30,14 @@ export const PixelReadout = () => {
 	const spot = usePixelPointer((s) => s.spot);
 	const { pixels } = usePicture();
 	const frameId = useEditor((s) => frameAt(pixels, s.time, s.doc.animation.duration));
+
 	if (!spot || spot[0] >= pixels.width || spot[1] >= pixels.height) {
 		return null;
 	}
+
 	const color = colorAt(pixels, frameId, spot);
-	// Room for the picture's last pixel, a comma and a space.
 	const digits = `${pixels.width - 1}${pixels.height - 1}`.length + 2;
+
 	return (
 		<span className={styles.readout}>
 			<span className={styles.place} style={{ "--digits": digits } as CSSProperties}>

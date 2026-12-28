@@ -6,7 +6,6 @@ import { PAINT_LAYER } from "./paint";
 
 export type { ILayerKind } from "./kind";
 
-/** The kinds of layer there are here. Another is a file of its own beside these, and a line. */
 const LAYER_KINDS = { paint: PAINT_LAYER, blocks: BLOCK_LAYER };
 
 /** Whether a layer can be drawn, and drawn on: one of a kind a later version made can't. */
@@ -25,6 +24,7 @@ export const withLayers = (
 	...pixels,
 	layers: pixels.layers.map((layer) => {
 		const kind = kindOf(layer);
+
 		return (kind && change(kind, layer)) ?? layer;
 	}),
 });

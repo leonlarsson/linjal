@@ -6,10 +6,12 @@ const drawn = (text: string, face: "tall" | "small") => {
 	const spots = spotsOfText(text, face);
 	const [left, top] = [0, 1].map((i) => Math.min(...spots.map((spot) => spot[i])));
 	const rows: string[][] = [];
+
 	for (const [x, y] of spots) {
 		rows[y - top] ??= [];
 		rows[y - top][x - left] = "#";
 	}
+
 	return Array.from(rows, (row) => Array.from(row ?? [], (one) => one ?? ".").join(""));
 };
 
@@ -17,6 +19,7 @@ describe("letters of pixels", () => {
 	it("has every letter whole, and no two alike", () => {
 		for (const face of ["tall", "small"] as const) {
 			const looks = new Map<string, string>();
+
 			for (const [name, { width, spots }] of lettersIn(face)) {
 				const look = JSON.stringify(spots);
 				expect(spots.length, name).toBeGreaterThan(0);

@@ -1,25 +1,33 @@
-import { localBoundsOf } from "#/doc/displayList";
-import type { TSets } from "#/doc/pixels/block";
-import { blocksHere } from "#/doc/pixels/blockLoader";
+import { localBoundsOf } from "#/doc/display/reach";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
+import type { TSets } from "#/doc/pixels/block/recipe";
+import { keptRotation, wayOf } from "#/doc/pixels/block/turnedBlock";
 import { blockAt, bodyOf } from "#/doc/pixels/layers/blocks";
-import type { IPixelBox } from "#/doc/pixels/paint";
+import type { IPixelBox } from "#/doc/pixels/paint/paint";
 import type { TPlacedBlock } from "#/doc/pixels/schema";
 import type { TSpot } from "#/doc/pixels/tools";
-import { keptRotation, wayOf } from "#/doc/pixels/turnedBlock";
 import { applyMatrix, radToDeg, type TVec } from "#/lib/math";
 
-import { gizmoAround, gizmoHandleAt, type IGizmo, OPPOSITE, type TGizmoHandle } from "../gizmo";
-import { editor, type IEditorState } from "../store";
+import {
+	gizmoAround,
+	gizmoHandleAt,
+	type IGizmo,
+	OPPOSITE,
+	type TGizmoHandle,
+} from "../canvas/gizmo";
+import { editor, type IEditorState } from "../store/store";
 
-import { beginMoving, goOnShaping, pickedAsShown, pickedBlocks, spotIn } from "./blocks";
+import { beginMoving, goOnShaping, pickedAsShown } from "./blockMoving";
+import { pickedBlocks } from "./blockPicking";
+import { spotIn } from "./blockPlacing";
 import { around } from "./live";
 import { pixelOptions } from "./options";
 import { placeOf } from "./stroke";
 
 /**
- * The handles round the blocks that are picked: a corner makes them larger or smaller, the one over the
- * box turns them. A block is drawn anew at its size, never stretched, so there are no handles along the
- * sides. One drawn from a 3D model turns on the ground it stands on, as its Turn setting has it.
+ * The handles round the blocks that are picked.
+ * A corner makes them larger or smaller, the one over the box turns them.
+ * A block is drawn anew at its size, never stretched, so there are no handles along the sides.
  */
 
 const CORNERS = ["nw", "ne", "se", "sw"] as const;
@@ -33,8 +41,10 @@ const bodies = new WeakMap<object, IPixelBox>();
 /** The box round blocks in the picture's pixels, without the shadows they throw. */
 const boxOf = (blocks: readonly TPlacedBlock[]) => {
 	let box: IPixelBox | null = null;
+
 	for (const placed of blocks) {
 		const found = blockAt(placed);
+
 		if (found) {
 			const body = bodies.get(found.image) ?? bodyOf(found.image);
 			bodies.set(found.image, body);
@@ -46,6 +56,7 @@ const boxOf = (blocks: readonly TPlacedBlock[]) => {
 			});
 		}
 	}
+
 	return box;
 };
 
@@ -54,7 +65,6 @@ const cornerOf = ({ left, top, right, bottom }: IPixelBox, id: TGizmoHandle): TV
 	id === "nw" || id === "ne" ? top : bottom,
 ];
 
-/** Land that's drawn by hand is as large as it was drawn: its outline is what changes it. */
 const isShaped = ({ sets }: TPlacedBlock) => Boolean(sets.area);
 
 /** The frame round the picked blocks with its handles; null with none picked, or where they can't be shaped. */
@@ -64,11 +74,14 @@ export const blockGizmoOf = (
 	if (!state.isInPixels || state.tool !== "select" || pixelOptions().pickedBlockIds.length === 0) {
 		return null;
 	}
+
 	const { shape, blocks } = pickedAsShown();
 	const box = shape && !shape.isLocked && !blocks.some(isShaped) ? boxOf(blocks) : null;
+
 	if (!shape || !box) {
 		return null;
 	}
+
 	const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 	const { width, height } = shape.pixels;
 	const matrix = placeOf(shape);
@@ -78,6 +91,7 @@ export const blockGizmoOf = (
 			minX + ((maxX - minX) * x) / width,
 			minY + ((maxY - minY) * y) / height,
 		]);
+
 		return { id, at };
 	});
 	const [across, down] = [handles.map(({ at }) => at[0]), handles.map(({ at }) => at[1])];
@@ -87,7 +101,7 @@ export const blockGizmoOf = (
 		maxX: Math.max(...across),
 		maxY: Math.max(...down),
 	};
-	// The box's own corners, which stand at an angle in a picture that does.
+
 	return { ...gizmoAround(bounds, state.view.zoom), handles };
 };
 
@@ -96,19 +110,21 @@ export const blockHandleAt = (at: TVec): TBlockHandle | null => {
 	const state = editor();
 	const gizmo = blockGizmoOf(state);
 	const found = gizmo && gizmoHandleAt(gizmo, at, state.view.zoom);
+
 	return found === "turn" ? found : (CORNERS.find((id) => id === found) ?? null);
 };
 
-/** What a drag began from: the handle, where it was pressed, and the box as it was. */
 let shaping: { handle: TBlockHandle; from: TSpot; box: IPixelBox; blocks: TPlacedBlock[] } | null =
 	null;
 
 export const beginShaping = (handle: TBlockHandle, at: TVec) => {
 	const { shape, blocks } = pickedBlocks();
 	const box = boxOf(blocks);
+
 	if (!shape || !box) {
 		return;
 	}
+
 	beginMoving(at, false);
 	shaping = { handle, from: spotIn({ shape, isNew: false }, at), box, blocks };
 };
@@ -117,6 +133,7 @@ export const beginShaping = (handle: TBlockHandle, at: TVec) => {
 const groundTurnOf = (placed: TPlacedBlock) => {
 	const kit = blocksHere();
 	const recipe = kit?.blockOf(placed.block);
+
 	return kit && recipe?.solid
 		? Number(kit.valuesOfPlaced(recipe, { ...placed, sets: placed.sets as TSets }).turn)
 		: null;
@@ -126,6 +143,7 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 	if (!shaping) {
 		return null;
 	}
+
 	const { box, from, blocks } = shaping;
 	const [ax, ay] = cornerOf(box, OPPOSITE[corner]);
 	const [cx, cy] = cornerOf(box, corner);
@@ -136,7 +154,6 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 	const least = SIZES.least / Math.min(...sizes);
 	const by = Math.min(Math.max(wanted, least), SIZES.most / Math.max(...sizes));
 	const [first] = sizes;
-	// Its own size is easy to come back to: a block has its best pixels there.
 	const step = isStepped ? 0.25 : Math.abs(first * by - 1) < 0.03 ? 1 : 0.01;
 	const share = Math.max(Math.round((first * by) / step) * step, SIZES.least) / first;
 	const sizeOf = (size: number) =>
@@ -151,13 +168,16 @@ const resizedTo = (at: TSpot, corner: TCorner, isStepped: boolean) => {
 		// Drawn anew it's a pixel more or less than reckoned: the corner across from the pointer holds still.
 		const isDrawnNow = blocks.length === 1 && groundTurnOf(placed) === null;
 		const now = isDrawnNow ? boxOf([made]) : null;
+
 		if (now) {
 			const [nx, ny] = cornerOf(now, OPPOSITE[corner]);
 			made.x += ax - nx;
 			made.y += ay - ny;
 		}
+
 		return made;
 	});
+
 	return `Size ${Math.round(sizeOf(first) * 100)}%`;
 };
 
@@ -165,6 +185,7 @@ const turnedTo = (at: TSpot, isStepped: boolean) => {
 	if (!shaping) {
 		return null;
 	}
+
 	const { box, from, blocks } = shaping;
 	const [cx, cy] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
 	const angleAt = ([x, y]: TSpot) => radToDeg(Math.atan2(y - cy, x - cx));
@@ -180,11 +201,15 @@ const turnedTo = (at: TSpot, isStepped: boolean) => {
 	const [cos, sin] = wayOf(turn);
 	goOnShaping((placed) => {
 		const stands = groundTurnOf(placed);
+
 		if (stands !== null) {
 			const angle = ((Math.round(stands + turn) % 360) + 360) % 360;
+
 			return { ...placed, sets: { ...placed.sets, turn: angle } };
 		}
+
 		const [x, y] = [placed.x - cx, placed.y - cy];
+
 		return {
 			...placed,
 			rotation: keptRotation((placed.rotation ?? 0) + turn),
@@ -192,16 +217,20 @@ const turnedTo = (at: TSpot, isStepped: boolean) => {
 			y: Math.round(cy + x * sin + y * cos),
 		};
 	});
+
 	return `Turned to ${((to % 360) + 360) % 360}°`;
 };
 
 /** Goes on with a drag of a handle; Shift goes in steps. Gives what it has come to, in words. */
 export const goOnWithHandle = (at: TVec, isStepped: boolean) => {
 	const { shape } = pickedBlocks();
+
 	if (!shaping || !shape) {
 		return null;
 	}
+
 	const spot = spotIn({ shape, isNew: false }, at);
+
 	return shaping.handle === "turn"
 		? turnedTo(spot, isStepped)
 		: resizedTo(spot, shaping.handle, isStepped);

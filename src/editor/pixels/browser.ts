@@ -4,8 +4,8 @@ import { APP_NAME } from "#/lib/app";
 import { keepOnHotReload } from "#/lib/hot";
 
 /**
- * The browser beside the pixel tools: what can be put down or painted with, by its picture. How it was
- * left, and what's been marked as a favorite in it, is kept in this browser.
+ * The browser beside the pixel tools: what can be put down or painted with, by its picture.
+ * How it was left, and what's been marked as a favorite in it, is kept in this browser.
  */
 
 export const BROWSER_WIDTHS = { min: 200, usual: 264, max: 520 };
@@ -22,9 +22,7 @@ interface IKept {
 	isOpen: boolean;
 	width: number;
 	tab: TBrowserTab;
-	/** Blocks marked, by the name of their version ("oak/autumn"). */
 	favorites: string[];
-	/** Blocks placed lately, the last first. */
 	recent: string[];
 }
 
@@ -40,6 +38,7 @@ const readKept = (): Partial<IKept> => {
 		const { isOpen, width, tab, favorites, recent } = JSON.parse(
 			(typeof window !== "undefined" && window.localStorage.getItem(KEY)) || "{}",
 		);
+
 		return {
 			...(typeof isOpen === "boolean" && { isOpen }),
 			...(typeof width === "number" && {
@@ -54,7 +53,6 @@ const readKept = (): Partial<IKept> => {
 	}
 };
 
-/** Whether the window is too narrow for the browser to stay beside the canvas. */
 const isNarrow = () =>
 	typeof window !== "undefined" && window.matchMedia("(max-width: 900px)").matches;
 
@@ -70,6 +68,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 		set: (changes) => {
 			set(changes);
 			const { set: _, ...kept } = get();
+
 			try {
 				window.localStorage.setItem(KEY, JSON.stringify(kept));
 			} catch {
@@ -81,6 +80,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 
 export const noteUsed = (name: string) => {
 	const { recent, set } = usePixelBrowser.getState();
+
 	// What's there already keeps its place, so the row doesn't move under the pointer.
 	if (!recent.includes(name)) {
 		set({ recent: [name, ...recent].slice(0, MOST_RECENT) });

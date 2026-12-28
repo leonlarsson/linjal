@@ -1,0 +1,68 @@
+/*
+ * The colour sets to pick from.
+ * Where they're larger, what's round them says how many to a row, how far apart.
+ */
+.sets {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	grid-template-columns: repeat(var(--set-columns, 6), minmax(0, 1fr));
+	gap: var(--set-gap, 4px);
+	min-width: 0;
+}
+
+.set {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	height: var(--set-height, 20px);
+	overflow: hidden;
+	border-radius: var(--set-radius, var(--radius-sm));
+	outline: 1px solid var(--border-strong);
+	outline-offset: -1px;
+	cursor: pointer;
+}
+
+/* With a picture of the pattern in hand in each: tall enough to know it by. */
+.sets[data-for-pictures] .set {
+	height: auto;
+	aspect-ratio: var(--set-shape, 8 / 5);
+}
+
+.picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.set > span {
+	flex: 1;
+}
+
+.set:hover {
+	outline-color: var(--text-muted);
+}
+
+/* The set in use: a thicker ring set off from the chip, so it isn't told by colour alone. */
+.set[aria-pressed="true"] {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.set:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 1px;
+}
+
+/* Random colours: the same chip, holding a die where the others hold their colours. */
+.dice {
+	align-items: center;
+	justify-content: center;
+	color: var(--text-muted);
+}
+
+.dice:hover {
+	color: var(--text);
+}

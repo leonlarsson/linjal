@@ -1,6 +1,7 @@
 /**
- * Letters made of pixels, for text in a pixel picture: drawn here, one pixel thick, so each is as
- * sharp at any whole size. A letter with a mark over it is the plain one and the mark.
+ * Letters made of pixels, for text in a pixel picture: drawn here, one pixel thick.
+ * So each is as sharp at any whole size.
+ * A letter with a mark over it is the plain one and the mark.
  */
 
 export type TLetterFace = "tall" | "small";
@@ -11,13 +12,11 @@ type TSpot = [number, number];
 export interface ILettersInHand {
 	text: string;
 	face: TLetterFace;
-	/** How many pixels a side each pixel of a letter is. */
 	size: number;
 }
 
 export const LETTERS: ILettersInHand = { text: "Hello", face: "tall", size: 1 };
 
-/** Rows of letters side by side, a space between two, from the top of a capital down. */
 const TALL_SHEETS: [string, string][] = [
 	[
 		"ABCDEFGHI",
@@ -199,7 +198,6 @@ const MARKS: Record<string, string> = {
 
 interface ILetter {
 	width: number;
-	/** Where it's inked, from the top left of a capital. */
 	spots: TSpot[];
 }
 
@@ -208,6 +206,7 @@ const spotsIn = (rows: readonly string[]): TSpot[] =>
 
 const lettersOf = (sheets: [string, string][]) => {
 	const letters = new Map<string, ILetter>();
+
 	for (const [names, sheet] of sheets) {
 		const rows = sheet
 			.trim()
@@ -217,6 +216,7 @@ const lettersOf = (sheets: [string, string][]) => {
 			letters.set(name, { width: rows[0][i].length, spots: spotsIn(rows.map((row) => row[i])) });
 		});
 	}
+
 	return letters;
 };
 
@@ -238,8 +238,8 @@ export const charactersOf = (face: TLetterFace) => [
 ];
 
 /**
- * Where a text is inked, from the top left of its first line, each pixel of a letter `size` pixels
- * a side. A character there's no letter for is an empty box, so it's seen to be missing.
+ * Where a text is inked, from the top left of its first line.
+ * A character there's no letter for is an empty box, so it's seen to be missing.
  */
 export const spotsOfText = (text: string, face: TLetterFace, size = 1): TSpot[] => {
 	const { letters, space, line, hasLowerCase } = FACES[face];
@@ -255,28 +255,37 @@ export const spotsOfText = (text: string, face: TLetterFace, size = 1): TSpot[] 
 	text.split("\n").forEach((row, index) => {
 		let left = 0;
 		let last: ILetter | null = null;
+
 		for (const one of (hasLowerCase ? row : row.toUpperCase()).normalize("NFD")) {
 			const mark = MARKS[one];
+
 			if (mark && last) {
 				const top = Math.min(...last.spots.map(([, y]) => y));
 				const rows = mark.split("/");
 				const at = left - 1 - last.width + Math.floor((last.width - rows[0].length + 1) / 2);
+
 				for (const [x, y] of spotsIn(rows)) {
 					put(at + x, index * line + top - 1 - rows.length + y);
 				}
+
 				continue;
 			}
+
 			if (one === " ") {
 				left += space + 1;
 				last = null;
 				continue;
 			}
+
 			last = letters.get(one) ?? missing;
+
 			for (const [x, y] of last.spots) {
 				put(left + x, index * line + y);
 			}
+
 			left += last.width + 1;
 		}
 	});
+
 	return spots;
 };

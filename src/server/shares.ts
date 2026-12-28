@@ -1,7 +1,8 @@
-import { checkDoc } from "#/doc/check";
-import { DEFAULT_PATTERN, PATTERN_KINDS } from "#/doc/patterns";
-import { repairDoc } from "#/doc/repair";
-import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
+import { checkDoc } from "#/doc/checking/check";
+import { repairDoc } from "#/doc/checking/repair";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { PATTERN_FALLBACK } from "#/editor/patterns/patternFallback";
+import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { safeJson } from "#/lib/safeJson";
 import { isShareId, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 import { sizeInWords } from "#/lib/size";
@@ -10,14 +11,8 @@ import { bytesOf, MOST_SHARED_BYTES } from "./shareLimits";
 import { fitMetadata } from "./sharingControls";
 
 /**
- * What's shared by link, kept in Cloudflare KV: documents and patterns (`lib/shares.ts`), each
- * kind in a namespace of its own. Nothing is kept unless someone asks (Share this document…, Share this
- * short link…, or a program posting one), and what's kept is public to anyone with its link
- * until it expires. Each share is a snapshot under a new random key, never overwritten, so KV's
- * eventual consistency can only mean "not there yet" (for up to a minute elsewhere in the world),
- * never an old version. Only what opens is kept, as the app reads it, no bigger than
- * `shareLimits.ts` says: it's not a place to keep anything else. No Cloudflare imports here:
- * the routes pass the store in.
+ * What's shared by link, kept in Cloudflare KV.
+ * Nothing is kept unless someone asks.
  */
 
 /** What the routes hand in: a KV namespace, as much of it as is used. */
@@ -34,7 +29,7 @@ export interface IShareStore {
 	delete: (key: string) => Promise<void>;
 }
 
-/** Kept with each share: its name, when it goes (null: kept permanently), and the hash of the key that deletes it. */
+/** Kept with each share: its name, when it goes, and the hash of the key that deletes it. */
 export interface IShareMeta {
 	title: string;
 	createdAt: string;
@@ -44,8 +39,9 @@ export interface IShareMeta {
 }
 
 /** `bytes` random bytes, base64url without padding. */
-export const randomKey = (bytes: number) => {
+const randomKey = (bytes: number) => {
 	const random = crypto.getRandomValues(new Uint8Array(bytes));
+
 	return btoa(String.fromCharCode(...random))
 		.replace(/\+/g, "-")
 		.replace(/\//g, "_")
@@ -53,8 +49,9 @@ export const randomKey = (bytes: number) => {
 };
 
 /** SHA-256 of a text, as hex: what a delete key is kept as. */
-export const sha256 = async (text: string) => {
+const sha256 = async (text: string) => {
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+
 	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
@@ -88,36 +85,26 @@ const parsedJson = (text: string, what: string): unknown => {
 };
 
 /**
- * A document is kept only when it opens: one that wouldn't is refused with what's wrong (the
- * same as POST /api/check says), never stored to fail later. Kept as `repairDoc()` gives it.
+ * A document is kept only when it opens.
+ * One that wouldn't is refused with what's wrong, never stored to fail later.
+ * Kept as `repairDoc()` gives it.
  */
 const keptDocument = (text: string): IKept => {
 	const parsed = parsedJson(text, "a document");
 	const check = checkDoc(parsed);
 	const doc = check.opens ? repairDoc(parsed) : null;
+
 	if (!doc) {
 		throw new ShareRefused(
 			"The document doesn't open: fix these and send it again.",
 			check.errors.slice(0, PROBLEMS_LISTED),
 		);
 	}
+
 	return { text: JSON.stringify(doc), title: doc.name };
 };
 
-/** What a pattern posted without its own size is read at. */
-const PATTERN_FALLBACK = {
-	settings: DEFAULT_PATTERN,
-	grid: DEFAULT_GRID,
-	width: 1920,
-	height: 1080,
-};
-
-/**
- * A pattern is sent as `{ "link": … }`, the end of its long link (what follows `/patterns#`), and
- * kept only when that reads as a pattern: as the link this version writes for what it read, so
- * an older link's settings are kept as they draw now (`patternFromLink()`), and later versions
- * read it as theirs.
- */
+/** A pattern is sent as `{ "link". */
 const keptPattern = (text: string): IKept => {
 	const parsed = parsedJson(text, "a pattern");
 	const link =
@@ -125,14 +112,17 @@ const keptPattern = (text: string): IKept => {
 			? parsed.link
 			: null;
 	const picture = link === null ? null : patternFromLink(link, PATTERN_FALLBACK);
+
 	if (!picture) {
 		throw new ShareRefused(
 			'It isn\'t a pattern: send { "link": "…" }, with what follows /patterns# in its link.',
 		);
 	}
+
 	const kind = picture.grid.enabled
 		? "Grid"
 		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
+
 	return { text: patternToLink(picture), title: kind };
 };
 
@@ -144,7 +134,6 @@ const KEPT: Record<TShareKind, (text: string) => IKept> = {
 /** What sharing gives: where it is, until when (null: permanent), and the key that deletes it (shown once). */
 export interface IShared {
 	id: string;
-	/** Where it opens: /d/<id> in the editor, /p/<id> on the patterns page. */
 	url: string;
 	/** What's kept, for programs: /api/user-docs/<id> or /api/user-patterns/<id>. */
 	jsonUrl: string;
@@ -152,7 +141,6 @@ export interface IShared {
 	deleteKey: string;
 }
 
-/** The expiries offered for a kind, in words, for a refusal. */
 const expiriesInWords = (kind: TShareKind) =>
 	SHARE_KINDS[kind].expiries
 		.map((each) => (each.seconds === PERMANENT ? "0 (permanent)" : String(each.seconds)))
@@ -161,18 +149,16 @@ const expiriesInWords = (kind: TShareKind) =>
 /** How many new ids are tried before giving up: one taken is already all but impossible. */
 const ID_TRIES = 3;
 
-/**
- * A new random id that no share has, so a new share never overwrites another's. With 72 random
- * bits or more a clash is all but impossible, and KV answers "not there" for up to a minute after
- * another place in the world writes one; the check costs one read and closes the rest.
- */
+/** A new random id that no share has, so a new share never overwrites another's. */
 const unusedId = async (store: IShareStore, bytes: number) => {
 	for (let tries = 0; tries < ID_TRIES; tries++) {
 		const id = randomKey(bytes);
+
 		if ((await store.getWithMetadata(id, "text")).value === null) {
 			return id;
 		}
 	}
+
 	throw new Error(`No unused share id after ${ID_TRIES} tries`);
 };
 
@@ -186,14 +172,17 @@ export const share = async (
 	now = new Date(),
 ): Promise<IShared> => {
 	const info = SHARE_KINDS[kind];
+
 	if (!info.expiries.some((each) => each.seconds === expiresIn)) {
 		throw new ShareRefused(
 			`A ${info.noun} is kept for ${expiriesInWords(kind)} seconds, not ${expiresIn}.`,
 		);
 	}
+
 	const kept = KEPT[kind](text);
 	const bytes = bytesOf(kept.text);
 	const most = MOST_SHARED_BYTES[kind];
+
 	if (bytes > most) {
 		throw new ShareRefused(
 			kind === "document"
@@ -201,6 +190,7 @@ export const share = async (
 				: `The pattern is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Its long link still works.`,
 		);
 	}
+
 	const id = await unusedId(store, info.idBytes);
 	const deleteKey = randomKey(32);
 	const isPermanent = expiresIn === PERMANENT;
@@ -217,6 +207,7 @@ export const share = async (
 			"title",
 		),
 	});
+
 	return {
 		id,
 		url: `${origin}/${info.address}/${id}`,
@@ -231,7 +222,9 @@ export const readShare = async (store: IShareStore, kind: TShareKind, id: string
 	if (!isShareId(kind, id)) {
 		return null;
 	}
+
 	const { value, metadata } = await store.getWithMetadata(id, "text");
+
 	return value === null ? null : { text: value, metadata };
 };
 
@@ -243,12 +236,16 @@ export const deleteShare = async (
 	deleteKey: string,
 ): Promise<"deleted" | "gone" | "refused"> => {
 	const found = await readShare(store, kind, id);
+
 	if (!found) {
 		return "gone";
 	}
+
 	if (!found.metadata || (await sha256(deleteKey)) !== found.metadata.deleteKeyHash) {
 		return "refused";
 	}
+
 	await store.delete(id);
+
 	return "deleted";
 };

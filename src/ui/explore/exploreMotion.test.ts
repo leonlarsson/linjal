@@ -65,9 +65,11 @@ describe("moving between two of Explore's walls", () => {
 		const widths = [0, 0.25, 0.5, 0.75, 1].map((t) => {
 			const pose = posesAt(PLACES, { kind: "six", place: 4 }, t).six[4];
 			expect(pose.opacity).toBe(1);
+
 			return pose.width;
 		});
 		const steps = widths.slice(1).map((width, i) => width / widths[i]);
+
 		for (const step of steps) {
 			expect(step).toBeCloseTo(steps[0], 6);
 		}
@@ -75,8 +77,8 @@ describe("moving between two of Explore's walls", () => {
 
 	it("keeps one point still as it zooms, as a camera going closer does", () => {
 		const [from, to] = [PLACES.six[0], PLACES.middle];
-		// Where the two pictures' own places agree.
 		const still = (from.x * to.width - to.x * from.width) / (to.width - from.width);
+
 		for (const t of [0.1, 0.4, 0.8]) {
 			const now = zoomedBetween(from, to, t);
 			expect((still - now.x) / now.width).toBeCloseTo((still - from.x) / from.width, 6);
@@ -95,6 +97,7 @@ describe("moving between two of Explore's walls", () => {
 				{ x: 720, y: 903, width: 830 },
 			],
 		};
+
 		for (const place of wide.six.keys()) {
 			const aim = { kind: "six", place } as const;
 			isAt(posesAt(wide, aim, 0).six[place], wide.six[place]);

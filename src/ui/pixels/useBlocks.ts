@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import { blocksHere, loadBlocks, onBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
+import { blocksHere, loadBlocks, type TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 
 const none = () => null;
 
@@ -10,5 +11,6 @@ export const useBlocks = (): TBlockKit | null => {
 		// Without a connection it stays as it is, and the next to show them asks again.
 		loadBlocks().catch(() => {});
 	}, []);
+
 	return useSyncExternalStore(onBlocks, blocksHere, none);
 };

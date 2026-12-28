@@ -10,10 +10,12 @@ export const ToolSettings = ({ tool }: { tool: IPixelTool }) => {
 	const sets = usePixelOptions((s) => s.toolSets[tool.id]) ?? {};
 	const isFilled = usePixelOptions((s) => s.isFilled);
 	const { settings = [] } = tool;
+
 	return (
 		<>
 			{settings.map((setting) => {
 				const why = setting.whyOff?.({ isFilled }) ?? null;
+
 				if (setting.kind === "switch") {
 					return (
 						<LabeledSwitch
@@ -26,7 +28,9 @@ export const ToolSettings = ({ tool }: { tool: IPixelTool }) => {
 						/>
 					);
 				}
+
 				const scale = setting.isShare ? 100 : 1;
+
 				return (
 					<Tooltip key={setting.id} label={setting.name} about={why ?? setting.about}>
 						<div className={styles.toolSetting}>

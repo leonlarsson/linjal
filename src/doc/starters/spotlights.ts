@@ -11,17 +11,12 @@ import {
 	polylineShape,
 	rectShape,
 } from "../makers";
-import {
-	FacetsSchema,
-	LightSchema,
-	type TDoc,
-	type TEdge,
-	type TKeyframe,
-	type TKeyValue,
-	type TPoint,
-	type TShape,
-	type TTrack,
-} from "../schema";
+import type { TDoc } from "../schema";
+import type { TKeyframe, TKeyValue, TTrack } from "../schema/animation";
+import { FacetsSchema, LightSchema } from "../schema/look";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
+
+import { noStroke } from "./noStroke";
 
 const WIDTH = 800;
 const HEIGHT = 450;
@@ -30,17 +25,14 @@ const DURATION = 8;
 const BEATS = 16;
 const BEAT = DURATION / BEATS;
 
-/** Where the back wall meets the stage floor, and where the floor ends at the stage's front. */
 const FLOOR_TOP = 318;
 const FLOOR_BOTTOM = 372;
 const STAGE_BOTTOM = 398;
-/** The truss the lamps hang from: its two rails. */
 const TRUSS_TOP = 10;
 const TRUSS_BOTTOM = 30;
 /** The height a lamp's head turns at, and how far below that its lens is. */
 const PIVOT_Y = 56;
 const LENS_DROP = 19;
-/** How far a lamp's light reaches, and its beam with it. */
 const REACH = 520;
 
 const ROSE = "#ff3d81";
@@ -54,11 +46,9 @@ const METAL = "#141826";
 const RIM = "#39415f";
 
 /**
- * The lamps on the truss: where each hangs, the colours it goes through, how far it swings
- * to either side, how wide its cone opens at its narrowest and widest, how far into its
- * swing it is when the loop starts, and how many times it swings across in a loop (an even
- * number, so the loop ends where it began; the inner lamps swing more often, so the four
- * never line up for long).
+ * The lamps on the truss.
+ * Each swings an even number of times, so the loop ends where it began.
+ * The inner ones swing more often, so the four never line up for long.
  */
 const LAMPS = [
 	{
@@ -99,25 +89,11 @@ const LAMPS = [
 	},
 ];
 
-/** The lights on the floor, which shine up the wall and flash on the beat. */
 const FLOOR_LIGHTS = [
 	{ name: "Left", x: 226, lean: 14, colors: [VIOLET, AMBER, MINT, ROSE] },
 	{ name: "Right", x: 574, lean: -14, colors: [MINT, ROSE, VIOLET, AMBER] },
 ];
 
-const noStroke: TShape["stroke"] = {
-	enabled: false,
-	paint: { kind: "solid", color: "#ffffff" },
-	width: 1,
-	cap: "round",
-	join: "round",
-	dashLength: 0,
-	dashGap: 0,
-	dashOffset: 0,
-	trimStart: 0,
-	trimEnd: 1,
-	widthProfile: [],
-};
 const line = (color: string, width: number): TShape["stroke"] => ({
 	...noStroke,
 	enabled: true,
@@ -155,9 +131,9 @@ const onTheBeat = (low: number, high: number, offset = 0): TTrack["keys"] =>
 	]).flat();
 
 /**
- * A mesh of triangles over a box: rows of points, every other row half a cell along, each
- * straying a little. Its top and bottom rows stay level; its sides are ragged, so the box is
- * given wider than what's to be covered.
+ * A mesh of triangles over a box.
+ * Its top and bottom rows stay level.
+ * Its sides are ragged, so the box is given wider than what's to be covered.
  */
 const meshOf = (
 	box: { x: number; y: number; width: number; height: number },
@@ -169,8 +145,10 @@ const meshOf = (
 	const columns = Math.ceil(box.width / side) + 1;
 	const rows = Math.max(Math.round(box.height / rowHeight), 1);
 	const grid: TPoint[][] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		grid.push([]);
+
 		for (let column = 0; column <= columns; column++) {
 			const x = (column - (row % 2 === 1 ? 0.5 : 0)) * side;
 			const isEdge = row === 0 || row === rows;
@@ -181,33 +159,36 @@ const meshOf = (
 			grid[row].push(makePoint(at));
 		}
 	}
+
 	const edges: TEdge[] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		for (let column = 0; column <= columns; column++) {
 			const here = grid[row][column];
+
 			if (column < columns) {
 				edges.push(makeEdge(here.id, grid[row][column + 1].id));
 			}
+
 			if (row < rows) {
 				edges.push(makeEdge(here.id, grid[row + 1][column].id));
 				// The other way down: to the right under a row that isn't shifted, to the left under one that is.
 				const beside = row % 2 === 0 ? column + 1 : column - 1;
+
 				if (beside >= 0 && beside <= columns) {
 					edges.push(makeEdge(here.id, grid[row + 1][beside].id));
 				}
 			}
 		}
 	}
+
 	return { points: grid.flat(), edges };
 };
 
-/**
- * A row of a crowd as one outline: people side by side, each a pair of shoulders, a neck
- * and a head, some with an arm up. It runs off the bottom of the page.
- */
 const crowdRow = (baseline: number, size: number, random: () => number): TVec[] => {
 	const outline: TVec[] = [[-20, HEIGHT + 30]];
 	let x = -20 - random() * size;
+
 	while (x < WIDTH + 20) {
 		const width = size * (0.9 + random() * 0.35);
 		const tall = size * (0.1 + random() * 0.5);
@@ -217,8 +198,9 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 		const neck = head * 0.45;
 		const top = shoulder - head * 2.1;
 		outline.push([x, shoulder + size * 0.3], [x + width * 0.16, shoulder]);
-		// An arm in the air, now and then, from the shoulder before the neck: it leans away
-		// from the head, narrows to the wrist and ends in a hand.
+
+		// An arm in the air, now and then, from the shoulder before the neck.
+		// It leans away from the head, narrows to the wrist and ends in a hand.
 		if (random() < 0.3) {
 			const reach = size * (0.75 + random() * 0.45);
 			const lean = -size * (0.14 + random() * 0.18);
@@ -232,33 +214,34 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 				from[1] + along[1] * up + across[1] * side,
 			];
 			outline.push(at(0, -half * 1.2), at(far * 0.82, -half * 0.8));
+
 			for (let step = 0; step <= 5; step++) {
 				const angle = (Math.PI * step) / 5;
 				outline.push(at(far + Math.sin(angle) * half * 1.5, -Math.cos(angle) * half * 1.35));
 			}
+
 			outline.push(at(far * 0.82, half * 0.8), at(0, half * 1.2));
 		}
+
 		outline.push([middle - neck, shoulder - head * 0.1]);
-		// The head, round from one side of the neck to the other.
+
 		for (let step = 0; step <= 10; step++) {
 			const angle = Math.PI * (0.72 + (1.56 * step) / 10);
 			outline.push([middle + Math.cos(angle) * head, top + head - Math.sin(angle) * head * -1.08]);
 		}
+
 		outline.push([middle + neck, shoulder - head * 0.1], [x + width * 0.84, shoulder]);
 		x += width;
 	}
+
 	outline.push([x, baseline + size * 0.3], [WIDTH + 20, HEIGHT + 30]);
+
 	return outline;
 };
 
 /**
- * A night on stage: lamps on a truss sweep a faceted wall and the floor under it, over a
- * booth, two stacks of speakers and a crowd. Every lamp is a spotlight (`light.cone`) of
- * the wall and the floor. A lamp's head swings by keyframes of its rotation, which is what
- * turns its cone; the cone opens and narrows (`light.cone.width`), and the lens changes
- * colour (`fill`), which is the colour of its light and of its beam in the air
- * (`light.cone.beam`). The floor lights flash on the beat by their strength
- * (`light.strength`); the speakers and the crowd keep the same beat.
+ * A night on stage: lamps on a truss sweep a faceted wall and the floor under it.
+ * Every lamp is a spotlight (`light.cone`), its head turned by keyframes of its rotation.
  */
 export const createSpotlightsDoc = (): TDoc => {
 	const random = seededRandom(11);
@@ -272,8 +255,8 @@ export const createSpotlightsDoc = (): TDoc => {
 		floorLights: makeGroup("Floor lights"),
 		lamps: makeGroup("Lamps"),
 		truss: makeGroup("Truss"),
-		// What a group holds lies together in the order of the shapes, so the floor, far
-		// below the stage's front, is by itself.
+		// What a group holds lies together in the order of the shapes.
+		// So the floor, far below the stage's front, is by itself.
 		stageFront: makeGroup("Stage front"),
 	};
 	const nested = [
@@ -286,9 +269,6 @@ export const createSpotlightsDoc = (): TDoc => {
 	];
 	const groupOf = (name: string) => nested.find((group) => group.name === name)?.id ?? null;
 
-	// The lamps on the truss. Each is a clamp, a yoke that hangs from it, and a head that
-	// turns in the yoke: a barrel, the dark mouth at its end, and the lens in the mouth,
-	// which is the light. The three parts of the head turn about the same spot by the same keys.
 	const lenses: TShape[] = [];
 	const lampParts = LAMPS.flatMap((lamp) => {
 		const groupId = groupOf(`${lamp.name} lamp`);
@@ -354,7 +334,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			light: LightSchema.parse({
 				source: "middle",
 				reach: REACH,
-				// Down out of the barrel, on top of the head's own rotation.
 				cone: { enabled: true, angle: 90, width: lamp.widths[0], beam: 0.5 },
 			}),
 		});
@@ -369,19 +348,20 @@ export const createSpotlightsDoc = (): TDoc => {
 		const swings = Array.from({ length: lamp.swings }, (_, i) =>
 			i % 2 === 0 ? lamp.swing : -lamp.swing,
 		);
+
 		for (const part of [barrel, mouth, lens]) {
 			track(part, "transform.rotation", keysOf(swings, lamp.lead));
 		}
+
 		const widths = [lamp.widths[0], lamp.widths[1], lamp.widths[0], lamp.widths[1]];
 		track(lens, "light.cone.width", keysOf(widths, lamp.lead + 1));
 		track(lens, "fill", keysOf(lamp.colors.map(solid)));
 		track(lens, "glow.color", keysOf(lamp.colors));
 		lenses.push(lens);
+
 		return [clamp, barrel, mouth, lens, yoke, ...bolts];
 	});
 
-	// The floor lights: a can on a foot at the back of the stage, shining up the wall. Their
-	// colour steps on, and they flash with the beat.
 	const floorLightParts = FLOOR_LIGHTS.flatMap((light, index) => {
 		const groupId = groupOf(`${light.name} floor light`);
 		const y = FLOOR_TOP + 4;
@@ -421,7 +401,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			light: LightSchema.parse({
 				source: "middle",
 				reach: 330,
-				// Up out of the can, which leans in towards the middle of the stage.
 				cone: { enabled: true, angle: -90, width: 54, softness: 0.8, beam: 0.3 },
 			}),
 		});
@@ -431,6 +410,7 @@ export const createSpotlightsDoc = (): TDoc => {
 		track(lens, "fill", keysOf(light.colors.map(solid), 0, "hold"));
 		track(lens, "glow.color", keysOf(light.colors, 0, "hold"));
 		lenses.push(lens);
+
 		return [foot, can, lens];
 	});
 	const lightIds = lenses.map((lens) => lens.id);
@@ -452,7 +432,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			focus: 0.05,
 		}),
 	});
-	// The floor: wider facets, seen from low down, which the lamps pool on.
 	const floor = newShape({
 		name: "Floor",
 		...meshOf(
@@ -489,7 +468,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		},
 		stroke: noStroke,
 	});
-	// A strip of light along the stage's edge, which changes colour with the lamps.
 	const strip = rectShape(-8, FLOOR_BOTTOM, WIDTH + 16, 2.5, {
 		name: "Edge light",
 		groupId: groups.stageFront.id,
@@ -501,11 +479,12 @@ export const createSpotlightsDoc = (): TDoc => {
 	track(strip, "glow.color", keysOf([ROSE, ICE, AMBER, VIOLET]));
 	track(strip, "opacity", onTheBeat(0.55, 1));
 
-	// The truss: two rails and the bracing between them.
 	const braces: TVec[] = [];
+
 	for (let x = -10, i = 0; x <= WIDTH + 10; x += 20, i++) {
 		braces.push([x, i % 2 === 0 ? TRUSS_BOTTOM : TRUSS_TOP]);
 	}
+
 	const truss = [
 		polylineShape(braces, false, {
 			name: "Bracing",
@@ -522,7 +501,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		),
 	];
 
-	// The speakers: a stack at each side of the stage, their cones pushing out on the beat.
 	const speakerParts = [
 		{ name: "Left stack", x: 22 },
 		{ name: "Right stack", x: WIDTH - 22 - 76 },
@@ -562,15 +540,17 @@ export const createSpotlightsDoc = (): TDoc => {
 				},
 				stroke: line("#232a42", 1),
 			});
+
 			for (const property of ["transform.scaleX", "transform.scaleY"]) {
 				track(cone, property, onTheBeat(1, 1.16));
 			}
+
 			return [rim, cone];
 		});
+
 		return [...cabinets, ...cones];
 	});
 
-	// The booth in the middle of the stage, and who's playing behind it, one arm in the air.
 	const middle = WIDTH / 2;
 	const deckTop = FLOOR_TOP - 34;
 	const player = polylineShape(
@@ -640,8 +620,6 @@ export const createSpotlightsDoc = (): TDoc => {
 		}),
 	);
 
-	// The crowd: three rows as outlines against the stage, the nearest largest and darkest,
-	// each bobbing on the beat a little out of step with the others.
 	const crowd = [
 		{ name: "Back row", baseline: 404, size: 30, color: "#131729", lift: -2.5, offset: 0 },
 		{ name: "Middle row", baseline: 426, size: 40, color: "#0a0c17", lift: -3.5, offset: 1 },
@@ -653,14 +631,13 @@ export const createSpotlightsDoc = (): TDoc => {
 			fill: solid(row.color),
 			stroke: noStroke,
 			cornerRadius: row.size * 0.08,
-			// Locked: they lie over the stage, and a click is meant for what's on it.
 			isLocked: true,
 		});
 		track(shape, "transform.y", onTheBeat(0, row.lift, row.offset));
+
 		return shape;
 	});
 
-	// The edges of the picture fall away into the dark.
 	const vignette = rectShape(0, 0, WIDTH, HEIGHT, {
 		name: "Dark at the edges",
 		fill: {
@@ -675,7 +652,6 @@ export const createSpotlightsDoc = (): TDoc => {
 			span: "shape",
 		},
 		stroke: noStroke,
-		// Locked: it lies over the whole picture, and a click is meant for what's under it.
 		isLocked: true,
 	});
 

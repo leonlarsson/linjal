@@ -1,22 +1,30 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "../check";
+import { checkDoc } from "../checking/check";
+import { repairDoc } from "../checking/repair";
 import { newDocOf } from "../makers";
-import { repairDoc } from "../repair";
 import type { TDoc } from "../schema";
 
-import { drawBlock, type IBlockRecipe, type IDrawOptions, isMadeByCode } from "./block";
-import { loadBlocks } from "./blockLoader";
-import { cardOf, nameOfVersion, versionOfName } from "./cards";
-import { problemsOf, problemsOfUse, recipeFromText } from "./checkBlock";
-import { NOTHING, pictureOf } from "./draw";
-import { BLOCK_GROUPS, blockOf } from "./library";
-import { MATERIALS } from "./ramps";
+import { drawBlock, type IDrawOptions } from "./block/block";
+import { loadBlocks } from "./block/blockLoader";
+import { cardOf, nameOfVersion, versionOfName } from "./block/cards";
+import { problemsOf, problemsOfUse, recipeFromText } from "./block/checkBlock";
+import { BLOCK_GROUPS, blockOf } from "./block/library";
+import { type IBlockRecipe, isMadeByCode } from "./block/recipe";
+import {
+	colorOfText,
+	idleSettingsOf,
+	PLAIN,
+	settingsOf,
+	shadeOfTone,
+	stirred,
+} from "./block/settings";
+import { MATERIALS } from "./paint/ramps";
+import { TEXTURES } from "./paint/textureList";
+import { NOTHING, pictureOf } from "./picture/draw";
+import { pixelShape } from "./picture/shape";
 import { newBlockLayer, newPixels, type TPixels } from "./schema";
-import { colorOfText, idleSettingsOf, PLAIN, settingsOf, shadeOfTone, stirred } from "./settings";
-import { pixelShape } from "./shape";
-import { TEXTURES } from "./textureList";
 
 const ALL = BLOCK_GROUPS.flatMap(({ blocks }) => blocks);
 /** Those written as parts; the rest are drawn in `solid/solid.test.ts` and `scenery/scenery.test.ts`. */
@@ -36,6 +44,7 @@ describe("the library", () => {
 				version,
 				...drawBlock(block, { version }, blockOf),
 			}));
+
 			return [
 				...problemsOf(block),
 				...drawn
@@ -50,16 +59,17 @@ describe("the library", () => {
 describe("versions and settings", () => {
 	const drawn = (block: string, options: IDrawOptions = {}) => {
 		const recipe = blockOf(block);
+
 		return recipe ? Array.from(drawBlock(recipe, options, blockOf).of).join() : "";
 	};
 	const settingOf = (block: string, version: string, id: string) =>
 		settingsOf(blockOf(block) as IBlockRecipe, version).find((setting) => setting.id === id);
 
 	it("leave every throw of every block as it was", async () => {
-		// A line for each. When one was changed or added on purpose, `vitest run src/doc/pixels --update` writes them again, and the diff says which.
 		const lines = BLOCKS.flatMap(({ id, versions = [] }) =>
 			["plain", ...versions.map((version) => version.id)].map((version) => {
 				const prints = [1, 7].map((seed) => stirred(1, drawn(id, { seed, version })).toString(36));
+
 				return `${nameOfVersion(id, version)} ${prints.join(" ")}`;
 			}),
 		);
@@ -78,6 +88,7 @@ describe("versions and settings", () => {
 		expect(colors.some((color) => color.includes("."))).toBe(true);
 		const wrong = colors.filter((color) => {
 			const { of, tone } = colorOfText(color);
+
 			return !MATERIALS.includes(of) || !Number.isInteger(shadeOfTone(tone));
 		});
 		expect(wrong).toEqual([]);
@@ -119,6 +130,7 @@ describe("versions and settings", () => {
 				const name = nameOfVersion(block.id, version);
 				const card = cardOf(name);
 				const read = versionOfName(name);
+
 				return !(
 					card?.id === name &&
 					card.about.endsWith(".") &&
@@ -153,6 +165,7 @@ describe("the checker", () => {
 			],
 			versions: [{ id: "50s", name: "Fifties", parts: { door: null }, sets: { lid: "red" } }],
 		}).join("\n");
+
 		for (const said of ['"wide"', '"lids"', '"pan"', '"door"', "true or false"]) {
 			expect(wrong).toContain(said);
 		}
@@ -180,6 +193,7 @@ describe("blocks in a picture", () => {
 		const layer = { ...newBlockLayer("Blocks"), blocks };
 		const doc = newDocOf({ width: 320, height: 240 });
 		const box = { minX: 0, minY: 0, maxX: 320, maxY: 240 };
+
 		return repairDoc({
 			...doc,
 			shapes: [pixelShape({ ...pixels, layers: [...pixels.layers, layer] } as TPixels, box)],

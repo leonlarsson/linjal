@@ -1,0 +1,92 @@
+/*
+ * The bar along the bottom of a picture or a column, drawn as the top bar is.
+ * What's in it can go by its width (a container query on `bottom-bar`).
+ */
+.bar {
+	box-sizing: border-box;
+	flex: none;
+	min-width: 0;
+	border-top: 1px solid var(--divider);
+	background: var(--panel-header);
+	container: bottom-bar / inline-size;
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	gap: 0 6px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: calc(var(--app-row-height) - 1px);
+	padding: 0 var(--column-pad, 10px);
+}
+
+/* Its left part takes the room there is (a scrub bar grows in it) and gives way first. */
+.start {
+	display: flex;
+	flex: 1 1 auto;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* With a play bar between them, that takes the room there is instead. */
+.start:has(+ .middle) {
+	flex: 0 1 auto;
+}
+
+.middle {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+/* Too narrow for all three with a scrub bar long enough to use. */
+@container bottom-bar (max-width: 800px) {
+	.row:has(> .middle) {
+		flex-wrap: wrap;
+	}
+
+	.middle {
+		flex: 1 0 100%;
+		order: -1;
+		height: calc(var(--app-row-height) - 6px);
+	}
+
+	.row > .start:has(+ .middle) {
+		flex: 1 1 0;
+	}
+
+	.row:has(> .middle) > :not(.middle) {
+		height: calc(var(--app-row-height) - 4px);
+	}
+
+	/* No row for nothing: the generator has only a play bar here. */
+	.row:has(> .middle) > :empty {
+		display: none;
+	}
+}
+
+/* The smallest phones, where what's at the left says it needs a row (`data-is-crowded`). */
+@container bottom-bar (max-width: 370px) {
+	.row:has([data-is-crowded]) {
+		flex-wrap: wrap;
+	}
+
+	.row:has([data-is-crowded]) > :not(.middle) {
+		height: calc(var(--app-row-height) - 4px);
+	}
+
+	.row:has([data-is-crowded]) > .start {
+		flex: 1 0 100%;
+	}
+}
+
+.end {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+}

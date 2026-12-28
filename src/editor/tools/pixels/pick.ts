@@ -1,6 +1,7 @@
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+
 import { PICK_ID, pickTool, pixelOptions } from "../../pixels/options";
 import { pickAt } from "../../pixels/stroke";
-import { setOverlay } from "../../toolOverlay";
 
 import { brushAt } from "./brush";
 import type { IPixelHand } from "./hand";
@@ -17,6 +18,7 @@ export const pickHand: IPixelHand = {
 		if (isDown) {
 			pickAt(doc);
 		}
+
 		setOverlay({ brush: brushAt(doc) });
 	},
 	onOut: () => setOverlay({ brush: null }),

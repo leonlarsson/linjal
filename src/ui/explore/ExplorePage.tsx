@@ -1,33 +1,33 @@
 import { useHydrated, useNavigate } from "@tanstack/react-router";
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { patternKindOf } from "#/doc/patterns";
-import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore";
-import { trailWhereLeft } from "#/editor/exploreInHand";
-import { patternBrought } from "#/editor/patternBrought";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { notify, notifyUnreadableLink } from "#/editor/asking/toasts";
+import { hereOf, type ITrail, stepOf, wallKeyOf } from "#/editor/explore/explore";
+import { trailWhereLeft } from "#/editor/explore/exploreInHand";
+import { readKeptSoon } from "#/editor/keeping/persistence";
+import { patternBrought } from "#/editor/patterns/patternBrought";
 import {
 	DEFAULT_GRID,
 	type IPatternPicture,
 	patternFromLink,
 	patternToLink,
 	tileAloneOf,
-} from "#/editor/patternLink";
-import { readKeptSoon } from "#/editor/persistence";
-import { notify, notifyUnreadableLink } from "#/editor/toasts";
+} from "#/editor/patterns/patternLink";
 import { prefersCalm } from "#/lib/calm";
 import { EXPLORE_ARRIVAL_ID } from "#/lib/exploreArrival";
 import { forgetHash } from "#/lib/forgetHash";
 import { seedOfText } from "#/lib/seedText";
-import { openExploreStudio } from "#/render/exploreStudio";
+import { openExploreStudio } from "#/render/pictures/exploreStudio";
 
-import { AboutDialog } from "../AboutDialog";
-import { BottomBar } from "../BottomBar";
-import { generatorLinkTo } from "../generatorLink";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, Unseen } from "../kit";
-import { PatternBar } from "../PatternBar";
-import { PatternExportMenu } from "../PatternExportMenu";
-import { useCopiedAddress } from "../useCopiedAddress";
-import { useMediaQuery } from "../useMediaQuery";
+import { generatorLinkTo } from "../patterns/generatorLink";
+import { PatternBar } from "../patterns/PatternBar";
+import { PatternExportMenu } from "../patterns/PatternExportMenu";
+import { BottomBar } from "../shell/BottomBar";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { ExplorePlayer } from "./ExplorePlayer";
 import { ExploreStage } from "./ExploreStage";
@@ -40,7 +40,6 @@ import { useExploreHistory } from "./useExploreHistory";
 
 import styles from "./ExplorePage.module.css";
 
-/** Everything behind the page: the camera and where its pictures come from. */
 const openExplore = () => {
 	const listeners = new Set<() => void>();
 	const tell = () => {
@@ -59,12 +58,14 @@ const openExplore = () => {
 		isCalm: prefersCalm,
 		onChange: tell,
 	});
+
 	return {
 		studio,
 		view,
 		versionNow: () => version,
 		listen: (listener: () => void) => {
 			listeners.add(listener);
+
 			return () => {
 				listeners.delete(listener);
 			};
@@ -76,11 +77,11 @@ const openExplore = () => {
 	};
 };
 
-/** The trail to a picture that's come from elsewhere. Of a grid it's the first of its patterns. */
 const trailTowards = (come: IPatternPicture): ITrail => {
 	const picture = come.grid.enabled
 		? { ...come, settings: tileAloneOf(come, 0), grid: DEFAULT_GRID, motion: undefined }
 		: come;
+
 	return {
 		steps: [...FIRST_TRAIL.steps, stepOf(`brought-${seedOfText(patternToLink(picture))}`, picture)],
 		at: 1,
@@ -98,11 +99,11 @@ const sayIfGrid = (come: IPatternPicture | null) => {
 
 const Hint = () => {
 	const isTouch = useMediaQuery("(hover: none)");
+
 	return isTouch ? "Tap one to go into it, or pinch" : "Point at one and scroll to go into it";
 };
 
 interface IExploreBarProps {
-	/** The one in the middle, which is what's exported, linked to and opened. */
 	picture: IPatternPicture;
 	time: number;
 	onHold: (isHeld: boolean) => void;
@@ -112,6 +113,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 	const navigate = useNavigate();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const { copyAddress, isCopied } = useCopiedAddress();
+
 	return (
 		<>
 			<PatternBar
@@ -158,11 +160,12 @@ export const ExplorePage = () => {
 	);
 	const version = useSyncExternalStore(explore.listen, explore.versionNow, explore.versionNow);
 	const { tiles, isResting, isFilled, pointedId } = shown;
-	// The bars are of the wall it last rested at: they change once it's come to another.
 	const rested = useRef(shown.trail);
+
 	if (isResting) {
 		rested.current = shown.trail;
 	}
+
 	const trail = rested.current;
 	const here = hereOf(trail);
 	const [time, setTime] = useState(0);
@@ -171,37 +174,39 @@ export const ExplorePage = () => {
 
 	const isUnreadable = useRef(false);
 	const come = useRef<IPatternPicture>(null);
-	// The server only knows the first wall, so that's where it starts, and it's elsewhere, if it is
-	// to be, before it's seen (`EXPLORE_ARRIVAL_SCRIPT` hides the wall until then).
+	// The server only knows the first wall, so that's where it starts.
 	useLayoutEffect(() => {
 		come.current ??= patternBrought.picture ?? linkedPicture();
 		patternBrought.picture = null;
 		const opening = come.current
 			? trailTowards(come.current)
 			: trailWhereLeft(FIRST_TRAIL.steps[0]);
+
 		if (opening) {
 			view.openAt(opening);
 		}
+
 		isUnreadable.current ||= window.location.hash.length > 1 && !come.current;
 		forgetHash();
 		document.getElementById(EXPLORE_ARRIVAL_ID)?.remove();
 	}, [view]);
-	// Once the page is left for good: in development each effect is run, undone and run again.
 	const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => {
 		clearTimeout(closing.current);
+
 		return () => {
 			closing.current = setTimeout(explore.close);
 		};
 	}, [explore]);
 	useExploreHistory(view, shown);
 	useEffect(() => {
-		// The generator and the editor are a click away: what they open on is read in the meantime.
 		readKeptSoon();
+
 		if (isUnreadable.current) {
 			isUnreadable.current = false;
 			notifyUnreadableLink("pattern");
 		}
+
 		sayIfGrid(come.current);
 		come.current = null;
 		// A link pasted into the address bar of this page, which doesn't load it again.
@@ -209,16 +214,20 @@ export const ExplorePage = () => {
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const picture = linkedPicture();
+
 			if (picture) {
 				view.openAt(trailTowards(picture));
 				sayIfGrid(picture);
 			} else {
 				notifyUnreadableLink("pattern");
 			}
+
 			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [view]);
 

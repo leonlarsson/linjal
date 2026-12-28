@@ -1,9 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * The Workers runtime lets nothing random be made while code loads, only while a request is
- * answered. One id made as a module loads and every page of the site answers with an error, which
- * neither the build nor the dev server says.
+ * The Workers runtime lets nothing random be made while code loads, only while a request is answered.
+ * One id made as a module loads and every page of the site answers with an error.
  */
 describe("the code the server loads", () => {
 	it("makes nothing random as it loads", async () => {
@@ -16,17 +15,18 @@ describe("the code the server loads", () => {
 			vi.spyOn(crypto, "getRandomValues").mockImplementation(refuse),
 			vi.spyOn(Math, "random").mockImplementation(refuse),
 		];
+
 		try {
 			const [starters, patterns] = await Promise.all([
 				import("./starters"),
-				import("./patterns"),
-				import("./displayList"),
+				import("./patterns/kinds/kinds"),
+				import("./display/buildDisplayList"),
 				import("../lib/agentGuide"),
-				import("../editor/exampleLinks"),
-				import("../editor/patternsHome"),
-				import("../editor/handpicked"),
-				import("../editor/prints"),
-				import("../editor/shownExamples"),
+				import("../editor/examples/exampleLinks"),
+				import("../editor/patterns/patternsHome"),
+				import("../editor/patterns/handpicked"),
+				import("../editor/patterns/prints"),
+				import("../editor/examples/shownExamples"),
 			]);
 			expect(starters.STARTERS.length).toBeGreaterThan(0);
 			expect(patterns.PATTERN_KINDS.length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { TRAIL_KEY } from "#/editor/exploreInHand";
+import { TRAIL_KEY } from "#/editor/explore/exploreInHand";
 import { APP_NAME } from "#/lib/app";
 import { PRINT_KEY } from "#/lib/keptPrint";
 import { SLICE_KEY } from "#/lib/keptSlice";
@@ -31,6 +31,7 @@ const breakOver = (page: Page, key: string, kept: string) =>
 					if ([localStorage, sessionStorage].some((kept) => kept.getItem(where) === broken)) {
 						throw new Error("What's kept broke the page");
 					}
+
 					super(callback);
 				}
 			};
@@ -46,6 +47,7 @@ const keptUnder = async (
 ) => {
 	const read = () => page.evaluate(([at, from]) => window[at].getItem(from), [where, key] as const);
 	await expect.poll(read, { timeout: 30_000 }).toBeTruthy();
+
 	return (await read()) ?? "";
 };
 
@@ -61,6 +63,7 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 			if (this.fillStyle === "#123456" && this.canvas.isConnected) {
 				throw new Error("This color can't be drawn");
 			}
+
 			fill.apply(this, how as [Path2D, CanvasFillRule?]);
 		};
 	});
@@ -68,7 +71,6 @@ test("a pattern that breaks the page can be left, and doesn't come back", async 
 	await expect.poll(() => keptLink(page)).toBeTruthy();
 	const first = await keptLink(page);
 
-	// The picture alone gives way, at a reload too; undo leads out of it.
 	await page.goto(`/patterns/editor#${linkOf(5, ["#0b0b10", "#123456"])}`);
 	const message = page.getByText("This pattern can't be drawn");
 	await expect(message).toBeVisible();
@@ -162,6 +164,7 @@ test("an editor that broke leads to the start page, with the document still kept
 				if (globalThis.__editorStore.getState().isHome) {
 					return 300;
 				}
+
 				throw new Error("The editor broke");
 			},
 		});

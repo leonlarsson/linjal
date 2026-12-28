@@ -2,44 +2,41 @@ import type { TVec } from "#/lib/math";
 
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";
-import type { TEase, TEdge, TGlow, TPaint, TPoint, TShape, TStroke, TTrack } from "../schema";
+import type { TEase, TTrack } from "../schema/animation";
+import type { TGlow, TStroke } from "../schema/look";
+import type { TPaint } from "../schema/paint";
+import type { TEdge, TPoint, TShape } from "../schema/shape";
 import {
 	fillByRule,
 	type ISubpath,
 	networkOfSubpaths,
 	parsePathData,
 	transformSubpath,
-} from "../svgPath";
+} from "../svg/svgPath";
 
 import { LETTERING } from "./lettering";
 
-/**
- * What the Neon Street starter is drawn with: a street seen in one-point perspective, measured
- * in metres, and the few kinds of shape everything in it is made of (flat-filled outlines, neon
- * tubes, lettering).
- */
+/** What the Neon Street starter is drawn with. */
 
 export const PAGE_WIDTH = 1280;
 export const PAGE_HEIGHT = 720;
 
 /** How far down the page the horizon is: low, so the signs get most of the picture. */
 export const HORIZON = 430;
-/** Where the street runs off to: straight ahead, at the height of the eye. */
 const VANISHING: TVec = [640, HORIZON];
-/** How many page units a metre is at the very front of the picture. */
 const METRE = 200;
-/** The eye's height above the road. */
 const EYE_HEIGHT = 1.6;
 
 /** How much smaller things are drawn at a depth: 1 at the front, a half at depth 1. */
 export const scaleAt = (depth: number) => 1 / (1 + depth);
 
 /**
- * A spot in the street on the page: `x` metres right of the middle of the road, `y` metres
- * above it, at `depth` (0 is the front of the picture; every 1 is about four metres further).
+ * A spot in the street on the page, in metres.
+ * `depth` is 0 at the front of the picture, and every 1 is about four metres further.
  */
 export const spot = (x: number, y: number, depth: number): TVec => {
 	const scale = scaleAt(depth) * METRE;
+
 	return [VANISHING[0] + x * scale, VANISHING[1] - (y - EYE_HEIGHT) * scale];
 };
 
@@ -115,8 +112,6 @@ export const glow = (color: string | null, radius: number, strength = 1.6): TGlo
 	strength,
 });
 
-// ---------------------------------------------------------------- shapes
-
 type TLook = Partial<Omit<TShape, "id" | "points" | "edges">>;
 
 const middleOf = (points: TPoint[]): TVec => {
@@ -124,32 +119,38 @@ const middleOf = (points: TPoint[]): TVec => {
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
 	let maxY = Number.NEGATIVE_INFINITY;
+
 	for (const point of points) {
 		minX = Math.min(minX, point.x);
 		minY = Math.min(minY, point.y);
 		maxX = Math.max(maxX, point.x);
 		maxY = Math.max(maxY, point.y);
 	}
+
 	return [(minX + maxX) / 2, (minY + maxY) / 2];
 };
 
 /**
- * One shape made of several lines that don't touch: window panes, the tubes of a sign, drops
- * of rain. Closed ones are surfaces, filled when the look has a fill.
+ * One shape made of several lines that don't touch: window panes, the tubes of a sign, drops of rain.
+ * Closed ones are surfaces, filled when the look has a fill.
  */
 export const parts = (name: string, lines: TVec[][], isClosed: boolean, look: TLook): TShape => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const line of lines) {
 		const own = line.map((at) => makePoint(at));
 		points.push(...own);
+
 		for (let i = 1; i < own.length; i++) {
 			edges.push(makeEdge(own[i - 1].id, own[i].id));
 		}
+
 		if (isClosed && own.length > 2) {
 			edges.push(makeEdge(own[own.length - 1].id, own[0].id));
 		}
 	}
+
 	return newShape({ name, points, edges, origin: middleOf(points), stroke: NO_STROKE, ...look });
 };
 
@@ -161,9 +162,11 @@ export const patch = (name: string, outline: TVec[], fill: TPaint, look: TLook =
 export const curves = (name: string, lines: TVec[][], look: TLook): TShape => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const line of lines) {
 		const own = line.map((at) => makePoint(at));
 		points.push(...own);
+
 		for (let i = 1; i < own.length; i++) {
 			const before = line[Math.max(i - 2, 0)];
 			const from = line[i - 1];
@@ -179,6 +182,7 @@ export const curves = (name: string, lines: TVec[][], look: TLook): TShape => {
 			);
 		}
 	}
+
 	return newShape({ name, points, edges, origin: middleOf(points), stroke: NO_STROKE, ...look });
 };
 
@@ -194,6 +198,7 @@ export const box = (left: number, top: number, right: number, bottom: number): T
 export const oval = (cx: number, cy: number, rx: number, ry: number, count = 16): TVec[] =>
 	Array.from({ length: count }, (_, i): TVec => {
 		const turn = (i / count) * Math.PI * 2;
+
 		return [cx + Math.cos(turn) * rx, cy + Math.sin(turn) * ry];
 	});
 
@@ -238,8 +243,6 @@ export const onRoad = (
 	spot(left, 0, nearDepth),
 ];
 
-// ---------------------------------------------------------------- lettering
-
 type TFontName = keyof typeof LETTERING;
 
 const glyphCache = new Map<string, ISubpath[]>();
@@ -247,16 +250,17 @@ const glyphCache = new Map<string, ISubpath[]>();
 const glyphOf = (font: TFontName, character: string) => {
 	const key = `${font}:${character}`;
 	let known = glyphCache.get(key);
+
 	if (!known) {
 		known = parsePathData(LETTERING[font].glyphs[character]?.d ?? "");
 		glyphCache.set(key, known);
 	}
+
 	return known;
 };
 
 interface ILetteringOptions {
 	font?: TFontName;
-	/** One letter under the other, as on a sign that hangs down a wall. */
 	isVertical?: boolean;
 	/** Extra room between letters, as a share of their height. */
 	tracking?: number;
@@ -273,22 +277,28 @@ export const letterOutlines = (
 	const scale = height / baked.capHeight;
 	const characters = [...text];
 	const subpaths: ISubpath[] = [];
+
 	if (isVertical) {
 		const step = height * (1.16 + tracking);
 		const top = center[1] - (step * (characters.length - 1)) / 2;
 		characters.forEach((character, i) => {
 			const glyph = baked.glyphs[character];
+
 			if (!glyph) {
 				return;
 			}
+
 			const x = center[0] - (glyph.advance * scale) / 2;
 			const baseline = top + i * step + height / 2;
+
 			for (const subpath of glyphOf(font, character)) {
 				subpaths.push(transformSubpath(subpath, [scale, 0, 0, scale, x, baseline]));
 			}
 		});
+
 		return subpaths;
 	}
+
 	const gap = height * tracking;
 	const widths = characters.map((character) =>
 		character === " " ? height * 0.35 : (baked.glyphs[character]?.advance ?? 0) * scale,
@@ -301,8 +311,10 @@ export const letterOutlines = (
 				subpaths.push(transformSubpath(subpath, [scale, 0, 0, scale, x, center[1] + height / 2]));
 			}
 		}
+
 		x += widths[i] + gap;
 	});
+
 	return subpaths;
 };
 
@@ -326,15 +338,17 @@ export const lettering = (
 		stroke: NO_STROKE,
 		...rest,
 	});
+
 	if (fill) {
 		fillByRule(shape, subpaths, fill, false);
 	}
+
 	return shape;
 };
 
 /**
- * Katakana as a sign maker bends them: single strokes in a box 100 wide and 100 tall. Enough
- * of them for a few words a street like this would have up.
+ * Katakana as a sign maker bends them: single strokes in a box 100 wide and 100 tall.
+ * Enough of them for a few words a street like this would have up.
  */
 const KANA = new Map<string, TVec[][]>([
 	[
@@ -529,7 +543,6 @@ const VOICED: TVec[][] = [
 	],
 ];
 
-/** The long-vowel mark: a bar, upright on a sign that reads downwards. */
 const longMark = (isVertical: boolean): TVec[][] =>
 	isVertical
 		? [
@@ -555,6 +568,7 @@ export const kanaStrokes = (
 	const characters = [...text];
 	const step = size * 1.14;
 	const first = -(step * (characters.length - 1)) / 2;
+
 	return characters.flatMap((character, i) => {
 		const strokes =
 			character === "ー"
@@ -565,13 +579,12 @@ export const kanaStrokes = (
 		const along = first + i * step;
 		const x = center[0] + (isVertical ? 0 : along) - size / 2;
 		const y = center[1] + (isVertical ? along : 0) - size / 2;
+
 		return strokes.map((line) =>
 			line.map((at): TVec => [x + (at[0] / 100) * size, y + (at[1] / 100) * size]),
 		);
 	});
 };
-
-// ---------------------------------------------------------------- animation
 
 type TKey = [time: number, value: number | string, ease?: TEase];
 
@@ -583,10 +596,7 @@ export const track = (shape: TShape, property: string, keys: TKey[]): TTrack => 
 	keys: keys.map(([time, value, ease = "easeInOut"]) => ({ id: newId(), time, value, ease })),
 });
 
-/**
- * A tube that flickers: lit, except for the moments in `outages` (each a start and a length,
- * in seconds), when it drops to `low`.
- */
+/** A tube that flickers: lit, except for the moments in `outages`, when it drops to `low`. */
 export const flicker = (shape: TShape, outages: [number, number][], low = 0.15): TTrack =>
 	track(shape, "opacity", [
 		[0, 1, "hold"],

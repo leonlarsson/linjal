@@ -29,9 +29,9 @@ interface IPickFieldProps {
 	hint?: ReactNode;
 }
 
-/** The button the list opens from, which says what its field is for. */
 const PickTrigger = ({ id, children }: { id: string; children: ReactNode }) => {
 	const description = useDescription();
+
 	return (
 		<Combobox.Trigger id={id} className={styles.selectTrigger} aria-description={description}>
 			{children}
@@ -54,6 +54,7 @@ export const PickField = ({
 	const id = useId();
 	const search = useRef<HTMLInputElement>(null);
 	const chosen = options.find((option) => option.value === value) ?? null;
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<Combobox.Root
@@ -91,12 +92,7 @@ export const PickField = ({
 
 				<Combobox.Portal>
 					<Combobox.Positioner className={styles.selectPositioner} sideOffset={3}>
-						<Combobox.Popup
-							className={styles.pickPopup}
-							aria-label={label}
-							// Open, the keys go to the search box: typing narrows the list at once.
-							initialFocus={search}
-						>
+						<Combobox.Popup className={styles.pickPopup} aria-label={label} initialFocus={search}>
 							<Combobox.Input ref={search} className={styles.pickSearch} placeholder="Search" />
 
 							<Combobox.Empty className={styles.pickEmpty}>Nothing by that name.</Combobox.Empty>

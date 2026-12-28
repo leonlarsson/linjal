@@ -11,13 +11,13 @@ interface ILabeledSwitchProps {
 	checked: boolean;
 	onChange: (checked: boolean) => void;
 	disabled?: boolean;
-	/** What it does, in a tooltip on the switch and its words alike. */
 	about?: string;
 }
 
 /**
- * A switch with its words beside it, for a bar, where there's no column of labels. The words
- * work it too. In a panel's row, use SwitchField.
+ * A switch with its words beside it, for a bar, where there's no column of labels.
+ * The words work it too.
+ * In a panel's row, use SwitchField.
  */
 export const LabeledSwitch = ({
 	label,
@@ -41,6 +41,7 @@ export const LabeledSwitch = ({
 			<label htmlFor={id}>{label}</label>
 		</span>
 	);
+
 	return about ? (
 		<Tooltip label={label} about={about}>
 			{control}

@@ -1,4 +1,5 @@
-import { onBlocks } from "#/doc/pixels/blockLoader";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
+import { type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint/paint";
 import {
 	drawPixels,
 	type IPixelPicture,
@@ -6,8 +7,7 @@ import {
 	newUnderlay,
 	pictureOf,
 	rememberPicture,
-} from "#/doc/pixels/draw";
-import { type IPaint, type IPixelBox, packedPaint } from "#/doc/pixels/paint";
+} from "#/doc/pixels/picture/draw";
 import {
 	colorIdsOf,
 	isPaintLayer,
@@ -19,7 +19,7 @@ import {
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor, useEditor } from "../store";
+import { editor, useEditor } from "../store/store";
 
 import { frameInHand, showInPlace, type TPixelShape } from "./pictures";
 
@@ -44,12 +44,14 @@ export const boxInside = (
 	if (!box) {
 		return null;
 	}
+
 	const inside = {
 		left: Math.max(box.left, 0),
 		top: Math.max(box.top, 0),
 		right: Math.min(box.right, width),
 		bottom: Math.min(box.bottom, height),
 	};
+
 	return inside.right > inside.left && inside.bottom > inside.top ? inside : null;
 };
 
@@ -64,22 +66,19 @@ const pixelsInDoc = (shapeId: string, { shapes } = editor().doc) =>
 
 interface ILive {
 	shapeId: string;
-	/** What the document had when it began to show. */
 	inDoc: TPixels | undefined;
 	base: TPixels;
 	frameId: string;
 	picture: IPixelPicture;
 	box: IPixelBox | null;
-	/** What's under the layer in hand, once there is one. */
 	underlay?: IUnderlay;
 }
 
-/** What the canvas shows in the picture's place for now, and how far that differs from it. */
 let live: ILive | null = null;
 
 /**
- * Shows `next` in the picture's place, which differs from it in the box `changed` (and in `inHand`'s
- * paint). `isNow` is what differs from what was shown last, where that's known to be less.
+ * Shows `next` in the picture's place.
+ * `isNow` is what differs from what was shown last, where that's known to be less.
  */
 export const showLive = (
 	found: IFound,
@@ -91,6 +90,7 @@ export const showLive = (
 	const { width, height } = next;
 	const frameId = frameInHand(next);
 	const isFirst = live?.base !== found.shape.pixels || live.frameId !== frameId;
+
 	if (live?.base !== found.shape.pixels || live.frameId !== frameId) {
 		const shown = pictureOf(found.shape.pixels, frameId);
 		live = {
@@ -102,12 +102,15 @@ export const showLive = (
 			box: null,
 		};
 	}
+
 	const box = boxInside(isFirst ? changed : isNow, next);
+
 	if (box) {
 		// Only a stroke: whatever else is shown so may change the layers under it.
 		if (inHand && live.underlay?.layerId !== inHand.layerId) {
 			live.underlay = newUnderlay(inHand.layerId, width, height);
 		}
+
 		const underlay = inHand && live.underlay;
 		drawPixels(next, { into: live.picture, box, inHand, frameId, underlay });
 		live.picture = {
@@ -118,6 +121,7 @@ export const showLive = (
 			since: { picture: live.picture, box },
 		};
 	}
+
 	live.box = changed;
 	showInPlace(found, next, live.picture);
 };
@@ -149,9 +153,9 @@ keepOnHotReload("pixels-live", () =>
 );
 
 /**
- * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in. Only
- * what `changed` covers is written again; everything else stays the same objects. Where the layer holds
- * an earlier frame's drawing, that's the one that's drawn on: a background is the same in all of them.
+ * A picture with a layer's paint in the frame in hand as it is now, and the boxes it's kept in.
+ * Only what `changed` covers is written again.
+ * Everything else stays the same objects.
  */
 export const withPaint = (
 	pixels: TPixels,
@@ -179,13 +183,13 @@ export const withPaint = (
 		),
 	};
 	const isSame = boxes.length === kept.length && boxes.every((box, i) => box === kept[i]);
+
 	return { next, boxes, isSame };
 };
 
 interface ICommitOptions {
 	/** It's what the canvas shows now (`showLive()`), so it needn't be drawn again. */
 	isAsShown?: boolean;
-	/** Runs of the same are one step of undo. */
 	coalesce?: string;
 	/** What else of the document changes with it. */
 	also?: (doc: TDoc) => void;
@@ -200,18 +204,23 @@ export const commitPixels = (
 	if (isAsShown && live?.base === shape.pixels) {
 		rememberPicture(next, live.picture, live.frameId);
 	}
+
 	hideLive();
+
 	if (!isNew && !pixelsInDoc(shape.id)) {
 		return;
 	}
+
 	editor().commit(
 		(doc) => {
 			const known = doc.shapes.find(({ id }) => id === shape.id);
+
 			if (known) {
 				known.pixels = next;
 			} else {
 				doc.shapes.push({ ...shape, pixels: next });
 			}
+
 			also?.(doc);
 		},
 		coalesce ? { coalesce } : undefined,

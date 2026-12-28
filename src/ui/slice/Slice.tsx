@@ -1,10 +1,10 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { docOfSlice } from "#/doc/slice";
-import { patternBrought } from "#/editor/patternBrought";
-import { lastSlice, slicePage } from "#/editor/sliceInHand";
-import { composedSlice } from "#/editor/slices";
+import { docOfSlice } from "#/doc/slice/docOfSlice";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { lastSlice, slicePage } from "#/editor/slice/sliceInHand";
+import { composedSlice } from "#/editor/slice/slicesComposed";
 import { SLICE_STILL_ID } from "#/lib/keptSlice";
 
 import { TooltipProvider } from "../kit";
@@ -38,7 +38,6 @@ const firstSlice = () => composedSlice(0, FIRST_SIZE);
 
 const inTwoSizes = (small: string, large: string) => `${small} 1500w, ${large} 2600w`;
 
-/** The first picture for a window of any shape: the first of these that's for it. */
 const STILLS = [
 	{ media: "(min-aspect-ratio: 11 / 5)", src: inTwoSizes(widest, widestLarge) },
 	{ media: "(min-aspect-ratio: 203 / 100)", src: inTwoSizes(broad, broadLarge) },
@@ -48,19 +47,14 @@ const STILLS = [
 	{ media: "(min-aspect-ratio: 3 / 5)", src: tall },
 ];
 
-/**
- * The slice page, and until its picture is drawn the one the server sent in its place: what a
- * newcomer sees, ready-made (`node scripts/bake-previews.mjs slice`), or for someone with a picture
- * in hand a small one of that (`lib/keptSlice.ts`). The bars are sent with it, and
- * the ones that can be used take their place as soon as there's a script. A hand on the picture puts
- * it away.
- */
+/** The slice page, and until its picture is drawn the one the server sent in its place. */
 export const Slice = () => {
 	const isInBrowser = useHydrated();
 	const [isShown, setIsShown] = useState(false);
 	useEffect(() => {
 		// Whatever keeps a pattern from being drawn, there's a way on.
 		const wait = window.setTimeout(() => setIsShown(true), LONGEST_WAIT);
+
 		return () => window.clearTimeout(wait);
 	}, []);
 	const [isGone, setIsGone] = useState(false);
@@ -68,7 +62,9 @@ export const Slice = () => {
 		if (!isShown) {
 			return;
 		}
+
 		const fade = window.setTimeout(() => setIsGone(true), FADES_FOR);
+
 		return () => window.clearTimeout(fade);
 	}, [isShown]);
 	// Gone to from another page here there's no such picture yet: only a newcomer's fits.
@@ -77,6 +73,7 @@ export const Slice = () => {
 			!isInBrowser ||
 			(!slicePage.history && !lastSlice() && !window.location.hash && !patternBrought.picture),
 	);
+
 	return (
 		<>
 			{isInBrowser && <SlicePage onShown={() => setIsShown(true)} />}

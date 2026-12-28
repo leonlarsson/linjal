@@ -1,4 +1,7 @@
-/* A key or a combination, as plain text: "Ctrl+K". In running text it's a little stronger than the words around it. */
+/*
+ * A key or a combination, as plain text: "Ctrl+K".
+ * In running text it's a little stronger than the words around it.
+ */
 .kbd {
 	color: var(--kbd-color, var(--text-muted));
 	font-family: inherit;

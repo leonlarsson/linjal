@@ -10,17 +10,19 @@ const PICTURE = {
 };
 
 /**
- * How far the picture on the page is from what an export of it with this look would be: the most
- * any square of 20 px differs by, of 255. By squares, since the page may put it half a pixel off.
+ * How far the picture on the page is from what an export of it with this look would be.
+ * By squares, since the page may put it half a pixel off.
  */
 const offFrom = (page: Page, lookId: string | null) =>
 	page.evaluate(
 		async ([json, id]) => {
-			const { FINISH_LOOKS } = await import("/src/doc/finishLooks.ts" as string);
-			const { DEFAULT_GRID, pictureOfHeld } = await import("/src/editor/patternLink.ts" as string);
-			const { DEFAULT_PATTERN } = await import("/src/doc/patterns.ts" as string);
-			const { listOfPicture } = await import("/src/render/pictureList.ts" as string);
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts" as string);
+			const { FINISH_LOOKS } = await import("/src/doc/finishes/finishLooks.ts" as string);
+			const { DEFAULT_GRID, pictureOfHeld } = await import(
+				"/src/editor/patterns/patternLink.ts" as string
+			);
+			const { DEFAULT_PATTERN } = await import("/src/doc/patterns/defaults.ts" as string);
+			const { listOfPicture } = await import("/src/render/pictures/pictureList.ts" as string);
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const picture = pictureOfHeld(JSON.parse(json as string), {
 				settings: DEFAULT_PATTERN,
 				grid: DEFAULT_GRID,
@@ -32,27 +34,33 @@ const offFrom = (page: Page, lookId: string | null) =>
 				1,
 			);
 			const shown = document.querySelector<HTMLCanvasElement>('canvas[aria-label="The pattern"]');
+
 			if (!shown) {
 				return 255;
 			}
+
 			const [left, top] = [(shown.width - width) / 2, (shown.height - height) / 2].map(Math.round);
 			const [one, other] = [
 				shown.getContext("2d")?.getImageData(left, top, width, height).data,
 				wanted.getContext("2d")?.getImageData(0, 0, width, height).data,
 			];
 			let most = 0;
+
 			for (let y = 20; y < height - 20; y += 20) {
 				for (let x = 20; x < width - 20; x += 20) {
 					for (let channel = 0; channel < 3; channel++) {
 						let sum = 0;
+
 						for (let i = 0; i < 400; i++) {
 							const at = ((y + Math.floor(i / 20)) * width + x + (i % 20)) * 4 + channel;
 							sum += (one?.[at] ?? 0) - (other?.[at] ?? 255);
 						}
+
 						most = Math.max(most, Math.abs(sum) / 400);
 					}
 				}
 			}
+
 			return most;
 		},
 		[JSON.stringify(PICTURE), lookId],

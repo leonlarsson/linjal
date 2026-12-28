@@ -1,16 +1,16 @@
-import { openDocFromFile } from "#/editor/persistence";
+import { openDocFromFile } from "#/editor/keeping/savingToFile";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
-	sizeWords,
 	startBlank,
 	startFromImport,
 	startPixels,
-} from "#/editor/startingDocs";
+} from "#/editor/keeping/startingDocs";
+import { sizeWords } from "#/lib/size";
 
+import { SizeGlyph } from "../dialogs/SizeGlyph";
 import { Button, IconButton, Popover, Tooltip } from "../kit";
-import { SizeGlyph } from "../SizeGlyph";
-import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
+import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
 
 import { SizeList } from "./SizeList";
 
@@ -26,6 +26,7 @@ const OTHERS = ARTBOARD_SIZES.filter(({ isUsual }) => !isUsual);
 export const NewRow = ({ className = "" }: { className?: string }) => {
 	const isNarrow = !useMediaQuery(ROOM_FOR_SIZES);
 	const isTiny = useTinyLayout();
+
 	return (
 		<section className={`${styles.row} ${className}`} aria-label="New and open">
 			<Tooltip label={`Blank artboard, ${sizeWords(FIRST_SIZE)}`}>

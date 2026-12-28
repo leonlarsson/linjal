@@ -21,8 +21,10 @@
 	background: var(--panel-header);
 }
 
-/* As tall as with the play bar on a row of its own, whether or not what's there moves: the walls
-   keep their room. */
+/*
+ * As tall as with the play bar on a row of its own, whether or not what's there moves.
+ * The walls keep their room.
+ */
 @media (max-width: 800px) {
 	.foot {
 		display: grid;

@@ -1,19 +1,20 @@
-import { openDocFromFile, openKeptDoc, openPatternPage } from "#/editor/persistence";
+import { openKeptDoc } from "#/editor/keeping/keptDocs";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
+import { openDocFromFile } from "#/editor/keeping/savingToFile";
 import {
 	ARTBOARD_SIZES,
 	FIRST_SIZE,
-	sizeWords,
 	startBlank,
 	startFromImport,
 	startPattern,
-} from "#/editor/startingDocs";
-import { editor } from "#/editor/store";
+} from "#/editor/keeping/startingDocs";
+import { editor } from "#/editor/store/store";
+import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";
 
+import { useKeptDocs } from "../dialogs/useKeptDocs";
 import { MenuBar, MenuBarMenu, MenuGroupLabel, MenuItem, MenuSeparator, SubMenu } from "../kit";
-import { useKeptDocs } from "../useKeptDocs";
 
-/** As many recent documents as a menu holds at a glance. */
 const MOST_RECENT = 8;
 
 interface IHomeFileMenuProps {

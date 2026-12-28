@@ -1,6 +1,6 @@
-import { blocksHere, type TBlockKit } from "./pixels/blockLoader";
+import { blocksHere, type TBlockKit } from "./pixels/block/blockLoader";
 import { isBlockLayer, type TPlacedBlock } from "./pixels/schema";
-import type { TShape } from "./schema";
+import type { TShape } from "./schema/shape";
 
 /** What a block in a picture is called; from its id until the blocks are here. */
 export const nameOfPlaced = (
@@ -9,15 +9,13 @@ export const nameOfPlaced = (
 ) => {
 	const words = block.replaceAll("-", " ");
 	const recipe = kit?.blockOf(block);
+
 	return kit && recipe
 		? (kit.versionsOf(recipe).find(({ id }) => id === version)?.name ?? recipe.name)
 		: words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/**
- * What a search for a layer looks in: its name, for a text the words it says, and
- * for a pixel picture the names of its own layers and of the blocks on them.
- */
+/** What a search for a layer looks in. */
 export const searchTextOf = ({ name, text, pixels }: TShape) =>
 	[
 		name,

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
 
-import type { IPatternPicture } from "#/editor/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { lightnessOf } from "#/lib/color";
 
 import { Icon } from "../kit";
@@ -18,16 +18,14 @@ export interface ITileColors {
 /** For a line's pattern: the darkest of its colors under the lightest. */
 export const tileColorsOf = (colors: string[]): ITileColors => {
 	const byLight = [...colors].sort((a, b) => lightnessOf(a) - lightnessOf(b));
+
 	return { ground: byLight[0], ink: byLight[byLight.length - 1] };
 };
 
 interface IPatternTileProps extends ITileColors {
-	/** The place its picture fills, to be measured. */
 	placeRef: Ref<HTMLSpanElement>;
 	name: string;
-	/** Beside the others, over all their rows. */
 	isLarge?: boolean;
-	/** What a press opens. */
 	picture: () => IPatternPicture;
 	children: ReactNode;
 }

@@ -1,17 +1,11 @@
 import { seededRandom, type TVec } from "#/lib/math";
 
 import { ellipseShape, makeEdge, makeGroup, makePoint, newDoc, newShape } from "../makers";
-import {
-	FacetsSchema,
-	FollowSchema,
-	type TDoc,
-	type TEdge,
-	type TPoint,
-	TrailSchema,
-} from "../schema";
+import type { TDoc } from "../schema";
+import { FacetsSchema } from "../schema/look";
+import { FollowSchema, type TEdge, type TPoint, TrailSchema } from "../schema/shape";
 
 const MIDDLE: TVec = [256, 256];
-/** How many rings of triangles the crystal has, and how long a triangle's side is. */
 const RINGS = 5;
 const SIDE = 36;
 
@@ -22,21 +16,22 @@ const LAMPS = [
 ];
 
 /**
- * Several lights on one shape: a crystal of triangles in one slate colour, and three coloured
- * lamps that each ride an orbit of their own across it. Every lamp is a light of the crystal,
- * so the facets under each take its colour, and where two pass they mix. Nothing of the
- * crystal is animated: only the lamps move.
+ * Several lights on one shape.
+ * Every lamp is a light of the crystal.
+ * So the facets under each take its colour, and where two pass they mix.
  */
 export const createLightShowDoc = (): TDoc => {
 	// A hexagon of triangles: points on a three-way grid, kept where they're within RINGS of the middle.
 	const random = seededRandom(11);
 	const points = new Map<string, TPoint>();
 	const keyOf = (q: number, r: number) => `${q},${r}`;
+
 	for (let q = -RINGS; q <= RINGS; q++) {
 		for (let r = -RINGS; r <= RINGS; r++) {
 			if (Math.abs(q + r) > RINGS) {
 				continue;
 			}
+
 			// Those inside stray a little, so no two facets are alike; the rim stays a clean hexagon.
 			const isOnRim = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === RINGS;
 			const stray = isOnRim ? 0 : SIDE * 0.22;
@@ -49,23 +44,25 @@ export const createLightShowDoc = (): TDoc => {
 			);
 		}
 	}
+
 	const edges: TEdge[] = [];
+
 	for (const [key, point] of points) {
 		const [q, r] = key.split(",").map(Number);
-		// Each point to the three beside it one way round: every side once.
+
 		for (const [dq, dr] of [
 			[1, 0],
 			[0, 1],
 			[1, -1],
 		]) {
 			const other = points.get(keyOf(q + dq, r + dr));
+
 			if (other) {
 				edges.push(makeEdge(point.id, other.id));
 			}
 		}
 	}
 
-	// In the layers: the lights together, and the orbits they ride together.
 	const lights = makeGroup("Lights");
 	const paths = makeGroup("Orbits");
 	const orbits = LAMPS.map((lamp) =>

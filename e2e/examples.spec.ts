@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 
 import { act, expect, openEditor, openExamples, pickExample, read, test } from "./editor";
 
-/** The patterns page, opened on a pattern of a kind. */
 const openPatterns = async (page: Page, kind = "waves", more: object = {}) => {
 	const picture = { v: 4, pattern: { kind, seed: 5 }, width: 480, height: 270, ...more };
 	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
@@ -11,7 +10,6 @@ const openPatterns = async (page: Page, kind = "waves", more: object = {}) => {
 
 const rowOf = (page: Page) => page.getByRole("group", { name: "Examples" });
 
-/** The kind in hand on the patterns page, as its picture says. */
 const kindInHand = (page: Page) =>
 	page.getByRole("group", { name: "Pattern" }).locator("[aria-pressed=true]");
 
@@ -30,7 +28,6 @@ test("an example is picked from all of them by eye, and undo takes it back", asy
 	await expect(gallery.locator("[data-example]:not([data-moves])")).toHaveCount(0);
 	await onlyMoving.click();
 	await expect(tiles).toHaveCount(all);
-	// By family, and searched by a color on top of that.
 	await gallery.getByRole("tab", { name: "Tilings" }).click();
 	await expect(gallery.getByRole("button", { name: /^Volt,/ })).toBeVisible();
 	await expect(gallery.getByRole("button", { name: /^Kelp,/ })).toHaveCount(0);
@@ -46,7 +43,6 @@ test("an example is picked from all of them by eye, and undo takes it back", asy
 	);
 	await page.keyboard.press("ControlOrMeta+z");
 	await expect(kindInHand(page)).toHaveText("Waves");
-	// Opened again to try the next, it's as it was left.
 	await openExamples(page);
 	await expect(gallery.getByRole("textbox", { name: "Search the examples" })).toHaveValue(
 		"green black",
@@ -92,7 +88,6 @@ test("the examples are looked through and picked with the keyboard alone", async
 	await page.keyboard.press("End");
 	await expect(tiles.last()).toBeFocused();
 	await expect(tiles.last()).toBeInViewport();
-	// Held, a moving one plays.
 	await search.fill("vortex");
 	await expect(tiles.first()).toContainText("Vortex");
 	await page.keyboard.press("ArrowDown");
@@ -157,7 +152,6 @@ test("a kind with no examples says so, and a grid's tile takes one without its m
 	await page.unroute("**/examples/patterns/kiln.json*");
 	await openPatterns(page, "waves");
 	await page.getByText("Grid", { exact: true }).click();
-	// The picture's middle is the gap between two tiles; a little up and to the left is a tile.
 	const picture = await page.getByLabel(/^The patterns/).boundingBox();
 	await page.mouse.click(
 		(picture?.x ?? 0) + (picture?.width ?? 0) / 2 - 60,
@@ -208,6 +202,7 @@ test.describe("on a phone", () => {
 		expect(
 			await gallery.evaluate((box) => {
 				const { right } = box.getBoundingClientRect();
+
 				return [...box.querySelectorAll("button, input")].filter(
 					(part) => part.getBoundingClientRect().right > right,
 				).length;

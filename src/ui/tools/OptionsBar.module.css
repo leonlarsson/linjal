@@ -1,0 +1,106 @@
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	height: 36px;
+	min-width: 0;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+.tool {
+	flex: none;
+	min-width: 68px;
+	color: var(--text);
+	font-size: var(--text-value);
+	font-weight: 600;
+}
+
+.settings {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	overflow: hidden;
+}
+
+/*
+ * A drawing tool with symmetry has the most settings: where they don't fit they take a second row.
+ * So none is out of reach.
+ */
+.bar[data-wraps] {
+	height: auto;
+	min-height: 36px;
+	padding-block: 3px;
+}
+
+.bar[data-wraps] > .settings {
+	flex-wrap: wrap;
+	row-gap: 2px;
+}
+
+.snapping {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+}
+
+/* A control with its name beside it. */
+.named {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 6px;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.hint {
+	overflow: hidden;
+	color: var(--text-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The group being worked inside: its name, said once, at the start of the bar. */
+.inside {
+	flex: none;
+	max-width: 220px;
+	overflow: hidden;
+	color: var(--text);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.inside > .hint {
+	font-weight: 400;
+}
+
+/* A narrow window: the settings take as many rows as they need, so none is out of reach. */
+@media (max-width: 900px) {
+	.bar {
+		flex-wrap: wrap;
+		row-gap: 2px;
+		height: auto;
+		min-height: 36px;
+		padding-block: 4px;
+	}
+
+	/* The settings flow with the snapping buttons, so a short row of them shares its row. */
+	.settings {
+		display: contents;
+	}
+
+	/* The tool in hand is the one lit in the rail. */
+	.tool {
+		display: none;
+	}
+
+	.snapping {
+		margin-left: auto;
+	}
+}

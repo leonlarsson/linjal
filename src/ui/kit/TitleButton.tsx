@@ -12,11 +12,8 @@ type TPassedDownProps = Omit<
 >;
 
 interface ITitleButtonProps extends TPassedDownProps {
-	/** What it says, large: what's in hand. */
 	title: string;
-	/** The small words over it: what kind of thing that is. */
 	about: string;
-	/** Whether what it opens is open. */
 	isOpen: boolean;
 	onClick: () => void;
 }

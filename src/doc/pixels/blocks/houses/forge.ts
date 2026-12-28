@@ -1,0 +1,55 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const FORGE: IBlockRecipe = {
+	id: "forge",
+	name: "Forge",
+	tags: "smithy blacksmith anvil workshop fire",
+	outline: 0.4,
+	lamp: { at: [-9, 8], reach: 36 },
+	parts: [
+		{ part: "puff", of: "stone", shade: 4.4, at: [-10, 47], size: [[10, 14], 8] },
+		{ part: "box", texture: "stone-blocks", at: [-12, 0], size: [18, 24] },
+		{ part: "box", of: "wood", shade: 1, at: [10, 0], size: [28, 24], isFlat: true },
+		{ part: "box", of: "wood", shade: 2, at: [10, 12], size: [26, 1], isFlat: true },
+		{
+			part: "pixels",
+			of: "metal",
+			at: [10, 13],
+			rows: ["5...444..6", "5...444..6", "3....w...6", "3....w...w", "3....w..ww"],
+			key: { w: ["wood", 4] },
+		},
+		{
+			part: "ball",
+			of: "metal",
+			shade: 0,
+			glows: true,
+			at: [-12, 5],
+			size: [12, 16],
+			keeps: "top",
+		},
+		{ part: "flame", at: [-12, 5], size: [7, 8] },
+		{ part: "box", of: "stone", shade: 5, at: [-12, 3], size: [16, 2] },
+		{ part: "tube", of: "wood", shade: 4, at: [23, 0], size: [3, 24] },
+		{ part: "tube", texture: "stone-blocks", at: [-12, 26], size: [12, 19], top: 8 },
+		{ part: "box", of: "stone", shade: 5.4, at: [-12, 45], size: [10, 2] },
+		{
+			part: "shape",
+			texture: "shingles",
+			points: [
+				[-25, 22],
+				[-19, 35],
+				[20, 35],
+				[28, 22],
+			],
+			faces: [0.1, -0.4],
+		},
+		{ part: "tube", texture: "stone-blocks", at: [-12, 33], size: [10, 12], top: 8 },
+		{ part: "tube", of: "wood", texture: "bark", shade: 3.6, at: [10, 0], size: [9, 5] },
+		{
+			part: "pixels",
+			of: "metal",
+			at: [10, 5],
+			rows: ["455555555", "344444444", "..33333..", "...333...", "..33333.."],
+		},
+	],
+};

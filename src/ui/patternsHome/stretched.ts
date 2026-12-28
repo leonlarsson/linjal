@@ -1,11 +1,11 @@
-import type { IPatternPicture } from "#/editor/patternLink";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
 import { APP_NAME } from "#/lib/app";
 import type { IStretch } from "#/lib/keptLook";
 
 /**
- * The prints whose sides someone has dragged on the patterns' start page (`useStretch.ts`). A picture
- * dragged to another shape is of that size from there on, everywhere, so its size is what tells it from
- * one that hangs on a sheet as any other does; what's kept here is how large it hangs.
+ * The prints whose sides someone has dragged on the patterns' start page (`useStretch.ts`).
+ * A picture dragged to another shape is of that size from there on, everywhere.
+ * So its size is what tells it from one that hangs on a sheet as any other does.
  */
 interface IKeptStretch extends IStretch {
 	size: string;
@@ -14,7 +14,6 @@ interface IKeptStretch extends IStretch {
 }
 
 const KEY = `${APP_NAME.toLowerCase()}:stretchedPrints`;
-/** Enough for every step back through a visit's. */
 const MOST_KEPT = 40;
 
 const sizeOf = ({ width, height }: Pick<IPatternPicture, "width" | "height">) =>
@@ -31,6 +30,7 @@ const keptNow = (): IKeptStretch[] => {
 			kept = [];
 		}
 	}
+
 	return kept;
 };
 
@@ -42,9 +42,8 @@ export const keepStretch = (picture: IPatternPicture, stretch: Omit<IKeptStretch
 	const size = sizeOf(picture);
 	const others = keptNow().filter((one) => one.size !== size);
 	kept = [{ size, ...stretch }, ...others].slice(0, MOST_KEPT);
+
 	try {
 		localStorage.setItem(KEY, JSON.stringify(kept));
-	} catch {
-		// It's known for as long as the page is open.
-	}
+	} catch {}
 };

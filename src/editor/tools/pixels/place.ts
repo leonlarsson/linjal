@@ -5,9 +5,10 @@ import {
 	goOnPlacing,
 	hideBlock,
 	showBlockAt,
-} from "../../pixels/blocks";
+} from "#/editor/pixels/blockPlacing";
+import { editor } from "#/editor/store/store";
+
 import { PLACE_ID } from "../../pixels/options";
-import { editor } from "../../store";
 
 import type { IPixelHand } from "./hand";
 
@@ -24,8 +25,8 @@ export const placeHand: IPixelHand = {
 	onOut: hideBlock,
 	onDrop: dropPlacing,
 	onCancel: () => {
-		// Put down, for the tool that picks and moves what stands there.
 		editor().setTool("select");
+
 		return true;
 	},
 	onLeave: dropPlacing,

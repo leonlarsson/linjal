@@ -1,10 +1,8 @@
 #!/usr/bin/env node
 /**
- * Writes src/doc/starters/lettering.ts: the outlines of capital letters and digits from four of
- * the app's fonts, as path data. Starters are plain data made without a browser, so they can't
- * load a font: signs in a starter are spelled with these.
- *
- *   node scripts/bake-lettering.mjs
+ * Writes src/doc/starters/lettering.ts.
+ * Starters are plain data made without a browser, so they can't load a font.
+ * Signs in a starter are spelled with these: node scripts/bake-lettering.mjs
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -25,6 +23,7 @@ const CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&!-./+";
 const SIZE = 100;
 
 const fonts = {};
+
 for (const [name, file] of Object.entries(FONTS)) {
 	const data = readFileSync(require.resolve(file));
 	const font = opentype.parse(
@@ -33,6 +32,7 @@ for (const [name, file] of Object.entries(FONTS)) {
 	const scale = SIZE / font.unitsPerEm;
 	const capital = font.charToGlyph("H").getBoundingBox();
 	const glyphs = {};
+
 	for (const character of CHARACTERS) {
 		const glyph = font.charToGlyph(character);
 		glyphs[character] = {
@@ -40,6 +40,7 @@ for (const [name, file] of Object.entries(FONTS)) {
 			advance: Math.round((glyph.advanceWidth ?? 0) * scale * 10) / 10,
 		};
 	}
+
 	fonts[name] = { capHeight: Math.round(capital.y2 * scale * 10) / 10, glyphs };
 }
 

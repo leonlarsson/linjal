@@ -16,7 +16,9 @@ export const readVersion = (
 	if (!commit) {
 		return null;
 	}
+
 	const seconds = Number(committedAt || Number.NaN);
+
 	return { commit, committedAt: Number.isFinite(seconds) ? seconds : null };
 };
 
@@ -28,10 +30,13 @@ export const APP_VERSION = readVersion(
 /** A version in words: its date, which says how old it is, and the start of its commit. */
 export const versionWords = ({ commit, committedAt }: IAppVersion) => {
 	const short = commit.slice(0, 7);
+
 	if (committedAt === null) {
 		return short;
 	}
+
 	const date = new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" });
+
 	return `${date.format(committedAt * 1000)} (${short})`;
 };
 
@@ -39,19 +44,19 @@ export const versionWords = ({ commit, committedAt }: IAppVersion) => {
 export interface IBreakage {
 	/** Which page it was, as its route's name: never an address, which may hold someone's link. */
 	page: string;
-	/** What the error said. */
 	message: string;
 }
 
 /**
- * An error's words are cut here. GitHub takes an address of some 8,000 letters, and each of the
- * words' may be three in it.
+ * An error's words are cut here.
+ * GitHub takes an address of some 8,000 letters, and each of the words' may be three in it.
  */
 const MOST_LETTERS = 2000;
 
 /** What an error says; one that lists all that's wrong with some data, a line for each. */
 export const wordsOfError = (error: unknown) => {
 	const { issues } = Object(error) as { issues?: { path: PropertyKey[]; message: string }[] };
+
 	if (Array.isArray(issues) && issues.length > 0) {
 		return issues
 			.map(({ path, message }) =>
@@ -59,6 +64,7 @@ export const wordsOfError = (error: unknown) => {
 			)
 			.join("\n");
 	}
+
 	return error instanceof Error ? error.message : String(error);
 };
 
@@ -66,12 +72,16 @@ export const wordsOfError = (error: unknown) => {
 export const reportUrlOf = (version: IAppVersion | null, broken?: IBreakage) => {
 	const url = new URL(`${APP_REPO_URL}/issues/new`);
 	const lines = ["What were you trying to do, and what happened?", "", ""];
+
 	if (broken) {
 		lines.push(`Page: ${broken.page}`, `Error: ${broken.message.slice(0, MOST_LETTERS)}`);
 	}
+
 	if (version) {
 		lines.push(`Version: ${versionWords(version)}`);
 	}
+
 	url.searchParams.set("body", lines.join("\n"));
+
 	return url.href;
 };

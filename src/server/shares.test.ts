@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { newDoc } from "#/doc/makers";
-import { DEFAULT_PATTERN, randomPattern } from "#/doc/patterns";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { randomPattern } from "#/doc/patterns/random";
 import { STARTERS } from "#/doc/starters";
-import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patternLink";
+import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { isShareId } from "#/lib/shares";
 
 import { shareItemHandlers } from "./shareRoutes";
@@ -17,12 +18,12 @@ import {
 } from "./shares";
 import { MOST_METADATA_BYTES } from "./sharingControls";
 
-/** An in-memory KV namespace, keeping what was put and how long for. */
 const memoryStore = () => {
 	const kept = new Map<string, { value: string; metadata: IShareMeta; ttl?: number }>();
 	const store: IShareStore = {
 		getWithMetadata: async (key) => {
 			const found = kept.get(key);
+
 			return { value: found?.value ?? null, metadata: found?.metadata ?? null };
 		},
 		put: async (key, value, { expirationTtl, metadata }) => {
@@ -32,6 +33,7 @@ const memoryStore = () => {
 			kept.delete(key);
 		},
 	};
+
 	return { store, kept };
 };
 
@@ -64,6 +66,7 @@ describe("documents shared by link", () => {
 
 	it("keep every starter, and give it back as it went in", async () => {
 		const { store } = memoryStore();
+
 		for (const starter of STARTERS) {
 			const sent = starter.create();
 			const shared = await share(store, "document", JSON.stringify(sent), 3600, ORIGIN);
@@ -154,9 +157,9 @@ describe("a new share's id", () => {
 		const { store, kept } = memoryStore();
 		const asked: string[] = [];
 		const read = store.getWithMetadata;
-		// The first id tried is taken.
 		store.getWithMetadata = async (key, type) => {
 			asked.push(key);
+
 			return asked.length === 1 ? { value: "someone else's", metadata: null } : read(key, type);
 		};
 		const shared = await share(store, "pattern", patternBody(), 0, ORIGIN);

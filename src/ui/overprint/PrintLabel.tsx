@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
 
-import { savedSizeOf, type TOverprint } from "#/doc/overprint";
-import { framedPrint, inksSaidOf, nameOfOverprint } from "#/editor/overprints";
-import { fitsInCanvas } from "#/render/exports";
+import { savedSizeOf, type TOverprint } from "#/doc/print/overprint";
+import { inksSaidOf } from "#/editor/overprint/inks";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
+import { framedPrint } from "#/editor/overprint/sheets";
+import { fitsInCanvas } from "#/render/exports/canvasLimits";
 
 import { BigButton, Button, LabeledSwitch } from "../kit";
-import { useMediaQuery } from "../useMediaQuery";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";
@@ -17,11 +19,9 @@ import styles from "./PrintLabel.module.css";
 interface IPrintLabelProps {
 	print: TOverprint;
 	stage: TPrintStage;
-	/** How many of its inks are down. */
 	downCount: number;
 	onChange: (print: TOverprint) => void;
 	onChangeIt: () => void;
-	/** Another leaves an ink of it as it is. */
 	isAnyHeld: boolean;
 	onAnother: () => void;
 }
@@ -41,7 +41,6 @@ export const PrintLabel = ({
 	const isOnWall = stage === "wall";
 	const isLow = useMediaQuery("(max-height: 600px)");
 	const other = { variant: "ghost", size: isLow ? "md" : "lg", block: !isLow } as const;
-	// The button that was pressed is gone, and with it what the keyboard was on.
 	useEffect(() => {
 		if (isOnWall) {
 			main.current?.focus({ preventScroll: true });
@@ -49,6 +48,7 @@ export const PrintLabel = ({
 	}, [isOnWall]);
 	const { width, height } = savedSizeOf(print);
 	const scale = fitsInCanvas(width * 2, height * 2) ? 2 : 1;
+
 	return (
 		<section
 			className={styles.label}

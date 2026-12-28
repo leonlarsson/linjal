@@ -2,36 +2,40 @@ import { describe, expect, it } from "vitest";
 
 import type { TVec } from "#/lib/math";
 
-import { buildDisplayList, type IDrawItem } from "../displayList";
-import { easeAlongCurve } from "../easing";
-import { newEffect } from "../effects";
-import { FINISH_LOOKS } from "../finishLooks";
+import { easeAlongCurve } from "../animation/easing";
+import { newEffect } from "../animation/effects";
+import { docMoves } from "../animation/pose";
+import { buildDisplayList } from "../display/buildDisplayList";
+import type { IDrawItem } from "../display/drawList";
+import { FINISH_LOOKS } from "../finishes/finishLooks";
+import { polygonPath, type TPath } from "../geometry/path";
 import { newDoc, newShape, polygonShape, polylineParts, rectShape } from "../makers";
-import { polygonPath, type TPath } from "../path";
-import { keptInBox, turnedAbout } from "../patternParts";
-import { makePattern, randomPattern } from "../patterns";
-import { docMoves } from "../pose";
+import { makePattern } from "../patterns/makePattern";
+import { randomPattern } from "../patterns/random";
+import { keptInBox, turnedAbout } from "../patterns/shared/outlines";
 import { DocSchema, GroupSchema, type TDoc } from "../schema";
 import { STARTERS } from "../starters";
 
 import { evenKeys, type IKey, type IRows, looseKeys } from "./fit";
 import { type IMoment, type IMotionSvgOptions, momentsOf, startMotionSvg } from "./index";
 
-/** What's written, all at once. */
 const finished = (writing: Generator<number, string>) => {
 	let step = writing.next();
+
 	while (!step.done) {
 		step = writing.next();
 	}
+
 	return step.value;
 };
 
-/** An animated SVG of a document as it is at some moments. */
 const writtenSvg = (doc: TDoc, moments: IMoment[], options: IMotionSvgOptions = {}) => {
 	const svg = startMotionSvg(doc.animation.duration, options);
+
 	for (const moment of moments) {
 		svg.add(buildDisplayList(doc, moment.time), moment);
 	}
+
 	return finished(svg.write());
 };
 
@@ -43,7 +47,6 @@ const animatedSvgOf = (doc: TDoc, frames: number, options: IMotionSvgOptions = {
 		options,
 	);
 
-/** A document with one setting that goes from value to value, evenly over the loop. */
 const keyframed = (doc: TDoc, shapeId: string, property: string, values: number[]) => {
 	const keys = values.map((value, i) => ({
 		id: `k${i}`,
@@ -52,12 +55,13 @@ const keyframed = (doc: TDoc, shapeId: string, property: string, values: number[
 		ease: "linear",
 	}));
 	const tracks = [{ id: "t", shapeId, property, keys }];
+
 	return DocSchema.parse({ ...doc, animation: { ...doc.animation, tracks } });
 };
 
-/** How far keyframes are from the rows they were made for, where they're farthest off. */
 const farthestOff = (keys: IKey[], { size, count, data }: IRows, times: Float64Array) => {
 	let most = 0;
+
 	for (let at = 0; at < count; at++) {
 		const next = Math.max(
 			keys.findIndex((key) => key.time >= times[at] - 1e-12),
@@ -66,11 +70,13 @@ const farthestOff = (keys: IKey[], { size, count, data }: IRows, times: Float64A
 		const [from, to] = [keys[next - 1], keys[next]];
 		const gone = (times[at] - from.time) / (to.time - from.time);
 		const share = to.curve ? easeAlongCurve(to.curve, gone) : gone;
+
 		for (let i = 0; i < size; i++) {
 			const said = from.row[i] + (to.row[i] - from.row[i]) * share;
 			most = Math.max(most, Math.abs(said - data[at * size + i]));
 		}
 	}
+
 	return most;
 };
 
@@ -99,6 +105,7 @@ describe("fitting keyframes", () => {
 	const times = Float64Array.from({ length: count }, (_, i) => i / (count - 1));
 	const rowsOf = (numbers: (time: number) => number[]): IRows => {
 		const rows = Array.from(times, numbers);
+
 		return { size: rows[0].length, count, data: Float64Array.from(rows.flat()) };
 	};
 
@@ -112,16 +119,19 @@ describe("fitting keyframes", () => {
 			100 * Math.sin(time * Math.PI * 2),
 			60 * Math.cos(time * Math.PI * 4),
 		]);
+
 		for (const tolerance of [0.1, 0.5, 2]) {
 			const even = evenKeys(rows, { times, tolerance });
 			expect(farthestOff(even, rows, times)).toBeLessThanOrEqual(tolerance + 1e-9);
 			expect(even.length).toBeLessThan(count);
 			const loose = looseKeys(rows, { times, tolerance }, even.length);
+
 			if (loose) {
 				expect(loose.length).toBeLessThan(even.length);
 				expect(farthestOff(loose, rows, times)).toBeLessThanOrEqual(tolerance + 1e-9);
 			}
 		}
+
 		expect(evenKeys(rows, { times, tolerance: 2 }).length).toBeLessThan(count / 3);
 	});
 });
@@ -134,6 +144,7 @@ describe("animated SVG", () => {
 			polygonShape(200, 200, 80, 80, five, { effects: [newEffect("spin")] }),
 			polygonShape(500, 200, 80, 80, five),
 		);
+
 		return doc;
 	};
 
@@ -161,7 +172,6 @@ describe("animated SVG", () => {
 		fill: { paint: { kind: "solid", color }, hasSeam: false },
 	});
 
-	/** An animated SVG of one shape, given as what's drawn of it at each of some moments. */
 	const ofItems = (all: IDrawItem[][]) => {
 		const svg = startMotionSvg(2);
 		all.forEach((items, i) => {
@@ -175,6 +185,7 @@ describe("animated SVG", () => {
 				{ share: i / (all.length - 1), isFrame: true },
 			);
 		});
+
 		return finished(svg.write());
 	};
 
@@ -201,9 +212,11 @@ describe("animated SVG", () => {
 
 	it("has a glow painted whole where something in it moves, and only there", () => {
 		const doc = spinning();
+
 		for (const shape of doc.shapes) {
 			shape.glow.enabled = true;
 		}
+
 		const glows =
 			animatedSvgOf(doc, 24).match(/<g[^>]*filter="[^>]*>(<animateTransform[^>]*>)?/g) ?? [];
 		expect(glows.map((glow) => glow.includes('values="0;.001"'))).toEqual([true, false]);
@@ -219,9 +232,11 @@ describe("animated SVG", () => {
 					nth % 12,
 					Math.floor(nth / 12),
 				]);
+
 				return cells.flatMap(([x, y]) => {
 					const cell = [turned(x, y), turned(x + 1, y), turned(x + 1, y + 1), turned(x, y + 1)];
 					const [kept] = keptInBox([cell], page);
+
 					return kept ? [itemOf(polygonPath(kept), (x + y) % 2 ? "#ff0000" : "#0000ff")] : [];
 				});
 			}),
@@ -247,6 +262,7 @@ describe("animated SVG", () => {
 						turnedAbout(at, [200, 200], (i / 40) * Math.PI * 2 + 0.2),
 					);
 					const [kept] = keptInBox([stripe], page);
+
 					return kept ? [itemOf(polygonPath(kept), nth % 2 ? "#ff0000" : "#0000ff")] : [];
 				}).flat(),
 			),
@@ -261,6 +277,7 @@ describe("animated SVG", () => {
 			Array.from({ length: 41 }, (_, i) => {
 				const places = Array.from({ length: 400 }, (_, at) => [(at % 20) * 20, (at / 20) | 0]);
 				const there = places.filter((_, at) => at % 4 !== i >> 3 || at % 4 === 3);
+
 				return [["D", "circle", 6, Float64Array.from(there.flat())]];
 			}),
 		);
@@ -272,6 +289,7 @@ describe("animated SVG", () => {
 		const count = 64;
 		const dots = Array.from({ length: 1500 }, (_, i) => {
 			const from = (i * 7) % (count - 8);
+
 			return {
 				x: (i % 50) * 8,
 				y: Math.floor(i / 50) * 8,
@@ -282,6 +300,7 @@ describe("animated SVG", () => {
 		const svg = ofPaths(
 			Array.from({ length: count }, (_, at) => {
 				const there = dots.filter(({ from, until }) => from <= at && at < until);
+
 				return [["D", "circle", 6, Float64Array.from(there.flatMap(({ x, y }) => [x, y]))]];
 			}),
 		);
@@ -333,6 +352,7 @@ describe("animated SVG", () => {
 		const glowing = (strength: number, opacities: number[]) => {
 			const shape = rectShape(60, 60, 80, 80);
 			shape.glow = { ...shape.glow, enabled: true, strength };
+
 			return keyframed(
 				newDoc({ width: 200, height: 200, shapes: [shape] }),
 				shape.id,
@@ -343,7 +363,6 @@ describe("animated SVG", () => {
 
 		it("fades the glow and the shape each by itself, as the canvas does", () => {
 			const svg = animatedSvgOf(glowing(1.6, [0.5, 1, 0.5]), 24);
-			// All of the glow there is, then what's over one of it, then the shape.
 			expect(svg.match(/<feFuncA/g)).toHaveLength(3);
 			expect(svg.match(/<animate attributeName="slope"/g)).toHaveLength(3);
 			expect(svg).toMatch(/<feFuncA type="linear" slope="\.5">/);
@@ -367,6 +386,7 @@ describe("animated SVG", () => {
 			const { shapes, groups } = makePattern(settings);
 			const doc = newDoc({ width: 240, height: 135, shapes, groups });
 			const ownerId = groups.find(({ pattern }) => pattern)?.id ?? "";
+
 			return keyframed(doc, ownerId, `pattern.finishes.${property}`, values);
 		};
 
@@ -377,6 +397,7 @@ describe("animated SVG", () => {
 			expect(images.length).toBeLessThan(5);
 			const jumps = svg.match(/<animate attributeName="x" [^>]*>/g) ?? [];
 			expect(jumps.length).toBeGreaterThan(0);
+
 			for (const jump of jumps) {
 				expect(jump).toContain('calcMode="discrete"');
 			}
@@ -423,13 +444,16 @@ describe("animated SVG", () => {
 			const still = (look: string) => {
 				const doc = withFinishes(look, "none", [0, 1]);
 				doc.animation.tracks = [];
+
 				return doc;
 			};
 			const recolored = (look: string) => {
 				const doc = still(look);
 				const group = doc.groups.find(({ pattern }) => pattern);
+
 				return keyframed(doc, group?.id ?? "", "pattern.colorOffset", [0, 1]);
 			};
+
 			for (const look of ["night", "inks"]) {
 				const moved = filtered(animatedSvgOf(recolored(look), 12));
 				expect(moved.length, look).toBeGreaterThan(0);
@@ -437,6 +461,7 @@ describe("animated SVG", () => {
 				const stood = filtered(animatedSvgOf(still(look), 12));
 				expect(new Set(stood), look).toEqual(new Set([false]));
 			}
+
 			// Nothing in it moves, but how far it's blurred does.
 			const wider = animatedSvgOf(withFinishes("night", "glow1.reach", [20, 120]), 12);
 			expect(filtered(wider)).toContain(true);
@@ -446,12 +471,15 @@ describe("animated SVG", () => {
 			it(`writes ${name}`, () => {
 				const svg = animatedSvgOf(withFinishes(id, "none", [0, 1]), 2);
 				expect(svg).not.toMatch(/NaN|Infinity|undefined/);
+
 				if (id === "glass") {
 					// Glass takes a picture a frame, so what's behind it is written as it is.
 					expect(svg).toContain("<path");
 					expect(svg).not.toContain("<image");
+
 					return;
 				}
+
 				// Pixels and characters are plain shapes, with nothing to blend with.
 				expect(svg.includes("mix-blend-mode")).toBe(id !== "ascii" && id !== "pixels");
 			});

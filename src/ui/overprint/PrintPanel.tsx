@@ -1,27 +1,29 @@
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/overprint";
-import { randomPattern } from "#/doc/patterns";
+import { randomPattern } from "#/doc/patterns/random";
+import { INKS_OFFERED, type TOverprint, type TOverprintInk } from "#/doc/print/overprint";
 import {
 	INK_SETS,
 	inColorsOf,
 	inkOf,
 	inkSetIn,
 	inkToAdd,
-	nameOfPattern,
 	namesOfInks,
 	newInk,
-	PAPERS,
+} from "#/editor/overprint/inks";
+import {
+	nameOfPattern,
 	PLATE_PATTERNS,
 	patternForPlate,
 	platePatternIn,
-} from "#/editor/overprints";
-import { DEFAULT_GRID } from "#/editor/patternLink";
+} from "#/editor/overprint/platePatterns";
+import { PAPERS } from "#/editor/overprint/sheets";
+import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
 
 import { BigButton, Button, Hint, Icon, IconButton, PictureTile, Unseen } from "../kit";
-import { useIsNear } from "../useIsNear";
-import { useStackedLayout } from "../useMediaQuery";
+import { useIsNear } from "../shell/useIsNear";
+import { useStackedLayout } from "../shell/useMediaQuery";
 
 import { AnotherTooltip } from "./AnotherTooltip";
 import { InkCircles } from "./InkCircles";
@@ -34,15 +36,11 @@ import styles from "./PrintPanel.module.css";
 
 interface IPrintPanelProps {
 	print: TOverprint;
-	/** The print the page was opened on by a link, to go back to. */
 	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
-	/** The ink whose plate and patterns are shown; none on bare paper. */
 	picked: TOverprintInk | null;
 	onPick: (id: string) => void;
-	/** Takes the picked ink off the print. */
 	onRemove: () => void;
-	/** The inks Another leaves as they are. */
 	heldIds: string[];
 	onHold: (ids: string[]) => void;
 	onAnother: () => void;
@@ -54,9 +52,8 @@ interface IPrintPanelProps {
 }
 
 /**
- * What a print is made of, loose beside it on the table: the inks, the paper, what each ink prints
- * and every pattern for the one that's picked, all in view and a click each. The rest is behind the
- * picked plate's button, or More.
+ * What a print is made of, loose beside it on the table.
+ * The rest is behind the picked plate's button, or More.
  */
 export const PrintPanel = ({
 	print,
@@ -75,13 +72,14 @@ export const PrintPanel = ({
 	const { inks, paper } = print;
 	const main = useRef<HTMLButtonElement>(null);
 	const wasInert = useRef(isInert);
-	// Back from the wall, the button the keyboard was on is gone: it goes on from Print.
 	useEffect(() => {
 		const { activeElement } = document;
 		const isLost = activeElement === document.body || activeElement?.closest("[inert]");
+
 		if (wasInert.current && !isInert && isLost) {
 			main.current?.focus({ preventScroll: true });
 		}
+
 		wasInert.current = isInert;
 	}, [isInert]);
 	const list = useRef<HTMLDivElement>(null);
@@ -91,6 +89,7 @@ export const PrintPanel = ({
 		if (inks.length < countBefore.current && document.activeElement === document.body) {
 			list.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
 		}
+
 		countBefore.current = inks.length;
 	}, [inks.length]);
 	const names = namesOfInks(print);
@@ -145,6 +144,7 @@ export const PrintPanel = ({
 			)}
 		</span>
 	);
+
 	return (
 		<div className={styles.panel} inert={isInert}>
 			<div className={styles.choices}>
@@ -249,9 +249,9 @@ export const PrintPanel = ({
 	);
 };
 
-/** As many of a set's inks as the print has, on the set's paper. */
 const inkCirclesOf = (print: TOverprint, set: (typeof INK_SETS)[number]) => {
 	const { paper, inks } = inColorsOf(print, set);
+
 	// Bare paper has no inks to count: three show best what they make together.
 	return inks.length > 0
 		? { paper, inks }
@@ -274,7 +274,6 @@ interface IPlateProps {
 	onPick: () => void;
 }
 
-/** What one ink prints, by itself on the paper as it lies on the sheet. */
 const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProps) => {
 	const alone = useMemo(() => ({ ...print, inks: [ink] }), [print, ink]);
 	const pattern = nameOfPattern(ink.pattern);
@@ -292,6 +291,7 @@ const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProp
 			<span className={styles.prints}>{pattern}</span>
 		</span>
 	);
+
 	return isBar ? (
 		<BigButton color={ink.color} size="md" isActive={isPicked} label={label} onClick={onPick}>
 			{said}
@@ -313,7 +313,6 @@ interface IPatternShelfProps {
 	onTake: (taken: TTaken) => void;
 }
 
-/** Every pattern there is to print, in the picked ink's color: the generator's own first. */
 const PatternShelf = ({ ink, name, print, isReady, onTake }: IPatternShelfProps) => {
 	const [own] = useState(() => ownPatternFor(print));
 	// One id for them all, so a pattern's picture is the same whichever ink it's looked at for.
@@ -323,6 +322,7 @@ const PatternShelf = ({ ink, name, print, isReady, onTake }: IPatternShelfProps)
 		const picture = { settings, grid: DEFAULT_GRID, width: 900, height: 1200 };
 		onTake({ prints: "auto", pattern: patternForPlate(picture, print) });
 	};
+
 	return (
 		<fieldset className={styles.shelf}>
 			<legend>
@@ -379,6 +379,7 @@ const ShelfTile = ({ name, print, ink, isPicked, isReady, onTake }: IShelfTilePr
 		() => ({ ...print, margin: 0, inks: [ink] }),
 		[print.paper, print.width, print.height, print.texture, ink.pattern, ink.color],
 	);
+
 	return (
 		<PictureTile
 			ref={element}

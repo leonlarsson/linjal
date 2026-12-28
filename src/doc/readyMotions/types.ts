@@ -1,4 +1,4 @@
-import type { TMotionOrder } from "../schema";
+import type { TMotionOrder } from "../schema/animation";
 
 import type { TStage } from "./stage";
 
@@ -9,7 +9,6 @@ export interface IReadyMotion {
 	id: string;
 	name: string;
 	family: TMotionFamily;
-	/** One plain sentence on what's seen. */
 	hint: string;
 	/** How long it usually takes, in seconds: all of it coming in, or once round. */
 	length: number;
@@ -19,7 +18,6 @@ export interface IReadyMotion {
 	waitsShare?: number;
 	/** The order it's made for; null goes by the drawing. */
 	order: Exclude<TMotionOrder, "auto"> | null;
-	/** A text, or a word that's one path, goes letter by letter. */
 	cutsWords: boolean;
 	/** Why it can't be put on this drawing, or null when it can. */
 	whyOff?: (stage: TStage) => string | null;

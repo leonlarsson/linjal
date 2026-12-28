@@ -6,8 +6,7 @@ import { openEditor } from "../editor";
 import { measureFrames, profile, rowOf } from "./harness";
 
 /**
- * The editor's canvas: panning, zooming, selecting, playing and editing, on starters
- * (`BENCH_TEMPLATES`, ids) and document files (`BENCH_DOCS`, paths), 120 frames each.
+ * The editor's canvas.
  * `BENCH_PROFILE=1` adds a CPU profile of each run.
  */
 const PAN = "s.setView({ zoom: s.view.zoom, x: s.view.x + (i % 40 < 20 ? 4 : -4), y: s.view.y });";
@@ -38,33 +37,39 @@ test("editor", async ({ page }) => {
 		}, isPlaying);
 	const measure = async (name: string) => {
 		await measureFrames(page, cdp, 20, PAN);
+
 		for (const [run, step] of Object.entries(RUNS)) {
 			await setPlaying(run === "play");
 			const go = () => measureFrames(page, cdp, 120, step);
 			rows.push(rowOf(`${name} ${run}`, await go()));
+
 			if (process.env.BENCH_PROFILE) {
 				const taken = await profile(cdp, go);
 				rows.push(`  own time\n${taken.own}\n  with what it calls\n${taken.within}`);
 			}
 		}
+
 		await setPlaying(false);
 	};
+
 	for (const id of templates) {
 		await page.goto(`/template/${id}`);
 		await page.getByRole("button", { name: "Edit a copy" }).click();
 		await page.waitForTimeout(1000);
 		await measure(id);
 	}
+
 	for (const path of docs) {
 		await openEditor(page);
 		const json = readFileSync(path, "utf8");
 		await page.evaluate(async (json) => {
-			const { repairDoc } = await import("/src/doc/repair.ts" as string);
-			const { startDoc } = await import("/src/editor/persistence.ts" as string);
+			const { repairDoc } = await import("/src/doc/checking/repair.ts" as string);
+			const { startDoc } = await import("/src/editor/keeping/saving.ts" as string);
 			await startDoc(repairDoc(JSON.parse(json)));
 		}, json);
 		await page.waitForTimeout(1500);
 		await measure(path.split("/").pop() ?? path);
 	}
+
 	console.log(rows.join("\n"));
 });

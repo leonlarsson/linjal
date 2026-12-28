@@ -6,7 +6,6 @@ const TITLE_SEPARATOR = " — ";
 /** A preview picture in `public/`: 1200 × 630, or twice that for a page that stands for itself. */
 export interface IPreviewImage {
 	path: string;
-	/** What it shows. */
 	alt: string;
 	isLarge?: boolean;
 }
@@ -63,8 +62,8 @@ export const GENERATOR_PREVIEW_IMAGE = {
 };
 
 /**
- * What the patterns say of themselves, on their start page and in the generator alike: the start
- * page's own line, with the word people search for.
+ * What the patterns say of themselves, on their start page and in the generator alike.
+ * The start page's own line, with the word people search for.
  */
 export const patternsHead = (kindCount: number, title = "Pattern generator") => ({
 	title,
@@ -79,24 +78,22 @@ interface IPageHead {
 	/** A title said whole, where the app's name belongs inside it (a share link's). */
 	wholeTitle?: string;
 	description: string;
-	/** The page's path, from the slash. */
 	path: string;
 	/** The page to know it by in a search, where that's another than its own (`path`). */
 	knownAs?: string;
-	/** A preview picture of the page's own. */
 	image?: IPreviewImage;
 }
 
 /**
- * What a page says about itself to search engines and to whatever draws a preview of a link to
- * it: its title, its description and the one address it's known by. A route's own meta replace
- * the root's of the same name, so a page only gives what differs.
+ * What a page says about itself to search engines and to whatever draws a preview of a link to it.
+ * A route's own meta replace the root's of the same name, so a page only gives what differs.
  */
 export const pageHead = ({ title, wholeTitle, description, path, knownAs, image }: IPageHead) => {
 	const fullTitle =
 		wholeTitle ??
 		(title ? `${title}${TITLE_SEPARATOR}${APP_NAME}` : `${APP_NAME}: SVG editor and animator`);
 	const urlOf = (of: string) => `${APP_URL}${of === "/" ? "" : of}`;
+
 	return {
 		meta: [
 			{ title: fullTitle },

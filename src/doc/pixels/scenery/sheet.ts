@@ -1,11 +1,9 @@
-import type { IBlockImage } from "../block";
-import { ditherAt, hashAt, noiseAt } from "../field";
-import { MATERIALS, type TMaterial } from "../ramps";
+import { MATERIAL_NUMBERS } from "#/doc/pixels/paint/ramps";
 
-/** What pieces of a landscape are painted on: a block's image, pixel by pixel, from the back to the front. */
+import type { IBlockImage } from "../block/block";
+import { ditherAt, hashAt, noiseAt } from "../paint/field";
+import { type TMaterial } from "../paint/ramps";
 
-const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
-/** How far a shade strays to dither into the next one. */
 const DOTS = 0.75;
 
 export interface ISheet {
@@ -19,7 +17,6 @@ export interface ISheet {
 		shade: number,
 		options?: { isExact?: boolean },
 	) => void;
-	/** Lighter or darker where there's something. */
 	tint: (x: number, y: number, by: number) => void;
 	isFilled: (x: number, y: number) => boolean;
 	image: IBlockImage;
@@ -41,6 +38,7 @@ export const newSheet = (width: number, height: number): ISheet => {
 		lamps: [],
 	};
 	const isIn = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
+
 	return {
 		width,
 		height,
@@ -48,7 +46,7 @@ export const newSheet = (width: number, height: number): ISheet => {
 		put: (x, y, of, shade, { isExact = false } = {}) => {
 			if (isIn(x, y)) {
 				const at = y * width + x;
-				image.of[at] = placeOf.get(of) ?? 0;
+				image.of[at] = MATERIAL_NUMBERS.get(of) ?? 0;
 				image.shade[at] = isExact ? shade : shade + (ditherAt(x, y) - 0.5) * DOTS;
 			}
 		},
@@ -65,11 +63,13 @@ export const newSheet = (width: number, height: number): ISheet => {
 export const layeredNoise = (x: number, y: number, salt: number, octaves = 4) => {
 	let sum = 0;
 	let most = 0;
+
 	for (let i = 0; i < octaves; i++) {
 		const by = 0.5 ** i;
 		sum += noiseAt(x * 2 ** i, y * 2 ** i, salt + i) * by;
 		most += by;
 	}
+
 	return sum / most;
 };
 
@@ -78,6 +78,7 @@ export const ridgedNoise = (x: number, y: number, salt: number, octaves = 5) => 
 	let sum = 0;
 	let most = 0;
 	let last = 1;
+
 	for (let i = 0; i < octaves; i++) {
 		const by = 0.52 ** i;
 		// Turned a little each time, so the crests don't lie along the noise's own rows.
@@ -89,6 +90,7 @@ export const ridgedNoise = (x: number, y: number, salt: number, octaves = 5) => 
 		last = Math.min(crest * 1.4, 1);
 		most += by;
 	}
+
 	return sum / most;
 };
 

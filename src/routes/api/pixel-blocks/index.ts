@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/pixel-blocks/")({
 			GET: ({ request }) =>
 				keptAnswer(request, ["group"], async () => {
 					const { listBlocks } = await import("#/server/answers/pixelBlocks");
+
 					return listBlocks(request);
 				}),
 		},

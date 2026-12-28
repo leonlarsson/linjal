@@ -1,14 +1,8 @@
 #!/usr/bin/env node
 /**
- * Writes src/doc/characterOutlines.ts: the outlines of every character on a keyboard, from the
- * app's typewriter font in two weights, as path data round the middle of their cell. Patterns are
- * plain data made without a browser, so they can't load a font: pictures made of characters are
- * typed with these.
- *
- * It also writes src/doc/letterOutlines.ts: letters and digits from the app's plain font and its
- * display font, upright and leaning, each with how wide it is, for names set on a drawing.
- *
- *   node scripts/bake-characters.mjs
+ * Writes src/doc/text/characterOutlines.ts.
+ * Patterns are plain data made without a browser, so they can't load a font.
+ * Pictures made of characters are typed with these.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -19,18 +13,11 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
 
 const WEIGHTS = { regular: 500, bold: 800 };
-const CHARACTERS = [
-	...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)),
-	// What readings are written with besides.
-	"°",
-	"×",
-];
-/** Characters are baked this tall (the em box). */
+const CHARACTERS = [...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)), "°", "×"];
 const SIZE = 100;
 
 const round = (value) => Math.round(value * 10) / 10 + 0;
 
-/** How much of its cell a character inks, from its outline's area: holes run the other way. */
 const inkOf = (commands, cell) => {
 	let area = 0;
 	let [x, y] = [0, 0];
@@ -39,6 +26,7 @@ const inkOf = (commands, cell) => {
 		area += x * toY - toX * y;
 		[x, y] = [toX, toY];
 	};
+
 	for (const one of commands) {
 		if (one.type === "M") {
 			[x, y] = [one.x, one.y];
@@ -47,9 +35,11 @@ const inkOf = (commands, cell) => {
 			line(one.x, one.y);
 		} else if (one.type === "Q" || one.type === "C") {
 			const [fromX, fromY] = [x, y];
+
 			for (let i = 1; i <= 8; i++) {
 				const t = i / 8;
 				const u = 1 - t;
+
 				if (one.type === "Q") {
 					line(
 						u * u * fromX + 2 * u * t * one.x1 + t * t * one.x,
@@ -66,17 +56,20 @@ const inkOf = (commands, cell) => {
 			line(...start);
 		}
 	}
+
 	return Math.round((Math.abs(area) / 2 / cell) * 100) / 100;
 };
 
-/** The same outline with its curves all of one sort, which is what a drawing's paths hold. */
 const withCubics = (commands) => {
 	let [fromX, fromY] = [0, 0];
+
 	return commands.map((one) => {
 		const [x0, y0] = [fromX, fromY];
+
 		if (one.type !== "Z") {
 			[fromX, fromY] = [one.x, one.y];
 		}
+
 		return one.type === "Q"
 			? {
 					type: "C",
@@ -93,6 +86,7 @@ const withCubics = (commands) => {
 
 const fontIn = (file) => {
 	const data = readFileSync(require.resolve(file));
+
 	return opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
 };
 
@@ -112,6 +106,7 @@ const keyOf = (character) =>
 	/^[A-Za-z_$]$/.test(character) || /^\d$/.test(character) ? character : JSON.stringify(character);
 
 const weights = {};
+
 for (const [name, weight] of Object.entries(WEIGHTS)) {
 	const font = fontIn(
 		`@fontsource/jetbrains-mono/files/jetbrains-mono-latin-${weight}-normal.woff`,
@@ -119,6 +114,7 @@ for (const [name, weight] of Object.entries(WEIGHTS)) {
 	const wide = (font.charToGlyph("H").advanceWidth * SIZE) / font.unitsPerEm;
 	const capital = (font.charToGlyph("H").getBoundingBox().y2 * SIZE) / font.unitsPerEm;
 	weights[name] = {};
+
 	for (const character of CHARACTERS) {
 		const path = font.charToGlyph(character).getPath(-wide / 2, capital / 2, SIZE);
 		const d = pathDataOf(path.commands);
@@ -138,15 +134,19 @@ const lines = [
 	"",
 	'export const CHARACTER_OUTLINES: Record<"regular" | "bold", Record<string, IBakedCharacter>> = {',
 ];
+
 for (const [name, characters] of Object.entries(weights)) {
 	lines.push(`\t${name}: {`);
+
 	for (const [character, { d, ink }] of Object.entries(characters)) {
 		lines.push(`\t\t${keyOf(character)}: { d: "${d}", ink: ${ink} },`);
 	}
+
 	lines.push("\t},");
 }
+
 lines.push("};", "");
-writeFileSync(join(ROOT, "src/doc/characterOutlines.ts"), lines.join("\n"));
+writeFileSync(join(ROOT, "src/doc/text/characterOutlines.ts"), lines.join("\n"));
 console.log(`${CHARACTERS.length} characters in ${Object.keys(weights).length} weights`);
 
 const FACES = {
@@ -170,10 +170,12 @@ const faceLines = [
 		.map((name) => JSON.stringify(name))
 		.join(" | ")}, Record<string, IBakedLetter>> = {`,
 ];
+
 for (const [name, file] of Object.entries(FACES)) {
 	const font = fontIn(file);
 	const capital = (font.charToGlyph("H").getBoundingBox().y2 * SIZE) / font.unitsPerEm;
 	faceLines.push(`\t${name}: {`);
+
 	for (const letter of LETTERS) {
 		const glyph = font.charToGlyph(letter);
 		const wide = round((glyph.advanceWidth * SIZE) / font.unitsPerEm);
@@ -185,8 +187,10 @@ for (const [name, file] of Object.entries(FACES)) {
 		);
 		faceLines.push(`\t\t${keyOf(letter)}: { d: "${pathDataOf(whole)}", wide: ${wide} },`);
 	}
+
 	faceLines.push("\t},");
 }
+
 faceLines.push("};", "");
-writeFileSync(join(ROOT, "src/doc/letterOutlines.ts"), faceLines.join("\n"));
+writeFileSync(join(ROOT, "src/doc/text/letterOutlines.ts"), faceLines.join("\n"));
 console.log(`${LETTERS.length} letters in ${Object.keys(FACES).length} faces`);

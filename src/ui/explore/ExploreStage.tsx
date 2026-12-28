@@ -1,12 +1,12 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type CSSProperties, type PointerEvent, useLayoutEffect, useRef } from "react";
 
-import { shapeOf } from "#/editor/explore";
+import { shapeOf } from "#/editor/explore/explore";
 import type { TVec } from "#/lib/math";
-import type { TExploreStudio } from "#/render/exploreStudio";
+import type { TExploreStudio } from "#/render/pictures/exploreStudio";
 
 import { useDialogInFront } from "../kit";
-import { zoomOfWheel } from "../wheel";
+import { zoomOfWheel } from "../shell/wheel";
 
 import { ExploreTile } from "./ExploreTile";
 import type { IExploreShown, ITile, TExploreView } from "./exploreView";
@@ -36,10 +36,10 @@ const WAY_NAMES = { Left: "on the left", Right: "on the right", Up: "above", Dow
 export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProps) => {
 	const stage = useRef<HTMLElement>(null);
 	const { tiles, isResting, isFilled } = shown;
-	/** How large a wall's pictures are is by its middle one's shape. */
 	const shapeOn = (on: ITile["on"]) => {
 		const middles = tiles.filter(({ spot }) => spot === "middle");
 		const { step } = middles.find((tile) => tile.on === on) ?? middles[0];
+
 		return shapeOf(step.picture);
 	};
 	const shapes = {
@@ -50,9 +50,11 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 
 	useLayoutEffect(() => {
 		const element = stage.current;
+
 		if (!element) {
 			return;
 		}
+
 		view.openIn(element);
 		const observer = new ResizeObserver(() => view.resized());
 		observer.observe(element);
@@ -60,11 +62,13 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 			event.preventDefault();
 			const { factor, by } = zoomOfWheel(event);
 			const closer = factor ?? Math.exp(-by[1] * GLIDE);
+
 			if (closer !== 1) {
 				view.wheel(closer);
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
+
 		return () => {
 			observer.disconnect();
 			element.removeEventListener("wheel", onWheel);
@@ -72,12 +76,13 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		};
 	}, [view]);
 
-	// Which picture has the keyboard: one put elsewhere on the page keeps it, and when it's gone the
-	// one in the middle has it.
+	// Which picture has the keyboard.
+	// One put elsewhere on the page keeps it, and when it's gone the one in the middle has it.
 	const focused = useRef<string | null>(null);
 	useLayoutEffect(() => {
 		view.place();
 		const element = stage.current;
+
 		if (element && focused.current && document.activeElement === document.body) {
 			const find = (id: string) =>
 				element.querySelector<HTMLElement>(`[data-tile="${CSS.escape(id)}"]`);
@@ -89,15 +94,18 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 
 	const isMine = () => {
 		const { activeElement } = document;
+
 		return activeElement === document.body || !!stage.current?.contains(activeElement);
 	};
 	const pointBeside = (way: "left" | "right" | "up" | "down") => (event: KeyboardEvent) => {
 		if (!isMine()) {
 			return;
 		}
+
 		event.preventDefault();
 		const on = document.activeElement?.closest<HTMLElement>("[data-tile]")?.dataset.tile;
 		const to = view.besideOf(on ?? null, way);
+
 		if (to) {
 			stage.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(to)}"]`)?.focus();
 		}
@@ -139,19 +147,20 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 		},
 	]);
 
-	/** Every finger down, where it is now, and what's being done with them. */
 	const fingers = useRef(new Map<number, TVec>());
 	const hand = useRef<{ from: TVec; at: number; doing: "press" | "drag" | "pinch"; isIn: boolean }>(
 		null,
 	);
 	const placeOf = ({ clientX, clientY }: PointerEvent): TVec => {
 		const box = stage.current?.getBoundingClientRect();
+
 		return [clientX - (box?.left ?? 0), clientY - (box?.top ?? 0)];
 	};
 	const onDown = (event: PointerEvent) => {
 		if (event.button !== 0) {
 			return;
 		}
+
 		const at = placeOf(event);
 		fingers.current.set(event.pointerId, at);
 		hand.current = {
@@ -164,24 +173,32 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 	const onMove = (event: PointerEvent) => {
 		const at = placeOf(event);
 		const held = hand.current;
+
 		if (!held || !fingers.current.has(event.pointerId)) {
 			if (event.pointerType !== "touch") {
 				view.point(at);
 			}
+
 			return;
 		}
+
 		const before = new Map(fingers.current);
 		fingers.current.set(event.pointerId, at);
+
 		if (held.doing === "pinch") {
 			if (fingers.current.size === 2) {
 				held.isIn = view.pinch(before, fingers.current) ?? held.isIn;
 			}
+
 			return;
 		}
+
 		const [dx, dy] = [at[0] - held.from[0], at[1] - held.from[1]];
+
 		if (held.doing === "press" && Math.hypot(dx, dy) > DRAGGED) {
 			held.doing = "drag";
 		}
+
 		if (held.doing === "drag") {
 			stage.current?.setPointerCapture(event.pointerId);
 			view.drag(dx, dy);
@@ -189,9 +206,11 @@ export const ExploreStage = ({ view, shown, studio, version }: IExploreStageProp
 	};
 	const onUp = (event: PointerEvent) => {
 		const held = hand.current;
+
 		if (!fingers.current.delete(event.pointerId) || !held) {
 			return;
 		}
+
 		if (held.doing === "drag") {
 			view.letGo(event.timeStamp - held.at < FLICK);
 		} else if (held.doing === "pinch" && fingers.current.size === 1) {

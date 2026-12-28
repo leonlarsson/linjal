@@ -1,6 +1,4 @@
 // Checks a document file before it's opened in the editor: `pnpm doc:check <file.json>`.
-// Says whether it opens, what in it would be dropped or never drawn, and what it holds
-// (`checkDoc()` in src/doc/check.ts). Exits with 1 when it wouldn't open.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,12 +6,14 @@ import { createServer } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const file = process.argv[2];
+
 if (!file) {
 	console.error("Usage: pnpm doc:check <file.json>");
 	process.exit(2);
 }
 
 let input;
+
 try {
 	input = JSON.parse(readFileSync(resolve(file), "utf8"));
 } catch (error) {
@@ -31,14 +31,16 @@ const server = await createServer({
 	optimizeDeps: { noDiscovery: true },
 	resolve: { alias: { "#": resolve(root, "src") } },
 });
+
 try {
-	const { checkDoc } = await server.ssrLoadModule("/src/doc/check.ts");
-	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
+	const { checkDoc } = await server.ssrLoadModule("/src/doc/checking/check.ts");
+	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/block/blockLoader.ts");
 	await blocksForUnknown(input);
 	const result = checkDoc(input);
 	const list = (title, lines) => {
 		if (lines.length > 0) {
 			console.log(`\n${title}`);
+
 			for (const line of lines) {
 				console.log(`  - ${line}`);
 			}
@@ -48,6 +50,7 @@ try {
 	list("Errors (why it won't open):", result.errors);
 	list("Warnings (dropped, ignored or never drawn):", result.warnings);
 	list("Notes (worth a look):", result.notes);
+
 	if (result.summary) {
 		console.log(
 			`\nHolds: ${Object.entries(result.summary)
@@ -55,6 +58,7 @@ try {
 				.join(", ")}`,
 		);
 	}
+
 	process.exitCode = result.opens ? 0 : 1;
 } finally {
 	await server.close();

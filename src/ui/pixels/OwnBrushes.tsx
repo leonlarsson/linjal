@@ -1,11 +1,11 @@
-import type { TOwnBrush } from "#/doc/pixels/ownBrush";
+import type { TOwnBrush } from "#/doc/pixels/paint/ownBrush";
 import { OWN_BRUSH_ID } from "#/doc/pixels/tools";
-import { ask } from "#/editor/ask";
+import { ask } from "#/editor/asking/ask";
 import { closeBrowserIfNarrow } from "#/editor/pixels/browser";
 import { usePixelMask } from "#/editor/pixels/mask";
 import { usePixelOptions } from "#/editor/pixels/options";
 import { makeBrush, removeBrush, takeBrush, useOwnBrushes } from "#/editor/pixels/ownBrushes";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { Hint, IconButton, PictureTile } from "../kit";
 
@@ -28,6 +28,7 @@ export const OwnBrushTiles = ({
 		toolId === OWN_BRUSH_ID ? stamp.brush?.id : undefined,
 	);
 	const isInHand = useEditor((s) => s.tool === "pixels");
+
 	return (
 		<div className={styles.tiles}>
 			{brushes.map((brush) => (
@@ -70,6 +71,7 @@ export const OwnBrushTiles = ({
 export const OwnBrushes = ({ onPick }: { onPick: () => void }) => {
 	const brushes = useOwnBrushes((s) => s.brushes);
 	const isAny = usePixelMask((s) => s.mask !== null);
+
 	return (
 		<section className={styles.own} aria-label="Your brushes">
 			<header>

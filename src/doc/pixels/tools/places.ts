@@ -1,5 +1,5 @@
-import { ditherAt } from "../field";
-import { SHADES } from "../ramps";
+import { ditherAt } from "../paint/field";
+import { SHADES } from "../paint/ramps";
 
 import type { IBrushTip, ICanvas } from "./canvas";
 
@@ -9,9 +9,11 @@ export type TSpot = readonly [x: number, y: number];
 export const inDisc = (size: number, visit: (x: number, y: number, out: number) => void) => {
 	const r = size / 2;
 	const o = size % 2 ? 0 : 0.5;
+
 	for (let y = -Math.ceil(r); y <= r; y++) {
 		for (let x = -Math.ceil(r); x <= r; x++) {
 			const d = Math.hypot(x + o, y + o);
+
 			if (d <= r || (size <= 1 && !x && !y)) {
 				visit(x, y, d / Math.max(r, 0.5));
 			}
@@ -25,6 +27,7 @@ type TTipSpots = Float32Array;
 
 const spotsOfTip = ({ size, shape }: TTip): TTipSpots => {
 	const spots: number[] = [];
+
 	if (shape === "round") {
 		inDisc(size, (x, y, out) => {
 			// Three wide and round is a plus: with its corners it would be the square one.
@@ -32,15 +35,19 @@ const spotsOfTip = ({ size, shape }: TTip): TTipSpots => {
 				spots.push(x, y, out);
 			}
 		});
+
 		return Float32Array.from(spots);
 	}
+
 	const start = -Math.floor(size / 2);
 	const o = size % 2 ? 0 : 0.5;
+
 	for (let y = start; y < start + size; y++) {
 		for (let x = start; x < start + size; x++) {
 			spots.push(x, y, Math.max(Math.abs(x + o), Math.abs(y + o)) / Math.max(size / 2, 0.5));
 		}
 	}
+
 	return Float32Array.from(spots);
 };
 
@@ -52,13 +59,17 @@ const MOST_KNOWN_TIPS = 8;
 export const visitTip = (tip: TTip, visit: (x: number, y: number, out: number) => void) => {
 	const key = `${tip.shape} ${tip.size}`;
 	let spots = knownTips.get(key);
+
 	if (!spots) {
 		spots = spotsOfTip(tip);
+
 		if (knownTips.size >= MOST_KNOWN_TIPS) {
 			knownTips.clear();
 		}
+
 		knownTips.set(key, spots);
 	}
+
 	for (let i = 0; i < spots.length; i += 3) {
 		visit(spots[i], spots[i + 1], spots[i + 2]);
 	}
@@ -88,6 +99,7 @@ export const alongLine = (
 	visit: (x: number, y: number) => void,
 ) => {
 	const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+
 	for (let i = 0; i <= steps; i++) {
 		const t = steps ? i / steps : 0;
 		visit(Math.round(ax + (bx - ax) * t), Math.round(ay + (by - ay) * t));
@@ -95,8 +107,9 @@ export const alongLine = (
 };
 
 /**
- * Everything joined to a place, each pixel once. `leadsTo` says whether one goes on from a color to the
- * place beside it. Places wait as single numbers: a large picture has a million of them.
+ * Everything joined to a place, each pixel once.
+ * `leadsTo` says whether one goes on from a color to the place beside it.
+ * Places wait as single numbers: a large picture has a million of them.
  */
 const flood = (
 	canvas: ICanvas,
@@ -114,6 +127,7 @@ const flood = (
 		}
 	};
 	goTo(canvas.at(x, y), x, y);
+
 	for (let i = left.pop(); i !== undefined; i = left.pop()) {
 		const u = i % width;
 		const v = (i - u) / width;
@@ -134,7 +148,7 @@ export const alike = (
 	isAlike: (x: number, y: number) => boolean = (u, v) => canvas.at(u, v) === canvas.at(x, y),
 ) => flood(canvas, x, y, visit, (_, u, v) => isAlike(u, v));
 
-/** What's joined to a place in small steps: the same material, no more than a shade from one pixel to the next, so a dithered sky is one and a dark line still stops it. */
+/** What's joined to a place in small steps. */
 export const joined = (
 	canvas: ICanvas,
 	x: number,
@@ -143,9 +157,11 @@ export const joined = (
 ) =>
 	flood(canvas, x, y, visit, (from, u, v) => {
 		const value = canvas.at(u, v);
+
 		if (value < 0 || from < 0) {
 			return value === from;
 		}
+
 		return Math.floor(value / SHADES) === Math.floor(from / SHADES) && Math.abs(value - from) <= 1;
 	});
 

@@ -1,4 +1,5 @@
 import type { IBrushTip, IToolOptions } from "#/doc/pixels/tools";
+import { duplicatePixels } from "#/editor/pixels/copiedPixels";
 import { usePixelMask } from "#/editor/pixels/mask";
 import {
 	LAND_ID,
@@ -13,8 +14,8 @@ import {
 	usePixelOptions,
 } from "#/editor/pixels/options";
 import { makeBrush } from "#/editor/pixels/ownBrushes";
-import { type TPixelShape } from "#/editor/pixels/pictures";
-import { duplicatePixels, removePixels, turnPixels } from "#/editor/pixels/selection";
+import type { TPixelShape } from "#/editor/pixels/pictures";
+import { removePixels, turnPixels } from "#/editor/pixels/selection";
 
 import {
 	IconButton,
@@ -30,7 +31,7 @@ import {
 	Popover,
 	Segmented,
 } from "../kit";
-import { useNarrowLayout } from "../useMediaQuery";
+import { useNarrowLayout } from "../shell/useMediaQuery";
 
 import { ToolSettings } from "./ToolSettings";
 import { usePicture } from "./usePicture";
@@ -57,11 +58,11 @@ const SELECT_KINDS: { value: TSelectKind; label: string }[] = [
 
 const NONE_SELECTED = "Select some pixels first";
 
-/** How pixels are selected, and what can be done to those that are. */
 const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 	const { selectKind, selectsAnywhere, set } = usePixelOptions();
 	const isNone = usePixelMask((s) => s.mask === null || s.shapeId !== shape?.id);
 	const about = isNone ? NONE_SELECTED : undefined;
+
 	return (
 		<>
 			<Segmented
@@ -135,9 +136,9 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 	);
 };
 
-/** What the Land tool paints, and whether it adds or takes away. */
 const LandOptions = () => {
 	const { land, carvesLand, set } = usePixelOptions();
+
 	return (
 		<>
 			<Menu>
@@ -303,6 +304,7 @@ export const PixelOptions = () => {
 			)}
 		</>
 	);
+
 	return (
 		<>
 			{isLand && <LandOptions />}

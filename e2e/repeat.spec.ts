@@ -5,8 +5,8 @@ test("a selection is repeated round a point and in a row, with its group", async
 	await act(page, (s) =>
 		s.openDoc({ ...s.doc, shapes: [], animation: { ...s.doc.animation, tracks: [] } }),
 	);
-	// A beam of two parts above the middle of the artboard, grouped.
 	await page.keyboard.press("r");
+
 	for (const [from, to] of [
 		[
 			[246, 60],
@@ -24,6 +24,7 @@ test("a selection is repeated round a point and in a row, with its group", async
 		await page.mouse.move(b.x, b.y, { steps: 4 });
 		await page.mouse.up();
 	}
+
 	await page.keyboard.press("v");
 	await page.keyboard.press("Control+a");
 	await page.keyboard.press("Control+g");
@@ -39,7 +40,6 @@ test("a selection is repeated round a point and in a row, with its group", async
 	const made = await read(page, (s) => ({
 		shapes: s.doc.shapes.length,
 		groups: s.doc.groups.length,
-		// Where each long bar's origin is on the page, and how it's turned.
 		bars: s.doc.shapes
 			.filter((shape) => Math.abs(shape.points[0].y - shape.points[2].y) > 40)
 			.map((shape) => [
@@ -63,7 +63,6 @@ test("a selection is repeated round a point and in a row, with its group", async
 	expect(made.steps).toBe(steps + 1);
 	await page.waitForTimeout(200);
 
-	// In a row: three more to the right of the top one.
 	await page.keyboard.press("Control+z");
 	await object.click();
 	await page.getByRole("menuitem", { name: "Repeat…" }).click();
@@ -86,7 +85,6 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	await act(page, (s) =>
 		s.openDoc({ ...s.doc, shapes: [], animation: { ...s.doc.animation, tracks: [] } }),
 	);
-	// A filled bar above the middle of the artboard.
 	await page.keyboard.press("r");
 	const a = await onCanvas(page, [246, 60]);
 	const b = await onCanvas(page, [266, 120]);
@@ -112,6 +110,7 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	const made = await read(page, (s) => {
 		const bar = s.doc.shapes[0];
 		const ring = s.doc.shapes.find((shape) => shape.name === "Repeat");
+
 		return {
 			count: s.doc.shapes.length,
 			isBarHidden: bar.isHidden,
@@ -135,14 +134,14 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	expect(made.isStroked).toBe(false);
 	expect(made.selected).toEqual([made.ringId]);
 	expect(made.steps).toBe(steps + 1);
-	// The copies are where a made repeat puts them: the first on the bar, the next a quarter turn
-	// round and lying across (only a bar turned a quarter reaches 445, 256).
 	const selectsAt = async (at: [number, number]) => {
 		await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 		const spot = await onCanvas(page, at);
 		await page.mouse.click(spot.x, spot.y);
+
 		return read(page, (s) => s.selection.shapeIds);
 	};
+
 	for (const at of [
 		[256, 70],
 		[445, 256],
@@ -151,5 +150,6 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	] as [number, number][]) {
 		expect(await selectsAt(at)).toEqual([made.ringId]);
 	}
+
 	expect(await selectsAt([445, 222])).toEqual([]);
 });

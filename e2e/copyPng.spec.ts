@@ -2,13 +2,14 @@ import type { Page } from "@playwright/test";
 
 import { act, expect, openEditor, read, test } from "./editor";
 
-/** The picture on the clipboard: its size, and the color at its middle. */
 const copiedPicture = (page: Page) =>
 	page.evaluate(async () => {
 		const [item] = await navigator.clipboard.read();
+
 		if (!item?.types.includes("image/png")) {
 			return null;
 		}
+
 		const image = await createImageBitmap(await item.getType("image/png"));
 		const canvas = document.createElement("canvas");
 		canvas.width = image.width;
@@ -16,6 +17,7 @@ const copiedPicture = (page: Page) =>
 		const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 		ctx.drawImage(image, 0, 0);
 		const middle = ctx.getImageData(image.width / 2, image.height / 2, 1, 1).data;
+
 		return { width: image.width, height: image.height, middle: [...middle] };
 	});
 
@@ -90,7 +92,6 @@ test("the export dialog copies the frame and scale picked in it, and only a PNG"
 	await act(page, (s) => s.setDialog("export"));
 	const dialog = page.getByRole("dialog", { name: "Export" });
 	await dialog.getByRole("tab", { name: "PNG" }).click();
-	// The playhead is on red; the frame typed is a blue one.
 	const frame = dialog.getByRole("textbox", { name: "Frame" });
 	await frame.fill("12");
 	await frame.press("Enter");
@@ -102,7 +103,6 @@ test("the export dialog copies the frame and scale picked in it, and only a PNG"
 		await expect(button).toHaveAttribute("data-done", "true");
 		expect(await copiedPicture(page)).toEqual({ width: 262, height: 120, middle: BLUE });
 	}).toPass();
-	// The dialog stays, for a file as well.
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	await expect(button).toBeDisabled();

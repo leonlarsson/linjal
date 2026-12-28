@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 
-import { addressOfExample } from "#/doc/patternPages";
-import type { TPatternKind } from "#/doc/patterns";
-import { ALL_EXAMPLES, examplesFound } from "#/editor/exampleList";
-import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/patternExamples";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import { addressOfExample } from "#/doc/patterns/pages";
+import { ALL_EXAMPLES, examplesFound } from "#/editor/examples/exampleList";
+import { type IPatternExample, PATTERN_EXAMPLES } from "#/editor/examples/patternExamples";
 
-import { NoExampleFound } from "../ExampleFilters";
-import { saidOfExample } from "../ExamplePicture";
 import { Icon, PictureTile, SearchField } from "../kit";
+import { NoExampleFound } from "../patterns/examples/ExampleFilters";
+import { saidOfExample } from "../patterns/examples/ExamplePicture";
 
 import { SHELF_ID } from "./shelves";
 
@@ -21,8 +21,9 @@ interface IExampleShelfProps {
 }
 
 /**
- * Every example by its ready-made picture: those of the kind in hand first, then all the others,
- * mixed. It stays open, so one after another can be tried, in the order it opened with.
+ * Every example by its ready-made picture: those of the kind in hand first.
+ * Then all the others, mixed.
+ * It stays open, so one after another can be tried, in the order it opened with.
  */
 export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 	const [first] = useState(kind);
@@ -37,6 +38,7 @@ export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 		setQuery(value);
 		list.current?.scrollTo({ left: 0, top: 0 });
 	};
+
 	return (
 		<div id={SHELF_ID} className={styles.shelf}>
 			<div className={styles.search}>

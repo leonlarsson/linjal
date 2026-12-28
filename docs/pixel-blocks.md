@@ -198,7 +198,7 @@ A stove, cut down to what matters (the whole one is in `src/doc/pixels/blocks/ki
 - Made: plates corrugated rusty chainmail brushed woven knit striped checked quilted bathroom-tiles scales fur
 - Ground: grass meadow dirt dry-mud sand snow leaves ivy autumn-leaves water deep-water ice farmland lava
 
-Or one of your own: `"texture": { "layout": { "kind": "rows", "heights": [3], "widths": [99] }, "joint": 1.2 }`. `src/doc/pixels/textures.ts` has every field.
+Or one of your own: `"texture": { "layout": { "kind": "rows", "heights": [3], "widths": [99] }, "joint": 1.2 }`. `src/doc/pixels/paint/textures.ts` has every field.
 
 ## What looks good
 

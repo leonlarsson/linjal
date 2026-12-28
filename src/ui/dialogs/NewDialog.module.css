@@ -1,0 +1,277 @@
+/*
+ * Two columns in two rows.
+ * The rows are shared, so the headings line up across.
+ */
+.screen {
+	display: grid;
+	grid-template-columns: 224px minmax(0, 1fr);
+	grid-template-rows: auto auto;
+	gap: 20px;
+	padding-top: 4px;
+}
+
+.blank {
+	grid-area: 1 / 1;
+}
+
+.templates {
+	grid-area: 1 / 2;
+}
+
+.open {
+	grid-area: 2 / 1;
+}
+
+.recent {
+	grid-area: 2 / 2;
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.heading {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: var(--text-label);
+	font-weight: 600;
+}
+
+/* Artboard sizes: a list to pick one from. The screen's own rows, not kit buttons. */
+.sizes {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.size {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: var(--radius-sm);
+	cursor: pointer;
+}
+
+.size:hover {
+	background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.size[aria-pressed="true"],
+.size[aria-pressed="true"]:hover {
+	--text-muted: var(--text-muted-lit);
+	background: var(--selected);
+}
+
+.size:focus-visible,
+.card:focus-visible,
+.rowOpen:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: -1px;
+}
+
+/* The artboard's proportions, drawn small, in a box of one size so the names line up. */
+.sizeGlyph {
+	color: var(--text-muted);
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+}
+
+.size[aria-pressed="true"] {
+	--glyph-color: var(--text);
+}
+
+.sizeName {
+	flex: 1;
+	color: var(--text);
+	font-size: var(--text-value);
+	font-weight: 500;
+}
+
+.sizeMeta,
+.rowMeta {
+	color: var(--text-muted);
+	font-size: var(--text-label);
+	font-variant-numeric: tabular-nums;
+}
+
+.custom {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 6px;
+	margin-top: 4px;
+}
+
+.custom > * {
+	width: auto;
+}
+
+.cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+	gap: 12px;
+}
+
+.card {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	cursor: pointer;
+}
+
+.cardThumb {
+	display: block;
+	margin-bottom: 6px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+}
+
+.card:hover .cardThumb {
+	outline: 1px solid var(--text-muted);
+	/* Inside the picture: the list clips anything drawn outside its edge. */
+	outline-offset: -1px;
+}
+
+.cardThumb img,
+.rowThumb {
+	aspect-ratio: 4 / 3;
+}
+
+.cardThumb img {
+	display: block;
+	width: 100%;
+	object-fit: contain;
+}
+
+.cardName {
+	color: var(--text);
+	font-size: var(--text-value);
+	font-weight: 600;
+}
+
+.empty {
+	margin: 0;
+	padding: 10px 0;
+	border-top: 1px solid var(--border);
+	color: var(--text-muted);
+	font-size: var(--text-value);
+}
+
+/* A plain list divided by hairlines; it scrolls once there are more than a few. */
+.rows {
+	display: flex;
+	flex-direction: column;
+	max-height: 172px;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	border-top: 1px solid var(--border);
+	list-style: none;
+}
+
+.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.row + .row {
+	border-top: 1px solid var(--border);
+}
+
+.rowOpen {
+	all: unset;
+	box-sizing: border-box;
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	height: 42px;
+	cursor: pointer;
+}
+
+.rowThumb {
+	flex: none;
+	width: 42px;
+	overflow: hidden;
+	border-radius: var(--radius-sm);
+	background: var(--bg);
+}
+
+/* Hovered like a template card: an outline on its picture. */
+.row:hover .rowThumb {
+	outline: 1px solid var(--text-muted);
+	/* Inside the picture: the list clips anything drawn outside its edge. */
+	outline-offset: -1px;
+}
+
+.rowName {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text);
+	font-size: var(--text-value);
+	font-weight: 500;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rowMeta {
+	flex: none;
+	white-space: nowrap;
+}
+
+.rowSize {
+	margin-left: auto;
+}
+
+.rowTime {
+	width: 84px;
+	text-align: right;
+}
+
+.rowActions {
+	position: absolute;
+	right: 4px;
+	display: flex;
+	gap: 2px;
+	opacity: 0;
+}
+
+.row:hover .rowActions,
+.row:focus-within .rowActions {
+	opacity: 1;
+}
+
+.row:hover .rowTime,
+.row:focus-within .rowTime {
+	visibility: hidden;
+}
+
+/* A narrow window: one column, each block under the last. */
+@media (max-width: 900px) {
+	.screen {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+	}
+
+	.blank,
+	.templates,
+	.open,
+	.recent {
+		grid-area: auto;
+	}
+}

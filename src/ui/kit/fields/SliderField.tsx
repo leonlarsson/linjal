@@ -13,16 +13,15 @@ import { NUMBER_FORMAT, NUMBER_LOCALE, NumberBox, ScrubCursor } from "./NumberBo
 
 import styles from "./Fields.module.css";
 
-/** What a slider is set to, as it's read out: its number and its unit. */
 const valueTextWith = (suffix: string | undefined) =>
 	suffix
 		? (_: string, value: number) => `${value}${suffix === "%" ? "" : " "}${suffix}`
 		: undefined;
 
-/** A slider's handle, which says what its field is for. */
 const Thumb = (props: ComponentProps<typeof Slider.Thumb>) => {
 	const id = useId();
 	const description = useDescription();
+
 	return (
 		<>
 			<Slider.Thumb
@@ -73,6 +72,7 @@ export const SliderField = ({
 	const id = useId();
 	const filter = useFieldFilter(label);
 	const name = useFieldName(label);
+
 	return (
 		<BaseNumberField.Root
 			id={id}
@@ -143,7 +143,6 @@ export const SliderField = ({
 };
 
 interface IBetweenFieldProps {
-	/** The words at its two ends, which are its label too: "Calm" and "Busy". */
 	from: string;
 	to: string;
 	/** Where it is between them, from 0 to 1. */
@@ -156,9 +155,8 @@ interface IBetweenFieldProps {
 }
 
 /**
- * A slider between two words, for something felt rather than measured: no number, and nothing
- * filled in, since neither end is more than the other. The words are where a slider's label and
- * its number are, so it lines up with the sliders round it.
+ * A slider between two words, for something felt rather than measured.
+ * The words are where a slider's label and its number are, so it lines up with the sliders round it.
  */
 export const BetweenField = ({
 	from,
@@ -172,6 +170,7 @@ export const BetweenField = ({
 	const name = `${from} to ${to.toLowerCase()}`;
 	const filter = useFieldFilter(name);
 	const percent = Math.round(clamp(value, 0, 1) * 100);
+
 	return (
 		<div className={styles.field} {...filter} data-disabled={disabled || undefined}>
 			<FieldLayout
@@ -224,7 +223,6 @@ interface IPlainSliderProps {
 	step: number;
 	/** How far Shift and an arrow key, or Page up and Page down, go: ten steps unless given. */
 	largeStep?: number;
-	/** Values marked along the track with a small diamond (a scrub bar's keyframes). */
 	marks?: number[];
 }
 

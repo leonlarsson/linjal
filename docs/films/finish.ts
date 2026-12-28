@@ -44,6 +44,7 @@ export const film: IFilm = {
 			changeSeconds: 1.1,
 			finishes: (share) => {
 				const worn = easeInOut(share);
+
 				return [
 					{ id: "folds1", kind: "folds", strength: 0.85 * worn, wear: 0.6 * worn },
 					{ id: "wear1", kind: "wear", amount: 0.16 * worn, size: 7, patchiness: 0.8 },
@@ -107,6 +108,7 @@ export const film: IFilm = {
 			changeSeconds: 1.1,
 			finishes: (share, seconds) => {
 				const come = easeOut(share);
+
 				return [
 					{
 						id: "light1",
@@ -138,8 +140,8 @@ export const film: IFilm = {
 			speed: 1.6,
 			changeSeconds: 0.9,
 			finishes: (share, seconds) => {
-				// A little past where it stays, and back.
 				const parted = 1 + 2.2 * (share - 1) ** 3 + 1.2 * (share - 1) ** 2;
+
 				return [
 					{
 						id: "split1",

@@ -1,14 +1,14 @@
 import { useState } from "react";
 
-import { FIRST_FRAME, type TOverprint, type TOverprintFrame, WIDEST_FRAME } from "#/doc/overprint";
 import {
-	framedPrint,
-	OFFERED_PRINTS,
-	PAPERS,
-	printAround,
-	SHEETS,
-	turnedSheet,
-} from "#/editor/overprints";
+	FIRST_FRAME,
+	type TOverprint,
+	type TOverprintFrame,
+	WIDEST_FRAME,
+} from "#/doc/print/overprint";
+import { OFFERED_PRINTS } from "#/editor/overprint/offeredPrints";
+import { printAround } from "#/editor/overprint/randomPrints";
+import { framedPrint, PAPERS, SHEETS, turnedSheet } from "#/editor/overprint/sheets";
 
 import {
 	Button,
@@ -28,12 +28,10 @@ import { PrintPicture } from "./PrintPicture";
 
 import styles from "./Settings.module.css";
 
-/** Black, white, oak and walnut, and one in brass. */
 const FRAME_COLORS = [FIRST_FRAME.color, "#ffffff", "#c9a26b", "#5b3a26", "#b08d3c"];
 
 interface IPrintSettingsProps {
 	print: TOverprint;
-	/** The print the page was opened on by a link, first among those to start from. */
 	linked: TOverprint | null;
 	onChange: (print: TOverprint) => void;
 	/** Its button's icon alone, where there's no room for the word. */
@@ -71,8 +69,10 @@ const OfferedPrints = ({
 			...(linked ? [{ id: "linked", name: "Your link", print: linked }] : []),
 			...(own ? [{ id: "own", name: "Yours", print: printAround(own, own.seed) }] : []),
 		];
+
 		return [...first, ...OFFERED_PRINTS].slice(0, OFFERED_PRINTS.length);
 	});
+
 	return (
 		<fieldset className={styles.prints}>
 			<legend>Prints to start from</legend>
@@ -97,6 +97,7 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 	);
 	const isCutAtMargin =
 		print.inks.length === 0 || print.inks.some((ink) => ink.clipsToMargin ?? print.clipsToMargin);
+
 	return (
 		<>
 			<SegmentedField
@@ -155,7 +156,6 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 	);
 };
 
-/** Whether it's saved in a frame, and what that one looks like. */
 const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
 	const [frame] = print.frames;
 	const change = (next: Partial<TOverprintFrame>) =>
@@ -171,6 +171,7 @@ const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
 			onChange={(checked) => onChange(framedPrint(print, checked))}
 		/>
 	);
+
 	return (
 		<OwnedFields name="Frame" owner={isFramed} namePrefix="Frame">
 			{frame && (

@@ -4,8 +4,8 @@ import { shareCollectionHandlers } from "#/server/shareRoutes";
 
 import { env } from "cloudflare:workers";
 
-// Share a pattern: POST { "link": … }, get back a short public link, kept permanently or until it
-// expires. GET says how.
+// Share a pattern: POST { "link".
+// GET says how.
 export const Route = createFileRoute("/api/user-patterns/")({
 	server: {
 		handlers: shareCollectionHandlers("pattern", () => ({

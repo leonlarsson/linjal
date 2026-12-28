@@ -41,14 +41,16 @@ const onStep = (value: number, step: number) =>
 	Number((Math.round(value / step) * step).toFixed(6));
 
 /**
- * A press on a box not being typed in: a drag left and right changes the number (Shift for ten
- * steps at a time, Alt for a tenth), and a press let go without moving types, as a click would.
+ * A press on a box not being typed in.
+ * A drag left and right changes the number, and a press let go without moving types, as a click would.
  */
 const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>) => {
 	const input = event.currentTarget;
+
 	if (event.button !== 0 || document.activeElement === input || input.disabled) {
 		return;
 	}
+
 	event.preventDefault();
 	input.setPointerCapture(event.pointerId);
 	const startX = event.clientX;
@@ -57,9 +59,11 @@ const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>)
 	let isDragging = false;
 	const onMove = (move: globalThis.PointerEvent) => {
 		const by = move.clientX - startX;
+
 		if (!isDragging && Math.abs(by) < DRAG_AFTER) {
 			return;
 		}
+
 		isDragging = true;
 		const each = move.shiftKey ? step * 10 : move.altKey ? step / 10 : step;
 		const next = onStep(start + Math.round(by / PX_PER_STEP) * each, Math.min(each, step));
@@ -74,6 +78,7 @@ const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>)
 		input.removeEventListener("pointermove", onMove);
 		input.removeEventListener("pointerup", onUp);
 		input.removeEventListener("pointercancel", onUp);
+
 		if (!isDragging) {
 			input.focus();
 		}
@@ -92,7 +97,6 @@ interface INumberBoxProps {
 	prefix?: ReactNode;
 	/** Dragging the box itself changes the number, as its label does; a click still types. */
 	drag?: INumberDrag;
-	/** The box has the keyboard as it appears. */
 	startsFocused?: boolean;
 	/** Enter leaves the box, so it shows what its owner made of the number typed. */
 	settles?: boolean;
@@ -117,10 +121,10 @@ export const NumberBox = ({
 			data-drags={drag ? "" : undefined}
 			onPointerDown={drag ? dragOnBox(drag) : undefined}
 			autoFocus={startsFocused}
-			// Typing replaces the number, as in any editor's number box.
 			onFocus={(event) => event.currentTarget.select()}
 		/>
 	);
+
 	return (
 		<BaseNumberField.Group className={styles.well} data-number-box="">
 			{prefix}

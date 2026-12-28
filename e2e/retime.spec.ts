@@ -16,7 +16,6 @@ test("changing the loop's length slows the keyframes with it, unless told not to
 	await length.press("Enter");
 	expect(await read(page, (s) => s.doc.animation.duration)).toBe(6);
 	expect(await lastKeyTime(page)).toBeCloseTo(5.6, 3);
-	// One step back puts both the length and the keyframes back.
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.animation.duration)).toBe(3);
 	expect(await lastKeyTime(page)).toBeCloseTo(2.8, 3);
@@ -30,22 +29,22 @@ test("changing the loop's length slows the keyframes with it, unless told not to
 
 test("the export preview keeps playing at another speed", async ({ page }) => {
 	await openEditor(page);
-	// With the editor playing too, which redraws the dialog at every frame.
 	await page.keyboard.press("Space");
 	expect(await read(page, (state) => state.isPlaying)).toBe(true);
 	await page.getByRole("button", { name: "Export" }).first().click();
 	await page.getByRole("tab", { name: "GIF" }).click();
 	await page.getByRole("combobox", { name: "Speed" }).click();
 	await page.getByRole("option", { name: "0.5×" }).click();
-	// What the preview shows, as a number that changes when the picture does.
 	const picture = () =>
 		page.evaluate(() => {
 			const canvas = document.querySelector<HTMLCanvasElement>("[role=dialog] canvas");
 			const data = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 			let sum = 0;
+
 			for (let i = 0; data && i < data.length; i += 4) {
 				sum = (sum + data[i] * (i % 997)) % 1_000_000_007;
 			}
+
 			return sum;
 		});
 	await page.waitForTimeout(600);
@@ -54,6 +53,7 @@ test("the export preview keeps playing at another speed", async ({ page }) => {
 	await expect
 		.poll(async () => {
 			await page.waitForTimeout(700);
+
 			return picture();
 		})
 		.not.toBe(first);
@@ -78,7 +78,6 @@ test("an animated export can hold a part of the loop, at another speed, and the 
 	await to.press("Enter");
 	// A second and a half of it.
 	await expect(page.getByText("1.5 s, repeats forever")).toBeVisible();
-	// Half speed makes that part twice as long.
 	await page.getByRole("combobox", { name: "Speed" }).click();
 	await page.getByRole("option", { name: "0.5×" }).click();
 	await expect(page.getByText("3 s, repeats forever")).toBeVisible();
@@ -134,13 +133,14 @@ test("selected keyframes repeat to the loop's end, and stretch with Alt", async 
 	expect(await read(page, (s) => s.past.length)).toBe(steps + 1);
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(20);
 
-	// With Alt, dragging the last one back squeezes them all toward the first.
 	const marks = page.locator("[data-key-ids]");
 	const first = await marks.first().boundingBox();
 	const last = await marks.nth(3).boundingBox();
+
 	if (!first || !last) {
 		throw new Error("no keyframes in the timeline");
 	}
+
 	const y = last.y + last.height / 2;
 	const startX = last.x + last.width / 2;
 	const middleX = (first.x + first.width / 2 + startX) / 2;
@@ -148,7 +148,6 @@ test("selected keyframes repeat to the loop's end, and stretch with Alt", async 
 	await page.mouse.move(startX, y);
 	await page.mouse.down();
 	await page.mouse.move(middleX, y, { steps: 6 });
-	// While it's dragged, the readout says where that keyframe is going, then the playhead again.
 	await expect(page.getByText("Keyframe", { exact: true })).toBeVisible();
 	await expect(page.getByText("1.50 s")).toBeVisible();
 	await page.mouse.up();

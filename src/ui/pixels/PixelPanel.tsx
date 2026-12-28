@@ -1,10 +1,10 @@
 import { type ReactNode, useRef, useState } from "react";
 
-import { hexOf } from "#/doc/pixels/draw";
-import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/ramps";
+import { MATERIALS, PIXEL_PALETTES, SHADES } from "#/doc/pixels/paint/ramps";
+import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/paint/textureList";
+import { hexOf } from "#/doc/pixels/picture/draw";
+import { leastPixelSize } from "#/doc/pixels/picture/shape";
 import { colorIdsOf, paletteOf, type TPixels, tableOf } from "#/doc/pixels/schema";
-import { leastPixelSize } from "#/doc/pixels/shape";
-import { TEXTURE_GROUPS, textureOf } from "#/doc/pixels/textureList";
 import { pickColor, pickTexture, textureInUse, usePixelOptions } from "#/editor/pixels/options";
 import {
 	makeColor,
@@ -15,7 +15,9 @@ import {
 	setNewPictureSize,
 	type TPixelShape,
 } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
+import { hundredths } from "#/lib/math";
+import { capitalized } from "#/lib/words";
 
 import {
 	Button,
@@ -30,7 +32,6 @@ import {
 	useArrows,
 } from "../kit";
 
-import { nameOfMaterial } from "./colorNames";
 import { Lights } from "./Lights";
 import { PixelLayerSettings } from "./PictureLayers";
 import { Sample } from "./Sample";
@@ -39,7 +40,6 @@ import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
-/** Every color there is, a row each from dark to light. */
 const Colors = ({ pixels }: { pixels: TPixels }) => {
 	const { of, shade, ownColor } = usePixelOptions();
 	const texture = usePixelOptions(textureInUse);
@@ -47,14 +47,13 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 	const table = tableOf(pixels);
 	const ids = colorIdsOf(pixels);
 	const palette = paletteOf(pixels);
-	// A palette of a few colors is the same for every material: one row says it all.
 	const isShared = "ramps" in palette && Array.isArray(palette.ramps);
 	const materials = isShared
 		? [(MATERIALS as readonly string[]).includes(of) ? of : MATERIALS[0]]
 		: [...MATERIALS];
 	const isNew = ownColor !== null && !pixels.colors.some(({ id }) => id === ownColor.id);
 	const rows = [
-		...materials.map((id) => ({ id, name: isShared ? "Palette" : nameOfMaterial(id) })),
+		...materials.map((id) => ({ id, name: isShared ? "Palette" : capitalized(id) })),
 		...pixels.colors.map(({ id, name }) => ({ id, name: name || "Own color" })),
 		...(isNew ? [{ id: ownColor.id, name: ownColor.name }] : []),
 	].map((row) => {
@@ -62,6 +61,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 		const shades = Array.from({ length: SHADES }, (_, i) =>
 			place >= 0 ? hexOf(table, place * SHADES + i) : (ownColor?.shades[i] ?? "#000000"),
 		);
+
 		return { ...row, shades };
 	});
 	const at = rows.findIndex(({ id }) => id === of);
@@ -70,6 +70,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 		name: "Pick color",
 		onMove: (dx, dy) => {
 			const row = rows[Math.min(Math.max(at + dy, 0), rows.length - 1)];
+
 			if (row) {
 				pickColor(row.id, Math.min(Math.max(shade + dx, 0), SHADES - 1));
 				requestAnimationFrame(() =>
@@ -78,6 +79,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 			}
 		},
 	});
+
 	return (
 		<>
 			<div ref={grid} className={styles.colors}>
@@ -87,6 +89,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 
 						{row.shades.map((color, i) => {
 							const isPicked = texture === null && row.id === of && i === shade;
+
 							return (
 								<ColorSwatch
 									// biome-ignore lint/suspicious/noArrayIndexKey: a shade is its place in the row.
@@ -122,6 +125,7 @@ const Textures = ({ pixels }: { pixels: TPixels }) => {
 			TEXTURE_GROUPS[0].id,
 	);
 	const group = TEXTURE_GROUPS.find(({ id }) => id === shown) ?? TEXTURE_GROUPS[0];
+
 	return (
 		<>
 			<SelectField
@@ -165,13 +169,12 @@ const Palettes = ({ pixels }: { pixels: TPixels }) => {
 	);
 };
 
-const roundedOff = (value: number) => Math.round(value * 100) / 100;
-
 /** How many pixels a picture is, and how large they are on the page. */
 export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	const { width, height } = shape.pixels;
-	const [across, down] = pixelSizeOf(shape).map(roundedOff);
+	const [across, down] = pixelSizeOf(shape).map(hundredths);
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<div className={styles.sizeLine}>
 			<Hint>
@@ -191,10 +194,10 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	);
 };
 
-/** How large the picture will be that the first stroke starts. */
 const NewPictureSize = () => {
 	const doc = useEditor((s) => s.doc);
 	const { squareSide, pixelSize, set } = usePixelOptions();
+
 	return (
 		<>
 			<SelectField
@@ -230,6 +233,7 @@ const NewPictureSize = () => {
 export const PixelBrushPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions(textureInUse);
+
 	return (
 		<>
 			{!shape && (
@@ -256,6 +260,7 @@ export const PixelBrushPanel = () => {
 
 const PictureSize = () => {
 	const { shape } = usePicture();
+
 	return (
 		<Section title="Size" id="pixels.size" isWholeTab>
 			{shape ? <PixelSizeLine shape={shape} /> : <NewPictureSize />}
@@ -268,6 +273,7 @@ const PictureLight = () => {
 	const isLocked = useEditor((s) =>
 		s.doc.shapes.some(({ id, isLocked: is }) => id === shape?.id && is),
 	);
+
 	return (
 		<Section title="Light" id="pixels.light" keywords="sun lamp daylight night" isWholeTab>
 			{shape && !isLocked ? <Lights shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
@@ -277,6 +283,7 @@ const PictureLight = () => {
 
 const PicturePalette = () => {
 	const { pixels } = usePicture();
+
 	return (
 		<Section title="Palette" id="pixels.palette" isWholeTab>
 			<Palettes pixels={pixels} />
@@ -315,6 +322,7 @@ export const pixelPictureTabs = (): (IRailTab & { content: ReactNode })[] => [
 /** The layer in hand. */
 export const PixelLayerPanel = () => {
 	const { shape } = usePicture();
+
 	return (
 		<Section title="Layer" id="pixels.layers" isWholeTab>
 			{shape ? <PixelLayerSettings shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}

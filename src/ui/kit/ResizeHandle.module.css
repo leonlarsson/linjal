@@ -1,5 +1,7 @@
-/* A strip wider than the hairline it shows, so it's easy to catch. It lies inside its panel,
-   along the edge, because panels clip what hangs over. */
+/*
+ * A strip wider than the hairline it shows, so it's easy to catch.
+ * It lies inside its panel, along the edge, because panels clip what hangs over.
+ */
 .handle {
 	position: absolute;
 	z-index: 6;

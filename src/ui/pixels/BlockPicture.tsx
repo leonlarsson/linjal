@@ -1,10 +1,10 @@
 import { useRef, useSyncExternalStore } from "react";
 
-import type { TBlockLook } from "#/doc/pixels/blockKit";
-import { onBlocks } from "#/doc/pixels/blockLoader";
+import type { TBlockLook } from "#/doc/pixels/block/blockKit";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 import type { TPixels } from "#/doc/pixels/schema";
 
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
 
 import { pictureOfBlock } from "./blockPictures";
 
@@ -25,6 +25,7 @@ export const BlockPicture = ({ look, pixels, room = 64 }: IBlockPictureProps) =>
 	const picture = useSyncExternalStore(onBlocks, find, () => null);
 	const longest = picture ? Math.max(picture.width, picture.height) : 1;
 	const scale = longest <= room ? Math.min(Math.floor(room / longest), 4) : room / longest;
+
 	return (
 		<span ref={box} className={styles.blockPicture} style={{ height: room + 8 }}>
 			{picture && (

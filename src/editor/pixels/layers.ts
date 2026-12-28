@@ -1,11 +1,9 @@
-import { withLayerCopied, withMergedDown } from "#/doc/pixels/layerStack";
+import { withLayerCopied, withMergedDown } from "#/doc/pixels/picture/layerStack";
 import { newPaintLayer, type TPixelLayer } from "#/doc/pixels/schema";
 
 import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import { changePixels, freeName, layerInHand, type TPixelShape } from "./pictures";
-
-/** The layers of a picture, as the Layers panel works on them. Each is one step of undo. */
 
 const pickLayer = (layerId: string) => pixelOptions().set({ layerId });
 
@@ -29,6 +27,7 @@ export const removeLayer = ({ id, pixels }: TPixelShape, layerId: string) => {
 	changePixels(id, (draft) => {
 		draft.layers = draft.layers.filter((one) => one.id !== layerId);
 	});
+
 	if (next && pixelOptions().layerId === layerId) {
 		pickLayer(next.id);
 	}
@@ -39,6 +38,7 @@ export const moveLayer = (shape: TPixelShape, layerId: string, by: 1 | -1) =>
 	changePixels(shape.id, ({ layers }) => {
 		const from = layers.findIndex(({ id }) => id === layerId);
 		const to = from + by;
+
 		if (from >= 0 && to >= 0 && to < layers.length) {
 			layers.splice(to, 0, ...layers.splice(from, 1));
 		}
@@ -51,9 +51,11 @@ export const dropLayer = (
 	{ besideId, side }: { besideId: string; side: "above" | "below" },
 ) => {
 	const isHere = shape.pixels.layers.some(({ id }) => id === layerId);
+
 	if (!isHere || layerId === besideId) {
 		return;
 	}
+
 	changePixels(shape.id, ({ layers }) => {
 		const [dragged] = layers.splice(
 			layers.findIndex(({ id }) => id === layerId),
@@ -64,7 +66,6 @@ export const dropLayer = (
 	});
 };
 
-/** What can be set on a layer of any kind, or of one kind alone. */
 type TLayerSettings = Partial<
 	Pick<TPixelLayer, "name" | "isHidden" | "isLocked" | "clipsToBelow"> & { keepsEmpty: boolean }
 >;
@@ -72,6 +73,7 @@ type TLayerSettings = Partial<
 export const setLayer = (shape: TPixelShape, layerId: string, settings: TLayerSettings) =>
 	changePixels(shape.id, ({ layers }) => {
 		const layer = layers.find(({ id }) => id === layerId);
+
 		if (layer) {
 			Object.assign(layer, settings);
 		}

@@ -1,0 +1,169 @@
+/* What a click does while things are placed, along the top of the picture's room. */
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	min-width: 0;
+	padding: 6px 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+.bar > :not(.words) {
+	flex: none;
+}
+
+/* On a phone the words take a row of their own, over what a click adds. */
+@media (max-width: 600px) {
+	.bar:has(> :nth-child(3)) {
+		flex-wrap: wrap;
+	}
+
+	.bar:has(> :nth-child(3)) > .words {
+		flex-basis: 100%;
+	}
+}
+
+.words {
+	flex: 1;
+	min-width: 0;
+	color: var(--text-muted);
+	font-size: var(--text-value);
+}
+
+/* What's inside the picture's margin, which their places are shares of. */
+.handles {
+	position: absolute;
+}
+
+/* One of them on the picture: a dot in a larger place to press. Not a kit button. */
+.handle {
+	all: unset;
+	position: absolute;
+	width: 24px;
+	height: 24px;
+	margin: -12px 0 0 -12px;
+	cursor: move;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+/* Light with a dark rim, so it shows on any picture. */
+.handle::before {
+	position: absolute;
+	inset: 7px;
+	box-sizing: border-box;
+	border: 2px solid var(--surface);
+	border-radius: 50%;
+	background: var(--text);
+	content: "";
+}
+
+.handle[data-pointed],
+.handle:focus-visible {
+	z-index: 2;
+}
+
+.handle[data-pointed]::before,
+.handle:focus-visible::before {
+	inset: 5px;
+}
+
+/* The one whose settings show: on top, and filled. */
+.handle[aria-pressed="true"] {
+	z-index: 1;
+}
+
+.handle[aria-pressed="true"]::before {
+	inset: 4px;
+	border-color: var(--accent-contrast);
+	background: var(--accent);
+}
+
+/* On a dark ground of its own, since it lies over a pattern of any color. */
+.handle:focus-visible::before {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 5px var(--divider);
+}
+
+/* What stands on the land is told apart from what's in its sky, tunnels from warps. */
+.handle:is([data-list="landforms"], [data-list="tunnels"], [data-list="ribbons"])::before {
+	border-radius: 2px;
+}
+
+/* What it is, once it's pointed at or picked. */
+.name {
+	position: absolute;
+	bottom: 100%;
+	left: 50%;
+	display: none;
+	padding: 2px 6px;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--text);
+	font-size: var(--text-label);
+	line-height: 16px;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateX(-50%);
+}
+
+.name[data-side="right"] {
+	left: 0;
+	transform: none;
+}
+
+.name[data-side="left"] {
+	right: 0;
+	left: auto;
+	transform: none;
+}
+
+.name[data-under] {
+	top: 100%;
+	bottom: auto;
+}
+
+.handle:is([data-pointed], [aria-pressed="true"], :focus-visible) > .name {
+	display: block;
+}
+
+/* From where the picked one stands to its tip, which a handle of its own drags. */
+.stem {
+	position: absolute;
+	height: 1px;
+	margin-top: -0.5px;
+	background: var(--accent);
+	pointer-events: none;
+	transform-origin: 0 50%;
+}
+
+.tip {
+	all: unset;
+	position: absolute;
+	z-index: 1;
+	box-sizing: border-box;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
+	border: 1px solid var(--accent-contrast);
+	background: var(--accent);
+	transform: rotate(45deg);
+	cursor: ns-resize;
+	pointer-events: auto;
+	touch-action: none;
+	user-select: none;
+}
+
+.tip[data-goes="anywhere"] {
+	cursor: move;
+}
+
+.tip::after {
+	position: absolute;
+	inset: -9px;
+	content: "";
+}

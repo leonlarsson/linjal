@@ -13,8 +13,8 @@ describe("a seed from what's typed", () => {
 		expect(seedOfText("linjal")).toBe(seedOfText("linjal"));
 		expect(seedOfText("linjal")).not.toBe(seedOfText("Linjal"));
 		expect(seedOfText("linjal")).not.toBe(seedOfText("linjal2"));
-		// Fixed for good: a word told to someone is the same seed in every version, so this
-		// number must never change (a pattern's seed is in its links, see *Links are versioned*).
+		// Fixed for good: a word told to someone is the same seed in every version.
+		// So this number must never change.
 		expect(seedOfText("linjal")).toBe(1031979643);
 		expect(seedOfText("mönster")).toBe(seedOfText(" mönster "));
 	});
@@ -26,6 +26,7 @@ describe("a seed from what's typed", () => {
 			expect(seed).toBeLessThanOrEqual(1_000_000);
 			expect(Number.isInteger(seed)).toBe(true);
 		}
+
 		expect(seedOfText("99999999999")).toBeLessThanOrEqual(MOST_SEED);
 	});
 

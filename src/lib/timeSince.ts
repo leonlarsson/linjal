@@ -9,6 +9,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 export const timeSince = (then: number, now = Date.now()) => {
 	const passed = now - then;
 	const [unit, length] = UNITS.find(([, one]) => passed >= one) ?? [];
+
 	return unit && length
 		? new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(
 				-Math.floor(passed / length),

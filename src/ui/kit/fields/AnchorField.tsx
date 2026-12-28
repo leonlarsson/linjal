@@ -34,6 +34,7 @@ interface IAnchorPadProps {
 /** The nine places of a box to pick one of, laid out as they lie in it. */
 export const AnchorPad = ({ label, labelledBy, value, onChange, disabled }: IAnchorPadProps) => {
 	const description = useDescription();
+
 	return (
 		<RadioGroup
 			className={styles.anchorPad}
@@ -44,6 +45,7 @@ export const AnchorPad = ({ label, labelledBy, value, onChange, disabled }: IAnc
 			disabled={disabled}
 			onValueChange={(next) => {
 				const picked = ANCHORS.find((anchor) => anchor.value === next);
+
 				if (picked) {
 					onChange(picked.point);
 				}
@@ -79,6 +81,7 @@ export const AnchorField = ({
 	hint,
 }: IAnchorFieldProps) => {
 	const labelId = useId();
+
 	return (
 		<Field label={label} labelId={labelId} action={action} hint={hint} disabled={disabled}>
 			<AnchorPad labelledBy={labelId} value={value} onChange={onChange} disabled={disabled} />

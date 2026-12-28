@@ -1,12 +1,12 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import { type IBrushTip, type IPixelTool, isInked, reachOf, visitTip } from "#/doc/pixels/tools";
+import { editor } from "#/editor/store/store";
 import { applyMatrix, type IBounds, invert, type TMatrix, type TVec } from "#/lib/math";
 
 import { pixelOptions, pixelToolOf, tipOf } from "../../pixels/options";
 import { sidesRound, type TSide } from "../../pixels/outline";
 import { newPicture, pictureInHand } from "../../pixels/pictures";
 import { blockStruckAt, pixelUnder, placeOf } from "../../pixels/stroke";
-import { editor } from "../../store";
 import { outlineOf } from "../pixelBlocks";
 
 let round: { key: string; sides: TSide[] } | null = null;
@@ -16,9 +16,11 @@ const sidesOf = (tool: IPixelTool | undefined, tip: IBrushTip): TSide[] => {
 	const { letters, stamp } = pixelOptions();
 	const words = tool?.takes.includes("text") ? JSON.stringify(letters) : "";
 	const key = `${tool?.id} ${tip.size} ${tip.shape} ${words} ${tool?.takes.includes("stamp") ? stamp.brush?.id : ""}`;
+
 	if (round?.key !== key) {
 		round = { key, sides: sidesRound(tool ? reachOf(tool, tip, letters, stamp) : [[0, 0]]) };
 	}
+
 	return round.sides;
 };
 
@@ -43,12 +45,14 @@ export const brushAt = (at: TVec, isResizing = false) => {
 		corner(ax, ay),
 		corner(bx, by),
 	]);
+
 	if (!isResizing || !tool) {
 		const block = blockStruckAt(at);
+
 		return { outline, resizing: null, onBlock: block ? outlineOf(shape, [block]) : [] };
 	}
+
 	const hasTip = tool.takes.includes("tip");
-	// A pixel to spare all round: where a tip starts from its middle differs by its shape.
 	const across = tip.size + 3;
 	const half = Math.ceil(tip.size / 2) + 1;
 	const inked = new Uint8Array(across * across);
@@ -58,9 +62,11 @@ export const brushAt = (at: TVec, isResizing = false) => {
 		}
 	});
 	const words = [`Size: ${tip.size}`];
+
 	if (hasTip) {
 		words.push(`Hardness: ${Math.round(tip.hardness * 100)}%`);
 	}
+
 	const [first, right, below] = [
 		corner(-half, -half),
 		corner(1 - half, -half),
@@ -73,5 +79,6 @@ export const brushAt = (at: TVec, isResizing = false) => {
 		below[1] - first[1],
 		...first,
 	];
+
 	return { outline, resizing: { tip: { size: across, inked, place }, words } };
 };

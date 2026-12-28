@@ -1,18 +1,19 @@
 import { lightnessOf, mixColors, shade, splitAlpha, withAlpha } from "#/lib/color";
 import { applyMatrix, type IBounds, invert, lerp, multiply, scaleOf, type TVec } from "#/lib/math";
 
-import { surfaceProperty } from "../animatable";
-import { curveOfEdge, pointOnCurve } from "../bezier";
-import { localBoundsOf, symmetryMatrices } from "../displayList";
-import { hasStops, mainColorOf } from "../paint";
-import type { TEaseCurve, TPaint, TShape, TStrokePaint } from "../schema";
+import { surfaceProperty } from "../animation/animatable";
+import { symmetryMatrices } from "../display/posed";
+import { localBoundsOf } from "../display/reach";
+import { curveOfEdge, pointOnCurve } from "../geometry/bezier";
+import { hasStops } from "../look/paint/gradients";
+import { mainColorOf } from "../look/paint/paintToCss";
+import type { TEaseCurve } from "../schema/animation";
+import type { TPaint, TStrokePaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
 import { placeOnPage } from "./parts";
 import type { IMotionKey } from "./timing";
 
-/** What light and wipes do to a drawing's own colours, whichever paint they're in. */
-
-/** One paint of a shape that keyframes can drive, by its property. */
 interface IPaintSlot {
 	property: string;
 	paint: TPaint;
@@ -60,9 +61,11 @@ export const bareCopyOf = (shape: TShape): TShape => ({
 /** A paint with every colour in it as see-through as `share` says: 0 is nothing, 1 as it was. */
 export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 	const faded = (color: string) => withAlpha(color, splitAlpha(color).alpha * share);
+
 	if (hasStops(paint)) {
 		return { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: faded(stop.color) })) };
 	}
+
 	if ("backgroundColor" in paint) {
 		return {
 			...paint,
@@ -70,12 +73,14 @@ export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 			backgroundColor: paint.backgroundColor && faded(paint.backgroundColor),
 		};
 	}
+
 	return { ...paint, color: faded(paint.color) } as TPaint;
 };
 
 /** A colour with so much white light on it. */
 export const litColor = (color: string, by: number) => {
 	const { alpha } = splitAlpha(color);
+
 	return withAlpha(mixColors(withAlpha(color, 1), "#ffffff", Math.min(by, 0.95)), alpha);
 };
 
@@ -83,10 +88,8 @@ export const litColor = (color: string, by: number) => {
 export interface IFront {
 	/** One px along the way it goes. */
 	way: TVec;
-	/** From where it begins (its far side) to where it's gone by (its near side), along that way. */
 	from: number;
 	to: number;
-	/** How wide it is, from where it starts to show to where it's through. */
 	band: number;
 }
 
@@ -99,13 +102,18 @@ export const frontOver = (box: IBounds, angle: number, band: number): IFront => 
 		[box.maxX, box.maxY],
 		[box.minX, box.maxY],
 	].map(([x, y]) => x * way[0] + y * way[1]);
+
 	return { way, band, from: Math.min(...reaches) - band, to: Math.max(...reaches) };
 };
 
-/** The front that passes over shapes in a direction: it starts right at the first of them, not at the corner of a box. */
+/**
+ * The front that passes over shapes in a direction.
+ * It starts right at the first of them, not at the corner of a box.
+ */
 export const frontAcross = (shapes: TShape[], angle: number, band: number): IFront => {
 	const front = frontOver({ minX: 0, minY: 0, maxX: 0, maxY: 0 }, angle, band);
 	const all = shapes.map((shape) => stretchOf(shape, front.way));
+
 	return all.length === 0
 		? front
 		: {
@@ -115,7 +123,6 @@ export const frontAcross = (shapes: TShape[], angle: number, band: number): IFro
 			};
 };
 
-/** A linear paint whose colours lie along a stretch of the page, as a shape has it. */
 const paintAlong = (
 	shape: TShape,
 	front: IFront,
@@ -126,11 +133,13 @@ const paintAlong = (
 	const back = invert(placeOnPage(shape));
 	const shareAt = (along: number): TVec => {
 		const [x, y] = applyMatrix(back, [front.way[0] * along, front.way[1] * along]);
+
 		return [
 			(x - box.minX) / (box.maxX - box.minX || 1),
 			(y - box.minY) / (box.maxY - box.minY || 1),
 		];
 	};
+
 	return {
 		kind: "linear",
 		stops,
@@ -146,6 +155,7 @@ export const passingOf = (shape: TShape, front: IFront): [number, number] => {
 	const [near, far] = stretchOf(shape, front.way);
 	const share = (along: number) =>
 		Math.min(Math.max((along - front.from) / (front.to - front.from), 0), 1);
+
 	return [share(near - front.band), share(far)];
 };
 
@@ -163,17 +173,22 @@ const stretchOf = (shape: TShape, way: TVec): [number, number] => {
 		}
 	};
 	const points = new Map(shape.points.map((point) => [point.id, point]));
+
 	for (const edge of shape.edges) {
 		const [a, b] = [points.get(edge.a), points.get(edge.b)];
+
 		if (!a || !b) {
 			continue;
 		}
+
 		const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
 		const steps = edge.handleA || edge.handleB ? 6 : 1;
+
 		for (let i = 0; i <= steps; i++) {
 			take(pointOnCurve(curve, i / steps));
 		}
 	}
+
 	if (near > far) {
 		const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 		take([minX, minY]);
@@ -181,19 +196,21 @@ const stretchOf = (shape: TShape, way: TVec): [number, number] => {
 		take([maxX, maxY]);
 		take([minX, maxY]);
 	}
+
 	const line =
 		shape.stroke.enabled && !shape.dots.enabled
 			? (shape.stroke.width / 2) * scaleOf(placeOnPage(shape))
 			: 0;
+
 	return [near - line, far + line];
 };
 
 type TPaintKeys = IMotionKey<TPaint | TStrokePaint>[];
 
 /**
- * A paint uncovered by a front as it passes (or covered, going out). What's one colour has a
- * soft edge that lies the same way across everything; what's a gradient already fades as the
- * front goes over it.
+ * A paint uncovered by a front as it passes (or covered, going out).
+ * What's one colour has a soft edge that lies the same way across everything.
+ * What's a gradient already fades as the front goes over it.
  */
 export const wipedPaint = (
 	shape: TShape,
@@ -219,12 +236,15 @@ export const wipedPaint = (
 				];
 		const first = { at, value: paintAlong(shape, front, front.from, stops), ease };
 		const last = { at: at + span, value: paintAlong(shape, front, front.to, stops) };
+
 		return goesOut
 			? [{ at, value: paint, ease: "hold" }, { ...first, at: at + 0.001 }, last]
 			: [first, { ...last, ease: "hold" }, { at: at + span + 0.001, value: paint }];
 	}
+
 	const [from, to] = passingOf(shape, front).map((share) => at + span * lerp(0.1, 0.9, share));
 	const [before, after] = goesOut ? [1, 0] : [0, 1];
+
 	return [
 		{ at: from, value: before ? paint : fadedPaint(paint, 0), ease: "easeInOut" },
 		{ at: to, value: after ? paint : fadedPaint(paint, 0) },
@@ -234,11 +254,6 @@ export const wipedPaint = (
 /** Lightness past which a colour has no room to be lit: it's shaded on both sides of the light. */
 const PALE = 0.925;
 
-/**
- * A glint across its band, from the side it leaves behind to the side it comes with: a thin
- * streak that follows a broad one, each with a clean edge, as light slides over something
- * polished. How much of the light there is at each place, and how much shade on what's pale.
- */
 const GLINT = [
 	{ offset: 0, light: 0, shade: 0 },
 	{ offset: 0.1, light: 0, shade: 0.55 },
@@ -256,10 +271,9 @@ const GLINT = [
 const GLINT_EASE: TEaseCurve = [0.32, 0.22, 0.56, 0.92];
 
 /**
- * One band of light over everything: the same place on the page and the same moment whichever
- * shape it's crossing. A plain colour is lit itself; anything else gets the light on a see-through
- * copy laid over it (`overlay`), which comes to the same colours. What's pale and has nothing
- * under it to catch the light (`shades`) shows it by the shade beside it.
+ * One band of light over everything.
+ * The same place on the page and the same moment whichever shape it's crossing.
+ * A plain colour is lit itself.
  */
 export const glintedPaint = (
 	shape: TShape,
@@ -280,6 +294,7 @@ export const glintedPaint = (
 	const stops = GLINT.map(({ offset, light, shade: dim }) => {
 		const lit = Math.min(light * strength, 0.95);
 		const dimmed = isPale ? Math.min(dim * 0.62 * strength, 0.9) : 0;
+
 		return {
 			offset,
 			color: overlay
@@ -293,6 +308,7 @@ export const glintedPaint = (
 	});
 	const first = { value: paintAlong(shape, front, front.from, stops), ease: GLINT_EASE };
 	const last = { at: at + span, value: paintAlong(shape, front, front.to, stops) };
+
 	return overlay
 		? [{ at, ...first }, last]
 		: [

@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
 import type { TPixelLight } from "#/doc/pixels/schema";
 import { nameOfPlaced } from "#/doc/search";
-import { pickBlockInList } from "#/editor/pixels/blocks";
+import { pickBlockInList } from "#/editor/pixels/blockPicking";
 import {
 	addLight,
 	changeLight,
@@ -19,7 +19,8 @@ import {
 } from "#/editor/pixels/lights";
 import { LIGHTS_ID, pickTool, usePixelOptions } from "#/editor/pixels/options";
 import { changePixels, type TPixelShape } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
+import { percentOf } from "#/lib/words";
 
 import {
 	Button,
@@ -31,18 +32,17 @@ import {
 	SliderField,
 	VectorField,
 } from "../kit";
-import { PickList, PickRow } from "../PatternSettings";
+import { PickList, PickRow } from "../patterns/settings/PickList";
 
 import { useBlocks } from "./useBlocks";
 import { useFrameShown } from "./usePicture";
-
-const percent = (share: number) => Math.round(share * 100);
 
 /** Darker than this, a lamp is seen to light what's round it. */
 const DUSK = 0.7;
 
 const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight }) => {
 	const isLamp = light.kind === "lamp";
+
 	return (
 		<>
 			<SegmentedField
@@ -72,7 +72,7 @@ const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight 
 
 			<SliderField
 				label="Strength"
-				value={percent(light.strength)}
+				value={percentOf(light.strength)}
 				min={0}
 				max={400}
 				sliderMax={200}
@@ -96,7 +96,6 @@ const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight 
 	);
 };
 
-/** The blocks that shine, a row each: a click takes the block in hand, whose own settings have its light. */
 const BlockLights = ({
 	shape,
 	kit,
@@ -108,6 +107,7 @@ const BlockLights = ({
 }) => {
 	const pickedIds = usePixelOptions((s) => s.pickedBlockIds);
 	const isDrawing = useEditor((s) => s.tool === "pixels");
+
 	return shining.map(({ layerId, placed, isOn, lamps }) => (
 		<PickRow
 			key={placed.id}
@@ -136,6 +136,7 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 		const kind = light.kind === "sun" ? "Sun" : "Light";
 		counts[kind] = (counts[kind] ?? 0) + 1;
 		const isOnly = lights.filter((one) => one.kind === light.kind).length === 1;
+
 		return { light, name: isOnly ? kind : `${kind} ${counts[kind]}` };
 	});
 	const kit = useBlocks();
@@ -144,11 +145,12 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 	const isTooLight =
 		daylight > DUSK && (shining.length > 0 || lights.some(({ kind }) => kind === "lamp"));
 	useEffect(() => () => pointAtLights([]), []);
+
 	return (
 		<>
 			<SliderField
 				label="Daylight"
-				value={percent(daylight)}
+				value={percentOf(daylight)}
 				min={0}
 				max={100}
 				step={1}

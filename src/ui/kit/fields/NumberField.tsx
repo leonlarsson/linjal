@@ -15,25 +15,19 @@ interface INumberFieldProps {
 	onChange: (value: number) => void;
 	min?: number;
 	max?: number;
-	/** How much an arrow key or a pixel of dragging the label changes it. */
 	step?: number;
 	/** A unit shown inside the box: "px", "°", "%". */
 	suffix?: string;
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
-	/** Ready to type in as it appears: the one field of a dialog opened to type it. */
 	startsFocused?: boolean;
-	/**
-	 * For an owner that makes another number of what's typed (the nearest of those it takes):
-	 * Enter leaves the box, which then shows that number.
-	 */
 	settles?: boolean;
 }
 
 /**
- * A number. Type it, nudge it with the arrow keys (Shift for bigger steps), or drag the label
- * left and right to scrub it.
+ * A number.
+ * Type it, nudge it with the arrow keys, or drag the label left and right to scrub it.
  */
 export const NumberField = ({
 	label,
@@ -51,6 +45,7 @@ export const NumberField = ({
 }: INumberFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
+
 	return (
 		<BaseNumberField.Root
 			id={id}

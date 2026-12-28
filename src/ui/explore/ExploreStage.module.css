@@ -1,6 +1,8 @@
-/* The room Explore's walls are in. Where each picture is laid is worked out here, from the room and
-   the pictures' shape alone, so the server's page has it right; moving is the view's
-   (`exploreView.ts`), which only ever sets how far each is from here. */
+/*
+ * The room Explore's walls are in.
+ * Where each picture is laid is worked out here, from the room and the pictures' shape alone.
+ * So the server's page has it right.
+ */
 .stage {
 	position: relative;
 	flex: 1;
@@ -21,8 +23,11 @@
 	pointer-events: none;
 }
 
-/* Where one of the wall's pictures is. The near three are its column 0, those further off its
-   column 1, each from the top; what that comes to is each room's own, below. */
+/*
+ * Where one of the wall's pictures is.
+ * The near three are its column 0, those further off its column 1, each from the top.
+ * What that comes to is each room's own, below.
+ */
 .place {
 	--middle-left: calc((100cqw - var(--middle-width)) / 2);
 	--middle-top: calc((100cqh - var(--middle-height)) / 2);
@@ -46,9 +51,10 @@
 	--column: 1;
 }
 
-/* A wide room is filled from edge to edge, so the wall is seen to go on: two at either side, as
-   large as it takes to reach the edges, and one over and one under the middle one, as large as that.
-   All six are cut off by the window. */
+/*
+ * A wide room is filled from edge to edge, so the wall is seen to go on: two at either side.
+ * All six are cut off by the window.
+ */
 @container explore (min-aspect-ratio: 1001 / 1000) {
 	.place {
 		--gap: clamp(12px, 1.5cqw, 30px);
@@ -223,8 +229,10 @@
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
-	/* The player is the page's, not the picture's, so what's done to its canvas would never reach
-	   the picture it lies on. */
+	/*
+	 * The player is the page's, not the picture's.
+	 * So what's done to its canvas would never reach the picture it lies on.
+	 */
 	pointer-events: none;
 }
 

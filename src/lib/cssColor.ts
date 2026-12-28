@@ -1,6 +1,5 @@
 import { isColor, parseColor, toHex } from "./color";
 
-/** The names CSS has for colors, each followed by its hex digits. */
 const NAMES = `
 aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc
 bisque ffe4c4 black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a
@@ -43,27 +42,31 @@ const BY_NAME = new Map(
 /** "rgb(255, 0, 0)", "rgb(255 0 0 / 50%)" and "rgba(255, 0, 0, 0.5)". */
 const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+)(%?))?\s*\)$/i;
 
-/** Hex as the app stores it: six digits, or eight for a see-through color. */
 const STORED = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
 
 /**
- * A color someone else wrote as CSS takes it ("#fff", "tomato", "rgb(255, 0, 0)"), as the app
- * stores it: "#rrggbb", or "#rrggbbaa" when it's see-through. One that's stored that way already
- * comes back as it is, and text that's no color is black, as `parseColor()` has it.
+ * A color someone else wrote as CSS takes it ("#fff", "tomato", "rgb").
+ * One that's stored that way already comes back as it is, and text that's no color is black.
  */
 export const storedColorOf = (text: string): string => {
 	const trimmed = text.trim();
+
 	if (STORED.test(trimmed)) {
 		return trimmed;
 	}
+
 	if (isColor(trimmed)) {
 		return toHex(parseColor(trimmed));
 	}
+
 	const named = BY_NAME.get(trimmed.toLowerCase());
+
 	if (named) {
 		return named;
 	}
+
 	const [, r, g, b, alpha, percent] = RGB.exec(trimmed) ?? [];
+
 	return toHex({
 		r: Number(r ?? 0),
 		g: Number(g ?? 0),

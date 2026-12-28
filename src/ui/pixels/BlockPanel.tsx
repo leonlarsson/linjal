@@ -1,31 +1,30 @@
 import { useEffect } from "react";
 
-import type { TSets, TSetting } from "#/doc/pixels/blockKit";
-import { lightOf } from "#/doc/pixels/blockLight";
-import type { TBlockKit } from "#/doc/pixels/blockLoader";
-import { hexOf } from "#/doc/pixels/draw";
-import { takesPaint } from "#/doc/pixels/ownPaint";
-import type { TBlockLook } from "#/doc/pixels/placed";
-import { MATERIALS, SHADES } from "#/doc/pixels/ramps";
+import type { TSets, TSetting } from "#/doc/pixels/block/blockKit";
+import { lightOf } from "#/doc/pixels/block/blockLight";
+import type { TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { takesPaint } from "#/doc/pixels/block/ownPaint";
+import type { TBlockLook } from "#/doc/pixels/block/placed";
+import { keptRotation } from "#/doc/pixels/block/turnedBlock";
+import { MATERIALS, SHADES } from "#/doc/pixels/paint/ramps";
+import { TEXTURES } from "#/doc/pixels/paint/textureList";
+import { hexOf } from "#/doc/pixels/picture/draw";
 import { colorIdsOf, type TPixels, tableOf } from "#/doc/pixels/schema";
-import { TEXTURE_GROUPS } from "#/doc/pixels/textureList";
-import { keptRotation } from "#/doc/pixels/turnedBlock";
 import {
 	changeLooks,
 	cleanBlocks,
 	duplicateBlocks,
-	finerPixelsFor,
 	orderBlocks,
 	paintBlocks,
-	pickedBlocks,
 	removeBlocks,
 	shuffleLooks,
 	stepBlocks,
-	takeBlock,
-} from "#/editor/pixels/blocks";
+} from "#/editor/pixels/blockChanges";
+import { pickedBlocks } from "#/editor/pixels/blockPicking";
+import { finerPixelsFor, takeBlock } from "#/editor/pixels/blockPlacing";
 import { buildLooksAhead, nextTurn } from "#/editor/pixels/blocksAhead";
 import { PLACE_ID, usePixelOptions } from "#/editor/pixels/options";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import {
 	Button,
@@ -63,9 +62,11 @@ export const useBlocksShown = () => {
 	const { pickedBlockIds, block, toolId } = usePixelOptions();
 	const frameId = useFrameShown(usePicture().pixels);
 	const { blocks } = pickedBlocks({ doc, selection }, pickedBlockIds, frameId);
+
 	if (blocks.length > 0) {
 		return { looks: blocks, picked: blocks, frameId, arePicked: true };
 	}
+
 	return tool === "pixels" && toolId === PLACE_ID && block
 		? { looks: [block], picked: [], frameId, arePicked: false }
 		: null;
@@ -78,7 +79,6 @@ interface ISettingProps<TKind extends TSetting["kind"]> {
 	kit: TBlockKit;
 	pixels: TPixels;
 	setting: Extract<TSetting, { kind: TKind }>;
-	/** What it comes to in this throw. */
 	value: unknown;
 	isIdle: boolean;
 	onChange: (value: TSets[string]) => void;
@@ -86,10 +86,8 @@ interface ISettingProps<TKind extends TSetting["kind"]> {
 
 const IDLE = "Does nothing until another of the block's settings is changed.";
 
-/** What was drawn by hand about it, which its settings' reset leaves as it is. */
 const drawnOf = ({ area }: TSets): TSets => (area ? { area } : {});
 
-/** A color from the picture's own palette, in five tones of each material. */
 const ColorSetting = ({
 	kit,
 	pixels,
@@ -105,6 +103,7 @@ const ColorSetting = ({
 	const colorOf = (material: string, by: number) =>
 		hexOf(table, ids.indexOf(material) * SHADES + kit.shadeOfTone(by));
 	const words = typeof value === "string" ? kit.colorInWords(value) : "";
+
 	return (
 		<Field label={setting.name} hint={isIdle ? IDLE : setting.hint} disabled={isIdle}>
 			<Popover
@@ -150,11 +149,10 @@ const ColorSetting = ({
 	);
 };
 
-const TEXTURES = TEXTURE_GROUPS.flatMap(({ textures }) => textures);
-
 const TextureSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"texture">) => {
 	const wanted = setting.choices;
 	const textures = wanted ? TEXTURES.filter(({ id }) => wanted.includes(id)) : TEXTURES;
+
 	return (
 		<PickField
 			label={setting.name}
@@ -172,15 +170,16 @@ const TextureSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps
 
 const NOTHING = "";
 
-/** What stands in it: any block, or those that suit it. */
 const HeldSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"block">) => {
 	const held = kit.heldOf(value);
 	const ids =
 		setting.choices ?? kit.BLOCK_GROUPS.flatMap(({ blocks }) => blocks.map(({ id }) => id));
 	const options = ids.map((id) => ({ value: id, label: kit.blockOf(id)?.name ?? id }));
+
 	if (held && !ids.includes(held.block)) {
 		options.unshift({ value: held.block, label: kit.blockOf(held.block)?.name ?? held.block });
 	}
+
 	return (
 		<PickField
 			label={setting.name}
@@ -196,6 +195,7 @@ const HeldSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"b
 const SettingField = ({ setting, ...props }: ISettingProps<TSetting["kind"]>) => {
 	const { value, isIdle, onChange } = props;
 	const hint = isIdle ? IDLE : setting.hint;
+
 	switch (setting.kind) {
 		case "color":
 			return <ColorSetting setting={setting} {...props} />;
@@ -247,6 +247,7 @@ const SettingField = ({ setting, ...props }: ISettingProps<TSetting["kind"]>) =>
 export const canShine = (kit: TBlockKit, looks: readonly TBlockLook[]) => {
 	const [first] = looks;
 	const recipe = kit.blockOf(first.block);
+
 	return (
 		recipe !== undefined &&
 		looks.every(({ block }) => block === first.block) &&
@@ -255,7 +256,6 @@ export const canShine = (kit: TBlockKit, looks: readonly TBlockLook[]) => {
 	);
 };
 
-/** The tabs a block's settings are in: the block itself, how it looks, the light it gives. */
 type TBlockPart = "block" | "look" | "light";
 
 /** The settings of the block in hand, or of the blocks picked in the picture. */
@@ -266,9 +266,11 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 	const { variesBlocks, blockSpacing, set } = usePixelOptions();
 	const only = shown?.looks.length === 1 ? shown.looks[0] : null;
 	useEffect(() => (kit && only ? buildLooksAhead(only) : undefined), [kit, only]);
+
 	if (!shown) {
 		return null;
 	}
+
 	const { looks, picked, frameId, arePicked } = shown;
 	const [first] = looks;
 	const recipe = kit?.blockOf(first.block);
@@ -307,6 +309,7 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			/>
 		));
 	const blocksPainted = looks.some((look) => "paints" in look && look.paints !== undefined);
+
 	if (part === "look") {
 		return versions.length > 0 || looksBy.length > 0 ? (
 			<Section
@@ -359,6 +362,7 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			</Hint>
 		);
 	}
+
 	if (part === "light") {
 		return kit && recipe && canShine(kit, looks) ? (
 			<Section
@@ -407,8 +411,10 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			</Section>
 		) : null;
 	}
+
 	const isPlaceable = !arePicked && looks.length === 1;
 	const finer = isPlaceable && first.size < 1 ? finerPixelsFor(first) : null;
+
 	return (
 		<>
 			<header className={styles.blockHead}>

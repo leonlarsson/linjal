@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { printFrom } from "#/editor/handpicked";
-import { type IPatternPicture, patternToLink } from "#/editor/patternLink";
+import { printFrom } from "#/editor/patterns/handpicked";
+import { type IPatternPicture, patternToLink } from "#/editor/patterns/patternLink";
 import { readLookOfPattern } from "#/lib/keptLook";
 
 import { MODES } from "./modes";
@@ -10,7 +10,6 @@ import type { TInHand } from "./useInHand";
 import type { IHung } from "./usePrint";
 import { colorsIn, wallBehind, wordsOn } from "./walls";
 
-/** The page's colors, by the names its styles have for them. */
 type TPaint = Record<string, string>;
 
 const paintOf = (wall: string, colors: string[], ink = wordsOn(wall, colors)): TPaint => ({
@@ -37,9 +36,9 @@ export const useLookBefore = ({ isReturning, picture }: TInHand) =>
 	);
 
 /**
- * The page's colors for what's in hand: a print's own wall and what goes with it, or those worked
- * out from the picture as it's drawn, with which they come. Until there are any, the last stay; a
- * page that has none yet is held a moment (`isHeld`), so its first are the right ones.
+ * The page's colors for what's in hand.
+ * Until there are any, the last stay.
+ * A page that has none yet is held a moment (`isHeld`), so its first are the right ones.
  */
 export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | undefined) => {
 	const { picture, isKnown } = hand;
@@ -56,20 +55,23 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 			last.current = known;
 		}
 	}, [known, isKnown]);
-	/** Told each picture as it's shown. */
 	const onShow = (image: ImageBitmap, shown: IPatternPicture) => {
 		const of = wallKeyOf(shown);
+
 		if (worked?.key === of) {
 			return;
 		}
+
 		if (before && of === key) {
 			setWorked({ key: of, paint: before });
+
 			return;
 		}
+
 		// A grid is in the colors of all its tiles, which nothing but its picture says.
 		const colors = shown.grid.enabled ? colorsIn(image) : shown.settings.colors;
-		// A print that's been played with or stretched stays on its own.
 		const wall = printFrom(shown)?.wall ?? wallBehind(image, colors);
+
 		if (wall) {
 			setWorked({ key: of, paint: paintOf(wall, colors) });
 		}
@@ -80,17 +82,19 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 	useEffect(() => {
 		if (isHeld) {
 			const wait = window.setTimeout(() => setLate(true), LONGEST_HELD);
+
 			return () => window.clearTimeout(wait);
 		}
 	}, [isHeld]);
 	const shown = paint ?? UNKNOWN;
 	const wall = shown["--ground"];
-	// Past the page's ends too, where a browser lets it be pulled.
 	useLayoutEffect(() => {
 		document.body.style.background = isHeld ? "" : wall;
+
 		return () => {
 			document.body.style.background = "";
 		};
 	}, [wall, isHeld]);
+
 	return { paint: shown, isHeld, onShow };
 };

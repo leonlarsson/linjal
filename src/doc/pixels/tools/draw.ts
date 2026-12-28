@@ -1,7 +1,7 @@
-import { clamp, ditherAt } from "../field";
 import { spotsOfText } from "../letters";
-import { pixelsOfBrush } from "../ownBrush";
-import { SHADES } from "../ramps";
+import { clamp, ditherAt } from "../paint/field";
+import { pixelsOfBrush } from "../paint/ownBrush";
+import { SHADES } from "../paint/ramps";
 
 import {
 	amount,
@@ -103,11 +103,11 @@ const DITHER = share(
 	},
 );
 
-/** Whether a place in a box is within its rounded corners. */
 const isInRounded = (u: number, v: number, w: number, h: number, radius: number) => {
 	const r = Math.min(radius, w / 2, h / 2);
 	const across = Math.max(r - (u + 0.5), u + 0.5 - (w - r), 0);
 	const down = Math.max(r - (v + 0.5), v + 0.5 - (h - r), 0);
+
 	return Math.hypot(across, down) <= r || r <= 0;
 };
 
@@ -165,6 +165,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 		size: 16,
 		dab: (c, x, y) => {
 			const count = timesOf(c, 2 * amount(c, SPRAY_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const a = c.random() * 6.283;
 				const r = Math.sqrt(c.random()) * c.options.size * 0.5;
@@ -189,6 +190,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 				if (gone % (dash + gap) < dash || gap === 0) {
 					inTip(c, x, y, c.ink);
 				}
+
 				gone += 1;
 			});
 		},
@@ -214,6 +216,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 				u < w - line &&
 				v < h - line &&
 				isInRounded(u - line, v - line, innerWidth, innerHeight, corners - line);
+
 			for (let v = 0; v < h; v++) {
 				for (let u = 0; u < w; u++) {
 					if (isInRounded(u, v, w, h, corners) && (c.options.isFilled || !isHollow(u, v))) {
@@ -246,6 +249,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 				((u + 0.5 - w / 2) / halfWidth) ** 2 + ((v + 0.5 - h / 2) / halfHeight) ** 2 <= 1;
 			const isIn = (u: number, v: number) =>
 				((u + 0.5 - w / 2) / (w / 2)) ** 2 + ((v + 0.5 - h / 2) / (h / 2)) ** 2 <= 1;
+
 			for (let v = 0; v < h; v++) {
 				for (let u = 0; u < w; u++) {
 					if (
@@ -280,14 +284,16 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 			const contrast = amount(c, BOX_CONTRAST);
 			const put = (u: number, v: number, by: number) =>
 				c.put(left + u, top + v, of, clamp(shade + by * contrast, 0, SHADES - 1), 0, 0, !isLit);
+
 			for (let u = 0; u < w; u++) {
-				// Two along for every one down, as clean as a slanted line gets in pixels.
 				const reach = Math.floor((half - Math.abs(u + 0.5 - half) + 1) / 2 + 0.25);
 				const first = Math.max(Math.round(topHeight / 2) - reach, 0);
 				const last = Math.min(Math.round(topHeight / 2) + reach, topHeight);
+
 				for (let v = first; v < last; v++) {
 					put(u, v, v === last - 1 && wall > 0 ? 2 : 1);
 				}
+
 				for (let v = 0; v < wall; v++) {
 					put(u, last + v, u < half ? 0 : -2);
 				}
@@ -305,6 +311,7 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 		takes: ["ink", "text"],
 		drag: (c, _from, [x, y]) => {
 			const { text, face, size } = c.options.letters;
+
 			for (const [u, v] of spotsOfText(text, face, size)) {
 				c.ink(x + u, y + v);
 			}
@@ -319,12 +326,16 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 		takes: ["ink", "stamp"],
 		dab: (c, x, y) => {
 			const { brush, takesInk, varies } = c.options.stamp;
+
 			if (!brush) {
 				return;
 			}
+
 			const flip = varies && c.random() < 0.5 ? -1 : 1;
+
 			for (const one of pixelsOfBrush(brush)) {
 				const [u, v] = [x + one.x * flip, y + one.y];
+
 				if (takesInk) {
 					c.ink(u, v);
 				} else {
@@ -345,10 +356,13 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 		press: (c, x, y) => {
 			if (!isOn(c, IS_FILLED_EVERYWHERE)) {
 				joined(c, x, y, c.ink);
+
 				return;
 			}
+
 			const colorOf = (value: number) => (value < 0 ? value : Math.floor(value / SHADES));
 			const wanted = colorOf(c.at(x, y));
+
 			for (let v = 0; v < c.height; v++) {
 				for (let u = 0; u < c.width; u++) {
 					if (colorOf(c.at(u, v)) === wanted) {
@@ -371,16 +385,17 @@ export const DRAW_TOOLS: readonly IPixelTool[] = [
 			const dx = to[0] - from[0];
 			const dy = to[1] - from[1];
 			const far = dx * dx + dy * dy;
+
 			if (far < 4) {
 				return;
 			}
+
 			alike(
 				c,
 				from[0],
 				from[1],
 				(x, y) => {
 					const [u, v] = [x - from[0], y - from[1]];
-					// Round, it's lightest where it was pressed.
 					const gone = isRound ? 1 - Math.sqrt((u * u + v * v) / far) : (u * dx + v * dy) / far;
 					const dots = 0.5 + (ditherAt(x, y) - 0.5) * dither;
 					c.put(x, y, c.options.of, Math.floor(clamp(gone, 0, 1) * 6 + dots), 0, 0, true);

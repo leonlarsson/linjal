@@ -12,9 +12,7 @@ import styles from "./SettingsDialog.module.css";
 
 interface ISettingsRowBase {
 	label: string;
-	/** One or two plain sentences under the label: what it does, and what off means. */
 	description?: string;
-	/** More words that find it. */
 	keywords?: string;
 }
 
@@ -65,7 +63,6 @@ interface ISettingsDialogProps {
 	pages: ISettingsPage[];
 	/** A line under the page list, e.g. where these settings are kept. */
 	note?: string;
-	/** Puts every setting back to its default. */
 	resetAll?: { label: string; onReset: () => void; isChanged: boolean };
 	/** Under everything in the side column: what deletes more than settings. */
 	danger?: { label: string; onClick: () => void };
@@ -73,12 +70,14 @@ interface ISettingsDialogProps {
 
 const matches = (row: TSettingsRow, words: string[]) => {
 	const text = `${row.label} ${row.description ?? ""} ${row.keywords ?? ""}`.toLowerCase();
+
 	return words.every((word) => text.includes(word));
 };
 
 /**
- * A setting's row. Unlike a panel's field, it has the room to say its whole name and what it
- * does in the open, so nothing is cut short or kept in a tooltip.
+ * A setting's row.
+ * Unlike a panel's field, it has the room to say its whole name and what it does in the open.
+ * So nothing is cut short or kept in a tooltip.
  */
 const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 	const id = useId();
@@ -91,6 +90,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			{row.description && <p className={styles.rowDescription}>{row.description}</p>}
 		</div>
 	);
+
 	if (row.kind === "switch") {
 		return (
 			<div className={styles.row}>
@@ -102,6 +102,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			</div>
 		);
 	}
+
 	if (row.kind === "select") {
 		return (
 			<div className={styles.row}>
@@ -113,6 +114,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			</div>
 		);
 	}
+
 	return (
 		<BaseNumberField.Root
 			id={id}
@@ -138,9 +140,8 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 };
 
 /**
- * A settings window: a search and the pages on the left, the open page's settings on the
- * right, one per row, in titled groups. Searching shows the settings of every page that
- * match, by their label or their keywords, under their page's name.
+ * A settings window: a search and the pages on the left.
+ * Searching shows the settings of every page that match.
  */
 export const SettingsDialog = ({
 	open,
@@ -167,6 +168,7 @@ export const SettingsDialog = ({
 				.filter((group) => group.rows.length > 0),
 		}))
 		.filter((page) => page.groups.length > 0);
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange} title={title} closeLabel="Done" wide>
 			<div className={styles.columns}>

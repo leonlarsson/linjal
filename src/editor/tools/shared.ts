@@ -1,17 +1,17 @@
 import type { Draft } from "immer";
 
-import { type IPosedShape } from "#/doc/displayList";
+import type { IPosedShape } from "#/doc/display/posed";
+import { carryOverSurfaces } from "#/doc/geometry/topology/surfaceFills";
 import { unitOf } from "#/doc/groups";
 import { newShape } from "#/doc/makers";
-import type { TShape } from "#/doc/schema";
-import { carryOverSurfaces } from "#/doc/topology";
+import type { TShape } from "#/doc/schema/shape";
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import { hitInShape, shapesAt } from "../hitTest";
-import { reachScale } from "../pointer";
-import { sceneShown, shownDocOf } from "../shown";
-import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store";
-import { addRepeated, repeatedShape, symmetryInHand } from "../symmetry";
+import { hitInShape, shapesAt } from "../canvas/hitTest";
+import { reachScale } from "../canvas/pointer";
+import { sceneShown, shownDocOf } from "../canvas/shown";
+import { addRepeated, repeatedShape, symmetryInHand } from "../commands/symmetry";
+import { editor, enteredGroupOf, NO_SELECTION, shapeById } from "../store/store";
 
 /** The document as it looks at the playhead. */
 export const sceneNow = () => sceneShown(editor());
@@ -20,25 +20,17 @@ export const posedNow = (shapeId: string | null): IPosedShape | null =>
 	shapeId === null ? null : (sceneNow().byId.get(shapeId) ?? null);
 
 /**
- * Whether a shape on the canvas is one the document holds. A pattern that moves can show some that
- * are there only for a while: those are picked with their group, never by themselves.
+ * Whether a shape on the canvas is one the document holds.
+ * A pattern that moves can show some that are there only for a while.
+ * Those are picked with their group, never by themselves.
  */
 export const isInDoc = (shapeId: string) =>
 	editor().doc.shapes.some((shape) => shape.id === shapeId);
 
-/**
- * The shapes under a spot that can be picked, topmost first: all of them at the top of the
- * document, only those in the group being worked inside otherwise.
- */
-export const pickableAt = (
-	at: TVec,
-	reach = pickReach(),
-	/** Also what's outside the group being worked in. */
-	isEverywhere = false,
-): IPosedShape[] => {
+/** The shapes under a spot that can be picked, topmost first. */
+export const pickableAt = (at: TVec, reach = pickReach(), isEverywhere = false): IPosedShape[] => {
 	const state = editor();
 	const inside = isEverywhere ? null : enteredGroupOf(state);
-	// Picked as the canvas shows it (Solo, Outline view), then handed on as the document has it.
 	const shown = shownDocOf(state);
 	const scene = sceneNow();
 	const under =
@@ -47,20 +39,20 @@ export const pickableAt = (
 			: shapesAt(sceneShown({ doc: shown, time: state.time }), at, reach).flatMap(
 					(posed) => scene.byId.get(posed.base.id) ?? [],
 				);
+
 	return inside === null
 		? under
 		: under.filter((posed) => {
 				const unit = unitOf(state.doc, posed.base, inside);
+
 				return unit !== null && (unit.groupId !== null || isInDoc(posed.base.id));
 			});
 };
 
-/**
- * The topmost shape whose line the pointer is on, among those `accepts`: for tools that ask
- * for a line to set something along.
- */
+/** The topmost shape whose line the pointer is on, among those `accepts`. */
 export const lineUnder = (at: TVec, accepts: (shape: TShape) => boolean) => {
 	const reach = pickReach();
+
 	for (const posed of pickableAt(at)) {
 		if (
 			accepts(posed.base) &&
@@ -69,6 +61,7 @@ export const lineUnder = (at: TVec, accepts: (shape: TShape) => boolean) => {
 			return posed.base;
 		}
 	}
+
 	return null;
 };
 
@@ -79,10 +72,6 @@ export const toLocal = (posed: IPosedShape, at: TVec): TVec => applyMatrix(posed
 
 interface IEditOptions {
 	coalesce?: string;
-	/**
-	 * The edit may change which surfaces there are (edges added, removed, joined): fills are
-	 * carried over to the surfaces that take their place.
-	 */
 	changesSurfaces?: boolean;
 }
 
@@ -94,16 +83,21 @@ export const editShape = (
 ) => {
 	const state = editor();
 	const before = shapeById(state.doc, shapeId);
+
 	if (!before) {
 		return;
 	}
+
 	state.commit(
 		(doc) => {
 			const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+
 			if (!shape) {
 				return;
 			}
+
 			recipe(shape);
+
 			if (options.changesSurfaces) {
 				carryOverSurfaces(before, shape);
 			}
@@ -116,10 +110,11 @@ export const editShape = (
 export const lookOfBrush = (): Pick<TShape, "stroke" | "fill" | "glow" | "dots" | "stamps"> => {
 	const { brush, doc } = editor();
 	const { stroke, fill, glow, dots, stamps } = brush;
-	// Stamps of a shape that isn't in this document would leave the line invisible: it's drawn
-	// with its stroke instead.
+	// Stamps of a shape that isn't in this document would leave the line invisible.
+	// It's drawn with its stroke instead.
 	const stampsHere =
 		stamps.enabled && [...doc.shapes, ...doc.groups].some((each) => each.id === stamps.sourceId);
+
 	return {
 		stroke: stamps.enabled && !stampsHere ? { ...stroke, enabled: true } : stroke,
 		fill,
@@ -134,38 +129,42 @@ export const shapeDrawnInto = (): TShape | null => {
 	const state = editor();
 	const editing = shapeById(state.doc, state.selection.editingId);
 	const repeats = symmetryInHand(state);
+
 	return editing && !editing.isLocked && (!repeats || repeats.into) ? editing : null;
 };
 
 /**
- * The shape a drawing tool draws into: the one being edited, or a new one with the brush's
- * look, which then becomes the one being edited (so the next line joins it). Drawing with
- * symmetry, each line is a new one that repeats, unless the one being edited does.
+ * The shape a drawing tool draws into.
+ * Drawing with symmetry, each line is a new one that repeats, unless the one being edited does.
  */
 export const drawingShape = (
 	name: string,
 	extra: Partial<TShape> = {},
-	/** The undo step a new shape that repeats is part of. */
 	coalesce?: string,
 ): string => {
 	const state = editor();
 	const into = shapeDrawnInto();
+
 	if (into) {
 		return into.id;
 	}
+
 	const repeats = symmetryInHand(state);
+
 	if (repeats) {
-		// A shape of its own for each line, in one undo step with what's then put in it.
 		const drawn = repeatedShape(repeats.frame, { name, ...lookOfBrush(), ...extra });
 		const id = addRepeated(drawn, coalesce);
 		state.select({ ...NO_SELECTION, shapeIds: [id], editingId: id });
+
 		return id;
 	}
+
 	const shape = newShape({ name, ...lookOfBrush(), ...extra });
 	state.commit((doc) => {
 		doc.shapes.push(shape);
 	});
 	state.select({ ...NO_SELECTION, shapeIds: [shape.id], editingId: shape.id });
+
 	return shape.id;
 };
 
@@ -173,6 +172,7 @@ export const drawingShape = (
 export const dropIfEmpty = (shapeId: string) => {
 	const state = editor();
 	const shape = shapeById(state.doc, shapeId);
+
 	if (shape && shape.edges.length === 0 && shape.points.every((point) => !point.isDot)) {
 		state.commit((doc) => {
 			doc.shapes = doc.shapes.filter((candidate) => candidate.id !== shapeId);
@@ -185,11 +185,13 @@ export const settleOrigin = (shape: Draft<TShape>) => {
 	if (shape.points.length === 0) {
 		return;
 	}
+
 	const xs = shape.points.map((point) => point.x);
 	const ys = shape.points.map((point) => point.y);
 	// Only while nothing depends on where it is: a moved, turned or mirrored shape keeps its origin.
 	const { x, y, rotation, scaleX, scaleY } = shape.transform;
 	const isPlain = x === 0 && y === 0 && rotation === 0 && scaleX === 1 && scaleY === 1;
+
 	if (isPlain && shape.symmetry.kind === "none" && shape.effects.length === 0) {
 		shape.origin = [
 			(Math.min(...xs) + Math.max(...xs)) / 2,

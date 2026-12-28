@@ -45,7 +45,7 @@ const config = defineConfig({
 		"import.meta.env.VITE_DRAWN_BY": JSON.stringify(
 			drawnBy.includes("") ? "" : createHash("sha256").update(drawnBy.join()).digest("hex"),
 		),
-		// What the patterns' start page picks its examples from (`editor/shownExamples.ts`).
+		// What the patterns' start page picks its examples from (`editor/examples/shownExamples.ts`).
 		"import.meta.env.VITE_EXAMPLES": JSON.stringify(listExamples()),
 		// Which commit this is and when it's from, for the About screen (`lib/version.ts`).
 		"import.meta.env.VITE_APP_COMMIT": JSON.stringify(git("rev-parse", "HEAD")),

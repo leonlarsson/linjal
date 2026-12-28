@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
 
 import { expect, goToPage, kindInHand, test } from "./editor";
 
@@ -15,18 +15,17 @@ const linkTo = (kind: string) =>
 const kept = (page: Page) =>
 	page.evaluate(() => {
 		const link = Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1];
+
 		return link
 			? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))).pattern
 			: (null as { kind: string; colors: string[] } | null);
 	});
 
-/** An example's own page, on its kind's. */
 const ONE_EXAMPLE = /\/patterns\/(?!examples)[^/]+\/[^/]+$/;
 
 const isAt = (page: Page, path: string) =>
 	expect(page).toHaveURL((url) => url.pathname === path && url.hash === "");
 
-/** The start page is the browser's: what's in hand is known, and its buttons work. */
 const isReady = (page: Page) =>
 	expect(page.locator("main > [data-settled]:not([data-unknown])")).toHaveCount(1);
 
@@ -67,7 +66,6 @@ test("a newcomer works on the print right there and takes it along to the genera
 
 	// The address says so a moment before the generator shows.
 	await expect(kindInHand(page)).toBeVisible();
-	// Their start page which goes on with what's in hand.
 	await goToPage(page, "Patterns start page");
 	await isAt(page, "/patterns");
 	await expect(page.getByRole("link", { name: /^Continue/ })).toHaveAttribute(
@@ -82,6 +80,7 @@ test("the signs lead to the pages there are to play with patterns on", async ({ 
 	await page.goto("/patterns");
 	await isReady(page);
 	await expect(page.getByText("Coming soon")).toHaveCount(0);
+
 	for (const name of ["Overprint", "Explore", "Slice"]) {
 		await page.getByRole("link", { name: new RegExp(`^${name}:`) }).click();
 		await isAt(page, `/patterns/${name.toLowerCase()}`);
@@ -98,6 +97,7 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	const print = page.locator("main a:has(canvas)");
 	const boxOf = async () => {
 		const { width, height } = (await print.boundingBox()) ?? { width: 0, height: 0 };
+
 		return [Math.round(width), Math.round(height)];
 	};
 	const [wide, tall] = await boxOf();
@@ -115,14 +115,12 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	expect(await headline.boundingBox()).toEqual(words);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
 
-	// Another pattern, and the page loaded again, leave it that shape.
 	await page.getByRole("button", { name: "Randomize", exact: true }).click();
 	expect(await boxOf()).toEqual(narrow);
 	await page.reload();
 	await isReady(page);
 	expect(await boxOf()).toEqual(narrow);
 
-	// The picture is of that shape in the generator too, and a double click puts it back.
 	await page.getByRole("link", { name: "Continue with this pattern" }).click();
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toBeVisible();
@@ -149,10 +147,12 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	const still = await around();
 	await page.mouse.move(x + width / 2 + 300, y);
 	await page.mouse.down();
+
 	for (let down = 20; down <= 200; down += 20) {
 		await page.mouse.move(x + width / 2 + 300, y + down);
 		expect(await around()).toEqual(still);
 	}
+
 	await page.mouse.up();
 	expect(await boxOf()).toEqual([before, tall - 200]);
 	expect(await around()).toEqual(still);
@@ -168,7 +168,6 @@ test("the start page shows a pattern of one's own at once, never another first",
 	await expect(page.getByRole("link", { name: "Open this pattern: Weave" })).toBeVisible();
 	await expect(page.locator("main a img[srcset]")).toHaveCount(0);
 	await expect(page.locator("main canvas[data-shown]")).toHaveCount(1, { timeout: 20_000 });
-	// The pages menu elsewhere goes past it, and a reload in the pattern editor stays there.
 	await page.goto("/patterns/cubes");
 	await goToPage(page, "Pattern editor");
 	await isAt(page, "/patterns/editor");
@@ -183,6 +182,7 @@ test("the light over one's own print is the keyboard's to move, and a mouse on i
 	/** Where the light is in what's kept, which says nothing of it while it's as it was thrown. */
 	const lightKept = async () => {
 		const pattern = (await kept(page)) as { engraving?: { lights: { x: number }[] } } | null;
+
 		return pattern?.engraving?.lights[0].x;
 	};
 	await page.goto(`/patterns/editor#${linkTo("engraving")}`);
@@ -213,14 +213,16 @@ test("a pattern after the start page's address opens in the generator, however i
 }) => {
 	const shown: string[] = [];
 	await page.exposeFunction("saysShown", (path: string) => shown.push(path));
-	// What's ever seen on the way there.
 	await page.addInitScript(() => {
 		const look = () => {
 			const title = document.querySelector("h1");
+
 			if (title && getComputedStyle(title).visibility === "visible") {
 				(window as unknown as { saysShown: (path: string) => void }).saysShown(location.pathname);
+
 				return;
 			}
+
 			requestAnimationFrame(look);
 		};
 		requestAnimationFrame(look);
@@ -235,7 +237,6 @@ test("a pattern after the start page's address opens in the generator, however i
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Cubes");
 
-	// The address the generator had at first.
 	await page.goto(`/patterns/edit#${linkTo("weave")}`);
 	await isAt(page, "/patterns/generator");
 	await expect(kindInHand(page)).toHaveText("Weave");
@@ -309,7 +310,6 @@ test("the examples are others at each load, and the same after a look at one and
 	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.goBack();
 	await expect(examples).toHaveText(first);
-	// That example's page loaded again, and then back.
 	await examples.first().click();
 	await expect(page).toHaveURL(ONE_EXAMPLE);
 	await page.reload();
@@ -319,7 +319,6 @@ test("the examples are others at each load, and the same after a look at one and
 	await page.reload();
 	await expect(examples).toHaveCount(4);
 	expect(await examples.allTextContents()).not.toEqual(first);
-	// Randomize puts others there, which are those a look at one comes back to.
 	await isReady(page);
 	const loaded = await examples.allTextContents();
 	await page.getByRole("button", { name: "Randomize examples" }).click();
@@ -361,7 +360,6 @@ test("all the examples open where the few are, are found there, and Back finds t
 	await expect(page).toHaveURL(/family=lines&moving=true&q=orange$/);
 	const found = await examples.allTextContents();
 	expect(found.length).toBeLessThan(total / 4);
-	// By the keyboard: down out of the search, along, and into one.
 	await page.keyboard.press("ArrowDown");
 	await expect(examples.first()).toBeFocused();
 	await page.keyboard.press("ArrowRight");
@@ -394,7 +392,6 @@ test("all the examples open where the few are, are found there, and Back finds t
 	await expect(region.getByRole("heading", { name: "Examples" })).toBeInViewport();
 });
 
-/** Writes down what's painted of the page while it's loaded: where it is and how it looks, each once. */
 const watchPaint = (page: Page) =>
 	page.addInitScript(() => {
 		const painted: string[] = [];
@@ -413,9 +410,11 @@ const watchPaint = (page: Page) =>
 					...[...one.children].map((band) => getComputedStyle(band).backgroundColor),
 				]),
 			]);
+
 			if (painted.at(-1) !== now) {
 				painted.push(now);
 			}
+
 			requestAnimationFrame(look);
 		};
 		requestAnimationFrame(look);
@@ -423,6 +422,7 @@ const watchPaint = (page: Page) =>
 
 const paintedOf = async (page: Page) => {
 	await isReady(page);
+
 	return page.evaluate(() => (window as unknown as { painted: string[] }).painted);
 };
 
@@ -439,6 +439,7 @@ test("loaded again further down, it's painted whole and there, with one's own pa
 					const of = (name: string) =>
 						Object.entries(localStorage).find(([key]) => key.endsWith(name))?.[1];
 					const look = JSON.parse(of(":patternLook") ?? "null");
+
 					return look?.of === of(":patternPage") && look.look.copy.slice(0, 15);
 				}),
 			{ timeout: 30_000 },
@@ -449,6 +450,7 @@ test("loaded again further down, it's painted whole and there, with one's own pa
 	const place = await page.evaluate(
 		() => `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,
 	);
+
 	for (let time = 0; time < 4; time++) {
 		await page.reload();
 		const painted = await paintedOf(page);
@@ -467,6 +469,7 @@ test("a visit keeps its print, however often it's loaded again, from the first p
 	const [first, ...changes] = await paintedOf(page);
 	expect(changes).toEqual([]);
 	expect(first).toContain("1440w");
+
 	for (let time = 0; time < 4; time++) {
 		await page.reload();
 		expect(await paintedOf(page)).toEqual([first]);
@@ -491,11 +494,13 @@ test("the sets of colors keep their places, whichever is pressed", async ({ page
 	const names = () => sets.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
 	const before = await names();
 	expect(before[0]).toBe("Its own colors");
+
 	for (const place of [2, 5, 0, 7]) {
 		await sets.nth(place).click();
 		await expect(sets.nth(place)).toHaveAttribute("aria-pressed", "true");
 		expect(await names()).toEqual(before);
 	}
+
 	await page.reload();
 	await isReady(page);
 	expect(await names()).toEqual(before);

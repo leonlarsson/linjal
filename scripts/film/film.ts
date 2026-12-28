@@ -1,25 +1,23 @@
 import "@fontsource-variable/inter";
 
-import { buildDisplayList } from "#/doc/displayList";
-import { DEFAULT_PATTERN } from "#/doc/patterns";
-import type { TFinish } from "#/doc/schema";
-import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patternLink";
+import { buildDisplayList } from "#/doc/display/buildDisplayList";
+import type { TFinish } from "#/doc/finishes/finishSchema";
+import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
+import { DEFAULT_GRID, docOfPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
 import { APP_URL } from "#/lib/app";
-import { renderToCanvas } from "#/render/drawCanvas";
+import { renderToCanvas } from "#/render/canvas/drawCanvas";
 
 /**
- * A film for social media: patterns one after another, each shown plain and then changed by a
- * finish. This runs in the page `scripts/make-film.mjs` opens, and draws one frame at a time.
+ * A film for social media: patterns one after another, each shown plain and then changed by a finish.
+ * This runs in the page `scripts/make-film.mjs` opens, and draws one frame at a time.
  * How to make one is in `docs/making-films.md`.
  */
 
-/** A finish as a film writes it: settings left out are the usual ones. */
 type TWrittenFinish = { id: string; kind: TFinish["kind"] } & Record<string, unknown>;
 
 export interface IShot {
 	/** A pattern as a link holds it: a file of `examples/patterns/`, or the JSON of any link. */
 	picture: { pattern: object; motion?: { duration: number } };
-	/** The pattern's name and the finish's, as the bar under the picture says them. */
 	names: [pattern: string, finish: string];
 	/** How far into the pattern's own loop it starts, in seconds, and how many times as fast it plays. */
 	startsAt?: number;
@@ -27,8 +25,8 @@ export interface IShot {
 	/** How long the change takes, in seconds. */
 	changeSeconds: number;
 	/**
-	 * What the finishes are when the change has come this far, from just over 0 to 1, and this many
-	 * seconds into the shot. Settings only, so every frame is a picture the app itself can draw.
+	 * What the finishes are when the change has come this far.
+	 * Settings only, so every frame is a picture the app itself can draw.
 	 */
 	finishes: (share: number, seconds: number) => TWrittenFinish[];
 }
@@ -60,9 +58,11 @@ export const easeOut = (share: number) => 1 - (1 - share) ** 3;
 
 const contextOf = (canvas: HTMLCanvasElement) => {
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) {
 		throw new Error("No canvas to draw on.");
 	}
+
 	return ctx;
 };
 
@@ -82,17 +82,19 @@ const pictureAt = (film: IFilm, shot: IShot, seconds: number) => {
 		{ ...picture, ...size, pattern: { ...picture.pattern, finishes } },
 		{ settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...size },
 	);
+
 	if (!read) {
 		throw new Error(`${shot.names.join(" + ")} can't be read: is a finish's setting misspelled?`);
 	}
+
 	const time = startsAt + seconds * speed;
+
 	return renderToCanvas(
 		buildDisplayList(docOfPicture(read), picture.motion ? time % picture.motion.duration : 0),
 		1,
 	);
 };
 
-/** A shot's names at the right of the bar, the finish's once it's there. */
 const drawNames = (
 	ctx: CanvasRenderingContext2D,
 	film: IFilm,
@@ -103,6 +105,7 @@ const drawNames = (
 	let x = film.width - BAR.gutter;
 	ctx.globalAlpha = opacity;
 	ctx.textAlign = "right";
+
 	if (isFinished) {
 		const words = `+ ${finish}`;
 		ctx.font = "600 40px 'Inter Variable'";
@@ -110,6 +113,7 @@ const drawNames = (
 		ctx.fillText(words, x, y);
 		x -= ctx.measureText(words).width + 16;
 	}
+
 	ctx.font = "500 40px 'Inter Variable'";
 	ctx.fillStyle = isFinished ? BAR.quiet : BAR.text;
 	ctx.fillText(pattern, x, y);
@@ -141,6 +145,7 @@ export const openFilm = async (film: IFilm) => {
 	const drawPictures = (at: number, frame: number) => {
 		const shot = shots[at];
 		const picture = pictureAt(film, shot, frame / framesPerSecond);
+
 		if (frame >= slideFrames) {
 			ctx.drawImage(picture, 0, 0);
 		} else {
@@ -153,6 +158,7 @@ export const openFilm = async (film: IFilm) => {
 			ctx.drawImage(picture, 0, Math.round(pictureHeight * (1 - come)));
 			under.width = 0;
 		}
+
 		// Let go of at once: a canvas left to the browser keeps its pixels for long.
 		picture.width = 0;
 	};
@@ -185,6 +191,7 @@ export const openFilm = async (film: IFilm) => {
 			const { at, frame } = frames[index];
 			drawPictures(at, frame);
 			drawBar(at, frame);
+
 			return canvas.toDataURL("image/jpeg", 0.96).split(",")[1];
 		},
 	};

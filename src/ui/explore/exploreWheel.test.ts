@@ -7,20 +7,22 @@ const wallsOf = (turns: { at: number; strength: number }[], whole: number) => {
 	const wheel = wheelTurns();
 	let gone = 0;
 	let walls = 0;
+
 	for (const { at, strength } of turns) {
 		if (wheel.isAsked(strength, at)) {
 			gone += strength;
 		}
+
 		if (gone >= whole) {
 			gone = 0;
 			walls += 1;
 			wheel.pause(at + 320);
 		}
 	}
+
 	return walls;
 };
 
-/** A swipe of a trackpad: up to its strongest, then gliding on, weaker and weaker. */
 const swipe = (from: number, strongest: number) =>
 	Array.from({ length: 90 }, (_, frame) => ({
 		at: from + frame * 16,

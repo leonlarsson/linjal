@@ -1,16 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the ready-made pictures and loops of both start pages, the editor's (src/ui/home/pictures/)
- * and the patterns' (src/ui/patternsHome/pictures/), drawn by the app's own display list from the
- * very documents and patterns they open. Without arguments it bakes all of them; name a shelf, and
- * ids on it, to bake only those:
- *
- *   node scripts/bake-start-page.mjs [templates|large|still|prints|kinds] [id …]
- *
- * A print for a wide sheet is its id with `-wide` after it.
- *
- * Needs the dev server (`pnpm dev`, or E2E_BASE_URL) and ffmpeg. CHROMIUM is a path to a browser,
- * where Playwright has none of its own; OUT another folder to write to.
+ * Writes the ready-made pictures and loops of both start pages.
+ * Name a shelf, and ids on it, to bake only those.
  */
 import { spawn } from "node:child_process";
 import { mkdirSync, statSync } from "node:fs";
@@ -22,9 +13,8 @@ const PATTERNS_HOME = folder("patternsHome/pictures");
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
 
 /**
- * How each template is baked: how wide it is, at least what the largest screen shows, frames a
- * second, how hard the video is pressed (higher is smaller, and past 25 it shows), and the part of
- * the loop it begins on. `faster` shows a long loop in less time.
+ * How each template is baked.
+ * `faster` shows a long loop in less time.
  */
 const TEMPLATES = {
 	"neon-street": { width: 880, fps: 24, crf: 22, at: 0.62 },
@@ -40,19 +30,15 @@ const TEMPLATES = {
 /** For a template that isn't listed yet. */
 const USUAL_TEMPLATE = { width: 880, fps: 24, crf: 22, at: 0.3 };
 
-/**
- * The patterns, stills alone: where they go, how wide, how good a picture (of 100), and their shape,
- * width by height, where they aren't shown whole. About twice as wide as they're ever shown.
- */
 const STILLS = {
 	large: { out: HOME, width: 1920, quality: 82 },
 	still: { out: HOME, width: 960, quality: 82 },
 	kinds: { out: PATTERNS_HOME, width: 540, quality: 80, shape: 1.6 },
 };
 /**
- * The prints on the patterns' start page: in a sheet's two shapes, each for a large screen and for a
- * small one, by their widths, as good as fits in so many bytes. Lines as fine as an engraving's are only crisp when nothing
- * of them is lost, so that's tried first, and for one of two colors with fewer steps between them.
+ * The prints on the patterns' start page.
+ * Lines as fine as an engraving's are only crisp when nothing of them is lost.
+ * So that's tried first, and for one of two colors with fewer steps between them.
  */
 const PRINTS = {
 	upright: [
@@ -89,12 +75,15 @@ const encode = async (count, pictureAt, before, after) => {
 		{ stdio: ["pipe", "inherit", "inherit"] },
 	);
 	const closed = new Promise((resolve) => ffmpeg.on("close", resolve));
+
 	for (let i = 0; i < count; i++) {
 		if (!ffmpeg.stdin.write(await pictureAt(i))) {
 			await new Promise((resolve) => ffmpeg.stdin.once("drain", resolve));
 		}
 	}
+
 	ffmpeg.stdin.end();
+
 	if ((await closed) !== 0) {
 		throw new Error("ffmpeg failed");
 	}
@@ -102,35 +91,40 @@ const encode = async (count, pictureAt, before, after) => {
 
 const [onlyShelf, ...onlyIds] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const page = await browser.newPage();
 	// Edits made meanwhile would have the dev server load the page again: it isn't told.
 	await page.routeWebSocket(/.*/, () => {});
 	await page.goto(`${baseURL}/kit`);
 	const shelves = await page.evaluate(async () => {
-		const { TEMPLATES } = await import("/src/ui/templates.ts");
+		const { TEMPLATES } = await import("/src/ui/shell/templates.ts");
 		const { LARGE_PIECES, STILL_PIECES, startPatternOf } = await import(
-			"/src/editor/startPatterns.ts"
+			"/src/editor/patterns/startPatterns.ts"
 		);
-		const home = await import("/src/editor/patternsHome.ts");
-		const { tileOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PRINTS, pictureOfPrint } = await import("/src/editor/prints.ts");
-		const { pictureOfExample } = await import("/src/editor/patternExamples.ts");
-		const { docOfPicture } = await import("/src/editor/patternLink.ts");
-		const { buildDisplayList } = await import("/src/doc/displayList.ts");
-		const { drawDisplayList } = await import("/src/render/drawCanvas.ts");
+		const home = await import("/src/editor/patterns/patternsHome.ts");
+		const { tileOfKind } = await import("/src/editor/patterns/kindShowcase.ts");
+		const { PRINTS, pictureOfPrint } = await import("/src/editor/patterns/prints.ts");
+		const { pictureOfExample } = await import("/src/editor/examples/patternExamples.ts");
+		const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
+		const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
+		const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts");
 		const makers = new Map();
 		const add = (shelf, id, make, shown = {}) => {
 			makers.set(`${shelf}/${id}`, make);
+
 			return { shelf, id, ...shown };
 		};
 		/** A kind as its tile shows it: the throw picked for it, else its own, or what its page opens with. */
 		const addKind = (kind) => {
 			const picked = home.FIRST_KINDS.find((one) => one.kind === kind);
+
 			if (picked) {
 				return add("kinds", kind, () => docOfPicture(home.pictureOfPicked(picked)));
 			}
+
 			const { example, opensAt, focus } = tileOfKind(kind);
+
 			return add("kinds", kind, () => docOfPicture(pictureOfExample(example)), { opensAt, focus });
 		};
 		const listed = [
@@ -151,6 +145,7 @@ try {
 					const { colors } = picture.settings;
 					const inks = new Set(colors).size === 2 ? colors : undefined;
 					const id = sheet === "wide" ? `${print.id}-wide` : print.id;
+
 					return add("prints", id, () => docOfPicture(picture), { inks, sheet });
 				}),
 			),
@@ -161,10 +156,12 @@ try {
 			if (!made.has(key)) {
 				made.set(key, makers.get(key)());
 			}
+
 			return made.get(key);
 		};
 		window.sizeOf = (key) => {
 			const { width, height, animation } = docOf(key);
+
 			return { width, height, seconds: animation.duration };
 		};
 		/** Where along a side the document starts so its focus is as near the middle as it can be. */
@@ -180,16 +177,22 @@ try {
 			const context = canvas.getContext("2d");
 			const image = context.getImageData(0, 0, canvas.width, canvas.height);
 			const { data } = image;
+
 			for (let i = 0; i < data.length; i += 4) {
 				const along = way.reduce((sum, by, at) => sum + (data[i + at] - from[at]) * by, 0) / length;
 				const share = Math.round(Math.min(Math.max(along, 0), 1) * (steps - 1)) / (steps - 1);
+
 				for (const at of [0, 1, 2]) {
 					data[i + at] = Math.round(from[at] + way[at] * share);
 				}
 			}
+
 			context.putImageData(image, 0, 0);
 		};
-		/** The document as large as covers the size, what's over cut off: alike on both sides, unless it's said what's kept. */
+		/**
+		 * The document as large as covers the size, what's over cut off.
+		 * Alike on both sides, unless it's said what's kept.
+		 */
 		window.frameOf = (key, share, { width, height, focus = [0.5, 0.5], inks, steps }) => {
 			const doc = docOf(key);
 			const canvas = Object.assign(document.createElement("canvas"), { width, height });
@@ -202,17 +205,22 @@ try {
 				[scale, 0, 0, scale, left, top],
 				{ clipsToArtboard: true },
 			);
+
 			if (steps) {
 				stepBetween(canvas, inks, steps);
 			}
+
 			return canvas.toDataURL("image/png").split(",")[1];
 		};
+
 		return listed;
 	});
+
 	for (const { shelf, id, opensAt, focus, inks, sheet } of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
 		}
+
 		const key = `${shelf}/${id}`;
 		const doc = await page.evaluate((one) => window.sizeOf(one), key);
 		const at = (width) => ({ width, height: 2 * Math.round((doc.height * width) / doc.width / 2) });
@@ -221,29 +229,37 @@ try {
 				await page.evaluate((args) => window.frameOf(...args), [key, share % 1, size]),
 				"base64",
 			);
+
 		if (shelf === "prints") {
 			mkdirSync(`${PATTERNS_HOME}/prints`, { recursive: true });
+
 			for (const { width, mostBytes } of PRINTS[sheet]) {
 				const file = `${PATTERNS_HOME}/${key}-${width}.webp`;
+
 				for (const { args, steps } of PRINT_WAYS.filter((way) => inks || !way.steps)) {
 					const size = { ...at(width), inks, steps };
 					await encode(1, () => frame(0, size), [], ["-c:v", "libwebp", ...args, file]);
+
 					if (statSync(file).size <= mostBytes) {
 						break;
 					}
 				}
 			}
+
 			console.log(key);
 			continue;
 		}
+
 		const template = shelf === "templates" ? { ...USUAL_TEMPLATE, ...TEMPLATES[id] } : null;
 		const loop = template ? { ...template, ...at(template.width) } : null;
 		const still = loop
 			? { quality: 82, ...loop }
 			: { ...STILLS[shelf], ...at(STILLS[shelf].width), at: opensAt, focus };
+
 		if (still.shape) {
 			still.height = 2 * Math.round(still.width / still.shape / 2);
 		}
+
 		const out = still.out ?? HOME;
 		mkdirSync(`${out}/${shelf}`, { recursive: true });
 		const file = `${out}/${key}`;
@@ -255,6 +271,7 @@ try {
 				["-c:v", "libwebp", "-quality", String(still.quality), name],
 			);
 		await writeStill(still, `${file}.webp`);
+
 		if (loop) {
 			const count = Math.round((doc.seconds / (loop.faster ?? 1)) * loop.fps);
 			await encode(
@@ -270,6 +287,7 @@ try {
 				],
 			);
 		}
+
 		console.log(key);
 	}
 } finally {

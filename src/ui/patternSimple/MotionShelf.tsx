@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import type { IPatternMotionPreset } from "#/doc/patternMotion";
-import { useMotionPictures } from "#/render/useMotionPictures";
+import type { IPatternMotionPreset } from "#/doc/patterns/motion/presetTypes";
+import { useMotionPictures } from "#/render/pictures/useMotionPictures";
 
-import { MotionPresets, presetsMoving } from "../MotionPresets";
-import type { IPatternMoves } from "../PatternSettings";
-import { useMediaQuery } from "../useMediaQuery";
+import { MotionPresets, presetsMoving } from "../patterns/settings/MotionPresets";
+import type { IPatternMoves } from "../patterns/settings/MotionSettings";
+import { useMediaQuery } from "../shell/useMediaQuery";
 
 import { SHELF_ID } from "./shelves";
 
@@ -16,10 +16,7 @@ interface IMotionShelfProps {
 	pictureSize: { width: number; height: number };
 }
 
-/**
- * What can move the pattern in hand, each its icon over a small picture of the pattern, which plays it
- * while it's pointed at: switches, so several can move it at once.
- */
+/** What can move the pattern in hand, each its icon over a small picture of the pattern. */
 export const MotionShelf = ({ moves, pictureSize }: IMotionShelfProps) => {
 	const [pointed, setPointed] = useState<IPatternMotionPreset | null>(null);
 	const isStill = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -29,6 +26,7 @@ export const MotionShelf = ({ moves, pictureSize }: IMotionShelfProps) => {
 		presetsMoving(moves),
 		isStill ? null : pointed,
 	);
+
 	return (
 		<div id={SHELF_ID} className={styles.shelf}>
 			<div className={`${styles.list} ${styles.looks} ${styles.motions}`}>

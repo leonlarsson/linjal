@@ -1,5 +1,4 @@
-// The Cloudflare bindings the server uses (wrangler.jsonc), as much of them as it uses: declared
-// here rather than with `wrangler types`, whose runtime types clash with the browser's.
+// The Cloudflare bindings the server uses.
 declare module "cloudflare:workers" {
 	/** A Workers rate limit: at most so many calls a minute for one key. */
 	interface IRateLimit {

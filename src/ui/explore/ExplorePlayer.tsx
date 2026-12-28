@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import type { IPatternPicture } from "#/editor/patternLink";
-import { drawDisplayList } from "#/render/drawCanvas";
-import { usePatternList } from "#/render/usePatternList";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { drawDisplayList } from "#/render/canvas/drawCanvas";
+import { usePatternList } from "#/render/playing/usePatternList";
 
-import { usePatternPlayback } from "../usePatternPlayback";
+import { usePatternPlayback } from "../patterns/usePatternPlayback";
 
-/** How wide the picture that plays is drawn at most, in pixels. */
 const MOST_PLAYED = 1600;
 /** How long its last frame takes to go once it's left, in ms. */
 const LEAVES = 260;
@@ -36,6 +35,7 @@ const PlayedPicture = ({
 	const height = Math.round((size.current * picture.height) / picture.width);
 	useLayoutEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (ctx && list) {
 			const scale = size.current / list.width;
 			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
@@ -43,8 +43,10 @@ const PlayedPicture = ({
 	}, [list]);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
+
 		return () => {
 			const last = shown?.cloneNode() as HTMLCanvasElement | undefined;
+
 			if (shown && last) {
 				last.getContext("2d")?.drawImage(shown, 0, 0);
 				host.append(last);
@@ -55,19 +57,18 @@ const PlayedPicture = ({
 			}
 		};
 	}, [host]);
+
 	return <canvas ref={canvas} width={size.current} height={height} />;
 };
 
 interface IExplorePlayerProps {
 	picture: IPatternPicture;
-	/** Where in the picture on the wall it plays. */
 	host: () => HTMLElement | null | undefined;
-	/** Something is in front of it, or it's on its way: it waits. */
 	isHeld: boolean;
 	onTime: (time: number) => void;
 	/**
-	 * Where in the page's bar its play bar goes. The bar itself isn't this one's, as it's there from
-	 * wall to wall, and the keyboard stays where it is in it.
+	 * Where in the page's bar its play bar goes.
+	 * The bar itself isn't this one's.
 	 */
 	slot: HTMLElement | null;
 }
@@ -80,6 +81,7 @@ export const ExplorePlayer = ({ picture, host, isHeld, onTime, slot }: IExploreP
 	useEffect(() => setHeld(isHeld), [isHeld]);
 	useEffect(() => onTime(playhead), [playhead]);
 	const over = isPlayed.current ? host() : null;
+
 	return (
 		<>
 			{slot && createPortal(player, slot)}

@@ -1,10 +1,10 @@
 import type { TDoc } from "#/doc/schema";
-import type { TSliceSize } from "#/doc/slice";
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
 
-import { DocExportMenu } from "../DocExportMenu";
-import { PatternBar } from "../PatternBar";
-import { type IUndoButtonsProps } from "../UndoButtons";
-import { useCopiedAddress } from "../useCopiedAddress";
+import { DocExportMenu } from "../export/DocExportMenu";
+import { PatternBar } from "../patterns/PatternBar";
+import type { IUndoButtonsProps } from "../shell/UndoButtons";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 const BACK_TO_LINK_ABOUT = "Puts the picture back as the link you opened had it.";
 
@@ -14,7 +14,6 @@ interface ISliceTopProps {
 	/** The picture as a link, which is what follows a `#`. */
 	linkNow: () => string;
 	steps: IUndoButtonsProps;
-	/** The way back to the picture as a link had it, and whether it's that now. */
 	back: { isThere: boolean; onBack: () => void } | null;
 	onOpen: () => void;
 	onAbout: () => void;
@@ -34,6 +33,7 @@ export const SliceTop = ({
 	isEarly = false,
 }: ISliceTopProps) => {
 	const { copyAddress, isCopied } = useCopiedAddress();
+
 	return (
 		<PatternBar
 			at="/patterns/slice"

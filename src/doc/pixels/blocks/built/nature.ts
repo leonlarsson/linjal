@@ -1,7 +1,9 @@
-import type { IBlockRecipe } from "../../block";
-import type { TMaterial } from "../../ramps";
+import type { IBlockRecipe } from "#/doc/pixels/block/recipe";
+import type { TMaterial } from "#/doc/pixels/paint/ramps";
+import { cross3, unit3 } from "#/lib/vector3";
+
 import type { IMade, Model } from "../../solid/model";
-import { add, cross, type T3, unit } from "../../solid/vector";
+import { add, type T3 } from "../../solid/vector";
 
 import { letItSnow, madeOf, ROCK, SNOW } from "./kit";
 
@@ -18,8 +20,9 @@ const limb = (
 	let at = from;
 	let heading = way;
 	const pieces = thick > 2 ? 3 : 2;
+
 	for (let i = 0; i < pieces; i++) {
-		heading = unit(
+		heading = unit3(
 			add(heading, [m.between(-0.3, 0.3), m.between(-0.3, 0.3), m.between(-0.05, 0.22)]),
 		);
 		const to = add(at, heading, length / pieces);
@@ -33,17 +36,19 @@ const limb = (
 			...bark,
 		});
 		at = to;
+
 		if (thick < 0.9) {
 			continue;
 		}
+
 		if (i === pieces - 1 || thick < 4) {
-			const side = unit(
-				cross(heading, unit([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
+			const side = unit3(
+				cross3(heading, unit3([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
 			);
 			limb(
 				m,
 				at,
-				unit(add(heading, side, m.between(0.6, 1.1))),
+				unit3(add(heading, side, m.between(0.6, 1.1))),
 				length * m.between(0.62, 0.8),
 				thick * 0.58,
 				bark,
@@ -51,16 +56,21 @@ const limb = (
 			);
 		}
 	}
+
 	if (thick < 1.5) {
 		twigs.push(at);
 	}
+
 	if (thick >= 0.9) {
-		const side = unit(cross(heading, unit([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])));
+		const side = unit3(
+			cross3(heading, unit3([m.random() - 0.5, m.random() - 0.5, m.random() - 0.5])),
+		);
+
 		for (const by of [1, -1]) {
 			limb(
 				m,
 				at,
-				unit(add(heading, side, by * m.between(0.45, 0.9))),
+				unit3(add(heading, side, by * m.between(0.45, 0.9))),
 				length * m.between(0.66, 0.82),
 				thick * 0.62,
 				bark,
@@ -107,6 +117,7 @@ export const OLD_TREE: IBlockRecipe = {
 		const twigs: T3[] = [];
 		const trunk = tall * 0.12;
 		m.post({ radius: trunk * 0.62, top: trunk * 0.46, height: tall * 0.26, sides: 9, ...bark });
+
 		for (let i = 0; i < 6; i++) {
 			const angle = (i / 6) * Math.PI * 2 + m.between(-0.3, 0.3);
 			const out = trunk * m.between(1.2, 1.7);
@@ -119,13 +130,16 @@ export const OLD_TREE: IBlockRecipe = {
 				...bark,
 			});
 		}
+
 		for (let i = 0; i < 4; i++) {
 			const angle = (i / 4) * Math.PI * 2 + m.between(-0.4, 0.4);
-			const way = unit([Math.cos(angle), Math.sin(angle), m.between(0.7, 1.5)]);
+			const way = unit3([Math.cos(angle), Math.sin(angle), m.between(0.7, 1.5)]);
 			limb(m, [0, 0, tall * m.between(0.2, 0.26)], way, tall * 0.27, trunk * 0.5, bark, twigs);
 		}
+
 		if (values.hasLeaves) {
 			const leaf = madeOf(values.leaves, 4);
+
 			for (const at of twigs) {
 				for (let i = 0; i < 7; i++) {
 					m.ball({
@@ -150,16 +164,19 @@ export const fir = (
 	m.within(at, 0, () => {
 		m.post({ radius: 2.6, top: 0.5, height: tall * 0.96, sides: 6, of: "wood", shade: 2.6 });
 		const rings = Math.round(tall / 4.6);
+
 		for (let ring = 0; ring < rings; ring++) {
 			const t = ring / rings;
 			const up = tall * (0.12 + t * 0.86);
 			const out = tall * 0.25 * (1 - t) ** 0.85 + 1.4;
 			const count = Math.max(Math.round(out * 0.95), 4);
+
 			for (let i = 0; i < count; i++) {
 				const angle = (i / count) * Math.PI * 2 + ring * 1.1 + m.between(-0.15, 0.15);
 				const reach = out * m.between(0.8, 1.1);
 				const droop = reach * m.between(0.38, 0.52);
 				const steps = Math.max(Math.round(reach / 2.3), 2);
+
 				for (let k = 1; k <= steps; k++) {
 					const s = k / steps;
 					const wide = 1.1 + (1 - s) * 1.3;
@@ -176,6 +193,7 @@ export const fir = (
 				}
 			}
 		}
+
 		m.box({ at: [0, 0, tall * 0.93], size: [2, 2, tall * 0.09], top: 0, of, shade: shade + 0.6 });
 	});
 
@@ -222,13 +240,16 @@ export const OUTCROP: IBlockRecipe = {
 		const rocks = Math.round(Number(values.rocks));
 		const made = madeOf(values.stone, 4.4);
 		letItSnow(m, values);
+
 		if (values.moss && !values.snow) {
 			m.snow = { much: 0.62, of: "leaf", shade: 3.6 };
 		}
+
 		const layered: IMade = {
 			...made,
 			texture: ROCK,
 		};
+
 		for (let i = 0; i < rocks; i++) {
 			const part = i === 0 ? 1 : m.between(0.4, 0.72);
 			const angle = i * 2.4 + m.between(-0.3, 0.3);
@@ -244,6 +265,7 @@ export const OUTCROP: IBlockRecipe = {
 				...layered,
 			});
 		}
+
 		for (let i = 0; i < rocks * 7; i++) {
 			const angle = m.random() * Math.PI * 2;
 			const out = size * m.between(0.62, 0.95);

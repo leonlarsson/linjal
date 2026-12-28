@@ -8,6 +8,7 @@ export const usePixelLook = (isWorn: boolean) => {
 		if (!isWorn) {
 			return;
 		}
+
 		let isOver = false;
 		const wear = async () => {
 			const [{ default: pixelIcons }] = await Promise.all([
@@ -19,13 +20,14 @@ export const usePixelLook = (isWorn: boolean) => {
 				document.fonts.load('12px "Linjal Pixels"'),
 				document.fonts.load('600 12px "Linjal Pixels"'),
 			]);
+
 			if (!isOver) {
 				document.documentElement.dataset.look = "pixels";
 				useLook.setState({ look: "pixels", pixelIcons });
 			}
 		};
-		// Offline, say: the usual look does as well.
 		wear().catch(() => undefined);
+
 		return () => {
 			isOver = true;
 			delete document.documentElement.dataset.look;

@@ -1,14 +1,14 @@
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { type ReactNode, type Ref, useId } from "react";
 
-import type { IKeptDoc } from "#/editor/persistence";
-import { sizeWords } from "#/editor/startingDocs";
-import { unlessTyping } from "#/editor/typing";
+import { unlessTyping } from "#/editor/asking/typing";
+import { type IKeptDoc } from "#/editor/keeping/keptDocs";
 import { APP_NAME } from "#/lib/app";
+import { sizeWords } from "#/lib/size";
 import { timeSince } from "#/lib/timeSince";
 
 import { Button, IconButton, Segmented, useDialogInFront } from "../kit";
-import { UndoButtons } from "../UndoButtons";
+import { UndoButtons } from "../shell/UndoButtons";
 
 import { KeptDocMenu } from "./KeptDocMenu";
 import { REPEATS, type TDrawnLines } from "./useDrawnLines";
@@ -20,18 +20,15 @@ interface IHomeBandProps {
 	name: string;
 	about: ReactNode;
 	tools: ReactNode;
-	/** The one way on. */
 	go: ReactNode;
 }
 
-/** The line under the large place: what's in it, by a name as large as the generator's, and what's done with it. */
 const HomeBand = ({ kind, name, about, tools, go }: IHomeBandProps) => (
 	<div className={styles.band} data-kind={kind}>
 		<h1 className={styles.name}>{name}</h1>
 
 		<p className={styles.about}>{about}</p>
 
-		{/* The keyboard gets to them as they're seen: Continue comes first, opening a drawing last. */}
 		{kind === "last" && <div className={styles.go}>{go}</div>}
 
 		<div className={styles.tools}>{tools}</div>
@@ -57,10 +54,12 @@ export const DrawBand = ({ lines, back }: IDrawBandProps) => {
 			] as const
 		).map(([hotkey, name, isOn, act]) => {
 			const key = unlessTyping(() => isOn && act());
+
 			return { hotkey, ...key, options: { ...key.options, meta: { name } } };
 		}),
 		{ enabled: !useDialogInFront() },
 	);
+
 	return (
 		<HomeBand
 			kind="draw"

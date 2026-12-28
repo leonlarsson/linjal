@@ -1,0 +1,75 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const LAVA_POOL: IBlockRecipe = {
+	id: "lava-pool",
+	name: "Lava pool",
+	tags: "fire hot magma volcano hell",
+	lamp: { at: [0, 6], reach: 36 },
+	parts: [
+		{
+			part: "rock",
+			of: "metal",
+			shade: 2,
+			at: [-19, 9],
+			size: [12, 8],
+			repeat: { times: 4, by: [12.4, 0] },
+		},
+		{
+			part: "box",
+			of: "brick",
+			shade: 3.6,
+			at: [0, 1],
+			size: [50, 14],
+			round: 7,
+			isFlat: true,
+			glows: true,
+		},
+		{
+			part: "box",
+			of: "light",
+			shade: 3,
+			texture: { layout: { kind: "plain" }, grain: [9, 3, 2.4] },
+			at: [0, 3],
+			size: [46, 11],
+			round: 5,
+			isFlat: true,
+			glows: true,
+		},
+		{ part: "ball", of: "light", shade: 6, at: [[-13, -6], 9], size: [7, 6], glows: true },
+		{ part: "ball", of: "light", shade: 6, at: [[8, 15], 7], size: [5, 5], glows: true },
+		{ part: "ball", of: "metal", shade: 2.4, at: [[0, 4], 9], size: [9, 3] },
+		{
+			part: "pixels",
+			at: [
+				[-15, 15],
+				[16, 26],
+			],
+			of: "light",
+			rows: ["4"],
+			glows: true,
+			repeat: { times: 7, by: [0, 0] },
+		},
+		{
+			part: "rock",
+			of: "metal",
+			shade: 2.6,
+			at: [-23, 0],
+			size: [
+				[11, 13],
+				[6, 9],
+			],
+			repeat: { times: 2, by: [46, 0] },
+		},
+		{
+			part: "rock",
+			of: "metal",
+			shade: 3,
+			at: [-14, 0],
+			size: [
+				[10, 12],
+				[3, 5],
+			],
+			repeat: { times: 4, by: [9.2, 0] },
+		},
+	],
+};

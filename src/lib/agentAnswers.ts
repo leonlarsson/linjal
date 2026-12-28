@@ -1,6 +1,7 @@
 /**
- * What a program that writes documents is answered with. The guides themselves are in `agentGuide.ts`,
- * which is long: a route loads it only once it's asked for them.
+ * What a program that writes documents is answered with.
+ * The guides themselves are in `agentGuide.ts`, which is long.
+ * A route loads it only once it's asked for them.
  */
 
 /** Where a program that writes documents finds what it needs, each under the site's address. */

@@ -17,7 +17,6 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(name).toContainText("Hexagons");
 	await shelf.getByRole("button", { name: "Waves", exact: true }).click();
 	await expect(name).toContainText("Waves");
-	// A word finds some. Escape empties the search first, then leaves it, and then puts them away.
 	const search = bar.getByRole("textbox", { name: "Search the patterns" });
 	await search.fill("banknotes");
 	await expect(shelf.getByRole("button")).toHaveText(["Guilloche"]);
@@ -27,7 +26,6 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(shelf).toBeHidden();
-	// Its colors: the set pressed is the one in use, and Shuffle leaves both alone.
 	const set = bar.getByRole("group", { name: "Colors" }).getByRole("button").nth(2);
 	await set.click();
 	await expect(set).toHaveAttribute("aria-pressed", "true");
@@ -39,7 +37,6 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(name).not.toContainText("Waves");
 	await page.getByRole("button", { name: "Undo", exact: true }).click();
 	await expect(name).toContainText("Waves");
-	// A few settings of its own, right there, for this pattern alone.
 	await bar.getByRole("button", { name: "Settings" }).click();
 	const settings = page.getByRole("dialog", { name: "Pattern settings" });
 	const layers = settings.getByRole("slider", { name: "Layers" });
@@ -47,7 +44,6 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await page.keyboard.press("ArrowRight");
 	await expect(layers).not.toHaveValue("5");
 	await expect(settings.getByText("Randomize")).toHaveCount(0);
-	// To the pattern editor and back, with the same pattern and its steps, each its own address.
 	await settings.getByRole("button", { name: "Go to the pattern editor" }).click();
 	await expect(page).toHaveURL(/\/patterns\/editor$/);
 	await expect(page.locator("aside")).toBeVisible();
@@ -56,7 +52,6 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 		"aria-pressed",
 		"true",
 	);
-	// A pattern gone to from elsewhere opens in the generator, whichever was used last.
 	await page.goto("/patterns/cubes");
 	await page.locator('a[href^="/patterns/generator#"]').first().click();
 	await expect(page).toHaveURL(/\/patterns\/generator$/);
@@ -87,9 +82,9 @@ for (const [width, height] of [
 					.map((one) => {
 						const box = one.getBoundingClientRect();
 						const text = one.querySelector("span:last-of-type");
+
 						return {
 							words: one.textContent,
-							// A low one is pressed from a little over and under it too.
 							height: Math.max(
 								box.height,
 								Number.parseFloat(getComputedStyle(one, "::after").height) || 0,
@@ -100,11 +95,13 @@ for (const [width, height] of [
 						};
 					}),
 			);
+
 			for (const size of sizes) {
 				expect(size.height, size.words).toBeGreaterThanOrEqual(least);
 				expect(size.isIn, size.words).toBe(true);
 				expect(size.isWhole, size.words).toBe(true);
 			}
+
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 			// The picture keeps a fair share of the window.
 			const picture = await page.locator("main canvas").first().boundingBox();
@@ -113,6 +110,7 @@ for (const [width, height] of [
 		await fits();
 		await bar.locator('button[data-tour="kinds"]').click();
 		await expect(bar.getByRole("button", { name: "Weave", exact: true })).toBeAttached();
+
 		if (width === 390) {
 			await fits();
 		}
@@ -161,25 +159,21 @@ test("the generator's shelves try examples, finishes and motions on the pattern 
 	await page.getByRole("button", { name: "Pause" }).click();
 	await expect(shelf("Turn")).toHaveAttribute("aria-pressed", "true");
 
-	// A finish leaves it moving.
 	await shelf("Finish").click();
 	await expect(shelf("Turn")).toHaveCount(0);
 	await shelf("Halftone").click();
 	await expect(shelf("Halftone")).toHaveAttribute("aria-pressed", "true");
 	await shelf("Motion").click();
 	await expect(shelf("Turn")).toHaveAttribute("aria-pressed", "true");
-	// Each button says what of it is on, whichever is out.
 	await expect(shelf("Finish")).toHaveAccessibleDescription("Halftone");
 	await expect(shelf("Motion")).toHaveAccessibleDescription("Turn");
 
-	// Settings says what's on, and leads to where it's changed.
 	await bar.getByRole("button", { name: "Settings" }).click();
 	await expect(page.getByRole("button", { name: "Motion: Turn" })).toBeVisible();
 	await page.getByRole("button", { name: "Finish: Halftone" }).click();
 	await expect(shelf("Halftone")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Motion: Turn" })).toHaveCount(0);
 
-	// An example is a whole pattern, waiting to be played; the shelf stays out for the next.
 	await shelf("Examples").click();
 	await bar.getByLabel("Search the examples").fill("vortex");
 	const vortex = bar.locator("[aria-pressed]", { hasText: "Vortex" });
@@ -204,9 +198,7 @@ test("on a phone what's out is one of a row of four, till Done", async ({ page }
 	await expect(one("Finish")).toHaveAttribute("aria-expanded", "true");
 	await one("Patterns").click();
 	await expect(one("Finish")).toHaveAttribute("aria-expanded", "false");
-	// It opens at the one in hand, far down the list.
 	await expect(one("Weave")).toBeInViewport({ ratio: 1 });
-	// Pressed again it stays, as a tab does.
 	await one("Patterns").click();
 	await expect(bar.getByRole("group", { name: "Patterns" })).toBeVisible();
 	await one("Examples").click();

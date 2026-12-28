@@ -1,4 +1,4 @@
-import { PATTERN_KINDS } from "#/doc/patterns";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
 
 import { Icon } from "../kit";
 

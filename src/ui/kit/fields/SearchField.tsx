@@ -6,17 +6,13 @@ import { Icon } from "../Icon";
 import styles from "./Fields.module.css";
 
 interface ISearchFieldProps {
-	/** The accessible name: "Search the layers". */
 	label: string;
 	value: string;
-	/** Called on every keystroke: what it filters follows as you type. */
 	onChange: (value: string) => void;
 	placeholder?: string;
 	/** A few words at the right end while there's text, e.g. "12 of 401". */
 	note?: string;
-	/** To focus the box from outside, e.g. from a shortcut. */
 	inputRef?: RefObject<HTMLInputElement | null>;
-	/** In a dialog: a box like any other field's, where a panel has it as a strip of its own. */
 	isBoxed?: boolean;
 	/** As high as the buttons it's beside in a bar, `lg` as they are. */
 	size?: "md" | "lg";
@@ -46,6 +42,7 @@ export const SearchField = ({
 		},
 		{ target: input, ignoreInputs: false },
 	);
+
 	return (
 		<div className={styles.well} data-search="" data-boxed={isBoxed || undefined} data-size={size}>
 			<span className={styles.searchIcon}>

@@ -1,8 +1,8 @@
 import { create } from "zustand";
 
 import { LETTERS } from "#/doc/pixels/letters";
-import { NO_STAMP } from "#/doc/pixels/ownBrush";
-import { SHADES } from "#/doc/pixels/ramps";
+import { NO_STAMP } from "#/doc/pixels/paint/ownBrush";
+import { SHADES } from "#/doc/pixels/paint/ramps";
 import type { TOwnColor, TPlacedBlock } from "#/doc/pixels/schema";
 import {
 	type IBrushTip,
@@ -18,11 +18,7 @@ export { OWN_BRUSH_ID } from "#/doc/pixels/tools";
 
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
-
-/**
- * What the pixel tools draw with: the tool, color and settings in hand. None of it is the document's.
- */
+import { editor } from "../store/store";
 
 /** The eyedropper's id among the pixel tools: it takes a color and changes nothing. */
 export const PICK_ID = "pick";
@@ -40,8 +36,8 @@ export const LIGHTS_ID = "lights";
 export const LAND_ID = "land";
 
 /**
- * What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`). One that fills
- * down is solid under the line that's drawn, so a skyline is enough.
+ * What can be painted with it: blocks that take a drawn outline (`blocks/landscape.ts`).
+ * One that fills down is solid under the line that's drawn, so a skyline is enough.
  */
 export const LANDS = [
 	{ id: "crag", name: "Cliff" },
@@ -96,11 +92,8 @@ export interface IPenChange {
 export interface IPixelOptions extends TKeptOptions {
 	/** One of the pixel tools, `PICK_ID`, `PLACE_ID`, `SELECT_ID` or `LIGHTS_ID`. */
 	toolId: string;
-	/** What a click with the eyedropper goes back to. */
 	toolBeforePick: string;
-	/** Each tool's own tip, as far as it's been changed. */
 	tips: Record<string, Partial<IBrushTip>>;
-	/** Each tool's own settings, as far as they've been changed. */
 	toolSets: Record<string, TToolSets>;
 	/** A color made here that may not be in the picture yet: painting with it puts it there. */
 	ownColor: TOwnColor | null;
@@ -108,11 +101,8 @@ export interface IPixelOptions extends TKeptOptions {
 	pixelSize: number | null;
 	/** A new picture as a square so many pixels a side, in the middle; null goes across the artboard. */
 	squareSide: number | null;
-	/** Lines between the pixels, numbered, once they're large enough on the screen. */
 	showsGrid: boolean;
-	/** Where a tool that works along edges finds them is marked while it's in hand. */
 	showsEdges: boolean;
-	/** The palette of a new picture. */
 	paletteId: string;
 	/** The layer painted on; null, or one that isn't there, is the topmost. */
 	layerId: string | null;
@@ -124,7 +114,6 @@ export interface IPixelOptions extends TKeptOptions {
 	variesBlocks: boolean;
 	/** A change to a block is made in every frame, and not from the one that shows on. */
 	changesAllFrames: boolean;
-	/** How far apart blocks come while the pointer's dragged, in their own widths. */
 	blockSpacing: number;
 	selectKind: TSelectKind;
 	/** Whether a color is selected wherever it is, and not only where it hangs together. */
@@ -132,13 +121,10 @@ export interface IPixelOptions extends TKeptOptions {
 	/** A pen has been used here, so what it changes is offered. */
 	hasPen: boolean;
 	penChanges: IPenChange[];
-	/** The blocks picked in the picture in hand. */
 	pickedBlockIds: string[];
 	/** Which layers show their blocks in Layers, or don't, by id: those someone folded or opened. */
 	unfoldedLayers: Readonly<Record<string, boolean>>;
-	/** The light picked in it. */
 	pickedLightId: string | null;
-	/** What's pointed at in the list of lights, shown on the canvas while it is: where they are and how far they reach. */
 	pointedLights: readonly { x: number; y: number; reach: number }[];
 	set: (options: Partial<IPixelOptions>) => void;
 }
@@ -213,10 +199,12 @@ export const penTip = (
 	if (pressure === undefined) {
 		return undefined;
 	}
+
 	const share = (changes: IPenChange["changes"]) =>
 		penChanges
 			.filter((one) => one.enabled && one.changes === changes)
 			.reduce((all, { least }) => all * (least + (1 - least) * Math.min(pressure * 1.1, 1)), 1);
+
 	return {
 		size: Math.max(1, Math.round(size * share("size"))),
 		hardness: hardness * share("hardness"),
@@ -259,11 +247,15 @@ export const steppedSize = (size: number, by: 1 | -1) =>
 /** One step larger or smaller, by more the larger it is. */
 export const stepSize = (by: 1 | -1) => {
 	const { toolId, block, set } = pixelOptions();
+
 	if (toolId === PLACE_ID && block) {
 		set({ block: { ...block, size: steppedSize(block.size, by) } });
+
 		return;
 	}
+
 	const tool = pixelToolOf(pixelOptions());
+
 	if (tool?.takes.includes("size")) {
 		const { size } = tipOf(pixelOptions(), tool);
 		setTip(tool, { size: size + by * Math.max(1, Math.floor(size / 8)) });
@@ -280,10 +272,14 @@ export const pickTool = (id: string) => {
 /** Whether the tool in hand draws with the color or texture in hand, and not with something of its own. */
 export const takesInk = (options: Pick<IPixelOptions, "toolId" | "stamp">) => {
 	const takes = pixelToolOf(options)?.takes ?? [];
+
 	return takes.includes("ink") && (!takes.includes("stamp") || options.stamp.takesInk);
 };
 
-/** The texture the tool in hand paints with: none for one that takes none, though it's kept for the next that does. */
+/**
+ * The texture the tool in hand paints with.
+ * None for one that takes none, though it's kept for the next that does.
+ */
 export const textureInUse = (options: Pick<IPixelOptions, "toolId" | "stamp" | "texture">) =>
 	takesInk(options) ? options.texture : null;
 

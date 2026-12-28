@@ -2,13 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix } from "#/lib/math";
 
-import { buildDisplayList, sceneOf } from "./displayList";
-import { newEffect } from "./effects";
+import { newEffect } from "./animation/effects";
+import { isDocAnimated } from "./animation/pose";
+import { repairDoc } from "./checking/repair";
+import { buildDisplayList } from "./display/buildDisplayList";
+import { sceneOf } from "./display/scene";
 import { groupsForCopies, isMask, masksOf, membersOf, tidyGroups, topGroupIdOf } from "./groups";
 import { makeEdge, makeGroup, makePoint, newDoc, newShape, rectShape } from "./makers";
-import { isDocAnimated } from "./pose";
-import { repairDoc } from "./repair";
-import { displayListToSvg } from "./svg";
+import { displayListToSvg } from "./svg/svg";
 
 const docOf = (groupIds: (string | null)[], groups: string[]) =>
 	newDoc({
@@ -70,6 +71,7 @@ describe("groups inside groups", () => {
 		// s0 and s3 are in "outer"; s1 and s4 in "inner", which is in "outer"; s2 is loose.
 		const doc = docOf(["outer", "inner", null, "outer", "inner"], ["outer", "inner"]);
 		doc.groups[1].parentId = "outer";
+
 		return doc;
 	};
 
@@ -126,6 +128,7 @@ describe("a clipping mask", () => {
 		// Ten squares in a row, of which only the first lies under the mask.
 		const points = [];
 		const edges = [];
+
 		for (let i = 0; i < 10; i++) {
 			const corners = [
 				[i * 100, 0],
@@ -136,6 +139,7 @@ describe("a clipping mask", () => {
 			points.push(...corners);
 			edges.push(...corners.map((point, j) => makeEdge(point.id, corners[(j + 1) % 4].id)));
 		}
+
 		const row = newShape({ name: "Row", groupId: "g", points, edges });
 		row.fill = { kind: "solid", color: "#ff0000" };
 		row.stroke.enabled = true;
@@ -153,7 +157,6 @@ describe("a clipping mask", () => {
 				.filter((segment) => segment[0] === "M").length;
 		expect(squares("fill")).toBe(1);
 		expect(squares("stroke")).toBe(1);
-		// Unmasked, all ten are drawn.
 		const unmasked = { ...doc, groups: [{ ...doc.groups[0], isClipped: false }] };
 		const all = buildDisplayList(unmasked, 0).groups.find((each) => each.shapeId === row.id);
 		expect(
@@ -173,6 +176,7 @@ describe("a group as one thing", () => {
 		});
 		doc.shapes[0].groupId = "g";
 		doc.shapes[1].groupId = "g";
+
 		return doc;
 	};
 
@@ -188,7 +192,6 @@ describe("a group as one thing", () => {
 		expect(applyMatrix(second.matrix, [200, 0])[0]).toBeCloseTo(100, 4);
 		// What isn't in the group stays put.
 		expect(applyMatrix(loose.matrix, [0, 300])).toEqual([0, 300]);
-		// And a spot on the page is found in the turned shape.
 		expect(applyMatrix(first.inverse, corner)[0]).toBeCloseTo(0, 4);
 	});
 
@@ -265,10 +268,10 @@ describe("a group's own motion", () => {
 		const cornerAt = (time: number) => {
 			const posed = sceneOf(doc, time).byId.get(doc.shapes[0].id);
 			const point = posed?.shape.points[0];
+
 			return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 		};
 		const start = cornerAt(0);
-		// Set in the document, it applies at every time.
 		const moved = structuredClone(doc);
 		moved.groups[0].transform.x = 30;
 		const still = doc;

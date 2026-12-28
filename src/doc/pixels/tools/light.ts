@@ -1,4 +1,4 @@
-import { SHADES } from "../ramps";
+import { SHADES } from "../paint/ramps";
 
 import {
 	amount,
@@ -55,7 +55,6 @@ const DIAGONALS = [
 	[1, 1],
 ] as const;
 
-/** Whether light from behind catches here: a top, or the side it comes from. */
 const isRim = (sight: ISight, x: number, y: number, sets: TToolSets) =>
 	isTop(sight, x, y) ||
 	(sight.isThing(x, y) && !sight.isThing(x + (isOnIn(sets, IS_FROM_LEFT) ? -1 : 1), y));
@@ -135,6 +134,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
+
 				if (isRim(c, X, Y, c.options.sets)) {
 					c.shift(X, Y, by);
 				}
@@ -167,6 +167,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 				},
 				(u, v) => c.isThing(u, v),
 			);
+
 			for (const [u, v, value] of edge.values()) {
 				c.put(u, v, c.colorAt(value), amount(c, OUTLINE_SHADE), 0, 0, true);
 			}

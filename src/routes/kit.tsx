@@ -12,5 +12,6 @@ function KitPage() {
 	if (!import.meta.env.DEV) {
 		return <p>The UI kit page is only available while developing.</p>;
 	}
+
 	return <KitGallery />;
 }

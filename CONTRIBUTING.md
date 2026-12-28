@@ -28,7 +28,7 @@ Two things matter most:
 
 ## Pattern links
 
-Links to the patterns page are public, and other apps make them, so a change must never alter what an existing link draws. If a change makes the same settings draw something different, read *Links are versioned* in AGENTS.md first. A test (`src/editor/patternFingerprints.test.ts`) fails if a drawing changes.
+Links to the patterns page are public, and other apps make them, so a change must never alter what an existing link draws. If a change makes the same settings draw something different, read *Links are versioned* in [docs/code/pattern-pages.md](docs/code/pattern-pages.md#links-are-versioned) first. A test (`src/editor/patterns/patternFingerprints.test.ts`) fails if a drawing changes.
 
 ## License
 

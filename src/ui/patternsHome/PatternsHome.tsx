@@ -1,20 +1,20 @@
 import { useHydrated } from "@tanstack/react-router";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
-import { printOf } from "#/editor/handpicked";
-import { pictureOfPrint } from "#/editor/prints";
-import type { IListedExample } from "#/editor/shownExamples";
+import type { IListedExample } from "#/editor/examples/shownExamples";
+import { printOf } from "#/editor/patterns/handpicked";
+import { pictureOfPrint } from "#/editor/patterns/prints";
 import { APP_NAME } from "#/lib/app";
 import { mixColors } from "#/lib/color";
 import { KEPT_LOOK_SCRIPT } from "#/lib/keptLook";
 
-import { AboutDialog } from "../AboutDialog";
-import { ByWidth } from "../ByWidth";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Button, IconButton, TooltipColors, TooltipProvider } from "../kit";
-import { PageMenu } from "../PageMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import { usePatternInAddress } from "../usePatternInAddress";
+import { usePatternInAddress } from "../patterns/usePatternInAddress";
+import { ByWidth } from "../shell/ByWidth";
+import { PageMenu } from "../shell/PageMenu";
+import { SupportLink } from "../shell/SupportLink";
+import { TopBar } from "../shell/TopBar";
 
 import { stripOf } from "./ColorStrip";
 import { ComeToExamples } from "./ComeToExamples";
@@ -41,7 +41,6 @@ interface IPatternsHomeProps {
 	lookedFor?: IExamplesSearch;
 }
 
-/** All of the page, in the colors of what's on its wall. */
 const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	const print = usePrint(sent);
 	const sheet = useSheet();
@@ -74,12 +73,13 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	useEffect(() => {
 		if (!isHeld) {
 			const frame = requestAnimationFrame(() => setSettled(true));
+
 			return () => cancelAnimationFrame(frame);
 		}
 	}, [isHeld]);
-	// One made here knows what's in hand. The page as sent has a script that puts it there.
 	const [isSent] = useState(!useHydrated());
 	const [comesToExamples] = useState(lookedFor !== undefined);
+
 	return (
 		<TooltipColors value={tooltips}>
 			<div
@@ -124,13 +124,13 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 };
 
 /**
- * The patterns' start page (`/patterns`): one print on a wall, which Randomize and the sets of
- * colors change right there, and under it what else there is to do, the kinds and a few examples.
+ * The patterns' start page (`/patterns`): one print on a wall.
  * The server sends all of it, so it reads the same without scripts.
  */
 export const PatternsHome = (props: IPatternsHomeProps) => {
 	const [isAboutOpen, setAboutOpen] = useState(false);
 	usePatternInAddress();
+
 	return (
 		<TooltipProvider>
 			<div className={styles.bar}>

@@ -2,36 +2,34 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/overprint";
+import { docOfOverprint, framesRound, savedSizeOf, type TOverprint } from "#/doc/print/overprint";
+import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { unlessTyping } from "#/editor/asking/typing";
+import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
+import { inksSaidOf } from "#/editor/overprint/inks";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import {
 	changedBetweenPrints,
 	keepOverprint,
 	openingPrint,
 	overprintPage,
-} from "#/editor/overprintInHand";
-import { overprintFromLink, overprintToLink } from "#/editor/overprintLink";
-import {
-	inksSaidOf,
-	nameOfOverprint,
-	patternForPlate,
-	printAround,
-	randomOverprint,
-} from "#/editor/overprints";
-import { patternBrought } from "#/editor/patternBrought";
-import { openOnArrival, readKeptSoon } from "#/editor/persistence";
-import { arrivedAt } from "#/editor/pictureHistory";
-import { notifyUnreadableLink } from "#/editor/toasts";
-import { unlessTyping } from "#/editor/typing";
+} from "#/editor/overprint/overprintInHand";
+import { overprintFromLink, overprintToLink } from "#/editor/overprint/overprintLink";
+import { patternForPlate } from "#/editor/overprint/platePatterns";
+import { printAround, randomOverprint } from "#/editor/overprint/randomPrints";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { arrivedAt } from "#/editor/patterns/pictureHistory";
 import { prefersCalm } from "#/lib/calm";
 import { keepPrintPicture } from "#/lib/keptPrint";
-import { plateNow } from "#/render/plates";
-import { drawInks, drawPaper } from "#/render/printPicture";
+import { newSeed } from "#/lib/newSeed";
+import { plateNow } from "#/render/overprint/plates";
+import { drawInks, drawPaper } from "#/render/overprint/printPicture";
 
-import { AboutDialog } from "../AboutDialog";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, Unseen, useDialogInFront } from "../kit";
-import { PatternBar } from "../PatternBar";
-import { useCopiedAddress } from "../useCopiedAddress";
-import { useHistoryOf } from "../usePictureHistory";
+import { PatternBar } from "../patterns/PatternBar";
+import { useHistoryOf } from "../patterns/usePictureHistory";
+import { useCopiedAddress } from "../shell/useCopiedAddress";
 
 import { PrintExportMenu } from "./PrintExportMenu";
 import { PrintLabel } from "./PrintLabel";
@@ -46,11 +44,14 @@ const BACK_TO_LINK_ABOUT = "Puts the print back as the link you opened had it.";
 const openingOf = () => {
 	const opening = openingPrint(window.location.hash);
 	const { picture } = patternBrought;
+
 	if (!picture || picture.grid.enabled) {
 		return opening;
 	}
+
 	const before = opening.history.picture;
 	const seed = picture.settings.seed;
+
 	return {
 		linked: null,
 		isUnreadable: false,
@@ -61,15 +62,12 @@ const openingOf = () => {
 	};
 };
 
-const newSeed = () => Math.floor(Math.random() * 1e9);
-
 /** How long a print rests before it's written down, in ms. */
 const KEEP_AFTER = 400;
 
 /** How wide the picture kept of it is, in pixels. */
 const KEPT_WIDTH = 480;
 
-/** The print as it lies on the table, any frame it's saved in round it. */
 const pictureToKeep = (print: TOverprint) => {
 	const canvas = document.createElement("canvas");
 	const saved = savedSizeOf(print);
@@ -77,10 +75,13 @@ const pictureToKeep = (print: TOverprint) => {
 	canvas.width = KEPT_WIDTH;
 	canvas.height = Math.round(saved.height * scale);
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		return "";
 	}
+
 	const sheetAt = (saved.width - print.width) / 2;
+
 	for (const { color, to } of framesRound(print).reverse()) {
 		context.fillStyle = color;
 		context.fillRect(
@@ -90,9 +91,11 @@ const pictureToKeep = (print: TOverprint) => {
 			(print.height + to * 2) * scale,
 		);
 	}
+
 	const place = { x: sheetAt * scale, y: sheetAt * scale, scale };
 	drawPaper(context, print, place);
 	drawInks(context, print, print.inks, place);
+
 	return canvas.toDataURL("image/webp", 0.8);
 };
 
@@ -110,8 +113,9 @@ interface IOverprintPageProps {
 }
 
 /**
- * Patterns printed over each other: the sheet on a table with what it's made of beside it, and once
- * it's printed, framed on a wall. It's kept in this browser as it changes.
+ * Patterns printed over each other.
+ * The sheet on a table with what it's made of beside it, and once it's printed, framed on a wall.
+ * It's kept in this browser as it changes.
  */
 export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 	const navigate = useNavigate();
@@ -154,7 +158,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
-		// The address stays the page's own; Copy link is where a print's link is made.
+
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		}
@@ -176,12 +180,12 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		}, KEEP_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
+
 		return () => {
 			window.clearTimeout(wait);
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, picture, future, linked]);
-	// The editor is a click away: what it opens on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
 	}, []);
@@ -199,7 +203,9 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const arrived = overprintFromLink(window.location.hash);
+
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
@@ -207,13 +213,14 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			} else {
 				notifyUnreadableLink("print");
 			}
+
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
-	// What hangs on the wall is done: anything that changes the print is back at the table.
 	const atTable = (change: () => void) => () => {
 		setStage("table");
 		change();
@@ -250,6 +257,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			hotkey,
 			callback: () => {
 				const ink = print.inks.at(at);
+
 				if (ink) {
 					setPickedId(ink.id);
 					setIsInHand(true);
@@ -257,7 +265,6 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			},
 			options: { enabled: hasKeys && isOnTable, meta: { name: `Pick ink ${hotkey}` } },
 		})),
-		// The ink that's outlined beside the sheet, wherever it was picked.
 		...(["Delete", "Backspace"] as const).map((hotkey) => ({
 			hotkey,
 			callback: removePicked,
@@ -348,6 +355,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						stage={stage}
 						onPressed={(count, isDone) => {
 							setDownCount(count);
+
 							if (isDone) {
 								setStage("wall");
 							}

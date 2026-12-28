@@ -13,11 +13,10 @@ import {
 	APP_URL,
 } from "#/lib/app";
 import { APP_PREVIEW_IMAGE, previewMeta } from "#/lib/head";
-import { useIsPageToRead, WithoutScripts } from "#/ui/WithoutScripts";
+import { useIsPageToRead, WithoutScripts } from "#/ui/shell/WithoutScripts";
 
 import appCss from "../styles.css?url";
 
-/** The last thing in a page as sent. */
 const PAGE_END_ID = "page-end";
 
 /** How long a page may be held back for its end, in ms. */
@@ -33,12 +32,11 @@ export const Route = createRootRoute({
 			{ name: "keywords", content: APP_KEYWORDS.join(", ") },
 			{ name: "application-name", content: APP_NAME },
 			{ name: "apple-mobile-web-app-title", content: APP_NAME },
-			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars
-			// with it. The page as sent says the mark's green, for the preview; the script below
-			// makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
+			// Read two ways: a chat app edges a link's preview with it, and a browser tints its bars with it.
+			// The page as sent says the mark's green, for the preview.
+			// The script below makes it the app's dark as soon as a browser runs the page, so its bars stay dark.
 			{ name: "theme-color", content: APP_BRAND_COLOR },
 			{ name: "color-scheme", content: "dark" },
-			// The preview a link to any page gets; a page's own title and description replace these.
 			{ property: "og:type", content: "website" },
 			{ property: "og:site_name", content: APP_NAME },
 			{ property: "og:title", content: APP_NAME },
@@ -69,10 +67,9 @@ export const Route = createRootRoute({
 			},
 		],
 		links: [
-			// Nothing is painted until the page is there to its end, by when a script the router puts
-			// after its contents has scrolled it to where it was. A browser may otherwise show a part of
-			// a page, at its top, for a moment when it's loaded again. Those that don't know this go on
-			// without it.
+			// Nothing is painted until the page is there to its end.
+			// A browser may otherwise show a part of a page, at its top, for a moment when it's loaded again.
+			// Those that don't know this go on without it.
 			{ rel: "expect", href: `#${PAGE_END_ID}`, blocking: "render" },
 			// The interface's font, asked for with the page instead of once its stylesheet is read.
 			{ rel: "preload", href: interFont, as: "font", type: "font/woff2", crossOrigin: "anonymous" },
@@ -88,8 +85,8 @@ export const Route = createRootRoute({
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
-	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
 	const isToRead = useIsPageToRead();
+
 	return (
 		// A script in a page's head may say something here first (`lib/patternArrival.ts`).
 		<html lang="en" data-scrolls={isToRead || undefined} suppressHydrationWarning>

@@ -1,0 +1,51 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const SHOOTING_STAR: IBlockRecipe = {
+	id: "shooting-star",
+	name: "Shooting star",
+	tags: "sky night meteor wish falling",
+	floats: true,
+	lamp: { at: [-14, 6], reach: 24 },
+	parts: [
+		{
+			part: "bar",
+			of: "sky",
+			shade: 3.6,
+			glows: true,
+			from: [-10, 9],
+			to: [24, 27],
+			thick: 5,
+			thin: 1,
+		},
+		{
+			part: "bar",
+			of: "light",
+			shade: 3.6,
+			glows: true,
+			from: [-10, 9],
+			to: [14, 21],
+			thick: 3,
+			thin: 1,
+		},
+		{
+			part: "pixels",
+			of: "light",
+			glows: true,
+			at: [-14, 0],
+			rows: [
+				"......3......",
+				".....373.....",
+				".....373.....",
+				"....37773....",
+				"3333777773333",
+				"3777777777773",
+				".37777777773.",
+				"..377777773..",
+				"..377777773..",
+				".37777377773.",
+				".37733.33773.",
+				".333.....333.",
+			],
+		},
+	],
+};

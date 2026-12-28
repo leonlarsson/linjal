@@ -1,11 +1,10 @@
-import type { IBlockRecipe } from "../../block";
-import type { TValues } from "../../settings";
+import type { IBlockRecipe } from "#/doc/pixels/block/recipe";
+import type { TValues } from "#/doc/pixels/block/settings";
+
 import type { IMade, Model } from "../../solid/model";
 import type { T3 } from "../../solid/vector";
 
 import { FIELDSTONE, letItSnow, madeOf, SNOW } from "./kit";
-
-/** What stands and walks between the houses: people, fences and lamp posts, as large as the doors say. */
 
 /** What's worn on a head whose middle is at the origin, so large. */
 const HATS: Readonly<Record<string, (m: Model, size: number, made: IMade) => void>> = {
@@ -30,7 +29,6 @@ const HATS: Readonly<Record<string, (m: Model, size: number, made: IMade) => voi
 	},
 };
 
-/** What's in a hand, the hand at the origin and facing along x. */
 const HELD: Readonly<Record<string, (m: Model, isLit: boolean) => void>> = {
 	nothing: () => {},
 	lantern: (m, isLit) => {
@@ -44,6 +42,7 @@ const HELD: Readonly<Record<string, (m: Model, isLit: boolean) => void>> = {
 			glows: isLit,
 		});
 		m.box({ at: [1.6, 0, -1.3], size: [2.8, 2.8, 1.2], top: 0.3, of: "metal", shade: 2.4 });
+
 		if (isLit) {
 			m.lamp([3, 0, -2], 30);
 		}
@@ -71,6 +70,7 @@ const figure = (m: Model, values: TValues) => {
 	const at = ([x, y, z]: T3): T3 => [x * s, y * s, z * s];
 	const stride = values.walks ? 1.7 : 0;
 	const isLong = values.wears === "robe";
+
 	for (const side of [1, -1]) {
 		const step = stride * side;
 		m.beam({ from: at([0, side * 1.2, 7]), to: at([step, side * 1.2, 1]), thick: 2 * s, ...legs });
@@ -81,7 +81,7 @@ const figure = (m: Model, values: TValues) => {
 			shade: 1.6,
 		});
 	}
-	// A coat to the knee, or a robe or skirt to the ankle, drawn in at the waist.
+
 	const hem = isLong ? 1 : 4.4;
 	m.post({
 		at: at([0, 0, hem]),
@@ -93,6 +93,7 @@ const figure = (m: Model, values: TValues) => {
 	m.post({ at: at([0, 0, 7.6]), radius: 2.1 * s, height: 0.9 * s, of: "wood", shade: 2.4 });
 	m.post({ at: at([0, 0, 8.2]), radius: 2 * s, top: 2.3 * s, height: 3.8 * s, ...coat });
 	const hands: T3[] = [];
+
 	for (const side of [1, -1]) {
 		const isHolding = side === 1 && values.holds !== "nothing";
 		const hand: T3 = isHolding ? [3, 2.5, 8.2] : [-stride * side * 0.9 + 0.3, side * 2.9, 6.8];
@@ -106,6 +107,7 @@ const figure = (m: Model, values: TValues) => {
 		m.ball({ at: at(hand), size: 0.8 * s, ...skin });
 		hands.push(at(hand));
 	}
+
 	if (values.hasScarf) {
 		m.post({ at: at([0, 0, 11.7]), radius: 2 * s, height: 1.3 * s, ...madeOf(values.scarf, 4.6) });
 		m.beam({
@@ -115,6 +117,7 @@ const figure = (m: Model, values: TValues) => {
 			...madeOf(values.scarf, 4.4),
 		});
 	}
+
 	// Large for its body, or nobody would see there's a face.
 	const head = 2.35 * s;
 	const middle = at([0.2, 0, 14.6]);
@@ -122,10 +125,12 @@ const figure = (m: Model, values: TValues) => {
 		m.ball({ at: [-0.5 * s, 0, 0.35 * s], size: head * 1.06, ...madeOf(values.hair, 2.8) });
 		m.ball({ at: [0.55 * s, 0, -0.15 * s], size: head * 0.93, ...skin });
 		HATS[String(values.hat)]?.(m, head, hat);
+
 		if (values.hat === "hood") {
 			m.ball({ at: [1.35 * s, 0, -0.2 * s], size: head * 0.88, ...skin });
 		}
 	});
+
 	if (hands[0]) {
 		m.within(hands[0], 0, () => HELD[String(values.holds)]?.(m, values.lit === true));
 	}
@@ -233,9 +238,11 @@ const FENCES: Readonly<
 > = {
 	pickets: (m, long, tall, made) => {
 		const count = Math.max(Math.round(long / 5), 1);
+
 		for (const z of [tall * 0.28, tall * 0.68]) {
 			m.box({ at: [0, -0.9, z], size: [long, 1, 1.5], ...made });
 		}
+
 		for (let i = 0; i <= count; i++) {
 			const x = -long / 2 + (i / count) * long;
 			const own = { ...made, shade: (made.shade ?? 4) + m.between(-0.5, 0.5) };
@@ -245,9 +252,11 @@ const FENCES: Readonly<
 	},
 	rails: (m, long, tall, made) => {
 		const count = Math.max(Math.round(long / 20), 1);
+
 		for (let i = 0; i <= count; i++) {
 			const x = -long / 2 + (i / count) * long;
 			m.post({ at: [x, 0, 0], radius: 1.7, height: tall + m.between(-0.6, 1), sides: 6, ...made });
+
 			if (i > 0) {
 				for (const z of [tall * 0.38, tall * 0.78]) {
 					m.beam({
@@ -272,9 +281,11 @@ const FENCES: Readonly<
 	},
 	iron: (m, long, tall, made) => {
 		const count = Math.max(Math.round(long / 4), 1);
+
 		for (const z of [1.6, tall * 0.8]) {
 			m.box({ at: [0, 0, z], size: [long, 1, 1], ...made });
 		}
+
 		for (let i = 0; i <= count; i++) {
 			const x = -long / 2 + (i / count) * long;
 			const isPost = i % 6 === 0 || i === count;
@@ -349,11 +360,15 @@ export const FENCE: IBlockRecipe = {
 		const build = FENCES[String(values.made)] ?? FENCES.pickets;
 		m.within([0, 0, 0], values.runs === "down-right" ? 90 : 0, () => {
 			const gap = values.hasGate ? Math.min(16, long * 0.4) : 0;
+
 			if (gap === 0) {
 				build?.(m, long, tall, made);
+
 				return;
 			}
+
 			const each = (long - gap) / 2;
+
 			for (const side of [1, -1]) {
 				m.within([(side * (gap + each)) / 2, 0, 0], 0, () => build?.(m, each, tall, made));
 				m.box({ at: [(side * gap) / 2, 0, 0], size: [3, 3, tall + 3], ...made });
@@ -428,6 +443,7 @@ export const LAMP_POST: IBlockRecipe = {
 					shade: isLit ? 6.2 : 3,
 					glows: isLit,
 				});
+
 				for (const [x, y] of [
 					[1, 1],
 					[1, -1],
@@ -440,21 +456,26 @@ export const LAMP_POST: IBlockRecipe = {
 						...made,
 					});
 				}
+
 				m.box({ at: [0, 0, 7.2], size: [6.4, 6.4, 3], top: 0.25, ...made });
 				m.ball({ at: [0, 0, 10.6], size: 0.9, ...made });
+
 				if (isLit) {
 					// Before the glass as we see it, whichever way the post is turned: inside, it'd be hidden.
 					m.lamp([0, 0, 4], Number(values.reach), [5, 5, 0]);
 				}
 			});
+
 		if (values.made === "arm") {
 			m.box({ size: [2.8, 2.8, tall], ...made });
 			m.beam({ from: [-1, 0, tall - 3], to: [10, 0, tall - 3], thick: 2, ...made });
 			m.beam({ from: [0, 0, tall - 11], to: [7, 0, tall - 3], thick: 1.5, ...made });
 			m.beam({ from: [8.4, 0, tall - 4], to: [8.4, 0, tall - 7], thick: 0.8, ...made });
 			lantern([8.4, 0, tall - 17]);
+
 			return;
 		}
+
 		m.post({ radius: 3, top: 2.2, height: 2, sides: 8, ...made });
 		m.post({ at: [0, 0, 2], radius: 1.9, top: 1.3, height: 5, sides: 8, ...made });
 		m.post({ at: [0, 0, 7], radius: 1, height: tall - 7, ...made });
@@ -466,10 +487,12 @@ export const LAMP_POST: IBlockRecipe = {
 						[0, -7, tall - 1],
 					]
 				: [[0, 0, tall]];
+
 		if (values.made === "twin") {
 			m.beam({ from: [0, -7, tall - 2], to: [0, 7, tall - 2], thick: 1.6, ...made });
 			m.ball({ at: [0, 0, tall + 1], size: 1.8, ...made });
 		}
+
 		for (const at of lamps) {
 			lantern(at);
 		}

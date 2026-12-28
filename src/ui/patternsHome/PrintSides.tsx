@@ -6,15 +6,14 @@ import type { TStretch } from "./useStretch";
 
 import styles from "./PrintSides.module.css";
 
-/**
- * What the print's side, its top and the corner between them are taken hold of by, with a mouse or the
- * arrow keys: nothing is seen of them till a pointer is near.
- */
+/** What the print's side, its top and the corner between them are taken hold of by. */
 export const PrintSides = ({ size, least, isDragged, stretch, done, putBack }: TStretch) => {
 	const drag = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+
 	if (!size) {
 		return null;
 	}
+
 	const { now, most } = size;
 	const within = (value: number, top: number) => Math.min(Math.max(value, least), top);
 	const letGo = () => {
@@ -23,6 +22,7 @@ export const PrintSides = ({ size, least, isDragged, stretch, done, putBack }: T
 			done();
 		}
 	};
+
 	return (
 		<div className={styles.sides} data-dragged={isDragged || undefined}>
 			<ResizeHandle

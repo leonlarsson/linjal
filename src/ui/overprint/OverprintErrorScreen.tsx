@@ -1,12 +1,13 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
-import { printLinkInHand, startWithNewPrint } from "#/editor/overprintInHand";
+import { printLinkInHand, startWithNewPrint } from "#/editor/overprint/overprintInHand";
 
 import { PageButton } from "../kit";
-import { StartAnewScreen } from "../StartAnewScreen";
+import { StartAnewScreen } from "../shell/StartAnewScreen";
 
 const addressInHand = () => {
 	const link = printLinkInHand();
+
 	return link && `/patterns/overprint#${link}`;
 };
 

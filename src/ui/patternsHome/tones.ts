@@ -1,13 +1,8 @@
 import { contrastOf, labOf, lightnessOf, mixColors } from "#/lib/color";
 
-/**
- * What the colors of a pattern are good for on the patterns' start page: the loudest of them, the
- * rest for blocks beside it, and words that can be read on any of them, which are the set's own
- * color made darker or lighter until they are (4.5 to 1 is the least for small ones).
- */
-
 const chromaOf = (color: string) => {
 	const [, a, b] = labOf(color);
+
 	return Math.hypot(a, b);
 };
 
@@ -20,10 +15,12 @@ const readableOn = (
 ) => {
 	for (let share = 0; share <= 1; share += 0.06) {
 		const pushed = mixColors(color, towards, share);
+
 		if (contrastOf(ground, pushed) >= least) {
 			return pushed;
 		}
 	}
+
 	return towards;
 };
 
@@ -32,11 +29,11 @@ export const inkOn = (ground: string, colors: string[], least: number) => {
 	const sorted = [...colors].sort((one, other) => lightnessOf(one) - lightnessOf(other));
 	const dark = readableOn(ground, sorted[0], "#000000", least);
 	const light = readableOn(ground, sorted[sorted.length - 1], "#ffffff", least);
+
 	return contrastOf(ground, dark) >= contrastOf(ground, light) ? dark : light;
 };
 
 export interface ITones {
-	/** The loudest color of the set that words can be read on. */
 	ground: string;
 	/** The rest of the set, the most colorful first: there are always three, some the same ones again. */
 	blocks: [string, string, string];
@@ -63,6 +60,7 @@ export const tonesOf = (given: string[]): ITones => {
 		(color, index, all) => color !== ground && all.indexOf(color) === index,
 	);
 	const three = [0, 1, 2].map((index) => rest[index % Math.max(rest.length, 1)] ?? dark);
+
 	return {
 		ground,
 		blocks: three as ITones["blocks"],
@@ -73,6 +71,7 @@ export const tonesOf = (given: string[]): ITones => {
 
 export const distanceOf = (one: string, other: string) => {
 	const to = labOf(other);
+
 	return Math.hypot(...labOf(one).map((share, at) => share - to[at]));
 };
 
@@ -80,9 +79,9 @@ export const distanceOf = (one: string, other: string) => {
 export const TOLD_APART = 0.12;
 
 /**
- * What a set is known by, in two: its loudest color, and the most colorful of the rest that's well
- * told from it, or the furthest from it in a set with no more colors than one. The same two on any
- * wall, so a set looks the same whatever else is picked; told apart, one of them always shows.
+ * What a set is known by, in two.
+ * The same two on any wall, so a set looks the same whatever else is picked.
+ * Told apart, one of them always shows.
  */
 export const bandsOf = (given: string[]): [string, string] => {
 	const colors = given.map((color) => color.slice(0, 7));
@@ -93,5 +92,6 @@ export const bandsOf = (given: string[]): [string, string] => {
 	const [furthest] = colors.sort(
 		(one, other) => distanceOf(other, ground) - distanceOf(one, ground),
 	);
+
 	return [ground, beside ?? furthest ?? ground];
 };

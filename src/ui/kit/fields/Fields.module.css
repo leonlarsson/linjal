@@ -1,10 +1,8 @@
 /* ------------------------------------------------------------------- row */
 
 /*
- * Every field is a row: the label in a fixed column, the control filling the rest, an
- * optional action at the far right. What a field is for is said by a tooltip on its label;
- * only a warning is written under the row. The label column is the same in every field, so
- * controls line up down a panel.
+ * Every field is a row.
+ * Only a warning is written under the row.
  */
 .field {
 	--label-width: 84px;
@@ -44,8 +42,9 @@
 }
 
 /*
- * A number's label: drag it left and right to change the number. The state is matched inside
- * `:where()`, which adds no weight, so a greyed-out field's rule below still wins.
+ * A number's label: drag it left and right to change the number.
+ * The state is matched inside `:where()`, which adds no weight.
+ * So a greyed-out field's rule below still wins.
  */
 .labelCell[data-scrubs],
 .labelCell:where([data-scrubs]) .label {
@@ -111,8 +110,8 @@
 }
 
 /*
- * In a panel that says so (`data-reserves-action`), every row keeps the action's place, so
- * the controls end on one line down the whole panel.
+ * In a panel that says so (`data-reserves-action`), every row keeps the action's place.
+ * So the controls end on one line down the whole panel.
  */
 [data-reserves-action] .field .row:not(:has(> .action))::after {
 	content: "";
@@ -196,9 +195,8 @@
 }
 
 /*
- * The settings of the row above: labels a step in (`--owned-indent`, which anything without a
- * label takes as its left margin) and a hairline down their side. The 4px under them, beside the
- * column's own gap, part them from what comes next.
+ * The settings of the row above: labels a step in, and a hairline down their side.
+ * Anything without a label takes `--owned-indent` as its left margin.
  */
 .owned {
 	--owned-indent: 10px;
@@ -330,8 +328,8 @@
 }
 
 /*
- * In a narrow panel (one that's a size container, `.body` in the inspector) the digits come
- * first: a shorter label column, which ellipses and keeps its tooltip, and no units.
+ * In a narrow panel (one that's a size container, `.body` in the inspector) the digits come first.
+ * A shorter label column, which ellipses and keeps its tooltip, and no units.
  */
 @container (width < 300px) {
 	.field {
@@ -367,12 +365,8 @@
 }
 
 /*
- * The thumb's middle goes from half a thumb inside one end of the track to half a thumb inside the
- * other, so it never overhangs. That's done here and not by the slider's own `thumbAlignment="edge"`,
- * which measures the page once as the slider is made: one made while it's hidden (a field a search
- * leaves out) got no thumb, and never one after either, though only in a built page. What a value is
- * a share of is the control's room inside its padding, and the track reaches over that padding by a
- * border it's painted under.
+ * The thumb stops half a thumb inside either end of the track, so it never overhangs.
+ * The slider's own `thumbAlignment="edge"` measures the page once, so a slider made hidden got no thumb.
  */
 .sliderControl {
 	--thumb-inset: 5px;
@@ -415,9 +409,8 @@
 }
 
 /*
- * A marked value: a small amber diamond on the track, where the thumb's middle would be (the
- * thumb keeps inside the track's ends, so the marks do too). Its shape says keyframe, not only
- * its colour.
+ * A marked value: a small amber diamond on the track, where the thumb's middle would be.
+ * Its shape says keyframe, not only its colour.
  */
 .sliderMark {
 	position: absolute;
@@ -443,10 +436,7 @@
 	outline-offset: 2px;
 }
 
-/*
- * A track that shows its values as pictures (marked by what's in it) is as tall as the number
- * beside it, and its handle a bar across, edged dark so it's seen on any of them.
- */
+/* A track that shows its values as pictures is as tall as the number beside it. */
 .sliderControl:has([data-pictured]) {
 	--thumb-inset: 4px;
 }
@@ -965,9 +955,9 @@
 }
 
 /*
- * Everything that shows a colour shows it over a checkerboard, so a see-through colour reads
- * as see-through. `--swatch-color` is set inline by the component. (After the rules above,
- * whose `all: unset` would otherwise clear it.)
+ * Everything that shows a colour shows it over a checkerboard.
+ * So a see-through colour reads as see-through.
+ * `--swatch-color` is set inline by the component.
  */
 .swatch,
 .colorChip,

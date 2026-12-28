@@ -24,6 +24,7 @@ const kept = (page: Page) =>
 		const key = Object.keys(localStorage).find((one) => one.endsWith(":overprint"));
 		const link = (key && localStorage.getItem(key)) || "";
 		const text = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+
 		return link ? (JSON.parse(text) as { inks: { id: string; x?: number }[] }) : null;
 	});
 
@@ -35,9 +36,11 @@ test("an ink is slid by hand on the print, a step to undo, and is there again af
 	await openPrint(page, linkOf([disc("sun")]));
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
 	const box = await page.getByRole("group", { name: /^Sheet/ }).boundingBox();
+
 	if (!box) {
 		throw new Error("no print");
 	}
+
 	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 	await page.mouse.move(x, y);
 	await page.mouse.down();
@@ -66,7 +69,6 @@ test("Delete takes off the ink that's outlined, wherever it was picked", async (
 	await plate.click();
 	await page.keyboard.press("Delete");
 	await expect.poll(left).toBe("a,c");
-	// The keyboard goes on from the one outlined now.
 	const next = page.getByRole("button", { name: /^Red 2 ink/ });
 	await expect(next).toBeFocused();
 	await page.keyboard.press("Delete");
@@ -166,14 +168,15 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 			);
 	await expect.poll(stretch).toBeLessThan(0.02);
 	await expect(save).toBeFocused({ timeout: 15_000 });
+
 	for (const name of ["As SVG", "Change it", "Another"]) {
 		await expect(wall.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
 	}
+
 	await expect(wall.getByText(/^Red and blue on/)).toBeVisible();
 	const saved = page.waitForEvent("download");
 	await save.click();
 	expect((await saved).suggestedFilename()).toBe("Disc.png");
-	// What's saved is the sheet; in its frame once that's asked for, and larger by it.
 	await expect(wall.getByText("2400 × 3200 px")).toBeAttached();
 	await wall.getByRole("switch", { name: "Save with frame" }).click();
 	await expect(wall.getByText("2520 × 3320 px")).toBeAttached();
@@ -182,7 +185,6 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 	await expect(print).toBeFocused();
 	await expect(save).toHaveCount(0);
 
-	// With less motion asked for, it hangs there at once.
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.keyboard.press("p");
 	await expect(save).toBeFocused({ timeout: 1_000 });
@@ -194,6 +196,7 @@ test("the bar's buttons are side by side on the smallest phone too, and on one l
 	page,
 }) => {
 	await openPrint(page, linkOf([disc("sun")]));
+
 	for (const [width, height] of [
 		[320, 800],
 		[390, 800],
@@ -207,6 +210,7 @@ test("the bar's buttons are side by side on the smallest phone too, and on one l
 				all.map((one) => one.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
 			);
 		const inOrder = boxes.sort((one, other) => one.left - other.left);
+
 		for (const [at, { left, right }] of inOrder.entries()) {
 			expect(left).toBeGreaterThanOrEqual(inOrder[at - 1]?.right ?? 0);
 			expect(right).toBeLessThanOrEqual(width);

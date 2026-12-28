@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDoc } from "./check";
-import { buildDisplayList } from "./displayList";
-import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
+import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./animation/pose";
+import { checkDoc } from "./checking/check";
+import { repairDoc } from "./checking/repair";
+import { buildDisplayList } from "./display/buildDisplayList";
 import {
 	addEdge,
 	addPoint,
@@ -11,14 +12,16 @@ import {
 	isPointSmooth,
 	setPointSmooth,
 	splitEdge,
-} from "./network";
+} from "./geometry/network";
+import { freshTopologyOf, topologyOf } from "./geometry/topology/findSurfaces";
+import { surfaceAt } from "./geometry/topology/shapeIndex";
+import { carryOverSurfaces } from "./geometry/topology/surfaceFills";
+import { gridShape, newDoc, polygonShape, polylineShape, rectShape } from "./makers";
 import { fanSurfaces } from "./operations";
-import { isDocAnimated, poseBackground, poseShape, sampleTrack } from "./pose";
-import { repairDoc } from "./repair";
-import { DOCUMENT_ID, DocSchema, TextSchema } from "./schema";
+import { DOCUMENT_ID, DocSchema } from "./schema";
+import { TextSchema } from "./schema/shape";
 import { STARTERS } from "./starters";
-import { displayListToSvg } from "./svg";
-import { carryOverSurfaces, freshTopologyOf, surfaceAt, topologyOf } from "./topology";
+import { displayListToSvg } from "./svg/svg";
 
 describe("surfaces", () => {
 	it("a closed outline has one surface, an open line none", () => {
@@ -50,15 +53,16 @@ describe("surfaces", () => {
 		const from = addPoint(shape, [-5, 5]);
 		const to = addPoint(shape, [15, 5]);
 		const made = connectWithLine(shape, from, to);
-		// Three edges: up to the left side, across, and on from the right side.
 		expect(made).toHaveLength(3);
 		expect(shape.points).toHaveLength(8);
 		carryOverSurfaces(before, shape);
 		const surfaces = freshTopologyOf(shape).surfaces;
 		expect(surfaces).toHaveLength(2);
+
 		for (const half of surfaces) {
 			expect(shape.surfaces[half.key]).toEqual({ kind: "solid", color: "#ff0000" });
 		}
+
 		expect(Object.keys(shape.surfaces)).toHaveLength(2);
 	});
 
@@ -123,9 +127,6 @@ describe("starters", () => {
 			expect(DocSchema.safeParse(doc).success).toBe(true);
 			expect(repairDoc(JSON.parse(JSON.stringify(doc)))).toEqual(doc);
 			const list = buildDisplayList(doc, 0.4);
-			// Everything is drawn, except what's hidden (a path that's only there to be ridden), what
-			// its keyframes have faded out at that moment and what has nothing to draw (a mask that
-			// only cuts); and so is each rider's trail.
 			const drawsSomething = (shape: (typeof doc.shapes)[number]) =>
 				shape.fill !== null ||
 				shape.stroke.enabled ||
@@ -137,7 +138,6 @@ describe("starters", () => {
 					!shape.isHidden && drawsSomething(shape) && poseShape(doc, { ...shape }, 0.4).opacity > 0,
 			);
 			const trails = [...doc.shapes, ...doc.groups].filter((rider) => rider.follow?.trail.enabled);
-			// A spotlight's beam in the air is a draw group of its own, under the light.
 			const beams = shown.filter((shape) => shape.light.cone.enabled && shape.light.cone.beam > 0);
 			expect(list.groups.length).toBe(shown.length + trails.length + beams.length);
 			const svg = displayListToSvg(list);
@@ -151,6 +151,7 @@ describe("starters", () => {
 			// Effects only: keyframes are free to end somewhere else.
 			const doc = { ...starter.create() };
 			doc.animation = { ...doc.animation, tracks: [] };
+
 			for (const shape of doc.shapes) {
 				const start = poseShape(doc, { ...shape }, 0);
 				const end = poseShape(doc, { ...shape }, doc.animation.duration);
@@ -190,9 +191,11 @@ describe("keyframes", () => {
 		const shape = doc.shapes.find((candidate) =>
 			candidate.effects.some((effect) => effect.enabled),
 		);
+
 		if (!shape) {
 			throw new Error("the starter has no effects");
 		}
+
 		const time = doc.animation.duration * 0.37;
 		expect({ ...poseShape(doc, shape, time, false), effects: [] }).toEqual(
 			poseShape(doc, { ...shape, effects: [] }, time),
@@ -212,9 +215,9 @@ describe("smoothing a point", () => {
 			false,
 		);
 		const middle = shape.points[1].id;
-		// Two curves that meet at a right angle in the middle.
 		const [first, second] = shape.edges.map((candidate) => candidate.id);
 		const edge = (id: string) => shape.edges.find((candidate) => candidate.id === id);
+
 		for (const candidate of shape.edges) {
 			if (candidate.b === middle) {
 				candidate.handleB = [0, 40];
@@ -222,8 +225,10 @@ describe("smoothing a point", () => {
 				candidate.handleA = [60, 0];
 			}
 		}
+
 		const into = (candidate: ReturnType<typeof edge>) =>
 			candidate?.b === middle ? candidate.handleB : candidate?.handleA;
+
 		return { shape, middle, first: () => into(edge(first)), second: () => into(edge(second)) };
 	};
 
@@ -281,6 +286,7 @@ describe("the document's own keyframes", () => {
 				{ id: "b", time: 2, value: 40, ease: "linear" },
 			],
 		});
+
 		return doc;
 	};
 
@@ -289,7 +295,6 @@ describe("the document's own keyframes", () => {
 		expect(poseBackground(doc, 1).patternSize).toBe(30);
 		expect(doc.background.patternSize).toBe(20);
 		expect(isDocAnimated(doc)).toBe(true);
-		// Fewer, larger cells later in the loop: the backdrop is drawn from the posed background.
 		const dotsAt = (time: number) =>
 			buildDisplayList(doc, time).backdrop.reduce((count, item) => count + item.path.length, 0);
 		expect(dotsAt(2)).toBeLessThan(dotsAt(0));

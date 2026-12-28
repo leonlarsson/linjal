@@ -1,5 +1,5 @@
 import { type ILettersInHand, LETTERS, spotsOfText } from "../letters";
-import { type IStampInHand, NO_STAMP, pixelsOfBrush } from "../ownBrush";
+import { type IStampInHand, NO_STAMP, pixelsOfBrush } from "../paint/ownBrush";
 
 import type { IBrushTip } from "./canvas";
 import { CHANGE_TOOLS } from "./change";
@@ -17,7 +17,10 @@ export { type ISight, sightOf } from "./sight";
 export { drawOnce, strokeWith, type TPenTip } from "./stroke";
 export type { IPixelTool, TToolGroup } from "./tool";
 
-/** Every tool that paints. A new one is an entry in its group's file: the rail, the options, the browser and its key follow. */
+/**
+ * Every tool that paints.
+ * A new one is an entry in its group's file: the rail, the options, the browser and its key follow.
+ */
 export const TOOLS: readonly IPixelTool[] = [
 	...DRAW_TOOLS,
 	...NATURE_TOOLS,
@@ -33,19 +36,24 @@ export const reachOf = (
 	stamp: IStampInHand = NO_STAMP,
 ): TSpot[] => {
 	const spots: TSpot[] = [];
+
 	if (takes.includes("stamp")) {
 		return stamp.brush ? pixelsOfBrush(stamp.brush).map(({ x, y }) => [x, y]) : [[0, 0]];
 	}
+
 	if (takes.includes("text")) {
 		return spotsOfText(letters.text, letters.face, letters.size);
 	}
+
 	if (reach) {
 		return reach(size);
 	}
+
 	const tip = { size: takes.includes("size") ? size : 1, shape };
 	visitTip(takes.includes("tip") ? tip : { ...tip, shape: "round" }, (x, y) => {
 		spots.push([x, y]);
 	});
+
 	return spots;
 };
 

@@ -1,10 +1,5 @@
 import { act, expect, openEditor, read, test } from "./editor";
 
-/**
- * A pattern too heavy to be made and drawn at each frame plays by pictures that workers make
- * (`render/patternPlayer.ts`), and the document it's in stays as it is.
- */
-
 test("a busy pattern plays by pictures, and is its own shapes again once it's pressed", async ({
 	page,
 }) => {
@@ -17,13 +12,15 @@ test("a busy pattern plays by pictures, and is its own shapes again once it's pr
 			if (args[0] instanceof ImageBitmap) {
 				counted.picturesDrawn += 1;
 			}
+
 			return Reflect.apply(drawImage, this, args);
 		};
 	});
 	await openEditor(page);
 	await page.evaluate(async () => {
 		const { newDoc } = await import("/src/doc/makers.ts" as string);
-		const { DEFAULT_PATTERN, withPatternAdded } = await import("/src/doc/patterns.ts" as string);
+		const { DEFAULT_PATTERN } = await import("/src/doc/patterns/defaults.ts" as string);
+		const { withPatternAdded } = await import("/src/doc/patterns/remake.ts" as string);
 		const box = { minX: 0, minY: 0, maxX: 1280, maxY: 720 };
 		const settings = { ...DEFAULT_PATTERN, kind: "isometricCity", box };
 		const added = withPatternAdded(newDoc(), settings, false);
@@ -50,7 +47,6 @@ test("a busy pattern plays by pictures, and is its own shapes again once it's pr
 		(canvas?.y ?? 0) + (canvas?.height ?? 0) / 2,
 	);
 	expect(await read(page, (s) => s.isPlaying)).toBe(false);
-	// The whole pattern, as a click on one selects it.
 	expect(await read(page, (s) => s.selection.shapeIds.length)).toBe(before.length);
 	// Drawn from its shapes: nothing on the canvas is a picture of a frame any more.
 	await page.waitForTimeout(600);

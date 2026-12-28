@@ -1,7 +1,6 @@
 /**
- * The owner's controls over sharing: pausing it (the
- * `SHARING_DISABLED` var) and the metadata kept with each share, held under KV's limit whatever its title. No
- * Cloudflare imports here: the routes pass the settings in.
+ * The owner's controls over sharing.
+ * No Cloudflare imports here: the routes pass the settings in.
  */
 
 /** What POST answers while sharing is paused, and what the app's share dialogs say. */
@@ -28,21 +27,22 @@ const metadataBytes = (metadata: object) =>
 	new TextEncoder().encode(JSON.stringify(metadata)).length;
 
 /**
- * Metadata with its text field (`field`: a document's name)
- * cleaned of control characters and cut, by whole characters, until the whole
- * of it is at most MOST_METADATA_BYTES as JSON, so no title can make keeping a
- * share fail.
+ * Metadata with its text cleaned of control characters and cut until it fits.
+ * So no title can make keeping a share fail.
  */
 export const fitMetadata = <T extends object, K extends keyof T>(metadata: T, field: K): T => {
 	const text = String(metadata[field] ?? "")
 		.replace(CONTROL, " ")
 		.trim();
 	let characters = [...text].slice(0, MOST_METADATA_TITLE);
+
 	for (;;) {
 		const fitted = { ...metadata, [field]: characters.join("") };
+
 		if (metadataBytes(fitted) <= MOST_METADATA_BYTES || characters.length === 0) {
 			return fitted;
 		}
+
 		characters = characters.slice(0, -1);
 	}
 };

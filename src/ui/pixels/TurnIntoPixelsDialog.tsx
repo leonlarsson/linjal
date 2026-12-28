@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
-import { leastPixelSize } from "#/doc/pixels/shape";
-import type { TShape } from "#/doc/schema";
+import { PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
+import { leastPixelSize } from "#/doc/pixels/picture/shape";
+import type { TShape } from "#/doc/schema/shape";
+import { notify } from "#/editor/asking/toasts";
 import { newPixelSizeOf } from "#/editor/pixels/pictures";
-import { NO_SELECTION, useEditor } from "#/editor/store";
-import { notify } from "#/editor/toasts";
+import { NO_SELECTION, useEditor } from "#/editor/store/store";
 import {
 	frameCountOf,
 	type IPixelsFrom,
@@ -13,11 +13,10 @@ import {
 	movesAtAll,
 	pixelsAt,
 	pixelsThrough,
-} from "#/render/turnIntoPixels";
+} from "#/render/pictures/turnIntoPixels";
 
 import { Dialog, Hint, NumberField, SegmentedField, SelectField } from "../kit";
 
-/** What stands for the drawing's own colors in the list of palettes. */
 const OWN = "own";
 
 const TurnForm = ({ onClose }: { onClose: () => void }) => {
@@ -29,6 +28,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 	const setPlaying = useEditor((s) => s.setPlaying);
 	const [shapeIds] = useState(() => {
 		const picked = useEditor.getState().selection.shapeIds;
+
 		return picked.length > 0 ? picked : null;
 	});
 	const [pixelSize, setPixelSize] = useState(() => newPixelSizeOf(doc, null));
@@ -55,18 +55,19 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 	useEffect(() => {
 		isOpen.current = true;
 		setPlaying(false);
+
 		return () => {
 			isOpen.current = false;
 		};
 	}, [setPlaying]);
 
-	/** The document's shapes with the picture in place of what it was made from, which stays, hidden, under it. */
 	const withPicture = (shapes: readonly TShape[], picture: TShape) => {
 		const from = shapeIds && new Set(shapeIds);
 		const above = from ? shapes.map(({ id }) => from.has(id)).lastIndexOf(true) + 1 : shapes.length;
 		const hidden = shapes.map((shape) =>
 			!from || from.has(shape.id) ? { ...shape, isHidden: true } : shape,
 		);
+
 		return [...hidden.slice(0, above), picture, ...hidden.slice(above)];
 	};
 
@@ -90,6 +91,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 				shapeCount: 1,
 			},
 		);
+
 		return () => setPreview(null);
 	}, [doc, time, shapeIds, pixelSize, paletteId, colorCount, dither, setPreview]);
 
@@ -97,11 +99,14 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 		setDone(0);
 		const picture = await pixelsThrough(doc, options, time, (made) => {
 			setDone(made);
+
 			return isOpen.current;
 		});
+
 		if (!isOpen.current) {
 			return;
 		}
+
 		if (picture) {
 			commit((next) => {
 				next.shapes = withPicture(doc.shapes, picture);
@@ -109,6 +114,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 			select({ ...NO_SELECTION, shapeIds: [picture.id] });
 			notify("Turned into pixels", "What it was made from is hidden under it in the layers.");
 		}
+
 		onClose();
 	};
 
@@ -226,5 +232,6 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 export const TurnIntoPixelsDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "turnIntoPixels");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return isOpen ? <TurnForm onClose={() => setDialog(null)} /> : null;
 };

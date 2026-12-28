@@ -1,7 +1,8 @@
-import { pickBlocks } from "../../pixels/blocks";
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+import { pickBlocks } from "#/editor/pixels/blockPicking";
+
 import { beginLand, dropLand, endLand, goOnWithLand, readyLand } from "../../pixels/land";
 import { LAND_ID, pixelOptions } from "../../pixels/options";
-import { setOverlay } from "../../toolOverlay";
 import { isSizePress } from "../sizeDrag";
 
 import { brushAt } from "./brush";
@@ -19,28 +20,36 @@ export const landHand: IPixelHand = {
 	onDown: (pointer) => {
 		if (isSizePress(pointer)) {
 			beginResizing(pointer);
+
 			return;
 		}
+
 		const { carvesLand } = pixelOptions();
 		beginLand(pointer.doc, carvesLand !== pointer.alt || pointer.isEraser === true);
 	},
 	onMove: (pointer, isDown) => {
 		if (isResizing()) {
 			goOnResizing(pointer);
+
 			return;
 		}
+
 		readyLand();
+
 		if (isDown) {
 			goOnWithLand(pointer.doc);
 		}
+
 		setOverlay({ brush: brushAt(pointer.doc) });
 	},
 	onUp: ({ doc }) => {
 		if (isResizing()) {
 			endResizing();
 			setOverlay({ brush: brushAt(doc) });
+
 			return;
 		}
+
 		endLand();
 	},
 	onOut: () => setOverlay({ brush: null }),
@@ -52,7 +61,9 @@ export const landHand: IPixelHand = {
 		if (pixelOptions().pickedBlockIds.length === 0) {
 			return false;
 		}
+
 		pickBlocks([]);
+
 		return true;
 	},
 	onLeave: () => {

@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const SUNFLOWER: IBlockRecipe = {
+	id: "sunflower",
+	name: "Sunflower",
+	tags: "yellow tall summer field",
+	sways: 1,
+	parts: [
+		{ part: "tube", of: "leaf", shade: 3.6, size: [2, 20] },
+		{
+			part: "bar",
+			of: "leaf",
+			shade: 3.2,
+			from: [0, 7],
+			to: [-8, 9],
+			thick: 4,
+			thin: 1,
+			sag: -2,
+		},
+		{
+			part: "bar",
+			of: "leaf",
+			shade: 4.6,
+			from: [0, 11],
+			to: [8, 13],
+			thick: 4,
+			thin: 1,
+			sag: -2,
+		},
+		{
+			part: "pixels",
+			of: "light",
+			at: [0, 17],
+			rows: [
+				".....5.6.....",
+				"..5.55655.6..",
+				"..555565556..",
+				".45544444554.",
+				"554443334445.",
+				".4433aba3455.",
+				"55433cbca3455",
+				".443bacba344.",
+				"344333ab33445",
+				".334433334443",
+				"..333444344..",
+				"..3.33433.3..",
+				".....3.3.....",
+			],
+			key: { "3": ["wood", 1], a: ["wood", 2], b: ["wood", 4], c: ["wood", 3] },
+		},
+	],
+};

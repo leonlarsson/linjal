@@ -68,7 +68,7 @@
 			},
 			"correctness": {
 				"useExhaustiveDependencies": "off",
-				"useHookAtTopLevel": "off",
+				"useHookAtTopLevel": "error",
 				"noUnusedVariables": "error",
 				"useParseIntRadix": "off",
 				"noUnusedImports": {
@@ -148,6 +148,7 @@
 				"noDangerouslySetInnerHtml": "off"
 			},
 			"suspicious": {
+				"noImportCycles": "error",
 				"noConfusingVoidType": "off",
 				"noThenProperty": "off",
 				"noExplicitAny": "error",
@@ -170,6 +171,16 @@
 		}
 	},
 	"overrides": [
+		{
+			"includes": ["**/src/render/canvas/glassShader.ts"],
+			"linter": {
+				"rules": {
+					"correctness": {
+						"useHookAtTopLevel": "off"
+					}
+				}
+			}
+		},
 		{
 			"includes": ["**/src/**/*.tsx"],
 			"linter": {

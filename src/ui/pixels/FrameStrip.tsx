@@ -1,9 +1,9 @@
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
 
-import { pictureOf } from "#/doc/pixels/draw";
-import { hasOwnSheet } from "#/doc/pixels/frames";
+import { pictureOf } from "#/doc/pixels/picture/draw";
+import { hasOwnSheet } from "#/doc/pixels/picture/frames";
 import { isPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import { useClipInHand } from "#/editor/clips";
+import { useClipInHand } from "#/editor/animating/clips";
 import { addClip, clipInHand, pickClip, removeClip, renameClip } from "#/editor/pixels/clips";
 import {
 	addFrame,
@@ -22,12 +22,12 @@ import {
 	usePickedFrames,
 } from "#/editor/pixels/pickedFrames";
 import { layerInHand } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
-import { pixelCanvasOf } from "#/render/drawCanvas";
+import { useEditor } from "#/editor/store/store";
+import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 
-import { ClipMenu } from "../ClipMenu";
 import { IconButton, InlineNumber, LabeledSwitch } from "../kit";
-import { useIsNear } from "../useIsNear";
+import { useIsNear } from "../shell/useIsNear";
+import { ClipMenu } from "../timeline/ClipMenu";
 
 import { FramePreview } from "./FramePreview";
 import { useFrameShown, usePicture } from "./usePicture";
@@ -36,7 +36,6 @@ import styles from "./FrameStrip.module.css";
 
 const THUMB_HEIGHT = 44;
 
-/** One frame as it looks, small. */
 const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const isNear = useIsNear(canvas);
@@ -45,6 +44,7 @@ const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string })
 	const wide = Math.max(Math.round((tall * width) / height), 1);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (ctx && isNear) {
 			ctx.clearRect(0, 0, wide, tall);
 			ctx.imageSmoothingEnabled = width > wide;
@@ -52,6 +52,7 @@ const FramePicture = ({ pixels, frameId }: { pixels: TPixels; frameId: string })
 			ctx.drawImage(pixelCanvasOf(pictureOf(pixels, frameId)), 0, 0, wide, tall);
 		}
 	}, [pixels, frameId, width, wide, tall, isNear]);
+
 	return <canvas ref={canvas} width={wide} height={tall} />;
 };
 
@@ -72,9 +73,11 @@ export const FrameStrip = () => {
 			?.querySelector(`[data-frame="${shown}"]`)
 			?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [shown]);
+
 	if (!shape || frames.length < 2) {
 		return null;
 	}
+
 	const at = frames.findIndex(({ id }) => id === shown);
 	const picked = new Set(pickedFramesOf(pixels, shown, pickedIds));
 	const isMany = picked.size > 1;
@@ -88,10 +91,13 @@ export const FrameStrip = () => {
 		if (event.button !== 0) {
 			return;
 		}
+
 		if (event.shiftKey || event.ctrlKey || event.metaKey) {
 			pickFrame(pixels, shown, id, event.shiftKey ? "run" : "one-more");
+
 			return;
 		}
+
 		pickFrame(pixels, shown, id);
 		goToFrame(shape, id);
 		const startX = event.clientX;
@@ -100,11 +106,13 @@ export const FrameStrip = () => {
 			if (to === null && Math.abs(clientX - startX) < 5) {
 				return;
 			}
+
 			const others = [...(row.current?.querySelectorAll<HTMLElement>("[data-frame]") ?? [])].filter(
 				(one) => one.dataset.frame !== id,
 			);
 			to = others.filter((one) => {
 				const { left, width } = one.getBoundingClientRect();
+
 				return clientX > left + width / 2;
 			}).length;
 			setDragged({ id, to });
@@ -114,6 +122,7 @@ export const FrameStrip = () => {
 			window.removeEventListener("pointerup", onUp);
 			window.removeEventListener("pointercancel", onUp);
 			setDragged(null);
+
 			if (to !== null) {
 				moveFrame(id, to);
 			}
@@ -123,9 +132,11 @@ export const FrameStrip = () => {
 		window.addEventListener("pointercancel", onUp);
 	};
 	const ordered = dragged ? frames.filter(({ id }) => id !== dragged.id) : [...frames];
+
 	if (dragged) {
 		ordered.splice(dragged.to, 0, ...frames.filter(({ id }) => id === dragged.id));
 	}
+
 	return (
 		<section className={styles.strip} aria-label="Frames">
 			{showsPreview && <FramePreview pixels={pixels} shown={shown} clipId={clip?.id} />}
@@ -238,8 +249,8 @@ export const FrameStrip = () => {
 
 			<div ref={row} className={styles.row}>
 				{ordered.map(({ id }, i) => {
-					// By where it'd be, while one is dragged.
 					const number = i + 1;
+
 					return (
 						<button
 							key={id}
@@ -255,7 +266,6 @@ export const FrameStrip = () => {
 							aria-pressed={id === shown}
 							onPointerDown={drag(id)}
 							onClick={(event) => {
-								// The pointer's press has done it; this is the keyboard's.
 								if (event.detail === 0) {
 									pickFrame(pixels, shown, id);
 									goToFrame(shape, id);

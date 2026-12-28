@@ -1,0 +1,102 @@
+/*
+ * The bar across the top of every page.
+ * Its first row is the app's row height, border and all.
+ * So the mark sits in the same place on every page.
+ */
+.bar {
+	position: relative;
+	display: flex;
+	align-items: center;
+	column-gap: 6px;
+	box-sizing: border-box;
+	min-width: 0;
+	min-height: var(--app-row-height);
+	padding: 0 10px;
+	border-bottom: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+.bar[data-roomy] {
+	--app-row-height: var(--roomy-row-height);
+	--bar-control-height: 32px;
+	--bar-control-font: var(--text-bar);
+
+	padding: 0 14px;
+}
+
+/* What's before the middle and what's after it take the same width while there's room. */
+.lead,
+.trail {
+	display: flex;
+	flex: 1 1 0;
+	align-items: center;
+	gap: 6px;
+	min-width: max-content;
+	height: calc(var(--app-row-height) - 1px);
+}
+
+.trail {
+	justify-content: flex-end;
+}
+
+/* In the middle's place where there's none. */
+.room {
+	display: none;
+}
+
+@media (max-width: 900px) {
+	.bar:not([data-narrow="stacked"]) .room {
+		display: block;
+		flex: 1;
+	}
+
+	/* One row: everything side by side, so the middle (a document's name) can give way. */
+	.bar:not([data-narrow="stacked"]) .lead,
+	.bar:not([data-narrow="stacked"]) .trail {
+		display: contents;
+	}
+
+	/* With nothing in the middle to hold them apart, the two stay at either end. */
+	.bar[data-narrow="ends"]:not([data-has-middle]) .lead,
+	.bar[data-narrow="ends"]:not([data-has-middle]) .trail {
+		display: flex;
+	}
+}
+
+/*
+ * The trail on a row of its own under the lead.
+ * Held sideways there's no height for it.
+ */
+@media (max-width: 539px), (max-width: 900px) and (min-height: 501px) {
+	.bar[data-narrow="stacked"] {
+		flex-wrap: wrap;
+	}
+
+	.bar[data-narrow="stacked"] .lead {
+		flex-basis: 100%;
+	}
+
+	.bar[data-narrow="stacked"] .trail {
+		flex-basis: 100%;
+		height: auto;
+		padding-bottom: 6px;
+	}
+}
+
+/* A phone, for `ends`: the lead at the left and the trail at the right, the middle elsewhere. */
+@media (max-width: 600px) {
+	.bar[data-narrow="ends"] .lead {
+		display: flex;
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	.bar[data-narrow="ends"] .room {
+		display: none;
+	}
+
+	.bar[data-narrow="ends"] .trail {
+		display: flex;
+		flex: none;
+	}
+}

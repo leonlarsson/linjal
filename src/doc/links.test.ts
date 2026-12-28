@@ -7,6 +7,7 @@ const docOf = () => {
 	const a = { ...rectShape(0, 0, 10, 10), id: "a", name: "A", linkId: "L" };
 	const b = { ...structuredClone(a), id: "b", name: "B", transform: { ...a.transform, x: 50 } };
 	const c = { ...rectShape(0, 0, 5, 5), id: "c", name: "C" };
+
 	return newDoc({ shapes: [a, b, c] });
 };
 

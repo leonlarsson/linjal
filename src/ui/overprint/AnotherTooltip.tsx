@@ -4,7 +4,6 @@ import type { ReactElement } from "react";
 import { Tooltip } from "../kit";
 
 interface IAnotherTooltipProps {
-	/** An ink is held, and stays through it. */
 	isAnyHeld: boolean;
 	children: ReactElement;
 }

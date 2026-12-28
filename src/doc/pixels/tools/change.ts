@@ -1,6 +1,7 @@
-import { clamp } from "../field";
-import { SHADES } from "../ramps";
+import { clamp } from "../paint/field";
+import { SHADES } from "../paint/ramps";
 
+import { CLUMPS } from "./nature";
 import {
 	amount,
 	type IAmountSetting,
@@ -11,14 +12,6 @@ import {
 } from "./ownSettings";
 import { inDisc, inTip, NEIGHBORS } from "./places";
 import type { IPixelTool } from "./tool";
-
-const CLUMPS = [
-	["##.", "###", ".##"],
-	[".##", "###", "##."],
-	[".#.", "###", "##."],
-	["##", "##"],
-	[".##.", "####", ".##."],
-];
 
 const LIGHTER_BY: IAmountSetting = {
 	id: "lighterBy",
@@ -91,6 +84,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y) =>
 			inTip(c, x, y, (u, v) => {
 				const value = c.at(u, v);
+
 				if (value >= 0 && c.isThing(u, v)) {
 					const shade = clamp((value % SHADES) + amount(c, LIGHTER_BY), 0, SHADES - 1);
 					c.put(u, v, c.options.of, shade, 0, 0, true);
@@ -111,9 +105,11 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 			const value = c.at(x, y);
 			const hasAll = isOn(c, HAS_ALL_SHADES) && value >= 0;
 			const color = Math.floor(value / SHADES);
+
 			for (let v = 0; v < c.height; v++) {
 				for (let u = 0; u < c.width; u++) {
 					const here = c.at(u, v);
+
 					if (hasAll && !c.options.texture && here >= 0 && Math.floor(here / SHADES) === color) {
 						c.put(u, v, c.options.of, here % SHADES, 0, 0, true);
 					} else if (here === value || (hasAll && Math.floor(here / SHADES) === color)) {
@@ -140,10 +136,12 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 				const X = x + u;
 				const Y = y + v;
 				const value = c.at(X, Y);
+
 				if (value >= 0 && (X + Y) % 2 === 0) {
 					const other = NEIGHBORS.map(([p, q]) => c.at(X + p * far, Y + q * far)).find(
 						(near) => near >= 0 && near !== value,
 					);
+
 					if (other !== undefined) {
 						c.put(X, Y, c.colorAt(other), other % SHADES, 0, 0, true);
 					}
@@ -171,6 +169,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 					Math.round(x + u - (dx / far) * by),
 					Math.round(y + v - (dy / far) * by),
 				);
+
 				if (value >= 0 && c.random() > left) {
 					c.put(x + u, y + v, c.colorAt(value), value % SHADES, 0, 0, true);
 				}
@@ -192,6 +191,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y) => {
 			const depth = amount(c, WEAR_DEPTH);
 			const count = timesOf(c, amount(c, WEAR_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const u = Math.round((c.random() - 0.5) * c.options.size);
 				const v = Math.round((c.random() - 0.5) * c.options.size);
@@ -222,6 +222,7 @@ export const CHANGE_TOOLS: readonly IPixelTool[] = [
 				const Y = y + v;
 				const value = c.at(X, Y);
 				const near = NEIGHBORS.map(([p, q]) => c.at(X + p, Y + q)).filter((one) => one >= 0);
+
 				if (value >= 0 && near.length > 2 && !near.includes(value)) {
 					const most =
 						near.sort(

@@ -21,7 +21,6 @@ import { Tooltip } from "./Tooltip";
 
 import styles from "./Section.module.css";
 
-/** Where a section's fold is remembered in this browser. */
 const storageKeyOf = (id: string) => `${APP_NAME.toLowerCase()}:section:${id}`;
 
 /** Whether the section was left open, or null when nothing is remembered (or storage is off). */
@@ -29,8 +28,10 @@ const readIsOpen = (id: string | undefined) => {
 	if (!id) {
 		return null;
 	}
+
 	try {
 		const stored = localStorage.getItem(storageKeyOf(id));
+
 		return stored === null ? null : stored === "1";
 	} catch {
 		return null;
@@ -45,11 +46,9 @@ const rememberIsOpen = (id: string, isOpen: boolean) => {
 	}
 };
 
-/** The sections of a panel that fold together: what was last asked of all of them, and who's there. */
 interface ISectionFolds {
 	/** Counts up each time, so asking for the same again is still heard. */
 	asked: { count: number; isOpen: boolean };
-	/** A section says it's there and whether it's open; what it gets back takes that away again. */
 	tell: (id: string, isOpen: boolean) => () => void;
 }
 
@@ -68,10 +67,12 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 			asked,
 			tell: (id: string, isOpen: boolean) => {
 				setOpen((all) => new Map(all).set(id, isOpen));
+
 				return () =>
 					setOpen((all) => {
 						const rest = new Map(all);
 						rest.delete(id);
+
 						return rest;
 					});
 			},
@@ -87,6 +88,7 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 		}),
 		[areMostOpen],
 	);
+
 	return (
 		<SectionFoldsContext value={folds}>
 			<AreMostOpenContext value={all}>{children}</AreMostOpenContext>
@@ -97,6 +99,7 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 /** Folds every section round it, or opens them all when most are folded. */
 export const FoldAllButton = () => {
 	const all = useContext(AreMostOpenContext);
+
 	return (
 		all && (
 			<Button size="sm" variant="ghost" onClick={() => all.foldAll(!all.areMostOpen)}>
@@ -110,7 +113,6 @@ interface ISectionProps {
 	title: string;
 	/** Not drawn: a section is named by its title alone. Kept so callers needn't change. */
 	icon?: TIconName;
-	/** The section's fields. */
 	children: ReactNode;
 	/**
 	 * A control at the right of the header, e.g. the feature's on/off Switch or an IconButton.
@@ -119,44 +121,27 @@ interface ISectionProps {
 	action?: ReactNode;
 	/** Open until it's folded for the first time. */
 	defaultOpen?: boolean;
-	/** Remembers in this browser whether it's open. Unique and stable, e.g. "inspector.stroke". */
 	id?: string;
 	/**
-	 * Shows the header alone: a list with nothing in it yet. Its fields are still found by the
-	 * panel's search.
+	 * Shows the header alone: a list with nothing in it yet.
+	 * Its fields are still found by the panel's search.
 	 */
 	isHeaderOnly?: boolean;
 	/**
-	 * For a feature that's on or off as a whole (a stroke, a glow): its switch, at the start of
-	 * the header where another section has its arrow. On, the section is open; off, it's the
-	 * header alone, and a click anywhere on it switches it on.
-	 */
-	/**
-	 * The feature's own switch. With `disabledReason` it can't be switched on yet: the switch
-	 * is greyed and the reason is its tooltip; a `hint` says what it does, in a tooltip too.
+	 * The feature's own switch.
+	 * With `disabledReason` it can't be switched on yet.
+	 * The switch is greyed and the reason is its tooltip.
 	 */
 	toggle?: {
 		checked: boolean;
 		onChange: (checked: boolean) => void;
 		disabledReason?: string;
 		hint?: string;
-		/**
-		 * The section folds by its arrow like any other, on or off, with the switch at the right
-		 * end of its header. Switching it on opens it, and off folds it.
-		 */
 		keepsArrow?: boolean;
 	};
 	/** A few quiet words after the title saying what's inside, shown while it's folded. */
 	summary?: ReactNode;
-	/**
-	 * Other words its panel's search finds it by, as it does by its title (whole, every field in
-	 * it): what someone might look for it as ("animate" for Motion, "colour" for Colors).
-	 */
 	keywords?: string;
-	/**
-	 * All there is in its tab, whose name the panel's header already says: no header of its own
-	 * and nothing to fold, until a search finds it among others.
-	 */
 	isWholeTab?: boolean;
 }
 
@@ -171,8 +156,9 @@ const withHint = (hint: string | undefined, children: ReactElement) =>
 	);
 
 /**
- * A panel section that folds: a header (chevron, title, action) over its fields, with a
- * hairline to the next section. Clicking the header folds it; Enter and Space do too.
+ * A panel section that folds: a header over its fields, with a hairline to the next section.
+ * Clicking the header folds it.
+ * Enter and Space do too.
  */
 export const Section = ({
 	title,
@@ -199,33 +185,37 @@ export const Section = ({
 		askedCount,
 	}));
 	let isOpen = fold.isOpen;
+
 	if (fold.id !== id) {
 		isOpen = readIsOpen(id) ?? defaultOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
 	} else if (folds && fold.askedCount !== askedCount) {
 		isOpen = folds.asked.isOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id) {
 			rememberIsOpen(id, isOpen);
 		}
 	} else if (fold.wasHeaderOnly !== isHeaderOnly) {
-		// Just switched on, or given its first item: it opens, whatever its fold was.
 		isOpen = fold.wasHeaderOnly ? true : isOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id && fold.wasHeaderOnly) {
 			rememberIsOpen(id, true);
 		}
 	}
+
 	const tell = folds?.tell;
 	useEffect(() => tell?.(switchId, isOpen), [tell, switchId, isOpen]);
 	const foldTo = (next: boolean) => {
 		setFold({ id, isOpen: next, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id) {
 			rememberIsOpen(id, next);
 		}
 	};
-	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
+
 	if (isWholeTab && query === "") {
 		return (
 			<section className={styles.section} aria-label={title}>
@@ -233,7 +223,9 @@ export const Section = ({
 			</section>
 		);
 	}
+
 	const isTitleFound = query !== "" && matchesFilter(`${title} ${keywords ?? ""}`, query);
+
 	return (
 		<Collapsible.Root
 			render={<section />}
@@ -246,6 +238,7 @@ export const Section = ({
 				if (query !== "" || isHeaderOnly) {
 					return;
 				}
+
 				foldTo(next);
 			}}
 		>
@@ -319,24 +312,25 @@ export const Section = ({
 };
 
 interface IMoreProps {
-	/** Remembers in this browser whether it's open. Unique and stable, e.g. "stroke-more". */
 	id: string;
-	/** The fields used less often. */
 	children: ReactNode;
 }
 
 /**
- * The rarely used fields of a section, behind one row that says "More". Open while the panel
- * is searched, so they're found.
+ * The rarely used fields of a section, behind one row that says "More".
+ * Open while the panel is searched, so they're found.
  */
 export const More = ({ id, children }: IMoreProps) => {
 	const [fold, setFold] = useState(() => ({ id, isOpen: readIsOpen(id) ?? false }));
 	let isOpen = fold.isOpen;
+
 	if (fold.id !== id) {
 		isOpen = readIsOpen(id) ?? false;
 		setFold({ id, isOpen });
 	}
+
 	const query = usePanelFilter();
+
 	return (
 		<Collapsible.Root
 			className={styles.more}
@@ -346,6 +340,7 @@ export const More = ({ id, children }: IMoreProps) => {
 				if (query !== "") {
 					return;
 				}
+
 				setFold({ id, isOpen: next });
 				rememberIsOpen(id, next);
 			}}

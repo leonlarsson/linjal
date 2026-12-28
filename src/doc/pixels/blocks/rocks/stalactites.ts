@@ -1,0 +1,71 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const STALACTITES: IBlockRecipe = {
+	id: "stalactites",
+	name: "Stalactites",
+	tags: "cave spikes ceiling hanging limestone",
+	floats: true,
+	parts: [
+		{
+			part: "tube",
+			of: "stone",
+			shade: 2.6,
+			at: [-11, [12, 16]],
+			size: [0, 16],
+			top: 9,
+			repeat: { times: 3, by: [11, 0] },
+		},
+		{
+			part: "tube",
+			of: "stone",
+			shade: 4,
+			texture: {
+				layout: { kind: "rows", heights: [4, 3], widths: [99] },
+				joint: 0.8,
+				relief: 0.4,
+				vary: 0.4,
+			},
+			at: [0, 0],
+			size: [0, 30],
+			top: 13,
+		},
+		{
+			part: "tube",
+			of: "stone",
+			shade: 3.6,
+			texture: {
+				layout: { kind: "rows", heights: [4, 3], widths: [99] },
+				joint: 0.8,
+				relief: 0.4,
+				vary: 0.4,
+			},
+			at: [-12, [6, 10]],
+			size: [0, 23],
+			top: 10,
+		},
+		{
+			part: "tube",
+			of: "stone",
+			shade: 4,
+			texture: {
+				layout: { kind: "rows", heights: [4, 3], widths: [99] },
+				joint: 0.8,
+				relief: 0.4,
+				vary: 0.4,
+			},
+			at: [11, [9, 13]],
+			size: [0, 20],
+			top: 10,
+		},
+		{
+			part: "box",
+			of: "stone",
+			shade: 3.4,
+			texture: "cave",
+			at: [0, 28],
+			size: [36, 6],
+			round: 1,
+		},
+		{ part: "pixels", at: [0, -4], of: "water", rows: ["5", "6"], chance: 0.7 },
+	],
+};

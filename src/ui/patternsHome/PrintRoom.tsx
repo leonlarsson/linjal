@@ -11,10 +11,10 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { PATTERN_KINDS } from "#/doc/patterns";
-import { nextPrint } from "#/editor/handpicked";
-import type { IPatternPicture } from "#/editor/patternLink";
-import { shapeOfSheet, type TSheet } from "#/editor/prints";
+import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
+import { nextPrint } from "#/editor/patterns/handpicked";
+import type { IPatternPicture } from "#/editor/patterns/patternLink";
+import { shapeOfSheet, type TSheet } from "#/editor/patterns/prints";
 import type { IKeptLook, IKeptSets, IPrintFiles } from "#/lib/keptLook";
 
 import { Icon, Tooltip, Unseen } from "../kit";
@@ -38,19 +38,22 @@ const NEXT_AFTER = 100;
 const useNextFetched = ({ picture }: TInHand, sheet: TSheet, isWanted: boolean) => {
 	useEffect(() => {
 		const next = isWanted ? nextPrint(picture, sheet) : null;
+
 		if (!next) {
 			return;
 		}
+
 		let wait = 0;
 		const begin = () => {
 			wait = window.setTimeout(() => fetchPrint(hang(next), sheet), NEXT_AFTER);
 		};
-		// While the page itself is loading, what's on it comes first.
+
 		if (document.readyState === "complete") {
 			begin();
 		} else {
 			window.addEventListener("load", begin, { once: true });
 		}
+
 		return () => {
 			window.clearTimeout(wait);
 			window.removeEventListener("load", begin);
@@ -65,7 +68,6 @@ interface IWallPictureProps {
 	onGone?: () => void;
 }
 
-/** A ready-made picture, on the sheet the window has room for, or a small copy of one drawn here. */
 const WallPicture = ({ sheets, copy, className, onGone }: IWallPictureProps) => (
 	<picture>
 		<source
@@ -98,10 +100,6 @@ interface IShown {
 
 const NOTHING: IShown = { sheets: null, copy: "" };
 
-/**
- * The ready-made picture on the wall, which stays under what's drawn in its place, and the one
- * before it until that has faded away.
- */
 const useHungPictures = (
 	hung: IHung | null,
 	before: IKeptLook | null,
@@ -120,18 +118,20 @@ const useHungPictures = (
 		if (!isKnown) {
 			return;
 		}
+
 		const left = last.current.sheets;
 		last.current = { sheets, copy };
+
 		if (left && left.wide !== files && !isCovered) {
 			setLeaving(left);
 		}
 	}, [files, copy, isKnown]);
+
 	return { sheets, copy, leaving, hasLeft: () => setLeaving(null) };
 };
 
 interface IPrintRoomProps {
 	hand: TInHand;
-	/** What the window has room for. */
 	sheet: TSheet;
 	/** The ready-made print that's in hand, or null for any other pattern. */
 	hung: IHung | null;
@@ -144,7 +144,6 @@ interface IPrintRoomProps {
 	onShow: (image: ImageBitmap, picture: IPatternPicture) => void;
 	/** Told what's in hand as it's drawn, and null while it isn't. */
 	onDrawn: (image: ImageBitmap | null) => void;
-	/** The last thing in it, which finds its way from there. */
 	children?: ReactNode;
 }
 
@@ -174,7 +173,6 @@ export const PrintRoom = ({
 	useNextFetched(hand, sheet, isKnown && !isWaiting);
 	const follow = (event: PointerEvent<HTMLElement>) => {
 		const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
-		// The sheet covers its place, going a little over its sides or its top and foot.
 		const wide = Math.max(width, height * shape);
 		const tall = wide / shape;
 		moveTo({
@@ -182,8 +180,8 @@ export const PrintRoom = ({
 			y: Math.min(Math.max((event.clientY - top - (height - tall) / 2) / tall, 0), 1),
 		});
 	};
-	// What the way on says while it's gone by: keeping the pattern for it makes it one to continue
-	// with, and the words would change under the hand.
+	// What the way on says while it's gone by.
+	// Keeping the pattern for it makes it one to continue with, and the words would change under the hand.
 	const [saysOwn, setSaysOwn] = useState<boolean | null>(null);
 	const isOwn = isKnown && isKept;
 	const isCalledOwn = saysOwn ?? isOwn;
@@ -191,6 +189,7 @@ export const PrintRoom = ({
 	const keepFirst = (event: MouseEvent<HTMLElement>) => {
 		const isPlain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
 		const pressed = isPlain && (event.target as Element).closest("a, button");
+
 		if (pressed) {
 			flushSync(() => {
 				setSaysOwn(pressed instanceof HTMLAnchorElement ? isOwn : null);
@@ -209,6 +208,7 @@ export const PrintRoom = ({
 			<span className={styles.withThis}> with this pattern</span>
 		</span>
 	);
+
 	return (
 		<section className={styles.room} aria-label="Pattern generator">
 			<div
@@ -252,8 +252,6 @@ export const PrintRoom = ({
 				<p>{`Vector art from ${PATTERN_KINDS.length} kinds of pattern, each yours to change. Free, in your browser.`}</p>
 
 				<div className={styles.acts}>
-					{/* One and the same link whatever it says: one that's swapped for another as it's pressed
-					    loads the page anew, and whoever comes that way isn't known to be new there. */}
 					<Link
 						{...hand.link}
 						className={`${styles.main} ${isCalledOwn ? styles.forOwn : styles.forNew}`}
@@ -262,7 +260,6 @@ export const PrintRoom = ({
 						{isCalledOwn ? goOnWords : "Open pattern generator"}
 					</Link>
 
-					{/* The page as sent has both ways on: its first paint shows the visitor's own. */}
 					{!isKnown && (
 						<Link {...goOn} className={`${styles.main} ${styles.forOwn}`} draggable={false}>
 							{goOnWords}

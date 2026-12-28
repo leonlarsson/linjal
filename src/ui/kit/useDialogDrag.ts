@@ -2,10 +2,8 @@ import { type PointerEvent, useEffect, useRef } from "react";
 
 import { clamp } from "#/lib/math";
 
-/** How close to the window's edges a dragged dialog may come. */
 const EDGE_MARGIN = 8;
 
-/** The dialog the handle is in: a dialog or an alert dialog. */
 const popupOf = (handle: Element) =>
 	handle.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]');
 
@@ -24,8 +22,8 @@ const moveTo = (popup: HTMLElement, x: number, y: number) => {
 const keepOnScreen = (popup: HTMLElement) => {
 	const rect = popup.getBoundingClientRect();
 	const offset = offsetOf(popup);
-	// Back in from the right or bottom first, then from the left or top: when it can't all fit,
-	// the title bar's corner is the one that stays reachable.
+	// Back in from the right or bottom first, then from the left or top.
+	// When it can't all fit, the title bar's corner is the one that stays reachable.
 	const x = Math.max(
 		Math.min(0, window.innerWidth - EDGE_MARGIN - rect.right),
 		EDGE_MARGIN - rect.left,
@@ -34,24 +32,22 @@ const keepOnScreen = (popup: HTMLElement) => {
 		Math.min(0, window.innerHeight - EDGE_MARGIN - rect.bottom),
 		EDGE_MARGIN - rect.top,
 	);
+
 	if (x !== 0 || y !== 0) {
 		moveTo(popup, offset.x + x, offset.y + y);
 	}
 };
 
 /**
- * Lets a dialog be moved by its title bar: spread the returned handlers on
- * the title bar, and position the popup with `--drag-x` / `--drag-y` added to
- * its centring transform. It stays inside the window, and opens in the centre
- * again: the offset lives on the popup element, which closing removes, so
- * nothing is stored. Presses on buttons in the bar don't drag.
+ * Lets a dialog be moved by its title bar.
+ * It stays inside the window, and opens in the centre again.
+ * The offset lives on the popup element, which closing removes, so nothing is stored.
  */
 export const useDialogDrag = () => {
 	const drag = useRef<{
 		popup: HTMLElement;
 		startX: number;
 		startY: number;
-		/** The farthest it may move each way from where the drag started: it stays inside the window. */
 		limits: { left: number; right: number; up: number; down: number };
 		from: { x: number; y: number };
 	} | null>(null);
@@ -65,6 +61,7 @@ export const useDialogDrag = () => {
 			}
 		};
 		window.addEventListener("resize", onResize);
+
 		return () => window.removeEventListener("resize", onResize);
 	}, []);
 
@@ -72,11 +69,13 @@ export const useDialogDrag = () => {
 		if (drag.current) {
 			delete drag.current.popup.dataset.dragging;
 		}
+
 		drag.current = null;
 	};
 
 	const onPointerDown = (event: PointerEvent<HTMLElement>) => {
 		const popup = popupOf(event.currentTarget);
+
 		if (
 			event.button !== 0 ||
 			!popup ||
@@ -84,6 +83,7 @@ export const useDialogDrag = () => {
 		) {
 			return;
 		}
+
 		event.preventDefault();
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const rect = popup.getBoundingClientRect();
@@ -106,9 +106,11 @@ export const useDialogDrag = () => {
 
 	const onPointerMove = (event: PointerEvent<HTMLElement>) => {
 		const current = drag.current;
+
 		if (!current) {
 			return;
 		}
+
 		const { limits } = current;
 		const dx = clamp(
 			event.clientX - current.startX,

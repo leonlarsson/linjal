@@ -1,0 +1,57 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const GRAPE_VINE: IBlockRecipe = {
+	id: "grape-vine",
+	name: "Grape vine",
+	tags: "vineyard wine fruit trellis",
+	parts: [
+		{ part: "box", of: "wood", shade: 4.6, at: [-15, 0], size: [2, 25], isMirrored: true },
+		{ part: "bar", of: "wood", shade: 5, from: [-16, 21], to: [16, 21], thick: 1 },
+		{ part: "bar", of: "wood", shade: 5, from: [-16, 9], to: [16, 9], thick: 1 },
+		{
+			part: "bar",
+			of: "wood",
+			shade: 2.2,
+			from: [1, 0],
+			to: [-1, 20],
+			thick: 3,
+			thin: 2,
+			sag: 1,
+		},
+		{ part: "crown", of: "leaf", shade: 3.8, at: [-9, 21], size: [20, 9], leaf: 3 },
+		{ part: "crown", of: "leaf", shade: 4.4, at: [9, 21], size: [20, 9], leaf: 3 },
+		{
+			part: "pixels",
+			of: "cloth",
+			at: [-9, 6],
+			rows: [
+				".34.45.",
+				"3445456",
+				"2334345",
+				".345454",
+				".233434",
+				"..3454.",
+				"..2343.",
+				"...34..",
+				"...2...",
+			],
+		},
+		{
+			part: "pixels",
+			of: "cloth",
+			at: [8, 7],
+			rows: [
+				".34.45.",
+				"3445456",
+				"2334345",
+				".345454",
+				".233434",
+				"..3454.",
+				"..2343.",
+				"...34..",
+				"...2...",
+			],
+		},
+		{ part: "pixels", of: "leaf", at: [2, 13], rows: ["4.5.6", "44555", ".445.", "..4.."] },
+	],
+};

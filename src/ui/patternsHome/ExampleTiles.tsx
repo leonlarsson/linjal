@@ -1,19 +1,20 @@
 import { Link, useHydrated } from "@tanstack/react-router";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { linkToExample } from "#/doc/patternPages";
-import { examplesFound, type ILookedFor } from "#/editor/exampleList";
+import { linkToExample } from "#/doc/patterns/pages";
+import { previewOfExample } from "#/editor/examples/exampleLinks";
+import { examplesFound, type ILookedFor } from "#/editor/examples/exampleList";
 import {
 	type IListedExample,
 	LISTED_EXAMPLES,
 	noteLoadedWith,
 	otherExamples,
 	shownExamples,
-} from "#/editor/shownExamples";
+} from "#/editor/examples/shownExamples";
 
-import { ExampleFilters, NoExampleFound } from "../ExampleFilters";
 import { Button, PageButton, Unseen } from "../kit";
-import { useExampleKeys } from "../useExampleKeys";
+import { ExampleFilters, NoExampleFound } from "../patterns/examples/ExampleFilters";
+import { useExampleKeys } from "../patterns/examples/useExampleKeys";
 
 import { pictureReady } from "./pictureReady";
 import { type IExamplesSearch, useExamplesWall } from "./useExamplesWall";
@@ -24,22 +25,19 @@ import styles from "./Tiles.module.css";
 /** Up to how wide a window they're small enough for the small pictures; `Tiles.module.css` has it too. */
 const SMALL = "(max-width: 1100px)";
 
-const previewOf = ({ id }: IListedExample) => `/og-examples/${id}.jpg`;
 const smallOf = ({ id }: IListedExample) => `/example-tiles/${id}.webp`;
 
 interface IExampleTileProps {
 	example: IListedExample;
-	/** One of many: its picture is fetched once it's near. */
 	isLazy: boolean;
-	/** Among all of them, which its page then leads back to. */
 	isAmongAll: boolean;
 	tabIndex?: number;
 	onFocus?: () => void;
 }
 
 /**
- * An example by its own preview, which it has for links to it, or a small one of it. Its ground is
- * there before that is.
+ * An example by its own preview, which it has for links to it, or a small one of it.
+ * Its ground is there before that is.
  */
 const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTileProps) => (
 	<li>
@@ -61,7 +59,7 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 					<img
 						className={styles.preview}
 						loading={isLazy ? "lazy" : undefined}
-						src={previewOf(example)}
+						src={previewOfExample(example)}
 						width={1200}
 						height={630}
 						alt=""
@@ -76,7 +74,6 @@ const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTilePro
 	</li>
 );
 
-/** The ids of those in the row the wall grew from here, which stay where they were. */
 const row: { stays: string[] } = { stays: [] };
 
 /** All those looked for, the ones that were there already still first while nothing is. */
@@ -84,6 +81,7 @@ const wallOf = (lookedFor: ILookedFor, first: string[]) => {
 	const found = examplesFound(LISTED_EXAMPLES, lookedFor);
 	const isAll = found.length === LISTED_EXAMPLES.length && lookedFor.family === "all";
 	const stay = isAll ? first.flatMap((id) => found.filter((one) => one.id === id)) : [];
+
 	return [...stay, ...found.filter((one) => !stay.includes(one))];
 };
 
@@ -94,8 +92,8 @@ interface IExampleTilesProps {
 }
 
 /**
- * A few finished patterns, others each time the page is loaded or at a press, each a link to its own
- * page. Show all grows the row into a wall of every one, with what to find one by.
+ * A few finished patterns, others each time the page is loaded or at a press.
+ * Show all grows the row into a wall of every one, with what to find one by.
  */
 export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => {
 	const [examples, setExamples] = useState(sent);
@@ -116,7 +114,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 	const randomize = async () => {
 		setBusy(true);
 		const others = otherExamples();
-		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOf;
+		const fileOf = window.matchMedia(SMALL).matches ? smallOf : previewOfExample;
 		// Those there stay until the others can take their place at one time.
 		await Promise.all(others.map((one) => pictureReady({ src: fileOf(one) })));
 		setExamples(others);
@@ -133,6 +131,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 		setSaid(`${count} of ${LISTED_EXAMPLES.length} examples`);
 		look(patch);
 	};
+
 	return (
 		<section className={shelf.section} aria-labelledby="examples">
 			<div className={shelf.head}>

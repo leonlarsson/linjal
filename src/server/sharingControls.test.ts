@@ -9,6 +9,7 @@ describe("the owner's controls over sharing", () => {
 		for (const on of [true, 1, "true", "TRUE", " 1 ", "yes", "on"]) {
 			expect(isSharingDisabled(on), String(on)).toBe(true);
 		}
+
 		for (const off of [undefined, null, false, 0, "", "false", "0", "no", "off", "paused?"]) {
 			expect(isSharingDisabled(off), String(off)).toBe(false);
 		}
@@ -23,6 +24,7 @@ describe("the owner's controls over sharing", () => {
 		};
 		expect(fitMetadata({ ...base, title: "Harbour" }, "title").title).toBe("Harbour");
 		expect(fitMetadata({ ...base, title: " Two\nlines\u0000\t" }, "title").title).toBe("Two lines");
+
 		for (const title of [
 			"x".repeat(5000),
 			"😀".repeat(5000),
@@ -37,6 +39,7 @@ describe("the owner's controls over sharing", () => {
 			expect(fitted.title).not.toMatch(/\ud83d(?!\ude00)/);
 			expect(fitted.deleteKeyHash).toBe(base.deleteKeyHash);
 		}
+
 		expect(fitMetadata({ ...base, title: "y".repeat(5000) }, "title").title.length).toBe(200);
 	});
 });

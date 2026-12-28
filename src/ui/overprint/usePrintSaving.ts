@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { docOfOverprint, type TOverprint } from "#/doc/overprint";
-import { nameOfOverprint } from "#/editor/overprints";
-import { notify } from "#/editor/toasts";
+import { docOfOverprint, type TOverprint } from "#/doc/print/overprint";
+import { notify } from "#/editor/asking/toasts";
+import { nameOfOverprint } from "#/editor/overprint/offeredPrints";
 import { downloadBlob, fileNameOf } from "#/lib/download";
 import { exportDoc } from "#/render/exports";
 
@@ -20,6 +20,7 @@ export const usePrintSaving = (print: TOverprint) => {
 	const [making, setMaking] = useState<"png" | "svg" | null>(null);
 	const save = async (format: "png" | "svg", scale = 1) => {
 		setMaking(format);
+
 		try {
 			const doc = docToSave(print);
 			downloadBlob(
@@ -30,7 +31,9 @@ export const usePrintSaving = (print: TOverprint) => {
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
+
 		setMaking(null);
 	};
+
 	return { save, making, isDone, markDone };
 };

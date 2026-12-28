@@ -1,10 +1,10 @@
-import { clipTimesOf, freeClipName } from "#/doc/clips";
+import { clipTimesOf, freeClipName } from "#/doc/animation/clips";
 import { newId } from "#/doc/ids";
-import { framesOfClip } from "#/doc/pixels/clips";
+import { framesOfClip } from "#/doc/pixels/picture/clips";
 import type { TFrameClip, TPixels } from "#/doc/pixels/schema";
 
-import { useClipInHand } from "../clips";
-import { useEditor } from "../store";
+import { useClipInHand } from "../animating/clips";
+import { useEditor } from "../store/store";
 
 import { goToFrame } from "./frames";
 import { pickedFramesOf } from "./pickedFrames";
@@ -18,6 +18,7 @@ export const pickClip = (shape: TPixelShape, clipId: string | null) => {
 	useClipInHand.setState({ clipId });
 	const clip = clipInHand(shape.pixels, clipId);
 	const frames = clip ? framesOfClip(shape.pixels, clip) : [];
+
 	if (frames.length > 0 && !frames.some(({ id }) => id === frameInHand(shape.pixels))) {
 		goToFrame(shape, frames[0].id);
 	}

@@ -1,6 +1,6 @@
 import { TAU, type TVec } from "#/lib/math";
 
-import { newEffect } from "../effects";
+import { newEffect } from "../animation/effects";
 import { newId } from "../ids";
 import {
 	ellipseShape,
@@ -12,7 +12,8 @@ import {
 	polylineShape,
 } from "../makers";
 import { shadeFacets } from "../operations";
-import type { TDoc, TTrack } from "../schema";
+import type { TDoc } from "../schema";
+import type { TTrack } from "../schema/animation";
 
 const MINT = "#2ff0b4";
 const AMBER = "#ffb224";
@@ -24,7 +25,6 @@ export const createPrismDoc = (): TDoc => {
 	const cy = 236;
 	const at = (x: number, y: number): TVec => [cx + x, cy + y];
 
-	// The gem: a table on top, a girdle across the middle, a point below.
 	const table = [-66, -22, 22, 66].map((x) => makePoint(at(x, -84)));
 	const girdle = [-116, -60, 0, 60, 116].map((x) => makePoint(at(x, -30)));
 	const culet = makePoint(at(0, 118));
@@ -69,7 +69,6 @@ export const createPrismDoc = (): TDoc => {
 	});
 	shadeFacets(gem, { color: "#12b88a", lightAngle: -120, contrast: 0.42, variation: 0.5 });
 
-	// A ring of dashes turning behind it.
 	const ring = ellipseShape(cx, cy + 10, 168, 168, {
 		name: "Ring",
 		stroke: {
@@ -89,7 +88,6 @@ export const createPrismDoc = (): TDoc => {
 		effects: [{ ...newEffect("flow"), amount: 4 }],
 	});
 
-	// A halftone disc: dots that shrink towards the top.
 	const disc = ellipseShape(cx, cy + 10, 140, 140, {
 		name: "Halftone",
 		stroke: { ...ring.stroke, enabled: false },
@@ -108,11 +106,13 @@ export const createPrismDoc = (): TDoc => {
 
 	// A line that keeps drawing itself under the gem.
 	const wave: TVec[] = [];
+
 	for (let i = 0; i <= 24; i++) {
 		const x = 56 + (400 * i) / 24;
 		const swell = Math.sin((i / 24) * Math.PI);
 		wave.push([x, 420 + Math.sin((i / 24) * TAU * 3) * 22 * swell]);
 	}
+
 	const signal = polylineShape(wave, false, {
 		name: "Signal",
 		stroke: {
@@ -140,20 +140,21 @@ export const createPrismDoc = (): TDoc => {
 		dots: { enabled: true, placement: "lineEnds", shape: "circle", size: 7, color: AMBER },
 		effects: [{ ...newEffect("travel"), amount: 0.45 }],
 	});
+
 	for (const point of signal.points) {
-		// Smooth corners, the quick way: handles along the line through each point's neighbours.
 		const i = signal.points.indexOf(point);
 		const before = signal.points[i - 1];
 		const after = signal.points[i + 1];
+
 		if (!before || !after) {
 			continue;
 		}
+
 		const along: TVec = [(after.x - before.x) / 6, (after.y - before.y) / 6];
 		signal.edges[i - 1].handleB = [-along[0], -along[1]];
 		signal.edges[i].handleA = along;
 	}
 
-	// Sparks that twinkle by keyframes, each at its own moment.
 	const tracks: TTrack[] = [];
 	const sparks = [
 		{ x: -150, y: -110, size: 13, at: 0.2 },
@@ -174,6 +175,7 @@ export const createPrismDoc = (): TDoc => {
 				glow: { enabled: true, color: AMBER, radius: 10, strength: 1.6 },
 			},
 		);
+
 		for (const property of ["transform.scaleX", "transform.scaleY"]) {
 			tracks.push({
 				id: newId(),
@@ -186,6 +188,7 @@ export const createPrismDoc = (): TDoc => {
 				],
 			});
 		}
+
 		tracks.push({
 			id: newId(),
 			shapeId: spark.id,
@@ -195,6 +198,7 @@ export const createPrismDoc = (): TDoc => {
 				{ id: newId(), time: moment + 0.5, value: 45, ease: "linear" },
 			],
 		});
+
 		return spark;
 	});
 

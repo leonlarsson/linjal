@@ -7,10 +7,13 @@ const kept = (page: Page) =>
 	page.evaluate(() => {
 		const key = Object.keys(localStorage).find((one) => /pattern/i.test(one) && /page/i.test(one));
 		const link = key ? localStorage.getItem(key) : null;
+
 		if (!link) {
 			return null;
 		}
+
 		const json = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+
 		return { link, ...JSON.parse(json) } as {
 			link: string;
 			pattern: { kind: string; seed: number; colors: string[]; size: number };
@@ -31,7 +34,6 @@ const showMoods = (page: Page) => unfold(page, /^Mood/);
 const six = (page: Page) => page.getByRole("group", { name: "Variations" });
 const show = (page: Page, view: string) =>
 	page.getByRole("button", { name: view, exact: true }).click();
-/** All six are drawn, for the pattern now in hand. */
 const settled = (page: Page) =>
 	expect(six(page)).toHaveAttribute("aria-busy", "false", { timeout: 40_000 });
 const namesOf = (page: Page) =>
@@ -47,7 +49,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	page.on("pageerror", (error) => errors.push(error.message));
 	await open(page);
 	const start = await linkOf(page);
-	// A link is looked at as it came: alone.
 	await expect(six(page)).toHaveCount(0);
 
 	await show(page, "Variations");
@@ -59,7 +60,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	expect(names[5]).toMatch(/, another kind$/);
 	expect(await linkOf(page)).toBe(start);
 
-	// Six more leaves what's in hand alone.
 	await page.getByRole("button", { name: "Six more" }).click();
 	await expect(six(page)).toHaveAttribute("aria-busy", "true");
 	await settled(page);
@@ -81,7 +81,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	const taken = await linkOf(page);
 	expect(taken).not.toBe(start);
 
-	// By its key, too; then back to the first by its picture, two steps at once.
 	await page.keyboard.press("1");
 	await expect.poll(() => linkOf(page)).not.toBe(taken);
 	await settled(page);
@@ -90,7 +89,6 @@ test("six variations to choose from: one taken is in hand, in one step to undo, 
 	await earlier.nth(1).click();
 	await expect.poll(() => linkOf(page)).toBe(start);
 	await settled(page);
-	// The six it was chosen from are there again.
 	expect(await namesOf(page)).toEqual(others);
 	await expect(page.getByRole("group", { name: "Later" }).getByRole("button")).toHaveCount(2);
 	await page.getByRole("button", { name: "Redo", exact: true }).click();
@@ -114,12 +112,14 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByText("Colors held")).toBeVisible();
 	const start = await kept(page);
+
 	for (const name of ["Randomize", "Randomize", "Remix"]) {
 		const before = await linkOf(page);
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect.poll(() => linkOf(page)).not.toBe(before);
 		expect((await kept(page))?.pattern.colors).toEqual(start?.pattern.colors);
 	}
+
 	// The moods of colors are held with them; those of the layout aren't.
 	await showMoods(page);
 	await expect(page.getByRole("slider", { name: "Quiet to loud" })).toBeDisabled();
@@ -145,12 +145,13 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 		"false",
 	);
 
-	// Reset starts over: it lets go of the rest too.
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: /^Reset to the starting settings/ }).click();
+
 	for (const name of ["Hold kind", "Hold colors", "Hold layout"]) {
 		await expect(holds.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
 	}
+
 	await page.reload();
 	await expect(colors).toHaveAttribute("aria-pressed", "false");
 });
@@ -165,15 +166,19 @@ test("a mood dragged changes many settings in one step, and undo puts them all b
 	const mood = page.getByRole("slider", { name: "Calm to busy" });
 	const was = Number(await mood.inputValue());
 	const thumb = await mood.locator("xpath=..").boundingBox();
+
 	if (!thumb) {
 		throw new Error("no slider");
 	}
+
 	const [x, y] = [thumb.x + thumb.width / 2, thumb.y + thumb.height / 2];
 	await page.mouse.move(x, y);
 	await page.mouse.down();
+
 	for (const by of [6, 12, 18, 24]) {
 		await page.mouse.move(x + by, y);
 	}
+
 	await page.mouse.up();
 	await expect.poll(async () => (await kept(page))?.pattern.size ?? size).toBeLessThan(size);
 	expect(Number(await mood.inputValue())).toBeGreaterThan(was);
@@ -182,7 +187,6 @@ test("a mood dragged changes many settings in one step, and undo puts them all b
 	await expect(mood).toHaveValue(String(was));
 	await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
 
-	// By the keyboard, and to its end and back to where it was.
 	await mood.focus();
 	await page.keyboard.press("ArrowRight");
 	await page.keyboard.press("End");
@@ -198,12 +202,14 @@ test("on a phone the six are round the one in hand, each large enough for a fing
 	await open(page);
 	await show(page, "Variations");
 	await settled(page);
+
 	for (const place of await six(page).getByRole("button").all()) {
 		const box = await place.boundingBox();
 		expect(box?.width ?? 0).toBeGreaterThan(56);
 		expect(box?.height ?? 0).toBeGreaterThan(56);
 		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
 	}
+
 	await expect(page.getByRole("button", { name: "Six more" })).toBeInViewport();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -223,6 +229,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 	await expect(menu).toBeVisible();
 	const picture = page.locator("main canvas").first();
 	const settings = page.locator("aside");
+
 	for (const [width, height] of [
 		[320, 568],
 		[390, 844],
@@ -232,12 +239,12 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		[1000, 560],
 	]) {
 		await page.setViewportSize({ width, height });
-		// Everything in the bar, and in the column's pinned row, is inside the window.
 		const cut = () =>
 			page.evaluate(() =>
 				[...document.querySelectorAll("header button, header a, aside button[data-block]")]
 					.filter((one) => {
 						const { left, right } = one.getBoundingClientRect();
+
 						return left < 0 || right > window.innerWidth;
 					})
 					.map((one) => one.textContent),
@@ -247,7 +254,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		const isBeside = !!drawn && !!column && column.x + column.width <= drawn.x + 1;
 		expect(isBeside, `${width} × ${height}`).toBe(width > height);
 	}
-	// Back in a wide window every button has its words again.
+
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(page.getByText("Support Linjal")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");

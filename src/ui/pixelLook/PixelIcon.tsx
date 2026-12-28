@@ -1,6 +1,5 @@
 import { ICON_GRIDS } from "./iconGrids";
 
-/** The rows of an icon as one path, a run of pixels at a time. */
 const pathOfRows = (rows: string, side: number) =>
 	rows
 		.split(" ")
@@ -18,10 +17,7 @@ interface IPixelIconProps {
 	size: number;
 }
 
-/**
- * An icon in whole pixels: the largest drawing that fits the size, and past the largest each of its
- * pixels a whole number of the page's.
- */
+/** An icon in whole pixels. */
 export const PixelIcon = ({ drawings, size }: IPixelIconProps) => {
 	const place = Math.max(
 		ICON_GRIDS.findIndex((side) => side <= size),
@@ -32,13 +28,15 @@ export const PixelIcon = ({ drawings, size }: IPixelIconProps) => {
 	const scale = Math.max(1, Math.floor(size / side));
 	const drawn = side * scale;
 	let path = paths.get(rows);
+
 	if (path === undefined) {
 		path = pathOfRows(rows, side);
 		paths.set(rows, path);
 	}
-	// The room of the size asked for, the drawing in its middle on a whole pixel.
+
 	const inset = Math.max(0, Math.floor((size - drawn) / 2));
 	const room = Math.max(size, drawn);
+
 	return (
 		<svg
 			width={room}

@@ -1,0 +1,46 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const ARMOR_STAND: IBlockRecipe = {
+	id: "armor-stand",
+	name: "Suit of armor",
+	tags: "knight stand plate helmet medieval armour",
+	outline: 0.8,
+	picks: { plume: "bloom|cloth|leaf" },
+	parts: [
+		{ part: "box", of: "wood", shade: 3.4, size: [22, 3] },
+		{ part: "tube", of: "metal", shade: 4, at: [-4, 3], size: [6, 14], isMirrored: true },
+		{ part: "box", of: "metal", shade: 2.4, at: [-4, 9], size: [7, 2], isMirrored: true },
+		{ part: "box", of: "metal", shade: 5, at: [-5, 3], size: [8, 3], isMirrored: true },
+		{ part: "tube", of: "metal", shade: 3.6, at: [-9, 14], size: [5, 13], isMirrored: true },
+		{ part: "box", of: "metal", shade: 5, at: [-9, 13], size: [6, 4], isMirrored: true },
+		{ part: "tube", of: "metal", shade: 3, at: [0, 14], size: [15, 6], top: 11 },
+		{ part: "tube", of: "metal", shade: 4.4, at: [0, 19], size: [11, 11], top: 16 },
+		{ part: "box", of: "light", shade: 4.4, at: [0, 18], size: [12, 2] },
+		{ part: "box", of: "metal", shade: 6, at: [0, 20], size: [1, 9], isFlat: true },
+		{ part: "ball", of: "metal", shade: 5, at: [-9, 28], size: [8, 7], isMirrored: true },
+		{
+			part: "shape",
+			of: "$plume",
+			shade: 4.4,
+			points: [
+				[-1, 40],
+				[2, 45],
+				[9, 44],
+				[12, 37],
+				[8, 40],
+				[4, 40],
+			],
+		},
+		{ part: "ball", of: "metal", shade: 4.4, at: [0, 35], size: [10, 12] },
+		{ part: "box", of: "metal", shade: 0, at: [1, 35], size: [8, 1], isFlat: true },
+		{
+			part: "box",
+			of: "metal",
+			shade: 0.6,
+			at: [1, 31],
+			size: [1, 3],
+			isFlat: true,
+			repeat: { times: 2, by: [2, 0] },
+		},
+	],
+};

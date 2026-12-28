@@ -10,6 +10,7 @@ const makeSquare = async (page: Page, left: number) => {
 		// Not a path the type checker can follow: the page's own module, from the dev server.
 		const makers = "/src/doc/makers.ts";
 		const { rectShape } = await import(/* @vite-ignore */ makers);
+
 		return rectShape(x, 50, 100, 100, {
 			fill: { kind: "solid", color: "#0000ff" },
 		});
@@ -30,21 +31,22 @@ const makeSquare = async (page: Page, left: number) => {
 	);
 };
 
-/** All that a PDF says, its packed parts unpacked. */
 const textOf = (file: Buffer) => {
 	const text = file.toString("latin1");
 	const packed = [...text.matchAll(/stream\r?\n/g)]
 		.filter(({ index }) => text.slice(index - 3, index) !== "end")
 		.map(({ index, 0: word }) => {
 			const start = index + word.length;
+
 			return inflateSync(file.subarray(start, text.indexOf("endstream", start))).toString("latin1");
 		});
+
 	return [text, ...packed].join("\n");
 };
 
-/** A box of the first page, in millimetres. */
 const boxOf = (pdf: string, name: string) => {
 	const [, numbers = ""] = pdf.match(new RegExp(`/${name} ?\\[([^\\]]+)\\]`)) ?? [];
+
 	return numbers
 		.trim()
 		.split(/\s+/)
@@ -77,7 +79,6 @@ test("a drawing goes to a print shop as a PDF with bleed and crop marks", async 
 	expect(trim[3] - trim[1]).toBeCloseTo(148, 1);
 	expect(trim[0] - bleed[0]).toBeCloseTo(3, 1);
 
-	// The next one starts on the same paper.
 	await expect(dialog).toBeHidden();
 	await page.keyboard.press("Control+p");
 	await expect(dialog.getByRole("combobox", { name: "Paper" })).toHaveText(/A5/);

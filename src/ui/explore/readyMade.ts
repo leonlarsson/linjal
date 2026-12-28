@@ -1,5 +1,4 @@
-import { DEFAULT_PATTERN } from "#/doc/patterns";
-import type { IMoodStep } from "#/doc/patternVariations";
+import type { IMoodStep } from "#/doc/patterns/variations";
 import {
 	type IExploreStep,
 	type ITrail,
@@ -7,27 +6,19 @@ import {
 	stepOf,
 	type TSix,
 	wallKeyOf,
-} from "#/editor/explore";
-import wall from "#/editor/exploreWall.json";
-import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patternLink";
-import type { IReadyMade } from "#/render/exploreStudio";
+} from "#/editor/explore/explore";
+import wall from "#/editor/explore/exploreWall.json";
+import { PATTERN_FALLBACK } from "#/editor/patterns/patternFallback";
+import { type IPatternPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
+import type { IReadyMade } from "#/render/pictures/exploreStudio";
 
-/**
- * What Explore opens on, by `scripts/bake-explore.mjs`: the first wall, which the server draws, and
- * the six round each of its patterns, which come once someone goes near one.
- */
+/** What Explore opens on, by `scripts/bake-explore.mjs`: the first wall. */
 const FILES = import.meta.glob<string>("./pictures/*/*.webp", { eager: true, import: "default" });
 
 const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
 
-const FALLBACK: IPatternPicture = {
-	settings: DEFAULT_PATTERN,
-	grid: DEFAULT_GRID,
-	width: 1920,
-	height: 1080,
-};
-
-const pictureOf = (held: unknown): IPatternPicture => pictureOfHeld(held, FALLBACK) ?? FALLBACK;
+const pictureOf = (held: unknown): IPatternPicture =>
+	pictureOfHeld(held, PATTERN_FALLBACK) ?? PATTERN_FALLBACK;
 
 /** By `stepOf()`'s id for one of the wall, and `idAt()`'s for one round it on its first wall. */
 const ON_WALL = /^wall-(\w+)$/;
@@ -43,13 +34,11 @@ export const FIRST_TRAIL: ITrail = { steps: [FIRST], at: 0 };
 /** How wide the first wall's pictures are saved, in pixels (`WALL_SIZES` in the script). */
 const WIDTHS = [640, 1120, 1600, 2400];
 
-/**
- * The pictures of one on the first wall, which the page is sent with: a small one, a large one, and
- * all of them for the browser to take the one that fits.
- */
+/** The pictures of one on the first wall. */
 export const wallPictureOf = ({ id }: IExploreStep) => {
 	const name = ON_WALL.exec(id)?.[1];
 	const files = WIDTHS.map((width) => fileOf(`wall/${name}-${width}`));
+
 	return files[0]
 		? {
 				small: files[0],
@@ -60,9 +49,10 @@ export const wallPictureOf = ({ id }: IExploreStep) => {
 };
 
 const sixOf = async (from: IExploreStep, name: string): Promise<TSix> => {
-	const { default: relatives } = await import("#/editor/exploreRelatives.json");
+	const { default: relatives } = await import("#/editor/explore/exploreRelatives.json");
 	const six: { change: string; mood?: object; held: unknown }[] =
 		relatives[name as keyof typeof relatives];
+
 	return six.map(({ change, mood, held }, place) => ({
 		...stepOf(idAt(from, place), pictureOf(held)),
 		change,
@@ -74,6 +64,7 @@ export const READY_MADE: IReadyMade = {
 	sixes: new Map([[wallKeyOf(FIRST), round]]),
 	addressOf: (step, size) => {
 		const [, name, place] = ROUND_ONE.exec(step.id) ?? [];
+
 		return name
 			? size === "small"
 				? fileOf(`relatives/${name}-${place}`)
@@ -82,6 +73,7 @@ export const READY_MADE: IReadyMade = {
 	},
 	sixOf: (step) => {
 		const name = ON_WALL.exec(step.id)?.[1];
+
 		return name && step.turn === 1 && !step.differsIn ? sixOf(step, name) : null;
 	},
 };

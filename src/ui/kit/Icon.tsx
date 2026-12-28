@@ -143,11 +143,11 @@ import { useLook } from "#/lib/look";
 import { PixelIcon } from "../pixelLook/PixelIcon";
 
 /**
- * Every icon the app draws, by the name the app calls it. This is the only file that imports
- * the icon library, so swapping a glyph (or the library) happens here and nowhere else.
+ * Every icon the app draws, by the name the app calls it.
+ * This is the only file that imports the icon library.
+ * So swapping a glyph happens here and nowhere else.
  */
 const ICONS = {
-	// Tools.
 	select: MousePointer2,
 	edit: MousePointer,
 	pen: PenTool,
@@ -165,7 +165,6 @@ const ICONS = {
 	hand: Hand,
 	zoom: Search,
 	zoomIn: ZoomIn,
-	// History and playback.
 	logOut: LogOut,
 	undo: Undo2,
 	redo: Redo2,
@@ -178,7 +177,6 @@ const ICONS = {
 	record: Circle,
 	keyframe: Diamond,
 	keyframeFilled: Diamond,
-	// Everyday actions.
 	plus: Plus,
 	minus: Minus,
 	trash: Trash,
@@ -203,7 +201,6 @@ const ICONS = {
 	menu: Menu,
 	reset: RefreshCcw,
 	grip: GripVertical,
-	// Files.
 	download: Download,
 	printer: Printer,
 	coffee: Coffee,
@@ -216,7 +213,6 @@ const ICONS = {
 	mask: Scan,
 	image: Image,
 	film: Film,
-	// The view and its helpers.
 	grid: Grid3x3,
 	pixel: Scan,
 	crop: Crop,
@@ -228,7 +224,6 @@ const ICONS = {
 	symmetry: SquareAxisDashedVertical,
 	fit: Fullscreen,
 	maximize: Maximize2,
-	// Arranging.
 	selectPixels: SquareDashed,
 	flipH: CaretsFromAxisDashedVertical,
 	flipV: CaretsFromAxisDashedHorizontal,
@@ -252,7 +247,6 @@ const ICONS = {
 	subtract: SquaresSubtract,
 	intersect: SquaresIntersect,
 	exclude: SquaresExclude,
-	// Points, edges and surfaces.
 	spline: Spline,
 	corner: Angle,
 	smooth: Tangent,
@@ -263,7 +257,6 @@ const ICONS = {
 	surface: Pentagon,
 	dashes: LineStyle,
 	glow: SunDim,
-	// Shapes and effects.
 	triangle: Triangle,
 	shapes: Shapes,
 	sun: Sun,
@@ -284,7 +277,6 @@ const ICONS = {
 	folds: FoldedMap,
 	ribs: Columns4,
 	screen: Tv,
-	// Panels and status.
 	layers: Layers,
 	timeline: ChartNoAxesGantt,
 	clock: Clock,
@@ -294,7 +286,6 @@ const ICONS = {
 	info: Info,
 	book: BookOpen,
 	warning: TriangleExclamationPoint,
-	// The pointer shown while a number is dragged by its label.
 	scrub: MoveHorizontal,
 	move: Move,
 } satisfies Record<string, LucideIcon>;
@@ -305,8 +296,8 @@ export type TIconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as TIconName[];
 
 /**
- * Drawn solid instead of as an outline: a state shown by shape as well as colour (a keyframe
- * that's set, recording), or a glyph that would otherwise be the same as another (stop and rect).
+ * Drawn solid instead of as an outline.
+ * A state shown by shape as well as colour, or a glyph that would otherwise be the same as another.
  */
 const FILLED: ReadonlySet<TIconName> = new Set<TIconName>([
 	"select",
@@ -326,9 +317,11 @@ export const Icon = ({ name, size = 16 }: IIconProps) => {
 	const shownSize = name === "record" ? Math.round(size * 0.65) : size;
 	const pixelIcons = useLook((state) => (state.look === "pixels" ? state.pixelIcons : null));
 	const drawings = pixelIcons?.[name];
+
 	if (drawings) {
 		return <PixelIcon drawings={drawings} size={shownSize} />;
 	}
+
 	return (
 		<Glyph
 			size={shownSize}

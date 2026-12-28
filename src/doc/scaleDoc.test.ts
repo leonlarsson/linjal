@@ -1,20 +1,31 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-import { buildDisplayList } from "./displayList";
+import { repairDoc } from "./checking/repair";
+import { numbersIn } from "./checking/schemaWalk";
+import { buildDisplayList } from "./display/buildDisplayList";
 import { newDoc, rectShape } from "./makers";
-import { ownSettingsOf } from "./patternOwnSettings";
-import { makePattern, PATTERN_KINDS, randomPattern } from "./patterns";
-import { difference, enlarged, everything, pictureDifference } from "./pictureTesting";
-import { repairDoc } from "./repair";
-import { LENGTHS, NOT_LENGTHS, PART_PATHS, scaleDoc } from "./scaleDoc";
-import { DocSchema, PaintSchema, StrokePaintSchema, type TDoc } from "./schema";
-import { numbersIn } from "./schemaWalk";
+import { PATTERN_KINDS } from "./patterns/kinds/kinds";
+import { makePattern } from "./patterns/makePattern";
+import { randomPattern } from "./patterns/random";
+import { ownSettingsOf } from "./patterns/settings/ownSettings";
+import {
+	difference,
+	enlarged,
+	everything,
+	pictureDifference,
+} from "./patterns/shared/pictureTesting";
+import { LENGTHS } from "./scale/lengths";
+import { NOT_LENGTHS } from "./scale/notLengths";
+import { PART_PATHS, scaleDoc } from "./scale/scaleDoc";
+import { DocSchema, type TDoc } from "./schema";
+import { PaintSchema, StrokePaintSchema } from "./schema/paint";
 import { STARTERS } from "./starters";
 
 const expectDrawnLarger = (doc: TDoc, by: number, within = 0.02) => {
 	const scaled = scaleDoc(doc, by);
 	expect([...scaled.limited]).toEqual([]);
+
 	for (const share of [0, 0.21, 0.5, 0.83]) {
 		const time = doc.animation.duration * share;
 		const wanted = enlarged(buildDisplayList(doc, time), by);
@@ -46,14 +57,17 @@ describe("the lists of lengths", () => {
 				path.slice("paint.".length),
 			),
 		};
+
 		for (const path of numbers.keys()) {
 			const part = partsOf(path);
+
 			if (part) {
 				found[part[0]].push(path.slice(part[1].length + 1));
 			} else {
 				found.document.push(path);
 			}
 		}
+
 		for (const part of Object.keys(found) as (keyof typeof LENGTHS)[]) {
 			const listed = [...LENGTHS[part], ...NOT_LENGTHS[part]];
 			expect(new Set(listed).size).toBe(listed.length);

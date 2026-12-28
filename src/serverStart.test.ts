@@ -8,30 +8,33 @@ const madeAtImport = vi.hoisted(() => {
 			.split("\n")
 			.filter((line) => /\/src\/(?!serverStart\.test|doc\/ids)/.test(line))
 			.map((line) => line.replace(/^.*\/(src\/[^)]*)\)?$/, "$1"));
+
 		if (lines.length > 0) {
 			made.add([what, ...lines.slice(0, 8)].join(" < "));
 		}
 	};
+
 	return { made, note };
 });
 
-// Ids are cut from random bytes drawn many at a time, so it's the ids that are asked about: only
-// the first of them would show in the bytes.
+// Ids are cut from random bytes drawn many at a time, so it's the ids that are asked about.
+// Only the first of them would show in the bytes.
 vi.mock("#/doc/ids", () => {
 	let count = 0;
+
 	return {
 		newId: () => {
 			madeAtImport.note("an id");
 			count += 1;
+
 			return `id${count}`;
 		},
 	};
 });
 
 /**
- * The Workers runtime refuses random numbers, timers and requests while a module is imported, and
- * then the server sends that page without its picture. The dev server lets them pass, so only this
- * tells: what a page needs of the kind is made when it's first asked for.
+ * The Workers runtime refuses random numbers, timers and requests while a module is imported.
+ * And then the server sends that page without its picture.
  */
 test("no page makes an id or a random number, or asks the time, as its modules are imported", async () => {
 	const { made, note } = madeAtImport;
@@ -39,6 +42,7 @@ test("no page makes an id or a random number, or asks the time, as its modules a
 		const real = owner[name] as (...args: unknown[]) => unknown;
 		const noted = (...args: unknown[]) => {
 			note(name);
+
 			return real.apply(owner, args);
 		};
 		vi.spyOn(owner, name as never).mockImplementation(noted as never);
@@ -56,9 +60,11 @@ test("no page makes an id or a random number, or asks the time, as its modules a
 		"./{doc,editor,ui}/**/*.{ts,tsx}",
 		"!./**/*.test.ts",
 	]);
+
 	for (const load of Object.values(modules)) {
 		await load();
 	}
+
 	vi.restoreAllMocks();
 	expect([...made]).toEqual([]);
 }, 60_000);

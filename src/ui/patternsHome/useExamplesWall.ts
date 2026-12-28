@@ -1,7 +1,7 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { ALL_EXAMPLES, FAMILY_TABS, type ILookedFor } from "#/editor/exampleList";
+import { ALL_EXAMPLES, FAMILY_TABS, type ILookedFor } from "#/editor/examples/exampleList";
 
 /** What's looked for as the wall's address says it: `/patterns/examples?family=lines&q=red`. */
 export interface IExamplesSearch {
@@ -28,8 +28,9 @@ const searchOf = ({ family, isMovingOnly, query }: ILookedFor): IExamplesSearch 
 const TYPED_MS = 300;
 
 /**
- * The wall of all the examples: whether it's out and what's looked for on it. Its address says both, so
- * the server draws it as it was left, a copied link shows the same, and Back finds it again.
+ * The wall of all the examples: whether it's out and what's looked for on it.
+ * Its address says both.
+ * So the server draws it as it was left, a copied link shows the same, and Back finds it again.
  */
 export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 	const navigate = useNavigate();
@@ -37,16 +38,19 @@ export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 	const isOpen = search !== undefined;
 	const [lookedFor, setLookedFor] = useState(() => lookedForIn(search ?? {}));
 	const [wasOpen, setWasOpen] = useState(isOpen);
+
 	if (isOpen !== wasOpen) {
-		// Opened, or come back to: as the address has it.
 		setWasOpen(isOpen);
 		setLookedFor(lookedForIn(search ?? {}));
 	}
+
 	useEffect(() => {
 		const wanted = searchOf(lookedFor);
+
 		if (!search || JSON.stringify(wanted) === JSON.stringify(searchOf(lookedForIn(search)))) {
 			return;
 		}
+
 		const isTyped = wanted.q !== search.q;
 		const waiting = window.setTimeout(
 			() => {
@@ -57,8 +61,10 @@ export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 			},
 			isTyped ? TYPED_MS : 0,
 		);
+
 		return () => window.clearTimeout(waiting);
 	}, [lookedFor, search]);
+
 	return {
 		isOpen,
 		lookedFor,

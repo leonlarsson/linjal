@@ -1,13 +1,13 @@
 import { newDoc, polygonShape } from "#/doc/makers";
-import { BackgroundSchema, GlowSchema, type TDoc, type TShape } from "#/doc/schema";
+import { BackgroundSchema, type TDoc } from "#/doc/schema";
+import { GlowSchema } from "#/doc/schema/look";
+import type { TShape } from "#/doc/schema/shape";
 import { seededRandom } from "#/lib/math";
 
 /**
- * A document for the bench (`BENCH_DOCS`, see PERFORMANCE.md): 3,000 small polygons with an
- * outline each, one in ten glowing and one in seventeen blended with Screen, across a
- * 2400 × 1600 artboard. More than anyone draws by hand, so what's slow shows. Make it with
- *
- *   pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json
+ * A document for the bench (`BENCH_DOCS`, see PERFORMANCE.md).
+ * More than anyone draws by hand, so what's slow shows.
+ * Make it with: pnpm doc:build e2e/bench/stressDoc.ts /tmp/stress.json
  */
 
 const WIDTH = 2400;
@@ -22,16 +22,19 @@ const hsl = (hue: number) => {
 	const f = (n: number) => {
 		const k = (n + hue / 30) % 12;
 		const value = lightness - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+
 		return Math.round(value * 255)
 			.toString(16)
 			.padStart(2, "0");
 	};
+
 	return `#${f(0)}${f(8)}${f(4)}`;
 };
 
 export const build = (): TDoc => {
 	const random = seededRandom(7);
 	const shapes: TShape[] = [];
+
 	for (let row = 0; row < ROWS; row++) {
 		for (let column = 0; column < COLUMNS; column++) {
 			const count = shapes.length + 1;
@@ -64,6 +67,7 @@ export const build = (): TDoc => {
 			);
 		}
 	}
+
 	return newDoc({
 		name: "Stress 3000",
 		width: WIDTH,

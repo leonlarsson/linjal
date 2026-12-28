@@ -1,11 +1,14 @@
 import { radToDeg, type TVec } from "#/lib/math";
 
-import { symmetryMatrices } from "../displayList";
+import { symmetryMatrices } from "../display/posed";
+import { topologyOf } from "../geometry/topology/findSurfaces";
+import { paintOfSurface } from "../geometry/topology/surfaceFills";
+import { mainColorOf } from "../look/paint/paintToCss";
 import { applySymmetry } from "../operations";
-import { mainColorOf } from "../paint";
-import type { TPaint, TShape, TStrokePaint } from "../schema";
-import { paintOfSurface, topologyOf } from "../topology";
+import type { TPaint, TStrokePaint } from "../schema/paint";
+import type { TShape } from "../schema/shape";
 
+import { type IBody } from "./bodies";
 import {
 	bareCopyOf,
 	fadedPaint,
@@ -17,37 +20,33 @@ import {
 	paintsOf,
 	passingOf,
 } from "./paints";
-import { type IBody, type IPart, placedAs } from "./parts";
+import { type IPart, placedAs } from "./parts";
 import type { TStage } from "./stage";
 import { EASE } from "./timing";
 import type { IReadyMotion } from "./types";
 
 /**
- * The motions that keep a drawing alive without it ever leaving. What sways and floats is made of
- * effects, which run beside whatever keyframes there are and close with the loop by themselves;
- * what happens once (a glint, a hop) is keyframes, while everything else is at rest.
+ * The motions that keep a drawing alive without it ever leaving.
+ * What sways and floats is made of effects.
+ * What happens once (a glint, a hop) is keyframes, while everything else is at rest.
  */
 
 const hasLine = (shape: TShape) => shape.stroke.enabled && shape.stroke.width > 0;
 
-/** How many whole times round fit the loop, at about the length asked for. */
 const cyclesOf = (stage: TStage) =>
 	Math.min(Math.max(Math.round(stage.duration / stage.length), 1), 64);
 
-/** A length of time for something that happens once, inside the stretch that's at rest. */
 const momentOf = (stage: TStage) => {
 	const [from, to] = stage.calm;
 	const span = Math.min(stage.length, (to - from) * 0.96);
 	const latest = to - span;
 	// Alone it opens the loop, which rests after; once something has come in, it waits a beat.
 	const wanted = from + stage.start + (from > 0 ? Math.min((to - from - span) * 0.35, 0.4) : 0);
+
 	return { at: Math.min(Math.max(wanted, from), latest), span };
 };
 
-/**
- * Turning or growing around a point that isn't a part's own is that and moving to and fro beside
- * it, which are two effects at the same pace.
- */
+/** Turning around a point that isn't a part's own is that and moving to and fro beside it. */
 const swayAround = (
 	stage: TStage,
 	part: IPart,
@@ -57,6 +56,7 @@ const swayAround = (
 	stage.effect(part, { kind: "sway", amount: degrees, cycleCount, phase });
 	const [dx, dy] = [part.pivot[0] - around[0], part.pivot[1] - around[1]];
 	const far = Math.hypot(dx, dy) * ((degrees * Math.PI) / 180);
+
 	if (far > 0.05) {
 		stage.effect(part, {
 			kind: "float",
@@ -77,6 +77,7 @@ const growAround = (
 	stage.effect(part, { kind: "breathe", amount: share, cycleCount, phase });
 	const [dx, dy] = [part.pivot[0] - around[0], part.pivot[1] - around[1]];
 	const far = Math.hypot(dx, dy) * share;
+
 	if (far > 0.05) {
 		stage.effect(part, {
 			kind: "float",
@@ -88,30 +89,34 @@ const growAround = (
 	}
 };
 
-/** How many times a shape comes to look the same in one turn round its middle: 0 for one that never does or always does. */
+/** How many times a shape comes to look the same in one turn round its middle. */
 const turnsAlike = (shape: TShape): number => {
 	const [ox, oy] = shape.origin;
 	const spots = shape.points.map((point): TVec => [point.x - ox, point.y - oy]);
 	const reach = Math.max(...spots.map(([x, y]) => Math.hypot(x, y)));
+
 	if (spots.length < 6 || !(reach > 0)) {
 		return 0;
 	}
+
 	for (const count of [60, 48, 36, 32, 30, 24, 20, 18, 16, 15, 14, 12, 11, 10, 9, 8, 7, 6, 5]) {
 		const [cos, sin] = [Math.cos((2 * Math.PI) / count), Math.sin((2 * Math.PI) / count)];
+
 		if (
 			spots.length % count === 0 &&
 			spots.every(([x, y]) => {
 				const [tx, ty] = [x * cos - y * sin, x * sin + y * cos];
+
 				return spots.some(([a, b]) => Math.hypot(a - tx, b - ty) < reach * 0.012);
 			})
 		) {
 			return count;
 		}
 	}
+
 	return 0;
 };
 
-/** Parts that stand in a ring, all as far from one middle: words set round a badge. */
 const ringOf = (stage: TStage) => {
 	const { middle } = stage;
 	const away = stage.parts
@@ -122,9 +127,11 @@ const ringOf = (stage: TStage) => {
 			angle: Math.atan2(part.middle[1] - middle[1], part.middle[0] - middle[0]),
 		}))
 		.filter(({ far }) => far > stage.size * 0.15);
+
 	if (away.length < 6) {
 		return [];
 	}
+
 	const fars = away.map(({ far }) => far).sort((a, b) => a - b);
 	const usual = fars[Math.floor(fars.length / 2)];
 	const ring = away.filter(({ far }) => Math.abs(far - usual) < usual * 0.09);
@@ -134,6 +141,7 @@ const ringOf = (stage: TStage) => {
 			i === 0 ? angle + 2 * Math.PI - angles[angles.length - 1] : angle - angles[i - 1],
 		),
 	);
+
 	return ring.length >= 6 && widest < Math.PI * 0.75 ? ring.map(({ part }) => part) : [];
 };
 
@@ -143,22 +151,23 @@ const roundThingsOf = (stage: TStage) => ({
 	wheels: stage.parts.flatMap((part) => {
 		const shape = part.shapes[0];
 		const count = part.isGroup || shape.symmetry.kind !== "none" ? 0 : turnsAlike(shape);
+
 		return count > 0 ? [{ part, count }] : [];
 	}),
 });
 
-/** What most of a shape is painted with: its fill, or the first of its surfaces' own. */
 const mainPaintOf = (shape: TShape): TPaint =>
 	shape.fill ?? paintsOf(shape)[0]?.paint ?? { kind: "solid", color: "#808080" };
 
 /**
- * A see-through copy of all a shape shows, to lay light over it with: its filled surfaces and its
- * line, and nothing where it has holes. A mirrored or repeated shape is one whole outline here,
- * or the light would be mirrored too.
+ * A see-through copy of all a shape shows, to lay light over it with.
+ * Its filled surfaces and its line, and nothing where it has holes.
+ * A mirrored or repeated shape is one whole outline here, or the light would be mirrored too.
  */
 const coverOf = (shape: TShape): TShape | null => {
 	const copy = structuredClone(bareCopyOf(shape));
 	const isFilled = topologyOf(shape).surfaces.some(({ key }) => paintOfSurface(shape, key));
+
 	if (shape.symmetry.kind !== "none") {
 		applySymmetry(copy, symmetryMatrices(shape));
 		copy.symmetry = { ...copy.symmetry, kind: "none" };
@@ -169,11 +178,13 @@ const coverOf = (shape: TShape): TShape | null => {
 				.map(({ key }) => [key, null]),
 		);
 	}
+
 	const hasStroke = hasLine(shape) && !shape.stamps.enabled;
 	copy.name = `${shape.name} light`;
 	copy.fill = isFilled ? { kind: "solid", color: "#ffffff00" } : null;
 	copy.stroke = { ...copy.stroke, enabled: hasStroke };
 	copy.edges = copy.edges.map((edge) => (edge.color === null ? edge : { ...edge, color: null }));
+
 	return isFilled || hasStroke ? placedAs(copy, shape) : null;
 };
 
@@ -214,6 +225,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 				24,
 				Math.max(stage.width, stage.height) * 0.42,
 			);
+
 			for (const [part, shape] of stage.parts.flatMap((part) =>
 				part.shapes.map((shape) => [part, shape] as const),
 			)) {
@@ -222,31 +234,40 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 					isAllPaint(shape) &&
 					shape.symmetry.kind === "none" &&
 					paintsOf(shape).every(({ paint }) => paint.kind === "solid");
+
 				if (isPlain) {
 					for (const { property, paint } of paintsOf(shape)) {
 						const keys = glintedPaint(shape, paint, front, { ...glint, overlay: false });
 						stage.setting(shape.id, property, keys);
 					}
+
 					continue;
 				}
+
 				if (shape.dots.enabled) {
 					lightDots(stage, shape, front, glint);
 				}
+
 				const cover = coverOf(shape);
+
 				if (!cover) {
 					continue;
 				}
+
 				const laid = stage.addShape(cover, shape);
+
 				if (cover.fill) {
 					const under = mainPaintOf(shape);
 					const keys = glintedPaint(cover, under, front, { ...glint, overlay: true });
 					stage.setting(laid.id, "fill", keys);
 				}
+
 				if (cover.stroke.enabled) {
 					const under = shape.stroke.paint;
 					const keys = glintedPaint(cover, under, front, { ...glint, overlay: true });
 					stage.setting(laid.id, "stroke.paint", keys);
 				}
+
 				stage.goAlong(laid, shape);
 			}
 		},
@@ -265,6 +286,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			const ground = stage.bodies.filter((body) => body.isGround);
 			const drift = (body: IBody, reach: number, who: { id: string }, turn: number) => {
 				const phase = turn * 0.55 + stage.chance(who, "phase") * 0.3;
+
 				for (const part of body.parts) {
 					// Up and down once a cycle; across at another pace, so it never takes the same way twice.
 					stage.effect(part, {
@@ -284,15 +306,17 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 				}
 			};
 			const far = stage.size * 0.026 * stage.amount;
+
 			if (ground.length > 0) {
-				// It all hangs in the air together, and what lies on it drifts a little by itself.
 				for (const body of stage.bodies) {
 					drift(body, far * 0.8, { id: "ground" }, 0);
 				}
 			}
+
 			for (const body of stage.bodies.filter((one) => !one.isGround)) {
 				const own = Math.min(far, Math.sqrt(body.width * body.height) * 0.09 * stage.amount);
 				drift(body, ground.length > 0 ? own * 0.6 : own, body, body.turn);
+
 				for (const part of body.parts) {
 					swayAround(stage, part, body.middle, {
 						degrees: 2.2 * stage.amount * (1 - Math.min(body.bulk * 2, 0.8)),
@@ -318,13 +342,14 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 				: null,
 		make: (stage) => {
 			const cycleCount = cyclesOf(stage);
+
 			for (const body of stage.bodies.filter((one) => !one.isGround)) {
 				const lift =
 					Math.min(stage.size * 0.05, Math.sqrt(body.width * body.height) * 0.16) * stage.amount;
 				const phase = -body.turn * 0.85;
+
 				for (const part of body.parts) {
 					stage.effect(part, { kind: "float", amount: lift, angle: 90, cycleCount, phase });
-					// Steepest halfway up: it tips with the slope of the wave under it.
 					swayAround(stage, part, body.middle, {
 						degrees: 4 * stage.amount * (1 - Math.min(body.bulk * 2.5, 0.9)),
 						cycleCount,
@@ -348,10 +373,12 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			const jumping = stage.bodies.filter((body) => !body.isGround);
 			const share = jumping.length < 2 ? 1 : 0.4 + 0.6 / jumping.length ** 0.7;
 			const span = share * length;
+
 			for (const body of jumping) {
 				const lively = stage.amount * (body.bulk > 0.35 ? 0.4 : 1);
 				const at = from + body.turn * (length - span);
 				const up = Math.min(body.height * 0.42, stage.size * 0.17) * lively;
+
 				for (const part of body.parts) {
 					stage.pose(
 						part,
@@ -412,6 +439,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		make: (stage) => {
 			const cycleCount = cyclesOf(stage);
 			const reach = Math.hypot(stage.width, stage.height) / 2;
+
 			for (const part of stage.parts) {
 				const away = Math.hypot(part.middle[0] - stage.middle[0], part.middle[1] - stage.middle[1]);
 				growAround(stage, part, stage.middle, {
@@ -436,10 +464,12 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 			const count = Math.max(Math.floor((to - from) / stage.length + 0.001), 1);
 			const span = (to - from) / count;
 			const beat = Math.min(span, 1.2);
+
 			for (const part of stage.parts) {
 				const away = Math.hypot(part.middle[0] - stage.middle[0], part.middle[1] - stage.middle[1]);
 				const late = 0.05 * beat * Math.min(away / (stage.size * 0.5), 1);
 				const grow = 0.085 * stage.amount;
+
 				for (let i = 0; i < count; i++) {
 					const at = from + i * span + late;
 					stage.pose(
@@ -468,8 +498,10 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		cutsWords: true,
 		make: (stage) => {
 			const cycleCount = cyclesOf(stage);
+
 			for (const body of stage.bodies.filter((one) => !one.isGround)) {
 				const degrees = 10 * stage.amount * (1 - Math.min(body.bulk * 1.2, 0.55));
+
 				for (const part of body.parts) {
 					swayAround(stage, part, [body.middle[0], body.box.maxY], {
 						degrees,
@@ -491,6 +523,7 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		cutsWords: false,
 		whyOff: (stage) => {
 			const { ring, wheels } = roundThingsOf(stage);
+
 			return ring.length + wheels.length === 0
 				? "Nothing in it is round in a way that shows when it turns."
 				: null;
@@ -498,12 +531,15 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 		make: (stage) => {
 			const { ring, wheels } = roundThingsOf(stage);
 			const share = stage.duration / stage.length;
+
 			for (const part of ring) {
 				for (const shape of part.shapes) {
 					stage.setting(shape.id, "origin", [{ at: 0, value: stage.middle }]);
 				}
+
 				stage.effect(part, { kind: "spin", amount: Math.max(Math.round(share * stage.amount), 1) });
 			}
+
 			for (const { part, count } of wheels) {
 				// It looks the same a few degrees on, so it needn't go all the way round in one loop.
 				const steps = Math.max(Math.round(share * stage.amount * count), 1);
@@ -529,17 +565,20 @@ export const STAYING_ALIVE: IReadyMotion[] = [
 				: "Needs a line to run along: nothing in it has a stroke.",
 		make: (stage) => {
 			const cycleCount = cyclesOf(stage);
+
 			for (const part of stage.parts) {
 				for (const shape of part.shapes.filter(hasLine)) {
 					const { paint } = shape.stroke;
 					// The line dims, so its own colour is the light: that's seen on any page.
 					const dimmed = fadedPaint(paint, 1 - 0.62 * Math.min(stage.amount, 1.4)) as TStrokePaint;
+
 					if (shape.linkId === null) {
 						stage.change(shape, "stroke.paint", dimmed);
 					} else {
 						// Linked copies share their look but not their keyframes: only the one that's lit dims.
 						stage.setting(shape.id, "stroke.paint", [{ at: 0, value: dimmed }]);
 					}
+
 					const spark: TShape = {
 						...bareCopyOf(shape),
 						name: `${shape.name} light`,

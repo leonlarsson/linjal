@@ -1,0 +1,43 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const NARROW_HOUSE: IBlockRecipe = {
+	id: "narrow-house",
+	name: "Canal house",
+	tags: "tall narrow town house gable amsterdam dutch city",
+	outline: 0.4,
+	picks: { wall: "brick|cloth|leaf|sand|wood|stone" },
+	parts: [
+		{ part: "box", of: "$wall", texture: "brick", at: [0, 0], size: [20, [38, 44]] },
+		{ part: "box", of: "$wall", texture: "brick", at: [0, 38], size: [20, 5] },
+		{ part: "box", of: "$wall", texture: "brick", at: [0, 42], size: [14, 5] },
+		{ part: "box", of: "$wall", texture: "brick", at: [0, 46], size: [8, 5] },
+		{ part: "box", of: "stone", shade: 6, at: [0, 43], size: [22, 1] },
+		{ part: "box", of: "$wall", texture: "brick", at: [0, 42], size: [14, 5], isFlat: true },
+		{ part: "box", of: "stone", shade: 6, at: [-7, 47], size: [4, 1], isMirrored: true },
+		{ part: "box", of: "stone", shade: 6, at: [0, 51], size: [10, 2] },
+		{ part: "box", of: "wood", shade: 2, at: [0, 46], size: [2, 3] },
+		{ part: "block", block: "window-small", at: [0, 38] },
+		{ part: "block", block: "window-tall", at: [-5, 27], repeat: { times: 2, by: [10, 0] } },
+		{ part: "block", block: "window-tall", at: [-5, 15], repeat: { times: 2, by: [10, 0] } },
+		{ part: "box", of: "stone", shade: 5.6, at: [0, 13], size: [20, 1] },
+		{ part: "block", block: "window-tall", at: [-5, 3] },
+		{
+			part: "pixels",
+			at: [5, 0],
+			of: "wood",
+			rows: [
+				"llllll",
+				"111111",
+				"133331",
+				"133331",
+				"133371",
+				"133331",
+				"133331",
+				"133331",
+				"133331",
+				"666666",
+			],
+			key: { l: ["light", 5, true], 6: ["stone", 6] },
+		},
+	],
+};

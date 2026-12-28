@@ -1,5 +1,5 @@
-import { heldOnSheet, INK_SCALES, type TOverprintInk } from "#/doc/overprint";
-import { INK_SETS } from "#/editor/overprints";
+import { heldOnSheet, INK_SCALES, type TOverprintInk } from "#/doc/print/overprint";
+import { INK_SETS } from "#/editor/overprint/inks";
 
 import { Button, ColorField, IconButton, Popover, SegmentedField, SliderField } from "../kit";
 
@@ -24,11 +24,8 @@ const CLIP_CHOICES = [
 
 interface IInkSettingsProps {
 	ink: TOverprintInk;
-	/** What the page calls it: "Blue". */
 	name: string;
-	/** Another print leaves it as it is. */
 	isHeld: boolean;
-	/** The sheet has a margin to stop at. */
 	hasMargin: boolean;
 	onHold: () => void;
 	onChange: (ink: TOverprintInk) => void;

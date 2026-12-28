@@ -1,30 +1,29 @@
-import { localBoundsOf } from "#/doc/displayList";
+import { localBoundsOf } from "#/doc/display/reach";
 import type { IBrushTip, IPixelTool } from "#/doc/pixels/tools";
+import { setOverlay } from "#/editor/canvas/toolOverlay";
+import { editor } from "#/editor/store/store";
 
 import { pixelOptions, pixelToolOf, setTip, tipOf } from "../../pixels/options";
 import { newPicture, pictureInHand } from "../../pixels/pictures";
 import { placeOf } from "../../pixels/stroke";
-import { editor } from "../../store";
-import { setOverlay } from "../../toolOverlay";
 import type { IPointer } from "../types";
 
 import { brushAt } from "./brush";
-
-/** A brush's size and hardness, dragged on the canvas. */
 
 /** How far up or down goes from solid to all dots, on the screen; the first of it changes nothing. */
 const HARDNESS_REACH = 160;
 const HARDNESS_SLACK = 8;
 
-/** While the brush's size and hardness are dragged: where that began, and what they were. */
 let resizing: { from: IPointer; tool: IPixelTool; tip: IBrushTip; perPixel: number } | null = null;
 
 export const beginResizing = (from: IPointer) => {
 	const state = editor();
 	const tool = pixelToolOf(pixelOptions());
+
 	if (!tool?.takes.includes("size")) {
 		return;
 	}
+
 	const shape = pictureInHand(state) ?? newPicture(state.doc);
 	const [a, b, c, d] = placeOf(shape);
 	const { minX, maxX } = localBoundsOf(shape);
@@ -43,6 +42,7 @@ export const goOnResizing = ({ screen }: IPointer) => {
 	if (!resizing) {
 		return;
 	}
+
 	const { from, tool, tip, perPixel } = resizing;
 	const across = screen[0] - from.screen[0];
 	const down = screen[1] - from.screen[1];
@@ -66,7 +66,9 @@ export const dropResizing = () => {
 	if (!resizing) {
 		return false;
 	}
+
 	setTip(resizing.tool, resizing.tip);
 	endResizing();
+
 	return true;
 };

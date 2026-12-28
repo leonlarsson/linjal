@@ -1,0 +1,63 @@
+import type { ReactNode, Ref } from "react";
+
+import { Brand, type IBrandProps } from "./Brand";
+
+import styles from "./TopBar.module.css";
+
+/**
+ * How the bar fits a narrow window.
+ * `inline`: one row, the middle giving way. `ends`: on a phone, the lead and the trail at either end.
+ * `stacked`: the trail on a row of its own.
+ */
+export type TTopBarNarrow = "inline" | "ends" | "stacked";
+
+interface ITopBarProps {
+	ref?: Ref<HTMLElement>;
+	/** Keeps the app's name beside the mark in a narrow window. */
+	keepsName?: IBrandProps["keepsName"];
+	/** Makes the mark and name the way to the editor, on a page other than the editor's. */
+	linksHome?: boolean;
+	/** After the mark and name: the pages menu, the menus. */
+	lead?: ReactNode;
+	middle?: ReactNode;
+	trail?: ReactNode;
+	narrow?: TTopBarNarrow;
+	isRoomy?: boolean;
+	/** Only for where the page puts the bar (its grid column and order), never how it looks. */
+	className?: string;
+}
+
+/**
+ * The bar across the top of every page: the mark and the app's name.
+ * Then what the page puts after it, in the middle and at the right.
+ */
+export const TopBar = ({
+	ref,
+	keepsName = false,
+	linksHome = false,
+	lead,
+	middle,
+	trail,
+	narrow = "inline",
+	isRoomy = false,
+	className,
+}: ITopBarProps) => (
+	<header
+		ref={ref}
+		className={className ? `${styles.bar} ${className}` : styles.bar}
+		data-part=""
+		data-narrow={narrow}
+		data-roomy={isRoomy || undefined}
+		data-has-middle={middle ? true : undefined}
+	>
+		<div className={styles.lead}>
+			<Brand keepsName={keepsName} linksHome={linksHome} />
+
+			{lead}
+		</div>
+
+		{middle || <span className={styles.room} />}
+
+		<div className={styles.trail}>{trail}</div>
+	</header>
+);

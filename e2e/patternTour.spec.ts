@@ -22,7 +22,6 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await expect(tour).toContainText("Press Remix");
 	await page.getByRole("button", { name: "Remix", exact: true }).click();
 	await expect(tour).toContainText("Another");
-	// On to the last two, past the kinds and a change by hand.
 	await next.click();
 	await tour.getByRole("button", { name: "Skip" }).click();
 	await tour.getByRole("button", { name: "Skip" }).click();
@@ -35,7 +34,6 @@ test("a newcomer is shown around the generator once, by what they do on it", asy
 	await expect(page.getByRole("button", { name: "Randomize", exact: true })).toBeVisible();
 	await expect(welcome).toBeHidden();
 	await expect(tour).toBeHidden();
-	// And again whenever it's asked for.
 	await openMore(page);
 	await page.getByRole("menuitem", { name: /^About/ }).click();
 	await page.getByRole("button", { name: "Show me around" }).click();
@@ -49,7 +47,6 @@ test("a newcomer who passes over the print on the way is still offered the tour"
 	const drawn = page.locator("main canvas[data-shown]");
 	// A few prints don't follow a mouse, and which one hangs there is by chance.
 	await expect(async () => {
-		// Each time as someone new: a reload hangs the same print again.
 		await page.goto("/patterns");
 		await page.evaluate(() => {
 			window.localStorage.clear();
@@ -68,7 +65,6 @@ test("a newcomer who passes over the print on the way is still offered the tour"
 	// The same page all along: the way on isn't swapped for another as it's pressed.
 	await page.evaluate(() => Object.assign(window, { isSamePage: true }));
 	await open.click();
-	// The generator needs none: it's offered once they come to the pattern editor.
 	const settings = page.getByRole("button", { name: "Settings", exact: true });
 	await expect(settings).toBeVisible({ timeout: 30_000 });
 	await expect(page.getByRole("dialog", { name: "Welcome" })).toHaveCount(0);
@@ -108,6 +104,7 @@ test("a pattern that played in the generator is still once the pattern editor gr
 			attributes: true,
 		});
 		await new Promise((resolve) => setTimeout(resolve, 1500));
+
 		return count;
 	});
 	expect(changes).toBe(0);

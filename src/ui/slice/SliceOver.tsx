@@ -16,10 +16,8 @@ export interface ICutOver {
 
 /** What's drawn over the picture, in px of its room. */
 export interface ISliceOver {
-	/** The picked piece's outline. */
 	piece: TVec[] | null;
 	cut: ICutOver | null;
-	/** Where a cut will go on to from the pointer. */
 	ahead: TVec[] | null;
 }
 
@@ -31,6 +29,7 @@ const layPath = (of: Element, path: TVec[] | null) => {
 
 const layHandle = (of: Element, at: TVec | null | undefined) => {
 	of.setAttribute("visibility", at ? "visible" : "hidden");
+
 	if (at) {
 		of.setAttribute("cx", String(at[0]));
 		of.setAttribute("cy", String(at[1]));

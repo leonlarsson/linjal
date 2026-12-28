@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { openDrawing } from "#/editor/keeping/openDrawing";
 import {
 	DRAWING_COLOR_SETS,
 	FIRST_LINES,
@@ -7,8 +8,7 @@ import {
 	type IDrawnLine,
 	type IFirstLine,
 	tintAfter,
-} from "#/editor/drawnLines";
-import { openDrawing } from "#/editor/openDrawing";
+} from "#/editor/patterns/drawnLines";
 import { keepOnHotReload } from "#/lib/hot";
 import type { TVec } from "#/lib/math";
 
@@ -33,7 +33,6 @@ type TRepeats = (typeof REPEATS)[number]["value"];
 
 const NONE: IDrawnLine[] = [];
 
-/** What undo puts back: the lines, and how often each new one is there. */
 interface IStep {
 	lines: IDrawnLine[];
 	repeats: TRepeats;
@@ -48,10 +47,10 @@ interface IWork extends IStep {
 
 const MOST_STEPS = 100;
 
-/** A change of one's own lines, with the way back from it. */
 const changed = (work: IWork, change: Partial<IStep>): IWork => {
 	const { lines, repeats, isOwn, past } = work;
 	const before = { lines: isOwn ? lines : NONE, repeats };
+
 	return {
 		...{ ...before, ...change, isOwn: true },
 		...{ past: [...past, before].slice(-MOST_STEPS), future: [] },
@@ -61,6 +60,7 @@ const changed = (work: IWork, change: Partial<IStep>): IWork => {
 const undone = (work: IWork): IWork => {
 	const { lines, repeats, past, future } = work;
 	const step = past[past.length - 1];
+
 	return step
 		? { ...work, ...step, past: past.slice(0, -1), future: [{ lines, repeats }, ...future] }
 		: work;
@@ -69,6 +69,7 @@ const undone = (work: IWork): IWork => {
 const redone = (work: IWork): IWork => {
 	const { lines, repeats, past, future } = work;
 	const [step, ...rest] = future;
+
 	return step ? { ...work, ...step, past: [...past, { lines, repeats }], future: rest } : work;
 };
 
@@ -77,6 +78,7 @@ let lastReady: number | null = null;
 const nextReadyLine = (): IFirstLine => {
 	const before = lastReady ?? Math.floor(Math.random() * FIRST_LINES.length);
 	lastReady = (before + 1) % FIRST_LINES.length;
+
 	return FIRST_LINES[lastReady];
 };
 
@@ -91,6 +93,7 @@ export const hasKeptLines = () => (kept.work?.lines.length ?? 0) > 0;
 
 const newId = () => {
 	kept.lastId += 1;
+
 	return kept.lastId;
 };
 
@@ -126,6 +129,7 @@ export const useDrawnLines = (echo: RefObject<ILineEcho | null>) => {
 	}, [work, set]);
 	const own = isOwn ? lines : NONE;
 	const tint = tintAfter(own[own.length - 1]?.tint ?? colors.length - 2, colors);
+
 	return {
 		...{ easel, lines, isOwn, isDrawing, colors, tint, repeats, set, setSet, own },
 		hasDrawn: own.length > 0,
@@ -141,6 +145,7 @@ export const useDrawnLines = (echo: RefObject<ILineEcho | null>) => {
 		begin: () => {
 			setDrawing(true);
 			echo.current?.begin();
+
 			if (!isOwn) {
 				setWork((now) => ({ ...now, lines: NONE, isOwn: true }));
 			}
@@ -148,6 +153,7 @@ export const useDrawnLines = (echo: RefObject<ILineEcho | null>) => {
 		add: (spots: TVec[]) => echo.current?.add(spots),
 		end: (line: Omit<IDrawnLine, "id"> | null) => {
 			setDrawing(false);
+
 			if (line) {
 				setWork((now) => changed(now, { lines: [...now.lines, { ...line, id: newId() }] }));
 			} else {
@@ -177,9 +183,9 @@ export const useDrawnLines = (echo: RefObject<ILineEcho | null>) => {
 			setWork((now) =>
 				own.length > 0 ? changed(now, { lines: NONE }) : { ...now, lines: NONE, isOwn: true },
 			),
-		/** In the editor each is a shape, just as it's seen here; the document has them from then on. */
 		open: async () => {
 			const { current } = easel;
+
 			if (current) {
 				const [size, seconds] = [current.size(), current.seconds()];
 				const shown = isOwn

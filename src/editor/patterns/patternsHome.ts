@@ -1,0 +1,128 @@
+import { colorSetPatch, colorSetsFor } from "#/doc/patterns/colors";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
+import { apartFromColors } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import type { IColorSet, TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import { withSettingsEdit } from "#/doc/patterns/motion/keys";
+import { STILL, settingsAt } from "#/doc/patterns/motion/patternMotion";
+import { motionAfterThrow } from "#/doc/patterns/motion/usingPresets";
+import { type IPageThrow } from "#/doc/patterns/pageTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { randomPattern } from "#/doc/patterns/random";
+
+import { type IPatternPicture, pictureAcross } from "./patternLink";
+import { thrownApart } from "./randomize";
+
+/** What the patterns' start page shows and does (`ui/patternsHome/`). */
+
+/** A pattern picked by eye: its throw, and the link version it's thrown from, so it stays as it is. */
+interface IPickedPattern extends Omit<IPageThrow, "settings"> {
+	kind: TPatternKind;
+}
+
+/** The kinds shown before the rest, each by a throw that's its picture. */
+export const FIRST_KINDS: IPickedPattern[] = [
+	{ kind: "contours", seed: 4, asOf: 8 },
+	{ kind: "heatmap", seed: 4, asOf: 8 },
+	{ kind: "cubes", seed: 6, asOf: 8 },
+	{ kind: "arches", seed: 2, asOf: 8 },
+	{ kind: "nuIndustrial", seed: 2, asOf: 8 },
+	{ kind: "pixelLand", seed: 39, asOf: 11 },
+	{ kind: "isometricCity", seed: 2, asOf: 10 },
+	{ kind: "opArt", seed: 11, asOf: 9 },
+	{ kind: "guilloche", seed: 20, asOf: 12 },
+	{ kind: "botanical", seed: 14, asOf: 15 },
+	{ kind: "weave", seed: 2, asOf: 9 },
+	{ kind: "engraving", seed: 14, asOf: 13 },
+];
+
+export const pictureOfPicked = ({ kind, seed, asOf }: IPickedPattern) =>
+	pictureAcross(randomPattern(seed, kind, asOf), { width: 960, height: 600 });
+
+/** Every kind, those first; the rest are shown by what their own page opens with. */
+export const KINDS_IN_ORDER: TPatternKind[] = [
+	...new Set([
+		...FIRST_KINDS.map(({ kind }) => kind),
+		...(Object.keys(PATTERN_KIND_PAGES) as TPatternKind[]),
+	]),
+];
+
+const SETS_SHOWN = 12;
+
+const allSetsOf = (kind: TPatternKind) => [
+	...colorSetsFor(kind),
+	...(patternKindOf(kind).colorSets ?? []),
+];
+
+const setOfColors = (kind: TPatternKind, colors: string[]) =>
+	allSetsOf(kind).find((set) => set.colors.join() === colors.join());
+
+/** The sets to press for a pattern: its own colors first, then those any pattern can take. */
+export const homeColorSets = (settings: TPatternSettings, ownColors: string[]): IColorSet[] => {
+	const own = setOfColors(settings.kind, ownColors) ?? {
+		name: "Its own colors",
+		colors: ownColors,
+	};
+
+	return [
+		own,
+		...colorSetsFor(settings.kind).filter(({ colors }) => colors.join() !== ownColors.join()),
+	].slice(0, SETS_SHOWN);
+};
+
+/** The colors a picture is shown in: those at the start of its loop, where they move. */
+export const colorsShownIn = ({ settings, motion = STILL }: IPatternPicture) =>
+	settingsAt(settings, motion, 0).colors;
+
+const isColorTrack = ({ property }: { property: string }) => /^colors\b/.test(property);
+
+/**
+ * What tells one picture from another, whatever their colors.
+ * One that says nothing of motion is as still as one that says so.
+ */
+export const keyApartFromColors = ({ settings, motion = STILL, ...rest }: IPatternPicture) =>
+	JSON.stringify([
+		rest,
+		{ ...motion, tracks: motion.tracks.filter((track) => !isColorTrack(track)) },
+		apartFromColors(settings),
+	]);
+
+/** The colors that are a pattern's own, whichever set it's in now. */
+export const ownColorsOf = (picture: IPatternPicture, past: IPatternPicture[]): string[] => {
+	const pattern = keyApartFromColors(picture);
+	const others = [...past].reverse();
+	const end = others.findIndex((step) => keyApartFromColors(step) !== pattern);
+	const colors = [picture, ...others.slice(0, end < 0 ? undefined : end)].map(colorsShownIn);
+
+	return (
+		colors.find((one) => !setOfColors(picture.settings.kind, one)) ?? colors[colors.length - 1]
+	);
+};
+
+/** The picture in a set of colors, which one whose colors move takes at its start, where it's shown. */
+export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPatternPicture => {
+	const { settings, motion = STILL } = picture;
+	const shown = settingsAt(settings, motion, 0);
+	const next = { ...shown, ...colorSetPatch(shown, set) };
+
+	return { ...picture, ...withSettingsEdit(settings, motion, shown, next, 0) };
+};
+
+/** Another pattern in its place. */
+export const randomized = (picture: IPatternPicture): IPatternPicture => {
+	const { settings, grid, width, height, motion = STILL } = picture;
+
+	if (grid.enabled) {
+		return { ...picture, grid: { ...grid, seed: grid.seed + 1, ownTiles: {} } };
+	}
+
+	const thrown = thrownApart(settings, { width, height });
+
+	return motion.tracks.length === 0
+		? { ...picture, settings: thrown }
+		: {
+				...picture,
+				settings: thrown,
+				motion: motionAfterThrow(motion, settings, thrown, false),
+			};
+};

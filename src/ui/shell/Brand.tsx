@@ -1,0 +1,53 @@
+import { Link } from "@tanstack/react-router";
+
+import { APP_NAME } from "#/lib/app";
+
+import { Tooltip } from "../kit";
+
+import styles from "./Brand.module.css";
+
+const Mark = () => (
+	<svg className={styles.mark} viewBox="0 0 20 20" aria-hidden="true">
+		<path d="M3.5 15.5 L9 4.5 L16.5 12 Z" />
+
+		<circle cx="3.5" cy="15.5" r="2" />
+
+		<circle cx="9" cy="4.5" r="2" />
+
+		<circle cx="16.5" cy="12" r="2" />
+	</svg>
+);
+
+export interface IBrandProps {
+	/** Keeps the name beside the mark in a narrow window. */
+	keepsName?: boolean | "unlessTiny";
+	/** Makes it the way to the start page, on every page but that one. */
+	linksHome?: boolean;
+}
+
+/** The mark and the app's name, at the left of every page's top bar, the same on each. */
+export const Brand = ({ keepsName = false, linksHome = false }: IBrandProps) => {
+	const inside = (
+		<>
+			<Mark />
+
+			<span className={styles.name}>{APP_NAME}</span>
+		</>
+	);
+
+	if (!linksHome) {
+		return (
+			<div className={styles.brand} data-keeps-name={keepsName || undefined}>
+				{inside}
+			</div>
+		);
+	}
+
+	return (
+		<Tooltip label="Go to the start page" side="bottom">
+			<Link to="/" className={styles.brand} data-keeps-name={keepsName || undefined}>
+				{inside}
+			</Link>
+		</Tooltip>
+	);
+};

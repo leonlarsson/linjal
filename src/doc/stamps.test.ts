@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { applyMatrix, type TVec } from "#/lib/math";
 
-import type { TCurve } from "./bezier";
-import { buildDisplayList, sceneOf, stampsOf } from "./displayList";
+import { buildDisplayList } from "./display/buildDisplayList";
+import { sceneOf } from "./display/scene";
+import { stampsOf } from "./display/stamps";
+import type { TCurve } from "./geometry/bezier";
 import { makeGroup, newDoc, polylineShape, rectShape } from "./makers";
-import { StampsSchema, type TDoc, TrackSchema } from "./schema";
+import type { TDoc } from "./schema";
+import { TrackSchema } from "./schema/animation";
+import { StampsSchema } from "./schema/shape";
 import { stampMatrix, stampSpots } from "./stamps";
 
 const straight = (from: TVec, to: TVec): TCurve => [
@@ -62,7 +66,6 @@ describe("stamps", () => {
 		const almost = stampSpots(flowing, [square], 3.999, 4);
 		const last = almost.at(-1);
 		expect(last?.slot).toBe(start[0].slot);
-		// On an open line they travel end to end, as on a belt: what leaves the end comes in at the start.
 		const open = settings({ spacing: 40, flowLaps: 1 });
 		expect(xs(stampSpots(open, [line], 1, 4))).toEqual([0, 40, 80]);
 		expect(stampSpots(open, [line], 4, 4)).toEqual(stampSpots(open, [line], 0, 4));
@@ -115,7 +118,6 @@ describe("stamps", () => {
 			expect(groups[at].drawnWithId).toBe("vine");
 			const stamped = groups[at].items;
 			expect(stamped).toHaveLength(3);
-			// The leaf's middle goes onto the line: at its start, middle and end.
 			const middles = stamped.map((item) => applyMatrix(item.matrix, [0, 0]));
 			expect(middles.map(([x]) => Math.round(x))).toEqual([0, 150, 300]);
 			expect(middles.every(([, y]) => Math.round(y) === 100)).toBe(true);
@@ -184,6 +186,7 @@ describe("stamps", () => {
 				const [item] =
 					buildDisplayList(doc, time).groups.find((each) => each.shapeId === "vine:stamps:frame")
 						?.items ?? [];
+
 				return applyMatrix(item.matrix, [0, 0]);
 			};
 			expect(frameAt(1)[0]).toBeCloseTo(frameAt(0)[0]);

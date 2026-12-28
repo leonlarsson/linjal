@@ -1,6 +1,6 @@
-import { changesOf } from "#/doc/pixels/blockFrames";
+import { changesOf } from "#/doc/pixels/block/blockFrames";
 import type { TPixels, TPlacedBlock } from "#/doc/pixels/schema";
-import { changeBlocks, fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blocks";
+import { changeBlocks, fillFrames, hasGap, holdBlocksStill } from "#/editor/pixels/blockChanges";
 import { addFrame, framesForTurn, turnAllRound } from "#/editor/pixels/frames";
 import { usePixelOptions } from "#/editor/pixels/options";
 
@@ -13,21 +13,23 @@ import styles from "./Pixels.module.css";
 /** Numbers in words, those in a row as one: "2–5, 8". */
 const inRuns = (numbers: readonly number[]) => {
 	const runs: [number, number][] = [];
+
 	for (const one of numbers) {
 		const last = runs.at(-1);
+
 		if (last && last[1] === one - 1) {
 			last[1] = one;
 		} else {
 			runs.push([one, one]);
 		}
 	}
+
 	return runs.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(", ");
 };
 
 interface IBlockFramesProps {
 	pixels: TPixels;
 	blocks: readonly TPlacedBlock[];
-	/** The frame that shows. */
 	frameId: string;
 	/** They're 3D, so they can be turned. */
 	canTurn: boolean;
@@ -46,6 +48,7 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 		.filter((i) => i > 0)
 		.sort((a, b) => a - b)
 		.map((i) => i + 1);
+
 	return (
 		<Section
 			title="Animate"

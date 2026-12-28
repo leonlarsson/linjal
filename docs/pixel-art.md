@@ -278,4 +278,4 @@ A document that comes from the editor has its paint packed: a box then has `widt
 ## With the source code
 
 - `pnpm doc:check` and `pnpm doc:render` do what `/api/check` and the app's export do, and `pnpm dev` serves every address above on http://localhost:3100.
-- In a builder, draw with the editor's own tools and textures: `drawOnce()` on a `newPaint()` (`src/doc/pixels/tools`), `packedPaint()` into the layer, and `pixelShape()` puts it on the page. `src/doc/pixels/scenes.ts` has the app's scenes, `src/doc/pixels/ramps.ts` the palettes, and `docs/pixel-blocks.md` says how a block is made.
+- In a builder, draw with the editor's own tools and textures: `drawOnce()` on a `newPaint()` (`src/doc/pixels/tools`), `packedPaint()` into the layer, and `pixelShape()` puts it on the page. `src/doc/pixels/scenes.ts` has the app's scenes, `src/doc/pixels/paint/ramps.ts` the palettes, and `docs/pixel-blocks.md` says how a block is made.

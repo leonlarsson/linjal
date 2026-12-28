@@ -1,30 +1,33 @@
-import { openPatternPage } from "#/editor/persistence";
-import { FIRST_SIZE, startBlank } from "#/editor/startingDocs";
-import { useEditor } from "#/editor/store";
+import { openPatternPage } from "#/editor/keeping/patternsPlace";
+import { FIRST_SIZE, startBlank } from "#/editor/keeping/startingDocs";
+import { useEditor } from "#/editor/store/store";
 import { APP_NAME } from "#/lib/app";
 
+import type { useKeptDocs } from "../dialogs/useKeptDocs";
 import { Button, IconButton } from "../kit";
-import { PageMenu } from "../PageMenu";
-import { SupportLink } from "../SupportLink";
-import { TopBar } from "../TopBar";
-import type { useKeptDocs } from "../useKeptDocs";
-import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../useMediaQuery";
+import { PageMenu } from "../shell/PageMenu";
+import { SupportLink } from "../shell/SupportLink";
+import { TopBar } from "../shell/TopBar";
+import { useMediaQuery, useNarrowLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { HomeFileMenu } from "./HomeFileMenu";
 
-/** Too narrow for the File menu too: the row under the bar has the ways in it holds. */
 const NO_ROOM_FOR_MENU = "(max-width: 345px)";
 
 interface IHomeBarProps {
 	kept: ReturnType<typeof useKeptDocs>["kept"];
 }
 
-/** The start page's bar: the switch to the patterns page, what opens or starts something, and what's about the app. */
+/**
+ * The start page's bar.
+ * The switch to the patterns page, what opens or starts something, and what's about the app.
+ */
 export const HomeBar = ({ kept }: IHomeBarProps) => {
 	const setDialog = useEditor((s) => s.setDialog);
 	const isNarrow = useNarrowLayout();
 	const isTiny = useTinyLayout();
 	const hasNoRoom = useMediaQuery(NO_ROOM_FOR_MENU);
+
 	return (
 		<TopBar
 			keepsName={!isTiny}

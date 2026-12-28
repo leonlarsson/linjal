@@ -1,5 +1,5 @@
-import { loadBlocks, type TBlockKit } from "#/doc/pixels/blockLoader";
-import { PIXEL_PALETTES } from "#/doc/pixels/ramps";
+import { loadBlocks, type TBlockKit } from "#/doc/pixels/block/blockLoader";
+import { PIXEL_PALETTES } from "#/doc/pixels/paint/ramps";
 import { isPaletteOf } from "#/doc/pixels/schema";
 import { AGENT_PATHS, jsonAnswer } from "#/lib/agentAnswers";
 
@@ -13,7 +13,6 @@ import {
 } from "../pixelBlocks";
 import { wholeNumberIn } from "../wholeNumberIn";
 
-/** A block as the list shows it. */
 const plainLook = (block: string) => ({
 	block,
 	version: "plain",
@@ -28,9 +27,11 @@ export const listBlocks = async (request: Request) => {
 	const kit = await loadBlocks();
 	const { BLOCK_GROUPS, cardOf, imageOfPlaced, versionsOf } = kit;
 	const wanted = new URL(request.url).searchParams.get("group");
+
 	if (wanted !== null) {
 		const group = BLOCK_GROUPS.find(({ name }) => name === wanted);
 		await buildOnServer(kit, group?.blocks.map(({ id }) => plainLook(id)) ?? []);
+
 		return group
 			? jsonAnswer({
 					name: group.name,
@@ -39,6 +40,7 @@ export const listBlocks = async (request: Request) => {
 						const card = cardOf(id);
 						const image = imageOfPlaced(plainLook(id));
 						const givesLight = (image?.lamps?.length ?? 0) > 0;
+
 						return card
 							? [
 									{
@@ -66,6 +68,7 @@ export const listBlocks = async (request: Request) => {
 					404,
 				);
 	}
+
 	return jsonAnswer({
 		use: [
 			"Each block's id, name, the versions it comes in, and words that find it.",
@@ -78,6 +81,7 @@ export const listBlocks = async (request: Request) => {
 			name,
 			blocks: blocks.map((block) => {
 				const versions = versionsOf(block).map(({ id }) => id);
+
 				return {
 					id: block.id,
 					name: block.name,
@@ -96,12 +100,12 @@ const notThere = (name: string) =>
 		404,
 	);
 
-/** Several blocks in one picture: a group's, or those named. */
 const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: string) => {
 	const group = params.get("group");
 	const named = (params.get("blocks") ?? "").split(",").filter((name) => name !== "");
 	const blocks = kit.BLOCK_GROUPS.find(({ name }) => name === group)?.blocks;
 	const names = blocks?.map(({ id }) => id) ?? named;
+
 	if (names.length === 0 || (!blocks && names.length > MOST_ON_SHEET)) {
 		return jsonAnswer(
 			{
@@ -110,20 +114,25 @@ const sheetOf = async (kit: TBlockKit, params: URLSearchParams, paletteId?: stri
 			400,
 		);
 	}
+
 	// Not by its card, which draws the block to measure it.
 	const missing = names.find((name) => {
 		const { block = "", version = "" } = kit.versionOfName(name) ?? {};
 		const recipe = kit.blockOf(block);
+
 		return !(recipe && (version === "plain" || recipe.versions?.some(({ id }) => id === version)));
 	});
+
 	if (missing !== undefined) {
 		return notThere(missing);
 	}
+
 	const looks = names.flatMap((name) => kit.versionOfName(name) ?? []);
 	await buildOnServer(
 		kit,
 		looks.map((look) => ({ ...look, seed: 1, size: 1, isFlipped: false, sets: {} })),
 	);
+
 	return pngAnswer(await pngOfBlocks(looks, kit, { paletteId, scale: 2, across: 640 }), 300);
 };
 
@@ -132,6 +141,7 @@ export const answerBlock = async (asked: string, request: Request) => {
 	const kit = await loadBlocks();
 	const { searchParams } = new URL(request.url);
 	const paletteId = searchParams.get("palette") ?? undefined;
+
 	if (paletteId !== undefined && !isPaletteOf({ palettes: [] }, paletteId)) {
 		return jsonAnswer(
 			{
@@ -140,31 +150,40 @@ export const answerBlock = async (asked: string, request: Request) => {
 			400,
 		);
 	}
+
 	if (asked === "sheet.png") {
 		return sheetOf(kit, searchParams, paletteId);
 	}
+
 	const isPicture = asked.endsWith(".png");
 	const name = isPicture ? asked.slice(0, -4) : asked;
 	const card = kit.cardOf(name);
+
 	if (!card) {
 		return notThere(name);
 	}
+
 	if (!isPicture) {
 		return jsonAnswer(card);
 	}
+
 	const seed = wholeNumberIn(searchParams, "seed", 1, 0x7fffffff);
 	const scale = wholeNumberIn(searchParams, "scale", 4, 64);
+
 	if (seed === null || scale === null) {
 		return jsonAnswer(
 			{ error: '"seed" is a whole number from 1, and "scale" one from 1 to 64.' },
 			400,
 		);
 	}
+
 	const look = { block: card.block, version: card.version, seed };
 	await buildOnServer(kit, [{ ...look, size: 1, isFlipped: false, sets: {} }]);
 	const image = kit.imageOfPlaced({ ...look, size: 1, isFlipped: false, sets: {} });
+
 	if (!image) {
 		return jsonAnswer({ error: "That block draws nothing." }, 404);
 	}
+
 	return pngAnswer(await pngOfPixels(pixelsWithBlock(look, image, paletteId), scale), 300);
 };

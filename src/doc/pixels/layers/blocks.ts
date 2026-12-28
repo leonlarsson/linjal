@@ -1,22 +1,22 @@
-import type { IBlockImage, TSets } from "../block";
-import { blocksInFrame, looksOfBlock, withOtherFrames } from "../blockFrames";
-import { lampsOfBlock, ownLightOf } from "../blockLight";
-import { blocksHere } from "../blockLoader";
-import { type IDrawnPixels, NOTHING } from "../drawn";
-import { clamp, ditherAt } from "../field";
-import { darknessOf, type TLight } from "../light";
-import { withOwnPaint } from "../ownPaint";
-import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint";
-import { SHADES } from "../ramps";
+import type { IBlockImage } from "../block/block";
+import { blocksInFrame, looksOfBlock, withOtherFrames } from "../block/blockFrames";
+import { lampsOfBlock, ownLightOf } from "../block/blockLight";
+import { blocksHere } from "../block/blockLoader";
+import { withOwnPaint } from "../block/ownPaint";
+import type { TSets } from "../block/recipe";
+import { clamp, ditherAt } from "../paint/field";
+import { darknessOf, type TLight } from "../paint/light";
+import { FACING_PARTS, type IPaint, type IPixelBox, SHADE_PARTS } from "../paint/paint";
+import { SHADES } from "../paint/ramps";
+import { type IDrawnPixels, NOTHING } from "../picture/drawn";
 import { colorIdsOf, type TBlockLayer, type TPlacedBlock } from "../schema";
 
 import type { ILayerKind } from "./kind";
 import { problemsInBoxes } from "./paint";
 
 /**
- * A placed block's image, the last one while a new one is built, and where its top left is; null while there's none to draw. `time` is how far
- * through its picture's frames it is, from 0 to 1: a flame flickers from one to the next. `ids` are the picture's colors,
- * for whoever draws it.
+ * A placed block's image, the last one while a new one is built, and where its top left is.
+ * Null while there's none to draw.
  */
 export const blockAt = (
 	placed: TPlacedBlock,
@@ -24,12 +24,15 @@ export const blockAt = (
 	ids?: readonly string[],
 ): (IPixelBox & { image: IBlockImage }) | null => {
 	const bare = blocksHere()?.imageToShow(placed, placed.isStill ? 0 : time);
+
 	if (!bare) {
 		return null;
 	}
+
 	const image = withOwnPaint(bare, placed, ids);
 	const left = Math.round(placed.x) - image.footX;
 	const top = Math.round(placed.y) - image.footY;
+
 	return { image, left, top, right: left + image.width, bottom: top + image.height };
 };
 
@@ -45,6 +48,7 @@ export const bodyOf = ({ of, width, height }: IBlockImage): IPixelBox => {
 			box.bottom = Math.max(box.bottom, y + 1);
 		}
 	});
+
 	return box;
 };
 
@@ -52,7 +56,6 @@ export const bodyOf = ({ of, width, height }: IBlockImage): IPixelBox => {
 export const areDrawable = (blocks: readonly TPlacedBlock[]) =>
 	blocks.every((placed) => blocksHere()?.isReady(placed) === true);
 
-/** Draws a block over what's there, or what of it is in a box. */
 const drawBlockInto = (
 	into: IDrawnPixels,
 	placed: TPlacedBlock,
@@ -62,24 +65,30 @@ const drawBlockInto = (
 	ids: readonly string[],
 ) => {
 	const found = blockAt(placed, time, ids);
+
 	if (!found) {
 		return;
 	}
+
 	const { image, left, top, right, bottom } = found;
 	const own = ownLightOf(placed);
+
 	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
 		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
 			const i = (y - top) * image.width + x - left;
 			const to = y * into.width + x;
 			const of = image.of[i];
+
 			if (of < 0) {
 				const darker = image.darkens?.[i] ?? 0;
+
 				if (darker > 0 && into.at[to] !== NOTHING) {
-					// Down its own ramp, in dots where the shadow is soft.
 					into.at[to] -= Math.min(Math.round(darker + ditherAt(x, y) - 0.5), into.at[to] % SHADES);
 				}
+
 				continue;
 			}
+
 			const shade = image.shade[i];
 			into.at[to] = image.glows[i]
 				? of * SHADES + clamp(Math.round(shade), 0, SHADES - 1)
@@ -96,22 +105,29 @@ export const paintBlocksInto = (
 ) => {
 	const dark = darknessOf(daylight);
 	const { width, height } = paint;
+
 	for (const placed of blocks) {
 		const found = blockAt(placed, time, ids);
+
 		if (!found) {
 			continue;
 		}
+
 		const { image, left, top } = found;
 		const own = ownLightOf(placed) * dark;
+
 		for (let i = 0; i < image.of.length; i++) {
 			const x = left + (i % image.width);
 			const y = top + Math.floor(i / image.width);
 			const to = y * width + x;
+
 			if (x < 0 || y < 0 || x >= width || y >= height) {
 				continue;
 			}
+
 			if (image.of[i] < 0) {
 				const darker = Math.round((image.darkens?.[i] ?? 0) * SHADE_PARTS);
+
 				if (darker > 0 && paint.of[to] >= 0) {
 					paint.shade[to] = Math.max(paint.shade[to] - darker, -128);
 				}
@@ -156,6 +172,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	problemsIn: (pixels, { blocks }) => {
 		const ids = colorIdsOf({ ...pixels, layers: [] });
 		const frameIds = new Set(pixels.frames.map(({ id }) => id));
+
 		return blocks.flatMap(({ id, block, version, sets, paints = [], inFrames = [] }) => [
 			...(blocksHere()?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []).map(
 				(problem) => `its block "${id}": ${problem}`,
@@ -174,9 +191,11 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 			blocksInFrame(blocks, pixels.frames, frameId).map((placed) => {
 				const { id, light } = placed;
 				const found = blockAt(placed, time, colorIdsOf(pixels));
+
 				if (!found) {
 					return { id, look: null, box: { left: 0, top: 0, right: 0, bottom: 0 }, lit: [] };
 				}
+
 				const { image, left, top, right, bottom } = found;
 				const lit = lampsOfBlock(placed, image).map(({ x, y, reach }) => ({
 					left: Math.floor(left + x - reach),
@@ -184,14 +203,15 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 					right: Math.ceil(left + x + reach) + 1,
 					bottom: Math.ceil(top + y + reach) + 1,
 				}));
+
 				return { id, look: image, light, box: { left, top, right, bottom }, lit };
 			}),
 	},
-	// A flame flickers.
 	movesByTime: true,
 	lampsOf: ({ blocks }, { frames }, frameId) =>
 		blocksInFrame(blocks, frames, frameId).flatMap((placed) => {
 			const found = blockAt(placed);
+
 			return (found ? lampsOfBlock(placed, found.image) : []).map(({ x, y, reach, strength }) => ({
 				kind: "lamp",
 				x: (found?.left ?? 0) + x,

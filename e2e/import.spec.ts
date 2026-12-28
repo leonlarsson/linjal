@@ -7,7 +7,6 @@ const startBlank = (page: TPage) =>
 		s.openDoc({ ...s.doc, shapes: [], animation: { ...s.doc.animation, tracks: [] } }),
 	);
 
-/** A small drawing that uses what SVGs from other tools use. */
 const DRAWING = `<?xml version="1.0"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
 	<defs>
@@ -58,11 +57,9 @@ test("an SVG comes in as shapes that can be edited and animated", async ({ page 
 	expect(Object.values(ring.surfaces)).toEqual([null]);
 	expect(ring.stroke.enabled).toBe(false);
 
-	// A class rule from the style sheet, a group's transform, rounded corners.
 	expect(square.fill).toEqual({ kind: "solid", color: "#ff8800" });
 	expect(square.points).toHaveLength(8);
 
-	// The drawing's own line: the brush's colour for currentColor, fitted to the artboard.
 	const { width, height, brushColor } = await read(page, (s) => ({
 		width: s.doc.width,
 		height: s.doc.height,
@@ -77,17 +74,16 @@ test("an SVG comes in as shapes that can be edited and animated", async ({ page 
 	expect(circle.origin[0]).toBeCloseTo(width / 2, 3);
 	expect(circle.origin[1]).toBeCloseTo(height / 2, 3);
 
-	// An open line stays open.
 	expect(tick.points).toHaveLength(3);
 	expect(tick.edges).toHaveLength(2);
 
 	expect(ellipse.fill?.kind).toBe("linear");
+
 	if (ellipse.fill?.kind === "linear") {
 		expect(ellipse.fill.gradientAngle).toBe(90);
 		expect(ellipse.fill.stops[1].color).toBe("#00c89680");
 	}
 
-	// A <use> draws what it points at, where it says.
 	expect(bead.fill).toEqual({ kind: "solid", color: "#ff6347" });
 	expect(bead.origin[0]).toBeCloseTo((width - 24 * fit) / 2 + 3 * fit, 3);
 
@@ -99,13 +95,11 @@ test("an SVG comes in as shapes that can be edited and animated", async ({ page 
 	await page.keyboard.press("k");
 	expect(await read(page, (s) => s.doc.animation.tracks.length)).toBeGreaterThan(0);
 
-	// One undo takes the whole import (and its keyframes) back out.
 	await page.keyboard.press("Control+z");
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
 });
 
-/** A one-page PDF: a ring with a hole in CMYK black, a red line, and a line of text. */
 const pdfOf = () => {
 	const content =
 		"0 0 0 1 k 10 10 m 90 10 l 90 90 l 10 90 l h 30 30 m 70 30 l 70 70 l 30 70 l h f* 1 0 0 RG 4 w 0 0 m 100 100 l S BT /F1 12 Tf (Hi) Tj ET";
@@ -115,6 +109,7 @@ const pdfOf = () => {
 		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R >>",
 		`<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
 	];
+
 	return Buffer.from(
 		`%PDF-1.5\n${objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("")}trailer\n<< /Root 1 0 R >>\n%%EOF\n`,
 	);
@@ -146,7 +141,6 @@ test("a PDF, or an .ai file holding one, comes in as shapes", async ({ page }) =
 test("an image file is refused: documents hold drawings only", async ({ page }) => {
 	await openEditor(page);
 	await startBlank(page);
-	// A one-pixel PNG.
 	const before = await read(page, (s) => s.doc.shapes.length);
 	await importFile(page, {
 		name: "swatch.png",
@@ -175,15 +169,16 @@ test("the guide opens from Help, and playback runs between frames unless told no
 	const isOnFrame = (time: number) => Math.abs(time * fps - Math.round(time * fps)) < 1e-6;
 	const sample = async () => {
 		const times: number[] = [];
+
 		for (let i = 0; i < 12; i++) {
 			await page.waitForTimeout(35);
 			times.push(await read(page, (s) => s.time));
 		}
+
 		return times;
 	};
 	await page.keyboard.press("Space");
 	expect((await sample()).some((time) => !isOnFrame(time))).toBe(true);
-	// Pausing puts the playhead back on a frame.
 	await page.keyboard.press("Space");
 	expect(isOnFrame(await read(page, (s) => s.time))).toBe(true);
 
@@ -203,7 +198,6 @@ test("a path of several pieces splits into a shape for each, and a saved documen
 	});
 	await openEditor(page);
 	await startBlank(page);
-	// Two squares and a ring in one path: the ring's hole stays with it.
 	await importFile(page, {
 		name: "pieces.svg",
 		mimeType: "image/svg+xml",
@@ -223,12 +217,10 @@ test("a path of several pieces splits into a shape for each, and a saved documen
 	expect(Object.keys(parts[0].surfaces)).toHaveLength(0);
 	// Each part turns around its own middle.
 	expect(parts[0].origin[0]).toBeLessThan(parts[1].origin[0]);
-	// One undo puts the whole back.
 	await page.keyboard.press("Control+z");
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(1);
 	await page.keyboard.press("Control+Shift+z");
 
-	// Saved to a file and opened in a fresh document, it's the same.
 	const saving = page.waitForEvent("download");
 	await page.keyboard.press("Control+s");
 	const path = await (await saving).path();
@@ -255,7 +247,6 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	await page.mouse.click(spot.x, spot.y);
 	const text = page.getByRole("dialog").getByRole("textbox", { name: "Text", exact: true });
 	await expect(text).toBeFocused();
-	// Typing goes into the box: none of it reaches the editor's single-key shortcuts.
 	await text.fill("");
 	await page.keyboard.type("Go big\nör");
 	expect(await read(page, (s) => s.tool)).toBe("text");
@@ -269,11 +260,9 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	expect(shape.fill?.kind).toBe("solid");
 	expect(Object.values(shape.surfaces).filter((paint) => paint === null)).toHaveLength(4);
 	expect(shape.stroke.enabled).toBe(false);
-	// Placed, selected, and the keys are the editor's again.
 	expect(await read(page, (s) => s.selection.shapeIds)).toEqual([shape.id]);
 	expect(await read(page, (s) => s.tool)).toBe("select");
 
-	// Its words are retyped in the inspector, and the outline follows.
 	const pointCount = shape.points.length;
 	const words = page.getByRole("textbox", { name: "Text", exact: true });
 	await words.fill("Go");
@@ -285,6 +274,7 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	// A double click opens the words, not the points; neither does the key for point editing.
 	const middle = await read(page, (s) => {
 		const [only] = s.doc.shapes;
+
 		return [only.origin[0] + only.transform.x, only.origin[1] + only.transform.y];
 	});
 	const blank = {
@@ -293,13 +283,12 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	};
 	await page.mouse.click(blank.x, blank.y);
 	await page.waitForTimeout(700);
-	// On the stem of the G, left of the text's middle.
 	const g = await read(page, (s) => {
 		const [only] = s.doc.shapes;
 		const left = Math.min(...only.points.map((point) => point.x));
+
 		return left + only.transform.x + 4;
 	});
-	// (A little below the middle, clear of the handle on the selection's side.)
 	await page.mouse.dblclick(
 		(box?.x ?? 0) + g * view.zoom + view.x,
 		(box?.y ?? 0) + (middle[1] + 12) * view.zoom + view.y,
@@ -312,7 +301,6 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	expect(await read(page, (s) => s.selection.editingId)).toBeNull();
 	await expect(page.getByText("Text has no points to edit")).toBeVisible();
 
-	// Converted, each letter is a plain shape in a group, looking as it did.
 	await page.getByRole("button", { name: "Convert to shapes" }).click();
 	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(3);
 	const letters = await read(page, (s) => s.doc.shapes);
@@ -323,16 +311,17 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	expect(await read(page, (s) => s.doc.shapes.map((one) => one.text?.content))).toEqual(["Goo"]);
 });
 
-/** A paste as the browser delivers it: text on the clipboard, or a file. */
 const paste = (page: Parameters<typeof openEditor>[0], text: string, fileName?: string) =>
 	page.evaluate(
 		([content, name]) => {
 			const data = new DataTransfer();
+
 			if (name) {
 				data.items.add(new File([content], name, { type: "image/svg+xml" }));
 			} else {
 				data.setData("text/plain", content);
 			}
+
 			window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, cancelable: true }));
 		},
 		[text, fileName ?? ""] as const,
@@ -390,7 +379,6 @@ test("copied shapes go to the clipboard as SVG, and paste back as themselves", a
 	const copied = await page.evaluate(() => navigator.clipboard.readText());
 	expect(copied.startsWith("<svg")).toBe(true);
 
-	// The real key: the browser's paste carries that SVG, and it's known as our own.
 	await page.keyboard.press("Control+v");
 	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(count + 1);
 	await page.waitForTimeout(300);
@@ -434,7 +422,6 @@ test("an SVG's own groups and clip paths come in as groups and masks", async ({ 
 	]);
 	expect(shapes).toEqual([
 		{ name: "board", in: "sign" },
-		// The clip path is the clipped group's bottom shape.
 		{ name: "Mask", in: "lights" },
 		{ name: "a", in: "lights" },
 		{ name: "b", in: "lights" },

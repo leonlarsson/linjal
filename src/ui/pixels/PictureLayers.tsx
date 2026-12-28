@@ -1,10 +1,10 @@
 import { type CSSProperties, type HTMLAttributes, useEffect, useRef } from "react";
 
-import { onBlocks } from "#/doc/pixels/blockLoader";
-import { drawPixels } from "#/doc/pixels/draw";
-import { frameAt } from "#/doc/pixels/frames";
-import { whyNoMerge } from "#/doc/pixels/layerStack";
+import { onBlocks } from "#/doc/pixels/block/blockNews";
 import { isKnownLayer, kindOf } from "#/doc/pixels/layers";
+import { drawPixels } from "#/doc/pixels/picture/draw";
+import { frameAt } from "#/doc/pixels/picture/frames";
+import { whyNoMerge } from "#/doc/pixels/picture/layerStack";
 import {
 	isBlockLayer,
 	isPaintLayer,
@@ -13,7 +13,7 @@ import {
 	type TPlacedBlock,
 	tableOf,
 } from "#/doc/pixels/schema";
-import { dropBlock, pickBlockInList, pickBlocks } from "#/editor/pixels/blocks";
+import { dropBlock, pickBlockInList, pickBlocks } from "#/editor/pixels/blockPicking";
 import {
 	addLayer,
 	dropLayer,
@@ -25,9 +25,9 @@ import {
 } from "#/editor/pixels/layers";
 import { unfoldLayer, usePixelOptions } from "#/editor/pixels/options";
 import { layerInHand, type TPixelShape } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 import { pointAtBlock } from "#/editor/tools/pixelBlocks";
-import { pixelCanvasOf } from "#/render/drawCanvas";
+import { pixelCanvasOf } from "#/render/canvas/pixelPictures";
 
 import {
 	Hint,
@@ -38,12 +38,12 @@ import {
 	SwitchField,
 	Tooltip,
 } from "../kit";
-import { useIsNear } from "../useIsNear";
+import { rowDrop } from "../layers/rowDrop";
+import { useIsNear } from "../shell/useIsNear";
 
-import rows from "../LayersPanel.module.css";
+import rows from "../layers/LayersPanel.module.css";
 import styles from "./Pixels.module.css";
 
-/** The room a layer's picture has, and how much finer it's drawn. */
 const ROOM = { width: 32, height: 20 };
 const FINER = 2;
 
@@ -52,7 +52,6 @@ const RESTS_FOR = 120;
 
 const isComing = (layer: TPixelLayer) => kindOf(layer)?.isComing?.(layer) === true;
 
-/** What's on one layer, small. */
 const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }) => {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const isNear = useIsNear(canvas);
@@ -64,9 +63,11 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 	const tall = Math.max(Math.round(height * fits), 1);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx || !isNear || isPlaying) {
 			return;
 		}
+
 		const draw = () => {
 			const drawn = drawPixels(pixels, { layerId: layer.id, frameId });
 			ctx.clearRect(0, 0, wide, tall);
@@ -84,6 +85,7 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 				timer = window.setTimeout(draw, RESTS_FOR);
 			}
 		});
+
 		return () => {
 			window.clearTimeout(timer);
 			stop();
@@ -102,6 +104,7 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 		lights,
 		daylight,
 	]);
+
 	return (
 		<span className={styles.layerPicture}>
 			<canvas ref={canvas} width={wide} height={tall} style={{ width: wide / FINER }} />
@@ -118,7 +121,6 @@ interface IPixelLayerRowProps {
 	hasFolds: boolean;
 	/** Whether a block on it is picked: that's what's in hand then, and not the whole layer. */
 	hasPicked: boolean;
-	/** What makes it a row of the list: its place there, for a screen reader. */
 	place: HTMLAttributes<HTMLDivElement>;
 	style: CSSProperties;
 	isRenaming: boolean;
@@ -177,6 +179,7 @@ export const PixelLayerRow = ({
 			)}
 		</button>
 	);
+
 	return (
 		<div
 			className={rows.row}
@@ -191,20 +194,11 @@ export const PixelLayerRow = ({
 				event.dataTransfer.setData("text/plain", `${DRAGGED}${layer.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const data = event.dataTransfer.getData("text/plain");
-				onDragOver(null);
+			{...rowDrop(onDragOver, (data) => {
 				if (data.startsWith(DRAGGED) && dropSide) {
 					dropLayer(shape, data.slice(DRAGGED.length), { besideId: layer.id, side: dropSide });
 				}
-			}}
+			})}
 		>
 			{isOpen === null ? (
 				hasFolds && <span className={rows.foldRoom} />
@@ -313,6 +307,7 @@ export const BlockRow = ({
 			aria-disabled={whyNot !== null || undefined}
 			onClick={(event) => {
 				releaseFocusAfterPointerClick(event);
+
 				if (whyNot === null) {
 					pickBlockInList(
 						shape,
@@ -325,6 +320,7 @@ export const BlockRow = ({
 			{name}
 		</button>
 	);
+
 	return (
 		<div
 			className={rows.row}
@@ -341,23 +337,14 @@ export const BlockRow = ({
 				event.dataTransfer.setData("text/plain", `${DRAGGED_BLOCK}${placed.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const data = event.dataTransfer.getData("text/plain");
-				onDragOver(null);
+			{...rowDrop(onDragOver, (data) => {
 				if (data.startsWith(DRAGGED_BLOCK) && dropSide && whyNot === null) {
 					dropBlock(shape, data.slice(DRAGGED_BLOCK.length), {
 						besideId: placed.id,
 						side: dropSide,
 					});
 				}
-			}}
+			})}
 		>
 			{whyNot ? <Tooltip label={whyNot}>{button}</Tooltip> : button}
 		</div>
@@ -373,6 +360,7 @@ export const PixelLayerActions = ({ shape }: { shape: TPixelShape }) => {
 	const whyNot = layer ? whyNoMerge(shape.pixels, layer) : "No layer is picked";
 	const whyNoDelete =
 		layers.length === 1 ? "A picture has at least one" : layer?.isLocked ? "Unlock it first" : null;
+
 	return (
 		<>
 			<IconButton
@@ -432,10 +420,13 @@ export const PixelLayerActions = ({ shape }: { shape: TPixelShape }) => {
 export const PixelLayerSettings = ({ shape }: { shape: TPixelShape }) => {
 	const layerId = usePixelOptions((s) => s.layerId);
 	const layer = layerInHand(shape.pixels, layerId);
+
 	if (!layer) {
 		return <Hint>For the layer that's picked in Layers.</Hint>;
 	}
+
 	const at = shape.pixels.layers.indexOf(layer);
+
 	return (
 		<>
 			<SwitchField

@@ -2,53 +2,51 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { docOfSlice, placedOnce, type TSlice, type TSliceSize } from "#/doc/slice";
-import { patternBrought } from "#/editor/patternBrought";
-import { DEFAULT_GRID } from "#/editor/patternLink";
-import { openOnArrival, readKeptSoon } from "#/editor/persistence";
-import { arrivedAt, startHistory } from "#/editor/pictureHistory";
+import { docOfSlice } from "#/doc/slice/docOfSlice";
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { placedOnce } from "#/doc/slice/placedSlice";
+import { type TSlice } from "#/doc/slice/sliceSchema";
+import { notifyUnreadableLink } from "#/editor/asking/toasts";
+import { unlessTyping } from "#/editor/asking/typing";
+import { openOnArrival, readKeptSoon } from "#/editor/keeping/persistence";
+import { patternBrought } from "#/editor/patterns/patternBrought";
+import { DEFAULT_GRID } from "#/editor/patterns/patternLink";
+import { arrivedAt, startHistory } from "#/editor/patterns/pictureHistory";
 import {
 	changedBetweenSlices,
 	keepSlice,
 	openingSlice,
 	slicePage,
 	type TSliceInHand,
-} from "#/editor/sliceInHand";
-import { sliceFromLink, sliceToLink } from "#/editor/sliceLink";
-import {
-	anotherPiece,
-	composedSlice,
-	nameOfSlice,
-	randomSlice,
-	seenAgain,
-	sizeFor,
-	uncut,
-	withPiece,
-} from "#/editor/slices";
-import type { ISliceWorld } from "#/editor/sliceWorlds";
-import { notifyUnreadableLink } from "#/editor/toasts";
-import { unlessTyping } from "#/editor/typing";
+} from "#/editor/slice/sliceInHand";
+import { sliceFromLink, sliceToLink } from "#/editor/slice/sliceLink";
+import { anotherPiece, nameOfSlice, uncut, withPiece } from "#/editor/slice/slicePieces";
+import { sizeFor } from "#/editor/slice/sliceSizes";
+import { composedSlice } from "#/editor/slice/slicesComposed";
+import { randomSlice, seenAgain } from "#/editor/slice/sliceThrows";
+import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 import { forgetHash } from "#/lib/forgetHash";
 import { keepSlicePicture } from "#/lib/keptSlice";
+import { newSeed } from "#/lib/newSeed";
 import { readAsAddress } from "#/lib/readAsAddress";
-import { drawSlice, onceShownFine, wantPictures } from "#/render/sliceDraw";
-import { isSmallDevice } from "#/render/smallDevice";
+import { drawSlice, onceShownFine, wantPictures } from "#/render/slice/sliceDraw";
+import { isSmallDevice } from "#/render/workers/smallDevice";
 
-import { AboutDialog } from "../AboutDialog";
-import { atRest } from "../atRest";
-import { generatorLinkTo } from "../generatorLink";
+import { AboutDialog } from "../dialogs/AboutDialog";
 import { Toaster, TooltipProvider, useDialogInFront } from "../kit";
-import { useMediaQuery, useTinyLayout } from "../useMediaQuery";
-import { useHistoryOf } from "../usePictureHistory";
-import { type IPicturePlace, usePictureView } from "../usePictureView";
+import { generatorLinkTo } from "../patterns/generatorLink";
+import { useHistoryOf } from "../patterns/usePictureHistory";
+import { type IPicturePlace, usePictureView } from "../patterns/usePictureView";
+import { atRest } from "../shell/atRest";
+import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
-import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./SliceStage";
+import { SliceStage } from "./SliceStage";
 import { SliceTop } from "./SliceTop";
+import type { TSliceNote, TSlicePicked } from "./stage/inHand";
+import { sharpnessOf } from "./stage/useStageCanvases";
 
 import styles from "./SlicePage.module.css";
-
-const newSeed = () => Math.floor(Math.random() * 1e9);
 
 /** How long a picture rests before it's written down, in ms. */
 const KEEP_AFTER = 400;
@@ -75,33 +73,34 @@ const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 	canvas.width = width;
 	canvas.height = Math.round(slice.height * scale);
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		return "";
 	}
+
 	drawSlice(context, slice, { x: 0, y: 0, scale });
-	// Made beside the page's own work: the hand may be on to the next cut.
 	const made = await new Promise<Blob | null>((done) => {
 		canvas.toBlob(done, "image/webp", 0.85);
 	});
+
 	return made ? readAsAddress(made) : "";
 };
 
-/**
- * What the page opens on in a room of a size: a pattern the generator handed over, uncut, comes
- * before what was in hand, and is an undo away from it.
- */
 const openingIn = (size: TSliceSize): TSliceInHand & { isUnreadable: boolean } => {
 	const { inHand, isUnreadable } = openingSlice(window.location.hash);
 	const { picture } = patternBrought;
+
 	if (picture && !picture.grid.enabled) {
 		const { width, height, settings } = picture;
 		const brought = uncut(settings, { width, height });
+
 		return {
 			linked: null,
 			isUnreadable: false,
 			history: inHand ? arrivedAt(inHand.history, brought) : startHistory(brought),
 		};
 	}
+
 	return {
 		...(inHand ?? { history: startHistory(composedSlice(0, size)), linked: null }),
 		isUnreadable,
@@ -138,6 +137,7 @@ const useNextBoard = ({
 	const boardNow = () => {
 		const again = seenAgain([...past.slice(-SEEN_LATELY), slice]);
 		const { current } = waiting;
+
 		if (
 			current?.board.width === width &&
 			current.board.height === height &&
@@ -145,11 +145,13 @@ const useNextBoard = ({
 		) {
 			return { ...current, board: { ...current.board, gap: slice.gap } };
 		}
+
 		const board = randomSlice(newSeed(), {
 			size: { width, height },
 			gap: slice.gap,
 			lately: [...past.slice(-SEEN_LATELY), slice],
 		});
+
 		return { board, again: again(board) };
 	};
 	useEffect(() => {
@@ -164,9 +166,11 @@ const useNextBoard = ({
 			);
 		}, BOARD_AFTER);
 	}, [slice, past, width, height, shownScale]);
+
 	return () => {
 		const { board } = boardNow();
 		waiting.current = null;
+
 		return board;
 	};
 };
@@ -180,6 +184,7 @@ export const SlicePage = ({ onShown }: ISlicePageProps) => {
 		const { clientWidth, clientHeight } = main.current ?? { clientWidth: 1600, clientHeight: 1000 };
 		setOpening((now) => now ?? openingIn(sizeFor(clientWidth, clientHeight)));
 	}, []);
+
 	return opening ? (
 		<SliceInHand opening={opening} onShown={onShown} />
 	) : (
@@ -219,7 +224,6 @@ const SliceInHand = ({
 			: null;
 	/** What the next cut opens goes by the first, and by the other what the one after does. */
 	const [[seed, seedAfter], setSeeds] = useState(() => [newSeed(), newSeed()]);
-	/** What the next cut opens, where someone took it from the shelf. */
 	const [chosen, setChosen] = useState<ISliceWorld | null>(null);
 	/** A picked piece's pattern has the wheel before the picture's view does. */
 	const wheel = useRef<(event: WheelEvent) => boolean>(() => false);
@@ -236,10 +240,13 @@ const SliceInHand = ({
 		drawsPinch: (place) => drawsPinch.current(place),
 		fitIn: (room) => {
 			const [across, down] = [room.width / slice.width, room.height / slice.height];
+
 			if (isShapedAs(slice, { width: room.width || 1, height: room.height || 1 })) {
 				return Math.max(across, down);
 			}
+
 			const round = (room.width < 540 ? ROUND_PICTURE_NARROW : ROUND_PICTURE) * 2;
+
 			return Math.max(
 				Math.min((room.width - round) / slice.width, (room.height - round) / slice.height),
 				0.02,
@@ -258,7 +265,6 @@ const SliceInHand = ({
 
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
-		// The address stays the page's own; Copy link is where a picture's link is made.
 		forgetHash();
 	}, []);
 	useEffect(() => {
@@ -277,6 +283,7 @@ const SliceInHand = ({
 		}, KEEP_PICTURE_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
+
 		return () => {
 			dropSteps();
 			dropPicture();
@@ -284,7 +291,6 @@ const SliceInHand = ({
 			window.removeEventListener("pagehide", keep);
 		};
 	}, [past, slice, future, linked]);
-	// The editor and the generator are a click away: what they open on is read in the meantime.
 	useEffect(() => {
 		readKeptSoon();
 	}, []);
@@ -302,7 +308,9 @@ const SliceInHand = ({
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const arrived = sliceFromLink(window.location.hash);
+
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
@@ -310,9 +318,11 @@ const SliceInHand = ({
 			} else {
 				notifyUnreadableLink("picture");
 			}
+
 			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
@@ -332,7 +342,6 @@ const SliceInHand = ({
 	);
 
 	const isTouch = useMediaQuery("(hover: none)");
-	// A phone's bar has room for some of its words, and none held sideways.
 	const isTiny = useTinyLayout();
 	const isPhone = useMediaQuery("(max-width: 539px)");
 	const isLow = useMediaQuery("(min-width: 540px) and (max-height: 500px)");

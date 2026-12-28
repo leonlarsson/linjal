@@ -10,9 +10,7 @@ interface IColorWellProps {
 	/** "#rrggbb" or "#rrggbbaa"; null is "none", drawn as a red slash. */
 	color: string | null;
 	onChange: (color: string) => void;
-	/** The accessible name: whose colour this is. */
 	label: string;
-	/** The colour the picker starts from when there is none yet. */
 	fallbackColor?: string;
 	swatches?: string[];
 	/** The square's side, in px. */

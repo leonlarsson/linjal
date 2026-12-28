@@ -15,14 +15,13 @@ interface ISegmentOption<TValue extends string> {
 	label: string;
 	icon?: TIconName;
 	disabled?: boolean;
-	/** Why it's disabled, as a tooltip on it. */
 	disabledReason?: string;
 	/** What choosing it does, as a tooltip on it, where its label can't say it all. */
 	about?: string;
 	/**
-	 * Bold, with a dot after the label, while another option is pressed: what's chosen lies
-	 * under this one (the family of the kind picked, while another family is shown). Not by
-	 * colour, so it reads without it. `markLabel` says what, for screen readers.
+	 * Bold, with a dot after the label, while another option is pressed.
+	 * Not by colour, so it reads without it.
+	 * `markLabel` says what, for screen readers.
 	 */
 	isMarked?: boolean;
 	markLabel?: string;
@@ -53,8 +52,8 @@ interface ISegmentedProps<TValue extends string> {
 	/** A long label takes room from the short ones where it would be cut; else all are as wide. */
 	keepsLabelsWhole?: boolean;
 	/**
-	 * `sm`: a row's own height (20px), each option as wide as its label: for a header, where it
-	 * mustn't read as one of the fields under it. `bar`: the same, as tall as a bar's buttons (28px).
+	 * `sm`: a row's own height (20px), each option as wide as its label: for a header.
+	 * `bar`: the same, as tall as a bar's buttons (28px).
 	 */
 	size?: "sm" | "bar";
 }
@@ -80,6 +79,7 @@ export const Segmented = <TValue extends string>({
 			)}
 		</span>
 	);
+
 	return (
 		<ToggleGroup<TValue>
 			className={styles.segments}
@@ -93,6 +93,7 @@ export const Segmented = <TValue extends string>({
 			onValueChange={(next) => {
 				// Pressing the chosen one again leaves nothing pressed: it stays chosen.
 				const picked = next[0];
+
 				if (picked !== undefined) {
 					onChange(picked);
 				}
@@ -111,8 +112,8 @@ export const Segmented = <TValue extends string>({
 						</Toggle>
 					</Tooltip>
 				) : option.disabled && option.disabledReason ? (
-					// A disabled button takes no pointer, so the tooltip is on a box round it. The keyboard
-					// reaches it still, to say why.
+					// A disabled button takes no pointer, so the tooltip is on a box round it.
+					// The keyboard reaches it still, to say why.
 					<Tooltip key={option.value} label={option.disabledReason}>
 						<span className={styles.segmentRefused}>
 							<Toggle<TValue>
@@ -163,6 +164,7 @@ export const SegmentedField = <TValue extends string>({
 	keepsLabelsWhole,
 }: ISegmentedFieldProps<TValue>) => {
 	const labelId = useId();
+
 	return (
 		<Field label={label} labelId={labelId} action={action} hint={hint} disabled={disabled}>
 			<Segmented

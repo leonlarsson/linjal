@@ -17,7 +17,6 @@ import {
 const scribble = (count: number): TVec[] =>
 	Array.from({ length: count }, (_, i) => [i * 4, 60 * Math.sin(i / 9) + 14 * Math.sin(i / 2.3)]);
 
-/** How far a place is from the nearest stretch of a line. */
 const awayFrom = (line: TVec[], [x, y]: TVec) =>
 	Math.min(
 		...line.slice(1).map((to, i) => {
@@ -25,6 +24,7 @@ const awayFrom = (line: TVec[], [x, y]: TVec) =>
 			const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
 			const share = ((x - from[0]) * dx + (y - from[1]) * dy) / (dx * dx + dy * dy || 1);
 			const along = Math.min(Math.max(share, 0), 1);
+
 			return distance([x, y], [from[0] + dx * along, from[1] + dy * along]);
 		}),
 	);
@@ -33,6 +33,7 @@ describe("a line thinned as it's drawn", () => {
 	it("holds still behind the pointer: only its last few spots ever change", () => {
 		const drawn: IStretch[] = [newStretch([0, 0])];
 		let before: TVec[] = [];
+
 		for (const spot of scribble(400).slice(1)) {
 			drawFreehand(drawn, spot, 1);
 			const { spots } = settledLineOf(drawn, 2);
@@ -40,20 +41,25 @@ describe("a line thinned as it's drawn", () => {
 			expect(spots.slice(0, settled)).toEqual(before.slice(0, settled));
 			before = spots;
 		}
+
 		expect(before.length).toBeGreaterThan(20);
 	});
 
 	it("stays as near the pointer's path as one thinned at the end, with about as few spots", () => {
 		const path = scribble(400);
 		const drawn: IStretch[] = [newStretch(path[0])];
+
 		for (const spot of path.slice(1)) {
 			drawFreehand(drawn, spot, 1);
 			settledLineOf(drawn, 2);
 		}
+
 		const live = settledLineOf(drawn, 2).spots;
+
 		for (const spot of path) {
 			expect(awayFrom(live, spot)).toBeLessThan(4.01);
 		}
+
 		expect(live.length).toBeLessThan(simplifyLine(path, 2).length * 1.6);
 		expect(live[0]).toEqual(path[0]);
 		expect(live.at(-1)).toEqual(path.at(-1));

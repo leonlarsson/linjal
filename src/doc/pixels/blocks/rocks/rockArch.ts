@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const ROCK_ARCH: IBlockRecipe = {
+	id: "rock-arch",
+	name: "Rock arch",
+	tags: "natural bridge desert canyon sandstone",
+	parts: [
+		{
+			part: "shape",
+			of: "brick",
+			shade: 4,
+			texture: "canyon",
+			points: [
+				[-32, 0],
+				[-28, 16],
+				[-25, 29],
+				[-14, 37],
+				[4, 40],
+				[19, 37],
+				[28, 27],
+				[30, 12],
+				[34, 0],
+				[19, 0],
+				[17, 13],
+				[12, 22],
+				[3, 27],
+				[-6, 25],
+				[-13, 17],
+				[-16, 0],
+			],
+		},
+		{
+			part: "shape",
+			of: "brick",
+			shade: 2,
+			points: [
+				[-16, 0],
+				[-13, 17],
+				[-6, 25],
+				[3, 27],
+				[12, 22],
+				[9, 21],
+				[2, 24],
+				[-5, 22],
+				[-10, 15],
+				[-13, 0],
+			],
+		},
+		{ part: "rock", of: "brick", shade: 3.8, at: [-31, 0], size: [12, 6] },
+		{ part: "rock", of: "brick", shade: 4.2, at: [30, 0], size: [14, 7] },
+	],
+};

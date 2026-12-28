@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { IDrawnLine } from "#/editor/drawnLines";
-import { heatOfLines, type ILineLook } from "#/editor/linesHeat";
-import { pictureAcross } from "#/editor/patternLink";
-import type { IStartPattern } from "#/editor/startPatterns";
+import type { IDrawnLine } from "#/editor/patterns/drawnLines";
+import { heatOfLines, type ILineLook } from "#/editor/patterns/linesHeat";
+import { pictureAcross } from "#/editor/patterns/patternLink";
+import type { IStartPattern } from "#/editor/patterns/startPatterns";
 import type { TVec } from "#/lib/math";
-import { nextToken, stageHands } from "#/render/patternStage";
+import { nextToken, stageHands } from "#/render/playing/patternStage";
 
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import { useSizeOf } from "./useSizeOf";
@@ -22,7 +22,6 @@ const STILLS = import.meta.glob<string>("./pictures/still/*.webp", {
 
 interface IStillPatternTileProps {
 	piece: IStartPattern;
-	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
 	colors: string[];
@@ -38,11 +37,13 @@ export const StillPatternTile = ({ piece, look, lines, colors }: IStillPatternTi
 		if (!size || lines.length === 0) {
 			return null;
 		}
+
 		const made = { width: Math.round((MADE_FOR * size.width) / size.height), height: MADE_FOR };
 		const onPicture = ([x, y]: TVec): TVec => [
 			made.width / 2 + x * made.height,
 			made.height / 2 + y * made.height,
 		];
+
 		return pictureAcross(
 			heatOfLines(
 				lines.map((line) => line.drawnAs.map(onPicture)),
@@ -56,8 +57,10 @@ export const StillPatternTile = ({ piece, look, lines, colors }: IStillPatternTi
 	useEffect(() => {
 		if (!picture || !size) {
 			setMade(false);
+
 			return;
 		}
+
 		let isStale = false;
 		const token = nextToken();
 		const { pictures } = stageHands();
@@ -68,13 +71,17 @@ export const StillPatternTile = ({ piece, look, lines, colors }: IStillPatternTi
 			},
 			(reply) => {
 				const element = canvas.current;
+
 				if (reply.kind !== "done" || !reply.bitmap) {
 					return;
 				}
+
 				if (isStale || !element) {
 					reply.bitmap.close();
+
 					return;
 				}
+
 				// A canvas isn't given its picture's size with it, and is fitted by its own.
 				element.width = reply.bitmap.width;
 				element.height = reply.bitmap.height;
@@ -82,12 +89,14 @@ export const StillPatternTile = ({ piece, look, lines, colors }: IStillPatternTi
 				setMade(true);
 			},
 		);
+
 		return () => {
 			isStale = true;
 			pictures.drop(token);
 		};
 	}, [picture]);
 	const shown = isMade ? tileColorsOf(colors) : piece;
+
 	return (
 		<PatternTile
 			placeRef={place}

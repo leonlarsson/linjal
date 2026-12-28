@@ -16,24 +16,22 @@ interface IColorFieldProps {
 	/** "#rrggbb", or "#rrggbbaa" when see-through. */
 	value: string;
 	onChange: (color: string) => void;
-	/** Colours to pick with one click in the picker, e.g. the drawing's palette. */
 	swatches?: string[];
 	action?: ReactNode;
 	disabled?: boolean;
 	hint?: ReactNode;
 	/**
-	 * Whether no colour is chosen, so something else decides it (Auto): the box says Auto and
-	 * the swatch shows `value` as an example of it. A colour picked or typed chooses one.
+	 * Whether no colour is chosen, so something else decides it (Auto).
+	 * The box says Auto and the swatch shows `value` as an example of it.
+	 * A colour picked or typed chooses one.
 	 */
 	isAuto?: boolean;
-	/** Goes back to Auto: a button beside the field while a colour is chosen. */
 	onAuto?: () => void;
 }
 
 /**
- * A colour: its swatch, which opens the picker, and its hex code, which can be typed
- * (Enter or leaving the box applies it). The code is always shown, so a colour is never told
- * by sight alone.
+ * A colour: its swatch, which opens the picker, and its hex code, which can be typed.
+ * The code is always shown, so a colour is never told by sight alone.
  */
 export const ColorField = ({
 	label,
@@ -57,6 +55,7 @@ export const ColorField = ({
 			onClick={onAuto}
 		/>
 	);
+
 	return (
 		<Field
 			label={label}

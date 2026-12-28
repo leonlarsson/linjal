@@ -1,0 +1,43 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const KNIGHT_STATUE: IBlockRecipe = {
+	id: "knight-statue",
+	name: "Knight statue",
+	tags: "stone guardian warrior sculpture sword",
+	outline: 0.6,
+	parts: [
+		{ part: "tube", of: "stone", shade: 3.6, at: [-4, 10], size: [5, 10], isMirrored: true },
+		{ part: "box", of: "stone", shade: 4.8, at: [-4, 10], size: [6, 2], isMirrored: true },
+		{ part: "tube", of: "stone", shade: 4, at: [0, 17], size: [15, 8], top: 11 },
+		{ part: "tube", of: "stone", shade: 4.6, at: [0, 24], size: [11, 10], top: 14 },
+		{
+			part: "bar",
+			of: "stone",
+			shade: 3.8,
+			from: [-8, 30],
+			to: [-8, 24],
+			thick: 4,
+			isMirrored: true,
+		},
+		{
+			part: "bar",
+			of: "stone",
+			shade: 4.8,
+			from: [-8, 24],
+			to: [-1, 23],
+			thick: 3,
+			isMirrored: true,
+		},
+		{ part: "ball", of: "stone", shade: 5, at: [-8, 31], size: [8, 7], isMirrored: true },
+		{ part: "ball", of: "stone", shade: 4.8, at: [0, 38], size: [10, 11] },
+		{ part: "box", of: "stone", shade: 0.6, at: [0, 38], size: [8, 1], isFlat: true },
+		{ part: "box", of: "stone", shade: 0.6, at: [0, 34], size: [1, 4], isFlat: true },
+		{ part: "tube", of: "stone", shade: 5, at: [0, 43], size: [2, 3] },
+		{ part: "box", of: "stone", shade: 5.4, at: [0, 10], size: [3, 11] },
+		{ part: "box", of: "stone", shade: 5.8, at: [0, 20], size: [11, 2] },
+		{ part: "box", of: "stone", shade: 3, at: [0, 22], size: [2, 4] },
+		{ part: "box", texture: "stone-blocks", at: [0, 2], size: [22, 6] },
+		{ part: "box", of: "stone", shade: 5.4, at: [0, 8], size: [24, 2] },
+		{ part: "box", of: "stone", shade: 4.6, size: [26, 2] },
+	],
+};

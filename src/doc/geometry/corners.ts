@@ -1,0 +1,363 @@
+import { addTo } from "#/lib/maps";
+import { add, length, scale, sub, type TVec, wayOf } from "#/lib/math";
+
+import type { TEdge, TPoint, TShape } from "../schema/shape";
+
+import {
+	curveLength,
+	curveOfEdge,
+	curveTimeAtLength,
+	isStraightCurve,
+	isStraightEdge,
+	partOfCurve,
+	type TCurve,
+} from "./bezier";
+
+/**
+ * Rounded corners.
+ * A point where exactly two edges meet at an angle can be rounded off by a radius.
+ * The document keeps the corner as it was, and what's drawn takes a short cut around it.
+ */
+
+export interface ICorner {
+	/** The arc, from its cut on `fromEdgeId` to its cut on `toEdgeId`. */
+	curve: TCurve;
+	fromEdgeId: string;
+	toEdgeId: string;
+}
+
+export interface ICorners {
+	/** Each shortened edge as a curve from its `a` to its `b`. Edges left whole aren't listed. */
+	curveByEdge: Map<string, TCurve>;
+	cornerByPoint: Map<string, ICorner>;
+}
+
+type TCornered = Pick<TShape, "points" | "edges"> & Partial<Pick<TShape, "cornerRadius">>;
+
+/** The radius a point is rounded by, before asking whether it is a corner at all. */
+export const cornerRadiusOf = (shape: Partial<Pick<TShape, "cornerRadius">>, point: TPoint) =>
+	point.cornerRadius ?? shape.cornerRadius ?? 0;
+
+export const hasRoundedCorners = (shape: TCornered) =>
+	(shape.cornerRadius ?? 0) > 0 || shape.points.some((point) => (point.cornerRadius ?? 0) > 0);
+
+const directionFrom = (curve: TCurve, atStart: boolean): TVec | null => {
+	const [p0, p1, p2, p3] = atStart ? curve : [curve[3], curve[2], curve[1], curve[0]];
+
+	return wayOf(sub(p1, p0)) ?? wayOf(sub(p2, p0)) ?? wayOf(sub(p3, p0));
+};
+
+const lerpVec = (a: TVec, b: TVec, t: number): TVec => [
+	a[0] + (b[0] - a[0]) * t,
+	a[1] + (b[1] - a[1]) * t,
+];
+
+/** A curve without `fromStart` of its length at one end and `fromEnd` at the other. */
+const shortened = (curve: TCurve, size: number, fromStart: number, fromEnd: number): TCurve => {
+	const a = fromStart / size;
+	const b = 1 - fromEnd / size;
+
+	if (isStraightCurve(curve)) {
+		const from = lerpVec(curve[0], curve[3], a);
+		const to = lerpVec(curve[0], curve[3], b);
+
+		return [from, from, to, to];
+	}
+
+	return partOfCurve(curve, curveTimeAtLength(curve, a), curveTimeAtLength(curve, b));
+};
+
+/** The rounded corners of a shape as it is right now, or null when it has none. */
+export const cornersOf = (shape: TCornered): ICorners | null => {
+	if (!hasRoundedCorners(shape)) {
+		return null;
+	}
+
+	const pointById = new Map(shape.points.map((point) => [point.id, point]));
+	const around = new Map<string, TEdge[]>();
+
+	for (const edge of shape.edges) {
+		if (edge.a === edge.b || !pointById.has(edge.a) || !pointById.has(edge.b)) {
+			continue;
+		}
+
+		addTo(around, edge.a, edge);
+		addTo(around, edge.b, edge);
+	}
+
+	const curves = new Map<string, TCurve>();
+	const sizes = new Map<string, number>();
+	const curveOf = (edge: TEdge): TCurve => {
+		let curve = curves.get(edge.id);
+
+		if (!curve) {
+			const a = pointById.get(edge.a);
+			const b = pointById.get(edge.b);
+			curve = curveOfEdge(edge, [a?.x ?? 0, a?.y ?? 0], [b?.x ?? 0, b?.y ?? 0]);
+			curves.set(edge.id, curve);
+			sizes.set(
+				edge.id,
+				isStraightEdge(edge) ? length(sub(curve[3], curve[0])) : curveLength(curve),
+			);
+		}
+
+		return curve;
+	};
+
+	interface IWish {
+		pointId: string;
+		edges: [TEdge, TEdge];
+		cut: number;
+	}
+	const wishes: IWish[] = [];
+
+	for (const point of shape.points) {
+		const radius = cornerRadiusOf(shape, point);
+		const edges = around.get(point.id);
+
+		if (radius <= 0 || edges?.length !== 2 || edges[0].id === edges[1].id) {
+			continue;
+		}
+
+		const [first, second] = edges;
+		const out1 = directionFrom(curveOf(first), first.a === point.id);
+		const out2 = directionFrom(curveOf(second), second.a === point.id);
+
+		if (!out1 || !out2) {
+			continue;
+		}
+
+		const between = Math.acos(Math.min(Math.max(out1[0] * out2[0] + out1[1] * out2[1], -1), 1));
+
+		// Straight on (nothing to round) or doubling back (no room for a round).
+		if (between > Math.PI - 0.02 || between < 0.02) {
+			continue;
+		}
+
+		wishes.push({ pointId: point.id, edges: [first, second], cut: radius / Math.tan(between / 2) });
+	}
+
+	if (wishes.length === 0) {
+		return null;
+	}
+
+	const wanted = new Map<string, number>();
+
+	for (const wish of wishes) {
+		for (const edge of wish.edges) {
+			wanted.set(edge.id, (wanted.get(edge.id) ?? 0) + wish.cut);
+		}
+	}
+
+	const cuts = new Map<string, { a: number; b: number }>();
+	const given = wishes.map((wish) => {
+		let cut = wish.cut;
+
+		for (const edge of wish.edges) {
+			const size = sizes.get(edge.id) ?? 0;
+			const all = wanted.get(edge.id) ?? 0;
+			cut = Math.min(cut, all > size ? (wish.cut * size) / all : wish.cut);
+		}
+
+		for (const edge of wish.edges) {
+			const ends = cuts.get(edge.id) ?? { a: 0, b: 0 };
+
+			if (edge.a === wish.pointId) {
+				ends.a = cut;
+			} else {
+				ends.b = cut;
+			}
+
+			cuts.set(edge.id, ends);
+		}
+
+		return cut;
+	});
+
+	const curveByEdge = new Map<string, TCurve>();
+
+	for (const [edgeId, ends] of cuts) {
+		const curve = curves.get(edgeId);
+		const size = sizes.get(edgeId) ?? 0;
+
+		if (curve && size > 0) {
+			curveByEdge.set(edgeId, shortened(curve, size, ends.a, Math.min(ends.b, size - ends.a)));
+		}
+	}
+
+	const cornerByPoint = new Map<string, ICorner>();
+	wishes.forEach((wish, i) => {
+		if (given[i] <= 1e-6) {
+			return;
+		}
+
+		const [first, second] = wish.edges;
+		const firstCurve = curveByEdge.get(first.id);
+		const secondCurve = curveByEdge.get(second.id);
+
+		if (!firstCurve || !secondCurve) {
+			return;
+		}
+
+		const firstEndsHere = first.b === wish.pointId;
+		const from = firstEndsHere ? firstCurve[3] : firstCurve[0];
+		const to = second.a === wish.pointId ? secondCurve[0] : secondCurve[3];
+		// (An edge cut down to nothing still knows which way it ran.)
+		const arriving =
+			directionFrom(firstCurve, !firstEndsHere) ?? directionFrom(curveOf(first), !firstEndsHere);
+		const leaving =
+			directionFrom(secondCurve, second.a === wish.pointId) ??
+			directionFrom(curveOf(second), second.a === wish.pointId);
+
+		if (!arriving || !leaving) {
+			return;
+		}
+
+		const heading = scale(arriving, -1);
+		const turn = Math.acos(
+			Math.min(Math.max(heading[0] * leaving[0] + heading[1] * leaving[1], -1), 1),
+		);
+		const chord = length(sub(to, from));
+		const half = Math.sin(turn / 2);
+		// The handles that make a cubic follow a circle's arc of this turn.
+		const reach = half > 1e-6 ? ((4 / 3) * Math.tan(turn / 4) * chord) / (2 * half) : chord / 3;
+		cornerByPoint.set(wish.pointId, {
+			curve: [from, add(from, scale(heading, reach)), sub(to, scale(leaving, reach)), to],
+			fromEdgeId: first.id,
+			toEdgeId: second.id,
+		});
+	});
+
+	return { curveByEdge, cornerByPoint };
+};
+
+/**
+ * How a point's corner lies, in the shape's own space.
+ * Null when the point isn't a corner that can be rounded.
+ */
+export const cornerAt = (
+	shape: Pick<TShape, "points" | "edges">,
+	pointId: string,
+): { at: TVec; inward: TVec; between: number } | null => {
+	const point = shape.points.find((candidate) => candidate.id === pointId);
+	const edges = shape.edges.filter(
+		(edge) => (edge.a === pointId || edge.b === pointId) && edge.a !== edge.b,
+	);
+
+	if (!point || edges.length !== 2) {
+		return null;
+	}
+
+	const outs = edges.map((edge) => {
+		const a = shape.points.find((candidate) => candidate.id === edge.a);
+		const b = shape.points.find((candidate) => candidate.id === edge.b);
+
+		return a && b
+			? directionFrom(curveOfEdge(edge, [a.x, a.y], [b.x, b.y]), edge.a === pointId)
+			: null;
+	});
+	const [out1, out2] = outs;
+
+	if (!out1 || !out2) {
+		return null;
+	}
+
+	const between = Math.acos(Math.min(Math.max(out1[0] * out2[0] + out1[1] * out2[1], -1), 1));
+	const inward = wayOf(add(out1, out2));
+
+	if (!inward || between > Math.PI - 0.02 || between < 0.02) {
+		return null;
+	}
+
+	return { at: [point.x, point.y], inward, between };
+};
+
+const handleOf = (from: TVec, to: TVec): TVec | null => {
+	const handle = sub(to, from);
+
+	return handle[0] === 0 && handle[1] === 0 ? null : handle;
+};
+
+/**
+ * Makes the rounded corners real.
+ * Each becomes two points with a curved edge between them, and the radii are set to none.
+ * For what works on the outline itself (combining shapes).
+ */
+export const bakeCorners = (shape: TShape) => {
+	const corners = cornersOf(shape);
+	shape.cornerRadius = 0;
+
+	for (const point of shape.points) {
+		point.cornerRadius = null;
+	}
+
+	if (!corners) {
+		return;
+	}
+
+	const pointById = new Map(shape.points.map((point) => [point.id, point]));
+	const edgeById = new Map(shape.edges.map((edge) => [edge.id, edge]));
+	const renamed: [string, string, string][] = [];
+	let count = 0;
+
+	for (const [pointId, corner] of corners.cornerByPoint) {
+		const point = pointById.get(pointId);
+		const second = edgeById.get(corner.toEdgeId);
+
+		if (!point || !second) {
+			continue;
+		}
+
+		// The corner's point goes to where the first edge now ends; a new one takes the second.
+		count += 1;
+		const other: TPoint = {
+			...point,
+			id: `${pointId}~${count}`,
+			x: corner.curve[3][0],
+			y: corner.curve[3][1],
+		};
+		point.x = corner.curve[0][0];
+		point.y = corner.curve[0][1];
+		shape.points.push(other);
+
+		if (second.a === pointId) {
+			second.a = other.id;
+		} else {
+			second.b = other.id;
+		}
+
+		const arcId = `${corner.fromEdgeId}~${count}`;
+		shape.edges.push({
+			...second,
+			id: arcId,
+			a: pointId,
+			b: other.id,
+			handleA: handleOf(corner.curve[0], corner.curve[1]),
+			handleB: handleOf(corner.curve[3], corner.curve[2]),
+		});
+		renamed.push([corner.fromEdgeId, corner.toEdgeId, arcId]);
+	}
+
+	for (const [edgeId, curve] of corners.curveByEdge) {
+		const edge = edgeById.get(edgeId);
+
+		if (edge) {
+			edge.handleA = handleOf(curve[0], curve[1]);
+			edge.handleB = handleOf(curve[3], curve[2]);
+		}
+	}
+
+	shape.surfaces = Object.fromEntries(
+		Object.entries(shape.surfaces).map(([key, paint]) => {
+			const ids = key.split("+");
+
+			for (const [first, second, arcId] of renamed) {
+				if (ids.includes(first) && ids.includes(second)) {
+					ids.push(arcId);
+				}
+			}
+
+			return [[...new Set(ids)].sort().join("+"), paint];
+		}),
+	);
+};

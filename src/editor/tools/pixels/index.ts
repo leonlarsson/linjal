@@ -1,10 +1,10 @@
 import { TOOLS, toolOf } from "#/doc/pixels/tools";
+import { clearOverlay, setOverlay } from "#/editor/canvas/toolOverlay";
+import { editor, type IEditorState, useEditor } from "#/editor/store/store";
 import { keepOnHotReload } from "#/lib/hot";
 
 import { type IPixelOptions, pixelOptions, usePixelOptions } from "../../pixels/options";
 import { pointAtPixel } from "../../pixels/pointer";
-import { editor, type IEditorState, useEditor } from "../../store";
-import { clearOverlay, setOverlay } from "../../toolOverlay";
 import type { ITool } from "../types";
 
 import { drawHand } from "./draw";
@@ -27,11 +27,15 @@ const handOf = ({ toolId }: TInHand): IPixelHand =>
 /** A pixel tool as people know it, whichever kind it is. */
 export const pixelToolInfo = ({ toolId }: TInHand) => {
 	const tool = toolOf(toolId);
+
 	if (!tool) {
 		const { name, key, about, hint } = handOf({ toolId });
+
 		return { name, key, about, hint };
 	}
+
 	const sizes = tool.takes.includes("size") ? " · Alt+right-drag: size and hardness" : "";
+
 	return {
 		name: tool.name,
 		key: tool.key ?? "",
@@ -59,10 +63,10 @@ const dropPress = () => {
 	pressed = null;
 	pressedOn = null;
 	hand?.onDrop?.();
+
 	return hand !== null;
 };
 
-// Undone, deleted, or on another frame while the button's held: it'd be written over what's there now.
 keepOnHotReload("pixels-press", () =>
 	useEditor.subscribe(({ doc, time }) => {
 		if (pressedOn && (doc !== pressedOn.doc || time !== pressedOn.time)) {
@@ -79,6 +83,7 @@ const putDown = (hand: IPixelHand) => {
 
 usePixelOptions.subscribe((now, before) => {
 	const left = handOf(before);
+
 	if (left !== handOf(now) && left !== pressed) {
 		putDown(left);
 	}
@@ -108,6 +113,7 @@ export const pixelsTool: ITool = {
 		pressedOn = null;
 		hand.onUp?.(pointer);
 		pressed = null;
+
 		if (hand !== inHand()) {
 			putDown(hand);
 		}

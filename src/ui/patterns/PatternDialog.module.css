@@ -1,0 +1,17 @@
+/*
+ * The settings as one column that keeps its whole height.
+ * So the dialog's body scrolls it rather than making any field shorter.
+ */
+.settings {
+	/* The dialog's body keeps 3px inside its scrolling edge. */
+	--column-pad: 3px;
+	display: flex;
+	flex-direction: column;
+	flex-shrink: 0;
+	gap: 8px;
+	min-width: 0;
+}
+
+.settings > * {
+	flex-shrink: 0;
+}

@@ -10,6 +10,7 @@ export const Route = createFileRoute("/pixel-art.md")({
 				const { agentPixelGuide } = await import("#/lib/agentGuide");
 				const answer = textAnswer(agentPixelGuide(new URL(request.url).origin), "text/markdown");
 				answer.headers.set("X-Robots-Tag", "noindex");
+
 				return answer;
 			},
 		},

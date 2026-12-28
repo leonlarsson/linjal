@@ -1,8 +1,8 @@
-import { type ITrail, wallKeyOf } from "#/editor/explore";
-import type { TExploreStudio } from "#/render/exploreStudio";
+import { type ITrail, wallKeyOf } from "#/editor/explore/explore";
+import type { TExploreStudio } from "#/render/pictures/exploreStudio";
 
-import { ImageCanvas } from "../ImageCanvas";
 import { Button, Tooltip } from "../kit";
+import { ImageCanvas } from "../patterns/ImageCanvas";
 
 import { nameOfStep } from "./ExploreTile";
 import { SHOWN_BEHIND } from "./exploreView";
@@ -22,11 +22,13 @@ interface IExploreTrailProps {
 export const ExploreTrail = ({ trail, studio, onBack, onTravel }: IExploreTrailProps) => {
 	const { steps, at } = trail;
 	const first = Math.max(at - SHOWN_BEHIND, 0);
+
 	return (
 		<nav className={styles.trail} aria-label="Where you've been">
 			<ol className={styles.steps}>
 				{steps.slice(first, at).map((step, index) => {
 					const ready = wallPictureOf(step);
+
 					return (
 						<li key={wallKeyOf(step)} className={styles.step}>
 							<Tooltip label={`Back to ${nameOfStep(step)}`}>

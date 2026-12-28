@@ -1,6 +1,7 @@
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import { TAU, type TVec } from "#/lib/math";
 
-import { newEffect } from "../effects";
+import { newEffect } from "../animation/effects";
 import {
 	ellipseShape,
 	makeEdge,
@@ -10,9 +11,11 @@ import {
 	newShape,
 	polygonShape,
 } from "../makers";
-import type { TDoc, TGroup, TShape, TSymmetry, TTrack } from "../schema";
+import type { TDoc, TGroup } from "../schema";
+import type { TTrack } from "../schema/animation";
+import type { TShape, TSymmetry } from "../schema/shape";
 
-import { along, fading, profile } from "./solarKit";
+import { along, fading } from "./solarKit";
 import { curves, glow, NO_STROKE, patch, stroke, track } from "./streetKit";
 
 const SIZE = 512;
@@ -31,6 +34,7 @@ const WHITE = "#ffffff";
 /** A spot this far from the middle, at an angle in degrees: 0 is straight up. */
 const at = (reach: number, degrees = 0): TVec => {
 	const angle = (degrees * TAU) / 360;
+
 	return [MIDDLE + Math.sin(angle) * reach + 0, MIDDLE - Math.cos(angle) * reach + 0];
 };
 
@@ -40,7 +44,10 @@ const around = (copyCount: number, isMirrored = false): TSymmetry => ({
 	isMirrored,
 });
 
-/** A ring that draws nearly nothing: a group turns around the middle of what's in it, and this keeps that middle here. */
+/**
+ * A ring that draws nearly nothing.
+ * A group turns around the middle of what's in it, and this keeps that middle here.
+ */
 const hub = (name: string, groupId: string, reach: number) =>
 	ellipseShape(MIDDLE, MIDDLE, reach, reach, {
 		name,
@@ -53,6 +60,7 @@ const petal = (name: string, from: number, to: number, belly: number, look: Part
 	const root = makePoint(at(from));
 	const tip = makePoint(at(to));
 	const length = to - from;
+
 	return newShape({
 		name,
 		points: [root, tip],
@@ -66,9 +74,8 @@ const petal = (name: string, from: number, to: number, belly: number, look: Part
 };
 
 /**
- * A mandala out of a handful of drawn parts: each is one petal, shard or line, and symmetry
- * shows it all the way round. The rings are groups that turn against each other by keyframes,
- * the glass mixes in as light, and the middle is a window onto a pattern turning behind it.
+ * A mandala out of a handful of drawn parts.
+ * Each is one petal, shard or line, and symmetry shows it all the way round.
  */
 export const createKaleidoscopeDoc = (): TDoc => {
 	const groups: TGroup[] = [];
@@ -95,7 +102,6 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		}),
 	);
 
-	// The rim: beads that run around it, ticks like a dial's, and tapered spikes.
 	const rim = makeGroup("Rim");
 	groups.push(rim);
 	const rimHub = hub("Rim: circle", rim.id, 244);
@@ -127,7 +133,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			edges: [makeEdge(spike.id, spikeEnd.id)],
 			origin: CENTER,
 			stroke: {
-				...stroke(MINT, 7, { cap: "round", widthProfile: profile("taperEnd") }),
+				...stroke(MINT, 7, { cap: "round", widthProfile: stopsOfProfile("taperEnd") }),
 				paint: along([0.5, 0], [0.5, 1], MINT, `${MINT}00`),
 			},
 			symmetry: around(24),
@@ -137,8 +143,8 @@ export const createKaleidoscopeDoc = (): TDoc => {
 	turning(rim, 4, -15, rimHub);
 
 	// The glass: see-through shards mixed in as light, so where two overlap they're brighter.
-	// Every other copy is a mirror image, a twelfth of a turn on, so a shard drawn across the
-	// upright fills the ring. The whole ring turns a sixth at a time.
+	// Every other copy is a mirror image, a twelfth of a turn on.
+	// So a shard drawn across the upright fills the ring.
 	const glass = makeGroup("Glass", { blend: "screen" });
 	groups.push(glass);
 	const glassHub = hub("Glass: circle", glass.id, 212);
@@ -148,6 +154,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		["Small shard", [at(150, 1), at(210, 5), at(184, 15)], PINK, AMBER, 0.66],
 	];
 	shapes.push(glassHub);
+
 	for (const [name, outline, from, to, phase] of shards) {
 		shapes.push(
 			patch(name, outline, along([0.5, 1], [0.5, 0], `${from}22`, `${to}b0`), {
@@ -159,28 +166,28 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			}),
 		);
 	}
+
 	turning(glass, 6, 60, glassHub);
 
-	// The flower: long petals with an outline that swells and thins, shorter ones between
-	// them, and the whole flower growing and settling by keyframes.
 	const flower = makeGroup("Flower");
 	groups.push(flower);
 	const flowerHub = hub("Flower: circle", flower.id, 176);
 	const long = petal("Petals", 30, 172, 56, {
 		groupId: flower.id,
 		fill: along([0.5, 1], [0.5, 0], `${CORAL}00`, `${CORAL}d0`, `${AMBER}e6`),
-		stroke: stroke(AMBER, 3, { cap: "round", join: "round", widthProfile: profile("lens") }),
+		stroke: stroke(AMBER, 3, { cap: "round", join: "round", widthProfile: stopsOfProfile("lens") }),
 		glow: glow(null, 8, 0.9),
 		symmetry: around(12, true),
 	});
 	const short = petal("Inner petals", 26, 104, 34, {
 		groupId: flower.id,
 		fill: along([0.5, 1], [0.5, 0], `${VIOLET}00`, `${PINK}cc`),
-		stroke: stroke(PINK, 2, { cap: "round", join: "round", widthProfile: profile("lens") }),
+		stroke: stroke(PINK, 2, { cap: "round", join: "round", widthProfile: stopsOfProfile("lens") }),
 		symmetry: around(12, true),
 		transform: { x: 0, y: 0, rotation: 15, scaleX: 1, scaleY: 1 },
 	});
 	shapes.push(flowerHub, long, short);
+
 	for (const property of ["transform.scaleX", "transform.scaleY"]) {
 		tracks.push({
 			...track(flowerHub, property, [
@@ -193,18 +200,20 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			shapeId: flower.id,
 		});
 	}
+
 	turning(flower, 4, 15, flowerHub);
 
-	// Lines that wave their way out, each a streak of light running along its path.
 	const spots: TVec[] = [];
+
 	for (let i = 0; i <= 10; i++) {
 		spots.push([MIDDLE + Math.sin(i * 1.3) * 11 + 0, MIDDLE - 52 - i * 15.5]);
 	}
+
 	shapes.push(
 		curves("Rays", [spots], {
 			origin: CENTER,
 			stroke: {
-				...stroke(MINT, 4, { cap: "round", widthProfile: profile("taperBoth") }),
+				...stroke(MINT, 4, { cap: "round", widthProfile: stopsOfProfile("taperBoth") }),
 				paint: along([0.5, 1], [0.5, 0], WHITE, MINT, `${MINT}66`),
 			},
 			glow: glow(MINT, 8, 1.2),
@@ -217,8 +226,8 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		}),
 	);
 
-	// The eye: a window. Its first shape is the mask, and the pattern turning behind it shows
-	// only inside.
+	// The eye: a window.
+	// Its first shape is the mask, and the pattern turning behind it shows only inside.
 	const eye = makeGroup("Eye", { isClipped: true });
 	groups.push(eye);
 	shapes.push(

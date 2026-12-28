@@ -1,0 +1,62 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const CLIFF_PIECE: IBlockRecipe = {
+	id: "cliff-piece",
+	name: "Cliff",
+	tags: "ledge rock wall edge grass top",
+	parts: [
+		{
+			part: "shape",
+			of: "stone",
+			texture: "cliff",
+			points: [
+				[-20, 0],
+				[-21, 20],
+				[-20, 40],
+				[20, 40],
+				[21, 18],
+				[19, 0],
+			],
+		},
+		{
+			part: "box",
+			of: "leaf",
+			texture: "grass",
+			at: [0, 37],
+			size: [44, 6],
+			round: 2,
+			faces: [0, -0.3],
+		},
+		{
+			part: "tube",
+			of: "leaf",
+			shade: 3.4,
+			at: [-19, [31, 36]],
+			size: [1, 5],
+			top: 4,
+			repeat: { times: 10, by: [4.2, 0] },
+		},
+		{
+			part: "fronds",
+			of: "leaf",
+			shade: 5,
+			at: [[-18, 0], 42],
+			count: 5,
+			length: [3, 5],
+			spread: 0.8,
+			droop: 0.3,
+		},
+		{
+			part: "fronds",
+			of: "leaf",
+			shade: 5,
+			at: [[4, 18], 42],
+			count: 5,
+			length: [3, 5],
+			spread: 0.8,
+			droop: 0.3,
+		},
+		{ part: "rock", at: [[-16, -10], 0], size: [10, 6] },
+		{ part: "rock", at: [[8, 16], 0], size: [12, 5] },
+	],
+};

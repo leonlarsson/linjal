@@ -1,0 +1,22 @@
+import { useLocation, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
+
+/**
+ * Goes on to the generator with a pattern that's come after the address's `#` while a page is open.
+ * One that's there as the page loads has gone on already (`lib/patternArrival.ts`).
+ */
+export const usePatternInAddress = () => {
+	const navigate = useNavigate();
+	// Not the hash of a link just followed from here, which is on the address before this page goes.
+	const hash = useLocation({
+		select: ({ pathname, hash }) =>
+			pathname.startsWith("/patterns/generator") || pathname.startsWith("/patterns/editor")
+				? ""
+				: hash,
+	});
+	useEffect(() => {
+		if (hash) {
+			void navigate({ to: "/patterns/generator", hash, replace: true });
+		}
+	}, [hash]);
+};

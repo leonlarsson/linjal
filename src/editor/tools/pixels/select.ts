@@ -1,13 +1,14 @@
-import { SELECT_ID } from "../../pixels/options";
+import { setOverlay } from "#/editor/canvas/toolOverlay";
 import {
 	beginSelecting,
-	deselectPixels,
 	dropSelecting,
 	endSelecting,
 	goOnSelecting,
 	isOnSelected,
-} from "../../pixels/selection";
-import { setOverlay } from "../../toolOverlay";
+} from "#/editor/pixels/selecting";
+
+import { SELECT_ID } from "../../pixels/options";
+import { deselectPixels } from "../../pixels/selection";
 
 import type { IPixelHand } from "./hand";
 
@@ -22,8 +23,10 @@ export const selectHand: IPixelHand = {
 	onMove: ({ doc, shift }, isDown) => {
 		if (isDown) {
 			goOnSelecting(doc, shift);
+
 			return;
 		}
+
 		setOverlay({ cursor: isOnSelected(doc) ? "move" : null });
 	},
 	onUp: endSelecting,

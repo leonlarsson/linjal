@@ -59,8 +59,8 @@
 }
 
 /*
- * A split button: the main part and the arrow share one outline, the arrow's own edge parting
- * them, so it reads as one button with a second part.
+ * A split button: the main part and the arrow share one outline, the arrow's own edge parting them.
+ * So it reads as one button with a second part.
  */
 .split {
 	display: inline-flex;
@@ -316,8 +316,8 @@
 }
 
 /*
- * A greyed item can still be pointed at, for the tooltip that says why, but it doesn't light up
- * as if it could be picked: a faint tint, its text staying grey and readable.
+ * A greyed item can still be pointed at, for the tooltip that says why.
+ * But it doesn't light up as if it could be picked: a faint tint, its text staying grey and readable.
  */
 .item[data-disabled][data-highlighted] {
 	background: color-mix(in srgb, var(--text) 6%, transparent);

@@ -1,0 +1,424 @@
+.timeline {
+	--labels-width: 200px;
+	--lane-padding: 14px;
+	--row-height: 26px;
+
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	height: 100%;
+	border-top: 1px solid var(--divider);
+	background: var(--surface);
+}
+
+/* ------------------------------------------------------------ the bar */
+
+.transport {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 4px;
+	height: 32px;
+	padding: 0 10px;
+	border-bottom: 1px solid var(--border);
+	background: var(--panel-header);
+}
+
+.gap {
+	flex: none;
+	width: 1px;
+	height: 16px;
+	margin: 0 6px;
+	background: var(--border-strong);
+}
+
+.spacer {
+	flex: 1;
+}
+
+.readout {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 5px;
+	min-width: 132px;
+	margin-left: 8px;
+	font-variant-numeric: tabular-nums;
+}
+
+.readoutFrame {
+	min-width: 3ch;
+	color: var(--text);
+	font-size: var(--text-value);
+	font-weight: 500;
+	text-align: right;
+}
+
+/* "Keyframe" before the readout while one is dragged: amber, as keyframes are, and said in words. */
+.readoutKey {
+	color: var(--amber);
+	font-size: var(--text-label);
+}
+
+.readoutTotal {
+	color: var(--text-muted);
+}
+
+/* The word takes the total's room, so the bar doesn't move while a keyframe is dragged. */
+.readout[data-key] .readoutTotal {
+	display: none;
+}
+
+.readoutSeconds {
+	margin-left: 4px;
+	color: var(--text-muted);
+}
+
+/* The ease menu, boxed like the Length and FPS wells it shares the bar with. */
+.ease {
+	display: flex;
+	flex: none;
+	align-items: center;
+	height: 28px;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-sm);
+	background: var(--surface-sunken);
+}
+
+.ease > button {
+	height: 26px;
+}
+
+.easeLabel {
+	margin-right: 6px;
+	color: var(--text-muted);
+	font-size: var(--text-label);
+}
+
+/* No keyframe is selected: nothing to say but that. */
+.easeNone {
+	color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------ the lanes */
+
+.body {
+	flex: 1;
+	min-height: 0;
+	overflow-x: hidden;
+	overflow-y: auto;
+	/* Clear of the ruler, which stays at the top. */
+	scroll-padding-top: 24px;
+	background: var(--surface-sunken);
+}
+
+.rows {
+	position: relative;
+	display: grid;
+	grid-template-columns: var(--labels-width) minmax(0, 1fr);
+	align-content: start;
+	min-height: 100%;
+}
+
+.group {
+	display: contents;
+}
+
+/* Stands in for the rows out of view, which aren't drawn. */
+.spacer {
+	grid-column: 1 / -1;
+}
+
+.corner,
+.ruler {
+	position: sticky;
+	top: 0;
+	z-index: 3;
+	height: 22px;
+	border-bottom: 1px solid var(--border-strong);
+	background: var(--panel-header);
+}
+
+.corner {
+	padding: 0 10px;
+	border-right: 1px solid var(--border);
+	color: var(--text-muted);
+	font-size: var(--text-label);
+	line-height: 22px;
+	font-weight: 600;
+}
+
+.clipsLabel {
+	padding: 4px 10px 0;
+	border-right: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
+	color: var(--text-muted);
+	font-size: var(--text-label);
+}
+
+.ruler {
+	cursor: ew-resize;
+}
+
+.tick {
+	position: absolute;
+	bottom: 0;
+	left: calc(var(--lane-padding) + (100% - var(--lane-padding) * 2) * var(--t));
+	width: 1px;
+	height: 4px;
+	background: var(--text-faint);
+}
+
+/* A whole second: taller than the frames between. */
+.tick[data-second] {
+	height: 7px;
+	background: var(--text-muted);
+}
+
+.tick[data-labelled] {
+	height: 10px;
+	background: var(--text-muted);
+}
+
+.tickLabel {
+	position: absolute;
+	bottom: 9px;
+	left: 3px;
+	color: var(--text-muted);
+	font-size: var(--text-tiny);
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+/* The last label would run off the end: it sits before its tick instead. */
+.tick[data-last] .tickLabel {
+	right: 3px;
+	left: auto;
+}
+
+.shapeLabel,
+.rowLabel {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: var(--row-height);
+	padding: 0 4px 0 10px;
+	border-right: 1px solid var(--border);
+	border-bottom: 1px solid var(--border);
+	background: var(--surface);
+}
+
+.shapeLabel {
+	background: var(--panel-header);
+}
+
+/* What's selected in the timeline is keyframes,. */
+.shapeLabel[data-selected] {
+	box-shadow: inset 2px 0 0 var(--text-muted);
+}
+
+.shapeName {
+	all: unset;
+	flex: none;
+	max-width: 60%;
+	overflow: hidden;
+	color: var(--text);
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: default;
+}
+
+.shapeLabel:not([data-selected]) .shapeName {
+	color: var(--text-muted);
+}
+
+.shapeName:focus-visible {
+	outline: 2px solid var(--focus-ring);
+}
+
+.note {
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	font-size: var(--text-tiny);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rowLabel {
+	padding-left: 24px;
+}
+
+.rowName {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--text-muted);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rowLabel button {
+	visibility: hidden;
+}
+
+.rowLabel:hover button,
+.rowLabel:focus-within button {
+	visibility: visible;
+}
+
+.lane {
+	position: relative;
+	height: var(--row-height);
+	border-bottom: 1px solid var(--border);
+}
+
+.lane[data-shape] {
+	background: var(--surface);
+}
+
+/* A shape with effects moves the whole loop long: a band says so. */
+.lane[data-loops]::before {
+	position: absolute;
+	top: 11px;
+	right: var(--lane-padding);
+	left: var(--lane-padding);
+	height: 3px;
+	border-radius: var(--radius-sm);
+	background: repeating-linear-gradient(90deg, var(--border-strong) 0 6px, transparent 6px 10px);
+	content: "";
+}
+
+/* A keyframe: a diamond. A selected one is larger and ringed, and stays the keyframe color. */
+.key {
+	all: unset;
+	position: absolute;
+	top: 50%;
+	left: calc(var(--lane-padding) + (100% - var(--lane-padding) * 2) * var(--t));
+	box-sizing: border-box;
+	width: 9px;
+	height: 9px;
+	border: 1px solid var(--amber);
+	background: var(--amber);
+	transform: translate(-50%, -50%) rotate(45deg);
+	cursor: grab;
+}
+
+.key::after {
+	position: absolute;
+	inset: -6px;
+	content: "";
+}
+
+.key:hover {
+	box-shadow: 0 0 0 2px var(--amber-soft);
+}
+
+.key[data-selected] {
+	width: 11px;
+	height: 11px;
+	border-color: var(--text);
+	background: var(--amber);
+}
+
+.key:focus-visible {
+	outline: 1px solid var(--text);
+	outline-offset: 2px;
+}
+
+.playhead {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(
+		var(--labels-width) +
+		var(--lane-padding) +
+		(100% - var(--labels-width) - var(--lane-padding) * 2) *
+		var(--t)
+	);
+	z-index: 4;
+	width: 1px;
+	background: var(--hot);
+	pointer-events: none;
+}
+
+.playhead::before {
+	position: absolute;
+	top: 0;
+	left: -5px;
+	border-top: 7px solid var(--hot);
+	border-right: 5.5px solid transparent;
+	border-left: 5.5px solid transparent;
+	content: "";
+}
+
+.empty {
+	grid-column: 2;
+	max-width: 620px;
+	margin: 0;
+	padding: 14px 28px;
+	color: var(--text-muted);
+	line-height: 1.6;
+}
+
+/* Folded to its bar: playing and scrubbing by frame still work from there. */
+.timeline[data-folded] {
+	height: auto;
+}
+
+.timeline[data-folded] .body {
+	display: none;
+}
+
+.timeline[data-folded] .transport {
+	border-bottom: 0;
+}
+
+/* The box a drag across the lanes draws: the keyframes in it are picked. */
+.box {
+	position: fixed;
+	z-index: 20;
+	border: 1px solid var(--accent);
+	background: var(--accent-soft);
+	pointer-events: none;
+}
+
+/* Keeps names in line where a shape has no tracks to fold. */
+.noFold {
+	flex: none;
+	width: 20px;
+}
+
+/* Under the rows: the way to the shapes left out while only the selected ones are listed. */
+.more {
+	grid-column: 1 / -1;
+	margin: 0;
+	padding: 4px 6px;
+}
+
+.search {
+	flex: none;
+	width: 168px;
+}
+
+/* A narrow window: shorter names, so the lanes keep most of the width. */
+@media (max-width: 900px) {
+	.timeline {
+		--labels-width: 112px;
+	}
+
+	/* Everything in the bar stays in reach: it takes a second row instead of running off. */
+	.transport {
+		flex-wrap: wrap;
+		row-gap: 2px;
+		height: auto;
+		min-height: 32px;
+		padding-block: 3px;
+	}
+
+	.search {
+		flex: 1;
+		min-width: 120px;
+	}
+}

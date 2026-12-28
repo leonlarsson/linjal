@@ -1,24 +1,21 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import type { ComponentProps } from "react";
 
-import {
-	colorSetPatch,
-	type IColorSet,
-	patternKindOf,
-	type TPatternKind,
-	withKind,
-} from "#/doc/patterns";
-import type { TFinish } from "#/doc/schema";
-import type { IPatternExample } from "#/editor/patternExamples";
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TFinish } from "#/doc/finishes/finishSchema";
+import { colorSetPatch } from "#/doc/patterns/colors";
+import { withKind } from "#/doc/patterns/kinds/changeKind";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import type { IColorSet, TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import type { IPatternExample } from "#/editor/examples/patternExamples";
 
 import { Button, type TIconName, TitleButton, Tooltip, useDialogInFront } from "../kit";
-import { motionSummaryOf } from "../MotionPresets";
-import { finishSummaryOf } from "../PatternFinishes";
-import { heldWords, useHeld } from "../PatternHolds";
-import type { IPatternMoves } from "../PatternSettings";
-import { type IUndoButtonsProps, UndoButtons } from "../UndoButtons";
-import { useMediaQuery, useStackedLayout, useTinyLayout } from "../useMediaQuery";
+import { motionSummaryOf } from "../patterns/settings/MotionPresets";
+import type { IPatternMoves } from "../patterns/settings/MotionSettings";
+import { finishSummaryOf } from "../patterns/settings/PatternFinishes";
+import { heldWords, useHeld } from "../patterns/settings/PatternHolds";
+import { type IUndoButtonsProps, UndoButtons } from "../shell/UndoButtons";
+import { useMediaQuery, useStackedLayout, useTinyLayout } from "../shell/useMediaQuery";
 
 import { BasicSettings } from "./BasicSettings";
 import { ColorRow } from "./ColorRow";
@@ -35,7 +32,6 @@ interface ISimpleBarProps
 		ComponentProps<typeof BasicSettings>,
 		"pictureSize" | "swatches" | "sizeFields" | "onGoToEditor"
 	> {
-	/** The pattern as it shows. */
 	settings: TPatternSettings;
 	onChange: (settings: TPatternSettings) => void;
 	onRandomize: () => void;
@@ -43,7 +39,6 @@ interface ISimpleBarProps
 	onShuffle: () => void;
 	/** Undo and Redo, where the bar across the top has no room for them. */
 	undo?: IUndoButtonsProps;
-	/** What's out to pick from. */
 	shelf: TShelf | null;
 	onShelfChange: (shelf: TShelf | null) => void;
 	/** The example in hand just as it came, if it's one. */
@@ -54,9 +49,8 @@ interface ISimpleBarProps
 }
 
 /**
- * The generator made simple: under a picture that has the window to itself, which pattern it is,
- * its colors, and the three throws, with its kinds, examples, finishes and motions a click away, each
- * on a shelf that stays out while they're tried. On a phone it's all in reach of a thumb.
+ * The generator made simple: under a picture that has the window to itself.
+ * On a phone it's all in reach of a thumb.
  */
 export const SimpleBar = ({
 	settings,
@@ -100,11 +94,11 @@ export const SimpleBar = ({
 		motion: moves.motion.tracks.length > 0 ? motionSummaryOf(moves) : null,
 	};
 	const size = isStacked ? "xl" : "lg";
-	// The smallest phones have room for the words alone.
 	const iconOf = (icon: TIconName) => (isTiny ? undefined : icon);
 	const takeKind = (kind: TPatternKind) => onChange(withKind(settings, kind));
 	const takeColors = (set: Pick<IColorSet, "colors" | "landColors">) =>
 		onChange({ ...settings, ...colorSetPatch(settings, set) });
+
 	return (
 		<section className={styles.bar} aria-label="Pattern" data-is-picking={isPicking || undefined}>
 			{shelf === "kinds" && <KindShelf id={SHELF_ID} kind={settings.kind} onPick={takeKind} />}
@@ -144,7 +138,6 @@ export const SimpleBar = ({
 							hint={hint}
 							aria-expanded={shelf === id}
 							aria-controls={shelf === id ? SHELF_ID : undefined}
-							// The one that's out is put away by Done, as a tab is by none.
 							onClick={() => (isTabbed ? setShelf(id) : toggle(id))}
 						>
 							{name}

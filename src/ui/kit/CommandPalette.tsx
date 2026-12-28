@@ -12,7 +12,6 @@ import styles from "./CommandPalette.module.css";
 export interface IPaletteItem {
 	id: string;
 	label: string;
-	/** What kind of thing it is, shown small beside it: "View", "Layer". */
 	group?: string;
 	icon?: TIconName;
 	/** The key that does the same, already written for people: "Ctrl+E". */
@@ -25,22 +24,23 @@ interface ICommandPaletteProps {
 	/** What's typed. The caller filters `items` by it. */
 	query: string;
 	onQueryChange: (query: string) => void;
-	/** What to offer for the query, best first. */
 	items: IPaletteItem[];
 	onPick: (item: IPaletteItem) => void;
 	placeholder: string;
 	/** Said when nothing matches. */
 	emptyText: string;
 	/**
-	 * Items come a group at a time: each group gets a heading, instead of every row naming
-	 * its group. For a list that's browsed; a searched one mixes groups.
+	 * Items come a group at a time: each group gets a heading, instead of every row naming its group.
+	 * For a list that's browsed.
+	 * A searched one mixes groups.
 	 */
 	showsGroups?: boolean;
 }
 
 /**
- * A box to type into over a list of what it finds, to run with Enter: the quick way to
- * anything that has a name. Arrows move through the list; Escape closes it.
+ * A box to type into over a list of what it finds, to run with Enter.
+ * The quick way to anything that has a name.
+ * Arrows move through the list.
  */
 export const CommandPalette = ({
 	open,
@@ -71,6 +71,7 @@ export const CommandPalette = ({
 				hotkey: "Enter",
 				callback: () => {
 					const item = items[index];
+
 					if (item) {
 						onPick(item);
 					}
@@ -79,6 +80,7 @@ export const CommandPalette = ({
 		],
 		{ target: input, ignoreInputs: false },
 	);
+
 	return (
 		<BaseDialog.Root
 			open={open}

@@ -1,10 +1,7 @@
 /**
- * The one template of the pictures links are previewed with, so every page's look alike: the mark
- * and the app's name at the top left ("Linjal Patterns" within the patterns), the page's name large
- * at the bottom left with a line under it, and the art at the right, all on one flat color.
- *
- * What's here is what they share; `bake-previews.mjs` says what each one holds. Measured in the
- * px of a 1200 × 630 card, however large it's saved.
+ * The one template of the pictures links are previewed with, so every page's look alike.
+ * What's here is what they share.
+ * `bake-previews.mjs` says what each one holds.
  */
 import { readFileSync } from "node:fs";
 
@@ -15,7 +12,6 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 /** Where the art starts: the words keep to the left of it. */
 export const ART_LEFT = 590;
 
-/** How far in the words are, and how wide a name may be. */
 const INSET = 56;
 const WIDEST_NAME = ART_LEFT - INSET - 28;
 const NAME_SIZE = 108;
@@ -23,7 +19,6 @@ const NAME_SIZE = 108;
 /** The app's own pictures' colors: the ground they lie on, and the words on it. */
 export const CARD_COLORS = { ground: "#1a2660", ink: "#ffe9c7" };
 
-/** How strongly words stand out from their ground, at the least. */
 const LEAST_CONTRAST = 6;
 
 /** The interface's font, as CSS takes it. */
@@ -39,40 +34,33 @@ const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8")
 const lightnessOf = (hex) => {
 	const [red, green, blue] = [1, 3, 5].map((at) => {
 		const share = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+
 		return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
 	});
+
 	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
 const contrastOf = (one, other) => {
 	const [light, dark] = [lightnessOf(one), lightnessOf(other)].sort((a, b) => b - a);
+
 	return (light + 0.05) / (dark + 0.05);
 };
 
-/**
- * A pattern's own colors as a card's: its ground, so the art goes on under the words, and of the
- * rest the one that stands out the most, or near white or near black where none does enough.
- */
+/** A pattern's own colors as a card's. */
 export const cardColorsOf = (colors) => {
 	const [ground, ...rest] = colors.map((color) => color.slice(0, 7));
 	const strongestOf = (inks) =>
 		inks.reduce((best, ink) => (contrastOf(ink, ground) > contrastOf(best, ground) ? ink : best));
 	const own = strongestOf(rest.length > 0 ? rest : [ground]);
+
 	return {
 		ground,
 		ink: contrastOf(own, ground) >= LEAST_CONTRAST ? own : strongestOf(["#ffffff", "#0b0d12"]),
 	};
 };
 
-/**
- * A card as a page to take a picture of.
- *
- * - `app`: the app's name; `within`: the part of it the page belongs to ("Patterns"), if any.
- * - `word`: the page's name, or nothing for the app's own card, which has the app's name large.
- * - `line`: what one does there, in one or two short lines (`<br>`).
- * - `art`: a picture that fills the card (its left side empty), or `picture`: one that's put at the
- *   right, `style` saying where; it's cut where the words' side begins unless it `runsUnderWords`.
- */
+/** A card as a page to take a picture of, for a link's preview. */
 export const previewCard = ({
 	app,
 	within,
@@ -104,19 +92,18 @@ ${picture ? `<div class="beside"><img src="${picture}" style="${style}"></div>` 
 <div class="app">${mark}${word ? app : ""}${within ? `<span>${within}</span>` : ""}</div>
 <div class="words"><h1>${word ?? app}</h1><p>${line}</p></div>`;
 
-/**
- * Once it's shown: a name stays on one line where that fits left of the art, else it's a line to a
- * word, set smaller where one of them is too long.
- */
+/** Once it's shown: a name stays on one line where that fits left of the art. */
 export const fitCard = (card) =>
 	card.evaluate(
 		async ({ widest, size }) => {
 			await document.fonts.ready;
 			const name = document.querySelector("h1");
 			name.style.width = "max-content";
+
 			if (name.offsetWidth > widest) {
 				name.style.width = "min-content";
 			}
+
 			name.style.fontSize = `${Math.min(size, (size * widest) / name.offsetWidth)}px`;
 		},
 		{ widest: WIDEST_NAME, size: NAME_SIZE },

@@ -1,17 +1,18 @@
 import type { ErrorComponentProps } from "@tanstack/react-router";
 
-import { sliceLinkInHand, startSliceAnew } from "#/editor/sliceInHand";
-import { composedSlice, sizeFor } from "#/editor/slices";
+import { sliceLinkInHand, startSliceAnew } from "#/editor/slice/sliceInHand";
+import { sizeFor } from "#/editor/slice/sliceSizes";
+import { composedSlice } from "#/editor/slice/slicesComposed";
 
 import { PageButton } from "../kit";
-import { StartAnewScreen } from "../StartAnewScreen";
+import { StartAnewScreen } from "../shell/StartAnewScreen";
 
 const addressInHand = () => {
 	const link = sliceLinkInHand();
+
 	return link && `/patterns/slice#${link}`;
 };
 
-/** One made by hand, as someone new gets, in the window's shape. */
 const startAnew = () => {
 	const size = sizeFor(window.innerWidth, window.innerHeight);
 	startSliceAnew([composedSlice(0, size), composedSlice(1, size)]);

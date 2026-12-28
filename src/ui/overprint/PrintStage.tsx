@@ -19,18 +19,17 @@ import {
 	savedSizeOf,
 	type TOverprint,
 	type TOverprintInk,
-} from "#/doc/overprint";
-import { nameOfPattern } from "#/editor/overprints";
-import { clamp, type TVec } from "#/lib/math";
-import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/plates";
-import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/printPicture";
+} from "#/doc/print/overprint";
+import { nameOfPattern } from "#/editor/overprint/platePatterns";
+import { clamp, snapTo, type TVec } from "#/lib/math";
+import { SMALL_PLATE, usePlates, useSharpWindow, useWholePrint } from "#/render/overprint/plates";
+import { drawInks, drawPaper, type ISheetPlace, inkAt } from "#/render/overprint/printPicture";
 
 import { useArrows, ZoomControls } from "../kit";
-import { usePictureView } from "../usePictureView";
+import { usePictureView } from "../patterns/usePictureView";
 
 import styles from "./PrintStage.module.css";
 
-/** How wide plates are drawn, for how close the sheet is looked at; past the last it's drawn anew. */
 const PLATE_WIDTHS = [480, 720, 960, 1280, 1760, 2400];
 
 /** The room left round a sheet that's fitted, in px; `PrintStill` leaves as much. */
@@ -47,7 +46,6 @@ const CATCH = 7;
 const CATCH_TURN = 3;
 /** How near a fine line has to be to be taken hold of, in px. */
 const REACH = 6;
-/** What an arrow key slides an ink by, in the sheet's units. */
 const NUDGE = 4;
 
 /** How the press goes, in ms: a moment of bare paper, then each ink rolled on and a pause after it. */
@@ -57,7 +55,6 @@ const ROLL_PAUSE = 240;
 /** How large the sheet hangs beside how it lay: one with a frame round it already had less room. */
 const HUNG = 0.9;
 const HUNG_FRAMED = 0.945;
-/** How tall the roller's line of wet ink is, in the sheet's units. */
 const ROLLER = 14;
 
 /** Being worked on, going through the press, or done and on the wall. */
@@ -87,27 +84,27 @@ const withInk = (print: TOverprint, ink: TOverprintInk): TOverprint => ({
 	inks: print.inks.map((one) => (one.id === ink.id ? ink : one)),
 });
 
-const rounded = (value: number, to: number) => Math.round(value / to) * to;
-
 /** An ink slid to a place, to a tenth of a percent of the sheet, some of it always on the paper. */
 const slidTo = (ink: TOverprintInk, x: number, y: number) =>
 	heldOnSheet({
 		...ink,
-		x: Number(rounded(x, 0.001).toFixed(3)),
-		y: Number(rounded(y, 0.001).toFixed(3)),
+		x: Number(snapTo(x, 0.001).toFixed(3)),
+		y: Number(snapTo(y, 0.001).toFixed(3)),
 	});
 
-/** What the line under the print says: what's under way, or what there is to do. */
 const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	if (ink && kind === "turn") {
 		return `Turned ${ink.turn}°`;
 	}
+
 	if (ink && kind === "size") {
 		return `Size ${Math.round(ink.scale * 100)}%`;
 	}
+
 	if (ink && kind === "slide" && ink.x === 0 && ink.y === 0) {
 		return "Where it belongs";
 	}
+
 	return (
 		<>
 			Take hold of any ink
@@ -116,13 +113,12 @@ const hintOf = (kind: TDrag["kind"] | null, ink: TOverprintInk | null) => {
 	);
 };
 
-/** Slow at both ends, as a roller is. */
 const eased = (share: number) => (share < 0.5 ? 2 * share ** 2 : 1 - (2 - 2 * share) ** 2 / 2);
 
 /**
- * The print, as large as there's room for: an ink is slid by dragging it, and the one that's picked
- * has handles to size and turn it by. The wheel and two fingers zoom, and a drag on bare paper moves
- * the sheet, as on every picture here. Printed, its inks go down one by one, and it hangs framed.
+ * The print, as large as there's room for.
+ * An ink is slid by dragging it, and the one that's picked has handles to size and turn it by.
+ * The wheel and two fingers zoom, and a drag on bare paper moves the sheet, as on every picture here.
  */
 export const PrintStage = ({
 	print,
@@ -159,6 +155,7 @@ export const PrintStage = ({
 		range: ZOOM_RANGE,
 		fitIn: ({ width, height }) => {
 			const round = (width < 540 ? ROUND_SHEET_NARROW : ROUND_SHEET) * 2;
+
 			return Math.max(
 				Math.min((width - round) / saved.width, (height - round) / saved.height),
 				0.02,
@@ -169,15 +166,13 @@ export const PrintStage = ({
 	});
 	const sharpness = Math.min(window.devicePixelRatio || 1, 2);
 
-	// While an ink is in someone's hand, where it is is the stage's own: the page hears of it once,
-	// when it's let go, so nothing else is worked out meanwhile.
+	// While an ink is in someone's hand, where it is is the stage's own.
+	// The page hears of it once, when it's let go, so nothing else is worked out meanwhile.
 	const [inHand, setInHand] = useState<TOverprintInk | null>(null);
 	const drag = useRef<TDrag | null>(null);
 	const [isDragging, setIsDragging] = useState<TDrag["kind"] | null>(null);
 	const held = inHand ? withInk(print, inHand) : print;
 
-	// The plates as fine as they're looked at, once the zoom has rested; and small, for what's
-	// pointed at.
 	const largest = Math.max(1, ...print.inks.map(({ scale }) => scale));
 	const wantedWidth = print.width * zoom * sharpness * Math.min(largest, 1.5);
 	const [restedWidth, setRestedWidth] = useState(0);
@@ -185,9 +180,11 @@ export const PrintStage = ({
 		if (room.width === 0 || isDragging) {
 			return;
 		}
+
 		const next =
 			PLATE_WIDTHS.find((width) => width >= wantedWidth * 0.92) ?? PLATE_WIDTHS.at(-1) ?? 0;
 		const rest = window.setTimeout(() => setRestedWidth(next), restedWidth === 0 ? 0 : 200);
+
 		return () => window.clearTimeout(rest);
 	}, [wantedWidth, room.width === 0, isDragging]);
 	const prints = useMemo(() => [print], [print]);
@@ -218,33 +215,42 @@ export const PrintStage = ({
 	const rest = useRef<{ canvas: HTMLCanvasElement; key: string } | null>(null);
 	useLayoutEffect(() => {
 		const context = canvas.current?.getContext("2d");
+
 		if (!canvas.current || !context || !shown || room.width === 0 || phase === "press") {
 			return;
 		}
+
 		if (canvas.current.width !== pixels.width || canvas.current.height !== pixels.height) {
 			canvas.current.width = pixels.width;
 			canvas.current.height = pixels.height;
 		}
+
 		context.setTransform(1, 0, 0, 1, 0, 0);
 		context.clearRect(0, 0, pixels.width, pixels.height);
+
 		if (inHand) {
 			const under = shown.inks.filter(({ id }) => id !== inHand.id);
 			const key = JSON.stringify([place, pixels, inHand.id]);
+
 			if (rest.current?.key !== key) {
 				const made = rest.current?.canvas ?? document.createElement("canvas");
 				made.width = pixels.width;
 				made.height = pixels.height;
 				const onto = made.getContext("2d");
+
 				if (onto) {
 					drawPaper(onto, shown, place);
 					drawInks(onto, shown, under, place);
 				}
+
 				rest.current = { canvas: made, key };
 			}
+
 			context.drawImage(rest.current.canvas, 0, 0);
 			drawInks(context, shown, [inHand], place);
 		} else {
 			rest.current = null;
+
 			if (sharp) {
 				context.drawImage(sharp, 0, 0);
 			} else {
@@ -252,6 +258,7 @@ export const PrintStage = ({
 				drawInks(context, shown, shown.inks, place);
 			}
 		}
+
 		onShown();
 	});
 
@@ -267,9 +274,11 @@ export const PrintStage = ({
 	}, [isOnTable]);
 	useEffect(() => {
 		const [element, context] = [canvas.current, canvas.current?.getContext("2d")];
+
 		if (phase !== "press" || !element || !context) {
 			return;
 		}
+
 		const { inks, width, height, paper } = print;
 		const under = document.createElement("canvas");
 		let underKey = "";
@@ -280,36 +289,45 @@ export const PrintStage = ({
 			start ??= now + PRESS_WAIT;
 			const turn = Math.max(now - start, 0) / (ROLL + ROLL_PAUSE);
 			const rolling = Math.floor(turn);
+
 			if (rolling >= inks.length) {
 				onPressed(inks.length, true);
+
 				return;
 			}
+
 			if (now >= start && counted <= rolling) {
 				counted = rolling + 1;
 				onPressed(counted, false);
 			}
+
 			const { x, y, scale } = placeNow.current;
-			// The window may be resized, or a phone turned, while it's on its way.
 			const room = pixelsNow.current;
+
 			if (element.width !== room.width || element.height !== room.height) {
 				element.width = room.width;
 				element.height = room.height;
 			}
+
 			const key = JSON.stringify([x, y, scale, rolling, element.width, element.height]);
+
 			if (key !== underKey) {
 				underKey = key;
 				under.width = element.width;
 				under.height = element.height;
 				const onto = under.getContext("2d");
+
 				if (onto) {
 					drawPaper(onto, print, placeNow.current);
 					drawInks(onto, print, inks.slice(0, rolling), placeNow.current);
 				}
 			}
+
 			context.setTransform(1, 0, 0, 1, 0, 0);
 			context.clearRect(0, 0, element.width, element.height);
 			context.drawImage(under, 0, 0);
 			const down = eased(Math.min(((turn - rolling) * (ROLL + ROLL_PAUSE)) / ROLL, 1));
+
 			if (down > 0) {
 				const ink = inks[rolling];
 				context.save();
@@ -317,16 +335,20 @@ export const PrintStage = ({
 				context.rect(x, y, width * scale, height * scale * down);
 				context.clip();
 				drawInks(context, print, [ink], placeNow.current);
+
 				if (down < 1) {
 					context.globalCompositeOperation = pressOf(paper.color).blend;
 					context.fillStyle = ink.color;
 					context.fillRect(x, y + (height * down - ROLLER) * scale, width * scale, ROLLER * scale);
 				}
+
 				context.restore();
 			}
+
 			frame = requestAnimationFrame(roll);
 		};
 		frame = requestAnimationFrame(roll);
+
 		return () => cancelAnimationFrame(frame);
 	}, [phase]);
 
@@ -334,11 +356,11 @@ export const PrintStage = ({
 	const isOnSheet = ([x, y]: TVec) => x >= 0 && y >= 0 && x <= print.width && y <= print.height;
 	const inkUnder = (at: TVec) => {
 		const spot = onSheet(at);
+
 		return isOnSheet(spot) ? inkAt(held, spot, REACH / zoom) : null;
 	};
 	const [isOverInk, setIsOverInk] = useState(false);
 
-	/** Where the middle of an ink's plate is in the stage. */
 	const middleOf = ({ x, y }: TOverprintInk): TVec => [
 		left + (0.5 + x) * print.width * zoom,
 		top + (0.5 + y) * print.height * zoom,
@@ -349,6 +371,7 @@ export const PrintStage = ({
 	const latest = useRef<TOverprintInk | null>(null);
 	const hold = (ink: TOverprintInk) => {
 		latest.current = ink;
+
 		if (frame.current === 0) {
 			frame.current = requestAnimationFrame(() => {
 				frame.current = 0;
@@ -362,6 +385,7 @@ export const PrintStage = ({
 		const ink = latest.current;
 		latest.current = null;
 		setInHand(null);
+
 		if (ink && !isDropped) {
 			onChange(withInk(print, ink));
 		}
@@ -376,23 +400,29 @@ export const PrintStage = ({
 		if (kind === "slide") {
 			const caught = (share: number, side: number) =>
 				!isFree && Math.abs(share * side * zoom) < CATCH ? 0 : share;
+
 			return slidTo(
 				ink,
 				caught(ink.x + (at[0] - from[0]) / zoom / print.width, print.width),
 				caught(ink.y + (at[1] - from[1]) / zoom / print.height, print.height),
 			);
 		}
+
 		const middle = middleOf(ink);
 		const [was, is] = [from, at].map((one): TVec => [one[0] - middle[0], one[1] - middle[1]]);
+
 		if (kind === "size") {
 			const by = Math.hypot(...is) / Math.max(Math.hypot(...was), 1);
 			const scale = clamp(ink.scale * by, INK_SCALES.min, INK_SCALES.max);
 			const isWhole = !isFree && Math.abs(scale - 1) < 0.02;
+
 			return heldOnSheet({ ...ink, scale: isWhole ? 1 : Number(scale.toFixed(3)) });
 		}
+
 		const by = ((Math.atan2(is[1], is[0]) - Math.atan2(was[1], was[0])) * 180) / Math.PI;
 		const turn = ((((ink.turn + by + 180) % 360) + 360) % 360) - 180;
-		const straight = rounded(turn, 45);
+		const straight = snapTo(turn, 45);
+
 		return {
 			...ink,
 			turn:
@@ -404,22 +434,27 @@ export const PrintStage = ({
 		if (event.button !== 0) {
 			return;
 		}
+
 		if (!isOnTable) {
-			// A press on it while it's printed has it done at once.
 			if (phase === "press") {
 				onPressed(print.inks.length, true);
 			}
+
 			return;
 		}
+
 		const at = inStage(event);
 		stage.current?.setPointerCapture(event.pointerId);
+
 		if (fingers.landed(event)) {
 			// A second finger makes it a pinch of the sheet, whatever the first was on.
 			letGo(true);
 			drag.current = null;
 			setIsDragging(null);
+
 			return;
 		}
+
 		const picked = held.inks.find(({ id }) => id === pickedId);
 		const ink = kind ? picked : inkUnder(at);
 		drag.current = !ink
@@ -429,27 +464,36 @@ export const PrintStage = ({
 
 	const move = (event: ReactPointerEvent) => {
 		const at = inStage(event);
+
 		if (fingers.pinched(event)) {
 			return;
 		}
+
 		const now = drag.current;
+
 		if (!now) {
 			if (event.pointerType === "mouse") {
 				setIsOverInk(inkUnder(at) !== null);
 			}
+
 			return;
 		}
+
 		if (!now.hasMoved) {
 			if (Math.hypot(at[0] - now.from[0], at[1] - now.from[1]) < DRAG_START) {
 				return;
 			}
+
 			now.hasMoved = true;
 			setIsDragging(now.kind);
 		}
+
 		if (now.kind === "view") {
 			moveTo(now.x + at[0] - now.from[0], now.y + at[1] - now.from[1]);
+
 			return;
 		}
+
 		hold(draggedTo(now, at, event.ctrlKey || event.metaKey || event.altKey));
 	};
 
@@ -457,21 +501,27 @@ export const PrintStage = ({
 		if (fingers.lifted(event)) {
 			return;
 		}
+
 		const now = drag.current;
 		drag.current = null;
 		setIsDragging(null);
+
 		if (!now) {
 			return;
 		}
+
 		if (now.kind === "view") {
 			if (!now.hasMoved && !isDropped) {
 				onPick(null);
 			}
+
 			return;
 		}
+
 		if (now.hasMoved) {
 			letGo(isDropped);
 		}
+
 		if (!isDropped) {
 			onPick(now.ink.id);
 		}
@@ -495,8 +545,8 @@ export const PrintStage = ({
 	useArrows(stage, { name: "Slide ink", onMove: slidBy, enabled: !!picked && isOnTable });
 	const inset = picked ? marginOf({ ...print, margin: marginOfPlate(picked, print) }) : 0;
 	const sheet = { width: print.width * zoom, height: print.height * zoom };
-	// Every print hangs framed: one that's saved without a frame, in the plain one it could have,
-	// which isn't there until then.
+	// Every print hangs framed.
+	// One that's saved without a frame, in the plain one it could have, which isn't there until then.
 	const frames = framesRound({
 		...print,
 		frames: isFramed ? print.frames : [FIRST_FRAME],
@@ -515,6 +565,7 @@ export const PrintStage = ({
 			: isOverInk
 				? "grab"
 				: "default";
+
 	return (
 		<div className={styles.preview} data-stage={phase} data-framed={isFramed || undefined}>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields */}

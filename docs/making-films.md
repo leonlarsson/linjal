@@ -18,7 +18,7 @@ Copy `docs/films/finish.ts` and change it. A film has a size, how long each part
 - `startsAt` and `speed`: where in its own loop it starts, and how fast it plays.
 - `changeSeconds` and `finishes(share, seconds)`: how long the change takes, and what the finishes are when it has come that far (`share` runs from 0 to 1).
 
-The settings of each finish are in `docs/drawing-documents.md`, under finishes. `FINISH_LOOKS` in `src/doc/finishLooks.ts` holds the ready-made ones.
+The settings of each finish are in `docs/drawing-documents.md`, under finishes. `FINISH_LOOKS` in `src/doc/finishes/finishLooks.ts` holds the ready-made ones.
 
 ## What makes a good one
 

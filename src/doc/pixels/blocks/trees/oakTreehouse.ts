@@ -1,0 +1,60 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const OAK_TREEHOUSE: IBlockRecipe = {
+	id: "oak-treehouse",
+	name: "Tree house",
+	tags: "hut kids ladder fort",
+	lamp: { at: [5, 31], reach: 20 },
+	parts: [
+		{ part: "crown", of: "leaf", shade: 2.8, at: [0, 46], size: [48, 26] },
+		{ part: "tube", of: "wood", shade: 2.6, texture: "bark", size: [10, 30], top: 8 },
+		{
+			part: "bar",
+			of: "wood",
+			shade: 2.6,
+			from: [3, 14],
+			to: [14, 23],
+			thick: 2,
+			isMirrored: true,
+		},
+		{ part: "box", texture: "planks", at: [0, 25], size: [23, 15] },
+		{
+			part: "shape",
+			of: "brick",
+			shade: 3.6,
+			texture: "shingles",
+			points: [
+				[-15, 38],
+				[0, 50],
+				[15, 38],
+			],
+		},
+		{ part: "box", of: "wood", shade: 5.4, at: [0, 22], size: [33, 3] },
+		{ part: "box", of: "wood", shade: 4.8, at: [-15, 25], size: [1, 6] },
+		{ part: "box", of: "wood", shade: 4.8, at: [15, 25], size: [1, 6] },
+		{
+			part: "pixels",
+			at: [5, 29],
+			rows: ["wwwww", "wlwlw", "wwwww", "wlwlw", "wwwww"],
+			key: { w: ["wood", 1], l: ["light", 6, true] },
+		},
+		{
+			part: "pixels",
+			at: [-4, 25],
+			of: "wood",
+			rows: [".111.", "11111", "10001", "10001", "10001", "10001", "10001", "10001"],
+		},
+		{ part: "box", of: "wood", shade: 5, at: [-6, 0], size: [1, 23] },
+		{ part: "box", of: "wood", shade: 5, at: [-1, 0], size: [1, 23] },
+		{
+			part: "box",
+			of: "wood",
+			shade: 5.4,
+			at: [-3.5, 2],
+			size: [4, 1],
+			repeat: { times: 7, by: [0, 3] },
+		},
+		{ part: "crown", of: "leaf", shade: 4.2, at: [18, 51], size: [22, 14] },
+		{ part: "crown", of: "leaf", shade: 3.8, at: [-18, 50], size: [20, 14] },
+	],
+};

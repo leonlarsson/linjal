@@ -11,26 +11,21 @@ import styles from "./Dialog.module.css";
 interface IConfirmDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** The question, e.g. "Replace this drawing?". */
 	title: string;
-	/** What saying yes does, in a line or two. */
 	description?: ReactNode;
 	confirmLabel: string;
 	onConfirm: () => void;
-	/** The confirm button warns in red: the action deletes or replaces something. */
 	danger?: boolean;
 	/** What the button that closes it without acting says; "Cancel" by default. */
 	cancelLabel?: string;
-	/**
-	 * The confirm button can't be pressed until this many seconds have gone by, counted down in
-	 * its label: for what destroys a lot, so a second click in a row never answers.
-	 */
+	/** The confirm button can't be pressed until this many seconds have gone by, counted down in its label. */
 	confirmDelaySeconds?: number;
 }
 
 /**
- * A modal yes/no question. Use it instead of `window.confirm`. Cancel and Escape close it
- * without acting (a press outside doesn't, so a stray click never answers); its title bar moves it.
+ * A modal yes/no question.
+ * Use it instead of `window.confirm`.
+ * Cancel and Escape close it without acting (a press outside doesn't, so a stray click never answers).
  */
 export const ConfirmDialog = ({
 	open,
@@ -46,16 +41,19 @@ export const ConfirmDialog = ({
 	const dragHandle = useDialogDrag();
 	useCountsAsOpen(open);
 	const [secondsLeft, setSecondsLeft] = useState(confirmDelaySeconds);
-	// The count starts over each time a question is asked: the title tells one from the next.
 	useEffect(() => {
 		setSecondsLeft(open ? confirmDelaySeconds : 0);
+
 		if (!open || confirmDelaySeconds <= 0) {
 			return;
 		}
+
 		const timer = window.setInterval(() => setSecondsLeft((left) => Math.max(left - 1, 0)), 1000);
+
 		return () => window.clearInterval(timer);
 	}, [open, title, confirmDelaySeconds]);
 	const isWaiting = open && secondsLeft > 0;
+
 	return (
 		<AlertDialog.Root
 			open={open}
@@ -96,8 +94,8 @@ export const ConfirmDialog = ({
 							}}
 						>
 							{confirmDelaySeconds > 0 ? (
-								// The label with its count is always laid out, so the button keeps one width
-								// from the first second to the last.
+								// The label with its count is always laid out.
+								// So the button keeps one width from the first second to the last.
 								<span className={styles.counted}>
 									<span aria-hidden="true">{`${confirmLabel} (${confirmDelaySeconds})`}</span>
 

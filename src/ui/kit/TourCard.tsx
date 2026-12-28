@@ -16,33 +16,27 @@ import { Icon } from "./Icon";
 import styles from "./TourCard.module.css";
 
 interface ITourCardProps {
-	/** What it tells to do, or, once that's done, what it did. */
 	title: string;
 	children: ReactNode;
 	/** Which step this is, from 1, of how many. */
 	step: number;
 	stepCount: number;
-	/** What the step asks for was done: a green tick, and Next is the main thing to press. */
 	isDone: boolean;
 	/** The step asks for nothing, so there's nothing to skip: Next is the main thing to press at once. */
 	isOnlyTold?: boolean;
-	/** The controls it's about, as they are now: outlined while it shows. */
 	pointsAt: () => HTMLElement[];
-	/** What its words name by now, outlined in their place; the card stays where it is. */
 	outlines?: () => HTMLElement[];
 	/**
-	 * Which side of them it's on: `beside` the panel they're in (the first of them says how high),
-	 * or `under` them. Where there's no room for either it's a strip in the page's own layout (`bottom`),
-	 * so it covers nothing.
+	 * Which side of them it's on: `beside` the panel they're in, or `under` them.
+	 * Where there's no room for either it's a strip in the page's own layout (`bottom`).
+	 * So it covers nothing.
 	 */
 	side: "beside" | "under" | "bottom";
-	/** How to start it again later, said by its close button. */
 	howToReturn: string;
 	onNext: () => void;
 	onEnd: () => void;
 }
 
-/** How far it stays from what it points at, and from the window's edges. */
 const GAP = 14;
 const EDGE = 8;
 /** How far down the card its arrow is, where the window's edge doesn't push it. */
@@ -51,13 +45,12 @@ const ARROW_AT = 26;
 interface IPlace {
 	left: number;
 	top: number;
-	/** Where its arrow is along its edge. */
 	arrow: number;
 }
 
 /**
- * One step of a guided tour: a card beside the very controls it's about, which work as ever. It
- * covers and dims nothing, takes no focus, and goes by what's done on the page, not by reading on.
+ * One step of a guided tour: a card beside the very controls it's about, which work as ever.
+ * It covers and dims nothing, takes no focus, and goes by what's done on the page, not by reading on.
  */
 export const TourCard = ({
 	title,
@@ -79,16 +72,17 @@ export const TourCard = ({
 	// What it's about is outlined: marked anew each time, since what's done may change what's there.
 	useEffect(() => {
 		const pointed = outlines();
+
 		for (const one of pointed) {
 			one.dataset.isPointedAt = "";
 		}
+
 		return () => {
 			for (const one of pointed) {
 				delete one.dataset.isPointedAt;
 			}
 		};
 	});
-	// And brought into view as the step begins.
 	useEffect(() => {
 		const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		pointsAt()[0]?.scrollIntoView({
@@ -96,17 +90,19 @@ export const TourCard = ({
 			behavior: isCalm ? "auto" : "smooth",
 		});
 	}, [pointsAt, side]);
-	// Toasts rise over it where it's a strip along the bottom.
 	useLayoutEffect(() => {
 		const own = card.current;
+
 		if (!own || side !== "bottom") {
 			return;
 		}
+
 		const root = document.documentElement.style;
 		const sizes = new ResizeObserver(() =>
 			root.setProperty("--strip-height", `${own.offsetHeight}px`),
 		);
 		sizes.observe(own);
+
 		return () => {
 			sizes.disconnect();
 			root.removeProperty("--strip-height");
@@ -117,16 +113,22 @@ export const TourCard = ({
 			const [first] = pointsAt();
 			const at = first?.getBoundingClientRect();
 			const own = card.current;
+
 			if (!at || !own || side === "bottom") {
 				setPlace(null);
+
 				return;
 			}
+
 			const { offsetWidth: width, offsetHeight: height } = own;
+
 			if (side === "under") {
 				const left = clamp(at.right - width, EDGE, window.innerWidth - width - EDGE);
 				setPlace({ left, top: at.bottom + GAP, arrow: (at.left + at.right) / 2 - left });
+
 				return;
 			}
+
 			const panel = first.closest("aside")?.getBoundingClientRect() ?? at;
 			const middle = clamp(
 				Math.min((at.top + at.bottom) / 2, at.top + 60),
@@ -143,19 +145,23 @@ export const TourCard = ({
 		follow();
 		const sizes = new ResizeObserver(follow);
 		const [pointed] = pointsAt();
+
 		for (const one of [document.body, card.current, pointed, pointed?.closest("aside")]) {
 			if (one) {
 				sizes.observe(one);
 			}
 		}
+
 		window.addEventListener("scroll", follow, { capture: true, passive: true });
 		window.addEventListener("resize", follow);
+
 		return () => {
 			sizes.disconnect();
 			window.removeEventListener("scroll", follow, { capture: true });
 			window.removeEventListener("resize", follow);
 		};
 	}, [pointsAt, side, title]);
+
 	return (
 		<section
 			ref={card}

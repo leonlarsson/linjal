@@ -1,10 +1,10 @@
-import { curveOfEdge, type TCurve } from "#/doc/bezier";
+import { curveOfEdge, type TCurve } from "#/doc/geometry/bezier";
 import { ellipseShape, gridShape, polygonShape, rectShape } from "#/doc/makers";
-import type { TShape } from "#/doc/schema";
+import type { TShape } from "#/doc/schema/shape";
 import { applyMatrix, applyToDirection, type IBounds, type TVec } from "#/lib/math";
 
-import { snap } from "../snapping";
-import { editedShape, editor, type IToolOptions, NO_SELECTION, type TToolId } from "../store";
+import { snap } from "../canvas/snapping";
+import { clearOverlay, setOverlay } from "../canvas/toolOverlay";
 import {
 	addRepeated,
 	finishRepeated,
@@ -13,8 +13,8 @@ import {
 	networkThrough,
 	repeatedShape,
 	symmetryInHand,
-} from "../symmetry";
-import { clearOverlay, setOverlay } from "../toolOverlay";
+} from "../commands/symmetry";
+import { editedShape, editor, type IToolOptions, NO_SELECTION, type TToolId } from "../store/store";
 
 import { editShape, lookOfBrush, posedNow } from "./shared";
 import type { IPointer, ITool } from "./types";
@@ -23,7 +23,6 @@ type TBuild = (box: IBounds, options: IToolOptions) => TShape;
 
 let from: TVec | null = null;
 
-/** Where the pointer is for a box's corner: snapped, to the center and mirror lines too when it repeats. */
 const cornerAt = (pointer: IPointer) =>
 	snap(pointer.doc, { isOff: pointer.mod, symmetry: symmetryInHand() });
 
@@ -31,17 +30,18 @@ const boxOf = (start: TVec, pointer: IPointer): IBounds => {
 	const to = cornerAt(pointer).at;
 	let width = to[0] - start[0];
 	let height = to[1] - start[1];
+
 	if (pointer.shift) {
-		// As wide as it is tall.
 		const side = Math.max(Math.abs(width), Math.abs(height));
 		width = Math.sign(width || 1) * side;
 		height = Math.sign(height || 1) * side;
 	}
-	// Alt draws it out from its middle.
+
 	const x1 = pointer.alt ? start[0] - width : start[0];
 	const y1 = pointer.alt ? start[1] - height : start[1];
 	const x2 = start[0] + width;
 	const y2 = start[1] + height;
+
 	return {
 		minX: Math.min(x1, x2),
 		minY: Math.min(y1, y2),
@@ -52,20 +52,20 @@ const boxOf = (start: TVec, pointer: IPointer): IBounds => {
 
 const curvesOf = (shape: TShape): TCurve[] => {
 	const byId = new Map(shape.points.map((point) => [point.id, point]));
+
 	return shape.edges.flatMap((edge) => {
 		const a = byId.get(edge.a);
 		const b = byId.get(edge.b);
+
 		return a && b ? [curveOfEdge(edge, [a.x, a.y], [b.x, b.y])] : [];
 	});
 };
 
-/** What was dragged out as a shape that repeats, with the brush's look. */
 const repeatedFrom = (made: TShape, { frame }: ISymmetryInHand) => ({
 	...repeatedShape(frame, { ...lookOfBrush(), name: made.name }),
 	...networkThrough(made, intoFrame(frame)),
 });
 
-/** A tool that drags out a box and puts a shape in it. */
 const shapeTool = (id: TToolId, name: string, key: string, what: string, build: TBuild): ITool => ({
 	id,
 	name,
@@ -77,13 +77,16 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 	},
 	onMove: (pointer, isDown) => {
 		const repeats = symmetryInHand();
+
 		if (!isDown || !from) {
 			if (repeats && !isDown) {
 				const { at, kind } = cornerAt(pointer);
 				setOverlay({ snap: kind ? { at, kind } : null });
 			}
+
 			return;
 		}
+
 		const box = boxOf(from, pointer);
 		const made = build(box, editor().toolOptions);
 		setOverlay(
@@ -101,10 +104,13 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 		clearOverlay();
 		const state = editor();
 		state.setStatus(null);
+
 		if (!start) {
 			return;
 		}
+
 		let box = boxOf(start, pointer);
+
 		if (
 			(box.maxX - box.minX) * state.view.zoom < 3 &&
 			(box.maxY - box.minY) * state.view.zoom < 3
@@ -118,18 +124,22 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 				maxY: start[1] + half,
 			};
 		}
+
 		const repeats = symmetryInHand();
+
 		if (repeats && !repeats.into) {
 			addRepeated(repeatedFrom(build(box, state.toolOptions), repeats));
 			finishRepeated();
+
 			return;
 		}
+
 		const { stroke, fill, glow, dots } = state.brush;
 		const made = { ...build(box, state.toolOptions), stroke, fill, glow, dots };
 		const editing = editedShape(state);
 		const posed = editing && !editing.isLocked ? posedNow(editing.id) : null;
+
 		if (editing && posed) {
-			// Into the shape being edited, in its own space: its lines can then be joined to the rest.
 			editShape(
 				editing.id,
 				(shape) => {
@@ -137,6 +147,7 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 						const [x, y] = applyMatrix(posed.inverse, [point.x, point.y]);
 						shape.points.push({ ...point, x, y });
 					}
+
 					for (const edge of made.edges) {
 						shape.edges.push({
 							...edge,
@@ -152,8 +163,10 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 				edgeIds: [],
 				surfaceKeys: [],
 			});
+
 			return;
 		}
+
 		state.commit((doc) => {
 			doc.shapes.push(made);
 		});
@@ -163,6 +176,7 @@ const shapeTool = (id: TToolId, name: string, key: string, what: string, build: 
 		const had = from !== null;
 		from = null;
 		clearOverlay();
+
 		return had;
 	},
 });

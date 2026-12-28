@@ -4,8 +4,6 @@ import type { TBlockLayer, TPlacedBlock } from "#/doc/pixels/schema";
 
 import { act, expect, openEditor, openTab, read, test } from "./editor";
 
-/** Pixel pictures in the editor: the switch, drawing on one, and what an export makes of it. */
-
 const openPixels = async (page: Page) => {
 	await page.goto("/pixels");
 	// The address is right before the editor is there.
@@ -14,7 +12,6 @@ const openPixels = async (page: Page) => {
 	await expect.poll(() => read(page, (s) => s.isInPixels)).toBe(true);
 };
 
-/** Drags along places on the artboard. */
 const drag = async (page: Page, places: [number, number][]) => {
 	const box = await page.locator("canvas").first().boundingBox();
 	const view = await read(page, (s) => s.view);
@@ -22,9 +19,11 @@ const drag = async (page: Page, places: [number, number][]) => {
 		[(box?.x ?? 0) + x * view.zoom + view.x, (box?.y ?? 0) + y * view.zoom + view.y] as const;
 	await page.mouse.move(...at(places[0]));
 	await page.mouse.down();
+
 	for (const place of places.slice(1)) {
 		await page.mouse.move(...at(place), { steps: 5 });
 	}
+
 	await page.mouse.up();
 };
 
@@ -57,7 +56,6 @@ test("the canvas shows what the document has after undo, Escape and an undo whil
 	page,
 }) => {
 	await openPixels(page);
-	/** Whether anything is painted at a place on the artboard, as the canvas shows it. */
 	const isPainted = (place: [number, number]) =>
 		page.evaluate((at) => {
 			const canvas = document.querySelector("canvas") as HTMLCanvasElement;
@@ -68,11 +66,14 @@ test("the canvas shows what the document has after undo, Escape and an undo whil
 					.getContext("2d")
 					?.getImageData((x * view.zoom + view.x) * scale, (y * view.zoom + view.y) * scale, 1, 1)
 					.data.join();
+
 			return colorAt(at) !== colorAt([doc.width - 60, doc.height - 60]);
 		}, place);
+
 	for (let i = 0; i < 4; i++) {
 		await page.keyboard.press("]");
 	}
+
 	const line = async (y: number, isLetGo = true) => {
 		const box = await page.locator("canvas").first().boundingBox();
 		const view = await read(page, (s) => s.view);
@@ -81,6 +82,7 @@ test("the canvas shows what the document has after undo, Escape and an undo whil
 		await page.mouse.move(across(300), down);
 		await page.mouse.down();
 		await page.mouse.move(across(800), down, { steps: 4 });
+
 		if (isLetGo) {
 			await page.mouse.up();
 		}
@@ -125,7 +127,6 @@ test("Escape, Vector and a double click go between the two sets of tools", async
 	await page.keyboard.press("Escape");
 	expect(await read(page, (s) => [s.isInPixels, s.tool])).toEqual([false, "select"]);
 	await expect(page.getByRole("button", { name: "Unite" })).toBeVisible();
-	// The same key is the vector tool's again.
 	await page.keyboard.press("r");
 	expect(await read(page, (s) => s.tool)).toBe("rect");
 	await page.keyboard.press("v");
@@ -153,7 +154,7 @@ test("a picture draws for everyone, and exports as sharp as it is", async ({ pag
 	await openEditor(other);
 	await act(other, (s, given) => s.openDoc(given), doc);
 	const colors = await other.evaluate(async (given) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const blob: Blob = await exportDoc(given, { format: "png", scale: 1, time: 0 });
 		const picture = await createImageBitmap(blob);
 		const canvas = new OffscreenCanvas(picture.width, picture.height);
@@ -161,9 +162,11 @@ test("a picture draws for everyone, and exports as sharp as it is", async ({ pag
 		context?.drawImage(picture, 0, 0);
 		const { data } = context?.getImageData(0, 0, picture.width, picture.height) ?? { data: [] };
 		const found = new Set<string>();
+
 		for (let i = 0; i < data.length; i += 4) {
 			found.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
 		}
+
 		return found.size;
 	}, doc);
 	// The background and the one color painted: nothing in between.
@@ -184,10 +187,10 @@ test("Shift draws straight, and Alt with the right button sizes the brush", asyn
 	const view = await read(page, (s) => s.view);
 	const at = (x: number, y: number) =>
 		[(box?.x ?? 0) + x * view.zoom + view.x, (box?.y ?? 0) + y * view.zoom + view.y] as const;
-	// Level from where it was pressed: the color is there, and nowhere the pointer went under it.
 	const colorAt = async (x: number, y: number) => {
 		const [left, top] = at(x, y);
 		const clip = { x: Math.round(left), y: Math.round(top), width: 1, height: 1 };
+
 		return (await page.screenshot({ clip })).toString("base64");
 	};
 	const empty = await colorAt(1000, 600);
@@ -239,7 +242,6 @@ test("a block is placed from the browser, then picked, moved and changed", async
 	await page.getByRole("switch", { name: "Flipped" }).click();
 	expect((await blocks())[0]).toMatchObject({ x: 151, isFlipped: true });
 
-	// Painted, it's pixels like any others.
 	await page.getByRole("button", { name: "Turn into pixels" }).click();
 	expect(await blocks()).toEqual([]);
 	await page.keyboard.press("Control+z");
@@ -252,6 +254,7 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	await openPixels(page);
 	const browser = page.getByRole("complementary", { name: "Browser" });
 	const layers = page.getByRole("region", { name: "Layers" });
+
 	for (const [name, x] of [
 		["Autumn oak", 300],
 		["Well", 900],
@@ -263,6 +266,7 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 			[x + 2, 500],
 		]);
 	}
+
 	const picture = () => read(page, (s) => s.doc.shapes[0].pixels);
 	const places = async () =>
 		(await picture())?.layers.flatMap((layer) =>
@@ -273,7 +277,6 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	await expect(layers.getByRole("button", { name: "Well" })).toHaveCount(0);
 	await layers.getByRole("button", { name: "Autumn oak" }).click();
 
-	// Pressed on the well, and it's the oak that moves.
 	await page.getByRole("switch", { name: "Auto-select" }).click();
 	await drag(page, [
 		[900, 490],
@@ -302,7 +305,6 @@ test("a block is picked by its row, moved with Auto-select off, and painted over
 	const [oak, well] = (await paints()) ?? [];
 	expect([oak, well?.length]).toEqual([undefined, 1]);
 
-	// It goes where the block goes, and comes off again.
 	await layers.getByLabel("Search layers").fill("well");
 	await layers.getByRole("button", { name: "Well" }).click();
 	await page.keyboard.press("ArrowRight");
@@ -330,6 +332,7 @@ test("a block in hand changes size where it's shown, and paint over a 3D one say
 		read(page, (s) => {
 			const doc = s.preview?.apply(s.doc);
 			const layers = doc?.shapes.at(-1)?.pixels?.layers ?? [];
+
 			return layers.flatMap((layer) =>
 				layer.kind === "blocks" ? (layer.blocks as TPlacedBlock[]).map(({ size }) => size) : [],
 			);
@@ -344,10 +347,13 @@ test("a block in hand changes size where it's shown, and paint over a 3D one say
 	await browser.getByLabel("Search blocks").fill("Pencil");
 	await browser.getByRole("button", { name: "Pencil", exact: true }).first().click();
 	// It's drawn by a worker, and until it is there's nothing to paint over.
+	// Each try is on a new spot, since the last one's paint would be what's in front there.
+	let across = x - 40;
 	await expect(async () => {
-		await page.mouse.move(x, y - 30);
+		across += 10;
+		await page.mouse.move(across, y - 30);
 		await page.mouse.down();
-		await page.mouse.move(x + 20, y - 30, { steps: 3 });
+		await page.mouse.move(across + 5, y - 30, { steps: 3 });
 		await page.mouse.up();
 		await expect(page.getByText("Painting over a 3D block")).toBeVisible({ timeout: 1000 });
 	}).toPass();
@@ -386,6 +392,7 @@ test("strokes that come to nothing leave one message, the last one's", async ({ 
 	const browser = page.getByRole("complementary", { name: "Browser" });
 	const canvas = await page.locator("canvas").first().boundingBox();
 	const [x, y] = [(canvas?.x ?? 0) + 400, (canvas?.y ?? 0) + 300];
+
 	for (const name of ["Ivy", "Ivy", "Snow"]) {
 		await browser.getByLabel("Search blocks").fill(name);
 		await browser.getByRole("button", { name, exact: true }).first().click();
@@ -395,6 +402,7 @@ test("strokes that come to nothing leave one message, the last one's", async ({ 
 		await page.mouse.up();
 		await expect(page.getByText(new RegExp(`there for ${name}`, "i"))).toBeVisible();
 	}
+
 	await expect(page.getByRole("button", { name: "Dismiss", includeHidden: true })).toHaveCount(1);
 });
 
@@ -409,7 +417,6 @@ test("a texture shows as picked only with a brush that paints with it", async ({
 	await brush.click();
 	await expect(brush).toHaveAttribute("aria-pressed", "true");
 	await expect(texture).toHaveAttribute("aria-pressed", "false");
-	// Picked with one that takes none, it's painted with by the pencil.
 	await texture.click();
 	await expect(texture).toHaveAttribute("aria-pressed", "true");
 	await expect(brush).toHaveAttribute("aria-pressed", "false");
@@ -424,11 +431,11 @@ test("a building turns up in the picture once it's made", async ({ page }) => {
 		[640, 600],
 		[642, 600],
 	]);
-	/** How many pixels of the picture have something on them. */
 	const filled = () =>
 		page.evaluate(async () => {
-			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 			const pixels = globalThis.__editorStore.getState().doc.shapes[0]?.pixels;
+
 			return pixels ? pictureOf(pixels).at.filter((place: number) => place < 0xffff).length : 0;
 		});
 	await expect.poll(filled).toBeGreaterThan(5000);
@@ -470,9 +477,11 @@ test("selected pixels move over the rest, are copied, and undo takes them back",
 	await page.keyboard.press("ArrowDown");
 	await page.keyboard.press("Delete");
 	await page.keyboard.press("Control+z");
+
 	for (let i = 0; i < 3; i++) {
 		await page.keyboard.press("Control+z");
 	}
+
 	expect(await read(page, (s) => s.doc.shapes[0].pixels)).toEqual(drawn);
 	await page.keyboard.press("Escape");
 	expect(await read(page, (s) => s.isInPixels)).toBe(true);
@@ -502,15 +511,17 @@ test("frames are added and drawn on one by one, play, and export one after anoth
 	await page.keyboard.press(",");
 	await expect(strip.getByText("Frame 1 of 2")).toBeVisible();
 	const seen = await page.evaluate(async (given) => {
-		const { exportDoc } = await import("/src/render/exports.ts" as string);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
 		const at = async (doc: unknown, time: number) => {
 			const blob: Blob = await exportDoc(doc, { format: "png", scale: 1, time });
 			const canvas = new OffscreenCanvas(1280, 720);
 			const context = canvas.getContext("2d");
 			context?.drawImage(await createImageBitmap(blob), 0, 0);
 			const green = (x: number) => context?.getImageData(x, 300, 1, 1).data[1] ?? 0;
+
 			return [green(200) > 90, green(800) > 90];
 		};
+
 		return [await at(given, 0), await at(given, 0.13)];
 	}, made.doc);
 	expect(seen).toEqual([
@@ -523,9 +534,11 @@ test("frames are added and drawn on one by one, play, and export one after anoth
 
 test("a pen pressed harder draws wider", async ({ page }) => {
 	await openPixels(page);
+
 	for (let i = 0; i < 9; i++) {
 		await page.keyboard.press("]");
 	}
+
 	const box = await page.locator("canvas").first().boundingBox();
 	const view = await read(page, (s) => s.view);
 	const client = await page.context().newCDPSession(page);
@@ -541,16 +554,19 @@ test("a pen pressed harder draws wider", async ({ page }) => {
 			force,
 		});
 	await send("mousePressed", 200, 0.05);
+
 	for (let i = 1; i <= 20; i++) {
 		await send("mouseMoved", 200 + i * 40, i / 20);
 	}
+
 	await send("mouseReleased", 1000, 0);
 	const pixels = await read(page, (s) => s.doc.shapes[0].pixels);
 	const tallAt = (x: number) =>
 		page.evaluate(
 			async ({ doc, x }) => {
-				const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+				const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 				const { at, width, height } = pictureOf(doc);
+
 				return Array.from({ length: height }, (_, y) => at[y * width + x]).filter(
 					(value) => value !== 0xffff,
 				).length;
@@ -630,18 +646,21 @@ test("text goes where it's clicked, and exports with a px for each pixel", async
 	const { made, wanted, size } = await page.evaluate(async () => {
 		const load = (path: string) => import(/* @vite-ignore */ path);
 		const { doc } = globalThis.__editorStore.getState();
-		const { renderToCanvas } = await load("/src/render/drawCanvas.ts");
-		const { buildDisplayList } = await load("/src/doc/displayList.ts");
-		const { pictureOf } = await load("/src/doc/pixels/draw.ts");
-		const { pixelSizeIn } = await load("/src/doc/pixels/shape.ts");
+		const { renderToCanvas } = await load("/src/render/canvas/drawCanvas.ts");
+		const { buildDisplayList } = await load("/src/doc/display/buildDisplayList.ts");
+		const { pictureOf } = await load("/src/doc/pixels/picture/draw.ts");
+		const { pixelSizeIn } = await load("/src/doc/pixels/picture/shape.ts");
 		const { pixels } = doc.shapes[0];
+
 		if (!pixels) {
 			throw new Error("No picture");
 		}
+
 		const canvas = renderToCanvas(buildDisplayList(doc, 0), 1 / pixelSizeIn(doc));
 		const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
 		const { at } = pictureOf(pixels, pixels.frames[0].id);
 		const inked = (i: number) => data[i * 4 + 1] > 100;
+
 		return {
 			size: [canvas.width, canvas.height],
 			made: Array.from(at as Uint16Array, (_, i) => i).filter(inked),
@@ -723,6 +742,7 @@ test("a brush made of what's selected draws a row of it, and is there after a re
 	const painted = () =>
 		read(page, ({ doc }) => {
 			const [layer] = doc.shapes[0].pixels?.layers ?? [];
+
 			return JSON.stringify(layer).length;
 		});
 	const before = await painted();
@@ -735,7 +755,6 @@ test("a brush made of what's selected draws a row of it, and is there after a re
 	await expect(page.getByText("Autosaved")).toBeVisible();
 	await page.waitForTimeout(800);
 	await page.reload();
-	// A document of pixels alone opens on the pixel tools.
 	await page.getByRole("button", { name: "Brushes", exact: true }).click();
 	await expect(page.getByRole("button", { name: "Brush 1", exact: true })).toBeVisible();
 });
@@ -765,7 +784,6 @@ test("a layer is clipped, locked, copied, renamed and merged, and looks the same
 		[300, 200],
 		[700, 500],
 	]);
-	// The row says that's where paint goes, and its settings are a tab beside the brush's.
 	await expect(page.locator("[data-layer-row]").getByText("Drawing here")).toBeVisible();
 	await openTab(page, "Layer");
 	const layers = () =>
@@ -814,7 +832,6 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 				((layer.blocks ?? []) as TPlacedBlock[]).map(({ block, sets }) => [block, sets.area]),
 			),
 		);
-	// What it paints comes with the blocks, which are fetched as the tool is first used.
 	await expect(async () => {
 		await drag(page, [
 			[300, 400],
@@ -840,7 +857,6 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 	expect((await lands())[0][1]).not.toBe(more[1]);
 	await page.keyboard.press("Control+z");
 	expect(await lands()).toEqual([more]);
-	// Its colors are picked in the panel, from squares that open under one.
 	const grass = () =>
 		read(page, (s) =>
 			(s.doc.shapes[0]?.pixels?.layers ?? []).flatMap((layer) =>
@@ -855,7 +871,6 @@ test("land is painted, added to and carved, each as one step", async ({ page }) 
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Control+z");
 	expect(await lands()).toEqual([more]);
-	// Let go of, the next stroke is a piece of its own.
 	await page.keyboard.press("Escape");
 	await page.getByRole("button", { name: "What to paint" }).click();
 	await page.getByRole("menuitemradio", { name: "Clouds" }).click();
@@ -903,6 +918,7 @@ test("a building too large for the picture is placed as large as fits, and steps
 			page.evaluate(async () => {
 				const { blockAt } = await import("/src/doc/pixels/layers/blocks.ts" as string);
 				const [layer] = globalThis.__editorStore.getState().doc.shapes[0]?.pixels?.layers ?? [];
+
 				return ((layer?.blocks ?? []) as TPlacedBlock[]).every(
 					(placed) => blockAt(placed) !== null,
 				);
@@ -910,13 +926,11 @@ test("a building too large for the picture is placed as large as fits, and steps
 		)
 		.toBe(true);
 
-	// Behind the castle it's covering, picked from the front.
 	await page.keyboard.press("Escape");
 	await putAt(640, 552);
 	await page.keyboard.press("Control+BracketLeft");
 	expect((await blocks()).map(({ block }) => block)).toEqual(["barrel", "fairy-castle"]);
 
-	// Another look is built elsewhere, and the last one stands there meanwhile.
 	const isShown = await page.evaluate(async () => {
 		const { blockAt, areDrawable } = await import("/src/doc/pixels/layers/blocks.ts" as string);
 		const layers = globalThis.__editorStore.getState().doc.shapes[0]?.pixels?.layers ?? [];
@@ -924,6 +938,7 @@ test("a building too large for the picture is placed as large as fits, and steps
 			.flatMap((layer) => (layer.blocks ?? []) as TPlacedBlock[])
 			.find(({ block }) => block === "fairy-castle");
 		const other = { ...castle, seed: 987 };
+
 		return [areDrawable([other]), blockAt(other) !== null];
 	});
 	expect(isShown).toEqual([false, true]);
@@ -973,9 +988,11 @@ test("a block moved in a later frame goes there from that frame on, with the ste
 	await page.keyboard.press("v");
 	await page.mouse.click(x, y - 25);
 	const add = page.getByRole("button", { name: "Add frame", exact: true }).last();
+
 	for (let i = 0; i < 4; i++) {
 		await add.click();
 	}
+
 	const [[from]] = await across();
 	await page.mouse.move(x, y - 25);
 	await page.mouse.down();
@@ -1012,12 +1029,14 @@ test("ivy marks the edges it hangs from while it's in hand, until that's switche
 	await page.mouse.move(x + 300, y + 500);
 	const marked = page.getByRole("switch", { name: "Show edges" });
 	const shots: string[] = [];
+
 	for (const _ of [1, 2]) {
 		await page.waitForTimeout(300);
 		shots.push((await canvas.screenshot()).toString("base64"));
 		await page.getByText("Show edges", { exact: true }).click();
 		await page.mouse.move(x + 300, y + 500);
 	}
+
 	await expect(marked.or(page.getByRole("checkbox", { name: "Show edges" })).first()).toBeVisible();
 	expect(shots[0] === shots[1]).toBe(false);
 });
@@ -1055,6 +1074,7 @@ test("a turn all the way round brings the frames it needs, and Onion skin goes a
 		const pixels = doc.shapes.find((shape) => shape.pixels)?.pixels;
 		const layer = pixels?.layers.find(({ kind }) => kind === "blocks") as TBlockLayer | undefined;
 		const poses = layer?.blocks[0]?.inFrames ?? [];
+
 		return [pixels?.frames.length, new Set(poses.map(({ sets }) => sets.turn)).size];
 	});
 	expect(turns).toEqual([24, 23]);
@@ -1097,6 +1117,7 @@ test("a block is resized and turned by its handles, each as one step", async ({ 
 			const state = globalThis.__editorStore.getState();
 			const gizmo = blockGizmoOf(state);
 			const { zoom, x: left, y: top } = state.view;
+
 			return [gizmo?.turnAt, gizmo?.handles[1].at, gizmo?.center].map((at) => [
 				(at?.[0] ?? 0) * zoom + left,
 				(at?.[1] ?? 0) * zoom + top,
@@ -1112,6 +1133,7 @@ test("a block is resized and turned by its handles, each as one step", async ({ 
 		read(page, ({ doc }) => {
 			const layer = doc.shapes[0].pixels?.layers.find(({ kind }) => kind === "blocks");
 			const [placed] = (layer as TBlockLayer).blocks;
+
 			return [placed.size, placed.rotation ?? 0];
 		});
 	const [, corner] = await handles();
@@ -1137,16 +1159,17 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 	]);
 	await page.keyboard.press("Alt+n");
 	await page.keyboard.press("Alt+n");
-	/** How many pixels are painted in each frame, and where the first of them is. */
 	const painted = () =>
 		page.evaluate(async () => {
-			const { pictureOf } = await import("/src/doc/pixels/draw.ts" as string);
+			const { pictureOf } = await import("/src/doc/pixels/picture/draw.ts" as string);
 			const store = (
-				globalThis as unknown as { __editorStore: typeof import("#/editor/store").useEditor }
+				globalThis as unknown as { __editorStore: typeof import("#/editor/store/store").useEditor }
 			).__editorStore;
 			const pixels = store.getState().doc.shapes[0].pixels;
+
 			return (pixels?.frames ?? []).map(({ id }) => {
 				const at = [...pictureOf(pixels, id).at] as number[];
+
 				return [at.filter((one) => one < 0xffff).length, at.findIndex((one) => one < 0xffff)];
 			});
 		});
@@ -1154,7 +1177,6 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 	expect(before).toHaveLength(3);
 	const steps = await read(page, (s) => s.past.length);
 
-	// In the last frame alone, then in all of them.
 	await drag(page, [
 		[200, 400],
 		[300, 400],
@@ -1181,12 +1203,13 @@ test("with every frame picked, a stroke, an erase and a move happen in all of th
 	expect(moved.map(([count, first]) => [count, first - 2])).toEqual(all);
 	await page.keyboard.press("Delete");
 	expect((await painted()).map(([count]) => count)).toEqual([0, 0, 0]);
+
 	for (let i = 0; i < 4; i++) {
 		await page.keyboard.press("Control+z");
 	}
+
 	expect(await painted()).toEqual(alone);
 
-	// A run of two, with Shift.
 	await page.getByRole("button", { name: "Frame 1", exact: false }).first().click();
 	await page.getByRole("button", { name: "Frame 2" }).click({ modifiers: ["Shift"] });
 	await expect(page.getByText("2 picked")).toBeVisible();
@@ -1202,9 +1225,11 @@ test("some of the frames are named, stay named as they change, and are exported 
 		[200, 200],
 		[300, 200],
 	]);
+
 	for (let i = 0; i < 3; i++) {
 		await page.keyboard.press("Alt+n");
 	}
+
 	const clips = () =>
 		read(page, (s) => s.doc.shapes[0].pixels?.clips.map((one) => [one.name, one.frameIds.length]));
 	await page.getByRole("button", { name: "Frame 3" }).click();
@@ -1216,7 +1241,6 @@ test("some of the frames are named, stay named as they change, and are exported 
 	await name.press("Enter");
 	expect(await clips()).toEqual([["Walk", 2]]);
 
-	// A copy of one of its frames is one of its own.
 	await page.getByRole("button", { name: "Frame 3" }).click();
 	await page.keyboard.press("Alt+n");
 	expect(await clips()).toEqual([["Walk", 3]]);

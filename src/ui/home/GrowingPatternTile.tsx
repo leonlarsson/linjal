@@ -1,13 +1,13 @@
 import { type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-import type { ISize } from "#/doc/artboard";
-import type { IDrawnLine } from "#/editor/drawnLines";
-import { heatOfLines, type ILineLook, quickOf } from "#/editor/linesHeat";
-import { pictureAcross } from "#/editor/patternLink";
-import type { IStartPattern } from "#/editor/startPatterns";
+import type { IDrawnLine } from "#/editor/patterns/drawnLines";
+import { heatOfLines, type ILineLook, quickOf } from "#/editor/patterns/linesHeat";
+import { pictureAcross } from "#/editor/patterns/patternLink";
+import type { IStartPattern } from "#/editor/patterns/startPatterns";
 import { IDENTITY, type TVec } from "#/lib/math";
-import { type IInkLook, inkOn, type TInk } from "#/render/ink";
-import { nextToken, stageHands } from "#/render/patternStage";
+import type { ISize } from "#/lib/size";
+import { type IInkLook, inkOn, type TInk } from "#/render/overprint/ink";
+import { nextToken, stageHands } from "#/render/playing/patternStage";
 
 import { PatternTile, tileColorsOf } from "./PatternTile";
 import type { ILineEcho } from "./useDrawnLines";
@@ -15,7 +15,6 @@ import { useSizeOf } from "./useSizeOf";
 
 import styles from "./PatternTile.module.css";
 
-/** The most pixels a pattern is drawn with: on a very large screen it's a little softer. */
 const MOST_PIXELS = 3.6e6;
 /** Where the page draws for itself, the whole waits until nobody has touched it this long, in ms. */
 const WAITS_FOR_QUIET = 1600;
@@ -35,7 +34,6 @@ const onPage = ([x, y]: TVec, { width, height }: ISize): TVec => [
 interface IGrowingPatternTileProps {
 	ref?: Ref<ILineEcho>;
 	piece: IStartPattern;
-	/** What lines become in it, once there are any. */
 	look: ILineLook;
 	lines: IDrawnLine[];
 	colors: string[];
@@ -43,11 +41,7 @@ interface IGrowingPatternTileProps {
 	awaitsLines: boolean;
 }
 
-/**
- * The large tile: a pattern, or, once a line is drawn beside it, that line as it's drawn and then
- * the pattern that grows out of it. The pattern is a ready-made picture, and the growing is done
- * away from the page, so neither costs it anything.
- */
+/** The large tile: a pattern, or the line drawn beside it and the pattern that grows out of it. */
 export const GrowingPatternTile = ({
 	ref,
 	piece,
@@ -62,7 +56,6 @@ export const GrowingPatternTile = ({
 	const ink = useRef<TInk | null>(null);
 	const size = useSizeOf(place);
 	const [isDrawing, setDrawing] = useState(false);
-	/** The pattern has come onto its canvas. */
 	const [hasGrown, setGrown] = useState(false);
 	/** Until the whole of a pattern is asked for. */
 	const whole = useRef(0);
@@ -84,13 +77,16 @@ export const GrowingPatternTile = ({
 		if (hasStage.current || !stage.current) {
 			return hasStage.current;
 		}
+
 		const canvas = document.createElement("canvas");
+
 		// An older browser has nothing to hand over: the line stays a line there.
 		if ("transferControlToOffscreen" in canvas) {
 			stage.current.replaceChildren(canvas);
 			stageHands().growing.ask({ kind: "canvas", canvas: canvas.transferControlToOffscreen() });
 			hasStage.current = true;
 		}
+
 		return hasStage.current;
 	};
 	useEffect(
@@ -133,20 +129,21 @@ export const GrowingPatternTile = ({
 		if (!awaitsLines) {
 			return;
 		}
-		// A small one nobody sees: whoever makes them has the code ready when the first line comes.
+
 		const timer = window.setTimeout(() => {
 			const small = { width: 90, height: 90 };
 			const across = Array.from({ length: 12 }, (_, i): TVec => [i * 8, 45]);
 			const made = pictureAcross(heatOfLines([across], small, look, colors), small);
 			const { growing, pictures } = stageHands();
+
 			for (const hand of new Set([growing, pictures])) {
 				hand.ask({ kind: "still", token: nextToken(), picture: made, width: 90 });
 			}
 		}, GETS_READY_AFTER);
+
 		return () => window.clearTimeout(timer);
 	}, [awaitsLines]);
 
-	/** What the canvas was last asked to show. */
 	const shownAs = useRef<{ lines: IDrawnLine[]; size: ISize; colors: string[] } | null>(null);
 	/** The line the pattern last grew out of, so it grows once and changes at once after. */
 	const grownFrom = useRef(-1);
@@ -154,14 +151,18 @@ export const GrowingPatternTile = ({
 		if (!size || !picture || !settings) {
 			grownFrom.current = -1;
 			setGrown(false);
+
 			if (hasStage.current) {
 				stageHands().growing.ask({ kind: "clear", token: nextToken() });
 			}
+
 			return;
 		}
+
 		if (!handOverStage()) {
 			return;
 		}
+
 		const { growing, pictures } = stageHands();
 		const newest = lines[lines.length - 1];
 		const isNew = newest.id > grownFrom.current;
@@ -193,8 +194,8 @@ export const GrowingPatternTile = ({
 			},
 		);
 		const wholeToken = nextToken();
+
 		if (quick) {
-			// The whole of it, made meanwhile by the other hand.
 			const askWhole = () =>
 				pictures.ask(
 					{ kind: "still", token: wholeToken, picture, width: size.width * ratio },
@@ -202,6 +203,7 @@ export const GrowingPatternTile = ({
 						if (reply.kind !== "done" || !reply.bitmap) {
 							return;
 						}
+
 						if (isStale) {
 							reply.bitmap.close();
 						} else {
@@ -212,6 +214,7 @@ export const GrowingPatternTile = ({
 			window.clearTimeout(whole.current);
 			whole.current = window.setTimeout(askWhole, pictures.isPage() ? WAITS_FOR_QUIET : 0);
 		}
+
 		return () => {
 			isStale = true;
 			window.clearTimeout(whole.current);
@@ -221,6 +224,7 @@ export const GrowingPatternTile = ({
 
 	const isOwn = isDrawing || hasLines;
 	const { ground, ink: nameInk } = isOwn ? tileColorsOf(colors) : piece;
+
 	return (
 		<PatternTile
 			placeRef={place}

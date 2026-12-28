@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { IBounds, TVec } from "#/lib/math";
 
+import { newEffect } from "./animation/effects";
 import {
 	artworkBox,
 	boxAtSize,
@@ -11,17 +12,15 @@ import {
 	sizeInProportion,
 	withArtboard,
 } from "./artboard";
-import { buildDisplayList } from "./displayList";
-import { newEffect } from "./effects";
+import { repairDoc } from "./checking/repair";
+import { buildDisplayList } from "./display/buildDisplayList";
 import { ellipseShape, newDoc, polylineShape, rectShape } from "./makers";
-import {
-	DEFAULT_PATTERN,
-	makePattern,
-	PATTERN_KINDS,
-	randomPattern,
-	type TPatternOptions,
-	withPatternAdded,
-} from "./patterns";
+import { DEFAULT_PATTERN } from "./patterns/defaults";
+import { PATTERN_KINDS } from "./patterns/kinds/kinds";
+import { makePattern } from "./patterns/makePattern";
+import type { TPattern } from "./patterns/patternSchema";
+import { randomPattern } from "./patterns/random";
+import { withPatternAdded } from "./patterns/remake";
 import {
 	difference,
 	enlarged,
@@ -29,9 +28,9 @@ import {
 	pictureDifference,
 	shifted,
 	track,
-} from "./pictureTesting";
-import { repairDoc } from "./repair";
-import type { TDoc, TShape } from "./schema";
+} from "./patterns/shared/pictureTesting";
+import type { TDoc } from "./schema";
+import type { TShape } from "./schema/shape";
 import { STARTERS } from "./starters";
 
 const box = (minX: number, minY: number, maxX: number, maxY: number): IBounds => ({
@@ -47,8 +46,7 @@ const filled = (shape: TShape): TShape => ({
 	stroke: { ...shape.stroke, enabled: false },
 });
 
-/** A document whose artboard a pattern fills, under some artwork. */
-const patterned = (settings: Partial<TPatternOptions> = {}, shapes: TShape[] = []): TDoc => {
+const patterned = (settings: Partial<TPattern> = {}, shapes: TShape[] = []): TDoc => {
 	const doc = newDoc({ width: 400, height: 300, shapes });
 	const whole = box(0, 0, 400, 300);
 	const { shapes: all, groups } = withPatternAdded(
@@ -56,11 +54,13 @@ const patterned = (settings: Partial<TPatternOptions> = {}, shapes: TShape[] = [
 		{ ...DEFAULT_PATTERN, ...settings, box: whole },
 		true,
 	);
+
 	return repairDoc({ ...doc, shapes: all, groups }) as TDoc;
 };
 
 const expectDrawnMoved = (doc: TDoc, by: TVec, within = 0.02) => {
 	const next = withArtboard(doc, box(-by[0], -by[1], doc.width - by[0], doc.height - by[1])).doc;
+
 	for (const share of [0, 0.21, 0.5, 0.83]) {
 		const time = doc.animation.duration * share;
 		expect(
@@ -105,7 +105,6 @@ describe("the box a size makes", () => {
 		expect(boxWithSideAt(from, [0, 1], [5, 90], { isFromCenter: true })).toEqual(
 			box(0, -30, 100, 90),
 		);
-		// Past the side across from it, it stops.
 		expect(boxWithSideAt(from, [-1, 0], [500, 0])).toEqual(box(99, 0, 100, 60));
 	});
 
@@ -164,6 +163,7 @@ describe("scaling the artwork with the artboard", () => {
 		const doc = newDoc({ width: 100, height: 100, shapes: [filled(rectShape(0, 0, 100, 100))] });
 		const wide = (anchor: TVec) =>
 			withArtboard(doc, box(0, 0, 400, 200), { scalesArtwork: true, anchor }).doc;
+
 		for (const [anchor, x] of [
 			[[0, 0], 0],
 			[[0.5, 0.5], 100],
@@ -177,6 +177,7 @@ describe("scaling the artwork with the artboard", () => {
 
 	it("leaves no hairline when the sides don't come out in whole pixels", () => {
 		const doc = newDoc({ width: 333, height: 777, shapes: [filled(rectShape(0, 0, 333, 777))] });
+
 		for (const width of [10, 77, 100, 500, 1001]) {
 			const size = sizeInProportion(doc, { width });
 			const next = withArtboard(doc, boxAtSize(doc, size, [0.5, 0.5]), { scalesArtwork: true }).doc;
@@ -210,7 +211,7 @@ describe("a pattern that fills the artboard", () => {
 		const doc = patterned(settings);
 		const { doc: next, keptPatternIds } = withArtboard(doc, box(-100, 0, 500, 700));
 		expect(patternOf(next)).toEqual({ ...patternOf(doc), box: box(0, 0, 600, 700) });
-		const fresh = makePattern(patternOf(next) as TPatternOptions);
+		const fresh = makePattern(patternOf(next) as TPattern);
 		expect(next.shapes.map((shape) => shape.points)).toEqual(
 			fresh.shapes.map((shape) => shape.points),
 		);
@@ -246,13 +247,14 @@ describe("a pattern that fills the artboard", () => {
 			"guilloche",
 			"botanical",
 			"engraving",
-			// Its rings run off the page, and which piece is the last on it is decided by a hair.
 			"glassLights",
 		];
+
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));
 			const next = withArtboard(doc, box(0, 0, 800, 600), { scalesArtwork: true }).doc;
 			const [was, is] = [enlarged(buildDisplayList(doc, 0), 2), buildDisplayList(next, 0)];
+
 			if (finer.includes(id)) {
 				expect(is.groups.length, id).toBe(was.groups.length);
 			} else {
@@ -289,6 +291,7 @@ describe("a pattern that fills the artboard", () => {
 				doc.animation.tracks.push(track(doc.shapes[0].id, "opacity", 1, 0.2));
 			},
 		];
+
 		for (const change of changes) {
 			const doc = patterned(settings);
 			change(doc);
@@ -304,9 +307,11 @@ describe("a pattern that fills the artboard", () => {
 
 	it("isn't one that lies elsewhere, or that's been moved away", () => {
 		const doc = patterned(settings);
+
 		for (const shape of doc.shapes) {
 			shape.transform.x += 30;
 		}
+
 		expect(patternsFillingArtboard(doc).remadeIds).toEqual([]);
 		const small = newDoc({ width: 900, height: 900 });
 		const made = makePattern({ ...DEFAULT_PATTERN, box: box(0, 0, 200, 200) });
@@ -318,7 +323,7 @@ describe("a pattern that fills the artboard", () => {
 		doc.animation.tracks = [track(doc.groups[0].id, "pattern.size", 40, 80)];
 		const next = withArtboard(doc, box(-100, -100, 500, 400)).doc;
 		const wanted = makePattern({
-			...(patternOf(next) as TPatternOptions),
+			...(patternOf(next) as TPattern),
 			size: 80,
 		});
 		const drawn = buildDisplayList(next, 3);
@@ -348,11 +353,13 @@ describe("fitting the artboard to what's drawn", () => {
 		doc.shapes[0].effects = [{ ...newEffect("float"), amount: 50, angle: 0, cycleCount: 7 }];
 		const fit = artworkBox(doc) as IBounds;
 		let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
 		for (let frame = 0; frame < 240; frame++) {
 			const [group] = buildDisplayList(doc, frame / 60).groups;
 			least = Math.min(least, group.items[0].matrix[4]);
 			most = Math.max(most, group.items[0].matrix[4]);
 		}
+
 		expect(Math.abs(fit.minX - (90 + least))).toBeLessThanOrEqual(1);
 		expect(Math.abs(fit.maxX - (110 + most))).toBeLessThanOrEqual(1);
 	});

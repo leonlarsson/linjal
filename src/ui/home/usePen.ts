@@ -23,26 +23,26 @@ const LEAST = 24;
 const isUpright = (x: number, y: number) => Math.abs(y) >= Math.abs(x) * 1.6;
 
 /**
- * Drawing on a part of a page that scrolls. A mouse or a pen draws at once. A finger does both:
- * set out sideways, or rested a moment first, it draws; swept up or down, it scrolls the page as
- * it would anywhere (the place says `touch-action: pan-y`).
+ * Drawing on a part of a page that scrolls.
+ * A mouse or a pen draws at once.
+ * A finger does both: set out sideways, or rested a moment first, it draws.
  */
 export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 	const latest = useRef(pen);
 	latest.current = pen;
 	useEffect(() => {
 		const element = place.current;
+
 		if (!element) {
 			return;
 		}
+
 		let hand: {
 			id: number;
 			line: TVec[];
 			at: number;
 			isTouch: boolean;
-			/** It draws, */
 			isSet: boolean;
-			/** or it's a scroll, which the browser takes over. */
 			isScroll: boolean;
 		} | null = null;
 		let box = { left: 0, top: 0 };
@@ -63,6 +63,7 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 			if (event.button !== 0 || hand || (event.target as Element).closest("button, a")) {
 				return;
 			}
+
 			box = element.getBoundingClientRect();
 			latest.current.onHover(null);
 			hand = {
@@ -70,6 +71,7 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 				...{ isTouch: event.pointerType === "touch", isSet: false, isScroll: false },
 			};
 			element.setPointerCapture(event.pointerId);
+
 			if (event.pointerType !== "touch") {
 				setOut();
 			}
@@ -79,22 +81,29 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 				box = element.getBoundingClientRect();
 				latest.current.onHover(spotOf(event));
 			}
+
 			if (hand?.id !== event.pointerId) {
 				return;
 			}
+
 			// Every place it's been since the last frame, or a quick line has corners.
 			const all = event.getCoalescedEvents?.() ?? [];
 			const spots = (all.length > 0 ? all : [event]).map(spotOf);
 			hand.line.push(...spots);
+
 			if (hand.isSet) {
 				latest.current.onMove(spots);
+
 				return;
 			}
+
 			const [from, to] = [hand.line[0], hand.line[hand.line.length - 1]];
 			const [x, y] = [Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])];
+
 			if (hand.isScroll || Math.hypot(x, y) <= SETS_OUT) {
 				return;
 			}
+
 			if (hand.isTouch && !isRested(event) && isUpright(x, y)) {
 				hand.isScroll = true;
 			} else {
@@ -105,11 +114,13 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 			if (hand?.id !== event.pointerId) {
 				return;
 			}
+
 			const { line, isSet } = hand;
 			hand = null;
 			const xs = line.map(([x]) => x);
 			const ys = line.map(([, y]) => y);
 			const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+
 			if (isSet) {
 				const isLine = event.type === "pointerup" && line.length > 3 && reach > LEAST;
 				latest.current.onEnd(isLine ? line : null);
@@ -121,8 +132,10 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 			if (!hand || event.touches.length > 1 || !event.cancelable) {
 				return;
 			}
+
 			const { clientX, clientY } = event.touches[0];
 			const [x, y] = [clientX - box.left - hand.line[0][0], clientY - box.top - hand.line[0][1]];
+
 			if (hand.isSet || (!hand.isScroll && (isRested(event) || !isUpright(x, y)))) {
 				event.preventDefault();
 			}
@@ -133,6 +146,7 @@ export const usePen = (place: RefObject<HTMLElement | null>, pen: IPen) => {
 		element.addEventListener("pointercancel", end);
 		element.addEventListener("pointerleave", leave);
 		element.addEventListener("touchmove", touch, { passive: false });
+
 		return () => {
 			element.removeEventListener("pointerdown", down);
 			element.removeEventListener("pointermove", move);

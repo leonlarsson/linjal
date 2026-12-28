@@ -8,7 +8,6 @@ interface IHintProps {
 	children: ReactNode;
 	/** "warning": something to know before acting, in amber with a warning icon so it isn't missed. */
 	tone?: "muted" | "warning";
-	/** Buttons that settle what it says, under it. */
 	actions?: ReactNode;
 }
 
@@ -21,9 +20,11 @@ export const Hint = ({ children, tone = "muted", actions }: IHintProps) => {
 			<span>{children}</span>
 		</p>
 	);
+
 	if (!actions) {
 		return text;
 	}
+
 	return (
 		<div className={styles.hintWithActions}>
 			{text}

@@ -1,20 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { PATTERN_COLOR_SETS, randomPattern } from "#/doc/patterns";
-import { PRINTS, pictureOfPrint } from "#/editor/prints";
+import { PATTERN_COLOR_SETS } from "#/doc/patterns/colors";
+import { randomPattern } from "#/doc/patterns/random";
+import { PRINTS, pictureOfPrint } from "#/editor/patterns/prints";
 import { contrastOf, labOf, mixColors } from "#/lib/color";
 
 import { signsPaint } from "./Signs";
 import { bandsOf, distanceOf, TOLD_APART } from "./tones";
 import { ACROSS, DOWN, wallFor, wordsOn } from "./walls";
 
-/** The least for small words. */
 const READABLE = 4.5;
 
 /** The wall of a print that has as much of each of its colors, in turn. */
 const wallOf = (colors: string[]) => {
 	const labs = colors.map((color) => labOf(color.slice(0, 7)));
 	const pixels = Array.from({ length: ACROSS * DOWN }, (_, at) => labs[at % labs.length]);
+
 	return wallFor(pixels, colors) ?? "";
 };
 
@@ -25,6 +26,7 @@ const pages = [
 	})),
 	...Array.from({ length: 300 }, (_, seed) => {
 		const { colors } = randomPattern(seed);
+
 		return { wall: wallOf(colors), colors };
 	}),
 	{ wall: wallOf(["#808080"]), colors: ["#808080"] },
@@ -38,9 +40,9 @@ describe("the colors of the patterns' start page", () => {
 			const ink = wordsOn(wall, colors);
 			expect(contrastOf(wall, ink)).toBeGreaterThanOrEqual(READABLE);
 			expect(contrastOf(wall, mixColors(ink, wall, 0.16))).toBeGreaterThanOrEqual(READABLE);
-			// Its tooltips, which are the other way round.
 			expect(contrastOf(ink, mixColors(wall, ink, 0.16))).toBeGreaterThanOrEqual(READABLE);
 			const paint = signsPaint(colors, wall);
+
 			for (const sign of ["one", "two", "three"]) {
 				const contrast = contrastOf(paint[`--sign-${sign}`], paint[`--on-sign-${sign}`]);
 				expect(contrast).toBeGreaterThanOrEqual(READABLE);
@@ -52,6 +54,7 @@ describe("the colors of the patterns' start page", () => {
 		for (const { colors } of PATTERN_COLOR_SETS) {
 			const bands = bandsOf(colors);
 			expect(distanceOf(...bands)).toBeGreaterThan(2 * TOLD_APART);
+
 			for (const { wall } of pages) {
 				expect(bands.some((color) => distanceOf(color, wall) >= TOLD_APART)).toBe(true);
 			}
@@ -63,6 +66,7 @@ describe("the colors of the patterns' start page", () => {
 			const paint = signsPaint(colors, wall);
 			const [one, two, three] = ["one", "two", "three"].map((sign) => paint[`--sign-${sign}`]);
 			const beside = [...[one, two, three].map((sign) => [sign, wall]), [one, two], [three, two]];
+
 			for (const [color, other] of beside) {
 				expect(distanceOf(color, other)).toBeGreaterThan(TOLD_APART);
 			}

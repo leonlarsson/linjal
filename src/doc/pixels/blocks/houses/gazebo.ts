@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const GAZEBO: IBlockRecipe = {
+	id: "gazebo",
+	name: "Gazebo",
+	tags: "pavilion garden park bandstand",
+	outline: 0.3,
+	parts: [
+		{ part: "ball", of: "light", shade: 5, at: [0, 42], size: [4, 4] },
+		{ part: "tube", of: "stone", shade: 5, at: [-6, 4], size: [2, 22], isMirrored: true },
+		{
+			part: "tube",
+			of: "leaf|cloth|brick",
+			texture: "roof-tiles",
+			at: [0, 26],
+			size: [42, 15],
+			top: 3,
+			bulge: -1,
+		},
+		{ part: "box", of: "stone", shade: 6, at: [0, 24], size: [36, 3] },
+		{ part: "tube", of: "stone", shade: 6.2, at: [-16, 4], size: [3, 20], isMirrored: true },
+		{ part: "bar", of: "stone", shade: 5.6, from: [-15, 19], to: [-10, 24], isMirrored: true },
+		{
+			part: "box",
+			of: "stone",
+			shade: 5.6,
+			at: [-13, 5],
+			size: [1, 5],
+			repeat: { times: 3, by: [3, 0] },
+		},
+		{
+			part: "box",
+			of: "stone",
+			shade: 5.6,
+			at: [7, 5],
+			size: [1, 5],
+			repeat: { times: 3, by: [3, 0] },
+		},
+		{ part: "box", of: "stone", shade: 6.2, at: [-11, 10], size: [12, 1], isMirrored: true },
+		{ part: "tube", of: "stone", shade: 4.6, at: [0, 2], size: [38, 3] },
+		{ part: "tube", of: "stone", shade: 5.2, size: [14, 2] },
+		{
+			part: "crown",
+			of: "leaf",
+			leaf: 1,
+			at: [-20, 5],
+			size: [11, 10],
+			fruit: { of: "bloom", count: 5 },
+			isMirrored: true,
+		},
+	],
+};

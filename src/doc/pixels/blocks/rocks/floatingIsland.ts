@@ -1,0 +1,52 @@
+import { type IBlockRecipe } from "#/doc/pixels/block/recipe";
+
+export const FLOATING_ISLAND: IBlockRecipe = {
+	id: "floating-island",
+	name: "Floating island",
+	tags: "sky fantasy air magic tree",
+	floats: true,
+	bobs: 1,
+	parts: [
+		{ part: "block", block: "oak", at: [-8, 35], scale: 0.8 },
+		{
+			part: "shape",
+			of: "earth",
+			shade: 3.6,
+			texture: "boulders",
+			points: [
+				[-30, 33],
+				[-23, 22],
+				[-15, 17],
+				[-10, 6],
+				[-4, 0],
+				[1, 8],
+				[7, 12],
+				[13, 21],
+				[22, 24],
+				[30, 33],
+			],
+		},
+		{ part: "box", of: "leaf", texture: "grass", at: [0, 30], size: [62, 7], round: 3 },
+		{
+			part: "tube",
+			of: "leaf",
+			shade: 3.4,
+			at: [-27, [24, 29]],
+			size: [1, 5],
+			top: 4,
+			repeat: { times: 14, by: [4.2, 0] },
+		},
+		{
+			part: "tube",
+			of: "water",
+			shade: 5,
+			texture: { layout: { kind: "plain" }, grain: [1, 7, 2.4] },
+			at: [18, [6, 10]],
+			size: [4, 26],
+			top: 6,
+		},
+		{ part: "box", of: "water", shade: 6, at: [18, 34], size: [7, 2], isFlat: true },
+		{ part: "block", block: "bush", at: [7, 36], scale: 0.45 },
+		{ part: "rock", at: [26, 35], size: [7, 5] },
+	],
+};

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-import { hexOf } from "#/doc/pixels/draw";
-import { SHADES } from "#/doc/pixels/ramps";
+import { SHADES } from "#/doc/pixels/paint/ramps";
+import { hexOf } from "#/doc/pixels/picture/draw";
 import { colorIdsOf, tableOf } from "#/doc/pixels/schema";
 import { type IPixelTool, OWN_BRUSH_ID, TOOL_GROUPS, TOOLS } from "#/doc/pixels/tools";
 import { usePixelBrowser } from "#/editor/pixels/browser";
@@ -14,12 +14,12 @@ import {
 	usePixelOptions,
 } from "#/editor/pixels/options";
 import { makeColor } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 import { toolOf as vectorToolOf } from "#/editor/tools";
 import { pixelToolInfo } from "#/editor/tools/pixels";
 
 import { ColorWell, IconButton, PictureTile, Popover, type TIconName } from "../kit";
-import { RailFrame } from "../RailFrame";
+import { RailFrame } from "../tools/RailFrame";
 
 import { OwnBrushes } from "./OwnBrushes";
 import { Sample } from "./Sample";
@@ -28,7 +28,6 @@ import { usePicture } from "./usePicture";
 
 import styles from "./Pixels.module.css";
 
-/** The tools with a button of their own; the others are behind their group's. */
 const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: SELECT_ID, icon: "selectPixels" },
 	{ id: "pencil", icon: "pencil" },
@@ -41,7 +40,6 @@ const ON_THE_RAIL: { id: string; icon: TIconName }[] = [
 	{ id: "gradient", icon: "gradient" },
 ];
 
-/** Those under the groups. */
 const AT_THE_FOOT: typeof ON_THE_RAIL = [
 	{ id: LAND_ID, icon: "mountain" },
 	{ id: LIGHTS_ID, icon: "lamp" },
@@ -55,7 +53,6 @@ const GROUP_ICONS: Record<IPixelTool["group"], TIconName> = {
 	change: "replace",
 };
 
-/** The rest of the tools, by group. */
 const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	id,
 	name: id === "draw" ? "Brushes" : name,
@@ -67,7 +64,6 @@ const GROUPS = TOOL_GROUPS.map(({ id, name }) => ({
 	),
 }));
 
-/** A pixel tool's own button. */
 const PixelTool = ({
 	id,
 	icon,
@@ -78,6 +74,7 @@ const PixelTool = ({
 	inHand: string | null;
 }) => {
 	const { name, about, key } = pixelToolInfo({ toolId: id });
+
 	return (
 		<IconButton
 			icon={icon}
@@ -91,7 +88,6 @@ const PixelTool = ({
 	);
 };
 
-/** A group's button, and its tools by their pictures. */
 const ToolGroup = ({
 	group,
 	inHand,
@@ -103,6 +99,7 @@ const ToolGroup = ({
 	const { pixels } = usePicture();
 	const hasOwnInHand = group.id === "draw" && inHand === OWN_BRUSH_ID;
 	const tool = group.tools.find(({ id }) => id === inHand);
+
 	return (
 		<Popover
 			label={group.name}
@@ -142,7 +139,6 @@ const ToolGroup = ({
 	);
 };
 
-/** The color in hand, at the foot of the rail; any other can be picked there. */
 const ColorInHand = () => {
 	const { pixels } = usePicture();
 	const { of, shade, ownColor } = usePixelOptions();
@@ -151,6 +147,7 @@ const ColorInHand = () => {
 		place >= 0
 			? hexOf(tableOf(pixels), place * SHADES + shade)
 			: ((ownColor?.id === of ? ownColor.shades[shade] : null) ?? "#808080");
+
 	return (
 		<ColorWell
 			label="Color to draw with"
@@ -170,11 +167,11 @@ const SHARED_ICONS = {
 	zoom: "zoom",
 } as const;
 
-/** A tool for either kind of drawing. */
 const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	const isActive = useEditor((s) => s.tool === id);
 	const setTool = useEditor((s) => s.setTool);
 	const { name, key } = vectorToolOf(id);
+
 	return (
 		<IconButton
 			icon={SHARED_ICONS[id]}
@@ -195,6 +192,7 @@ export const PixelRail = () => {
 	const toolId = usePixelOptions((s) => s.toolId);
 	const { isOpen, set } = usePixelBrowser();
 	const inHand = tool === "pixels" ? toolId : null;
+
 	return (
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={2}>
 			<SharedTool id="select" />

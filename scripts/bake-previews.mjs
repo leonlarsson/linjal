@@ -1,39 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes the pictures links are previewed with, 2400 × 1260 (an example's 1200 × 630), all but the
- * examples' laid out by the one template in `previewTemplate.mjs`:
- *
- * - public/og.jpg for the app's start page, public/og-editor.jpg for the editor, templates and shared
- *   documents, public/og-pixels.jpg for the editor with its pixel tools, and public/og-patterns.jpg, og-generator.jpg, og-pattern-editor.jpg, og-overprint.jpg,
- *   og-explore.jpg and og-slice.jpg for the patterns' pages: each its name and a line on the art in scripts/preview-art/ (`PAGE_CARDS`);
- * - with Overprint's, src/ui/overprint/offered.webp, the print it opens on, and with Slice's,
- *   src/ui/slice/pictures/, the picture it opens on for windows of a few shapes, which the server
- *   sends;
- * - public/og-patterns/<slug>.jpg for the page about each kind: its name in its own colors, beside
- *   the example the page opens with or one the preview has of its own (`doc/patternPages.ts`);
- * - public/og-examples/<id>.jpg for each example in examples/patterns/: the example itself, as it
- *   opens, with its name in a corner, and with it public/example-tiles/<id>.webp, the same picture
- *   small and without the name, which the patterns' start page shows on a phone or a tablet.
- *
- * Pages missing from public/sitemap.xml are added to it, and what's there of an example that's gone
- * is taken out.
- *
- *   node scripts/bake-previews.mjs                 those that are missing
- *   node scripts/bake-previews.mjs home            the app's start page's again
- *   node scripts/bake-previews.mjs editor          the editor's again
- *   node scripts/bake-previews.mjs pixels          the pixel tools' again
- *   node scripts/bake-previews.mjs patterns        the patterns' start page's again
- *   node scripts/bake-previews.mjs generator       the pattern generator's again
- *   node scripts/bake-previews.mjs pattern-editor  the pattern editor's again
- *   node scripts/bake-previews.mjs overprint       the overprint page's again
- *   node scripts/bake-previews.mjs explore         Explore's again
- *   node scripts/bake-previews.mjs slice           the slice page's again
- *   node scripts/bake-previews.mjs weave rings     these kinds' again
- *   node scripts/bake-previews.mjs examples/canyon this example's again, after a change to it
- *   node scripts/bake-previews.mjs --all           every one again
- *
- * Needs the dev server (`pnpm dev`, or E2E_BASE_URL). CHROMIUM is a path to a browser, where
- * Playwright has none of its own.
+ * Writes the pictures links are previewed with, laid out by `previewTemplate.mjs`.
+ * Needs the dev server.
  */
 import {
 	existsSync,
@@ -59,7 +27,6 @@ const OUT = `${ROOT}public/og-patterns/`;
 const ART = `${ROOT}scripts/preview-art/`;
 const OVERPRINT_STILL_OUT = `${ROOT}src/ui/overprint/offered.webp`;
 const SLICE_STILLS_OUT = `${ROOT}src/ui/slice/pictures/`;
-/** The rooms the slice page's first picture is made for, and how wide its files are, in pixels. */
 const SLICE_STILLS = [
 	{ name: "widest", width: 2700, height: 1000, widths: [1500, 2600] },
 	{ name: "broad", width: 2400, height: 1000, widths: [1500, 2600] },
@@ -71,10 +38,8 @@ const SLICE_STILLS = [
 ];
 const EXAMPLES_OUT = `${ROOT}public/og-examples/`;
 const TILES_OUT = `${ROOT}public/example-tiles/`;
-/** An example's small picture: what's of its preview above the name, as sharp as a phone shows it. */
 const TILE = { width: 560, height: 315, left: 120, across: 960, quality: 0.6 };
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3100";
-/** What examples are made at. */
 const EXAMPLE = { width: 1920, height: 1080 };
 /** A kind's is as large as a page's own, and there are many: smaller files, but for the finest. */
 const TRIES_OF_KIND = [
@@ -83,9 +48,8 @@ const TRIES_OF_KIND = [
 ];
 
 /**
- * An example is shown whole, however fine it is, and there are many, so each is as small as still
- * looks well. The finest are saved the least finely, where it shows the least: hairlines all over
- * stay crisp even so, and softened to save more they'd be gone.
+ * An example is shown whole, however fine it is, and there are many.
+ * So each is as small as still looks well.
  */
 const TRIES_OF_EXAMPLE = [
 	...[78, 70, 62, 54].map((quality) => ({ quality, most: 42_000 })),
@@ -94,8 +58,8 @@ const TRIES_OF_EXAMPLE = [
 ];
 
 /**
- * A page's own picture stands for all of it, so it's twice as large as the rest and as fine as a
- * chat app still takes (WhatsApp leaves out one over some 600 kB), to be looked into closely.
+ * A page's own picture stands for all of it.
+ * So it's twice as large as the rest and as fine as a chat app still takes, to be looked into closely.
  */
 const PAGE_SCALE = 2;
 const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality) => ({
@@ -104,9 +68,9 @@ const TRIES_OF_PAGE = [94, 92, 90, 88, 86, 84, 82, 80, 77, 74, 70].map((quality)
 }));
 
 /**
- * The pages with art of their own, by its file in scripts/preview-art/ (2400 × 1260, its left side
- * left empty), and what's written on it; `previewTemplate.mjs` says the rest. A page that a pattern
- * can stand for needs no art: see how the kinds' cards are made of an example.
+ * The pages with art of their own, by its file in scripts/preview-art/, and what's written on it.
+ * `previewTemplate.mjs` says the rest.
+ * A page that a pattern can stand for needs no art: see how the kinds' cards are made of an example.
  */
 const PAGE_CARDS = [
 	{
@@ -174,13 +138,12 @@ const asked = process.argv.slice(2);
 /** The mark without the dark tile it stands on as an icon, which would show over a picture. */
 const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>]*\/>/, "");
 
-/** Run in the app's page: one of the slice page's pictures made by hand, in a size of its own. */
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
 	app.evaluate(
 		async (of) => {
-			const { composedSlice } = await import("/src/editor/slices.ts");
-			const { docOfSlice } = await import("/src/doc/slice.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
+			const { composedSlice } = await import("/src/editor/slice/slicesComposed.ts");
+			const { docOfSlice } = await import("/src/doc/slice/docOfSlice.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
 			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
 			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
 			const scale = (2 * of.across) / of.width;
@@ -193,6 +156,7 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 			const context = canvas.getContext("2d");
 			context.imageSmoothingQuality = "high";
 			context.drawImage(large, 0, 0, canvas.width, canvas.height);
+
 			return canvas.toDataURL(of.type, of.quality);
 		},
 		{ which, width, height, across, type, quality },
@@ -200,6 +164,7 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 
 const saveSliceStills = async (app) => {
 	mkdirSync(SLICE_STILLS_OUT, { recursive: true });
+
 	for (const { name: shape, widths, ...size } of SLICE_STILLS) {
 		for (const across of widths) {
 			const still = await sliceIn(app, { ...size, across, type: "image/webp" });
@@ -213,18 +178,18 @@ const saveSliceStills = async (app) => {
 const printIn = (app, id, width, type) =>
 	app.evaluate(
 		async (of) => {
-			const { OFFERED_PRINTS } = await import("/src/editor/overprints.ts");
-			const { docOfOverprint } = await import("/src/doc/overprint.ts");
-			const { buildDisplayList } = await import("/src/doc/displayList.ts");
-			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
+			const { OFFERED_PRINTS } = await import("/src/editor/overprint/offeredPrints.ts");
+			const { docOfOverprint } = await import("/src/doc/print/overprint.ts");
+			const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
+			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts");
 			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
 			const list = buildDisplayList(docOfOverprint(print), 0);
+
 			return renderToCanvas(list, of.width / print.width).toDataURL(of.type, 0.86);
 		},
 		{ id, width, type },
 	);
 
-/** An example's card: the picture across all of it, and its name on a label in the corner. */
 const exampleCardOf = ({ app, name, picture, top }) => `<!doctype html>
 <style>
 	@font-face { font-family: Inter; font-weight: 100 900; src: url(data:font/woff2;base64,${font}); }
@@ -248,6 +213,7 @@ const withPages = (map, url, slugs, addresses) => {
 	const added = slugs.map(lineOf).filter((line) => !kinds.includes(line));
 	const examples = ["examples", ...addresses].map(lineOf);
 	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
+
 	return [...others.slice(0, at), ...kinds, ...added, ...examples, ...others.slice(at)].join("\n");
 };
 
@@ -255,9 +221,11 @@ const withPages = (map, url, slugs, addresses) => {
 const drawnIn = (app, id, { scale, height, at }) =>
 	app.evaluate(
 		async (of) => {
-			const { pictureOfExample, PATTERN_EXAMPLES } = await import("/src/editor/patternExamples.ts");
-			const { docOfPicture } = await import("/src/editor/patternLink.ts");
-			const { exportDoc } = await import("/src/render/exports.ts");
+			const { pictureOfExample, PATTERN_EXAMPLES } = await import(
+				"/src/editor/examples/patternExamples.ts"
+			);
+			const { docOfPicture } = await import("/src/editor/patterns/patternLink.ts");
+			const { exportDoc } = await import("/src/render/exports/index.ts");
 			const example = PATTERN_EXAMPLES.find((one) => one.id === of.id);
 			const doc = docOfPicture(pictureOfExample(example));
 			const png = await exportDoc(doc, {
@@ -265,6 +233,7 @@ const drawnIn = (app, id, { scale, height, at }) =>
 				scale: of.scale ?? of.height / doc.height,
 				time: of.at * example.seconds,
 			});
+
 			return new Promise((resolve) => {
 				const reader = new FileReader();
 				reader.onload = () => resolve(reader.result);
@@ -274,7 +243,6 @@ const drawnIn = (app, id, { scale, height, at }) =>
 		{ id, scale, height, at },
 	);
 
-/** An example's small picture, made of its preview. */
 const saveTile = async (card, id) => {
 	const preview = readFileSync(`${EXAMPLES_OUT}${id}.jpg`).toString("base64");
 	const small = await card.evaluate(
@@ -285,6 +253,7 @@ const saveTile = async (card, id) => {
 			const context = canvas.getContext("2d");
 			context.imageSmoothingQuality = "high";
 			context.drawImage(image, left, 0, across, (across * height) / width, 0, 0, width, height);
+
 			return canvas.toDataURL("image/webp", quality);
 		},
 		{ from: `data:image/jpeg;base64,${preview}`, ...TILE },
@@ -292,37 +261,48 @@ const saveTile = async (card, id) => {
 	writeFileSync(`${TILES_OUT}${id}.webp`, Buffer.from(small.split(",")[1], "base64"));
 };
 
-/** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
+
 	for (const { quality, most } of tries) {
 		bytes = await card.screenshot({ type: "jpeg", quality });
+
 		if (bytes.length <= most) {
 			break;
 		}
 	}
+
 	writeFileSync(file, bytes);
 	console.log(`${file.slice(`${ROOT}public/`.length)}, ${Math.round(bytes.length / 1000)} kB`);
+
 	return bytes.length;
 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
 	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
-		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patternPages.ts");
-		const { patternKindOf } = await import("/src/doc/patterns.ts");
-		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
-		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
-		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
+		const { PATTERN_KIND_PAGES } = await import("/src/doc/patterns/kindPages.ts");
+		const { addressOfExample } = await import("/src/doc/patterns/pages.ts");
+		const { patternKindOf } = await import("/src/doc/patterns/kinds/kinds.ts");
+		const { openingOfKind, ownPreviewOfKind } = await import(
+			"/src/editor/patterns/kindShowcase.ts"
+		);
+		const { PATTERN_EXAMPLES, pictureOfExample } = await import(
+			"/src/editor/examples/patternExamples.ts"
+		);
+		const { shownFromOf } = await import("/src/editor/examples/exampleLinks.ts");
+
 		return {
 			name: APP_NAME,
 			url: APP_URL,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
 				const own = ownPreviewOfKind(kind);
 				const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(kind);
+
 				return {
 					slug,
 					word: patternKindOf(kind).name,
@@ -338,6 +318,7 @@ try {
 			examples: PATTERN_EXAMPLES.map((example) => {
 				const { opensAt = 0, focus = [0.5, 0.5] } = shownFromOf(example);
 				const address = addressOfExample(example).replace("/patterns/", "");
+
 				return { id: example.id, name: example.name, address, at: opensAt, focus };
 			}).sort((one, other) => (one.id < other.id ? -1 : 1)),
 		};
@@ -348,9 +329,11 @@ try {
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
+
 	if (unknown.length > 0) {
 		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
 	}
+
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
 	const mapFile = `${ROOT}public/sitemap.xml`;
@@ -364,40 +347,48 @@ try {
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
+
 	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
 		mkdirSync(folder, { recursive: true });
+
 		for (const file of readdirSync(folder)) {
 			if (!examples.some(({ id }) => id === file.replace(/\.\w+$/, ""))) {
 				unlinkSync(`${folder}${file}`);
 			}
 		}
 	}
+
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
 	const pageCard = await browser.newPage({ viewport: SIZE, deviceScaleFactor: PAGE_SCALE });
+
 	for (const page of PAGE_CARDS) {
 		const file = `${ROOT}public/${page.file}.jpg`;
+
 		if (!isWanted(page.id, file)) {
 			continue;
 		}
+
 		if (page.id === "overprint") {
 			const still = await printIn(app, "", 900, "image/webp");
 			writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
 		} else if (page.id === "slice") {
 			await saveSliceStills(app);
 		}
+
 		const art = `data:image/webp;base64,${readFileSync(`${ART}${page.id}.webp`).toString("base64")}`;
 		await pageCard.setContent(previewCard({ app: name, art, ...page }));
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
+
 	for (const { slug, word, id, colors, focus, at, scale, runsUnderWords, ink } of pages) {
 		const file = `${OUT}${slug}.jpg`;
+
 		if (!isWanted(slug, file)) {
 			continue;
 		}
-		// As tall as the card, or as large as its own preview says, its focus in the middle of what's
-		// seen of it as far as it still fills that.
+
 		const shown = scale ?? SIZE.height / EXAMPLE.height;
 		const picture = await drawnIn(app, id, { scale: shown * PAGE_SCALE, at });
 		const [left, top] = [
@@ -423,13 +414,14 @@ try {
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
 	}
+
 	for (const { id, name: title, at, focus } of examples) {
 		const file = `${EXAMPLES_OUT}${id}.jpg`;
+
 		if (!isWanted(`examples/${id}`, file)) {
 			continue;
 		}
-		// As wide as the card, twice as fine and made smaller by the browser, and a little cut above
-		// and below, its focus as near the middle as it gets.
+
 		const height = (SIZE.width * EXAMPLE.height) / EXAMPLE.width;
 		const picture = await drawnIn(app, id, { height: height * 2, at });
 		const top = Math.min(Math.max(SIZE.height / 2 - focus[1] * height, SIZE.height - height), 0);
@@ -438,12 +430,14 @@ try {
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
 		await saveTile(card, id);
 	}
+
 	// Those that have a preview and no small picture yet.
 	for (const { id } of examples) {
 		if (!existsSync(`${TILES_OUT}${id}.webp`)) {
 			await saveTile(card, id);
 		}
 	}
+
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);
 } finally {

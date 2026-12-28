@@ -8,7 +8,6 @@ import { distanceOf, inkOn, TOLD_APART, tonesOf } from "./tones";
 
 import styles from "./Signs.module.css";
 
-/** What a mode does, in a few shapes that move when they're pointed at. */
 const SIGNS = {
 	overprint: (
 		<>
@@ -50,8 +49,8 @@ const Mode = ({ id, name, about }: Omit<IMode, "to">) => (
 );
 
 /**
- * The modes as blocks of color along the foot of the first screen, each with its sign. One that
- * isn't open yet says so, and leads nowhere.
+ * The modes as blocks of color along the foot of the first screen, each with its sign.
+ * One that isn't open yet says so, and leads nowhere.
  */
 export const Signs = ({ modes }: { modes: IMode[] }) => (
 	<nav className={styles.signs} aria-label="More to do with patterns">
@@ -82,34 +81,35 @@ const WORDS_LEAST = 4.5;
 const isApart = (color: string, others: string[]) =>
 	others.every((one) => distanceOf(color, one) > TOLD_APART);
 
-/** A color as it is, or as little darker or lighter as makes it right. */
 const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
 	for (let share = 0; share < 1; share += 0.05) {
 		const found = ["#000000", "#ffffff"]
 			.map((towards) => mixColors(color, towards, share))
 			.find(isRight);
+
 		if (found) {
 			return found;
 		}
 	}
+
 	return color;
 };
 
-/**
- * The signs' colors, by the names their styles have for them: three of the pattern's own that
- * aren't the wall's, which is their fourth, and on each block words that can be read there.
- */
+/** The signs' colors, by the names their styles have for them. */
 export const signsPaint = (colors: string[], wall: string): Record<string, string> => {
 	const { ground, blocks, dark, light } = tonesOf(colors);
 	const found: string[] = [];
+
 	for (const color of [light, ...blocks, ground, dark]) {
 		if (isApart(color, [wall, ...found])) {
 			found.push(color);
 		}
 	}
+
 	const [first = light, second = darkOrLight(dark, (one) => isApart(one, [wall, first]))] = found;
 	const third = found[2] ?? first;
 	const wordsOn = (block: string) => inkOn(block, [dark, light], WORDS_LEAST);
+
 	return {
 		"--sign-one": first,
 		"--sign-two": second,

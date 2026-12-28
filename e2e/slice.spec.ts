@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { sliceFromLink } from "#/editor/sliceLink";
+import { sliceFromLink } from "#/editor/slice/sliceLink";
 import { APP_NAME } from "#/lib/app";
 
 import { read } from "./editor";
@@ -22,9 +22,11 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 	await openSlice(page);
 	await pieces(page, 2);
 	const box = await stage(page).boundingBox();
+
 	if (!box) {
 		throw new Error("no picture");
 	}
+
 	// Above the cut that's there, so one piece is cut.
 	const [y, x] = [box.y + box.height * 0.2, box.x + box.width * 0.3];
 	await page.mouse.move(x, box.y + 10);
@@ -54,7 +56,6 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 		.poll(
 			() =>
 				read(page, ({ doc }) => doc.groups.filter((one) => one.pattern && one.isClipped).length),
-			// A dev server that hasn't served the editor yet makes it first.
 			{ timeout: 30_000 },
 		)
 		.toBe(2);
@@ -63,7 +64,6 @@ test("a line drawn across the picture cuts it, by hand and by keys, and each pie
 test("a cut is taken away, and a piece given another pattern or none", async ({ page }) => {
 	await openSlice(page);
 	await stage(page).focus();
-	// The pieces come first, then the cuts.
 	await page.keyboard.press("ArrowLeft");
 	await button(page, "Remove cut").click();
 	await expect(stage(page)).toBeFocused();
@@ -75,20 +75,23 @@ test("a cut is taken away, and a piece given another pattern or none", async ({ 
 	await expect(button(page, "Open in pattern generator")).toBeDisabled();
 	await page.keyboard.press("Escape");
 
-	// A ring cuts a round window, and that's there to size.
 	const box = await stage(page).boundingBox();
+
 	if (!box) {
 		throw new Error("no picture");
 	}
+
 	const at = (turn: number): [number, number] => [
 		box.x + box.width / 2 + Math.cos(turn) * 150,
 		box.y + box.height / 2 + Math.sin(turn) * 150,
 	];
 	await page.mouse.move(...at(0));
 	await page.mouse.down();
+
 	for (let step = 1; step <= 24; step++) {
 		await page.mouse.move(...at((step / 24) * 6));
 	}
+
 	await page.mouse.up();
 	await pieces(page, 2);
 	await page.keyboard.press("ArrowLeft");
@@ -100,15 +103,19 @@ test("a pattern that was just sized is dragged from there, not from as it was", 
 }) => {
 	await openSlice(page);
 	const box = await stage(page).boundingBox();
+
 	if (!box) {
 		throw new Error("no picture");
 	}
+
 	const [x, y] = [box.x + box.width * 0.2, box.y + box.height * 0.3];
 	await page.mouse.click(x, y);
 	await page.keyboard.down("Control");
+
 	for (let turn = 0; turn < 5; turn++) {
 		await page.mouse.wheel(0, -100);
 	}
+
 	await page.keyboard.up("Control");
 	// At once, before the wheel is known to have rested.
 	await page.mouse.down();
@@ -124,6 +131,7 @@ test("a pattern that was just sized is dragged from there, not from as it was", 
 		const [before, now] = [past[0] ?? picture, picture].map(
 			(link) => sliceFromLink(link)?.pieces.map(({ frame }) => frame?.scale ?? 1) ?? [],
 		);
+
 		return Math.max(...now.map((size, at) => size / before[at]));
 	};
 	// Kept once it has rested.

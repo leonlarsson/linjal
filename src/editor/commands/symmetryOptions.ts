@@ -1,0 +1,74 @@
+import type { TEffect } from "#/doc/schema/animation";
+import type { TBlend, TGlow, TStroke } from "#/doc/schema/look";
+import type { TPaint } from "#/doc/schema/paint";
+import type { TSymmetry } from "#/doc/schema/shape";
+import type { TVec } from "#/lib/math";
+
+/** The settings of drawing with symmetry, shared by every tool that draws. */
+export interface ISymmetryOptions {
+	enabled: boolean;
+	kind: Exclude<TSymmetry["kind"], "none">;
+	/** How many times it shows, for the kinds that turn round the center; 1 is once, as drawn. */
+	copyCount: number;
+	isMirrored: boolean;
+	/**
+	 * Where the center was put on the page.
+	 * Null for the artboard's middle.
+	 * Read it with `symmetryCenterOf()`, since the shape below comes first.
+	 */
+	center: TVec | null;
+	centerShapeId: string | null;
+	/** How far the lines lie from upright, in degrees: only when taken after a shape that's turned. */
+	turn: number;
+	isMovingCenter: boolean;
+	/** The colors new lines take in turn; none leaves them the brush's own. */
+	lineColors: string[];
+	/** New lines turn round the center, each the other way from the one before. */
+	spins: boolean;
+	/**
+	 * The effects new lines get, for a drawing whose lines have some already.
+	 * A spin among them is how `spins` turns them, instead of at its own pace.
+	 * Another document starts with none.
+	 */
+	lineEffects: TEffect[];
+	lineBlend: TBlend;
+}
+
+/**
+ * What the next line is to be like, for whoever starts the mode from elsewhere.
+ * Whatever is left out is as the last line in the document that repeats has it.
+ */
+export interface INextLine {
+	kind?: ISymmetryOptions["kind"];
+	/** How many times it shows: 1 is once, as drawn. */
+	copyCount?: number;
+	/** Every other copy is mirrored. Left out, an even number is. */
+	isMirrored?: boolean;
+	/** What it repeats round, in the document's px. */
+	center?: TVec;
+	color?: string;
+	/** The colors the lines after it take in turn. */
+	lineColors?: string[];
+	width?: number;
+	widthProfile?: TStroke["widthProfile"];
+	glow?: Partial<TGlow>;
+	/** What faintly or fully fills the space it wraps; null for nothing. */
+	fill?: TPaint | null;
+	blend?: TBlend;
+	effects?: TEffect[];
+}
+
+export const DEFAULT_SYMMETRY: ISymmetryOptions = {
+	enabled: false,
+	kind: "radial",
+	copyCount: 12,
+	isMirrored: true,
+	center: null,
+	centerShapeId: null,
+	turn: 0,
+	isMovingCenter: false,
+	lineColors: [],
+	spins: false,
+	lineEffects: [],
+	lineBlend: "normal",
+};

@@ -1,9 +1,10 @@
 import { create } from "zustand";
 
+import { docMoves } from "#/doc/animation/pose";
 import { newId } from "#/doc/ids";
-import { withFullTurn } from "#/doc/pixels/blockFrames";
-import { blocksHere } from "#/doc/pixels/blockLoader";
-import { withClipsKept } from "#/doc/pixels/clips";
+import { withFullTurn } from "#/doc/pixels/block/blockFrames";
+import { blocksHere } from "#/doc/pixels/block/blockLoader";
+import { withClipsKept } from "#/doc/pixels/picture/clips";
 import {
 	loopFor,
 	spansOf,
@@ -11,15 +12,15 @@ import {
 	withFrameAdded,
 	withFrames,
 	withOwnSheet,
-} from "#/doc/pixels/frames";
+} from "#/doc/pixels/picture/frames";
 import { isBlockLayer, type TPaintLayer, type TPixels } from "#/doc/pixels/schema";
-import { docMoves } from "#/doc/pose";
 import type { TDoc } from "#/doc/schema";
 import { keepOnHotReload } from "#/lib/hot";
 
-import { editor } from "../store";
+import { editor } from "../store/store";
 
-import { numbersOf, pickedBlocks } from "./blocks";
+import { numbersOf } from "./blockChanges";
+import { pickedBlocks } from "./blockPicking";
 import { commitPixels } from "./live";
 import { pixelOptions } from "./options";
 import { pickedFramesOf } from "./pickedFrames";
@@ -33,8 +34,8 @@ import {
 } from "./pictures";
 
 /**
- * The frames of the picture that's drawn on. The one that's worked on is the one at the playhead, so
- * going to a frame moves the playhead there.
+ * The frames of the picture that's drawn on.
+ * The one that's worked on is the one at the playhead, so going to a frame moves the playhead there.
  */
 
 /** Whether the frames next to the one drawn on show faintly behind it. */
@@ -45,7 +46,6 @@ export const useOnionSkin = keepOnHotReload("onion-skin", () =>
 	})),
 );
 
-/** The shortest loop that's made for a picture's own frames. */
 const SHORTEST_LOOP = 0.25;
 
 /** Whether anything but this picture's frames moves in a document. */
@@ -62,12 +62,14 @@ export const goToFrame = ({ pixels }: Pick<TPixelShape, "pixels">, frameId: stri
 	const state = editor();
 	const { duration, framesPerSecond } = state.doc.animation;
 	const span = spansOf(pixels, duration).find(({ id }) => id === frameId);
+
 	if (!span) {
 		return;
 	}
+
 	state.setPlaying(false);
-	// On one of the document's frames where one falls inside it.
 	const whole = Math.ceil(span.from * framesPerSecond - 1e-4) / framesPerSecond;
+
 	if (whole < span.to) {
 		state.setTime(whole);
 	} else {
@@ -89,7 +91,7 @@ const changeFrames = (shape: TPixelShape, next: TPixels, frameId: string, coales
 	goToFrame({ pixels: next }, frameId);
 };
 
-const shapeHere = () => pictureInHand(editor());
+export const shapeHere = () => pictureInHand(editor());
 
 /** A new frame after the one in hand: the same, or with nothing on the layer that's drawn on. */
 export const addFrame = (isEmpty = false) => {
@@ -102,11 +104,14 @@ export const addFrame = (isEmpty = false) => {
 			? { pixels: shape.pixels, layer: undefined }
 			: paintLayerFor(shape.pixels, pixelOptions().layerId);
 	const { next, frameId } = withFrameAdded(pixels, frameInHand(pixels), layer?.id, isEmpty);
+
 	if (layer) {
 		pixelOptions().set({ layerId: layer.id });
 	}
+
 	const copy = { id: frameId, of: frameInHand(pixels) };
 	changeFrames(shape, withClipsKept(next, { copy }), frameId);
+
 	if (!inHand) {
 		editor().select({ shapeIds: [shape.id] });
 	}
@@ -124,9 +129,11 @@ export const framesForTurn = ({ frames }: TPixels) =>
 export const turnAllRound = () => {
 	const kit = blocksHere();
 	const { shape, blocks } = pickedBlocks();
+
 	if (!kit || !shape) {
 		return;
 	}
+
 	const { pixels } = shape;
 	const picked = new Set(blocks.map(({ id }) => id));
 	const { seconds } = pixels.frames[pixels.frames.length - 1];
@@ -143,6 +150,7 @@ export const turnAllRound = () => {
 						const turn = picked.has(placed.id)
 							? numbersOf(kit, placed).find(({ id }) => id === "turn")
 							: undefined;
+
 						return turn ? withFullTurn(placed, frames, turn) : placed;
 					}),
 				}
@@ -154,15 +162,19 @@ export const turnAllRound = () => {
 /** Deletes the frame in hand, and those picked with it; one always stays. */
 export const removeFrame = () => {
 	const shape = shapeHere();
+
 	if (!shape) {
 		return;
 	}
+
 	const { frames } = shape.pixels;
 	const picked = new Set(pickedFramesOf(shape.pixels, frameInHand(shape.pixels)));
 	const kept = frames.filter(({ id }) => !picked.has(id));
+
 	if (kept.length === 0) {
 		return;
 	}
+
 	const at = frames.findIndex(({ id }) => picked.has(id));
 	changeFrames(shape, withClipsKept(withFrames(shape.pixels, kept)), kept[Math.max(at - 1, 0)].id);
 };
@@ -171,9 +183,11 @@ export const removeFrame = () => {
 export const moveFrame = (frameId: string, to: number) => {
 	const shape = shapeHere();
 	const frame = shape?.pixels.frames.find(({ id }) => id === frameId);
+
 	if (!shape || !frame || shape.pixels.frames[to] === frame || to < 0) {
 		return;
 	}
+
 	const frames = shape.pixels.frames.filter(({ id }) => id !== frameId);
 	frames.splice(to, 0, frame);
 	const next = withClipsKept(withFrames(shape.pixels, frames), { movedId: frameId });
@@ -183,6 +197,7 @@ export const moveFrame = (frameId: string, to: number) => {
 /** How long a frame shows, and those picked with it; of all of them, when `isAll`. */
 export const setFrameSeconds = (frameId: string, seconds: number, isAll = false) => {
 	const shape = shapeHere();
+
 	if (shape) {
 		const picked = new Set(pickedFramesOf(shape.pixels, frameId));
 		const frames = shape.pixels.frames.map((frame) =>
@@ -207,10 +222,13 @@ export const setOwnSheet = (shape: TPixelShape, layer: TPaintLayer, isOwn: boole
 export const stepPixelFrame = (by: 1 | -1) => {
 	const shape = editor().isInPixels ? shapeHere() : null;
 	const frames = shape?.pixels.frames ?? [];
+
 	if (!shape || frames.length < 2) {
 		return false;
 	}
+
 	const at = frames.findIndex(({ id }) => id === frameInHand(shape.pixels));
 	goToFrame(shape, frames[(at + by + frames.length) % frames.length].id);
+
 	return true;
 };

@@ -1,5 +1,5 @@
 import { enterPixels, leavePixels } from "#/editor/pixels/pictures";
-import { useEditor } from "#/editor/store";
+import { useEditor } from "#/editor/store/store";
 
 import { Segmented } from "../kit";
 
@@ -13,6 +13,7 @@ const MODES: { value: TMode; label: string; about: string }[] = [
 /** Which tools are at hand, the vector ones or the pixel ones: for one and the same drawing. */
 export const ModeSwitch = () => {
 	const isInPixels = useEditor((s) => s.isInPixels);
+
 	return (
 		<Segmented<TMode>
 			label="Draw with"

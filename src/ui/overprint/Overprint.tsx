@@ -1,8 +1,8 @@
 import { useHydrated } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { lastOverprint, overprintPage } from "#/editor/overprintInHand";
-import { patternBrought } from "#/editor/patternBrought";
+import { lastOverprint, overprintPage } from "#/editor/overprint/overprintInHand";
+import { patternBrought } from "#/editor/patterns/patternBrought";
 
 import { OverprintPage } from "./OverprintPage";
 import { PrintStill } from "./PrintStill";
@@ -20,6 +20,7 @@ export const Overprint = () => {
 				!window.location.hash &&
 				!patternBrought.picture),
 	);
+
 	return (
 		<>
 			{isInBrowser && <OverprintPage onShown={() => setIsShown(true)} />}

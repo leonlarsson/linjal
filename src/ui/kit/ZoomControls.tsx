@@ -16,15 +16,14 @@ interface IZoomControlsProps {
 	onFit: () => void;
 	/** Already fitted: Fit is greyed. Left out, it's always offered. */
 	isFitted?: boolean;
-	/** What fitting fits, in the menu: "Fit picture", "Fit artboard". */
 	fitLabel: string;
 	/** What else there is to how it's looked at, at the end of the menu: what shows over it. */
 	more?: ReactNode;
 }
 
 /**
- * The row of zoom controls under a picture: Fit, Zoom out, the zoom as a menu of levels (with
- * Fit and Actual size), and Zoom in. The keys that go with them are the page's to register.
+ * The row of zoom controls under a picture: Fit, Zoom out, the zoom as a menu of levels, and Zoom in.
+ * The keys that go with them are the page's to register.
  */
 export const ZoomControls = ({
 	zoom,

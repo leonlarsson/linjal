@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
-import { patternKindOf } from "#/doc/patterns";
-import { kindsFound } from "#/editor/kindSearch";
-import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patternsHome";
+import { PATTERN_KIND_PAGES } from "#/doc/patterns/kindPages";
+import { patternKindOf } from "#/doc/patterns/kinds/kinds";
+import { kindsFound } from "#/editor/patterns/kindSearch";
+import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patterns/patternsHome";
 
 import { Button, SearchField, Unseen } from "../kit";
-import { NoKindFound } from "../NoKindFound";
+import { NoKindFound } from "../patterns/NoKindFound";
 
 import { kindPictureOf } from "./pictures";
 
@@ -35,12 +35,12 @@ export const KindTiles = () => {
 		}
 	}, []);
 	const toggle = () => {
-		// Searched, it's the way from those found to all of them.
 		const next = isSearched || !showsAll;
 		lastSeen.showsAll = next;
 		setShowsAll(next);
 		search("");
 	};
+
 	return (
 		<section className={shelf.section} aria-labelledby="kinds">
 			<div className={shelf.head}>

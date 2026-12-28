@@ -1,15 +1,17 @@
 import { useState } from "react";
 
-import { type IArtboardSize, MAX_SIDE, sizeWords, startBlank } from "#/editor/startingDocs";
+import { type IArtboardSize, MAX_SIDE, startBlank } from "#/editor/keeping/startingDocs";
+import { sizeWords } from "#/lib/size";
 
+import { SizeGlyph } from "../dialogs/SizeGlyph";
 import { Button, InlineNumber } from "../kit";
-import { SizeGlyph } from "../SizeGlyph";
 
 import styles from "./SizeList.module.css";
 
 /** Blank artboards by what they're for, a click makes one, and fields for any other size. */
 export const SizeList = ({ sizes }: { sizes: IArtboardSize[] }) => {
 	const [custom, setCustom] = useState({ width: 800, height: 600 });
+
 	return (
 		<div className={styles.list}>
 			{sizes.map((size) => (

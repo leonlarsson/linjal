@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
-import { PATTERN_KINDS, patternKindOf, type TPatternKind } from "#/doc/patterns";
-import { kindsFound } from "#/editor/kindSearch";
+import { PATTERN_KINDS, patternKindOf } from "#/doc/patterns/kinds/kinds";
+import type { TPatternKind } from "#/doc/patterns/kinds/kindTypes";
+import { kindsFound } from "#/editor/patterns/kindSearch";
 
 import { PictureTile, SearchField } from "../kit";
-import { NoKindFound } from "../NoKindFound";
+import { NoKindFound } from "../patterns/NoKindFound";
 import { kindPictureOf } from "../patternsHome/pictures";
 
 import styles from "./KindShelf.module.css";
@@ -22,8 +23,8 @@ interface IKindShelfProps {
 }
 
 /**
- * Every kind of pattern as a ready-made picture of it at its best, to pick from. It takes room of
- * its own beside the picture and stays open, so one kind after another can be tried.
+ * Every kind of pattern as a ready-made picture of it at its best, to pick from.
+ * It takes room of its own beside the picture and stays open, so one kind after another can be tried.
  */
 export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 	const shelf = useRef<HTMLDivElement>(null);
@@ -34,9 +35,9 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 		setQuery(value);
 		shelf.current?.scrollTo({ left: 0, top: 0 });
 	};
-	// Opened, it shows the one in hand, wherever in the row of them that is.
 	useEffect(() => {
 		const [box, tile] = [shelf.current, inHand.current];
+
 		if (box && tile) {
 			box.scrollTo({
 				left: tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2,
@@ -44,6 +45,7 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 			});
 		}
 	}, []);
+
 	return (
 		<div id={id} className={shelves.shelf}>
 			<div className={shelves.search}>

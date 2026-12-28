@@ -1,12 +1,11 @@
-import { DRAWING_COLOR_SETS } from "#/editor/drawnLines";
+import { DRAWING_COLOR_SETS } from "#/editor/patterns/drawnLines";
 
-import { ColorsInRow } from "../ColorsInRow";
 import { Tooltip } from "../kit";
+import { ColorsInRow } from "../patterns/settings/ColorsInRow";
 
 import styles from "./ColorSets.module.css";
 
 interface IColorSetsProps {
-	/** The place in the list of the one in use. */
 	value: number;
 	onChange: (value: number) => void;
 }

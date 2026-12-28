@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 
-import type { TPatternSettings } from "#/editor/patterns";
+import type { TPatternSettings } from "#/doc/patterns/patternSchema";
 
 import { expect, test } from "./editor";
 
@@ -17,11 +17,11 @@ const openPattern = async (
 	await expect(page.getByRole("button", { name: `${width} × ${height}` })).toBeVisible();
 };
 
-/** What an item of the Export menu saves. */
 const saved = async (page: Page, item: RegExp) => {
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	const download = page.waitForEvent("download");
 	await page.getByRole("menuitem", { name: item }).click();
+
 	return readFile(await (await download).path());
 };
 
@@ -34,14 +34,14 @@ const COLORS = ["#0b132b", "#c2185b", "#3a506b", "#5bc0be"];
 const FAR_APART = { colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], lineColor: "#ffffff" };
 
 /**
- * How far one pixel may be off. Not 0: a browser softens a shape's edge a little otherwise where
- * its canvas ends (up to about a quarter, measured with canvas calls alone).
+ * How far one pixel may be off.
+ * Not 0: a browser softens a shape's edge a little otherwise where its canvas ends.
  */
 const SOFTENING = 100;
 
 /**
- * Cells with lines round them, dashed lines and gradients: what a canvas could draw otherwise at a
- * tile's edge. That every kind and style joins its copies is `patternRepeats.test.ts`'s to say.
+ * Cells with lines round them, dashed lines and gradients.
+ * That every kind and style joins its copies is `patternRepeats.test.ts`'s to say.
  */
 const TILES: Partial<TPatternSettings>[] = [
 	{ kind: "cells", size: 50, stray: 0.7, coloring: "palette", hasLines: true, lineWidth: 2 },
@@ -49,20 +49,22 @@ const TILES: Partial<TPatternSettings>[] = [
 	{ kind: "wash", size: 60, count: 5 },
 ];
 
-/** The most any pixel differs between two by two of a tile and the same sheet drawn in one go. */
 const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = pattern) => {
 	await openPattern(page, tile);
 	const png = addressOf(await saved(page, /^PNG (One tile, )?\d/), "png");
+
 	return page.evaluate(
 		async ({ png, pattern }) => {
 			const [width, height] = [256, 192];
-			const { DEFAULT_PATTERN, makePattern } = await import("/src/doc/patterns.ts" as string);
+			const { DEFAULT_PATTERN } = await import("/src/doc/patterns/defaults.ts" as string);
+			const { makePattern } = await import("/src/doc/patterns/makePattern.ts" as string);
 			const { newDoc } = await import("/src/doc/makers.ts" as string);
-			const { buildDisplayList } = await import("/src/doc/displayList.ts" as string);
-			const { drawDisplayList } = await import("/src/render/drawCanvas.ts" as string);
+			const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts" as string);
+			const { drawDisplayList } = await import("/src/render/canvas/drawCanvas.ts" as string);
 			const canvasOf = () => {
 				const canvas = document.createElement("canvas");
 				[canvas.width, canvas.height] = [width * 2, height * 2];
+
 				return canvas.getContext("2d") as CanvasRenderingContext2D;
 			};
 			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
@@ -82,6 +84,7 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			image.src = png;
 			await image.decode();
 			const tiled = canvasOf();
+
 			for (const [x, y] of [
 				[0, 0],
 				[width, 0],
@@ -90,9 +93,11 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			]) {
 				tiled.drawImage(image, x, y);
 			}
+
 			const [one, other] = [whole, tiled].map(
 				(ctx) => ctx.getImageData(0, 0, width * 2, height * 2).data,
 			);
+
 			return one.reduce((most, value, i) => Math.max(most, Math.abs(value - other[i])), 0);
 		},
 		{ png, pattern },
@@ -123,18 +128,20 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 		png: `url(${addressOf(await saved(page, /^PNG One tile/), "png")})`,
 		svg: `url(${addressOf(await saved(page, /^SVG/), "svg+xml")})`,
 	};
+
 	for (const deviceScaleFactor of [1, 2]) {
 		const shown = await browser.newPage({
 			viewport: { width: 600, height: 450 },
 			deviceScaleFactor,
 		});
+
 		for (const [name, image] of Object.entries(grounds)) {
 			for (const zoom of [0.9, 1, 1.1, 1.5]) {
-				// Where anything shows through, what's behind it changes the picture.
 				const over = async (color: string) => {
 					await shown.setContent(
 						`<style>body{margin:0;background:${color}}div{zoom:${zoom};height:${450 / zoom}px;background:${image} 0 0/256px 192px}</style><div></div>`,
 					);
+
 					return addressOf(await shown.screenshot(), "png");
 				};
 				const seen = [await over("#fff"), await over("#000")];
@@ -147,9 +154,11 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 							const canvas = new OffscreenCanvas(image.width, image.height);
 							const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
 							ctx.drawImage(image, 0, 0);
+
 							return ctx.getImageData(0, 0, image.width, image.height).data;
 						}),
 					);
+
 					return one.reduce((most, value, i) => Math.max(most, Math.abs(value - other[i])), 0);
 				}, seen);
 				// 1 of 255 is the browser rounding a tile that isn't a whole number of pixels there.
@@ -159,6 +168,7 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 				).toBeLessThanOrEqual(1);
 			}
 		}
+
 		await shown.close();
 	}
 });
@@ -175,7 +185,6 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	await expect(tiles).toHaveText("Tiles · 3 × 3");
 	await expect(zoom).not.toHaveText(before);
 	await page.getByRole("button", { name: "Half-drop", exact: true }).click();
-	// A whole number of cells goes into a tile, and it says at what size.
 	await expect(page.getByText(/^60\.2 × 59\.1 px/)).toBeVisible();
 
 	await tiles.click();
@@ -204,7 +213,6 @@ test("a pattern is made a tile, looked at with its copies and saved as one", asy
 	const repeats = page.getByRole("switch", { name: "Repeats" });
 	await expect(repeats).toHaveCount(0);
 	await expect(tiles).toHaveCount(0);
-	// It comes back with a kind that can.
 	await page.getByRole("button", { name: "Hexagons" }).click();
 	await expect(repeats).toBeChecked();
 });
@@ -225,6 +233,7 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 			text = await page.evaluate(() => navigator.clipboard.readText());
 			expect(text.startsWith(starts)).toBe(true);
 		}).toPass();
+
 		return text;
 	};
 	await openPattern(page, { kind: "scales", size: 64, colors: COLORS, repeats: true }, [256, 256]);
@@ -235,6 +244,7 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 	const laid = await page.evaluate((rule) => {
 		const box = document.createElement("div");
 		box.style.cssText = rule;
+
 		return [box.style.backgroundSize, box.style.backgroundRepeat, box.style.backgroundImage];
 	}, css);
 	expect(laid.slice(0, 2)).toEqual(["128px 64px", "repeat"]);
@@ -244,7 +254,6 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 	await openPattern(page, { kind: "hexagons", size: 60, colors: COLORS });
 	expect(await copied("background: #")).toMatch(/ center\/cover no-repeat;$/);
 
-	// A fine one is large, and can be a file with a rule that points to it.
 	const fine = { kind: "flow", variant: "tapered", size: 14, colors: COLORS } as const;
 	await openPattern(page, { ...fine, repeats: true }, [800, 800]);
 	await copied("background: #0b132b url(");
@@ -269,13 +278,13 @@ test("a tile in the editor's dialog stays a pattern that can be changed", async 
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 2);
 	const pattern = await page.evaluate(() => {
 		const { groups } = globalThis.__editorStore.getState().doc;
+
 		return groups.map((group) => [group.pattern?.repeats ?? null, group.isClipped]);
 	});
 	expect(pattern).toEqual([
 		[true, false],
 		[null, true],
 	]);
-	// The whole pattern is one row in the layers, and it's changed as any other is.
 	await page.locator("[data-group-name]", { hasText: "Hexagons" }).click();
 	await page.keyboard.press("Shift+G");
 	const dialog = page.getByRole("dialog", { name: "Change pattern" });

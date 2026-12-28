@@ -1,32 +1,23 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { type RefObject, useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 
+import { type TSliceSize } from "#/doc/slice/pieceOutlines";
+import { withoutCut } from "#/doc/slice/planningCut";
+import { PIECES_OFFERED, SLICE_GAPS, type TSlice, type TSlicePiece } from "#/doc/slice/sliceSchema";
+import { hotkeyWhen } from "#/editor/asking/typing";
 import {
-	PIECES_OFFERED,
-	SLICE_GAPS,
-	type TSlice,
-	type TSlicePiece,
-	type TSliceSize,
-	withoutCut,
-} from "#/doc/slice";
-import {
-	colorChoicesOf,
 	colorSetIn,
 	colorsOfPiece,
 	colorsOfSlice,
 	inColorSet,
 	inColors,
-	inSize,
 	nameOfColors,
-	nameOfPiece,
 	SLICE_COLORS,
-	withPiece,
-} from "#/editor/slices";
-import type { ISliceWorld } from "#/editor/sliceWorlds";
-import { hotkeyWhen } from "#/editor/typing";
+} from "#/editor/slice/sliceColors";
+import { colorChoicesOf, nameOfPiece, withPiece } from "#/editor/slice/slicePieces";
+import { inSize } from "#/editor/slice/sliceSizes";
+import type { ISliceWorld } from "#/editor/slice/sliceWorlds";
 
-import { ColorSets } from "../ColorSets";
-import { ColorsInRow } from "../ColorsInRow";
 import {
 	Button,
 	IconButton,
@@ -41,9 +32,11 @@ import {
 	Tooltip,
 	useDialogInFront,
 } from "../kit";
+import { ColorSets } from "../patterns/settings/ColorSets";
+import { ColorsInRow } from "../patterns/settings/ColorsInRow";
 
 import { PieceTile, SliceShelf } from "./SliceShelf";
-import type { TSliceNote, TSlicePicked } from "./SliceStage";
+import type { TSliceNote, TSlicePicked } from "./stage/inHand";
 
 import styles from "./SliceBar.module.css";
 
@@ -56,7 +49,6 @@ const GAPS = [
 const gapIn = ({ gap }: TSlice) =>
 	gap === 0 ? "none" : gap <= (SLICE_GAPS.thin + SLICE_GAPS.wide) / 2 ? "thin" : "wide";
 
-/** The shapes a picture comes in beside the window's own. */
 const SHAPES = [
 	{ value: "square", label: "Square", width: 1000, height: 1000 },
 	{ value: "portrait", label: "Portrait", width: 1000, height: 1400 },
@@ -71,19 +63,15 @@ export const isShapedAs = (one: TSliceSize, other: TSliceSize) =>
 
 interface ISliceBarProps {
 	slice: TSlice;
-	/** The size that fills the window. */
 	windowSize: TSliceSize;
 	stage: RefObject<HTMLElement | null>;
 	picked: TSlicePicked;
-	/** What the next cut opens, where someone chose it. */
 	chosen: ISliceWorld | null;
 	note: TSliceNote;
 	isTouch: boolean;
 	/** How many of its buttons are their icons alone, where there's no room for the words. */
 	compact: "none" | "some" | "all";
-	/** Whether the gap is chosen in Shape's menu, which leaves the shelf room in a low and narrow window. */
 	foldsGap: boolean;
-	/** For a picture that's been zoomed or moved: puts it back. */
 	onFit: (() => void) | null;
 	onPick: (picked: TSlicePicked) => void;
 	onChoose: (world: ISliceWorld | null) => void;
@@ -99,14 +87,13 @@ export const SliceBar = (props: ISliceBarProps) => {
 	const piece =
 		(picked?.kind === "piece" && slice.pieces.find(({ id }) => id === picked.id)) || null;
 	const [small, large] = wordsOf(props, piece);
-	/** Lets go of what's picked, with the keyboard back on the picture: the button that did it is gone. */
 	const letGo = () => {
 		onPick(null);
 		stage.current?.focus({ preventScroll: true });
 	};
 	const bar = useRef<HTMLDivElement>(null);
-	// From here too, and after a click on a button, which gives the keyboard back to the page. The
-	// picture hears it by itself, and a menu that's open closes first.
+	// From here too, and after a click on a button, which gives the keyboard back to the page.
+	// The picture hears it by itself, and a menu that's open closes first.
 	const lettingGo = hotkeyWhen(
 		(target) =>
 			(picked !== null || chosen !== null) &&
@@ -130,6 +117,7 @@ export const SliceBar = (props: ISliceBarProps) => {
 		now.current.onChange(change(now.current.slice));
 	});
 	const shelved = { slice: useDeferredValue(slice), piece: useDeferredValue(piece) };
+
 	return (
 		<div ref={bar} className={styles.bar}>
 			<div className={styles.words} role="status">
@@ -200,7 +188,6 @@ const AT_REST: [small: string, large: string] = [
 	"Draw a line to cut",
 ];
 
-/** The line above and the large words: what's in hand, and what to do with it. */
 const wordsOf = (
 	{ slice, picked, chosen, note, isTouch }: ISliceBarProps,
 	piece: TSlicePiece | null,
@@ -208,33 +195,43 @@ const wordsOf = (
 	if (note === "full") {
 		return ["Remove a cut to make another", `${PIECES_OFFERED} pieces, no more`];
 	}
+
 	if (note === "keyboard") {
 		return ["Shift turns it, B bends it, Enter cuts", "Arrows move it"];
 	}
+
 	if (note === "window") {
 		return ["Plus and minus size it, Enter cuts", "Arrows move it"];
 	}
+
 	if (note === "drawing") {
 		return [chosen ? chosen.name : "Something else shows", "Let go to cut"];
 	}
+
 	if (note === "moving") {
 		return ["This cut", "Let go to keep it"];
 	}
+
 	if (piece) {
 		const how = isTouch
 			? "Drag to slide it, pinch to size it"
 			: "Drag to slide it, scroll to size it";
+
 		return [piece.pattern ? how : "This piece", nameOfPiece(piece)];
 	}
+
 	if (picked) {
 		const isWindow = slice.cuts.find(({ id }) => id === picked.id)?.shape.kind === "round";
+
 		return isWindow
 			? ["Drag a dot to size it", "This window"]
 			: ["Drag an end to turn it, its middle to bend it", "This cut"];
 	}
+
 	if (chosen) {
 		return ["The next cut opens", chosen.name];
 	}
+
 	return AT_REST;
 };
 
@@ -254,6 +251,7 @@ const WholeActions = ({
 		? "window"
 		: (SHAPES.find((one) => isShapedAs(slice, one))?.value ?? "");
 	const set = colorSetIn(slice);
+
 	return (
 		<>
 			{onFit && <IconButton icon="fit" label="Fit picture" onClick={onFit} />}
@@ -276,6 +274,7 @@ const WholeActions = ({
 						label="Colors"
 						onPick={(_, to) => {
 							const taken = SLICE_COLORS.find(({ name }) => name === to?.name);
+
 							if (taken) {
 								onChange(inColorSet(slice, taken));
 							}
@@ -325,6 +324,7 @@ const WholeActions = ({
 								value={gapIn(slice)}
 								onValueChange={(value) => {
 									const taken = GAPS.find((one) => one.value === value);
+
 									if (taken) {
 										onChange({ ...slice, gap: SLICE_GAPS[taken.value] });
 									}
@@ -360,6 +360,7 @@ const PieceActions = ({
 	onLetGo,
 }: ISliceBarProps & { piece: TSlicePiece; onLetGo: () => void }) => {
 	const now = colorsOfPiece(piece).join();
+
 	return (
 		<>
 			<Tooltip label="Another pattern that goes with the rest">
@@ -382,6 +383,7 @@ const PieceActions = ({
 				<div className={styles.choices}>
 					{colorChoicesOf(slice, piece).map((colors) => {
 						const next = inColors(piece, colors);
+
 						return (
 							<PieceTile
 								key={colors.join()}

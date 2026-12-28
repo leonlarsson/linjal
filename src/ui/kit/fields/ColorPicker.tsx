@@ -18,12 +18,14 @@ interface IHsva extends IHsv {
 }
 
 /**
- * A colour string as the picker holds it. A grey has no hue of its own, so it keeps
- * `fallbackHue`: the hue strip stays where it was instead of jumping to red.
+ * A colour string as the picker holds it.
+ * A grey has no hue of its own, so it keeps `fallbackHue`.
+ * The hue strip stays where it was instead of jumping to red.
  */
 const toHsva = (color: string, fallbackHue = 0): IHsva => {
 	const rgba = parseColor(color);
 	const hsv = rgbToHsv(rgba);
+
 	return { h: hsv.s === 0 ? fallbackHue : hsv.h, s: hsv.s, v: hsv.v, a: rgba.a };
 };
 
@@ -33,43 +35,39 @@ const fromHsva = (hsva: IHsva) => toHex(hsvToRgb(hsva, hsva.a));
 const HUE_STRIP =
 	"linear-gradient(to right, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)";
 
-/** Laid over the hue in the square: white in from the left (saturation), black up from the bottom (value). */
 const SQUARE_SHADES =
 	"linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, transparent)";
 
 interface IColorPickerProps {
 	/** "#rrggbb", or "#rrggbbaa" when see-through. */
 	value: string;
-	/** Called with every change, continuously while dragging. */
 	onChange: (color: string) => void;
-	/** Colours to pick with one click, shown as a grid under the picker. */
 	swatches?: string[];
 }
 
 /**
- * A colour picker: a square for saturation and brightness, a hue strip, an opacity strip, a
- * hex box and optional swatches. About 220px wide; put it in a Popover (ColorField does).
+ * A colour picker: a square for saturation and brightness, a hue strip, an opacity strip.
+ * About 220px wide.
+ * Put it in a Popover (ColorField does).
  */
 export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) => {
-	/*
-	 * The picker keeps the colour as hue, saturation and value itself: a hex code can't hold a
-	 * hue once the colour is grey or black, so reading it back from `value` on every change
-	 * would make the hue jump mid-drag. It only takes `value` over when that changed to
-	 * something the picker didn't just send out (`sent`).
-	 */
+	/* The picker keeps the colour as hue, saturation and value itself. */
 	const [model, setModel] = useState(() => ({ hsva: toHsva(value), seen: value, sent: value }));
 	let current = model;
+
 	if (model.seen !== value) {
 		current = isSameColor(value, model.sent)
 			? { ...model, seen: value }
 			: { hsva: toHsva(value, model.hsva.h), seen: value, sent: value };
 		setModel(current);
 	}
+
 	const { hsva } = current;
 
 	const change = (next: IHsva) => {
 		const color = fromHsva(next);
 		setModel({ hsva: next, seen: current.seen, sent: color });
+
 		if (color !== current.sent) {
 			onChange(color);
 		}
@@ -110,6 +108,7 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					if (event.button !== 0) {
 						return;
 					}
+
 					// Captured, so the drag keeps going when the pointer leaves the square.
 					event.currentTarget.setPointerCapture(event.pointerId);
 					pickInSquare(event);
@@ -120,7 +119,6 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					}
 				}}
 			>
-				{/* Two sliders in one: left and right for one, up and down for the other. */}
 				<span
 					ref={thumb}
 					className={styles.pickerSquareThumb}

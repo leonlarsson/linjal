@@ -8,7 +8,6 @@ import { MenuPopup, SubMenu } from "./Menu";
 
 import styles from "./MenuBar.module.css";
 
-/** Whether the bar's menus are folded into one: each is then a submenu of it. */
 const FoldedContext = createContext(false);
 
 interface IMenuBarProps {
@@ -18,8 +17,8 @@ interface IMenuBarProps {
 }
 
 /**
- * The app's menu bar (File, Edit, Select…). A click opens a menu; while one is open, moving
- * onto a neighbour switches to it, and the left and right arrow keys do the same.
+ * The app's menu bar (File, Edit, Select…).
+ * A click opens a menu.
  */
 export const MenuBar = ({ children, isFolded }: IMenuBarProps) => {
 	if (isFolded) {
@@ -41,22 +40,23 @@ export const MenuBar = ({ children, isFolded }: IMenuBarProps) => {
 			</FoldedContext>
 		);
 	}
+
 	return <Menubar className={styles.bar}>{children}</Menubar>;
 };
 
 interface IMenuBarMenuProps {
-	/** The word in the bar, e.g. "File". */
 	label: string;
-	/** MenuItem, SubMenu, MenuSeparator and the other menu parts. */
 	children: ReactNode;
 }
 
 /** One menu of a MenuBar. */
 export const MenuBarMenu = ({ label, children }: IMenuBarMenuProps) => {
 	const isFolded = use(FoldedContext);
+
 	if (isFolded) {
 		return <SubMenu label={label}>{children}</SubMenu>;
 	}
+
 	return (
 		<BaseMenu.Root
 			onOpenChangeComplete={(open) => {

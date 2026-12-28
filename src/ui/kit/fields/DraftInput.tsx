@@ -9,8 +9,8 @@ interface IDraftInputProps {
 	/** Called with the new value on Enter or when the box loses focus, if it changed. */
 	onCommit: (value: string) => void;
 	/**
-	 * Turns what was typed into the value to commit, or null when it can't be one (the box then
-	 * goes back to the current value). Without it, the text is taken as typed.
+	 * Turns what was typed into the value to commit, or null when it can't be one.
+	 * Without it, the text is taken as typed.
 	 */
 	parse?: (text: string) => string | null;
 	id?: string;
@@ -18,21 +18,18 @@ interface IDraftInputProps {
 	ariaLabel?: string;
 	placeholder?: string;
 	disabled?: boolean;
-	/** Shown in the monospaced font, and selected whole on focus: a code such as a hex colour. */
 	isCode?: boolean;
 	maxLength?: number;
-	/** Takes the keyboard as soon as it shows, with its text selected. */
 	startsFocused?: boolean;
 	/** Called when the box is left, whether or not anything changed. */
 	onDone?: () => void;
-	/** Called with the text at every keystroke, for what's cheap to show as it's typed. */
 	onType?: (text: string) => void;
 }
 
 /**
- * A text box that keeps what's typed to itself until Enter or leaving it, so a document isn't
- * rewritten (and an undo step made) per keystroke. It follows `value` when that changes from
- * outside. Sits inside a well (`styles.well`), which draws the box.
+ * A text box that keeps what's typed to itself until Enter or leaving it.
+ * So a document isn't rewritten per keystroke.
+ * It follows `value` when that changes from outside.
  */
 export const DraftInput = ({
 	value,
@@ -50,9 +47,9 @@ export const DraftInput = ({
 }: IDraftInputProps) => {
 	const input = useRef<HTMLInputElement>(null);
 	const description = useDescription();
-	// The text being typed, with the value it started from: a new value from outside replaces it.
 	const [draft, setDraft] = useState({ text: value, from: value });
 	let text = draft.text;
+
 	if (draft.from !== value) {
 		text = value;
 		setDraft({ text: value, from: value });
@@ -62,6 +59,7 @@ export const DraftInput = ({
 		const parsed = parse ? parse(text) : text;
 		// Shown as it will be stored (or put back), whether or not the owner takes the change.
 		setDraft({ text: parsed ?? value, from: value });
+
 		if (parsed !== null && parsed !== value) {
 			onCommit(parsed);
 		}
