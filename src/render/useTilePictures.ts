@@ -39,6 +39,8 @@ const keepFor = (key: string) => {
 	return kept;
 };
 
+const NONE: ReadonlyMap<string, ImageBitmap> = new Map();
+
 export interface ITilePicture {
 	/** What's in it, told apart from every other of the same pattern. */
 	id: string;
@@ -52,19 +54,25 @@ export interface ITilePicture {
 /**
  * Small pictures of a pattern, each with something done to it, for the tiles that offer that. They're
  * drawn away from the page, one after the other; until those of a changed pattern are done, the ones
- * before them stay. `of` says which pattern they're of.
+ * before them stay, unless `dropsOld`. `of` says which pattern they're of.
  */
 export const useTilePictures = (
 	of: string,
 	size: { width: number; height: number },
 	wanted: ITilePicture[],
+	dropsOld = false,
 ): ReadonlyMap<string, ImageBitmap> => {
-	const [shown, setShown] = useState<ReadonlyMap<string, ImageBitmap>>(new Map());
+	const [shown, setShown] = useState({ key: "", pictures: NONE });
 	const width = Math.min(size.width, PART.width);
 	const height = Math.min(size.height, (width * PART.height) / PART.width);
 	const key = `${of} ${width} ${height}`;
 	const ids = wanted.map(({ id }) => id).join("\n");
 	useEffect(() => {
+		const show = (ready: [string, ImageBitmap][]) =>
+			setShown((now) => ({
+				key,
+				pictures: new Map([...(dropsOld && now.key !== key ? NONE : now.pictures), ...ready]),
+			}));
 		const kept = memory.get(key);
 		const nameOf = ({ id, shownAs = id }: ITilePicture) => shownAs;
 		const missing = wanted.filter(({ id }) => !kept?.has(id));
@@ -75,7 +83,7 @@ export const useTilePictures = (
 			return image ? [[nameOf(one), image]] : [];
 		});
 		if (ready.length > 0) {
-			setShown((now) => new Map([...now, ...ready]));
+			show(ready);
 		}
 		if (missing.length === 0) {
 			return;
@@ -103,7 +111,7 @@ export const useTilePictures = (
 						}
 					}
 					pictures.set(one.id, image);
-					setShown((now) => new Map(now).set(nameOf(one), image));
+					show([[nameOf(one), image]]);
 				} catch (error) {
 					if (!(error instanceof NotWantedError)) {
 						throw error;
@@ -118,5 +126,5 @@ export const useTilePictures = (
 			studio?.close();
 		};
 	}, [key, ids]);
-	return shown;
+	return dropsOld && shown.key !== key ? NONE : shown.pictures;
 };

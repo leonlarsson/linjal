@@ -58,7 +58,8 @@ export const useMotionPictures = (
 					]
 				: [],
 	);
-	const film = useTilePictures(of, size, frames);
+	// Another pattern's frames would play the one before: better its icon until its own are drawn.
+	const film = useTilePictures(of, size, frames, true);
 	const playedId = played?.id;
 	const [at, setAt] = useState(0);
 	const isNextReady = film.has(`${playedId} ${(at + 1) % FRAMES}`);
@@ -70,7 +71,7 @@ export const useMotionPictures = (
 		const timer = window.setTimeout(() => setAt((at + 1) % FRAMES), FRAME_MS);
 		return () => window.clearTimeout(timer);
 	}, [playedId, at, isNextReady]);
-	const isPlaying = !!playedId && (at > 0 || isNextReady);
+	const isPlaying = film.has(`${playedId} ${at}`) && (at > 0 || isNextReady);
 	return {
 		of: (preset) =>
 			(preset && preset.id === playedId && film.get(`${playedId} ${at}`)) ||
