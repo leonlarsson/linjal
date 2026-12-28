@@ -13,6 +13,7 @@ export const usePicture = (): { shape: TPixelShape | null; pixels: TPixels } => 
 	const paletteId = usePixelOptions((s) => s.paletteId);
 	const empty = useMemo(() => ({ ...newPixels(1, 1), paletteId }), [paletteId]);
 	const shape = pictureInHand({ doc, selection });
+
 	return { shape, pixels: shape?.pixels ?? empty };
 };
 

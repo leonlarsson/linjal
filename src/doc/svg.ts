@@ -47,12 +47,15 @@ class Definitions {
 	add(tag: string, attributes: string, body: string) {
 		const text = `${tag}|${attributes}|${body}`;
 		const known = this.byText.get(text);
+
 		if (known) {
 			return known;
 		}
+
 		const id = `${this.prefix}${this.byText.size + 1}`;
 		this.byText.set(text, id);
 		this.written.push(`<${tag} id="${id}"${attributes ? ` ${attributes}` : ""}>${body}</${tag}>`);
+
 		return id;
 	}
 
@@ -66,8 +69,10 @@ const paintAttribute = (
 ) => {
 	if (paint.kind === "solid") {
 		const { color, alpha } = splitAlpha(paint.color);
+
 		return `${which}="${color}"${alpha < 1 ? ` ${which}-opacity="${n(alpha)}"` : ""}`;
 	}
+
 	if (paint.kind === "grain") {
 		// The same tile the canvas repeats, at the same size, smoothed between specks alike.
 		const side = n(GRAIN_TILE * paint.size);
@@ -76,8 +81,10 @@ const paintAttribute = (
 			`patternUnits="userSpaceOnUse" width="${side}" height="${side}"`,
 			`<image href="${grainDataUrl(paint)}" width="${side}" height="${side}" preserveAspectRatio="none"/>`,
 		);
+
 		return `${which}="url(#${id})"`;
 	}
+
 	if (paint.kind === "specks") {
 		const side = n(SPECK_TILE * paint.size);
 		// The picture is written once, however many places it's laid in (grain that lives moves it).
@@ -91,21 +98,27 @@ const paintAttribute = (
 			`patternUnits="userSpaceOnUse" x="${n(paint.x)}" y="${n(paint.y)}" width="${side}" height="${side}"`,
 			`<use href="#${image}" transform="scale(${n(paint.size)})"/>`,
 		);
+
 		return `${which}="url(#${id})"`;
 	}
+
 	if (paint.kind === "pixels") {
 		// Written as lines before it gets here (`withFlatPixels()`).
 		return `${which}="none"`;
 	}
+
 	if (paint.kind === "conic") {
 		// Written as wedges in place of the path or the line (`conicToSvg`); of both at once, its first.
 		const { color } = splitAlpha(paint.stops[0]?.color ?? "#000000");
+
 		return `${which}="${color}"`;
 	}
+
 	const stops = [...paint.stops]
 		.sort((a, b) => a.offset - b.offset)
 		.map((stop) => {
 			const { color, alpha } = splitAlpha(stop.color);
+
 			return `<stop offset="${n(stop.offset)}" stop-color="${color}"${alpha < 1 ? ` stop-opacity="${n(alpha)}"` : ""}/>`;
 		})
 		.join("");
@@ -121,6 +134,7 @@ const paintAttribute = (
 					`gradientUnits="userSpaceOnUse" cx="${n(paint.cx)}" cy="${n(paint.cy)}" r="${n(paint.r)}"`,
 					stops,
 				);
+
 	return `${which}="url(#${id})"`;
 };
 
@@ -162,6 +176,7 @@ const conicToSvg = (
 		.map(({ path, color: whole }) => {
 			const { color, alpha } = splitAlpha(whole);
 			const opacity = alpha < 1 ? ` fill-opacity="${n(alpha)}"` : "";
+
 			return `<path d="${pathToSvg(path)}" fill="${color}"${opacity}/>`;
 		})
 		.join("");
@@ -169,18 +184,23 @@ const conicToSvg = (
 	const clips = item.clip
 		? ` clip-path="url(#${definitions.add("clipPath", "", `<path d="${pathToSvg(item.clip)}" clip-rule="evenodd"/>`)})"`
 		: "";
+
 	return `<g${clips}${matrixAttribute(item.matrix)}>${inside}</g>`;
 };
 
 const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 	const crisp = item.isCrisp ? ' shape-rendering="crispEdges"' : "";
+
 	if (item.fill?.paint.kind === "conic" && !item.stroke) {
 		return conicToSvg(item, item.fill.paint, definitions);
 	}
+
 	if (item.stroke?.paint.kind === "conic" && !item.fill) {
 		return conicToSvg(item, item.stroke.paint, definitions);
 	}
+
 	const attributes: string[] = [`d="${pathToSvg(item.path)}"`];
+
 	if (item.fill) {
 		attributes.push(
 			paintAttribute(item.fill.paint, "fill", definitions),
@@ -189,6 +209,7 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 	} else {
 		attributes.push('fill="none"');
 	}
+
 	if (item.stroke) {
 		const { paint, width, cap, join, dash, dashOffset } = item.stroke;
 		attributes.push(
@@ -197,11 +218,14 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 			`stroke-linecap="${cap}"`,
 			`stroke-linejoin="${join}"`,
 		);
+
 		if (join === "miter") {
 			attributes.push(`stroke-miterlimit="${MITER_LIMIT}"`);
 		}
+
 		if (dash) {
 			attributes.push(`stroke-dasharray="${n(dash[0])} ${n(dash[1])}"`);
+
 			if (dashOffset !== 0) {
 				attributes.push(`stroke-dashoffset="${n(dashOffset)}"`);
 			}
@@ -209,10 +233,12 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 	} else if (item.fill?.hasSeam && item.fill.paint.kind === "solid") {
 		// A hairline of the fill's own colour closes the gaps between surfaces that share an edge.
 		const { color, alpha } = splitAlpha(item.fill.paint.color);
+
 		if (alpha === 1) {
 			attributes.push(`stroke="${color}"`, 'stroke-width="0.4"', 'stroke-linejoin="round"');
 		}
 	}
+
 	if (item.clip) {
 		const id = definitions.add(
 			"clipPath",
@@ -221,18 +247,22 @@ const itemToSvg = (item: IDrawItem, definitions: Definitions) => {
 		);
 		attributes.push(`clip-path="url(#${id})"`);
 	}
+
 	return `<path ${attributes.join(" ")}${crisp}${matrixAttribute(item.matrix)}/>`;
 };
 
 const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definitions) => {
 	const attributes: string[] = [];
+
 	// A shape that glows fades in its filter, below.
 	if (group.opacity < 1 && !group.glow) {
 		attributes.push(`opacity="${n(group.opacity)}"`);
 	}
+
 	// It's the outermost group that blends: a mask around one leaves it nothing to blend with.
 	const blend = group.blend === "normal" ? "" : ` style="mix-blend-mode:${BLEND_CSS[group.blend]}"`;
 	const clips = group.clips ?? [];
+
 	if (group.glow) {
 		const { color, radius, strength } = group.glow;
 		const reach = radius * 3;
@@ -240,6 +270,7 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 		const tinted = color
 			? (() => {
 					const { color: flood, alpha } = splitAlpha(color);
+
 					return `<feFlood flood-color="${flood}" flood-opacity="${n(alpha)}"/><feComposite in2="blur" operator="in" result="blur"/>`;
 				})()
 			: "";
@@ -248,9 +279,11 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 		const faded = (from: string, share: number, name: string) =>
 			`<feComponentTransfer in="${from}" result="${name}"><feFuncA type="linear" slope="${n(share)}"/></feComponentTransfer>`;
 		const layers: string[] = [];
+
 		for (let left = strength * group.opacity; left > 0.01; left -= 1) {
 			layers.push(faded("blur", Math.min(left, 1), `glow${layers.length}`));
 		}
+
 		const own = group.opacity < 1 ? faded("SourceGraphic", group.opacity, "own") : "";
 		const merged = [...layers.map((_, i) => `glow${i}`), own ? "own" : "SourceGraphic"]
 			.map((name) => `<feMergeNode in="${name}"/>`)
@@ -262,9 +295,11 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 		);
 		attributes.push(`filter="url(#${id})"`);
 	}
+
 	const items = group.items.map((item) => itemToSvg(item, definitions)).join("");
 	const own = attributes.length > 0 ? ` ${attributes.join(" ")}` : "";
 	const drawn = `<g${own}${clips.length === 0 ? blend : ""}>${items}</g>`;
+
 	// Masks go around the whole of it, so its glow is cut off with it.
 	return clips.reduce((inside, clip, i) => {
 		const id = definitions.add(
@@ -272,6 +307,7 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 			"",
 			`<path d="${pathToSvg(clip)}" clip-rule="evenodd"/>`,
 		);
+
 		return `<g clip-path="url(#${id})"${i === clips.length - 1 ? blend : ""}>${inside}</g>`;
 	}, drawn);
 };
@@ -279,6 +315,7 @@ const groupToSvg = (group: IDrawGroup, list: IDisplayList, definitions: Definiti
 /** What blurs a group drawn as one: by half its `blur`, as a glow's radius is. */
 const blurFilter = (blur: number, list: IDisplayList, definitions: Definitions) => {
 	const reach = blur * 2;
+
 	return definitions.add(
 		"filter",
 		`filterUnits="userSpaceOnUse" x="${n(-reach)}" y="${n(-reach)}" width="${n(list.width + reach * 2)}" height="${n(list.height + reach * 2)}" color-interpolation-filters="sRGB"`,
@@ -291,6 +328,7 @@ const curvesFilter = ({ curves }: IPrint, list: IDisplayList, definitions: Defin
 	const funcs = curves.map(
 		(values, i) => `<feFunc${"RGB"[i]} type="table" tableValues="${values.map(n).join(" ")}"/>`,
 	);
+
 	// A tenth of the picture past its edges, for what's printed out of place.
 	return definitions.add(
 		"filter",
@@ -322,6 +360,7 @@ const glassToSvg = (
 ) => {
 	const inside = groups.map((group) => ({ ...group, layers: group.layers?.slice(depth + 1) }));
 	const href = drawGlass?.(inside, layer, { width, height });
+
 	return href
 		? `<image href="${href}" width="${n(width)}" height="${n(height)}" preserveAspectRatio="none"/>`
 		: null;
@@ -339,17 +378,22 @@ const partsOf = (
 ): string[] => {
 	const parts: string[] = [];
 	let at = 0;
+
 	while (at < groups.length) {
 		const layer = groups[at].layers?.[depth];
+
 		if (!layer) {
 			parts.push(groupToSvg(groups[at], list, definitions));
 			at += 1;
 			continue;
 		}
+
 		let end = at + 1;
+
 		while (end < groups.length && groups[end].layers?.[depth]?.id === layer.id) {
 			end += 1;
 		}
+
 		const together = groups.slice(at, end);
 		const inside =
 			(layer.glass && glassToSvg(together, layer, list, depth)) ??
@@ -361,6 +405,7 @@ const partsOf = (
 				"",
 				`<path d="${pathToSvg(clip)}" clip-rule="evenodd"/>`,
 			);
+
 			return ` clip-path="url(#${id})"`;
 		});
 		// Browsers clip each shape of a group by itself, which shows a hairline of what's behind the
@@ -379,9 +424,11 @@ const partsOf = (
 		].join("");
 		const cutBy = (drawn: string) =>
 			cuts.slice(1).reduce((within, by) => `<g${by}>${within}</g>`, drawn);
+
 		if (layer.prints) {
 			// The picture is written once, and each print of it refers to that.
 			const picture = definitions.add("g", "", inside);
+
 			for (const print of layer.prints) {
 				const filter = curvesFilter(print, list, definitions);
 				const printed = `<use href="#${picture}" filter="url(#${filter})"${matrixAttribute(print.matrix)}/>`;
@@ -390,8 +437,10 @@ const partsOf = (
 		} else {
 			parts.push(`<g${attributes}>${cutBy(inside)}</g>`);
 		}
+
 		at = end;
 	}
+
 	return parts;
 };
 
@@ -425,6 +474,7 @@ const wrap = (
 ) => {
 	const times = width ? width.length / list.width : scale;
 	const unit = width?.unit ?? "";
+
 	return [
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${n(list.width * times)}${unit}" height="${n(list.height * times)}${unit}" viewBox="0 0 ${n(list.width)} ${n(list.height)}">`,
 		title ? `<title>${escapeText(title)}</title>` : "",
@@ -444,5 +494,6 @@ export const displayListToSvg = (drawn: IDisplayList, options: ISvgOptions = {})
 	};
 	const definitions = new Definitions("d");
 	const body = frameToSvg(list, definitions);
+
 	return wrap(list, definitions, body, options);
 };

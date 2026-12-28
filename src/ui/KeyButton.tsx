@@ -35,6 +35,7 @@ export const KeyToggle = ({ state, name, onToggle }: IKeyToggleProps) => {
 			: state === "animated"
 				? `Add ${name} keyframe`
 				: `Animate ${name}`;
+
 	return (
 		<IconButton
 			icon={state === "onKey" ? "keyframeFilled" : "keyframe"}
@@ -55,8 +56,10 @@ export const KeyButton = ({ shapeIds, property, name }: IKeyButtonProps) => {
 		const states = shapeIds[0]
 			? properties.map((one) => keyStateOf(s.doc, shapeIds[0], one, s.time))
 			: [];
+
 		return states.includes("onKey") ? "onKey" : states.includes("animated") ? "animated" : "none";
 	});
+
 	return (
 		<KeyToggle
 			state={state}

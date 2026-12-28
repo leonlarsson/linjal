@@ -375,5 +375,6 @@ export const settingsOfWorld = ({ id, from }: ISliceWorld): TPatternSettings => 
 			: // As a link gives it back: that can't tell -0 from 0.
 				JSON.parse(JSON.stringify(randomPattern(from[1], from[0], PICKED_AS_OF))));
 	made.set(id, settings);
+
 	return settings;
 };

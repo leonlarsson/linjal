@@ -3,11 +3,13 @@ import type { IBounds, TVec } from "#/lib/math";
 /** Numbers from 0 to 1 that are the same every time for the same seed, so a scatter can be shown before it's made. */
 export const seededRandom = (seed: number) => {
 	let state = (Math.floor(seed) >>> 0) + 0x6d2b79f5;
+
 	return () => {
 		state = (state + 0x6d2b79f5) >>> 0;
 		let t = state;
 		t = Math.imul(t ^ (t >>> 15), t | 1);
 		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 };
@@ -25,6 +27,7 @@ export const scatterAlong = (
 ): TVec[] => {
 	const random = seededRandom(seed);
 	const spots: TVec[] = [];
+
 	for (let i = 0; i < count; i++) {
 		const here = at(random() * total);
 		// Two throws averaged: most land near the line.
@@ -34,6 +37,7 @@ export const scatterAlong = (
 			here.spot[1] + Math.cos(here.angle) * aside,
 		]);
 	}
+
 	return spots;
 };
 
@@ -46,22 +50,26 @@ export const scatterInside = (
 ): TVec[] => {
 	const random = seededRandom(seed);
 	const spots: TVec[] = [];
+
 	// A thin or hollow area takes many throws: give up rather than hang.
 	for (let tries = 0; spots.length < count && tries < count * 60; tries++) {
 		const spot: TVec = [
 			box.minX + random() * (box.maxX - box.minX),
 			box.minY + random() * (box.maxY - box.minY),
 		];
+
 		if (isInside(spot)) {
 			spots.push(spot);
 		}
 	}
+
 	return spots;
 };
 
 /** Which of `sizeCount` sizes each spot gets, the same every time for the same seed. */
 export const sizesOfSpots = (count: number, sizeCount: number, seed: number) => {
 	const random = seededRandom(seed + 7919);
+
 	return Array.from({ length: count }, () =>
 		Math.min(Math.floor(random() * sizeCount), sizeCount - 1),
 	);

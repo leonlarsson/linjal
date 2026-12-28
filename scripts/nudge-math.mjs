@@ -33,13 +33,16 @@ const asWords = new Uint32Array(asFloat.buffer);
 
 const nudged = (answer, args) => {
 	let h = Math.imul(hash, 0x9e3779b1);
+
 	for (const arg of args) {
 		asFloat[0] = arg;
 		h = Math.imul(h ^ asWords[0], 0x85ebca6b);
 		h = Math.imul(h ^ (h >>> 13) ^ asWords[1], 0xc2b2ae35);
 		h ^= h >>> 16;
 	}
+
 	asFloat[0] = answer;
+
 	if (h & 1) {
 		asWords[0] += 1;
 		asWords[1] += asWords[0] === 0 ? 1 : 0;
@@ -47,6 +50,7 @@ const nudged = (answer, args) => {
 		asWords[1] -= asWords[0] === 0 ? 1 : 0;
 		asWords[0] -= 1;
 	}
+
 	return asFloat[0];
 };
 
@@ -71,6 +75,7 @@ for (const name of [
 	const own = Math[name];
 	Math[name] = (...args) => {
 		const answer = own(...args);
+
 		return hash === 0 || isExact(name, args, answer) ? answer : nudged(answer, args);
 	};
 }
@@ -124,6 +129,7 @@ const drawnNow = async () => {
 		),
 	];
 	const [, plain] = from.PICTURES[0];
+
 	for (const kind of kinds) {
 		for (let seed = 1; seed <= Number(options.throws); seed++) {
 			// Part of the way through its loop, where one that flows is.
@@ -131,13 +137,17 @@ const drawnNow = async () => {
 			all.push([`throw ${seed} of ${kind}`, () => ({ ...plain, settings }), {}]);
 		}
 	}
+
 	const drawn = new Map();
+
 	for (const [name, pictureOf, pinned] of all) {
 		if (options.only && !name.includes(options.only)) {
 			continue;
 		}
+
 		const picture = pictureOf();
 		const kind = picture.grid.enabled ? "grid" : picture.settings.kind;
+
 		if (kinds.length === 0 || kinds.includes(kind)) {
 			const { shapes } = from.docOfPicture(picture);
 			drawn.set(name, {
@@ -150,6 +160,7 @@ const drawnNow = async () => {
 			});
 		}
 	}
+
 	return drawn;
 };
 
@@ -157,12 +168,15 @@ const drawnNow = async () => {
 const differenceOf = (before, after) => {
 	const pointsIn = ({ places }) => places.reduce((sum, own) => sum + own.length / 3, 0);
 	const [from, to] = [pointsIn(before), pointsIn(after)];
+
 	if (before.places.length !== after.places.length) {
 		return `${after.places.length} shapes, not ${before.places.length}`;
 	}
+
 	if (from !== to || before.places.some((own, i) => own.length !== after.places[i].length)) {
 		return `${to} points, not ${from}`;
 	}
+
 	let moved = 0;
 	let most = 0;
 	before.places.forEach((own, i) => {
@@ -172,6 +186,7 @@ const differenceOf = (before, after) => {
 			most = Math.max(most, off);
 		});
 	});
+
 	return moved > 0 ? `${moved} numbers, by up to ${Number(most.toPrecision(2))}` : "no point of it";
 };
 
@@ -181,26 +196,34 @@ try {
 		([name, { fingerprint, pinned }]) => fingerprint !== pinned && !name.startsWith("throw "),
 	);
 	console.log(`${plain.size} pictures. Unmoved, ${other.length} aren't as they're pinned.`);
+
 	for (const [name] of other) {
 		console.log(`  - ${name}`);
 	}
+
 	/** By name, how often each changed and how the first time. */
 	const changed = new Map();
 	const times = Number(options.times);
+
 	for (hash = 1; hash <= times; hash++) {
 		for (const [name, now] of await drawnNow()) {
 			const before = plain.get(name);
+
 			if (now.fingerprint !== before.fingerprint) {
 				const known = changed.get(name) ?? { times: 0, how: differenceOf(before, now) };
 				changed.set(name, { ...known, times: known.times + 1 });
 			}
 		}
+
 		console.error(`${hash} of ${times}: ${changed.size} so far`);
 	}
+
 	console.log(`\n${changed.size} change with a last digit, over ${times} hashes.`);
+
 	for (const [name, one] of [...changed].sort((a, b) => b[1].times - a[1].times)) {
 		console.log(`  - ${name} [${plain.get(name).kind}]: ${one.times} times, first ${one.how}`);
 	}
+
 	process.exitCode = changed.size > 0 ? 1 : 0;
 } finally {
 	await runner.close();

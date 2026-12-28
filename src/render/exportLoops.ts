@@ -20,6 +20,7 @@ export const mostLoopsOf = (loopSeconds: number) =>
  */
 export const loopsFor = (wanted: TWantedLoops, loopSeconds: number) => {
 	const loops = "loops" in wanted ? wanted.loops : wanted.seconds / loopSeconds;
+
 	return Math.min(Math.max(Math.round(loops), 1), mostLoopsOf(loopSeconds));
 };
 
@@ -47,6 +48,7 @@ export const shareOfFrame = (frame: number, count: number, playback: TPlayback =
 	if (playback === "backAndForth") {
 		return 1 - Math.abs(1 - (2 * frame) / count);
 	}
+
 	return frame / lastingFramesOf(count, playback);
 };
 
@@ -66,10 +68,14 @@ const SHORTEST_PART = 0.1;
  */
 export const partOf = ({ start, end, last }: IWantedPart, duration: number) => {
 	const shortest = Math.min(SHORTEST_PART, duration);
+
 	if (last === "start") {
 		const from = Math.min(Math.max(start, 0), duration - shortest);
+
 		return { start: from, end: end - from < shortest - 1e-9 ? duration : Math.min(end, duration) };
 	}
+
 	const to = Math.min(Math.max(end, shortest), duration);
+
 	return { start: to - start < shortest - 1e-9 ? 0 : Math.max(start, 0), end: to };
 };

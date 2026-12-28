@@ -37,9 +37,12 @@ export const FieldLayout = ({ labelCell, children, action, hint, disabled }: IFi
 	useEffect(() => {
 		if (!isReached) {
 			setIsShown(false);
+
 			return;
 		}
+
 		const timer = setTimeout(() => setIsShown(true), SHOWN_AFTER);
+
 		return () => clearTimeout(timer);
 	}, [isReached]);
 	const control = (
@@ -47,6 +50,7 @@ export const FieldLayout = ({ labelCell, children, action, hint, disabled }: IFi
 			{children}
 		</DescriptionContext>
 	);
+
 	return (
 		<div className={styles.row}>
 			{hint ? (

@@ -7,5 +7,6 @@ export const wholeNumberIn = (
 ): number | null => {
 	const given = params.get(name);
 	const number = given === null ? usual : Number(given);
+
 	return given !== "" && Number.isInteger(number) && number >= 1 && number <= most ? number : null;
 };

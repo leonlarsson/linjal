@@ -26,12 +26,14 @@ export const usePrint = (sent: string): IPrint => {
 	const inBrowser = () => {
 		ofVisit ??= printById(readPrintOfVisit()) ?? printById(sent) ?? PRINTS[0];
 		noteStartedOn(ofVisit);
+
 		return ofVisit;
 	};
 	const [print, setPrint] = useState(() =>
 		isInBrowser ? inBrowser() : (printById(sent) ?? PRINTS[0]),
 	);
 	useLayoutEffect(() => setPrint(inBrowser()), []);
+
 	return print;
 };
 
@@ -46,12 +48,15 @@ const hung = new Map<string, IHung>();
 
 export const hang = (print: IPrint): IHung => {
 	const known = hung.get(print.id);
+
 	if (known) {
 		return known;
 	}
+
 	const { colors } = pictureOfPrint(print, "upright").settings;
 	const made = { print, sheets: printFilesOf(print), ink: wordsOn(print.wall, colors) };
 	hung.set(print.id, made);
+
 	return made;
 };
 
@@ -61,6 +66,7 @@ const heardBy = new Set<() => void>();
 
 const onFetched = (hear: () => void) => {
 	heardBy.add(hear);
+
 	return () => {
 		heardBy.delete(hear);
 	};
@@ -72,6 +78,7 @@ export const fetchPrint = ({ print: { id }, sheets }: IHung, sheet: TSheet) => {
 		fetching.add(id);
 		void pictureReady({ sizes: PRINT_SIZES[sheet], srcset: sheets[sheet] }).then(() => {
 			fetched.add(id);
+
 			for (const hear of [...heardBy]) {
 				hear();
 			}
@@ -96,14 +103,17 @@ export const useIsComing = (
 		() => false,
 	);
 	const [first, setFirst] = useState<string | null>(null);
+
 	if (isKnown && first === null) {
 		setFirst(isReturning ? id : "");
 	}
+
 	const isComing = isKept && first !== null && id !== "" && id !== first && !isFetched;
 	useEffect(() => {
 		if (hung && isComing) {
 			fetchPrint(hung, sheet);
 		}
 	}, [id, isComing]);
+
 	return isComing;
 };

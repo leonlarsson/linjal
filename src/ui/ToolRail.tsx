@@ -37,6 +37,7 @@ const BrushColors = () => {
 	const palette = useEditor((s) => s.doc.palette);
 	const strokeColor = mainColorOf(brush.stroke.paint);
 	const fillColor = brush.fill ? mainColorOf(brush.fill) : null;
+
 	return (
 		<div className={styles.brush}>
 			<ColorWell
@@ -73,13 +74,16 @@ const VectorRail = () => {
 	const setTool = useEditor((s) => s.setTool);
 	const patternCommand = usePatternCommandName();
 	let dividerCount = 0;
+
 	return (
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={DIVIDER_COUNT}>
 			{TOOL_RAIL.map((entry) => {
 				if (!entry) {
 					dividerCount += 1;
+
 					return <div key={`divider-${dividerCount}`} className={styles.divider} />;
 				}
+
 				return (
 					<IconButton
 						key={entry.id}

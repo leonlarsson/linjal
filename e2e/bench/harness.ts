@@ -11,6 +11,7 @@ export interface IFrameStats {
 const metricsOf = async (cdp: CDPSession) => {
 	const { metrics } = await cdp.send("Performance.getMetrics");
 	const metricOf = (name: string) => metrics.find((metric) => metric.name === name)?.value ?? 0;
+
 	return { task: metricOf("TaskDuration"), script: metricOf("ScriptDuration") };
 };
 
@@ -38,11 +39,15 @@ export const measureFrames = async (
 					if (last) {
 						gaps.push(now - last);
 					}
+
 					last = now;
+
 					if (i >= frames) {
 						resolve(gaps);
+
 						return;
 					}
+
 					run(i, store?.getState());
 					i += 1;
 					requestAnimationFrame(tick);
@@ -53,6 +58,7 @@ export const measureFrames = async (
 	);
 	const after = await metricsOf(cdp);
 	const total = intervals.reduce((sum, gap) => sum + gap, 0);
+
 	return {
 		busy: ((after.task - before.task) * 1000) / frames,
 		script: ((after.script - before.script) * 1000) / frames,
@@ -76,51 +82,65 @@ export const profile = async (cdp: CDPSession, run: () => Promise<unknown>, top 
 	const nodes = taken.nodes as IProfileNode[];
 	const byId = new Map(nodes.map((node) => [node.id, node]));
 	const parentOf = new Map<number, number>();
+
 	for (const node of nodes) {
 		for (const child of node.children ?? []) {
 			parentOf.set(child, node.id);
 		}
 	}
+
 	const timeById = new Map<number, number>();
 	const samples = taken.samples ?? [];
 	const deltas = taken.timeDeltas ?? [];
+
 	for (let at = 0; at < samples.length; at++) {
 		timeById.set(samples[at], (timeById.get(samples[at]) ?? 0) + (deltas[at] ?? 0));
 	}
+
 	const nameOf = (node: IProfileNode, withLine: boolean) => {
 		const file = node.callFrame.url.split("/").pop()?.split("?")[0] ?? "";
 		const line = withLine ? `:${node.callFrame.lineNumber + 1}` : "";
+
 		return `${node.callFrame.functionName || "(anonymous)"} ${file}${line}`;
 	};
 	const own = new Map<string, number>();
 	const within = new Map<string, number>();
 	let total = 0;
+
 	for (const [id, time] of timeById) {
 		const node = byId.get(id);
+
 		if (!node) {
 			continue;
 		}
+
 		total += time;
 		own.set(nameOf(node, true), (own.get(nameOf(node, true)) ?? 0) + time);
 		const seen = new Set<string>();
+
 		for (let at: number | undefined = id; at !== undefined; at = parentOf.get(at)) {
 			const up = byId.get(at);
+
 			if (!up) {
 				break;
 			}
+
 			const name = nameOf(up, false);
+
 			if (!seen.has(name)) {
 				seen.add(name);
 				within.set(name, (within.get(name) ?? 0) + time);
 			}
 		}
 	}
+
 	const listOf = (times: Map<string, number>) =>
 		[...times.entries()]
 			.sort((a, b) => b[1] - a[1])
 			.slice(0, top)
 			.map(([name, time]) => `${(time / 1000).toFixed(1).padStart(8)} ms  ${name}`)
 			.join("\n");
+
 	return { totalMs: total / 1000, own: listOf(own), within: listOf(within) };
 };
 

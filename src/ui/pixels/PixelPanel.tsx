@@ -62,6 +62,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 		const shades = Array.from({ length: SHADES }, (_, i) =>
 			place >= 0 ? hexOf(table, place * SHADES + i) : (ownColor?.shades[i] ?? "#000000"),
 		);
+
 		return { ...row, shades };
 	});
 	const at = rows.findIndex(({ id }) => id === of);
@@ -70,6 +71,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 		name: "Pick color",
 		onMove: (dx, dy) => {
 			const row = rows[Math.min(Math.max(at + dy, 0), rows.length - 1)];
+
 			if (row) {
 				pickColor(row.id, Math.min(Math.max(shade + dx, 0), SHADES - 1));
 				requestAnimationFrame(() =>
@@ -78,6 +80,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 			}
 		},
 	});
+
 	return (
 		<>
 			<div ref={grid} className={styles.colors}>
@@ -87,6 +90,7 @@ const Colors = ({ pixels }: { pixels: TPixels }) => {
 
 						{row.shades.map((color, i) => {
 							const isPicked = texture === null && row.id === of && i === shade;
+
 							return (
 								<ColorSwatch
 									// biome-ignore lint/suspicious/noArrayIndexKey: a shade is its place in the row.
@@ -122,6 +126,7 @@ const Textures = ({ pixels }: { pixels: TPixels }) => {
 			TEXTURE_GROUPS[0].id,
 	);
 	const group = TEXTURE_GROUPS.find(({ id }) => id === shown) ?? TEXTURE_GROUPS[0];
+
 	return (
 		<>
 			<SelectField
@@ -172,6 +177,7 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 	const { width, height } = shape.pixels;
 	const [across, down] = pixelSizeOf(shape).map(roundedOff);
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<div className={styles.sizeLine}>
 			<Hint>
@@ -195,6 +201,7 @@ export const PixelSizeLine = ({ shape }: { shape: TPixelShape }) => {
 const NewPictureSize = () => {
 	const doc = useEditor((s) => s.doc);
 	const { squareSide, pixelSize, set } = usePixelOptions();
+
 	return (
 		<>
 			<SelectField
@@ -230,6 +237,7 @@ const NewPictureSize = () => {
 export const PixelBrushPanel = () => {
 	const { shape, pixels } = usePicture();
 	const texture = usePixelOptions(textureInUse);
+
 	return (
 		<>
 			{!shape && (
@@ -256,6 +264,7 @@ export const PixelBrushPanel = () => {
 
 const PictureSize = () => {
 	const { shape } = usePicture();
+
 	return (
 		<Section title="Size" id="pixels.size" isWholeTab>
 			{shape ? <PixelSizeLine shape={shape} /> : <NewPictureSize />}
@@ -268,6 +277,7 @@ const PictureLight = () => {
 	const isLocked = useEditor((s) =>
 		s.doc.shapes.some(({ id, isLocked: is }) => id === shape?.id && is),
 	);
+
 	return (
 		<Section title="Light" id="pixels.light" keywords="sun lamp daylight night" isWholeTab>
 			{shape && !isLocked ? <Lights shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}
@@ -277,6 +287,7 @@ const PictureLight = () => {
 
 const PicturePalette = () => {
 	const { pixels } = usePicture();
+
 	return (
 		<Section title="Palette" id="pixels.palette" isWholeTab>
 			<Palettes pixels={pixels} />
@@ -315,6 +326,7 @@ export const pixelPictureTabs = (): (IRailTab & { content: ReactNode })[] => [
 /** The layer in hand. */
 export const PixelLayerPanel = () => {
 	const { shape } = usePicture();
+
 	return (
 		<Section title="Layer" id="pixels.layers" isWholeTab>
 			{shape ? <PixelLayerSettings shape={shape} /> : <Hint>For a picture that's drawn on.</Hint>}

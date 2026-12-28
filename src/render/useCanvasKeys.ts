@@ -65,9 +65,11 @@ export const useCanvasKeys = ({
 
 	useEffect(() => {
 		const element = canvas.current;
+
 		if (!element) {
 			return;
 		}
+
 		// The pointer never gives the canvas the keyboard (see `onMouseDown` there): only Tab does.
 		const onFocus = () => {
 			const { width, height } = useEditor.getState().viewportSize;
@@ -79,6 +81,7 @@ export const useCanvasKeys = ({
 		const onBlur = () => setIsReached(false);
 		element.addEventListener("focus", onFocus);
 		element.addEventListener("blur", onBlur);
+
 		return () => {
 			element.removeEventListener("focus", onFocus);
 			element.removeEventListener("blur", onBlur);
@@ -89,6 +92,7 @@ export const useCanvasKeys = ({
 		const doc = toDoc(useEditor.getState().view, screen);
 		pointerOnCanvas.doc = doc;
 		pointerOnCanvas.isTouch = false;
+
 		return { screen, doc, shift: false, alt: false, mod: false, button: 0, clickCount: 1 };
 	};
 	const pointerNow = () => pointerAt(now.current.at ?? at);
@@ -103,10 +107,12 @@ export const useCanvasKeys = ({
 			Math.min(Math.max(to[0], EDGE), Math.max(viewportSize.width - EDGE, EDGE)),
 			Math.min(Math.max(to[1], EDGE), Math.max(viewportSize.height - EDGE, EDGE)),
 		];
+
 		if (inside[0] !== to[0] || inside[1] !== to[1]) {
 			// At the edge the page moves under it instead.
 			setView({ zoom: view.zoom, x: view.x + inside[0] - to[0], y: view.y + inside[1] - to[1] });
 		}
+
 		now.current.at = inside;
 		setAt(inside);
 		move(pointerNow());
@@ -118,11 +124,13 @@ export const useCanvasKeys = ({
 		if (!isShown) {
 			return;
 		}
+
 		const timer = setTimeout(() => {
 			const [x, y] = toDoc(useEditor.getState().view, at);
 			const [top] = shapesUnderPointer();
 			announce(`${Math.round(x)}, ${Math.round(y)}${top ? `, ${top.name}` : ""}`);
 		}, SAID_AFTER);
+
 		return () => clearTimeout(timer);
 	}, [isShown, at]);
 
@@ -131,9 +139,11 @@ export const useCanvasKeys = ({
 		if (!isReached || isViewOnly) {
 			return;
 		}
+
 		const { doc } = useEditor.getState();
 		const { shapeIds, editingId, pointIds } = selection;
 		const named = doc.shapes.find((shape) => shape.id === (editingId ?? shapeIds[0]));
+
 		if (editingId) {
 			const count = pointIds.length;
 			announce(
@@ -148,20 +158,26 @@ export const useCanvasKeys = ({
 		if (isHolding) {
 			setIsHolding(false);
 			letGo(pointerNow());
+
 			return;
 		}
+
 		if (nudges && useEditor.getState().tool === "select") {
 			toggleEditing();
+
 			return;
 		}
+
 		press(pointerNow());
 		letGo(pointerNow());
 	};
 	const hold = () => {
 		if (isHolding) {
 			click();
+
 			return;
 		}
+
 		setIsHolding(true);
 		press(pointerNow());
 	};
@@ -185,6 +201,7 @@ export const useCanvasKeys = ({
 			(target) => target === canvas.current && isMeant(),
 			callback,
 		);
+
 		return { hotkey, ...made, options: { ...options, meta: { name, group: "On the canvas" } } };
 	};
 	const goes = () => !nudges;
@@ -220,5 +237,6 @@ export const useCanvasKeys = ({
 				],
 		{ target: canvas },
 	);
+
 	return isShown ? { at, isHolding } : null;
 };

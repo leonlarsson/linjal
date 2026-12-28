@@ -30,15 +30,18 @@ const plainColors = (groups: IDrawGroup[]) =>
 /** What each color of a picture became in one ink, over the frames of a loop: one coat, or several. */
 const coatsIn = (frames: { plain: IDisplayList; inked: IDisplayList }[]) => {
 	const coats = new Map<string, Set<string>>();
+
 	for (const { plain, inked } of frames) {
 		const [was, is] = [plainColors(plain.groups), plainColors(inked.groups.slice(1))];
 		expect(is.length).toBe(was.length);
+
 		for (const [at, color] of was.entries()) {
 			if (color) {
 				coats.set(color, (coats.get(color) ?? new Set()).add(is[at]));
 			}
 		}
 	}
+
 	return coats;
 };
 
@@ -51,13 +54,16 @@ describe("one ink", () => {
 	test.each(moving)("of $name is the same coat on a color all through its loop", (example) => {
 		const picture = { ...pictureOfExample(example), width: 480, height: 270 };
 		const motion = picture.motion;
+
 		if (!motion) {
 			throw new Error("It should move");
 		}
+
 		// As a document plays it and exports it, and as the page's workers make its frames.
 		const [plain, inked] = [[], INK].map((finishes) => docOfPicture(inkedWith(picture, finishes)));
 		const posed = (finishes: TFinish[], time: number) => {
 			const { motion: _, ...still } = inkedWith(picture, finishes);
+
 			return listOfPicture({ ...still, settings: settingsAt(still.settings, motion, time) });
 		};
 		const ways = [
@@ -70,6 +76,7 @@ describe("one ink", () => {
 				inked: posed(INK, share * motion.duration),
 			})),
 		];
+
 		for (const frames of ways) {
 			const coats = [...coatsIn(frames).values()];
 			expect(coats.length).toBeGreaterThan(1);
@@ -91,6 +98,7 @@ describe("one ink", () => {
 				easeCurve: [0, 0, 1, 1],
 			}));
 			const track = { id: "t", shapeId: first.id, property: "transform.x", keys };
+
 			return {
 				...doc,
 				animation: { ...doc.animation, duration: 1, tracks: [track] as never },
@@ -108,9 +116,11 @@ describe("one ink", () => {
 	test("isn't kept with what it is at rest when a frame's settings are edited", () => {
 		const picture = inkedWith(pictureOfExample(moving[0]), INK);
 		const { settings, motion } = picture;
+
 		if (!motion) {
 			throw new Error("It should move");
 		}
+
 		const shown = settingsAt(settings, motion, 1);
 		expect(shown.finishes).not.toEqual(INK);
 		const edit = withSettingsEdit(settings, motion, shown, { ...shown, margin: 20 }, 1);

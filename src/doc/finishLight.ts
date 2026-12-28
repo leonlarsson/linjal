@@ -28,6 +28,7 @@ type TLamp = TLight["lamps"][number];
 /** How strong a light is from its middle (0) to the end of its reach (1): soft at both ends. */
 const falloff = (share: number) => {
 	const t = clamp(1 - share, 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -43,9 +44,11 @@ const lightAt = (sheet: IFinishSheet, lamp: TLamp) => {
 	const reach = lamp.reach * diagonalOf(sheet);
 	const way = degToRad(lamp.turn);
 	const [cos, sin] = [Math.cos(way), Math.sin(way)];
+
 	if (lamp.shape === "pool") {
 		return (x: number, y: number) => falloff(Math.hypot(x - cx, y - cy) / reach);
 	}
+
 	// A band lies along its turn: only how far off its middle line a place is counts.
 	return (x: number, y: number) => falloff(Math.abs((y - cy) * cos - (x - cx) * sin) / (reach / 2));
 };
@@ -59,6 +62,7 @@ const paintOfLamp = (
 ): TResolvedPaint => {
 	const [cx, cy] = placeOf(sheet, lamp);
 	const reach = lamp.reach * diagonalOf(sheet);
+
 	if (lamp.shape === "pool") {
 		return {
 			kind: "radial",
@@ -68,8 +72,10 @@ const paintOfLamp = (
 			stops: easedStops((share) => withAlpha(color, clamp(falloff(share) * strength, 0, 1))),
 		};
 	}
+
 	const way = degToRad(lamp.turn + 90);
 	const [dx, dy] = [(Math.cos(way) * reach) / 2, (Math.sin(way) * reach) / 2];
+
 	return {
 		kind: "linear",
 		x1: cx - dx,
@@ -94,9 +100,11 @@ const panesOf = (sheet: IFinishSheet, lamp: TLamp): TPath => {
 		// Slanted, and wider the further it has fallen.
 		const x = (u - 0.5) * width * (0.86 + v * 0.28) + (v - 0.5) * height * 0.34;
 		const y = (v - 0.5) * height + (u - 0.5) * width * 0.22;
+
 		return [cx + x * Math.cos(way) - y * Math.sin(way), cy + x * Math.sin(way) + y * Math.cos(way)];
 	};
 	const path: TPath = [];
+
 	for (let column = 0; column < PANES.columns; column++) {
 		for (let row = 0; row < PANES.rows; row++) {
 			const [u0, u1] = [
@@ -107,12 +115,14 @@ const panesOf = (sheet: IFinishSheet, lamp: TLamp): TPath => {
 			path.push(...polygonPath([at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)]));
 		}
 	}
+
 	return path;
 };
 
 /** How much of the shade is left at a place, 0 to 1, with every lamp's light taken out of it. */
 const shadeAt = (sheet: IFinishSheet, { lamps }: TLight) => {
 	const lights = lamps.map((lamp) => ({ at: lightAt(sheet, lamp), strength: lamp.strength }));
+
 	return (x: number, y: number) =>
 		lights.reduce((left, { at, strength }) => left * (1 - clamp(at(x, y) * strength, 0, 1)), 1);
 };
@@ -122,6 +132,7 @@ const litAt = (sheet: IFinishSheet, { lamps }: TLight) => {
 	const lights = lamps
 		.filter((lamp) => lamp.shape !== "window")
 		.map((lamp) => ({ at: lightAt(sheet, lamp), strength: lamp.strength }));
+
 	return (x: number, y: number) =>
 		clamp(
 			lights.reduce((sum, { at, strength }) => sum + at(x, y) ** 2 * strength, 0),
@@ -149,10 +160,12 @@ const dotsOf = (
 	const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	const half = Math.ceil(Math.hypot(box.maxX - box.minX, box.maxY - box.minY) / 2 / apart) + 1;
 	const bySize: number[][] = Array.from({ length: DOT_SIZES + 1 }, () => []);
+
 	for (let row = -half; row <= half; row++) {
 		for (let column = -half; column <= half; column++) {
 			const [u, v] = [(column + by) * apart, (row + by) * apart];
 			const [x, y] = [cx + u * cos - v * sin, cy + u * sin + v * cos];
+
 			if (
 				x < box.minX - apart ||
 				y < box.minY - apart ||
@@ -161,13 +174,16 @@ const dotsOf = (
 			) {
 				continue;
 			}
+
 			// The share of its square a dot covers goes by its size squared.
 			const size = Math.round(Math.sqrt(coverAt(x, y)) * DOT_SIZES);
+
 			if (size > DOT_SIZES * 0.08) {
 				bySize[size].push(x, y);
 			}
 		}
 	}
+
 	return bySize.flatMap((spots, size) =>
 		spots.length > 0
 			? [["D", "circle", (size / DOT_SIZES) * apart * 1.28, new Float64Array(spots)] as const]
@@ -178,6 +194,7 @@ const dotsOf = (
 export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => {
 	const all = boxPath(sheet.box);
 	const made: IDrawGroup[] = [];
+
 	if (finish.shade > 0) {
 		if (finish.texture === "smooth") {
 			const windows = finish.lamps.filter((lamp) => lamp.shape === "window");
@@ -223,6 +240,7 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 		} else if (finish.texture === "dots") {
 			const at = shadeAt(sheet, finish);
 			const dots = dotsOf(sheet, finish, (x, y) => at(x, y) * finish.shade);
+
 			if (dots.length > 0) {
 				made.push(
 					laid(sheet, `${finish.id}-shade`, [{ ...filled(dots, finish.shadeColor), clip: all }], {
@@ -246,9 +264,11 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 			made.push(laid(sheet, `${finish.id}-shade`, items, { blend: "multiply" }));
 		}
 	}
+
 	// Shade in dots or specks hides in the dark, so there the light is drawn in them too: pale ones,
 	// thickest where it falls, which in turn hide where the picture's light.
 	const pale = finish.lamps.find((lamp) => lamp.shape !== "window")?.color;
+
 	if (pale && finish.shade > 0 && finish.texture !== "smooth") {
 		const lit = litAt(sheet, finish);
 		const items =
@@ -268,16 +288,20 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 					});
 		made.push(laid(sheet, `${finish.id}-pale`, items, { blend: "screen" }));
 	}
+
 	// What the light itself adds: its color, strongest where it falls straight on. Over what's dark
 	// that's nothing, but for the little any surface throws back.
 	for (const lamp of finish.lamps) {
 		if (lamp.strength <= 0) {
 			continue;
 		}
+
 		const glint = lamp.strength * 0.28;
 		const thrownBack = withAlpha(lamp.color, clamp(lamp.strength * 0.11, 0, 1));
+
 		if (lamp.shape === "window") {
 			const panes = panesOf(sheet, lamp);
+
 			for (const [name, blend, color] of [
 				["light", "overlay", withAlpha(lamp.color, clamp(glint, 0, 1))],
 				["sheen", "screen", thrownBack],
@@ -295,8 +319,10 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 					}),
 				);
 			}
+
 			continue;
 		}
+
 		const nearer = { ...lamp, reach: lamp.reach * 0.8 };
 		made.push(
 			laid(
@@ -313,5 +339,6 @@ export const lightOver = (finish: TLight, sheet: IFinishSheet): IDrawGroup[] => 
 			),
 		);
 	}
+
 	return made;
 };

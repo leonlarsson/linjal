@@ -16,6 +16,7 @@ const keptKind = (page: Page) =>
 		const [, link = ""] =
 			Object.entries(window.localStorage).find(([key]) => key.endsWith(":patternPage")) ?? [];
 		const text = atob(link.replace(/-/g, "+").replace(/_/g, "/"));
+
 		return text ? (JSON.parse(text).pattern.kind as string) : null;
 	});
 
@@ -86,10 +87,12 @@ test("a kind's page is read by the keyboard: it scrolls at once, and its picture
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200);
 	await page.getByRole("button", { name: "Play", exact: true }).focus();
 	const names = ["Make your own", "Fireflies, which moves"];
+
 	for (const name of names) {
 		await page.keyboard.press("Tab");
 		await expect(page.getByRole("link", { name, exact: true })).toBeFocused();
 	}
+
 	await expect.poll(() => playingTiles(page)).toEqual(["fireflies"]);
 });
 
@@ -282,9 +285,11 @@ test("a link leaves what was in hand an undo away, and Back to link outlives a r
 	await expect(kindInHand(page)).toHaveText("Squares");
 	await back.click();
 	await expect(back).toBeDisabled();
+
 	for (const _ of ["Back to link", "Shuffle", "the link"]) {
 		await undo(page).click();
 	}
+
 	await expect(kindInHand(page)).toHaveText("Triangles");
 	await expect(undo(page)).toBeDisabled();
 });

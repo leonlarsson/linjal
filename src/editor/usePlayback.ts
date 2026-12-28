@@ -16,11 +16,13 @@ export const usePlayback = () => {
 		if (!isPlaying) {
 			return;
 		}
+
 		const started = performance.now();
 		const from = useEditor.getState().time;
 		/** The part that plays, as it is by now: it can be dragged longer meanwhile. */
 		const partOf = ({ preview, doc }: ReturnType<typeof useEditor.getState>) => {
 			const whole = { start: 0, end: preview?.loopLength ?? doc.animation.duration };
+
 			return (preview ? null : clipTimesInHand()) ?? whole;
 		};
 		let frame = 0;
@@ -29,14 +31,17 @@ export const usePlayback = () => {
 			const { start, end } = partOf(state);
 			const into = from >= start && from < end ? from - start : 0;
 			const time = start + ((into + (performance.now() - started) / 1000) % (end - start));
+
 			if (state.preferences.playsInFrames) {
 				state.setTime(time);
 			} else {
 				state.setTimeBetweenFrames(time);
 			}
+
 			frame = requestAnimationFrame(tick);
 		};
 		frame = requestAnimationFrame(tick);
+
 		return () => cancelAnimationFrame(frame);
 	}, [isPlaying, preview]);
 };

@@ -44,12 +44,14 @@ export const boxInside = (
 	if (!box) {
 		return null;
 	}
+
 	const inside = {
 		left: Math.max(box.left, 0),
 		top: Math.max(box.top, 0),
 		right: Math.min(box.right, width),
 		bottom: Math.min(box.bottom, height),
 	};
+
 	return inside.right > inside.left && inside.bottom > inside.top ? inside : null;
 };
 
@@ -91,6 +93,7 @@ export const showLive = (
 	const { width, height } = next;
 	const frameId = frameInHand(next);
 	const isFirst = live?.base !== found.shape.pixels || live.frameId !== frameId;
+
 	if (live?.base !== found.shape.pixels || live.frameId !== frameId) {
 		const shown = pictureOf(found.shape.pixels, frameId);
 		live = {
@@ -102,12 +105,15 @@ export const showLive = (
 			box: null,
 		};
 	}
+
 	const box = boxInside(isFirst ? changed : isNow, next);
+
 	if (box) {
 		// Only a stroke: whatever else is shown so may change the layers under it.
 		if (inHand && live.underlay?.layerId !== inHand.layerId) {
 			live.underlay = newUnderlay(inHand.layerId, width, height);
 		}
+
 		const underlay = inHand && live.underlay;
 		drawPixels(next, { into: live.picture, box, inHand, frameId, underlay });
 		live.picture = {
@@ -118,6 +124,7 @@ export const showLive = (
 			since: { picture: live.picture, box },
 		};
 	}
+
 	live.box = changed;
 	showInPlace(found, next, live.picture);
 };
@@ -179,6 +186,7 @@ export const withPaint = (
 		),
 	};
 	const isSame = boxes.length === kept.length && boxes.every((box, i) => box === kept[i]);
+
 	return { next, boxes, isSame };
 };
 
@@ -200,18 +208,23 @@ export const commitPixels = (
 	if (isAsShown && live?.base === shape.pixels) {
 		rememberPicture(next, live.picture, live.frameId);
 	}
+
 	hideLive();
+
 	if (!isNew && !pixelsInDoc(shape.id)) {
 		return;
 	}
+
 	editor().commit(
 		(doc) => {
 			const known = doc.shapes.find(({ id }) => id === shape.id);
+
 			if (known) {
 				known.pixels = next;
 			} else {
 				doc.shapes.push({ ...shape, pixels: next });
 			}
+
 			also?.(doc);
 		},
 		coalesce ? { coalesce } : undefined,

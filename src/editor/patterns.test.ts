@@ -22,9 +22,11 @@ const withPattern = (settings: Partial<TPatternOptions>) => {
 		false,
 	);
 	const pattern = doc.groups.find((group) => group.pattern);
+
 	if (!pattern) {
 		throw new Error("no pattern was made");
 	}
+
 	return { doc, line, pattern };
 };
 

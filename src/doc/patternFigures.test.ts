@@ -42,6 +42,7 @@ describe("Figures", () => {
 		const at = (flowShift: number) =>
 			namesOf(optionsOf({ accentShare: 0.2 }, { variant: one, flowShift }));
 		const still = at(0);
+
 		for (let i = 1; i < 24; i++) {
 			expect(at(i / 24)).toEqual(still);
 		}
@@ -49,6 +50,7 @@ describe("Figures", () => {
 
 	it.each(FIGURES)("%s stays inside its room, and says what's true of it", (one) => {
 		const { shapes } = makePattern(optionsOf({ size: 2.4, captions: 0 }, { variant: one }));
+
 		for (const { points } of shapes) {
 			for (const { x, y } of points) {
 				expect(x).toBeGreaterThanOrEqual(-0.5);
@@ -57,6 +59,7 @@ describe("Figures", () => {
 				expect(y).toBeLessThanOrEqual(540.5);
 			}
 		}
+
 		expect(FIGURE_SHAPES[one].words.length).toBeGreaterThan(2);
 	});
 

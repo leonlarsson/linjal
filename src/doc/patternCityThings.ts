@@ -120,6 +120,7 @@ export const CITY_LISTS: Record<TCityList, ICityListEntry> = {
 export const cityThingNameOf = (list: TCityList, item: object): string => {
 	const { sorts, sortKey, name } = CITY_LISTS[list];
 	const sort = sortKey && (item as Record<string, unknown>)[sortKey];
+
 	return sorts.find(({ value }) => value === sort)?.label ?? name;
 };
 
@@ -128,6 +129,7 @@ export const newCityThing = (list: TCityList, city: TCity, id: string, sort?: st
 	const entry = CITY_LISTS[list];
 	const chosen = entry.sorts.find(({ value }) => value === sort) ?? entry.sorts[0];
 	const start = entry.startOf?.(chosen?.value ?? "", city);
+
 	return entry.made({
 		id,
 		isPlaced: true,
@@ -152,12 +154,15 @@ export const dealtOf = <T extends IWeighed>(
 ) => {
 	const whole = items.reduce((sum, item) => sum + amountOf(item), 0);
 	let left = at * whole;
+
 	for (const [place, item] of items.entries()) {
 		left -= amountOf(item);
+
 		if (left < 0) {
 			return place;
 		}
 	}
+
 	return whole > 0 ? items.length - 1 : -1;
 };
 

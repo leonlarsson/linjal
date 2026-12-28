@@ -64,9 +64,11 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 	const tall = Math.max(Math.round(height * fits), 1);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx || !isNear || isPlaying) {
 			return;
 		}
+
 		const draw = () => {
 			const drawn = drawPixels(pixels, { layerId: layer.id, frameId });
 			ctx.clearRect(0, 0, wide, tall);
@@ -84,6 +86,7 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 				timer = window.setTimeout(draw, RESTS_FOR);
 			}
 		});
+
 		return () => {
 			window.clearTimeout(timer);
 			stop();
@@ -102,6 +105,7 @@ const LayerPicture = ({ pixels, layer }: { pixels: TPixels; layer: TPixelLayer }
 		lights,
 		daylight,
 	]);
+
 	return (
 		<span className={styles.layerPicture}>
 			<canvas ref={canvas} width={wide} height={tall} style={{ width: wide / FINER }} />
@@ -177,6 +181,7 @@ export const PixelLayerRow = ({
 			)}
 		</button>
 	);
+
 	return (
 		<div
 			className={rows.row}
@@ -201,6 +206,7 @@ export const PixelLayerRow = ({
 				event.preventDefault();
 				const data = event.dataTransfer.getData("text/plain");
 				onDragOver(null);
+
 				if (data.startsWith(DRAGGED) && dropSide) {
 					dropLayer(shape, data.slice(DRAGGED.length), { besideId: layer.id, side: dropSide });
 				}
@@ -313,6 +319,7 @@ export const BlockRow = ({
 			aria-disabled={whyNot !== null || undefined}
 			onClick={(event) => {
 				releaseFocusAfterPointerClick(event);
+
 				if (whyNot === null) {
 					pickBlockInList(
 						shape,
@@ -325,6 +332,7 @@ export const BlockRow = ({
 			{name}
 		</button>
 	);
+
 	return (
 		<div
 			className={rows.row}
@@ -351,6 +359,7 @@ export const BlockRow = ({
 				event.preventDefault();
 				const data = event.dataTransfer.getData("text/plain");
 				onDragOver(null);
+
 				if (data.startsWith(DRAGGED_BLOCK) && dropSide && whyNot === null) {
 					dropBlock(shape, data.slice(DRAGGED_BLOCK.length), {
 						besideId: placed.id,
@@ -373,6 +382,7 @@ export const PixelLayerActions = ({ shape }: { shape: TPixelShape }) => {
 	const whyNot = layer ? whyNoMerge(shape.pixels, layer) : "No layer is picked";
 	const whyNoDelete =
 		layers.length === 1 ? "A picture has at least one" : layer?.isLocked ? "Unlock it first" : null;
+
 	return (
 		<>
 			<IconButton
@@ -432,10 +442,13 @@ export const PixelLayerActions = ({ shape }: { shape: TPixelShape }) => {
 export const PixelLayerSettings = ({ shape }: { shape: TPixelShape }) => {
 	const layerId = usePixelOptions((s) => s.layerId);
 	const layer = layerInHand(shape.pixels, layerId);
+
 	if (!layer) {
 		return <Hint>For the layer that's picked in Layers.</Hint>;
 	}
+
 	const at = shape.pixels.layers.indexOf(layer);
+
 	return (
 		<>
 			<SwitchField

@@ -9,6 +9,7 @@ export const nameOfPlaced = (
 ) => {
 	const words = block.replaceAll("-", " ");
 	const recipe = kit?.blockOf(block);
+
 	return kit && recipe
 		? (kit.versionsOf(recipe).find(({ id }) => id === version)?.name ?? recipe.name)
 		: words.charAt(0).toUpperCase() + words.slice(1);

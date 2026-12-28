@@ -7,6 +7,7 @@ const press = () => {
 const lift = () => {
 	pressed = Math.max(pressed - 1, 0);
 };
+
 if (typeof window !== "undefined") {
 	window.addEventListener("pointerdown", press, { capture: true });
 	window.addEventListener("pointerup", lift, { capture: true });
@@ -30,5 +31,6 @@ export const atRest = (run: () => void, after: number) => {
 		}
 	};
 	wait = window.setTimeout(tryNow, after);
+
 	return () => window.clearTimeout(wait);
 };

@@ -12,12 +12,15 @@ const openOn = async (page: Page, pattern: object) => {
 const reach = async (page: Page, name: string) => {
 	const picture = await page.getByLabel("The pattern", { exact: true }).boundingBox();
 	const box = await page.getByLabel(name).boundingBox();
+
 	if (!picture || !box) {
 		throw new Error(`no ${name}`);
 	}
+
 	await page.mouse.move(picture.x + 30, picture.y + 30);
 	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 	await page.mouse.move(x, y);
+
 	return [x, y];
 };
 
@@ -35,9 +38,11 @@ test("a pattern is sized by the handle on its picture, a drag at a time", async 
 
 	// Pulled out it gets larger, as the field says too, and it's one step however far it goes.
 	await page.mouse.down();
+
 	for (const by of [6, 12, 18, 24]) {
 		await page.mouse.move(x + by, y - by / 2);
 	}
+
 	await page.mouse.up();
 	const size = async () => Number(await field.getAttribute("aria-valuenow"));
 	await expect.poll(size).toBeGreaterThan(44);

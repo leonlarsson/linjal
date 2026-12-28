@@ -82,6 +82,7 @@ const rounded = (value: number) => Math.round(value * 1000) / 1000 + 0;
 /** The part of a straight line inside a box, as shares of the way along it, or null. */
 const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect) => {
 	let [from, to] = [0, 1];
+
 	for (const [start, step, least, most] of [
 		[ax, bx - ax, x, x + width],
 		[ay, by - ay, y, y + height],
@@ -90,12 +91,15 @@ const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect
 			if (start < least || start > most) {
 				return null;
 			}
+
 			continue;
 		}
+
 		const [one, other] = [(least - start) / step, (most - start) / step];
 		from = Math.max(from, Math.min(one, other));
 		to = Math.min(to, Math.max(one, other));
 	}
+
 	return from <= to ? [from, to] : null;
 };
 
@@ -103,9 +107,11 @@ const insideOf = ([ax, ay]: TVec, [bx, by]: TVec, { x, y, width, height }: IRect
 export const clipLine = (spots: TVec[], isClosed: boolean, box: IRect) => {
 	const [right, bottom] = [box.x + box.width, box.y + box.height];
 	const isIn = ([x, y]: TVec) => x >= box.x && x <= right && y >= box.y && y <= bottom;
+
 	if (spots.every(isIn)) {
 		return [{ spots, isClosed }];
 	}
+
 	const runs: { spots: TVec[]; isClosed: boolean }[] = [];
 	const ends = isClosed ? [...spots, spots[0]] : spots;
 	let run: TVec[] = [];
@@ -113,25 +119,34 @@ export const clipLine = (spots: TVec[], isClosed: boolean, box: IRect) => {
 		if (run.length > 1) {
 			runs.push({ spots: run, isClosed: false });
 		}
+
 		run = [];
 	};
+
 	for (let i = 1; i < ends.length; i++) {
 		const [a, b] = [ends[i - 1], ends[i]];
 		const inside = insideOf(a, b, box);
+
 		if (!inside) {
 			put();
 			continue;
 		}
+
 		const at = (share: number): TVec => [lerp(a[0], b[0], share), lerp(a[1], b[1], share)];
+
 		if (run.length === 0) {
 			run.push(at(inside[0]));
 		}
+
 		run.push(at(inside[1]));
+
 		if (inside[1] < 1) {
 			put();
 		}
 	}
+
 	put();
+
 	return runs;
 };
 
@@ -167,8 +182,10 @@ export const arcOf = (
 	pieces = clamp(Math.ceil((Math.max(radiusX, radiusY) * Math.abs(to - from)) / 5), 10, 160),
 ): TVec[] => {
 	const isWhole = Math.abs(to - from) >= TAU - 1e-9;
+
 	return Array.from({ length: isWhole ? pieces : pieces + 1 }, (_, i) => {
 		const angle = lerp(from, to, i / pieces);
+
 		return [cx + Math.cos(angle) * radiusX, cy + Math.sin(angle) * radiusY];
 	});
 };
@@ -200,11 +217,14 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 
 	const gathered = (key: string, name: string, look: () => TLook) => {
 		const known = all.get(key);
+
 		if (known) {
 			return known;
 		}
+
 		const made = { name, points: [], edges: [], look: look() };
 		all.set(key, made);
+
 		return made;
 	};
 
@@ -215,6 +235,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		{ isSmooth, widthShares }: Pick<IPenLine, "isSmooth" | "widthShares"> = {},
 	) => {
 		const first = count;
+
 		for (const [i, [x, y]] of spots.entries()) {
 			points.push({
 				id: `p${count}`,
@@ -226,10 +247,12 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			});
 			count++;
 		}
+
 		const handleAt = (i: number, next: number, way: 1 | -1): TVec | null => {
 			if (!isSmooth) {
 				return null;
 			}
+
 			const last = spots.length - 1;
 			const [before, after] = isClosed
 				? [spots[i === 0 ? last : i - 1], spots[i === last ? 0 : i + 1]]
@@ -237,6 +260,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
 			const [ex, ey] = [spots[next][0] - spots[i][0], spots[next][1] - spots[i][1]];
 			const by = (Math.sqrt(ex * ex + ey * ey) / 3 / (Math.sqrt(dx * dx + dy * dy) || 1)) * way;
+
 			return [rounded(dx * by), rounded(dy * by)];
 		};
 		const join = (a: number, b: number) =>
@@ -250,9 +274,11 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 				width: null,
 				isHidden: false,
 			});
+
 		for (let i = first; i < count - 1; i++) {
 			join(i, i + 1);
 		}
+
 		if (isClosed && spots.length > 2) {
 			join(count - 1, first);
 		}
@@ -262,20 +288,25 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	const shownOf = (spots: TVec[], isClosed: boolean) => {
 		let bent = spots;
 		const by = bend;
+
 		if (by) {
 			bent = [];
 			const ends = isClosed ? [...spots, spots[0]] : spots;
+
 			for (let i = 0; i < ends.length - 1; i++) {
 				const [[ax, ay], [bx, by_]] = [ends[i], ends[i + 1]];
 				const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7), 1, 200);
+
 				for (let j = 0; j < pieces; j++) {
 					bent.push(by([lerp(ax, bx, j / pieces), lerp(ay, by_, j / pieces)]));
 				}
 			}
+
 			if (!isClosed && ends.length > 0) {
 				bent.push(by(ends[ends.length - 1]));
 			}
 		}
+
 		return window ? clipLine(bent, isClosed, window) : [{ spots: bent, isClosed }];
 	};
 
@@ -317,6 +348,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					},
 				}),
 		}));
+
 		for (const run of shownOf(spots, isClosed)) {
 			put(into, run.spots, run.isClosed, { isSmooth, widthShares });
 		}
@@ -351,9 +383,11 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		outlines.forEach((outline, i) => {
 			const bent = by ? shownWhole(outline, by) : outline;
 			const left = window ? clipArea(bent, window) : bent;
+
 			if (left.length > 2) {
 				const first = into.edges.length;
 				put(into, left, true, { isSmooth });
+
 				if (holes?.has(i)) {
 					surfaces[surfaceKeyOf(into.edges.slice(first).map(({ id }) => id))] = null;
 				}
@@ -364,6 +398,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		outline.flatMap(([ax, ay], i) => {
 			const [bx, by_] = outline[(i + 1) % outline.length];
 			const pieces = clamp(Math.ceil(Math.hypot(bx - ax, by_ - ay) / 7), 1, 200);
+
 			return Array.from({ length: pieces }, (_, j) =>
 				by([lerp(ax, bx, j / pieces), lerp(ay, by_, j / pieces)]),
 			);
@@ -398,6 +433,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	) => {
 		const sizes = Array.from({ length: steps }, (_, step) => {
 			const size = Math.max(rounded((most * (step + 1)) / steps), 0.5);
+
 			return gathered(`${areas} dots ${color} ${size} ${shape} ${glows ? 1 : 0}`, "Dots", () => ({
 				fill: null,
 				stroke: NO_STROKE,
@@ -419,9 +455,11 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 					}),
 			}));
 		});
+
 		for (const { at, share } of spots) {
 			const step = Math.round(share * steps) - 1;
 			const bent = bend ? bend(at) : at;
+
 			if (step >= 0 && isShown(bent, (most * share) / 2)) {
 				put({ ...sizes[Math.min(step, steps - 1)], edges: [] }, [bent], false);
 			}
@@ -461,6 +499,7 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 	const ready = (style: IPenText, characters = DIGITS) => {
 		for (const character of characters) {
 			letterOf(character, style);
+
 			if (style.halo) {
 				letterOf(character, { ...style, color: style.halo }, "halo");
 			}
@@ -489,9 +528,11 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 		const start = x - (align === "right" ? wide : align === "center" ? wide / 2 : 0);
 		const into = (character: string, ink: string, level?: string) =>
 			letterOf(character, { color: ink, size, isBold, face, turn }, level);
+
 		if (isLive) {
 			ready({ color, size, isBold, face, turn, halo });
 		}
+
 		// A shape that's turned is turned about the pattern's middle: its letters are put where
 		// that brings them to theirs.
 		const [cos, sin] = turn ? turnedBy(turn) : [1, 0];
@@ -499,13 +540,16 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 			if (!turn) {
 				return [along, y + off];
 			}
+
 			const [dx, dy] = [x - origin[0], y - origin[1]];
+
 			return [origin[0] + dx * cos + dy * sin + along - x, origin[1] - dx * sin + dy * cos + off];
 		};
 		let along = start;
 		letters.forEach((character, i) => {
 			if (character !== " ") {
 				const middle = along + letterWidth(character, face) * size * 0.5;
+
 				if (halo) {
 					const by = size * 0.085;
 					put(
@@ -519,8 +563,10 @@ export const makePen = ({ groupId, origin, glow }: IPenOptions) => {
 						false,
 					);
 				}
+
 				put({ ...into(character, color), edges: [] }, [placed(middle, 0)], false);
 			}
+
 			along += steps[i];
 		});
 	};

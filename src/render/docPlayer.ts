@@ -47,9 +47,11 @@ const keptLayers = newLayerKeep();
 
 const drawOn = (target: OffscreenCanvas, at: number) => {
 	const ctx = target.getContext("2d");
+
 	if (!ctx || !doc) {
 		return;
 	}
+
 	const list = buildDisplayList(doc, at);
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
 	ctx.clearRect(0, 0, target.width, target.height);
@@ -68,8 +70,10 @@ const triedCost = () => {
 	if (!canvas || !doc) {
 		return Number.POSITIVE_INFINITY;
 	}
+
 	const spare = new OffscreenCanvas(canvas.width, canvas.height);
 	const costs: number[] = [];
+
 	for (let i = 0; i < TRIED; i++) {
 		const startedAt = performance.now();
 		drawOn(spare, (time + i / 30) % doc.animation.duration);
@@ -77,6 +81,7 @@ const triedCost = () => {
 		spare.getContext("2d")?.getImageData(0, 0, 1, 1);
 		costs.push(performance.now() - startedAt);
 	}
+
 	return costs.sort((a, b) => a - b)[Math.floor(TRIED / 2)];
 };
 
@@ -91,14 +96,18 @@ const onNextFrame = (step: (now: number) => void) => {
 const play = () => {
 	run += 1;
 	const mine = run;
+
 	if (!isWanted || !doc || !canvas || !docMoves(doc)) {
 		return;
 	}
+
 	cost ??= triedCost();
+
 	// Too heavy to play smoothly: it stays the still it is.
 	if (cost > MOST_COST) {
 		return;
 	}
+
 	const gap = cost / MOST_BUSY;
 	const { duration } = doc.animation;
 	let [last, drawnAt] = [0, 0];
@@ -106,6 +115,7 @@ const play = () => {
 		if (mine !== run || !canvas) {
 			return;
 		}
+
 		// Half a frame's grace, or a screen's own rhythm would make it wait one more.
 		if (drawnAt === 0 || now - drawnAt > gap - 8) {
 			time = (time + (last === 0 ? 0 : (now - last) / 1000)) % duration;
@@ -113,6 +123,7 @@ const play = () => {
 			drawnAt = now;
 			drawOn(canvas, time);
 		}
+
 		onNextFrame(step);
 	};
 	onNextFrame(step);
@@ -124,16 +135,21 @@ export const playDoc = async (data: TDocPictureAsk, answer: (reply: IDocPictureR
 			isWanted = data.isPlaying;
 		} else {
 			size = { width: data.width, height: data.height };
+
 			if (data.kind === "show") {
 				({ canvas } = data);
 				doc = await readDoc(data.id);
+
 				if (!doc) {
 					answer({ outcome: "unreadable" });
+
 					return;
 				}
+
 				await blocksFor(doc);
 				time = doc.animation.duration * STILL_AT;
 			}
+
 			if (canvas && doc) {
 				// The size as it is by now: another may have been asked for while it was read.
 				canvas.width = size.width;
@@ -143,6 +159,7 @@ export const playDoc = async (data: TDocPictureAsk, answer: (reply: IDocPictureR
 				answer({ outcome: "drawn" });
 			}
 		}
+
 		play();
 	} catch {
 		run += 1;

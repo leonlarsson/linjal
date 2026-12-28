@@ -40,6 +40,7 @@ const readKept = (): Partial<IKept> => {
 		const { isOpen, width, tab, favorites, recent } = JSON.parse(
 			(typeof window !== "undefined" && window.localStorage.getItem(KEY)) || "{}",
 		);
+
 		return {
 			...(typeof isOpen === "boolean" && { isOpen }),
 			...(typeof width === "number" && {
@@ -70,6 +71,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 		set: (changes) => {
 			set(changes);
 			const { set: _, ...kept } = get();
+
 			try {
 				window.localStorage.setItem(KEY, JSON.stringify(kept));
 			} catch {
@@ -81,6 +83,7 @@ export const usePixelBrowser = keepOnHotReload("pixel-browser", () =>
 
 export const noteUsed = (name: string) => {
 	const { recent, set } = usePixelBrowser.getState();
+
 	// What's there already keeps its place, so the row doesn't move under the pointer.
 	if (!recent.includes(name)) {
 		set({ recent: [name, ...recent].slice(0, MOST_RECENT) });

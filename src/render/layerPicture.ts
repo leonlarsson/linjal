@@ -26,9 +26,11 @@ export const pictureOfLayer = (
 	canvas.width = Math.max(Math.round(width * scale), 1);
 	canvas.height = Math.max(Math.round(height * scale), 1);
 	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!ctx) {
 		return null;
 	}
+
 	const layer = { id: "as-a-picture", opacity: 1, blend: "normal" as const, blur, glass };
 	const list: IDisplayList = {
 		width,
@@ -40,6 +42,7 @@ export const pictureOfLayer = (
 	drawDisplayList(ctx, list, [across, 0, 0, down, -box.minX * across, -box.minY * down], {
 		clipsToArtboard: false,
 	});
+
 	return { canvas, pixels: ctx.getImageData(0, 0, canvas.width, canvas.height) };
 };
 
@@ -49,6 +52,7 @@ const isAllSolid = ({ data }: ImageData) => {
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -63,9 +67,11 @@ export const glassAsImage = (
 ) => {
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 	const made = pictureOfLayer(groups, layer, box, Math.min(SVG_SCALE, mostScaleFor(box)));
+
 	if (!made) {
 		return null;
 	}
+
 	// A tenth of the size, where there's nothing see-through in it to keep.
 	return isAllSolid(made.pixels)
 		? made.canvas.toDataURL("image/jpeg", 0.95)

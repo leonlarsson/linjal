@@ -251,11 +251,14 @@ export const lightConeOf = ({
 } | null => {
 	const { cone, source, pointId } = shape.light;
 	const box = localBoundsOf(shape);
+
 	if (!cone.enabled || isEmptyBounds(box)) {
 		return null;
 	}
+
 	const point = source === "point" && pointId ? index.pointById.get(pointId) : undefined;
 	const turn = degToRad(cone.angle);
+
 	return {
 		from: point ? [point.x, point.y] : centerOf(box),
 		towards: [Math.cos(turn), Math.sin(turn)],
@@ -279,10 +282,13 @@ const litReaches = new WeakMap<TShape[], Map<string, number>>();
 
 const litReachesOf = (shapes: TShape[]) => {
 	const known = litReaches.get(shapes);
+
 	if (known) {
 		return known;
 	}
+
 	const reaches = new Map<string, number>();
+
 	for (const other of shapes) {
 		for (const id of other.facets.lightIds) {
 			reaches.set(
@@ -291,7 +297,9 @@ const litReachesOf = (shapes: TShape[]) => {
 			);
 		}
 	}
+
 	litReaches.set(shapes, reaches);
+
 	return reaches;
 };
 
@@ -311,9 +319,11 @@ const beamItemsOf = (posed: IPosedShape, reach: number): IDrawItem[] => {
 	const cone = lightConeOf(posed);
 	const { isOff, strength } = posed.shape.light;
 	const share = isOff ? 0 : posed.shape.light.cone.beam * strength;
+
 	if (!cone || share <= 0 || reach <= 0) {
 		return [];
 	}
+
 	const from = applyMatrix(posed.matrix, cone.from);
 	const ahead = applyMatrix(posed.matrix, [
 		cone.from[0] + cone.towards[0],
@@ -330,14 +340,17 @@ const beamItemsOf = (posed: IPosedShape, reach: number): IDrawItem[] => {
 		{ offset: 0.5, color: withAlpha(plain, alpha * each * 0.3) },
 		{ offset: 1, color: withAlpha(plain, 0) },
 	];
+
 	return Array.from({ length: steps }, (_, step): IDrawItem => {
 		const half = cone.halfWidth * (1 - (cone.softness * step) / Math.max(steps - 1, 1));
 		// The far side as an arc, in pieces of a few degrees.
 		const pieces = Math.max(Math.ceil(half / degToRad(4)), 1);
 		const arc = Array.from({ length: pieces * 2 + 1 }, (_, i): TVec => {
 			const angle = turn - half + (half * i) / pieces;
+
 			return [from[0] + Math.cos(angle) * reach, from[1] + Math.sin(angle) * reach];
 		});
+
 		return {
 			// A cone that's open all round has no sides.
 			path: polygonPath(half >= Math.PI ? arc : [from, ...arc]),
@@ -361,29 +374,39 @@ const lightSourceOf = ({
 	index,
 }: IPosedShape): { lines: [TVec, TVec][]; areas: TVec[][][] } | null => {
 	const box = localBoundsOf(shape);
+
 	if (isEmptyBounds(box)) {
 		return null;
 	}
+
 	const { source, pointId } = shape.light;
 	const point = source === "point" && pointId ? index.pointById.get(pointId) : undefined;
+
 	if (source === "middle" || source === "point") {
 		const at: TVec = point ? [point.x, point.y] : centerOf(box);
+
 		return { lines: [[at, at]], areas: [] };
 	}
+
 	const lines: [TVec, TVec][] = [];
 	const onLine = new Set<string>();
+
 	for (const edge of shape.edges) {
 		const a = index.pointById.get(edge.a);
 		const b = index.pointById.get(edge.b);
+
 		if (!a || !b) {
 			continue;
 		}
+
 		onLine.add(a.id).add(b.id);
 		const flat = flattenCurve(curveOfEdge(edge, [a.x, a.y], [b.x, b.y]));
+
 		for (let i = 1; i < flat.length; i++) {
 			lines.push([flat[i - 1], flat[i]]);
 		}
 	}
+
 	for (const loose of shape.points) {
 		if (!onLine.has(loose.id)) {
 			lines.push([
@@ -392,6 +415,7 @@ const lightSourceOf = ({
 			]);
 		}
 	}
+
 	// A surface kept empty (a letter's hole, a cut-out) is no part of the light.
 	const areas =
 		source === "area"
@@ -399,15 +423,18 @@ const lightSourceOf = ({
 					.filter((surface) => shape.surfaces[surface.key] !== null)
 					.map((surface) => polygonsOfSurface(surface, index))
 			: [];
+
 	return { lines, areas };
 };
 
 /** From a shape's own space to the document's: resized and turned around its origin, then moved. */
 export const matrixOfShape = (shape: Pick<TShape, "transform" | "origin">): TMatrix => {
 	const { x, y, rotation: degrees, scaleX, scaleY } = shape.transform;
+
 	if (x === 0 && y === 0 && degrees === 0 && scaleX === 1 && scaleY === 1) {
 		return IDENTITY;
 	}
+
 	return multiply(
 		translation(x, y),
 		around(shape.origin, multiply(rotation(degToRad(degrees)), scaling(scaleX, scaleY))),
@@ -419,6 +446,7 @@ export const symmetryMatrices = (shape: Pick<TShape, "symmetry" | "origin">): TM
 	const { kind, copyCount, isMirrored } = shape.symmetry;
 	const flipX = around(shape.origin, scaling(-1, 1));
 	const flipY = around(shape.origin, scaling(1, -1));
+
 	switch (kind) {
 		case "none":
 			return [IDENTITY];
@@ -430,11 +458,13 @@ export const symmetryMatrices = (shape: Pick<TShape, "symmetry" | "origin">): TM
 			return [IDENTITY, flipX, flipY, multiply(flipX, flipY)];
 		case "radial": {
 			const copies: TMatrix[] = [];
+
 			for (let i = 0; i < copyCount; i++) {
 				const turn = around(shape.origin, rotation((i * TAU) / copyCount));
 				// A kaleidoscope: every other copy is the mirror image of its neighbour.
 				copies.push(isMirrored && i % 2 === 1 ? multiply(turn, flipY) : turn);
 			}
+
 			return copies;
 		}
 	}
@@ -448,15 +478,19 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 	// Patterns that move are made as they are at this time first (the same document when none do).
 	const doc = withPatternsAt(given, time);
 	const known = lastScenes.find((scene) => scene.doc === doc && scene.time === time);
+
 	if (known) {
 		if (known !== lastScenes[0]) {
 			lastScenes = [known, lastScenes[0]];
 		}
+
 		return known;
 	}
+
 	const shapes = doc.shapes.map((base): IPosedShape => {
 		const shape = poseShape(doc, base, time);
 		const matrix = matrixOfShape(shape);
+
 		return {
 			base,
 			shape,
@@ -476,19 +510,24 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 	const byId = new Map(shapes.map((posed) => [posed.base.id, posed]));
 	const trails = poseFollowers(doc, time, shapes, byId);
 	poseTextsOnLines(shapes, byId);
+
 	for (const posed of shapes) {
 		// A light that is a shape shines from where that shape is now, in its colour.
 		const { enabled, lightIds, lightReach } = posed.shape.facets;
+
 		if (!enabled || lightIds.length === 0) {
 			continue;
 		}
+
 		const reach = lightReach / Math.max(scaleOf(posed.matrix), 1e-6);
 		posed.facetLights = lightIds.flatMap((lightId): IFacetLightSpot[] => {
 			const light = byId.get(lightId);
 			const from = light && light !== posed ? lightSourceOf(light) : null;
+
 			if (!light || !from) {
 				return [];
 			}
+
 			// From the light's own space to the lit shape's.
 			const place = (at: TVec) => applyMatrix(posed.inverse, applyMatrix(light.matrix, at));
 			const lines = from.lines.map(([a, b]): [TVec, TVec] => [place(a), place(b)]);
@@ -499,6 +538,7 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			const coneAhead = cone
 				? place([cone.from[0] + cone.towards[0], cone.from[1] + cone.towards[1]])
 				: null;
+
 			return [
 				{
 					...(cone && coneFrom && coneAhead
@@ -522,16 +562,20 @@ export const sceneOf = (given: TDoc, time: number): IScene => {
 			];
 		});
 	}
+
 	if (doc.groups.some((group) => group.isClipped)) {
 		for (const posed of shapes) {
 			const masks = masksOf(doc, posed.base).flatMap((mask) => byId.get(mask.id) ?? []);
+
 			if (masks.length > 0) {
 				posed.masks = masks;
 			}
 		}
 	}
+
 	const scene: IScene = { doc, time, shapes, byId, trails };
 	lastScenes = [scene, ...lastScenes.slice(0, 1)];
+
 	return scene;
 };
 
@@ -542,6 +586,7 @@ export const lineOfShape = (shape: TShape): IChain | null => {
 	const [chain] = chainsOf(baked.edges, indexShape(baked)).sort(
 		(a, b) => b.curves.length - a.curves.length,
 	);
+
 	return chain ?? null;
 };
 
@@ -553,15 +598,20 @@ const measuredLines = new WeakMap<
 
 const measuredLineOf = (shape: TShape) => {
 	const known = measuredLines.get(shape.points);
+
 	if (known && known.edges === shape.edges) {
 		return known.path;
 	}
+
 	const chain = lineOfShape(shape);
+
 	if (!chain) {
 		return null;
 	}
+
 	const path = measurePath(chain);
 	measuredLines.set(shape.points, { edges: shape.edges, path });
+
 	return path;
 };
 
@@ -603,11 +653,14 @@ const trailBands = (
 	const half = trail.width / 2;
 	const { color, alpha } = splitAlpha(trail.color);
 	const bands: IPosedTrail["bands"] = [];
+
 	for (const run of runs) {
 		const length = Math.abs(run.to - run.from) * lineScale;
+
 		if (length < 0.25) {
 			continue;
 		}
+
 		const pieceCount = Math.min(
 			// A hair's give, so a trail of one length has as many pieces wherever it is.
 			Math.max(Math.ceil(length / TRAIL_PIECE_LENGTH - 1e-6), 4),
@@ -620,6 +673,7 @@ const trailBands = (
 			const here = placeAt(run.from + ((run.to - run.from) * i) / pieceCount, way);
 			const reach = half * (trail.tapers ? share : 1);
 			const across: TVec = [-Math.sin(here.heading) * reach, Math.cos(here.heading) * reach];
+
 			return {
 				share,
 				left: [here.spot[0] + across[0], here.spot[1] + across[1]] as TVec,
@@ -634,15 +688,19 @@ const trailBands = (
 					pieceCount,
 				)
 			: 1;
+
 		for (let band = 0; band < bandCount; band++) {
 			const from = Math.round((band / bandCount) * pieceCount);
 			const to = Math.round(((band + 1) / bandCount) * pieceCount);
+
 			if (to <= from) {
 				continue;
 			}
+
 			const piece = spots.slice(from, to + 1);
 			const outline: TVec[] = piece.map((spot) => spot.left);
 			const last = spots[pieceCount];
+
 			if (to === pieceCount && run.toShare >= 1) {
 				// Round at the rider: half a circle from one side to the other, ahead of it.
 				for (let step = 1; step < TRAIL_CAP_STEPS; step++) {
@@ -653,6 +711,7 @@ const trailBands = (
 					]);
 				}
 			}
+
 			outline.push(...piece.map((spot) => spot.right).reverse());
 			bands.push({
 				path: [...outline.map((p, i): TPath[number] => [i === 0 ? "M" : "L", p[0], p[1]]), ["Z"]],
@@ -660,6 +719,7 @@ const trailBands = (
 			});
 		}
 	}
+
 	return bands;
 };
 
@@ -672,13 +732,17 @@ const poseFollowers = (
 	const trails: IPosedTrail[] = [];
 	const carry = (riderId: string, follow: TFollow, those: IPosedShape[], anchor: TVec) => {
 		const line = byId.get(follow.lineId);
+
 		if (!line || those.includes(line)) {
 			return;
 		}
+
 		const path = measuredLineOf(line.shape);
+
 		if (!path || path.total <= 0) {
 			return;
 		}
+
 		const along = distanceOfShare(
 			path,
 			shareAlong(follow, time, doc.animation.duration),
@@ -690,6 +754,7 @@ const poseFollowers = (
 			spot[0] + follow.offset[0] - anchor[0],
 			spot[1] + follow.offset[1] - anchor[1],
 		);
+
 		if (follow.turnsWithLine) {
 			// The way the line runs on the page, a short step ahead of here.
 			const ahead = applyMatrix(line.matrix, [
@@ -701,8 +766,10 @@ const poseFollowers = (
 				(isHeadingBack(follow, time, doc.animation.duration) ? Math.PI : 0);
 			by = multiply(around(spot, rotation(facing)), by);
 		}
+
 		movePosed(those, by);
 		const shown = those.find((posed) => !posed.shape.isHidden);
+
 		if (follow.trail.enabled && shown) {
 			const lineScale = scaleOf(line.matrix) || 1;
 			const runs = trailRuns(follow, path, time, doc.animation.duration, lineScale);
@@ -722,8 +789,10 @@ const poseFollowers = (
 							x * Math.sin(heading) + y * Math.cos(heading),
 						]
 					: [x, y];
+
 				return { spot: [on[0] + beside[0], on[1] + beside[1]], heading };
 			});
+
 			if (bands.length > 0) {
 				trails.push({
 					riderId,
@@ -739,8 +808,10 @@ const poseFollowers = (
 	};
 	// A group first, then what's in it: a moon rides its own line around a planet that rides another.
 	const groups = doc.groups.filter((group) => group.follow !== null);
+
 	if (groups.length > 0) {
 		const depthOf = (group: TGroup) => pathOfGroup(doc, group.id).length;
+
 		for (const group of [...groups].sort((a, b) => depthOf(a) - depthOf(b))) {
 			const members = shapes.filter((posed) =>
 				pathOfGroup(doc, posed.base.groupId).includes(group),
@@ -752,14 +823,17 @@ const poseFollowers = (
 			const box = boundsOf(
 				members.flatMap((posed) => {
 					const matrix = matrixOfShape(posed.base);
+
 					return posed.base.points.map((point) => applyMatrix(matrix, [point.x, point.y]));
 				}),
 			);
+
 			if (follow && !isEmptyBounds(box)) {
 				carry(group.id, follow, members, [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]);
 			}
 		}
 	}
+
 	for (const posed of shapes) {
 		if (posed.shape.follow) {
 			carry(
@@ -770,6 +844,7 @@ const poseFollowers = (
 			);
 		}
 	}
+
 	return trails;
 };
 
@@ -782,9 +857,11 @@ const poseTextsOnLines = (shapes: IPosedShape[], byId: Map<string, IPosedShape>)
 	for (const posed of shapes) {
 		const onPath = posed.base.text?.onPath;
 		const line = onPath?.lineId ? byId.get(onPath.lineId) : undefined;
+
 		if (!onPath || !line || line === posed) {
 			continue;
 		}
+
 		// Unmoved lines are the very objects the document holds: nothing to work out for those.
 		const now = line.shape.transform;
 		const was = line.base.transform;
@@ -808,16 +885,19 @@ const poseTextsOnLines = (shapes: IPosedShape[], byId: Map<string, IPosedShape>)
 						hasNewLine && chain ? chain.isClosed : onPath.isClosed,
 					)
 				: null;
+
 		if (outline) {
 			posed.shape = { ...posed.shape, ...outline };
 			posed.index = indexShape(posed.shape);
 		}
+
 		// Where the line is, turned as it is, without its size.
 		const hasSize = now.scaleX !== 1 || now.scaleY !== 1;
 		const matrix =
 			hasSize && now.scaleX !== 0 && now.scaleY !== 0
 				? multiply(line.matrix, around(line.shape.origin, scaling(1 / now.scaleX, 1 / now.scaleY)))
 				: line.matrix;
+
 		if (matrix.some((value, i) => Math.abs(value - posed.matrix[i]) > 1e-9)) {
 			posed.matrix = matrix;
 			posed.inverse = invert(matrix);
@@ -850,19 +930,24 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 			tracksOfShape(doc, group.id).length > 0 ||
 			group.effects.some((effect) => effect.enabled && worksOnGroupAsOne(effect.kind)),
 	);
+
 	if (lively.length === 0) {
 		return;
 	}
+
 	const paths = new Map<string | null, TGroup[]>();
 	const pathOf = (groupId: string | null) => {
 		let path = paths.get(groupId);
+
 		if (!path) {
 			path = pathOfGroup(doc, groupId);
 			paths.set(groupId, path);
 		}
+
 		return path;
 	};
 	const looks = new Map<string, { matrix: TMatrix | null; layer: IDrawLayer | null }>();
+
 	for (const group of lively) {
 		// As its keyframes have it now.
 		const now = poseGroup(doc, group, time);
@@ -875,8 +960,10 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 			tracksOfShape(doc, group.id).some(
 				({ property }) => property !== "opacity" && !property.startsWith("pattern."),
 			);
+
 		if (asOne.length > 0 || isMoved) {
 			const corners: TVec[] = [];
+
 			for (const posed of shapes) {
 				if (pathOf(posed.base.groupId).includes(group)) {
 					for (const point of posed.shape.points) {
@@ -884,9 +971,11 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 					}
 				}
 			}
+
 			const box = boundsOf(corners);
 			middle = isEmptyBounds(box) ? [0, 0] : [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 		}
+
 		// The effects are worked on a stand-in: a shape at rest around that middle.
 		const standIn = { transform: { ...now.transform }, origin: middle, opacity: now.opacity };
 		applyEffects(standIn as TShape, time, doc.animation.duration, asOne);
@@ -899,29 +988,37 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
 					: null,
 		});
 	}
+
 	for (const posed of shapes) {
 		const path = pathOf(posed.base.groupId);
+
 		if (!path.some((group) => looks.has(group.id))) {
 			continue;
 		}
+
 		// The innermost group moves its shapes first, then the one around it moves the result.
 		let outer: TMatrix | null = null;
 		const layers: IDrawLayer[] = [];
+
 		for (const group of path) {
 			const look = looks.get(group.id);
+
 			if (look?.matrix) {
 				outer = outer ? multiply(outer, look.matrix) : look.matrix;
 			}
+
 			if (look?.layer) {
 				layers.push(look.layer);
 			}
 		}
+
 		if (outer) {
 			posed.matrix = multiply(outer, posed.matrix);
 			posed.inverse = invert(posed.matrix);
 			const all = outer;
 			posed.copies = posed.copies.map((copy) => multiply(all, copy));
 		}
+
 		if (layers.length > 0) {
 			posed.layers = layers;
 		}
@@ -934,6 +1031,7 @@ const poseGroups = (doc: TDoc, time: number, shapes: IPosedShape[]) => {
  */
 export const enclosingSurfaces = ({ shape, topology }: IPosedShape) => {
 	const filled = topology.surfaces.filter((surface) => paintOfSurface(shape, surface.key));
+
 	return filled.length > 0 ? filled : topology.surfaces;
 };
 
@@ -952,6 +1050,7 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 		maxX = Math.max(maxX, x + reach);
 		maxY = Math.max(maxY, y + reach);
 	};
+
 	for (const segment of path) {
 		if (segment[0] === "M" || segment[0] === "L") {
 			include(segment[1], segment[2]);
@@ -965,17 +1064,20 @@ export const reachOfPath = (path: TPath, [a, b, c, d, e, f]: TMatrix, pad: numbe
 			const [, outline, size, spots, height = size] = segment;
 			// A square's corners are farther out than its sides, however it's turned.
 			const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
+
 			for (let i = 0; i < spots.length; i += 2) {
 				include(spots[i], spots[i + 1], radius);
 			}
 		} else if (segment[0] === "R") {
 			const [, rows] = segment;
+
 			for (let i = 0; i < rows.length; i += 3) {
 				include(rows[i], rows[i + 2]);
 				include(rows[i + 1], rows[i + 2]);
 			}
 		}
 	}
+
 	return [minX - pad, minY - pad, maxX + pad, maxY + pad];
 };
 
@@ -993,12 +1095,15 @@ const clipBoxOf = (clips: TPath[]) =>
 /** Where in a shape's own space a mask lets anything show: the clips' box, padded, taken back through each copy's matrix. */
 const reachInShape = (clips: TPath[], copies: TMatrix[], pad: number): IBounds => {
 	const [left, top, right, bottom] = clipBoxOf(clips);
+
 	if (left > right || top > bottom) {
 		return EMPTY_BOUNDS;
 	}
+
 	return boundsOf(
 		copies.flatMap((matrix) => {
 			const back = invert(matrix);
+
 			return [
 				[left - pad, top - pad],
 				[right + pad, top - pad],
@@ -1015,14 +1120,17 @@ const reachInShape = (clips: TPath[], copies: TMatrix[], pad: number): IBounds =
  */
 const withinClips = (items: IDrawItem[], clips: TPath[], glowRadius: number) => {
 	const [left, top, right, bottom] = clipBoxOf(clips);
+
 	if (left > right || top > bottom) {
 		return [];
 	}
+
 	return items.filter((item) => {
 		// A line's width and the glow reach past the path itself.
 		const pad =
 			(item.stroke?.width ?? 0) * Math.hypot(item.matrix[0], item.matrix[1]) + glowRadius * 2 + 2;
 		const [minX, minY, maxX, maxY] = reachOfPath(item.clip ?? item.path, item.matrix, pad);
+
 		return maxX >= left && minX <= right && maxY >= top && minY <= bottom;
 	});
 };
@@ -1032,11 +1140,13 @@ const maskPaths = new WeakMap<IPosedShape, TPath>();
 /** The area a mask lets through, as one path in the document's space (even-odd). */
 const maskPathOf = (mask: IPosedShape): TPath => {
 	let path = maskPaths.get(mask);
+
 	if (!path) {
 		const own = enclosingSurfaces(mask).flatMap((surface) => pathOfSurface(surface, mask.index));
 		path = mask.copies.flatMap((matrix) => transformPath(own, matrix));
 		maskPaths.set(mask, path);
 	}
+
 	return path;
 };
 
@@ -1053,9 +1163,11 @@ export const localBoundsOf = (
 		maxX = Math.max(maxX, x);
 		maxY = Math.max(maxY, y);
 	};
+
 	for (const point of points) {
 		take(point.x, point.y);
 	}
+
 	const takeHandles = (
 		{ handleA, handleB }: TEdge,
 		a: TPoint | undefined,
@@ -1064,23 +1176,29 @@ export const localBoundsOf = (
 		if (a && handleA) {
 			take(a.x + handleA[0] / 1.5, a.y + handleA[1] / 1.5);
 		}
+
 		if (b && handleB) {
 			take(b.x + handleB[0] / 1.5, b.y + handleB[1] / 1.5);
 		}
 	};
+
 	if (isPlain) {
 		walkPlainLines(shape, (_curve, edge, from) => {
 			takeHandles(edges[edge], points[from], points[from + 1]);
 		});
+
 		return { minX, minY, maxX, maxY };
 	}
+
 	let pointById: Map<string, TPoint> | null = null;
+
 	for (const edge of edges) {
 		if (edge.handleA || edge.handleB) {
 			pointById ??= new Map(points.map((point) => [point.id, point]));
 			takeHandles(edge, pointById.get(edge.a), pointById.get(edge.b));
 		}
 	}
+
 	return { minX, minY, maxX, maxY };
 };
 
@@ -1105,16 +1223,19 @@ const outlines = new WeakMap<TEdge[], IOutline>();
 const outlineOf = (topology: ITopology, shape: TShape): IOutline => {
 	const { points, edges, cornerRadius } = shape;
 	let kept = outlines.get(edges);
+
 	if (kept?.topology !== topology || kept.points !== points || kept.cornerRadius !== cornerRadius) {
 		kept = { topology, points, cornerRadius, index: indexShape(shape) };
 		outlines.set(edges, kept);
 	}
+
 	return kept;
 };
 
 /** Whether any two surfaces lie side by side, with an edge between them. */
 const hasSharedSides = ({ surfaces }: ITopology) => {
 	const sides = new Set<string>();
+
 	return surfaces.some((surface) =>
 		surface.boundary.some(({ edgeId }) => sides.size === sides.add(edgeId).size),
 	);
@@ -1146,6 +1267,7 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 	const ends = new Int32Array(edges.length * 2).fill(-1);
 	const numberFor = (point: TPoint) => {
 		let number = numberOf.get(point.id);
+
 		if (number === undefined) {
 			number = points.length;
 			numberOf.set(point.id, number);
@@ -1153,32 +1275,41 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 			spots.push([point.x, point.y]);
 			degrees.push(0);
 		}
+
 		degrees[number] += 1;
+
 		return number;
 	};
+
 	for (let i = 0; i < edges.length; i++) {
 		// Most set off from where the one before ended, which needn't be looked up again.
 		const isNext = i > 0 && edges[i].a === edges[i - 1].b && ends[i * 2 - 1] >= 0;
 		const a = isNext ? points[ends[i * 2 - 1]] : pointById.get(edges[i].a);
 		const b = pointById.get(edges[i].b);
+
 		if (a && b) {
 			ends[i * 2] = isNext ? ends[i * 2 - 1] : numberFor(a);
 			ends[i * 2 + 1] = numberFor(b);
 			degrees[ends[i * 2]] += isNext ? 1 : 0;
 		}
 	}
+
 	// The edges at each point in the order they come, all in one run, a point's from `starts`.
 	const starts = new Int32Array(points.length + 1);
+
 	for (let at = 0; at < points.length; at++) {
 		starts[at + 1] = starts[at] + degrees[at];
 	}
+
 	const around = new Int32Array(starts[points.length]);
 	const taken = starts.slice();
+
 	for (let end = 0; end < ends.length; end++) {
 		if (ends[end] >= 0) {
 			around[taken[ends[end]]++] = end >> 1;
 		}
 	}
+
 	const isVisited = new Uint8Array(edges.length);
 	const chains: IChain[] = [];
 	const hasShares = points.some((point) => point.widthShare !== undefined);
@@ -1186,14 +1317,17 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		const [a, b] = [ends[i * 2], ends[i * 2 + 1]];
 		const curve =
 			corners?.curveByEdge.get(edges[i].id) ?? curveOfEdge(edges[i], spots[a], spots[b]);
+
 		return a === from ? curve : reverseCurve(curve);
 	};
 	/** The round at a point, as walked on from an edge. */
 	const cornerAfter = (i: number, at: number): TCurve | null => {
 		const corner = corners?.cornerByPoint.get(points[at].id);
+
 		if (!corner) {
 			return null;
 		}
+
 		return corner.fromEdgeId === edges[i].id ? corner.curve : reverseCurve(corner.curve);
 	};
 	const walk = (start: number, first: number): IChain => {
@@ -1201,6 +1335,7 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 		const shares: number[] = [];
 		const add = (curve: TCurve, at: number) => {
 			curves.push(curve);
+
 			if (hasShares) {
 				shares.push(points[at].widthShare ?? 1);
 			}
@@ -1210,33 +1345,43 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 			if (hasShares) {
 				shares.push(points[here].widthShare ?? 1);
 			}
+
 			return shares.every((share) => share === 1)
 				? { curves, isClosed }
 				: { curves, isClosed, shares };
 		};
 		const startCorner = corners?.cornerByPoint.get(points[start].id);
+
 		if (startCorner && degrees[start] !== 2 && startCorner.toEdgeId === edges[first].id) {
 			// A line that starts at a rounded corner whose other edge is drawn apart (its own
 			// colour, or hidden) takes the round with it.
 			add(startCorner.curve, start);
 		}
+
 		let edge = first;
+
 		while (isVisited[edge] === 0) {
 			isVisited[edge] = 1;
 			add(curveFrom(edge, here), here);
 			here = ends[edge * 2] === here ? ends[edge * 2 + 1] : ends[edge * 2];
+
 			if (degrees[here] !== 2) {
 				return asChain(false);
 			}
+
 			const round = cornerAfter(edge, here);
+
 			if (round) {
 				add(round, here);
 			}
+
 			const [one, other] = [around[starts[here]], around[starts[here] + 1]];
 			edge = isVisited[one] === 0 ? one : other;
 		}
+
 		return asChain(here === start && curves.length > 1);
 	};
+
 	// Lines first, from their loose ends and from the places where several meet …
 	for (let at = 0; at < points.length; at++) {
 		if (degrees[at] !== 2) {
@@ -1247,23 +1392,28 @@ export const chainsOf = (edges: TEdge[], index: IShapeIndex): IChain[] => {
 			}
 		}
 	}
+
 	// … then what's left is closed rings.
 	for (let i = 0; i < edges.length; i++) {
 		if (isVisited[i] === 0 && ends[i * 2] >= 0) {
 			chains.push(walk(ends[i * 2], i));
 		}
 	}
+
 	return chains;
 };
 
 const chainPath = (chains: IChain[]): TPath => {
 	const path: TPath = [];
+
 	for (const { curves, isClosed } of chains) {
 		let end: TVec | null = null;
+
 		for (const curve of curves) {
 			if (!end || end[0] !== curve[0][0] || end[1] !== curve[0][1]) {
 				path.push(["M", curve[0][0], curve[0][1]]);
 			}
+
 			if (isStraightCurve(curve)) {
 				path.push(["L", curve[3][0], curve[3][1]]);
 			} else {
@@ -1277,12 +1427,15 @@ const chainPath = (chains: IChain[]): TPath => {
 					curve[3][1],
 				]);
 			}
+
 			end = curve[3];
 		}
+
 		if (isClosed) {
 			path.push(["Z"]);
 		}
 	}
+
 	return path;
 };
 
@@ -1294,16 +1447,20 @@ const chainPath = (chains: IChain[]): TPath => {
  */
 export const drawnCurvesOf = (shape: TShape, index: IShapeIndex): TCurve[] | null => {
 	const { trimStart, trimEnd } = shape.stroke;
+
 	if (trimStart <= 0 && trimEnd >= 1) {
 		return null;
 	}
+
 	if (trimEnd <= trimStart) {
 		return [];
 	}
+
 	const chains = chainsOf(
 		shape.edges.filter((edge) => !edge.isHidden),
 		index,
 	);
+
 	return trimChains(chains, trimStart, trimEnd).flatMap((chain) => chain.curves);
 };
 
@@ -1322,28 +1479,35 @@ const trimChains = (chains: IChain[], start: number, end: number): IChain[] => {
 			const size = lengths[chainIndex][curveIndex];
 			const curveStart = travelled;
 			travelled += size;
+
 			if (travelled <= from || curveStart >= to || size === 0) {
 				whole = false;
+
 				return;
 			}
+
 			const a = Math.max(from - curveStart, 0) / size;
 			const b = Math.min(to - curveStart, size) / size;
+
 			if (a > 0 || b < 1) {
 				whole = false;
 				kept.push(partOfCurve(curve, curveTimeAtLength(curve, a), curveTimeAtLength(curve, b)));
 			} else {
 				kept.push(curve);
 			}
+
 			if (chain.shares) {
 				const [own, next] = chain.shares.slice(curveIndex, curveIndex + 2);
 				shares.splice(kept.length - 1, 2, lerp(own, next, a), lerp(own, next, b));
 			}
 		});
+
 		if (kept.length > 0) {
 			const isClosed = chain.isClosed && whole;
 			trimmed.push(chain.shares ? { curves: kept, isClosed, shares } : { curves: kept, isClosed });
 		}
 	});
+
 	return trimmed;
 };
 
@@ -1360,16 +1524,20 @@ export const paintBoxOf = (
 ): IBounds | null => {
 	const paint = surfaceKey === null ? shape.fill : shape.surfaces[surfaceKey];
 	const shapeBox = localBoundsOf(shape);
+
 	if (!paint || isEmptyBounds(shapeBox)) {
 		return null;
 	}
+
 	if (spanOfPaint(paint) === "shape") {
 		return shapeBox;
 	}
+
 	const surface =
 		surfaceKey === null
 			? topology.surfaces.find((one) => !(one.key in shape.surfaces))
 			: topology.surfaces.find((one) => one.key === surfaceKey);
+
 	return surface ? unionOf(polygonsOfSurface(surface, index)) : shapeBox;
 };
 
@@ -1398,24 +1566,29 @@ const itemsOfShape = (
 	outline.isPlain ??= isPlainLines(shape);
 	outline.box ??= localBoundsOf(shape, outline.isPlain);
 	const shapeBox = outline.box;
+
 	if (isEmptyBounds(shapeBox)) {
 		return items;
 	}
+
 	/** Whether the box around these points (and an edge's handles) misses `reach`. */
 	const isOutside = (spots: Iterable<TVec>, pad = 0) => {
 		if (!reach) {
 			return false;
 		}
+
 		let minX = Number.POSITIVE_INFINITY;
 		let minY = Number.POSITIVE_INFINITY;
 		let maxX = Number.NEGATIVE_INFINITY;
 		let maxY = Number.NEGATIVE_INFINITY;
+
 		for (const [x, y] of spots) {
 			minX = Math.min(minX, x);
 			minY = Math.min(minY, y);
 			maxX = Math.max(maxX, x);
 			maxY = Math.max(maxY, y);
 		}
+
 		return (
 			maxX + pad < reach.minX ||
 			minX - pad > reach.maxX ||
@@ -1427,18 +1600,23 @@ const itemsOfShape = (
 		const spots: TVec[] = [];
 		const a = index.pointById.get(edge.a);
 		const b = index.pointById.get(edge.b);
+
 		if (a) {
 			spots.push([a.x, a.y]);
+
 			if (edge.handleA) {
 				spots.push([a.x + edge.handleA[0], a.y + edge.handleA[1]]);
 			}
 		}
+
 		if (b) {
 			spots.push([b.x, b.y]);
+
 			if (edge.handleB) {
 				spots.push([b.x + edge.handleB[0], b.y + edge.handleB[1]]);
 			}
 		}
+
 		return spots;
 	};
 	const isEdgeOutside = (edge: TEdge, pad = 0) => isOutside(spotsOfEdge(edge), pad);
@@ -1446,11 +1624,13 @@ const itemsOfShape = (
 	// Looked for only where one is filled.
 	const isFilled = shape.fill !== null || Object.values(shape.surfaces).some(Boolean);
 	const surfaces = isFilled ? topology.surfaces : [];
+
 	// A hairline under a fill is for surfaces side by side; a shape whose surfaces share no
 	// edge needs none, and would only be drawn that much larger by it.
 	if (isFilled) {
 		outline.sharesSides ??= hasSharedSides(topology);
 	}
+
 	const { sharesSides = false } = outline;
 	const fillWith = (paint: TPaint, path: TPath, box: IBounds, hasSeam = sharesSides) => {
 		if (paint.kind === "conic" && paint.gradientTurns !== 0) {
@@ -1463,17 +1643,22 @@ const itemsOfShape = (
 					fill: { paint: piece.paint, hasSeam: false },
 				});
 			}
+
 			return;
 		}
+
 		const pattern = patternOf(paint, box, hue);
+
 		if (!pattern) {
 			items.push({
 				path,
 				matrix: IDENTITY,
 				fill: { paint: resolvePaint(paint, box, hue), hasSeam },
 			});
+
 			return;
 		}
+
 		if (pattern.backgroundColor) {
 			items.push({
 				path,
@@ -1481,6 +1666,7 @@ const itemsOfShape = (
 				fill: { paint: { kind: "solid", color: pattern.backgroundColor }, hasSeam },
 			});
 		}
+
 		const color: TResolvedPaint = { kind: "solid", color: pattern.color };
 		items.push(
 			pattern.lineWidth === null
@@ -1538,10 +1724,12 @@ const itemsOfShape = (
 		shape.fill.kind !== "edge" &&
 		!(isGradient(shape.fill) && shape.fill.perSurface) &&
 		Object.keys(shape.surfaces).length === 0;
+
 	if (isOneFill) {
 		outline.together ??= surfaces.flatMap((surface) => pathOfSurface(surface, index));
 		together = outline.together;
 	}
+
 	for (const surface of isOneFill ? [] : surfaces) {
 		// A surface's own fill wins, and one kept empty stays empty over the shape's fill.
 		const hasOwn = surface.key in shape.surfaces;
@@ -1551,21 +1739,25 @@ const itemsOfShape = (
 			: facetColor !== undefined
 				? { kind: "solid", color: facetColor }
 				: shape.fill;
+
 		if (!paint) {
 			continue;
 		}
+
 		if (
 			reach &&
 			surface.holes.length === 0 &&
 			isOutside(
 				surface.boundary.flatMap((half) => {
 					const edge = index.edgeById.get(half.edgeId);
+
 					return edge ? spotsOfEdge(edge) : [];
 				}),
 			)
 		) {
 			continue;
 		}
+
 		if (paint.kind === "edge") {
 			// The last colour, then a piece for each side running in from it, all clipped to the surface.
 			const polygons = polygonsOfSurface(surface, index);
@@ -1576,6 +1768,7 @@ const itemsOfShape = (
 				(point) => isInsidePolygons(polygons, point),
 				hue,
 			);
+
 			if (basePath) {
 				items.push({
 					path: basePath,
@@ -1586,6 +1779,7 @@ const itemsOfShape = (
 			} else {
 				fillWith({ kind: "solid", color: base }, path, shapeBox);
 			}
+
 			for (const piece of pieces) {
 				items.push({
 					path: piece.path,
@@ -1594,17 +1788,21 @@ const itemsOfShape = (
 					fill: { paint: piece.paint, hasSeam: false },
 				});
 			}
+
 			continue;
 		}
+
 		if (isGradient(paint) && paint.perSurface) {
 			// One colour for the whole surface: the gradient's, across the shape, at its middle.
 			const [outline] = polygonsOfSurface(surface, index);
 			let x = 0;
 			let y = 0;
+
 			for (const corner of outline) {
 				x += corner[0] / outline.length;
 				y += corner[1] / outline.length;
 			}
+
 			const stray = (hashToUnit(surface.key) - 0.5) * paint.perSurface.variation;
 			fillWith(
 				{ kind: "solid", color: colorOfGradientAt(paint, shapeBox, [x, y], 0, stray) },
@@ -1613,23 +1811,30 @@ const itemsOfShape = (
 			);
 			continue;
 		}
+
 		const pieces = hasOwn ? undefined : facetPieces?.get(surface.key);
+
 		if (pieces) {
 			for (const piece of pieces) {
 				// The pieces of one surface lie side by side whatever the shape's surfaces do.
 				fillWith({ kind: "solid", color: piece.color }, polygonPath(piece.outline), shapeBox, true);
 			}
+
 			continue;
 		}
+
 		const path = pathOfSurface(surface, index);
+
 		if (!hasOwn && sharesOneBox && facetColor === undefined) {
 			together.push(...path);
 			continue;
 		}
+
 		const box =
 			spanOfPaint(paint) === "shape" ? shapeBox : unionOf(polygonsOfSurface(surface, index));
 		fillWith(paint, path, box);
 	}
+
 	if (together.length > 0 && shape.fill) {
 		// Under the surfaces with fills of their own, as the shape's fill is the base coat.
 		const first = items.length;
@@ -1666,6 +1871,7 @@ const itemsOfShape = (
 		if (path.length === 0) {
 			return;
 		}
+
 		items.push({
 			path,
 			matrix: IDENTITY,
@@ -1680,6 +1886,7 @@ const itemsOfShape = (
 	};
 	const isPlain = !rows && outline.isPlain && !reach && !index.corners;
 	const lines = isPlain ? taperedLinesOf(shape) : null;
+
 	if (lines) {
 		fillLines(lines);
 	} else if (rows) {
@@ -1705,18 +1912,23 @@ const itemsOfShape = (
 			stroke.trimEnd >= 1 &&
 			stroke.dashLength <= 0 &&
 			stroke.widthProfile.length === 0;
+
 		for (const edge of shape.edges) {
 			if (edge.isHidden) {
 				continue;
 			}
+
 			if (cullsLines && isEdgeOutside(edge, (edge.width ?? stroke.width) / 2)) {
 				continue;
 			}
+
 			const key = `${edge.color ?? ""}|${edge.width ?? ""}`;
 			addTo(styles, key, edge);
 		}
+
 		const groups = [...styles.values()].map((edges) => ({ edges, chains: chainsOf(edges, index) }));
 		const isTrimmed = stroke.trimStart > 0 || stroke.trimEnd < 1;
+
 		if (isTrimmed) {
 			// The trim runs along the whole shape, one line after another: each group of edges
 			// keeps the part of the visible stretch that falls on its own lines.
@@ -1742,16 +1954,21 @@ const itemsOfShape = (
 				travelled += lengths[i];
 			});
 		}
+
 		const dashGap = stroke.dashGap || stroke.dashLength;
+
 		for (const { edges, chains } of groups) {
 			const width = edges[0].width ?? stroke.width;
+
 			if (width <= 0 || chains.length === 0) {
 				continue;
 			}
+
 			const ownColor = edges[0].color;
 			const hasProfile = stroke.widthProfile.length > 0;
 			const tapering = hasProfile ? chains : chains.filter(({ shares }) => shares);
 			const even = hasProfile ? [] : chains.filter(({ shares }) => !shares);
+
 			if (tapering.length > 0) {
 				// A width that changes along the line can't be stroked: its outline is filled.
 				const isInCurves = stroke.hasCurvedOutline && !hasProfile && stroke.dashLength <= 0;
@@ -1766,9 +1983,11 @@ const itemsOfShape = (
 						);
 				fillLines(path, ownColor);
 			}
+
 			if (even.length === 0) {
 				continue;
 			}
+
 			items.push({
 				path: chainPath(even),
 				matrix: IDENTITY,
@@ -1788,12 +2007,15 @@ const itemsOfShape = (
 
 	// Dots on points.
 	const dots = shape.dots;
+
 	if (dots.enabled && dots.size > 0) {
 		const degree = new Map<string, number>();
+
 		for (const edge of shape.edges) {
 			degree.set(edge.a, (degree.get(edge.a) ?? 0) + 1);
 			degree.set(edge.b, (degree.get(edge.b) ?? 0) + 1);
 		}
+
 		const spots: number[] = [];
 		const stretch =
 			dots.shape === "pill"
@@ -1802,15 +2024,18 @@ const itemsOfShape = (
 					? dots.stretch
 					: undefined;
 		const height = dots.size * (stretch ?? 1);
+
 		for (const point of shape.points) {
 			const shows =
 				dots.placement === "everyPoint" ||
 				(dots.placement === "markedPoints" && point.isDot) ||
 				(dots.placement === "lineEnds" && (degree.get(point.id) ?? 0) <= 1);
+
 			if (shows && !isOutside([[point.x, point.y]], Math.max(dots.size, height))) {
 				spots.push(point.x, point.y);
 			}
 		}
+
 		if (spots.length > 0) {
 			const outline =
 				dots.shape === "ring"
@@ -1847,6 +2072,7 @@ const itemsOfShape = (
 			);
 		}
 	}
+
 	return items;
 };
 
@@ -1854,6 +2080,7 @@ const itemsOfShape = (
 const patternPath = (background: TBackground, width: number, height: number): TPath => {
 	const size = Math.max(background.patternSize, 2);
 	const path: TPath = [];
+
 	switch (background.pattern) {
 		case "none":
 			break;
@@ -1861,9 +2088,11 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 			for (let x = 0; x <= width; x += size) {
 				path.push(["M", x, 0], ["L", x, height]);
 			}
+
 			for (let y = 0; y <= height; y += size) {
 				path.push(["M", 0, y], ["L", width, y]);
 			}
+
 			break;
 		case "dots":
 			for (let x = size / 2; x <= width; x += size) {
@@ -1871,14 +2100,17 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 					path.push(["O", x, y, Math.max(background.patternLineWidth, 0.3)]);
 				}
 			}
+
 			break;
 		case "hexagons": {
 			// Pointy-top hexagons, `size` across their flats; each draws three of its six sides
 			// and its neighbours draw the rest.
 			const radius = size / Math.sqrt(3);
 			const rowHeight = radius * 1.5;
+
 			for (let row = -1; row * rowHeight <= height + radius; row++) {
 				const shift = row % 2 === 0 ? 0 : size / 2;
+
 				for (let x = -size + shift; x <= width + size; x += size) {
 					const y = row * rowHeight;
 					path.push(
@@ -1889,21 +2121,27 @@ const patternPath = (background: TBackground, width: number, height: number): TP
 					);
 				}
 			}
+
 			break;
 		}
 		case "triangles": {
 			const rowHeight = (size * Math.sqrt(3)) / 2;
+
 			for (let y = 0; y <= height; y += rowHeight) {
 				path.push(["M", 0, y], ["L", width, y]);
 			}
+
 			const slant = height / Math.sqrt(3);
+
 			for (let x = -slant - size; x <= width + slant + size; x += size) {
 				path.push(["M", x, 0], ["L", x + slant, height]);
 				path.push(["M", x, 0], ["L", x - slant, height]);
 			}
+
 			break;
 		}
 	}
+
 	return path;
 };
 
@@ -1916,6 +2154,7 @@ const backdropOf = (
 	if (background.isTransparent) {
 		return [];
 	}
+
 	// Taken from 0, since -0 is another number to whatever compares two lists.
 	const corner = 0 - reach;
 	const frame = rectPath(corner, corner, width + reach * 2, height + reach * 2);
@@ -1933,6 +2172,7 @@ const backdropOf = (
 	const [left, up] = [Math.ceil(reach / stepX) * stepX, Math.ceil(reach / stepY) * stepY];
 	const whole = patternPath(background, width + left + reach, height + up + reach);
 	const path = reach > 0 ? transformPath(whole, [1, 0, 0, 1, -left, -up]) : whole;
+
 	if (path.length > 0) {
 		const paint: TResolvedPaint = { kind: "solid", color: background.patternColor };
 		items.push(
@@ -1953,6 +2193,7 @@ const backdropOf = (
 					},
 		);
 	}
+
 	return items;
 };
 
@@ -1966,6 +2207,7 @@ let lastBackdrop: {
 /** The backdrop, which only changes with the background, as its keyframes have it now, or the artboard's size. */
 const backdropAt = (doc: TDoc, time: number, reach: number): IDrawItem[] => {
 	const background = poseBackground(doc, time);
+
 	if (
 		!lastBackdrop ||
 		lastBackdrop.background !== background ||
@@ -1975,6 +2217,7 @@ const backdropAt = (doc: TDoc, time: number, reach: number): IDrawItem[] => {
 	) {
 		lastBackdrop = { doc, background, reach, items: backdropOf(background, doc, reach) };
 	}
+
 	return lastBackdrop.items;
 };
 
@@ -2007,9 +2250,11 @@ export const stampSourceOf = (
 	const members = bases.flatMap((base) => scene.byId.get(base.id) ?? []);
 	const corners = members.flatMap((member) => {
 		const box = localBoundsOf(member.base);
+
 		if (isEmptyBounds(box)) {
 			return [];
 		}
+
 		const matrix = matrixOfShape(member.base);
 		const around: TVec[] = [
 			[box.minX, box.minY],
@@ -2017,11 +2262,14 @@ export const stampSourceOf = (
 			[box.maxX, box.maxY],
 			[box.minX, box.maxY],
 		];
+
 		return around.map((corner) => applyMatrix(matrix, corner));
 	});
+
 	if (corners.length === 0) {
 		return null;
 	}
+
 	const box = boundsOf(corners);
 	const middle: TVec = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	// A shape is carried as it's posed; a group as one, by what moves it as a whole (its
@@ -2032,6 +2280,7 @@ export const stampSourceOf = (
 		members.length === 1
 			? multiply(first.matrix, invert(matrixOfShape(first.base)))
 			: multiply(first.matrix, invert(matrixOfShape(first.shape)));
+
 	return { members, anchor: applyMatrix(carry, middle) };
 };
 
@@ -2042,14 +2291,17 @@ export const stampSourceOf = (
  */
 export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => {
 	const known = stampedOf.get(posed);
+
 	if (known !== undefined) {
 		return known;
 	}
+
 	const { doc, time } = scene;
 	const { stamps } = posed.shape;
 	let answer: IStamped | null = null;
 	const sourceId = stamps.enabled ? stamps.sourceId : "";
 	const source = sourceId === "" ? null : stampSourceOf(scene, sourceId);
+
 	if (source && !source.members.some((member) => member.base.id === posed.base.id)) {
 		const { members } = source;
 		const toOrigin = translation(-source.anchor[0], -source.anchor[1]);
@@ -2073,7 +2325,9 @@ export const stampsOf = (scene: IScene, posed: IPosedShape): IStamped | null => 
 		);
 		answer = { members, placements };
 	}
+
 	stampedOf.set(posed, answer);
+
 	return answer;
 };
 
@@ -2094,9 +2348,11 @@ const keptRows = new WeakMap<
 const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath | null => {
 	const rows = new Float32Array(edges.length * 3);
 	let meets = false;
+
 	for (let i = 0; i < edges.length; i++) {
 		const edge = edges[i];
 		const [a, b] = [points[i * 2], points[i * 2 + 1]];
+
 		if (
 			edge.a !== a.id ||
 			edge.b !== b.id ||
@@ -2109,11 +2365,13 @@ const rowsAt = (points: TShape["points"], edges: TEdge[], width: number): TPath 
 		) {
 			return null;
 		}
+
 		meets ||= i > 0 && Math.abs(a.y - rows[i * 3 - 1] - width) < 1e-3;
 		rows[i * 3] = a.x;
 		rows[i * 3 + 1] = b.x;
 		rows[i * 3 + 2] = a.y;
 	}
+
 	return meets || edges.length >= MANY_ROWS ? [["R", rows, meets]] : null;
 };
 
@@ -2137,18 +2395,23 @@ const rowsOf = ({ points, edges, stroke }: TShape): TPath | null => {
 	) {
 		return null;
 	}
+
 	const known = keptRows.get(edges);
+
 	if (known && known.points === points && known.width === stroke.width) {
 		return known.path;
 	}
+
 	const path = rowsAt(points, edges, stroke.width);
 	keptRows.set(edges, { points, width: stroke.width, path });
+
 	return path;
 };
 
 /** The outline of plain lines whose points say how wide they are, drawn whole and all alike, or null. */
 const taperedLinesOf = (shape: TShape): TPath | null => {
 	const { edges, stroke } = shape;
+
 	return stroke.enabled &&
 		stroke.width > 0 &&
 		stroke.trimStart <= 0 &&
@@ -2176,6 +2439,7 @@ const sheetOf = (
 		maxY: Math.max(...ys),
 	};
 	const under = backdrop.at(0)?.fill?.paint;
+
 	return {
 		id: shape.id,
 		box,
@@ -2215,16 +2479,20 @@ const patternAtRest = (
 	const kinds = finishes.filter(goesByRest).map(({ kind }) => kind);
 	const key = JSON.stringify([settings, box, kinds]);
 	const known = patternsRead.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const { shapes, groups } = makePattern({ ...settings, box });
 	const drawn = buildDisplayList(newDocOf({ shapes, groups }), 0).groups;
 	const read = readingOf(drawn, { ...sheet, matrix: IDENTITY }, finishes);
 	patternsRead.set(key, read);
+
 	if (patternsRead.size > MOST_PATTERNS_READ) {
 		patternsRead.delete([...patternsRead.keys()][0]);
 	}
+
 	return read;
 };
 
@@ -2234,14 +2502,17 @@ const docAtRest = (doc: TDoc, sheet: TShape): IInkReading | null => {
 		[...doc.shapes, ...doc.groups].some(({ effects }) => effects.length > 0);
 	const still = moves ? atRest(doc) : null;
 	const posed = still && sceneOf(still, 0).byId.get(sheet.id);
+
 	if (!still || !posed || !sheet.finish) {
 		return null;
 	}
+
 	const lowest = sheet.groupId ? membersOf(still, sheet.groupId).at(0) : undefined;
 	const from = lowest ? still.shapes.indexOf(lowest) : 0;
 	const to = still.shapes.findIndex(({ id }) => id === sheet.id);
 	const under = { ...still, shapes: still.shapes.slice(from, to) };
 	const { finishes } = sheet.finish;
+
 	return readingOf(buildDisplayList(under, 0).groups, sheetOf(posed, sheet.finish, []), finishes);
 };
 
@@ -2252,12 +2523,16 @@ const docAtRest = (doc: TDoc, sheet: TShape): IInkReading | null => {
  */
 const pictureAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading | null => {
 	const finishes = sheet.finish?.finishes ?? [];
+
 	if (!finishes.some(goesByRest)) {
 		return null;
 	}
+
 	const settings = atRestOf(finishes);
+
 	if (settings) {
 		const box = doc.groups.find(({ id }) => id === sheet.groupId)?.pattern?.box;
+
 		return patternAtRest(
 			settings,
 			box ?? grownBox(own.box, unfinishedMarginOf(settings)),
@@ -2265,11 +2540,14 @@ const pictureAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading
 			finishes,
 		);
 	}
+
 	const known = docsRead.get(doc) ?? new Map<string, IInkReading | null>();
 	docsRead.set(doc, known);
+
 	if (!known.has(sheet.id)) {
 		known.set(sheet.id, docAtRest(doc, sheet));
 	}
+
 	return known.get(sheet.id) ?? null;
 };
 
@@ -2278,6 +2556,7 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 	if (!shape.finish) {
 		return list;
 	}
+
 	const { finishes } = shape.finish;
 	const sheet = sheetOf(
 		{ shape, copies: [IDENTITY], layers: [], masks: [] },
@@ -2286,6 +2565,7 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 	);
 	const settings = atRestOf(finishes);
 	const box = { minX: 0, minY: 0, maxX: list.width, maxY: list.height };
+
 	return {
 		...list,
 		groups: withFinishes(
@@ -2310,18 +2590,22 @@ const cutsAsOne = (doc: TDoc) => {
 			const blends =
 				membersOf(doc, group.id).some(({ blend }) => blend !== "normal") ||
 				doc.groups.some(({ id, blend }) => id !== group.id && inside.has(id) && blend !== "normal");
+
 			return blends ? [] : [[group.id, membersOf(doc, group.id)[0]?.id] as const];
 		}),
 	);
 	const made = new Map<string, IDrawLayer>();
 	const cutters = new Set(cuts.values());
+
 	return (posed: IPosedShape) => {
 		const { base, layers, masks, shape } = posed;
 		// What's cut off lies on the outline's own fill, where it has one: that's cut off with it.
 		const isUnder = cutters.has(base.id) && !shape.stroke.enabled && !shape.glow.enabled;
+
 		if (cuts.size === 0 || (masks.length === 0 && !isUnder)) {
 			return null;
 		}
+
 		const path = pathOfGroup(doc, base.groupId);
 		const at = path.findIndex(({ id }) => cuts.has(id));
 		const group = path[at];
@@ -2330,9 +2614,11 @@ const cutsAsOne = (doc: TDoc) => {
 			(isUnder && cuts.get(group.id) === base.id
 				? posed
 				: masks.find((one) => one.base.id === cuts.get(group.id)));
+
 		if (!mask) {
 			return null;
 		}
+
 		const layer = made.get(group.id) ?? {
 			id: `${group.id}:cut`,
 			opacity: 1,
@@ -2343,6 +2629,7 @@ const cutsAsOne = (doc: TDoc) => {
 		// Inside whatever fades the pattern as a whole, round what fades in it.
 		const outer = path.slice(0, at + 1).map(({ id }) => id);
 		const from = layers.filter(({ id }) => outer.includes(id)).length;
+
 		return { mask, layers: [...layers.slice(0, from), layer, ...layers.slice(from)] };
 	};
 };
@@ -2360,13 +2647,17 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 	const ownItems = new Map<string, IDrawItem[]>();
 	const itemsOf = (posed: IPosedShape, reach: IBounds | null = null) => {
 		const known = reach ? undefined : ownItems.get(posed.base.id);
+
 		if (known) {
 			return known;
 		}
+
 		const own = itemsOfShape(posed, reach);
+
 		if (!reach) {
 			ownItems.set(posed.base.id, own);
 		}
+
 		return own;
 	};
 	const glowOf = (shape: TShape): IDrawGroup["glow"] =>
@@ -2380,9 +2671,11 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 	const cutAsOneOf = cutsAsOne(doc);
 	// Where each shape's drawing begins, for the finishes that take everything from one on.
 	const startOf = new Map<string, number>();
+
 	for (const posed of scene.shapes) {
 		const { shape } = posed;
 		startOf.set(shape.id, groups.length);
+
 		if (shape.finish) {
 			if (!shape.isHidden && shape.finish.finishes.length > 0) {
 				const lowest = shape.groupId ? membersOf(doc, shape.groupId).at(0) : undefined;
@@ -2398,8 +2691,10 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 					),
 				);
 			}
+
 			continue;
 		}
+
 		// A rider's trail lies just under it.
 		for (const trail of scene.trails) {
 			if (trail.underShapeId === shape.id && trail.opacity > 0) {
@@ -2424,15 +2719,18 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				});
 			}
 		}
+
 		if (shape.isHidden || shape.opacity <= 0 || posed.layers.some((layer) => layer.opacity <= 0)) {
 			continue;
 		}
+
 		const cut = cutAsOneOf(posed);
 		const layers = cut ? cut.layers : posed.layers.length > 0 ? posed.layers : undefined;
 		const masks = cut ? posed.masks.filter((mask) => mask !== cut.mask) : posed.masks;
 		const clips = masks.length > 0 ? masks.map(maskPathOf) : undefined;
 		// A spotlight's beam in the air lies just under it, and fades with it.
 		const beam = shape.light.cone.enabled ? beamItemsOf(posed, lightReachOf(doc, shape)) : [];
+
 		if (beam.length > 0) {
 			groups.push({
 				shapeId: `${shape.id}:beam`,
@@ -2445,6 +2743,7 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				items: beam,
 			});
 		}
+
 		const stamped = stampsOf(scene, posed);
 		// Stamps of a shape that's gone would leave the line invisible: it shows its stroke.
 		const isOrphan =
@@ -2460,6 +2759,7 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 					reach,
 				)
 			: itemsOf(posed, reach);
+
 		if (own.length > 0) {
 			const glow = glowOf(shape);
 			const items = posed.copies.flatMap((matrix) => own.map((item) => ({ ...item, matrix })));
@@ -2473,18 +2773,22 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				items: allClips ? withinClips(items, allClips, glow?.radius ?? 0) : items,
 			});
 		}
+
 		// Its stamps lie over its own line, each stamped shape as it looks, in the line's
 		// opacity, groups and masks and in the stamped group's own; one draw group per stamped
 		// shape holds all its stamps, or one per stamp where a mask of its own clips it there.
 		if (stamped && stamped.placements.length > 0) {
 			for (const member of stamped.members) {
 				const theirs = itemsOf(member);
+
 				if (theirs.length === 0 || member.shape.opacity <= 0) {
 					continue;
 				}
+
 				const itemsAt = (placement: TMatrix) =>
 					member.copies.flatMap((copy) => {
 						const matrix = multiply(placement, copy);
+
 						return theirs.map((item) => ({ ...item, matrix }));
 					});
 				const base: Omit<IDrawGroup, "items" | "clips"> = {
@@ -2495,10 +2799,12 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 					glow: glowOf(member.shape) ?? glowOf(shape),
 					layers: member.layers.length > 0 ? [...(layers ?? []), ...member.layers] : layers,
 				};
+
 				if (member.masks.length === 0) {
 					groups.push({ ...base, clips, items: stamped.placements.flatMap(itemsAt) });
 					continue;
 				}
+
 				const masks = member.masks.map(maskPathOf);
 				stamped.placements.forEach((placement, index) => {
 					groups.push({
@@ -2511,5 +2817,6 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 			}
 		}
 	}
+
 	return { width: doc.width, height: doc.height, backdrop, groups };
 };

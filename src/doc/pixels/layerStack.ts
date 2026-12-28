@@ -18,7 +18,9 @@ export const baseOf = (layers: readonly TPixelLayer[], layer: TPixelLayer): TPix
 	if (!layer.clipsToBelow) {
 		return null;
 	}
+
 	const under = layers.slice(0, layers.indexOf(layer)).reverse();
+
 	return under.find(({ clipsToBelow }) => !clipsToBelow) ?? null;
 };
 
@@ -34,6 +36,7 @@ export const whyNoMerge = ({ layers }: TPixels, layer: TPixelLayer): string | nu
 	const at = layers.indexOf(layer);
 	const below = layers[at - 1];
 	const isBase = !layer.clipsToBelow && layers[at + 1]?.clipsToBelow === true;
+
 	return !below
 		? "There's no layer below it"
 		: !kindOf(layer) || !kindOf(below)
@@ -59,9 +62,11 @@ const isSamePaint = (one: IPaint, other: IPaint) =>
 /** A picture with a layer painted into the one below, in every frame, which looks as it did. */
 export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => {
 	const below = pixels.layers[pixels.layers.indexOf(layer) - 1];
+
 	if (!below || whyNoMerge(pixels, layer)) {
 		return pixels;
 	}
+
 	const { width, height, frames } = pixels;
 	const ids = colorIdsOf(pixels);
 	const isCut = layer.clipsToBelow && !below.clipsToBelow;
@@ -73,6 +78,7 @@ export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => 
 		);
 	const sheets: TPaintLayer["sheets"] = [];
 	let last: IPaint | null = null;
+
 	for (const { id: frameId } of frames) {
 		const paint = newPaint(width, height);
 		paintOn(paint, below, frameId);
@@ -84,18 +90,21 @@ export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => 
 				paint.of[i] = of;
 			}
 		});
+
 		// One that flickers has a drawing where it changed, and the rest hold the one before.
 		if (!last || hasOwn(frameId) || !isSamePaint(last, paint)) {
 			sheets.push({ frameId, paint: packedPaint(paint, ids) });
 			last = paint;
 		}
 	}
+
 	const merged: TPaintLayer = {
 		...(isPaintLayer(below) ? below : newPaintLayer(below.name, frames[0].id)),
 		id: below.id,
 		clipsToBelow: below.clipsToBelow,
 		sheets,
 	};
+
 	return {
 		...pixels,
 		layers: pixels.layers.flatMap((one) => (one === layer ? [] : one === below ? [merged] : [one])),
@@ -106,6 +115,7 @@ export const withMergedDown = (pixels: TPixels, layer: TPixelLayer): TPixels => 
 export const withLayerCopied = (pixels: TPixels, layer: TPixelLayer, name: string) => {
 	const id = newId();
 	const copy = { ...layer, id, name };
+
 	return {
 		id,
 		pixels: {

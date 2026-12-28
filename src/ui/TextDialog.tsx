@@ -27,15 +27,19 @@ const Preview = ({ layout, color }: { layout: ITextLayout | null; color: string 
 	const canvas = useRef<HTMLCanvasElement>(null);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx) {
 			return;
 		}
+
 		const ratio = window.devicePixelRatio || 1;
 		ctx.canvas.width = PREVIEW_WIDTH * ratio;
 		ctx.canvas.height = PREVIEW_HEIGHT * ratio;
+
 		if (!layout || layout.width <= 0 || layout.height <= 0) {
 			return;
 		}
+
 		const fit = Math.min(
 			(PREVIEW_WIDTH - 24) / layout.width,
 			(PREVIEW_HEIGHT - 24) / layout.height,
@@ -50,10 +54,12 @@ const Preview = ({ layout, color }: { layout: ITextLayout | null; color: string 
 			(PREVIEW_HEIGHT / 2 - (layout.y + layout.height / 2) * fit) * ratio,
 		);
 		ctx.fillStyle = color;
+
 		for (const letter of layout.letters) {
 			ctx.fill(new Path2D(letter.d));
 		}
 	}, [layout, color]);
+
 	return <canvas ref={canvas} className={styles.preview} aria-label="Text preview" />;
 };
 
@@ -74,12 +80,14 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 	// The text being changed, as it was when the dialog opened.
 	const [target] = useState(() => {
 		const shape = shapeById(useEditor.getState().doc, textTargetId());
+
 		return shape?.text ? { id: shape.id, text: shape.text } : null;
 	});
 	const was = target?.text;
 	// The line the Text tool was clicked on: new text is set along it.
 	const [line] = useState(() => {
 		const shape = target ? undefined : shapeById(useEditor.getState().doc, textLineId());
+
 		return shape ? { id: shape.id, name: shape.name } : null;
 	});
 
@@ -108,6 +116,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 			},
 			() => undefined,
 		);
+
 		return () => {
 			isCurrent = false;
 		};
@@ -241,6 +250,7 @@ const TextForm = ({ onClose }: { onClose: () => void }) => {
 export const TextDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "text");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from the text it was opened for.
 	return isOpen ? <TextForm onClose={() => setDialog(null)} /> : null;
 };

@@ -70,6 +70,7 @@ const lookOf = (
 
 const out = ([x, y]: TVec, share: number, by: number): TVec => {
 	const [cos, sin] = turnOf(share);
+
 	return [x + sin * by, y - cos * by];
 };
 
@@ -110,12 +111,15 @@ const drawTheRest = (
 	drawn: { roads?: boolean; railways?: boolean; towns?: boolean; trees?: boolean },
 ) => {
 	const { inks } = sheet;
+
 	if (!drawn.railways) {
 		drawRailways(sheet, inks.ink, { width: 1.1 });
 	}
+
 	if (!drawn.roads) {
 		drawRoads(sheet, { casing: inks.ink, fill: inks.paper, minor: inks.ink, width: 1.8 });
 	}
+
 	if (!drawn.towns) {
 		const towns = sheet.towns();
 		sheet.dots(
@@ -123,9 +127,11 @@ const drawTheRest = (
 			inks.ink,
 			5,
 		);
+
 		for (const { at } of towns) {
 			sheet.keep(at, 4);
 		}
+
 		nameTowns(sheet, inks.ink, { sizes: [8.5, 10, 13], gap: 6 });
 	}
 };
@@ -139,8 +145,10 @@ const trailsOver = (sheet: TMapSheet, count: number, isDry = true) => {
 		const to = tops[(i * 2) % Math.max(tops.length, 1)] ?? [100, 0];
 		const last = towns[(i * 3 + 2) % Math.max(towns.length, 1)]?.at ?? [-100, 60];
 		const { wayTo } = sheet.places();
+
 		return [...wayTo(from, to, 60), ...wayTo(to, last, 60).slice(1)];
 	});
+
 	// What the water has come over is left out: the longest dry part is the trail.
 	return isDry
 		? trails
@@ -182,6 +190,7 @@ const drawHiking = (sheet: TMapSheet) => {
 		const line = simplified(trail, 0.8);
 		sheet.line(line, { color: withAlpha(inks.paper, 0.8), width: 4.4, isRound: true });
 		sheet.line(line, { color: inks.accent, width: 2.3, dash: 3.4, gap: 1.6 });
+
 		for (const share of [0.24, 0.7]) {
 			const { at } = alongLine(line, share);
 			sheet.pen.lift();
@@ -215,6 +224,7 @@ const drawSigns = (sheet: TMapSheet, ink: string, paper: string) => {
 		if (!sheet.isDry(at) || !sheet.hasRoom(at, 9)) {
 			return;
 		}
+
 		sheet.keep(at, 9);
 		sheet.pen.lift();
 		const box = (r: number): TVec[] => [
@@ -229,6 +239,7 @@ const drawSigns = (sheet: TMapSheet, ink: string, paper: string) => {
 				spots.map(([x, y]): TVec => [at[0] + x, at[1] + y]),
 				{ color: paper, width: 1.3, isRound: true },
 			);
+
 		switch (i % 4) {
 			case 0:
 				line([
@@ -246,6 +257,7 @@ const drawSigns = (sheet: TMapSheet, ink: string, paper: string) => {
 				for (const share of [-0.18, -0.06, 0.06, 0.18]) {
 					line([out([0, 3], share, 3), out([0, 3], share, 7.5)]);
 				}
+
 				break;
 			case 2:
 				line([
@@ -297,6 +309,7 @@ const drawMilitary = (sheet: TMapSheet) => {
 	// Ground that's held, combed on the side it looks to.
 	const zones = Math.round(3 * amount);
 	const [first] = towns;
+
 	for (let i = 0; i < zones; i++) {
 		const at = towns[(i * 2) % towns.length]?.at ?? [0, 0];
 		const outline = blobOf(at, 74 - i * 12, sheet.random(700 + i), { unevenness: 0.22, sides: 13 });
@@ -304,9 +317,11 @@ const drawMilitary = (sheet: TMapSheet) => {
 			name: "Held",
 			line: { color: hostile, width: 2 },
 		});
+
 		for (const { at: on, way } of spacedAlong([...outline, outline[0]], 9)) {
 			sheet.line([on, [on[0] + way[1] * 5, on[1] - way[0] * 5]], { color: hostile, width: 1.3 });
 		}
+
 		if (i === 0) {
 			sheet.label([at[0], at[1] - 46], ["NO ENTRY"], {
 				color: hostile,
@@ -317,15 +332,18 @@ const drawMilitary = (sheet: TMapSheet) => {
 			});
 		}
 	}
+
 	// Units: a box for one's own, a diamond for the others, with what they are and how many.
 	const units = sheet.strewn(11, 120, 14);
 	const lines: TVec[][] = [];
 	units.slice(0, Math.round(units.length * amount)).forEach((at, i) => {
 		const isHostile = i % 3 === 2;
 		const color = isHostile ? hostile : friendly;
+
 		if (!sheet.isDry(at) || !sheet.hasRoom(at, 17, 15)) {
 			return;
 		}
+
 		sheet.keep(at, 17, 15);
 		const [w, h] = [12.5, 8.2];
 		const box: TVec[] = isHostile
@@ -341,12 +359,14 @@ const drawMilitary = (sheet: TMapSheet) => {
 					[at[0] + w, at[1] + h],
 					[at[0] - w, at[1] + h],
 				];
+
 		if (!isHostile && first) {
 			// Where it's bound: a broad arrow that bends as it goes.
 			const goal = towns[(i * 2) % towns.length]?.at ?? first.at;
 			const [dx, dy] = [goal[0] - at[0], goal[1] - at[1]];
 			const long = Math.sqrt(dx * dx + dy * dy) || 1;
 			const reach = Math.min(long - 40, 150);
+
 			if (reach > 50) {
 				const [ux, uy] = [dx / long, dy / long];
 				const bend = i % 2 === 0 ? 0.2 : -0.2;
@@ -354,6 +374,7 @@ const drawMilitary = (sheet: TMapSheet) => {
 					const t = k / 12;
 					const by = (0.12 + t * 0.88) * reach + 14;
 					const off = 4 * t * (1 - t) * reach * bend;
+
 					return [at[0] + ux * by - uy * off, at[1] + uy * by + ux * off];
 				});
 				lines.push(spine);
@@ -362,6 +383,7 @@ const drawMilitary = (sheet: TMapSheet) => {
 						const [nx, ny] = [-(spine[k + 1][1] - y), spine[k + 1][0] - x];
 						const l = Math.sqrt(nx * nx + ny * ny) || 1;
 						const wide = (4 + k * 0.32) * way;
+
 						return [x + (nx / l) * wide, y + (ny / l) * wide];
 					});
 				const [tip, neck] = [spine[12], spine[10]];
@@ -382,10 +404,12 @@ const drawMilitary = (sheet: TMapSheet) => {
 				);
 			}
 		}
+
 		sheet.pen.lift();
 		sheet.area([box], pale(color), { name: "Unit", line: { color: inks.ink, width: 1.3 } });
 		const inside = isHostile ? 6.2 : 1;
 		const cross = (a: TVec, b: TVec) => sheet.line([a, b], { color: inks.ink, width: 1.1 });
+
 		if (i % 4 === 3) {
 			sheet.line(
 				ringOf(at, 5, 22).map(([x, y]): TVec => [at[0] + (x - at[0]) * 1.4, y]),
@@ -394,10 +418,12 @@ const drawMilitary = (sheet: TMapSheet) => {
 		} else {
 			const [x, y] = isHostile ? [inside, inside] : [w, h];
 			cross([at[0] - x, at[1] - y], [at[0] + x, at[1] + y]);
+
 			if (i % 4 !== 1) {
 				cross([at[0] - x, at[1] + y], [at[0] + x, at[1] - y]);
 			}
 		}
+
 		sheet.write("I".repeat(1 + (i % 3)), [at[0], at[1] - (isHostile ? 17 : 13)], {
 			color: inks.ink,
 			size: 6.5,
@@ -485,13 +511,16 @@ const drawSea = (sheet: TMapSheet) => {
 		[0.1, 0.3, 0.5, 0.7, 0.9].every((t) => wet([lerp(a[0], b[0], t), lerp(a[1], b[1], t)]));
 	const buoys = sheet.strewn(21, 150, 40).filter(wet);
 	const lanes: TVec[][] = [];
+
 	for (let left = buoys; left.length > 2 && lanes.length < 4; ) {
 		const lane = chainOf(left, 5).filter((at, k, all) => k === 0 || isOpen(all[k - 1], at));
 		left = left.filter((at) => !lane.includes(at));
+
 		if (lane.length > 2 && lane.every((at, k) => k === 0 || isOpen(lane[k - 1], at))) {
 			lanes.push(lane);
 		}
 	}
+
 	lanes.slice(0, Math.ceil(lanes.length * amount)).forEach((lane, i) => {
 		sheet.line(lane, { color: inks.accent, width: 1.3, dash: 7, gap: 4 });
 		const { at, way } = alongLine(lane, 0.3);
@@ -503,6 +532,7 @@ const drawSea = (sheet: TMapSheet) => {
 			face: "typewriter",
 		});
 		sheet.keep(lane[0], 5);
+
 		if (i % 2 === 0) {
 			sheet.area([ringOf(lane[0], 4.4, 22)], inks.paper, {
 				line: { color: inks.accent, width: 1.4 },
@@ -511,6 +541,7 @@ const drawSea = (sheet: TMapSheet) => {
 	});
 	// Where the shore is at rest, so they stand still while the tide goes in and out round them.
 	const lights: TVec[] = [];
+
 	for (const { spots } of contourLines(sheet.land.grid, 0.015)) {
 		for (const { at } of spacedAlong(spots, 170)) {
 			if (lights.length < 12 && sheet.hasRoom(at, 12)) {
@@ -518,6 +549,7 @@ const drawSea = (sheet: TMapSheet) => {
 			}
 		}
 	}
+
 	lights.slice(0, Math.ceil(lights.length * sheet.share("symbols"))).forEach((at, i) => {
 		sheet.keep(at, 5);
 		sheet.pen.lift();
@@ -541,13 +573,16 @@ const drawSea = (sheet: TMapSheet) => {
 		face: "italic",
 	} as const;
 	sheet.ready(depthStyle);
+
 	for (const at of depths.slice(0, Math.round(depths.length * sheet.share("symbols")))) {
 		const deep = sheet.sea - sheet.land.heightAt(at[0], at[1]);
+
 		if (deep > 0.012 && sheet.hasRoom(at, 8, 6)) {
 			sheet.keep(at, 8, 6);
 			sheet.write(String(Math.max(Math.round(deep * 190), 1)), at, depthStyle);
 		}
 	}
+
 	drawTops(sheet, inks.ink, { sort: "dot", most: 12 });
 	drawTravelers(sheet, lanes, {
 		kind: "ship",
@@ -569,6 +604,7 @@ const drawOrienteering = (sheet: TMapSheet) => {
 	);
 	sheet.fillWhere(fields, 0.53, mixColors(inks.paper, inks.field, 0.55), "Open");
 	sheet.fillWhere(fields, 0.63, inks.field, "Open");
+
 	if (amount > 0) {
 		const wood = sheet.gridOf((x, y) => (sheet.isDry([x, y]) ? woodAt(x, y) : -1), 7);
 		[0.3, 0.55, 0.85].forEach((level, i) => {
@@ -580,6 +616,7 @@ const drawOrienteering = (sheet: TMapSheet) => {
 			);
 		});
 	}
+
 	sheet.shade(inks.ink, "#ffffff", 0.6);
 	const heavy = sheet.contours(inks.relief);
 	sheet.rivers(inks.water, 0.8);
@@ -606,8 +643,10 @@ const drawOrienteering = (sheet: TMapSheet) => {
 		if (!sheet.isDry(at)) {
 			return;
 		}
+
 		const slope = sheet.slopeAt(...at);
 		const steep = Math.sqrt(slope[0] ** 2 + slope[1] ** 2);
+
 		if (steep > 0.75) {
 			// A crag, with teeth on its low side.
 			const [ux, uy] = [-slope[1] / steep, slope[0] / steep];
@@ -618,6 +657,7 @@ const drawOrienteering = (sheet: TMapSheet) => {
 				],
 			);
 			sheet.line(line, { color: inks.ink, width: 1.7, isRound: true });
+
 			for (const by of [-6, -2, 2, 6]) {
 				sheet.line(
 					[
@@ -653,6 +693,7 @@ const drawOrienteering = (sheet: TMapSheet) => {
 		}
 	});
 	sheet.dots(boulders, inks.ink, 3.2);
+
 	for (const [x, y] of pits) {
 		sheet.line(
 			[
@@ -663,6 +704,7 @@ const drawOrienteering = (sheet: TMapSheet) => {
 			{ color: inks.relief, width: 1.4 },
 		);
 	}
+
 	for (const [x, y] of crosses) {
 		for (const way of [1, -1]) {
 			sheet.line(
@@ -688,16 +730,20 @@ const drawOrienteering = (sheet: TMapSheet) => {
 	const pen = { color: inks.accent, width: 2 };
 	run.forEach((at, i) => {
 		sheet.keep(at, 13);
+
 		if (i === 0) {
 			sheet.line([out(at, 0, 13), out(at, 1 / 3, 13), out(at, 2 / 3, 13)], {
 				...pen,
 				isClosed: true,
 			});
+
 			return;
 		}
+
 		const last = run[i - 1];
 		const long = Math.sqrt((at[0] - last[0]) ** 2 + (at[1] - last[1]) ** 2);
 		const [ux, uy] = [(at[0] - last[0]) / long, (at[1] - last[1]) / long];
+
 		if (long > 30) {
 			sheet.line(
 				[
@@ -707,7 +753,9 @@ const drawOrienteering = (sheet: TMapSheet) => {
 				pen,
 			);
 		}
+
 		sheet.line(ringOf(at, 11, 40), { ...pen, isClosed: true });
+
 		if (i === run.length - 1) {
 			sheet.line(ringOf(at, 7, 34), { ...pen, isClosed: true });
 		}
@@ -760,11 +808,13 @@ const drawAtlas = (sheet: TMapSheet) => {
 		minorFill: inks.field,
 		width: 4.2,
 	});
+
 	for (const { spots, isMain } of roads) {
 		if (isMain) {
 			sheet.line(spots, { color: mixColors(inks.accent, "#ffffff", 0.75), width: 0.9 });
 		}
 	}
+
 	const towns = sheet.towns();
 	sheet.pen.lift();
 	sheet.area(
@@ -772,15 +822,18 @@ const drawAtlas = (sheet: TMapSheet) => {
 		"#ffffff",
 		{ name: "Towns", line: { color: inks.ink, width: 1.3 } },
 	);
+
 	for (const { at, rank } of towns) {
 		sheet.keep(at, 5 + rank * 2);
 	}
+
 	nameTowns(sheet, inks.ink, { sizes: [9.5, 13, 21], gap: 7, face: "plain" });
 	roads
 		.filter(({ spots }) => spots.length > 5)
 		.slice(0, Math.round(26 * sheet.share("symbols")))
 		.forEach(({ spots, isMain }, i) => {
 			const { at } = alongLine(spots, 0.45);
+
 			if (sheet.hasRoom(at, 12, 8)) {
 				const color =
 					i % 4 === 0
@@ -799,9 +852,11 @@ const drawAtlas = (sheet: TMapSheet) => {
 			}
 		});
 	const trips = trailsOver(sheet, 3).slice(0, Math.round(3 * sheet.share("overprint")));
+
 	for (const trip of trips) {
 		sheet.line(trip, { color: withAlpha(inks.water, 0.45), width: 7, isRound: true });
 	}
+
 	drawTops(sheet, mixColors(inks.relief, inks.ink, 0.5), { size: 7.5 });
 	drawTravelers(
 		sheet,
@@ -824,6 +879,7 @@ const drawGeology = (sheet: TMapSheet) => {
 	const beds = Math.round(5 + units.length * 1.6);
 	const tilt = (x: number, y: number) => {
 		const isPast = x * -sin + y * cos + (bend(x, y) - 0.5) * 60 > 0.06 * sheet.height;
+
 		return (
 			sheet.land.heightAt(x, y) * 0.62 +
 			((x * cos + y * sin) / sheet.width) * 0.5 +
@@ -836,6 +892,7 @@ const drawGeology = (sheet: TMapSheet) => {
 	const risen = sheet.flow * sheet.own.climb * units.length;
 	const [whole, part] = [Math.floor(risen), risen - Math.floor(risen)];
 	const bedAt = (high: number) => Math.floor(((high + 0.42) / 1.35) * beds - part) - whole;
+
 	for (let i = -3; i < beds; i++) {
 		const level = -0.42 + ((i + part) / beds) * 1.35;
 		const color = mixColors(
@@ -845,6 +902,7 @@ const drawGeology = (sheet: TMapSheet) => {
 		);
 		sheet.fillWhere(grid, level, color, "Bed");
 		sheet.line([], { color: ink, width: 0.9 });
+
 		for (const { spots, isClosed } of contourLines(grid, level)) {
 			if (spots.length > 5) {
 				sheet.line(isClosed ? slimLoop(spots, 0.6) : simplified(spots, 0.6), {
@@ -856,6 +914,7 @@ const drawGeology = (sheet: TMapSheet) => {
 			}
 		}
 	}
+
 	sheet.woods(withAlpha(inks.paper, 0.3));
 	sheet.shade("#1a1020", "#ffffff", 0.75);
 	sheet.contours(ink, { opacity: 0.4 });
@@ -863,6 +922,7 @@ const drawGeology = (sheet: TMapSheet) => {
 	sheet.flood([mixColors(inks.paper, "#6db4e0", 0.6)], { color: ink, width: 1.1 });
 	drawGrid(sheet, { color: ink, apart: 160, width: 0.6 });
 	drawTheRest(sheet, {});
+
 	// Faults cut across everything, with a tooth on the side that went down.
 	for (let i = 0; i < Math.round(2 * sheet.share("overprint")); i++) {
 		const off = i === 0 ? 0 : sheet.height * 0.36;
@@ -870,6 +930,7 @@ const drawGeology = (sheet: TMapSheet) => {
 			const by = (k / 59 - 0.5) * (sheet.width + sheet.height) * 1.1;
 			const at: TVec = [by * cos - off * sin, by * sin + off * cos];
 			const wave = (bend(at[0] + i * 400, at[1]) - 0.5) * 60;
+
 			return [at[0] - sin * wave, at[1] + cos * wave];
 		});
 		sheet.line(fault, {
@@ -878,23 +939,29 @@ const drawGeology = (sheet: TMapSheet) => {
 			isRound: true,
 			...(i > 0 && { dash: 6, gap: 3 }),
 		});
+
 		for (const { at, way } of spacedAlong(fault, 70)) {
 			sheet.line([at, [at[0] - way[1] * 9, at[1] + way[0] * 9]], { color: ink, width: 2 });
 		}
 	}
+
 	// How the beds lie, and what they are.
 	const eraStyle = { color: ink, size: 10, isCentered: true, halo: null };
+
 	if (sheet.own.climb > 0) {
 		sheet.ready(eraStyle, ERAS.join(""));
 	}
+
 	sheet.strewn(86, 44, 150).forEach((at, i) => {
 		if (!sheet.hasRoom(at, 13, 9)) {
 			return;
 		}
+
 		if (i % 2 === 0) {
 			if (i / 150 > sheet.share("names")) {
 				return;
 			}
+
 			sheet.label(at, [ERAS[mod(bedAt(tilt(...at)), units.length)]], eraStyle);
 		} else if (i / 150 < sheet.share("symbols")) {
 			const share = Math.round((bend(at[0], at[1]) * 2 + random() * 0.05) * 24) / 24;
@@ -959,14 +1026,17 @@ const drawSki = (sheet: TMapSheet) => {
 				((b.at[0] - top[0]) ** 2 + (b.at[1] - top[1]) ** 2),
 		);
 		const goal = near[i % 2]?.at ?? near[0]?.at;
+
 		if (!goal || i >= many) {
 			return;
 		}
+
 		const way = wayTo(top, goal, 14 + (i % 3) * 30);
 		const sway = noiseField(sheet.options.seed + 90 + i, 40, 0.3);
 		const run = simplified(
 			way.map(([x, y], k): TVec => {
 				const by = Math.min(k, way.length - 1 - k, 8) / 8;
+
 				return [x + (sway(x, y) - 0.5) * 26 * by, y + (sway(y, x) - 0.5) * 26 * by];
 			}),
 			0.9,
@@ -975,9 +1045,11 @@ const drawSki = (sheet: TMapSheet) => {
 		const color = grades[i % 4];
 		sheet.line(run, { color: withAlpha("#ffffff", 0.9), width: 6, isRound: true, isSmooth: true });
 		sheet.line(run, { color, width: 3.4, isRound: true, isSmooth: true });
+
 		if (i % 2 === 0) {
 			lifts.push([goal, top]);
 		}
+
 		const { at } = alongLine(run, 0.42);
 		sheet.pen.lift();
 		sheet.area([ringOf(at, 7, 26)], color, { line: { color: "#ffffff", width: 1.2 } });
@@ -985,8 +1057,10 @@ const drawSki = (sheet: TMapSheet) => {
 		sheet.keep(at, 8);
 	});
 	sheet.pen.lift();
+
 	for (const lift of lifts) {
 		sheet.line(lift, { color: inks.ink, width: 1.6 });
+
 		for (const { at, way } of spacedAlong(lift, 17)) {
 			sheet.line(
 				[
@@ -996,16 +1070,19 @@ const drawSki = (sheet: TMapSheet) => {
 				{ color: inks.ink, width: 1.4 },
 			);
 		}
+
 		for (const at of lift) {
 			sheet.area([ringOf(at, 4.4, 20)], "#ffffff", { line: { color: inks.ink, width: 1.8 } });
 			sheet.keep(at, 6);
 		}
+
 		sheet.label(lift[1], [`${sheet.metersAt(lift[1])} m`], {
 			color: inks.ink,
 			size: 9.5,
 			face: "plain",
 		});
 	}
+
 	drawTops(sheet, inks.ink, { size: 8, most: 14 });
 	nameTowns(sheet, inks.ink, { sizes: [10, 13, 18], gap: 13, face: "plain" });
 	drawTravelers(sheet, lifts, {
@@ -1050,21 +1127,27 @@ const drawOldWorld = (sheet: TMapSheet) => {
 	const random = sheet.random(900);
 	const apart = Math.max(7.4, Math.sqrt((sheet.width * sheet.height) / 16_000));
 	const [columns, rows] = [Math.ceil(sheet.width / apart), Math.ceil(sheet.height / apart)];
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			const [jx, jy, long] = [random(), random(), random()];
 			const at: TVec = [(c + jx - columns / 2) * apart, (r + jy - rows / 2) * apart];
+
 			if (!sheet.isDry(at)) {
 				continue;
 			}
+
 			const [sx, sy] = sheet.slopeAt(...at);
 			const steep = Math.sqrt(sx * sx + sy * sy);
 			const dark = steep * (1 - sheet.lightAt(...at) * 0.55);
+
 			if (dark * amount < 0.24 + jx * 0.16) {
 				continue;
 			}
+
 			const spots: TVec[] = [at];
 			let [x, y] = at;
+
 			for (let k = 0; k < 3; k++) {
 				const [dx, dy] = sheet.slopeAt(x, y);
 				const by = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1072,9 +1155,11 @@ const drawOldWorld = (sheet: TMapSheet) => {
 				y -= (dy / by) * (2.6 + long * 2.4);
 				spots.push([x, y]);
 			}
+
 			strokes.push({ spots, steep: dark });
 		}
 	}
+
 	for (const { spots, steep } of strokes) {
 		sheet.line(spots, {
 			color: inks.ink,
@@ -1084,6 +1169,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 			widthShares: [1, 0.8, 0.5, 0.15],
 		});
 	}
+
 	drawTrees(sheet, mixColors(inks.green, inks.ink, 0.35), 4, 12);
 	drawGrid(sheet, { color: inks.ink, apart: 180, width: 0.6 });
 	drawRailways(sheet, inks.ink);
@@ -1096,6 +1182,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 	});
 	const towns = sheet.towns();
 	const castles: TVec[][] = [];
+
 	for (const { at, rank } of towns) {
 		const s = [4, 5, 7][rank];
 		castles.push(
@@ -1114,6 +1201,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 		);
 		sheet.keep(at, s + 1, s * 1.6);
 	}
+
 	sheet.area(castles, inks.accent, { name: "Towns", line: { color: inks.ink, width: 0.8 } });
 
 	// Lines from the compass over the sea, a voyage, and an X.
@@ -1122,6 +1210,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 		(at) =>
 			[0, 0.2, 0.4, 0.6, 0.8].every((share) => {
 				const [x, y] = out(at, share, 42);
+
 				return sheet.land.heightAt(x, y) < sheet.sea;
 			}) &&
 			Math.abs(at[0]) < sheet.width / 2 - 80 &&
@@ -1129,6 +1218,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 	);
 	const star = wet[0] ?? [sheet.width / 2 - 90, 90 - sheet.height / 2];
 	const voyages: TVec[][] = [];
+
 	if (print > 0) {
 		for (let i = 0; i < 16; i++) {
 			sheet.line([out(star, i / 16, 56), out(star, i / 16, 2400)], {
@@ -1136,12 +1226,14 @@ const drawOldWorld = (sheet: TMapSheet) => {
 				width: 0.8,
 			});
 		}
+
 		drawCompassStar(sheet, star, 48, { ink: inks.ink, paper: inks.paper, accent: inks.accent });
 		const trails = trailsOver(sheet, 2, false);
 		trails.slice(0, Math.round(2 * print)).forEach((trail) => {
 			voyages.push(trail);
 			sheet.line(simplified(trail, 0.9), { color: inks.accent, width: 2, dash: 4, gap: 3 });
 			const end = trail[trail.length - 1];
+
 			for (const way of [1, -1]) {
 				sheet.line(
 					[
@@ -1153,23 +1245,27 @@ const drawOldWorld = (sheet: TMapSheet) => {
 			}
 		});
 	}
+
 	// Beasts and ships, where the sea is empty.
 	wet.slice(1, 1 + Math.round(5 * sheet.share("symbols"))).forEach((at, i) => {
 		if (!sheet.hasRoom(at, 24, 16)) {
 			return;
 		}
+
 		sheet.keep(at, 24, 16);
 		const drawn = (spots: TVec[], width = 1.4) =>
 			sheet.line(
 				spots.map(([x, y]): TVec => [at[0] + x, at[1] + y]),
 				{ color: inks.ink, width, isSmooth: true, isRound: true },
 			);
+
 		if (i % 2 === 0) {
 			// A serpent, its back out of the water in three humps.
 			const hump = (x: number, half: number, up: number) =>
 				drawn(
 					Array.from({ length: 9 }, (_, k): TVec => {
 						const [cos, sin] = turnOf(0.5 + k / 16);
+
 						return [x + cos * half, 6 + sin * up];
 					}),
 					2.6,
@@ -1194,6 +1290,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 				],
 				1.2,
 			);
+
 			for (const y of [8, 11]) {
 				drawn(
 					Array.from({ length: 9 }, (_, k): TVec => [-24 + k * 6, y + (k % 2) * 1.6]),
@@ -1217,6 +1314,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 				],
 				1.6,
 			);
+
 			for (const [x, tall] of [
 				[-6, 14],
 				[3, 18],
@@ -1237,6 +1335,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 					1.4,
 				);
 			}
+
 			drawn(
 				[
 					[-20, 11],
@@ -1251,6 +1350,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 	});
 	nameTowns(sheet, inks.ink, { sizes: [10.5, 13, 18], gap: 9 });
 	const [large] = sheet.places().towns;
+
 	if (large && sheet.share("names") > 0.3 && wet[7]) {
 		sheet.label(wet[7], [`The ${large.name} Sea`], {
 			color: inks.ink,
@@ -1259,6 +1359,7 @@ const drawOldWorld = (sheet: TMapSheet) => {
 			isCentered: true,
 		});
 	}
+
 	drawTops(sheet, inks.ink, { size: 9, most: 5 });
 	drawTravelers(sheet, voyages, {
 		kind: "dot",
@@ -1298,6 +1399,7 @@ const drawWeather = (sheet: TMapSheet) => {
 	const deep = mixColors(inks.water, inks.field, 0.5);
 	[0.36, 0.45, 0.53, 0.6].forEach((level, i) => {
 		const color = i === 3 ? inks.accent : i === 2 ? mixColors(inks.accent, "#ffd23c", 0.65) : deep;
+
 		if (print > 0) {
 			sheet.fillWhere(
 				wet,
@@ -1309,13 +1411,16 @@ const drawWeather = (sheet: TMapSheet) => {
 	});
 	const count = clamp(Math.round(options.count), 3, 60);
 	const pressureOf = (level: number) => Math.round(980 + ((level - 0.12) / 0.76) * 54);
+
 	if (options.hasLines) {
 		for (let i = 1; i < count; i++) {
 			const level = 0.12 + (i / count) * 0.76;
+
 			for (const { spots, isClosed } of contourLines(grid, level)) {
 				if (spots.length < 4) {
 					continue;
 				}
+
 				const isHeavy = options.heavyLineEvery > 0 && i % options.heavyLineEvery === 0;
 				sheet.line(isClosed ? slimLoop(spots, 0.5) : simplified(spots, 0.5), {
 					color: options.lineColor ?? inks.relief,
@@ -1325,6 +1430,7 @@ const drawWeather = (sheet: TMapSheet) => {
 				});
 			}
 		}
+
 		// What each heavy one says, wherever it crosses one of a few upright lines.
 		const style = {
 			color: inks.relief,
@@ -1333,6 +1439,7 @@ const drawWeather = (sheet: TMapSheet) => {
 			face: "plain",
 			halo: inks.paper,
 		} as const;
+
 		if (options.heavyLineEvery > 0) {
 			sheet.ready(style);
 			const levels = Array.from(
@@ -1344,12 +1451,14 @@ const drawWeather = (sheet: TMapSheet) => {
 			);
 		}
 	}
+
 	// Wind: a shaft from where it blows, a barb for every ten knots.
 	const winds = sheet.strewn(98, 52, 160);
 	winds.slice(0, Math.round(winds.length * sheet.share("symbols"))).forEach((at) => {
 		if (!sheet.hasRoom(at, 9)) {
 			return;
 		}
+
 		sheet.keep(at, 9);
 		const by = 14;
 		const [dx, dy] = [
@@ -1360,6 +1469,7 @@ const drawWeather = (sheet: TMapSheet) => {
 		const [ux, uy] = [dy / l, -dx / l];
 		sheet.line([at, [at[0] + ux * 19, at[1] + uy * 19]], { color: ink, width: 1.1 });
 		const speed = clamp(l * 60, 0.7, 4);
+
 		for (let k = 0; k < speed; k++) {
 			const long = Math.min(speed - k, 1);
 			const on: TVec = [at[0] + ux * (19 - k * 3.6), at[1] + uy * (19 - k * 3.6)];
@@ -1368,11 +1478,13 @@ const drawWeather = (sheet: TMapSheet) => {
 				width: 1.1,
 			});
 		}
+
 		sheet.area([ringOf(at, 2.6, 16)], inks.paper, { line: { color: ink, width: 1.1 } });
 	});
 	// Fronts sweep between: cold with teeth, warm with half moons.
 	const fronts = Math.round(4 * print);
 	const all: TVec[][] = [];
+
 	for (let i = 0; i < fronts; i++) {
 		const random = sheet.random(950 + i);
 		const start: TVec = [(random() - 0.5) * width * 0.8, (random() - 0.5) * height * 0.7];
@@ -1385,15 +1497,18 @@ const drawWeather = (sheet: TMapSheet) => {
 			start[0] + sway * 90 + cos * reach * 90,
 			start[1] + sway * 60 + sin * reach * 50,
 		];
+
 		for (let k = 0; k <= 24; k++) {
 			line.push(at);
 			at = out(at, turn + bend * (k / 24), long / 24);
 		}
+
 		all.push(line);
 		const color = i % 2 === 0 ? inks.field : inks.accent;
 		sheet.line(line, { color, width: 3, isRound: true, isSmooth: true });
 		const teeth = spacedAlong(line, 22).map(({ at: on, way }): TVec[] => {
 			const normal: TVec = [way[1], -way[0]];
+
 			if (i % 2 === 0) {
 				return [
 					[on[0] - way[0] * 6, on[1] - way[1] * 6],
@@ -1401,8 +1516,10 @@ const drawWeather = (sheet: TMapSheet) => {
 					[on[0] + way[0] * 6, on[1] + way[1] * 6],
 				];
 			}
+
 			return Array.from({ length: 11 }, (_, k): TVec => {
 				const [cos, sin] = turnOf(k / 20);
+
 				return [
 					on[0] + way[0] * 6.4 * cos + normal[0] * 6.4 * sin,
 					on[1] + way[1] * 6.4 * cos + normal[1] * 6.4 * sin,
@@ -1411,6 +1528,7 @@ const drawWeather = (sheet: TMapSheet) => {
 		});
 		sheet.area(teeth, color, { name: "Front" });
 	}
+
 	// Where the air's highest and lowest.
 	const { values, columns, rows } = grid;
 	const wide = columns + 1;
@@ -1425,32 +1543,40 @@ const drawWeather = (sheet: TMapSheet) => {
 			size,
 		}) as const;
 	const largest = 40 * Math.min(names, 1);
+
 	if (names > 0) {
 		for (const isHigh of [true, false]) {
 			for (let step = 1; step <= SIZES_OF_CENTERS; step++) {
 				sheet.ready(styleOf(isHigh, (largest * step) / SIZES_OF_CENTERS), isHigh ? "H" : "L");
 			}
+
 			sheet.ready(styleOf(isHigh, 10));
 		}
 	}
+
 	for (let r = 3; r < rows - 3; r++) {
 		for (let c = 3; c < columns - 3; c++) {
 			const here = values[r * wide + c];
 			let [isHigh, isLow] = [true, true];
 			let [sum, asked] = [0, 0];
+
 			for (let y = -reachOf; y <= reachOf && (isHigh || isLow); y++) {
 				for (let x = -reachOf; x <= reachOf; x++) {
 					const other = values[(r + y) * wide + c + x];
+
 					if (r + y < 0 || r + y > rows || c + x < 0 || c + x > columns || (!x && !y)) {
 						continue;
 					}
+
 					isHigh &&= here > other;
 					isLow &&= here < other;
 					sum += other;
 					asked++;
 				}
 			}
+
 			const at = grid.at(c, r);
+
 			if (
 				(!isHigh && !isLow) ||
 				Math.abs(at[0]) > width / 2 - 24 ||
@@ -1458,15 +1584,19 @@ const drawWeather = (sheet: TMapSheet) => {
 			) {
 				continue;
 			}
+
 			// One that's hardly higher than what's round it is small: they grow in and shrink away.
 			const step = Math.round(
 				clamp((Math.abs(here - sum / asked) - 0.006) * 26, 0, 1) * SIZES_OF_CENTERS,
 			);
+
 			if (step === 0 || names === 0) {
 				continue;
 			}
+
 			const size = (largest * step) / SIZES_OF_CENTERS;
 			sheet.write(isHigh ? "H" : "L", at, styleOf(isHigh, size));
+
 			if (step > SIZES_OF_CENTERS / 2) {
 				sheet.write(String(pressureOf(here)), [at[0], at[1] + size * 0.65], styleOf(isHigh, 10));
 			}
@@ -1521,10 +1651,12 @@ const drawRelief = (sheet: TMapSheet) => {
 		mixColors(inks.paper, rampOf(ramp, clamp(share, 0, 1) ** 0.85), amount);
 	sheet.fillAbove(floor, colorOf(0), { name: "Height" });
 	const risen = mod(sheet.flow * sheet.own.climb, 1);
+
 	for (let i = 0; i < steps; i++) {
 		const from = floor + ((i + risen) / steps) * (1 - floor) * 0.94;
 		sheet.fillAbove(from, colorOf((i + risen) / (steps - 1)), { name: "Height" });
 	}
+
 	sheet.woods(withAlpha(mixColors(ramp[0], "#000000", 0.35), 0.45));
 	sheet.shade("#0a1420", "#fff6df", 1.05, 11);
 	sheet.contours(options.lineColor ?? inks.paper, { opacity: 0.35 });
@@ -1555,9 +1687,11 @@ const drawRelief = (sheet: TMapSheet) => {
 	nameTowns(sheet, cream, { halo: ink, gap: 6 });
 	drawTops(sheet, cream, { size: 8.5, most: 14 });
 	const trails = trailsOver(sheet, 3).slice(0, Math.round(3 * sheet.share("overprint")));
+
 	for (const trail of trails) {
 		sheet.line(trail, { color: cream, width: 2, dash: 4, gap: 3 });
 	}
+
 	drawTravelers(
 		sheet,
 		sheet.land.rivers.slice(0, 10).map(({ spots }) => spots),
@@ -1574,6 +1708,7 @@ const drawCutPaper = (sheet: TMapSheet) => {
 	const shadow = sheet.share("shading");
 	const amount = Math.min(sheet.share("heightColors"), 1);
 	const low = -0.32;
+
 	for (let i = 0; i <= sheets; i++) {
 		const share = (i + climb) / sheets;
 		const level = low + share * (1.02 - low) + sheet.sea;
@@ -1581,6 +1716,7 @@ const drawCutPaper = (sheet: TMapSheet) => {
 		const up = clamp(share * sheets, 0, 1);
 		const color = mixColors(inks.paper, rampOf([inks.paper, ...inks.all], share), amount);
 		const { outlines, holes } = sheet.landAbove(level);
+
 		if (shadow > 0) {
 			for (const [by, strength] of [
 				[9, 0.1],
@@ -1594,6 +1730,7 @@ const drawCutPaper = (sheet: TMapSheet) => {
 				);
 			}
 		}
+
 		sheet.area(outlines, color, {
 			name: "Sheet",
 			holes,
@@ -1607,6 +1744,7 @@ const drawCutPaper = (sheet: TMapSheet) => {
 			}),
 		});
 	}
+
 	const ink = mixColors(inks.paper, "#000000", 0.35);
 	sheet.rivers(inks.paper);
 	drawTrees(sheet, ink, 4.4, 13);
@@ -1622,9 +1760,11 @@ const drawCutPaper = (sheet: TMapSheet) => {
 	nameTowns(sheet, "#ffffff", { halo: ink, gap: 7 });
 	drawTops(sheet, "#ffffff", { size: 9, most: 8 });
 	const trails = trailsOver(sheet, 3).slice(0, Math.round(3 * sheet.share("overprint")));
+
 	for (const trail of trails) {
 		sheet.line(trail, { color: "#ffffff", width: 2.2, dash: 0.01, gap: 2.4, isRound: true });
 	}
+
 	drawTravelers(sheet, trails, { kind: "dot", color: "#ffffff", size: 3.4 });
 };
 
@@ -1640,16 +1780,19 @@ const drawLaserScan = (sheet: TMapSheet) => {
 	const random = sheet.random(960);
 	const sweep = mod(sheet.flow, 1);
 	const colored = sheet.share("heightColors");
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			const at: TVec = [(c + random() - columns / 2) * apart, (r + random() - rows / 2) * apart];
 			const thrown = random();
 			const high = sheet.land.heightAt(...at);
+
 			if (high < sheet.sea) {
 				if (thrown > 0.16) {
 					continue;
 				}
 			}
+
 			const light = clamp(0.5 + sheet.lightAt(...at) * 0.62 * amount, 0, 1);
 			// A bar of light goes over once a loop.
 			const past = mod(sweep - (at[0] / width + 0.5), 1);
@@ -1659,11 +1802,13 @@ const drawLaserScan = (sheet: TMapSheet) => {
 				lerp(light * 0.55, light * (0.24 + Math.max(high - sheet.sea, 0) * 1.05), colored) +
 				lit * 0.35;
 			const step = Math.floor(clamp(value, 0, 0.999) * steps + (thrown - 0.5) * 0.7);
+
 			if (step >= 1) {
 				groups[Math.min(step, steps - 1)].push(at);
 			}
 		}
 	}
+
 	groups.forEach((spots, i) => {
 		if (i > 0) {
 			sheet.dots(spots, rampOf(ramp, i / (steps - 1)), apart * (0.52 + i * 0.055));
@@ -1674,6 +1819,7 @@ const drawLaserScan = (sheet: TMapSheet) => {
 	const heavy = sheet.contours(inks.all[Math.floor(inks.all.length / 2)], { opacity: 0.7 });
 	const water = mixColors(inks.water, "#7fe8ff", 0.45);
 	sheet.rivers(water, 0.6);
+
 	for (const { spots, isClosed } of contourLines(sheet.land.grid, sheet.sea)) {
 		if (spots.length > 8 && sheet.share("rivers") > 0) {
 			sheet.line(isClosed ? slimLoop(spots, 0.5) : simplified(spots, 0.5), {
@@ -1684,6 +1830,7 @@ const drawLaserScan = (sheet: TMapSheet) => {
 			});
 		}
 	}
+
 	drawGrid(sheet, { color: bright, apart: 120, width: 0.7, sort: "crosses" });
 	drawRailways(sheet, bright);
 	drawRoads(sheet, { casing: bright, fill: inks.paper, minor: bright, width: 1.4 });
@@ -1697,6 +1844,7 @@ const drawLaserScan = (sheet: TMapSheet) => {
 	const tops = topsOn(sheet, 10);
 	tops.slice(0, Math.round(10 * sheet.share("overprint"))).forEach((at, i) => {
 		const r = 20;
+
 		for (const [x, y] of [
 			[-1, -1],
 			[1, -1],
@@ -1712,6 +1860,7 @@ const drawLaserScan = (sheet: TMapSheet) => {
 				{ color: bright, width: 1.4 },
 			);
 		}
+
 		sheet.keep(at, r);
 		sheet.label(
 			at,
@@ -1747,8 +1896,10 @@ const drawRecon = (sheet: TMapSheet) => {
 	// A sweep that turns once as the map flows, and what it has found.
 	const middle: TVec = [width * 0.06, height * 0.04];
 	const reach = Math.min(width, height) * 0.46;
+
 	if (print > 0) {
 		const at = sheet.flow + 0.09;
+
 		for (const [by, wide] of [
 			[0, 0.16],
 			[0, 0.1],
@@ -1767,7 +1918,9 @@ const drawRecon = (sheet: TMapSheet) => {
 				{ name: "Sweep" },
 			);
 		}
+
 		sheet.line([middle, out(middle, at, reach)], { color: bright, width: 1.8 });
+
 		for (const ring of [1, 0.66, 0.33]) {
 			sheet.line(ringOf(middle, reach * ring, 90), {
 				color: withAlpha(bright, 0.45),
@@ -1778,15 +1931,18 @@ const drawRecon = (sheet: TMapSheet) => {
 			});
 		}
 	}
+
 	const targets = sheet.strewn(70, 115, 16);
 	const marked = Math.round(16 * sheet.share("symbols"));
 	targets.slice(0, marked).forEach((at, i) => {
 		if (!sheet.hasRoom(at, 14)) {
 			return;
 		}
+
 		sheet.keep(at, 14);
 		const color = i % 4 === 1 ? inks.accent : bright;
 		const r = 11;
+
 		for (const [x, y] of [
 			[-1, -1],
 			[1, -1],
@@ -1802,6 +1958,7 @@ const drawRecon = (sheet: TMapSheet) => {
 				{ color, width: 1.5 },
 			);
 		}
+
 		sheet.dots([at], color, 3.4);
 		const random = sheet.random(970 + i);
 		sheet.label(
@@ -1815,6 +1972,7 @@ const drawRecon = (sheet: TMapSheet) => {
 		);
 	});
 	const course = chainOf(targets, 9).map(([x, y]): TVec => [x + 26, y + 30]);
+
 	if (print > 0 && course.length > 2) {
 		sheet.line(course, { color: inks.accent, width: 1.4, dash: 3, gap: 3 });
 		course.forEach((at, i) => {
@@ -1827,6 +1985,7 @@ const drawRecon = (sheet: TMapSheet) => {
 		});
 		const inset = 14 + (sheet.own.hasFrame ? 40 : 0);
 		const [x, y] = [width / 2 - inset, height / 2 - inset];
+
 		for (const [a, b] of [
 			[-1, -1],
 			[1, -1],
@@ -1842,6 +2001,7 @@ const drawRecon = (sheet: TMapSheet) => {
 				{ color: bright, width: 2 },
 			);
 		}
+
 		[
 			"SECTOR 12-C",
 			`ALT ${1000 + sheet.metersAt([0, 0])} M`,
@@ -1862,6 +2022,7 @@ const drawRecon = (sheet: TMapSheet) => {
 			line: inks.paper,
 		});
 	}
+
 	drawTops(sheet, bright, { sort: "dot", size: 7, most: 14 });
 	drawContourNumbers(sheet, heavy.slice(0, 5), bright, inks.paper);
 };
@@ -1920,9 +2081,11 @@ const drawMoon = (sheet: TMapSheet) => {
 	sites.slice(0, many).forEach((at, i) => {
 		sheet.pen.lift();
 		sheet.line(ringOf(at, 9, 34), { color: inks.accent, width: 2, isClosed: true });
+
 		for (let k = 0; k < 4; k++) {
 			sheet.line([out(at, k / 4, 5), out(at, k / 4, 13)], { color: inks.accent, width: 2 });
 		}
+
 		sheet.keep(at, 13);
 		sheet.label(at, [`SITE ${String.fromCharCode(65 + i)}`], {
 			color: inks.accent,
@@ -1933,8 +2096,10 @@ const drawMoon = (sheet: TMapSheet) => {
 			isBold: true,
 		});
 		const to = topsOn(sheet, 8)[i % 8];
+
 		if (to) {
 			const drive = simplified(sheet.places().wayTo(at, to, 20), 0.8).slice(1);
+
 			if (drive.length > 2) {
 				drives.push(drive);
 				sheet.line(drive, { color: inks.accent, width: 1.8, dash: 4, gap: 2.6 });

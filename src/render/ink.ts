@@ -55,10 +55,12 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 		for (const { canvas, ctx, ratioOf } of layers) {
 			const width = Math.max(Math.round(line.clientWidth * ratioOf()), 1);
 			const height = Math.max(Math.round(line.clientHeight * ratioOf()), 1);
+
 			if (canvas.width !== width || canvas.height !== height) {
 				canvas.width = width;
 				canvas.height = height;
 			}
+
 			ctx?.setTransform(1, 0, 0, 1, 0, 0);
 			ctx?.clearRect(0, 0, width, height);
 		}
@@ -68,15 +70,18 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 		if (!look) {
 			return;
 		}
+
 		const passes = [
 			{ ...fine, glowWidth: null, light: 1 },
 			...(coarse ? GLOW_STEPS.map(([glowWidth, light]) => ({ ...coarse, glowWidth, light })) : []),
 		];
 		const { colors, middle, reach, copies } = look;
+
 		for (const { canvas, ctx, glowWidth, light } of passes) {
 			if (!ctx) {
 				continue;
 			}
+
 			ctx.globalCompositeOperation = glowWidth === null ? "source-over" : "lighten";
 			// Round the middle, which every copy shares, so one does for them all.
 			const paint = ctx.createRadialGradient(...middle, 0, ...middle, reach);
@@ -88,6 +93,7 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 			ctx.lineCap = "round";
 			ctx.lineJoin = "round";
 			const ratio = canvas.width / Math.max(line.clientWidth, 1);
+
 			for (const [a, b, c, d, e, f] of copies) {
 				ctx.setTransform(a * ratio, b * ratio, c * ratio, d * ratio, e * ratio, f * ratio);
 				draw(ctx, glowWidth);
@@ -101,22 +107,27 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 	const add = (more: TVec[]) => {
 		const from = Math.max(spots.length, 1);
 		spots.push(...more);
+
 		if (!look || spots.length < 2) {
 			return;
 		}
+
 		const { width } = look;
 		// From the middle of the last piece on, through the spots, to the middle of the newest.
 		const path = new Path2D();
 		path.moveTo(...(from === 1 ? spots[0] : middleOf(spots[from - 2], spots[from - 1])));
+
 		for (let i = from; i < spots.length; i++) {
 			path.quadraticCurveTo(...spots[i - 1], ...middleOf(spots[i - 1], spots[i]));
 		}
+
 		const grown = 0.3 + 0.7 * Math.min(from / GROWS_OVER, 1);
 		onEach((ctx, glowWidth) => {
 			ctx.lineWidth = width * (glowWidth ?? grown);
 			ctx.stroke(path);
 		});
 	};
+
 	return {
 		clear,
 		begin,
@@ -124,6 +135,7 @@ export const inkOn = (line: HTMLCanvasElement, glow: HTMLCanvasElement | null = 
 		/** A whole line in one go. */
 		whole: (next: IInkLook, all: TVec[]) => {
 			begin(next);
+
 			// Piece by piece, so it grows to its width as it did.
 			for (let i = 0; i < all.length; i += GROWS_OVER / 4) {
 				add(all.slice(i, i + GROWS_OVER / 4));

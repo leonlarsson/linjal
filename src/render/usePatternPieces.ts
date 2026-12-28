@@ -51,6 +51,7 @@ const tellSetsDone: (() => void)[] = [];
 
 const setsLetGo = (owner: object) => {
 	setsInHand.delete(owner);
+
 	if (setsInHand.size === 0) {
 		for (const tell of tellSetsDone.splice(0)) {
 			tell();
@@ -104,9 +105,11 @@ const drawnOf = (key: string): IDrawnSets => {
 	memory.delete(key);
 	memory.set(key, drawn);
 	const [oldest] = memory.keys();
+
 	if (memory.size > PATTERNS_KEPT) {
 		memory.delete(oldest);
 	}
+
 	return drawn;
 };
 
@@ -138,6 +141,7 @@ export const useColorSetPictures = (
 		if (!isNear) {
 			return;
 		}
+
 		const show = (pictures: TSetPictures) =>
 			setShown((now) => ({
 				of: uncolored,
@@ -165,9 +169,11 @@ export const useColorSetPictures = (
 				});
 				drawn.part = part;
 				drawn.pictures.set(colorSetKey(set), image);
+
 				if (isDropped) {
 					return;
 				}
+
 				show(drawn.pictures);
 			}
 		};
@@ -177,6 +183,7 @@ export const useColorSetPictures = (
 				.catch(unlessUnwanted)
 				.finally(() => setsLetGo(owner));
 		}, REST_MS);
+
 		return () => {
 			isDropped = true;
 			window.clearTimeout(timer);
@@ -184,6 +191,7 @@ export const useColorSetPictures = (
 			setsLetGo(owner);
 		};
 	}, [key, sets.map(colorSetKey).join(), isNear]);
+
 	return isStill(shown) ? shown.pictures : NO_PICTURES;
 };
 
@@ -195,6 +203,7 @@ const TRACKS_KEPT = 60;
 const keepTrack = (key: string, image: ImageBitmap | null) => {
 	trackMemory.set(key, image);
 	const [oldest] = trackMemory.keys();
+
 	if (trackMemory.size > TRACKS_KEPT) {
 		trackMemory.delete(oldest);
 	}
@@ -206,6 +215,7 @@ const keepTrack = (key: string, image: ImageBitmap | null) => {
  */
 export const canStay = (before: TPatternSettings, now: TPatternSettings) => {
 	const [was, is] = [before, now].map((settings) => ({ ...settings, finishes: [] }));
+
 	return isOnlyNudged(was, is) || JSON.stringify({ ...was, seed: is.seed }) === JSON.stringify(is);
 };
 
@@ -216,6 +226,7 @@ const canStayFor = (before: TPatternSettings, now: TPatternSettings) => {
 	if (lastAsked?.before !== before || lastAsked.now !== now) {
 		lastAsked = { before, now, canStay: before === now || canStay(before, now) };
 	}
+
 	return lastAsked.canStay;
 };
 
@@ -250,8 +261,10 @@ export const trackWorkOf = ({
 		// Each slice shows the value in its middle.
 		const value = ((i + 0.5) / count) * (max - min);
 		const settings = { ...at(min + Math.round(value / step) * step), finishes: [] };
+
 		return { ...picture, settings, grid: DEFAULT_GRID };
 	});
+
 	return { kind: "track", pictures, ...size, finer: 2 };
 };
 
@@ -284,10 +297,12 @@ const trackMadeOf = (key: string, work: ITrackWork) => {
 			.ask({ key, work })
 			.then(({ image }) => {
 				keepTrack(key, image);
+
 				return image;
 			})
 			.finally(() => tracksInHand.delete(key));
 	tracksInHand.set(key, inHand);
+
 	return inHand;
 };
 
@@ -311,24 +326,32 @@ export const useTrackPicture = ({
 		if (!width || !size) {
 			return;
 		}
+
 		const owner = {};
 		let isDropped = false;
 		const draw = async () => {
 			const work = trackWorkOf({ at, min, max, step, picture, size: { ...size, width } });
 			const key = trackKeyOf(work);
 			const kept = trackMemory.get(key);
+
 			if (kept !== undefined) {
 				setShown({ of: settings, image: kept });
+
 				return;
 			}
+
 			wantedTracks.set(owner, key);
+
 			if (!tracksInHand.has(key)) {
 				await setsDone();
 			}
+
 			if (isDropped) {
 				return;
 			}
+
 			const image = await trackMadeOf(key, work);
+
 			if (!isDropped) {
 				setShown({ of: settings, image });
 			}
@@ -336,11 +359,13 @@ export const useTrackPicture = ({
 		const timer = window.setTimeout(() => {
 			draw().catch(unlessUnwanted);
 		}, REST_MS);
+
 		return () => {
 			isDropped = true;
 			window.clearTimeout(timer);
 			letTrackGo(owner);
 		};
 	}, [settings, min, max, step, picture.width, picture.height, width]);
+
 	return shown && canStayFor(shown.of, settings) ? shown.image : null;
 };

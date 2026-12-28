@@ -32,17 +32,20 @@ const MOST_LONGER = 0.6;
  */
 export const ownPaceOf = (seed: number, label: number) => {
 	const chance = seededRandom(seed * 131 + label * 7919 + 17)();
+
 	return mod(label * GOLDEN + chance * 0.2, 1) * 2 - 1;
 };
 
 const smoothly = (from: number, to: number, value: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
 /** How high a wave is at a share of its length, 1 at its crest: rounded, or pointed when sharp. */
 const crestAt = (share: number, sharpness: number) => {
 	const off = Math.sin(share * Math.PI);
+
 	return 1 - lerp(off * off, Math.abs(off), sharpness);
 };
 
@@ -105,6 +108,7 @@ export const lineWavesOf = (
 			const turns = wave.turns + Math.round(wave.turns * MOST_PACE * land.waveDrift * strays);
 			const angle = wave.angle * degrees;
 			const far = many === 1 ? 0 : (along - wave.y) * deep;
+
 			return {
 				height: whole > 0 ? wave.height / whole : 1 / waves.length,
 				length: wave.length * (1 + longer * MOST_LONGER * (1 - land.likeness * 0.6)),
@@ -120,12 +124,14 @@ export const lineWavesOf = (
 			land.landShift * 2.3 + 1.7,
 		);
 		const high = clamp(0.86 + tall * 0.75, 0.25, 1.25);
+
 		return {
 			fill: ({ ats, roughs, shares }: IWavePlaces, rises: Float64Array, swells: Float64Array) => {
 				for (let i = 0; i < ats.length; i++) {
 					let sum = 0;
 					let taken = 0;
 					let most = 0;
+
 					for (let k = 0; k < own.length; k++) {
 						const { height, length, shift, middle, across, down } = own[k];
 						const crest =
@@ -136,6 +142,7 @@ export const lineWavesOf = (
 						taken += crest * share;
 						most = Math.max(most, share);
 					}
+
 					const rough = (roughs[i] - 0.5) * 0.5 * stray;
 					const swell = high * Math.max(sum * 1.15 + rough, 0);
 					swells[i] = own.length > 0 ? swell : 1;
@@ -145,11 +152,13 @@ export const lineWavesOf = (
 			},
 			sharesOf: (besides: Float64Array): Float64Array[] => {
 				const kept: Float64Array[] = [];
+
 				for (const { x, y, width, depth } of waves) {
 					if (isTogether && kept.length > 0) {
 						kept.push(kept[0]);
 						continue;
 					}
+
 					const taken =
 						many === 1
 							? 1
@@ -161,6 +170,7 @@ export const lineWavesOf = (
 						),
 					);
 				}
+
 				return kept;
 			},
 		};
@@ -189,6 +199,7 @@ export const waveStandOf = (
 		(lerp(view.left, view.right, 0.5) + (across * (view.right - view.left)) / 2) / view.width;
 	const y = (view.top + down * (view.bottom - view.top)) / view.height + sagAt(land, x);
 	const tall = (height * wave.height) / USUAL_HEIGHT;
+
 	return { x, y, tip: y - tall * reachUpOf(land, down, size) };
 };
 
@@ -197,6 +208,7 @@ const landPlaceAt = (land: TLand, x: number, y: number) => {
 	const view = landViewOf({ box: boxOf({ width: 1, height: 1 }), ridgelines: land });
 	const down = clamp((y - sagAt(land, x) - view.top) / (view.bottom - view.top), 0, 1);
 	const half = ((view.right - view.left) / 2) * view.widthAt(down);
+
 	return {
 		x: kept(clamp((x - (view.left + view.right) / 2) / half / 2 + 0.5, 0, 1)),
 		y: kept(view.alongAt(down)),
@@ -221,6 +233,7 @@ export const withWaveTip = (
 	const view = landViewOf({ box: boxOf(size), ridgelines: settings.ridgelines });
 	const whole = settings.height * reachUpOf(settings.ridgelines, view.downAt(wave.y), size);
 	const high = whole > 0 ? ((y - tip) / whole) * USUAL_HEIGHT : wave.height;
+
 	return { ...wave, height: Math.round(clamp(high, 0, 2) * 100) / 100, isPlaced: true };
 };
 
@@ -234,8 +247,10 @@ export const newWave = (
 	at?: { x: number; y: number },
 ): TLineWave => {
 	const [first] = land.waves;
+
 	if (at) {
 		const { turns } = RidgelinesWaveSchema.parse({ ...first, id });
+
 		return RidgelinesWaveSchema.parse({
 			...first,
 			id,
@@ -247,10 +262,12 @@ export const newWave = (
 			isPlaced: true,
 		});
 	}
+
 	const finest = land.waves.reduce<TLineWave | null>(
 		(found, one) => (found && found.length <= one.length ? found : one),
 		null,
 	);
+
 	return RidgelinesWaveSchema.parse({
 		...(finest && {
 			...finest,

@@ -80,6 +80,7 @@ export const Segmented = <TValue extends string>({
 			)}
 		</span>
 	);
+
 	return (
 		<ToggleGroup<TValue>
 			className={styles.segments}
@@ -93,6 +94,7 @@ export const Segmented = <TValue extends string>({
 			onValueChange={(next) => {
 				// Pressing the chosen one again leaves nothing pressed: it stays chosen.
 				const picked = next[0];
+
 				if (picked !== undefined) {
 					onChange(picked);
 				}
@@ -163,6 +165,7 @@ export const SegmentedField = <TValue extends string>({
 	keepsLabelsWhole,
 }: ISegmentedFieldProps<TValue>) => {
 	const labelId = useId();
+
 	return (
 		<Field label={label} labelId={labelId} action={action} hint={hint} disabled={disabled}>
 			<Segmented

@@ -71,11 +71,14 @@ const inSteps = <T extends Pick<TPatternOptions, "kind" | "flowShift" | "pixelLa
 	settings: T,
 ): T => {
 	const steps = patternKindOf(settings.kind).flowSteps;
+
 	if (!steps) {
 		return settings;
 	}
+
 	const stepOf = (shift: number) => Math.floor(shift * steps + 1e-6) / steps;
 	const { flowShift, pixelLand } = settings;
+
 	return {
 		...settings,
 		flowShift: stepOf(flowShift),
@@ -90,6 +93,7 @@ export const posePatternOf = (
 	time: number,
 ): TPatternOptions | null => {
 	const { pattern } = poseGroup(doc, group, time);
+
 	return pattern && group.pattern && withRestKept(inSteps(pattern), group.pattern);
 };
 
@@ -143,36 +147,47 @@ export const withPatternsAt = (doc: TDoc, time: number): TDoc => {
 	if (posedDocs.has(doc)) {
 		return doc;
 	}
+
 	if (last && last.doc === doc && last.time === time) {
 		return last.posed;
 	}
+
 	const posed = posedAt(doc, time);
+
 	if (posed !== doc) {
 		posedDocs.add(posed);
 	}
+
 	last = { doc, time, posed };
+
 	return posed;
 };
 
 const posedAt = (doc: TDoc, time: number): TDoc => {
 	// What's hidden whole isn't seen, whatever its settings come to.
 	const moving = movingPatternsOf(doc).filter((group) => hiddenOfPattern(doc, group) !== "all");
+
 	if (moving.length === 0) {
 		return doc;
 	}
+
 	const posed = moving.map((group) => ({ group, pattern: posePatternOf(doc, group, time) }));
 	// Settings that come out as the group holds them need nothing made.
 	const changed = posed.filter(({ group, pattern }) => pattern && pattern !== group.pattern);
+
 	if (changed.length === 0) {
 		return doc;
 	}
+
 	const key = JSON.stringify(changed.map(({ group, pattern }) => [group.id, pattern]));
 	const kept = made.get(doc.shapes) ?? { frames: new Map<string, IMadeAt>(), weight: 0 };
 	made.set(doc.shapes, kept);
 	const known = kept.frames.get(key);
+
 	if (known) {
 		return { ...doc, ...known.result };
 	}
+
 	const { shapes, groups } = changed.reduce<Pick<TDoc, "shapes" | "groups">>(
 		(sofar, { group, pattern }) => withPatternRemade(sofar, group.id, pattern as TPatternOptions),
 		{ shapes: doc.shapes, groups: doc.groups },
@@ -181,14 +196,18 @@ const posedAt = (doc: TDoc, time: number): TDoc => {
 	const weight = shapes.reduce((sum, shape) => sum + (before.has(shape) ? 0 : weightOf(shape)), 0);
 	kept.frames.set(key, { result: { shapes, groups }, weight });
 	kept.weight += weight;
+
 	for (const [oldest, { weight: freed }] of kept.frames) {
 		const isPast = kept.weight > mostKeptWeight || kept.frames.size > KEPT_FRAMES;
+
 		if (!isPast || kept.frames.size === 1) {
 			break;
 		}
+
 		kept.frames.delete(oldest);
 		kept.weight -= freed;
 	}
+
 	return { ...doc, shapes, groups };
 };
 
@@ -250,9 +269,11 @@ export const withMotionOf = (
 ): TDoc["animation"] => {
 	const isOwn = (track: TTrack) => track.shapeId === groupId && isPatternTrack(track.property);
 	const others = doc.animation.tracks.filter((track) => !isOwn(track));
+
 	if (others.length === doc.animation.tracks.length && motion.tracks.length === 0) {
 		return doc.animation;
 	}
+
 	return {
 		...doc.animation,
 		tracks: [
@@ -271,9 +292,11 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	if (motion.tracks.length === 0) {
 		return settings;
 	}
+
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
 	const posed = poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions;
+
 	return withRestKept<Omit<TPatternOptions, "box">>(inSteps(posed), settings) as T;
 };
 
@@ -292,6 +315,7 @@ const SAME_TIME = 1e-4;
 /** How a setting stands at a time: no keyframes, keyframes elsewhere, or one right there. */
 export const keyStateIn = (motion: TPatternMotion, path: string, time: number) => {
 	const track = motion.tracks.find((one) => one.property === path);
+
 	return !track
 		? "none"
 		: track.keys.some((key) => Math.abs(key.time - time) < SAME_TIME)
@@ -313,6 +337,7 @@ const withKey = (
 		...others,
 		{ id: here?.id ?? newId(), time, value, ease: here?.ease ?? ("easeInOut" as const) },
 	].sort((one, other) => one.time - other.time);
+
 	return {
 		...motion,
 		tracks: track
@@ -334,8 +359,10 @@ export const withKeyToggled = (
 ): TPatternMotion => {
 	if (keyStateIn(motion, path, time) !== "onKey") {
 		const value = settingValue(shown, path);
+
 		return value === null ? motion : withKey(motion, path, time, value);
 	}
+
 	return {
 		...motion,
 		tracks: motion.tracks
@@ -361,9 +388,11 @@ export const withTrackStopped = <T extends Omit<TPatternOptions, "box">>(
 	const track = motion.tracks.find((one) => one.property === path);
 	const held = track?.keys[0]?.value;
 	const own = structuredClone(settings) as T;
+
 	if (held !== undefined) {
 		writePath({ id: "", parentId: null, pattern: own }, `${PATTERN_PATH}${path}`, held);
 	}
+
 	return {
 		settings: own,
 		motion: { ...motion, tracks: motion.tracks.filter((one) => one !== track) },
@@ -384,14 +413,18 @@ export const withKeyClicked = <T extends Omit<TPatternOptions, "box">>(
 ): { settings: T; motion: TPatternMotion } => {
 	const isTakingAway = keyStateIn(motion, path, time) === "onKey";
 	const toggled = withKeyToggled(motion, shown, path, time);
+
 	if (!isTakingAway) {
 		return { settings, motion: toggled };
 	}
+
 	const left = toggled.tracks.find((one) => one.property === path);
+
 	if (!left) {
 		// The only keyframe it had: the setting holds that one's value.
 		return withTrackStopped(settings, motion, path);
 	}
+
 	return left.keys.length === 1
 		? withTrackStopped(settings, toggled, path)
 		: { settings, motion: toggled };
@@ -420,36 +453,44 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 	const next = withoutRest(edited);
 	let moved = motion;
 	let base = next;
+
 	for (const { property } of motion.tracks) {
 		// What it moved is gone (a hotspot taken away), and its keyframes with it.
 		if (!isKeyframable(next, property)) {
 			moved = { ...moved, tracks: moved.tracks.filter((one) => one.property !== property) };
 			continue;
 		}
+
 		const value = settingValue(next, property);
+
 		if (value === null) {
 			continue;
 		}
+
 		if (
 			JSON.stringify(value) !== JSON.stringify(settingValue(shown, property)) &&
 			!(property === "opArt.overallStrength" && isRaisedByAdding(shown, next))
 		) {
 			moved = withKey(moved, property, time, value);
 		}
+
 		// What a keyframed setting is without its keyframes stays as it was.
 		const held = settingValue(settings, property);
+
 		if (held !== null && JSON.stringify(held) !== JSON.stringify(value)) {
 			const own = structuredClone(base) as T;
 			writePath({ id: "", parentId: null, pattern: own }, `${PATTERN_PATH}${property}`, held);
 			base = own;
 		}
 	}
+
 	return { settings: base === next && moved === motion ? next : base, motion: moved };
 };
 
 /** The motion over a loop of another length, its keyframes keeping their places in it. */
 export const withDuration = (motion: TPatternMotion, duration: number): TPatternMotion => {
 	const by = duration / motion.duration;
+
 	return {
 		duration,
 		tracks: motion.tracks.map((track) => ({
@@ -567,6 +608,7 @@ const evenly = (property: string, from: number, by: number, duration: number) =>
 /** How many whole steps of `unit` an even track goes on by, or null when it isn't one. */
 const lapsOf = (track: TPatternTrack, duration: number, unit: number) => {
 	const [first, last, ...rest] = track.keys;
+
 	if (
 		!first ||
 		!last ||
@@ -577,7 +619,9 @@ const lapsOf = (track: TPatternTrack, duration: number, unit: number) => {
 	) {
 		return null;
 	}
+
 	const laps = (last.value as number) / unit - (first.value as number) / unit;
+
 	return isNear(laps, Math.round(laps)) && Math.round(laps) >= 1 ? Math.round(laps) : null;
 };
 
@@ -602,9 +646,11 @@ const outAndBack = (
 const outAndBackOf = (track: TPatternTrack, duration: number) => {
 	const count = track.keys.length;
 	const times = (count - 1) / 2;
+
 	if (count < 3 || !Number.isInteger(times)) {
 		return null;
 	}
+
 	const [from, to] = [track.keys[0].value, track.keys[1].value];
 	const fits = track.keys.every(
 		(key, index) =>
@@ -612,6 +658,7 @@ const outAndBackOf = (track: TPatternTrack, duration: number) => {
 			isNear(key.time, (duration * index) / (count - 1)) &&
 			key.value === (index % 2 === 0 ? from : to),
 	);
+
 	return fits && typeof from === "number" && typeof to === "number" ? { times, from, to } : null;
 };
 
@@ -633,35 +680,43 @@ const whyNoDrift = (settings: TSettings) => {
 	if (settings.kind === "ridgelines") {
 		return null;
 	}
+
 	if (!DRIFTING.includes(settings.kind)) {
 		return "Only Contours, Truchet, Flow, Heat map, Dither, Ridgelines and One line drift.";
 	}
+
 	if (settings.kind === "truchet") {
 		return whyNoSwell(settings) ?? (settings.truchet.swell === 0 ? "Turn up Swell first." : null);
 	}
+
 	if (settings.kind === "oneLine") {
 		return settings.oneLine.sways.every(({ strength }) => strength === 0)
 			? "Needs Sway: turn it up under All, in Sway and swell."
 			: null;
 	}
+
 	if (
 		settings.kind === "heatmap" &&
 		settings.heat.connections.some((one) => one.route === "wandering" && one.bend !== 0)
 	) {
 		return null;
 	}
+
 	if (settings.kind === "heatmap" && settings.variant === "streets") {
 		return "Streets stay on their grid.";
 	}
+
 	const needsRoughness =
 		settings.kind === "heatmap"
 			? settings.stray === 0
 			: settings.kind === "dither" &&
 				settings.stray === 0 &&
 				["balls", "ripples", "sweep"].includes(settings.variant);
+
 	if (needsRoughness) {
 		return `Turn up ${patternKindOf(settings.kind).strayName} first.`;
 	}
+
 	return settings.kind === "dither" && ["spiral", "waves"].includes(settings.variant)
 		? "This style flows instead: use Flow."
 		: null;
@@ -679,12 +734,14 @@ const whyNoParting = ({ split, colors }: TSettings) =>
 const whyNoFlow = (settings: TSettings) => {
 	if (settings.kind === "heatmap") {
 		const { pulseStrength, pathCount, specks, connections } = settings.heat;
+
 		return (pulseStrength > 0 && pathCount > 0) ||
 			specks.some((one) => one.twinkle > 0 && one.count > 0) ||
 			connections.some((one) => one.sway > 0 || (one.pulseStrength > 0 && one.pulseSpeed !== 0))
 			? null
 			: "Turn up Pulses or Twinkle first.";
 	}
+
 	if (
 		[
 			"nuIndustrial",
@@ -709,37 +766,47 @@ const whyNoFlow = (settings: TSettings) => {
 	) {
 		return null;
 	}
+
 	if (settings.kind === "map") {
 		return whyNoMapFlow(settings);
 	}
+
 	if (settings.kind === "growth") {
 		return settings.growth.glintStrength > 0
 			? null
 			: "Turn up Glints first: they're under All, in Rods and glints.";
 	}
+
 	if (settings.kind === "botanical") {
 		return settings.botanical.breeze > 0 ? null : "Turn up Breeze first: it's under Animate.";
 	}
+
 	if (settings.kind === "oneLine") {
 		const { pulses, swells } = settings.oneLine;
+
 		return pulses.some(({ strength, speed }) => strength > 0 && speed !== 0) ||
 			swells.some(({ strength }) => strength > 0)
 			? null
 			: "Needs Pulses or Swell: turn one up under All, in Color along it or Sway and swell.";
 	}
+
 	if (settings.kind === "pixelLand") {
 		return hasLife(settings) ? null : "Nothing here moves by itself. Add a cloud or birds first.";
 	}
+
 	if (settings.kind === "weave") {
 		const { shines, streaks } = settings.weave;
+
 		return shines.some((one) => one.strength > 0) ||
 			streaks.some((one) => one.share > 0 && one.speed !== 0)
 			? null
 			: "Turn up Shine or Streaks first.";
 	}
+
 	if (settings.kind !== "dither") {
 		return "Only Heat map, Dither, Nu Industrial, Sashiko, Ridgelines, Weave, One line, Op art, Isometric city, Pixel land, Guilloche, Engraving, Botanical, Spectrogram, Scanlines, Growth, Split color, Light bars, Glass lights and ASCII flow.";
 	}
+
 	return ["", "clouds", "orbs", "ridges"].includes(settings.variant)
 		? "This style drifts instead: use Drift."
 		: null;
@@ -765,6 +832,7 @@ const loopOfFlow = (settings: TSettings) => {
 		.filter(({ strength }) => strength > 0)
 		.map(({ count, speed }) => Math.abs(speed) / count);
 	const spacings = swells.filter(({ strength }) => strength > 0).map(({ spacing }) => spacing);
+
 	return places.some((share) => share > 0)
 		? loopOf((lengthOfLine(settings) * Math.max(...places)) / 700)
 		: loopOf((Math.max(...spacings, 6) * settings.size) / 90);
@@ -786,6 +854,7 @@ const going = (
 	tuneOf: (track, settings, duration) => {
 		const speed = lapsOf(track, duration, unit);
 		const amount = preset.amount?.setting?.read(settings) ?? 0;
+
 		return speed === null ? null : { speed, amount };
 	},
 });
@@ -802,11 +871,13 @@ const swaying = (
 		const property = movedBy(preset, settings);
 		const from = settingValue(settings, property) as number;
 		const to = peakOf(from, tune.amount, settings);
+
 		return outAndBack(property, from, to, duration, tune.speed);
 	},
 	tuneOf: (track, settings, duration) => {
 		const read = outAndBackOf(track, duration);
 		const amount = read && amountOf(read.from, read.to, settings);
+
 		return read && amount !== null ? { speed: read.times, amount } : null;
 	},
 });
@@ -816,6 +887,7 @@ const DRAW_SHIFT = "oneLine.drawShift";
 /** What Draw moves: One line's own line, or the first line that sweeps over a Spectrogram. */
 const sweepOrLine = ({ kind, spectrogram }: TSettings) => {
 	const [sweep] = spectrogram.sweeps;
+
 	return kind !== "spectrogram" ? DRAW_SHIFT : sweep ? `spectrogram.sweeps.${sweep.id}.at` : null;
 };
 
@@ -844,6 +916,7 @@ const daysAt = (hour: number) => {
 		1,
 	);
 	const [from, to] = [DAY_PACE[next - 1], DAY_PACE[next]];
+
 	return day + from.share + ((to.share - from.share) * (own - from.hour)) / (to.hour - from.hour);
 };
 
@@ -856,6 +929,7 @@ const daysFrom = (from: number, days: number, duration: number) => {
 	)
 		.flat()
 		.filter((hour) => hour > from + 0.01 && hour < to - 0.01);
+
 	return {
 		property: CITY_HOUR,
 		keys: [from, ...between, to].map((value, at) => ({
@@ -889,6 +963,7 @@ const shimmerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 
 /** The first lamp there is, and the setting that says how far across it is. */
 const firstLampOf = ({ finishes }: TSettings) => {
 	const [lamp] = lampsOf({ finishes });
+
 	return lamp ? { path: `finishes.${lamp.id}.x`, x: lamp.x } : null;
 };
 
@@ -1029,6 +1104,7 @@ const grownAgain = (
 		{ at: i + GONE, value: least, ease: "linear" as const },
 		{ at: i + SETS_OUT, value: least, ease: "linear" as const },
 	]).flat();
+
 	return {
 		property,
 		keys: [...keys, { at: times, value: whole, ease: "linear" as const }].map(
@@ -1129,6 +1205,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		(from, amount, { kind }) => {
 			const { step = 0.1, most = Number.POSITIVE_INFINITY, adds } = BREATHS[kind] ?? {};
 			const to = adds ? from + amount / 100 : from * (1 + amount / 100);
+
 			return Math.min(roundTo(to, step), most);
 		},
 		(from, to, { kind }) =>
@@ -1307,15 +1384,20 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				: daysFrom(city.hour, speed, duration),
 		tuneOf: (track, { kind }, duration) => {
 			const { keys } = track;
+
 			if (kind === "pixelLand") {
 				const laps = lapsOf(track, duration, 1);
+
 				return laps === null ? null : { speed: laps, amount: 0 };
 			}
+
 			const [first, last] = [keys[0]?.value, keys.at(-1)?.value];
 			const speed = Math.round(((last as number) - (first as number)) / 24);
+
 			if (!(speed >= 1)) {
 				return null;
 			}
+
 			const own = daysFrom(first as number, speed, duration).keys;
 			const isOwn =
 				own.length === keys.length &&
@@ -1325,6 +1407,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 						Math.abs(value - (keys[at].value as number)) < 1e-4 &&
 						keys[at].ease === "linear",
 				);
+
 			return isOwn ? { speed, amount: 0 } : null;
 		},
 	},
@@ -1346,10 +1429,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 				: "Only One line and Spectrogram draw themselves.",
 		trackFor: (settings, duration, { speed }) => {
 			const path = sweepOrLine(settings) ?? DRAW_SHIFT;
+
 			return evenly(path, settingValue(settings, path) as number, speed, duration);
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, 1);
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1382,19 +1467,23 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		trackFor: (settings, duration, { speed, amount }) => {
 			const whole = grownShareOf(settings);
 			const property = settings.kind === "growth" ? GROWN : GROWTH;
+
 			return grownAgain(property, whole, Math.min(amount / 100, whole), duration, speed);
 		},
 		tuneOf: (track, _settings, duration) => {
 			const times = (track.keys.length - 1) / 4;
 			const [whole, least] = [track.keys[0]?.value, track.keys[2]?.value];
+
 			if (!Number.isInteger(times) || typeof whole !== "number" || typeof least !== "number") {
 				return null;
 			}
+
 			const own = grownAgain(track.property, whole, least, duration, times).keys;
 			const isOwn = track.keys.every(
 				({ time, value, ease }, i) =>
 					isNear(time, own[i].time) && value === own[i].value && ease === own[i].ease,
 			);
+
 			return isOwn && times > 0 ? { speed: times, amount: Math.round(least * 100) } : null;
 		},
 	},
@@ -1446,6 +1535,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			evenly(FLICKER, scanlines.flickerShift, speed * flickerTurnsIn(duration), duration),
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, flickerTurnsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1477,6 +1567,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		property: "finishes.grain1.shift",
 		propertyIn: ({ finishes }) => {
 			const grain = finishes.find(({ kind }) => kind === "grain");
+
 			return grain ? `finishes.${grain.id}.shift` : null;
 		},
 		whyOff: (settings) =>
@@ -1488,6 +1579,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		// Once round a second, whatever the loop's length, so grain lives at one pace.
 		trackFor: (settings, duration, { speed }) => {
 			const grain = settings.finishes.find((one) => one.kind === "grain");
+
 			return evenly(
 				`finishes.${grain?.id}.shift`,
 				grain?.shift ?? 0,
@@ -1497,6 +1589,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1507,10 +1600,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		property: "finishes.split1.shift",
 		propertyIn: (settings) => {
 			const split = splitOf(settings);
+
 			return split ? `finishes.${split.id}.shift` : null;
 		},
 		whyOff: (settings) => {
 			const split = splitOf(settings);
+
 			return isRepeating(settings)
 				? "A tile that repeats has no finishes."
 				: !split
@@ -1521,6 +1616,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		trackFor: (settings, duration, { speed }) => {
 			const split = splitOf(settings);
+
 			return evenly(
 				`finishes.${split?.id}.shift`,
 				split?.shift ?? 0,
@@ -1530,6 +1626,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, orbitTurnsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1540,10 +1637,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		property: "finishes.pixels1.shift",
 		propertyIn: ({ finishes }) => {
 			const pixels = finishes.find(({ kind }) => kind === "pixels");
+
 			return pixels ? `finishes.${pixels.id}.shift` : null;
 		},
 		whyOff: (settings) => {
 			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+
 			return isRepeating(settings)
 				? "A tile that repeats has no finishes."
 				: !pixels
@@ -1554,6 +1653,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		trackFor: (settings, duration, { speed }) => {
 			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+
 			return evenly(
 				`finishes.${pixels?.id}.shift`,
 				pixels?.shift ?? 0,
@@ -1563,6 +1663,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, shimmerTurnsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1573,10 +1674,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		property: "finishes.ascii1.shift",
 		propertyIn: ({ finishes }) => {
 			const typed = finishes.find(({ kind }) => kind === "ascii");
+
 			return typed ? `finishes.${typed.id}.shift` : null;
 		},
 		whyOff: (settings) => {
 			const typed = settings.finishes.find((one) => one.kind === "ascii");
+
 			return isRepeating(settings)
 				? "A tile that repeats has no finishes."
 				: !typed
@@ -1587,6 +1690,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		trackFor: (settings, duration, { speed }) => {
 			const typed = settings.finishes.find((one) => one.kind === "ascii");
+
 			return evenly(
 				`finishes.${typed?.id}.shift`,
 				typed?.shift ?? 0,
@@ -1596,6 +1700,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, typingTurnsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1606,6 +1711,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		property: "finishes.glass1.shift",
 		propertyIn: ({ finishes }) => {
 			const glass = finishes.find(({ kind }) => kind === "glass");
+
 			return glass ? `finishes.${glass.id}.shift` : null;
 		},
 		whyOff: (settings) =>
@@ -1617,6 +1723,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		// A rib on every two seconds, whatever the loop's length.
 		trackFor: (settings, duration, { speed }) => {
 			const glass = settings.finishes.find((one) => one.kind === "glass");
+
 			return evenly(
 				`finishes.${glass?.id}.shift`,
 				glass?.shift ?? 0,
@@ -1626,6 +1733,7 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, glassRibsIn(duration));
+
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},
@@ -1655,10 +1763,12 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 			const { path, x } = firstLampOf(settings) ?? { path: "", x: 0.5 };
 			// Towards the side with more room for it.
 			const to = roundTo(x + (x > 0.5 ? -amount : amount) / 100, 0.001);
+
 			return outAndBack(path, x, to, duration, speed);
 		},
 		tuneOf: (track, _settings, duration) => {
 			const read = outAndBackOf(track, duration);
+
 			return read && { speed: read.times, amount: Math.round(Math.abs(read.to - read.from) * 100) };
 		},
 	},
@@ -1677,14 +1787,17 @@ export const startingTune = (preset: IPatternMotionPreset, settings: TSettings):
 /** The presets that are on in the motion, each with how it's set, by their ids. */
 export const presetsOn = (settings: TSettings, motion: TPatternMotion) => {
 	const on = new Map<string, IPresetTune>();
+
 	for (const preset of PATTERN_MOTIONS) {
 		const property = movedBy(preset, settings);
 		const track = motion.tracks.find((one) => one.property === property);
 		const tune = track && preset.tuneOf(track, settings, motion.duration);
+
 		if (tune) {
 			on.set(preset.id, tune);
 		}
 	}
+
 	return on;
 };
 
@@ -1700,6 +1813,7 @@ const propertiesOf = (on: Map<string, IPresetTune>, settings: TSettings) =>
 export const hasOwnKeys = (settings: TSettings, motion: TPatternMotion) => {
 	const on = presetsOn(settings, motion);
 	const presetProperties = propertiesOf(on, settings);
+
 	return motion.tracks.some((track) => !presetProperties.has(track.property));
 };
 
@@ -1712,6 +1826,7 @@ export const withPreset = (
 ): TPatternMotion => {
 	const property = movedBy(preset, settings);
 	const others = motion.tracks.filter((track) => track.property !== property);
+
 	return {
 		...motion,
 		tracks: tune ? [...others, preset.trackFor(settings, motion.duration, tune)] : others,
@@ -1731,13 +1846,16 @@ export const withMovedKept = <T extends TSettings>(
 	const on = presetsOn(before, motion);
 	const presetProperties = propertiesOf(on, before);
 	let settings = after;
+
 	for (const { property } of motion.tracks) {
 		const value = settingValue(before, property);
+
 		if (!presetProperties.has(property) && value !== null && isKeyframable(after, property)) {
 			settings = structuredClone(settings) as T;
 			writePath({ id: "", parentId: null, pattern: settings }, `${PATTERN_PATH}${property}`, value);
 		}
 	}
+
 	return { settings, motion: motionAfterThrow(motion, before, settings, true) };
 };
 
@@ -1751,6 +1869,7 @@ export const withMovingSkyKept = <T extends TSettings>(
 	after: T,
 ): T => {
 	const isPlace = /^ridgelines\.(orbs|landforms)\.[^.]+\.[xy]$/;
+
 	if (
 		after.kind !== before.kind ||
 		after.kind !== "ridgelines" ||
@@ -1758,6 +1877,7 @@ export const withMovingSkyKept = <T extends TSettings>(
 	) {
 		return after;
 	}
+
 	const placedAsBefore = <I extends { id: string; x: number; y: number }>(
 		list: "orbs" | "landforms",
 		items: I[],
@@ -1767,9 +1887,11 @@ export const withMovingSkyKept = <T extends TSettings>(
 				["x", "y"].some((part) => property === `ridgelines.${list}.${item.id}.${part}`),
 			);
 			const { x, y } = before.ridgelines[list].find(({ id }) => id === item.id) ?? item;
+
 			return isMoving ? { ...item, x, y } : item;
 		});
 	const { ridgelines } = after;
+
 	return {
 		...after,
 		ridgelines: {
@@ -1802,9 +1924,11 @@ export const motionAfterThrow = (
 				(track) => !presetProperties.has(track.property) && isKept(track.property),
 			)
 		: [];
+
 	return PATTERN_MOTIONS.reduce(
 		(next, preset) => {
 			const tune = on.get(preset.id);
+
 			return tune && !preset.whyOff(after) ? withPreset(next, after, preset, tune) : next;
 		},
 		{ ...motion, tracks: own },

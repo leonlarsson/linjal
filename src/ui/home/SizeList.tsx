@@ -10,6 +10,7 @@ import styles from "./SizeList.module.css";
 /** Blank artboards by what they're for, a click makes one, and fields for any other size. */
 export const SizeList = ({ sizes }: { sizes: IArtboardSize[] }) => {
 	const [custom, setCustom] = useState({ width: 800, height: 600 });
+
 	return (
 		<div className={styles.list}>
 			{sizes.map((size) => (

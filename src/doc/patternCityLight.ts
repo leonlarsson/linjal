@@ -29,6 +29,7 @@ const HOURS = 24;
 
 export const smoothly = (from: number, to: number, value: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -63,6 +64,7 @@ const amountAt = (hour: number, key: keyof TStop) =>
 		const h = inDay(hour + off);
 		const next = STOPS.findIndex(({ at }) => at > h);
 		const [from, to] = [STOPS[next - 1], STOPS[next]];
+
 		return sum + from[key] + ((to[key] - from[key]) * (h - from.at)) / (to.at - from.at);
 	}, 0) / SOFT.length;
 
@@ -72,6 +74,7 @@ export const isLitOutside = ({ night }: Pick<ICityLight, "night">) => night > 0.
 export const cityLightAt = (hour: number): ICityLight => {
 	const h = inDay(hour);
 	const off = 12 - h;
+
 	return {
 		night: amountAt(h, "night"),
 		gold: amountAt(h, "gold"),

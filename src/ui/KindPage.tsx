@@ -59,19 +59,23 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 	useEffect(() => setPlaying(moves), [moves]);
 	useEffect(() => {
 		const box = canvas.current;
+
 		if (!box) {
 			return;
 		}
+
 		const observer = new ResizeObserver(([{ contentRect }]) => {
 			const { width, height } = contentRect;
 			const scale = Math.min(window.devicePixelRatio, FINEST, WIDEST_DRAWN / width);
 			setSize({ width: Math.round(width * scale), height: Math.round(height * scale) });
 		});
 		observer.observe(box);
+
 		return () => observer.disconnect();
 	}, []);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (ctx && list && size.width > 0) {
 			const scale = Math.max(size.width / list.width, size.height / list.height);
 			const left = startOf(size.width, list.width * scale, focus[0]);
@@ -79,6 +83,7 @@ const LargePicture = ({ shown, isPlaying }: ILargePictureProps) => {
 			drawDisplayList(ctx, list, [scale, 0, 0, scale, left, top], { clipsToArtboard: true });
 		}
 	}, [list, size]);
+
 	return (
 		<canvas
 			ref={canvas}
@@ -129,6 +134,7 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const { id, name, shownExample, picture } = shown;
 	const link = useMemo(() => generatorLinkTo(picture, shownExample?.opensAt), [shown]);
 	const moves = !!shownExample && shownExample.example.seconds > 0;
+
 	return (
 		<PictureLink
 			ref={tile}
@@ -147,6 +153,7 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 			}}
 			onPointerLeave={(event) => {
 				window.clearTimeout(resting.current);
+
 				if (event.pointerType !== "touch") {
 					onPlay(null);
 				}
@@ -187,6 +194,7 @@ interface IShownTilesProps {
 const ShownTiles = ({ kind, isStill }: IShownTilesProps) => {
 	const shown = useMemo(() => showcaseOfKind(kind), [kind]);
 	const [playing, setPlaying] = useState<string | null>(null);
+
 	return (
 		<div className={styles.shown}>
 			{shown.map((one) => (
@@ -206,6 +214,7 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 	const tile = useRef<HTMLAnchorElement>(null);
 	const isNear = useIsNear(tile);
 	const { example, opensAt } = openingOfKind(kind);
+
 	return (
 		<Link
 			ref={tile}
@@ -242,6 +251,7 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 	// It's still until Play is pressed, however quick the computer. Then it plays while it's seen.
 	const isPlaying = moves && isOn && isHeroSeen;
 	usePatternInAddress();
+
 	return (
 		<TooltipProvider>
 			<div className={styles.bar}>

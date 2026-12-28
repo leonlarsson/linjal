@@ -29,6 +29,7 @@ let isAwake = false;
 const scrollRestoration = ({ location }: { location: ParsedLocation }) => {
 	const isSent = typeof window !== "undefined" && !isAwake;
 	isAwake = true;
+
 	return !(isSent && location.pathname === "/patterns/examples");
 };
 

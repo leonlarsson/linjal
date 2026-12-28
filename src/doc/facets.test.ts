@@ -68,10 +68,13 @@ describe("facets lit by other shapes", () => {
 			const lightnessAt = (x: number) => {
 				const surface = posed?.topology.surfaces.find((one) => {
 					const xs = polygonsOfSurface(one, posed.index)[0].map((point) => point[0]);
+
 					return Math.min(...xs) <= x && x <= Math.max(...xs);
 				});
+
 				return parseColor(colors.get(surface?.key ?? "") ?? "#000000").r;
 			};
+
 			return [lightnessAt(50), lightnessAt(150)];
 		};
 		const [underBar, besideBar] = shadesBy("area");
@@ -116,10 +119,13 @@ describe("facets lit by other shapes", () => {
 			const lightnessAt = (x: number) => {
 				const surface = posed?.topology.surfaces.find((one) => {
 					const xs = polygonsOfSurface(one, posed.index)[0].map((point) => point[0]);
+
 					return Math.min(...xs) <= x && x <= Math.max(...xs);
 				});
+
 				return parseColor(colors.get(surface?.key ?? "") ?? "#000000").r;
 			};
+
 			return [lightnessAt(50), lightnessAt(150)];
 		};
 		const [leftWhenRight, rightWhenRight] = sharesWhenTurned(0);
@@ -137,6 +143,7 @@ describe("facets lit by other shapes", () => {
 			});
 			lit.facets = FacetsSchema.parse({ enabled: true, lightIds: [lamp.id], lightReach: 100 });
 			const posed = sceneOf(newDoc({ shapes: [lit, lamp] }), 0).byId.get(lit.id);
+
 			return posed?.facetLights?.[0]?.reach;
 		};
 		expect(lightnessWith(null)).toBe(100);
@@ -149,6 +156,7 @@ describe("facets lit by other shapes", () => {
 				fill: { kind: "solid", color: "#ff0000" },
 				light: LightSchema.parse({ cone: { enabled: true, beam } }),
 			});
+
 			return buildDisplayList(newDoc({ shapes: [lamp] }), 0).groups.map((group) => group.shapeId);
 		};
 		const [beam, lamp] = groupsWith(0.25);
@@ -180,6 +188,7 @@ describe("facets lit by other shapes", () => {
 				detail,
 			});
 			const list = buildDisplayList(newDoc({ shapes: [lit, lamp] }), 0);
+
 			return list.groups.find((group) => group.shapeId === lit.id)?.items ?? [];
 		};
 		expect(itemsWith(0)).toHaveLength(2);

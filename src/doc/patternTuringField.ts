@@ -72,10 +72,12 @@ const blurred = (
 		length: number,
 	) => {
 		let sum = 0;
+
 		for (let i = 0; i < length; i++) {
 			sums[i] = sum;
 			sum += source[start + i * step];
 		}
+
 		sums[length] = sum;
 		/** The sum up to a place between two, the field going on past an end as it was there. */
 		const upTo = (at: number) => {
@@ -83,21 +85,28 @@ const blurred = (
 				// Turned back at the end, so ridges meet the picture's side square on.
 				const back = -at;
 				const low = Math.min(Math.floor(back), length - 1);
+
 				return -(sums[low] + (sums[low + 1] - sums[low]) * (back - low));
 			}
+
 			if (at >= length) {
 				const back = Math.max(2 * length - at, 0);
 				const low = Math.min(Math.floor(back), length - 1);
+
 				return 2 * sum - (sums[low] + (sums[low + 1] - sums[low]) * (back - low));
 			}
+
 			const low = Math.floor(at);
+
 			return sums[low] + (sums[low + 1] - sums[low]) * (at - low);
 		};
+
 		for (let i = 0; i < length; i++) {
 			const place = start + i * step;
 			const half = Math.min(reach[place] * grown, length - 1);
 			const from = i + 0.5 - half;
 			const to = i + 0.5 + half;
+
 			if (from > 0 && to < length) {
 				// As `upTo()` has it, written out: nearly every place is here, dozens of times.
 				const low = Math.floor(from);
@@ -112,9 +121,11 @@ const blurred = (
 			}
 		}
 	};
+
 	for (let r = 0; r < rows; r++) {
 		alongLine(from, spare, r * columns, 1, columns);
 	}
+
 	for (let c = 0; c < columns; c++) {
 		alongLine(spare, to, c, columns, rows);
 	}
@@ -139,6 +150,7 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	const random = seededRandom(seed);
 	const [acrossX, acrossY] = [new Float64Array(count), new Float64Array(count)];
 	let isLed = false;
+
 	for (let i = 0; i < count; i++) {
 		const at = placeOf(i);
 		const size = clamp(wants.sizeAt(at), 0.25, 4) * wave;
@@ -147,6 +159,7 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 		wanted[i] = (wants.inkAt(at) - 0.5) * SPOTTING;
 		const noise = random() * 2 - 1;
 		now[i] = wants.startAt ? clamp(wants.startAt(at) + noise * 0.12, -1, 1) : noise;
+
 		if (wants.courseAt) {
 			const { angle, along } = wants.courseAt(at);
 			acrossX[i] = (Math.cos(angle) * along * size * 0.17) / stepX;
@@ -169,6 +182,7 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 		const u = cx - c;
 		const v = cy - r;
 		const i = r * columns + c;
+
 		return (
 			(field[i] * (1 - u) + field[i + 1] * u) * (1 - v) +
 			(field[i + columns] * (1 - u) + field[i + columns + 1] * u) * v
@@ -181,6 +195,7 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 				const i = r * columns + c;
 				let sum = near[i];
 				let weights = 1;
+
 				for (let k = 1; k <= 4; k++) {
 					const weight = 1 - k * 0.17;
 					const dx = acrossX[i] * k;
@@ -188,9 +203,11 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 					sum += weight * (read(near, c + dx, r + dy) + read(near, c - dx, r - dy));
 					weights += 2 * weight;
 				}
+
 				led[i] = (sum / weights) * drawn + near[i] * (1 - drawn);
 			}
 		}
+
 		near.set(led);
 	};
 	/** Turns each ridge's way to the nearest it may run: straight on, or round a set corner. */
@@ -213,14 +230,17 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	const compared = (rounds: number, share: number) => {
 		blurred(now, half, spare, columns, rows, reach, 1);
 		blurred(half, near, spare, columns, rows, reach, 1);
+
 		if (turns && rounds > 5) {
 			keptToTurns(turns.by, turns.from);
 			drawnAlong(turns.by < 1.2 ? 0.55 : 0.75);
 		} else if (isLed) {
 			drawnAlong(1);
 		}
+
 		blurred(now, half, spare, columns, rows, reach, 2);
 		blurred(half, far, spare, columns, rows, reach, 2);
+
 		for (let i = 0; i < count; i++) {
 			const pull = 5.2 * (near[i] - far[i]) + wanted[i] * 0.55;
 			const next = pull / Math.sqrt(1 + pull * pull);
@@ -229,6 +249,7 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	};
 	// The last round counts for a part, so getting older is smooth.
 	const rounds = lerp(1.5, ROUNDS, clamp(age, 0, 1) ** 1.6);
+
 	for (let k = 0; k < rounds; k++) {
 		compared(k, Math.min(rounds - k, 1));
 	}
@@ -239,12 +260,15 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	blurred(now, half, spare, columns, rows, reach, 2.4);
 	blurred(half, far, spare, columns, rows, reach, 2.4);
 	const values = new Float64Array(count);
+
 	for (let i = 0; i < count; i++) {
 		values[i] = near[i] - far[i] * 0.55;
 		led[i] = Math.abs(values[i]);
 	}
+
 	blurred(led, half, spare, columns, rows, reach, 5);
 	blurred(half, near, spare, columns, rows, reach, 5);
+
 	for (let i = 0; i < count; i++) {
 		values[i] /= Math.max(near[i] * 1.571, 0.02);
 	}
@@ -258,10 +282,13 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 		const [c0, c3] = [Math.max(c - 1, 0), Math.min(c + 2, columns - 1)];
 		const line = (row: number) => {
 			const k = clamp(row, 0, rows - 1) * columns;
+
 			return cubic(values[k + c0], values[k + c], values[k + c + 1], values[k + c3], cx - c);
 		};
+
 		return cubic(line(r - 1), line(r), line(r + 1), line(r + 2), cy - r);
 	};
+
 	return { columns, rows, stepX, stepY, values, at };
 };
 
@@ -273,13 +300,16 @@ export const levelFor = (ink: number) => {
 	if (ink < 0.02 || ink > 0.98) {
 		return ink < 0.5 ? 2 : -2;
 	}
+
 	const from = ink - 0.5;
+
 	return Math.cos(Math.PI * (0.5 + from * (0.55 + 1.6 * from * from)));
 };
 
 /** How deep in the ink a place is, from 0 at its side to 1, for its height; below 0 on bare ground. */
 export const depthIn = (height: number, ink: number) => {
 	const level = levelFor(ink);
+
 	return (height - level) / Math.max(1 - level, 0.05);
 };
 
@@ -300,11 +330,14 @@ export const printWayAt = (at: TVec, cores: TVec[], deltas: TVec[], angle: numbe
 export const ringWayAt = (at: TVec, middles: TVec[]) => {
 	let nearest = middles[0];
 	let least = Number.POSITIVE_INFINITY;
+
 	for (const one of middles) {
 		const far = (at[0] - one[0]) ** 2 + (at[1] - one[1]) ** 2;
+
 		if (far < least) {
 			[nearest, least] = [one, far];
 		}
 	}
+
 	return roundOf(at, nearest) + TAU / 4;
 };

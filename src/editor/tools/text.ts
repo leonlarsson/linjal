@@ -59,6 +59,7 @@ export const textWaitingForLine = () => waitingTextId;
 /** The line under the pointer that a text could follow: one whose stroke the pointer is on. */
 const lineAt = (at: TVec) => {
 	const reach = pickReach();
+
 	for (const posed of pickableAt(at)) {
 		if (
 			canCarryText(posed.base) &&
@@ -68,25 +69,31 @@ const lineAt = (at: TVec) => {
 			return posed.base;
 		}
 	}
+
 	return null;
 };
 
 /** The text a click would change: one the pointer is right on, or one near it with no line there. */
 const textAt = (at: TVec) => {
 	const right = shapeAt(sceneNow(), at, 0);
+
 	if (right?.base.text) {
 		return right.base.id;
 	}
+
 	if (lineAt(at)) {
 		// Letters standing on a line are within reach of it: on the line itself, the line is meant.
 		return null;
 	}
+
 	const near = shapeAt(sceneNow(), at, pickReach());
+
 	return near?.base.text ? near.base.id : null;
 };
 
 const stopWaiting = () => {
 	waitingTextId = null;
+
 	if (toolOverlay().hover) {
 		setOverlay({ hover: null });
 	}
@@ -103,6 +110,7 @@ export const textTool: ITool = {
 		const line =
 			waitingTextId === null && textAt(pointer.doc) !== null ? null : lineAt(pointer.doc);
 		const before = toolOverlay().hover?.shapeId ?? null;
+
 		if ((line?.id ?? null) !== before) {
 			setOverlay({ hover: line ? { shapeId: line.id, isTarget: true } : null });
 		}
@@ -111,19 +119,23 @@ export const textTool: ITool = {
 		const at = pointer.doc;
 		const line = lineAt(at);
 		const waiting = waitingTextId;
+
 		if (waiting !== null) {
 			// A text was waiting for its line: this click picks it, or calls it off.
 			const state = editor();
 			const stillThere = shapeById(state.doc, waiting);
 			stopWaiting();
 			state.setTool("select");
+
 			if (line && stillThere) {
 				putTextOnLine(waiting, line.id);
 			} else if (stillThere) {
 				state.select({ ...NO_SELECTION, shapeIds: [waiting] });
 			}
+
 			return;
 		}
+
 		// After the click has run its course: a dialog opened in the middle of one loses the
 		// keyboard to the click's own change of focus.
 		const text = textAt(at);
@@ -134,11 +146,13 @@ export const textTool: ITool = {
 		if (waitingTextId === null) {
 			return false;
 		}
+
 		const waiting = waitingTextId;
 		stopWaiting();
 		const state = editor();
 		state.setTool("select");
 		state.select({ ...NO_SELECTION, shapeIds: [waiting] });
+
 		return true;
 	},
 	onLeave: stopWaiting,

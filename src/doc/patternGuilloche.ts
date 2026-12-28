@@ -78,6 +78,7 @@ const frameOf = (box: IBounds, variant: string): IFrame => {
 	const matrix: TMatrix = isTall(size)
 		? [0, 1, 1, 0, box.minX, box.minY]
 		: [1, 0, 0, 1, box.minX, box.minY];
+
 	return {
 		long: Math.max(size.width, size.height),
 		short: Math.min(size.width, size.height),
@@ -111,6 +112,7 @@ const layOfRosette = (rosette: TRosette, frame: IFrame): ILay => {
 	const { size, stretch, turn } = rosette;
 	const reach = (size * frame.fit * frame.short) / 2;
 	const wide = Math.sqrt(stretch);
+
 	return {
 		at: (u, v, spot) => {
 			const round = TAU * u;
@@ -154,16 +156,21 @@ const layOfBorder = (border: TBorder, frame: IFrame): ILay => {
 			const right = part < 2 ? 1 : -1;
 			const down = part === 0 || part === 3 ? 1 : -1;
 			const off = (v - 0.5) * width;
+
 			if (s <= flatWide) {
 				spot[0] = cx + right * s;
 				spot[1] = cy - down * (halfTall + off);
+
 				return;
 			}
+
 			if (s >= flatWide + arc) {
 				spot[0] = cx + right * (halfWide + off);
 				spot[1] = cy + down * (s - flatWide - arc - flatTall);
+
 				return;
 			}
+
 			const round = (s - flatWide) / radius;
 			spot[0] = cx + right * (flatWide + Math.sin(round) * (radius + off));
 			spot[1] = cy - down * (flatTall + Math.cos(round) * (radius + off));
@@ -173,6 +180,7 @@ const layOfBorder = (border: TBorder, frame: IFrame): ILay => {
 		width,
 		key: `${frame.key} ${width} ${inset} ${radius}`,
 	};
+
 	return onPage(lay, frame);
 };
 
@@ -185,16 +193,19 @@ const throughPlaces = (places: TVec[]): TVec[] => {
 	const corners = places.map(([x, y]): TVec => [x, y]);
 	const last = places.length - 1;
 	const shares: number[] = [0];
+
 	for (let i = 1; i < last; i++) {
 		const own = 4 - shares[i - 1];
 		shares.push(1 / own);
 		const before = corners[i - 1];
 		corners[i] = [(places[i][0] * 6 - before[0]) / own, (places[i][1] * 6 - before[1]) / own];
 	}
+
 	for (let i = last - 1; i > 0; i--) {
 		const after = corners[i + 1];
 		corners[i] = [corners[i][0] - shares[i] * after[0], corners[i][1] - shares[i] * after[1]];
 	}
+
 	return corners;
 };
 
@@ -239,40 +250,50 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 	const speedAt = (t: number) => {
 		splineAt(t);
 		const speed = Math.hypot(found[2], found[3]) * pieces;
+
 		return speed < STILL ? 0 : speed;
 	};
 	// Even steps along it, by its length up to each of many places.
 	const STEPS = 48 * pieces;
 	const lengths = [0];
 	const speeds: number[] = [];
+
 	for (let i = 0; i <= STEPS; i++) {
 		speeds.push(speedAt(i / STEPS) || 1);
+
 		if (i > 0) {
 			const half = speedAt((i - 0.5) / STEPS);
 			lengths.push(lengths[i - 1] + (speeds[i - 1] + 4 * half + speeds[i]) / 6 / STEPS);
 		}
 	}
+
 	const whole = lengths[STEPS] || 1;
 	const shareAt = (u: number) => {
 		const wanted = u * whole;
+
 		if (wanted <= 0 || wanted >= whole) {
 			return wanted <= 0 ? wanted / speeds[0] : 1 + (wanted - whole) / speeds[STEPS];
 		}
+
 		let low = 0;
 		let high = STEPS;
+
 		while (high - low > 1) {
 			const half = (low + high) >> 1;
+
 			if (lengths[half] <= wanted) {
 				low = half;
 			} else {
 				high = half;
 			}
 		}
+
 		// A curve between the two, as fast at each as it goes there, so nothing drawn along it has a kink.
 		const room = lengths[high] - lengths[low];
 		const s = (wanted - lengths[low]) / room;
 		const r = 1 - s;
 		const into = r * r * s * (room / speeds[low]) - r * s * s * (room / speeds[high]);
+
 		return (low + s * s * (3 - 2 * s)) / STEPS + into;
 	};
 	const lay: ILay = {
@@ -290,6 +311,7 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 		width,
 		key: `${frame.key} ${width} ${points.map(({ x, y }) => `${x} ${y}`).join()}`,
 	};
+
 	return onPage(lay, frame);
 };
 
@@ -297,6 +319,7 @@ const layOfRibbon = ({ points, width: share }: TRibbon, frame: IFrame): ILay => 
 const acrossAt = (angle: number, { long, short }: IFrame) => {
 	const turn = (angle * TAU) / 360;
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+
 	return {
 		long: Math.abs(cos) * long + Math.abs(sin) * short,
 		deep: Math.abs(sin) * long + Math.abs(cos) * short,
@@ -322,6 +345,7 @@ const layOfField = ({ angle }: TField, frame: IFrame, long: number, past: number
 		width: deep,
 		key: `${frame.key} ${angle} ${long} ${deep}`,
 	};
+
 	return onPage(lay, frame);
 };
 
@@ -332,6 +356,7 @@ let plainShape: TShape | null = null;
 /** A shape as they all start, made when it's first asked for: nothing with an id may be made as code loads. */
 const plainShapeOf = () => {
 	plainShape ??= newShape({ fill: null });
+
 	return plainShape;
 };
 
@@ -375,6 +400,7 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 	const roundOf = (own: string[], at: number) => {
 		const place = mod(at, own.length);
 		const i = Math.floor(place);
+
 		return mixColors(own[i], own[(i + 1) % own.length], place - i);
 	};
 	const printed = (color: string, strength: number) =>
@@ -382,24 +408,29 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 	/** One ink alone goes round among all of them, from its own place there. */
 	const loopOf = (inks: { tone: number }[]): [string[], number] => {
 		const own = ownOf(inks);
+
 		return own.length === 1 && gone > 0 && inks.length === 1
 			? [marks, inks[0].tone * (marks.length - 1) + gone * marks.length]
 			: [own, gone * own.length];
 	};
+
 	return {
 		ground,
 		printedOf: (inks, strength) => {
 			const [own, start] = loopOf(inks);
 			const count = ownOf(inks).length;
+
 			if (count === 1) {
 				return [{ offset: 0, color: printed(roundOf(own, start), strength) }];
 			}
+
 			// A window as wide as they are at rest slides along the loop: a stop wherever a color is whole.
 			const wide = count - 1;
 			const first = Math.ceil(start + 1e-6);
 			const whole = Array.from({ length: count }, (_, i) => first + i).filter(
 				(at) => at < start + wide - 1e-6,
 			);
+
 			return [start, ...whole, start + wide].map((at) => ({
 				offset: (at - start) / wide,
 				color: printed(roundOf(own, at), strength),
@@ -407,6 +438,7 @@ const inksOf = (colors: string[], colorOffset: number): IInks => {
 		},
 		turnOf: (inks, strength, i) => {
 			const [own, start] = loopOf(inks);
+
 			return printed(roundOf(own, start + i), strength);
 		},
 	};
@@ -431,6 +463,7 @@ const wovenPart = (
 	coarser: number,
 ): IWoven[][] => {
 	const { colors, size, flowShift, guilloche } = options;
+
 	return rings.map((ring) =>
 		ringLines(ring, lay, {
 			spacing: (size * coarser) / part.density,
@@ -457,6 +490,7 @@ const partShapes = (
 	const lineWidth = lineWidthOf(part, options);
 	const shapes: TShape[] = [];
 	const isField = "angle" in part;
+
 	if (part.isBacked && !isField && rings.length > 0) {
 		const outermost = rings.reduce((one, other) => (other.outer.at > one.outer.at ? other : one));
 		const innermost = rings.reduce((one, other) => (other.inner.at < one.inner.at ? other : one));
@@ -464,6 +498,7 @@ const partShapes = (
 		/** An edge as it lies, gone as far along as the ring's lines. */
 		const edgeOf = (ring: TRing, side: "inner" | "outer", by: number) => {
 			const gone = woven[rings.indexOf(ring)][0]?.gone ?? 0;
+
 			return edgeLine(ring, side, lay, { gone, relief: guilloche.relief }, by);
 		};
 		const outer = edgeOf(outermost, "outer", grown);
@@ -471,6 +506,7 @@ const partShapes = (
 		const loops = isDisk ? [outer] : [outer, edgeOf(innermost, "inner", -grown)];
 		shapes.push(backingShape(`${name} ground`, loops, inks.ground, groupId, box));
 	}
+
 	/** Lines that share an ink and a width, in the order they first come. */
 	const byInk = new Map<
 		string,
@@ -482,6 +518,7 @@ const partShapes = (
 			const own = weave.inks.length > 0 ? weave.inks : inksOfRing(ring, part);
 			const width = lineWidth * weave.lineScale;
 			const single = (i: number) => [{ offset: 0, color: inks.turnOf(own, part.strength, i) }];
+
 			for (const line of laidLines(weaving, lay)) {
 				const stops =
 					part.coloring === "strands"
@@ -491,6 +528,7 @@ const partShapes = (
 							: inks.printedOf(own, part.strength);
 				const key = `${stops.map(({ offset, color }) => `${offset} ${color}`).join()} ${width}`;
 				const alike = byInk.get(key);
+
 				if (alike) {
 					alike.lines.push(line);
 				} else {
@@ -500,13 +538,16 @@ const partShapes = (
 		});
 	});
 	let count = 0;
+
 	for (const { lines, stops, width } of byInk.values()) {
 		// Dashes are measured from where a line starts, so a dashed one stays whole.
 		const seenIn = options.lineStyle === "solid" ? box : undefined;
 		const { points, edges, bounds } = partsOfLines(lines, seenIn, width);
+
 		if (edges.length === 0) {
 			continue;
 		}
+
 		count++;
 		shapes.push({
 			...plainShapeOf(),
@@ -525,6 +566,7 @@ const partShapes = (
 			},
 		});
 	}
+
 	return shapes;
 };
 
@@ -543,6 +585,7 @@ const outsideShapes = (
 			// Half as far out as the border's own ground, so the two overlap and no hairline shows between them.
 			const grown = size / 2 / lay.width;
 			const side = edgeLine(ring, "outer", lay, { gone: 0, relief: 1 }, grown);
+
 			return backingShape("Outside ground", [boxLine(box), side], colors[0], groupId, box);
 		});
 
@@ -572,6 +615,7 @@ const backingShape = (
 	// A ribbon's two sides are one outline: down one and back up the other.
 	const [outer, inner] = loops;
 	const { points, edges } = partsOfLines(loops);
+
 	if (inner && !outer.isClosed) {
 		const count = outer.spots.length / PER_POINT;
 		const ends: [number, number][] = [
@@ -585,9 +629,11 @@ const backingShape = (
 			});
 		});
 	}
+
 	const hole = inner?.isClosed
 		? edges.slice(outer.spots.length / PER_POINT).map(({ id }) => id)
 		: null;
+
 	return {
 		...plainShapeOf(),
 		id: newId(),
@@ -614,8 +660,10 @@ const paintOf = (
 	if (stops.length === 1) {
 		return { kind: "solid", color: stops[0].color };
 	}
+
 	const [width, height] = [bounds.maxX - bounds.minX || 1, bounds.maxY - bounds.minY || 1];
 	const share = ([x, y]: TVec): TVec => [(x - bounds.minX) / width, (y - bounds.minY) / height];
+
 	if (coloring === "outward") {
 		return {
 			kind: "radial",
@@ -625,6 +673,7 @@ const paintOf = (
 			span: "shape",
 		};
 	}
+
 	const [cx, cy] = middleOf(box);
 	const [wide, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const ends: [TVec, TVec] =
@@ -637,6 +686,7 @@ const paintOf = (
 					[box.minX, cy - tall * 0.12],
 					[box.maxX, cy + tall * 0.12],
 				];
+
 	return {
 		kind: "linear",
 		stops,
@@ -676,6 +726,7 @@ const shineShape = (
 	const middle = mod(place + flowShift * round, round);
 	const lightAt = (share: number) => {
 		const away = Math.abs(mod(share - middle + round / 2, round) - round / 2) / (width / 2);
+
 		return away < 1 ? most * (0.5 + 0.5 * Math.cos(away * Math.PI)) : 0;
 	};
 	const turns = [-round, 0, round].flatMap((lap) =>
@@ -685,6 +736,7 @@ const shineShape = (
 		),
 	);
 	const offsets = [0, ...turns.filter((at) => at > 0 && at < 1), 1].sort((a, b) => a - b);
+
 	return rectShape(box.minX, box.minY, wide, tall, {
 		name: "Light",
 		groupId,
@@ -709,6 +761,7 @@ const shineShape = (
 /** How many waves of a part's own length go once along it, none shorter than `finest`: a closed one's four quarters alike. */
 const wavesAlong = (lay: ILay, waveLength: number, finest: number) => {
 	const wanted = lay.lengthAt(0.5) / Math.max(waveLength, finest);
+
 	return lay.isClosed ? Math.max(Math.round(wanted / 4), 1) * 4 : Math.max(Math.round(wanted), 1);
 };
 
@@ -728,6 +781,7 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 		const lay = layOfRosette(part, frame);
 		const from = applyMatrix(frame.matrix, placeOf(part, frame));
 		const rings = ringsOfRosette(part, seed);
+
 		return { name: nameOf("Rosette", i, all), part, rings, lay, from, reach: lay.width };
 	});
 	const behind = rosettes.filter((_, i) => guilloche.rosettes[i].isBehind);
@@ -739,25 +793,30 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 			const waves = Math.ceil(acrossAt(part.angle, frame).long / waveLength);
 			const lay = layOfField(part, frame, waves * waveLength, size * 8);
 			const rings = stripsOfField(part, waves, lay.width / size);
+
 			return { name: nameOf("Field", i, all), part, rings, lay, ...outFromMiddle };
 		}),
 		...guilloche.ribbons.map((part, i, all) => {
 			const lay = layOfRibbon(part, frame);
 			const rings = stripsOfBand(part, wavesAlong(lay, part.waveLength * lay.width, size * 2));
+
 			return { name: nameOf("Ribbon", i, all), part, rings, lay, ...outFromMiddle };
 		}),
 		...guilloche.borders.map((part, i, all) => {
 			const lay = layOfBorder(part, frame);
 			const rings = stripsOfBand(part, wavesAlong(lay, part.waveLength * lay.width, size * 2));
+
 			return { name: nameOf("Border", i, all), part, rings, lay, ...outFromMiddle };
 		}),
 		...rosettes.filter((_, i) => !guilloche.rosettes[i].isBehind),
 	];
 	let woven = parts.map((part) => wovenPart(part, options, 1));
 	const points = pointCountOf(woven.flat(2));
+
 	if (points > MOST_POINTS) {
 		woven = parts.map((part) => wovenPart(part, options, points / MOST_POINTS));
 	}
+
 	const making: IMaking = {
 		options,
 		groupId: inside.id,
@@ -779,6 +838,7 @@ export const guillocheIn = (asked: TPatternOptions): IPatternMade => {
 	const lights = guilloche.shines
 		.filter(({ strength }) => strength > 0)
 		.map((one) => shineShape(one, options, group.id));
+
 	return {
 		shapes: [backdropOf(options, group.id), edge, ...shapes, ...lights],
 		groups: [group, inside],

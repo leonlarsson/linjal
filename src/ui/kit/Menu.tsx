@@ -93,8 +93,10 @@ export const MenuTrigger = ({
 				}
 			/>
 		);
+
 		return tooltip ? <Tooltip label={tooltip}>{made}</Tooltip> : made;
 	}
+
 	const trigger = (
 		<BaseMenu.Trigger
 			className={styles.trigger}
@@ -112,6 +114,7 @@ export const MenuTrigger = ({
 			)}
 		</BaseMenu.Trigger>
 	);
+
 	return tooltip ? <Tooltip label={tooltip}>{trigger}</Tooltip> : trigger;
 };
 
@@ -330,6 +333,7 @@ export const MenuCheckboxItem = ({
 			<Icon name="check" size={14} />
 		</BaseMenu.CheckboxItemIndicator>
 	);
+
 	return (
 		<BaseMenu.CheckboxItem
 			className={styles.item}
@@ -470,13 +474,16 @@ interface IContextMenuProps {
 export const ContextMenu = ({ at, onClose, children }: IContextMenuProps) => {
 	// The last place it was opened, so it stays put while it fades out after `at` turns null.
 	const [shownAt, setShownAt] = useState(at ?? { x: 0, y: 0 });
+
 	if (at && (at.x !== shownAt.x || at.y !== shownAt.y)) {
 		setShownAt(at);
 	}
+
 	const point = at ?? shownAt;
 	const anchor = {
 		getBoundingClientRect: () => DOMRect.fromRect({ x: point.x, y: point.y, width: 0, height: 0 }),
 	};
+
 	return (
 		<BaseMenu.Root
 			open={at !== null}

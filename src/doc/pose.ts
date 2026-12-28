@@ -24,15 +24,19 @@ export const mixValues = (from: TKeyValue, to: TKeyValue, t: number): TKeyValue 
 	if (typeof from === "number" && typeof to === "number") {
 		return lerp(from, to, t);
 	}
+
 	if (Array.isArray(from) && Array.isArray(to)) {
 		return [lerp(from[0], to[0], t), lerp(from[1], to[1], t)];
 	}
+
 	if (typeof from === "string" && typeof to === "string") {
 		return mixColors(from, to, Math.min(Math.max(t, 0), 1));
 	}
+
 	if (isPaint(from) && isPaint(to)) {
 		return mixPaints(from, to, t);
 	}
+
 	return t < 1 ? from : to;
 };
 
@@ -42,25 +46,32 @@ export const mixValues = (from: TKeyValue, to: TKeyValue, t: number): TKeyValue 
  */
 export const sampleTrack = (track: TTrack, time: number): TKeyValue | undefined => {
 	const keys = track.keys;
+
 	if (keys.length === 0) {
 		return undefined;
 	}
+
 	if (time <= keys[0].time) {
 		return keys[0].value;
 	}
+
 	const last = keys[keys.length - 1];
+
 	if (time >= last.time) {
 		return last.value;
 	}
+
 	for (let i = 1; i < keys.length; i++) {
 		if (time < keys[i].time) {
 			const from = keys[i - 1];
 			const to = keys[i];
 			const span = to.time - from.time;
 			const t = span > 0 ? (time - from.time) / span : 1;
+
 			return mixValues(from.value, to.value, ease(from.ease, t, from.easeCurve));
 		}
 	}
+
 	return last.value;
 };
 
@@ -70,13 +81,17 @@ const tracksByShape = new WeakMap<TTrack[], Map<string, TTrack[]>>();
 export const tracksOfShape = (doc: Pick<TDoc, "animation">, shapeId: string): TTrack[] => {
 	const tracks = doc.animation.tracks;
 	let byShape = tracksByShape.get(tracks);
+
 	if (!byShape) {
 		byShape = new Map();
+
 		for (const track of tracks) {
 			addTo(byShape, track.shapeId, track);
 		}
+
 		tracksByShape.set(tracks, byShape);
 	}
+
 	return byShape.get(shapeId) ?? NO_TRACKS;
 };
 
@@ -108,16 +123,21 @@ export const motionKindsOf = (
  */
 export const poseGroup = (doc: Pick<TDoc, "animation">, group: TGroup, time: number): TGroup => {
 	const tracks = tracksOfShape(doc, group.id).filter((track) => track.keys.length > 0);
+
 	if (tracks.length === 0) {
 		return group;
 	}
+
 	const posed = { ...group };
+
 	for (const track of tracks) {
 		const value = sampleTrack(track, time);
+
 		if (value !== undefined) {
 			writeProperty(posed, track.property, value, true);
 		}
 	}
+
 	return posed;
 };
 
@@ -138,9 +158,11 @@ export const poseBackground = (
 	time: number,
 ): TBackground => {
 	const tracks = tracksOfShape(doc, DOCUMENT_ID).filter((track) => track.keys.length > 0);
+
 	if (tracks.length === 0) {
 		return doc.background;
 	}
+
 	if (
 		lastBackground &&
 		lastBackground.tracks === doc.animation.tracks &&
@@ -149,19 +171,24 @@ export const poseBackground = (
 	) {
 		return lastBackground.posed;
 	}
+
 	const posed = docOwnerOf({ background: { ...doc.background } });
+
 	for (const track of tracks) {
 		const value = sampleTrack(track, time);
+
 		if (value !== undefined) {
 			writeProperty(posed, track.property, value, true);
 		}
 	}
+
 	lastBackground = {
 		tracks: doc.animation.tracks,
 		background: doc.background,
 		time,
 		posed: posed.background,
 	};
+
 	return posed.background;
 };
 
@@ -172,6 +199,7 @@ export const isDocAnimated = (doc: TDoc) => {
 		...doc.shapes,
 		...doc.groups,
 	]);
+
 	return hasKeyframes || hasEffects;
 };
 
@@ -192,9 +220,11 @@ export const poseShape = (
 		withEffects && doc.groups ? inheritedEffects({ groups: doc.groups }, shape) : NO_INHERITED;
 	const hasEffects =
 		withEffects && (inherited.length > 0 || shape.effects.some((effect) => effect.enabled));
+
 	if (tracks.length === 0 && !hasEffects) {
 		return shape;
 	}
+
 	const movesPoints =
 		(hasEffects && effectsMovePoints(shape, inherited)) ||
 		tracks.some((track) => pointOfProperty(track.property) !== null);
@@ -211,19 +241,25 @@ export const poseShape = (
 			? { ...shape.surfaces }
 			: shape.surfaces,
 	};
+
 	for (const track of tracks) {
 		const value = sampleTrack(track, time);
+
 		if (value === undefined) {
 			continue;
 		}
+
 		writeProperty(posed, track.property, value, true);
 	}
+
 	if (hasEffects) {
 		applyEffects(posed, time, doc.animation.duration);
+
 		if (inherited.length > 0) {
 			applyEffects(posed, time, doc.animation.duration, inherited);
 		}
 	}
+
 	return posed;
 };
 
@@ -250,6 +286,7 @@ export const atRest = (doc: TDoc): TDoc => ({
 	...doc,
 	shapes: doc.shapes.map((shape) => {
 		const still = shape.effects.length > 0 ? { ...shape, effects: [] } : shape;
+
 		return still.pixels && still.pixels.frames.length > 1
 			? { ...still, pixels: { ...still.pixels, frames: still.pixels.frames.slice(0, 1) } }
 			: still;

@@ -13,13 +13,16 @@ const posed = new WeakMap<TBlockPose, { from: TPlacedBlock; placed: TPlacedBlock
 
 const inPose = (from: TPlacedBlock, pose: TBlockPose): TPlacedBlock => {
 	const known = posed.get(pose);
+
 	if (known?.from === from) {
 		return known.placed;
 	}
+
 	const { frameId: _, isBetween: __, ...how } = pose;
 	// One that stands straight in a frame doesn't say so, nor one whose light is its own.
 	const placed = { ...from, rotation: undefined, light: undefined, isStill: undefined, ...how };
 	posed.set(pose, { from, placed });
+
 	return placed;
 };
 
@@ -30,15 +33,19 @@ export const blockInFrame = (
 	frameId = frames[0]?.id,
 ): TPlacedBlock => {
 	const poses = placed.inFrames;
+
 	if (!poses || poses.length === 0) {
 		return placed;
 	}
+
 	for (let i = frames.findIndex(({ id }) => id === frameId); i >= 0; i--) {
 		const pose = poses.find((one) => one.frameId === frames[i].id);
+
 		if (pose) {
 			return inPose(placed, pose);
 		}
 	}
+
 	return placed;
 };
 
@@ -78,6 +85,7 @@ const poseOf = (
 /** The same change made to another pose: moved as far, and with the same of its settings set. */
 const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock): TBlockPose => {
 	const sets = { ...how.sets };
+
 	for (const id of new Set([...Object.keys(before.sets), ...Object.keys(after.sets)])) {
 		if (!(id in after.sets)) {
 			delete sets[id];
@@ -85,6 +93,7 @@ const changedAlike = (how: TBlockPose, before: TPlacedBlock, after: TPlacedBlock
 			sets[id] = after.sets[id];
 		}
 	}
+
 	return {
 		...how,
 		x: how.x + after.x - before.x,
@@ -117,25 +126,32 @@ export const withBlockChanged = (
 	const { inFrames, ...own } = after;
 	const poses = placed.inFrames ?? [];
 	const isFirst = frames.length < 2 || frameId === frames[0].id;
+
 	if (isAll && poses.length > 0) {
 		const before = blockInFrame(placed, frames, frameId);
 		const { frameId: _, ...base } = changedAlike(poseOf(placed, frameId), before, after);
+
 		return {
 			...own,
 			...base,
 			inFrames: poses.map((pose) => changedAlike(pose, before, after)),
 		};
 	}
+
 	const others = poses.filter((pose) => pose.frameId !== frameId);
+
 	if (isAll || isFirst) {
 		return others.length > 0 ? { ...own, inFrames: others } : own;
 	}
+
 	const { frameId: _, ...base } = poseOf(placed, frameId);
+
 	return { ...own, ...base, inFrames: inOrder([...others, poseOf(after, frameId)], frames) };
 };
 
 const inOrder = (poses: TBlockPose[], frames: readonly TPixelFrame[]) => {
 	const placeOf = new Map(frames.map(({ id }, i) => [id, i]));
+
 	return poses.sort((a, b) => (placeOf.get(a.frameId) ?? 0) - (placeOf.get(b.frameId) ?? 0));
 };
 
@@ -146,6 +162,7 @@ export const heldStill = (
 	frameId: string,
 ): TPlacedBlock => {
 	const { inFrames: _, ...still } = blockInFrame(placed, frames, frameId);
+
 	return still;
 };
 
@@ -154,6 +171,7 @@ export const changesOf = (placed: TPlacedBlock, frames: readonly TPixelFrame[]) 
 	const ids = new Set(
 		(placed.inFrames ?? []).flatMap(({ frameId, isBetween }) => (isBetween ? [] : [frameId])),
 	);
+
 	return frames.flatMap(({ id }, i) => (i === 0 || ids.has(id) ? [i] : []));
 };
 
@@ -166,6 +184,7 @@ export const gapBefore = (
 	const to = frames.findIndex(({ id }) => id === frameId);
 	const changes = changesOf(placed, frames);
 	const from = changes.filter((i) => i < to).at(-1);
+
 	return from !== undefined && changes.includes(to) && to - from > 1 ? { from, to } : null;
 };
 
@@ -188,22 +207,28 @@ export const withGapFilled = (
 	numbers: readonly INumberSet[],
 ): TPlacedBlock => {
 	const gap = gapBefore(placed, frames, frameId);
+
 	if (!gap) {
 		return placed;
 	}
+
 	const [first, last] = [gap.from, gap.to].map((i) => blockInFrame(placed, frames, frames[i].id));
 	const filled = new Set(frames.slice(gap.from + 1, gap.to).map(({ id }) => id));
 	const poses = (placed.inFrames ?? []).filter((pose) => !filled.has(pose.frameId));
+
 	for (let i = gap.from + 1; i < gap.to; i++) {
 		const share = (i - gap.from) / (gap.to - gap.from);
 		const between = (a: number, b: number) => a + (b - a) * share;
 		const sets = { ...first.sets };
+
 		for (const { id, step, valueIn } of numbers) {
 			const [a, b] = [valueIn(first), valueIn(last)];
+
 			if (a !== b) {
 				sets[id] = Number((Math.round(between(a, b) / step) * step).toFixed(4));
 			}
 		}
+
 		poses.push({
 			...poseOf(first, frames[i].id),
 			x: Math.round(between(first.x, last.x)),
@@ -214,6 +239,7 @@ export const withGapFilled = (
 			isBetween: true,
 		});
 	}
+
 	return { ...placed, inFrames: inOrder(poses, frames) };
 };
 
@@ -228,8 +254,10 @@ export const withFullTurn = (
 		const here = blockInFrame(placed, frames, frame.id);
 		const turn = Math.round(start + (360 * (i + 1)) / frames.length) % 360;
 		const pose = poseOf({ ...here, sets: { ...here.sets, [id]: turn } }, frame.id);
+
 		return i < frames.length - 2 ? { ...pose, isBetween: true } : pose;
 	});
+
 	return { ...placed, inFrames };
 };
 
@@ -245,17 +273,21 @@ export const withOtherFrames = (
 	if (!placed.inFrames || placed.inFrames.length === 0) {
 		return placed;
 	}
+
 	const known = new Set(before.map(({ id }) => id));
 	const own = new Map(placed.inFrames.map((pose) => [pose.frameId, pose]));
 	let shown = blockInFrame(placed, before, after.find(({ id }) => known.has(id))?.id);
 	const { inFrames: _, ...start } = shown;
 	const poses: TBlockPose[] = [];
+
 	for (const { id } of after.slice(1)) {
 		const was = known.has(id) ? blockInFrame(placed, before, id) : shown;
+
 		if (own.has(id) || !isSameLook(was, shown)) {
 			poses.push({ ...poseOf(was, id), ...(own.get(id)?.isBetween && { isBetween: true }) });
 			shown = was;
 		}
 	}
+
 	return poses.length > 0 ? { ...start, inFrames: poses } : start;
 };

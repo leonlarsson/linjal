@@ -26,6 +26,7 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): 
 	const unit = Math.min(width, height);
 	const gone = movesOf(variant) === "light" ? TAU * flowShift : 0;
 	const [c, s] = [Math.cos(gone), Math.sin(gone)];
+
 	return engraving.lights.map(({ x, y, height: high, strength }) => {
 		// Round the picture's middle, as wide as the picture is, so shadows swing all the way round:
 		// or round a place beside it, for one so near the middle that it would hardly move.
@@ -33,6 +34,7 @@ export const litBy = ({ box, engraving, flowShift, variant }: TPatternOptions): 
 		const far = Math.hypot(ax, ay);
 		const on = Math.max(far, LEAST_ROUND);
 		const [ux, uy] = far > 0 ? [(ax / far) * on, (ay / far) * on] : [0, -on];
+
 		return {
 			x: box.minX + width * x + ((ux * c - uy * s - ux) * width) / 2,
 			y: box.minY + height * y + ((ux * s + uy * c - uy) * height) / 2,
@@ -63,22 +65,28 @@ interface IBallRuns {
 const ballRunsOf = (balls: Float64Array): IBallRuns => {
 	const count = Math.ceil(balls.length / 4 / RUN);
 	const runs = new Float64Array(count * PER_RUN);
+
 	for (let run = 0; run < count; run++) {
 		const [from, to] = [run * RUN * 4, Math.min((run + 1) * RUN * 4, balls.length)];
 		const middle = [0, 0, 0];
+
 		for (let i = from; i < to; i += 4) {
 			for (let k = 0; k < 3; k++) {
 				middle[k] += (balls[i + k] * 4) / (to - from);
 			}
 		}
+
 		let [wide, largest] = [0, 0];
+
 		for (let i = from; i < to; i += 4) {
 			const [x, y, z] = middle.map((at, k) => balls[i + k] - at);
 			wide = Math.max(wide, Math.sqrt(x * x + y * y + z * z));
 			largest = Math.max(largest, balls[i + 3]);
 		}
+
 		runs.set([...middle, wide * (1 + SURELY) + HAIR, largest], run * PER_RUN);
 	}
+
 	return { balls, runs, first: { shut: 0, stood: 0 } };
 };
 
@@ -101,16 +109,20 @@ const shutBy = (
 	const dy = balls[i + 1] - y;
 	const dz = balls[i + 2] - z;
 	const facing = dx * nx + dy * ny + dz * nz;
+
 	if (facing <= 0) {
 		return 0;
 	}
+
 	const r = balls[i + 3];
 	// Where two things touch, a place may lie a hair inside the other: as shut in as on it.
 	const far = Math.max(dx * dx + dy * dy + dz * dz, r * r);
+
 	// However straight before the place it is, it shuts it in no more than that.
 	if (r * r < most * far * (1 - SURELY)) {
 		return 0;
 	}
+
 	return (facing * r * r) / (far * Math.sqrt(far));
 };
 
@@ -133,17 +145,22 @@ const stoodBy = (
 	const r = balls[i + 3];
 	const ahead = dx * ux + dy * uy + dz * uz;
 	const past = isOwn ? ahead - r * 0.2 : ahead;
+
 	if (past <= 0 || ahead > far + r) {
 		return 0;
 	}
+
 	const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
 	const soft = r * 0.12 + ahead * 0.09;
+
 	if (aside >= (r + soft) * (r + soft)) {
 		return 0;
 	}
+
 	const t = clamp((r + soft - Math.sqrt(Math.max(aside, 0))) / (2 * soft), 0, 1);
 	// It comes into the light's way little by little.
 	const stands = Math.min(past / (r * 0.3), 1);
+
 	return t * t * (3 - 2 * t) * stands;
 };
 
@@ -160,30 +177,38 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 		nz: number,
 	) => {
 		let open = 1;
+
 		for (let at = 0; at < forms.length; at++) {
 			const form = forms[at];
 			const { minX, maxX, minY, maxY } = form.reach;
 			const near = (maxX - minX + maxY - minY) / 2 + HAIR;
+
 			if (x < minX - near || x > maxX + near || y < minY - near || y > maxY + near) {
 				continue;
 			}
+
 			const { balls, runs, first } = shades[at];
 			let most = balls.length > 0 ? shutBy(balls, first.shut, x, y, z, nx, ny, nz, 0) : 0;
 			// So many times its own radius off, a ball shuts it in less than that one does.
 			let least = 1 / Math.sqrt(most * (1 - SURELY));
+
 			for (let run = 0; run < runs.length; run += PER_RUN) {
 				const dx = runs[run] - x;
 				const dy = runs[run + 1] - y;
 				const dz = runs[run + 2] - z;
 				// And if the largest of these is, as near as they come, so are they all.
 				const off = runs[run + 3] + runs[run + 4] * least;
+
 				if (dx * dx + dy * dy + dz * dz > off * off) {
 					continue;
 				}
+
 				const from = (run / PER_RUN) * RUN * 4;
 				const to = Math.min(from + RUN * 4, balls.length);
+
 				for (let i = from; i < to; i += 4) {
 					const shut = shutBy(balls, i, x, y, z, nx, ny, nz, most);
+
 					if (shut > most) {
 						most = shut;
 						first.shut = i;
@@ -191,8 +216,10 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 					}
 				}
 			}
+
 			open *= 1 - Math.min(most, 1) * (form === own ? 0.75 : 1);
 		}
+
 		return open;
 	};
 	const reachedBy = (light: ILit, own: IForm | null, x: number, y: number, z: number) => {
@@ -204,11 +231,13 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 		const uy = ly / far;
 		const uz = lz / far;
 		let seen = 1;
+
 		for (let at = 0; at < forms.length; at++) {
 			const { balls, runs, first } = shades[at];
 			const isOwn = forms[at] === own;
 			let most =
 				balls.length > 0 ? stoodBy(balls, first.stood, x, y, z, ux, uy, uz, far, isOwn) : 0;
+
 			// Wholly in its way is as much as anything can be.
 			for (let run = 0; run < runs.length && most < 1; run += PER_RUN) {
 				const dx = runs[run] - x;
@@ -220,23 +249,30 @@ export const blockedBy = (forms: IForm[], shadowStrength: number) => {
 				const aside = dx * dx + dy * dy + dz * dz - ahead * ahead;
 				// How far from the way to the light the farthest of them could be and still reach it.
 				const reach = wide + largest * 1.12 + (ahead + wide) * 0.09 + HAIR;
+
 				if (ahead + wide < 0 || aside > reach * reach * (1 + SURELY) + HAIR) {
 					continue;
 				}
+
 				const from = (run / PER_RUN) * RUN * 4;
 				const to = Math.min(from + RUN * 4, balls.length);
+
 				for (let i = from; i < to; i += 4) {
 					const stood = stoodBy(balls, i, x, y, z, ux, uy, uz, far, isOwn);
+
 					if (stood > most) {
 						most = stood;
 						first.stood = i;
 					}
 				}
 			}
+
 			seen *= 1 - most * shadowStrength;
 		}
+
 		return seen;
 	};
+
 	return { openAt, reachedBy };
 };
 
@@ -264,15 +300,18 @@ export const givenBy = (
 	const facing = ux * nx + uy * ny + uz * nz;
 	// What's thrown back at the side away from the light, which keeps it round.
 	let bright = 0.16 * Math.max(-(ux * nx + uy * ny) * 0.8 - nz * 0.25 + 0.1, 0) * open;
+
 	if (facing > 0) {
 		const away = (far / unit) * 0.75;
 		bright += (facing * seen * 1.75) / (1 + away * away);
+
 		if (gloss > 0) {
 			// Where it sends the light straight at whoever looks, the paper is left bare.
 			const half = Math.sqrt(ux * ux + uy * uy + (uz + 1) * (uz + 1));
 			bright += seen * Math.max((ux * nx + uy * ny + (uz + 1) * nz) / half, 0) ** 40 * gloss;
 		}
 	}
+
 	return bright * light.strength;
 };
 
@@ -293,19 +332,25 @@ export const darkOn = (
 ): TDarkAt => {
 	const { openAt, reachedBy } = blockedBy(forms, engraving.shadowStrength);
 	const toned = tonedBy(engraving);
+
 	return (x, y, z, nx, ny, nz, shut = 0, opens = null, at = 0) => {
 		const known = opens?.[at] ?? -1;
 		const open = known < 0 ? openAt(form, x, y, z, nx, ny, nz) : known;
+
 		if (opens) {
 			opens[at] = open;
 		}
+
 		let bright = AMBIENT * open;
+
 		for (const light of lights) {
 			const isLit = (light.x - x) * nx + (light.y - y) * ny + (light.z - z) * nz > 0;
 			const seen = isLit ? reachedBy(light, form, x, y, z) : 0;
 			bright += givenBy(light, unit, x, y, z, nx, ny, nz, open, seen, form.isMatte ? 0 : 2.5);
 		}
+
 		const dark = darkOf(bright * (1 - shut * 0.55));
+
 		return toned(darkness >= 0 ? dark + (1 - dark) * darkness * 0.7 : dark * (1 + darkness * 0.85));
 	};
 };

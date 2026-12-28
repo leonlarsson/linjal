@@ -57,9 +57,11 @@ test("the Gradient tool lays a gradient and moves its ends and stops on the canv
 	await drag(page, [175, 150], [325, 250]);
 	let fill = await fillOf(page);
 	expect(fill?.kind).toBe("linear");
+
 	if (fill?.kind !== "linear") {
 		return;
 	}
+
 	expect(fill.stops[0].color).toBe("#ff3366");
 	expect(fill.gradientLine?.[0][0]).toBeCloseTo(0.25, 2);
 	expect(fill.gradientLine?.[0][1]).toBeCloseTo(0.25, 2);

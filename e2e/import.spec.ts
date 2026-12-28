@@ -82,6 +82,7 @@ test("an SVG comes in as shapes that can be edited and animated", async ({ page 
 	expect(tick.edges).toHaveLength(2);
 
 	expect(ellipse.fill?.kind).toBe("linear");
+
 	if (ellipse.fill?.kind === "linear") {
 		expect(ellipse.fill.gradientAngle).toBe(90);
 		expect(ellipse.fill.stops[1].color).toBe("#00c89680");
@@ -115,6 +116,7 @@ const pdfOf = () => {
 		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R >>",
 		`<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
 	];
+
 	return Buffer.from(
 		`%PDF-1.5\n${objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("")}trailer\n<< /Root 1 0 R >>\n%%EOF\n`,
 	);
@@ -175,10 +177,12 @@ test("the guide opens from Help, and playback runs between frames unless told no
 	const isOnFrame = (time: number) => Math.abs(time * fps - Math.round(time * fps)) < 1e-6;
 	const sample = async () => {
 		const times: number[] = [];
+
 		for (let i = 0; i < 12; i++) {
 			await page.waitForTimeout(35);
 			times.push(await read(page, (s) => s.time));
 		}
+
 		return times;
 	};
 	await page.keyboard.press("Space");
@@ -285,6 +289,7 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	// A double click opens the words, not the points; neither does the key for point editing.
 	const middle = await read(page, (s) => {
 		const [only] = s.doc.shapes;
+
 		return [only.origin[0] + only.transform.x, only.origin[1] + only.transform.y];
 	});
 	const blank = {
@@ -297,6 +302,7 @@ test("typed text is a shape of its own that can be retyped, then turned into let
 	const g = await read(page, (s) => {
 		const [only] = s.doc.shapes;
 		const left = Math.min(...only.points.map((point) => point.x));
+
 		return left + only.transform.x + 4;
 	});
 	// (A little below the middle, clear of the handle on the selection's side.)
@@ -328,11 +334,13 @@ const paste = (page: Parameters<typeof openEditor>[0], text: string, fileName?: 
 	page.evaluate(
 		([content, name]) => {
 			const data = new DataTransfer();
+
 			if (name) {
 				data.items.add(new File([content], name, { type: "image/svg+xml" }));
 			} else {
 				data.setData("text/plain", content);
 			}
+
 			window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, cancelable: true }));
 		},
 		[text, fileName ?? ""] as const,

@@ -47,10 +47,12 @@ export const pickableAt = (
 			: shapesAt(sceneShown({ doc: shown, time: state.time }), at, reach).flatMap(
 					(posed) => scene.byId.get(posed.base.id) ?? [],
 				);
+
 	return inside === null
 		? under
 		: under.filter((posed) => {
 				const unit = unitOf(state.doc, posed.base, inside);
+
 				return unit !== null && (unit.groupId !== null || isInDoc(posed.base.id));
 			});
 };
@@ -61,6 +63,7 @@ export const pickableAt = (
  */
 export const lineUnder = (at: TVec, accepts: (shape: TShape) => boolean) => {
 	const reach = pickReach();
+
 	for (const posed of pickableAt(at)) {
 		if (
 			accepts(posed.base) &&
@@ -69,6 +72,7 @@ export const lineUnder = (at: TVec, accepts: (shape: TShape) => boolean) => {
 			return posed.base;
 		}
 	}
+
 	return null;
 };
 
@@ -94,16 +98,21 @@ export const editShape = (
 ) => {
 	const state = editor();
 	const before = shapeById(state.doc, shapeId);
+
 	if (!before) {
 		return;
 	}
+
 	state.commit(
 		(doc) => {
 			const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+
 			if (!shape) {
 				return;
 			}
+
 			recipe(shape);
+
 			if (options.changesSurfaces) {
 				carryOverSurfaces(before, shape);
 			}
@@ -120,6 +129,7 @@ export const lookOfBrush = (): Pick<TShape, "stroke" | "fill" | "glow" | "dots" 
 	// with its stroke instead.
 	const stampsHere =
 		stamps.enabled && [...doc.shapes, ...doc.groups].some((each) => each.id === stamps.sourceId);
+
 	return {
 		stroke: stamps.enabled && !stampsHere ? { ...stroke, enabled: true } : stroke,
 		fill,
@@ -134,6 +144,7 @@ export const shapeDrawnInto = (): TShape | null => {
 	const state = editor();
 	const editing = shapeById(state.doc, state.selection.editingId);
 	const repeats = symmetryInHand(state);
+
 	return editing && !editing.isLocked && (!repeats || repeats.into) ? editing : null;
 };
 
@@ -150,22 +161,28 @@ export const drawingShape = (
 ): string => {
 	const state = editor();
 	const into = shapeDrawnInto();
+
 	if (into) {
 		return into.id;
 	}
+
 	const repeats = symmetryInHand(state);
+
 	if (repeats) {
 		// A shape of its own for each line, in one undo step with what's then put in it.
 		const drawn = repeatedShape(repeats.frame, { name, ...lookOfBrush(), ...extra });
 		const id = addRepeated(drawn, coalesce);
 		state.select({ ...NO_SELECTION, shapeIds: [id], editingId: id });
+
 		return id;
 	}
+
 	const shape = newShape({ name, ...lookOfBrush(), ...extra });
 	state.commit((doc) => {
 		doc.shapes.push(shape);
 	});
 	state.select({ ...NO_SELECTION, shapeIds: [shape.id], editingId: shape.id });
+
 	return shape.id;
 };
 
@@ -173,6 +190,7 @@ export const drawingShape = (
 export const dropIfEmpty = (shapeId: string) => {
 	const state = editor();
 	const shape = shapeById(state.doc, shapeId);
+
 	if (shape && shape.edges.length === 0 && shape.points.every((point) => !point.isDot)) {
 		state.commit((doc) => {
 			doc.shapes = doc.shapes.filter((candidate) => candidate.id !== shapeId);
@@ -185,11 +203,13 @@ export const settleOrigin = (shape: Draft<TShape>) => {
 	if (shape.points.length === 0) {
 		return;
 	}
+
 	const xs = shape.points.map((point) => point.x);
 	const ys = shape.points.map((point) => point.y);
 	// Only while nothing depends on where it is: a moved, turned or mirrored shape keeps its origin.
 	const { x, y, rotation, scaleX, scaleY } = shape.transform;
 	const isPlain = x === 0 && y === 0 && rotation === 0 && scaleX === 1 && scaleY === 1;
+
 	if (isPlain && shape.symmetry.kind === "none" && shape.effects.length === 0) {
 		shape.origin = [
 			(Math.min(...xs) + Math.max(...xs)) / 2,

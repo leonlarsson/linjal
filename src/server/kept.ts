@@ -26,6 +26,7 @@ const cacheHere = () =>
 
 const nameOf = async (key: string) => {
 	const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+
 	return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
@@ -36,13 +37,17 @@ const readDrawn = async (name: string) => {
 	const file = import.meta.env.DEV
 		? undefined
 		: await env.ASSETS?.fetch(`${APP_URL}/drawn/${name}`);
+
 	if (!file?.ok) {
 		await file?.body?.cancel();
+
 		return undefined;
 	}
+
 	const bytes = new Uint8Array(await file.arrayBuffer());
 	const end = bytes.indexOf(10);
 	const headers = JSON.parse(new TextDecoder().decode(bytes.subarray(0, end)));
+
 	return new Response(bytes.subarray(end + 1), { headers });
 };
 
@@ -50,6 +55,7 @@ const readDrawn = async (name: string) => {
 export const readKept = async (key: string) => {
 	const name = await nameOf(key);
 	const drawn = await readDrawn(name).catch(() => undefined);
+
 	return (
 		drawn ??
 		cacheHere()
@@ -61,9 +67,11 @@ export const readKept = async (key: string) => {
 /** Keeps something under a key, after the answer is sent. */
 export const keep = (key: string, body: BodyInit, headers: HeadersInit = {}) => {
 	const cache = cacheHere();
+
 	if (!cache) {
 		return;
 	}
+
 	const kept = new Response(body, { headers });
 	kept.headers.set("Cache-Control", `public, max-age=${KEPT_FOR}`);
 	waitUntil(
@@ -85,21 +93,27 @@ export const keptAnswer = async (
 	const { pathname, searchParams } = new URL(request.url);
 	const key = JSON.stringify([pathname, ...params.map((name) => searchParams.get(name))]);
 	const kept = await readKept(key);
+
 	if (kept) {
 		const headers = new Headers(kept.headers);
 		headers.set("Cache-Control", headers.get(TOLD) ?? "no-store");
 		headers.delete(TOLD);
 		// How long it lay here says nothing about how old it is: it's what would be made now.
 		headers.delete("Age");
+
 		return new Response(kept.body, { headers });
 	}
+
 	const answer = await make();
+
 	if (answer.status === 200) {
 		const body = await answer.arrayBuffer();
 		const headers = new Headers(answer.headers);
 		headers.set(TOLD, headers.get("Cache-Control") ?? "no-store");
 		keep(key, body, headers);
+
 		return new Response(body, { headers: answer.headers });
 	}
+
 	return answer;
 };

@@ -69,6 +69,7 @@ describe("gradients", () => {
 		expect(svg).toContain('shape-rendering="crispEdges"');
 		const spiral = spiralPieces(conic({ gradientTurns: 2 }), BOX, 0);
 		expect(spiral.every((piece) => piece.paint.kind === "radial")).toBe(true);
+
 		// Each wedge's stops are in order from the middle out, however many times it starts over.
 		for (const piece of spiral) {
 			const offsets =
@@ -77,6 +78,7 @@ describe("gradients", () => {
 			expect(offsets.at(-1)).toBe(1);
 			expect([...offsets].sort((a, b) => a - b)).toEqual(offsets);
 		}
+
 		const coiled = { ...shape, fill: conic({ gradientTurns: 2 }) };
 		const [group] = buildDisplayList(newDoc({ shapes: [coiled] }), 0).groups;
 		expect(group.items).toHaveLength(240);
@@ -150,6 +152,7 @@ describe("the edge gradient", () => {
 		if (piece.paint.kind !== "linear") {
 			throw new Error("not a linear gradient");
 		}
+
 		return piece.paint;
 	};
 
@@ -158,12 +161,14 @@ describe("the edge gradient", () => {
 		expect(base).toBe("#ffffff");
 		expect(basePath).toBeNull();
 		expect(pieces).toHaveLength(4);
+
 		// Each from its side, straight in, as far as the reach.
 		for (const piece of pieces) {
 			const { x1, y1, x2, y2 } = linearOf(piece);
 			expect(Math.hypot(x2 - x1, y2 - y1)).toBeCloseTo(10);
 			expect(x2 >= 0 && x2 <= 100 && y2 >= 0 && y2 <= 100).toBe(true);
 		}
+
 		// The top side's runs down, into the square, whichever way the outline turns.
 		const top = pieces.map(linearOf).find((one) => one.y1 === 0 && one.y2 > 0);
 		expect(top?.y2).toBeCloseTo(10);

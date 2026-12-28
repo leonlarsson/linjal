@@ -12,5 +12,6 @@ export const ownPatternFor = (print: TOverprint) => {
 		width: print.width,
 		height: print.height,
 	})?.history.picture;
+
 	return picture && !picture.grid.enabled ? patternForPlate(picture, print) : null;
 };

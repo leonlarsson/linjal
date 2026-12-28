@@ -16,6 +16,7 @@ const made = () => {
 		{ id: "mine", name: "", shades: ["#ff0000"] },
 		{ id: "other", name: "", shades: ["#00ff00"] },
 	];
+
 	return brushOfPiece({ paint, taken: new Uint8Array(30), colorIds: IDS, colors }, "Two");
 };
 
@@ -47,12 +48,15 @@ describe("a brush of one's own", () => {
 				sets: {},
 				seed: 1,
 			});
+
 			if (!tool) {
 				throw new Error("No tool");
 			}
+
 			const goTo = strokeWith(tool, canvas);
 			goTo(1, 0);
 			goTo(7, 0);
+
 			return Array.from(paint.of);
 		};
 		expect(drawn(false)).toEqual([0, 1, -1, 0, 1, -1, 0, 1]);

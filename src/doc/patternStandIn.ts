@@ -38,17 +38,21 @@ const namedIn = (doc: TDoc): Set<string> => {
 			named.add(id);
 		}
 	};
+
 	for (const { follow, text, stamps, facets } of doc.shapes) {
 		add(follow?.lineId);
 		add(text?.onPath?.lineId);
 		add(stamps.enabled ? stamps.sourceId : null);
+
 		for (const id of facets.lightIds) {
 			add(id);
 		}
 	}
+
 	for (const { follow } of doc.groups) {
 		add(follow?.lineId);
 	}
+
 	return named;
 };
 
@@ -64,6 +68,7 @@ export const patternMadeAt = (
 ): Pick<TDoc, "shapes" | "groups"> => {
 	const own = posed.groups.find((one) => one.id === group.id) ?? group;
 	const under = groupIdsUnder(posed, group.id);
+
 	return {
 		shapes: uncarriedShapesOf(posed, own),
 		groups: posed.groups
@@ -84,22 +89,28 @@ const bareUnder = new WeakMap<TShape, boolean>();
  */
 const blendsWithPage = (doc: TDoc, pattern: IStandingPattern) => {
 	const [lowest] = pattern.shapes;
+
 	if (!pattern.shapes.some(isBlending)) {
 		return false;
 	}
+
 	const known = bareUnder.get(lowest);
+
 	if (known !== undefined) {
 		return known;
 	}
+
 	const { shapes, groups } = patternMadeAt(doc, pattern);
 	const under = newDocOf({ shapes: shapes.filter((shape) => !isBlending(shape)), groups });
 	const drawn = buildDisplayList(under, 0).groups;
 	const isBare = shapes.filter(isBlending).some(({ points }) => {
 		const box = boundsOf(points.map(({ x, y }): TVec => [x, y]));
 		const { bare } = shareSeen(drawn, box, (color) => ({ value: 0, alpha: parseColor(color).a }));
+
 		return bare > BARE_GROUND;
 	});
 	bareUnder.set(lowest, isBare);
+
 	return isBare;
 };
 
@@ -115,6 +126,7 @@ const hasGlowFinish = ({ finish }: TShape) =>
 const canStandIn = (doc: TDoc, group: TGroup, shapes: TShape[], named: Set<string>) => {
 	const path = pathOfGroup(doc, group.id);
 	const [bottom] = shapes;
+
 	return (
 		bottom !== undefined &&
 		hiddenOfPattern(doc, group) === "none" &&
@@ -140,15 +152,18 @@ const standing = new WeakMap<TDoc, IStandingPattern[]>();
 /** The patterns that move in a document and can be shown by a picture. Worked out once for it. */
 export const standingPatternsOf = (doc: TDoc): IStandingPattern[] => {
 	const known = standing.get(doc);
+
 	if (known) {
 		return known;
 	}
+
 	const moving = movingPatternsOf(doc);
 	const named = moving.length > 0 ? namedIn(doc) : new Set<string>();
 	const found = moving
 		.map((group) => ({ group, shapes: patternShapesOf(doc, group) }))
 		.filter(({ group, shapes }) => canStandIn(doc, group, shapes, named));
 	standing.set(doc, found);
+
 	return found;
 };
 
@@ -178,6 +193,7 @@ const rectangleOf = (
 		origin: [0, 0] as TVec,
 		isLocked: shapes.every((shape) => shape.isLocked),
 	};
+
 	return { ...polylineShape(corners, true, look), id: standInIdOf({ group, shapes }) };
 };
 
@@ -191,15 +207,19 @@ const keptRectangle = (doc: TDoc, pattern: IStandingPattern, box: IBounds) => {
 	const isLocked = pattern.shapes.every((shape) => shape.isLocked);
 	const of = JSON.stringify([pattern.group.id, box, transform, isLocked]);
 	const known = rectangles.get(id);
+
 	if (known?.of === of) {
 		return known.shape;
 	}
+
 	const shape = rectangleOf(pattern, box, transform);
 	rectangles.delete(id);
 	rectangles.set(id, { of, shape });
+
 	if (rectangles.size > MOST_RECTANGLES) {
 		rectangles.delete(rectangles.keys().next().value as string);
 	}
+
 	return shape;
 };
 
@@ -211,6 +231,7 @@ let last: { doc: TDoc; rectangles: TShape[]; shown: TDoc } | null = null;
  */
 export const withStandIns = (doc: TDoc, sizes: { of: IStandingPattern; box: IBounds }[]): TDoc => {
 	const made = sizes.map(({ of, box }) => keptRectangle(doc, of, box));
+
 	if (
 		last?.doc === doc &&
 		last.rectangles.length === made.length &&
@@ -218,14 +239,18 @@ export const withStandIns = (doc: TDoc, sizes: { of: IStandingPattern; box: IBou
 	) {
 		return last.shown;
 	}
+
 	const byShape = new Map<TShape, TShape | null>();
+
 	for (const [i, { of }] of sizes.entries()) {
 		for (const [at, shape] of of.shapes.entries()) {
 			byShape.set(shape, at === 0 ? made[i] : null);
 		}
 	}
+
 	const shapes = doc.shapes.flatMap((shape) => {
 		const standIn = byShape.get(shape);
+
 		return standIn === undefined ? [shape] : standIn === null ? [] : [standIn];
 	});
 	// The rest is as it was the last time where only a rectangle's size is new.
@@ -251,5 +276,6 @@ export const withStandIns = (doc: TDoc, sizes: { of: IStandingPattern; box: IBou
 					},
 				};
 	last = { doc, rectangles: made, shown };
+
 	return shown;
 };

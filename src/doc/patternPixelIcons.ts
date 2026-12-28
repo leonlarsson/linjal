@@ -74,8 +74,10 @@ export const iconOfThing = (
 	const toned = (paint: string | null) => {
 		if (paint) {
 			const tones = tonesOf(paint).map(colorOfLab);
+
 			return (tone: number) => tones[Math.round(Math.min(Math.max(tone, 0), TONES - 1))];
 		}
+
 		return (tone: number) => at(ramps[LAND], Math.min(Math.max(tone / (TONES - 1), 0), 1));
 	};
 	const paints: Partial<Record<TLandPaint, (tone: number) => string>> = {
@@ -86,6 +88,7 @@ export const iconOfThing = (
 	const pixels = new Map<number, string>();
 	const brush: TBrush = (x, y, paint, tone) => {
 		const [column, row] = [Math.round(x), Math.round(y)];
+
 		if (column >= 0 && row >= 0 && column < ICON_WIDTH && row < ICON_HEIGHT) {
 			pixels.set(row * ICON_WIDTH + column, paints[paint]?.(tone) ?? color.base);
 		}
@@ -93,6 +96,7 @@ export const iconOfThing = (
 	const put: TPut = (x, y, ink) => {
 		const column = ICON_WIDTH / 2 + Math.round(isFlipped ? -x : x);
 		const row = ICON_HEIGHT - 2 - Math.round(y);
+
 		if (column >= 0 && row >= 0 && column < ICON_WIDTH && row < ICON_HEIGHT) {
 			pixels.set(row * ICON_WIDTH + column, color[ink]);
 		}
@@ -107,6 +111,7 @@ export const iconOfThing = (
 	const near = { x: middle, y: ICON_HEIGHT - 2, seed: 3, light: -1 };
 	const bark = (x: number, y: number, tone: number) => brush(x, y, "ground", tone);
 	const wood = { bark, moss, side, isRooted: false };
+
 	if (sort === "trunk") {
 		paintTrunk(brush, { ...near, y: ICON_HEIGHT, tall: 7 }, wood);
 	} else if (sort === "branch") {
@@ -125,16 +130,19 @@ export const iconOfThing = (
 		for (let x = -11; x <= 11; x++) {
 			const thick = Math.round(2.6 * (1 - (x / 12) ** 2));
 			const middleUp = Math.round(6 - (side * x) / 3);
+
 			for (let up = -thick; up <= thick; up++) {
 				put(isFlipped ? -x : x, middleUp + up, up < 0 ? "paleDim" : "pale");
 			}
 		}
 	} else if (sort === "sun" || sort === "moon") {
 		const isCrescent = look === "crescent" || (look === "auto" && sort === "moon");
+
 		for (let y = -5; y <= 5; y++) {
 			for (let x = -5; x <= 5; x++) {
 				const isCut = isCrescent && Math.hypot(x + 3, y - 1) < 5;
 				const isBar = look === "striped" && y < 0 && y % 2 !== 0;
+
 				if (Math.hypot(x, y) < 5.4 && !isCut && !isBar) {
 					inSky(x, y, "pale");
 				}
@@ -167,6 +175,7 @@ export const iconOfThing = (
 				brush(x, y, "ground", (x * 7 + y * 5) % 11 < 2 ? 2 : 4);
 			}
 		}
+
 		if (look === "stony") {
 			[4, 9, 13, 18, 23].forEach((x, i) => {
 				paintPebble(brush, { x, y: 13 - (i % 3) * 2, wide: 3 + (i % 2), seed: i, light: -1 });
@@ -183,11 +192,13 @@ export const iconOfThing = (
 			: look === "massif" || look === "summit"
 				? [1, 3, 5, 9, 13, 8, 6, 3]
 				: [5, 9, 7, 12, 8, 10, 6, 8];
+
 		for (let x = 0; x < ICON_WIDTH; x++) {
 			const at = (x / ICON_WIDTH) * (rises.length - 1);
 			const from = rises[Math.floor(at)];
 			const high = Math.round(from + (rises[Math.floor(at) + 1] - from) * (at % 1));
 			const isRising = rises[Math.floor(at) + 1] > from;
+
 			for (let up = 0; up < high; up++) {
 				const tone = isWooded ? ((x + up * 2) % 3 === 0 ? 3 : 1) : isRising ? 3 : 1;
 				brush(x, ICON_HEIGHT - 2 - up, isWooded ? "tree" : "rock", tone);
@@ -198,6 +209,7 @@ export const iconOfThing = (
 			const x = Math.round(isFlipped ? ICON_WIDTH - 2 - i * 3 : 1 + i * 3);
 			paintFir(brush, { ...scenic, x, y: 13 - (i % 2), tall: 13 - i * 1.2, seed: i, sun: 0.4 });
 		}
+
 		for (let x = 0; x < 26; x++) {
 			brush(isFlipped ? ICON_WIDTH - 1 - x : x, 14, "ground", x % 5 === 0 ? 2 : 4);
 		}
@@ -205,6 +217,7 @@ export const iconOfThing = (
 		[5, 10, 15, 20].forEach((x, i) => {
 			paintFir(brush, { ...scenic, x, y: 13, tall: 11 - (i % 3) * 3, seed: i, sun: 0.6 });
 		});
+
 		for (let x = 2; x < ICON_WIDTH - 3; x++) {
 			brush(x, 13, "ground", 3);
 			brush(x, 14, "rock", x % 4 === 0 ? 5 : 2);
@@ -216,6 +229,7 @@ export const iconOfThing = (
 		drawCanoe(
 			(dx, up, { ink, tone }) => {
 				const [x, y] = [middle + (isFlipped ? -dx : dx), Math.round(12 - up)];
+
 				if (ink === "hull" || ink === "coat") {
 					pixels.set(y * ICON_WIDTH + x, hull[tone]);
 				} else {
@@ -240,6 +254,7 @@ export const iconOfThing = (
 			},
 			-1,
 		);
+
 		for (let i = 0; i < wide * rows; i++) {
 			if (map[i] > 0) {
 				put(from + (i % wide), -(first + Math.floor(i / wide)), MOUNTAIN_INKS[map[i]]);
@@ -248,10 +263,12 @@ export const iconOfThing = (
 	} else if (sort === "island") {
 		for (let x = -10; x <= 10; x++) {
 			put(x, 0, "paleDim");
+
 			for (let y = 1; y <= 2 - Math.floor(Math.abs(x) / 6); y++) {
 				put(x, y, "base");
 			}
 		}
+
 		drawPalm((x, y, ink) => put(x, y + 2, ink), { ...sprite, tall: 11 });
 	} else if (sort === "tree") {
 		const draw = {
@@ -270,11 +287,14 @@ export const iconOfThing = (
 			look === "rowing" ? { ...sprite, tall: 8 } : sprite,
 		);
 	}
+
 	const paths = new Map<string, string>();
+
 	for (const [place, ink] of pixels) {
 		const step = `M${place % ICON_WIDTH} ${Math.floor(place / ICON_WIDTH)}h1v1h-1z`;
 		paths.set(ink, `${paths.get(ink) ?? ""}${step}`);
 	}
+
 	return {
 		sky: at(ramps[SKY], 0.5),
 		paths: [...paths].map(([own, path]) => ({ color: own, path })),

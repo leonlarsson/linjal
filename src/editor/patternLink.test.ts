@@ -56,6 +56,7 @@ describe("a pattern in a link", () => {
 		const opened = (guilloche?: object) => {
 			const pattern = { kind: "guilloche", variant: "dial", ...(guilloche && { guilloche }) };
 			const link = btoa(JSON.stringify({ v: PATTERN_LINK_VERSION, pattern }));
+
 			return patternFromLink(link, FALLBACK)?.settings.guilloche;
 		};
 		const { fields, ribbons, rosettes, borders } = partsOfStyle("dial");
@@ -66,6 +67,7 @@ describe("a pattern in a link", () => {
 
 	it.each(PATTERN_KINDS)("keeps every setting only $id goes by, whatever it's set to", ({ id }) => {
 		const start = startingSettingsOf(id);
+
 		for (const one of ownSettingsOf(id)) {
 			const values =
 				one.type === "number"
@@ -75,6 +77,7 @@ describe("a pattern in a link", () => {
 						: one.type === "color"
 							? [null, one.autoColor]
 							: [true, false];
+
 			for (const value of values) {
 				const settings = { ...start, ...ownPatch(start, one.path, value) };
 				const picture = { settings, grid: DEFAULT_GRID, width: 960, height: 540 };
@@ -101,6 +104,7 @@ describe("a pattern in a link", () => {
 		const sizeOf = (width: number, height: number) => {
 			const { settings, grid } = FALLBACK;
 			const read = patternFromLink(patternToLink({ settings, grid, width, height }), FALLBACK);
+
 			return read && [read.width, read.height];
 		};
 		expect(sizeOf(7680, 4320)).toEqual([7680, 4320]);
@@ -119,12 +123,14 @@ describe("a pattern in a link", () => {
 		expect(tiles).toHaveLength(20);
 		expect(new Set(doc.groups.map((group) => group.id)).size).toBe(doc.groups.length);
 		expect(new Set(doc.shapes.map((shape) => shape.id)).size).toBe(doc.shapes.length);
+
 		for (const group of tiles) {
 			const box = group.pattern?.box;
 			expect(box && box.minX >= 20 && box.maxX <= 980 && box.minY >= 20 && box.maxY <= 780).toBe(
 				true,
 			);
 		}
+
 		// The same seed is the same picture, and another seed another.
 		const kinds = (seed: number) =>
 			docOfPicture({ settings: DEFAULT_PATTERN, grid: { ...grid, seed }, width: 1000, height: 800 })
@@ -169,6 +175,7 @@ describe("finishes in a link", () => {
 					? setting.options.map(({ value }) => ({ ...finish, [setting.path]: value }))
 					: [],
 			);
+
 			for (const finishes of [finish, ...chosen].map((one) => FinishesSchema.parse([one]))) {
 				const picture = { ...FALLBACK, settings: { ...DEFAULT_PATTERN, finishes } };
 				const read = patternFromLink(patternToLink(picture), FALLBACK);
@@ -183,6 +190,7 @@ describe("colors in a link from elsewhere", () => {
 
 	it("are read as CSS writes them, for every kind", () => {
 		const looks = { size: 90, hasLines: true, seed: 3 };
+
 		for (const { id: kind } of PATTERN_KINDS) {
 			const written = { kind, ...looks, colors: ["#123", "red", "#fff", "rgb(0, 0, 255)"] };
 			const stored = { kind, ...looks, colors: ["#112233", "#ff0000", "#ffffff", "#0000ff"] };
@@ -323,15 +331,18 @@ describe("a tile that repeats", () => {
 
 	it("stays one, laid as it was, through every throw", () => {
 		const { repeats, repeatLayout } = { repeats: true, repeatLayout: "brick" as const };
+
 		for (let i = 0; i < 40; i++) {
 			const thrown = randomPatternFor({ repeats, repeatLayout }, i * 977);
 			expect(thrown).toMatchObject({ repeats, repeatLayout });
 			expect(whyNoRepeat(thrown), thrown.kind).toBeNull();
 		}
+
 		// Remix keeps its kind, and stays off the older styles of it that can't.
 		for (let i = 0; i < 60; i++) {
 			expect(whyNoRepeat(randomPatternFor({ repeats, repeatLayout }, i, "contours"))).toBeNull();
 		}
+
 		expect(randomPatternFor({ repeats, repeatLayout }, 1, "penrose").kind).toBe("penrose");
 		expect(randomPatternFor({ repeats: false, repeatLayout: "straight" }, 1).repeats).toBe(false);
 	});
@@ -342,6 +353,7 @@ describe("a grid's throws", () => {
 	const grid = { ...DEFAULT_GRID, enabled: true, columns: 3, rows: 2, kindsAsOf: 18 };
 	it("remix every tile, each keeping its kind", () => {
 		const remixed = remixedGrid({ ...FALLBACK, grid }, 42);
+
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			const after = tileSettingsOf(remixed, index);
@@ -352,6 +364,7 @@ describe("a grid's throws", () => {
 
 	it("shuffle every tile, keeping all but its seed", () => {
 		const shuffled = shuffledGrid({ ...FALLBACK, grid });
+
 		for (let index = 0; index < 6; index++) {
 			const before = tileSettingsOf(grid, index);
 			expect(tileSettingsOf(shuffled, index)).toEqual({ ...before, seed: before.seed + 1 });

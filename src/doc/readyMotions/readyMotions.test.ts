@@ -121,10 +121,12 @@ describe("ready-made motions", () => {
 				const motion = motionOf(id);
 				const why = whyMotionIsOff(doc, motion);
 				const moved = withReadyMotions(doc, [motion]);
+
 				if (why) {
 					expect(moved.shapes, id).toEqual(doc.shapes);
 					continue;
 				}
+
 				const { duration } = moved.animation;
 				expect(drawnAt(moved, duration), id).toBe(drawnAt(moved, 0));
 				expect(drawnAt(moved, duration * 0.45), id).not.toBe(drawnAt(moved, duration * 0.13));
@@ -151,6 +153,7 @@ describe("ready-made motions", () => {
 		/** A text whose letters are boxes: enough to be taken apart, with no font. */
 		const textOf = (content: string): TShape => {
 			const letters = [...content].map((_, i) => box(40 + i * 60, 120, 40, 60, "#ffffff"));
+
 			return {
 				...letters[0],
 				id: "name",
@@ -167,6 +170,7 @@ describe("ready-made motions", () => {
 			const shapes = doc.shapes.map((shape) =>
 				shape.id === "name" ? { ...shape, text, points, edges } : shape,
 			);
+
 			return withWordsInStep(doc, { ...doc, shapes });
 		};
 		const moved = withReadyMotions(drawing([textOf("Ana")]), [motionOf("pop")]);
@@ -235,6 +239,7 @@ describe("ready-made motions", () => {
 	it("has nothing to say, and doesn't fail, where there's nothing to move", () => {
 		const doc = DRAWINGS["a word"];
 		const hidden = { ...doc, shapes: doc.shapes.map((shape) => ({ ...shape, isHidden: true })) };
+
 		for (const { id } of READY_MOTIONS) {
 			expect(whyMotionIsOff(hidden, motionOf(id)), id).toBe("There's nothing here to move.");
 			expect(withReadyMotions(hidden, [motionOf(id)]).shapes).toEqual(hidden.shapes);

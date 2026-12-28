@@ -55,6 +55,7 @@ const Tile = memo(
 		const isNear = useIsNear(tile, scroller);
 		const moves = example.seconds > 0;
 		useEffect(() => () => window.clearTimeout(resting.current), []);
+
 		return (
 			<AddressButton
 				ref={tile}
@@ -73,12 +74,14 @@ const Tile = memo(
 				}}
 				onPointerLeave={(event) => {
 					window.clearTimeout(resting.current);
+
 					if (event.pointerType !== "touch") {
 						onPlay(null);
 					}
 				}}
 				onFocus={(event) => {
 					onStop(example.id);
+
 					if (moves && event.currentTarget.matches(":focus-visible")) {
 						onPlay(example.id);
 					}
@@ -191,6 +194,7 @@ export const ExampleGallery = ({
 	// An example is chosen, not thrown: what throws leave alone goes with the rest.
 	const held = heldWords(useHeld());
 	const evenHeld = held ? `, even the ${held} you hold` : "";
+
 	return (
 		<Dialog
 			open={open}

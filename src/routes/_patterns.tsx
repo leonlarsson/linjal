@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_patterns")({
 			import("#/editor/shownExamples"),
 			import("#/editor/prints"),
 		]);
+
 		return { print: anyPrint().id, examples: shownExamples() };
 	},
 	shouldReload: ({ cause }) => cause !== "stay",
@@ -34,5 +35,6 @@ export const Route = createFileRoute("/_patterns")({
 function PatternsRoute() {
 	const { print, examples } = Route.useLoaderData();
 	const all = useMatch({ from: "/_patterns/patterns_/examples/", shouldThrow: false });
+
 	return <PatternsHome print={print} examples={examples} lookedFor={all?.search} />;
 }

@@ -23,6 +23,7 @@ const stampOf = (draw: (brush: TBrush) => void, lift: number): TMark[] => {
 			Math.max(Math.round(tone) + lift, 0),
 		]);
 	});
+
 	return [...marks.values()];
 };
 
@@ -38,8 +39,10 @@ export const headlandLines = ({ from, to, foot, tall, seed, side, unit }: IShore
 		const bay = (waveOf(seed + 61, x / (unit * 0.11)) - 0.5) * unit * 0.014;
 		// Its tip runs out in a curve, farther off than the rest.
 		const tip = Math.max(1 - inAt(x) / 0.05, 0) ** 2 * unit * 0.008;
+
 		return Math.round(foot + bay - tip + inAt(x) ** 1.25 * tall * 0.17);
 	};
+
 	return { wide, inAt, waterAt };
 };
 
@@ -57,18 +60,22 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 	const ridgeAt = (x: number) => {
 		const u = inAt(x);
 		const bump = 0.92 + (waveOf(seed + 62, x / (unit * 0.19)) - 0.5) * 0.3;
+
 		return Math.round(waterAt(x) - tall * 0.8 * u ** 0.8 * bump);
 	};
 	const first = Math.max(Math.floor(from), 0);
 	const last = Math.min(Math.ceil(to), columns);
 	const [suns, lies] = [bumpsField(seed + 63), bumpsField(seed + 64)];
 	const sunAt = (x: number, y: number) => suns(x / (unit * 0.13), y / (unit * 0.1));
+
 	for (let x = first; x < last; x++) {
 		const [water, ridge] = [waterAt(x), ridgeAt(x)];
 		const beach = beachAt(x);
+
 		for (let y = Math.max(ridge, 0); y <= water; y++) {
 			const over = water - y;
 			const lie = lies(x / (unit * 0.03), y / (unit * 0.013));
+
 			if (over < beach) {
 				brush(x, y, "ground", over === 0 ? 2 : 3.4 + lie * 2);
 			} else if (over < beach + unit * 0.02 || growth <= 0.1) {
@@ -79,6 +86,7 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 			}
 		}
 	}
+
 	const each = Math.max(tall * 0.04, 1.6);
 	const size = Math.max(tall * 0.23, 5);
 	const scenic = { x: 0, y: 0, light };
@@ -124,13 +132,16 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 			const x = Math.round(from + (i + chanceOf(seed, id, 71)) * each);
 			const down = (row + chanceOf(seed, id, 72) * 0.9) / rows;
 			const y = Math.round(lerp(ridgeAt(x), waterAt(x) - beachAt(x) - unit * 0.012, down));
+
 			return { x, y, id, isThere: chanceOf(seed, id, 73) < 0.25 + growth * 0.6 };
 		}),
 	).flat();
+
 	for (const { x, y, id, isThere } of trees.sort((a, b) => a.y - b.y || a.id - b.id)) {
 		if (!isThere || growth <= 0.1 || inAt(x) < 0.03) {
 			continue;
 		}
+
 		const sun = sunAt(x, y) + (chanceOf(seed, id, 74) - 0.5) * 0.35;
 		const shade = sun > 0.74 ? 2 : sun > 0.44 ? 1 : 0;
 		// Broad trees keep together, more of them down by the water.
@@ -139,13 +150,16 @@ export const paintHeadland = (brush: TBrush, shore: IShore, columns: number) => 
 		const nearness = clamp(Math.floor(inAt(x) * 3.4 + (chanceOf(seed, id, 77) - 0.5) * 0.7), 0, 2);
 		// Out at its tip there's only scrub, so the wood ends in a slope and not in a wall.
 		const isTip = inAt(x) < 0.05 + chanceOf(seed, id, 76) * 0.12;
+
 		for (const [dx, dy, paint, tone] of (isTip ? shrubs : (isBroad ? crowns : firs)[nearness])[
 			form
 		]) {
 			brush(x + dx, y + dy, paint, tone);
 		}
 	}
+
 	const stones = Math.round(wide / (unit * 0.022));
+
 	for (let i = 0; i < stones; i++) {
 		const luck = chanceOf(seed, i, 91);
 		const x = Math.round(from + chanceOf(seed, i, 92) * wide);
@@ -162,8 +176,10 @@ export const shoalOfHeadland = (shore: IShore, columns: number) => {
 		y: waterAt(x),
 		reach: unit * (0.01 + inAt(x) * 0.05),
 	}));
+
 	return (x: number, y: number) => {
 		const { y: line, reach } = lines[x];
+
 		return x < from || x > to || y < line ? 0 : 1 - (y - line) / reach;
 	};
 };

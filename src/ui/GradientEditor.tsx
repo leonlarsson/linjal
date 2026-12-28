@@ -108,11 +108,14 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	useEffect(() => {
 		body.current?.focus({ preventScroll: true });
 		const element = track.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => setWidth(element.clientWidth));
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, []);
 
@@ -135,6 +138,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const shareOf = (offset: number) => (offset - start) / span;
 	const offsetAt = (clientX: number) => {
 		const rect = track.current?.getBoundingClientRect();
+
 		return rect && rect.width > 0 ? start + ((clientX - rect.left) / rect.width) * span : 0;
 	};
 	const showAt = (offset: number, nextZoom: number) => {
@@ -147,13 +151,16 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const primaryOffset = stops[primary]?.offset ?? 0;
 	useEffect(() => {
 		const margin = span * 0.03;
+
 		if (primaryOffset < start + margin || primaryOffset > start + span - margin) {
 			setViewStart(clamp(primaryOffset - span / 2, 0, 1 - span));
 		}
+
 		// The list scrolls to its row by itself (the list is the rows' offset parent): scrolling
 		// the row into view would move the dialog too.
 		const box = list.current;
 		const row = box?.querySelector<HTMLElement>(`[data-row="${primary}"]`);
+
 		if (box && row) {
 			if (row.offsetTop < box.scrollTop) {
 				box.scrollTop = row.offsetTop;
@@ -168,18 +175,23 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	view.current = { zoom, start };
 	useEffect(() => {
 		const element = area.current;
+
 		if (!element) {
 			return;
 		}
+
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
 			const rect = (track.current ?? element).getBoundingClientRect();
 			const { zoom: was, start: from } = view.current;
 			const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+
 			if (Math.abs(sideways) > Math.abs(event.deltaY) || event.shiftKey) {
 				setViewStart(clamp(from + sideways / rect.width / was, 0, 1 - 1 / was));
+
 				return;
 			}
+
 			const share = clamp((event.clientX - rect.left) / rect.width, 0, 1);
 			const at = from + share / was;
 			// About a quarter closer for each notch of a mouse wheel.
@@ -188,6 +200,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 			setViewStart(clamp(at - share / next, 0, 1 - 1 / next));
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
+
 		return () => element.removeEventListener("wheel", onWheel);
 	}, []);
 
@@ -206,6 +219,7 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		if (event.button !== 0) {
 			return;
 		}
+
 		body.current?.focus({ preventScroll: true });
 		sweep.current = {
 			id: event.pointerId,
@@ -218,18 +232,22 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	};
 	const moveOnStrip = (event: PointerEvent<HTMLDivElement>) => {
 		const held = sweep.current;
+
 		if (!held || held.id !== event.pointerId) {
 			return;
 		}
+
 		if (!held.moved && Math.abs(event.clientX - held.x) < 3) {
 			return;
 		}
+
 		held.moved = true;
 		const to = offsetAt(event.clientX);
 		const range: [number, number] = [Math.min(held.from, to), Math.max(held.from, to)];
 		setSweptRange(range);
 		const inside = order.filter((i) => stops[i].offset >= range[0] && stops[i].offset <= range[1]);
 		const chosen = held.adds ? [...new Set([...picked, ...inside])] : inside;
+
 		if (chosen.length > 0) {
 			pick(chosen, inside[0] ?? primary);
 		}
@@ -238,9 +256,11 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		const held = sweep.current;
 		sweep.current = null;
 		setSweptRange(null);
+
 		if (!held || held.moved || held.id !== event.pointerId) {
 			return;
 		}
+
 		const at = offsetAt(event.clientX);
 		const nearest = order.reduce((best, i) =>
 			Math.abs(stops[i].offset - at) < Math.abs(stops[best].offset - at) ? i : best,
@@ -265,9 +285,11 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		if (event.button !== 0) {
 			return;
 		}
+
 		event.stopPropagation();
 		body.current?.focus({ preventScroll: true });
 		let chosen: number[];
+
 		if (event.shiftKey || event.ctrlKey || event.metaKey) {
 			chosen =
 				pickedSet.has(index) && pickedSet.size > 1
@@ -276,10 +298,12 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 		} else {
 			chosen = pickedSet.has(index) ? pickedList : [index];
 		}
+
 		const main = chosen.includes(index) ? index : chosen[0];
 		pick(chosen, main);
 		let base = stops;
 		let moving = chosen.includes(index) ? chosen : [];
+
 		if (event.altKey && moving.length > 0) {
 			// The copies are what moves; the originals stay where they were.
 			const copies = moving.map((i) => ({ ...stops[i] }));
@@ -288,19 +312,24 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 			change(base);
 			pick(moving, stops.length + chosen.indexOf(index));
 		}
+
 		grab.current = { id: event.pointerId, x: event.clientX, base, moving, moved: false };
 		event.currentTarget.setPointerCapture(event.pointerId);
 	};
 	const moveStop = (event: PointerEvent<HTMLSpanElement>) => {
 		const held = grab.current;
 		const trackWidth = track.current?.getBoundingClientRect().width ?? 0;
+
 		if (!held || held.id !== event.pointerId || trackWidth === 0) {
 			return;
 		}
+
 		const dx = event.clientX - held.x;
+
 		if (!held.moved && Math.abs(dx) < 2) {
 			return;
 		}
+
 		held.moved = true;
 		change(moveStops(held.base, held.moving, (dx / trackWidth) * span));
 	};
@@ -318,8 +347,10 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const removePicked = () => {
 		if (stops.length - pickedSet.size < 2) {
 			notify("A gradient keeps at least two stops");
+
 			return;
 		}
+
 		// The stop before the first one removed is picked next (or, from the start, the first left).
 		const firstRank = Math.min(...pickedList.map((i) => order.indexOf(i)));
 		const neighbour =
@@ -355,14 +386,17 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 
 	// A stop too close to a neighbour for a whole handle is a slim one.
 	const crowded = new Set<number>();
+
 	for (let r = 0; r < order.length; r++) {
 		const at = stops[order[r]].offset;
 		const before = r > 0 ? stops[order[r - 1]].offset : Number.NEGATIVE_INFINITY;
 		const after = r < order.length - 1 ? stops[order[r + 1]].offset : Number.POSITIVE_INFINITY;
+
 		if (Math.min(at - before, after - at) * zoom * width < 13) {
 			crowded.add(order[r]);
 		}
 	}
+
 	const shown = stops
 		.map((stop, i) => ({ stop, i, share: shareOf(stop.offset) }))
 		// Picked handles sit over the rest by their stacking, not their order: moving a handle
@@ -372,9 +406,11 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 	const rulerStep =
 		[...RULER_STEPS].reverse().find((candidate) => candidate * zoom * width >= 70) ?? 0.25;
 	const ticks: number[] = [];
+
 	for (let t = Math.ceil(start / rulerStep) * rulerStep; t <= start + span + 1e-9; t += rulerStep) {
 		ticks.push(Math.round(t * 100000) / 100000);
 	}
+
 	const background = (from: number, length: number) =>
 		paintToCss({
 			kind: "linear",
@@ -463,10 +499,13 @@ const GradientEditorBody = ({ stops, onChange, swatches }: IGradientEditorBodyPr
 					disabled={stops.length <= 2}
 					onClick={() => {
 						const simple = simplifyStops(stops, SIMPLIFY_TOLERANCE);
+
 						if (simple.length === stops.length) {
 							notify("Every stop makes a difference", "Nothing to take away.");
+
 							return;
 						}
+
 						notify(`Simplified ${stops.length} stops to ${simple.length}`, "It looks the same.");
 						change(simple);
 						pick([0], 0);
@@ -698,8 +737,10 @@ const Overview = ({ background, start, span, onPan }: IOverviewProps) => {
 	const bar = useRef<HTMLDivElement>(null);
 	const offsetAt = (clientX: number) => {
 		const rect = bar.current?.getBoundingClientRect();
+
 		return rect && rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
 	};
+
 	return (
 		<div
 			ref={bar}

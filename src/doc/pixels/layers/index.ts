@@ -25,6 +25,7 @@ export const withLayers = (
 	...pixels,
 	layers: pixels.layers.map((layer) => {
 		const kind = kindOf(layer);
+
 		return (kind && change(kind, layer)) ?? layer;
 	}),
 });

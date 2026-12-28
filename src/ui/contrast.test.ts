@@ -14,14 +14,19 @@ const tokens = Object.fromEntries(
 
 const rgbaOf = (name: string): IRgba => {
 	const value = tokens[name];
+
 	if (value === undefined) {
 		throw new Error(`No color is called --${name}`);
 	}
+
 	const parts = value.match(/^rgb\((\d+) (\d+) (\d+) \/ ([\d.]+)\)$/);
+
 	if (!parts) {
 		return parseColor(value);
 	}
+
 	const [r, g, b, a] = parts.slice(1).map(Number);
+
 	return { r, g, b, a };
 };
 
@@ -36,6 +41,7 @@ const laidOn = (over: IRgba, under: IRgba): IRgba => ({
 /** How much a color stands out from a ground, or from several laid on each other, the lowest first (WCAG 2.2). */
 const contrast = (color: string, ...grounds: string[]) => {
 	const ground = grounds.map(rgbaOf).reduce((under, over) => laidOn(over, under));
+
 	return contrastOf(toHex({ ...rgbaOf(color), a: 1 }), toHex(ground));
 };
 

@@ -108,9 +108,11 @@ export const createTilePlayer = (
 	/** Works out one picture's motion, the first time it's wanted. */
 	const prepare = (motionId: string) => {
 		const wanted = job?.motions.find(({ motion }) => motion.motionId === motionId);
+
 		if (!job || !base || !wanted) {
 			return;
 		}
+
 		const { motion, loopLength } = wanted;
 		const whyOff = whyMotionIsOff(base, motion);
 		reply({ kind: "known", motionId, whyOff }, []);
@@ -133,16 +135,21 @@ export const createTilePlayer = (
 		const tile = tiles.get(motionId);
 		// Drawn on as a page's canvas is, the same as everywhere the display list is drawn.
 		const ctx = canvas?.getContext("2d") as unknown as CanvasRenderingContext2D | null;
+
 		if (!tile || !ctx || !canvas) {
 			return null;
 		}
+
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, canvas.width, canvas.height);
+
 		if (ground) {
 			ctx.fillStyle = ground;
 			ctx.fillRect(0, 0, canvas.width, canvas.height);
 		}
+
 		drawDisplayList(ctx, buildDisplayList(tile.doc, time), view, { clipsToArtboard: false });
+
 		return { motionId, image: canvas.transferToImageBitmap() };
 	};
 
@@ -154,40 +161,51 @@ export const createTilePlayer = (
 	const nextFrames = (isStill: boolean) => {
 		const began = performance.now();
 		const unknown = shownIds.find((id) => !tiles.has(id));
+
 		if (unknown) {
 			prepare(unknown);
 		}
+
 		const from = Math.max(shownIds.indexOf(nextId), 0);
 		const frames = [];
+
 		for (const id of unknown ? [unknown] : [...shownIds.slice(from), ...shownIds.slice(0, from)]) {
 			const tile = tiles.get(id);
+
 			if (!tile || (isStill && drawnStill.has(id))) {
 				continue;
 			}
+
 			if (performance.now() - began > ROUND_BUDGET && !unknown) {
 				nextId = id;
 				break;
 			}
+
 			drawnStill.add(id);
 			const time = ((began - started) / 1000) % tile.doc.animation.duration;
 			const frame = drawFrame(id, isStill || unknown ? tile.tellingTime : time);
+
 			if (frame) {
 				frames.push(frame);
 			}
 		}
+
 		return { frames, isWorking: unknown !== undefined };
 	};
 
 	const round = () => {
 		timer = undefined;
+
 		if (!job || isWaiting) {
 			return;
 		}
+
 		const { isStill } = job;
 		const { frames, isWorking } = nextFrames(isStill);
 		const now = performance.now();
 		const took = now - lastRound;
 		restsUntil = took > 1000 / FRAMES_PER_SECOND ? now + took * REST_SHARE : now;
+
 		if (frames.length > 0) {
 			isWaiting = true;
 			reply(

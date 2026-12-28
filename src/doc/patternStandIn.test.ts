@@ -31,6 +31,7 @@ const movingDoc = (kind: TPattern["kind"] = "squares", rest: Partial<TPattern> =
 	});
 	const keys = [key(0, 60), key(2, 90)];
 	doc.animation.tracks = [{ id: "t", shapeId: groupId, property: "pattern.size", keys }];
+
 	return { doc, groupId };
 };
 
@@ -75,6 +76,7 @@ describe("a picture's place in a document", () => {
 					),
 			);
 		const [is, was] = [onPage(shown), onPage(moved)];
+
 		for (const side of ["minX", "minY", "maxX", "maxY"] as const) {
 			expect(is[side]).toBeCloseTo(was[side], 3);
 		}
@@ -120,6 +122,7 @@ describe("a picture's place in a document", () => {
 			const { doc, groupId } = movingDoc("squares", { finishes: [newFinish([], kind)] });
 			const outer = makeGroup("Outer", { isClipped });
 			const [under, ...rest] = doc.shapes;
+
 			return standingPatternsOf({
 				...doc,
 				shapes: [{ ...under, groupId: outer.id }, ...rest],

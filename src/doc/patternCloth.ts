@@ -37,6 +37,7 @@ export const noiseOf = (a: number, b: number, c: number, d: number) => {
 	hash ^= hash >>> 16;
 	hash = Math.imul(hash, 0x45d9f3b);
 	hash ^= hash >>> 15;
+
 	return (hash >>> 0) / 4294967296;
 };
 
@@ -52,32 +53,40 @@ export interface ISide {
 /** What a stretch of a straight line has inside sides that all bulge outward, as shares of it. */
 export const insideOf = (from: TVec, to: TVec, sides: ISide[]): [number, number] | null => {
 	let [low, high] = [0, 1];
+
 	for (const { on, inward, room } of sides) {
 		const a = (from[0] - on[0]) * inward[0] + (from[1] - on[1]) * inward[1] - room;
 		const b = (to[0] - on[0]) * inward[0] + (to[1] - on[1]) * inward[1] - room;
+
 		if (a < 0 && b < 0) {
 			return null;
 		}
+
 		if (a < 0) {
 			low = Math.max(low, a / (a - b));
 		} else if (b < 0) {
 			high = Math.min(high, a / (a - b));
 		}
 	}
+
 	return low < high ? [low, high] : null;
 };
 
 /** The sides of an outline, each with the room `roomOf` gives it. */
 export const sidesOf = (outline: TVec[], roomOf: (from: TVec, to: TVec) => number): ISide[] => {
 	const middle = middleOfOutline(outline);
+
 	return outline.flatMap((from, i): ISide[] => {
 		const to = outline[(i + 1) % outline.length];
 		const length = distance(from, to);
+
 		if (length < 1e-6) {
 			return [];
 		}
+
 		const normal: TVec = [-(to[1] - from[1]) / length, (to[0] - from[0]) / length];
 		const isIn = (middle[0] - from[0]) * normal[0] + (middle[1] - from[1]) * normal[1] > 0;
+
 		return [{ on: from, inward: isIn ? normal : [-normal[0], -normal[1]], room: roomOf(from, to) }];
 	});
 };
@@ -89,6 +98,7 @@ export const without = (stretches: [number, number][], [from, to]: [number, numb
 			[a, Math.min(b, from)],
 			[Math.max(a, to), b],
 		];
+
 		return parts.filter(([low, high]) => high > low);
 	});
 
@@ -102,10 +112,13 @@ const sidesOfBox = ({ minX, minY, maxX, maxY }: TBox): ISide[] => [
 /** A straight line as far as it's inside the box, or null when none of it is. */
 export const insideBox = (from: TVec, to: TVec, box: TBox): [TVec, TVec] | null => {
 	const isIn = ([x, y]: TVec) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY;
+
 	if (isIn(from) && isIn(to)) {
 		return [from, to];
 	}
+
 	const kept = insideOf(from, to, sidesOfBox(box));
+
 	return kept && [lerpVec(from, to, kept[0]), lerpVec(from, to, kept[1])];
 };
 
@@ -113,6 +126,7 @@ export const insideBox = (from: TVec, to: TVec, box: TBox): [TVec, TVec] | null 
 const boxOf = (outline: TVec[]): [TVec, TVec] => {
 	const xs = outline.map((at) => at[0]);
 	const ys = outline.map((at) => at[1]);
+
 	return [
 		[Math.min(...xs), Math.min(...ys)],
 		[Math.max(...xs), Math.max(...ys)],
@@ -121,6 +135,7 @@ const boxOf = (outline: TVec[]): [TVec, TVec] => {
 
 export const middleOfOutline = (outline: TVec[]): TVec => {
 	const [low, high] = boxOf(outline);
+
 	return [(low[0] + high[0]) / 2, (low[1] + high[1]) / 2];
 };
 
@@ -143,8 +158,10 @@ export const gatherLines = (idOf: () => string): ILines => {
 	const addPoint = ([x, y]: TVec) => {
 		const id = idOf();
 		points.push({ id, x: toThousandth(x), y: toThousandth(y), isDot: false, cornerRadius: null });
+
 		return id;
 	};
+
 	return {
 		points,
 		edges,
@@ -235,18 +252,22 @@ const areNeighbours = (one: TVec[], other: TVec[]) =>
 	one.some((a, i) => {
 		const b = one[(i + 1) % one.length];
 		const length = distance(a, b);
+
 		if (length < 1) {
 			return false;
 		}
+
 		const along: TVec = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
 		const measured = other.map((at) => ({
 			on: (at[0] - a[0]) * along[0] + (at[1] - a[1]) * along[1],
 			off: Math.abs((at[1] - a[1]) * along[0] - (at[0] - a[0]) * along[1]),
 		}));
+
 		return measured.some((from, j) => {
 			const to = measured[(j + 1) % measured.length];
 			const [low, high] = [Math.min(from.on, to.on), Math.max(from.on, to.on)];
 			const lapped = Math.min(high, length) - Math.max(low, 0);
+
 			return from.off < 0.5 && to.off < 0.5 && lapped > 1;
 		});
 	});
@@ -269,6 +290,7 @@ const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } =
 	const cuts: ICut[] = [{ outline: cornersOf(box), near: [] }];
 	const evenly = [{ wide: box.maxX - box.minX, tall: box.maxY - box.minY }];
 	const seams: ISeam[] = [];
+
 	for (let index = 1; index < patchCount; index++) {
 		const throwOf = (what: number) => noiseOf(seed, index, what, 11);
 		// Among those all but as large as each other, any.
@@ -294,9 +316,11 @@ const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } =
 		const normal: TVec = [Math.cos(angle), Math.sin(angle)];
 		const first = tidyOutline(cutBy(outline, on, normal), 0.5);
 		const second = tidyOutline(cutBy(outline, on, [-normal[0], -normal[1]]), 0.5);
+
 		if (first.length < 3 || second.length < 3 || Math.min(areaOf(first), areaOf(second)) < 1) {
 			continue;
 		}
+
 		cuts[chosen] = { ...cuts[chosen], outline: first };
 		const near = cuts.flatMap((other, i) => (areNeighbours(other.outline, second) ? i : []));
 		cuts.push({ outline: second, near });
@@ -306,10 +330,12 @@ const patchesOf = (options: TPatternOptions): { cuts: ICut[]; seams: ISeam[] } =
 		const [from, to] = first.filter(
 			(at) => Math.abs((at[0] - on[0]) * normal[0] + (at[1] - on[1]) * normal[1]) < 0.01,
 		);
+
 		if (from && to) {
 			seams.push({ from, to, piece: cuts.length - 1 });
 		}
 	}
+
 	return { cuts, seams };
 };
 
@@ -324,6 +350,7 @@ const mendsOf = ({ id, count, size }: TMends, options: TPatternOptions): TVec[][
 	const side = Math.min(width, height) * size;
 	const placed: { at: TVec; reach: number }[] = [];
 	const own = throwOfId(id) * THROWS_APART;
+
 	return Array.from({ length: count }, (_, index) => {
 		const random = seededRandom(Math.floor(noiseOf(seed, own + index, 23, 5) * 2 ** 31));
 		const long = side * (0.8 + random() * 0.55);
@@ -343,9 +370,11 @@ const mendsOf = ({ id, count, size }: TMends, options: TPatternOptions): TVec[][
 		// Where it would lie on another it's smaller, and at last not sewn on at all.
 		const room = Math.min(...placed.map((other) => distance(other.at, at) - other.reach));
 		const fits = clamp(room / reach, 0, 1);
+
 		if (fits < 0.45) {
 			return [];
 		}
+
 		placed.push({ at, reach: reach * fits });
 		const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 		const corners: TVec[] = [
@@ -354,8 +383,10 @@ const mendsOf = ({ id, count, size }: TMends, options: TPatternOptions): TVec[][
 			[w, h],
 			[-w, h],
 		];
+
 		return corners.map(([x, y]): TVec => {
 			const [dx, dy] = [(x / 2) * fits, (y / 2) * fits];
+
 			return [at[0] + dx * cos - dy * sin, at[1] + dx * sin + dy * cos];
 		});
 	});
@@ -373,12 +404,14 @@ export const threadsOn = (colors: string[], cloth: number): number[] => {
 	if (colors.length === 1) {
 		return [0];
 	}
+
 	const own = lightnessOf(colors[cloth]);
 	const apart = colors.map((color, i) => (i === cloth ? -1 : Math.abs(lightnessOf(color) - own)));
 	// The first color, the cloth's, is a thread too on cloth of another, after the rest.
 	const order = [...colors.keys()].filter((i) => i > 0 && i !== cloth);
 	const reads = [...order, ...(cloth === 0 ? [] : [0])].filter((i) => apart[i] >= READS_FROM);
 	const well = reads.filter((i) => apart[i] >= READS_WELL_FROM);
+
 	return reads.length > 0
 		? [...well, ...reads.filter((i) => !well.includes(i))]
 		: [apart.indexOf(Math.max(...apart))];
@@ -400,6 +433,7 @@ export const dealtMotifs = ({
 		.map((id, i) => ({ id, at: noiseOf(seed, i, 1, 19) }))
 		.sort((a, b) => a.at - b.at)
 		.map(({ id }) => id);
+
 	return [style, ...others].slice(0, sashiko.motifCount);
 };
 
@@ -429,15 +463,19 @@ export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: I
 			if (listed.length === 0) {
 				const motif = inTurn.find((id) => !isBeside(id)) ?? inTurn[0];
 				const motifPlace = MOTIF_IDS.indexOf(motif) - MOTIF_IDS.indexOf(style);
+
 				return { motif, motifScale: 1, motifTurn: turned, motifPlace };
 			}
+
 			// Each listed one draws for the piece and the highest has it, so taking one away changes
 			// only the pieces that were sewn with it, and more of one takes from every other alike.
 			const drawn = listed.map(({ id, share }) => {
 				const own = throwOfId(id) * THROWS_APART;
+
 				return throwOf(THROWS.motif + own) ** (1 / share);
 			});
 			const { id, motif, scale, turn } = listed[drawn.indexOf(Math.max(...drawn))];
+
 			return { motif, motifScale: scale, motifTurn: turned + turn, motifPlace: throwOfId(id) };
 		};
 		const isAccent = !isFirst && colors.length > 1 && throwOf(THROWS.accent) < sashiko.accentShare;
@@ -474,6 +512,7 @@ export const piecesOf = (options: TPatternOptions): { pieces: IPiece[]; seams: I
 			}
 		});
 	});
+
 	return { pieces, seams };
 };
 
@@ -486,6 +525,7 @@ const isDarkCloth = (color: string) => lightnessOf(color) < 0.6;
 const clothColorOf = (piece: IPiece, { colors, sashiko }: TPatternOptions) => {
 	const color = colors[piece.clothColor];
 	const amount = piece.shadeStep * sashiko.shadeVariation;
+
 	return amount === 0 ? color : shade(color, amount * (isDarkCloth(color) ? 0.055 : -0.032));
 };
 
@@ -502,6 +542,7 @@ export const clothShapes = (
 	const { box, sashiko } = options;
 	const patches = pieces.filter((piece) => !piece.isMend);
 	const lots = sashiko.mends.map((_, i) => pieces.filter((piece) => piece.layer === i + 1));
+
 	return [
 		...(patches.length > 1
 			? [
@@ -536,6 +577,7 @@ const outlinesApart = (
 	const rings = outlines.map((outline) =>
 		outline.map(([x, y]): TPoint => ({ id: idOf(), x, y, isDot: false, cornerRadius: null })),
 	);
+
 	return newShapeOf({
 		name,
 		groupId,
@@ -554,8 +596,10 @@ const outlinesApart = (
  */
 const pulledIn = (outline: TVec[]): TVec[] => {
 	const middle = middleOfOutline(outline);
+
 	return outline.map((at) => {
 		const away = distance(at, middle);
+
 		return away < 0.1 ? at : lerpVec(at, middle, 0.04 / away);
 	});
 };
@@ -568,12 +612,15 @@ const colorsOfCloth = (
 	groupId: string,
 ): TShape[] => {
 	const byColor = new Map<string, TVec[][]>();
+
 	for (const piece of pieces) {
 		const outline = withinBox(piece.outline, options.box);
+
 		if (outline.length >= 3) {
 			addTo(byColor, clothColorOf(piece, options), pulledIn(outline));
 		}
 	}
+
 	return [...byColor].map(([color, outlines]) =>
 		outlinesApart(name, groupId, outlines, options.box, {
 			fill: { kind: "solid", color },
@@ -594,9 +641,11 @@ const seamShades = (
 	const outlines = pieces
 		.map((piece) => withinBox(piece.outline, box))
 		.filter((outline) => outline.length >= 3);
+
 	if (outlines.length === 0 || sashiko.relief === 0) {
 		return [];
 	}
+
 	return [
 		{ width: thread * 2.6, strength: 0.12 },
 		{ width: thread * 0.7, strength: 0.34 },
@@ -636,6 +685,7 @@ const stripesOf = (
 			const [start, end] = isUpright ? [low[1] - 1, high[1] + 1] : [low[0] - 1, high[0] + 1];
 			const sides = sidesOf(piece.outline, () => 0);
 			const lines = gatherLines(numberedIds("l"));
+
 			for (let at = from + step / 2; at < to; at += step) {
 				const [a, b]: TVec[] = isUpright
 					? [
@@ -648,10 +698,12 @@ const stripesOf = (
 						];
 				const kept = insideOf(a, b, sides);
 				const seen = kept && insideBox(lerpVec(a, b, kept[0]), lerpVec(a, b, kept[1]), options.box);
+
 				if (seen) {
 					lines.add(...seen);
 				}
 			}
+
 			return lines.edges.length === 0
 				? []
 				: [
@@ -676,6 +728,7 @@ const frayOf = (
 	const pitch = weavePitchOf(size) * 1.1;
 	const byColor = new Map<string, ILines>();
 	const idOf = numberedIds("f");
+
 	for (const mend of mends.filter((one) => one.frayLength > 0)) {
 		const color = clothColorOf(mend, options);
 		const lines = byColor.get(color) ?? gatherLines(idOf);
@@ -686,6 +739,7 @@ const frayOf = (
 			const length = distance(from, to);
 			const { inward } = sides[side];
 			const along: TVec = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
+
 			for (let i = 0; i < Math.floor(length / pitch); i++) {
 				const throwOf = (what: number) => noiseOf(seed, mend.index * 8 + side, i, 60 + what);
 				const at = lerpVec(from, to, ((i + 0.5) * pitch) / length);
@@ -700,12 +754,14 @@ const frayOf = (
 					],
 					box,
 				);
+
 				if (seen) {
 					lines.add(...seen);
 				}
 			}
 		});
 	}
+
 	return [...byColor].map(([color, lines]) =>
 		linesShape("Frayed threads", groupId, lines, box, {
 			enabled: true,
@@ -726,19 +782,23 @@ const weaveOf = (size: number, options: TPatternOptions, groupId: string): TShap
 		{ ink: "#ffffff", alpha: isDark ? 0.07 : 0.3, width: 0.7, upTo: 0.6 },
 		{ ink: "#000000", alpha: isDark ? 0.17 : 0.09, width: 0.45, upTo: 1 },
 	];
+
 	return [true, false].flatMap((isAcross) => {
 		const throwOf = (i: number, what: number) => noiseOf(seed, i, what + (isAcross ? 0 : 2), 53);
 		const [low, high] = isAcross ? [box.minY, box.maxY] : [box.minX, box.maxX];
 		const byLook = looks.map(() => gatherLines(numberedIds("w")));
+
 		for (let i = 0; i < Math.floor((high - low) / pitch); i++) {
 			const at = low + (i + 0.5 + (throwOf(i, 2) - 0.5) * 0.5) * pitch;
 			const lines = byLook[looks.findIndex(({ upTo }) => throwOf(i, 1) < upTo)];
+
 			if (isAcross) {
 				lines.add([box.minX, at], [box.maxX, at]);
 			} else {
 				lines.add([at, box.minY], [at, box.maxY]);
 			}
 		}
+
 		return byLook.flatMap((lines, i) =>
 			lines.edges.length === 0
 				? []
@@ -761,6 +821,7 @@ const weaveOf = (size: number, options: TPatternOptions, groupId: string): TShap
 const fadeOf = (box: TBox, { colors, sashiko, seed }: TPatternOptions, groupId: string): TShape => {
 	const isDark = isDarkCloth(colors[0]);
 	const strong = sashiko.fadeStrength;
+
 	return rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
 		name: "Fade",
 		groupId,

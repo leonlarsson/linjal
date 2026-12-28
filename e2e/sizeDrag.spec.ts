@@ -10,9 +10,11 @@ const dragSize = async (page: Page, [across, down]: [number, number], shot?: str
 	await page.keyboard.down("Alt");
 	await page.mouse.down({ button: "right" });
 	await page.mouse.move(x + across, y + down, { steps: 4 });
+
 	if (shot && process.env.SHOTS) {
 		await page.screenshot({ path: `${process.env.SHOTS}/${shot}.png` });
 	}
+
 	await page.mouse.up({ button: "right" });
 	await page.keyboard.up("Alt");
 	await expect(page.getByRole("menu")).toHaveCount(0);

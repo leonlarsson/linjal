@@ -43,6 +43,7 @@ export const ScreenPictureSample = ({
 }) => {
 	const { path, isLine } = PATHS[picture];
 	const ink = color ?? colors[1] ?? colors[0];
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">

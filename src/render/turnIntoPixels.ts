@@ -55,6 +55,7 @@ export const movesAtAll = (doc: TDoc) => docMoves(doc);
 
 const listAt = (doc: TDoc, shapeIds: ReadonlySet<string> | null, time: number): IDisplayList => {
 	const list = buildDisplayList(doc, time);
+
 	return shapeIds
 		? {
 				...list,
@@ -69,15 +70,18 @@ const placeOf = (doc: TDoc, { shapeIds, pixelSize }: IPixelsFrom) => {
 	const box: IBounds | null = shapeIds
 		? artworkBox(doc, shapeIds)
 		: { minX: 0, minY: 0, maxX: doc.width, maxY: doc.height };
+
 	if (!box) {
 		return null;
 	}
+
 	const size = Math.max(
 		pixelSize,
 		Math.ceil(Math.max(box.maxX - box.minX, box.maxY - box.minY) / (MOST_PIXELS_ACROSS - 1)),
 	);
 	// On the grid from the artboard's corner, so two made of one drawing line up.
 	const [left, top] = [Math.floor(box.minX / size), Math.floor(box.minY / size)];
+
 	return {
 		size,
 		left,
@@ -92,17 +96,21 @@ const breath = () => new Promise<void>((resolve) => window.setTimeout(resolve));
 /** Draws it at some moments; whoever makes many of them is let breathe between. */
 const maker = (doc: TDoc, options: IPixelsFrom) => {
 	const place = placeOf(doc, options);
+
 	if (!place) {
 		return null;
 	}
+
 	const { size, left, top, width, height } = place;
 	const canvas = spareCanvas();
 	canvas.width = width * LOOKS_IN_PIXEL;
 	canvas.height = height * LOOKS_IN_PIXEL;
 	const context = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!context) {
 		return null;
 	}
+
 	const ids = options.shapeIds && new Set(options.shapeIds);
 	const scale = LOOKS_IN_PIXEL / size;
 	const pictureAt = (time: number) => {
@@ -114,6 +122,7 @@ const maker = (doc: TDoc, options: IPixelsFrom) => {
 			[scale, 0, 0, scale, -left * LOOKS_IN_PIXEL, -top * LOOKS_IN_PIXEL],
 			{ clipsToArtboard: ids === null },
 		);
+
 		return context.getImageData(0, 0, canvas.width, canvas.height).data;
 	};
 	/** Colors are picked from these, so a color that comes later in the loop is there too. */
@@ -134,6 +143,7 @@ const maker = (doc: TDoc, options: IPixelsFrom) => {
 				paintFromPicture(data, { width, height }, matcher, { dither: options.dither, from }),
 				ids,
 			);
+
 		return { pixels, paintOf };
 	};
 	const shapeOf = (pixels: TPixels): TShape =>
@@ -143,19 +153,23 @@ const maker = (doc: TDoc, options: IPixelsFrom) => {
 			maxX: (left + width) * size,
 			maxY: (top + height) * size,
 		});
+
 	return { pictureAt, pixelsFrom, shapeOf };
 };
 
 /** It as a still picture of one moment. */
 export const pixelsAt = (doc: TDoc, options: IPixelsFrom, time: number): TShape | null => {
 	const make = maker(doc, options);
+
 	if (!make) {
 		return null;
 	}
+
 	const picture = make.pictureAt(time);
 	const { pixels, paintOf } = make.pixelsFrom([picture]);
 	const [frame] = pixels.frames;
 	const [layer] = pixels.layers;
+
 	return make.shapeOf({
 		...pixels,
 		layers: [{ ...layer, kind: "paint", sheets: [{ frameId: frame.id, paint: paintOf(picture) }] }],
@@ -173,37 +187,49 @@ export const pixelsThrough = async (
 	onFrame: (done: number, all: number) => boolean,
 ): Promise<TShape | null> => {
 	const count = frameCountOf(options, doc);
+
 	if (count === 1) {
 		return pixelsAt(doc, options, time);
 	}
+
 	const make = maker(doc, options);
+
 	if (!make) {
 		return null;
 	}
+
 	const seconds = doc.animation.duration / count;
 	const moments = Math.min(MOMENTS_FOR_COLORS, count);
 	const pictures: Uint8ClampedArray[] = [];
+
 	for (let i = 0; i < moments; i++) {
 		pictures.push(make.pictureAt((doc.animation.duration * i) / moments));
 		await breath();
 	}
+
 	const { pixels, paintOf } = make.pixelsFrom(pictures);
 	const frames = Array.from({ length: count }, () => ({ id: newId(), seconds }));
 	const sheets: { frameId: string; paint: ReturnType<typeof paintOf> }[] = [];
 	let last = "";
+
 	for (const [i, { id }] of frames.entries()) {
 		const paint = paintOf(make.pictureAt(i * seconds));
 		// One that's as the last was is held, not kept twice.
 		const look = JSON.stringify(paint);
+
 		if (look !== last) {
 			sheets.push({ frameId: id, paint });
 			last = look;
 		}
+
 		if (!onFrame(i + 1, count)) {
 			return null;
 		}
+
 		await breath();
 	}
+
 	const [layer] = pixels.layers;
+
 	return make.shapeOf({ ...pixels, frames, layers: [{ ...layer, kind: "paint", sheets }] });
 };

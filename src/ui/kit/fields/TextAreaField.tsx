@@ -26,6 +26,7 @@ export const TextAreaField = ({
 	isCode,
 }: ITextAreaFieldProps) => {
 	const id = useId();
+
 	return (
 		<div className={styles.textAreaField}>
 			<label className={styles.textAreaLabel} htmlFor={id}>

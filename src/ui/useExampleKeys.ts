@@ -36,6 +36,7 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 		const all = tiles();
 		const topOf = (tile: HTMLElement) => tile.getBoundingClientRect().top;
 		const below = all.findIndex((tile) => topOf(tile) > topOf(all[0]));
+
 		return below === -1 ? all.length : below;
 	};
 	useHotkeys(
@@ -56,6 +57,7 @@ export const useExampleKeys = ({ wall, search, shown, first, enabled = true }: I
 		ignoreInputs: false,
 		meta: { name: "To the examples" },
 	});
+
 	return {
 		/** The one the Tab key stops at. */
 		stopId: shown.some(({ id }) => id === held) ? held : shown[0]?.id,

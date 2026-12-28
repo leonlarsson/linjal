@@ -30,10 +30,12 @@ const land: TPatternOptions = {
 };
 const picture = (options: TPatternOptions) => {
 	const { pixels, palette } = paintPixelLand(options);
+
 	return Array.from(pixels, (color) => palette.colors[color]).join("");
 };
 const placed = (options: TPatternOptions) => {
 	const [list] = placedListsOf(options);
+
 	return list;
 };
 
@@ -56,11 +58,14 @@ const LOOKS: [string, Partial<TPatternOptions["pixelLand"]>][] = [
 const endsOf = <T>(one: TOwnSetting<T>): unknown[] => {
 	if (one.type === "number") {
 		const isRound = /(hour|dayShift)$/.test(one.path);
+
 		return [one.min, isRound ? (one.min + one.max) / 2 : one.max].map((it) => it / (one.by ?? 1));
 	}
+
 	if (one.type === "choice") {
 		return one.options.map(({ value }) => value);
 	}
+
 	return one.type === "color" ? ["#2255aa", "#d0a040"] : [false, true];
 };
 
@@ -74,6 +79,7 @@ describe("a Pixel land", () => {
 		for (const box of [land.box, boxOf(1001, 617), boxOf(389, 843)]) {
 			const { shapes } = makePattern({ ...land, box });
 			expect(shapes.length).toBeLessThanOrEqual(land.colors.length + 1);
+
 			for (const { points, stroke } of shapes.slice(1)) {
 				expect(land.colors).toContain((stroke.paint as { color: string }).color);
 				expect(points.every(({ x, y }) => Number.isInteger(x * 2) && Number.isInteger(y * 2))).toBe(
@@ -89,16 +95,20 @@ describe("a Pixel land", () => {
 		const { pixels, place } = paintPixelLand(options);
 		const { cell, columns, rows, left, top } = place;
 		const shown = new Uint16Array(columns * rows).fill(999);
+
 		for (const { points, stroke } of makePattern(options).shapes.slice(1)) {
 			const color = options.colors.indexOf((stroke.paint as { color: string }).color);
+
 			for (let i = 0; i < points.length; i += 2) {
 				const row = Math.floor((points[i].y - top) / cell);
 				const to = Math.ceil((points[i + 1].x - left) / cell);
+
 				for (let x = Math.floor((points[i].x - left) / cell); x < to; x++) {
 					shown[row * columns + x] = color;
 				}
 			}
 		}
+
 		expect(shown).toEqual(pixels);
 	});
 
@@ -121,6 +131,7 @@ describe("a Pixel land", () => {
 		"goes by every setting it shows in %s, and leaves out what does nothing",
 		(variant, patch) => {
 			const start = { ...land, variant, pixelLand: { ...land.pixelLand, ...patch } };
+
 			for (const one of ownSettingsOf("pixelLand")) {
 				const drawn = endsOf(one).map((value) =>
 					picture({ ...start, ...ownPatch(start, one.path, value) }),
@@ -128,6 +139,7 @@ describe("a Pixel land", () => {
 				const isShown = !one.isLeftOut?.(start);
 				expect(new Set(drawn).size > 1, `${one.name} in ${variant}`).toBe(isShown);
 			}
+
 			for (const [one, other] of [
 				[{ count: 1 }, { count: 8 }],
 				[{ height: 0 }, { height: 1 }],
@@ -144,6 +156,7 @@ describe("a Pixel land", () => {
 		for (const { id } of PATTERN_KINDS.filter((one) => one.id !== "pixelLand")) {
 			const before = randomPattern(5, id);
 			const { shapes } = makePattern({ ...withKind(before, "pixelLand"), box: land.box });
+
 			for (const { stroke, glow } of shapes.slice(1)) {
 				expect([stroke.cap, stroke.dashLength, glow.enabled], id).toEqual(["butt", 0, false]);
 			}
@@ -154,6 +167,7 @@ describe("a Pixel land", () => {
 describe("a Pixel land that moves", () => {
 	const at = (variant: string, flowShift: number, dayShift: number) => {
 		const pixelLand = { ...land.pixelLand, dayShift };
+
 		return paintPixelLand({ ...land, size: 12, variant, flowShift, pixelLand }).pixels;
 	};
 
@@ -163,12 +177,14 @@ describe("a Pixel land that moves", () => {
 		// Both together, at the pace of twelve seconds a turn and a day of twenty-four.
 		const FRAMES = 360;
 		let before = still;
+
 		for (let i = 1; i <= FRAMES; i++) {
 			const now = at(variant, (2 * i) / FRAMES, i / FRAMES);
 			const changed = now.reduce((sum, color, k) => sum + (color === before[k] ? 0 : 1), 0);
 			expect(changed / now.length, `frame ${i}`).toBeLessThan(0.15);
 			before = now;
 		}
+
 		expect(before).toEqual(still);
 	});
 
@@ -183,6 +199,7 @@ describe("a Pixel land that moves", () => {
 const withThingSet = (thing: TPixelThing, path: string, value: unknown): TPixelThing => {
 	const [name, , part] = path.split(".");
 	const [first, ...rest] = thing.flowers;
+
 	return { ...thing, [name]: part ? [{ ...first, [part]: value }, ...rest] : value };
 };
 
@@ -198,9 +215,11 @@ describe("the things in a Pixel land", () => {
 
 	it("can each be taken away, the first and the last too", () => {
 		let options = land;
+
 		for (const { id } of thingsIn(land)) {
 			options = { ...options, ...placed(options).without(id) };
 		}
+
 		expect(thingsIn(options)).toEqual([]);
 		expect(picture(options)).not.toBe(picture(land));
 	});
@@ -225,9 +244,11 @@ describe("the things in a Pixel land", () => {
 			expect(picture({ ...added, ...placed(added).without(id) })).toBe(drawn[0]);
 			// Each of its looks is one of its own, and each setting it shows does something.
 			const [thing] = added.pixelLand.things;
+
 			for (const one of PIXEL_THING_SETTINGS.filter((it) => !it.isLeftOut?.(thing))) {
 				const shown = endsOf(one).map((value) => {
 					const things = [withThingSet(thing, one.path, value)];
+
 					return picture({ ...added, pixelLand: { ...added.pixelLand, things } });
 				});
 				// Auto is one of the others.

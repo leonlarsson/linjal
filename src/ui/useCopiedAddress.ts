@@ -14,5 +14,6 @@ export const useCopiedAddress = () => {
 			notify("Couldn't copy the link", "This browser didn't allow it.", "error");
 		}
 	};
+
 	return { copyAddress, isCopied: isDone("link") };
 };

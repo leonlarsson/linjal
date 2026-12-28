@@ -36,6 +36,7 @@ export const runsOf = (path: TPath, matrix: TMatrix): IRun[] => {
 	const runs: IRun[] = [];
 	let at: TVec = [0, 0];
 	const run = () => runs[runs.length - 1];
+
 	for (const segment of transformPath(path, matrix)) {
 		switch (segment[0]) {
 			case "M":
@@ -63,13 +64,17 @@ export const runsOf = (path: TPath, matrix: TMatrix): IRun[] => {
 			}
 			case "Z": {
 				const [first] = run()?.sides ?? [];
+
 				if (first) {
 					run().isClosed = true;
+
 					if (Math.hypot(at[0] - first.from[0], at[1] - first.from[1]) > 1e-3) {
 						run().sides.push({ from: at, to: first.from, handles: null });
 					}
+
 					at = first.from;
 				}
+
 				break;
 			}
 			case "O": {
@@ -81,6 +86,7 @@ export const runsOf = (path: TPath, matrix: TMatrix): IRun[] => {
 						const next = QUARTERS_ROUND[(i + 1) % 4];
 						const [from, to] = [placeOf(way), placeOf(next)];
 						const reach = r * QUARTER;
+
 						return {
 							from,
 							to,
@@ -95,6 +101,7 @@ export const runsOf = (path: TPath, matrix: TMatrix): IRun[] => {
 			}
 		}
 	}
+
 	return runs.filter(({ sides }) => sides.length > 0);
 };
 
@@ -105,6 +112,7 @@ export const boundsOfRun = ({ sides }: IRun): IBounds => {
 		maxX: Number.NEGATIVE_INFINITY,
 		maxY: Number.NEGATIVE_INFINITY,
 	};
+
 	for (const { from, to, handles } of sides) {
 		for (const [x, y] of handles ? [from, ...handles, to] : [from, to]) {
 			bounds.minX = Math.min(bounds.minX, x);
@@ -113,5 +121,6 @@ export const boundsOfRun = ({ sides }: IRun): IBounds => {
 			bounds.maxY = Math.max(bounds.maxY, y);
 		}
 	}
+
 	return bounds;
 };

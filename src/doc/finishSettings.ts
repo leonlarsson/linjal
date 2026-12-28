@@ -665,6 +665,7 @@ export const finishSettingsOf = (
 			? { ...one, min: finest }
 			: one,
 	);
+
 	return shown as TOwnSetting<TFinish>[];
 };
 
@@ -734,6 +735,7 @@ export const newFinish = (finishes: TFinish[], kind: TFinishKind): TFinish => {
 							: kind === "split"
 								? { angle: 90 }
 								: {};
+
 	return FinishSchema.parse({
 		...KINDS[kind].startsWith,
 		...more,
@@ -757,6 +759,7 @@ export const finishListOf = ({ finishes }: Pick<TSettings, "finishes">): IItemLi
 	})),
 	withAdded: (_at, what) => {
 		const added = newFinish(finishes, FINISH_KINDS.find((one) => one === what) ?? "grain");
+
 		return { patch: { finishes: [...finishes, added] }, id: added.id };
 	},
 	without: (id) => ({ finishes: finishes.filter((one) => one.id !== id) }),
@@ -773,6 +776,7 @@ const LAMP_SPOTS = [
 
 const newLamp = (lamps: TLamp[], at?: { x: number; y: number }): TLamp => {
 	const [x, y] = at ? [at.x, at.y] : LAMP_SPOTS[lamps.length % LAMP_SPOTS.length];
+
 	return FinishLampSchema.parse({
 		...lamps.at(-1),
 		id: freeIdIn(lamps, "l"),
@@ -800,7 +804,9 @@ export const withLamps = (finishes: TFinish[], lamps: TPlacedLamp[]): TFinish[] 
 		if (!isLight(finish)) {
 			return finish;
 		}
+
 		const own = `${finish.id}.lamps.`;
+
 		return {
 			...finish,
 			lamps: lamps
@@ -814,11 +820,14 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 	const { finishes } = settings;
 	// One more goes to the light set last.
 	const light = finishes.filter(isLight).at(-1);
+
 	if (!light) {
 		return null;
 	}
+
 	const lamps = lampsOf(settings);
 	const withThem = (next: TPlacedLamp[]) => ({ finishes: withLamps(finishes, next) });
+
 	return {
 		id: "lamps",
 		isOnWhole: true,
@@ -828,6 +837,7 @@ const placedLampsOf = (settings: Pick<TSettings, "finishes">): IPlacedList | nul
 		most: lamps.length - light.lamps.length + 8,
 		withAdded: (at) => {
 			const added = newLamp(light.lamps, at);
+
 			return {
 				patch: {
 					finishes: finishes.map((one) =>
@@ -856,6 +866,7 @@ const splitMiddlesOf = ({ finishes }: Pick<TSettings, "finishes">): IPlacedList 
 			one.id === id && one.kind === "split" ? { ...one, x: keptShare(x), y: keptShare(y) } : one,
 		),
 	});
+
 	return items.length === 0
 		? null
 		: {
@@ -877,6 +888,7 @@ export const allPlacedOf = (settings: TSettings, picture?: IPictureSize): IPlace
 	const ofFinishes = isRepeating(settings)
 		? []
 		: [placedLampsOf(settings), splitMiddlesOf(settings)].filter((one) => one !== null);
+
 	return [...placedListsOf(settings, picture), ...ofFinishes];
 };
 
@@ -887,18 +899,24 @@ export const finishSettingName = (
 ): string | null => {
 	const [list, id, first, lampId, last] = path.split(".");
 	const finish = list === "finishes" ? finishes.find((one) => one.id === id) : undefined;
+
 	if (!finish) {
 		return null;
 	}
+
 	const named = (settings: { path: string; name: string }[], key: string) =>
 		(settings.find((one) => one.path === key)?.name ?? key).toLowerCase();
+
 	if (isLight(finish) && first === "lamps") {
 		const place = lampsOf({ finishes }).findIndex((one) => path.startsWith(`finishes.${one.id}.`));
+
 		return `Lamp ${place + 1} ${named([...LAMP_SETTINGS, ...LAMP_COLORS], last)}`;
 	}
+
 	const { name, settings, colors } = kindOf(finish.kind);
 	const key = [first, lampId, last].filter(Boolean).join(".");
 	const alike = finishes.filter((one) => one.kind === finish.kind);
 	const which = alike.length > 1 ? ` ${alike.indexOf(finish) + 1}` : "";
+
 	return `${name}${which} ${named([...settings, ...colors], key)}`;
 };

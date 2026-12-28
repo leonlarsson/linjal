@@ -23,6 +23,7 @@ export const warpNameOf = ({ kind, strength }: Pick<TWarp, "kind" | "strength">)
 		roll: strength < 0 ? "Fold" : "Roll",
 		wave: "Wave",
 	};
+
 	return names[kind];
 };
 
@@ -57,6 +58,7 @@ const ENOUGH_ROOM = 0.3;
 const roomiest = (there: { x: number; y: number }[]) => {
 	const roomAt = ([x, y]: TVec) =>
 		Math.min(...there.map((one) => Math.hypot(one.x - x, one.y - y)), ENOUGH_ROOM);
+
 	return NEXT_PLACES.reduce((best, place) => (roomAt(place) > roomAt(best) + 0.05 ? place : best));
 };
 
@@ -75,6 +77,7 @@ export const newWarp = (
 	const [x, y] = at ?? roomiest(variant === "tunnel" ? [...warps, ...tunnels] : warps);
 	// Its middle takes a color as the others' do, and the first does.
 	const strongest = warps.length > 0 ? Math.max(...warps.map((one) => one.accentStrength)) : 1;
+
 	return OpArtWarpSchema.parse({
 		id,
 		x: thousandths(x),
@@ -94,6 +97,7 @@ export const newWarp = (
 export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel => {
 	const [x, y] = at ?? roomiest(tunnels);
 	const last = tunnels.at(-1);
+
 	return OpArtTunnelSchema.parse({
 		id,
 		x: thousandths(x),
@@ -114,10 +118,13 @@ export const newTunnel = (tunnels: TTunnel[], id: string, at?: TVec): TTunnel =>
 export const withOpArtStyle = <T extends TThrown>(settings: T, variant: string): T => {
 	const { opArt } = settings;
 	const isToOrFrom = (settings.variant === "tunnel") !== (variant === "tunnel");
+
 	if (!isToOrFrom || opArt.warps.some((one) => one.isPlaced)) {
 		return { ...settings, variant };
 	}
+
 	const warps = variant === "tunnel" ? [] : OpArtSchema.parse({}).warps;
+
 	return { ...settings, variant, opArt: { ...opArt, warps } };
 };
 
@@ -130,25 +137,31 @@ const PLACES_TRIED = 14;
  */
 export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 	const { kind, variant, seed, opArt } = settings;
+
 	if (kind === "engraving") {
 		return withEngravingDealt(settings);
 	}
+
 	if (kind !== "opArt") {
 		return settings;
 	}
+
 	const random = seededRandom(seed * 7919 + 17);
 	const deal = <TItem extends { x: number; y: number; isPlaced: boolean }>(
 		items: TItem[],
 		sizeOf: (item: TItem) => number,
 	): TItem[] => {
 		const there = items.filter((one) => one.isPlaced);
+
 		return items.map((item) => {
 			if (item.isPlaced) {
 				return item;
 			}
+
 			// One alone is the picture's own middle, near enough; several share it out.
 			const spread = items.length === 1 ? 0.22 : 0.34;
 			let [best, room] = [item, Number.NEGATIVE_INFINITY];
+
 			for (let i = 0; i < PLACES_TRIED; i++) {
 				const x = thousandths(0.5 + (random() * 2 - 1) * spread);
 				const y = thousandths(0.5 + (random() * 2 - 1) * spread);
@@ -157,16 +170,20 @@ export const withPlacesDealt = <T extends TThrown>(settings: T): T => {
 						(one) => Math.hypot((one.x - x) * 1.6, one.y - y) - (sizeOf(one) + sizeOf(item)) / 2,
 					),
 				);
+
 				if (left > room) {
 					[best, room] = [{ ...item, x, y }, left];
 				}
 			}
+
 			there.push(best);
+
 			return best;
 		});
 	};
 	const warps = deal(opArt.warps, ({ size }) => size);
 	const tunnels = variant === "tunnel" ? deal(opArt.tunnels, () => 0) : opArt.tunnels;
+
 	return { ...settings, opArt: { ...opArt, warps, tunnels } };
 };
 
@@ -179,6 +196,7 @@ export const sizeTipIn = (
 	{ width, height }: { width: number; height: number },
 ) => {
 	const off = (HANDLE_AT * size * Math.min(width, height)) / 2 / height;
+
 	return y < 0.5 ? y + off : y - off;
 };
 
@@ -191,6 +209,7 @@ export const withSizeTip = <T extends { y: number; size: number; isPlaced: boole
 ): T => {
 	const reach = (Math.abs(tip - one.y) * height) / HANDLE_AT;
 	const size = clamp(hundredths((reach * 2) / Math.min(width, height)), least, most);
+
 	return { ...one, size, isPlaced: true };
 };
 
@@ -297,6 +316,7 @@ export const opArtLook = <T extends TThrown>(
 		],
 		folds: () => {
 			const angle = pick(variant !== "stripes" ? [20, -20, 35, -35] : [0, 20, -20, 35]);
+
 			return [
 				warp("w1", {
 					kind: "roll",
@@ -330,6 +350,7 @@ export const opArtLook = <T extends TThrown>(
 	}[look]();
 	const isLit = often(0.3);
 	const { opArt } = thrown;
+
 	return {
 		...thrown,
 		variant,

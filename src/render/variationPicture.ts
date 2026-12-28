@@ -29,6 +29,7 @@ export const drawVariation = async (
 	const pixels = read.getContext("2d")?.getImageData(0, 0, read.width, read.height).data;
 	const look = lookOfPixels(pixels ?? [], read.width, pixels ? read.height : 0);
 	read.width = 0;
+
 	return {
 		look,
 		image: await bitmapFrom(renderToCanvas(list, width / list.width)),

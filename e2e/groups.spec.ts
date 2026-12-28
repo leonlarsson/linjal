@@ -388,6 +388,7 @@ test("a double click steps into a group, where only its shapes are picked and ne
 	expect(
 		await read(page, (s) => {
 			const made = s.doc.shapes.find((shape) => shape.name === "Rectangle");
+
 			return s.doc.groups.find((group) => group.id === made?.groupId)?.name;
 		}),
 	).toBe("Group 1");
@@ -582,6 +583,7 @@ test("a shape in a group that an effect has turned still follows the pointer", a
 					},
 				],
 			});
+
 			for (const shape of doc.shapes) {
 				shape.groupId = "g";
 				shape.fill = { kind: "solid", color: "#ff3366" };
@@ -660,6 +662,7 @@ test("a group's settings take keyframes, show in the timeline, and go with the g
 	await openTab(page, "Group");
 	await page.getByRole("button", { name: "Animate group rotation" }).click();
 	await act(page, (s) => s.setTime(1.5));
+
 	for (const [name, value] of [
 		["Rotation", "90"],
 		["X", "24"],
@@ -669,6 +672,7 @@ test("a group's settings take keyframes, show in the timeline, and go with the g
 		await box.press("Enter");
 		await box.blur();
 	}
+
 	expect((await keys())[1]).toEqual([
 		[0.75, 0],
 		[1.5, 90],

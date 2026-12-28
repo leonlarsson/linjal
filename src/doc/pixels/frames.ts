@@ -19,6 +19,7 @@ const secondsOf = ({ frames }: TPixels) =>
 export const lapsOf = (pixels: TPixels, duration: number) => {
 	const seconds = secondsOf(pixels);
 	const count = Math.max(1, Math.round(duration / seconds));
+
 	return { count, seconds: duration / count, pace: duration / count / seconds };
 };
 
@@ -38,9 +39,11 @@ export const paced = (pixels: TPixels, factor: number): TPixels =>
 export const spansOf = (pixels: TPixels, duration: number) => {
 	const { pace } = lapsOf(pixels, duration);
 	let at = 0;
+
 	return pixels.frames.map(({ id, seconds }) => {
 		const from = at;
 		at += seconds * pace;
+
 		return { id, from, to: at };
 	});
 };
@@ -51,17 +54,21 @@ const A_HAIR = 1e-6;
 /** Which frame shows at a moment. */
 export const frameAt = (pixels: TPixels, time: number, duration: number): string => {
 	const { frames } = pixels;
+
 	if (frames.length === 1) {
 		return frames[0].id;
 	}
+
 	const lap = lapsOf(pixels, duration).seconds;
 	const into = (((time + A_HAIR) % lap) + lap) % lap;
+
 	return (spansOf(pixels, duration).find(({ to }) => into < to) ?? frames[0]).id;
 };
 
 /** A length for the loop in which the frames play at just their own pace: once, or as often as fits. */
 export const loopFor = (pixels: TPixels, least: number) => {
 	const seconds = secondsOf(pixels);
+
 	return Number((seconds * Math.max(1, Math.ceil(least / seconds - A_HAIR))).toFixed(4));
 };
 
@@ -80,13 +87,16 @@ export const rateOfFrames = ({ shapes, groups, animation }: TDoc): number | null
 	const moving = shown.flatMap(({ pixels }) =>
 		pixels && pixels.frames.length > 1 ? [pixels] : [],
 	);
+
 	if (isMoved || animation.tracks.length > 0 || moving.length !== 1) {
 		return null;
 	}
+
 	const [pixels] = moving;
 	const step = pixels.frames
 		.map(({ seconds }) => Math.round(seconds * 1000))
 		.reduce(greatestShared);
+
 	return 1000 / (step * lapsOf(pixels, animation.duration).pace);
 };
 
@@ -141,6 +151,7 @@ export const withFrameAdded = (
 		isPaint && next && !layer.sheets.some(({ frameId }) => frameId === next.id)
 			? withSheet(pixels, layerId, next.id, sheetAt(pixels, layer, next.id)?.paint ?? [])
 			: pixels;
+
 	return { frameId: frame.id, next: withSheet({ ...kept, frames }, layerId, frame.id, paint) };
 };
 
@@ -158,6 +169,7 @@ export const withOwnSheet = (
 	if (isOwn) {
 		return withSheet(pixels, layer.id, frameId, sheetAt(pixels, layer, frameId)?.paint ?? []);
 	}
+
 	return {
 		...pixels,
 		layers: pixels.layers.map((one) =>

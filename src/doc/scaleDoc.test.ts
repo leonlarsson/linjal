@@ -15,6 +15,7 @@ import { STARTERS } from "./starters";
 const expectDrawnLarger = (doc: TDoc, by: number, within = 0.02) => {
 	const scaled = scaleDoc(doc, by);
 	expect([...scaled.limited]).toEqual([]);
+
 	for (const share of [0, 0.21, 0.5, 0.83]) {
 		const time = doc.animation.duration * share;
 		const wanted = enlarged(buildDisplayList(doc, time), by);
@@ -46,14 +47,17 @@ describe("the lists of lengths", () => {
 				path.slice("paint.".length),
 			),
 		};
+
 		for (const path of numbers.keys()) {
 			const part = partsOf(path);
+
 			if (part) {
 				found[part[0]].push(path.slice(part[1].length + 1));
 			} else {
 				found.document.push(path);
 			}
 		}
+
 		for (const part of Object.keys(found) as (keyof typeof LENGTHS)[]) {
 			const listed = [...LENGTHS[part], ...NOT_LENGTHS[part]];
 			expect(new Set(listed).size).toBe(listed.length);

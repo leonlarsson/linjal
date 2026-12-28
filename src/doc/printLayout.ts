@@ -86,6 +86,7 @@ const grown = ({ minX, minY, maxX, maxY }: IBounds, x: number, y = x): IBounds =
 /** Two lines at each corner, running away from it, that a knife is laid along. */
 const cropMarks = ({ minX, minY, maxX, maxY }: IBounds, start: number): TPath => {
 	const end = start + MARK_LENGTH * POINTS_PER_MM;
+
 	return [
 		...[minY, maxY].flatMap(
 			(y): TPath => [
@@ -111,6 +112,7 @@ const registrationMarks = ({ minX, minY, maxX, maxY }: IBounds, start: number): 
 	const half = (MARK_LENGTH / 2) * POINTS_PER_MM;
 	const out = start + half;
 	const [x, y] = [(minX + maxX) / 2, (minY + maxY) / 2];
+
 	return [
 		[x, minY - out],
 		[x, maxY + out],
@@ -144,6 +146,7 @@ export const layOutPrint = (
 	if (isPoster(settings)) {
 		return layOutPoster(drawing, settings);
 	}
+
 	const { placement, pixelsPerInch, marks } = settings;
 	const paper = paperSizeOf(drawing, settings);
 	const [width, height] = [paper.width * POINTS_PER_MM, paper.height * POINTS_PER_MM];
@@ -219,6 +222,7 @@ export const layOutPrint = (
 			({ kind }): IPrintMarks => ({ path: MARKS[kind](trim, start), lineWidth: MARK_WIDTH }),
 		),
 	};
+
 	return {
 		paper,
 		orientation: orientationOf(drawing, settings),
@@ -252,6 +256,7 @@ export const floorOf = ({ pages, poster }: IPrintLayout) => {
 	const [{ width, height }] = pages;
 	const { columnCount, rowCount } = poster ?? { columnCount: 1, rowCount: 1 };
 	const gap = Math.min(width, height) * SHEET_GAP;
+
 	return {
 		width: columnCount * (width + gap) - gap,
 		height: rowCount * (height + gap) - gap,

@@ -63,18 +63,23 @@ const paintConifer = (brush: TBrush, tree: IConifer, habit: IHabit) => {
 	const bend = (chanceOf(seed, 1) - 0.5) * h * 0.05;
 	const trunkAt = (up: number) => Math.round(x + bend * Math.sin((up / h) * 2.6));
 	const girth = (up: number) => Math.max(h * 0.026 * (1 - up / h) ** 0.8, 0.5);
+
 	for (let up = 0; up < h * 0.95; up++) {
 		const half = girth(up);
+
 		for (let dx = -Math.floor(half); dx <= Math.floor(half + 0.4); dx++) {
 			const isLit = dx * light > 0 || half < 1;
 			brush(trunkAt(up) + dx, y - up, "ground", isLit ? 2 : 1);
 		}
 	}
+
 	const apart = Math.max(h * habit.apart, 1.5);
 	const from = h * habit.bare;
 	const count = Math.floor((h * 0.985 - from) / apart);
+
 	for (let n = 0; n < count; n++) {
 		const t = n / Math.max(count - 1, 1);
+
 		for (const side of chanceOf(seed, n, 2) < 0.5 ? [-1, 1] : [1, -1]) {
 			const luck = chanceOf(seed, n, side + 5);
 			const long = h * habit.reach * habit.formAt(t) * (0.38 + luck * 0.84);
@@ -82,6 +87,7 @@ const paintConifer = (brush: TBrush, tree: IConifer, habit: IHabit) => {
 			const start = trunkAt(up);
 			const reach = Math.max(Math.round(long), t > 0.9 ? 0 : 1);
 			const isSunny = side * light > 0;
+
 			for (let i = 0; i <= reach; i++) {
 				const s = i / Math.max(reach, 1);
 				const hang = habit.droop * reach * s ** 1.5;
@@ -91,6 +97,7 @@ const paintConifer = (brush: TBrush, tree: IConifer, habit: IHabit) => {
 					Math.max(reach * habit.thick, 0.8) * Math.sin(Math.PI * (0.16 + s * 0.78)) ** 0.7;
 				const rag = chanceOf(seed, n * 7 + side, i + 30);
 				const [over, under] = [pad * (0.45 + rag * 0.6), pad * (0.35 + (1 - rag) * 0.75)];
+
 				for (let dy = -Math.round(over); dy <= Math.round(under); dy++) {
 					const v = (dy + over) / Math.max(over + under, 1);
 					const lit = (isSunny ? 1 : 0.35) * (0.45 + s * 0.6) * (1 - v) * (0.55 + sun * 0.75);
@@ -102,6 +109,7 @@ const paintConifer = (brush: TBrush, tree: IConifer, habit: IHabit) => {
 			}
 		}
 	}
+
 	brush(trunkAt(h - 1), y - h + 1, "tree", 3);
 	brush(trunkAt(h), y - h, "tree", 3);
 };
@@ -120,14 +128,17 @@ export const paintBush = (brush: TBrush, { x, y, tall, seed, light, sun }: IConi
 		y: y - r * (0.35 + chanceOf(seed, i, 2) * 1.1),
 		r: r * (0.42 + chanceOf(seed, i, 3) * 0.34),
 	})).sort((a, b) => a.y - b.y);
+
 	for (const heap of heaps) {
 		for (let py = Math.floor(heap.y - heap.r); py <= Math.min(heap.y + heap.r, y); py++) {
 			for (let px = Math.floor(heap.x - heap.r); px <= heap.x + heap.r; px++) {
 				const [u, v] = [(px - heap.x) / heap.r, (py - heap.y) / heap.r];
 				const rag = chanceOf(seed, px, py) * 0.3;
+
 				if (u * u + v * v > 1.05 - rag) {
 					continue;
 				}
+
 				const lit = -v * 0.7 + u * light * 0.5 + (sun - 0.5) * 0.7;
 				brush(px, py, "tree", clamp(Math.round(2.3 + lit * 2.1), 0, 4));
 			}

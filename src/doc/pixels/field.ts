@@ -6,6 +6,7 @@ export const hashAt = (x: number, y: number, salt = 0) => {
 		Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt | 0, 1274126177);
 	h = Math.imul(h ^ (h >>> 13), 1103515245);
 	h = Math.imul(h ^ (h >>> 16), 2246822519);
+
 	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
@@ -21,6 +22,7 @@ export const noiseAt = (x: number, y: number, salt = 0) => {
 	const b = hashAt(i + 1, j, salt);
 	const c = hashAt(i, j + 1, salt);
 	const d = hashAt(i + 1, j + 1, salt);
+
 	return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 };
 

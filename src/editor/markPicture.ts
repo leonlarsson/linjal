@@ -38,6 +38,7 @@ export const markPicture = (width: number, height: number): IPatternPicture => {
 		pathCount: 44,
 		fan: 0.45,
 	}));
+
 	return {
 		settings: PatternSchema.omit({ box: true }).parse({
 			kind: "heatmap",

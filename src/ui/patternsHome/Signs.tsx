@@ -88,10 +88,12 @@ const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
 		const found = ["#000000", "#ffffff"]
 			.map((towards) => mixColors(color, towards, share))
 			.find(isRight);
+
 		if (found) {
 			return found;
 		}
 	}
+
 	return color;
 };
 
@@ -102,14 +104,17 @@ const darkOrLight = (color: string, isRight: (color: string) => boolean) => {
 export const signsPaint = (colors: string[], wall: string): Record<string, string> => {
 	const { ground, blocks, dark, light } = tonesOf(colors);
 	const found: string[] = [];
+
 	for (const color of [light, ...blocks, ground, dark]) {
 		if (isApart(color, [wall, ...found])) {
 			found.push(color);
 		}
 	}
+
 	const [first = light, second = darkOrLight(dark, (one) => isApart(one, [wall, first]))] = found;
 	const third = found[2] ?? first;
 	const wordsOn = (block: string) => inkOn(block, [dark, light], WORDS_LEAST);
+
 	return {
 		"--sign-one": first,
 		"--sign-two": second,

@@ -39,6 +39,7 @@ const familyOf = ({ family }: IListedExample) => family;
 const mainColorOf = (example: IListedExample) => {
 	const words = colorWordsOf(example.colors);
 	const isOnGround = ["strewn", "lines"].includes(familyOf(example));
+
 	return (isOnGround ? undefined : words.find((word) => !NEUTRAL.includes(word))) ?? words[0];
 };
 
@@ -51,6 +52,7 @@ const DIFFERENCES: ((example: IListedExample) => string)[] = [
 
 const inAnyOrder = <T>(items: T[], random: () => number): T[] => {
 	const left = [...items];
+
 	return items.map(() => left.splice(Math.floor(random() * left.length), 1)[0]);
 };
 
@@ -61,17 +63,20 @@ export const pickExamples = (
 ): IListedExample[] => {
 	const pool = inAnyOrder(examples, random);
 	const picked: IListedExample[] = [];
+
 	for (let asked = DIFFERENCES.length; asked > 0; asked--) {
 		for (const one of pool) {
 			const isUnlike = picked.every((other) =>
 				DIFFERENCES.slice(0, asked).every((of) => of(one) !== of(other)),
 			);
 			const isTooMuch = one.moves && picked.filter(({ moves }) => moves).length === MOST_MOVING;
+
 			if (picked.length < EXAMPLES_SHOWN && isUnlike && !isTooMuch) {
 				picked.push(one);
 			}
 		}
 	}
+
 	return picked;
 };
 
@@ -88,12 +93,15 @@ export const nextExamples = (
 	const unlike = pickExamples(left, random);
 	// The last of a round may be more alike than the rest of it was: none is passed over.
 	const picked = [...new Set([...unlike, ...left])].slice(0, EXAMPLES_SHOWN);
+
 	if (picked.length === EXAMPLES_SHOWN) {
 		return { picked, shownNow: [...shownBefore, ...picked] };
 	}
+
 	const last = shownBefore.slice(-PRESSES_APART * EXAMPLES_SHOWN);
 	const again = examples.filter((one) => ![...last, ...picked].includes(one));
 	const filled = [...picked, ...pickExamples(again, random)].slice(0, EXAMPLES_SHOWN);
+
 	return { picked: filled, shownNow: [...last, ...filled] };
 };
 
@@ -115,6 +123,7 @@ let shown: IListedExample[] | null = null;
 
 const keepShown = (examples: IListedExample[]) => {
 	shown = examples;
+
 	try {
 		window.sessionStorage.setItem(SHOWN_KEY, JSON.stringify(examples.map(({ id }) => id)));
 	} catch {
@@ -134,6 +143,7 @@ export const noteLoadedWith = (examples: IListedExample[]) => {
 export const otherExamples = (): IListedExample[] => {
 	const { picked, shownNow } = nextExamples(LISTED_EXAMPLES, shown ?? readShown());
 	keepShown(shownNow);
+
 	return picked;
 };
 
@@ -146,6 +156,8 @@ export const shownExamples = (): IListedExample[] => {
 	if (typeof window === "undefined") {
 		return pickExamples(LISTED_EXAMPLES);
 	}
+
 	const last = (shown ?? readShown()).slice(-EXAMPLES_SHOWN);
+
 	return last.length === EXAMPLES_SHOWN ? last : otherExamples();
 };

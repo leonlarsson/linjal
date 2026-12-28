@@ -25,6 +25,7 @@ export interface ISeedWord {
 /** A word kept for the fields that show one seed, so each shows what was typed in either. */
 export const useSeedWord = (): ISeedWord => {
 	const [text, set] = useState("");
+
 	return { text, set };
 };
 
@@ -51,13 +52,16 @@ export const SeedField = ({
 	// Each keystroke throws the pattern at once; Enter or leaving the box only tidies it.
 	const take = (text: string) => {
 		const seed = seedOfText(text, most);
+
 		if (seed !== null) {
 			typed.set(text);
+
 			if (seed !== value) {
 				onChange(seed);
 			}
 		}
 	};
+
 	return (
 		<TextField
 			label={label}

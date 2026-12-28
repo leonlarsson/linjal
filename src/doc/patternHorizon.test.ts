@@ -9,6 +9,7 @@ const BOX = { minX: 0, minY: 0, maxX: 200, maxY: 120 };
 const heightOf = (edge: TVec[], x: number) => {
 	const i = edge.findIndex((_, at) => at > 0 && edge[at][0] >= x);
 	const [a, b] = [edge[i - 1], edge[i]];
+
 	return a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
 };
 
@@ -18,10 +19,12 @@ const isInside = (outline: TVec[], [x, y]: TVec) => {
 	let inside = false;
 	outline.forEach(([ax, ay], i) => {
 		const [bx, by] = outline[(i + 1) % outline.length];
+
 		if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) {
 			inside = !inside;
 		}
 	});
+
 	return inside;
 };
 
@@ -33,6 +36,7 @@ const thrownFace = (random: () => number): IFace => {
 	const width = snap(random() * 50) + 6;
 	const height = snap(random() * 40) + 5;
 	const slant = (random() < 0.5 ? 1 : -1) * width * (random() < 0.7 ? 0.5 : random());
+
 	return faceOf(
 		random() < 0.7
 			? [
@@ -72,8 +76,10 @@ describe("the horizon", () => {
 			const seen = faces.map((face) => {
 				const pieces = horizon.seenOf(face);
 				horizon.cover(face);
+
 				return pieces;
 			});
+
 			for (let i = 0; i < 400; i++) {
 				const at: TVec = [random() * 200, random() * 120];
 				const over = faces.map((face) =>
@@ -83,12 +89,14 @@ describe("the horizon", () => {
 					isAcross(face, at[0]) ? heightOf(face.lower, at[0]) : -999,
 				);
 				const ends = faces.flatMap(({ upper }) => [upper[0][0], upper.at(-1)?.[0] ?? 0]);
+
 				if (
 					[...over, ...under].some((y) => Math.abs(y - at[1]) < 0.3) ||
 					ends.some((x) => Math.abs(x - at[0]) < 0.1)
 				) {
 					continue;
 				}
+
 				const first = over.findIndex((y) => y < at[1]);
 				const found = seen.flatMap((pieces, face) =>
 					pieces.some((piece) => isInside(piece, at)) ? [face] : [],

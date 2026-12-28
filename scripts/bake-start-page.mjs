@@ -89,12 +89,15 @@ const encode = async (count, pictureAt, before, after) => {
 		{ stdio: ["pipe", "inherit", "inherit"] },
 	);
 	const closed = new Promise((resolve) => ffmpeg.on("close", resolve));
+
 	for (let i = 0; i < count; i++) {
 		if (!ffmpeg.stdin.write(await pictureAt(i))) {
 			await new Promise((resolve) => ffmpeg.stdin.once("drain", resolve));
 		}
 	}
+
 	ffmpeg.stdin.end();
+
 	if ((await closed) !== 0) {
 		throw new Error("ffmpeg failed");
 	}
@@ -102,6 +105,7 @@ const encode = async (count, pictureAt, before, after) => {
 
 const [onlyShelf, ...onlyIds] = process.argv.slice(2);
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const page = await browser.newPage();
 	// Edits made meanwhile would have the dev server load the page again: it isn't told.
@@ -122,15 +126,19 @@ try {
 		const makers = new Map();
 		const add = (shelf, id, make, shown = {}) => {
 			makers.set(`${shelf}/${id}`, make);
+
 			return { shelf, id, ...shown };
 		};
 		/** A kind as its tile shows it: the throw picked for it, else its own, or what its page opens with. */
 		const addKind = (kind) => {
 			const picked = home.FIRST_KINDS.find((one) => one.kind === kind);
+
 			if (picked) {
 				return add("kinds", kind, () => docOfPicture(home.pictureOfPicked(picked)));
 			}
+
 			const { example, opensAt, focus } = tileOfKind(kind);
+
 			return add("kinds", kind, () => docOfPicture(pictureOfExample(example)), { opensAt, focus });
 		};
 		const listed = [
@@ -151,6 +159,7 @@ try {
 					const { colors } = picture.settings;
 					const inks = new Set(colors).size === 2 ? colors : undefined;
 					const id = sheet === "wide" ? `${print.id}-wide` : print.id;
+
 					return add("prints", id, () => docOfPicture(picture), { inks, sheet });
 				}),
 			),
@@ -161,10 +170,12 @@ try {
 			if (!made.has(key)) {
 				made.set(key, makers.get(key)());
 			}
+
 			return made.get(key);
 		};
 		window.sizeOf = (key) => {
 			const { width, height, animation } = docOf(key);
+
 			return { width, height, seconds: animation.duration };
 		};
 		/** Where along a side the document starts so its focus is as near the middle as it can be. */
@@ -180,13 +191,16 @@ try {
 			const context = canvas.getContext("2d");
 			const image = context.getImageData(0, 0, canvas.width, canvas.height);
 			const { data } = image;
+
 			for (let i = 0; i < data.length; i += 4) {
 				const along = way.reduce((sum, by, at) => sum + (data[i + at] - from[at]) * by, 0) / length;
 				const share = Math.round(Math.min(Math.max(along, 0), 1) * (steps - 1)) / (steps - 1);
+
 				for (const at of [0, 1, 2]) {
 					data[i + at] = Math.round(from[at] + way[at] * share);
 				}
 			}
+
 			context.putImageData(image, 0, 0);
 		};
 		/** The document as large as covers the size, what's over cut off: alike on both sides, unless it's said what's kept. */
@@ -202,17 +216,22 @@ try {
 				[scale, 0, 0, scale, left, top],
 				{ clipsToArtboard: true },
 			);
+
 			if (steps) {
 				stepBetween(canvas, inks, steps);
 			}
+
 			return canvas.toDataURL("image/png").split(",")[1];
 		};
+
 		return listed;
 	});
+
 	for (const { shelf, id, opensAt, focus, inks, sheet } of shelves) {
 		if ((onlyShelf && shelf !== onlyShelf) || (onlyIds.length > 0 && !onlyIds.includes(id))) {
 			continue;
 		}
+
 		const key = `${shelf}/${id}`;
 		const doc = await page.evaluate((one) => window.sizeOf(one), key);
 		const at = (width) => ({ width, height: 2 * Math.round((doc.height * width) / doc.width / 2) });
@@ -221,29 +240,37 @@ try {
 				await page.evaluate((args) => window.frameOf(...args), [key, share % 1, size]),
 				"base64",
 			);
+
 		if (shelf === "prints") {
 			mkdirSync(`${PATTERNS_HOME}/prints`, { recursive: true });
+
 			for (const { width, mostBytes } of PRINTS[sheet]) {
 				const file = `${PATTERNS_HOME}/${key}-${width}.webp`;
+
 				for (const { args, steps } of PRINT_WAYS.filter((way) => inks || !way.steps)) {
 					const size = { ...at(width), inks, steps };
 					await encode(1, () => frame(0, size), [], ["-c:v", "libwebp", ...args, file]);
+
 					if (statSync(file).size <= mostBytes) {
 						break;
 					}
 				}
 			}
+
 			console.log(key);
 			continue;
 		}
+
 		const template = shelf === "templates" ? { ...USUAL_TEMPLATE, ...TEMPLATES[id] } : null;
 		const loop = template ? { ...template, ...at(template.width) } : null;
 		const still = loop
 			? { quality: 82, ...loop }
 			: { ...STILLS[shelf], ...at(STILLS[shelf].width), at: opensAt, focus };
+
 		if (still.shape) {
 			still.height = 2 * Math.round(still.width / still.shape / 2);
 		}
+
 		const out = still.out ?? HOME;
 		mkdirSync(`${out}/${shelf}`, { recursive: true });
 		const file = `${out}/${key}`;
@@ -255,6 +282,7 @@ try {
 				["-c:v", "libwebp", "-quality", String(still.quality), name],
 			);
 		await writeStill(still, `${file}.webp`);
+
 		if (loop) {
 			const count = Math.round((doc.seconds / (loop.faster ?? 1)) * loop.fps);
 			await encode(
@@ -270,6 +298,7 @@ try {
 				],
 			);
 		}
+
 		console.log(key);
 	}
 } finally {

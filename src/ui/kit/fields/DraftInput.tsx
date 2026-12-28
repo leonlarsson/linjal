@@ -53,6 +53,7 @@ export const DraftInput = ({
 	// The text being typed, with the value it started from: a new value from outside replaces it.
 	const [draft, setDraft] = useState({ text: value, from: value });
 	let text = draft.text;
+
 	if (draft.from !== value) {
 		text = value;
 		setDraft({ text: value, from: value });
@@ -62,6 +63,7 @@ export const DraftInput = ({
 		const parsed = parse ? parse(text) : text;
 		// Shown as it will be stored (or put back), whether or not the owner takes the change.
 		setDraft({ text: parsed ?? value, from: value });
+
 		if (parsed !== null && parsed !== value) {
 			onCommit(parsed);
 		}

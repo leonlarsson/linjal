@@ -11,11 +11,13 @@ import { displayListToSvg } from "./svg";
 const boxOf = (...shapes: TShape[]) => {
 	const list = buildDisplayList(newDoc({ shapes }), 0);
 	const { minX, minY, maxX, maxY } = drawnBoxOf(list.groups[list.groups.length - 1]);
+
 	return [minX, minY, maxX, maxY].map((value) => Math.round(value * 100) / 100);
 };
 
 const line = (spots: TVec[], stroke: Partial<TShape["stroke"]>, isClosed = false) => {
 	const shape = polylineShape(spots, isClosed);
+
 	return {
 		...shape,
 		fill: null,

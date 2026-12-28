@@ -42,6 +42,7 @@ export const LinkScreen = ({ noun, secondsLeft, failure, goOnLabel, onGoOn }: IL
 export const DocumentLinkScreen = () => {
 	const secondsLeft = useLinkArrival((s) => s.secondsLeft);
 	const failure = useLinkArrival((s) => s.failure);
+
 	return (
 		<LinkScreen
 			noun="document"

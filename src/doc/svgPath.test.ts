@@ -62,9 +62,11 @@ describe("reading SVG paths", () => {
 	it("turns arcs into curves that stay on the circle", () => {
 		const [subpath] = parsePathData("M10 0 A10 10 0 1 1 -10 0 A10 10 0 1 1 10 0");
 		const spots = flattenSubpath(subpath, 16);
+
 		for (const [x, y] of spots) {
 			expect(Math.abs(Math.hypot(x, y) - 10)).toBeLessThan(0.01);
 		}
+
 		near(subpath.pieces.at(-1)?.to[0] ?? 0, 10);
 		// Flags may be run together with what follows.
 		const [packed] = parsePathData("M10 0a10 10 0 11-20 0");

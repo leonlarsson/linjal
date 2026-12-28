@@ -16,6 +16,7 @@ describe("the code the server loads", () => {
 			vi.spyOn(crypto, "getRandomValues").mockImplementation(refuse),
 			vi.spyOn(Math, "random").mockImplementation(refuse),
 		];
+
 		try {
 			const [starters, patterns] = await Promise.all([
 				import("./starters"),

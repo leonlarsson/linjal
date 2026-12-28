@@ -15,6 +15,7 @@ export interface IStageHand {
 let lastToken = 0;
 export const nextToken = () => {
 	lastToken += 1;
+
 	return lastToken;
 };
 
@@ -34,6 +35,7 @@ const startHand = (): IStageHand => {
 	const pump = () => {
 		while (send && waiting.length > 0 && !isBusy) {
 			const ask = waiting.shift();
+
 			if (ask) {
 				isBusy = ask.kind === "still";
 				send(ask);
@@ -42,10 +44,12 @@ const startHand = (): IStageHand => {
 	};
 	const hear = (reply: TStageReply) => {
 		const answer = answers.get(reply.token);
+
 		if (reply.kind === "done") {
 			answers.delete(reply.token);
 			isBusy = false;
 		}
+
 		answer?.(reply);
 		pump();
 	};
@@ -54,6 +58,7 @@ const startHand = (): IStageHand => {
 			// It had started, and has a canvas of the page's by now: that can't be had back.
 			return;
 		}
+
 		isPage = true;
 		const work = makeStageWork(hear);
 		send = (ask) => void window.setTimeout(() => work(ask), 0);
@@ -70,9 +75,11 @@ const startHand = (): IStageHand => {
 			onFail: workHere,
 		},
 	);
+
 	if (!worker) {
 		workHere();
 	}
+
 	return {
 		isPage: () => isPage,
 		ask: (ask, answer) => {
@@ -82,8 +89,10 @@ const startHand = (): IStageHand => {
 					answers.delete(growing);
 					growing = ask.token;
 				}
+
 				answers.set(ask.token, answer);
 			}
+
 			// What's wanted now goes before the small pictures.
 			const at = ask.kind === "still" ? -1 : waiting.findIndex((one) => one.kind === "still");
 			waiting.splice(at < 0 ? waiting.length : at, 0, ask);
@@ -91,6 +100,7 @@ const startHand = (): IStageHand => {
 		},
 		drop: (token) => {
 			const at = waiting.findIndex((ask) => "token" in ask && ask.token === token);
+
 			if (at >= 0) {
 				waiting.splice(at, 1);
 				answers.delete(token);
@@ -113,5 +123,6 @@ export const stageHands = () => {
 			pictures: (navigator.hardwareConcurrency || 2) > 2 ? startHand() : growing,
 		};
 	}
+
 	return hands;
 };

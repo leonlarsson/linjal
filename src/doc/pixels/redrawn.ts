@@ -20,6 +20,7 @@ export interface IDrawnBefore<TPicture extends IDrawnPixels> {
 
 const partsAlike = (one: object, other: object, except: string) => {
 	const [mine, others] = [Object.entries(one), new Map(Object.entries(other))];
+
 	return (
 		mine.length === others.size &&
 		mine.every(([name, value]) => name === except || others.get(name) === value)
@@ -29,11 +30,13 @@ const partsAlike = (one: object, other: object, except: string) => {
 /** What stands on each layer that things stand on, as it's drawn just now. */
 export const standingIn = (pixels: TPixels, frameId: string) => {
 	const time = shareOfFrame(pixels, frameId);
+
 	return new Map(
 		pixels.layers.flatMap((layer) => {
 			const standing = layer.isHidden
 				? undefined
 				: kindOf(layer)?.standing?.of(layer, { pixels, frameId, time });
+
 			return standing ? [[layer.id, standing] as const] : [];
 		}),
 	);
@@ -41,6 +44,7 @@ export const standingIn = (pixels: TPixels, frameId: string) => {
 
 const isSameLayer = (layer: TPixelLayer, before: TPixelLayer) => {
 	const setting = kindOf(layer)?.standing?.setting;
+
 	return (
 		layer === before || (setting !== undefined && partsAlike(layer, before, setting as string))
 	);
@@ -67,6 +71,7 @@ export const partToRedraw = (
 	) {
 		return null;
 	}
+
 	const { width, height } = pixels;
 	const box = { left: width, top: height, right: 0, bottom: 0 };
 	const add = ({ left, top, right, bottom }: IPixelBox) => {
@@ -77,13 +82,17 @@ export const partToRedraw = (
 	};
 	let lowest: string | null = null;
 	let isLit = false;
+
 	for (const [id, now] of standing) {
 		const then = stood.get(id);
+
 		if (then?.length !== now.length || now.some((one, i) => one.id !== then[i].id)) {
 			return null;
 		}
+
 		now.forEach((one, i) => {
 			const last = then[i];
+
 			if (
 				one.look !== last.look ||
 				one.light !== last.light ||
@@ -95,6 +104,7 @@ export const partToRedraw = (
 			}
 		});
 	}
+
 	return {
 		box: { ...box, right: Math.max(box.right, box.left), bottom: Math.max(box.bottom, box.top) },
 		from: isLit ? null : lowest,

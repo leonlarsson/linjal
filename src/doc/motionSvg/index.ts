@@ -12,6 +12,7 @@ import { type IMotionSvgOptions, MotionWriter } from "./write";
  */
 export const startMotionSvg = (duration: number, options: IMotionSvgOptions = {}) => {
 	const follower = new Follower();
+
 	return {
 		add: (list: IDisplayList, moment: Pick<IMoment, "share" | "isFrame">) =>
 			follower.add(list, moment.share, moment.isFrame),

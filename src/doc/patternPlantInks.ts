@@ -17,20 +17,24 @@ export const inksOf = ({ colors }: Pick<TPatternOptions, "colors">) => {
 	const [ground] = colors;
 	const isDark = lightnessOf(ground) < 0.55;
 	const lightest = colors.reduce((a, b) => (lightnessOf(b) > lightnessOf(a) ? b : a));
+
 	return {
 		ground,
 		/** One of the colors by its number; past the last, a tone that goes with those there are. */
 		of: (number: number) => {
 			const last = colors[colors.length - 1];
+
 			if (number <= colors.length || colors.length < 2) {
 				return colors[Math.min(number, colors.length) - 1];
 			}
+
 			// What's inside a flower (the sixth) is pale on them all; what's before it's as the last.
 			return number < 6 ? last : mixColors(last, isDark ? lightest : ground, 0.72);
 		},
 		/** The half of a leaf that's in shade: deeper, and no grayer. */
 		shade: (color: string) => {
 			const [light, a, b] = labOf(color);
+
 			return colorOfLab([light * (isDark ? 0.8 : 0.84), a * 1.08, b * 1.08]);
 		},
 		/** The same for petals, whose shade is more of their own color. */
@@ -38,6 +42,7 @@ export const inksOf = ({ colors }: Pick<TPatternOptions, "colors">) => {
 			const [light, a, b] = labOf(color);
 			// A pale one grows stronger; one that's strong already only grows deeper.
 			const by = Math.min(1.4, Math.max(STRONG_ENOUGH / Math.max(Math.hypot(a, b), 1e-4), 1.02));
+
 			return colorOfLab([light * 0.85, a * by, b * by]);
 		},
 		/** The back of a leaf, where it folds over. */
@@ -106,5 +111,6 @@ const [USUAL_SIZE, SMALLEST_WHOLE] = [170, 110];
 
 export const roomAt = (size: number) => {
 	const scale = Math.max(size, SMALLEST_WHOLE) / USUAL_SIZE;
+
 	return (length: number) => length / scale;
 };

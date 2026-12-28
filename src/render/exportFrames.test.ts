@@ -54,10 +54,13 @@ const fakeWorkers = (behavior: TBehavior = "works", onAnswer = () => {}) => {
 			onmessage: null as ((event: { data: unknown }) => void) | null,
 			postMessage: (sent: IExportStart | IPoolRequest<TExportJob>) => {
 				const data = structuredClone(sent);
+
 				if ("exporting" in data) {
 					answer = newExportAnswerer(data);
+
 					return;
 				}
+
 				told.asked += 1;
 				const answerSoon = () => {
 					// None is done before all have begun, however slow the computer that runs this.
@@ -76,8 +79,10 @@ const fakeWorkers = (behavior: TBehavior = "works", onAnswer = () => {}) => {
 				told.isStopped = true;
 			},
 		};
+
 		return worker as unknown as Worker;
 	};
+
 	return { started, start };
 };
 
@@ -89,8 +94,10 @@ const takingAFrame = (ms: number) => {
 	let now = 0;
 	vi.spyOn(performance, "now").mockImplementation(() => {
 		now += ms;
+
 		return now;
 	});
+
 	/** Time that passes while workers are waited for. */
 	return (waited: number) => {
 		now += waited;
@@ -139,6 +146,7 @@ describe("the frames of an export", () => {
 			},
 		);
 		maker.close();
+
 		return lists;
 	};
 	const listsOf = (doc: TDoc) =>
@@ -212,6 +220,7 @@ describe("the frames of an export", () => {
 				await new Promise((done) => setTimeout(done, 0));
 				const asked = started.reduce((sum, worker) => sum + worker.asked, 0);
 				expect(asked).toBeLessThanOrEqual(used + framesAhead(WORKERS, 0));
+
 				if (used === 8) {
 					controller.abort();
 					expect(started.every(({ isStopped }) => isStopped)).toBe(true);
@@ -262,6 +271,7 @@ describe("a GIF's frames, each made by itself", () => {
 					}),
 				);
 				const whole = GIFEncoder();
+
 				for (const at of [0, 1, 2]) {
 					const { data } = pictureOf(at);
 					const index = Uint8Array.from({ length: width * height }, (_, i) =>
@@ -276,6 +286,7 @@ describe("a GIF's frames, each made by itself", () => {
 						dispose: 0,
 					});
 				}
+
 				expect(frames.flatMap((bytes) => [...bytes])).toEqual([...whole.bytes()]);
 				const start = openingLengthOf(frames[0], repeats);
 				// What says how long a frame stays up is the first of it.

@@ -30,16 +30,20 @@ export interface IDocStillReply {
  */
 export const stillOf = async ({ docId, width, height }: IDocStillAsk) => {
 	const doc = await readDoc(docId);
+
 	if (doc) {
 		await blocksFor(doc);
 	}
+
 	const picture = spareCanvas();
 	picture.width = width;
 	picture.height = height;
 	const ctx = picture.getContext("2d");
+
 	if (!doc || !ctx) {
 		return picture;
 	}
+
 	const scale = Math.min(width / doc.width, height / doc.height);
 	const longest = Math.max(doc.width, doc.height) * scale;
 	const oversampling = Math.min(OVERSAMPLING, Math.max(LARGEST_DRAWN / longest, 1));
@@ -57,5 +61,6 @@ export const stillOf = async ({ docId, width, height }: IDocStillAsk) => {
 		shownWidth,
 		shownHeight,
 	);
+
 	return picture;
 };

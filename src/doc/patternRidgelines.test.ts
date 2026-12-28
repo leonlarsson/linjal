@@ -47,6 +47,7 @@ const start: TSettings = {
 };
 const withLand = (land: Partial<TLand>, more: Partial<TSettings> = {}): TSettings => {
 	const styled = withVariant(start, more.variant ?? start.variant);
+
 	return { ...styled, ...more, ridgelines: { ...styled.ridgelines, ...land } };
 };
 /** Peaks and valleys someone put on the land, each the first one but for what's said of it. */
@@ -83,16 +84,21 @@ const placesAlong = (shape: TShape) => {
 	if (shape.isHidden) {
 		return [];
 	}
+
 	const byId = new Map(shape.points.map((point) => [point.id, point]));
+
 	return shape.edges
 		.filter((edge) => !edge.isHidden)
 		.flatMap((edge) => {
 			const [a, b] = [byId.get(edge.a), byId.get(edge.b)];
+
 			if (!a || !b) {
 				throw new Error("an edge has no ends");
 			}
+
 			const [ha, hb] = [edge.handleA ?? [0, 0], edge.handleB ?? [0, 0]];
 			const steps = Math.max(Math.ceil(Math.abs(b.x - a.x) / 2), 1);
+
 			return Array.from({ length: steps + 1 }, (_, i): [number, number] => {
 				const t = i / steps;
 				const on = (from: number, out: number, into: number, to: number) =>
@@ -100,6 +106,7 @@ const placesAlong = (shape: TShape) => {
 					3 * (from + out) * (1 - t) ** 2 * t +
 					3 * (to + into) * (1 - t) * t * t +
 					to * t ** 3;
+
 				return [on(a.x, ha[0], hb[0], b.x), on(a.y, ha[1], hb[1], b.y)];
 			});
 		});
@@ -110,14 +117,17 @@ const profileOf = (shape: TShape) => {
 	const places = placesAlong(shape);
 	const ys = new Float64Array(BOX.maxX + 1);
 	let next = 0;
+
 	for (let x = 0; x <= BOX.maxX; x++) {
 		while (next < places.length - 2 && places[next + 1][0] < x) {
 			next++;
 		}
+
 		const [a, b] = [places[next], places[next + 1]];
 		const t = b[0] === a[0] ? 0 : Math.min(Math.max((x - a[0]) / (b[0] - a[0]), 0), 1);
 		ys[x] = a[1] + (b[1] - a[1]) * t;
 	}
+
 	return ys;
 };
 
@@ -153,6 +163,7 @@ describe("a land in lines", () => {
 		const flat = withLand({ tremble: 0, depth: 0, landforms: [] }, { count: 5 });
 		const bases = profilesOf(flat).map((ys) => {
 			expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(0.02);
+
 			return ys[0];
 		});
 		const gaps = bases.slice(1).map((y, i) => y - bases[i]);
@@ -172,22 +183,27 @@ describe("a land in lines", () => {
 		linesOf(shapesOf(settings)).forEach((shape, one) => {
 			const nearer = whole.slice(one + 1);
 			const seenAt = new Uint8Array(BOX.maxX + 1);
+
 			for (const [x, y] of placesAlong(shape)) {
 				const at = Math.round(x);
 				seenAt[at] = 1;
+
 				for (const ys of nearer) {
 					const over = Math.min(ys[at], ys[Math.max(at - 2, 0)], ys[Math.min(at + 2, BOX.maxX)]);
 					// A place on a steep slope is a little off from one px across to the next.
 					const steep = Math.abs(ys[Math.min(at + 2, BOX.maxX)] - ys[Math.max(at - 2, 0)]);
+
 					if (y > over + steep + 1) {
 						wrong.push(`line ${one} shows at ${at}`);
 					}
 				}
 			}
+
 			for (let x = 2; x < BOX.maxX - 2; x++) {
 				const isClear = nearer.every(
 					(ys) => Math.min(ys[x - 2], ys[x], ys[x + 2]) > Math.max(whole[one][x], 0) + 2,
 				);
+
 				if (isClear && whole[one][x] > 2 && whole[one][x] < BOX.maxY - 2) {
 					if (seenAt[x - 1] + seenAt[x] + seenAt[x + 1] === 0) {
 						wrong.push(`line ${one} is missing at ${x}`);
@@ -205,6 +221,7 @@ describe("a land in lines", () => {
 		expect(lines.map((line) => line.name)).toEqual(names);
 		expect(lines.some((line) => line.isHidden)).toBe(true);
 		expect(lines.every((line) => line.edges.length > 0)).toBe(true);
+
 		// Between two whole lines there's one more, and as many all the way there.
 		for (const shift of [7.1, 7.5, 7.9]) {
 			expect(linesOf(shapesOf({ ...settings, flowShift: shift / 61 }))).toHaveLength(61);
@@ -213,9 +230,11 @@ describe("a land in lines", () => {
 
 	it("covers with areas in the ground's color, or cuts and hides only a sun", () => {
 		const covered = shapesOf(withLand({ hiddenLines: "covered" }));
+
 		for (const line of linesOf(covered)) {
 			expect(line.fill).toEqual({ kind: "solid", color: start.colors[0] });
 		}
+
 		const cut = shapesOf(withLand({ hiddenLines: "cut" }));
 		expect(linesOf(cut).every((line) => line.fill === null)).toBe(true);
 		expect(cut.some((shape) => shape.name === "Ground")).toBe(true);
@@ -267,14 +286,17 @@ describe("a flight over the land", () => {
 
 	it.each(LANDS)("ends where it began, however often it goes round: %s", (variant, more) => {
 		const settings = withLand({ winding: 0.6, crossLineCount: 6, ...more }, { variant });
+
 		for (const turns of [1, -1]) {
 			expect(drawn({ ...settings, flowShift: turns }) === drawn(settings)).toBe(true);
 		}
+
 		expect(drawn({ ...settings, flowShift: 0.4 }) === drawn(settings)).toBe(false);
 	});
 
 	it.each(FLOWN_OVER)("lets no line pop in or out, nor jump: %s", (variant, more) => {
 		const settings = withLand({ winding: 0.6, ...more }, { variant, height: 0.7 });
+
 		for (const lines of [3, 7.5, 11, 20.999]) {
 			// A hundredth of a line on: far less than a frame of any flight.
 			const [before, after] = [lines - 0.005, lines + 0.005].map((at) =>
@@ -294,6 +316,7 @@ describe("a flight over the land", () => {
 			const [skyBefore, skyAfter] = [skyOf(before), skyOf(after)];
 			const jump = Math.max(...skyBefore.map((y, x) => Math.abs(y - skyAfter[x])));
 			expect(jump, `the skyline at ${lines}`).toBeLessThan(1.5);
+
 			if (isPast) {
 				// The one that goes lies flat where the next is by then.
 				const [gone, nextUp] = [before[settings.count], after[settings.count]];
@@ -329,6 +352,7 @@ describe("a flight over the land", () => {
 
 	it.each(STYLES)("lies flat with no height in %s, rather than being gone", (variant) => {
 		const settings = withLand(NO_ORBS, { variant, height: 0 });
+
 		for (const { points } of linesOf(shapesOf(settings))) {
 			expect(points.every(({ x, y }) => Number.isFinite(x + y))).toBe(true);
 		}
@@ -360,6 +384,7 @@ describe("a flight over the land", () => {
 					}
 				});
 			});
+
 			return tip;
 		};
 		// One alone, too: it's no share of the others.
@@ -378,6 +403,7 @@ describe("a flight over the land", () => {
 			const settings = withLand(land, { variant: "waves", height: 0.3, stray: 0, count: 40 });
 			const flat = profilesOf({ ...settings, height: 0 });
 			const rises = profilesOf({ ...settings, flowShift }).map((ys, i) => flat[i][480] - ys[480]);
+
 			return rises.indexOf(Math.max(...rises));
 		};
 		const crests = [0, 0.1, 0.2].map(crestAt);
@@ -389,17 +415,21 @@ describe("a flight over the land", () => {
 		const settings = withLand({}, { variant: "waves" });
 		const list = (from: typeof settings) => {
 			const waves = placedListsOf(from).find(({ id }) => id === "waves");
+
 			if (!waves) {
 				throw new Error("no waves to place");
 			}
+
 			return waves;
 		};
 		const moved = { ...settings, ...list(settings).withMoved("w2", 0.3, 0.7) };
 		expect(list(moved).items[1].x).toBeCloseTo(0.3, 2);
 		expect(list(moved).items[1].y).toBeCloseTo(0.7, 2);
+
 		for (const one of [0, 2]) {
 			expect(moved.ridgelines.waves[one]).toEqual(settings.ridgelines.waves[one]);
 		}
+
 		const { patch, id } = list(moved).withAdded({ x: 0.7, y: 0.6 });
 		const more = { ...moved, ...patch };
 		// It rises where it's put.
@@ -425,6 +455,7 @@ describe("a flight over the land", () => {
 				const [before, after] = [0.4, 0.42].map((flowShift) =>
 					profilesOf({ ...settings, flowShift }),
 				);
+
 				return Math.max(
 					...before.map((ys, one) => Math.max(...ys.map((y, x) => Math.abs(y - after[one][x])))),
 				);
@@ -463,6 +494,7 @@ describe("what a land's own settings do", () => {
 	const states = STYLES.flatMap((variant, i): [string, TSettings][] => {
 		const land = (own: Partial<TLand>, more: Partial<TSettings> = {}) =>
 			withLand(own, { variant, size: 50, count: 8, ...more });
+
 		return [
 			[`${variant}, lines`, land({})],
 			[
@@ -492,6 +524,7 @@ describe("what a land's own settings do", () => {
 		(_, base) => {
 			const now = drawn(base, small);
 			const bad: string[] = [];
+
 			for (const one of ownSettingsOf("ridgelines").filter((own) => !own.isLeftOut?.(base))) {
 				const held = ownValueOf(base, one.path);
 				const valuesOf = ({ min, max, by = 1 }: IOwnNumber) => [
@@ -510,10 +543,12 @@ describe("what a land's own settings do", () => {
 						value !== held && drawn({ ...base, ...ownPatch(base, one.path, value) }, small) !== now,
 				);
 				const whyOff = one.whyOff?.(base) ?? null;
+
 				if (changes === (whyOff !== null)) {
 					bad.push(`${one.path}: ${whyOff}`);
 				}
 			}
+
 			expect(bad).toEqual([]);
 		},
 	);
@@ -541,6 +576,7 @@ describe("what a land's own settings do", () => {
 			.map((line) => line.stroke.paint)
 			.filter((paint) => paint.kind === "linear");
 		expect(paints.length).toBeGreaterThan(3);
+
 		for (const { stops } of paints) {
 			const jumps = stops.filter((stop, i) => i > 0 && stop.offset === stops[i - 1].offset);
 			expect(jumps.length).toBeGreaterThan(0);
@@ -560,6 +596,7 @@ describe("what a land's own settings do", () => {
 					{ colorsBy: "peaks", landFill, peakBands, ...NO_ORBS },
 					{ variant: "range", height: 0.8, colors },
 				);
+
 				return new Set(
 					linesOf(shapesOf(settings))
 						.flatMap(({ fill, stroke }) => [fill, stroke.paint])
@@ -585,6 +622,7 @@ describe("what a land's own settings do", () => {
 			[fill, stroke.paint].filter((paint) => paint?.kind === "linear"),
 		);
 		expect(colorsIn.length).toBeGreaterThan(3);
+
 		for (const { stops } of colorsIn) {
 			expect(stops.some((stop, i) => i > 0 && stop.offset === stops[i - 1].offset)).toBe(false);
 		}
@@ -636,13 +674,16 @@ describe("a sky with several", () => {
 		}));
 		const colors = skyIn(...row).map(colorOf);
 		const [ground, whole] = [lightnessOf(start.colors[0]), lightnessOf(colors[MOST_ORBS - 1])];
+
 		for (const [i, color] of colors.entries()) {
 			const shown = (lightnessOf(color) - ground) / (whole - ground);
 			expect(shown).toBeGreaterThan(0.5);
+
 			if (i > 0) {
 				expect(Math.abs(lightnessOf(color) - lightnessOf(colors[i - 1]))).toBeGreaterThan(0.05);
 			}
 		}
+
 		// With none, all of them are one color, as one shape would be.
 		const melted = skyIn(...row.map((orb) => ({ ...orb, separation: 0 })));
 		expect(new Set(melted.map(colorOf)).size).toBe(1);
@@ -652,6 +693,7 @@ describe("a sky with several", () => {
 		const at = (x: number) =>
 			lightnessOf(colorOf(skyIn({ ...large, size: 0.3, x: 0.6 }, { ...small, size: 0.3, x })[0]));
 		let before = at(0.3);
+
 		for (let x = 0.3; x <= 0.6; x += 0.006) {
 			const now = at(x);
 			expect(Math.abs(now - before)).toBeLessThan(0.09);
@@ -670,8 +712,10 @@ describe("a sky with several", () => {
 			// Only as far in under its edge as keeps the sky from showing there.
 			const under = style === "fading" ? 1.3 : 0.5;
 			const radius = 0.1 * 540;
+
 			for (const shape of [ring, lines]) {
 				expect(shape.isHidden).toBe(false);
+
 				for (const [x, y] of placesAlong(shape)) {
 					expect(Math.hypot(x - 480, y - 135)).toBeGreaterThan(radius - under);
 				}
@@ -691,10 +735,12 @@ describe("a sky with several", () => {
 				// Beside it nothing changes, however many times it's drawn.
 				const beside = behind.filter((shape) => covers(shape, 480, 60));
 				expect(beside.some((shape) => parseColor(colorOf(shape)).a === 1)).toBe(true);
+
 				return 1 - hidden;
 			};
 			expect(seenAt(1)).toBe(0);
 			expect(seenAt(0)).toBe(1);
+
 			for (const fill of [0.8, 0.5, 0.1]) {
 				expect(seenAt(fill)).toBeCloseTo(1 - fill, 2);
 			}
@@ -709,19 +755,23 @@ describe("a sky with several", () => {
 
 	it("turns its lines and the way it fades, right round without a jump", () => {
 		const cover = { ...small, x: 0.45, y: 0.3, size: 0.2 };
+
 		for (const angle of [30, 90, -135, 180]) {
 			const [lines] = skyIn({ ...large, style: "lines", angle }, cover);
 			const way = (angle / 180) * Math.PI;
+
 			for (const { a, b } of lines.edges) {
 				const [from, to] = [a, b].map((id) => lines.points.find((point) => point.id === id));
 				const [dx, dy] = [(to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0)];
 				expect(Math.abs(dx * Math.sin(way) - dy * Math.cos(way))).toBeLessThan(0.05);
 			}
+
 			// None of it runs out of the disk, or in under what's nearer.
 			for (const [x, y] of placesAlong(lines)) {
 				expect(Math.hypot(x - 480, y - 135)).toBeLessThan(135.1);
 				expect(Math.hypot(x - 432, y - 162)).toBeGreaterThan(53.5);
 			}
+
 			// The strongest at one end of the way it fades and nothing at the other, cut or not.
 			for (const nearer of [[], [cover]]) {
 				const [fading] = skyIn({ ...large, style: "fading", angle }, ...nearer);
@@ -738,11 +788,14 @@ describe("a sky with several", () => {
 				expect(strengthAt(134)).toBeLessThan(0.03);
 			}
 		}
+
 		for (const style of ["lines", "fading"] as const) {
 			const at = (angle: number) => drawn(withLand(withOrbs({ ...large, style, angle }, cover)));
+
 			if (style === "fading") {
 				expect(at(180)).toBe(at(-180));
 			}
+
 			expect(at(0)).not.toBe(at(180));
 		}
 	});
@@ -818,6 +871,7 @@ describe("peaks and valleys put on a land", () => {
 		const [at, flat] = [settings, { ...settings, ridgelines: without }].map((one) =>
 			profilesOf({ ...one, count: 1 }).map((ys) => ys[Math.round(x * BOX.maxX)]),
 		);
+
 		return flat[0] - at[0];
 	};
 	const STILL = { tremble: 0, depth: 0 };
@@ -834,6 +888,7 @@ describe("peaks and valleys put on a land", () => {
 		const at = heights.map((height) =>
 			highAt(withLand({ ...STILL, ...withLandforms({ height, width: 0.4 }) }), 0.5),
 		);
+
 		for (let i = 1; i < at.length; i++) {
 			expect(at[i]).toBeGreaterThanOrEqual(at[i - 1] - 0.01);
 			expect(at[i] - at[i - 1]).toBeLessThan(4);
@@ -886,7 +941,9 @@ describe("peaks and valleys put on a land", () => {
 			expect(ridgelines.landforms).toHaveLength(isPlain ? 1 : 0);
 			expect(ridgelines.landforms.every((one) => one.height > 0 && !one.isPlaced)).toBe(true);
 		}
+
 		const placed = withLand(MET);
+
 		for (const seed of [3, 4, 5]) {
 			const held = { ...NOTHING_HELD, layout: true };
 			const kept = thrownFrom(placed, seed, held, true).ridgelines.landforms;
@@ -897,6 +954,7 @@ describe("peaks and valleys put on a land", () => {
 				(MET.landforms ?? []).map(({ y, ...one }) => one),
 			);
 		}
+
 		expect(thrownFrom(start, 5, NOTHING_HELD, true).ridgelines.landforms).toEqual(
 			randomPattern(5, "ridgelines").ridgelines.landforms,
 		);
@@ -917,6 +975,7 @@ describe("peaks and valleys put on a land", () => {
 			isPlaced: true,
 		});
 		const size = { width: 1600, height: 900 };
+
 		for (const tip of [0.3, 0.6]) {
 			const moved = placedListsOf({ ...start, ...list.withTip?.("p1", size, tip) })[0].items[0];
 			expect(moved.tipIn?.(size)).toBeCloseTo(tip, 1);
@@ -928,6 +987,7 @@ describe("peaks and valleys put on a land", () => {
 		const settings = withLand(MET);
 		expect(patternSettingName(settings, "ridgelines.landforms.p1.height")).toBe("Peak 1 height");
 		expect(patternSettingName(settings, "ridgelines.landforms.p3.x")).toBe("Valley 3 across");
+
 		for (const { type, path } of LANDFORM_SETTINGS) {
 			expect(isKeyframable(settings, `ridgelines.landforms.p2.${path}`)).toBe(type === "number");
 		}
@@ -944,6 +1004,7 @@ describe("adding a sun or moon", () => {
 
 	it("puts the first on the horizon, and others clear of those there and of the edge", () => {
 		let settings = withLand(NO_ORBS);
+
 		for (let i = 0; i < 5; i++) {
 			const orb = newOrb(settings);
 			const { orbs } = settings.ridgelines;
@@ -952,12 +1013,15 @@ describe("adding a sun or moon", () => {
 			expect(across - radius).toBeGreaterThan(0);
 			expect(across + radius).toBeLessThan(960);
 			expect(down - radius).toBeGreaterThan(0);
+
 			for (const other of orbs) {
 				const apart = Math.hypot(across - other.x * 960, down - other.y * 540);
 				expect(apart, `${orb.id} and ${other.id}`).toBeGreaterThan(radius + (other.size / 2) * 540);
 			}
+
 			settings = withLand({ orbs: [...orbs, orb] });
 		}
+
 		const sizes = settings.ridgelines.orbs.map((orb) => orb.size);
 		expect(new Set(sizes).size).toBeGreaterThan(2);
 	});
@@ -1011,6 +1075,7 @@ describe("a land cut out as a slab", () => {
 		shapesOf(withLand({ ...inside, ...NO_ORBS, ...more }, { variant }));
 	const widthOf = (shape: TShape) => {
 		const xs = shape.points.map(({ x }) => x);
+
 		return Math.max(...xs) - Math.min(...xs);
 	};
 	const RIMS = RidgelinesSchema.parse({
@@ -1064,6 +1129,7 @@ describe("a random land", () => {
 		).filter((one) => one.ridgelines.orbs.length > 1);
 		expect(several.length).toBeGreaterThan(9);
 		expect(several.length).toBeLessThan(60);
+
 		for (const { ridgelines } of several) {
 			expect(new Set(ridgelines.orbs.map((orb) => orb.id)).size).toBe(ridgelines.orbs.length);
 			// Nobody placed them, so the next throw is free to make another sky.
@@ -1074,6 +1140,7 @@ describe("a random land", () => {
 	it("holds what a land can hold, and glows on dark grounds only", () => {
 		for (const { ridgelines, colors } of thrown) {
 			expect(RidgelinesSchema.parse(ridgelines)).toEqual(ridgelines);
+
 			if (ridgelines.glowStrength > 0 || ridgelines.orbs.some((orb) => orb.halo > 0)) {
 				expect(lightnessOf(colors[0])).toBeLessThan(0.45);
 			}

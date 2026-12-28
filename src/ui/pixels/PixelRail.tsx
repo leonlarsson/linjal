@@ -78,6 +78,7 @@ const PixelTool = ({
 	inHand: string | null;
 }) => {
 	const { name, about, key } = pixelToolInfo({ toolId: id });
+
 	return (
 		<IconButton
 			icon={icon}
@@ -103,6 +104,7 @@ const ToolGroup = ({
 	const { pixels } = usePicture();
 	const hasOwnInHand = group.id === "draw" && inHand === OWN_BRUSH_ID;
 	const tool = group.tools.find(({ id }) => id === inHand);
+
 	return (
 		<Popover
 			label={group.name}
@@ -151,6 +153,7 @@ const ColorInHand = () => {
 		place >= 0
 			? hexOf(tableOf(pixels), place * SHADES + shade)
 			: ((ownColor?.id === of ? ownColor.shades[shade] : null) ?? "#808080");
+
 	return (
 		<ColorWell
 			label="Color to draw with"
@@ -175,6 +178,7 @@ const SharedTool = ({ id }: { id: keyof typeof SHARED_ICONS }) => {
 	const isActive = useEditor((s) => s.tool === id);
 	const setTool = useEditor((s) => s.setTool);
 	const { name, key } = vectorToolOf(id);
+
 	return (
 		<IconButton
 			icon={SHARED_ICONS[id]}
@@ -195,6 +199,7 @@ export const PixelRail = () => {
 	const toolId = usePixelOptions((s) => s.toolId);
 	const { isOpen, set } = usePixelBrowser();
 	const inHand = tool === "pixels" ? toolId : null;
+
 	return (
 		<RailFrame slotCount={SLOT_COUNT} dividerCount={2}>
 			<SharedTool id="select" />

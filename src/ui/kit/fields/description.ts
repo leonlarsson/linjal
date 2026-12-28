@@ -19,5 +19,6 @@ const UNITS: Record<string, string> = {
 export const useDescription = (unit?: string) => {
 	const hint = useContext(DescriptionContext);
 	const said = unit && (UNITS[unit] ?? unit);
+
 	return said && hint ? `${said}. ${hint}` : (said ?? hint);
 };

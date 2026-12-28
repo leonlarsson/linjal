@@ -26,6 +26,7 @@ export const placeHand: IPixelHand = {
 	onCancel: () => {
 		// Put down, for the tool that picks and moves what stands there.
 		editor().setTool("select");
+
 		return true;
 	},
 	onLeave: dropPlacing,

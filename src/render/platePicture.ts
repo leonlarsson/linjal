@@ -12,11 +12,14 @@ export const makePlate = (plate: TPlate, width: number): Promise<ImageBitmap> =>
 	const list = buildDisplayList(docOfPlate(plate), 0);
 	const canvas = renderToCanvas(list, width / plate.width);
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		throw new Error("There's no canvas to draw it on.");
 	}
+
 	const drawn = context.getImageData(0, 0, canvas.width, canvas.height);
 	const { data } = drawn;
+
 	for (let at = 0; at < data.length; at += 4) {
 		// Drawn in black on white: what's left of the white is what there's no ink on.
 		data[at + 3] = 255 - data[at];
@@ -24,7 +27,9 @@ export const makePlate = (plate: TPlate, width: number): Promise<ImageBitmap> =>
 		data[at + 1] = 0;
 		data[at + 2] = 0;
 	}
+
 	context.putImageData(drawn, 0, 0);
+
 	return createImageBitmap(canvas);
 };
 
@@ -46,10 +51,13 @@ export const makePrintWindow = (
 	canvas.width = width;
 	canvas.height = height;
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		throw new Error("There's no canvas to draw it on.");
 	}
+
 	const list = buildDisplayList(docOfOverprint(print), 0);
 	drawDisplayList(context, list, [scale, 0, 0, scale, x, y], { clipsToArtboard: true });
+
 	return createImageBitmap(canvas);
 };

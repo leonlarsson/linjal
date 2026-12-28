@@ -8,6 +8,7 @@ import { MessagePage } from "./ScreenMessage";
 /** Opens a new issue with the page, the error's words and the version in it, to be read and sent by hand. */
 export const ReportProblem = ({ error }: { error: unknown }) => {
 	const page = useMatches({ select: (matches) => matches.at(-1)?.fullPath ?? "" });
+
 	return (
 		<LinkButton href={reportUrlOf(APP_VERSION, { page, message: wordsOfError(error) })}>
 			Report a problem
@@ -24,6 +25,7 @@ export const ErrorScreen = ({ error }: ErrorComponentProps) => {
 	const isEditor = useMatches({
 		select: (matches) => matches.some((match) => match.routeId === "/_editor"),
 	});
+
 	return (
 		<MessagePage
 			isAlert

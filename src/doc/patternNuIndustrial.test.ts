@@ -59,6 +59,7 @@ describe("Nu Industrial", () => {
 				dots.enabled ? { kind: "solid" as const, color: dots.color } : null,
 			],
 		);
+
 		return [
 			...new Set(
 				paints.flatMap((paint) => (paint?.kind === "solid" && paint.color ? [paint.color] : [])),
@@ -68,10 +69,12 @@ describe("Nu Industrial", () => {
 
 	it("turns its colors by a wipe, never through one between two of them", () => {
 		const colors = ["#0b0b0b", "#ffd60a", "#f7f7f2"];
+
 		for (const variant of STYLES) {
 			const settings = settingsOf({ variant, colors, seed: 4, size: 70 });
 			// The marks everything lines up with are a tint of what they lie on, so they're left out.
 			settings.nuIndustrial = { ...settings.nuIndustrial, grids: [] };
+
 			for (let step = 0; step <= 24; step++) {
 				const used = colorsIn({ ...settings, colorOffset: step / 24 });
 				expect(
@@ -79,6 +82,7 @@ describe("Nu Industrial", () => {
 					`${variant} at ${step}`,
 				).toEqual([]);
 			}
+
 			expect(drawn({ ...settings, colorOffset: 1 }), variant).toBe(drawn(settings));
 			// A third of the way round, the next color is the ground.
 			const [backdrop] = makePattern({ ...settings, box: BOX, colorOffset: 1 / 3 }).shapes;
@@ -91,10 +95,12 @@ describe("Nu Industrial", () => {
 			const { shapes, groups } = makePattern({ ...settingsOf({ colorOffset }), box: BOX });
 			const next = groups.find(({ name }) => name === "Next colors");
 			const edge = shapes.find(({ name, groupId }) => name === "Edge" && groupId === next?.id);
+
 			return edge ? Math.max(...edge.points.map(({ x }) => x)) : 0;
 		};
 		const { length } = settingsOf().colors;
 		const reached = Array.from({ length: 48 }, (_, i) => reachedAt((0.21 + i * 0.0123) / length));
+
 		for (const [i, at] of reached.entries()) {
 			const step = at - (reached[i - 1] ?? 0);
 			expect(step).toBeGreaterThanOrEqual(0);
@@ -212,10 +218,12 @@ describe("Nu Industrial", () => {
 
 	it("draws icons that stay in their square, whatever they are", () => {
 		expect(ICON_FAMILIES.length).toBeGreaterThan(20);
+
 		for (let seed = 0; seed < 400; seed++) {
 			for (const flow of [0, 0.3]) {
 				const loops = iconOf(seed, flow);
 				expect(loops.length, `icon ${seed}`).toBeGreaterThan(0);
+
 				for (const { nodes } of loops) {
 					for (const { at } of nodes) {
 						expect(Math.max(...at.map(Math.abs)), `icon ${seed}`).toBeLessThanOrEqual(1.2);
@@ -228,11 +236,13 @@ describe("Nu Industrial", () => {
 	it("has no icon that a quarter turn leaves as it was but a flip doesn't", () => {
 		// Such a mark is a pinwheel of four, which could be read as a symbol nobody wants.
 		const STEPS = 24;
+
 		for (let seed = 0; seed < 1500; seed++) {
 			const loops = iconOf(seed, 0);
 			const polygons = loops.map(({ nodes }) => nodes.map(({ at }) => at));
 			const cells = Array.from({ length: STEPS * STEPS }, (_, i) => {
 				const at = (n: number) => ((n + 0.5) / STEPS) * 2 - 1;
+
 				return isInsidePolygons(polygons, [at(i % STEPS), at(Math.floor(i / STEPS))]);
 			});
 			const apart = (other: (column: number, row: number) => number) =>

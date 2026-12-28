@@ -77,6 +77,7 @@ describe("patterns", () => {
 			const seen = made.shapes.filter(
 				(shape, at) => !clipped.has(shape.groupId ?? "") || isMask(at),
 			);
+
 			for (const shape of seen) {
 				for (const point of shape.points) {
 					expect(point.x).toBeGreaterThanOrEqual(-0.001);
@@ -240,9 +241,11 @@ describe("patterns", () => {
 		expect(cell.stroke.paint).toMatchObject({ kind: "solid", color: "#ff000080" });
 		// A gradient's stops fade alike.
 		const [arcs] = strokesOf({ kind: "truchet", lineOpacity: 0.5 });
+
 		if (arcs.stroke.paint.kind !== "linear") {
 			throw new Error("no gradient to fade");
 		}
+
 		expect(arcs.stroke.paint.stops.every((stop) => stop.color.length === 9)).toBe(true);
 		const widths = (heavyLineEvery: number) =>
 			strokesOf({ kind: "contours", count: 12, lineWidth: 2, heavyLineEvery }).map(
@@ -298,12 +301,14 @@ describe("patterns", () => {
 		const inside = contours("inside");
 		const clips = inside.groups.filter((group) => group.isClipped);
 		expect(clips.length).toBeGreaterThan(0);
+
 		for (const clip of clips) {
 			const [mask, line] = inside.shapes.filter((shape) => shape.groupId === clip.id);
 			expect(mask.fill).toBeNull();
 			expect(mask.stroke.enabled).toBe(false);
 			expect(line.stroke.width).toBe(6);
 		}
+
 		// Outside: each line twice as wide, just under its band, which covers its inner half.
 		const outside = contours("outside");
 		expect(outside.groups).toHaveLength(1);
@@ -390,6 +395,7 @@ describe("patterns", () => {
 			expect(Math.max(...points.map((at) => at[1]))).toBeLessThanOrEqual(210 + 0.01);
 			expect(made.groups[0].pattern?.box).toEqual(BOX);
 		}
+
 		// A margin larger than the box leaves a sliver, not nothing or something inside out.
 		expect(makePattern(optionsFor({ margin: 5000 })).shapes.length).toBeLessThanOrEqual(1);
 	});
@@ -402,11 +408,13 @@ describe("patterns", () => {
 			expect(colors.every((color) => /^#[0-9a-f]{6}$/.test(color))).toBe(true);
 			expect(lightnessOf(colors[0])).toBeLessThan(lightnessOf(colors[3]));
 		}
+
 		expect(randomColors(1)).not.toEqual(randomColors(2));
 	});
 
 	it("a random pattern is a whole one that opens, the same for the same seed", () => {
 		const kinds = new Set<string>();
+
 		for (let seed = 1; seed <= 60; seed++) {
 			const settings = randomPattern(seed);
 			kinds.add(settings.kind);
@@ -414,6 +422,7 @@ describe("patterns", () => {
 			expect(options).toEqual({ ...settings, box: BOX });
 			expect(makePattern(options).shapes.length).toBeGreaterThan(0);
 		}
+
 		expect(kinds.size).toBeGreaterThan(8);
 		expect(randomPattern(7)).toEqual(randomPattern(7));
 		// Remix keeps the kind and throws the rest as the seed would have anyway.
@@ -425,12 +434,14 @@ describe("patterns", () => {
 		const names = [...PATTERN_COLOR_SETS, ...own].map(({ name }) => name);
 		expect(new Set(names).size).toBe(names.length);
 		const lists = [{ colorSets: PATTERN_COLOR_SETS, mostColors: 6 }, ...PATTERN_KINDS];
+
 		for (const { colorSets = [], mostColors = 6 } of lists) {
 			for (const { colors } of colorSets) {
 				expect(colors.length).toBeGreaterThanOrEqual(2);
 				expect(colors.length).toBeLessThanOrEqual(mostColors);
 			}
 		}
+
 		for (let seed = 0; seed < 200; seed++) {
 			const { colors } = randomPattern(seed);
 			const has = (set: IColorSet) => colors.every((color) => set.colors.includes(color));
@@ -459,6 +470,7 @@ describe("patterns", () => {
 			const fills = drawn.groups.flatMap((group) => group.items.map((item) => item.fill?.paint));
 			expect(fills).toHaveLength(60);
 			expect(fills.every((fill) => fill?.kind === "solid")).toBe(true);
+
 			return JSON.stringify(fills);
 		};
 		const all = (["linear", "radial", "conic", "spiral"] as const).map(colorsOf);
@@ -483,10 +495,12 @@ describe("shards", () => {
 			}).shapes;
 			const places = new Map(mesh.points.map((point) => [point.id, [point.x, point.y]]));
 			const edges = new Map(mesh.edges.map((edge) => [edge.id, edge]));
+
 			for (const surface of topologyOf(mesh).surfaces) {
 				const ids = new Set(
 					edgeIdsOfSurfaceKey(surface.key).flatMap((id) => {
 						const edge = edges.get(id);
+
 						return edge ? [edge.a, edge.b] : [];
 					}),
 				);
@@ -508,6 +522,7 @@ describe("pattern kinds' own takes", () => {
 	const variantsOf = PATTERN_KINDS.flatMap((kind) =>
 		(kind.variants ?? []).slice(1).map((variant) => ({ kind, variant: variant.value })),
 	);
+
 	for (const { kind, variant } of variantsOf) {
 		it(`${kind.name} as ${variant} opens as it is`, () => {
 			const options = optionsFor({ kind: kind.id, variant, hasLines: true });
@@ -549,15 +564,19 @@ describe("tiled coloring", () => {
 		const surfaces = freshTopologyOf(mesh).surfaces;
 		const colorOf = (key: string) => {
 			const paint = mesh.surfaces[key];
+
 			return paint?.kind === "solid" ? paint.color : "";
 		};
 		const byEdge = new Map<string, string[]>();
+
 		for (const surface of surfaces) {
 			for (const id of edgeIdsOfSurfaceKey(surface.key)) {
 				byEdge.set(id, [...(byEdge.get(id) ?? []), surface.key]);
 			}
 		}
+
 		const pairs = [...byEdge.values()].filter((keys) => keys.length === 2);
+
 		return { mesh, surfaces, colorOf, pairs };
 	};
 
@@ -577,6 +596,7 @@ describe("tiled coloring", () => {
 			const alike = pairs.filter(([a, b]) => colorOf(a) === colorOf(b));
 			expect(alike.length / pairs.length, kind).toBeLessThan(kind === "penrose" ? 0.5 : 0.01);
 		}
+
 		const { colorOf, pairs } = tilingOf({ kind: "cells", seed: 4 });
 		const alike = pairs.filter(([a, b]) => colorOf(a) === colorOf(b));
 		expect(alike.length / pairs.length).toBeLessThan(0.05);
@@ -646,6 +666,7 @@ describe("arches", () => {
 				optionsFor({ kind: "arches", variant: "rings", count: 1, size: 120, cellGap }),
 			).shapes;
 			const xs = outer.points.map((point) => point.x);
+
 			return Math.max(...xs) - Math.min(...xs);
 		};
 		expect(reachOf(0.2)).toBeLessThan(reachOf(0));
@@ -695,6 +716,7 @@ describe("colour shares", () => {
 	const surfaceColors = (patch: Partial<TPatternOptions>) => {
 		const { shapes } = makePattern(optionsFor(patch));
 		const mesh = shapes.find((shape) => Object.keys(shape.surfaces).length > 0);
+
 		return Object.values(mesh?.surfaces ?? {}).map((paint) =>
 			paint?.kind === "solid" ? paint.color : "",
 		);
@@ -735,6 +757,7 @@ describe("colour shares", () => {
 				areas[tiles[i]] += areaOf(cell);
 			});
 			const whole = areas[0] + areas[1] + areas[2];
+
 			return { first: tiles[0], red: areas[0] / whole };
 		};
 		expect(areaOfColor([]).first).toBe(0);
@@ -784,6 +807,7 @@ describe("cube shading", () => {
 			}),
 		);
 		const mesh = shapes.find((shape) => Object.keys(shape.surfaces).length > 0);
+
 		return new Set(
 			Object.values(mesh?.surfaces ?? {}).map((paint) =>
 				paint?.kind === "solid" ? paint.color : "",
@@ -793,6 +817,7 @@ describe("cube shading", () => {
 
 	it("draws faces lighter and darker by default, and in the colors exactly at 0", () => {
 		expect([...colorsOf(1)].some((color) => color !== "#202020" && color !== "#b01a33")).toBe(true);
+
 		for (const color of colorsOf(0)) {
 			expect(["#202020", "#b01a33"]).toContain(color);
 		}
@@ -878,6 +903,7 @@ describe("what's changed under All", () => {
 		for (const kind of PATTERN_KINDS) {
 			expect(changedUnderAll(startingSettingsOf(kind.id)), kind.id).toEqual([]);
 		}
+
 		const triangles = startingSettingsOf("triangles");
 		expect(changedUnderAll({ ...triangles, gradientShape: "radial", size: 90 })).toEqual([
 			"Gradient",
@@ -907,6 +933,7 @@ describe("gaps between a pattern's cells", () => {
 	/** How much of the page a shape fills: its surfaces that aren't kept empty. */
 	const filledAreaOf = (shape: TShape) => {
 		const index = indexShape(shape);
+
 		return topologyOf(shape)
 			.surfaces.filter(({ key }) => paintOfSurface(shape, key))
 			.reduce((sum, surface) => sum + Math.abs(areaOf(polygonsOfSurface(surface, index)[0])), 0);
@@ -941,8 +968,10 @@ describe("gaps between a pattern's cells", () => {
 		const settings = startingSettingsOf("heatmap");
 		// A page large enough for cells of one step to close round others.
 		const box = { minX: 0, minY: 0, maxX: 1200, maxY: 700 };
+
 		for (const style of ["squares", "hexagons"] as const) {
 			let gaps = 0;
+
 			for (let seed = 1; seed <= 4; seed++) {
 				const { shapes } = makePattern(
 					optionsFor({
@@ -964,6 +993,7 @@ describe("gaps between a pattern's cells", () => {
 					(box.maxX - box.minX) * (box.maxY - box.minY) * 1.00001,
 				);
 			}
+
 			expect(gaps, `${style} have gaps to keep empty`).toBeGreaterThan(0);
 		}
 	});
@@ -980,6 +1010,7 @@ describe("every browser", () => {
 		const drawn = () =>
 			PATTERN_KINDS.map(({ id }) => {
 				const { shapes } = makePattern(optionsFor({ ...randomPattern(31, id), size: 40 }));
+
 				return [id, shapes.map(({ points, fill }) => [points.map(({ x, y }) => [x, y]), fill])];
 			});
 		const asIs = drawn();
@@ -991,16 +1022,20 @@ describe("every browser", () => {
 			for (let i = 1; i < this.length; i++) {
 				const item = this[i];
 				let at = i;
+
 				while (at > 0 && compare(this[at - 1], item) > 0) {
 					this[at] = this[at - 1];
 					at--;
 				}
+
 				this[at] = item;
 			}
+
 			return this;
 		});
 		const otherwise = drawn();
 		vi.restoreAllMocks();
+
 		for (const [i, [id, shapes]] of asIs.entries()) {
 			expect(otherwise[i][1], `${id}`).toEqual(shapes);
 		}

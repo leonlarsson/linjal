@@ -21,9 +21,11 @@ export const Hint = ({ children, tone = "muted", actions }: IHintProps) => {
 			<span>{children}</span>
 		</p>
 	);
+
 	if (!actions) {
 		return text;
 	}
+
 	return (
 		<div className={styles.hintWithActions}>
 			{text}

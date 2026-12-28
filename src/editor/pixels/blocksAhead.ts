@@ -12,9 +12,11 @@ export const nextTurn = (turn: number) => ((Math.floor(turn / 90) + 1) * 90) % 3
 /** The looks one click away: the other choices and switches of a block, and it flipped. */
 const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
 	const recipe = kit.blockOf(look.block);
+
 	if (!recipe) {
 		return [];
 	}
+
 	const sets = look.sets as TSets;
 	const values = kit.valuesOfPlaced(recipe, { ...look, sets });
 	const idle = kit.idleSettingsOf(recipe, look.version, sets);
@@ -26,17 +28,21 @@ const looksNextTo = (kit: TBlockKit, look: TBlockLook) => {
 		if (idle.has(setting.id)) {
 			return [];
 		}
+
 		const now = values[setting.id];
+
 		if (setting.kind === "choice") {
 			return setting.choices
 				.filter(({ id }) => id !== now)
 				.map(({ id }) => withSet(setting.id, id));
 		}
+
 		return setting.kind === "switch" ? [withSet(setting.id, !now)] : [];
 	});
 	const turned = recipe.solid
 		? [{ ...look, sets: { ...look.sets, turn: nextTurn(Number(values.turn)) } }]
 		: [];
+
 	return [...turned, ...looks, { ...look, isFlipped: !look.isFlipped }].slice(0, MOST);
 };
 
@@ -71,13 +77,16 @@ export const buildLooksAhead = (look: TBlockLook) => {
 	const timer = setTimeout(async () => {
 		const kit = blocksHere();
 		await makeTurnsAhead();
+
 		for (const next of kit ? looksNextTo(kit, look) : []) {
 			if (isStopped) {
 				return;
 			}
+
 			await kit?.buildAhead(next);
 		}
 	}, RESTS_FOR);
+
 	return () => {
 		isStopped = true;
 		turning = null;

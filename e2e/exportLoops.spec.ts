@@ -49,6 +49,7 @@ const colorIn = (page: Page, svg: string, seconds: number) =>
 			const drawn = root.querySelector("path:not(clipPath path)") as SVGPathElement;
 			const color = getComputedStyle(drawn).fill;
 			holder.remove();
+
 			return (color.match(/[\d.]+/g) ?? []).map(Number);
 		},
 		[svg, seconds] as const,
@@ -83,6 +84,7 @@ const gifOf = (
 		const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
 		const frames: string[] = [];
 		let seconds = 0;
+
 		for (let frameIndex = 0; frameIndex < track.frameCount; frameIndex++) {
 			const { image } = await decoder.decode({ frameIndex });
 			seconds += (image.duration ?? 0) / 1_000_000;
@@ -91,6 +93,7 @@ const gifOf = (
 			frames.push([...ctx.getImageData(32, 24, 1, 1).data].join());
 			image.close();
 		}
+
 		return {
 			frames,
 			seconds: Math.round(seconds * 1000) / 1000,
@@ -141,11 +144,13 @@ test("a video holds its loop as many times as asked, each frame in its place", a
 				const input = new Input({ formats: ALL_FORMATS, source: new BlobSource(blob) });
 				const track = await input.getPrimaryVideoTrack();
 				const frames: { at: number; color: number[] }[] = [];
+
 				for await (const { canvas, timestamp } of new CanvasSink(track).canvases()) {
 					const ctx = canvas.getContext("2d");
 					const [r, , b] = ctx.getImageData(32, 24, 1, 1).data;
 					frames.push({ at: timestamp, color: [r, b] });
 				}
+
 				return { frames, seconds: await input.computeDuration() };
 			},
 			[loops, end],
@@ -236,9 +241,11 @@ test("nothing in the export dialog's footer is cut short on a phone, beside Supp
 	const link = dialog.getByRole("link", { name: "Support Linjal" });
 	await expect(link).toHaveAttribute("href", /buymeacoffee\.com/);
 	await dialog.getByRole("tab", { name: "Animated SVG" }).click();
+
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 800 });
 		await expect(link).toBeVisible();
+
 		for (const name of ["Cancel", "Copy as PNG", "Export animated SVG"]) {
 			const isCut = await dialog
 				.getByRole("button", { name })
@@ -268,6 +275,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 			await dialog.getByRole("tab", { name: "Video" }).click();
 			await dialog.getByRole("textbox", { name: "To", exact: true }).fill("0.5");
 		}
+
 		await quality.click();
 		await page.getByRole("option", { name }).click();
 		await expect(dialog.getByText("30 frames at 60 fps, 0.5 s")).toBeVisible();
@@ -275,6 +283,7 @@ test("a video is smaller at a lower quality, and as long", async ({ page }) => {
 		await dialog.getByRole("button", { name: "Export video" }).click();
 		const { size } = await stat(await (await download).path());
 		await expect(dialog).toHaveCount(0);
+
 		return size;
 	};
 	const best = await sizeAt("Best");
@@ -299,6 +308,7 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 		await dialog.getByRole("button", { name: "Export animated SVG" }).click();
 		const text = await readFile(await (await download).path(), "utf8");
 		await act(page, (s) => s.setDialog("export"));
+
 		return text;
 	};
 	const slow = await saved();
@@ -315,9 +325,11 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 		const { parseColor } = await import("/src/lib/color.ts" as string);
 		const { doc } = globalThis.__editorStore.getState();
 		const { r, g, b } = parseColor(buildDisplayList(doc, 0.55).backdrop[0].fill.paint.color);
+
 		return [r, g, b] as number[];
 	});
 	const shown = await colorIn(page, slow, 0.55);
+
 	for (const [i, channel] of right.entries()) {
 		expect(Math.abs(shown[i] - channel)).toBeLessThan(4);
 	}
@@ -328,9 +340,11 @@ test("a loop is said to jump only when its ends look different", async ({ page }
 	const starters = await page.evaluate(async () => {
 		const { closesOnItself } = await import("/src/render/exports.ts" as string);
 		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
+
 		return (STARTERS as { id: string; create: () => TDoc }[]).map(({ id, create }) => {
 			const doc = create();
 			const { duration } = doc.animation;
+
 			return {
 				id,
 				whole: closesOnItself(doc, { start: 0, end: duration }) as boolean,
@@ -355,6 +369,7 @@ test("Cancel stops an export in every format, and leaves its settings", async ({
 		isSaved = true;
 	});
 	const dialog = page.getByRole("dialog", { name: "Export" });
+
 	for (const format of ["GIF", "Video", "Animated SVG", "Sprite sheet"]) {
 		await act(page, (s) => s.setDialog("export"));
 		await dialog.getByRole("tab", { name: format }).click();
@@ -399,6 +414,7 @@ test("a part played back and forth comes home the way it went, in every format",
 		);
 		await new Promise((resolve) => video.addEventListener("loadedmetadata", resolve));
 		const text = await svg.text();
+
 		return {
 			svgValues: /<animate [^>]*values="([^"]+)"/.exec(text)?.[1],
 			svgSeconds: /dur="([\d.]+)s"/.exec(text)?.[1],
@@ -460,12 +476,14 @@ test("a large GIF shows the color of a flash too short to be among the frames it
 		await decoder.tracks.ready;
 		const ctx = new OffscreenCanvas(1, 1).getContext("2d") as OffscreenCanvasRenderingContext2D;
 		const frames: number[][] = [];
+
 		for (const frameIndex of [flashAt - 1, flashAt, flashAt + 1]) {
 			const { image } = await decoder.decode({ frameIndex });
 			ctx.drawImage(image, 0, 0);
 			frames.push([...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3));
 			image.close();
 		}
+
 		return { frames, shares, drawn: kept.size };
 	});
 	expect(drawn).toBe(16);
@@ -490,15 +508,18 @@ test("a GIF played back and forth draws no frame of the way home, and Cancel sto
 		const options = { format: "gif", scale: 1, time: 0, framesPerSecond: 10 };
 		const read = CanvasRenderingContext2D.prototype.getImageData;
 		const sizes: number[] = [];
+
 		for (const playback of ["loop", "backAndForth"]) {
 			let drawn = 0;
 			CanvasRenderingContext2D.prototype.getImageData = function (...args) {
 				drawn++;
+
 				return read.apply(this, args);
 			};
 			await exportDoc(doc, { ...options, range: { start: 0, end: 1, playback }, loops: 3 });
 			sizes.push(drawn);
 		}
+
 		CanvasRenderingContext2D.prototype.getImageData = read;
 		const stop = new AbortController();
 		let steps = 0;
@@ -507,6 +528,7 @@ test("a GIF played back and forth draws no frame of the way home, and Cancel sto
 			signal: stop.signal,
 			onProgress: () => {
 				steps++;
+
 				if (steps === 3) {
 					stop.abort();
 				}
@@ -515,6 +537,7 @@ test("a GIF played back and forth draws no frame of the way home, and Cancel sto
 			() => -1,
 			() => steps,
 		);
+
 		return { sizes, stoppedAfter };
 	});
 	// Ten frames of a second, and back and forth the eleventh too, where it turns.

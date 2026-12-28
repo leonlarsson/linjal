@@ -63,9 +63,11 @@ const drawPart = (list: IDisplayList, part: IPicturePart, { width, height }: ISi
 	canvas.width = Math.max(Math.round(width), 1);
 	canvas.height = Math.max(Math.round(height), 1);
 	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!ctx) {
 		throw new Error("There's no canvas to draw on.");
 	}
+
 	const scaleX = canvas.width / (part.width * list.width);
 	const scaleY = canvas.height / (part.height * list.height);
 	drawDisplayList(
@@ -74,12 +76,14 @@ const drawPart = (list: IDisplayList, part: IPicturePart, { width, height }: ISi
 		[scaleX, 0, 0, scaleY, -part.x * list.width * scaleX, -part.y * list.height * scaleY],
 		{ clipsToArtboard: true },
 	);
+
 	return { canvas, ctx };
 };
 
 const pixelsOf = (list: IDisplayList, part: IPicturePart, size: ISize): IPixels => {
 	const { canvas, ctx } = drawPart(list, part, size);
 	const { width, height } = canvas;
+
 	return { data: ctx.getImageData(0, 0, width, height).data, width, height };
 };
 
@@ -88,6 +92,7 @@ const READ_WIDTH = 360;
 
 const readWhole = (list: IDisplayList) => {
 	const height = (READ_WIDTH * list.height) / list.width;
+
 	return readPicture(pixelsOf(list, WHOLE_PICTURE, { width: READ_WIDTH, height }));
 };
 
@@ -99,6 +104,7 @@ const lineWidthOf = ({ groups }: IDisplayList) => {
 			stroke ? [stroke.width * Math.hypot(matrix[0], matrix[1])] : [],
 		)
 		.sort((one, other) => one - other);
+
 	return widths.length === 0 ? null : widths[Math.floor(widths.length / 2)];
 };
 
@@ -142,24 +148,29 @@ const madeToBeSeen = (lists: IDisplayList[], parts: IPicturePart[], size: ISize)
 	const middle = Math.floor(lists.length / 2);
 	const width = lineWidthOf(lists[middle]);
 	const drawnWidth = ((width ?? 0) * size.width) / (parts[middle].width * lists[middle].width);
+
 	if (width === null || drawnWidth >= LEAST_LINE || drawnWidth === 0) {
 		return lists;
 	}
+
 	const drawnOf = (all: IDisplayList[]) => all.map((list, i) => pixelsOf(list, parts[i], size));
 	const seenIn = (drawn: IPixels[]) => drawn.reduce((sum, one) => sum + edgesIn(one), 0);
 	const times = LEAST_LINE / drawnWidth;
 	const asTheyAre = drawnOf(lists);
 	const least = seenIn(asTheyAre) * WORTH_IT;
 	let best = { lists, seen: least / WORTH_IT };
+
 	for (const heavier of [Math.sqrt(times), times]) {
 		const made = lists.map((list) => withLines(list, heavier));
 		const drawn = drawnOf(made);
 		const seen = seenIn(drawn);
 		const isLeft = drawn.every((one, i) => changedShareOf(asTheyAre[i], one) <= MOST_COVERED);
+
 		if (isLeft && seen >= least && seen >= best.seen * CLEARLY_MORE) {
 			best = { lists: made, seen };
 		}
 	}
+
 	return best.lists;
 };
 
@@ -171,12 +182,14 @@ const LEAST_KEPT = 0.62;
 /** The most of a picture that has the shape of a piece. */
 const mostOf = ({ width, height }: ISize, piece: ISize): ISize => {
 	const wide = Math.min(width, (height * piece.width) / piece.height);
+
 	return { width: wide / width, height: (wide * piece.height) / piece.width / height };
 };
 
 /** A tiling is the same everywhere, so a smaller sheet of it shows its cells, all its colors too. */
 const isSheet = ({ settings }: IPatternPicture) => {
 	const { family, uses } = patternKindOf(settings.kind);
+
 	return family === "mesh" && uses.includes("size") && !uses.includes("count") && !settings.repeats;
 };
 
@@ -193,6 +206,7 @@ const CELLS_HIGH = 5.5;
 const sheetFor = (picture: IPatternPicture, piece: ISize): IPatternPicture => {
 	const aspect = piece.width / piece.height;
 	const high = Math.min(picture.settings.size * CELLS_HIGH, picture.height, picture.width / aspect);
+
 	return sheetOf(picture, high * aspect, high);
 };
 
@@ -203,6 +217,7 @@ const LARGE_ENOUGH = 960;
 const madeSmaller = (picture: IPatternPicture): IPatternPicture => {
 	const by = Math.min(LARGE_ENOUGH / Math.max(picture.width, picture.height), 1);
 	const { settings } = picture;
+
 	return {
 		...picture,
 		width: picture.width * by,
@@ -232,15 +247,18 @@ const partFor = (list: IDisplayList, piece: ISize): IPicturePart => {
 	const read = readWhole(list);
 	const most = mostOf(list, piece);
 	let best = { seen: -1, part: WHOLE_PICTURE };
+
 	for (const closer of CLOSER) {
 		const window = { width: most.width / closer, height: most.height / closer };
 		const kept = read.keptWhenSmaller((window.width * READ_WIDTH * PIECE_FINER) / piece.width);
 		const { part, score } = read.partLike(window, true);
 		const seen = Math.min(kept / LEAST_KEPT, 1) * score;
+
 		if (seen > best.seen * 1.05) {
 			best = { seen, part };
 		}
 	}
+
 	return best.part;
 };
 
@@ -251,6 +269,7 @@ export const makePiece = async (work: IPieceWork): Promise<IPiece> => {
 	const onScreen = { width: work.width / PIECE_FINER, height: work.height / PIECE_FINER };
 	const [seen] = madeToBeSeen([list], [part], onScreen);
 	const image = await createImageBitmap(drawPart(seen, part, work).canvas);
+
 	return { image, part };
 };
 
@@ -272,6 +291,7 @@ const partsAlong = (
 	const reads = (isOnePlace ? [lists[middle]] : lists).map(readWhole);
 	const most = mostOf(lists[0], slice);
 	let best = { score: -1, parts: reads.map(() => WHOLE_PICTURE) };
+
 	for (const closer of closers) {
 		const window = { width: most.width / closer, height: most.height / closer };
 		// The slices keep near one place, or how far down a picture each is would look like the
@@ -280,15 +300,18 @@ const partsAlong = (
 		const tried = reads.map((read) => {
 			const kept = read.keptWhenSmaller((window.width * READ_WIDTH) / slice.width);
 			const { part, score } = read.partLike(window, isOnePlace, near);
+
 			return { part, score: Math.min(kept / LEAST_KEPT, 1) * score };
 		});
 		const scores = tried.map((one) => one.score);
 		// Told by the worst of them as much as by them all.
 		const score = Math.min(...scores) + scores.reduce((sum, one) => sum + one, 0) / scores.length;
+
 		if (score > best.score * 1.03) {
 			best = { score, parts: tried.map((one) => one.part) };
 		}
 	}
+
 	return isOnePlace ? lists.map(() => best.parts[0]) : best.parts;
 };
 
@@ -301,6 +324,7 @@ const MELT = 14;
  */
 const withColorsDown = (picture: IPatternPicture): IPatternPicture => {
 	const { settings } = picture;
+
 	return settings.coloring === "gradient" && isAngleOfColors(settings)
 		? { ...picture, settings: { ...settings, gradientShape: "linear", angle: 90 } }
 		: picture;
@@ -310,6 +334,7 @@ const isAlikeButColors = (pictures: IPatternPicture[]) => {
 	const [first, ...rest] = pictures.map(({ settings }) =>
 		JSON.stringify({ ...settings, colors: [], lineColor: null }),
 	);
+
 	return rest.every((one) => one === first);
 };
 
@@ -353,6 +378,7 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 			const drawn = drawPart(list, parts[i], size);
 			const { width: across, height: down } = drawn.canvas;
 			const { data } = drawn.ctx.getImageData(0, 0, across, down);
+
 			if (i > 0) {
 				const fade = drawn.ctx.createLinearGradient(0, 0, MELT * finer, 0);
 				fade.addColorStop(0, "transparent");
@@ -362,9 +388,12 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 				drawn.ctx.fillStyle = fade;
 				drawn.ctx.fillRect(0, 0, across, down);
 			}
+
 			ctx?.drawImage(drawn.canvas, Math.round((i * apart - MELT / 2) * finer), 0);
+
 			return { data, width: across, height: down };
 		});
+
 		return claim === null || looksLikeMore(slices, claim);
 	};
 	const seenAt = (place: IPicturePart) =>
@@ -380,10 +409,12 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 	const unbrokenParts = () => {
 		if (!isOneLayout) {
 			const tiny = areSheets ? [] : lists.map(tinyOf);
+
 			if (areSheets || tiny.some((one, i) => i > 0 && !isLaidAlike(tiny[i - 1], one))) {
 				return null;
 			}
 		}
+
 		const whole = areSheets ? WHOLE_PICTURE : partsAlong(lists, { width, height }, true)[middle];
 		const parts = lists.map((_, i) => ({
 			...whole,
@@ -394,26 +425,33 @@ const drawTrack = ({ pictures, width, height, finer }: ITrackWork) => {
 			areSheets ||
 			(areAllFilled(parts.map((part) => pixelsOf(lists[count - 1], part, slice))) &&
 				(claim === null || looksLikeMore(seenAt(parts[middle]), claim)));
+
 		return isFair ? parts : null;
 	};
 	const unbroken = unbrokenParts();
 	const parts =
 		unbroken ?? (areSheets ? lists.map(() => WHOLE_PICTURE) : partsAlong(lists, slice, isOnePlace));
+
 	if (!isTold(seenAt(parts[middle]))) {
 		return null;
 	}
+
 	if (unbroken) {
 		drawSlices(unbroken);
+
 		return canvas;
 	}
+
 	// As much of the picture as fits says it where a closer look doesn't; if neither does, nothing.
 	const isShown = drawSlices(parts) || drawSlices(partsAlong(lists, slice, false, [1]));
+
 	return isShown ? canvas : null;
 };
 
 export const makeTrack = async (work: ITrackWork): Promise<ITrack> => {
 	try {
 		const drawn = drawTrack(work);
+
 		return { image: drawn && (await createImageBitmap(drawn)) };
 	} catch {
 		// A value the pattern can't be made at: the track is plain, and the page needn't try.

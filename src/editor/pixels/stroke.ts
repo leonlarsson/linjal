@@ -110,6 +110,7 @@ export const pixelUnder = (
 	at: TVec,
 ): TSpot => {
 	const [x, y] = applyMatrix(inverse, at);
+
 	return [
 		Math.floor(((x - box.minX) / (box.maxX - box.minX)) * pixels.width),
 		Math.floor(((y - box.minY) / (box.maxY - box.minY)) * pixels.height),
@@ -124,14 +125,17 @@ export const placeOf = (shape: TShape): TMatrix => {
 /** Puts what's been drawn so far on the canvas, by the box it changed. */
 const show = (now: IStroke) => {
 	const box = now.canvas.takeChanged();
+
 	if (box) {
 		if (!now.changed) {
 			forgetStrokeNote();
 		}
+
 		if (!now.changed && now.over) {
 			sayIfOver(now.over.pixels, now.over.press);
 			now.over = null;
 		}
+
 		now.changed = around(now.changed, box);
 		const { layer, paint } = now;
 		showLive(now, now.shape.pixels, now.changed, { layerId: layer.id, paint }, box);
@@ -141,11 +145,14 @@ const show = (now: IStroke) => {
 /** Takes the color under the pointer in hand. */
 export const pickAt = (at: TVec) => {
 	const shape = pictureInHand(useEditor.getState());
+
 	if (!shape) {
 		return;
 	}
+
 	const spot = pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
 	const place = placeAt(pictureOf(shape.pixels, frameInHand(shape.pixels)), spot);
+
 	if (place !== null) {
 		const ids = colorIdsOf(shape.pixels);
 		const { color, shade } = colorOfPlace(place, ids.length);
@@ -158,6 +165,7 @@ const targetAt = (shape: TPixelShape, tool: IPixelTool, spot: TSpot) => {
 	const options = pixelOptions();
 	const { layerId, pickedBlockIds: pickedIds } = options;
 	const press = { spot, size: tipOf(options, tool).size, frameId: frameInHand(shape.pixels) };
+
 	return { press, onBlock: blockToPaint(shape.pixels, tool, { ...press, layerId, pickedIds }) };
 };
 
@@ -168,27 +176,35 @@ export const blockStruckAt = (at: TVec): TPlacedBlock | null => {
 	const shape = stroke?.shape ?? pictureInHand(useEditor.getState());
 	const options = pixelOptions();
 	const tool = pixelToolOf(options);
+
 	if (!shape || !tool) {
 		return null;
 	}
+
 	const pixels = stroke?.onBlock?.whole ?? shape.pixels;
 	let blockId = stroke ? (stroke.onBlock?.blockId ?? null) : null;
+
 	if (!stroke) {
 		const spot = pixelUnder(shape, invert(placeOf(shape)), localBoundsOf(shape), at);
 		const { layerId, pickedBlockIds } = options;
 		const { size } = tipOf(options, tool);
 		const key = [tool.id, size, layerId, frameInHand(pixels), ...pickedBlockIds, ...spot].join();
+
 		if (pointed?.key !== key || pointed.pixels !== pixels) {
 			pointed = { key, pixels, blockId: targetAt(shape, tool, spot).onBlock?.blockId ?? null };
 		}
+
 		blockId = pointed.blockId;
 	}
+
 	for (const layer of blockId === null ? [] : pixels.layers) {
 		const placed = isBlockLayer(layer) && layer.blocks.find(({ id }) => id === blockId);
+
 		if (placed) {
 			return blockInFrame(placed, pixels.frames, frameInHand(pixels));
 		}
 	}
+
 	return null;
 };
 
@@ -199,9 +215,11 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const state = useEditor.getState();
 	const options = pixelOptions();
 	const tool = isEraser ? toolOf("eraser") : pixelToolOf(options);
+
 	if (state.isPlaying) {
 		state.setPlaying(false);
 	}
+
 	const inHand = pictureInHand(state);
 	const found = inHand ?? newPicture(state.doc);
 	const isOnThings = tool?.sees === "thing";
@@ -218,9 +236,11 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 				isOnThings ? (layerToWorkOn(found.pixels, layerId, press)?.id ?? null) : layerId,
 				tool?.group === "nature" ? tool.name : undefined,
 			);
+
 	if (!tool || !canChange(found, layer) || !layer) {
 		return;
 	}
+
 	const shape = { ...found, pixels: withBrushColors(withColorInHand(layered)) };
 	const { pixels } = shape;
 	const colorIds = colorIdsOf(pixels);
@@ -250,21 +270,26 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 	const selected = inHand ? selectedMask(inHand) : null;
 	const maskOn = (one: IPaint) => (layer.keepsEmpty ? maskOfPainted(one, selected) : selected);
 	const mask = maskOn(paint);
+
 	if (layer.keepsEmpty && !mask) {
 		notifyOfStroke(
 			selected ? "Nothing painted there" : "Nothing painted on this layer",
 			"Its empty pixels are locked. Turn off Lock empty under Layer to paint on them.",
 		);
+
 		return;
 	}
+
 	const canvas = newCanvas(paint, before, colorIds, toolOptions, mask);
 	const inverse = invert(placeOf(shape));
 	const box = localBoundsOf(shape);
 	const from = pixelUnder(shape, inverse, box, at);
 	const pen = penTip(options, tip, pressure);
+
 	if (pen && !options.hasPen) {
 		options.set({ hasPen: true });
 	}
+
 	stroke = {
 		shape,
 		isNew: inHand === null,
@@ -291,6 +316,7 @@ export const beginStroke = ({ doc: at, shift: isStraight, pressure, isEraser }: 
 		canvasIn: (other, id) => {
 			const mask = maskOn(other);
 			const seen = isOnThings ? seenUnder(pixels, layer, id) : pictureOf(pixels, id);
+
 			return layer.keepsEmpty && !mask ? null : newCanvas(other, seen, colorIds, toolOptions, mask);
 		},
 	};
@@ -313,15 +339,19 @@ const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot 
 		ax + (across < 0 ? -x : x),
 		ay + (down < 0 ? -y : y),
 	];
+
 	// Halfway between one of those and the next.
 	if (isLine && slope < 0.236) {
 		return isFlat ? to(long, 0) : to(0, long);
 	}
+
 	if (isLine && slope < 0.721) {
 		// An odd length, so every step of it is two pixels.
 		const short = Math.floor(long / 2);
+
 		return isFlat ? to(short * 2 + 1, short) : to(short, short * 2 + 1);
 	}
+
 	return to(long, long);
 };
 
@@ -329,9 +359,11 @@ const straightened = ([ax, ay]: TSpot, [bx, by]: TSpot, isLine: boolean): TSpot 
 const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 	// Where the one before was has to be drawn again too, though this one may not reach it.
 	const undone = now.changed;
+
 	if (undone) {
 		restorePaint(now.paint, now.unpainted, undone);
 	}
+
 	now.canvas = newCanvas(now.paint, now.before, now.colorIds, now.options, now.mask);
 	draw(now.canvas);
 	const drawn = now.canvas.takeChanged();
@@ -344,17 +376,21 @@ const drawAgain = (now: IStroke, draw: (canvas: ICanvas) => void) => {
 const goAlong = (now: IStroke, path: readonly IStep[]) =>
 	drawAgain(now, (canvas) => {
 		const goTo = strokeWith(now.tool, canvas);
+
 		for (const { spot, pen } of path) {
 			goTo(...spot, pen);
 		}
+
 		now.goTo = goTo;
 	});
 
 export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }: TPlace) => {
 	const now = stroke;
+
 	if (!now) {
 		return;
 	}
+
 	const { tool, from, path } = now;
 	const spotAt = (at: TVec) => pixelUnder(now.shape, now.inverse, now.box, at);
 	const penAt = (hard: number | undefined) => penTip(pixelOptions(), now.options, hard);
@@ -365,10 +401,13 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 	const spot = isStraight ? straightened(start, under, !tool.isBoxed) : under;
 	const isStraightStill = isStraight === (now.straightTo !== null);
 	const isHere = spot[0] === now.last[0] && spot[1] === now.last[1];
+
 	if (isHere && (tool.drag || (isStraightStill && !pen))) {
 		return;
 	}
+
 	now.last = spot;
+
 	if (tool.drag) {
 		drawAgain(now, (canvas) => tool.drag?.(canvas, from, spot));
 	} else if (tool.dab && isStraight) {
@@ -379,11 +418,14 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 			path.push(now.straightTo);
 			now.straightTo = null;
 		}
+
 		const steps = passed.map((one) => ({ spot: spotAt(one.doc), pen: penAt(one.pressure) }));
+
 		for (const step of [...steps, { spot, pen }]) {
 			path.push(step);
 			now.goTo?.(...step.spot, step.pen);
 		}
+
 		show(now);
 	}
 };
@@ -392,8 +434,10 @@ export const goOnWithStroke = ({ doc, shift: isStraight, pressure, passed = [] }
 const drawWhole = ({ tool, from, last, path, straightTo }: IStroke, canvas: ICanvas) => {
 	tool.press?.(canvas, ...from);
 	tool.drag?.(canvas, from, last);
+
 	if (tool.dab) {
 		const goTo = strokeWith(tool, canvas);
+
 		for (const { spot, pen } of straightTo ? [...path, straightTo] : path) {
 			goTo(...spot, pen);
 		}
@@ -405,8 +449,10 @@ export const dropStroke = () => {
 	if (!stroke) {
 		return false;
 	}
+
 	stroke = null;
 	hideLive();
+
 	return true;
 };
 
@@ -414,17 +460,21 @@ export const dropStroke = () => {
 export const endStroke = () => {
 	const now = stroke;
 	stroke = null;
+
 	if (!now) {
 		return;
 	}
+
 	if (now.tool.dab) {
 		if (now.joinsFrom && !now.straightTo && now.path.length === 1) {
 			// Shift and a click: a line from where the last stroke ended.
 			now.path = [{ spot: now.joinsFrom }, { spot: now.from }];
 			goAlong(now, now.path);
 		}
+
 		lastEnd = { shapeId: now.shape.id, spot: now.last };
 	}
+
 	const state = useEditor.getState();
 	const { shape, layer, changed, paint, colorIds } = now;
 	const { next: here, boxes, isSame: isSameHere } = withPaint(shape.pixels, layer, paint, changed);
@@ -432,14 +482,18 @@ export const endStroke = () => {
 		? here
 		: withOthersPainted(here, layer.id, (other, frameId) => {
 				const canvas = now.canvasIn(other, frameId);
+
 				if (canvas) {
 					drawWhole(now, canvas);
 				}
+
 				return canvas?.takeChanged() ?? null;
 			});
 	const isSame = isSameHere && next === here;
+
 	if (isSame && (!now.isNew || now.tool.sees === "thing")) {
 		hideLive();
+
 		if (now.tool.sees === "thing" || now.tool.id === "eraser") {
 			const { from: spot, options, tool } = now;
 			notifyOfStroke(
@@ -451,17 +505,22 @@ export const endStroke = () => {
 				}),
 			);
 		}
+
 		return;
 	}
+
 	if (now.onBlock) {
 		const { whole, layerId } = now.onBlock;
 		commitPixels(now, closedAt(whole, now.onBlock, paint, frameInHand(whole)));
 		pixelOptions().set({ layerId });
+
 		return;
 	}
+
 	rememberPaint(boxes, paint, colorIds);
 	commitPixels(now, next, { isAsShown: true });
 	pixelOptions().set({ layerId: layer.id });
+
 	if (now.isNew) {
 		state.select({ ...NO_SELECTION, shapeIds: [shape.id] });
 	}

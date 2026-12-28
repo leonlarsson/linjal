@@ -45,6 +45,7 @@ const pictures = keepOnHotReload<IPictures>("pattern-pictures", () => ({
 const keep = (id: string, address: string) => {
 	pictures.made.set(id, address);
 	pictures.asked.delete(id);
+
 	for (const listener of pictures.listeners) {
 		listener();
 	}
@@ -52,6 +53,7 @@ const keep = (id: string, address: string) => {
 
 const ask = async (job: IJob) => {
 	pictures.asked.add(job.id);
+
 	try {
 		keep(job.id, URL.createObjectURL(await pictures.pool.ask(job)));
 	} catch (error) {
@@ -67,6 +69,7 @@ const arePicturesWaiting = () => pictures.asked.size > 0;
 
 const subscribe = (listener: () => void) => {
 	pictures.listeners.add(listener);
+
 	return () => {
 		pictures.listeners.delete(listener);
 	};
@@ -93,21 +96,29 @@ export const usePatternPicture = (id: string, pictureOf: () => IPatternPicture):
 		if (isMade) {
 			return;
 		}
+
 		pictures.wanted.set(id, (pictures.wanted.get(id) ?? 0) + 1);
+
 		if (!pictures.asked.has(id)) {
 			void ask({ id, pictureOf });
 		}
+
 		return () => {
 			const left = (pictures.wanted.get(id) ?? 1) - 1;
+
 			if (left > 0) {
 				pictures.wanted.set(id, left);
+
 				return;
 			}
+
 			pictures.wanted.delete(id);
+
 			if (pictures.pool.letGo((job) => job.id === id) > 0) {
 				pictures.asked.delete(id);
 			}
 		};
 	}, [id, isMade]);
+
 	return made;
 };

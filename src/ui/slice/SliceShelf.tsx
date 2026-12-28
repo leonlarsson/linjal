@@ -29,6 +29,7 @@ const partOf = (world: ISliceWorld | null, width: number, height: number) => {
 	const tall = Math.min(reach * 2.5, 1) * height;
 	const wide = Math.min((tall * TILE.width) / TILE.height, width);
 	const high = (wide * TILE.height) / TILE.width;
+
 	return {
 		x: Math.min(Math.max(at[0] * width - wide / 2, 0), width - wide),
 		y: Math.min(Math.max(at[1] * height - high / 2, 0), height - high),
@@ -63,12 +64,15 @@ export const PieceTile = ({
 	const picture = useThumb(piece, isNear);
 	useLayoutEffect(() => {
 		const context = canvas.current?.getContext("2d");
+
 		// Those that are waited for keep the picture they had.
 		if (!context || (piece.pattern && !picture)) {
 			return;
 		}
+
 		context.fillStyle = piece.color;
 		context.fillRect(0, 0, TILE.width, TILE.height);
+
 		if (picture && picture.width > 0) {
 			const part = partOf(worldIn(piece.pattern), picture.width, picture.height);
 			context.imageSmoothingQuality = "high";
@@ -91,6 +95,7 @@ export const PieceTile = ({
 			tile.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
 		}
 	}, [isPicked]);
+
 	return (
 		<PictureTile
 			ref={tile}
@@ -125,14 +130,17 @@ const Shelf = ({ slice, piece, chosen, onChoose, onChange }: ISliceShelfProps) =
 	const change = (inIt: (now: TSlice, piece: TSlicePiece) => TSlicePiece) =>
 		onChange((now) => {
 			const there = now.pieces.find(({ id }) => id === piece?.id);
+
 			return there ? withPiece(now, inIt(now, there)) : now;
 		});
 	const colors = colorSetIn(slice)?.id ?? colorsOfSlice(slice).join();
 	const colorsBefore = useRef(colors);
+
 	if (colorsBefore.current !== colors) {
 		colorsBefore.current = colors;
 		dropThumbs();
 	}
+
 	const worlds = SLICE_WORLDS.filter((one) => isFor(one, slice));
 	const now = piece ? worldIn(piece.pattern) : chosen;
 	const matched = piece && matchedPiece(slice, piece);
@@ -148,6 +156,7 @@ const Shelf = ({ slice, piece, chosen, onChoose, onChange }: ISliceShelfProps) =
 			tiles[Math.min(Math.max(at + dx + dy, 0), tiles.length - 1)]?.focus();
 		},
 	});
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields
 		<div

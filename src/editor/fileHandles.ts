@@ -51,6 +51,7 @@ const database = () =>
 
 const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>) => {
 	const opened = await database();
+
 	try {
 		return await new Promise<T>((resolve, reject) => {
 			const request = work(opened.transaction(STORE, mode).objectStore(STORE));
@@ -65,6 +66,7 @@ const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 /** Forgets every file a document was in. The files themselves aren't touched. */
 export const clearHandles = () => {
 	known.clear();
+
 	return run("readwrite", (store) => store.clear());
 };
 
@@ -78,15 +80,19 @@ export const keepHandle = (docId: string, handle: IFileHandle) => {
 /** The file a document is in, if this browser was given one for it. */
 export const keptHandle = async (docId: string): Promise<IFileHandle | null> => {
 	const now = known.get(docId);
+
 	if (now) {
 		return now;
 	}
+
 	const stored = await run<IFileHandle | undefined>("readonly", (store) => store.get(docId)).catch(
 		() => undefined,
 	);
+
 	if (stored) {
 		known.set(docId, stored);
 	}
+
 	return stored ?? null;
 };
 
@@ -99,11 +105,14 @@ export const forgetHandle = (docId: string) => {
 export const writeToHandle = async (handle: IFileHandle, text: string) => {
 	const options = { mode: "readwrite" } as const;
 	const state = (await handle.queryPermission?.(options)) ?? "granted";
+
 	if (state !== "granted" && (await handle.requestPermission?.(options)) !== "granted") {
 		return false;
 	}
+
 	const writable = await handle.createWritable();
 	await writable.write(text);
 	await writable.close();
+
 	return true;
 };

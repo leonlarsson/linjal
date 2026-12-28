@@ -56,6 +56,7 @@ const FINER = 4;
 
 const smoothly = (from: number, to: number, value: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -67,10 +68,12 @@ const spaceNoise = (seed: number) => {
 	const random = seededRandom(seed * 48271 + 11);
 	const SIDE = 256;
 	const order = Array.from({ length: SIDE }, (_, i) => i);
+
 	for (let i = SIDE - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[order[i], order[j]] = [order[j], order[i]];
 	}
+
 	const dealt = Uint8Array.from({ length: SIDE * 2 }, (_, i) => order[i % SIDE]);
 	const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 	// How far a place lies along the way one of twelve corners leans.
@@ -78,8 +81,10 @@ const spaceNoise = (seed: number) => {
 		const way = corner % 12;
 		const u = way < 8 ? x : y;
 		const v = way < 4 ? y : way === 8 || way === 9 ? x : z;
+
 		return ((way & 1) === 0 ? u : -u) + ((way & 2) === 0 ? v : -v);
 	};
+
 	return (x: number, y: number, z: number) => {
 		const fx = Math.floor(x);
 		const fy = Math.floor(y);
@@ -112,6 +117,7 @@ const spaceNoise = (seed: number) => {
 			),
 			ty,
 		);
+
 		return lerp(near, far, fade(dz));
 	};
 };
@@ -156,6 +162,7 @@ export const ridgelinesIn = (options: TPatternOptions): IPatternMade => {
 		stroke: { ...NO_STROKE },
 	} as Partial<TShape>);
 	const drawn = [...orbsOf(options), ...drawnLand(options, lines, places)];
+
 	return {
 		shapes: [
 			skyOf(options, group.id),
@@ -198,6 +205,7 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 	const trembleAt = tremblesOf(options);
 	const isWhole = land.backWidth === 1;
 	const lines: ILine[] = [];
+
 	for (let slot = part === 0 ? 1 : 0; slot <= many; slot++) {
 		// The farthest waits at the horizon while it comes in, and the nearest in front while it goes.
 		const place = slot + part;
@@ -224,18 +232,21 @@ const landOf = (options: TPatternOptions): { lines: ILine[]; places: IPlaces } =
 		const swing = land.tremble * shorter * 0.014 * scale * shown;
 		const trembles = swing === 0 ? null : trembleAt(label, scale, places);
 		const ys = new Float64Array(heights.length);
+
 		for (let i = 0; i < ys.length; i++) {
 			heights[i] *= lifted;
 			const off = (2 * i) / (ys.length - 1) - 1;
 			const bowed = land.horizonCurve * off * off * height * 0.25;
 			ys[i] = base + bowed - heights[i] * rise - (trembles ? trembles[i] * swing : 0);
 		}
+
 		const middle = box.minX + width * 0.5 - windAt(at) * options.size * scale;
 		const apart = ((right - left) / Math.max(land.crossLineCount, 1)) * scale;
 		const cut = isWhole ? 0 : ((1 - narrower) / 2) * across;
 		const span: TStretch = [cut, across - cut];
 		lines.push({ along, shown, base, rise, gap, heights, ys, span, crossings: { middle, apart } });
 	}
+
 	return { lines, places };
 };
 
@@ -247,8 +258,10 @@ export const skylineOf = (options: TPatternOptions) => {
 			...lines.filter(({ span: [from, to] }) => i >= from && i <= to).map(({ ys }) => ys[i]),
 		),
 	);
+
 	return (x: number) => {
 		const top = tops[Math.round((x - places.xs[0]) / places.step)] ?? options.box.maxY;
+
 		return Number.isFinite(top) ? top : options.box.maxY;
 	};
 };
@@ -306,12 +319,14 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 	range: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.34, 50) + lieAt(0.8, 20) * 0.4 - (0.35 - spread * 0.95);
 		const high = 1 - Math.exp(-2.2 * Math.max(over, 0));
+
 		return (0.1 + 1.05 * smoothly(0, 0.3, over) * high) * rough;
 	},
 	// Whatever rises over the sea's level, highest far from its shore; the rest is sea, and flat.
 	islands: ({ rough, lieAt }, { spread }) => {
 		const over = lieAt(0.42, 80) * 1.3 - (0.6 - spread * 0.95);
 		const inland = 1 - Math.exp(-2.6 * Math.max(over, 0));
+
 		return smoothly(0, 0.3, over) * (0.12 + inland * 0.85) * (0.12 + 1.05 * rough);
 	},
 	// Long waves, slow up one side and quick down the other, their crests running off to one side.
@@ -319,11 +334,13 @@ const LANDS: Partial<Record<string, (spot: ISpot, ground: IGround) => number>> =
 		const phase = along * 1.9 + side * turn * 2 + lieAt(0.35, 0) * 2.2;
 		const wave = 0.5 + 0.5 * Math.sin(phase + 0.75 * Math.sin(phase + 0.4));
 		const tall = 0.35 + 0.65 * smoothly(0.25 - spread * 0.9, 0.7 - spread * 0.5, lieAt(0.3, 40));
+
 		return tall * wave ** (1.1 + sharpness) * 0.62 + (rough - 0.5) * 0.16 * stray;
 	},
 	// A flat floor that winds between two heights.
 	valley: ({ beside, rough }, { spread }) => {
 		const floor = 0.05 + 0.5 * (1 - spread);
+
 		return smoothly(floor, floor + 0.75, Math.abs(beside)) * (0.3 + 0.8 * rough);
 	},
 };
@@ -349,14 +366,19 @@ const stillLinesOf = (options: TPatternOptions) => {
 	if (!isWaved(options)) {
 		return null;
 	}
+
 	const key = JSON.stringify({ ...options, flowShift: 0, colors: null });
+
 	if (stillKept?.key !== key) {
 		stillKept = { key, lines: new Map() };
 	}
+
 	const { lines } = stillKept;
+
 	return (label: number) => {
 		const line = lines.get(label) ?? {};
 		lines.set(label, line);
+
 		return line;
 	};
 };
@@ -380,10 +402,12 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 	const round = 0.55 * 18 ** (1 - land.likeness);
 	const wide = Math.min(round, 0.9);
 	const gain = 0.62 * stray ** 0.8;
+
 	// How the dunes run comes after sixteen others of a seed's throws.
 	for (let i = 0; i < 16; i++) {
 		random();
 	}
+
 	const ground: IGround = {
 		spread: land.spread,
 		sharpness: land.sharpness,
@@ -396,6 +420,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 		const start = layer * 1.9;
 		const angle = start + TAU * pace * drift;
 		const reach = drift === 0 ? 0 : options.fieldShiftReach;
+
 		return [
 			reach * (Math.cos(angle) - Math.cos(start)),
 			reach * (Math.sin(angle) - Math.sin(start)),
@@ -409,12 +434,15 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 		let sum = 0;
 		let whole = 0;
 		let strength = 1;
+
 		for (let layer = 0; layer < ROUGH_LAYERS; layer++) {
 			const fine = 2 ** layer;
 			const kept = layer === 0 ? 1 : smoothly(1, 2.4, fineness / fine);
+
 			if (kept <= 0 || strength < 0.004) {
 				break;
 			}
+
 			const [dx, dy] = drifts[layer];
 			const one = noise(
 				x * fine + layer * 31.7 + dx,
@@ -427,6 +455,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 			whole += strength * kept;
 			strength *= gain;
 		}
+
 		return clamp(0.5 + (sum / whole) * 0.85, 0, 1.15);
 	};
 
@@ -455,6 +484,7 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 		const sin = Math.sin(turn);
 		const apart = size * scale;
 		const wind = windAt(at);
+
 		for (let i = 0; landAt && i < xs.length; i++) {
 			const along = (xs[i] - cx) / apart + wind;
 			heights[i] =
@@ -475,10 +505,12 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 					ground,
 				);
 		}
+
 		const broad = half * seen.narrower;
 		const waves = wavesOf?.({ label, along: seen.along, half: broad / apart });
 		const still = stillOf?.(label);
 		const swells = waves ? new Float64Array(xs.length) : null;
+
 		if (waves && swells && still) {
 			const ats = Float64Array.from(xs, (x) => (x - cx) / apart + wind);
 			still.roughs ??= Float64Array.from(xs, (_, i) =>
@@ -487,10 +519,12 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 			still.shares ??= waves.sharesOf(Float64Array.from(xs, (x) => (x - cx) / broad));
 			const rises = new Float64Array(xs.length);
 			waves.fill({ ats, roughs: still.roughs, shares: still.shares }, rises, swells);
+
 			for (let i = 0; i < xs.length; i++) {
 				heights[i] = own * rises[i];
 			}
 		}
+
 		// It's asked at the same places in the same order each time, so what it was goes by that.
 		const answers = still?.asked;
 		const asked: number[] = [];
@@ -507,23 +541,29 @@ const heightsOf = (options: TPatternOptions, { many, moved }: { many: number; mo
 				if (answers) {
 					return answers[next++];
 				}
+
 				const rough = roughAt(
 					along,
 					Math.cos(at.turn) * round,
 					Math.sin(at.turn) * round,
 					fineness,
 				);
+
 				if (still) {
 					asked.push(rough);
 				}
+
 				return rough;
 			},
 		});
+
 		if (still && !answers) {
 			still.asked = asked;
 		}
+
 		return heights;
 	};
+
 	return { heightAt, windAt };
 };
 
@@ -534,19 +574,25 @@ const tremblesOf = (options: TPatternOptions) => {
 	const stillOf = stillLinesOf(options);
 	const middle = (box.minX + box.maxX) / 2;
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
+
 	return (label: number, scale: number, { xs, finest }: IPlaces) => {
 		const still = stillOf?.(label);
+
 		if (still?.trembles) {
 			return still.trembles;
 		}
+
 		const apart = Math.max(clamp(size * 0.45, shorter * 0.015, shorter * 0.09) * scale, finest * 2);
 		const trembles = Float64Array.from(xs, (x) => {
 			const at = (x - middle) / apart;
+
 			return noise(at, label * 5.37 + 0.5, 0.5) + 0.5 * noise(at * 2.3, label * 5.37 + 0.5, 9.5);
 		});
+
 		if (still) {
 			still.trembles = trembles;
 		}
+
 		return trembles;
 	};
 };
@@ -555,6 +601,7 @@ type TRgb = [number, number, number];
 
 const rgbOf = (color: string): TRgb => {
 	const { r, g, b } = parseColor(color);
+
 	return [r, g, b];
 };
 const hexOf = ([r, g, b]: TRgb) => toHex({ r, g, b, a: 1 });
@@ -572,9 +619,11 @@ const runOf = (colors: string[]) => {
 	const ramp = Array.from({ length: RAMP_STEPS + 1 }, (_, i) =>
 		rgbOf(rampOf(colors, i / RAMP_STEPS)),
 	);
+
 	return (share: number): TRgb => {
 		const at = clamp(share, 0, 1) * RAMP_STEPS;
 		const from = Math.min(Math.floor(at), RAMP_STEPS - 1);
+
 		return mixed(ramp[from], ramp[from + 1], at - from);
 	};
 };
@@ -586,6 +635,7 @@ const hasSkyLight = ({ ridgelines: land }: TPatternOptions) =>
 /** The ground's color at the horizon. */
 const horizonOf = (options: TPatternOptions) => {
 	const marks = markColorsOf(options.colors);
+
 	return hasSkyLight(options)
 		? mixColors(
 				options.colors[0],
@@ -599,9 +649,11 @@ const horizonOf = (options: TPatternOptions) => {
 const skyOf = (options: TPatternOptions, groupId: string): TShape => {
 	const { colors, ridgelines: land } = options;
 	const backdrop = backdropOf(options, groupId);
+
 	if (!hasSkyLight(options)) {
 		return backdrop;
 	}
+
 	return {
 		...backdrop,
 		fill: {
@@ -657,9 +709,11 @@ const orbsOf = (options: TPatternOptions): TShape[] => {
 		}),
 	);
 	const shades = shadesOf(orbs);
+
 	return orbs.flatMap((one, i) => {
 		const holes = orbs.slice(i + 1).flatMap((nearer) => holeOf(options, one, nearer));
 		const shown = { ...one, color: mixColors(one.color, colors[0], shades[i]) };
+
 		return [...haloOf(one), ...layersOf(options, shown, holes)];
 	});
 };
@@ -672,6 +726,7 @@ const orbsOf = (options: TPatternOptions): TShape[] => {
 const layersOf = (options: TPatternOptions, orb: IOrb, holes: IHole[]): TShape[] => {
 	const partly = holes.map(({ shows }) => shows).filter((shows) => shows > 0 && shows < 1);
 	const strengths = [...new Set(partly)].sort((a, b) => a - b);
+
 	return [...strengths, 1].map((strength, i, all) =>
 		orbOf(
 			options,
@@ -702,6 +757,7 @@ const MOST_SHADE = 0.36;
  */
 const shadesOf = (orbs: IOrb[]): number[] => {
 	const shades = orbs.map(() => 0);
+
 	for (let i = orbs.length - 2; i >= 0; i--) {
 		const one = orbs[i];
 		const before = orbs.flatMap((nearer, k) => {
@@ -709,10 +765,13 @@ const shadesOf = (orbs: IOrb[]): number[] => {
 			// A ring or lines stand on what's behind them only as far as it's seen through them.
 			const stands = style === "full" || style === "fading" ? 1 : 1 - fillOpacity;
 			const overlap = overlapOf(one, nearer) / Math.min(one.radius, nearer.radius);
+
 			if (k <= i || stands === 0 || overlap <= 0) {
 				return [];
 			}
+
 			const weight = alikeness(one.color, nearer.color) * smoothly(0, 0.2, overlap) * stands;
+
 			return [{ shade: shades[k], weight, separation }];
 		});
 		before.sort((a, b) => a.shade - b.shade);
@@ -721,9 +780,11 @@ const shadesOf = (orbs: IOrb[]): number[] => {
 			const isTooLike = 1 - smoothly(step * 0.5, step * 0.9 + 1e-6, Math.abs(shade - taken));
 			// With next to no separation it takes the nearer one's very shade, and they melt together.
 			const pull = Math.max(isTooLike, 1 - smoothly(0, 0.2, separation)) * weight;
+
 			return lerp(shade, Math.min(taken + step, 0.8), pull);
 		}, 0);
 	}
+
 	return shades;
 };
 
@@ -741,9 +802,11 @@ const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb)
 	const { style, separation, fillOpacity } = nearer.orb;
 	const shows = style === "full" ? 0 : 1 - fillOpacity;
 	const isBehindLined = behind.orb.style === "ring" || behind.orb.style === "lines";
+
 	if (style === "full" && !isBehindLined) {
 		return [];
 	}
+
 	const shorter = Math.min(box.maxX - box.minX, box.maxY - box.minY);
 	const hair = shorter * 0.007 * alikeness(behind.color, nearer.color);
 	const gap = Math.min(Math.max(hair, lineWidth * 1.4), nearer.radius * 0.12);
@@ -751,6 +814,7 @@ const holeOf = ({ box, lineWidth }: TPatternOptions, behind: IOrb, nearer: IOrb)
 		style === "ring" || style === "lines"
 			? gap * separation * 2
 			: -Math.min(UNDER_EDGE[style], nearer.radius * 0.04);
+
 	return overlapOf(behind, nearer) + out <= 0 || shows === 1
 		? []
 		: [{ at: nearer.at, radius: nearer.radius + out, shows }];
@@ -802,6 +866,7 @@ const orbOf = (
 	};
 	const drawn = outline[orb.style]();
 	const isSeen = drawn.edges.length > 0;
+
 	return newShapeOf({
 		name: `Sun or moon ${place}${layer.until < 1 ? " seen through" : ""}`,
 		origin: at,
@@ -825,6 +890,7 @@ type TOutline = Pick<TShape, "points" | "edges" | "surfaces">;
 /** An angle's cosine and sine, exact where it's level or upright. */
 const turnOf = (degrees: number): TVec => {
 	const angle = (degrees / 360) * TAU;
+
 	return [Math.round(Math.cos(angle) * 1e9) / 1e9, Math.round(Math.sin(angle) * 1e9) / 1e9];
 };
 
@@ -847,9 +913,11 @@ const fadingAway = (
 	const [across, down] = [0, 1].map((way) => {
 		const ends = edges.flatMap(({ a, b, handleA, handleB }) => {
 			const [from, to] = [placeOf.get(a)?.[way] ?? 0, placeOf.get(b)?.[way] ?? 0];
+
 			return [from, to, from + (handleA?.[way] ?? 0) / 1.5, to + (handleB?.[way] ?? 0) / 1.5];
 		});
 		const [start, end] = [Math.min(...ends), Math.max(...ends)];
+
 		return { start, end, shareOf: (place: number) => (place - start) / (end - start || 1) };
 	});
 	const [cos, sin] = turnOf(angle);
@@ -862,6 +930,7 @@ const fadingAway = (
 		cos === 1
 			? [0, down.shareOf(at[1] + out)]
 			: [across.shareOf(at[0] - sin * out), down.shareOf(at[1] + cos * out)];
+
 	return {
 		kind: "linear",
 		gradientAngle: 90,
@@ -891,13 +960,17 @@ const diskOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 		surfaces: {},
 		fill: { kind: "solid", color: "#000000" } as const,
 	});
+
 	if (holes.length === 0) {
 		return { ...circlesOf([{ at, radius }]), surfaces: {} };
 	}
+
 	const cut = combineShapes([circle({ at, radius }), ...holes.map(circle)], "subtract");
+
 	if (!cut) {
 		return { points: [], edges: [], surfaces: {} };
 	}
+
 	// Numbered, so a hole's name is the same each time the same settings are made.
 	const idOf = numberedIds("o");
 	const ids = new Map([...cut.points, ...cut.edges].map(({ id }) => [id, idOf()]));
@@ -913,6 +986,7 @@ const diskOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 		cut.filledKeys.map((key) => surfaceKeyOf(edgeIdsOfSurfaceKey(key).map(numbered))),
 	);
 	const surfaces = freshTopologyOf({ points, edges }).surfaces;
+
 	return {
 		points,
 		edges,
@@ -926,15 +1000,19 @@ const diskOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 const leftOf = (whole: number, taken: [number, number][]): [number, number][] => {
 	const left: [number, number][] = [];
 	let from = 0;
+
 	for (const [start, end] of [...taken].sort((a, b) => a[0] - b[0])) {
 		if (start > from) {
 			left.push([from, Math.min(start, whole)]);
 		}
+
 		from = Math.max(from, end);
 	}
+
 	if (from < whole) {
 		left.push([from, whole]);
 	}
+
 	return left.filter(([start, end]) => end - start > 1e-6);
 };
 
@@ -943,18 +1021,22 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 	const taken = holes.flatMap((hole): [number, number][] => {
 		const [dx, dy] = [hole.at[0] - at[0], hole.at[1] - at[1]];
 		const apart = Math.hypot(dx, dy);
+
 		if (apart + hole.radius <= radius) {
 			// It's inside, and doesn't reach the line.
 			return [];
 		}
+
 		if (apart + radius <= hole.radius) {
 			return [[0, TAU]];
 		}
+
 		const wide = Math.acos(
 			clamp((radius ** 2 + apart ** 2 - hole.radius ** 2) / (2 * radius * apart), -1, 1),
 		);
 		const start = mod(Math.atan2(dy, dx) - wide, TAU);
 		const end = start + wide * 2;
+
 		return end > TAU
 			? [
 					[start, TAU],
@@ -963,12 +1045,15 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 			: [[start, end]];
 	});
 	const arcs = leftOf(TAU, taken);
+
 	if (arcs.length === 1 && arcs[0][0] === 0 && arcs[0][1] === TAU) {
 		return { ...circlesOf([{ at, radius }]), surfaces: {} };
 	}
+
 	const idOf = numberedIds("o");
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const [from, to] of arcs) {
 		// No more than a quarter of the circle to a curve.
 		const many = Math.max(Math.ceil((to - from) / (TAU / 4) - 1e-9), 1);
@@ -981,8 +1066,10 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 				at[1] + Math.sin(angle) * radius,
 			);
 			points.push(point);
+
 			return { point, along: [-Math.sin(angle) * reach, Math.cos(angle) * reach] };
 		});
+
 		for (let i = 0; i < many; i++) {
 			const [a, b] = [spots[i], spots[i + 1]];
 			edges.push(
@@ -993,6 +1080,7 @@ const ringOf = (at: TVec, radius: number, holes: IHole[]): TOutline => {
 			);
 		}
 	}
+
 	return { points, edges, surfaces: {} };
 };
 
@@ -1008,6 +1096,7 @@ const chordsOf = (
 	// They're laid level with the holes turned back round its middle, then turned with them.
 	const turned = ([x, y]: TVec, way: 1 | -1): TVec => {
 		const [dx, dy] = [x - at[0], y - at[1]];
+
 		return [at[0] + dx * cos - dy * sin * way, at[1] + dx * sin * way + dy * cos];
 	};
 	const holes =
@@ -1016,6 +1105,7 @@ const chordsOf = (
 	const many = clamp(Math.round((radius * 2) / Math.max(lineWidth * 3.6, radius / 13)), 3, 60);
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (let i = 0; i < many; i++) {
 		const down = ((i + 0.5) / many) * 2 - 1;
 		const y = at[1] + down * radius;
@@ -1024,8 +1114,10 @@ const chordsOf = (
 		const taken = holes.flatMap((hole): [number, number][] => {
 			const off = Math.abs(hole.at[1] - y);
 			const half = Math.sqrt(Math.max(hole.radius ** 2 - off ** 2, 0));
+
 			return half > 0 ? [[hole.at[0] - half - left, hole.at[0] + half - left]] : [];
 		});
+
 		for (const [from, to] of leftOf(reach * 2, taken)) {
 			const [a, b] = [idOf(), idOf()];
 			const ends = [left + from, left + to].map(
@@ -1035,6 +1127,7 @@ const chordsOf = (
 			edges.push(edgeOf(idOf(), a, b));
 		}
 	}
+
 	return { points, edges, surfaces: {} };
 };
 
@@ -1122,16 +1215,20 @@ const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILook
 		if (own) {
 			return own;
 		}
+
 		if (!isFilled) {
 			return bareLandAt(line, height);
 		}
+
 		// Over filled land the line sets each strip off from the one behind it.
 		if (land.landFill === "flat") {
 			return ground;
 		}
+
 		// A lit edge, and a darker one where the land is about as light as the light itself.
 		const color = bareLandAt(line, height);
 		const off = Math.max(...color.map((value, i) => Math.abs(value - lit[i])));
+
 		return mixed(mixed(color, ground, 0.45), mixed(color, lit, 0.4), smoothly(40, 110, off));
 	};
 
@@ -1161,37 +1258,45 @@ const looksOf = (options: TPatternOptions, { xs, step, finest }: IPlaces): ILook
 		const i = Math.round(at);
 		const [before, after] = [Math.max(i - reach, 0), Math.min(i + reach, xs.length - 1)];
 		const climb = (line.heights[after] - line.heights[before]) * line.rise;
+
 		return climb / ((after - before) * step);
 	};
 	const litAt = (line: ILine, at: number, height: number, color: TRgb): TRgb => {
 		let seen = color;
 		const x = xs[0] + at * step;
+
 		if (lights.length > 0) {
 			const slope = slopeAt(line, at);
 			// What one light leaves in shade is lit as far as another reaches it.
 			let shade = 0;
+
 			for (const light of lights) {
 				const from = light.fromAt(x);
 				const towards = clamp(-slope * Math.sign(from) * 1.1, -1, 1) * Math.abs(from);
 				shade -= towards;
+
 				if (towards > 0) {
 					seen = mixed(seen, light.color, towards * 0.75);
 				}
 			}
+
 			if (shade > 0) {
 				seen = mixed(seen, isDark ? ground : last, Math.min(shade, 1) * 0.8);
 			}
 		}
+
 		for (const orb of shining) {
 			const wide = orb.size * shorter * 0.5 * (0.35 + line.along * 0.9);
 			const near = Math.exp(-(((x - orb.at) / wide) ** 2) * 1.6);
 			const flat = 1 - clamp(height * 2.2, 0, 0.85);
 			seen = mixed(seen, orb.color, near * flat * orb.shine);
 		}
+
 		return seen;
 	};
 	const isEven = land.colorsBy === "line" || land.colorsBy === "one";
 	const isLit = lights.length > 0 || shining.length > 0;
+
 	return {
 		airAt,
 		landAt: (line, height) => hazed(line, bareLandAt(line, height)),
@@ -1209,18 +1314,21 @@ type TStretch = [number, number];
 const yBetween = (ys: Float64Array, i: number, t: number) => {
 	const last = ys.length - 1;
 	const [a, b] = [ys[i], ys[Math.min(i + 1, last)]];
+
 	return curveAt(a, leanOf(ys, i), b, leanOf(ys, Math.min(i + 1, last)), t);
 };
 
 /** How a line leans at one of its places: px down for each place across. */
 const leanOf = (ys: Float64Array, i: number) => {
 	const last = ys.length - 1;
+
 	return (ys[Math.min(i + 1, last)] - ys[Math.max(i - 1, 0)]) / 2;
 };
 
 /** A curve from `a` to `b` that leaves and arrives leaning as given, a share of the way along. */
 const curveAt = (a: number, leanA: number, b: number, leanB: number, t: number) => {
 	const [t2, t3] = [t * t, t * t * t];
+
 	return (
 		a * (2 * t3 - 3 * t2 + 1) +
 		leanA * (t3 - 2 * t2 + t) +
@@ -1233,14 +1341,17 @@ const curveAt = (a: number, leanA: number, b: number, leanB: number, t: number) 
 const FINER_SHARES = Array.from({ length: FINER }, (_, k) => {
 	const t = k / FINER;
 	const [t2, t3] = [t * t, t * t * t];
+
 	return [2 * t3 - 3 * t2 + 1, t3 - 2 * t2 + t, 3 * t2 - 2 * t3, t3 - t2];
 });
 
 /** Where a line lies at every finer place between two of its places (`yBetween()`), put in `fine`. */
 const finelyBetween = (ys: Float64Array, from: number, to: number, fine: Float64Array) => {
 	const last = ys.length - 1;
+
 	for (let k = 0; k < FINER; k++) {
 		const [ofA, ofLeanA, ofB, ofLeanB] = FINER_SHARES[k];
+
 		for (let i = from; i < to; i++) {
 			const [a, b] = [ys[i], ys[i + 1]];
 			const leanA = (b - ys[i === 0 ? 0 : i - 1]) / 2;
@@ -1248,6 +1359,7 @@ const finelyBetween = (ys: Float64Array, from: number, to: number, fine: Float64
 			fine[i * FINER + k] = a * ofA + leanA * ofLeanA + b * ofB + leanB * ofLeanB;
 		}
 	}
+
 	fine[to * FINER] = ys[to];
 };
 
@@ -1259,6 +1371,7 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 	if (!next) {
 		return [];
 	}
+
 	const [left, right] = [xs[0], xs[xs.length - 1]];
 	const sidesOf = ({ span }: ILine) => span.map((at) => xs[at] ?? xs[0] + at * step);
 	const [[thisLeft, thisRight], [nextLeft, nextRight]] = [sidesOf(line), sidesOf(next)];
@@ -1266,6 +1379,7 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 	const yOn = ({ ys }: ILine, x: number) => {
 		const at = clamp((x - left) / step, 0, ys.length - 1);
 		const i = Math.min(Math.floor(at), ys.length - 2);
+
 		return yBetween(ys, i, at - i);
 	};
 	const reachOf = ({ crossings }: ILine) => [
@@ -1274,6 +1388,7 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 	];
 	const [[from, to], [nextFrom, nextTo]] = [reachOf(line), reachOf(next)];
 	const pieces: TPiece[] = [];
+
 	for (let one = Math.min(from, nextFrom); one <= Math.max(to, nextTo); one++) {
 		const [a, b] = [atOn(line, one), atOn(next, one)];
 		const [ya, yb] = [yOn(line, a), yOn(next, b)];
@@ -1281,12 +1396,14 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 		const cutAt = (isLeft: boolean) => {
 			const [from, to] = isLeft ? [thisLeft, nextLeft] : [thisRight, nextRight];
 			const nears = b - a - (to - from);
+
 			return Math.abs(nears) < 1e-9 ? 0 : (from - a) / nears;
 		};
 		const [start, end] = [
 			a >= thisLeft && a <= thisRight ? 0 : cutAt(a < thisLeft),
 			b >= nextLeft && b <= nextRight ? 1 : cutAt(b < nextLeft),
 		];
+
 		if (end - start > 1e-6) {
 			pieces.push([
 				[lerp(a, b, start), lerp(ya, yb, start)],
@@ -1294,6 +1411,7 @@ const netBetween = (line: ILine, next: ILine | undefined, { xs, step }: IPlaces)
 			]);
 		}
 	}
+
 	return pieces;
 };
 
@@ -1305,6 +1423,7 @@ const netOf = (
 	lookOf?: (at: number) => Partial<TEdge>,
 ) => {
 	const ends = pieces.map(([a, b]) => [pointOf(idOf(), a[0], a[1]), pointOf(idOf(), b[0], b[1])]);
+
 	return {
 		points: ends.flat(),
 		edges: ends.map(([a, b]) =>
@@ -1337,6 +1456,7 @@ const seenOf = (
 	const nearerAt = (x: number) => {
 		const at = clamp(((x - places.xs[0]) / places.step) * FINER, 0, count * FINER);
 		const i = Math.min(Math.floor(at), count * FINER - 1);
+
 		return lerp(skyline[i], skyline[i + 1], at - i);
 	};
 	/** The part of a crossing piece that nearer land leaves in sight. */
@@ -1344,27 +1464,33 @@ const seenOf = (
 		const spotAt = (t: number): TVec => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 		const clearAt = (t: number) => {
 			const [x, y] = spotAt(t);
+
 			// Its own end lies on the next line, which mustn't count as hiding it.
 			return Math.min(nearerAt(x) - y + 0.25, y - minY);
 		};
 		let [from, to]: (number | null)[] = [null, null];
 		let before = clearAt(0);
 		from = before > 0 ? 0 : null;
+
 		for (let k = 1; k <= PIECE_CHECKS; k++) {
 			const clear = clearAt(k / PIECE_CHECKS);
 			const crossed = (k - 1 + before / (before - clear || 1)) / PIECE_CHECKS;
+
 			if (clear > 0 && from === null) {
 				from = crossed;
 			} else if (clear <= 0 && from !== null) {
 				to = crossed;
 				break;
 			}
+
 			before = clear;
 		}
+
 		return from === null || (to ?? 1) - from < 0.02 ? [] : [[spotAt(from), spotAt(to ?? 1)]];
 	};
 	const seenNets = lines.map((): TPiece[] => []);
 	const seenSides = lines.map((): TPiece[] => []);
+
 	for (let one = lines.length - 1; one >= 0; one--) {
 		const { ys, span } = lines[one];
 		const [begins, ends] = [span[0] * FINER, span[1] * FINER];
@@ -1376,26 +1502,33 @@ const seenOf = (
 		const [first, last] = [Math.ceil(begins), Math.floor(ends)];
 		let from: number | null = clearAt(first) > 0 ? begins : null;
 		let clear = clearAt(first);
+
 		for (let i = first + 1; i <= last; i++) {
 			const before = clear;
 			clear = clearAt(i);
+
 			if (clear > 0 && from === null) {
 				from = i - 1 + before / (before - clear);
 			} else if (clear <= 0 && from !== null) {
 				const to = i - 1 + before / (before - clear);
+
 				if (to - from > 0.05) {
 					stretches[one].push([from / FINER, to / FINER]);
 				}
+
 				from = null;
 			}
 		}
+
 		if (from !== null) {
 			stretches[one].push([from / FINER, span[1]]);
 		}
+
 		for (let i = first; i <= last; i++) {
 			skyline[i] = Math.min(skyline[i], fine[i]);
 		}
 	}
+
 	return {
 		stretches,
 		nets: seenNets,
@@ -1411,24 +1544,31 @@ const seenOf = (
 const joinedRuns = (ys: Float64Array, tolerance: number, longest: number) => {
 	const count = ys.length - 1;
 	const joined = new Uint8Array(count * 2).fill(1, count);
+
 	for (let length = 2; length <= Math.min(longest, count); length *= 2) {
 		const first = count / length;
+
 		for (let run = 0; run < first; run++) {
 			const node = first + run;
+
 			if (joined[node * 2] === 0 || joined[node * 2 + 1] === 0) {
 				continue;
 			}
+
 			const from = run * length;
 			const to = from + length;
 			const [leanA, leanB] = [leanOf(ys, from) * length, leanOf(ys, to) * length];
 			let isClose = true;
+
 			for (let i = 1; i < length && isClose; i++) {
 				const off = curveAt(ys[from], leanA, ys[to], leanB, i / length) - ys[from + i];
 				isClose = Math.abs(off) <= tolerance;
 			}
+
 			joined[node] = isClose ? 1 : 0;
 		}
 	}
+
 	return joined;
 };
 
@@ -1449,16 +1589,21 @@ const curvesOf = (
 		const y = at === i ? ys[i] : yBetween(ys, i, at - i);
 		const point = pointOf(idOf(), at === i ? xs[i] : xs[0] + at * step, y);
 		points.push(point);
+
 		return point;
 	};
 	const leanAt = (at: number) => {
 		const i = Math.min(Math.floor(at), count - 1);
+
 		if (at === i || at === count) {
 			return leanOf(ys, at);
 		}
+
 		const [before, after] = [Math.max(at - i - 1e-3, 0), Math.min(at - i + 1e-3, 1)];
+
 		return (yBetween(ys, i, after) - yBetween(ys, i, before)) / (after - before);
 	};
+
 	for (const [from, to] of stretches) {
 		let at = from;
 		let point = pointAt(from);
@@ -1477,23 +1622,30 @@ const curvesOf = (
 		};
 		const walk = (node: number, start: number, length: number) => {
 			const end = start + length;
+
 			if (end <= from || start >= to) {
 				return;
 			}
+
 			const isWhole = start >= from && end <= to;
+
 			if (length === 1 || (isWhole && joined[node] === 1)) {
 				// A piece too short to draw is left to the next, or to the line's end.
 				const next = Math.min(end, to);
+
 				if (next - at > 1e-6) {
 					curveTo(next);
 				}
+
 				return;
 			}
+
 			walk(node * 2, start, length / 2);
 			walk(node * 2 + 1, start + length / 2, length / 2);
 		};
 		walk(1, 0, count);
 	}
+
 	return { points, edges };
 };
 
@@ -1515,28 +1667,35 @@ const paintAlong = (
 	const { heights } = line;
 	const heightAt = (at: number) => {
 		const i = Math.min(Math.floor(at), heights.length - 2);
+
 		return lerp(heights[i], heights[i + 1], at - i);
 	};
 	const spots: { at: number; color: TRgb }[] = [{ at: from, color: colorAt(from, heightAt(from)) }];
+
 	for (let i = Math.floor(from) + 1; i < to; i++) {
 		const start = Math.max(i - 1, from);
 		const [a, b] = [heightAt(start), heights[i]];
 		// The very places a peak's own colors begin, or end, in the order the line comes to them.
 		const passed = breaks.filter((height) => a > height !== b > height);
+
 		if (a > b) {
 			passed.reverse();
 		}
+
 		passed.forEach((height, k) => {
 			const at = lerp(start, i, clamp((height - a) / (b - a), 0, 1));
 			const before = k === 0 ? a : (passed[k - 1] + height) / 2;
 			const after = k === passed.length - 1 ? b : (height + passed[k + 1]) / 2;
 			spots.push({ at, color: colorAt(at, before) }, { at, color: colorAt(at, after) });
 		});
+
 		if (i % 2 === 0 || breaks.length > 0) {
 			spots.push({ at: i, color: colorAt(i, b) });
 		}
 	}
+
 	spots.push({ at: to, color: colorAt(to, heightAt(to)) });
+
 	return paintOf(
 		spots.map(({ at, color }) => ({ share: (at - from) / (to - from || 1), color })),
 		"across",
@@ -1553,16 +1712,20 @@ const paintOf = (spots: { share: number; color: TRgb }[], way: "across" | "down"
 		const length = b.share - a.share || 1;
 		let furthest = STOP_TOLERANCE;
 		let at = 0;
+
 		for (let i = from + 1; i < to; i++) {
 			const t = (spots[i].share - a.share) / length;
+
 			for (let k = 0; k < 3; k++) {
 				const off = Math.abs(lerp(a.color[k], b.color[k], t) - spots[i].color[k]);
+
 				if (off > furthest) {
 					furthest = off;
 					at = i;
 				}
 			}
 		}
+
 		if (at > 0) {
 			isKept[at] = 1;
 			keep(from, at);
@@ -1571,6 +1734,7 @@ const paintOf = (spots: { share: number; color: TRgb }[], way: "across" | "down"
 	};
 	// Where a color ends and the next begins there's a stop of each.
 	let start = 0;
+
 	for (let i = 1; i < spots.length; i++) {
 		if (spots[i].share === spots[i - 1].share || i === spots.length - 1) {
 			const end = spots[i].share === spots[i - 1].share ? i - 1 : i;
@@ -1579,14 +1743,17 @@ const paintOf = (spots: { share: number; color: TRgb }[], way: "across" | "down"
 			start = i;
 		}
 	}
+
 	const kept = spots.filter((_, i) => isKept[i] === 1);
 	const stops: TGradientStop[] = kept.map(({ share, color }) => ({
 		offset: clamp(share, 0, 1),
 		color: hexOf(color),
 	}));
+
 	if (stops.every((stop) => stop.color === stops[0].color)) {
 		return { kind: "solid", color: stops[0].color };
 	}
+
 	return {
 		kind: "linear",
 		gradientAngle: way === "across" ? 0 : 90,
@@ -1635,8 +1802,10 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		const air = looks.airAt(line);
 		const colorAt = (at: number, height: number) => {
 			const color = looks.lineAt(line, at, height);
+
 			return shown < 1 ? mixed(air, color, shown) : color;
 		};
+
 		return looks.isLinePlain
 			? { kind: "solid", color: hexOf(colorAt(0, 0)) }
 			: paintAlong(line, { from, to, breaks: options.lineColor ? [] : breaks }, colorAt);
@@ -1646,6 +1815,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		if (!isFilled) {
 			return { kind: "solid", color: colors[0] };
 		}
+
 		if (land.landFill === "flat") {
 			return looks.isLandPlain
 				? { kind: "solid", color: hexOf(looks.landAt(line, 0)) }
@@ -1653,6 +1823,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 						looks.litLandAt(line, at, height),
 					);
 		}
+
 		const air = looks.airAt(line);
 		const colorAt = (height: number) =>
 			mixed(looks.landAt(line, height), air, 0.88 * (1 - smoothly(0, 0.6, height)));
@@ -1661,8 +1832,10 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		const highest = Math.max((line.base - top) / Math.max(line.rise, 1e-6), 0);
 		const spots = Array.from({ length: MIST_STEPS + 1 }, (_, i) => {
 			const height = highest * (1 - i / MIST_STEPS);
+
 			return { share: shareOf(height), color: colorAt(height) };
 		});
+
 		return paintOf([...spots, { share: 1, color: colorAt(0) }], "down");
 	};
 
@@ -1679,6 +1852,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		);
 		const [a, b, c, d] = points.map(({ id }) => id);
 		const { handleA, handleB } = foot.edge;
+
 		return shapeOf({
 			name: "Front",
 			points,
@@ -1714,6 +1888,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			const [into, out] = [edges[k - 1]?.handleB, edges[k]?.handleA];
 			top = Math.min(top, y, y + (into?.[1] ?? 0) / 1.5, y + (out?.[1] ?? 0) / 1.5);
 		});
+
 		return shapeOf({
 			name: `Line ${i + 1}`,
 			points: [...points, right, left, ...net.points],
@@ -1766,6 +1941,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			}),
 		),
 	];
+
 	// Filled land hides what's behind it anyway, and one shape a line is half as many.
 	if (!glows && (land.hiddenLines === "covered" || (isFilled && land.hiddenLines === "cut"))) {
 		return [
@@ -1773,22 +1949,27 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			...(sides.length > 0 ? rimsOf(seenOf(lines, places, nets, box, sides)) : []),
 		];
 	}
+
 	const shapes: TShape[] = isFilled ? lines.map((_, i) => areaOf(i, false)) : [];
 	const seen = land.hiddenLines === "shown" ? null : seenOf(lines, places, nets, box, sides);
 	const hasBehind = hasSkyLight(options) || land.orbs.length > 0;
+
 	if (seen && !isFilled && hasBehind) {
 		shapes.push(silhouetteOf(seen.skyline, places, box.maxY, shapeOf, colors[0]));
 	}
+
 	/** What's drawn of a line, and of those that cross it on their way to the next. */
 	const partsOf = (i: number, idOf: () => string, lookOf?: (at: number) => Partial<TEdge>) => {
 		const stretches: TStretch[] = seen?.stretches[i] ?? [lines[i].span];
 		const curves = curvesOf(lines[i], places, joined[i], stretches, idOf, lookOf);
 		const net = netOf(seen?.nets[i] ?? nets[i], places, idOf, lookOf);
+
 		return {
 			points: [...curves.points, ...net.points],
 			edges: [...curves.edges, ...net.edges],
 		};
 	};
+
 	if (!glows) {
 		for (const [i, line] of lines.entries()) {
 			const cut = partsOf(i, numberedIds("r"));
@@ -1808,8 +1989,10 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 				shapeOf({ name: `Line ${i + 1}`, ...parts, stroke: strokeOf(line, paint), isHidden }),
 			);
 		}
+
 		return [...shapes, ...rimsOf(seen)];
 	}
+
 	// All the lines in one shape, so they glow in one go however many there are.
 	const idOf = numberedIds("r");
 	const parts = lines.map((line, i) => {
@@ -1818,10 +2001,12 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 		const lookAt = (at: number): Partial<TEdge> => {
 			const height = line.heights[Math.round(at)];
 			const color = mixed(air, looks.lineAt(line, at, height), line.shown);
+
 			return { color: hexOf(color.map((value) => Math.round(value / 6) * 6) as TRgb), width };
 		};
 		const same = lookAt(0);
 		const lookOf = looks.isLinePlain ? () => same : lookAt;
+
 		return partsOf(i, idOf, lookOf);
 	});
 	shapes.push(
@@ -1833,6 +2018,7 @@ const drawnLand = (options: TPatternOptions, lines: ILine[], places: IPlaces): T
 			glow: { ...plain.glow, enabled: true, radius: land.glowReach, strength: land.glowStrength },
 		}),
 	);
+
 	return [...shapes, ...rimsOf(seen)];
 };
 
@@ -1846,35 +2032,45 @@ const backOf = (lines: ILine[], places: IPlaces, skyline: Float64Array | null) =
 	const [first, last] = [Math.ceil(farthest.span[0]), Math.floor(farthest.span[1])];
 	const stretches: TStretch[] = [];
 	let from: number | null = null;
+
 	for (let i = first; i <= last; i++) {
 		const isSeen = skyline === null || ys[i] <= skyline[i] + 0.4;
+
 		if (isSeen && from === null) {
 			from = i === first ? farthest.span[0] : i;
 		}
+
 		if (from !== null && (!isSeen || i === last)) {
 			const to = isSeen ? farthest.span[1] : i - 1;
+
 			if (to - from > 1) {
 				stretches.push([from, to]);
 			}
+
 			from = null;
 		}
 	}
+
 	const joined = joinedRuns(ys, places.step * 0.05, LONGEST_CURVE);
+
 	return curvesOf({ ...farthest, ys }, places, joined, stretches, numberedIds("b"));
 };
 
 /** The land's two sides, from each line's ends to the next one's, and to its corners. */
 const sidesOfLand = (options: TPatternOptions, lines: ILine[], { xs, step }: IPlaces) => {
 	const { corners } = slabOf(options, 0);
+
 	return lines.map((line, i): TPiece[] => {
 		const next = lines[i + 1];
 		const endsOf = ({ ys, span }: ILine) =>
 			span.map((at): TVec => {
 				const place = Math.min(Math.floor(at), ys.length - 2);
+
 				return [xs[at] ?? xs[0] + at * step, yBetween(ys, place, at - place)];
 			});
 		const [here, there] = [endsOf(line), next ? endsOf(next) : [corners[3], corners[2]]];
 		const pieces: TPiece[] = here.map((end, side) => [end, there[side]]);
+
 		return i > 0 ? pieces : [...here.map((end, side): TPiece => [corners[side], end]), ...pieces];
 	});
 };
@@ -1890,9 +2086,11 @@ const slabOf = (options: TPatternOptions, out: number) => {
 	const cornerOf = (side: -1 | 1, isFront: boolean): TVec => {
 		const wide = half * (isFront ? 1 : land.backWidth);
 		const bowed = land.horizonCurve * (wide / half) ** 2 * height * 0.25;
+
 		return [middle + side * (wide + out), (isFront ? bottom + out : top - out) + bowed];
 	};
 	const corners = [cornerOf(-1, false), cornerOf(1, false), cornerOf(1, true), cornerOf(-1, true)];
+
 	return { corners, middle, half, bow: land.horizonCurve * height * 0.25, floor: box.maxY };
 };
 
@@ -1905,6 +2103,7 @@ const frontLeanOf = (options: TPatternOptions, down: number) => {
 	const [backLeft, , , frontLeft] = corners;
 	const slant =
 		(half * (1 - options.ridgelines.backWidth)) / Math.max(frontLeft[1] - backLeft[1], 1);
+
 	return Math.min(slant * FRONT_LEAN * down, half * 0.9);
 };
 
@@ -1912,9 +2111,11 @@ const frontLeanOf = (options: TPatternOptions, down: number) => {
 const frontOf = (options: TPatternOptions) => {
 	const { box, ridgelines: land } = options;
 	const drop = Math.max(0, ...land.rims.map((rim) => (rim.offset === 0 ? rim.drop : 0)));
+
 	if (drop === 0) {
 		return null;
 	}
+
 	const { corners, bow } = slabOf(options, 0);
 	const [, , right, left] = corners;
 	const down = drop * (box.maxY - box.minY);
@@ -1926,6 +2127,7 @@ const frontOf = (options: TPatternOptions) => {
 	/** An edge of it from right to left, bowed as the lines are. */
 	const bowedOver = (wide: number): Partial<TEdge> =>
 		bow > 0 ? { handleA: [-wide / 3, -bow * (4 / 3)], handleB: [wide / 3, -bow * (4 / 3)] } : {};
+
 	return {
 		top: { left, right, edge: bowedOver(right[0] - left[0]) },
 		foot: { left: feet[0], right: feet[1], edge: bowedOver(feet[1][0] - feet[0][0]) },
@@ -1958,9 +2160,11 @@ const rimOf = (
 	const at = ([x, y]: TVec) => {
 		const known = points.find((one) => Math.hypot(one.x - x, one.y - y) < 0.02);
 		const point = known ?? pointOf(idOf(), x, y);
+
 		if (!known) {
 			points.push(point);
 		}
+
 		return point.id;
 	};
 	const join = (a: TVec, b: TVec, rest: Partial<TEdge> = {}) => {
@@ -1990,30 +2194,38 @@ const rimOf = (
 			const y =
 				backLeft[1] - bow * (((backLeft[0] - middle) / half) ** 2 - ((x - middle) / half) ** 2);
 			const place = Math.round((x - xs[0]) / step);
+
 			return skyline !== null && place >= 0 && place < xs.length && skyline[place] < y - 0.8;
 		};
 		const CHECKS = 512;
 		let from: number | null = null;
+
 		for (let i = 0; i <= CHECKS; i++) {
 			const isHidden = isHiddenAt(i / CHECKS);
+
 			if (!isHidden && from === null) {
 				from = i / CHECKS;
 			}
+
 			if (from !== null && (isHidden || i === CHECKS)) {
 				across([backLeft, backRight], [from, isHidden ? (i - 1) / CHECKS : 1]);
 				from = null;
 			}
 		}
+
 		join(backRight, frontRight);
 		join(frontLeft, backLeft);
 	} else {
 		const placeOf = new Map(back.points.map(({ id, x, y }): [string, TVec] => [id, [x, y]]));
+
 		for (const { a, b, handleA, handleB } of back.edges) {
 			join(placeOf.get(a) ?? backLeft, placeOf.get(b) ?? backRight, { handleA, handleB });
 		}
+
 		// A scrap of it in sight between two hills would only be a dot.
 		for (const chain of chainsOf(straightened(sides))) {
 			const long = chain.reduce((sum, run) => sum + distance(...run), 0);
+
 			if (long > options.lineWidth * rim.width * 4) {
 				chain.forEach((run) => {
 					join(...run);
@@ -2021,7 +2233,9 @@ const rimOf = (
 			}
 		}
 	}
+
 	across([frontLeft, frontRight], [0, 1]);
+
 	if (rim.drop > 0) {
 		// Seen from above, the front's own edges run together a little on their way down.
 		const down = rim.drop * height;
@@ -2034,6 +2248,7 @@ const rimOf = (
 		join(frontRight, feet[1]);
 		across(feet, [0, 1]);
 	}
+
 	return { points, edges };
 };
 
@@ -2042,34 +2257,42 @@ const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /** Pieces in the order they come, those that go on from each other together. */
 const chainsOf = (pieces: TPiece[]): TPiece[][] => {
 	const chains: TPiece[][] = [];
+
 	for (const piece of pieces) {
 		const chain = chains.find((one) => distance(one[one.length - 1][1], piece[0]) < 0.02);
+
 		if (chain) {
 			chain.push(piece);
 		} else {
 			chains.push([piece]);
 		}
 	}
+
 	return chains;
 };
 
 /** Pieces that go on from each other in a straight line made one. */
 const straightened = (pieces: TPiece[]): TPiece[] => {
 	const made: TPiece[] = [];
+
 	for (const [a, b] of pieces) {
 		const i = made.findIndex(([, end]) => distance(end, a) < 0.02);
 		const before = made[i];
+
 		if (before) {
 			const [start, end] = before;
 			const [wayX, wayY] = [b[0] - start[0], b[1] - start[1]];
 			const off = Math.abs((end[0] - start[0]) * wayY - (end[1] - start[1]) * wayX);
+
 			if (off / (Math.hypot(wayX, wayY) || 1) < 0.15) {
 				made[i] = [start, b];
 				continue;
 			}
 		}
+
 		made.push([a, b]);
 	}
+
 	return made;
 };
 
@@ -2090,6 +2313,7 @@ const silhouetteOf = (
 	const edges = points.map((point, i) =>
 		edgeOf(idOf(), point.id, points[(i + 1) % points.length].id),
 	);
+
 	return shapeOf({ name: "Ground", points, edges, fill: { kind: "solid", color } });
 };
 
@@ -2138,6 +2362,7 @@ const skyOfSeveral = (
 	];
 	// Land that ends in the picture has nothing to hide the lower half of a planet beside it.
 	const isFramed = ridgelines.roomBeside > 0;
+
 	switch (isFramed ? "row" : pick(["planet", "planet", "pair", "pair", "row"])) {
 		case "planet": {
 			// A large planet rising behind the land, and a small moon in front of its edge or beside it.
@@ -2166,6 +2391,7 @@ const skyOfSeveral = (
 				),
 				tone: first,
 			});
+
 			return orbs;
 		}
 		case "pair": {
@@ -2173,6 +2399,7 @@ const skyOfSeveral = (
 			const size = share(0.2, 0.3);
 			const large = { ...own, size, x: middle(share(0.08, 0.16)), y: own.y, tone: first };
 			const small = size * share(0.5, 0.72);
+
 			return another([{ ...large, y: down(Math.max(roomAbove - share(0.1, 0.2), size * 0.6)) }], {
 				size: Math.round(small * 100) / 100,
 				x: middle(-share(0.16, 0.24)),
@@ -2246,6 +2473,7 @@ export const ridgelinesLook = <T extends TThrown>(
 			: [];
 	};
 	const seen: Partial<TThrown> = { lineStyle: "solid" };
+
 	switch (look) {
 		case "pen":
 			seen.count = whole(26, 64);
@@ -2324,13 +2552,16 @@ export const ridgelinesLook = <T extends TThrown>(
 			land.glowReach = whole(8, 24);
 		}
 	}
+
 	if (seen.lineWidth && seen.lineWidth >= 2 && often(0.2)) {
 		// Broken lines need to be wide, or they all but go.
 		seen.lineStyle = pick(["dashed", "dotted"]);
 	}
+
 	if (land.colorsBy === "peaks") {
 		land.peakBands = land.peakBands.map((band) => ({ ...band, from: land.peakLine }));
 	}
+
 	const [x, y] = hasMiddle ? [share(0.38, 0.62), share(0.45, 0.6)] : [0.5, share(0, 1)];
 	land.landShift = hasMiddle ? 0 : Math.round((y - 0.5) * 200) / 100;
 	const [landform] = RidgelinesSchema.parse({}).landforms;
@@ -2341,15 +2572,18 @@ export const ridgelinesLook = <T extends TThrown>(
 	land.landforms = hasMiddle
 		? [{ ...landform, shape, x, y, height, width: widthAtSpread(shape, land.spread) }]
 		: [];
+
 	// Now and then there's more than one up, thrown last so that nothing else is thrown otherwise.
 	if (land.orbs.length > 0 && often(0.2)) {
 		land.orbs = skyOfSeveral({ colors, ridgelines: land }, { share, often, pick }, isDark);
+
 		// Its light falls on the land from where each of them is.
 		if (land.landFill !== "mist" && isDark && often(0.6)) {
 			litFromBeside(0);
 			land.orbs = land.orbs.map((one) => ({ ...one, slopeLight: share(0.4, 0.8) }));
 		}
 	}
+
 	// Now and then a planet's lines are tilted, or it fades to a side.
 	if (often(0.3)) {
 		const tilt = Math.round(either(whole(12, 32)));
@@ -2362,6 +2596,7 @@ export const ridgelinesLook = <T extends TThrown>(
 					: one,
 		);
 	}
+
 	return {
 		...thrown,
 		...seen,

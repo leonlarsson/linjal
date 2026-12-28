@@ -40,6 +40,7 @@ const around = (count: number, reachAt: (turn: number, i: number) => number): TV
 	Array.from({ length: count }, (_, i) => {
 		const turn = (i / count) * TAU;
 		const reach = reachAt(turn, i);
+
 		return [Math.sin(turn) * reach, -Math.cos(turn) * reach];
 	});
 
@@ -48,6 +49,7 @@ const heart = () =>
 		const t = (i / 96) * TAU;
 		const s = Math.sin(t);
 		const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+
 		return [(16 * s * s * s) / 30, -(y + 2.5) / 29];
 	});
 
@@ -55,6 +57,7 @@ const crescent = () => {
 	const from = 0.62;
 	const outer = Array.from({ length: 60 }, (_, i): TVec => {
 		const turn = lerp(from, TAU - from, i / 59);
+
 		return [Math.cos(turn) * 0.5 + 0.08, Math.sin(turn) * 0.5];
 	});
 	const [tipX, tipY] = outer[0];
@@ -63,14 +66,17 @@ const crescent = () => {
 	const half = Math.atan2(tipY, tipX - middle);
 	const inner = Array.from({ length: 48 }, (_, i): TVec => {
 		const turn = lerp(TAU - half, half, i / 47);
+
 		return [middle + Math.cos(turn) * reach, Math.sin(turn) * reach];
 	});
+
 	return [...outer, ...inner];
 };
 
 const drop = () =>
 	Array.from({ length: 80 }, (_, i): TVec => {
 		const t = (i / 80) * TAU;
+
 		return [0.34 * Math.sin(t) * Math.sin(t / 2) ** 1.4 * 1.12, 0.02 - 0.5 * Math.cos(t)];
 	});
 
@@ -78,8 +84,10 @@ const arch = (): TVec[] => {
 	const half = (reach: number, isBack: boolean) =>
 		Array.from({ length: 40 }, (_, i): TVec => {
 			const turn = Math.PI + (isBack ? 1 - i / 39 : i / 39) * Math.PI;
+
 			return [Math.cos(turn) * reach, Math.sin(turn) * reach + 0.02];
 		});
+
 	return [
 		[-0.5, 0.46],
 		...half(0.5, false),
@@ -94,6 +102,7 @@ const arch = (): TVec[] => {
 const letterLoops = (letter: string) => {
 	const { capHeight, glyphs } = LETTERING.poster;
 	const glyph = glyphs[letter] ?? glyphs.A;
+
 	return parsePathData(glyph.d).map((subpath) =>
 		flattenSubpath(subpath, 8).map(
 			([x, y]): TVec => [(x - glyph.advance / 2) / capHeight, y / capHeight + 0.5],
@@ -106,10 +115,13 @@ const limb = (joints: [x: number, y: number, reach: number][]): TVec[] => {
 	const along = joints.slice(1).flatMap((to, i) => {
 		const from = joints[i];
 		const [before, after] = [joints[i - 1] ?? from, joints[i + 2] ?? to];
+
 		return Array.from({ length: 8 }, (_, k) => {
 			const t = k / 8;
+
 			return [0, 1, 2].map((n) => {
 				const [steep, next] = [(to[n] - before[n]) / 2, (after[n] - from[n]) / 2];
+
 				return (
 					(2 * from[n] - 2 * to[n] + steep + next) * t ** 3 +
 					(3 * to[n] - 3 * from[n] - 2 * steep - next) * t ** 2 +
@@ -122,19 +134,23 @@ const limb = (joints: [x: number, y: number, reach: number][]): TVec[] => {
 	along.push(joints[joints.length - 1]);
 	const wayAt = (i: number) => {
 		const [a, b] = [along[Math.max(i - 1, 0)], along[Math.min(i + 1, along.length - 1)]];
+
 		return Math.atan2(b[1] - a[1], b[0] - a[0]);
 	};
 	const aside = (turn: number) =>
 		along.map(([x, y, reach], i): TVec => {
 			const way = wayAt(i) + turn;
+
 			return [x + Math.cos(way) * reach, y + Math.sin(way) * reach];
 		});
 	const end = (i: number, turn: number) =>
 		Array.from({ length: 7 }, (_, k): TVec => {
 			const way = wayAt(i) + turn - ((k + 1) / 8) * Math.PI;
+
 			return [along[i][0] + Math.cos(way) * along[i][2], along[i][1] + Math.sin(way) * along[i][2]];
 		});
 	const last = along.length - 1;
+
 	return [
 		...aside(Math.PI / 2),
 		...end(last, Math.PI / 2),
@@ -213,6 +229,7 @@ const cross = (a: TPlace, b: TPlace): TPlace => [
 ];
 const unit = (a: TPlace): TPlace => {
 	const length = Math.hypot(...a) || 1;
+
 	return [a[0] / length, a[1] / length, a[2] / length];
 };
 
@@ -234,11 +251,13 @@ const sideOf = (corners: TPlace[]): ISide => {
 	const lean = dot(up, facing);
 	const down = unit(taken(up, [facing[0] * lean, facing[1] * lean, facing[2] * lean]));
 	const across = cross(down, facing);
+
 	return {
 		facing,
 		loops: [
 			corners.map((at) => {
 				const off = taken(at, middle);
+
 				return [dot(off, across), dot(off, down)];
 			}),
 		],
@@ -254,6 +273,7 @@ const sideOf = (corners: TPlace[]): ISide => {
 const levelRing = (count: number, reach: number, y: number, turn = 0) =>
 	Array.from({ length: count }, (_, i): TPlace => {
 		const at = ((i + turn) / count) * TAU;
+
 		return [Math.cos(at) * reach, y, Math.sin(at) * reach];
 	});
 
@@ -261,6 +281,7 @@ const levelRing = (count: number, reach: number, y: number, turn = 0) =>
 const between = (upper: TPlace[], lower: TPlace[]) =>
 	upper.map((at, i) => {
 		const next = (i + 1) % upper.length;
+
 		return [at, upper[next], lower[next], lower[i]];
 	});
 
@@ -271,24 +292,29 @@ const SOLID: Partial<Record<TSplitKind, () => TPlace[][]>> = {
 	cube: () => {
 		const top = levelRing(4, 0.52, -0.37, 0.5);
 		const foot = levelRing(4, 0.52, 0.37, 0.5);
+
 		return [top, foot, ...between(top, foot)];
 	},
 	column: () => {
 		const top = levelRing(6, 0.34, -0.46);
 		const foot = levelRing(6, 0.34, 0.46);
+
 		return [top, foot, ...between(top, foot)];
 	},
 	pyramid: () => {
 		const foot = levelRing(4, 0.56, 0.36, 0.5);
+
 		return [foot, ...towards(foot, [0, -0.44, 0])];
 	},
 	crystal: () => {
 		const middle = levelRing(5, 0.38, 0.04);
+
 		return [...towards(middle, [0, -0.52, 0]), ...towards(middle, [0, 0.52, 0])];
 	},
 	gem: () => {
 		const top = levelRing(7, 0.27, -0.34);
 		const girdle = levelRing(7, 0.46, -0.12);
+
 		return [top, ...between(top, girdle), ...towards(girdle, [0, 0.46, 0])];
 	},
 };
@@ -302,10 +328,12 @@ const turned = (outline: [height: number, reach: number][], length: number): IWo
 			(k) => outline[Math.min(Math.max(k, 0), outline.length - 1)],
 		);
 		const t = at - i;
+
 		return [0, 1].map((k) => {
 			const [p, q, r, s] = [a[k], b[k], c[k], d[k]];
 			const steep = (r - p) / 2;
 			const next = (s - q) / 2;
+
 			return (
 				(2 * q - 2 * r + steep + next) * t ** 3 +
 				(3 * r - 3 * q - 2 * steep - next) * t ** 2 +
@@ -314,6 +342,7 @@ const turned = (outline: [height: number, reach: number][], length: number): IWo
 			);
 		});
 	};
+
 	return {
 		length,
 		slenderness: length / 1.6,
@@ -321,6 +350,7 @@ const turned = (outline: [height: number, reach: number][], length: number): IWo
 			const [height, reach] = reachAt(along);
 			const turn = round * TAU;
 			const out = Math.max(reach, 0);
+
 			return [Math.cos(turn) * out, height - 0.5, Math.sin(turn) * out];
 		},
 	};
@@ -339,6 +369,7 @@ const tubed = (
 	const up = cross(way, side);
 	const turn = round * TAU;
 	const [c, s] = [Math.cos(turn) * reachAt(along), Math.sin(turn) * reachAt(along)];
+
 	return [
 		at[0] + side[0] * c + up[0] * s,
 		at[1] + side[1] * c + up[1] * s,
@@ -354,6 +385,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 		placeOf: (along, round) => {
 			const [turn, tube] = [along * TAU, round * TAU];
 			const out = 0.36 + 0.14 * Math.cos(tube);
+
 			return [Math.cos(turn) * out, 0.14 * Math.sin(tube), Math.sin(turn) * out];
 		},
 	},
@@ -366,6 +398,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 				(t) => {
 					const turn = t * TAU;
 					const out = 0.29 + 0.12 * Math.cos(3 * turn);
+
 					return [out * Math.cos(2 * turn), -0.17 * Math.sin(3 * turn), out * Math.sin(2 * turn)];
 				},
 				() => 0.085,
@@ -380,6 +413,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 			tubed(
 				(t) => {
 					const turn = t * TAU * 3.25;
+
 					return [0.31 * Math.cos(turn), lerp(-0.42, 0.42, t), 0.31 * Math.sin(turn)];
 				},
 				() => 0.085,
@@ -396,6 +430,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 			const turn = (1 + Math.log(grown) / 3.1) * TAU * 3.1;
 			const tube = round * TAU;
 			const out = 0.29 * grown + 0.23 * grown * Math.cos(tube);
+
 			return [
 				Math.cos(turn) * out,
 				0.23 * grown * Math.sin(tube) - 0.62 * (1 - grown) + 0.26,
@@ -409,6 +444,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 		placeOf: (along, round) => {
 			const down = along * Math.PI;
 			const out = 0.5 * Math.sin(down);
+
 			return [out * Math.cos(round * TAU), -0.5 * Math.cos(down), out * Math.sin(round * TAU)];
 		},
 	},
@@ -466,6 +502,7 @@ const ROUND: Partial<Record<TSplitKind, IWound>> = {
 		placeOf: (along, across) => {
 			const x = lerp(-0.85, 0.85, across);
 			const z = lerp(-0.6, 0.6, along);
+
 			return [x, 0.11 * Math.sin(x * 6 + z * 3) + 0.07 * Math.sin(z * 8 - x * 2.4), z];
 		},
 	},
@@ -487,7 +524,9 @@ export const sidesOf = (figure: TSplitFigure): ISide[] => {
 			facing: null,
 		}));
 	}
+
 	const loops = FLAT[figure.figure]?.(figure);
+
 	return loops
 		? [{ loops, placeOf: ([x, y]) => [x, y, 0], facing: null }]
 		: (SOLID[figure.figure]?.() ?? []).map(sideOf);

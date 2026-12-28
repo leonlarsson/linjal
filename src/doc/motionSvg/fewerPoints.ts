@@ -18,23 +18,29 @@ const farthestPiece = (from: number, last: number, fits: (to: number) => boolean
 	let good = from;
 	let step = 1;
 	let bad = last + 1;
+
 	while (good < last) {
 		const next = Math.min(from + step, last);
+
 		if (!fits(next)) {
 			bad = next;
 			break;
 		}
+
 		good = next;
 		step *= 2;
 	}
+
 	while (bad - good > 1) {
 		const middle = (good + bad) >> 1;
+
 		if (fits(middle)) {
 			good = middle;
 		} else {
 			bad = middle;
 		}
 	}
+
 	return good;
 };
 
@@ -50,24 +56,32 @@ const isOneLine = (
 	const [dx, dy] = [row[to] - x, row[to + 1] - y];
 	const length = Math.hypot(dx, dy);
 	let gone = -allowed;
+
 	for (let i = at; i < to; i += 2) {
 		const [px, py] = [row[i] - x, row[i + 1] - y];
+
 		if (length < 1e-9) {
 			if (Math.hypot(px, py) > allowed) {
 				return false;
 			}
+
 			continue;
 		}
+
 		const along = (px * dx + py * dy) / length;
+
 		// Off the way, or back along it: a corner is kept.
 		if (Math.abs(px * dy - py * dx) / length > allowed || along < gone - allowed) {
 			return false;
 		}
+
 		gone = Math.max(gone, along);
+
 		if (along > length + allowed) {
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -83,6 +97,7 @@ type THandles = [x1: number, y1: number, x2: number, y2: number];
 /** Whether a path turns too sharply for a curve to go round: more than about 20°. */
 const isCorner = (inX: number, inY: number, outX: number, outY: number) => {
 	const sizes = Math.hypot(inX, inY) * Math.hypot(outX, outY);
+
 	return sizes > 1e-9 && inX * outX + inY * outY < sizes * 0.94;
 };
 
@@ -96,6 +111,7 @@ const alongCurves = (
 ): IPlaces | null => {
 	const places: IPlaces = { xs: [], ys: [], gone: [] };
 	let [fromX, fromY, lastX, lastY, gone] = [x, y, x, y, 0];
+
 	for (let i = at; i <= to; i += 6) {
 		for (const t of PLACES) {
 			const u = 1 - t;
@@ -108,6 +124,7 @@ const alongCurves = (
 			places.gone.push(gone);
 			[lastX, lastY] = [px, py];
 		}
+
 		if (
 			i < to &&
 			isCorner(
@@ -119,8 +136,10 @@ const alongCurves = (
 		) {
 			return null;
 		}
+
 		[fromX, fromY] = [row[i + 4], row[i + 5]];
 	}
+
 	return places;
 };
 
@@ -136,13 +155,17 @@ const oneCurve = (
 ): THandles | null => {
 	const last = xs.length - 1;
 	const whole = gone[last];
+
 	if (whole < 1e-9) {
 		return [x, y, x, y];
 	}
+
 	const [endX, endY] = [xs[last], ys[last]];
 	const steps = gone.map((share) => share / whole);
+
 	for (let go = 0; go < 4; go++) {
 		let [aa, ab, bb, ax, bx, ay, by] = [0, 0, 0, 0, 0, 0, 0];
+
 		for (let i = 0; i < last; i++) {
 			const t = steps[i];
 			const u = 1 - t;
@@ -157,10 +180,13 @@ const oneCurve = (
 			ay += a * restY;
 			by += b * restY;
 		}
+
 		const size = aa * bb - ab * ab;
+
 		if (Math.abs(size) < 1e-12) {
 			return null;
 		}
+
 		const handles: THandles = [
 			(ax * bb - bx * ab) / size,
 			(ay * bb - by * ab) / size,
@@ -169,6 +195,7 @@ const oneCurve = (
 		];
 		const [x1, y1, x2, y2] = handles;
 		let most = 0;
+
 		for (let i = 0; i < last; i++) {
 			const t = steps[i];
 			const u = 1 - t;
@@ -180,27 +207,33 @@ const oneCurve = (
 			const dx = 3 * u * u * (x1 - x) + 6 * u * t * (x2 - x1) + 3 * t * t * (endX - x2);
 			const dy = 3 * u * u * (y1 - y) + 6 * u * t * (y2 - y1) + 3 * t * t * (endY - y2);
 			const speed = dx * dx + dy * dy;
+
 			if (speed > 1e-9) {
 				steps[i] = Math.min(Math.max(t - (offX * dx + offY * dy) / speed, 0), 1);
 			}
 		}
+
 		if (most <= allowed) {
 			return handles;
 		}
+
 		// This far off, more goes won't bring it near.
 		if (most > allowed * [30, 6, 3, 1][go]) {
 			return null;
 		}
 	}
+
 	return null;
 };
 
 /** A path with the pieces that say nothing left out, none of it moved by more than `allowed`. */
 export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 	const { make, rows } = made;
+
 	if (make.startsWith("D") || make.includes("O") || make.length < 5) {
 		return made;
 	}
+
 	let less = "";
 	const kept: number[][] = rows.map(() => []);
 	// Where each row's pen is.
@@ -211,25 +244,32 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 		along: (row: ArrayLike<number>, j: number) => IPlaces | null,
 	) => {
 		const found: THandles[] = [];
+
 		for (let j = 0; j < all.length; j++) {
 			const places = along(all[j], j);
 			const one = places && oneCurve(pens[j][0], pens[j][1], places, allowed);
+
 			if (!one) {
 				return null;
 			}
+
 			found.push(one);
 		}
+
 		return found;
 	};
 	let at = 0;
+
 	for (let i = 0; i < make.length; ) {
 		const letter = make[i];
+
 		if (letter === "Z") {
 			less += letter;
 			i++;
 			// The pen goes home, but nothing is ever drawn on from there without a move.
 			continue;
 		}
+
 		if (letter === "M") {
 			rows.forEach((row, j) => {
 				pens[j] = [row[at], row[at + 1]];
@@ -240,15 +280,20 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 			i++;
 			continue;
 		}
+
 		let end = i;
+
 		while (make[end + 1] === letter) {
 			end++;
 		}
+
 		const size = letter === "C" ? 6 : 2;
 		const start = at;
 		const first = i;
+
 		while (i <= end) {
 			const own = start + (i - first) * size;
+
 			if (letter === "L") {
 				const to = farthestPiece(i, end, (piece) =>
 					rows.every((row, j) =>
@@ -268,6 +313,7 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 						alongCurves(row, pens[j][0], pens[j][1], own, start + (piece - first) * size),
 					);
 					handles = found ?? handles;
+
 					return found !== null;
 				});
 				const last = start + (to - first) * size;
@@ -281,9 +327,12 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 				});
 				i = to + 1;
 			}
+
 			less += letter;
 		}
+
 		at = start + (end - first + 1) * size;
 	}
+
 	return less.length === make.length ? made : { make: less, rows: kept };
 };

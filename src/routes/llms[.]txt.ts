@@ -13,6 +13,7 @@ export const Route = createFileRoute("/llms.txt")({
 					import("#/doc/starters"),
 					import("#/lib/agentGuide"),
 				]);
+
 				return textAnswer(
 					agentIndex(
 						new URL(request.url).origin,

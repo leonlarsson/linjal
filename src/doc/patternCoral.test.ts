@@ -28,8 +28,10 @@ const looksOf = (options: TPatternOptions) =>
 const lifeWith = (more: Partial<Parameters<typeof coralLife>[0]> = {}) => {
 	const round = Array.from({ length: 48 }, (_, i) => {
 		const [cos, sin] = turnOf(i / 48);
+
 		return [240 + cos * 30, 150 + sin * 30] as [number, number];
 	});
+
 	return coralLife({
 		loops: [{ spots: spacedOut(round, 6, more.symmetry), owner: 0, isHole: false }],
 		stones: [],
@@ -67,11 +69,13 @@ describe("how Coral grows", () => {
 	it("never crosses itself: no two places on it are close but neighbors", () => {
 		const { xs, ys } = lifeWith().at(1);
 		let least = 1e9;
+
 		for (let i = 0; i < xs.length; i++) {
 			for (let j = i + 6; j < Math.min(xs.length, i + xs.length - 6); j++) {
 				least = Math.min(least, Math.hypot(xs[i] - xs[j], ys[i] - ys[j]));
 			}
 		}
+
 		expect(least).toBeGreaterThan(14 * 0.25);
 	});
 
@@ -90,6 +94,7 @@ describe("how Coral grows", () => {
 				expect(shapes.length).toBeGreaterThan(0);
 				const lines = shapes.flatMap(({ points, edges }) => {
 					const at = new Map(points.map(({ id, x, y }) => [id, [x, y]]));
+
 					return edges.map(({ a, b }) => ({ a, b, from: at.get(a) ?? [], to: at.get(b) ?? [] }));
 				});
 				const crossed = lines.filter((one, i) =>
@@ -113,6 +118,7 @@ describe("how Coral grows", () => {
 		const { xs, ys } = lifeWith({ symmetry: 4 }).at(0.8);
 		const long = xs.length / 4;
 		expect(Number.isInteger(long)).toBe(true);
+
 		for (let i = 0; i < long; i += 7) {
 			expect(xs[i + long] - 240).toBeCloseTo(-(ys[i] - 150), 6);
 			expect(ys[i + long] - 150).toBeCloseTo(xs[i] - 240, 6);

@@ -24,6 +24,7 @@ const yOf = (progress: number) => ROOM + (1 - progress) * SIZE;
 const curveInHand = (): TEaseCurve => {
 	const state = useEditor.getState();
 	const ids = new Set(state.selectedKeyIds);
+
 	for (const track of state.doc.animation.tracks) {
 		for (const key of track.keys) {
 			if (ids.has(key.id)) {
@@ -31,6 +32,7 @@ const curveInHand = (): TEaseCurve => {
 			}
 		}
 	}
+
 	return DEFAULT_EASE_CURVE;
 };
 
@@ -39,6 +41,7 @@ const round = (value: number) => Math.round(value * 100) / 100;
 /** The curve a selected rider's laps have now, or the one nearest their named ease. */
 const lapCurveInHand = (): TEaseCurve => {
 	const follow = followOfRiders(ridersOf(useEditor.getState()));
+
 	return follow?.easeCurve ?? (follow ? curveOfEase(follow.ease) : null) ?? DEFAULT_EASE_CURVE;
 };
 
@@ -61,9 +64,11 @@ const EaseForm = ({ label, initial, onApply, onClose }: IEaseFormProps) => {
 		},
 		onPointerMove: (event: ReactPointerEvent<SVGCircleElement>) => {
 			const box = graph.current?.getBoundingClientRect();
+
 			if (!box || !event.currentTarget.hasPointerCapture(event.pointerId)) {
 				return;
 			}
+
 			const scale = box.width / SIZE;
 			const time = round(clamp((event.clientX - box.left) / scale / SIZE, 0, 1));
 			const progress = round(
@@ -79,11 +84,13 @@ const EaseForm = ({ label, initial, onApply, onClose }: IEaseFormProps) => {
 		setCurve((now) => {
 			const next: TEaseCurve = [...now];
 			next[at] = at % 2 === 0 ? clamp(value, 0, 1) : clamp(value, LOW, HIGH);
+
 			return next;
 		});
 
 	const path = Array.from({ length: 41 }, (_, i) => {
 		const time = i / 40;
+
 		return `${i === 0 ? "M" : "L"}${xOf(time)} ${yOf(easeAlongCurve(curve, time))}`;
 	}).join(" ");
 
@@ -150,6 +157,7 @@ const EaseForm = ({ label, initial, onApply, onClose }: IEaseFormProps) => {
 export const EaseDialog = () => {
 	const dialog = useEditor((s) => s.dialog);
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from the keyframes selected then.
 	if (dialog === "ease") {
 		return (
@@ -161,6 +169,7 @@ export const EaseDialog = () => {
 			/>
 		);
 	}
+
 	// The same graph for a lap along a motion path: time across, how far along the line up.
 	if (dialog === "lapEase") {
 		return (
@@ -172,5 +181,6 @@ export const EaseDialog = () => {
 			/>
 		);
 	}
+
 	return null;
 };

@@ -67,18 +67,22 @@ const reachOf = (loops: ILoop[]): IBounds => {
 		box.maxX = Math.max(box.maxX, x);
 		box.maxY = Math.max(box.maxY, y);
 	};
+
 	for (const { start, pieces } of loops) {
 		reach(start[0], start[1]);
 		let from = start;
+
 		for (const { to, handles } of pieces) {
 			if (handles) {
 				reach(from[0] + handles[0][0], from[1] + handles[0][1]);
 				reach(to[0] + handles[1][0], to[1] + handles[1][1]);
 			}
+
 			reach(to[0], to[1]);
 			from = to;
 		}
 	}
+
 	return box;
 };
 
@@ -95,6 +99,7 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 		rounded(rounded(y + by[1]) + top),
 	];
 	const handle = ([x, y]: TVec): TVec => [rounded(x), rounded(y)];
+
 	for (const { loop, by } of drawn) {
 		const first = pointAt(placed(loop.start, by));
 		points.push(first);
@@ -102,9 +107,11 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 		loop.pieces.forEach(({ to, handles }, i) => {
 			const isLast = isClosed && i === loop.pieces.length - 1;
 			const next = isLast ? first : pointAt(placed(to, by));
+
 			if (!isLast) {
 				points.push(next);
 			}
+
 			edges.push({
 				id: idOf(),
 				a: from.id,
@@ -118,6 +125,7 @@ const partsOf = (drawn: { loop: ILoop; by: TVec }[], isClosed: boolean, [left, t
 			from = next;
 		});
 	}
+
 	return { points, edges };
 };
 
@@ -178,6 +186,7 @@ const placesToGrow = new WeakMap<IGarden, { look: string; places: IPlace[] }>();
 /** Everything drawn, gathered by level, the lowest first, and by pen. */
 const sheetsOf = (shown: IBounds, size: number) => {
 	const levels = new Map<number, Map<string, ISheet>>();
+
 	return {
 		/** Every sheet there is so far, with nothing on it. */
 		places: (): IPlace[] =>
@@ -209,8 +218,10 @@ const sheetsOf = (shown: IBounds, size: number) => {
 			// since petals meet at their foot and what they enclose there goes by every one of them.
 			const pad = Math.max((sheet.stroke?.width ?? lineWidth) / 2, rim) * MITER;
 			const apart = lineWidth > 0 ? loops.map((loop) => [loop]) : loops.length > 0 ? [loops] : [];
+
 			for (const together of apart) {
 				const bounds = reachOf(together);
+
 				for (const by of ways) {
 					if (isNear(movedBy(bounds, by), shown, pad)) {
 						own.drawn.push(...together.map((loop) => ({ loop, by })));
@@ -223,6 +234,7 @@ const sheetsOf = (shown: IBounds, size: number) => {
 			const plain = ShapeSchema.shape.stroke.parse({});
 			const strokeOf = (pen: IPen) => {
 				const { color, lineWidth = 0, taper = 1, rim = 0, rimColor = ground, isFlared } = pen;
+
 				return {
 					...plain,
 					paint: { kind: "solid" as const, color: lineWidth > 0 ? color : rimColor },
@@ -238,6 +250,7 @@ const sheetsOf = (shown: IBounds, size: number) => {
 							: []) as TStroke["widthProfile"],
 				};
 			};
+
 			return [...levels]
 				.sort(([a], [b]) => a - b)
 				.flatMap(([, sheets]) => [...sheets.values()])
@@ -252,6 +265,7 @@ const sheetsOf = (shown: IBounds, size: number) => {
 					} as Partial<TShape>);
 					// Its thousands of points are whole as they're made: they needn't be read through.
 					const parts = partsOf(drawn, isArea || !!stroke, [box.minX, box.minY]);
+
 					return Object.assign(shape, parts);
 				});
 		},
@@ -335,6 +349,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				? sheets.put
 				: (level, sheet) => {
 						const { rim = 0 } = sheet.pen;
+
 						for (const part of rim > 0 ? RIM_PARTS : [1]) {
 							sheets.put(level, { ...sheet, pen: { ...sheet.pen, rim: rim * part } }, [], []);
 						}
@@ -342,6 +357,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 		// What moves can come to lie on what it only lay beside: in one shape they'd cut each other out.
 		const apart = isBlown || !isWhole ? garden.setsApart() : [];
 		const stems = from + STEM_BAND * EACH_BAND;
+
 		for (const stem of (stage ?? 1) < 1 ? [] : garden.stems) {
 			const { spots } = blown.stem(stem);
 			const color = only ?? inks.of(stem.species.stemColorNumber);
@@ -355,6 +371,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 			const pen = { color, lineWidth, taper: stem.taper, isFlared: flares(stem) };
 			gather(stems, { name: "Stems", pen }, lines, ways);
 		}
+
 		for (const [index, whole] of garden.things.entries()) {
 			const { size: share, thing } = grown.thing(whole);
 			const set = apart[index] ?? 0;
@@ -367,9 +384,11 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				sway;
 			const [minX, minY] = [rest[0] - reach, rest[1] - reach];
 			const ways = waysOf({ minX, minY, maxX: rest[0] + reach, maxY: rest[1] + reach }, 0);
+
 			if (ways.length === 0 || ((stage ?? 1) < 1 && thing.kind !== "flower")) {
 				continue;
 			}
+
 			const { spots } = blown.stem(thing.stem);
 			const at = spots[thing.spot];
 			// Fine lines run out from where they start once there's room for them, and rims come with them.
@@ -383,10 +402,13 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				if (loops.length === 0 || (only && on % 6 !== BODY && on !== TOP)) {
 					return;
 				}
+
 				if (share >= 1 || thing.kind === "tendril") {
 					gather(level + on, { name, pen, stroke, set }, loops, ways);
+
 					return;
 				}
+
 				const isFine = !!pen.lineWidth;
 				const isBare = share < BARELY || ((isFine || stroke) && fineShare === 0);
 				const drawn = isBare ? [] : loops.map((loop) => asGrown(loop, isFine));
@@ -412,9 +434,12 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 				body: (on, pen, loops) => {
 					if (only) {
 						put(on, { color: only }, loops);
+
 						return;
 					}
+
 					put(on, isLine ? { ...pen, color: inks.ground, rimColor: undefined } : pen, loops);
+
 					if (hasLines) {
 						const color = options.lineColor ?? (isLine ? pen.color : inks.outline(pen.color));
 						const lines = options.hasLines ? options : { ...options, ...PLAIN_LINE, lineWidth };
@@ -444,6 +469,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 		});
 		drawGarden(garden, 0, null, stage);
 	};
+
 	if (!isWhole) {
 		const look = JSON.stringify({
 			...options,
@@ -451,15 +477,18 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 			botanical: { ...botanical, growth: 0 },
 		});
 		const kept = placesToGrow.get(garden);
+
 		if (kept?.look === look) {
 			sheets.open(kept.places);
 		} else {
 			for (const stage of STAGES) {
 				drawAll(stage);
 			}
+
 			placesToGrow.set(garden, { look, places: sheets.places() });
 		}
 	}
+
 	drawAll();
 	const edge = rectShape(left, top, box.maxX, box.maxY, {
 		name: "Edge",
@@ -469,6 +498,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 	const isStill = given.botanical.growth === 1 && given.flowShift % 1 === 0;
 	const shapes = sheets.shapes(given.box, inks.ground, isStill);
 	const back = backdropOf(given, group.id, wrap);
+
 	if (wrap) {
 		// The tile's own clip cuts it off.
 		return {
@@ -476,6 +506,7 @@ export const botanicalIn = (given: TPatternOptions, wrap?: IWrap): IPatternMade 
 			groups: [group],
 		};
 	}
+
 	return {
 		shapes: [back, ...[edge, ...shapes].map((shape) => ({ ...shape, groupId: inside.id }))],
 		groups: [group, inside],

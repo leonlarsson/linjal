@@ -22,6 +22,7 @@ const saved = async (page: Page, item: RegExp) => {
 	await page.getByRole("button", { name: "Export", exact: true }).click();
 	const download = page.waitForEvent("download");
 	await page.getByRole("menuitem", { name: item }).click();
+
 	return readFile(await (await download).path());
 };
 
@@ -53,6 +54,7 @@ const TILES: Partial<TPatternSettings>[] = [
 const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = pattern) => {
 	await openPattern(page, tile);
 	const png = addressOf(await saved(page, /^PNG (One tile, )?\d/), "png");
+
 	return page.evaluate(
 		async ({ png, pattern }) => {
 			const [width, height] = [256, 192];
@@ -63,6 +65,7 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			const canvasOf = () => {
 				const canvas = document.createElement("canvas");
 				[canvas.width, canvas.height] = [width * 2, height * 2];
+
 				return canvas.getContext("2d") as CanvasRenderingContext2D;
 			};
 			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
@@ -82,6 +85,7 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			image.src = png;
 			await image.decode();
 			const tiled = canvasOf();
+
 			for (const [x, y] of [
 				[0, 0],
 				[width, 0],
@@ -90,9 +94,11 @@ const worstOff = async (page: Page, pattern: Partial<TPatternSettings>, tile = p
 			]) {
 				tiled.drawImage(image, x, y);
 			}
+
 			const [one, other] = [whole, tiled].map(
 				(ctx) => ctx.getImageData(0, 0, width * 2, height * 2).data,
 			);
+
 			return one.reduce((most, value, i) => Math.max(most, Math.abs(value - other[i])), 0);
 		},
 		{ png, pattern },
@@ -123,11 +129,13 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 		png: `url(${addressOf(await saved(page, /^PNG One tile/), "png")})`,
 		svg: `url(${addressOf(await saved(page, /^SVG/), "svg+xml")})`,
 	};
+
 	for (const deviceScaleFactor of [1, 2]) {
 		const shown = await browser.newPage({
 			viewport: { width: 600, height: 450 },
 			deviceScaleFactor,
 		});
+
 		for (const [name, image] of Object.entries(grounds)) {
 			for (const zoom of [0.9, 1, 1.1, 1.5]) {
 				// Where anything shows through, what's behind it changes the picture.
@@ -135,6 +143,7 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 					await shown.setContent(
 						`<style>body{margin:0;background:${color}}div{zoom:${zoom};height:${450 / zoom}px;background:${image} 0 0/256px 192px}</style><div></div>`,
 					);
+
 					return addressOf(await shown.screenshot(), "png");
 				};
 				const seen = [await over("#fff"), await over("#000")];
@@ -147,9 +156,11 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 							const canvas = new OffscreenCanvas(image.width, image.height);
 							const ctx = canvas.getContext("2d") as OffscreenCanvasRenderingContext2D;
 							ctx.drawImage(image, 0, 0);
+
 							return ctx.getImageData(0, 0, image.width, image.height).data;
 						}),
 					);
+
 					return one.reduce((most, value, i) => Math.max(most, Math.abs(value - other[i])), 0);
 				}, seen);
 				// 1 of 255 is the browser rounding a tile that isn't a whole number of pixels there.
@@ -159,6 +170,7 @@ test("tiles laid by a stylesheet leave no line between them, at any zoom", async
 				).toBeLessThanOrEqual(1);
 			}
 		}
+
 		await shown.close();
 	}
 });
@@ -225,6 +237,7 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 			text = await page.evaluate(() => navigator.clipboard.readText());
 			expect(text.startsWith(starts)).toBe(true);
 		}).toPass();
+
 		return text;
 	};
 	await openPattern(page, { kind: "scales", size: 64, colors: COLORS, repeats: true }, [256, 256]);
@@ -235,6 +248,7 @@ test("a pattern is copied as CSS that draws it, and saved as a file where that's
 	const laid = await page.evaluate((rule) => {
 		const box = document.createElement("div");
 		box.style.cssText = rule;
+
 		return [box.style.backgroundSize, box.style.backgroundRepeat, box.style.backgroundImage];
 	}, css);
 	expect(laid.slice(0, 2)).toEqual(["128px 64px", "repeat"]);
@@ -269,6 +283,7 @@ test("a tile in the editor's dialog stays a pattern that can be changed", async 
 	await page.waitForFunction(() => globalThis.__editorStore?.getState().doc.groups.length === 2);
 	const pattern = await page.evaluate(() => {
 		const { groups } = globalThis.__editorStore.getState().doc;
+
 		return groups.map((group) => [group.pattern?.repeats ?? null, group.isClipped]);
 	});
 	expect(pattern).toEqual([

@@ -20,9 +20,11 @@ import { heldOfLink, patternToLink, pictureOfHeld } from "./patternLink";
 
 const pictureOf = (id: string) => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
+
 	if (!example) {
 		throw new Error(`${id} isn't an example: run scripts/bake-explore.mjs`);
 	}
+
 	return pictureOfExample(example);
 };
 
@@ -61,6 +63,7 @@ describe("the trail through Explore", () => {
 		const cropped = { ...a.picture, settings: { ...a.picture.settings, crop } };
 		const come = pictureOfHeld(heldOfLink(patternToLink(cropped)), b.picture);
 		expect(come?.settings.crop).toEqual(crop);
+
 		for (const place of [0, 1, 2]) {
 			const options = { seed: 1, hasNoShuffle: true, differsIn: "colors" } as const;
 			const variation = variationAt(cropped.settings, options, place, 0);
@@ -88,11 +91,13 @@ describe("the ready-made walls: `node scripts/bake-explore.mjs` makes them again
 		expect(kept && patternToLink({ ...kept, grid: picture.grid })).toBe(patternToLink(picture));
 		const round = relatives[id as keyof typeof relatives];
 		expect(round).toHaveLength(6);
+
 		for (const [place, one] of round.entries()) {
 			const near = pictureOfHeld(one.held, picture);
 			expect(near).toMatchObject({ width: picture.width, height: picture.height });
 			expect(existsSync(fileOf(`relatives/${id}-${place}`))).toBe(true);
 		}
+
 		expect(existsSync(fileOf(`wall/${id}-640`)) && existsSync(fileOf(`wall/${id}-2400`))).toBe(
 			true,
 		);

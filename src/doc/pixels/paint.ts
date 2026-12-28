@@ -25,6 +25,7 @@ export const FACING_PARTS = 8;
 
 export const newPaint = (width: number, height: number): IPaint => {
 	const size = width * height;
+
 	return {
 		width,
 		height,
@@ -81,17 +82,21 @@ const lookNumber = (paint: IPaint, i: number) =>
 
 const lookOf = (paint: IPaint, i: number, of: number) => {
 	const look = [of, paint.shade[i], paint.nx[i], paint.ny[i], paint.isFixed[i]];
+
 	while (look.length > 1 && look.at(-1) === 0) {
 		look.pop();
 	}
+
 	return look;
 };
 
 const base64Of = (bytes: readonly number[]) => {
 	let text = "";
+
 	for (let i = 0; i < bytes.length; i += 4096) {
 		text += String.fromCharCode(...bytes.slice(i, i + 4096));
 	}
+
 	return btoa(text);
 };
 
@@ -122,12 +127,14 @@ const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 	const earlier = new Int32Array(size).fill(-1);
 	const latest = new Map<number, number>();
 	const most = costs.length + 1;
+
 	for (let i = 0; i + LEAST_ALIKE <= size; i++) {
 		// Up to 128 × 128 different looks, three of them: it stays a whole number a float can hold.
 		const start = ((looks[i] + 1) * most + looks[i + 1] + 1) * most + looks[i + 2] + 1;
 		earlier[i] = latest.get(start) ?? -1;
 		latest.set(start, i);
 	}
+
 	const cost = new Int32Array(size + 1);
 	const lengths = new Uint16Array(size);
 	const distances = new Uint16Array(size);
@@ -135,21 +142,26 @@ const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 	const alikeAt = new Int32Array(size + 1).fill(-1);
 	const alikeFor = new Int32Array(size + 1);
 	let run = 0;
+
 	for (let i = size - 1; i >= 0; i--) {
 		run = i + 1 < size && looks[i] === looks[i + 1] ? run + 1 : 1;
 		const one = looks[i] < 0 ? 1 : costs[looks[i]];
 		let best = one + cost[i + 1];
 		let length = 1;
 		let distance = 0;
+
 		if (run > 1) {
 			const all = one + bytesFor(run - 1) + cost[i + run];
+
 			if (all <= best) {
 				best = all;
 				length = run;
 			}
 		}
+
 		// Well inside a run there's nothing to find that the run itself isn't.
 		const isInside = run > 8 && i > 0 && looks[i - 1] === looks[i];
+
 		for (
 			let from = isInside ? -1 : earlier[i], tried = 0;
 			from >= 0 && tried < MOST_TRIED;
@@ -157,26 +169,33 @@ const shortestOf = (looks: Int32Array, costs: Uint8Array) => {
 		) {
 			const back = i - from;
 			let alike = alikeAt[back] === i + 1 ? alikeFor[back] + 1 : 0;
+
 			if (alike === 0) {
 				alike = LEAST_ALIKE;
+
 				while (i + alike < size && looks[from + alike] === looks[i + alike]) {
 					alike += 1;
 				}
 			}
+
 			alikeAt[back] = i;
 			alikeFor[back] = alike;
 			const all = bytesFor(alike * 4) + bytesFor(back) + cost[i + alike];
+
 			if (all < best) {
 				best = all;
 				length = alike;
 				distance = back;
 			}
+
 			from = earlier[from];
 		}
+
 		cost[i] = best;
 		lengths[i] = length;
 		distances[i] = distance;
 	}
+
 	return { lengths, distances };
 };
 
@@ -187,6 +206,7 @@ const rankOf = (counts: Uint32Array) => {
 	order.forEach((look, i) => {
 		ranks[look] = i;
 	});
+
 	return { order, ranks };
 };
 
@@ -202,50 +222,64 @@ const packedBox = (
 	/** One place each look is found. */
 	const places: number[] = [];
 	const starts: number[] = [];
+
 	for (let i = 0; i < row.length; i++) {
 		const at = (top + Math.floor(i / width)) * paint.width + left + (i % width);
+
 		if (paint.of[at] < 0) {
 			continue;
 		}
+
 		const key = lookNumber(paint, at);
 		let number = numbers.get(key);
+
 		if (number === undefined) {
 			number = places.length;
 			numbers.set(key, number);
 			places.push(at);
 			starts.push(0);
 		}
+
 		row[i] = number;
+
 		if (i === 0 || row[i - 1] !== number) {
 			starts[number] += 1;
 		}
 	}
+
 	if (places.length === 0) {
 		return null;
 	}
+
 	const costs = Uint8Array.from(rankOf(Uint32Array.from(starts)).ranks, (rank) =>
 		bytesFor((rank + 1) * 4),
 	);
 	const { lengths, distances } = shortestOf(row, costs);
 	// The most written first: their numbers take one byte.
 	const counts = new Uint32Array(places.length);
+
 	for (let i = 0; i < row.length; i += lengths[i]) {
 		if (distances[i] === 0 && row[i] >= 0) {
 			counts[row[i]] += 1;
 		}
 	}
+
 	const { order, ranks } = rankOf(counts);
 	const bytes: number[] = [];
 	const say = (whole: number) => {
 		let left = whole;
+
 		while (left > 127) {
 			bytes.push((left & 127) | 128);
 			left >>>= 7;
 		}
+
 		bytes.push(left);
 	};
+
 	for (let i = 0; i < row.length; i += lengths[i]) {
 		const look = row[i] < 0 ? 0 : ranks[row[i]] + 1;
+
 		if (distances[i] > 0) {
 			say(lengths[i] * 4 + AGAIN);
 			say(distances[i]);
@@ -256,7 +290,9 @@ const packedBox = (
 			say(look * 4 + ONE);
 		}
 	}
+
 	const used = [...new Set(places.map((at) => paint.of[at]))].sort((a, b) => a - b);
+
 	return {
 		x: left,
 		y: top,
@@ -294,6 +330,7 @@ export const packedPaint = (
 	);
 	const kept = new Map((since?.kept ?? []).map((box) => [`${box.x},${box.y}`, box]));
 	const boxes: TPaintBox[] = [];
+
 	for (let top = 0; top < paint.height; top += BOX_SIDE) {
 		for (let left = 0; left < paint.width; left += BOX_SIDE) {
 			const box = {
@@ -311,12 +348,14 @@ export const packedPaint = (
 					since.changed.bottom > box.top);
 			const last = kept.get(`${left},${top}`);
 			const one = isTouched ? packedBox(paint, box, colorIds) : last;
+
 			if (one) {
 				// Come out as it was, it's the one there was, so undo holds it once.
 				boxes.push(last && isSameBox(one, last) ? last : one);
 			}
 		}
 	}
+
 	return boxes;
 };
 
@@ -341,31 +380,40 @@ export const looksIn = ({ width, height, looks, pixels }: TPaintBox) => {
 	/** The next whole number; -1 where there's none, or one too large to be meant. */
 	const read = () => {
 		let value = 0;
+
 		for (let shift = 0; next < bytes.length && shift < 28; shift += 7) {
 			const byte = bytes.charCodeAt(next++);
 			value |= (byte & 127) << shift;
+
 			if (byte < 128) {
 				return value;
 			}
 		}
+
 		return -1;
 	};
 	let i = 0;
+
 	while (i < row.length) {
 		const said = read();
 		const [kind, what] = [said & 3, said >> 2];
+
 		if (said >= 0 && (kind === ONE || kind === RUN) && what <= looks.length) {
 			const more = kind === RUN ? read() : 0;
+
 			if (more < 0) {
 				break;
 			}
+
 			row.fill(what, i, i + 1 + more);
 			i += 1 + more;
 		} else if (said >= 0 && kind === AGAIN && what > 0) {
 			const back = read();
+
 			if (back < 1 || back > i) {
 				break;
 			}
+
 			// One at a time: it may reach into what it's writing.
 			for (const until = Math.min(i + what, row.length); i < until; i++) {
 				row[i] = row[i - back];
@@ -374,6 +422,7 @@ export const looksIn = ({ width, height, looks, pixels }: TPaintBox) => {
 			break;
 		}
 	}
+
 	return { row, isWhole: i >= row.length };
 };
 
@@ -386,14 +435,17 @@ export const unpackedPaint = (
 ): IPaint => {
 	const paint = newPaint(width, height);
 	const placeOf = new Map(colorIds.map((id, i) => [id, i]));
+
 	for (const box of boxes) {
 		const places = box.colors.map((id) => placeOf.get(id) ?? -1);
 		const { row } = looksIn(box);
+
 		for (let i = 0; i < row.length; i++) {
 			const look = row[i] > 0 ? box.looks[row[i] - 1] : null;
 			const of = look ? (places[look[0]] ?? -1) : -1;
 			const x = box.x + (i % box.width);
 			const y = box.y + Math.floor(i / box.width);
+
 			if (look && of >= 0 && x >= 0 && y >= 0 && x < width && y < height) {
 				const at = y * width + x;
 				paint.of[at] = of;
@@ -404,6 +456,7 @@ export const unpackedPaint = (
 			}
 		}
 	}
+
 	return paint;
 };
 

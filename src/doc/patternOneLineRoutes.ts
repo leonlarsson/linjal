@@ -50,6 +50,7 @@ const foldedRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	const splitOf = (side: number) => {
 		const [throwOf, half] = [random() - 0.5, side / 2];
 		const moved = half + throwOf * side * 0.72 * stray;
+
 		return clamp(Math.round(moved / 2) * 2, 2, Math.max(Math.ceil(side / 2) * 2 - 2, 2));
 	};
 	/** Walks a part from a corner, `along` one side (its long way to go) by `across` the other. */
@@ -59,20 +60,26 @@ const foldedRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 			[Math.sign(along[0]), Math.sign(along[1])],
 			[Math.sign(across[0]), Math.sign(across[1])],
 		];
+
 		if (wide === 1 || long === 1) {
 			const [step, count] = wide === 1 ? [da, long] : [db, wide];
+
 			for (let i = 0; i < count; i++) {
 				squares.push([at[0] + step[0] * i, at[1] + step[1] * i]);
 			}
+
 			return;
 		}
+
 		if (long * 2 > wide * 3) {
 			const first = splitOf(long);
 			const rest = long - first;
 			walk(at, [da[0] * first, da[1] * first], across);
 			walk([at[0] + da[0] * first, at[1] + da[1] * first], [da[0] * rest, da[1] * rest], across);
+
 			return;
 		}
+
 		const up = wide > 2 ? splitOf(wide) : 1;
 		const near = Math.floor(long / 2);
 		const far = long - near;
@@ -91,6 +98,7 @@ const foldedRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 		);
 	};
 	walk([0, 0], [columns, 0], [0, rows]);
+
 	return { stops: stopsOf(squares), isClosed: false };
 };
 
@@ -113,6 +121,7 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 		const throwOf = () => 1 + (random() - 0.5) * 0.9 * Math.min(stray * 1.5, 1);
 		const first = oddNear((side / 3) * throwOf(), side - 2);
 		const second = oddNear(((side - first) / 2) * throwOf(), side - first - 1);
+
 		return [first, second, side - first - second];
 	};
 	const walk = (from: TSquare, to: TSquare, isOnItsSide: boolean) => {
@@ -121,14 +130,17 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 		const [limit, turned] = [largest * (0.75 + random() * 0.6), random()];
 		const isSplitAcross = wide >= tall;
 		const side = isSplitAcross ? wide : tall;
+
 		if (side > Math.max(limit, 3) && stray > 0) {
 			const [first, second] = partsOf(side);
 			const ends = [0, first, first + second, side];
+
 			for (let part = 0; part < 3; part++) {
 				// Up one part and down the next: each starts beside where the last one ended.
 				const isBack = part === 1;
 				const [low, high] = [ends[part], ends[part + 1] - 1];
 				const [a, b] = isBack ? [1, 0] : [0, 1];
+
 				if (isSplitAcross) {
 					const ys = [from[1], to[1]];
 					walk([from[0] + dx * low, ys[a]], [from[0] + dx * high, ys[b]], !isOnItsSide);
@@ -137,11 +149,14 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 					walk([xs[a], from[1] + dy * low], [xs[b], from[1] + dy * high], !isOnItsSide);
 				}
 			}
+
 			return;
 		}
+
 		// A narrow patch runs along itself oftener than not: long runs beside short ones.
 		const isDown = stray > 0 && turned < (tall > wide ? 0.7 : wide > tall ? 0.3 : 0.5);
 		const [lines, length] = isDown ? [wide, tall] : [tall, wide];
+
 		for (let line = 0; line < lines; line++) {
 			for (let i = 0; i < length; i++) {
 				const along = line % 2 === 0 ? i : length - 1 - i;
@@ -154,6 +169,7 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 		}
 	};
 	walk([0, 0], [columns - 1, rows - 1], false);
+
 	return { stops: stopsOf(squares), isClosed: false };
 };
 
@@ -161,28 +177,34 @@ const switchbackRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 const spiralRoute = ({ columns, rows }: IAsked): IRoute => {
 	const squares: TSquare[] = [];
 	let [left, top, right, bottom] = [0, 0, columns - 1, rows - 1];
+
 	while (left <= right && top <= bottom) {
 		for (let x = left; x <= right; x++) {
 			squares.push([x, top]);
 		}
+
 		for (let y = top + 1; y <= bottom; y++) {
 			squares.push([right, y]);
 		}
+
 		if (top < bottom) {
 			for (let x = right - 1; x >= left; x--) {
 				squares.push([x, bottom]);
 			}
 		}
+
 		if (left < right) {
 			for (let y = bottom - 1; y > top; y--) {
 				squares.push([left, y]);
 			}
 		}
+
 		left++;
 		top++;
 		right--;
 		bottom--;
 	}
+
 	return { stops: stopsOf(squares), isClosed: false };
 };
 
@@ -216,10 +238,12 @@ const roundTree = ({ columns, toRight, below }: ITree): IRoute => {
 	const has = (list: Uint8Array, x: number, y: number) =>
 		x >= 0 && y >= 0 && list[y * columns + x] === 1;
 	let [x, y] = [0, 0];
+
 	do {
 		squares.push([x, y]);
 		const [column, row] = [x >> 1, y >> 1];
 		const [isRight, isLow] = [(x & 1) === 1, (y & 1) === 1];
+
 		// With the tree on its right: out along a branch where there's one, else round the corner.
 		if (!isRight && !isLow) {
 			has(below, column, row - 1) ? y-- : x++;
@@ -231,6 +255,7 @@ const roundTree = ({ columns, toRight, below }: ITree): IRoute => {
 			has(toRight, column - 1, row) ? x-- : y--;
 		}
 	} while (x !== 0 || y !== 0);
+
 	return { stops: stopsOf(squares), isClosed: true };
 };
 
@@ -254,6 +279,7 @@ const wanderRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 	// The squares it can still go on from, each with the way it came by.
 	const open: { at: TSquare; way: number }[] = [{ at: first, way: Math.floor(random() * 4) }];
 	const straightness = 14 ** (1 - stray * 1.6);
+
 	while (open.length > 0) {
 		// Now and then it leaves the way it's on for a place it has been.
 		const [leaves, which, turns] = [random(), random(), random()];
@@ -262,24 +288,29 @@ const wanderRoute = ({ columns, rows, seed, stray }: IAsked): IRoute => {
 		const free = WAYS.flatMap(([dx, dy], next) => {
 			const [x, y] = [at[0] + dx, at[1] + dy];
 			const isFree = x >= 0 && y >= 0 && x < across && y < down && !seen[y * across + x];
+
 			return isFree
 				? [{ to: [x, y] as TSquare, next, weight: next === way ? straightness : 1 }]
 				: [];
 		});
+
 		if (free.length === 0) {
 			open.splice(index, 1);
 			continue;
 		}
+
 		let left = turns * free.reduce((sum, one) => sum + one.weight, 0);
 		const taken =
 			free.find((one) => {
 				left -= one.weight;
+
 				return left < 0;
 			}) ?? free[free.length - 1];
 		seen[taken.to[1] * across + taken.to[0]] = 1;
 		join(tree, at, taken.to);
 		open.push({ at: taken.to, way: taken.next });
 	}
+
 	return roundTree(tree);
 };
 
@@ -296,6 +327,7 @@ const keysIn = (across: number, down: number, count: number): [number, number] =
 		1,
 		Math.max(Math.floor(short / LEAST_KEY), 1),
 	);
+
 	return isWide ? [along, other] : [other, along];
 };
 
@@ -316,6 +348,7 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 		top: edgeOf(by, blocksDown, down),
 		bottom: edgeOf(by + 1, blocksDown, down) - 1,
 	});
+
 	for (let by = 0; by < blocksDown; by++) {
 		for (let bx = 0; bx < blocksAcross; bx++) {
 			const { left, right, top, bottom } = boxOf(bx, by);
@@ -327,21 +360,26 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 				rows: bottom - top + 1,
 			} as IAsked).stops.map(({ x, y }): TSquare => {
 				const [column, row] = [Math.floor(x), Math.floor(y)];
+
 				return [mirrorX ? right - column : left + column, mirrorY ? bottom - row : top + row];
 			});
+
 			for (let i = 1; i < way.length; i++) {
 				join(tree, way[i - 1], way[i]);
 			}
 		}
 	}
+
 	// The blocks joined into one tree of their own: a random one, those in step going first.
 	const links: { a: TSquare; b: TSquare; order: number }[] = [];
+
 	for (let by = 0; by < blocksDown; by++) {
 		for (let bx = 0; bx < blocksAcross; bx++) {
 			for (const [dx, dy] of WAYS.slice(0, 2)) {
 				if (bx + dx >= blocksAcross || by + dy >= blocksDown) {
 					continue;
 				}
+
 				const inStep = dx === 1 || bx === 0 ? 0 : 1;
 				links.push({
 					a: [bx, by],
@@ -351,18 +389,23 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 			}
 		}
 	}
+
 	links.sort((one, two) => one.order - two.order);
 	const groupOf = Array.from({ length: blocksAcross * blocksDown }, (_, block) => block);
 	const rootOf = (block: number): number =>
 		groupOf[block] === block ? block : rootOf(groupOf[block]);
+
 	for (const { a, b } of links) {
 		const [one, two] = [rootOf(a[1] * blocksAcross + a[0]), rootOf(b[1] * blocksAcross + b[0])];
+
 		if (one === two) {
 			continue;
 		}
+
 		groupOf[one] = two;
 		const box = boxOf(a[0], a[1]);
 		const [isOwn, place] = [random() < stray, random()];
+
 		if (a[1] === b[1]) {
 			const row = isOwn
 				? box.top + Math.floor(place * (box.bottom - box.top + 1))
@@ -379,6 +422,7 @@ const keysRoute = ({ columns, rows, seed, stray, count }: IAsked): IRoute => {
 			join(tree, [column, box.bottom], [column, box.bottom + 1]);
 		}
 	}
+
 	return roundTree(tree);
 };
 
@@ -411,6 +455,7 @@ const sidesNear = (wanted: number, sides: TSides, fewest: number) => {
 	const found = Array.from({ length: 7 }, (_, i) => middle - 3 + i).filter(
 		(side) => side >= fewest && (sides === "any" || side % 2 === (sides === "even" ? 0 : 1)),
 	);
+
 	return found.length > 0 ? found : [fewest + (sides === "odd" && fewest % 2 === 0 ? 1 : 0)];
 };
 
@@ -430,20 +475,25 @@ export const gridFor = (
 		const [across, down] = partsFor(width / size, height / size, count);
 		const sideOf = (side: number, parts: number) =>
 			Math.max(Math.round(side / size / parts / 2), Math.ceil(fewest / 2 / parts)) * 2 * parts;
+
 		return { columns: sideOf(width, across), rows: sideOf(height, down) };
 	}
+
 	let best = { columns: fewest, rows: fewest };
 	let least = Number.POSITIVE_INFINITY;
+
 	for (const columns of sidesNear(width / size, sides, fewest)) {
 		for (const rows of sidesNear(height / size, sides, fewest)) {
 			const [w, h] = [width / columns, height / rows];
 			const off = 3 * Math.log(w / h) ** 2 + Math.log(Math.sqrt(w * h) / size) ** 2;
+
 			if (off < least) {
 				least = off;
 				best = { columns, rows };
 			}
 		}
 	}
+
 	return best;
 };
 
@@ -457,6 +507,7 @@ export const turnedRoute = (
 	isClosed,
 	stops: stops.map(({ x, y, size }) => {
 		const [across, down] = turn.isOnItsSide ? [y, x] : [x, y];
+
 		return {
 			x: turn.flipsX ? columns - across : across,
 			y: turn.flipsY ? rows - down : down,
@@ -479,14 +530,18 @@ export const refinedRoute = (
 	seed = 0,
 ): IRoute => {
 	let { stops } = route;
+
 	for (let level = 1; level <= depth; level++) {
 		const size = 2 ** (1 - level);
 		const isSplit = stops.map((stop) => stop.size === size && isFiner(stop, level));
+
 		if (!isSplit.some(Boolean)) {
 			break;
 		}
+
 		stops = splitStops(stops, isSplit, route.isClosed, seed + level);
 	}
+
 	return { stops, isClosed: route.isClosed };
 };
 
@@ -499,18 +554,22 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 	const count = given.length;
 	/** The color a run's squares are entered on. */
 	let color = mod(seed, 2);
+
 	for (let i = 0; i < count; i++) {
 		const stop = given[at(i)];
+
 		if (!split[at(i)]) {
 			next.push(stop);
 			continue;
 		}
+
 		const half = stop.size / 2;
 		const before = i > 0 || isClosed ? given[at(i - 1)] : null;
 		const after = i < count - 1 || isClosed ? given[at(i + 1)] : null;
 		const isFirst = i === 0 || !split[at(i - 1)];
 		const colorOf = (qx: number, qy: number) => {
 			const [x, y] = [(stop.x - half) / half + qx, (stop.y - half) / half + qy];
+
 			return mod(Math.round(x + y), 2);
 		};
 		/** Which side of the square a neighbour is on: the way there, one of the four. */
@@ -518,7 +577,9 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 			if (!other) {
 				return null;
 			}
+
 			const [dx, dy] = [other.x - stop.x, other.y - stop.y];
+
 			return Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
 		};
 		const quarters: TSquare[] = [
@@ -530,20 +591,24 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 		const isOn = ([qx, qy]: TSquare, side: TSquare | null) =>
 			!side || (side[0] !== 0 ? qx === (side[0] > 0 ? 1 : 0) : qy === (side[1] > 0 ? 1 : 0));
 		const [into, out] = [sideTo(before), sideTo(after)];
+
 		if (isFirst && before) {
 			// The place nearer to where the line comes from; both alike, the seed's.
 			const places = quarters.filter((one) => isOn(one, into));
 			const farOf = ([qx, qy]: TSquare) =>
 				Math.hypot(stop.x + (qx - 0.5) * half - before.x, stop.y + (qy - 0.5) * half - before.y);
 			const [a, b] = places;
+
 			if (Math.abs(farOf(a) - farOf(b)) > 1e-6) {
 				color = colorOf(...(farOf(a) < farOf(b) ? a : b));
 			}
 		}
+
 		const start = quarters.findIndex((one) => isOn(one, into) && colorOf(...one) === color);
 		const end = quarters.findIndex((one) => isOn(one, out) && colorOf(...one) !== color);
 		// Round the four from the one to the other, the long way.
 		const step = mod(end - start, 4) === 1 ? -1 : 1;
+
 		for (let k = 0; k < 4; k++) {
 			const [qx, qy] = quarters[mod(start + step * k, 4)];
 			next.push({
@@ -553,5 +618,6 @@ const splitStops = (given: IStop[], split: boolean[], isClosed: boolean, seed: n
 			});
 		}
 	}
+
 	return next;
 };

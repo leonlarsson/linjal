@@ -22,6 +22,7 @@ export const SwitchField = ({
 	action,
 }: ISwitchFieldProps) => {
 	const id = useId();
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled} hugsControl>
 			<Switch id={id} label={label} checked={checked} onChange={onChange} disabled={disabled} />

@@ -25,6 +25,7 @@ const finishedBox = (pattern: TPattern): TPattern["box"] => {
 		(box.maxX - box.minX) / 2,
 		(box.maxY - box.minY) / 2,
 	);
+
 	return {
 		minX: box.minX + empty,
 		minY: box.minY + empty,
@@ -45,6 +46,7 @@ export const finishSheetOver = (
 		finish: { finishes, colors: [...new Set(colors)].slice(0, 64) },
 		...rest,
 	});
+
 	return {
 		...sheet,
 		fill: null,
@@ -80,11 +82,13 @@ export const withFinishSheet = <T extends { shapes: TShape[]; groups: { id: stri
 		top && made.shapes.length > 0
 			? finishSheetOf(pattern, { id: finishIdOf(top.id), groupId: top.id })
 			: null;
+
 	return sheet ? { ...made, shapes: [...made.shapes, sheet] } : made;
 };
 
 /** Whether two patterns are the same but for their finishes, so only the sheet has to be made again. */
 export const isSameUnfinished = (one: TPattern, other: TPattern) => {
 	const plain = ({ finishes: _, ...rest }: TPattern) => JSON.stringify(rest);
+
 	return one === other || plain(one) === plain(other);
 };

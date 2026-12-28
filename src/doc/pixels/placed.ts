@@ -55,12 +55,14 @@ export const drawLook = (
 			{ seed, scale: size, isFlipped, version, sets: sets as TSets, time, isQuick },
 			blockOf,
 		);
+
 	return image ? turnedImage(image, rotation) : null;
 };
 
 /** What's built goes by what its settings come to: one that's set to what it was already is the same. */
 const builtKeyOf = (look: TBlockLook) => {
 	const recipe = blockOf(look.block);
+
 	return keyOf(
 		recipe
 			? { ...look, sets: valuesOfPlaced(recipe, { ...look, sets: look.sets as TSets }) }
@@ -77,9 +79,11 @@ const building = new Map<string, Promise<unknown>>();
 export const buildHere = (look: TBlockLook) => {
 	const key = builtKeyOf(look);
 	const image = built.get(key) ?? drawLook(look);
+
 	if (image) {
 		built.set(key, image, image.width * image.height);
 	}
+
 	return image;
 };
 
@@ -87,6 +91,7 @@ export const buildHere = (look: TBlockLook) => {
 export const keyIfUnbuilt = (look: TBlockLook) => {
 	const recipe = blockOf(look.block);
 	const key = recipe && isMadeByCode(recipe) ? builtKeyOf(look) : null;
+
 	return key === null || built.get(key) ? null : key;
 };
 
@@ -98,19 +103,24 @@ export const keepBuilt = (look: TBlockLook, image: IBlockImage) =>
 const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 	const key = builtKeyOf(look);
 	const known = built.get(key);
+
 	if (known || building.has(key)) {
 		return known ?? null;
 	}
+
 	const keep = (image: IBlockImage | null) => {
 		if (image) {
 			built.set(key, image, image.width * image.height);
 		}
+
 		return image;
 	};
 	const build = builderHere();
+
 	if (!build) {
 		return keep(drawLook(look));
 	}
+
 	const { block, version, seed, size, isFlipped, rotation, sets, isQuick } = look;
 	building.set(
 		key,
@@ -124,40 +134,53 @@ const imageOfBuilt = (look: TBlockLook): IBlockImage | null => {
 			() => {},
 		),
 	);
+
 	return null;
 };
 
 /** A placed block drawn; null for one there's none of here, made in a later version, say. */
 const imageOfLook = (look: TBlockLook, time = 0): IBlockImage | null => {
 	const recipe = blockOf(look.block);
+
 	if (recipe && isMadeByCode(recipe)) {
 		// What's built stands still.
 		return imageOfBuilt(look);
 	}
+
 	const name = keyOf(look);
 	const isStill = time === 0 || stills.get(name);
 	const key = isStill ? name : `${name} at ${time}`;
 	const known = images.get(key);
+
 	if (known) {
 		images.delete(key);
 		images.set(key, known);
+
 		return known;
 	}
+
 	const made = drawLook(look, time);
+
 	if (!made) {
 		return null;
 	}
+
 	if (!isStill && !stills.has(name)) {
 		const first = imageOfLook(look);
+
 		if (stills.size > MOST_IMAGES * 10) {
 			stills.clear();
 		}
+
 		stills.set(name, first !== null && isSameImage(first, made));
 	}
+
 	images.set(key, made);
+
 	if (images.size > MOST_IMAGES) {
 		images.delete(images.keys().next().value as string);
 	}
+
 	return made;
 };
 
@@ -169,14 +192,18 @@ const imagesOfPlaced = new WeakMap<TBlockLook, Map<number, IBlockImage>>();
 
 export const imageOfPlaced = (placed: TBlockLook, time = 0): IBlockImage | null => {
 	const known = imagesOfPlaced.get(placed)?.get(time);
+
 	if (known) {
 		return known;
 	}
+
 	const image = imageOfLook(placed, time);
+
 	if (image) {
 		const images = imagesOfPlaced.get(placed) ?? new Map<number, IBlockImage>();
 		imagesOfPlaced.set(placed, images.set(time, image));
 	}
+
 	return image;
 };
 
@@ -187,6 +214,7 @@ export const movesByItself = (placed: TBlockLook) => {
 		recipe && !isMadeByCode(recipe)
 			? [0, 0.25, 0.5, 0.75].map((time) => imageOfPlaced(placed, time))
 			: [];
+
 	return others.some((other) => first && other && !isSameImage(first, other));
 };
 
@@ -194,16 +222,20 @@ export const movesByItself = (placed: TBlockLook) => {
 export const onlySways = ({ block, version }: Pick<TBlockLook, "block" | "version">) => {
 	const recipe = blockOf(block);
 	const { sways, swings } = recipe ? inVersion(recipe, version).recipe : {};
+
 	return Boolean(sways || swings);
 };
 
 /** A look with its angle and tilt as numbers, or null where it has none; and with others in their place. */
 const viewOfLook = (look: TBlockLook) => {
 	const recipe = blockOf(look.block);
+
 	if (!recipe?.solid) {
 		return null;
 	}
+
 	const { turn, tilt } = valuesOfPlaced(recipe, { ...look, sets: look.sets as TSets });
+
 	return { turn: Number(turn), tilt: Number(tilt) };
 };
 
@@ -222,15 +254,18 @@ type TView = NonNullable<ReturnType<typeof viewOfLook>>;
 
 const farBetween = (one: TView, other: TView) => {
 	const turned = Math.abs(one.turn - other.turn) % 360;
+
 	return Math.min(turned, 360 - turned) + Math.abs(one.tilt - other.tilt);
 };
 
 /** The rough look made ahead that's nearest to a look, with how far off it is, if one is there. */
 const aheadOf = (look: TBlockLook) => {
 	const view = viewOfLook(look);
+
 	if (!view) {
 		return null;
 	}
+
 	const turn = (Math.round(view.turn / TURN_STEP) * TURN_STEP) % 360;
 	const tilt = Math.round(view.tilt / TILT_STEP) * TILT_STEP;
 	const found = [
@@ -244,6 +279,7 @@ const aheadOf = (look: TBlockLook) => {
 		}))
 		.filter(({ key }) => hasAhead(key))
 		.sort((one, other) => one.far - other.far)[0];
+
 	return found ?? null;
 };
 
@@ -251,19 +287,24 @@ const aheadOf = (look: TBlockLook) => {
 const nextAhead = (look: TBlockLook, making: ReadonlySet<string>) => {
 	const view = viewOfLook(look);
 	const size = built.get(builtKeyOf(look));
+
 	if (!view || !size) {
 		return null;
 	}
+
 	const turns = Array.from({ length: 360 / TURN_STEP }, (_, i) => {
 		const seen = { ...view, turn: i * TURN_STEP };
+
 		return { view: seen, far: farBetween(view, seen) };
 	});
 	const tilts = Array.from({ length: MOST_TILT / TILT_STEP + 1 }, (_, i) => {
 		const tilt = i * TILT_STEP;
+
 		// It's turned more often than tilted.
 		return { view: { ...view, tilt }, far: Math.abs(tilt - view.tilt) * 3 };
 	});
 	const room = Math.floor((MOST_AHEAD * 0.9) / (size.width * size.height));
+
 	return (
 		[...turns, ...tilts]
 			.sort((one, other) => one.far - other.far)
@@ -282,17 +323,22 @@ const making = new Set<string>();
 export const makeOneAhead = async (look: TBlockLook) => {
 	const build = builderHere();
 	const next = build && nextAhead(look, making);
+
 	if (!build || !next) {
 		return false;
 	}
+
 	const key = builtKeyOf(next);
 	making.add(key);
+
 	try {
 		const { block, version, seed, size, isFlipped, rotation, sets, isQuick } = next;
 		const image = await build({ block, version, seed, size, isFlipped, rotation, sets, isQuick });
+
 		if (image) {
 			keepAhead(key, image);
 		}
+
 		return image !== null;
 	} catch {
 		return false;
@@ -328,9 +374,11 @@ const askFor = (id: string, look: TBlockLook) => {
 	const key = builtKeyOf(look);
 	const coming = comingFor.get(id) ?? { quick: 0, full: 0, shown: 0 };
 	const kind = look.isQuick ? "quick" : "full";
+
 	if (building.has(key) || coming[kind] >= MOST_COMING[kind]) {
 		return;
 	}
+
 	comingFor.set(id, coming);
 	coming[kind] += 1;
 	asked += 1;
@@ -339,10 +387,12 @@ const askFor = (id: string, look: TBlockLook) => {
 	void building.get(key)?.then(() => {
 		coming[kind] -= 1;
 		const image = built.get(key);
+
 		if (image && order > coming.shown) {
 			coming.shown = order;
 			lastSeen.set(id, { block: look.block, image, look }, image.width * image.height);
 		}
+
 		if (coming.quick + coming.full === 0) {
 			comingFor.delete(id);
 		}
@@ -354,6 +404,7 @@ const farFrom = (look: TBlockLook, other: TBlockLook) => {
 	const [view, wanted] = [viewOfLook(look), viewOfLook(other)];
 	const isAlike =
 		view && wanted && builtKeyOf(seenFrom(look, wanted)) === builtKeyOf(seenFrom(other, wanted));
+
 	return isAlike ? farBetween(view, wanted) : Number.POSITIVE_INFINITY;
 };
 
@@ -366,46 +417,59 @@ export const imageToShow = (placed: TPlacedBlock, time = 0): IBlockImage | null 
 	const { id, block } = placed;
 	const recipe = blockOf(block);
 	const last = lastSeen.get(id);
+
 	if (!recipe || !isMadeByCode(recipe) || !builderHere() || last?.block !== block) {
 		const image = imageOfPlaced(placed, time);
+
 		if (image && recipe && isMadeByCode(recipe)) {
 			lastSeen.set(id, { block, image, look: placed }, image.width * image.height);
 		}
+
 		return image;
 	}
+
 	const seen = (image: IBlockImage, look: TBlockLook = placed) => {
 		if (image !== last.image) {
 			lastSeen.set(id, { block, image, look }, image.width * image.height);
 			// Those on their way were asked for before it: one of them would turn the block back again.
 			const coming = comingFor.get(id);
+
 			if (coming) {
 				coming.shown = asked;
 			}
 		}
+
 		return image;
 	};
+
 	if (isReady(placed)) {
 		return seen(imageOfPlaced(placed) ?? last.image);
 	}
+
 	const quick = { ...placed, isQuick: true };
 	const rough = isBuilt(quick);
 	const isSlow = recipe.solid !== undefined && last.image.width * last.image.height > SLOW_FROM;
+
 	if (rough || !isSlow) {
 		const image = rough ? seen(rough) : last.image;
 		askFor(id, placed);
+
 		return image;
 	}
+
 	// One made ahead stands in for it, unless what's there is nearer already.
 	const near = aheadOf(placed);
 	const isNearer = near !== null && near.far < farFrom(last.look, placed);
 	const image = isNearer ? imageAhead(near.key) : null;
 	const shown = image && near ? seen(image, seenFrom(placed, near.view)) : last.image;
 	askFor(id, near?.far === 0 ? placed : quick);
+
 	return shown;
 };
 
 const isStanding = ({ block }: TBlockLook) => {
 	const recipe = blockOf(block);
+
 	return recipe !== undefined && isMadeByCode(recipe);
 };
 
@@ -417,6 +481,7 @@ export const isReady = (placed: TBlockLook) =>
 /** Has a look built before it's asked for; for a block that isn't built there's nothing to wait for. */
 export const buildAhead = async (look: TBlockLook) => {
 	const recipe = blockOf(look.block);
+
 	if (recipe && isMadeByCode(recipe) && !imageOfBuilt(look)) {
 		await building.get(builtKeyOf(look));
 	}

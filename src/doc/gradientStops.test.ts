@@ -54,6 +54,7 @@ describe("gradient stops", () => {
 		expect(kept.length).toBeLessThan(8);
 		// Nothing far from what it was, anywhere.
 		const simple = simplifyStops(bumped, 1.5);
+
 		for (let t = 0; t <= 1; t += 0.01) {
 			const a = Number.parseInt(colorAtOffset(bumped, t).slice(1, 3), 16);
 			const b = Number.parseInt(colorAtOffset(simple, t).slice(1, 3), 16);

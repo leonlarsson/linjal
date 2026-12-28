@@ -193,6 +193,7 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 			const context = canvas.getContext("2d");
 			context.imageSmoothingQuality = "high";
 			context.drawImage(large, 0, 0, canvas.width, canvas.height);
+
 			return canvas.toDataURL(of.type, of.quality);
 		},
 		{ which, width, height, across, type, quality },
@@ -200,6 +201,7 @@ const sliceIn = (app, { which = 0, width, height, across, type = "image/png", qu
 
 const saveSliceStills = async (app) => {
 	mkdirSync(SLICE_STILLS_OUT, { recursive: true });
+
 	for (const { name: shape, widths, ...size } of SLICE_STILLS) {
 		for (const across of widths) {
 			const still = await sliceIn(app, { ...size, across, type: "image/webp" });
@@ -219,6 +221,7 @@ const printIn = (app, id, width, type) =>
 			const { renderToCanvas } = await import("/src/render/drawCanvas.ts");
 			const { print } = OFFERED_PRINTS.find((one) => one.id === of.id) ?? OFFERED_PRINTS[0];
 			const list = buildDisplayList(docOfOverprint(print), 0);
+
 			return renderToCanvas(list, of.width / print.width).toDataURL(of.type, 0.86);
 		},
 		{ id, width, type },
@@ -248,6 +251,7 @@ const withPages = (map, url, slugs, addresses) => {
 	const added = slugs.map(lineOf).filter((line) => !kinds.includes(line));
 	const examples = ["examples", ...addresses].map(lineOf);
 	const at = others.findIndex((line) => line.includes("/patterns<")) + 1;
+
 	return [...others.slice(0, at), ...kinds, ...added, ...examples, ...others.slice(at)].join("\n");
 };
 
@@ -265,6 +269,7 @@ const drawnIn = (app, id, { scale, height, at }) =>
 				scale: of.scale ?? of.height / doc.height,
 				time: of.at * example.seconds,
 			});
+
 			return new Promise((resolve) => {
 				const reader = new FileReader();
 				reader.onload = () => resolve(reader.result);
@@ -285,6 +290,7 @@ const saveTile = async (card, id) => {
 			const context = canvas.getContext("2d");
 			context.imageSmoothingQuality = "high";
 			context.drawImage(image, left, 0, across, (across * height) / width, 0, 0, width, height);
+
 			return canvas.toDataURL("image/webp", quality);
 		},
 		{ from: `data:image/jpeg;base64,${preview}`, ...TILE },
@@ -295,18 +301,23 @@ const saveTile = async (card, id) => {
 /** The card as a file, at the first of these that's small enough, or the last. */
 const savedAt = async (card, tries, file) => {
 	let bytes;
+
 	for (const { quality, most } of tries) {
 		bytes = await card.screenshot({ type: "jpeg", quality });
+
 		if (bytes.length <= most) {
 			break;
 		}
 	}
+
 	writeFileSync(file, bytes);
 	console.log(`${file.slice(`${ROOT}public/`.length)}, ${Math.round(bytes.length / 1000)} kB`);
+
 	return bytes.length;
 };
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns`);
@@ -317,12 +328,14 @@ try {
 		const { openingOfKind, ownPreviewOfKind } = await import("/src/editor/kindShowcase.ts");
 		const { PATTERN_EXAMPLES, pictureOfExample } = await import("/src/editor/patternExamples.ts");
 		const { shownFromOf } = await import("/src/editor/exampleLinks.ts");
+
 		return {
 			name: APP_NAME,
 			url: APP_URL,
 			pages: Object.entries(PATTERN_KIND_PAGES).map(([kind, { slug }]) => {
 				const own = ownPreviewOfKind(kind);
 				const { example, opensAt = 0, focus = [0.5, 0.5] } = own ?? openingOfKind(kind);
+
 				return {
 					slug,
 					word: patternKindOf(kind).name,
@@ -338,6 +351,7 @@ try {
 			examples: PATTERN_EXAMPLES.map((example) => {
 				const { opensAt = 0, focus = [0.5, 0.5] } = shownFromOf(example);
 				const address = addressOfExample(example).replace("/patterns/", "");
+
 				return { id: example.id, name: example.name, address, at: opensAt, focus };
 			}).sort((one, other) => (one.id < other.id ? -1 : 1)),
 		};
@@ -348,9 +362,11 @@ try {
 		...examples.map(({ id }) => `examples/${id}`),
 	];
 	const unknown = asked.filter((one) => one !== "--all" && !addressed.includes(one));
+
 	if (unknown.length > 0) {
 		throw new Error(`Neither one of the pages', a kind's nor an example: ${unknown.join(", ")}`);
 	}
+
 	const isWanted = (address, file) =>
 		asked.length === 0 ? !existsSync(file) : asked.includes("--all") || asked.includes(address);
 	const mapFile = `${ROOT}public/sitemap.xml`;
@@ -364,38 +380,48 @@ try {
 		),
 	);
 	mkdirSync(OUT, { recursive: true });
+
 	for (const folder of [EXAMPLES_OUT, TILES_OUT]) {
 		mkdirSync(folder, { recursive: true });
+
 		for (const file of readdirSync(folder)) {
 			if (!examples.some(({ id }) => id === file.replace(/\.\w+$/, ""))) {
 				unlinkSync(`${folder}${file}`);
 			}
 		}
 	}
+
 	const card = await browser.newPage({ viewport: SIZE });
 	const sizes = [];
 	const pageCard = await browser.newPage({ viewport: SIZE, deviceScaleFactor: PAGE_SCALE });
+
 	for (const page of PAGE_CARDS) {
 		const file = `${ROOT}public/${page.file}.jpg`;
+
 		if (!isWanted(page.id, file)) {
 			continue;
 		}
+
 		if (page.id === "overprint") {
 			const still = await printIn(app, "", 900, "image/webp");
 			writeFileSync(OVERPRINT_STILL_OUT, Buffer.from(still.split(",")[1], "base64"));
 		} else if (page.id === "slice") {
 			await saveSliceStills(app);
 		}
+
 		const art = `data:image/webp;base64,${readFileSync(`${ART}${page.id}.webp`).toString("base64")}`;
 		await pageCard.setContent(previewCard({ app: name, art, ...page }));
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_PAGE, file));
 	}
+
 	for (const { slug, word, id, colors, focus, at, scale, runsUnderWords, ink } of pages) {
 		const file = `${OUT}${slug}.jpg`;
+
 		if (!isWanted(slug, file)) {
 			continue;
 		}
+
 		// As tall as the card, or as large as its own preview says, its focus in the middle of what's
 		// seen of it as far as it still fills that.
 		const shown = scale ?? SIZE.height / EXAMPLE.height;
@@ -423,11 +449,14 @@ try {
 		await fitCard(pageCard);
 		sizes.push(await savedAt(pageCard, TRIES_OF_KIND, file));
 	}
+
 	for (const { id, name: title, at, focus } of examples) {
 		const file = `${EXAMPLES_OUT}${id}.jpg`;
+
 		if (!isWanted(`examples/${id}`, file)) {
 			continue;
 		}
+
 		// As wide as the card, twice as fine and made smaller by the browser, and a little cut above
 		// and below, its focus as near the middle as it gets.
 		const height = (SIZE.width * EXAMPLE.height) / EXAMPLE.width;
@@ -438,12 +467,14 @@ try {
 		sizes.push(await savedAt(card, TRIES_OF_EXAMPLE, file));
 		await saveTile(card, id);
 	}
+
 	// Those that have a preview and no small picture yet.
 	for (const { id } of examples) {
 		if (!existsSync(`${TILES_OUT}${id}.webp`)) {
 			await saveTile(card, id);
 		}
 	}
+
 	const total = sizes.reduce((sum, size) => sum + size, 0);
 	console.log(`${sizes.length} pictures, ${Math.round(total / 1000)} kB`);
 } finally {

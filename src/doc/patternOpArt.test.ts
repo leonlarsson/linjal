@@ -126,6 +126,7 @@ describe("Op art", () => {
 			const base = { ...start, variant, size: 100 };
 			expect(isEachItsOwn([14, 60, 300].map((size) => ({ ...base, size }))), "size").toBe(true);
 			expect(isEachItsOwn(ANGLES.map((angle) => ({ ...base, angle }))), "angle").toBe(true);
+
 			for (const one of ownSettingsOf("opArt")) {
 				expect(one.whyOff?.(base) ?? null, one.path).toBeNull();
 				const values =
@@ -133,6 +134,7 @@ describe("Op art", () => {
 				const all = values.map((value) => ({ ...base, ...ownPatch(base, one.path, value) }));
 				expect(isEachItsOwn(all), one.path).toBe(true);
 			}
+
 			for (const one of variant === "tunnel" ? TUNNEL_SETTINGS : []) {
 				const all = valuesOf(one as never).map((value) => ({
 					...base,
@@ -147,6 +149,7 @@ describe("Op art", () => {
 			const warp = OpArtWarpSchema.parse({
 				...{ id: "w", kind, x: 0.4, y: 0.4, strength: 0.6, accentStrength: 0.7 },
 			});
+
 			for (const one of WARP_SETTINGS.filter((other) => !other.isLeftOut?.(warp))) {
 				if (one.type === "number") {
 					const all = valuesOf(one as never).map((value) =>
@@ -197,6 +200,7 @@ describe("Op art", () => {
 			]);
 		expect(reasonsIn(flat)).toEqual(new Set(["Turn up Overall strength first."]));
 		expect(reasonsIn(start)).not.toContain("Turn up Overall strength first.");
+
 		for (const list of placedListsOf(flat)) {
 			for (const what of list.adds?.map(({ value }) => value) ?? [undefined]) {
 				const { patch } = list.withAdded(undefined, what);
@@ -206,6 +210,7 @@ describe("Op art", () => {
 				expect(Math.hypot(added[0].x - end.x, added[0].y - end.y)).toBeGreaterThan(0.25);
 			}
 		}
+
 		// One that's turned down but not off is as someone set it.
 		const low = { ...start, opArt: { ...start.opArt, overallStrength: 0.3 } };
 		expect(placedListsOf(low)[0].withAdded().patch.opArt?.overallStrength).toBe(0.3);
@@ -248,6 +253,7 @@ describe("Op art", () => {
 
 	it("closes every square of a tunnel, wherever the ends lie, and few enough of them", () => {
 		const random = seededRandom(5);
+
 		for (let i = 0; i < 12; i++) {
 			const tunnels = Array.from({ length: 1 + (i % MOST_TUNNELS) }, (_, k) =>
 				// Two or more on one spot among them.
@@ -264,6 +270,7 @@ describe("Op art", () => {
 			expect(cells.length).toBeLessThan(MOST_CELLS * 1.6);
 			const gaps = cells.map(({ loop }) => {
 				const [x, y] = loop?.pieces.at(-1)?.to ?? [0, 0];
+
 				return loop ? Math.hypot(x - loop.start[0], y - loop.start[1]) : 0;
 			});
 			expect(Math.max(...gaps)).toBeLessThan(0.01);
@@ -285,6 +292,7 @@ describe("Op art", () => {
 			makePattern({ ...settings, box: BOX }).shapes.map(({ name }) => name);
 		const [first, ...rest] = START.opArt.warps;
 		const moved = { ...START.opArt, warps: [{ ...first, x: 0.8, size: 0.2 }, ...rest] };
+
 		for (const variant of STYLES) {
 			expect(names({ ...START, variant, opArt: moved })).toEqual(names({ ...START, variant }));
 		}
@@ -320,10 +328,12 @@ describe("Op art", () => {
 
 	it("leaves out only settings that change nothing for that kind of warp", () => {
 		const other: Record<string, number> = { angle: 70, waveCount: 7, waveShift: 0.4 };
+
 		for (const kind of ["bulge", "twirl", "roll", "wave"] as const) {
 			const warp = OpArtWarpSchema.parse({ id: "w", kind, x: 0.4, y: 0.5, strength: 0.6 });
 			const withWarp = (one: typeof warp) =>
 				drawn({ ...START, opArt: { ...START.opArt, warps: [one] } });
+
 			for (const { path, isLeftOut } of WARP_SETTINGS.filter((one) => one.path in other)) {
 				const isSame = withWarp({ ...warp, [path]: other[path] }) === withWarp(warp);
 				expect(isSame, `${kind} ${path}`).toBe(!!isLeftOut?.(warp));

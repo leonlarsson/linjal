@@ -62,16 +62,21 @@ export const usePainter = (): IPainter => {
 			const of = asked.current.find((one) => one.id === id);
 			// What was asked for before it won't come any more.
 			asked.current = asked.current.filter((one) => one.id >= id);
+
 			if (!image) {
 				worker.current?.terminate();
 				worker.current = null;
 				setCanPaint(false);
+
 				return;
 			}
+
 			if (!of) {
 				image.close();
+
 				return;
 			}
+
 			const window: IDrawn = { canvas: image, placing: of.placing };
 			const before = painted.current;
 			const isSameSize = before?.width === of.whole.width && before.height === of.whole.height;
@@ -81,27 +86,33 @@ export const usePainter = (): IPainter => {
 				window,
 				whole: isWholeIn(of, of.whole, of.placing) ? window : isSameSize ? before.whole : null,
 			};
+
 			// Large, and made many times a second while something is dragged: let go of at once.
 			for (const old of new Set([before?.window, before?.whole])) {
 				if (old && old !== painted.current.whole) {
 					(old.canvas as ImageBitmap).close();
 				}
 			}
+
 			setIsHeavy(heavy);
 			setCount((so) => so + 1);
 		};
 		const send = (wanted: Omit<IAsked, "id">) => {
 			const last = asked.current.at(-1);
+
 			if (!worker.current) {
 				try {
 					worker.current = startPatternWorker();
 				} catch {
 					setCanPaint(false);
+
 					return;
 				}
+
 				worker.current.onmessage = ({ data }: MessageEvent<IPaintReply>) => take(data);
 				worker.current.onerror = () => take({ id: 0, image: null, isHeavy: false });
 			}
+
 			const id = nextId.current++;
 			asked.current.push({ ...wanted, id });
 			const { picture, width, height, placing } = wanted;
@@ -116,18 +127,22 @@ export const usePainter = (): IPainter => {
 		const ask: IPainter["ask"] = (wanted) => {
 			const last = asked.current.at(-1);
 			const isSameSize = last?.width === wanted.width && last.height === wanted.height;
+
 			if (last?.picture !== wanted.picture) {
 				send(wanted);
 			} else if (!isSameSize || !isSamePlace(last.placing, wanted.placing)) {
 				const timer = window.setTimeout(send, REST_MS, wanted);
+
 				return () => window.clearTimeout(timer);
 			}
+
 			return () => {};
 		};
 		const forget = () => {
 			painted.current = null;
 			asked.current = [];
 		};
+
 		return { ask, forget, paintedNow: () => painted.current };
 	}, []);
 

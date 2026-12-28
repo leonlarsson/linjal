@@ -24,11 +24,13 @@ const NO_TIME = 1e-3;
 /** One inside the loop as it is now. What's past its end is kept in the document, as keyframes there are. */
 const inLoop = ({ start, end, ...clip }: IClipTimes, duration: number): IClipTimes[] => {
 	const to = Math.min(end, duration);
+
 	return to - start > NO_TIME ? [{ ...clip, start, end: to }] : [];
 };
 
 export const clipTimesOf = ({ shapes, animation }: Pick<TDoc, "shapes" | "animation">) => {
 	const { duration, clips = [] } = animation;
+
 	return [
 		...clips.flatMap(({ id, name, start, end }) =>
 			inLoop({ id, name, start, end, shapeId: null }, duration),
@@ -37,11 +39,14 @@ export const clipTimesOf = ({ shapes, animation }: Pick<TDoc, "shapes" | "animat
 			if (!pixels || pixels.clips.length === 0) {
 				return [];
 			}
+
 			const spans = new Map(spansOf(pixels, duration).map((span) => [span.id, span]));
+
 			return pixels.clips.flatMap((clip) => {
 				const frames = framesOfClip(pixels, clip);
 				const start = spans.get(frames[0]?.id ?? "")?.from;
 				const end = spans.get(frames.at(-1)?.id ?? "")?.to;
+
 				return start === undefined || end === undefined
 					? []
 					: inLoop({ id: clip.id, name: clip.name, start, end, shapeId }, duration);
@@ -56,6 +61,7 @@ export const retimedClips = (
 	factor: number,
 ): { clips?: TAnimationClip[] } => {
 	const at = (time: number) => Math.min(Math.round(time * factor * 1000) / 1000, 120);
+
 	return clips
 		? { clips: clips.map((clip) => ({ ...clip, start: at(clip.start), end: at(clip.end) })) }
 		: {};
@@ -65,8 +71,10 @@ export const retimedClips = (
 export const freeClipName = (clips: readonly { name: string }[]) => {
 	const names = new Set(clips.map(({ name }) => name));
 	let number = 1;
+
 	while (names.has(`Animation ${number}`)) {
 		number += 1;
 	}
+
 	return `Animation ${number}`;
 };

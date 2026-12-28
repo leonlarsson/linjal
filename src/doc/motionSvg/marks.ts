@@ -41,14 +41,18 @@ const keyOf = (x: number, y: number) =>
  */
 export const piecesOfStretch = (from: number, until: number) => {
 	const pieces: [from: number, until: number][] = [];
+
 	for (let at = from; at < until; ) {
 		let length = at === 0 ? 2 ** Math.floor(Math.log2(until)) : at & -at;
+
 		while (at + length > until) {
 			length /= 2;
 		}
+
 		pieces.push([at, at + length]);
 		at += length;
 	}
+
 	return pieces;
 };
 
@@ -63,19 +67,24 @@ const lengthOf = (bunches: IMarkBunch[]) =>
 const sharedOut = (bunches: IMarkBunch[]) => {
 	const kept: IMarkBunch[] = [];
 	const shared = new Map<string, IMarkBunch>();
+
 	for (const bunch of bunches) {
 		const { places, turns } = bunch;
 		const pieces: [from: number, until: number][] = [];
+
 		for (let i = 0; i < turns.length; i += 2) {
 			pieces.push(...piecesOfStretch(turns[i], turns[i + 1]));
 		}
+
 		if ((pieces.length - 1) * (places.length / 2) * MARK_LENGTH > BUNCH_LENGTH) {
 			kept.push(bunch);
 			continue;
 		}
+
 		for (const piece of pieces) {
 			const key = piece.join(" ");
 			const known = shared.get(key);
+
 			if (known) {
 				for (const value of places) {
 					known.places.push(value);
@@ -85,7 +94,9 @@ const sharedOut = (bunches: IMarkBunch[]) => {
 			}
 		}
 	}
+
 	const all = [...kept, ...shared.values()];
+
 	return lengthOf(all) < lengthOf(bunches) ? all : bunches;
 };
 
@@ -99,65 +110,81 @@ export const markBunchesOf = (track: PathTrack, moments: number): IMarkBunch[] |
 	let stays = 0;
 	track.runs.forEach(({ rows, from }, runAt) => {
 		const next = track.runs[runAt + 1]?.from ?? moments;
+
 		for (let i = 0; i < rows.stored; i++) {
 			const row = rows.row(i);
 			const [at, until] = [from + i, i === rows.stored - 1 ? next : from + i + 1];
+
 			for (let j = 1; j < row.length; j += 2) {
 				const key = keyOf(row[j], row[j + 1]);
 				let mark = marks.get(key);
+
 				if (!mark) {
 					mark = { x: row[j], y: row[j + 1], turns: [] };
 					marks.set(key, mark);
 				}
+
 				const { turns } = mark;
 				const last = turns[turns.length - 1];
+
 				if (last === at) {
 					turns[turns.length - 1] = until;
 				} else if (last !== until) {
 					turns.push(at, until);
 					stays++;
 				}
+
 				said++;
 			}
 		}
 	});
+
 	if (stays * LEAST_STAY > said) {
 		return null;
 	}
+
 	const bunches = new Map<string, IMarkBunch>();
 	const put = (turns: number[], alike: IMark[]) => {
 		const key = turns.join(" ");
 		let bunch = bunches.get(key);
+
 		if (!bunch) {
 			bunch = { places: [], turns };
 			bunches.set(key, bunch);
 		}
+
 		for (const { x, y } of alike) {
 			bunch.places.push(x, y);
 		}
 	};
 	const alike = new Map<string, IMark[]>();
+
 	for (const mark of marks.values()) {
 		const key = mark.turns.join(" ");
 		const known = alike.get(key);
+
 		if (known) {
 			known.push(mark);
 		} else {
 			alike.set(key, [mark]);
 		}
 	}
+
 	for (const same of alike.values()) {
 		const [{ turns }] = same;
 		const count = turns.length / 2;
+
 		// Said once with all its comings and goings, or once for each with whatever shares that.
 		if ((count - 1) * same.length * MARK_LENGTH > BUNCH_LENGTH) {
 			put(turns, same);
 			continue;
 		}
+
 		for (let i = 0; i < turns.length; i += 2) {
 			put(turns.slice(i, i + 2), same);
 		}
 	}
+
 	return bunches.size > 1 ? sharedOut([...bunches.values()]) : null;
 };
 
@@ -165,10 +192,12 @@ export const markBunchesOf = (track: PathTrack, moments: number): IMarkBunch[] |
 export const areTiles = (track: PathTrack) =>
 	track.runs.some(({ make, rows }) => {
 		const row = rows.row(0);
+
 		for (let i = 1; make === "Dsquare" && i + 3 < row.length; i += 2) {
 			if (row[i + 1] === row[i + 3] && Math.abs(row[i + 2] - row[i]) < row[0] + GAP) {
 				return true;
 			}
 		}
+
 		return false;
 	});

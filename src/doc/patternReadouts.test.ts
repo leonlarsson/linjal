@@ -42,6 +42,7 @@ describe("Readouts", () => {
 	it.each(READOUT_INSTRUMENTS)("%s has the same shapes all through its loop", (one) => {
 		const at = (flowShift: number) => namesOf(optionsOf({ instrument: one }, { flowShift }));
 		const still = at(0);
+
 		for (let i = 1; i < 24; i++) {
 			expect(at(i / 24)).toEqual(still);
 		}
@@ -49,6 +50,7 @@ describe("Readouts", () => {
 
 	it.each(READOUT_INSTRUMENTS)("%s stays inside its room, and says what's true of it", (one) => {
 		const { shapes } = makePattern(optionsOf({ instrument: one, captions: 0 }));
+
 		for (const { points } of shapes) {
 			for (const { x, y } of points) {
 				expect(x).toBeGreaterThanOrEqual(-0.5);
@@ -57,6 +59,7 @@ describe("Readouts", () => {
 				expect(y).toBeLessThanOrEqual(540.5);
 			}
 		}
+
 		expect(INSTRUMENTS[one].title.length).toBeLessThanOrEqual(14);
 	});
 

@@ -37,16 +37,20 @@ export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 	const isOpen = search !== undefined;
 	const [lookedFor, setLookedFor] = useState(() => lookedForIn(search ?? {}));
 	const [wasOpen, setWasOpen] = useState(isOpen);
+
 	if (isOpen !== wasOpen) {
 		// Opened, or come back to: as the address has it.
 		setWasOpen(isOpen);
 		setLookedFor(lookedForIn(search ?? {}));
 	}
+
 	useEffect(() => {
 		const wanted = searchOf(lookedFor);
+
 		if (!search || JSON.stringify(wanted) === JSON.stringify(searchOf(lookedForIn(search)))) {
 			return;
 		}
+
 		const isTyped = wanted.q !== search.q;
 		const waiting = window.setTimeout(
 			() => {
@@ -57,8 +61,10 @@ export const useExamplesWall = (search: IExamplesSearch | undefined) => {
 			},
 			isTyped ? TYPED_MS : 0,
 		);
+
 		return () => window.clearTimeout(waiting);
 	}, [lookedFor, search]);
+
 	return {
 		isOpen,
 		lookedFor,

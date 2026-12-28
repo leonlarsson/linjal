@@ -31,11 +31,13 @@ export type TToolSets = Readonly<Record<string, number | boolean>>;
 
 export const amountIn = (sets: TToolSets, { id, starts, least, most }: IAmountSetting) => {
 	const value = sets[id];
+
 	return typeof value === "number" ? Math.min(Math.max(value, least), most) : starts;
 };
 
 export const isOnIn = (sets: TToolSets, { id, starts }: ISwitchSetting) => {
 	const value = sets[id];
+
 	return typeof value === "boolean" ? value : starts;
 };
 
@@ -48,6 +50,7 @@ export const isOn = ({ options }: ICanvas, setting: ISwitchSetting) =>
 /** How many to draw for a number that needn't be whole: two and a half is two or three, by chance. */
 export const timesOf = (canvas: ICanvas, count: number) => {
 	const whole = Math.floor(count);
+
 	return count > whole && canvas.random() < count - whole ? whole + 1 : whole;
 };
 

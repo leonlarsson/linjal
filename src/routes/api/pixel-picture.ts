@@ -31,6 +31,7 @@ export const Route = createFileRoute("/api/pixel-picture")({
 			POST: async ({ request }) => {
 				if (env.DOC_CHECKS) {
 					const key = rateLimitKeyOf(request.headers.get("cf-connecting-ip"));
+
 					if (!(await env.DOC_CHECKS.limit({ key })).success) {
 						return jsonAnswer(
 							{ error: "Too many from here just now: try again in a minute." },
@@ -38,17 +39,23 @@ export const Route = createFileRoute("/api/pixel-picture")({
 						);
 					}
 				}
+
 				const text = await textUpTo(request, MOST_BYTES);
+
 				if (text === null) {
 					return jsonAnswer({ error: "That's too large to draw here." }, 413);
 				}
+
 				let input: unknown;
+
 				try {
 					input = safeJson(JSON.parse(text));
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
+
 				const { answerPicture } = await import("#/server/answers/pixelPicture");
+
 				return answerPicture(input, request);
 			},
 		},

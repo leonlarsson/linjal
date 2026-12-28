@@ -27,6 +27,7 @@ const placeIn = (area: TWeaveArea, { pitch, toEdge }: IClothPlace): TPlaceIn => 
 	/** How far into its band a strand is, the first of them in the middle; past its width, it's between two. */
 	const into = (n: number) => mod(n - offset + Math.floor(strandCount / 2), period);
 	const isIn = (at: number) => at < strandCount;
+
 	switch (shape) {
 		case "down":
 			return (i, j) => (isIn(into(i)) ? [into(i), j] : null);
@@ -39,6 +40,7 @@ const placeIn = (area: TWeaveArea, { pitch, toEdge }: IClothPlace): TPlaceIn => 
 		case "diamonds": {
 			const half = Math.floor(period / 2);
 			const from = (n: number) => mod(n - offset + half, period) - half;
+
 			return (i, j) =>
 				(Math.abs(from(i)) + Math.abs(from(j))) * 2 < strandCount ? [from(i), from(j)] : null;
 		}
@@ -47,6 +49,7 @@ const placeIn = (area: TWeaveArea, { pitch, toEdge }: IClothPlace): TPlaceIn => 
 				const strands = toEdge(across, along) / pitch;
 				// A strand along the edge is of it though its middle is outside the picture.
 				const isPastFirst = offset === 0 || strands >= offset;
+
 				return isPastFirst && strands < offset + strandCount ? [i, j] : null;
 			};
 	}
@@ -57,6 +60,7 @@ const lookup = ({ columns, rows, isWarpOver }: IDraft) => {
 	const over = Array.from({ length: columns * rows }, (_, n) =>
 		isWarpOver(n % columns, Math.floor(n / columns)),
 	);
+
 	return (i: number, j: number) => over[mod(j, rows) * columns + mod(i, columns)];
 };
 
@@ -69,13 +73,16 @@ export const wovenWith = (draft: IDraft, areas: TWeaveArea[], place: IClothPlace
 	const placed = areas
 		.map((area) => ({ at: placeIn(area, place), isOver: lookup(draftOf(area.style, area)) }))
 		.reverse();
+
 	return (i: number, j: number, across: number, along: number) => {
 		for (const { at, isOver } of placed) {
 			const inside = at(i, j, across, along);
+
 			if (inside) {
 				return isOver(...inside);
 			}
 		}
+
 		return own(i, j);
 	};
 };

@@ -25,6 +25,7 @@ export const ridersOf = (
 	// Stepped into a group with everything in it selected, it's the shapes that are meant.
 	const whole = wholeGroupOf(state.doc, shapes);
 	const group = whole && whole.id !== state.enteredGroupId ? whole : undefined;
+
 	return { group: group ?? null, shapes: group ? [] : shapes };
 };
 
@@ -43,11 +44,14 @@ const writeFollow = (recipe: (follow: TFollow | null) => TFollow | null, coalesc
 		(doc) => {
 			if (riders.group) {
 				const group = doc.groups.find((candidate) => candidate.id === riders.group?.id);
+
 				if (group) {
 					group.follow = recipe(group.follow);
 				}
+
 				return;
 			}
+
 			for (const shape of doc.shapes) {
 				if (ids.has(shape.id) && !shape.isLocked) {
 					shape.follow = recipe(shape.follow);
@@ -66,12 +70,16 @@ export const followLine = (lineId: string) => {
 	const isOwn =
 		riders.shapes.some((shape) => shape.id === lineId) ||
 		(riders.group !== null && selectedShapes(state).some((shape) => shape.id === lineId));
+
 	if (!line || !canBeFollowed(line) || isOwn) {
 		notify("Pick another line", "A shape can't ride its own line.");
+
 		return false;
 	}
+
 	// A rider keeps how it rides when it's given another line.
 	writeFollow((follow) => (follow ? { ...follow, lineId } : FollowSchema.parse({ lineId })));
+
 	return true;
 };
 
@@ -89,6 +97,7 @@ export const changeTrail = (changes: Partial<TFollow["trail"]>, coalesce?: strin
 /** The lines what's selected could ride: every shape with a line, but not one of its own. */
 export const linesToRide = (state: Pick<ReturnType<typeof editor>, "doc" | "selection">) => {
 	const own = new Set(selectedShapes(state).map((shape) => shape.id));
+
 	// Not text either: its outline is a line, but not one anyone means to ride.
 	return state.doc.shapes.filter(
 		(shape) => canBeFollowed(shape) && !shape.text && !own.has(shape.id),
@@ -116,31 +125,39 @@ export const releaseFollow = (coalesce?: string) => {
 	const riding = sceneOf(state.doc, state.time).byId;
 	const free = sceneOf(freed, state.time).byId;
 	const moves = new Map<string, TVec>();
+
 	for (const id of ids) {
 		const now = riding.get(id);
 		const then = free.get(id);
+
 		if (now && then) {
 			const [x, y] = applyMatrix(now.matrix, now.shape.origin);
 			const [wasX, wasY] = applyMatrix(then.matrix, then.shape.origin);
 			moves.set(id, [x - wasX, y - wasY]);
 		}
 	}
+
 	state.commit(
 		(doc) => {
 			if (riders.group) {
 				const group = doc.groups.find((candidate) => candidate.id === riders.group?.id);
+
 				if (group) {
 					group.follow = null;
 				}
 			}
+
 			for (const shape of doc.shapes) {
 				const by = moves.get(shape.id);
+
 				if (!by || shape.isLocked) {
 					continue;
 				}
+
 				if (!riders.group) {
 					shape.follow = null;
 				}
+
 				writeAnimated(
 					doc,
 					shape.id,
@@ -162,6 +179,7 @@ export const releaseFollow = (coalesce?: string) => {
 /** Whether what's selected rides a line: every selected shape, or the group they're the whole of. */
 export const isRiding = () => {
 	const riders = ridersOf(editor());
+
 	return riders.group
 		? riders.group.follow !== null
 		: riders.shapes.length > 0 && riders.shapes.every((shape) => shape.follow !== null);
@@ -172,13 +190,16 @@ const startNearest = (follow: TFollow, at: TVec): number | null => {
 	const state = editor();
 	const line = sceneNow().byId.get(follow.lineId);
 	const chain = line ? lineOfShape(line.shape) : null;
+
 	if (!line || !chain) {
 		return null;
 	}
+
 	const path = measurePath(chain);
 	const [x, y] = applyMatrix(line.inverse, [at[0] - follow.offset[0], at[1] - follow.offset[1]]);
 	// The nearest spot on the line, as a distance along it.
 	let best = { gap: Number.POSITIVE_INFINITY, along: 0 };
+
 	for (let i = 1; i < path.spots.length; i++) {
 		const [ax, ay] = path.spots[i - 1];
 		const [bx, by] = path.spots[i];
@@ -188,11 +209,14 @@ const startNearest = (follow: TFollow, at: TVec): number | null => {
 				? Math.min(Math.max(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length, 0), 1)
 				: 0;
 		const gap = Math.hypot(x - (ax + (bx - ax) * t), y - (ay + (by - ay) * t));
+
 		if (gap < best.gap) {
 			best = { gap, along: path.lengths[i - 1] + (path.lengths[i] - path.lengths[i - 1]) * t };
 		}
 	}
+
 	const wanted = shareOfDistance(path, best.along, follow.pace);
+
 	// Back and forth it turns round at the ends: the two aren't one place even on a closed line.
 	return startFor(
 		follow,
@@ -212,9 +236,12 @@ export const slideRidersTo = (at: TVec, coalesce: string) => {
 	if (!isRiding()) {
 		return false;
 	}
+
 	writeFollow((follow) => {
 		const startShare = follow ? startNearest(follow, at) : null;
+
 		return follow && startShare !== null ? { ...follow, startShare } : follow;
 	}, coalesce);
+
 	return true;
 };

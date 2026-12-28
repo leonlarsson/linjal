@@ -26,6 +26,7 @@ const openedAgain = (picture: IPatternPicture) =>
 describe("drawn lines as a heat map", () => {
 	it("puts hotspots along them in every look, each on the picture and in a link", () => {
 		expect(new Set(LINE_LOOKS.map(({ id }) => id)).size).toBe(LINE_LOOKS.length);
+
 		for (const look of LINE_LOOKS) {
 			const settings = heatOfLines([waveFrom(200), waveFrom(450)], SIZE, look, colors);
 			const { points, connections } = settings.heat;

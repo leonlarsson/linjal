@@ -17,9 +17,12 @@ if (typeof window !== "undefined") {
 export const isTabForPoints = (target: EventTarget | null) => {
 	const { selection } = editor();
 	const hasShape = selection.editingId !== null || selection.shapeIds.length > 0;
+
 	if (last.wasPressed && target === document.body && hasShape) {
 		return true;
 	}
+
 	last.wasPressed = false;
+
 	return false;
 };

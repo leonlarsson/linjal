@@ -20,9 +20,11 @@ const box = (x: number) => [
 
 const layerOf = (pixels: TPixels, i: number) => {
 	const layer = pixels.layers[i];
+
 	if (!isPaintLayer(layer)) {
 		throw new Error("Not a paint layer");
 	}
+
 	return layer;
 };
 
@@ -57,6 +59,7 @@ const walk = () => {
 		],
 	};
 	const three = withFrameAdded(drawn, two.frameId, front.id, true);
+
 	return { pixels: three.next, frontId: front.id };
 };
 

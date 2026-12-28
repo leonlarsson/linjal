@@ -61,27 +61,35 @@ export const roadsOf = (
 	isStreet: (across: ITrack, down: ITrack) => boolean,
 ): IRoad[] => {
 	const roads: IRoad[] = [];
+
 	for (const isAlongI of [true, false]) {
 		const [along, over] = isAlongI ? [alongI, alongJ] : [alongJ, alongI];
+
 		for (const track of over) {
 			const wide = track.to - track.from;
+
 			if (!track.isStreet || wide < 0.45) {
 				continue;
 			}
+
 			let road: IRoad | null = null;
 			let hasGap = false;
+
 			for (const [at, block] of along.entries()) {
 				if (block.isStreet) {
 					continue;
 				}
+
 				if (!(isAlongI ? isStreet(block, track) : isStreet(track, block))) {
 					if (road) {
 						road.endsAfter = true;
 					}
+
 					road = null;
 					hasGap = true;
 					continue;
 				}
+
 				if (!road) {
 					road = {
 						isAlongI,
@@ -95,6 +103,7 @@ export const roadsOf = (
 					};
 					roads.push(road);
 				}
+
 				const [before, after] = [along[at - 1], along[at + 1]];
 				road.stretches.push({
 					index: block.index,
@@ -106,6 +115,7 @@ export const roadsOf = (
 			}
 		}
 	}
+
 	return roads;
 };
 
@@ -113,6 +123,7 @@ const mod = (value: number, by: number) => ((value % by) + by) % by;
 
 const eased = (t: number) => {
 	const at = clamp(t, 0, 1);
+
 	return at * at * (3 - 2 * at);
 };
 
@@ -175,6 +186,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 	/** When the lights let it out of a stretch, as a share of their round. */
 	const letOutAt = ({ stretch, goesOn }: ILane) => {
 		const crossing = goesOn ? stretch.index : stretch.index - 1;
+
 		return isAlongI
 			? lightAt(seed, crossing, road.index)
 			: lightAt(seed, road.index, crossing) + 0.5;
@@ -183,6 +195,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 	const waitsAt = ({ stretch, goesOn }: ILane, place: number) => {
 		const own = ownRandom(seed, stretch.index, road.index, goesOn ? 21 : 22)();
 		const off = STOP + place * APART + own * 0.2;
+
 		return goesOn ? stretch.to - off : stretch.from + off;
 	};
 	const put = (at: number, over: number, [along, across]: TVec, look: TLook) =>
@@ -196,10 +209,13 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 		const [from, to] = [waitsAt(before, place), waitsAt(here, place)];
 		const [start, end] = [overAt(before.goesOn), overAt(here.goesOn)];
 		const out = before.goesOn ? 1 : -1;
+
 		if (before.goesOn === here.goesOn) {
 			put(from + (to - from) * gone, end, [out, 0], look);
+
 			return;
 		}
+
 		// Round at the end of the street: on into the crossing, half a circle, and back.
 		const radius = Math.abs(end - start) / 2;
 		const { stretch } = here;
@@ -210,6 +226,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 		const [there, back] = [Math.abs(middle - from), Math.abs(middle - to)];
 		const arc = Math.PI * radius;
 		const at = gone * (there + arc + back);
+
 		if (at < there) {
 			put(from + out * at, start, [out, 0], look);
 		} else if (at > there + arc) {
@@ -225,6 +242,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 			);
 		}
 	};
+
 	for (const here of lanes) {
 		const step = stepOf(here);
 		const before = byStep.get(keyOf(step - 1, here.goesOn));
@@ -232,9 +250,11 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 		const came = before ? letOutAt(before) : leaves;
 		// Those that have come through the lights before this stretch and not yet through those after it.
 		const latest = Math.floor(passed - came + 1);
+
 		for (let turn = Math.floor(passed - leaves) + 1; turn <= latest; turn++) {
 			const since = passed - came + 1 - turn;
 			const dealt = mod(step - turn, comesBackAfter);
+
 			for (let place = 0; place < waiting; place++) {
 				const random = ownRandom(
 					seed,
@@ -243,10 +263,13 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 					20,
 				);
 				const [isIn, shade, deal] = [random(), random(), random()];
+
 				if (isIn >= share) {
 					continue;
 				}
+
 				const drives = (since - place * BEHIND) / DRIVE;
+
 				if (before) {
 					drive(before, here, place, eased(drives), { shade, deal });
 				} else if (drives >= 1) {
@@ -258,6 +281,7 @@ export const carsOn = (road: IRoad, { seed, flow, share, blockSize }: ITraffic):
 			}
 		}
 	}
+
 	return cars;
 };
 
@@ -280,11 +304,14 @@ export const sailingOn = (block: IPlot, seed: number, a: number, b: number): ISa
 	const random = ownRandom(seed, a, b, 13);
 	const [isIn, x, y, wide, deep, start, turn, deal] = Array.from({ length: 8 }, () => random());
 	const [length, depth] = [block.i1 - block.i0, block.j1 - block.j0];
+
 	if (Math.min(length, depth) < 1.9) {
 		return null;
 	}
+
 	const reach = { i: length / 2 - 0.55, j: depth / 2 - 0.55 };
 	const oval = { i: reach.i * (0.35 + wide * 0.4), j: reach.j * (0.35 + deep * 0.4) };
+
 	return {
 		i: (block.i0 + block.i1) / 2 + (x * 2 - 1) * (reach.i - oval.i),
 		j: (block.j0 + block.j1) / 2 + (y * 2 - 1) * (reach.j - oval.j),
@@ -302,6 +329,7 @@ export const boatAt = ({ i, j, wide, deep, start, goesRound }: ISailing, flow: n
 	const angle = TAU * (start + goesRound * flow);
 	const step: TVec = [-Math.sin(angle) * wide * goesRound, Math.cos(angle) * deep * goesRound];
 	const long = Math.hypot(...step) || 1;
+
 	return {
 		i: i + Math.cos(angle) * wide,
 		j: j + Math.sin(angle) * deep,

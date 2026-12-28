@@ -14,6 +14,7 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 	const { options } = canvas;
 	let last: TSpot | null = null;
 	let gone = 0;
+
 	return (x, y, pen) => {
 		const { size, hardness } = options;
 		const to = pen ?? { size, hardness };
@@ -22,26 +23,33 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 			options.size = Math.max(1, Math.round(size + (to.size - size) * share));
 			options.hardness = hardness + (to.hardness - hardness) * share;
 		};
+
 		if (!last) {
 			tipAt(1);
 			tool.dab?.(canvas, x, y, 0, 1);
 			last = [x, y];
+
 			return;
 		}
+
 		const [fx, fy] = last;
 		const steps = Math.max(Math.abs(x - fx), Math.abs(y - fy));
+
 		if (steps === 0 && to.size > size && !tool.gap) {
 			// Pressed harder where it is.
 			tipAt(1);
 			tool.dab?.(canvas, x, y, 0, 1);
+
 			return;
 		}
+
 		for (let i = 1; i <= steps; i++) {
 			gone += 1;
 			tipAt(i / steps);
 			const gap = tool.takes.includes("stamp")
 				? gapOfStamp(options.stamp)
 				: Math.max(1, options.size * (tool.gap ?? 0));
+
 			if (gone >= gap) {
 				gone = 0;
 				tool.dab?.(
@@ -53,6 +61,7 @@ const strokeOf = (tool: IPixelTool, canvas: ICanvas): TGoTo => {
 				);
 			}
 		}
+
 		last = [x, y];
 	};
 };
@@ -65,10 +74,13 @@ const cleanStrokeOf = (canvas: ICanvas): TGoTo => {
 	const trail: { x: number; y: number; putBack: () => void }[] = [];
 	const dot = (x: number, y: number) => {
 		const last = trail.at(-1);
+
 		if (last?.x === x && last.y === y) {
 			return;
 		}
+
 		const before = trail.at(-2);
+
 		if (
 			last &&
 			before &&
@@ -81,11 +93,14 @@ const cleanStrokeOf = (canvas: ICanvas): TGoTo => {
 			trail.pop();
 			last.putBack();
 		}
+
 		trail.push({ x, y, putBack: canvas.hold(x, y) });
 		canvas.ink(x, y);
 	};
+
 	return (x, y) => {
 		const last = trail.at(-1);
+
 		if (last) {
 			alongLine([last.x, last.y], [x, y], dot);
 		} else {
@@ -105,6 +120,7 @@ export const drawOnce = (tool: IPixelTool, canvas: ICanvas, from: TSpot, to: TSp
 		stroke(...from);
 		stroke(...to);
 	}
+
 	tool.drag?.(canvas, from, to);
 	tool.press?.(canvas, ...from);
 };

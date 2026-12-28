@@ -44,22 +44,28 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		if (isKnown) {
 			return;
 		}
+
 		const found = patternInHand(offered);
+
 		if (found) {
 			goOnFrom(found.history);
 			setInHand(found);
 			setKept(true);
 		}
+
 		setKnown(true);
 	}, []);
 	// Only the browser may know which one is offered (`usePrint.ts`): then it's that from there on.
 	const [startedOn, setStartedOn] = useState(offered);
+
 	if (startedOn !== offered) {
 		setStartedOn(offered);
+
 		if (!isKept) {
 			goOnFrom(startHistory(offered));
 		}
 	}
+
 	usePatternKept({ past, picture, future, linked: inHand?.linked ?? null, isKept });
 
 	const shownColors = colorsShownIn(picture);
@@ -69,9 +75,11 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 	const pattern = isKnown ? keyApartFromColors(picture) : "";
 	const [own, setOwn] = useState(() => ({ pattern, colors: ownColorsOf(picture, past) }));
 	const { colors } = own.pattern === pattern ? own : { colors: ownColorsOf(picture, past) };
+
 	if (own.pattern !== pattern) {
 		setOwn({ pattern, colors });
 	}
+
 	const sets = homeColorSets(picture.settings, colors);
 
 	const change = (next: IPatternPicture) => {
@@ -85,6 +93,7 @@ export const useInHand = (offered: IPatternPicture, sheet: TSheet) => {
 		{ hotkey: "Mod+Shift+Z", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
 		{ hotkey: "Mod+Y", ...redoKey, options: { ...redoKey.options, meta: { name: "Redo" } } },
 	]);
+
 	return {
 		picture,
 		offered,

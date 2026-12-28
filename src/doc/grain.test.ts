@@ -13,9 +13,11 @@ describe("grain", () => {
 		expect(grainStrengths(7)).toBe(a);
 		const b = grainStrengths(8);
 		let same = 0;
+
 		for (let i = 0; i < a.length; i++) {
 			same += a[i] === b[i] ? 1 : 0;
 		}
+
 		expect(same / a.length).toBeLessThan(0.01);
 	});
 
@@ -36,11 +38,13 @@ describe("grain", () => {
 			seed: 1,
 		});
 		let brightest = 0;
+
 		for (let i = 0; i < pixels.length; i += 4) {
 			expect(pixels[i + 3]).toBe(255);
 			expect(pixels[i]).toBe(pixels[i + 1]);
 			brightest = Math.max(brightest, pixels[i]);
 		}
+
 		expect(brightest).toBeGreaterThanOrEqual(127);
 		expect(brightest).toBeLessThanOrEqual(128);
 	});
@@ -54,11 +58,13 @@ describe("grain", () => {
 		const raw = inflateSync(png.subarray(41, 41 + idatLength));
 		const row = GRAIN_TILE * 4 + 1;
 		expect(raw.length).toBe(row * GRAIN_TILE);
+
 		for (const y of [0, 100, GRAIN_TILE - 1]) {
 			expect([...raw.subarray(y * row + 1, (y + 1) * row)]).toEqual([
 				...pixels.subarray(y * GRAIN_TILE * 4, (y + 1) * GRAIN_TILE * 4),
 			]);
 		}
+
 		expect(grainDataUrl({ color: "#ff8000", backgroundColor: null, strength: 1, seed: 2 })).toMatch(
 			/^data:image\/png;base64,iVBORw0KGgo/,
 		);

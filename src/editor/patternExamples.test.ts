@@ -35,6 +35,7 @@ const fileOf = (name: string): IPatternExampleFile & Record<string, unknown> =>
 /** What follows `/patterns#` in a link of it: the file, but for what only the list says about it. */
 const linkOf = (name: string) => {
 	const { name: _name, note: _note, formerIds: _formerIds, ...held } = fileOf(name);
+
 	return Buffer.from(JSON.stringify(held)).toString("base64url");
 };
 
@@ -43,6 +44,7 @@ const pictureOf = (name: string) => patternFromLink(`#${linkOf(name)}`, FALLBACK
 const lineOf = (example: IPatternExample) => {
 	const { name, kindName, styleName, seconds, note } = example;
 	const details = [kindName, styleName, seconds > 0 && `${seconds} s`].filter(Boolean).join(", ");
+
 	return `- **[${name}](${APP_URL}${addressOfExample(example)})** (${details})${note && `: ${note}`}`;
 };
 
@@ -94,12 +96,14 @@ describe("the pattern examples", () => {
 	it("lead somewhere from every id there's been", async () => {
 		const file = `${FOLDER}/public-ids.txt`;
 		const listed = readFileSync(file, "utf8").split("\n").filter(Boolean);
+
 		for (const id of listed) {
 			expect(
 				exampleOfAddress(id),
 				`${id} is gone: put it in the formerIds of the example its link should open`,
 			).not.toBeNull();
 		}
+
 		const all = new Set([
 			...listed,
 			...PATTERN_EXAMPLES.flatMap((one) => [one.id, ...one.formerIds]),
@@ -109,6 +113,7 @@ describe("the pattern examples", () => {
 
 	it("are each settings of their own", () => {
 		const nameBySettings = new Map<string, string>();
+
 		for (const { id, settings } of PATTERN_EXAMPLES) {
 			const key = JSON.stringify(settings);
 			expect(nameBySettings.get(key), `${id} is the same as this one`).toBeUndefined();
@@ -149,9 +154,11 @@ describe("the moving pattern examples", () => {
 		"%s loops without a jump, and nothing drops out frame to frame",
 		(name) => {
 			const example = PATTERN_EXAMPLES.find((one) => one.id === name);
+
 			if (!example || example.motion.tracks.length === 0) {
 				throw new Error(`${name} doesn't move`);
 			}
+
 			const { settings, motion } = example;
 			const shapesAt = (time: number) =>
 				makePattern({ ...settingsAt(settings, motion, time), box: BOX }).shapes;
@@ -162,12 +169,14 @@ describe("the moving pattern examples", () => {
 					),
 				);
 			expect(pointsOf(motion.duration)).toBe(pointsOf(0));
+
 			for (const share of [0.2, 0.55, 0.85]) {
 				const time = share * motion.duration;
 				// A dither's dots are a shape to each size, and a size can be empty for a frame: its colors can't.
 				const isSized = settings.kind === "dither";
 				const namesAt = (at: number) => {
 					const names = shapesAt(at).map((shape) => shape.name);
+
 					return isSized ? [...new Set(names)] : names;
 				};
 				expect(namesAt(time + 1 / 30)).toEqual(namesAt(time));
@@ -194,23 +203,28 @@ describe("the moving pattern examples", () => {
 						shapes.flatMap(({ name, dots }) => (name === of && dots.enabled ? dots.size : [])),
 					);
 				const byName = new Map<string, string[]>();
+
 				for (const { id, name, dots } of shapes) {
 					const key = sizesOf(name).size > 1 ? `${name} of ${dots.size.toFixed(1)}` : name;
 					byName.set(key, [...(byName.get(key) ?? []), id]);
 				}
+
 				return byName;
 			};
 			const moments = [0, 0.17, 0.31, 0.5, 0.68, 0.93].map((share) => idsAt(share));
+
 			for (const one of moments) {
 				for (const other of moments) {
 					for (const [key, ids] of one) {
 						const now = other.get(key) ?? [];
+
 						if (now.length === ids.length) {
 							expect(now, key).toEqual(ids);
 						}
 					}
 				}
 			}
+
 			// Another time, and in a worker, they're made anew.
 			expect(idsAt(0.31, structuredClone(doc))).toEqual(moments[2]);
 		},
@@ -241,6 +255,7 @@ describe("the moving pattern examples", () => {
 	it("vortex keeps every ray's color, on the frames where one touches itself at the edge", () => {
 		const vortex = PATTERN_EXAMPLES.find((one) => one.id === "vortex");
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+
 		for (const frame of [156, 189, 196, 224, 256, 284, 291, 324]) {
 			const settings = vortex && settingsAt(vortex.settings, vortex.motion, frame / 30);
 			const [mesh] = makePattern({ ...DEFAULT_PATTERN, ...settings, box }).shapes;
@@ -275,6 +290,7 @@ describe("examples as a list", () => {
 			seconds: 8,
 			groundColor: "#0b0b0d",
 		});
+
 		for (const word of ["Night tide", "Waves", "Layers", "moving", "black", "pink"]) {
 			expect(example.words).toContain(word);
 		}

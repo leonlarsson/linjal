@@ -68,15 +68,18 @@ export const characterCell = ({ characters, letterSpacing, lineSpacing }: ISetti
 /** The smallest a character gets in a box. */
 export const finestTyped = (box: IBounds, setting: ISetting) => {
 	const [wide, tall] = characterCell(setting);
+
 	return Math.sqrt(((box.maxX - box.minX) * (box.maxY - box.minY)) / (MOST_PLACES * wide * tall));
 };
 
 /** Each place throws for itself, so a setting turned changes no other's throw. */
 export const throwsAt = (column: number, row: number, seed: number) => {
 	let h = Math.imul(column * 7919 + row * 104729 + seed * 31 + 1, 2654435761) >>> 0;
+
 	return () => {
 		h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
 		h = (h ^ (h >>> 13)) >>> 0;
+
 		return h / 4294967296;
 	};
 };
@@ -89,5 +92,6 @@ export const restlessAt = (picked: number, often: number, beat: number, beats: n
 	const every = 2 + Math.floor(often * 5);
 	const turnsOver =
 		beats > 0 ? Math.floor(mod(beat + Math.floor(picked * every), beats) / every) : 0;
+
 	return beat === 0 ? picked : mod(picked + turnsOver * 0.618034, 1);
 };

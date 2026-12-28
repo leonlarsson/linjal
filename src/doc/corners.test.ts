@@ -8,6 +8,7 @@ import { freshTopologyOf, indexShape, pathOfSurface, polygonsOfSurface } from ".
 const areaOf = (shape: ReturnType<typeof rectShape>) => {
 	const index = indexShape(shape);
 	const [surface] = freshTopologyOf(shape).surfaces;
+
 	return Math.abs(signedArea(polygonsOfSurface(surface, index)[0]));
 };
 

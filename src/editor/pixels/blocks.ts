@@ -60,10 +60,13 @@ export const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
 /** How far blocks change a picture: where they are, and as far as their lamps light it. */
 export const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 	let box: IPixelBox | null = null;
+
 	for (const placed of blocks) {
 		const at = blockAt(placed);
+
 		if (at) {
 			box = around(box, at);
+
 			for (const { x, y, reach } of at.image.lamps) {
 				box = around(box, {
 					left: Math.floor(at.left + x - reach),
@@ -74,6 +77,7 @@ export const reachOfBlocks = (blocks: readonly TPlacedBlock[]) => {
 			}
 		}
 	}
+
 	return box;
 };
 
@@ -90,14 +94,18 @@ let empty: { doc: TDoc; key: string; shape: TPixelShape } | null = null;
 export const pictureToPlaceOn = (): IFound => {
 	const { doc, selection } = editor();
 	const inHand = pictureInHand({ doc, selection });
+
 	if (inHand) {
 		return { shape: inHand, isNew: false };
 	}
+
 	const { pixelSize, paletteId } = pixelOptions();
 	const key = `${pixelSize} ${paletteId}`;
+
 	if (empty?.doc !== doc || empty.key !== key) {
 		empty = { doc, key, shape: newPicture(doc) };
 	}
+
 	return { shape: empty.shape, isNew: true };
 };
 
@@ -142,19 +150,26 @@ export const spotIn = ({ shape }: IFound, at: TVec) =>
 export const showBlockAt = (at: TVec) => {
 	heldAt = at;
 	const { block } = pixelOptions();
+
 	if (!block || !blocksHere()) {
 		return;
 	}
+
 	const found = pictureToPlaceOn();
 	const spot = spotIn(found, at);
+
 	if (restsAt && Math.hypot(spot[0] - restsAt[0], spot[1] - restsAt[1]) < 4) {
 		return;
 	}
+
 	restsAt = null;
+
 	if (found.shape.isHidden || found.shape.isLocked) {
 		hideLive();
+
 		return;
 	}
+
 	const { pixels, layer } = blockLayerFor(found.shape.pixels, pixelOptions().layerId);
 	// The same one wherever the pointer goes, so its last look stands in while the next is built.
 	const ghost = { ...placedOf(block, spot), id: "in-hand" };
@@ -174,6 +189,7 @@ keepOnHotReload("pixels-in-hand", () =>
 /** The block in hand with the look the next one gets: another throw of it, unless each is to be alike. */
 const takeNextLook = () => {
 	const { block, variesBlocks, set } = pixelOptions();
+
 	if (block && variesBlocks) {
 		set({ block: { ...block, seed: newSeed() } });
 	}
@@ -192,14 +208,18 @@ const showPlaced = () => {
 
 export const beginPlacing = (at: TVec) => {
 	const { block, layerId } = pixelOptions();
+
 	if (!block || !blocksHere()) {
 		return;
 	}
+
 	const found = pictureToPlaceOn();
 	const { pixels, layer } = blockLayerFor(found.shape.pixels, layerId);
+
 	if (!canChange(found.shape, layer)) {
 		return;
 	}
+
 	placing = { found, layer, pixels, placed: [placedOf(block, spotIn(found, at))] };
 	takeNextLook();
 	showPlaced();
@@ -210,13 +230,16 @@ export const goOnPlacing = (at: TVec, isLevel: boolean) => {
 	const { block, blockSpacing } = pixelOptions();
 	const last = placing?.placed.at(-1);
 	const image = last && blockAt(last)?.image;
+
 	if (!placing || !block || !last || !image) {
 		return;
 	}
+
 	const [x, y] = spotIn(placing.found, at);
 	const [across, down] = [x - last.x, isLevel ? 0 : y - last.y];
 	const far = Math.hypot(across, down);
 	const step = Math.max(2, image.width * blockSpacing);
+
 	for (let i = 1; i <= Math.min(Math.floor(far / step), 64); i++) {
 		const share = (i * step) / far;
 		const spot: TSpot = [Math.round(last.x + across * share), Math.round(last.y + down * share)];
@@ -224,6 +247,7 @@ export const goOnPlacing = (at: TVec, isLevel: boolean) => {
 		placing.placed.push(placedOf(next ?? block, spot));
 		takeNextLook();
 	}
+
 	if (far >= step) {
 		showPlaced();
 	}
@@ -232,9 +256,11 @@ export const goOnPlacing = (at: TVec, isLevel: boolean) => {
 export const endPlacing = () => {
 	const now = placing;
 	placing = null;
+
 	if (!now) {
 		return;
 	}
+
 	const { found, pixels, layer, placed } = now;
 	const placedOn = withBlocks(pixels, layer.id, [...layer.blocks, ...placed]);
 	// A picture that's begun with a block has no empty layer to paint on: the first stroke makes one.
@@ -244,10 +270,13 @@ export const endPlacing = () => {
 	commitPixels(found, next, { isAsShown: true });
 	const last = placed.at(-1);
 	restsAt = last ? [last.x, last.y] : null;
+
 	if (found.isNew) {
 		editor().select({ ...NO_SELECTION, shapeIds: [found.shape.id] });
 	}
+
 	pixelOptions().set({ layerId: layer.id });
+
 	if (last) {
 		noteUsed(last.version === "plain" ? last.block : `${last.block}/${last.version}`);
 	}
@@ -259,12 +288,14 @@ export const dropPlacing = () => {
 	placing = null;
 	heldAt = null;
 	hideLive();
+
 	return wasPlacing;
 };
 
 /** Nothing's about to be placed: the pointer is elsewhere, or another tool is in hand. */
 export const hideBlock = () => {
 	heldAt = null;
+
 	if (!placing) {
 		restsAt = null;
 		hideLive();
@@ -274,10 +305,13 @@ export const hideBlock = () => {
 /** Where on the page a place in the window is; null when it isn't over the canvas. */
 const onCanvas = ([x, y]: TVec): TVec | null => {
 	const canvas = document.elementFromPoint(x, y)?.closest("[data-holds-canvas]");
+
 	if (!canvas) {
 		return null;
 	}
+
 	const { left, top } = canvas.getBoundingClientRect();
+
 	return toDoc(editor().view, [x - left, y - top]);
 };
 
@@ -294,7 +328,9 @@ export const dragBlockOut = (from: TVec, take: () => void) => {
 			isOut = true;
 			take();
 		}
+
 		const at = isOut ? onCanvas([clientX, clientY]) : null;
+
 		if (at) {
 			showBlockAt(at);
 		} else {
@@ -304,6 +340,7 @@ export const dragBlockOut = (from: TVec, take: () => void) => {
 	const onUp = ({ clientX, clientY }: PointerEvent) => {
 		listening.abort();
 		const at = isOut ? onCanvas([clientX, clientY]) : null;
+
 		if (at) {
 			beginPlacing(at);
 			endPlacing();
@@ -325,17 +362,21 @@ let fitted: { from: number; to: number } | null = null;
 const fitToPicture = async (inHand: IBlockInHand) => {
 	const kit = blocksHere();
 	const recipe = kit?.blockOf(inHand.block);
+
 	if (!kit || !recipe?.solid) {
 		return;
 	}
+
 	await kit.whenBuilt(inHand);
 	const image = kit.imageOfPlaced(inHand);
 	const { width, height } = pictureToPlaceOn().shape.pixels;
 	const fits = image ? Math.min(width / image.width, height / image.height) : 1;
 	const { block: now, set } = pixelOptions();
+
 	if (fits >= 1 || now?.block !== inHand.block || now.size !== inHand.size) {
 		return;
 	}
+
 	const size = Math.max(Math.floor(inHand.size * fits * 20) / 20, 0.3);
 	fitted = { from: inHand.size, to: size };
 	set({ block: { ...now, size } });
@@ -348,10 +389,13 @@ const fitToPicture = async (inHand: IBlockInHand) => {
 export const finerPixelsFor = (inHand: IBlockInHand) => {
 	const { doc, selection } = editor();
 	const image = blocksHere()?.imageOfPlaced({ ...inHand, size: 1 });
+
 	if (!image || pictureInHand({ doc, selection })) {
 		return null;
 	}
+
 	const pixelSize = Math.floor(Math.min(doc.width / image.width, doc.height / image.height));
+
 	return pixelSize >= 1 ? pixelSize : null;
 };
 
@@ -372,6 +416,7 @@ export const takeBlock = (block: string, version = "plain") => {
 	};
 	set({ pickedBlockIds: [], block: inHand });
 	pickTool(PLACE_ID);
+
 	if (!isSame) {
 		void fitToPicture(inHand);
 	}
@@ -396,6 +441,7 @@ export const pickedBlocks = (
 ) => {
 	const shape = ids.length > 0 ? pictureInHand(state) : null;
 	const blocks = shape ? pickable(shape, frameId).filter(({ id }) => ids.includes(id)) : [];
+
 	return { shape, blocks };
 };
 
@@ -403,6 +449,7 @@ export const blockUnder = (shape: TPixelShape, at: TVec): TPlacedBlock | null =>
 	const [x, y] = spotIn({ shape, isNew: false }, at);
 	const isOn = (placed: TPlacedBlock) => {
 		const found = blockAt(placed);
+
 		return (
 			found !== null &&
 			x >= found.left &&
@@ -412,6 +459,7 @@ export const blockUnder = (shape: TPixelShape, at: TVec): TPlacedBlock | null =>
 			found.image.of[(y - found.top) * found.image.width + x - found.left] >= 0
 		);
 	};
+
 	return pickable(shape).find(isOn) ?? null;
 };
 
@@ -430,6 +478,7 @@ export const pickBlockInList = (
 	if (!editor().selection.shapeIds.includes(shape.id)) {
 		editor().select({ ...NO_SELECTION, shapeIds: [shape.id] });
 	}
+
 	editor().setTool("select");
 	pixelOptions().set({ layerId });
 	const { pickedBlockIds } = pixelOptions();
@@ -452,9 +501,11 @@ export const dropBlock = (
 		shape.pixels.layers.some(
 			(layer) => isBlockLayer(layer) && layer.blocks.some((one) => one.id === id),
 		);
+
 	if (blockId === besideId || !has(blockId) || !has(besideId)) {
 		return;
 	}
+
 	changePixels(shape.id, ({ layers }) => {
 		const lists = layers.filter(isBlockLayer).map(({ blocks }) => blocks);
 		const from = lists.find((blocks) => blocks.some(({ id }) => id === blockId));
@@ -464,6 +515,7 @@ export const dropBlock = (
 				from.findIndex(({ id }) => id === blockId),
 				1,
 			) ?? [];
+
 		if (to && dragged) {
 			const beside = to.findIndex(({ id }) => id === besideId);
 			to.splice(side === "above" ? beside + 1 : beside, 0, dragged);
@@ -480,6 +532,7 @@ export const pickBlocksIn = (shape: TPixelShape, from: TVec, to: TVec) => {
 		pickable(shape)
 			.filter((placed) => {
 				const found = blockAt(placed);
+
 				return (
 					found !== null &&
 					isIn((found.left + found.right) / 2, a[0], b[0]) &&
@@ -506,11 +559,14 @@ const changeSome = (
 				if (isBlockLayer(layer)) {
 					layer.blocks = layer.blocks.map((placed) => {
 						const after = blocks.find(({ id }) => id === placed.id);
+
 						if (!after) {
 							return placed;
 						}
+
 						const changed = { ...after };
 						recipe(changed);
+
 						return withBlockChanged(placed, changed, posing);
 					});
 				}
@@ -523,10 +579,13 @@ const changeSome = (
 /** Changes the picked blocks as one step of undo; a run of the same `coalesce` is one. */
 export const changeBlocks = (recipe: (placed: TPlacedBlock) => void, coalesce?: string) => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
+
 	changeSome(shape, blocks, recipe, coalesce);
+
 	return true;
 };
 
@@ -542,6 +601,7 @@ export const changeOneBlock = (
 		.filter(isBlockLayer)
 		.flatMap(({ blocks }) => blocks)
 		.find((one) => one.id === id);
+
 	if (stored) {
 		changeSome(shape, [blockInFrame(stored, frames, frameId)], (placed) =>
 			Object.assign(placed, change(placed)),
@@ -557,7 +617,9 @@ export const changeLooks = (
 	if (changeBlocks((placed) => Object.assign(placed, change(placed)), coalesce)) {
 		return;
 	}
+
 	const { block, set } = pixelOptions();
+
 	if (block) {
 		set({ block: { ...block, ...change(block) } });
 	}
@@ -583,6 +645,7 @@ export const nudgeBlocks = (dx: number, dy: number) =>
 const changeStored = (change: (placed: TPlacedBlock) => TPlacedBlock) => {
 	const { shape, blocks } = pickedBlocks();
 	const ids = new Set(blocks.map(({ id }) => id));
+
 	if (shape && ids.size > 0) {
 		changePixels(shape.id, ({ layers }) => {
 			for (const layer of layers) {
@@ -599,6 +662,7 @@ const changeStored = (change: (placed: TPlacedBlock) => TPlacedBlock) => {
 /** The picked blocks are the same in every frame, as they are in this one. */
 export const holdBlocksStill = () => {
 	const pixels = pickedBlocks().shape?.pixels;
+
 	if (pixels) {
 		const frameId = frameInHand(pixels);
 		changeStored((placed) => heldStill(placed, pixels.frames, frameId));
@@ -613,6 +677,7 @@ export const hasGap = ({ frames }: TPixels, blocks: readonly TPlacedBlock[], fra
 export const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] => {
 	const recipe = kit.blockOf(placed.block);
 	const settings = recipe ? kit.settingsOf(recipe, placed.version) : [];
+
 	return settings.flatMap((setting) =>
 		recipe && setting.kind === "number"
 			? [
@@ -632,9 +697,11 @@ export const numbersOf = (kit: TBlockKit, placed: TPlacedBlock): INumberSet[] =>
 export const fillFrames = () => {
 	const kit = blocksHere();
 	const pixels = pickedBlocks().shape?.pixels;
+
 	if (!kit || !pixels) {
 		return;
 	}
+
 	const frameId = frameInHand(pixels);
 	changeStored((placed) => withGapFilled(placed, pixels.frames, frameId, numbersOf(kit, placed)));
 };
@@ -647,9 +714,11 @@ export const cleanBlocks = () =>
 
 export const removeBlocks = () => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
+
 	const ids = new Set(blocks.map(({ id }) => id));
 	changePixels(shape.id, ({ layers }) => {
 		for (const layer of layers) {
@@ -659,6 +728,7 @@ export const removeBlocks = () => {
 		}
 	});
 	pickBlocks([]);
+
 	return true;
 };
 
@@ -676,30 +746,36 @@ const copyBeside = (placed: TPlacedBlock, id: string, [across, down]: TSpot): TP
 /** A copy of each picked block just beside it, which are then the ones picked. */
 export const duplicateBlocks = () => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
+
 	const newIds = new Map(blocks.map(({ id }) => [id, newId()]));
 	changePixels(shape.id, ({ layers }) => {
 		for (const layer of layers) {
 			if (isBlockLayer(layer)) {
 				layer.blocks = layer.blocks.flatMap((placed) => {
 					const id = newIds.get(placed.id);
+
 					return id ? [placed, copyBeside(placed, id, [6, 3])] : [placed];
 				});
 			}
 		}
 	});
 	pickBlocks([...newIds.values()]);
+
 	return true;
 };
 
 /** To the front of their layer, or behind everything on it. */
 export const orderBlocks = (to: "front" | "back") => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
+
 	const ids = new Set(blocks.map(({ id }) => id));
 	changePixels(shape.id, ({ layers }) => {
 		for (const layer of layers) {
@@ -710,6 +786,7 @@ export const orderBlocks = (to: "front" | "back") => {
 			}
 		}
 	});
+
 	return true;
 };
 
@@ -719,20 +796,24 @@ export const orderBlocks = (to: "front" | "back") => {
  */
 export const stepBlocks = (way: "forward" | "backward") => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!shape || blocks.length === 0) {
 		return false;
 	}
+
 	const next = withBlocksStepped(
 		shape.pixels,
 		new Set(blocks.map(({ id }) => id)),
 		way,
 		frameInHand(shape.pixels),
 	);
+
 	if (next) {
 		commitPixels({ shape, isNew: false }, next);
 	} else {
 		notify(way === "forward" ? "No block covers it" : "It covers no other block");
 	}
+
 	return true;
 };
 
@@ -746,13 +827,17 @@ export const paintBlocks = () => {
 	const over = shape?.pixels.layers.find(
 		(layer) => isBlockLayer(layer) && layer.blocks.some(({ id }) => id === blocks[0]?.id),
 	);
+
 	if (!shape || !over || !areDrawable(blocks)) {
 		return;
 	}
+
 	const { pixels, layer } = paintLayerFor(shape.pixels, over.id);
+
 	if (!canChange(shape, layer) || !layer) {
 		return;
 	}
+
 	const ids = colorIdsOf(pixels);
 	const picked = new Set(blocks.map(({ id }) => id));
 	const stored = pixels.layers.flatMap((one) =>
@@ -763,6 +848,7 @@ export const paintBlocks = () => {
 		const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 		const there = blocksInFrame(stored, pixels.frames, frameId);
 		paintBlocksInto(paint, there, { daylight: pixels.daylight, ids });
+
 		return packedPaint(paint, ids);
 	};
 	// They stood in every frame, so they're in every drawing the layer has, and in one where they change.
@@ -795,6 +881,7 @@ let moved: { shape: TPixelShape; next: TPixels; pickedIds: string[] } | null = n
 
 export const beginMoving = (at: TVec, copies: boolean) => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (shape && blocks.length > 0 && canChange(shape, { isHidden: false, isLocked: false })) {
 		moving = { shape, from: spotIn({ shape, isNew: false }, at), blocks, copies };
 		moved = null;
@@ -806,15 +893,19 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 	if (!moving) {
 		return false;
 	}
+
 	const { shape, from, blocks, copies } = moving;
 	const [x, y] = spotIn({ shape, isNew: false }, at);
 	let [across, down] = [x - from[0], y - from[1]];
+
 	if (isStraight) {
 		[across, down] = Math.abs(across) >= Math.abs(down) ? [across, 0] : [0, down];
 	}
+
 	if (!moved && across === 0 && down === 0) {
 		return true;
 	}
+
 	const places = new Map(
 		blocks.map((placed) => [
 			placed.id,
@@ -827,6 +918,7 @@ export const goOnMoving = (at: TVec, isStraight: boolean) => {
 		]),
 	);
 	showThere(places, copies ? [across, down] : null);
+
 	return true;
 };
 
@@ -835,6 +927,7 @@ const showThere = (places: ReadonlyMap<string, TPlacedBlock>, copyAt: TSpot | nu
 	if (!moving) {
 		return;
 	}
+
 	const { shape, blocks } = moving;
 	const posing = posingIn(shape.pixels);
 	const next: TPixels = {
@@ -845,9 +938,11 @@ const showThere = (places: ReadonlyMap<string, TPlacedBlock>, copyAt: TSpot | nu
 						...layer,
 						blocks: layer.blocks.flatMap((placed) => {
 							const there = places.get(placed.id);
+
 							if (!there) {
 								return [placed];
 							}
+
 							return copyAt
 								? [placed, copyBeside(placed, there.id, copyAt)]
 								: [withBlockChanged(placed, there, posing)];
@@ -872,11 +967,13 @@ export const endMoving = () => {
 	const done = moved;
 	moving = null;
 	moved = null;
+
 	// Undone while they were held, say: then there's nothing to put down.
 	if (done && isShown(done.shape)) {
 		commitPixels({ shape: done.shape, isNew: false }, done.next, { isAsShown: true });
 		pickBlocks(done.pickedIds);
 	}
+
 	hideLive();
 };
 
@@ -885,16 +982,20 @@ export const dropMoving = () => {
 	moving = null;
 	moved = null;
 	hideLive();
+
 	return wasMoving;
 };
 
 /** The picked blocks as they are while they're dragged, for the outline round them. */
 export const pickedAsShown = () => {
 	const { shape, blocks } = pickedBlocks();
+
 	if (!moved || !shape) {
 		return { shape, blocks };
 	}
+
 	const ids = new Set(moved.pickedIds);
+
 	return {
 		shape,
 		blocks: moved.next.layers.flatMap((layer) =>

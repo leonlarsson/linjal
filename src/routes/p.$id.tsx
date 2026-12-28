@@ -15,5 +15,6 @@ export const Route = createFileRoute("/p/$id")({
 
 function SharedPatternRoute() {
 	const { id } = Route.useParams();
+
 	return <PatternPage sharedId={id} />;
 }

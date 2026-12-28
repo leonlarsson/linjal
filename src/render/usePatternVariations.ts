@@ -60,6 +60,7 @@ const dropOldest = <T>(kept: Map<string, T>, most: number, drop?: (value: T) => 
 		if (kept.size <= most) {
 			return;
 		}
+
 		kept.delete(key);
 		drop?.(value);
 	}
@@ -123,9 +124,11 @@ export const usePatternVariations = ({
 	const start = (of: TPatternSettings) => {
 		const purpose = roundKey(of);
 		const drawn = studio.current;
+
 		if (!drawn || memory.rounds.has(purpose)) {
 			return;
 		}
+
 		const round: IRound = {
 			six: Array.from({ length: VARIATION_COUNT }, () => undefined),
 			isSettled: false,
@@ -141,13 +144,16 @@ export const usePatternVariations = ({
 		});
 		const lookAt = async (one: TPatternSettings) => {
 			const known = memory.looks.get(patternKey(one));
+
 			if (one === of && known) {
 				return known;
 			}
+
 			const { look, image } = await drawn.draw(purpose, pictureOf(one), drawnWidth);
 			images.set(one, image);
 			memory.looks.set(patternKey(one), look);
 			dropOldest(memory.looks, LOOKS_KEPT);
+
 			return look;
 		};
 		const onTaken = (place: number, one: IPatternVariation | null) => {
@@ -155,9 +161,11 @@ export const usePatternVariations = ({
 			round.six = round.six.map((was, other) =>
 				other === place ? (one && image ? { ...one, image } : null) : was,
 			);
+
 			if (image) {
 				images.delete(one.settings);
 			}
+
 			redraw();
 		};
 		pickVariations(of, { seed, last, passed, held, picture: { width, height } }, lookAt, onTaken)
@@ -170,7 +178,9 @@ export const usePatternVariations = ({
 				if (memory.rounds.get(purpose) === round) {
 					memory.rounds.delete(purpose);
 				}
+
 				closeImages(round);
+
 				if (!(error instanceof NotWantedError)) {
 					console.error(error);
 				}
@@ -184,14 +194,17 @@ export const usePatternVariations = ({
 
 	useEffect(() => {
 		studio.current = openVariationStudio();
+
 		return () => {
 			studio.current?.close();
 			studio.current = null;
+
 			for (const [purpose, round] of memory.rounds) {
 				if (!round.isSettled) {
 					memory.rounds.delete(purpose);
 				}
 			}
+
 			dropOldest(memory.rounds, 2, closeImages);
 		};
 	}, []);
@@ -204,21 +217,27 @@ export const usePatternVariations = ({
 			start(settings);
 			// The one in hand is the last to go.
 			const round = memory.rounds.get(key);
+
 			if (round) {
 				memory.rounds.delete(key);
 				memory.rounds.set(key, round);
 			}
+
 			dropOldest(memory.rounds, ROUNDS_KEPT, closeImages);
 			redraw();
 		};
 		const isKnown = memory.rounds.has(key);
 		const wait = isChosen.current || isKnown ? 0 : REST_MS;
 		isChosen.current = false;
+
 		if (wait === 0) {
 			begin();
+
 			return;
 		}
+
 		const timer = setTimeout(begin, wait);
+
 		return () => clearTimeout(timer);
 	}, [key]);
 
@@ -228,11 +247,14 @@ export const usePatternVariations = ({
 	const asked = useRef(new Set<string>());
 	useEffect(() => {
 		const drawn = studio.current;
+
 		if (!isSettled || !drawn) {
 			return;
 		}
+
 		for (const [index, before] of befores.entries()) {
 			const wanted = wantedBefore[index];
+
 			if (!memory.befores.has(wanted) && !asked.current.has(wanted)) {
 				asked.current.add(wanted);
 				drawn
@@ -252,6 +274,7 @@ export const usePatternVariations = ({
 	const before = useRef<TPlace[]>(Array.from({ length: VARIATION_COUNT }, () => undefined));
 	const places = before.current.map((was, place) => {
 		const now = round?.six[place];
+
 		return now === undefined
 			? { variation: was ?? null, isStale: true }
 			: { variation: now, isStale: false };
@@ -269,9 +292,11 @@ export const usePatternVariations = ({
 		take: (place: number, taken: IShownVariation) => {
 			isChosen.current = true;
 			const taking = patternKey(taken.settings);
+
 			if (!memory.turns.has(taking)) {
 				memory.turns.set(taking, { ...FIRST_TURN, last: taken.step });
 			}
+
 			// Its place is empty now: it's in the middle.
 			before.current = before.current.map((was, other) => (other === place ? null : was));
 		},
@@ -292,10 +317,13 @@ export const usePatternVariations = ({
 			if (!isSettled) {
 				return;
 			}
+
 			const taking = patternKey(likely.settings);
+
 			if (!memory.turns.has(taking)) {
 				memory.turns.set(taking, { ...FIRST_TURN, last: likely.step });
 			}
+
 			studio.current?.keepOnly([key, BEFORE, roundKey(likely.settings)]);
 			start(likely.settings);
 		},

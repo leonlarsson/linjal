@@ -779,10 +779,12 @@ const noDealtMarks = ({ variant }: TSettings) => {
 	if (variant === "poster") {
 		return "A Poster has only what its composition has.";
 	}
+
 	return variant === "icons" ? "The Icons style has icons alone." : null;
 };
 const noIcons = ({ variant, nuIndustrial }: TSettings) => {
 	const hasHero = isSheet({ variant } as TSettings) && nuIndustrial.heroes[0]?.subject === "icon";
+
 	return variant === "icons" || hasHero || nuIndustrial.iconShare > 0
 		? null
 		: "Turn up Icons first.";
@@ -793,8 +795,10 @@ const noCorners = ({ variant, nuIndustrial, seed, cellGap, hasLines }: TSettings
 			? null
 			: "Only a Poster's Block has a plate with corners.";
 	}
+
 	// Plates of the sheet's own color show by the room between them, or by their lines.
 	const showsAll = ["panels", "icons"].includes(variant) && (cellGap > 0 || hasLines);
+
 	return nuIndustrial.accentShare === 0 && !showsAll
 		? "There are no plates: turn up Accents first."
 		: null;
@@ -803,6 +807,7 @@ const noHero = (settings: TSettings) => {
 	if (!isSheet(settings)) {
 		return "Only the Sheet style has a large mark.";
 	}
+
 	return (settings.nuIndustrial.heroes[0]?.subject ?? "none") === "none"
 		? "Choose its Subject first."
 		: null;
@@ -811,6 +816,7 @@ const noGridMarks = (settings: TSettings) => {
 	if (settings.variant === "tape" || settings.variant === "poster") {
 		return "Only Sheet, Panels and Icons have a grid.";
 	}
+
 	return (settings.nuIndustrial.grids[0]?.style ?? "none") === "none"
 		? "Choose a Grid style first."
 		: null;
@@ -988,6 +994,7 @@ const NU_INDUSTRIAL_GROUPS: IOwnGroup[] = [
 					if (variant === "poster") {
 						return "A Poster's icons are solid.";
 					}
+
 					return variant === "icons" || nuIndustrial.iconShare > 0 ? null : "Turn up Icons first.";
 				},
 			},
@@ -1143,8 +1150,10 @@ const oneThread = (settings: TSettings) => {
 	if (settings.lineColor) {
 		return "Line color sews it all in one color.";
 	}
+
 	const cloths = isPieced(settings) && settings.sashiko.accentShare > 0;
 	const all = cloths ? [...settings.colors.keys()] : [0];
+
 	return all.some((cloth) => threadsOn(settings.colors, cloth).length > 1)
 		? null
 		: "Needs a second thread color that shows on the cloth: add a color.";
@@ -1157,6 +1166,7 @@ const noStitchLength = (settings: TSettings) => {
 	const listed = listedMotifs(sashiko).map((one) => one.motif);
 	const dealt = isPieced(settings) ? dealtMotifs(settings) : [variant as TMotifId];
 	const isSewnDown = isPieced(settings) && sashiko.seams.some((one) => one.style !== "none");
+
 	return (listed.length > 0 ? listed : dealt).every((id) => ONE_STITCH.includes(id)) &&
 		!isSewnDown &&
 		sashiko.hems.every((hem) => hem.rowCount === 0)
@@ -2054,6 +2064,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 				step: 1,
 				isLeftOut: (settings) => {
 					const { coloring, focuses } = settings.oneLine;
+
 					return (
 						isOneColor(settings) ||
 						coloring === "single" ||
@@ -2192,6 +2203,7 @@ const lineShapeSettings = (isColored: boolean): TOwnSetting<TLineShape>[] => {
 	/** A band runs right across one way, so its place that way changes nothing. */
 	const isAlongBand = ({ shape, turn, pull }: TLineShape, turned: number) =>
 		shape === "band" && pull === 0 && Math.abs(turn % 180) === turned;
+
 	return [
 		{
 			type: "choice",
@@ -2306,9 +2318,11 @@ export const MOST_HOTSPOTS = 24;
 export const freeIdIn = (items: { id: string }[], letter: string) => {
 	const taken = new Set(items.map((one) => one.id));
 	let next = 1;
+
 	while (taken.has(`${letter}${next}`)) {
 		next++;
 	}
+
 	return `${letter}${next}`;
 };
 
@@ -2325,6 +2339,7 @@ export const newHotspot = (points: THotspot[], at?: { x: number; y: number }): T
 	const out = points.length === 0 ? 0 : 0.3 + 0.15 * (points.length / MOST_HOTSPOTS);
 	const round = (share: number) => Math.round((0.5 + share * out) * 100) / 100;
 	const { x, y } = at ?? { x: round(Math.cos(turn)), y: round(Math.sin(turn)) };
+
 	return { id: freeIdIn(points, "p"), x: keptShare(x), y: keptShare(y), pull: 0.7 };
 };
 
@@ -2700,6 +2715,7 @@ export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
 	const items: ICityItem[] = city[list];
 	const withThem = (next: ICityItem[]) =>
 		({ city: { ...city, [list]: next } }) as Partial<TSettings>;
+
 	return {
 		name,
 		names,
@@ -2708,6 +2724,7 @@ export const cityListOf = (list: TCityList, { city }: TSettings): IItemList => {
 		...(sorts.length > 0 && { adds: sorts }),
 		withAdded: (_at, sort) => {
 			const added = newCityThing(list, city, freeIdIn(items, letter), sort);
+
 			return { patch: withThem([...items, added]), id: added.id };
 		},
 		without: (id) => withThem(items.filter((one) => one.id !== id)),
@@ -4261,6 +4278,7 @@ export const SCREEN_FAULT_SETTINGS: TOwnSetting<TScanlinesFault>[] = [
 const whyNoGhost = ({ id }: TScanlinesGhost, settings: TSettings) => {
 	const count = picturesIn(settings).length;
 	const shown = ghostsShownWith(count);
+
 	return settings.scanlines.ghosts.findIndex((one) => one.id === id) < shown
 		? null
 		: `With ${count} pictures only the first ${shown} ghosts show.`;
@@ -4480,11 +4498,14 @@ export const newOrb = (
 ): TOrb => {
 	const { orbs, roomAbove } = ridgelines;
 	const made = RidgelinesOrbSchema.parse({ id: freeIdIn(orbs, "o"), isPlaced: true });
+
 	if (orbs.length === 0) {
 		// The first stands on the horizon, a little of it behind the land.
 		const y = Math.max(roomAbove - 0.14, 0.12);
+
 		return { ...made, x: keptShare(at?.x ?? 0.5), y: keptShare(at?.y ?? y) };
 	}
+
 	const largest = orbs.reduce((best, orb) => (orb.size > best.size ? orb : best));
 	const wanted = largest.size < 0.2 ? 0.34 : NEXT_SIZES[(orbs.length - 1) % NEXT_SIZES.length];
 	// The colors there are to draw with, the clearest on the ground first, and the least used of them.
@@ -4513,6 +4534,7 @@ export const newOrb = (
 				...orbs.map((orb) => Math.hypot(orb.x - x, orb.y - y) - (orb.size + size) / 2),
 			);
 		let best = { size, x: 0.5, y: size, room: Number.NEGATIVE_INFINITY };
+
 		for (let i = 1; i < PLACES_ASKED; i++) {
 			for (let k = 1; k < PLACES_ASKED; k++) {
 				const [x, y] = [i / PLACES_ASKED, (k / PLACES_ASKED) * Math.max(roomAbove, 0.2)];
@@ -4521,6 +4543,7 @@ export const newOrb = (
 				best = room > best.room ? { size, x, y, room } : best;
 			}
 		}
+
 		return best;
 	};
 	// In a full sky, a smaller one.
@@ -4541,6 +4564,7 @@ export const newOrb = (
 		(chosen, one) => (worse(one.tone, chosen) < 0 ? one.tone : chosen),
 		tones[0]?.tone ?? 1,
 	);
+
 	return {
 		...made,
 		size,
@@ -4611,6 +4635,7 @@ const hasLandColor = (settings: TSettings) => {
 	const { rockColor, treeColor, groundColor, waterColor, growth } = settings.pixelLand;
 	const isWooded = ["lake", "forest"].includes(landStyleOf(settings.variant));
 	const hasFarWoods = hasThing(settings, "range", "hills", "shore");
+
 	return (
 		(waterColor !== null && hasWater(landStyleOf(settings.variant))) ||
 		(rockColor !== null && usesRock(settings)) ||
@@ -5155,6 +5180,7 @@ export const plantNameOf = ({ species }: TSettings["botanical"], { speciesId }: 
 export const speciesListOf = ({ botanical }: TSettings): IItemList => {
 	const { species } = botanical;
 	const withThem = (next: TSpecies[]) => ({ botanical: { ...botanical, species: next } });
+
 	return {
 		name: "Species",
 		names: "Species",
@@ -5165,6 +5191,7 @@ export const speciesListOf = ({ botanical }: TSettings): IItemList => {
 		withAdded: (_at, what) => {
 			const name = PLANT_NAMES.find((one) => one === what) ?? "laurel";
 			const added = speciesNamed(name, freeIdIn(species, "s"), species.length);
+
 			return { patch: withThem([...species, added]), id: added.id };
 		},
 		without: (id) => withThem(species.filter((one) => one.id !== id)),
@@ -5287,6 +5314,7 @@ const placedHotspotsOf = (heat: TSettings["heat"]): IPlacedList => ({
 	most: MOST_HOTSPOTS,
 	withAdded: (at) => {
 		const added = newHotspot(heat.points, at);
+
 		return { patch: { heat: { ...heat, points: [...heat.points, added] } }, id: added.id };
 	},
 	withMoved: (id, x, y) => ({ heat: withHotspotAt(heat, id, x, y) }),
@@ -5298,6 +5326,7 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 	const withThem = (next: TLandform[]) => ({ ridgelines: { ...ridgelines, landforms: next } });
 	const withOne = (id: string, change: (one: TLandform) => TLandform) =>
 		withThem(landforms.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "landforms",
 		name: "Peak or valley",
@@ -5316,6 +5345,7 @@ const placedLandformsOf = ({ ridgelines }: TSettings): IPlacedList => {
 		],
 		withAdded: (at, what) => {
 			const added = newLandform({ ridgelines }, freeIdIn(landforms, "p"), what === "valley", at);
+
 			return { patch: withThem([...landforms, added]), id: added.id };
 		},
 		withMoved: (id, x, y) => withOne(id, (one) => withStandAt(one, ridgelines, [x, y])),
@@ -5330,17 +5360,20 @@ const placedWavesOf = (settings: TSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const { waves } = ridgelines;
 	const withThem = (next: TLineWave[]) => ({ ridgelines: { ...ridgelines, waves: next } });
+
 	return {
 		id: "waves",
 		name: "Wave",
 		names: "Waves",
 		items: waves.map((one) => {
 			const { x, y } = waveStandOf(one, settings, { width: 1, height: 1 });
+
 			return { id: one.id, x, y, tipIn: (size) => waveStandOf(one, settings, size).tip };
 		}),
 		most: MOST_LINE_WAVES,
 		withAdded: (at) => {
 			const added = newWave(settings, freeIdIn(waves, "w"), at);
+
 			return { patch: withThem([...waves, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -5358,6 +5391,7 @@ const placedCityOf = (settings: TSettings): IPlacedList => {
 	const withThem = (next: TCityPlace[]) => ({ city: { ...city, places: next } });
 	const withOne = (id: string, change: (one: TCityPlace) => TCityPlace) =>
 		withThem(places.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "cityPlaces",
 		name: "Place",
@@ -5380,6 +5414,7 @@ const placedCityOf = (settings: TSettings): IPlacedList => {
 		],
 		withAdded: (at, what) => {
 			const added = newCityPlace(city, freeIdIn(places, "p"), what, at);
+
 			return { patch: withThem([...places, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -5414,6 +5449,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 	const withThem = (next: TWarp[]) => ({ opArt: { ...opArt, warps: next } });
 	const withOne = (id: string, change: (one: TWarp) => TWarp) =>
 		withThem(warps.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "warps",
 		name: "Warp",
@@ -5429,6 +5465,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 		adds: WARP_ADDS,
 		withAdded: (at, what) => {
 			const added = newWarp(settings, freeIdIn(warps, "w"), what, at && [at.x, at.y]);
+
 			return { patch: withOneMoreBend(opArt, { warps: [...warps, added] }), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -5442,6 +5479,7 @@ const placedWarpsOf = (settings: TSettings): IPlacedList => {
 const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
 	const { tunnels } = opArt;
 	const withThem = (next: TTunnel[]) => ({ opArt: { ...opArt, tunnels: next } });
+
 	return {
 		id: "tunnels",
 		name: "Tunnel",
@@ -5450,6 +5488,7 @@ const placedTunnelsOf = ({ opArt }: TSettings): IPlacedList => {
 		most: MOST_TUNNELS,
 		withAdded: (at) => {
 			const added = newTunnel(tunnels, freeIdIn(tunnels, "t"), at && [at.x, at.y]);
+
 			return { patch: withOneMoreBend(opArt, { tunnels: [...tunnels, added] }), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -5467,6 +5506,7 @@ const placedPlantsOf = ({ botanical }: TSettings): IPlacedList => {
 	const withThem = (next: TPlant[]) => ({ botanical: { ...botanical, plants: next } });
 	const withOne = (id: string, change: (one: TPlant) => TPlant) =>
 		withThem(plants.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "plants",
 		name: "Plant",
@@ -5486,6 +5526,7 @@ const placedPlantsOf = ({ botanical }: TSettings): IPlacedList => {
 		addsFromMenu: true,
 		withAdded: (at, what) => {
 			const added = newPlant(botanical, freeIdIn(plants, "p"), what, at);
+
 			return { patch: withThem([...plants, added]), id: added.id };
 		},
 		withMoved: (id, x, y) => withOne(id, (one) => withRootAt(one, x, y)),
@@ -5504,6 +5545,7 @@ const placedPlantsOf = ({ botanical }: TSettings): IPlacedList => {
 const placedOrbsOf = (settings: TSettings): IPlacedList => {
 	const { ridgelines } = settings;
 	const withOrbs = (orbs: TOrb[]) => ({ ridgelines: { ...ridgelines, orbs } });
+
 	return {
 		id: "orbs",
 		name: "Sun or moon",
@@ -5512,6 +5554,7 @@ const placedOrbsOf = (settings: TSettings): IPlacedList => {
 		most: MOST_ORBS,
 		withAdded: (at) => {
 			const added = newOrb(settings, at);
+
 			return { patch: withOrbs([...ridgelines.orbs, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -5537,12 +5580,15 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 	let laidOut: { key: string; stands: Map<string, number> } | null = null;
 	const standIn = (one: TPixelThing, { width, height }: IPictureSize) => {
 		const key = `${width} ${height}`;
+
 		if (laidOut?.key !== key) {
 			const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 			laidOut = { key, stands: standsOf({ ...settings, box }) };
 		}
+
 		return laidOut.stands.get(one.id) ?? one.y;
 	};
+
 	return {
 		id: "things",
 		name: "Thing",
@@ -5565,12 +5611,14 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 				like && at
 					? { ...like, id, x: keptShare(at.x), y: keptShare(at.y) }
 					: newPixelThing(settings, things, id, what, at);
+
 			return { patch: withThings([...things, added]), id: added.id };
 		},
 		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
 		without: (id) => withThings(things.filter((one) => one.id !== id)),
 		withTip: (id, size, tip) => {
 			const one = things.find((thing) => thing.id === id);
+
 			return one ? withOne(id, { size: sizeForTip(one, standIn(one, size), size, tip) }) : {};
 		},
 		tipName: "Size",
@@ -5580,6 +5628,7 @@ const placedPixelThingsOf = (settings: TSettings): IPlacedList => {
 /** How high up its row a place down the picture is, both as shares. */
 const heightInRow = (y: number, laneCount: number) => {
 	const lane = Math.min(Math.floor(y * laneCount), laneCount - 1);
+
 	return { lane, height: 1 - (y * laneCount - lane) };
 };
 
@@ -5599,10 +5648,13 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 	const isRound = spectrogram.layout === "round";
 	const onPicture = (x: number, y: number): TVec => {
 		const time = x - flowShift;
+
 		if (!isRound) {
 			return [x === 1 && flowShift === 0 ? 1 : mod(time, 1), y];
 		}
+
 		const [turn, out] = [time * TAU, lerp(outer, inner, y)];
+
 		return [
 			(middle[0] + Math.sin(turn) * out) / width,
 			(middle[1] - Math.cos(turn) * out) / height,
@@ -5612,8 +5664,10 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		if (!isRound) {
 			return [x === 1 && flowShift === 0 ? 1 : mod(x + flowShift, 1), y];
 		}
+
 		const [across, down] = [x * width - middle[0], y * height - middle[1]];
 		const out = (outer - Math.hypot(across, down)) / Math.max(outer - inner, 1);
+
 		return [mod(turnAt(across, down) + flowShift, 1), clamp(out, 0, 1)];
 	};
 	/** How far down the picture a pitch is, in the row a voice is in. */
@@ -5621,6 +5675,7 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		(lane + 1 - clamp(heightOfPitch(pitch, pitchStretch), 0.002, 1)) / laneCount;
 	const pitchDown = (y: number) => {
 		const { lane, height } = heightInRow(y, laneCount);
+
 		return { lane, pitch: Math.max(pitchAtHeight(height, pitchStretch), 0.0005) };
 	};
 	/** How many of its bends one has gone at its middle, and from there to its end. */
@@ -5628,8 +5683,10 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		if (isNoise(one) || isStill(one)) {
 			return { half: 0, rest: 0 };
 		}
+
 		const half = bendsAt(one, settings.seed, 0.5);
 		const rest = bendsAt(one, settings.seed, 1) - half;
+
 		// A melody may end about where its middle is, and then its end would say nothing of its bend.
 		return { half, rest: Math.abs(rest) < 0.3 ? (rest < 0 ? -0.3 : 0.3) : rest };
 	};
@@ -5637,6 +5694,7 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 	const middleOfOne = (one: TSpectrogramVoice) => {
 		const { lane, pitch } = pitchDown(one.y);
 		const now = isNoise(one) ? pitch : pitch * 2 ** (one.bend * waysOf(one).half);
+
 		return { lane, pitch: now, y: isNoise(one) ? one.y : downOf(lane, now) };
 	};
 	/** The same with its middle there. */
@@ -5644,8 +5702,10 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		if (isNoise(one)) {
 			return { ...one, x: keptShare(x), y: keptShare(y) };
 		}
+
 		const { lane, pitch } = pitchDown(y);
 		const lowest = pitch / 2 ** (one.bend * waysOf(one).half);
+
 		return { ...one, x: keptShare(x), y: keptShare(downOf(lane, lowest)) };
 	};
 	/** Where its end is: as far on as it lasts, and as high as its pitch goes or its noise reaches. */
@@ -5655,9 +5715,11 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		const y = isNoise(one)
 			? (lane + 1 - clamp(high + one.reach / 2, 0, 1)) / laneCount
 			: downOf(lane, pitch * 2 ** (one.bend * waysOf(one).rest));
+
 		if (isRound) {
 			return onPicture(one.x + one.length / 2, y);
 		}
+
 		return [Math.min(onPicture(one.x, middleY)[0] + one.length / 2, 1), y];
 	};
 	const withEnd = (one: TSpectrogramVoice, x: number, y: number): TSpectrogramVoice => {
@@ -5667,26 +5729,34 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 		const { lane, pitch } = middleOfOne(one);
 		// Its end stays in the row it's in.
 		const high = clamp(lane + 1 - down * laneCount, 0.002, 1);
+
 		if (isNoise(one)) {
 			const { height: from } = heightInRow(one.y, laneCount);
+
 			return { ...one, length, reach: keptShare(clamp((high - from) * 2, 0.01, 2)) };
 		}
+
 		// Taken up or down, one that stays on its note no longer does.
 		const bent: TSpectrogramVoice = isStill(one) ? { ...one, curve: "slide", bend: 1 } : one;
 		const { half, rest } = waysOf(bent);
 		const octaves = Math.log2(pitchAtHeight(high, pitchStretch) / pitch);
+
 		if (isStill(one) && Math.abs(octaves) < 0.04) {
 			return { ...one, length };
 		}
+
 		const bend = keptShare(clamp(octaves / rest, -3, 3));
+
 		return { ...bent, length, bend, y: keptShare(downOf(lane, pitch / 2 ** (bend * half))) };
 	};
+
 	return {
 		id: "voices",
 		name: "Sound",
 		names: "Sounds",
 		items: voices.map((one) => {
 			const [x, y] = onPicture(one.x, middleOfOne(one).y);
+
 			return { id: one.id, x, y, name: soundNameOf(one), addedAs: one.sound, end: endOf(one) };
 		}),
 		most: MOST_SPECTROGRAM_VOICES,
@@ -5696,10 +5766,12 @@ const placedVoicesOf = (settings: TSettings, { width, height }: IPictureSize): I
 			const [x, y] = at ? inSound(at.x, at.y) : [0, 0];
 			const like = voices.find((one) => one.id === pickedId && one.sound === what);
 			const added = like && at ? { ...like, id } : newVoice(settings, id, what);
+
 			return { patch: withThem([...voices, at ? withMiddle(added, x, y) : added]), id };
 		},
 		withMoved: (id, toX, toY) => {
 			const [x, y] = inSound(toX, toY);
+
 			return withOne(id, (one) => withMiddle(one, x, y));
 		},
 		without: (id) => withThem(voices.filter((one) => one.id !== id)),
@@ -5718,6 +5790,7 @@ const placedPicturesOf = (settings: TSettings): IPlacedList => {
 	const withOne = (id: string, change: (one: TScanlinesPicture) => Partial<TScanlinesPicture>) =>
 		withThem(pictures.map((one) => (one.id === id ? { ...one, ...change(one) } : one)));
 	const shorter = (size: IPictureSize) => Math.min(size.width, size.height) / size.height;
+
 	return {
 		id: "pictures",
 		name: "Picture",
@@ -5737,6 +5810,7 @@ const placedPicturesOf = (settings: TSettings): IPlacedList => {
 			const like = pictures.find((one) => one.id === pickedId && one.picture === what);
 			const added = like && at ? { ...like, id } : newPicture(settings, id, what);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...pictures, placed]), id };
 		},
 		withMoved: (id, x, y) => withOne(id, () => ({ x: keptShare(x), y: keptShare(y) })),
@@ -5755,12 +5829,14 @@ export const USUAL_SIZE: IPictureSize = { width: 1920, height: 1080 };
 /** What's inside a pattern's margin, of a picture of a size. */
 const insideMargin = ({ margin }: TSettings, { width, height }: IPictureSize): IPictureSize => {
 	const taken = Math.max(Math.min(margin, width / 2 - 1, height / 2 - 1), 0) * 2;
+
 	return { width: width - taken, height: height - taken };
 };
 
 /** The figures of a Split color in a picture of a size, which says how the seed lays out a few. */
 export const splitFiguresIn = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
+
 	return figuresIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
@@ -5770,6 +5846,7 @@ const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlaced
 	const withThem = (next: TFigureCard[]) => ({
 		figures: withFigureCards(settings, next, picture),
 	});
+
 	return {
 		id: "figureCards",
 		name: "Card",
@@ -5784,6 +5861,7 @@ const placedFigureCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlaced
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newFigureCard(id), width: 0.4, height: 0.5 };
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...cards, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5801,6 +5879,7 @@ const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 	const withThem = (next: TReadoutCard[]) => ({
 		readouts: { ...readouts, dealsCards: false, cards: next },
 	});
+
 	return {
 		id: "readoutCards",
 		name: "Card",
@@ -5815,6 +5894,7 @@ const placedReadoutCardsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 				? { ...like, id, reading: (like.reading + 1) % 1000 }
 				: { ...newReadoutCard(id), width: 0.4, height: 0.5 };
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...cards, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5835,6 +5915,7 @@ const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 	// The pattern's center moves the whole picture, so they're seen elsewhere than they're kept.
 	const [across, down] = settings.center.map((share) => share - 0.5);
 	const keptAt = (x: number, y: number) => ({ x: keptShare(x - across), y: keptShare(y - down) });
+
 	return {
 		id: "asciiScenes",
 		name: "Scene",
@@ -5847,6 +5928,7 @@ const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 			// A smaller one beside what's there, so that both are seen.
 			const added = like ? { ...like, id } : { ...newAsciiScene(id), size: 0.5, x: 0.78, y: 0.28 };
 			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
+
 			return { patch: withThem([...scenes, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5859,6 +5941,7 @@ const placedAsciiScenesOf = (settings: TSettings): IPlacedList => {
 const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
 	const { places } = turing;
 	const withThem = (next: TTuringPlace[]) => ({ turing: { ...turing, places: next } });
+
 	return {
 		id: "turingPlaces",
 		name: "Place",
@@ -5877,6 +5960,7 @@ const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
 			const like = places.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newTuringPlace(id, what as TTuringPlace["kind"]);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...places, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5891,6 +5975,7 @@ const placedTuringOf = ({ turing }: TSettings): IPlacedList => {
 const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
 	const { parts } = circuitBoard;
 	const withThem = (next: TCircuitPart[]) => ({ circuitBoard: { ...circuitBoard, parts: next } });
+
 	return {
 		id: "circuitParts",
 		name: "Part",
@@ -5909,6 +5994,7 @@ const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
 			const like = parts.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newCircuitPart(id, what as TCircuitPart["kind"]);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...parts, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5923,6 +6009,7 @@ const placedCircuitOf = ({ circuitBoard }: TSettings): IPlacedList => {
 const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
 	const { pieces } = coral;
 	const withThem = (next: TCoralPiece[]) => ({ coral: { ...coral, pieces: next } });
+
 	return {
 		id: "coralPieces",
 		name: "Piece",
@@ -5941,6 +6028,7 @@ const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
 			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newCoralPiece(id, what as TCoralPiece["kind"]);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5955,6 +6043,7 @@ const placedCoralOf = ({ coral }: TSettings): IPlacedList => {
 const placedMapOf = ({ map }: TSettings): IPlacedList => {
 	const { pieces } = map;
 	const withThem = (next: TMapPiece[]) => ({ map: { ...map, pieces: next } });
+
 	return {
 		id: "mapPieces",
 		name: "Place",
@@ -5973,6 +6062,7 @@ const placedMapOf = ({ map }: TSettings): IPlacedList => {
 			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
 			const added = like ? { ...like, id } : newMapPiece(id, what as TMapPiece["kind"]);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -5986,6 +6076,7 @@ const placedMapOf = ({ map }: TSettings): IPlacedList => {
 /** The pieces of Glass lights in a picture of a size, which says where the seed puts them. */
 export const glassLightsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
+
 	return glassLightsIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
@@ -5996,6 +6087,7 @@ const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize): IPlace
 	const withThem = (next: TGlassLight[]) => ({
 		glassLights: { ...glassLights, dealsPieces: false, pieces: next },
 	});
+
 	return {
 		id: "glassLights",
 		name: "Piece",
@@ -6007,6 +6099,7 @@ const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize): IPlace
 			const like = pieces.find((one) => one.id === pickedId);
 			const added = like ? { ...like, id } : newGlassLight(id);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...pieces, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -6020,6 +6113,7 @@ const placedGlassLightsOf = (settings: TSettings, picture: IPictureSize): IPlace
 /** The rows of Light bars in a picture of a size, which says how the seed lays out several. */
 export const lightRowsAt = (settings: TSettings, picture = USUAL_SIZE) => {
 	const { width, height } = insideMargin(settings, picture);
+
 	return lightRowsIn({ ...settings, box: { minX: 0, minY: 0, maxX: width, maxY: height } });
 };
 
@@ -6031,11 +6125,13 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 	const size = insideMargin(settings, picture);
 	const keptAt = (x: number, y: number) => {
 		const [across, down] = settings.angle ? turnedInPicture([x, y], -settings.angle, size) : [x, y];
+
 		return { x: keptShare(across), y: keptShare(down) };
 	};
 	const withThem = (next: TLightRow[]) => ({
 		lightBars: { ...lightBars, dealsRows: false, rows: next },
 	});
+
 	return {
 		id: "lightRows",
 		name: "Row",
@@ -6044,6 +6140,7 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 			const [across, down] = settings.angle
 				? turnedInPicture([x, y], settings.angle, size)
 				: [x, y];
+
 			return { id, x: across, y: down, name: LIGHT_SHAPE_NAMES[shape], addedAs: layout };
 		}),
 		most: MOST_LIGHT_ROWS,
@@ -6054,6 +6151,7 @@ const placedLightRowsOf = (settings: TSettings, picture: IPictureSize): IPlacedL
 			const layout = what as TLightRow["layout"];
 			const added = like ? { ...like, id } : newLightRow(id, layout, rows[0]?.shape ?? "bar");
 			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
+
 			return { patch: withThem([...rows, placed]), id };
 		},
 		withMoved: (id, x, y) =>
@@ -6072,6 +6170,7 @@ const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPlacedLis
 	const withOne = (id: string, change: Partial<TSplitFigure>) =>
 		withThem(figures.map((one) => (one.id === id ? { ...one, ...change } : one)));
 	const shorter = (size: IPictureSize) => Math.min(size.width, size.height) / size.height;
+
 	return {
 		id: "figures",
 		name: "Figure",
@@ -6091,6 +6190,7 @@ const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPlacedLis
 			const like = figures.find((one) => one.id === pickedId && one.figure === what);
 			const added = like && at ? { ...like, id } : newSplitFigure(id, what);
 			const placed = at ? { ...added, x: keptShare(at.x), y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...figures, placed]), id };
 		},
 		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
@@ -6098,6 +6198,7 @@ const placedFiguresOf = (settings: TSettings, picture: IPictureSize): IPlacedLis
 		tipName: "Size",
 		withTip: (id, size, tip) => {
 			const y = figures.find((one) => one.id === id)?.y ?? 0.5;
+
 			return withOne(id, {
 				size: keptShare(clamp((Math.abs(y - tip) * 2) / shorter(size), 0.02, 4)),
 			});
@@ -6118,6 +6219,7 @@ const placedRowsOf = <K extends "bands" | "faults">(
 	const withThem = (next: { id: string }[]) => ({
 		scanlines: { ...scanlines, [key]: next.map((one) => ({ ...one, isPlaced: true })) },
 	});
+
 	return {
 		...names,
 		items: items.map(({ id, y }) => ({ id, x, y })),
@@ -6125,6 +6227,7 @@ const placedRowsOf = <K extends "bands" | "faults">(
 		withAdded: (at) => {
 			const added = makeOne(freeIdIn(items, key.charAt(0)));
 			const placed = at ? { ...added, y: keptShare(at.y) } : added;
+
 			return { patch: withThem([...items, placed]), id: added.id };
 		},
 		withMoved: (id, _, y) =>
@@ -6154,6 +6257,7 @@ export const strokeListOf = (settings: TSettings): IItemList => {
 	const { scanlines } = settings;
 	const strokes = strokesIn(settings);
 	const withThem = (next: TScanlinesStroke[]) => ({ scanlines: { ...scanlines, strokes: next } });
+
 	return {
 		name: "Stroke",
 		names: "Strokes",
@@ -6168,6 +6272,7 @@ export const strokeListOf = (settings: TSettings): IItemList => {
 				id,
 				x: keptShare(((last?.x ?? 0) + 0.25) % 1),
 			});
+
 			return { patch: withThem([...strokes, added]), id };
 		},
 		without: (id) => withThem(strokes.filter((one) => one.id !== id)),
@@ -6179,6 +6284,7 @@ export const ghostListOf = ({ scanlines }: TSettings): IItemList => {
 	const withThem = (next: TScanlinesGhost[]) => ({
 		scanlines: { ...scanlines, ghosts: next.map((one) => ({ ...one, isPlaced: true })) },
 	});
+
 	return {
 		name: "Ghost",
 		names: "Ghosts",
@@ -6196,6 +6302,7 @@ export const ghostListOf = ({ scanlines }: TSettings): IItemList => {
 					strength: keptShare(last.strength * 0.6),
 				}),
 			});
+
 			return { patch: withThem([...ghosts, added]), id: added.id };
 		},
 		without: (id) => withThem(ghosts.filter((one) => one.id !== id)),
@@ -6214,6 +6321,7 @@ const placedFormsOf = (settings: TSettings): IPlacedList => {
 	const withOne = (id: string, change: (one: TEngravingForm) => TEngravingForm) =>
 		withThem(forms.map((one) => (one.id === id ? change(one) : one)));
 	const isOutdoors = hasSky(settings.variant);
+
 	return {
 		id: "forms",
 		name: "Object",
@@ -6230,6 +6338,7 @@ const placedFormsOf = (settings: TSettings): IPlacedList => {
 		adds: isOutdoors ? [...FORM_ADDS].reverse() : FORM_ADDS,
 		withAdded: (at, what) => {
 			const added = newForm(settings, freeIdIn(forms, "o"), what, at && [at.x, at.y]);
+
 			return { patch: withThem([...forms, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -6248,6 +6357,7 @@ const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
 	const withThem = (next: TEngravingLight[]) => withEngraved(settings, { lights: next });
 	const withOne = (id: string, change: (one: TEngravingLight) => TEngravingLight) =>
 		withThem(lights.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "engravingLights",
 		name: "Light",
@@ -6261,6 +6371,7 @@ const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
 		most: MOST_OF_EACH,
 		withAdded: (at) => {
 			const added = newLight(lights, freeIdIn(lights, "l"), at && [at.x, at.y]);
+
 			return { patch: withThem([...lights, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
@@ -6274,6 +6385,7 @@ const placedEngravingLightsOf = (settings: TSettings): IPlacedList => {
 /** An Engraving's layings of lines, one over the other. */
 export const hatchListOf = (settings: TSettings): IItemList => {
 	const { hatches } = settings.engraving;
+
 	return {
 		name: "Hatching",
 		names: "Hatching",
@@ -6281,6 +6393,7 @@ export const hatchListOf = (settings: TSettings): IItemList => {
 		most: MOST_OF_EACH,
 		withAdded: () => {
 			const added = newHatch(hatches, freeIdIn(hatches, "h"));
+
 			return { patch: withEngraved(settings, { hatches: [...hatches, added] }), id: added.id };
 		},
 		without: (id) =>
@@ -6295,6 +6408,7 @@ export const hatchListOf = (settings: TSettings): IItemList => {
 export const foldListOf = (settings: TSettings): IItemList => {
 	const { folds } = settings.engraving;
 	const isSea = settings.variant === "sea";
+
 	return {
 		name: isSea ? "Waves" : "Folds",
 		names: isSea ? "Waves" : "Folds",
@@ -6302,6 +6416,7 @@ export const foldListOf = (settings: TSettings): IItemList => {
 		most: MOST_OF_EACH,
 		withAdded: () => {
 			const added = newFold(folds, freeIdIn(folds, "f"));
+
 			return { patch: withEngraved(settings, { folds: [...folds, added] }), id: added.id };
 		},
 		without: (id) => withEngraved(settings, { folds: folds.filter((one) => one.id !== id) }),
@@ -6327,6 +6442,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 	const withThem = (next: typeof focuses) => ({ oneLine: { ...oneLine, focuses: next } });
 	const withOne = (id: string, patch: Partial<TLineShape>) =>
 		withThem(focuses.map((one) => (one.id === id ? { ...one, ...patch, isPlaced: true } : one)));
+
 	return {
 		id: "shapes",
 		name: "Shape",
@@ -6334,6 +6450,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 		items: focuses.map((one) => {
 			const { id, x, y, size } = one;
 			const isEverywhere = one.shape === "hills";
+
 			return {
 				id,
 				x,
@@ -6345,6 +6462,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 					? undefined
 					: ({ width, height }) => {
 							const reach = (size * Math.min(width, height)) / 2 / height;
+
 							return clamp(y + (y < 0.5 ? reach : -reach), 0, 1);
 						},
 			};
@@ -6368,6 +6486,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 				size: focuses.length === 0 ? 0.72 : 0.5,
 				isPlaced: true,
 			});
+
 			return { patch: withThem([...focuses, added]), id: added.id };
 		},
 		withMoved: (id, x, y) => withOne(id, { x: keptShare(x), y: keptShare(y) }),
@@ -6377,6 +6496,7 @@ const placedShapesOf = ({ size: square, oneLine }: TSettings): IPlacedList => {
 			const y = focuses.find((one) => one.id === id)?.y ?? 0.5;
 			const reach = Math.max(y < 0.5 ? tip - y : y - tip, 0) * height;
 			const size = (reach * 2) / Math.min(width, height);
+
 			return withOne(id, { size: Math.round(clamp(size, 0.05, 2) * 100) / 100 });
 		},
 	};
@@ -6394,6 +6514,7 @@ const NEW_COMPANIONS: Record<TLineCompanion["style"], Partial<TLineCompanion>> =
 export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 	const { companions } = oneLine;
 	const withThem = (next: typeof companions) => ({ oneLine: { ...oneLine, companions: next } });
+
 	return {
 		name: "Line",
 		names: "Lines beside it",
@@ -6408,6 +6529,7 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 				style,
 				isPlaced: true,
 			});
+
 			return { patch: withThem([...companions, added]), id: added.id };
 		},
 		without: (id) => withThem(companions.filter((one) => one.id !== id)),
@@ -6418,6 +6540,7 @@ export const companionListOf = ({ oneLine }: TSettings): IItemList => {
 export const rimListOf = ({ ridgelines }: TSettings): IItemList => {
 	const { rims } = ridgelines;
 	const withThem = (next: typeof rims) => ({ ridgelines: { ...ridgelines, rims: next } });
+
 	return {
 		name: "Rim",
 		names: "Rims",
@@ -6431,6 +6554,7 @@ export const rimListOf = ({ ridgelines }: TSettings): IItemList => {
 				id: freeIdIn(rims, "r"),
 				isPlaced: true,
 			});
+
 			return { patch: withThem([...rims, added]), id: added.id };
 		},
 		without: (id) => withThem(rims.filter((one) => one.id !== id)),
@@ -6521,6 +6645,7 @@ const partSettings = <T extends TGuillochePart>(kinds: {
 const isAtBack = (id: string, { guilloche }: TSettings) => {
 	const { fields, ribbons, borders, rosettes } = guilloche;
 	const at = rosettes.findIndex((one) => one.id === id);
+
 	return (
 		fields.length + ribbons.length + borders.length === 0 &&
 		rosettes.every((one, i) => i === at || one.isBehind === i < at)
@@ -6786,6 +6911,7 @@ const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlacedList 
 	const withThem = (next: TRosette[]) => ({ guilloche: { ...guilloche, rosettes: next } });
 	const withOne = (id: string, change: (one: TRosette) => TRosette) =>
 		withThem(rosettes.map((one) => (one.id === id ? change(one) : one)));
+
 	return {
 		id: "rosettes",
 		name: "Rosette",
@@ -6804,11 +6930,13 @@ const placedRosettesOf = (settings: TSettings, size: IPictureSize): IPlacedList 
 		withAdded: (at, what) => {
 			const place = at && placeFrom(variant, at, size);
 			const added = newRosette(guilloche, freeIdIn(rosettes, ADDED), seed, what, place);
+
 			return { patch: withThem([...rosettes, added]), id: added.id };
 		},
 		withMoved: (id, x, y) =>
 			withOne(id, (one) => {
 				const place = placeFrom(variant, { x, y }, size);
+
 				return { ...one, x: keptShare(place.x), y: keptShare(place.y), isPlaced: true };
 			}),
 		without: (id) => withThem(rosettes.filter((one) => one.id !== id)),
@@ -6831,6 +6959,7 @@ const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList =
 	const withThem = (next: TRibbon[]) => ({ guilloche: { ...guilloche, ribbons: next } });
 	const withOne = (handleId: string, change: (one: TRibbon, pointId: string) => TRibbon) => {
 		const [id, pointId] = handleId.split(":");
+
 		return withThem(ribbons.map((one) => (one.id === id ? change(one, pointId) : one)));
 	};
 	const yOf = (one: TRibbon, pointId: string) =>
@@ -6838,6 +6967,7 @@ const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList =
 	/** The ribbon a bend goes to: the picked one, else the last, as in the list. */
 	const bent = (pickedId?: string | null) =>
 		ribbons.find(({ id }) => pickedId && id === ribbonIdOf(pickedId)) ?? ribbons.at(-1);
+
 	return {
 		id: "ribbons",
 		name: "Ribbon",
@@ -6869,17 +6999,22 @@ const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList =
 		withAdded: (at, what, pickedId) => {
 			const place = at && placeFrom(variant, at, size);
 			const one = what === BEND ? bent(pickedId) : undefined;
+
 			if (one && one.points.length >= MOST_RIBBON_PLACES) {
 				return { patch: {}, id: `${one.id}:${one.points[0].id}` };
 			}
+
 			if (one) {
 				const pointId = freeIdIn(one.points, "p");
+
 				return {
 					patch: withOne(one.id, (ribbon) => withRibbonPlaceAdded(ribbon, pointId, place)),
 					id: `${one.id}:${pointId}`,
 				};
 			}
+
 			const added = newRibbon(guilloche, freeIdIn(ribbons, ADDED), seed, what, place);
+
 			return { patch: withThem([...ribbons, added]), id: `${added.id}:${added.points[1].id}` };
 		},
 		withMoved: (id, x, y) =>
@@ -6887,11 +7022,13 @@ const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList =
 		// A place goes by itself as long as two are left to run between; then, or named whole, the ribbon does.
 		without: (handleId) => {
 			const [id, pointId] = handleId.split(":");
+
 			return withThem(
 				ribbons.flatMap((one) => {
 					if (one.id !== id) {
 						return [one];
 					}
+
 					return pointId && one.points.length > 2
 						? [{ ...one, points: one.points.filter((p) => p.id !== pointId), isPlaced: true }]
 						: [];
@@ -6907,6 +7044,7 @@ const placedRibbonsOf = (settings: TSettings, size: IPictureSize): IPlacedList =
 /** The borders round a guilloche. */
 export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 	const { borders } = guilloche;
+
 	return {
 		name: "Border",
 		names: "Engraved borders",
@@ -6915,6 +7053,7 @@ export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 		adds: [MIXED_ADD, ...BAND_DESIGNS],
 		withAdded: (_at, what) => {
 			const added = newBorder(guilloche, freeIdIn(borders, ADDED), seed, what);
+
 			return { patch: { guilloche: { ...guilloche, borders: [...borders, added] } }, id: added.id };
 		},
 		without: (id) => ({
@@ -6926,6 +7065,7 @@ export const borderListOf = ({ guilloche, seed }: TSettings): IItemList => {
 /** The fields behind a guilloche. */
 export const fieldListOf = ({ guilloche, seed }: TSettings): IItemList => {
 	const { fields } = guilloche;
+
 	return {
 		name: "Field",
 		names: "Fields",
@@ -6934,6 +7074,7 @@ export const fieldListOf = ({ guilloche, seed }: TSettings): IItemList => {
 		adds: [MIXED_ADD, ...FIELD_DESIGNS],
 		withAdded: (_at, what) => {
 			const added = newField(guilloche, freeIdIn(fields, ADDED), seed, what);
+
 			return { patch: { guilloche: { ...guilloche, fields: [...fields, added] } }, id: added.id };
 		},
 		without: (id) => ({
@@ -6968,6 +7109,7 @@ export const placedListsOf = (settings: TSettings, picture = USUAL_SIZE): IPlace
 			return [placedPixelThingsOf(settings)];
 		case "guilloche": {
 			const size = insideMargin(settings, picture);
+
 			return [placedRosettesOf(settings, size), placedRibbonsOf(settings, size)];
 		}
 		case "botanical":
@@ -7066,6 +7208,7 @@ export const newMotif = (settings: TSettings): TChosenMotif => {
 	const { motifs } = settings.sashiko;
 	const inTurn = dealtMotifs({ ...settings, sashiko: { ...settings.sashiko, motifCount: 14 } });
 	const motif = inTurn.find((id) => !motifs.some((one) => one.motif === id));
+
 	return SashikoMotifSchema.parse({ id: freeIdIn(motifs, "m"), motif: motif ?? inTurn[0] });
 };
 
@@ -7088,6 +7231,7 @@ const draftSettings = <T>(
 		(names: string, ...styles: string[]) =>
 		(settings: T) =>
 			styles.includes(draftFor(settings).style) ? null : `Only ${names}.`;
+
 	return [
 		{
 			type: "number",
@@ -7168,6 +7312,7 @@ const strandColorCount = ({ colors, weave, variant }: TSettings, sort: 0 | 1) =>
 	// Split three ways where strands run three ways, the last two both going by the weft's.
 	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
 	const count = Math.max(colors.length - 1, 1);
+
 	return Math.max(
 		...(sort === 0 ? [0] : sorts === 3 ? [1, 2] : [1]).map(
 			(one) => marksDealt(weave.splitsColors, count, one, sorts).length,
@@ -7183,20 +7328,24 @@ const whyNoWarpOrder = (settings: TSettings) => {
 	const { weave } = settings;
 	const isWarpDealt = stripesFor(weave, 0) === null;
 	const isWeftDealt = weave.weftOrder === "same" && stripesFor(weave, 1) === null;
+
 	if (
 		(isWarpDealt && strandColorCount(settings, 0) > 1) ||
 		(isWeftDealt && strandColorCount(settings, 1) > 1)
 	) {
 		return null;
 	}
+
 	return isWarpDealt ? ONE_STRAND_COLOR : IN_STRIPES;
 };
 
 const whyNoWeftOrder = (settings: TSettings) => {
 	const { weave } = settings;
+
 	if (weave.weftStripes.length > 0) {
 		return IN_STRIPES;
 	}
+
 	// Taking the warp's stripes, it has their widths too, whatever its colors.
 	return stripesFor(weave, 1) === null && strandColorCount(settings, 1) < 2
 		? ONE_STRAND_COLOR
@@ -7241,6 +7390,7 @@ const allEnded = (settings: TSettings) =>
 /** Why the first of the other finishes is on no strand, whatever its share. */
 const noOtherFinish = (settings: TSettings) => {
 	const strands = settings.weave.finishes[0]?.strands ?? "weft";
+
 	return ([0, 1] as const).every(
 		(sort) =>
 			(sort ? strands === "warp" : strands === "weft") || areStripesFinished(settings, sort),
@@ -7393,11 +7543,14 @@ const WEAVE_GROUPS: IOwnGroup[] = [
 				thrown: 0.5,
 				whyOff: ({ colors, weave }) => {
 					const { warpStripes, weftStripes, weftOrder } = weave;
+
 					if (warpStripes.length > 0 && weftStripes.length > 0) {
 						return IN_STRIPES;
 					}
+
 					// With them split, the weft no longer takes the warp's stripes.
 					const isTaken = warpStripes.length > 0 && weftOrder === "same";
+
 					return colors.length < 3 && !isTaken ? "Needs two strand colors: add one." : null;
 				},
 			},
@@ -7819,6 +7972,7 @@ export const newArea = ({ variant, weave, size }: TSettings): TWeaveArea => {
 	const under = last?.style ?? weaveStyleOf(variant);
 	// About as wide whatever the strands are, so broad ones leave some of the cloth inside it.
 	const strands = Math.round(Math.min(Math.max(130 / size, 2), 14));
+
 	return WeaveAreaSchema.parse({
 		strandCount: strands,
 		spacing: strands,
@@ -7994,9 +8148,11 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	const listed = ITEM_LISTS[`${group}.${list}`];
 	const held = settings[group as "heat"] as Record<string, unknown> | undefined;
 	const items = held?.[list];
+
 	if (!listed || !Array.isArray(items)) {
 		return null;
 	}
+
 	// One in a list of the item's own goes by its setting: `flowers.f1.amount` by `flowers.*.amount`.
 	const key = rest.length === 3 ? `${rest[0]}.*.${rest[2]}` : rest.join(".");
 	const place = (items as { id: string }[]).findIndex((one) => one.id === id) + 1;
@@ -8005,6 +8161,7 @@ export const ownItemName = (settings: Partial<TSettings>, path: string): string 
 	// What one thing's ground is another's bark.
 	const name = (named.find((own) => !own.isLeftOut?.(one as never)) ?? named[0])?.name ?? key;
 	const item = one ? listed.itemOf?.(one) : undefined;
+
 	return `${item ?? listed.item} ${place} ${name.toLowerCase()}`;
 };
 
@@ -8203,11 +8360,13 @@ const whyNotOnFigure =
 	({ variant, figures }: TSettings) => {
 		const goesByIt = (figure: string) =>
 			(FIGURE_SHAPES[figure as TFigure] ?? FIGURE_SHAPES.rosette).uses.includes(setting);
+
 		if (!figures.dealsCards) {
 			return figures.cards.some(({ figure }) => goesByIt(figure))
 				? null
 				: "No figure on these cards goes by it.";
 		}
+
 		return figures.mixedFigures > 0 || goesByIt(variant)
 			? null
 			: `${(FIGURE_SHAPES[variant as TFigure] ?? FIGURE_SHAPES.rosette).label} doesn't go by it.`;
@@ -9162,6 +9321,7 @@ const MAP_GROUPS: IOwnGroup[] = [
 /** Why a Coral has no other start: its style is one. */
 const whyNoCoralStart = ({ variant }: TSettings) => {
 	const { start, layout } = styleOfCoral(variant);
+
 	return start === "frame"
 		? "This style starts from the picture's sides."
 		: layout === "rows" || layout === "floor"
@@ -9176,6 +9336,7 @@ const whyNoCoralBias = ({ variant, coral }: TSettings) =>
 
 const whyNoCoralSymmetry = ({ variant, coral }: TSettings) => {
 	const style = styleOfCoral(variant);
+
 	return style.layout !== "middle"
 		? "It's for a coral by itself."
 		: coral.pieces.length > 0
@@ -9194,6 +9355,7 @@ const areCoralBeads = ({ variant, coral }: TSettings) =>
 
 const whyNoCoralColoring = (settings: TSettings) => {
 	const { variant, coral, colors } = settings;
+
 	return colors.length < 3
 		? "It needs a third color."
 		: (coral.layerCount || styleOfCoral(variant).layers || 1) > 1
@@ -10687,6 +10849,7 @@ export const ownSettingName = (path: string, settings?: object) => {
 	const [group, list, id] = parts;
 	const held = (settings as Record<string, Record<string, unknown>> | undefined)?.[group]?.[list];
 	const place = Array.isArray(held) ? held.findIndex((one) => one.id === id) : 0;
+
 	return name && place > 0 ? `${name} ${place + 1}` : name;
 };
 
@@ -10763,6 +10926,7 @@ const placeOf = (settings: TSettings, path: string) => {
 	];
 	const held = (settings[group] as Record<string, unknown>)[name];
 	const list = key && Array.isArray(held) ? (held as { id: string }[]) : null;
+
 	return {
 		group,
 		name,
@@ -10776,12 +10940,14 @@ const placeOf = (settings: TSettings, path: string) => {
 /** A listed setting's path as keyframes have it, the first of its list by its id. */
 export const ownPathIn = (settings: TSettings, path: string) => {
 	const { group, name, key, first } = placeOf(settings, path);
+
 	return first ? `${group}.${name}.${first.id}.${key}` : path;
 };
 
 /** A kind's own setting, by its listed path. */
 export const ownValueOf = (settings: TSettings, path: string): unknown => {
 	const { held, key, first } = placeOf(settings, path);
+
 	return first ? (first as Record<string, unknown>)[key as string] : held;
 };
 
@@ -10789,6 +10955,7 @@ export const ownValueOf = (settings: TSettings, path: string): unknown => {
 export const ownPatch = (settings: TSettings, path: string, value: unknown): Partial<TSettings> => {
 	const { group, name, key, list, first } = placeOf(settings, path);
 	const next = list && first ? [{ ...first, [key as string]: value }, ...list.slice(1)] : value;
+
 	return { [group]: { ...settings[group], [name]: next } };
 };
 
@@ -10812,12 +10979,14 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
 		if (one.type !== "number" || !one.isInPx) {
 			return next;
 		}
+
 		const scaled = (value: unknown) => Math.min(Math.max((value as number) * by, one.min), one.max);
 		const { group, name, key, list } = placeOf(next, one.path);
 		const patch =
 			list && key
 				? list.map((item) => ({ ...item, [key]: scaled((item as Record<string, unknown>)[key]) }))
 				: scaled(ownValueOf(next, one.path));
+
 		return { ...next, [group]: { ...next[group], [name]: patch } };
 	}, settings);
 
@@ -10827,25 +10996,33 @@ export const withOwnScaled = <T extends TSettings>(settings: T, by: number): T =
  */
 export const withOwnThrown = <T extends TSettings>(settings: T, random: () => number): T => {
 	const throwOf = Math.floor(random() * MOST_SEED);
+
 	return ownSettingsOf(settings.kind).reduce((next, one) => {
 		if (one.type === "color" || (one.type === "choice" && one.thrown.length === 0)) {
 			return next;
 		}
+
 		const share = seededRandom(throwOf ^ (seedOfText(one.path) ?? 0))();
+
 		if (one.type === "number") {
 			const often = one.thrownOften ?? 1;
+
 			if (!one.thrown || share >= often) {
 				return next;
 			}
+
 			const [low, high] = one.thrown;
 			const shown = Math.round((low + (share / often) * (high - low)) / one.step) * one.step;
 			const value = Math.round((shown / (one.by ?? 1)) * 1e6) / 1e6;
+
 			return { ...next, ...ownPatch(next, one.path, value) };
 		}
+
 		const value =
 			one.type === "switch"
 				? share < one.thrown
 				: one.thrown[Math.floor(share * one.thrown.length)];
+
 		return { ...next, ...ownPatch(next, one.path, value) };
 	}, settings);
 };

@@ -28,15 +28,19 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 	const [isShowing, setShowing] = useState(false);
 	useEffect(() => {
 		const element = box.current;
+
 		if (!element || !loop || isCalm) {
 			setWanted(false);
+
 			return;
 		}
+
 		if (hasNoPointer) {
 			let timer = 0;
 			const watch = new IntersectionObserver(
 				([entry]) => {
 					window.clearTimeout(timer);
+
 					if (entry.isIntersecting) {
 						// After the page has shown and settled: a video isn't what anyone waits for.
 						timer = window.setTimeout(() => setWanted(true), 500);
@@ -47,26 +51,32 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 				{ threshold: 0.75 },
 			);
 			watch.observe(element);
+
 			return () => {
 				window.clearTimeout(timer);
 				watch.disconnect();
 			};
 		}
+
 		const owner = element.closest("button, a") ?? element;
 		const start = () => setWanted(true);
 		const stop = () => setWanted(false);
 		const starts = ["pointerenter", "focus"] as const;
 		const stops = ["pointerleave", "blur"] as const;
+
 		for (const name of starts) {
 			owner.addEventListener(name, start);
 		}
+
 		for (const name of stops) {
 			owner.addEventListener(name, stop);
 		}
+
 		return () => {
 			for (const name of starts) {
 				owner.removeEventListener(name, start);
 			}
+
 			for (const name of stops) {
 				owner.removeEventListener(name, stop);
 			}
@@ -75,8 +85,10 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 	useEffect(() => {
 		if (!isWanted) {
 			setShowing(false);
+
 			return;
 		}
+
 		// In a tab behind others it waits.
 		const playInSight = () => {
 			if (document.hidden) {
@@ -87,8 +99,10 @@ export const LoopPicture = ({ picture, loop, ground }: ILoopPictureProps) => {
 		};
 		playInSight();
 		document.addEventListener("visibilitychange", playInSight);
+
 		return () => document.removeEventListener("visibilitychange", playInSight);
 	}, [isWanted]);
+
 	return (
 		<span ref={box} className={styles.picture} style={{ background: ground }}>
 			<img

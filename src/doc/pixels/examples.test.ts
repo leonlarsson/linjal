@@ -8,6 +8,7 @@ import { PaintRowsSchema } from "./written";
 
 it("every example opens, with nothing in it that does nothing", async () => {
 	await loadBlocks();
+
 	for (const { id, make } of PIXEL_EXAMPLES) {
 		const result = checkDoc(JSON.parse(JSON.stringify(make())));
 		expect(result, id).toMatchObject({ opens: true, errors: [], warnings: [] });

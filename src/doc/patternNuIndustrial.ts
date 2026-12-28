@@ -67,6 +67,7 @@ const makeSheet = () => {
 	const dots = new Map<string, TVec[]>();
 	const addTo = <T>(map: Map<string, T[]>, key: string, items: T[]) => {
 		const known = map.get(key);
+
 		if (known) {
 			for (const item of items) {
 				known.push(item);
@@ -76,6 +77,7 @@ const makeSheet = () => {
 		}
 	};
 	const sizeKey = (size: number) => size.toFixed(2);
+
 	return {
 		fill: (level: TLevel, color: string, loops: ILoop[]) =>
 			addTo(fills, `${level}|${color}`, loops),
@@ -110,27 +112,34 @@ const makeSheet = () => {
 				isHidden: false,
 			});
 			const made: { level: number; order: number; shape: TShape }[] = [];
+
 			for (const [key, loops] of fills) {
 				const [level, color] = key.split("|");
 				const points: TPoint[] = [];
 				const edges: TEdge[] = [];
 				const surfaces: TShape["surfaces"] = {};
+
 				for (const { nodes, isHole } of loops) {
 					const corners = nodes.map(({ at }) => pointOf(at));
 					const sides = corners.map((point, i) => {
 						const next = (i + 1) % corners.length;
+
 						return edgeOf(point, corners[next], nodes[i].out, nodes[next].into);
 					});
+
 					for (const point of corners) {
 						points.push(point);
 					}
+
 					for (const side of sides) {
 						edges.push(side);
 					}
+
 					if (isHole) {
 						surfaces[surfaceKeyOf(sides.map((side) => side.id))] = null;
 					}
 				}
+
 				made.push({
 					level: Number(level),
 					order: 0,
@@ -146,22 +155,27 @@ const makeSheet = () => {
 					} as unknown as Partial<TShape>),
 				});
 			}
+
 			for (const [key, runs] of lines) {
 				const [level, color, width] = key.split("|");
 				const points: TPoint[] = [];
 				const edges: TEdge[] = [];
+
 				for (const { spots, isClosed } of runs) {
 					const corners = spots.map(pointOf);
 					corners.forEach((point, i) => {
 						points.push(point);
+
 						if (i > 0) {
 							edges.push(edgeOf(corners[i - 1], point));
 						}
 					});
+
 					if (isClosed) {
 						edges.push(edgeOf(corners[corners.length - 1], corners[0]));
 					}
 				}
+
 				made.push({
 					level: Number(level),
 					order: 1,
@@ -182,6 +196,7 @@ const makeSheet = () => {
 					} as unknown as Partial<TShape>),
 				});
 			}
+
 			for (const [key, places] of dots) {
 				const [level, color, shape, size] = key.split("|");
 				made.push({
@@ -205,6 +220,7 @@ const makeSheet = () => {
 					} as unknown as Partial<TShape>),
 				});
 			}
+
 			return made
 				.sort((one, other) => one.level - other.level || one.order - other.order)
 				.map(({ shape }) => shape);
@@ -223,13 +239,16 @@ const doOverlap = (one: IRect, other: IRect) =>
 /** The colour that reads best on another, and the others that can be read on it at all. */
 const inksOn = (ground: string, colors: string[]) => {
 	const others = colors.filter((color) => color !== ground);
+
 	if (others.length === 0) {
 		return { ink: ground, accents: [ground] };
 	}
+
 	const ink = others.reduce((best, color) =>
 		contrastOf(color, ground) > contrastOf(best, ground) ? color : best,
 	);
 	const accents = others.filter((color) => color !== ink && contrastOf(color, ground) > 1.7);
+
 	return { ink, accents: accents.length > 0 ? accents : [ink] };
 };
 
@@ -239,6 +258,7 @@ const inksOn = (ground: string, colors: string[]) => {
  */
 const dealtOf = <T>(list: readonly T[], share: number, fits: (one: T) => boolean) => {
 	const first = Math.min(Math.floor(share * list.length), list.length - 1);
+
 	return list.map((_, i) => list[(first + i) % list.length]).find(fits);
 };
 
@@ -246,6 +266,7 @@ const dealtOf = <T>(list: readonly T[], share: number, fits: (one: T) => boolean
 const inkAcross = (grounds: string[], colors: string[]) => {
 	const worst = (color: string) => Math.min(...grounds.map((one) => contrastOf(color, one)));
 	const ink = colors.reduce((best, color) => (worst(color) > worst(best) ? color : best));
+
 	return { ink, worst: worst(ink) };
 };
 
@@ -304,10 +325,12 @@ const isLoaded = (text: string) => /88|14|18|69|666|420/.test(text.replace(/\D/g
 const plainOf = (made: () => string) => {
 	for (let tries = 0; tries < 12; tries++) {
 		const text = made();
+
 		if (!isLoaded(text)) {
 			return text;
 		}
 	}
+
 	return "07";
 };
 
@@ -315,6 +338,7 @@ export const codeOf = (random: () => number) => plainOf(() => anyCodeOf(random))
 
 const anyCodeOf = (random: () => number) => {
 	const letter = pick(random, LETTERS.split(""));
+
 	return pick(random, [
 		`${letter}-${digitsOf(random, 2)}`,
 		`${letter}${digitsOf(random, 1)}/${digitsOf(random, 2)}`,
@@ -356,6 +380,7 @@ const write = (
 				: { x, y: y + tall, scale: [tall * stretch, tall] },
 		),
 	);
+
 	return long;
 };
 
@@ -378,11 +403,14 @@ const slantedIn = (rect: IRect, from: number, to: number): TVec[] => {
 			const b = outline[(i + 1) % outline.length];
 			const isIn = ([at]: TVec) => (isLeft ? at >= edge : at <= edge);
 			const kept: TVec[] = isIn(a) ? [a] : [];
+
 			if (isIn(a) !== isIn(b) && a[0] !== edge && b[0] !== edge) {
 				kept.push([edge, a[1] + ((b[1] - a[1]) * (edge - a[0])) / (b[0] - a[0])]);
 			}
+
 			return kept;
 		});
+
 	return cut(cut(corners, x, true), x + width, false);
 };
 
@@ -399,13 +427,16 @@ const hatchLoops = (
 ): ILoop[] => {
 	const loops: ILoop[] = [];
 	const on = (flow * Math.max(Math.round(pace / step), 1)) % 1;
+
 	for (let at = -step; at < rect.width + rect.height + step; at += step) {
 		const from = rect.x + at + on * step;
 		const outline = slantedIn(rect, from, from + step * share);
+
 		if (outline.length > 2) {
 			loops.push(loopOf(outline));
 		}
 	}
+
 	return loops;
 };
 
@@ -413,6 +444,7 @@ type TMark = (pen: IPen, rect: IRect) => void;
 
 const squareIn = ({ x, y, width, height }: IRect, share = 1) => {
 	const side = Math.min(width, height) * share;
+
 	return { x: x + width / 2, y: y + height / 2, half: side / 2 };
 };
 
@@ -431,6 +463,7 @@ const iconMark: TMark = (pen, rect) => {
 					? "plate"
 					: "outline"
 			: nuIndustrial.iconStyle;
+
 	if (wanted === "plate") {
 		const plate =
 			style < 0.75
@@ -445,9 +478,12 @@ const iconMark: TMark = (pen, rect) => {
 			plate,
 			...inverted(placed(loops, { x, y, scale: half * (style < 0.75 ? 0.66 : 0.58) })),
 		]);
+
 		return;
 	}
+
 	const at = placed(loops, { x, y, scale: half * (wanted === "outline" ? 0.94 : 1) });
+
 	if (wanted === "outline") {
 		sheet.line(
 			level,
@@ -456,8 +492,10 @@ const iconMark: TMark = (pen, rect) => {
 			at.map(({ nodes }) => flattened(nodes)),
 			true,
 		);
+
 		return;
 	}
+
 	sheet.fill(level, color, at);
 };
 
@@ -465,16 +503,20 @@ const iconMark: TMark = (pen, rect) => {
 const flattened = (nodes: ILoop["nodes"]): TVec[] =>
 	nodes.flatMap(({ at, out }, i): TVec[] => {
 		const { at: to, into } = nodes[(i + 1) % nodes.length];
+
 		if (!out && !into) {
 			return [at];
 		}
+
 		const [c1, c2] = [
 			[at[0] + (out?.[0] ?? 0), at[1] + (out?.[1] ?? 0)],
 			[to[0] + (into?.[0] ?? 0), to[1] + (into?.[1] ?? 0)],
 		];
+
 		return Array.from({ length: 8 }, (_, step): TVec => {
 			const t = step / 8;
 			const u = 1 - t;
+
 			return [0, 1].map(
 				(axis) =>
 					u ** 3 * at[axis] +
@@ -494,6 +536,7 @@ const barcode: TMark = (pen, rect) => {
 	const digits = unit * 0.5;
 	const tall = Math.min(across - digits * 1.8, long * 0.7);
 	const loops: ILoop[] = [];
+
 	for (let at = 0; at < long; ) {
 		const wide = Math.min(pick(random, [1, 1, 2, 3]) * thin, long - at);
 		loops.push(
@@ -501,15 +544,19 @@ const barcode: TMark = (pen, rect) => {
 		);
 		at += wide + pick(random, [1, 1, 2, 3]) * thin;
 	}
+
 	sheet.fill(level, ink, loops);
 	const count = Math.min(Math.floor(long / (digits * 0.95)), 14);
 	const number = digitsOf(random, Math.max(count, 1));
+
 	if (isTall) {
 		write(pen, number, rect.x + tall + digits * 0.7, rect.y, { tall: digits, isUpright: true });
 	} else {
 		write(pen, number, rect.x, rect.y + tall + digits * 0.7, { tall: digits });
 	}
+
 	const start = random();
+
 	if (start < 0.5) {
 		// The reader's light, there and back.
 		const at = (1 - Math.abs(((flow + start) % 1) * 2 - 1)) * (long - thin * 2);
@@ -549,6 +596,7 @@ const readout: TMark = (pen, rect) => {
 	const group = isHex ? 2 : 3;
 	const wide = tall * 0.83 * (group + 1);
 	const columns = clamp(Math.floor((rect.width + tall * 0.8) / wide), 1, 8);
+
 	for (let row = 0; row < rows; row++) {
 		const filled = row === rows - 1 && rows > 1 ? Math.ceil(random() * columns) : columns;
 		const groups = Array.from({ length: filled }, () => {
@@ -556,6 +604,7 @@ const readout: TMark = (pen, rect) => {
 			// Some count on as the loop goes, and are back where they were at its end.
 			const now = at + (at < 0.4 ? Math.floor(flow * 12) / 12 : 0);
 			const value = Math.floor((now % 1) * (isHex ? 256 : 1000));
+
 			return value
 				.toString(isHex ? 16 : 10)
 				.toUpperCase()
@@ -579,12 +628,15 @@ const ruler: TMark = (pen, rect) => {
 			: boxLoop(rect.x + along, rect.y + across, wide, tall);
 	const first = Math.floor(random() * 9);
 	const loops: ILoop[] = [];
+
 	for (let i = 0; i <= count; i++) {
 		const tall = i % 10 === 0 ? 1.5 : i % 5 === 0 ? 1 : 0.55;
 		loops.push(box(i * step, 0, thin, unit * tall));
+
 		if (i % 10 === 0 && (i + 3) * step < long) {
 			const text = `${first + i / 10}`.padStart(2, "0");
 			const tall = unit * 0.5;
+
 			if (isTall) {
 				write(pen, text, rect.x + unit * 1.8, rect.y + i * step, { tall });
 			} else {
@@ -592,6 +644,7 @@ const ruler: TMark = (pen, rect) => {
 			}
 		}
 	}
+
 	sheet.fill(level, ink, loops);
 	const at = random();
 	const stands = clamp(at + (Math.sin(TAU * (flow + at)) - Math.sin(TAU * at)) * 0.3, 0, 1);
@@ -629,6 +682,7 @@ const dial: TMark = (pen, rect) => {
 	const isRound = sweep === TAU;
 	const loops = Array.from({ length: isRound ? ticks : ticks + 1 }, (_, i) => {
 		const isLong = i % (ticks / 12) === 0;
+
 		return placed(
 			[
 				boxLoop(
@@ -674,6 +728,7 @@ const levels: TMark = (pen, rect) => {
 	const step = across / rows;
 	const parts = clamp(Math.floor(long / (unit * 0.6)), 4, 32);
 	const wide = long / parts;
+
 	for (let row = 0; row < rows; row++) {
 		const [start, isHot] = [random(), random() < 0.25];
 		const full = clamp(
@@ -690,6 +745,7 @@ const levels: TMark = (pen, rect) => {
 				// What isn't lit is a mark to say where it would be.
 				const high = i < lit ? tall : tall * 0.2;
 				const [along, off] = [i * wide, row * step + tall - high];
+
 				return isTall
 					? boxLoop(rect.x + off, rect.y + long - along - wide * 0.7, high, wide * 0.7)
 					: boxLoop(rect.x + along, rect.y + off, wide * 0.7, high);
@@ -712,6 +768,7 @@ const checker: TMark = ({ sheet, random, level, ink, unit }, rect) => {
 		ink,
 		Array.from({ length: columns * rows }, (_, i) => i).flatMap((i) => {
 			const [column, row] = [i % columns, Math.floor(i / columns)];
+
 			// A hair smaller than its square, so corners that meet don't join.
 			return (column + row) % 2 === 0
 				? [boxLoop(rect.x + column * side, rect.y + row * side, side * 0.995, side * 0.995)]
@@ -732,6 +789,7 @@ const ramp: TMark = ({ sheet, random, level, ink, accent, unit, flow }, rect) =>
 	const color = random() < 0.35 ? accent : ink;
 	const STEPS = 7;
 	const bySize = Array.from({ length: STEPS }, () => [] as TVec[]);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const [u, v] = [(column + 0.5) / columns, (row + 0.5) / rows];
@@ -742,6 +800,7 @@ const ramp: TMark = ({ sheet, random, level, ink, accent, unit, flow }, rect) =>
 			bySize[size].push([rect.x + (column + 0.5) * step, rect.y + (row + 0.5) * step]);
 		}
 	}
+
 	bySize.forEach((places, i) => {
 		if (places.length > 0) {
 			sheet.dot(level, color, shape, step * lerp(0.14, 0.9, i / (STEPS - 1)), places);
@@ -774,8 +833,10 @@ const ribs: TMark = ({ sheet, random, level, ink, accent, unit }, rect) => {
 					] as TVec[])
 				: ([[long, y + jog]] as TVec[])),
 		];
+
 		return spots.map(([a, b]): TVec => {
 			const off = isFlipped ? across - b : b;
+
 			return isTall ? [rect.x + off, rect.y + a] : [rect.x + a, rect.y + off];
 		});
 	});
@@ -795,6 +856,7 @@ const code: TMark = (pen, rect) => {
 	] as const);
 	const tall = tallToFit(text, font, long, across * 0.9, stretch);
 	write(pen, text, rect.x, rect.y, { font, tall, stretch, isUpright });
+
 	if (!isUpright && across - tall > unit * 1.4) {
 		const small = unit * 0.5;
 		write(pen, pick(random, WORDS), rect.x, rect.y + tall + unit * 0.7, { tall: small });
@@ -814,6 +876,7 @@ const label: TMark = (pen, rect) => {
 	write(pen, word, rect.x, rect.y, { font: "grotesk", tall, isUpright });
 	const small = unit * 0.45;
 	const room = Math.floor((across - tall - unit * 0.6) / (small * 1.7));
+
 	for (let i = 0; i < Math.min(room, 3); i++) {
 		const text = `${pick(random, WORDS)} ${digitsOf(random, 3)}/${codeOf(random)}`;
 		const off = tall + unit * 0.6 + i * small * 1.7;
@@ -843,6 +906,7 @@ const arrows: TMark = ({ sheet, random, level, ink, accent, flow }, rect) => {
 	const [x, y] = [rect.x + rect.width / 2, rect.y + rect.height / 2];
 	// None is lit at rest, and then each in turn, twice a loop.
 	const lit = (Math.floor(flow * (count + 1) * 2) % (count + 1)) - 1;
+
 	for (let i = 0; i < count; i++) {
 		const at = (i - (count - 1) / 2) * (step / tall) * 2;
 		sheet.fill(
@@ -914,6 +978,7 @@ const inTurn = (
 			const wait = -Math.log(1 - random());
 			// Icons are one mark where the other sorts have three or four.
 			const share = shareOf(nuIndustrial, one.sort) * (one.sort === "icon" ? 3 : 1);
+
 			return { one, wait: share > 0 ? wait / share : Number.POSITIVE_INFINITY };
 		})
 		.filter(({ wait }) => Number.isFinite(wait))
@@ -931,21 +996,27 @@ const marksOf = ({ seed, nuIndustrial }: TPatternOptions) => {
 		.sort((a, b) => a.at - b.at)
 		.map(({ one }) => one);
 	const taken: IMarkKind[] = [];
+
 	while (taken.length < nuIndustrial.markKinds) {
 		let next = -1;
 		let most = 0;
+
 		for (const [i, one] of waiting.entries()) {
 			const already = taken.filter(({ sort }) => sort === one.sort).length;
 			const claim = shareOf(nuIndustrial, one.sort) / (already + 1);
+
 			if (claim > most) {
 				[next, most] = [i, claim];
 			}
 		}
+
 		if (next < 0) {
 			break;
 		}
+
 		taken.push(...waiting.splice(next, 1));
 	}
+
 	return taken;
 };
 
@@ -960,9 +1031,11 @@ const drawMark = (pen: IPen, rect: IRect, marks: IMarkKind[]) => {
 		turns.find((one) => lasting >= one.shortest * 0.98 && lasting <= one.longest) ??
 		turns.find((one) => lasting > one.longest) ??
 		turns[0];
+
 	if (!chosen) {
 		return;
 	}
+
 	const most = across * chosen.longest;
 	const least = long / chosen.shortest;
 	const [longer, wider] = [Math.min(long, most), Math.min(across, least)];
@@ -994,6 +1067,7 @@ const finestCell = (width: number, height: number) =>
 /** The smallest size that still changes a sheet, or a Poster, in this box. */
 export const finestNuIndustrial = ({ box, variant }: TPatternOptions) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
+
 	return variant === "poster"
 		? Math.min(width, height) * FINEST_POSTER
 		: Math.floor(largestAlike(box, finestCell(width, height)));
@@ -1007,6 +1081,7 @@ const gridOf = ({ box, size }: TPatternOptions) => {
 	const rows = Math.max(Math.round(height / wanted), 1);
 	const [across, down] = [width / columns, height / rows];
 	const taken = new Uint8Array(columns * rows);
+
 	return {
 		columns,
 		rows,
@@ -1015,6 +1090,7 @@ const gridOf = ({ box, size }: TPatternOptions) => {
 			if (column < 0 || row < 0 || column + wide > columns || row + tall > rows) {
 				return false;
 			}
+
 			for (let y = row; y < row + tall; y++) {
 				for (let x = column; x < column + wide; x++) {
 					if (taken[y * columns + x]) {
@@ -1022,6 +1098,7 @@ const gridOf = ({ box, size }: TPatternOptions) => {
 					}
 				}
 			}
+
 			return true;
 		},
 		take: ({ column, row, wide, tall }: IPlace) => {
@@ -1049,9 +1126,11 @@ const plateLoop = (
 	which: boolean[],
 ) => {
 	const corner = cornerSize * cell;
+
 	if (cornerStyle === "round" && corner > 0) {
 		return roundBoxLoop(x, y, width, height, corner);
 	}
+
 	return cornerStyle === "cut"
 		? cutBoxLoop(x, y, width, height, corner, which)
 		: boxLoop(x, y, width, height);
@@ -1060,6 +1139,7 @@ const plateLoop = (
 /** The grounds a place lies across. */
 const groundsOf = (rect: IRect, groundAt: (x: number, y: number) => string) => {
 	const steps = [0.01, 0.25, 0.5, 0.75, 0.99];
+
 	return [
 		...new Set(
 			steps.flatMap((u) =>
@@ -1098,6 +1178,7 @@ const drawCallouts = (pen: IPen, rect: IRect, box: TPatternOptions["box"]) => {
 		ink,
 		Array.from({ length: steps + 1 }, (_, i) => {
 			const high = i % 6 === 0 ? unit * 0.7 : unit * 0.35;
+
 			return boxLoop(x + width * 0.3 + (width * 0.4 * i) / steps, low - high, thin, high);
 		}),
 	);
@@ -1117,6 +1198,7 @@ const drawCallouts = (pen: IPen, rect: IRect, box: TPatternOptions["box"]) => {
 	const from: TVec = [x + width * u, y + height * v];
 	const isRight = box.maxX - right > x - box.minX;
 	const end = isRight ? Math.min(right + unit * 5, box.maxX - unit * 5) : x - unit * 2;
+
 	if (isRight && end > right) {
 		const bend: TVec = [from[0] + (from[1] - (y + unit * 3)), y + unit * 3];
 		sheet.line(4, accent, thin * 1.4, [[from, bend, [end, bend[1]]]]);
@@ -1135,6 +1217,7 @@ const roomOfHero = (
 ): IRect => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const side = Math.min(width, height) * size;
+
 	return {
 		x: box.minX + width * x - side / 2,
 		y: box.minY + height * y - side / 2,
@@ -1153,11 +1236,14 @@ const drawHeroes = (
 	const { box, nuIndustrial, seed } = options;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const one = grid.rectOf({ column: 0, row: 0, wide: 1, tall: 1 });
+
 	for (const hero of nuIndustrial.heroes) {
 		const { subject, size } = hero;
+
 		if (subject === "none") {
 			continue;
 		}
+
 		// Its own throw goes by its id, so one taken away leaves the others as they were.
 		const random = seededRandom(throwOfId(hero.id) ^ (seed * 6151 + hero.take * 7927 + 41));
 		const half = (Math.min(width, height) * size) / 2;
@@ -1180,6 +1266,7 @@ const drawHeroes = (
 			y + (u * Math.sin(turn) + v * Math.cos(turn)) * half,
 		];
 		let [across, down] = [half, half];
+
 		switch (subject) {
 			case "number": {
 				const text = random() < 0.5 ? plainOf(() => digitsOf(random, 2)) : codeOf(random);
@@ -1192,6 +1279,7 @@ const drawHeroes = (
 			}
 			case "dial": {
 				const rings = 7;
+
 				for (let ring = 0; ring < rings; ring++) {
 					const outer = 1 - ring * 0.125;
 					const deep = pick(random, [0.02, 0.05, 0.08]);
@@ -1213,6 +1301,7 @@ const drawHeroes = (
 						),
 					);
 				}
+
 				put(ink, [circleLoop([0, 0], 0.07)]);
 				break;
 			}
@@ -1239,6 +1328,7 @@ const drawHeroes = (
 									[slot, a],
 								] as TVec[])),
 					];
+
 					return [1, -1].map((way) => side.map(([u, v]): TVec => spot([u * way, v])));
 				}).flat();
 				sheet.line(level, ink, half * step * 0.45, runs);
@@ -1255,6 +1345,7 @@ const drawHeroes = (
 				const step = TAU / count;
 				const [inner, deep] = [0.24 + random() * 0.2, 0.25 + random() * 0.3];
 				const isHot = pick(random, [6, 9, 12]);
+
 				for (const isLit of [false, true]) {
 					put(
 						isLit ? accent : ink,
@@ -1262,6 +1353,7 @@ const drawHeroes = (
 							.filter((i) => (i % isHot === 0) === isLit)
 							.map((i) => {
 								const wave = Math.cos(TAU * ((i / count) * waves - flow));
+
 								return bandLoop(
 									[0, 0],
 									1 - (deep * (1 - wave)) / 2,
@@ -1272,22 +1364,27 @@ const drawHeroes = (
 							}),
 					);
 				}
+
 				put(ink, ringLoops([0, 0], inner * 0.8, inner * 0.55));
 				break;
 			}
 			default:
 				put(ink, iconOf(Math.floor(random() * 1e6), flow, nuIndustrial.iconSet));
 		}
+
 		const rect = { x: x - across, y: y - down, width: across * 2, height: down * 2 };
+
 		// Only where it's all on one ground: the cuts are drawn in it, and would show on another.
 		if (hero.grooveDepth > 0 && grounds.length === 1) {
 			// Wider from one end to the other.
 			const count = 26;
 			const step = rect.height / count;
+
 			for (let i = 0; i < count; i++) {
 				const at = i + flow;
 				// Each comes in from nothing and is gone again as it leaves, so none blinks.
 				const deep = (at / count) * Math.min(count - at, 1) * hero.grooveDepth * 0.9;
+
 				if (deep * step > 0.3) {
 					sheet.line(4, ground, deep * step, [
 						[
@@ -1298,10 +1395,13 @@ const drawHeroes = (
 				}
 			}
 		}
+
 		const around = inset(rect, -unit);
+
 		if (hero.hasCallouts) {
 			drawCallouts(pen, around, box);
 		}
+
 		const [left, top] = [
 			Math.floor((around.x - box.minX) / one.width),
 			Math.floor((around.y - box.minY) / one.height),
@@ -1328,12 +1428,15 @@ const drawGrids = (
 	// The marks along the edges are cut there: nothing here is behind a mask.
 	const across = (x: number) => clamp(x, box.minX, box.maxX);
 	const down = (y: number) => clamp(y, box.minY, box.maxY);
+
 	for (const { style, step, size, strength } of nuIndustrial.grids) {
 		if (style === "none" || strength === 0) {
 			continue;
 		}
+
 		const reach = (cell * size * step) / 2;
 		const thin = Math.max(cell * 0.012, 0.75);
+
 		for (let row = 0; row <= rows; row += step) {
 			for (let column = 0; column <= columns; column += step) {
 				const {
@@ -1347,6 +1450,7 @@ const drawGrids = (
 					clamp(y, box.minY + 1, box.maxY - 1),
 				);
 				const color = mixColors(ground, inksOn(ground, colors).ink, strength);
+
 				if (style === "squares") {
 					const side = cell * size * 0.5;
 					const [left, top] = [across(x - side / 2), down(y - side / 2)];
@@ -1362,6 +1466,7 @@ const drawGrids = (
 					});
 					const [a, b] = [x + cell * 0.06, y + cell * 0.06];
 					const [c, d] = [x + width - cell * 0.06, y + height - cell * 0.06];
+
 					if (row < rows && column < columns) {
 						sheet.line(level, color, thin, [
 							[
@@ -1406,6 +1511,7 @@ const printSmall = (pen: IPen, rect: IRect) => {
 	write(pen, text, rect.x, rect.y, { tall });
 	const number = digitsOf(random, 2);
 	const long = lettersOf(number, "mono").width * tall;
+
 	if (rect.width > unit * 6) {
 		write(pen, number, rect.x + rect.width - long, rect.y, { tall });
 	}
@@ -1464,6 +1570,7 @@ const layPoster = (
 	const penAt = (x: number, y: number, own = random): IPen => {
 		const on = groundAt(x, y);
 		const { ink, accents } = inksOn(on, colors);
+
 		return {
 			sheet,
 			random: own,
@@ -1520,6 +1627,7 @@ const layPoster = (
 
 	/** Which end of the right margin is left for what else there is. */
 	let isLowRight = true;
+
 	switch (composition) {
 		case "corner": {
 			const isLow = random() < 0.7;
@@ -1541,6 +1649,7 @@ const layPoster = (
 			lay(place);
 			const inner = inset(place, edge * 0.55);
 			const text = random() < 0.6 ? word : number;
+
 			if (isSide) {
 				if (hasText) {
 					const tall = tallToFit(text, "poster", inner.height, inner.width);
@@ -1556,6 +1665,7 @@ const layPoster = (
 						},
 					);
 				}
+
 				icon(right - base * 0.7, top, base * 0.7);
 			} else {
 				const tall = tallToFit(text, "poster", inner.width * 0.7, inner.height);
@@ -1563,12 +1673,14 @@ const layPoster = (
 				lines([lineOf(), number], inner.x + long + base * 0.25, inner.y + small * 0.2);
 				icon(right - base * 0.7, top, base * 0.7);
 			}
+
 			break;
 		}
 		case "crop": {
 			// Something far too large, run off the edge.
 			const isIcon = hasIcons && (!hasText || random() < 0.55);
 			const side = short * (1.15 + random() * 0.55);
+
 			if (isIcon) {
 				icon(box.maxX - side * 0.72, box.minY + height / 2 - side * (0.38 + random() * 0.24), side);
 			} else {
@@ -1576,6 +1688,7 @@ const layPoster = (
 				const long = wide(side * 0.92, text, "poster");
 				heading(text, box.maxX - long * 0.86, box.maxY - side * 0.8, side * 0.92, "poster");
 			}
+
 			lines([lineOf(), number], left, top);
 			break;
 		}
@@ -1595,9 +1708,11 @@ const layPoster = (
 		case "row": {
 			const count = 3 + Math.floor(random() * 4);
 			const side = base * 0.55;
+
 			for (let i = 0; i < count; i++) {
 				icon(left + i * side * 1.5, bottom - side, side);
 			}
+
 			heading(word, left, top, middling, "grotesk");
 			lines([lineOf(), number], left, top + middling + small * 1.7);
 			break;
@@ -1636,6 +1751,7 @@ const layPoster = (
 			const deep = base * (0.12 + random() * 0.3);
 			const y = box.minY + height * pick(random, [0.382, 0.618, 2 / 3]);
 			const isHatched = random() < 0.5;
+
 			if (isHatched) {
 				hasField = true;
 				sheet.fill(
@@ -1646,12 +1762,14 @@ const layPoster = (
 			} else {
 				lay({ x: box.minX, y, width, height: deep });
 			}
+
 			const side = base * 0.75;
 			icon(left, y - side - base * 0.2, side);
 			lines([`${word} ${number}`, lineOf()], left, y + deep + small * 1.7);
 			break;
 		}
 	}
+
 	// The one touch of another colour, and what else there's to be: little by little, at the edges.
 	const { accents } = inksOn(ground, colors);
 	const touch = accents.find((color) => !hasField || color !== field) ?? main;
@@ -1696,6 +1814,7 @@ const layPoster = (
 	const isTight = ["crop", "middle", "split"].includes(composition);
 	const drawn = extras.slice(0, isTight ? Math.min(count, 3) : count);
 	const from = isLeft ? left + base * [0.16, 0.9, 2.6][drawn.length - 1] : right;
+
 	for (const extra of drawn) {
 		extra(from, isLowRight ? bottom : top + base * 0.4);
 	}
@@ -1714,6 +1833,7 @@ const layTapes = (
 	const { width, height } = rectOf({ column: 0, row: 0, wide: 1, tall: 1 });
 	const LONGEST = 6;
 	const marks = marksOf(options);
+
 	for (let row = 0; row < rows; ) {
 		const throwOf = Math.floor(thrown() * 1e9);
 		const random = seededRandom(throwOf);
@@ -1726,9 +1846,11 @@ const layTapes = (
 		// On whole px, so no hairline of the ground shows between one tape and the next.
 		const [top, bottom] = [Math.round(row * height), Math.round((row + tall) * height)];
 		const [y, deep] = [box.minY + top, bottom - top];
+
 		if (tape !== ground) {
 			lay({ x: box.minX, y, width: width * columns, height: deep }, tape, () => 1, 0);
 		}
+
 		for (let at = 0; at < round; ) {
 			const own = seededRandom(throwOf + at * 131 + 7);
 			const wide = Math.min(pick(own, tall > 1 ? [2, 3, 4, 6] : [1, 1, 2, 3, 4]), round - at);
@@ -1746,13 +1868,16 @@ const layTapes = (
 			const others = colors.filter((color) => color !== tape);
 			const isOnPlate = isPlate < nuIndustrial.accentShare && others.length > 0;
 			const on = isOnPlate ? others[Math.floor(dealt * others.length)] : tape;
+
 			if (isOnPlate) {
 				lay(place, on, own);
 			}
+
 			if (isThere < 0.35 + nuIndustrial.fullness * 0.65) {
 				drawMark(isOnPlate ? penOn(own, on, 2) : pen, inset(place, cell / 8), marks);
 			}
 		}
+
 		row += tall;
 	}
 };
@@ -1772,6 +1897,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 	const [ground, ...rest] = colors;
 	const penOn = (random: () => number, on: string, level: TLevel): IPen => {
 		const { ink, accents } = inksOn(on, colors);
+
 		return {
 			sheet,
 			random,
@@ -1792,10 +1918,12 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 	const groundAt = (x: number, y: number) => {
 		for (let i = plates.length - 1; i >= 0; i--) {
 			const { rect, color } = plates[i];
+
 			if (x >= rect.x && x <= rect.x + rect.width && y >= rect.y && y <= rect.y + rect.height) {
 				return color;
 			}
 		}
+
 		return ground;
 	};
 	const outlines: ILoop[] = [];
@@ -1816,6 +1944,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		if (random() > stray * 1.1) {
 			return [1, 1];
 		}
+
 		return pick(random, [
 			[2, 1],
 			[2, 1],
@@ -1841,9 +1970,11 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		];
 		fields.forEach((isThere, i) => {
 			const [share, side, dealt] = [thrown(), Math.floor(thrown() * 4), thrown()];
+
 			if (!isThere || rest.length === 0) {
 				return;
 			}
+
 			const isAcross = side % 2 === (i === 0 ? 0 : 1);
 			const deep = Math.max(Math.round((isAcross ? rows : columns) * (0.12 + share * 0.26)), 1);
 			const at = side < 2 ? 0 : (isAcross ? rows : columns) - deep;
@@ -1861,6 +1992,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 			const color = dealtOf(rest, dealt, (one) =>
 				under.every((grounds) => inkAcross([...grounds, one], colors).worst > 1.8),
 			);
+
 			if (color) {
 				lay(field, color, () => 1, 0);
 			}
@@ -1868,9 +2000,11 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		drawGrids(options, grid, sheet, groundAt, colors, 0.25);
 		drawHeroes(options, underHeroes, penOn, groundAt);
 	}
+
 	if (variant === "poster") {
 		layPoster(options, sheet, flow, lay, groundAt);
 	}
+
 	if (variant === "tape") {
 		layTapes(options, grid, penOn, lay, thrown);
 	}
@@ -1878,6 +2012,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 	// How many of a sheet's places are filled: more where they're larger and so fewer.
 	const filled = 1 - (1 - nuIndustrial.fullness * 0.7) ** (1 + Math.min(stray * 1.1, 1) * 1.2);
 	const isGridded = variant !== "tape" && variant !== "poster";
+
 	for (let row = 0; row < rows && isGridded; row++) {
 		for (let column = 0; column < columns; column++) {
 			const random = randomAt(column, row);
@@ -1889,63 +2024,80 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 				{ column, row, wide, tall: 1 },
 				{ column, row, wide: 1, tall: 1 },
 			].find((one) => grid.isFree(one) && groundsOf(rectOf(one), groundAt).length === 1);
+
 			if (!place) {
 				continue;
 			}
+
 			if (variant === "sheet") {
 				// Its room is taken whether or not anything's in it, so filling the sheet up only
 				// ever adds to it.
 				grid.take(place);
+
 				if (isThere >= filled || !underHeroes.isFree(place)) {
 					continue;
 				}
+
 				const whole = rectOf(place);
 				let on = groundAt(whole.x + 1, whole.y + 1);
 				let room = inset(whole, unit * 0.8);
+
 				if (isPlate < nuIndustrial.accentShare * 0.6 && rest.length > 0) {
 					const others = colors.filter((color) => color !== on);
 					on = others[Math.floor(dealt * others.length)] ?? on;
 					lay(whole, on, random);
 					room = inset(whole, unit);
 				}
+
 				drawMark(penOn(random, on, 2), room, marks);
 				continue;
 			}
+
 			grid.take(place);
 			const whole = inset(rectOf(place), gap / 2);
 			const color =
 				isPlate < nuIndustrial.accentShare && rest.length > 0
 					? rest[Math.floor(dealt * rest.length)]
 					: ground;
+
 			if (color !== ground || gap > 0 || options.hasLines) {
 				lay(whole, color, random);
 			}
+
 			const pen = penOn(random, color, 2);
 			let room = inset(whole, unit * (variant === "icons" ? 1.4 : 1));
+
 			if (variant === "icons") {
 				iconMark(pen, room);
 				continue;
 			}
+
 			if (isThere >= 0.35 + nuIndustrial.fullness * 0.65) {
 				continue;
 			}
+
 			if (isPrinted < nuIndustrial.finePrint) {
 				printSmall(pen, room);
 				room = { ...room, y: room.y + unit * 1.1, height: room.height - unit * 1.1 };
 			}
+
 			drawMark(pen, room, marks);
 		}
 	}
+
 	if (variant === "panels" || variant === "icons") {
 		drawGrids(options, grid, sheet, groundAt, colors, 1);
 	}
+
 	const backdrop = backdropOf(options, group.id);
 	/** What's on the sheet, in a group, with a line round each plate when that's asked for. */
 	const drawnIn = (groupId: string) => {
 		const shapes = sheet.shapes(groupId, middleOf(box));
+
 		if (!options.hasLines || outlines.length === 0) {
 			return shapes;
 		}
+
 		const { ink } = inksOn(ground, colors);
 		const traced = makeSheet();
 		traced.fill(1, ink, outlines);
@@ -1957,6 +2109,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		}));
 		// Over the plates and under what's printed on them.
 		const at = shapes.map(({ name }) => name).lastIndexOf("Plates") + 1;
+
 		return [...shapes.slice(0, at), ...lines, ...shapes.slice(at)];
 	};
 	// Only these reach past the box: a mark drawn large, and tapes, which run in from outside it.
@@ -1964,9 +2117,11 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		variant === "tape" ||
 		variant === "poster" ||
 		(variant === "sheet" && nuIndustrial.heroes.some(({ subject }) => subject !== "none"));
+
 	if (!reachesOut) {
 		return { shapes: [backdrop, ...drawnIn(group.id)], groups: [group] };
 	}
+
 	const inside = makeGroup("Inside", { parentId: group.id, isClipped: true });
 	const edge = {
 		...backdropOf(options, inside.id),
@@ -1974,6 +2129,7 @@ const sheetIn = (options: TPatternOptions): IPatternMade => {
 		name: "Edge",
 		fill: null,
 	};
+
 	return {
 		shapes: [backdrop, edge, ...drawnIn(inside.id)],
 		groups: [group, inside],
@@ -1988,9 +2144,11 @@ const wipeOf = ({ colors, colorOffset }: TPatternOptions) => {
 	if (colors.length < 2) {
 		return { turned: 0, share: 0 };
 	}
+
 	const steps = (((colorOffset % 1) + 1) % 1) * colors.length;
 	const turned = Math.floor(steps);
 	const share = clamp((steps - turned - 0.2) / 0.6, 0, 1);
+
 	// All the way across, there's nothing left of the one before to draw.
 	return share > 0.999
 		? { turned: turned + 1, share: 0 }
@@ -2008,13 +2166,16 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 	const { turned, share } = wipeOf(options);
 	const sheetTurned = (by: number) => {
 		const first = by % colors.length;
+
 		return sheetIn({ ...options, colors: [...colors.slice(first), ...colors.slice(0, first)] });
 	};
 	const under = sheetTurned(turned);
 	const [group] = under.groups;
+
 	if (share === 0) {
 		return under;
 	}
+
 	const over = sheetTurned(turned + 1);
 	const [top, ...inner] = over.groups;
 	const wiped = makeGroup("Next colors", { parentId: group.id, isClipped: true });
@@ -2028,6 +2189,7 @@ export const nuIndustrialIn = (options: TPatternOptions): IPatternMade => {
 		name: "Edge",
 		fill: null,
 	};
+
 	return {
 		shapes: [
 			...under.shapes,

@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/pixel-palettes/$")({
 			GET: ({ params, request }) =>
 				keptAnswer(request, [], async () => {
 					const { answerPalette } = await import("#/server/answers/pixelPalettes");
+
 					return answerPalette(params._splat ?? "");
 				}),
 		},

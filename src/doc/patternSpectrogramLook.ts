@@ -27,6 +27,7 @@ const throwsOf = (seed: number) => {
 	const whole = (from: number, to: number) => Math.floor(from + random() * (to - from + 1));
 	const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
 	const chance = (share: number) => random() < share;
+
 	return { between, whole, pick, chance };
 };
 
@@ -45,6 +46,7 @@ const spoken = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	let at = between(0.03, 0.09);
 	const end = between(0.9, 0.97);
 	let isFirst = true;
+
 	while (at < end - 0.09) {
 		if (chance(isFirst ? 0.75 : 0.6)) {
 			const length = between(0.03, 0.06);
@@ -58,8 +60,10 @@ const spoken = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			});
 			at += length + between(0.004, 0.018);
 		}
+
 		// One word of the sentence is held, the rest go by.
 		const vowels = isFirst ? 1 : whole(1, 2);
+
 		for (let i = 0; i < vowels && at < end - 0.05; i++) {
 			const length = Math.min(isFirst ? between(0.22, 0.34) : between(0.09, 0.22), end - at);
 			sounds.push({
@@ -77,9 +81,11 @@ const spoken = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			});
 			at += length + between(0.004, 0.02);
 		}
+
 		at += between(0.04, 0.12);
 		isFirst = false;
 	}
+
 	return sounds;
 };
 
@@ -90,6 +96,7 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const home = between(0.6, 0.76);
 	let at = between(0.04, 0.1);
 	let last = "";
+
 	while (at < 0.9) {
 		const figure = pick(
 			["trill", "hook", "song", "chirps", "warble", "whistle"].filter((one) => one !== last),
@@ -99,6 +106,7 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		const [length, made]: [number, TWanted] = {
 			trill: (): [number, TWanted] => {
 				const repeats = whole(5, 11);
+
 				return [
 					repeats * between(0.026, 0.042),
 					{ repeats, repeatGap: 0.4, curve: "arch", bend: between(0.6, 1.1), thickness: 2.6 },
@@ -114,6 +122,7 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			],
 			chirps: (): [number, TWanted] => {
 				const repeats = whole(3, 5);
+
 				return [
 					repeats * between(0.03, 0.05),
 					{ repeats, repeatGap: 0.35, curve: "slide", bend: -between(0.7, 1.4), thickness: 3 },
@@ -138,6 +147,7 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		sounds.push({ sound: "call", ...lasting(at, fits), y, ...own, ...made });
 		at += fits + between(0.03, 0.09);
 	}
+
 	if (chance(0.7)) {
 		const repeats = whole(3, 6);
 		sounds.push({
@@ -152,6 +162,7 @@ const sung = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			thickness: 1.4,
 		});
 	}
+
 	return sounds;
 };
 
@@ -160,6 +171,7 @@ const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const sounds: TWanted[] = [];
 	let at = between(-0.02, 0.06);
 	let isLow = chance(0.5);
+
 	while (at < 0.8) {
 		const length = between(0.26, 0.48);
 		const height = isLow ? between(0.06, 0.13) : between(0.2, 0.32);
@@ -179,6 +191,7 @@ const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		at += length * between(0.72, 1.05);
 		isLow = !isLow;
 	}
+
 	if (chance(0.5)) {
 		// Clicks, as they look for the bottom.
 		const repeats = whole(9, 18);
@@ -193,6 +206,7 @@ const deep = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			strength: 0.62,
 		});
 	}
+
 	return sounds;
 };
 
@@ -222,6 +236,7 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		thickness: 2,
 		strength: at === 0 ? 1.1 : between(0.85, 1),
 	}));
+
 	for (const at of chance(0.7) ? [4, 12] : [8]) {
 		sounds.push({
 			sound: "beat",
@@ -234,6 +249,7 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			strength: between(0.95, 1.1),
 		});
 	}
+
 	const often = pick([8, 16, 16]);
 	sounds.push({
 		sound: "beat",
@@ -245,6 +261,7 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		breath: 1,
 		strength: between(0.55, 0.7),
 	});
+
 	if (chance(0.75)) {
 		// One of them is let ring.
 		sounds.push({
@@ -256,9 +273,11 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			strength: between(0.62, 0.8),
 		});
 	}
+
 	if (chance(0.6)) {
 		// Three that go down, one after the other.
 		const from = pick([9, 13]);
+
 		for (let i = 0; i < 3; i++) {
 			sounds.push({
 				sound: "beat",
@@ -274,6 +293,7 @@ const drummed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			});
 		}
 	}
+
 	return sounds;
 };
 
@@ -291,8 +311,10 @@ const bowed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const sounds: TWanted[] = [];
 	const count = whole(2, 4);
 	const pitched = between(0.9, 1.15);
+
 	for (let i = 0; i < count; i++) {
 		const length = 1 / count;
+
 		for (const [j, note] of pick(CHORDS).entries()) {
 			sounds.push({
 				sound: "string",
@@ -311,6 +333,7 @@ const bowed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			});
 		}
 	}
+
 	if (chance(0.8)) {
 		const from = between(0.08, 0.3);
 		sounds.push({
@@ -327,6 +350,7 @@ const bowed = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			strength: 1.15,
 		});
 	}
+
 	return sounds;
 };
 
@@ -337,6 +361,7 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 	const places = Array.from({ length: 9 }, (_, i) => 0.07 + (i * 0.86) / 8);
 	const taken = () => {
 		const [place] = places.splice(whole(0, places.length - 1), 1);
+
 		return thousandths(place + between(-0.02, 0.02));
 	};
 	sounds.push({
@@ -363,6 +388,7 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		thickness: between(0.8, 1.4),
 		strength: between(0.7, 1),
 	});
+
 	for (let i = whole(1, 2); i > 0; i--) {
 		sounds.push({
 			sound: "signal",
@@ -377,6 +403,7 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			thickness: between(1, 1.6),
 		});
 	}
+
 	for (let i = whole(2, 4); i > 0; i--) {
 		const isBurst = chance(0.4);
 		const length = isBurst ? between(0.16, 0.5) : between(0.12, 0.3);
@@ -389,6 +416,7 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 			...(isBurst && { repeats: whole(3, 9), repeatGap: between(0.2, 0.5) }),
 		});
 	}
+
 	const down = chance(0.5) ? -1 : 1;
 	sounds.push({
 		sound: "signal",
@@ -400,6 +428,7 @@ const tuned = ({ between, whole, pick, chance }: TThrows): TWanted[] => {
 		thickness: 1.3,
 		strength: between(0.75, 0.95),
 	});
+
 	return sounds;
 };
 
@@ -433,6 +462,7 @@ type TThrown = Omit<TPatternOptions, "box">;
 export const withSpectrogramStyle = <T extends TThrown>(settings: T, variant: string): T => {
 	const { spectrogram } = settings;
 	const [last, next] = [roomOfStyle(settings.variant), roomOfStyle(variant)];
+
 	return {
 		...settings,
 		variant,
@@ -453,6 +483,7 @@ type TDealtBy = Pick<TPatternOptions, "seed" | "variant" | "spectrogram">;
 export const dealtVoices = ({ seed, variant, spectrogram }: TDealtBy): TSpectrogramVoice[] => {
 	const { laneCount } = spectrogram;
 	const { deals } = styleOf(variant);
+
 	return Array.from({ length: laneCount }, (_, lane) =>
 		deals(throwsOf(seed * 7919 + lane * 104729 + 31))
 			.slice(0, Math.floor(MOST_SPECTROGRAM_VOICES / laneCount))
@@ -522,6 +553,7 @@ export const newVoice = (settings: TDealtBy, id: string, what?: string): TSpectr
 	const free = [0.5, 0.2, 0.8, 0.35, 0.65, 0.08, 0.92].reduce((best, x) =>
 		roomAt(x) > roomAt(best) + 0.01 ? x : best,
 	);
+
 	return SpectrogramVoiceSchema.parse({
 		...NEW_SOUNDS[sound],
 		id,
@@ -570,6 +602,7 @@ export const spectrogramLook = <T extends TThrown>(
 		lines: { size: between(5, 8) },
 		dots: { size: between(6, 9) },
 	}[drawnAs];
+
 	return {
 		...thrown,
 		variant,

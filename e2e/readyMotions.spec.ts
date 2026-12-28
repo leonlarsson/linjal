@@ -72,6 +72,7 @@ test("a text that's edited keeps moving, letter by letter, in the same undo step
 	const letters = () =>
 		read(page, (s) => {
 			const moving = new Set(s.doc.animation.tracks.map((track) => track.shapeId));
+
 			return s.doc.shapes
 				.filter((shape) => moving.has(shape.id) && !shape.isHidden)
 				.map((shape) => shape.name)
@@ -85,6 +86,7 @@ test("a text that's edited keeps moving, letter by letter, in the same undo step
 	const stem = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.name === "n" && !one.text);
 		const point = shape?.points[0];
+
 		return [
 			(shape?.transform.x ?? 0) + (point?.x ?? 0),
 			(shape?.transform.y ?? 0) + (point?.y ?? 0),

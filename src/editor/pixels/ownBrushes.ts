@@ -26,9 +26,11 @@ const readKept = (): TOwnBrush[] => {
 		const kept: unknown = JSON.parse(
 			(typeof window !== "undefined" && window.localStorage.getItem(KEY)) || "[]",
 		);
+
 		return Array.isArray(kept)
 			? kept.flatMap((one) => {
 					const { success, data } = OwnBrushSchema.safeParse(one);
+
 					return success ? [data] : [];
 				})
 			: [];
@@ -43,6 +45,7 @@ export const useOwnBrushes = keepOnHotReload("pixel-own-brushes", () =>
 
 const keep = (brushes: TOwnBrush[]) => {
 	useOwnBrushes.setState({ brushes });
+
 	try {
 		window.localStorage.setItem(KEY, JSON.stringify(brushes));
 	} catch {
@@ -64,33 +67,46 @@ export const takeBrush = (brush: TOwnBrush) => {
 export const makeBrush = () => {
 	const shape = pictureInHand(editor());
 	const mask = shape && selectedMask(shape);
+
 	if (!shape || !mask) {
 		notify("Nothing is selected", "Select the pixels the brush is to be made of first.");
+
 		return;
 	}
+
 	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
 	const piece =
 		layer &&
 		pieceOf(paintOf(pixels, layer, frameInHand(pixels)), mask, colorIdsOf(pixels), pixels.colors);
+
 	if (!piece || isEmptyPiece(piece)) {
 		notify("Nothing is painted there", "A brush is made of what's selected on the layer in hand.");
+
 		return;
 	}
+
 	const { brushes } = useOwnBrushes.getState();
 	const names = new Set(brushes.map(({ name }) => name));
 	let count = brushes.length + 1;
+
 	while (names.has(`Brush ${count}`)) {
 		count += 1;
 	}
+
 	const brush = brushOfPiece(piece, `Brush ${count}`);
+
 	if (!brush) {
 		notify("Too large for a brush", `It can be at most ${MOST_BRUSH} pixels a side.`);
+
 		return;
 	}
+
 	if (brushes.length >= MOST_BRUSHES) {
 		notify("No more brushes", `At most ${MOST_BRUSHES} are kept. Remove one first.`);
+
 		return;
 	}
+
 	keep([brush, ...brushes]);
 	takeBrush(brush);
 	notify("Brush made", "It's in hand, and under Brushes among the tools, for every document here.");
@@ -99,6 +115,7 @@ export const makeBrush = () => {
 export const removeBrush = (id: string) => {
 	keep(useOwnBrushes.getState().brushes.filter((brush) => brush.id !== id));
 	const { stamp, toolId, set } = pixelOptions();
+
 	if (stamp.brush?.id === id) {
 		set({
 			stamp: { ...stamp, brush: null },
@@ -115,5 +132,6 @@ export const withBrushColors = (pixels: TPixels): TPixels => {
 		toolId === OWN_BRUSH_ID && !stamp.takesInk
 			? (stamp.brush?.colors ?? []).filter(({ id }) => !known.has(id))
 			: [];
+
 	return missing.length > 0 ? { ...pixels, colors: [...pixels.colors, ...missing] } : pixels;
 };

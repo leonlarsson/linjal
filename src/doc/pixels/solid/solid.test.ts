@@ -27,6 +27,7 @@ describe("a model", () => {
 				? model.hole(() => model.box({ at: [0, 0, 8], size: [20, 20, 14], of: "stone" }))
 				: undefined;
 			model.box({ size: [4, 40, 30], of: "stone", cuts });
+
 			return photograph(model);
 		};
 		expect(pixelsOf(wall(true))).toBeLessThan(pixelsOf(wall(false)));
@@ -60,6 +61,7 @@ describe("what's built", () => {
 		]);
 		const printOf = (sets: IDrawOptions["sets"]) => {
 			const { of, shade, darkens } = drawn("timber-house", { scale: 0.5, sets });
+
 			return stirred(1, [of, shade, darkens ?? []].map((one) => Array.from(one).join()).join());
 		};
 		const idle = settings.filter((setting) => {
@@ -71,6 +73,7 @@ describe("what's built", () => {
 						: setting.kind === "choice"
 							? [setting.choices[0].id, setting.choices[1].id]
 							: ["brick", "leaf"];
+
 			return printOf({ [setting.id]: one }) === printOf({ [setting.id]: other });
 		});
 		expect(idle.map(({ id }) => id)).toEqual([]);

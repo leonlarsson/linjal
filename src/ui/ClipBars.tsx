@@ -25,10 +25,12 @@ interface IClipBarsProps {
 /** Which row each goes in, so those that share a moment lie under each other. */
 export const rowsOfClips = (clips: readonly Pick<IClipTimes, "start" | "end">[]) => {
 	const ends: number[] = [];
+
 	return clips.map(({ start, end }) => {
 		const free = ends.findIndex((at) => at <= start + 1e-6);
 		const row = free < 0 ? ends.length : free;
 		ends[row] = end;
+
 		return row;
 	});
 };
@@ -43,12 +45,15 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 		if (event.button !== 0) {
 			return;
 		}
+
 		event.stopPropagation();
 		pickClip(clip.id);
+
 		// A picture's is as long as its frames.
 		if (clip.shapeId !== null) {
 			return;
 		}
+
 		const [from, startX] = [timeAt(event.clientX), event.clientX];
 		const name = newId();
 		const reach = Math.abs(timeAt(startX + SNAP_PX) - from);
@@ -57,6 +62,7 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 		const snapOf = (at: number) => {
 			const gaps = [Math.round(at) - at, useEditor.getState().time - at];
 			const [gap] = gaps.sort((one, other) => Math.abs(one) - Math.abs(other));
+
 			return Math.abs(gap) <= reach ? gap : 0;
 		};
 		const onMove = ({ clientX, ctrlKey, metaKey }: PointerEvent) => {
@@ -64,6 +70,7 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 				isMoving = true;
 				setMoving({ id: clip.id, part });
 			}
+
 			if (isMoving) {
 				const to = timeAt(clientX) - from;
 				const by =
@@ -88,6 +95,7 @@ export const ClipBars = ({ clips, clipId, duration, timeAt }: IClipBarsProps) =>
 		window.addEventListener("pointerup", onUp);
 		window.addEventListener("pointercancel", onUp);
 	};
+
 	return (
 		<div className={styles.bars} style={{ "--rows": Math.max(...rows) + 1 } as CSSProperties}>
 			{inOrder

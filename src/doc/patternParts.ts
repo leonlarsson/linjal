@@ -24,6 +24,7 @@ export const sharesOf = ({
 }: Pick<TPatternOptions, "colors" | "colorShares">) => {
 	const raw = colors.map((_, i) => Math.max(colorShares[i] ?? 1, 0));
 	const whole = raw.reduce((sum, one) => sum + one, 0);
+
 	return whole > 0 ? raw.map((one) => one / whole) : colors.map(() => 1 / colors.length);
 };
 
@@ -32,6 +33,7 @@ export const throwAt = (x: number, y: number, seed: number) => {
 	let h = Math.imul(x + 0x9e37, 0x85ebca6b) ^ Math.imul(y + 0x79b9, 0xc2b2ae35) ^ seed;
 	h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
 	h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
+
 	return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 };
 
@@ -41,6 +43,7 @@ export const throwAt = (x: number, y: number, seed: number) => {
  */
 export const throwOfId = (id: string) => {
 	const counted = /^[a-z]([1-9]\d{0,2})$/.exec(id);
+
 	return counted ? Number(counted[1]) - 1 : (seedOfText(id, 997) ?? 0) + 1000;
 };
 
@@ -58,8 +61,10 @@ export const bandStartsOf = (shares: number[], width: number) => {
 		(list, share) => [...list, (list.at(-1) ?? 0) + share * turnWidth],
 		[0],
 	);
+
 	return (k: number) => {
 		const turn = Math.floor(k / shares.length);
+
 		return turn * turnWidth + starts[k - turn * shares.length];
 	};
 };
@@ -72,10 +77,12 @@ export const rayTurnsOf = (rays: number, shares: number[], random: () => number,
 	const widths = Array.from({ length: rays }, (_, i) => shares[i % shares.length]);
 	const whole = widths.reduce((sum, one) => sum + one, 0) || 1;
 	let at = 0;
+
 	return widths.map((width, i) => {
 		const start = at;
 		at += (width / whole) * TAU;
 		const room = Math.min(width, widths[(i + rays - 1) % rays]) / whole;
+
 		return start + (random() - 0.5) * room * TAU * 0.8 * stray;
 	});
 };
@@ -106,6 +113,7 @@ export const alikeness = (one: string, other: string) => {
 	const [a, b] = [parseColor(one), parseColor(other)];
 	const apart = Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
 	const t = clamp((apart - 50) / 20, 0, 1);
+
 	return 1 - t * t * (3 - 2 * t);
 };
 
@@ -114,8 +122,10 @@ export const rampOf = (colors: string[], share: number) => {
 	if (colors.length === 1) {
 		return colors[0];
 	}
+
 	const at = Math.min(Math.max(share, 0), 1) * (colors.length - 1);
 	const from = Math.min(Math.floor(at), colors.length - 2);
+
 	return mixColors(colors[from], colors[from + 1], at - from);
 };
 
@@ -147,27 +157,34 @@ export const cutBy = (outline: TVec[], on: TVec, normal: TVec): TVec[] => {
 	outline.forEach((a, i) => {
 		const b = outline[(i + 1) % outline.length];
 		const [sideA, sideB] = [sideOf(a), sideOf(b)];
+
 		if (sideA <= 0) {
 			kept.push(a);
 		}
+
 		if (sideA < 0 !== sideB < 0 && sideA !== 0 && sideB !== 0) {
 			const t = sideA / (sideA - sideB);
 			kept.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
 		}
 	});
+
 	return kept;
 };
 
 /** An outline without corners that all but coincide with the one before them. */
 export const tidyOutline = (outline: TVec[], closest = 0.01): TVec[] => {
 	const kept: TVec[] = [];
+
 	for (const at of outline) {
 		const last = kept.at(-1);
+
 		if (!last || Math.hypot(at[0] - last[0], at[1] - last[1]) > closest) {
 			kept.push(at);
 		}
 	}
+
 	const [first, last] = [kept[0], kept.at(-1)];
+
 	if (
 		kept.length > 1 &&
 		first &&
@@ -176,6 +193,7 @@ export const tidyOutline = (outline: TVec[], closest = 0.01): TVec[] => {
 	) {
 		kept.pop();
 	}
+
 	return kept;
 };
 
@@ -184,6 +202,7 @@ export const withinBox = (outline: TVec[], box: IBounds) => {
 	let kept = cutBy(outline, [box.minX, 0], [-1, 0]);
 	kept = cutBy(kept, [box.maxX, 0], [1, 0]);
 	kept = cutBy(kept, [0, box.minY], [0, -1]);
+
 	return tidyOutline(cutBy(kept, [0, box.maxY], [0, 1]));
 };
 
@@ -193,6 +212,7 @@ export const areaOf = (outline: TVec[]) => {
 		const b = outline[(i + 1) % outline.length];
 		twice += a[0] * b[1] - b[0] * a[1];
 	});
+
 	return Math.abs(twice) / 2;
 };
 
@@ -200,6 +220,7 @@ export const areaOf = (outline: TVec[]) => {
 export const keptInBox = (outlines: TVec[][], box: IBounds) =>
 	outlines.flatMap((outline) => {
 		const kept = withinBox(outline, box);
+
 		return kept.length >= 3 && areaOf(kept) > 0.5 ? [kept] : [];
 	});
 
@@ -209,6 +230,7 @@ export const MOST_CELLS = 4000;
 /** The size to go by so that no more than `MOST_CELLS` cells of it fit the box. */
 export const sizeFor = (box: IBounds, size: number, cellsPerSquare = 1) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
+
 	return Math.max(size, Math.sqrt((area * cellsPerSquare) / MOST_CELLS), 2);
 };
 
@@ -218,6 +240,7 @@ export const sizeFor = (box: IBounds, size: number, cellsPerSquare = 1) => {
  */
 export const largestAlike = (box: IBounds, side: number) => {
 	const alikeAlong = (length: number) => length / (Math.max(Math.round(length / side), 1) - 0.5);
+
 	return Math.min(alikeAlong(box.maxX - box.minX), alikeAlong(box.maxY - box.minY));
 };
 
@@ -225,6 +248,7 @@ export const largestAlike = (box: IBounds, side: number) => {
 export const turnedAbout = (at: TVec, about: TVec, turn: number): TVec => {
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 	const [dx, dy] = [at[0] - about[0], at[1] - about[1]];
+
 	return [about[0] + dx * cos - dy * sin, about[1] + dx * sin + dy * cos];
 };
 
@@ -237,6 +261,7 @@ export const coverOfTurned = (box: IBounds, turn: number): IBounds => {
 	const corners = cornersOf(box).map((corner) => turnedAbout(corner, middle, -turn));
 	const xs = corners.map((corner) => corner[0]);
 	const ys = corners.map((corner) => corner[1]);
+
 	return {
 		minX: Math.min(...xs),
 		minY: Math.min(...ys),
@@ -254,10 +279,12 @@ export const joinedAtCorners = (cells: TVec[][], closest = 0.02): TVec[][] => {
 	const bucket = 32;
 	const corners = new Map<string, TVec[]>();
 	const keyOf = (x: number, y: number) => `${Math.floor(x / bucket)},${Math.floor(y / bucket)}`;
+
 	for (const cell of cells) {
 		for (const corner of cell) {
 			const key = keyOf(corner[0], corner[1]);
 			const known = corners.get(key);
+
 			if (known) {
 				known.push(corner);
 			} else {
@@ -265,27 +292,34 @@ export const joinedAtCorners = (cells: TVec[][], closest = 0.02): TVec[][] => {
 			}
 		}
 	}
+
 	return cells.map((cell) =>
 		cell.flatMap((from, i) => {
 			const to = cell[(i + 1) % cell.length];
 			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+
 			if (length < closest * 4) {
 				return [from];
 			}
+
 			const along: TVec = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
 			const found: { t: number; at: TVec }[] = [];
 			const seen = new Set<string>();
 			const [lowX, highX] = [Math.min(from[0], to[0]), Math.max(from[0], to[0])];
 			const [lowY, highY] = [Math.min(from[1], to[1]), Math.max(from[1], to[1])];
+
 			for (let bx = Math.floor(lowX / bucket); bx <= Math.floor(highX / bucket); bx++) {
 				for (let by = Math.floor(lowY / bucket); by <= Math.floor(highY / bucket); by++) {
 					for (const at of corners.get(`${bx},${by}`) ?? []) {
 						const t = (at[0] - from[0]) * along[0] + (at[1] - from[1]) * along[1];
+
 						if (t <= closest || t >= length - closest) {
 							continue;
 						}
+
 						const off = Math.abs((at[0] - from[0]) * -along[1] + (at[1] - from[1]) * along[0]);
 						const key = `${Math.round(at[0] * 50)},${Math.round(at[1] * 50)}`;
+
 						if (off <= closest && !seen.has(key)) {
 							seen.add(key);
 							found.push({ t, at });
@@ -293,7 +327,9 @@ export const joinedAtCorners = (cells: TVec[][], closest = 0.02): TVec[][] => {
 					}
 				}
 			}
+
 			found.sort((a, b) => a.t - b.t);
+
 			return [from, ...found.map((one) => one.at)];
 		}),
 	);
@@ -324,9 +360,11 @@ export const joined = (spots: TVec[]): TVec[][] => {
 	const triangleOf = (a: number, b: number, c: number): ITriangle | null => {
 		const [[ax, ay], [bx, by], [cx, cy]] = [all[a], all[b], all[c]];
 		const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+
 		if (Math.abs(d) < 1e-9) {
 			return null;
 		}
+
 		const x =
 			((ax * ax + ay * ay) * (by - cy) +
 				(bx * bx + by * by) * (cy - ay) +
@@ -337,6 +375,7 @@ export const joined = (spots: TVec[]): TVec[][] => {
 				(bx * bx + by * by) * (ax - cx) +
 				(cx * cx + cy * cy) * (bx - ax)) /
 			d;
+
 		return { corners: [a, b, c], x, y, reach: (ax - x) ** 2 + (ay - y) ** 2 };
 	};
 	const first = triangleOf(spots.length, spots.length + 1, spots.length + 2);
@@ -345,18 +384,22 @@ export const joined = (spots: TVec[]): TVec[][] => {
 		// Every triangle whose circle holds the new point goes; the hole is joined to the point.
 		const sides = new Map<string, [number, number]>();
 		const kept: ITriangle[] = [];
+
 		for (const triangle of triangles) {
 			if ((x - triangle.x) ** 2 + (y - triangle.y) ** 2 >= triangle.reach) {
 				kept.push(triangle);
 				continue;
 			}
+
 			const [a, b, c] = triangle.corners;
+
 			for (const [from, to] of [
 				[a, b],
 				[b, c],
 				[c, a],
 			]) {
 				const key = from < to ? `${from}+${to}` : `${to}+${from}`;
+
 				// A side two of them share is inside the hole.
 				if (sides.has(key)) {
 					sides.delete(key);
@@ -365,14 +408,18 @@ export const joined = (spots: TVec[]): TVec[][] => {
 				}
 			}
 		}
+
 		for (const [from, to] of sides.values()) {
 			const made = triangleOf(from, to, spot);
+
 			if (made) {
 				kept.push(made);
 			}
 		}
+
 		triangles = kept;
 	});
+
 	return triangles
 		.filter((triangle) => triangle.corners.every((corner) => corner < spots.length))
 		.map((triangle) => triangle.corners.map((corner) => all[corner]));
@@ -396,10 +443,13 @@ export const movedOffSide = (triangle: TVec[]): { tip: number; by: TVec } | null
 	const along: TVec = [(to[0] - from[0]) / lengths[longest], (to[1] - from[1]) / lengths[longest]];
 	const off = (tip[0] - from[0]) * -along[1] + (tip[1] - from[1]) * along[0];
 	const wanted = lengths[longest] * THINNEST_SHARD;
+
 	if (Math.abs(off) >= wanted) {
 		return null;
 	}
+
 	const push = (wanted - Math.abs(off)) * (off < 0 ? -1 : 1) * 1.1;
+
 	return { tip: (longest + 2) % 3, by: [-along[1] * push, along[0] * push] };
 };
 
@@ -414,13 +464,16 @@ const noiseKept: { seed: number; values: Float64Array }[] = [];
 
 const noiseValuesOf = (seed: number) => {
 	const known = noiseKept.find((one) => one.seed === seed);
+
 	if (known) {
 		return known.values;
 	}
+
 	const random = seededRandom(seed * 92821 + 3);
 	const values = new Float64Array(NOISE_SIDE * NOISE_SIDE).map(random);
 	noiseKept.unshift({ seed, values });
 	noiseKept.length = Math.min(noiseKept.length, 4);
+
 	return values;
 };
 
@@ -455,43 +508,53 @@ export const noiseField = (
 		const bottomLeft = valueAt(ix, iy + 1);
 		const top = topLeft + (valueAt(ix + 1, iy) - topLeft) * tx;
 		const bottom = bottomLeft + (valueAt(ix + 1, iy + 1) - bottomLeft) * tx;
+
 		return top + (bottom - top) * ty;
 	};
 	const gain = 0.25 + roughness * 0.35;
 	const octaves = 4;
 	let whole = 0;
+
 	for (let octave = 0; octave < octaves; octave++) {
 		whole += gain ** octave;
 	}
+
 	// Drifting, each octave goes round a circle of its own at a whole pace (some the other way),
 	// so the land changes as they part and is as it was after a whole turn; none at 0.
 	const drift = Array.from({ length: octaves }, (_, octave) => {
 		if (shift === 0) {
 			return [0, 0];
 		}
+
 		const angle = TAU * shift * DRIFT_PACES[octave] + octave * 1.9;
 		const start = octave * 1.9;
+
 		return [
 			reach * (Math.cos(angle) - Math.cos(start)),
 			reach * (Math.sin(angle) - Math.sin(start)),
 		];
 	});
+
 	if (wrap) {
 		return noiseAcross(wrap, { scale, gain, whole, drift, valueAt, smooth });
 	}
+
 	const each = drift.map(([dx, dy], octave) => ({
 		fine: 2 ** octave / Math.max(scale, 1),
 		share: gain ** octave,
 		dx,
 		dy,
 	}));
+
 	// Each octave is moved a little so their grids don't line up.
 	return (x: number, y: number) => {
 		let sum = 0;
+
 		for (let octave = 0; octave < octaves; octave++) {
 			const { fine, share, dx, dy } = each[octave];
 			sum += once(x * fine + octave * 31.7 + dx, y * fine - octave * 17.3 + dy) * share;
 		}
+
 		return sum / whole;
 	};
 };
@@ -526,8 +589,10 @@ const noiseAcross = (
 		]);
 		const spotAt = (column: number, row: number) => {
 			const own = gridCell(wrap, columns, rows, column, row);
+
 			return valueAt(own.column + octave * 71, own.row + octave * 37);
 		};
+
 		return (x: number, y: number) => {
 			const [gx, gy] = [
 				(x - tile.minX) / cell[0] + octave * 0.37 + dx,
@@ -538,9 +603,11 @@ const noiseAcross = (
 			const [a, b] = [spotAt(ix, iy), spotAt(ix + 1, iy)];
 			const [c, d] = [spotAt(ix, iy + 1), spotAt(ix + 1, iy + 1)];
 			const top = a + (b - a) * tx;
+
 			return top + (c + (d - c) * tx - top) * ty;
 		};
 	});
+
 	return (x: number, y: number) =>
 		octaves.reduce((sum, once, octave) => sum + once(x, y) * gain ** octave, 0) / whole;
 };
@@ -550,30 +617,36 @@ export const simplified = (spots: TVec[], tolerance: number): TVec[] => {
 	if (spots.length < 3) {
 		return spots;
 	}
+
 	const keep = new Array<boolean>(spots.length).fill(false);
 	keep[0] = true;
 	keep[spots.length - 1] = true;
 	const stack: [number, number][] = [[0, spots.length - 1]];
+
 	while (stack.length > 0) {
 		const [from, to] = stack.pop() as [number, number];
 		const [a, b] = [spots[from], spots[to]];
 		const length = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
 		let farthest = -1;
 		let far = tolerance;
+
 		for (let i = from + 1; i < to; i++) {
 			const off =
 				Math.abs((spots[i][0] - a[0]) * (b[1] - a[1]) - (spots[i][1] - a[1]) * (b[0] - a[0])) /
 				length;
+
 			if (off > far) {
 				far = off;
 				farthest = i;
 			}
 		}
+
 		if (farthest >= 0) {
 			keep[farthest] = true;
 			stack.push([from, farthest], [farthest, to]);
 		}
 	}
+
 	return spots.filter((_, i) => keep[i]);
 };
 
@@ -594,10 +667,12 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 		const before = isClosed ? spots[(at + count - 1) % count] : spots[Math.max(at - 1, 0)];
 		const after = isClosed ? spots[(at + 1) % count] : spots[Math.min(at + 1, count - 1)];
 		const length = lengthOf(before, after) || 1;
+
 		return [(after[0] - before[0]) / length, (after[1] - before[1]) / length];
 	};
 	const edges: TEdge[] = [];
 	const sides = isClosed ? count : count - 1;
+
 	for (let i = 0; i < sides; i++) {
 		const next = (i + 1) % count;
 		const reach = lengthOf(spots[i], spots[next]) / 3;
@@ -611,6 +686,7 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
 			),
 		);
 	}
+
 	return { points, edges };
 };
 
@@ -621,6 +697,7 @@ export const smoothLineParts = (spots: TVec[], isClosed: boolean) => {
  */
 export const numberedIds = (prefix: string) => {
 	let count = 0;
+
 	return () => `${prefix}${(count++).toString(36)}`;
 };
 
@@ -644,30 +721,38 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 	const pointAt = (at: TVec) => {
 		const gx = Math.round(at[0] * STEP);
 		const gy = Math.round(at[1] * STEP);
+
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
 				const known = pointIn.get(gx + dx, gy + dy);
+
 				if (known !== -1) {
 					return known;
 				}
 			}
 		}
+
 		pointIn.set(gx, gy, points.length);
 		points.push({ id: idOf(), x: at[0], y: at[1], isDot: false, cornerRadius: null });
+
 		return points.length - 1;
 	};
 	let touchesItself = false;
 	const edgesOfCells = outlines.map((outline) => {
 		const corners = outline.map(pointAt);
 		const ids: string[] = [];
+
 		for (let i = 0; i < corners.length; i++) {
 			const a = corners[i];
 			const b = corners[i + 1 === corners.length ? 0 : i + 1];
+
 			if (a === b) {
 				continue;
 			}
+
 			const [low, high] = a < b ? [a, b] : [b, a];
 			let edge = edgeOf.get(low, high);
+
 			if (edge === -1) {
 				edge = edges.length;
 				edgeOf.set(low, high, edge);
@@ -682,14 +767,18 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 					isHidden: false,
 				});
 			}
+
 			ids.push(edges[edge].id);
 		}
+
 		// Round once, an outline has as many points as sides.
 		if (!touchesItself && new Set(corners).size !== ids.length) {
 			touchesItself = true;
 		}
+
 		return ids;
 	});
+
 	return { points, edges, edgesOfCells, touchesItself };
 };
 
@@ -700,6 +789,7 @@ export const outlinesParts = (outlines: TVec[][], idOf: () => string = newId) =>
 export const areAllSurfaces = (outlines: TVec[][]) => {
 	const { points, edges, edgesOfCells, touchesItself } = outlinesParts(outlines);
 	const own = new Set(edgesOfCells.map(surfaceKeyOf));
+
 	return touchesItself || topologyOf({ points, edges }).surfaces.every(({ key }) => own.has(key));
 };
 
@@ -710,6 +800,7 @@ export const areAllSurfaces = (outlines: TVec[][]) => {
 export const withGapsEmpty = (shape: TShape, edgesOfCells: string[][]): TShape => {
 	const own = new Set(edgesOfCells.map(surfaceKeyOf));
 	const gaps = topologyOf(shape).surfaces.filter(({ key }) => !own.has(key));
+
 	return {
 		...shape,
 		surfaces: { ...shape.surfaces, ...Object.fromEntries(gaps.map(({ key }) => [key, null])) },
@@ -726,6 +817,7 @@ export const outlinesShape = (
 	rest: Partial<TShape> = {},
 ) => {
 	const { points, edges } = outlinesParts(outlines);
+
 	return newShapeOf({
 		name,
 		groupId,
@@ -746,6 +838,7 @@ export const backdropOf = (
 ) => {
 	// Under a tile that repeats, a little past its edges, where it's cut off.
 	const box = wrap ? roomShown(wrap, 8) : whole;
+
 	return rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
 		name: "Backdrop",
 		groupId,
@@ -758,6 +851,7 @@ export const backdropOf = (
 export const circlesOf = (circles: { at: TVec; radius: number; radiusY?: number }[]) => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const { at, radius, radiusY = radius } of circles) {
 		const [kx, ky] = [radius * QUARTER, radiusY * QUARTER];
 		const ring = [
@@ -774,6 +868,7 @@ export const circlesOf = (circles: { at: TVec; radius: number; radiusY?: number 
 			makeEdge(ring[3].id, ring[0].id, [kx, 0], [0, -ky]),
 		);
 	}
+
 	return { points, edges };
 };
 
@@ -781,6 +876,7 @@ export const circlesOf = (circles: { at: TVec; radius: number; radiusY?: number 
 export const regularOutline = (at: TVec, radius: number, sides: number, turn: number): TVec[] =>
 	Array.from({ length: sides }, (_, i): TVec => {
 		const angle = turn + (TAU * i) / sides;
+
 		return [at[0] + Math.cos(angle) * radius, at[1] + Math.sin(angle) * radius];
 	});
 
@@ -789,6 +885,7 @@ export const starOutline = (at: TVec, radius: number, tips: number, inner: numbe
 	Array.from({ length: tips * 2 }, (_, i): TVec => {
 		const angle = turn + (Math.PI * i) / tips;
 		const reach = i % 2 === 0 ? radius : radius * inner;
+
 		return [at[0] + Math.cos(angle) * reach, at[1] + Math.sin(angle) * reach];
 	});
 
@@ -812,6 +909,7 @@ export const markOutline = (
 		shape === "mixed"
 			? MIXED_MARKS[Math.floor(pick * MIXED_MARKS.length) % MIXED_MARKS.length]
 			: shape;
+
 	switch (mark) {
 		case "square":
 			return regularOutline(at, radius * 0.92, 4, turn + Math.PI / 4);
@@ -839,10 +937,12 @@ export const markOutline = (
 				[-w, -l],
 				[w, -l],
 			];
+
 			return arm.map((spot) => turnedAbout([at[0] + spot[0], at[1] + spot[1]], at, turn));
 		}
 		case "strip": {
 			const [w, l] = [radius * 0.28, radius * 1.1];
+
 			return [
 				[-l, -w],
 				[l, -w],
@@ -868,6 +968,7 @@ export const madeFromCorner = (
 		...options,
 		box: { minX: 0, minY: 0, maxX: maxX - minX, maxY: maxY - minY },
 	});
+
 	return {
 		...made,
 		shapes: made.shapes.map((shape) => ({

@@ -68,5 +68,6 @@ export const useTilesLook = (picture: IPatternPicture) => {
 	) : (
 		button
 	);
+
 	return { look, control };
 };

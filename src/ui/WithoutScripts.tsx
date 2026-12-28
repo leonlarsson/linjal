@@ -20,6 +20,7 @@ const useHeadText = (name: "title" | "description" | "twitter:image") =>
 			const said = innermostFirst.find((meta) =>
 				name === "title" ? meta?.title : meta?.name === name,
 			);
+
 			return (name === "title" ? said?.title : said?.content) ?? "";
 		},
 	});
@@ -51,9 +52,11 @@ export const WithoutScripts = () => {
 			),
 	});
 	const picture = useHeadText("twitter:image");
+
 	if (saysItself) {
 		return null;
 	}
+
 	return (
 		<noscript>
 			<main className={styles.page}>

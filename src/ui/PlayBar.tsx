@@ -50,6 +50,7 @@ export const PlayBar = ({
 		],
 		{ conflictBehavior: "allow" },
 	);
+
 	return (
 		<>
 			{/* With its word, since what moves mostly waits for it. */}

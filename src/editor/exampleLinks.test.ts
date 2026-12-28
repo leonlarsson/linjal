@@ -20,6 +20,7 @@ describe("the page of each example", () => {
 			expect(example.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
 			expect(exampleOfAddress(example.id)).toBe(example);
 		}
+
 		expect(exampleOfAddress("Night_Crossing")?.id).toBe("night-crossing");
 		expect(exampleOfAddress("nope")).toBeNull();
 		expect(exampleOfAddress("")).toBeNull();
@@ -41,11 +42,13 @@ describe("the page of each example", () => {
 		const [first] = PATTERN_EXAMPLES;
 		const seen = new Set([first]);
 		let at = examplesBeside(first).next;
+
 		while (at !== first) {
 			expect(seen.has(at)).toBe(false);
 			seen.add(at);
 			at = examplesBeside(at).next;
 		}
+
 		expect(seen.size).toBe(PATTERN_EXAMPLES.length);
 		expect(examplesBeside(examplesBeside(first).next).previous).toBe(first);
 	});
@@ -66,6 +69,7 @@ describe("the page of each example", () => {
 	it("says something of its own, no longer than a search result shows", () => {
 		const words = PATTERN_EXAMPLES.map(wordsOfExample);
 		expect(new Set(words.map(({ title }) => title)).size).toBe(words.length);
+
 		for (const { title, description } of words) {
 			expect(title.length, title).toBeLessThanOrEqual(60);
 			expect(description).toMatch(
@@ -81,10 +85,12 @@ describe("the page of each example", () => {
 		expect(readdirSync("public/og-examples").sort()).toEqual(
 			PATTERN_EXAMPLES.map(({ id }) => `${id}.jpg`).sort(),
 		);
+
 		for (const example of PATTERN_EXAMPLES) {
 			const file = `public${previewOfExample(example)}`;
 			expect(statSync(file).size, file).toBeLessThan(120_000);
 		}
+
 		// And the same one small, for the patterns' start page.
 		expect(readdirSync("public/example-tiles").sort()).toEqual(
 			PATTERN_EXAMPLES.map(({ id }) => `${id}.webp`).sort(),

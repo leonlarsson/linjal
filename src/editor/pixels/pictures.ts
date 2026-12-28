@@ -44,12 +44,14 @@ export const pictureInHand = ({
 }: Pick<IEditorState, "doc" | "selection">): TPixelShape | null => {
 	const [id, ...others] = selection.shapeIds;
 	const shape = others.length === 0 ? doc.shapes.find((one) => one.id === id) : undefined;
+
 	return hasPixels(shape) ? shape : null;
 };
 
 /** The frame of a picture that's worked on: the one that shows. */
 export const frameInHand = (pixels: TPixels) => {
 	const { time, doc } = useEditor.getState();
+
 	return frameAt(pixels, time, doc.animation.duration);
 };
 
@@ -62,6 +64,7 @@ export const newPixelSizeOf = (
 	picked: number | null,
 ) => {
 	const usual = Math.max(1, Math.round(Math.max(width, height) / USUAL_PIXELS_ACROSS));
+
 	return Math.max(picked ?? usual, leastPixelSize(width, height));
 };
 
@@ -75,9 +78,11 @@ export const newPicture = (doc: TDoc): TPixelShape => {
 	) as TPixelShape;
 	const names = new Set(doc.shapes.map(({ name }) => name));
 	let count = 1;
+
 	while (names.has(count === 1 ? made.name : `${made.name} ${count}`)) {
 		count += 1;
 	}
+
 	return {
 		...made,
 		name: count === 1 ? made.name : `${made.name} ${count}`,
@@ -98,10 +103,13 @@ const SQUARE_ON_PAGE = 640;
 export const setNewPictureSize = (side: number | null) => {
 	const { doc } = useEditor.getState();
 	const { set } = pixelOptions();
+
 	if (side === null || doc.shapes.length > 0) {
 		set({ squareSide: side });
+
 		return;
 	}
+
 	const pixelSize = Math.floor(SQUARE_ON_PAGE / side);
 	setArtboardSize({ width: side * pixelSize, height: side * pixelSize }, false);
 	set({ squareSide: side });
@@ -114,6 +122,7 @@ export const layerInHand = (
 	layerId: string | null,
 ): TPaintLayer | TBlockLayer | null => {
 	const known = layers.filter(isKnownLayer);
+
 	return known.find(({ id }) => id === layerId) ?? known.at(-1) ?? null;
 };
 
@@ -121,9 +130,11 @@ export const layerInHand = (
 export const freeName = ({ layers }: TPixels, name: string) => {
 	const taken = new Set(layers.map((layer) => layer.name));
 	let count = 1;
+
 	while (taken.has(count === 1 ? name : `${name} ${count}`)) {
 		count += 1;
 	}
+
 	return count === 1 ? name : `${name} ${count}`;
 };
 
@@ -132,6 +143,7 @@ const withLayerOver = (pixels: TPixels, layer: TPixelLayer, underId: string | un
 	const at = pixels.layers.findIndex(({ id }) => id === underId);
 	const layers = [...pixels.layers];
 	layers.splice(at < 0 ? layers.length : at + 1, 0, layer);
+
 	return { ...pixels, layers };
 };
 
@@ -146,28 +158,38 @@ export const paintLayerFor = (
 	name = "Paint",
 ) => {
 	const inHand = layerInHand(pixels, layerId);
+
 	if (!inHand || isPaintLayer(inHand)) {
 		return { pixels, layer: inHand };
 	}
+
 	const over = pixels.layers[pixels.layers.indexOf(inHand) + 1];
+
 	if (over && isPaintLayer(over)) {
 		return { pixels, layer: over };
 	}
+
 	const layer = newPaintLayer(freeName(pixels, name), pixels.frames[0].id);
+
 	return { pixels: withLayerOver(pixels, layer, inHand.id), layer };
 };
 
 /** The layer blocks are put on: the one in hand, or the one over it; a new one where there's none. */
 export const blockLayerFor = (pixels: TPixels, layerId: string | null) => {
 	const inHand = layerInHand(pixels, layerId);
+
 	if (inHand && isBlockLayer(inHand)) {
 		return { pixels, layer: inHand };
 	}
+
 	const over = inHand && pixels.layers[pixels.layers.indexOf(inHand) + 1];
+
 	if (over && isBlockLayer(over) && !over.isHidden && !over.isLocked) {
 		return { pixels, layer: over };
 	}
+
 	const layer = newBlockLayer(freeName(pixels, "Blocks"));
+
 	return { pixels: withLayerOver(pixels, layer, inHand?.id), layer };
 };
 
@@ -209,15 +231,18 @@ export const canChange = (
 					: layer.isLocked
 						? ["The layer is locked", "Unlock it, or pick another, to draw."]
 						: null;
+
 	if (why) {
 		notifyOfStroke(why[0], why[1]);
 	}
+
 	return why === null;
 };
 
 /** The same picture with the color in hand among its own, if that's where it belongs and isn't. */
 export const withColorInHand = (pixels: TPixels): TPixels => {
 	const { of, ownColor } = pixelOptions();
+
 	return ownColor?.id === of && !colorIdsOf(pixels).includes(of)
 		? { ...pixels, colors: [...pixels.colors, ownColor] }
 		: pixels;
@@ -232,6 +257,7 @@ export const changePixels = (
 	useEditor.getState().commit(
 		(doc) => {
 			const pixels = doc.shapes.find(({ id }) => id === shapeId)?.pixels;
+
 			if (pixels) {
 				recipe(pixels);
 			}
@@ -258,6 +284,7 @@ export const makeColor = (hex: string) => {
 export const pickPalette = (paletteId: string) => {
 	pixelOptions().set({ paletteId });
 	const shape = pictureInHand(useEditor.getState());
+
 	if (shape) {
 		changePixels(shape.id, (draft) => {
 			draft.paletteId = paletteId;
@@ -291,6 +318,7 @@ export const pixelSizeOf = (shape: TPixelShape) => {
 	const xs = shape.points.map(({ x }) => x);
 	const ys = shape.points.map(({ y }) => y);
 	const [a, b, c, d] = matrixOfShape(shape);
+
 	return [
 		(Math.hypot(a, b) * (Math.max(...xs) - Math.min(...xs))) / shape.pixels.width,
 		(Math.hypot(c, d) * (Math.max(...ys) - Math.min(...ys))) / shape.pixels.height,

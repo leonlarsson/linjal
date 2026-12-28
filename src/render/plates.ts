@@ -65,19 +65,24 @@ export const keyOfPlate = (plate: TPlate) => {
 	keys.set(pattern, known);
 	const key = known.get(sheet) ?? `${sheet}${JSON.stringify(pattern)}`;
 	known.set(sheet, key);
+
 	return key;
 };
 
 const keep = (key: string, plate: IKeptPlate) => {
 	const plates = kept[sizeOf(plate.width)];
+
 	if ((plates.get(key)?.width ?? 0) >= plate.width) {
 		return;
 	}
+
 	plates.delete(key);
 	plates.set(key, plate);
 	let pixels = 0;
+
 	for (const [one, { image }] of [...plates].reverse()) {
 		pixels += image.width * image.height;
+
 		if (pixels > MOST_KEPT_PIXELS && one !== key) {
 			// Not closed: something on the page may still show it.
 			plates.delete(one);
@@ -94,12 +99,15 @@ export const plateNow = (
 	const key = keyOfPlate(plateAlone(ink, print));
 	const plates = kept[size];
 	const plate = plates.get(key);
+
 	if (plate) {
 		// Shown just now, so it's the last to be let go of.
 		plates.delete(key);
 		plates.set(key, plate);
+
 		return plate.image;
 	}
+
 	return kept[size === "large" ? "small" : "large"].get(key)?.image ?? null;
 };
 
@@ -123,10 +131,13 @@ const asked = keepOnHotReload("overprintAskedPlates", () => new Map<string, IAsk
 const askFor = (key: string, plate: TPlate, width: number) => {
 	const name = `${width}:${key}`;
 	const known = asked.get(name);
+
 	if (known) {
 		known.wantedBy += 1;
+
 		return known;
 	}
+
 	const job: IPlateWork = { kind: "plate", plate, width };
 	const made = pools[sizeOf(width)]
 		.ask(job)
@@ -138,6 +149,7 @@ const askFor = (key: string, plate: TPlate, width: number) => {
 		});
 	const one: IAskedPlate = { name, job, made, wantedBy: 1 };
 	asked.set(name, one);
+
 	return one;
 };
 
@@ -146,12 +158,15 @@ const noLongerWant = (plates: IAskedPlate[], width: number) => {
 	for (const one of plates) {
 		one.wantedBy -= 1;
 	}
+
 	pools[sizeOf(width)].letGo((job) => {
 		const one = plates.find((each) => each.job === job && each.wantedBy === 0);
+
 		if (one) {
 			// At once, so whoever asks next has it drawn after all.
 			asked.delete(one.name);
 		}
+
 		return one !== undefined;
 	});
 };
@@ -164,12 +179,14 @@ export const usePlates = (prints: TOverprint[], width: number) => {
 	const [, drawAgain] = useReducer((count: number) => count + 1, 0);
 	const wanted = useMemo(() => {
 		const plates = new Map<string, TPlate>();
+
 		for (const print of prints) {
 			for (const ink of print.inks) {
 				const plate = plateAlone(ink, print);
 				plates.set(keyOfPlate(plate), plate);
 			}
 		}
+
 		return plates;
 	}, [prints]);
 	const wantedKey = [...wanted.keys()].join("\n");
@@ -177,8 +194,10 @@ export const usePlates = (prints: TOverprint[], width: number) => {
 		if (width <= 0) {
 			return;
 		}
+
 		let isCurrent = true;
 		const wants: IAskedPlate[] = [];
+
 		for (const [key, plate] of wanted) {
 			if ((kept[sizeOf(width)].get(key)?.width ?? 0) < width) {
 				const one = askFor(key, plate, width);
@@ -186,6 +205,7 @@ export const usePlates = (prints: TOverprint[], width: number) => {
 				one.made.then(() => isCurrent && drawAgain()).catch(unlessUnwanted);
 			}
 		}
+
 		return () => {
 			isCurrent = false;
 			noLongerWant(wants, width);
@@ -199,9 +219,11 @@ export const usePlates = (prints: TOverprint[], width: number) => {
  */
 export const useWholePrint = (print: TOverprint): TOverprint | null => {
 	const last = useRef<TOverprint | null>(null);
+
 	if (print.inks.every((ink) => plateNow(ink, print))) {
 		last.current = print;
 	}
+
 	return last.current;
 };
 
@@ -219,6 +241,7 @@ export const useSharpWindow = (print: TOverprint | null, view: IPrintWindow | nu
 		if (!key || !print || !view) {
 			return;
 		}
+
 		const job: IPrintWindowWork = { kind: "printWindow", print, window: view };
 		let isCurrent = true;
 		const rest = window.setTimeout(() => {
@@ -227,11 +250,13 @@ export const useSharpWindow = (print: TOverprint | null, view: IPrintWindow | nu
 				.then((image) => isCurrent && setMade({ key, image }))
 				.catch(unlessUnwanted);
 		}, REST_MS);
+
 		return () => {
 			isCurrent = false;
 			window.clearTimeout(rest);
 			pools.large.letGo((one) => one === job);
 		};
 	}, [key]);
+
 	return made && made.key === key ? made.image : null;
 };

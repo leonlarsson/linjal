@@ -157,8 +157,10 @@ export const applyEffects = (
 		if (!effect.enabled) {
 			continue;
 		}
+
 		const phase = loopPhase(effect, time, duration);
 		const turn = phase * TAU;
+
 		switch (effect.kind) {
 			case "pulse": {
 				const grow = 1 + effect.amount * beat(phase);
@@ -191,15 +193,18 @@ export const applyEffects = (
 					point.x += effect.amount * (Math.sin(turn + a) + 0.5 * Math.sin(2 * turn + b)) * 0.67;
 					point.y += effect.amount * (Math.cos(turn + b) + 0.5 * Math.sin(2 * turn + a)) * 0.67;
 				}
+
 				break;
 			case "wave": {
 				const along = [Math.cos(degToRad(effect.angle)), Math.sin(degToRad(effect.angle))];
+
 				for (const point of shape.points) {
 					const travelled = point.x * along[0] + point.y * along[1];
 					const lift = effect.amount * Math.sin(turn - (travelled / effect.waveLength) * TAU);
 					point.x += -along[1] * lift;
 					point.y += along[0] * lift;
 				}
+
 				break;
 			}
 			case "flow": {
@@ -212,6 +217,7 @@ export const applyEffects = (
 			case "draw": {
 				const hold = Math.min(Math.max(effect.amount, 0), 0.9);
 				const drawing = (1 - hold) / 2;
+
 				if (phase < drawing) {
 					shape.stroke.trimEnd *= smooth(phase / drawing);
 				} else if (phase > drawing + hold) {
@@ -220,6 +226,7 @@ export const applyEffects = (
 						smooth((phase - drawing - hold) / drawing) * shape.stroke.trimEnd,
 					);
 				}
+
 				break;
 			}
 			case "travel": {
@@ -233,6 +240,7 @@ export const applyEffects = (
 				if (phase >= effect.amount) {
 					shape.opacity = 0;
 				}
+
 				break;
 			case "fade":
 				shape.opacity *= 1 - effect.amount * (0.5 - 0.5 * Math.cos(turn));

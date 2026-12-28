@@ -21,10 +21,13 @@ const pictureOf = (
 /** The SVG in a rule, and how the rule lays it. */
 const readBack = (css: string) => {
 	const parts = css.match(/^background: (#?\w+ )?url\("data:image\/svg\+xml,([^"]*)"\) ([^;"]*);$/);
+
 	if (!parts) {
 		throw new Error(`not a rule: ${css.slice(0, 80)}`);
 	}
+
 	const svg = decodeURIComponent(parts[2]);
+
 	return { color: parts[1]?.trim(), svg, laid: parts[3] };
 };
 
@@ -41,6 +44,7 @@ describe("patternCss", () => {
 			// plants, each leaf with its veins and shade, and Copy as CSS says it's large.
 			expect(bytes, id).toBeLessThan(id === "botanical" ? 230_000 : 60_000);
 		}
+
 		const plain = (settings: Partial<TPatternSettings>) => patternCss(pictureOf(settings)).bytes;
 		expect(plain({ kind: "stripes" })).toBeLessThan(1100);
 		expect(plain({ kind: "scales" })).toBeLessThan(2600);
@@ -54,6 +58,7 @@ describe("patternCss", () => {
 		const settings = { kind: "bubbles", size: 40, count: 9 } as const;
 		const sizeOf = (repeatLayout: TPatternSettings["repeatLayout"]) => {
 			const { width, height } = patternCss(pictureOf({ ...settings, repeatLayout }));
+
 			return [width, height];
 		};
 		expect(sizeOf("straight")).toEqual([256, 256]);

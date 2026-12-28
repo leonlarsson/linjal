@@ -12,9 +12,11 @@ import styles from "./PrintSides.module.css";
  */
 export const PrintSides = ({ size, least, isDragged, stretch, done, putBack }: TStretch) => {
 	const drag = useRef<{ x: number; y: number; width: number; height: number } | null>(null);
+
 	if (!size) {
 		return null;
 	}
+
 	const { now, most } = size;
 	const within = (value: number, top: number) => Math.min(Math.max(value, least), top);
 	const letGo = () => {
@@ -23,6 +25,7 @@ export const PrintSides = ({ size, least, isDragged, stretch, done, putBack }: T
 			done();
 		}
 	};
+
 	return (
 		<div className={styles.sides} data-dragged={isDragged || undefined}>
 			<ResizeHandle

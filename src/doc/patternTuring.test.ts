@@ -42,6 +42,7 @@ describe("the field behind Turing", () => {
 	it("covers more of the picture the more ink there is", () => {
 		const covered = [0.1, 0.3, 0.5, 0.7, 0.9].map((ink) => {
 			const { values } = fieldWith(ink);
+
 			return values.filter((value) => value > levelFor(ink)).length / values.length;
 		});
 		expect(covered).toEqual([...covered].sort((a, b) => a - b));

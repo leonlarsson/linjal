@@ -31,6 +31,7 @@ const layPath = (of: Element, path: TVec[] | null) => {
 
 const layHandle = (of: Element, at: TVec | null | undefined) => {
 	of.setAttribute("visibility", at ? "visible" : "hidden");
+
 	if (at) {
 		of.setAttribute("cx", String(at[0]));
 		of.setAttribute("cy", String(at[1]));

@@ -26,6 +26,7 @@ const SelectionSummary = () => {
 	const doc = useEditor((s) => s.doc);
 	const selection = useEditor((s) => s.selection);
 	const editing = editedShape({ doc, selection });
+
 	if (editing) {
 		const picked = [
 			selection.pointIds.length > 0 && `${selection.pointIds.length} pt`,
@@ -36,6 +37,7 @@ const SelectionSummary = () => {
 			`${editing.name}: ${editing.points.length} points, ${editing.edges.length} edges, ` +
 			`${topologyOf(editing).surfaces.length} surfaces` +
 			(picked.length > 0 ? ` · selected ${picked.join(", ")}` : "");
+
 		return (
 			<span className={styles.item}>
 				<span className={styles.mode} data-editing="">
@@ -46,12 +48,14 @@ const SelectionSummary = () => {
 			</span>
 		);
 	}
+
 	const count = selection.shapeIds.length;
 	const whole = count > 0 ? wholeGroupOf(doc, selectedShapes({ doc, selection })) : undefined;
 	// One thing goes by its name, the one the inspector and the layers have for it.
 	const only =
 		whole?.name ??
 		(count === 1 ? doc.shapes.find(({ id }) => id === selection.shapeIds[0])?.name : undefined);
+
 	return (
 		<span className={styles.item}>
 			<span className={styles.mode}>Object</span>
@@ -82,6 +86,7 @@ const PixelSummary = () => {
 			: layer && layerId !== null
 				? ["Selected", layerName]
 				: ["Selected", "Nothing"];
+
 	return (
 		<span className={styles.item}>
 			<span className={styles.mode}>{mode}</span>
@@ -94,6 +99,7 @@ const PixelSummary = () => {
 const ZoomMenu = () => {
 	const zoom = useEditor((s) => s.view.zoom);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
+
 	return (
 		<Menu>
 			<MenuTrigger label={`Zoom, ${Math.round(zoom * 100)}%`}>
@@ -141,6 +147,7 @@ export const StatusBar = () => {
 	const pixelHint = usePixelOptions((s) => pixelToolInfo(s).hint);
 	const width = useEditor((s) => s.doc.width);
 	const height = useEditor((s) => s.doc.height);
+
 	return (
 		<footer className={styles.bar} data-part="">
 			{isInPixels ? <PixelSummary /> : <SelectionSummary />}

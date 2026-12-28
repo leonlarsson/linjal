@@ -27,6 +27,7 @@ const tag = (kind: string, length: number, write: (view: DataView) => void) => {
 	const bytes = new Uint8Array(Math.ceil((8 + length) / 4) * 4);
 	putText(bytes, 0, kind);
 	write(new DataView(bytes.buffer, 8));
+
 	return bytes;
 };
 
@@ -49,6 +50,7 @@ export const srgbProfile = (): Uint8Array => {
 		putText(new Uint8Array(view.buffer), 8 + at, text);
 	const curve = tag("curv", 4 + CURVE_STEPS * 2, (view) => {
 		view.setUint32(0, CURVE_STEPS);
+
 		for (let i = 0; i < CURVE_STEPS; i++) {
 			view.setUint16(4 + i * 2, Math.round(lightOf(i / (CURVE_STEPS - 1)) * 65535));
 		}
@@ -75,10 +77,12 @@ export const srgbProfile = (): Uint8Array => {
 	const different = [...new Set(tags.map(([, bytes]) => bytes))];
 	const placeOf = new Map<Uint8Array, number>();
 	let length = 128 + 4 + tags.length * 12;
+
 	for (const bytes of different) {
 		placeOf.set(bytes, length);
 		length += bytes.length;
 	}
+
 	const profile = new Uint8Array(length);
 	const view = new DataView(profile.buffer);
 	view.setUint32(0, length);
@@ -97,8 +101,10 @@ export const srgbProfile = (): Uint8Array => {
 		view.setUint32(at + 4, placeOf.get(bytes) ?? 0);
 		view.setUint32(at + 8, bytes.length);
 	});
+
 	for (const [bytes, at] of placeOf) {
 		profile.set(bytes, at);
 	}
+
 	return profile;
 };

@@ -97,10 +97,12 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
 	const [cx, cy] = centerOf(box);
+
 	switch (paint.kind) {
 		case "linear": {
 			if (paint.gradientLine) {
 				const [[x1, y1], [x2, y2]] = paint.gradientLine;
+
 				return {
 					kind: "linear",
 					x1: box.minX + width * x1,
@@ -110,11 +112,13 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 					stops: tintStops(paint.stops, hueShift),
 				};
 			}
+
 			const angle = degToRad(paint.gradientAngle);
 			const dx = Math.cos(angle);
 			const dy = Math.sin(angle);
 			// Far enough each way that the box's corners get the first and last colours.
 			const reach = (Math.abs(dx) * width + Math.abs(dy) * height) / 2;
+
 			return {
 				kind: "linear",
 				x1: cx - dx * reach,
@@ -137,7 +141,9 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 				// A spiral is drawn in pieces (`spiralPieces`), not as one paint: where one colour is wanted, its middle one.
 				return { kind: "solid", color: tint(colorAtOffset(paint.stops, 0.5), hueShift) };
 			}
+
 			const conic = conicOf(paint, box);
+
 			return {
 				kind: "conic",
 				cx: conic.cx,
@@ -171,24 +177,29 @@ export const resolvePaint = (paint: TPaint, box: IBounds, hueShift: number): TRe
 export const gradientAxisOf = (paint: TGradientPaint, box: IBounds): [TVec, TVec] => {
 	if (paint.kind === "conic") {
 		const { cx, cy, r, angle } = conicOf(paint, box);
+
 		return [
 			[cx, cy],
 			[cx + Math.cos(angle) * r, cy + Math.sin(angle) * r],
 		];
 	}
+
 	const resolved = resolvePaint(paint, box, 0);
+
 	if (resolved.kind === "linear") {
 		return [
 			[resolved.x1, resolved.y1],
 			[resolved.x2, resolved.y2],
 		];
 	}
+
 	if (resolved.kind === "radial") {
 		return [
 			[resolved.cx, resolved.cy],
 			[resolved.cx + resolved.r, resolved.cy],
 		];
 	}
+
 	return [centerOf(box), centerOf(box)];
 };
 
@@ -201,17 +212,22 @@ export const shareOfGradientAt = (paint: TGradientPaint, box: IBounds, at: TVec)
 	if (paint.kind === "conic") {
 		return shareOfSpiralAt(conicOf(paint, box), at[0], at[1]);
 	}
+
 	const resolved = resolvePaint(paint, box, 0);
+
 	if (resolved.kind === "linear") {
 		const dx = resolved.x2 - resolved.x1;
 		const dy = resolved.y2 - resolved.y1;
 		const along =
 			((at[0] - resolved.x1) * dx + (at[1] - resolved.y1) * dy) / (dx * dx + dy * dy || 1);
+
 		return Math.min(Math.max(along, 0), 1);
 	}
+
 	if (resolved.kind === "radial") {
 		return Math.min(Math.hypot(at[0] - resolved.cx, at[1] - resolved.cy) / resolved.r, 1);
 	}
+
 	return 0;
 };
 
@@ -232,6 +248,7 @@ export const colorOfGradientAt = (
 		paint.kind === "conic" && paint.gradientTurns !== 0
 			? mod(share, 1)
 			: Math.min(Math.max(share, 0), 1);
+
 	return tint(colorAtOffset(paint.stops, offset), hueShift);
 };
 
@@ -239,6 +256,7 @@ export const colorOfGradientAt = (
 export const conicOf = (paint: Extract<TPaint, { kind: "conic" }>, box: IBounds) => {
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
+
 	return {
 		cx: box.minX + width * paint.gradientCenter[0],
 		cy: box.minY + height * paint.gradientCenter[1],
@@ -258,6 +276,7 @@ export const wedgesOfLine = (
 ) => {
 	const [first] = path;
 	const out = first?.[0] === "M" ? Math.hypot(first[1] - cx, first[2] - cy) : 0;
+
 	return Math.round(clamp((out * TAU) / 5, 48, WEDGES));
 };
 
@@ -289,6 +308,7 @@ const wedgePath = (
 	// A wedge's outer corners lie outside the circle that its flat side would otherwise cut.
 	const out = far / Math.cos(step / 2);
 	const to = from + step * overlap;
+
 	return [
 		["M", cx, cy],
 		["L", cx + Math.cos(from) * out, cy + Math.sin(from) * out],
@@ -304,6 +324,7 @@ const wedgePath = (
  */
 export const conicWedges = (paint: Extract<TResolvedPaint, { kind: "conic" }>, count = WEDGES) => {
 	const step = TAU / count;
+
 	return Array.from({ length: count }, (_, wedge) => ({
 		path: wedgePath(paint.cx, paint.cy, paint.far, paint.angle + wedge * step, step, 1),
 		color: colorAtOffset(paint.stops, (wedge + 0.5) / count),
@@ -320,6 +341,7 @@ export const shareOfSpiralAt = (
 	y: number,
 ) => {
 	const round = (Math.atan2(y - spiral.cy, x - spiral.cx) - spiral.angle) / TAU;
+
 	return mod(round + (spiral.turns * Math.hypot(x - spiral.cx, y - spiral.cy)) / spiral.r, 1);
 };
 
@@ -345,6 +367,7 @@ export const spiralPieces = (
 	// How far the colours have gone round by the time they're `far` out.
 	const roundAtFar = (turns * far) / r;
 	const sorted = [...paint.stops].sort((one, other) => one.offset - other.offset);
+
 	return Array.from({ length: wedges }, (_, wedge) => {
 		const path = wedgePath(cx, cy, far, angle + wedge * step, step, overlap);
 		const round = (wedge + 0.5) / wedges;
@@ -359,6 +382,7 @@ export const spiralPieces = (
 		const forward = roundAtFar > 0;
 		const [low, high] = forward ? [round, round + roundAtFar] : [round + roundAtFar, round];
 		const passed: { share: number; at: number }[] = [];
+
 		for (
 			let whole = Math.floor(low);
 			whole <= Math.floor(high) && passed.length < MOST_SPIRAL_STOPS;
@@ -366,19 +390,25 @@ export const spiralPieces = (
 		) {
 			for (const stop of sorted) {
 				const share = whole + stop.offset;
+
 				if (share > low && share < high) {
 					passed.push({ share, at: stop.offset });
 				}
 			}
 		}
+
 		if (!forward) {
 			passed.reverse();
 		}
+
 		add(0, mod(round, 1));
+
 		for (const { share, at } of passed) {
 			add((share - round) / roundAtFar, at);
 		}
+
 		add(1, mod(round + roundAtFar, 1));
+
 		return { path, paint: { kind: "radial", cx, cy, r: far, stops } };
 	});
 };
@@ -399,6 +429,7 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 	if (paint.kind !== "dots" && paint.kind !== "hatch") {
 		return null;
 	}
+
 	const center = centerOf(box);
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
@@ -419,10 +450,12 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 		const fadeY = Math.sin(fade);
 		const fadeReach = (Math.abs(fadeX) * width + Math.abs(fadeY) * height) / 2 || 1;
 		const count = Math.ceil(reach / spacing) + 1;
+
 		for (let i = -count; i <= count; i++) {
 			for (let j = -count; j <= count; j++) {
 				const x = center[0] + (i * cos - j * sin) * spacing;
 				const y = center[1] + (i * sin + j * cos) * spacing;
+
 				if (
 					x < box.minX - spacing ||
 					x > box.maxX + spacing ||
@@ -431,6 +464,7 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 				) {
 					continue;
 				}
+
 				const along = ((x - center[0]) * fadeX + (y - center[1]) * fadeY) / fadeReach;
 				const share = lerp(
 					paint.dotSizeShare,
@@ -438,21 +472,25 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 					Math.min(Math.max((along + 1) / 2, 0), 1),
 				);
 				const radius = (share * spacing) / 2;
+
 				if (radius > 0.04) {
 					path.push(["O", x, y, radius]);
 				}
 			}
 		}
+
 		return { ...common, path, lineWidth: null };
 	}
 
 	const spacing = Math.max(paint.lineSpacing, (reach * 2) / (MAX_PER_AXIS * 2));
 	const count = Math.ceil(reach / spacing) + 1;
 	const families = paint.isCrossed ? [paint.hatchAngle, paint.hatchAngle + 90] : [paint.hatchAngle];
+
 	for (const degrees of families) {
 		const angle = degToRad(degrees);
 		const along: TVec = [Math.cos(angle), Math.sin(angle)];
 		const across: TVec = [-along[1], along[0]];
+
 		for (let i = -count; i <= count; i++) {
 			const x = center[0] + across[0] * i * spacing;
 			const y = center[1] + across[1] * i * spacing;
@@ -460,6 +498,7 @@ export const patternOf = (paint: TPaint, box: IBounds, hueShift: number): IPatte
 			path.push(["L", x + along[0] * reach, y + along[1] * reach]);
 		}
 	}
+
 	return { ...common, path, lineWidth: paint.lineWidth };
 };
 
@@ -468,6 +507,7 @@ export const mainColorOf = (paint: TPaint): string => {
 	if (hasStops(paint)) {
 		return paint.stops[0]?.color ?? "#000000";
 	}
+
 	return paint.color;
 };
 
@@ -476,11 +516,13 @@ export const paintToCss = (paint: TPaint | null): string => {
 	if (!paint) {
 		return "transparent";
 	}
+
 	const stops = (list: TGradientStop[]) =>
 		[...list]
 			.sort((a, b) => a.offset - b.offset)
 			.map((stop) => `${stop.color} ${Math.round(stop.offset * 100)}%`)
 			.join(", ");
+
 	switch (paint.kind) {
 		case "solid":
 			return paint.color;
@@ -516,18 +558,21 @@ const cornersOf = (loop: TVec[]): TVec[] => {
 		(point, i) =>
 			i === 0 || Math.hypot(point[0] - loop[i - 1][0], point[1] - loop[i - 1][1]) > 1e-6,
 	);
+
 	if (
 		points.length > 1 &&
 		Math.hypot(points[0][0] - points.at(-1)![0], points[0][1] - points.at(-1)![1]) <= 1e-6
 	) {
 		points.pop();
 	}
+
 	return points.filter((point, i) => {
 		const before = points[(i - 1 + points.length) % points.length];
 		const after = points[(i + 1) % points.length];
 		const a = [point[0] - before[0], point[1] - before[1]];
 		const b = [after[0] - point[0], after[1] - point[1]];
 		const lengths = Math.hypot(a[0], a[1]) * Math.hypot(b[0], b[1]);
+
 		return lengths === 0 || (a[0] * b[0] + a[1] * b[1]) / lengths < STRAIGHT_ENOUGH;
 	});
 };
@@ -560,22 +605,28 @@ export const edgePieces = (
 	const basePath: TPath | null = see
 		? polygons.slice(loops.length).flatMap((loop) => polygonPath(loop))
 		: null;
+
 	for (const loop of loops) {
 		const corners = cornersOf(loop);
 		const count = corners.length;
+
 		if (count < 3) {
 			continue;
 		}
+
 		// Each side's way in: one of its two normals, whichever a step from its middle lands inside.
 		const inward = corners.map((from, i): TVec | null => {
 			const to = corners[(i + 1) % count];
 			const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+
 			if (length === 0) {
 				return null;
 			}
+
 			const normal: TVec = [-(to[1] - from[1]) / length, (to[0] - from[0]) / length];
 			const step = Math.min(0.01, length / 100);
 			const middle: TVec = [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2];
+
 			return isInside([middle[0] + normal[0] * step, middle[1] + normal[1] * step])
 				? normal
 				: [-normal[0], -normal[1]];
@@ -584,26 +635,35 @@ export const edgePieces = (
 		const inner = corners.map((corner, i): TVec => {
 			const before = inward[(i - 1 + count) % count];
 			const after = inward[i];
+
 			if (!before || !after) {
 				const one = before ?? after ?? [0, 0];
+
 				return [corner[0] + one[0] * depth, corner[1] + one[1] * depth];
 			}
+
 			const sum: TVec = [before[0] + after[0], before[1] + after[1]];
 			const size = Math.hypot(sum[0], sum[1]);
+
 			if (size < 1e-9) {
 				return [corner[0] + after[0] * depth, corner[1] + after[1] * depth];
 			}
+
 			const along: TVec = [sum[0] / size, sum[1] / size];
 			const cos = along[0] * after[0] + along[1] * after[1];
 			const length = Math.min(depth / Math.max(cos, 1e-9), depth * MITRE_LIMIT);
+
 			return [corner[0] + along[0] * length, corner[1] + along[1] * length];
 		});
 		basePath?.push(...polygonPath(inner));
+
 		for (let i = 0; i < count; i++) {
 			const normal = inward[i];
+
 			if (!normal) {
 				continue;
 			}
+
 			const from = corners[i];
 			const to = corners[(i + 1) % count];
 			let fromIn = inner[i];
@@ -614,6 +674,7 @@ export const edgePieces = (
 				(point[0] - base[0]) * along0(from, to)[0] + (point[1] - base[1]) * along0(from, to)[1];
 			const closing = across(fromIn, from) - across(toIn, to);
 			const sideLength = Math.hypot(to[0] - from[0], to[1] - from[1]);
+
 			if (closing > sideLength) {
 				const share = sideLength / closing;
 				const meet: TVec = [
@@ -623,6 +684,7 @@ export const edgePieces = (
 				fromIn = meet;
 				toIn = meet;
 			}
+
 			// A little past both its ends, under the next piece, so no hairline shows between them;
 			// not where a colour is see-through, where the overlap would show twice as strong.
 			const pad = see ? 0 : PIECE_OVERLAP;
@@ -651,12 +713,14 @@ export const edgePieces = (
 			});
 		}
 	}
+
 	return { base, basePath, pieces };
 };
 
 /** The way from one corner to the next, a unit long. */
 const along0 = (from: TVec, to: TVec): TVec => {
 	const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+
 	return [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
 };
 
@@ -682,9 +746,11 @@ const deepestIn = (
 		Math.min(...ys),
 		Math.max(...ys),
 	];
+
 	if (Math.min(maxX - minX, maxY - minY) > reach * 2 && loops.length === 1) {
 		return reach;
 	}
+
 	const toSide = (p: TVec, a: TVec, b: TVec) => {
 		const dx = b[0] - a[0];
 		const dy = b[1] - a[1];
@@ -692,50 +758,62 @@ const deepestIn = (
 			Math.max(((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0),
 			1,
 		);
+
 		return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
 	};
 	const nearestAt = (p: TVec) => {
 		let nearest = Number.POSITIVE_INFINITY;
+
 		for (const loop of loops) {
 			for (let k = 0; k < loop.length; k++) {
 				nearest = Math.min(nearest, toSide(p, loop[k], loop[(k + 1) % loop.length]));
 			}
 		}
+
 		return nearest;
 	};
 	let deepest = 0;
 	let best: TVec | null = null;
+
 	for (let i = 0; i < DEPTH_SAMPLES; i++) {
 		for (let j = 0; j < DEPTH_SAMPLES; j++) {
 			const p: TVec = [
 				minX + ((i + 0.5) / DEPTH_SAMPLES) * (maxX - minX),
 				minY + ((j + 0.5) / DEPTH_SAMPLES) * (maxY - minY),
 			];
+
 			if (!isInside(p)) {
 				continue;
 			}
+
 			const nearest = nearestAt(p);
+
 			if (nearest > deepest) {
 				deepest = nearest;
 				best = p;
 			}
 		}
 	}
+
 	if (!best) {
 		return reach;
 	}
+
 	// Then closer in, by steps that halve: the grid can miss the deepest place by half a step.
 	let step = Math.max(maxX - minX, maxY - minY) / DEPTH_SAMPLES / 2;
+
 	for (let round = 0; round < 8; round++, step /= 2) {
 		for (const [dx, dy] of NEIGHBOURS) {
 			const p: TVec = [best[0] + dx * step, best[1] + dy * step];
 			const nearest = isInside(p) ? nearestAt(p) : 0;
+
 			if (nearest > deepest) {
 				deepest = nearest;
 				best = p;
 			}
 		}
 	}
+
 	return deepest;
 };
 

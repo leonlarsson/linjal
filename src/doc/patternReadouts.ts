@@ -49,15 +49,18 @@ export const readoutCardsIn = ({
 	if (!own.dealsCards) {
 		return own.cards;
 	}
+
 	const aspect = (box.maxX - box.minX) / Math.max(box.maxY - box.minY, 1);
 	// Every instrument comes up once before one comes up twice.
 	const deck: { instrument: TInstrument; by: number }[] = READOUT_INSTRUMENTS.map(
 		(instrument, i) => ({ instrument, by: seededRandom(seed * 53 + i * 977 + 5)() }),
 	).sort((a, b) => a.by - b.by);
 	const accents = Math.max(colors.length - 2, 1);
+
 	return placesOf(variant, Math.max(Math.round(count), 1), aspect, seed).map((place, i) => {
 		const random = seededRandom(seed * 7919 + i * 613 + 31);
 		const [turnedOver, sort, reading, color] = [random(), random(), random(), random()];
+
 		return ReadoutCardSchema.parse({
 			id: `c${i + 1}`,
 			instrument: own.instrument === "mixed" ? deck[i % deck.length].instrument : own.instrument,
@@ -82,6 +85,7 @@ export const readoutCardsToEdit = (
 ): TReadoutCard[] => {
 	const { readouts: own } = settings;
 	const box = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
+
 	return own.dealsCards
 		? heldCards(readoutCardsIn({ ...settings, box }), picture, own.gap)
 		: own.cards;
@@ -118,9 +122,11 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 	cards.forEach((card, i) => {
 		const inks = inksOf(colors, card);
 		const outer = cardRectOf(whole, card, gap, own.dealsCards);
+
 		if (outer.width < 8 || outer.height < 8) {
 			return;
 		}
+
 		if (card.ground !== "paper") {
 			pen.area(
 				[
@@ -135,6 +141,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 				"Card",
 			);
 		}
+
 		const hasFrame = own.frame !== "none";
 		const inset = card.ground !== "paper" && hasFrame ? pad * 0.5 : 0;
 		const framed: IRect = {
@@ -151,9 +158,11 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 			width: framed.width - pad * 2,
 			height: framed.height - pad * 2,
 		};
+
 		if (inner.width < 6 || inner.height < 6) {
 			return;
 		}
+
 		const instrument = INSTRUMENTS[card.instrument] ?? INSTRUMENTS.trace;
 		const cardSeed = card.reading * 911 + throwOfId(card.id) * 7 + 13;
 		const letters = (room: number, size = type) => Math.floor(room / (size * CHARACTER_WIDTH));
@@ -198,6 +207,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 			const step = Math.max(type * 1.6, 3);
 			const color = mixColors(inks.ground, inks.ink, own.gridStrength * 0.3);
 			const [left, up] = [plot.x + (plot.width % step) / 2, plot.y + (plot.height % step) / 2];
+
 			for (let x = left; x <= plot.x + plot.width + 0.01; x += step) {
 				pen.line(
 					[
@@ -207,6 +217,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 					{ color, width: thin * 0.7 },
 				);
 			}
+
 			for (let y = up; y <= plot.y + plot.height + 0.01; y += step) {
 				pen.line(
 					[
@@ -232,6 +243,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 		// What lies under it is drawn the same, but for its words, which are said once.
 		const under = { ...sheet, pen: { ...pen, text: () => {} } };
 		pen.through(plot, bendOf(own, drawnIn, cardSeed, thin));
+
 		if (own.overlap > 0) {
 			const others = READOUT_INSTRUMENTS.filter((one) => one !== card.instrument);
 			const other = INSTRUMENTS[others[(cardSeed * 31 + 7) % others.length]];
@@ -242,6 +254,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 				inks: fadedInks({ ...inks, ink: inks.accent, mid: inks.accent }, own.overlap * 0.75),
 			});
 		}
+
 		for (let echo = own.echoCount; echo > 0; echo--) {
 			instrument.draw({
 				...under,
@@ -249,23 +262,27 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 				inks: fadedInks(inks, 0.62 * (1 - echo / (own.echoCount + 1)) ** 1.3 + 0.05),
 			});
 		}
+
 		const facts = instrument.draw({ ...sheet, time, inks });
 		pen.through(null);
 
 		if (!hasNames) {
 			return;
 		}
+
 		const headY = inner.y + type * 0.5;
 		const footY = inner.y + inner.height - type * 0.5;
 		const code = `${number}.${instrument.code}`;
 		pen.text(code, [inner.x, headY], { color: inks.ink, size: type, isBold: true });
 		const isRoomy = letters(inner.width) >= code.length + instrument.title.length + 3;
+
 		if (isRoomy) {
 			pen.text(instrument.title, [inner.x + type * CHARACTER_WIDTH * (code.length + 2), headY], {
 				color: inks.mid,
 				size: type,
 			});
 		}
+
 		if (hasNumber) {
 			pen.text(
 				number,
@@ -273,16 +290,21 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 				{ color: inks.ink, size: large, isBold: true },
 			);
 		}
+
 		if (!hasFacts) {
 			return;
 		}
+
 		const right = inner.x + inner.width;
 		const reading = `R${String(card.reading).padStart(3, "0")}`;
+
 		if (letters(inner.width) >= code.length + instrument.title.length + reading.length + 6) {
 			pen.text(reading, [right, headY], { color: inks.mid, size: type, align: "right" });
 		}
+
 		const said = ({ label, value }: IFact) => `${label} ${value}`;
 		const main = facts[facts.length - 1];
+
 		if (isBeside) {
 			// The table: what each thing is, and what it reads.
 			const wide = plot.x - room.x - type * 3;
@@ -305,8 +327,10 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 					isLive: fact.isLive,
 				});
 			});
+
 			return;
 		}
+
 		pen.text(said(main), [right, footY], {
 			color: inks.accent,
 			size: type,
@@ -315,10 +339,13 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 			isLive: main.isLive,
 		});
 		const free = letters(inner.width) - said(main).length - 3;
+
 		if (said(facts[0]).length <= free) {
 			pen.text(said(facts[0]), [inner.x, footY], { color: inks.mid, size: type });
 		}
+
 		const next = `${said(facts[0])}   ${said(facts[1])}`;
+
 		if (next.length <= free) {
 			pen.text(
 				said(facts[1]),
@@ -333,6 +360,7 @@ export const readouts = (options: TPatternOptions): IPatternMade => {
 
 export const READOUT_NAMES = READOUT_INSTRUMENTS.map((value) => {
 	const title = INSTRUMENTS[value].title.toLowerCase();
+
 	return { value, label: title[0].toUpperCase() + title.slice(1) };
 });
 
@@ -367,6 +395,7 @@ export const readoutsLook = <T extends Omit<TPatternOptions, "box">>(
 		"crosses",
 		"none",
 	];
+
 	return {
 		...thrown,
 		variant,

@@ -18,6 +18,7 @@ export const pickClip = (shape: TPixelShape, clipId: string | null) => {
 	useClipInHand.setState({ clipId });
 	const clip = clipInHand(shape.pixels, clipId);
 	const frames = clip ? framesOfClip(shape.pixels, clip) : [];
+
 	if (frames.length > 0 && !frames.some(({ id }) => id === frameInHand(shape.pixels))) {
 		goToFrame(shape, frames[0].id);
 	}

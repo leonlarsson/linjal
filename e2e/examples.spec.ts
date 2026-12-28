@@ -208,6 +208,7 @@ test.describe("on a phone", () => {
 		expect(
 			await gallery.evaluate((box) => {
 				const { right } = box.getBoundingClientRect();
+
 				return [...box.querySelectorAll("button, input")].filter(
 					(part) => part.getBoundingClientRect().right > right,
 				).length;

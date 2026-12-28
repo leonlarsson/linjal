@@ -20,6 +20,7 @@ export const usePrintSaving = (print: TOverprint) => {
 	const [making, setMaking] = useState<"png" | "svg" | null>(null);
 	const save = async (format: "png" | "svg", scale = 1) => {
 		setMaking(format);
+
 		try {
 			const doc = docToSave(print);
 			downloadBlob(
@@ -30,7 +31,9 @@ export const usePrintSaving = (print: TOverprint) => {
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
+
 		setMaking(null);
 	};
+
 	return { save, making, isDone, markDone };
 };

@@ -38,6 +38,7 @@ interface IDrawn {
 const turnOf = ({ sides }: IRun) =>
 	sides.reduce((sum, { from, to, handles }) => {
 		const spots = handles ? [from, ...handles, to] : [from, to];
+
 		return spots.slice(1).reduce((all, [x, y], i) => all + spots[i][0] * y - x * spots[i][1], sum);
 	}, 0);
 
@@ -55,6 +56,7 @@ const reversed = ({ sides, isClosed }: IRun): IRun => ({
 const holds = ({ sides }: IRun, [x, y]: TVec) =>
 	sides.reduce((isIn, { from: [ax, ay], to: [bx, by] }) => {
 		const isCrossed = ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax;
+
 		return isCrossed ? !isIn : isIn;
 	}, false);
 
@@ -62,6 +64,7 @@ const holds = ({ sides }: IRun, [x, y]: TVec) =>
 const isFolded = ({ sides }: IRun) => {
 	const across = (a: TVec, b: TVec, c: TVec) =>
 		(b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+
 	return (
 		sides.length > 3 &&
 		sides.length < 40 &&
@@ -87,6 +90,7 @@ const turnedAlike = (runs: IRun[]): IRun[] =>
 		const [first] = run.sides;
 		const depth = runs.filter((other) => other !== run && holds(other, first.from)).length;
 		const isForward = turnOf(run) > 0;
+
 		return isForward === (depth % 2 === 0) ? run : reversed(run);
 	});
 
@@ -98,28 +102,35 @@ const isStraightOn = (a: ISide, b: ISide) => {
 	if (a.handles || b.handles) {
 		return false;
 	}
+
 	const [one, two] = [a, b].map(({ from, to }): TVec => [to[0] - from[0], to[1] - from[1]]);
 	const long = Math.hypot(two[0] + one[0], two[1] + one[1]) || 1;
 	const off = Math.abs(one[0] * two[1] - one[1] * two[0]) / long;
+
 	return off < 5e-3 && one[0] * two[0] + one[1] * two[1] > 0;
 };
 
 /** Sides that run straight on from the last one made one with it. */
 const withoutBreaks = (run: IRun): IRun => {
 	const sides: ISide[] = [];
+
 	for (const side of run.sides) {
 		const last = sides[sides.length - 1];
+
 		if (last && isStraightOn(last, side)) {
 			sides[sides.length - 1] = { ...last, to: side.to };
 		} else {
 			sides.push(side);
 		}
 	}
+
 	const [first, last] = [sides[0], sides[sides.length - 1]];
+
 	if (run.isClosed && sides.length > 3 && isStraightOn(last, first)) {
 		sides[0] = { ...first, from: last.from };
 		sides.pop();
 	}
+
 	return { ...run, sides };
 };
 
@@ -132,9 +143,11 @@ const TOLERANCE = 0.05;
 /** A curve in short straight pieces (a line that tapers) with only as many as it takes to look the same. */
 const withFewerSides = (run: IRun): IRun => {
 	const { sides } = run;
+
 	if (sides.length <= MANY_SIDES || sides.some(({ handles }) => handles)) {
 		return run;
 	}
+
 	const all = [...sides.map(({ from }) => from), sides[sides.length - 1].to];
 	// One that comes back to where it began has no line from end to end to be held against, so
 	// it's taken in two, out to its farthest place and home.
@@ -144,6 +157,7 @@ const withFewerSides = (run: IRun): IRun => {
 		...simplified(all.slice(0, farthest + 1), TOLERANCE),
 		...simplified(all.slice(farthest), TOLERANCE).slice(1),
 	];
+
 	return {
 		...run,
 		sides: spots.slice(1).map((to, i) => ({ from: spots[i], to, handles: null })),
@@ -156,35 +170,47 @@ const withFewerSides = (run: IRun): IRun => {
  */
 const joinedAreas = (runs: IRun[]): IRun[] => {
 	const left = new Map<string, ISide[]>();
+
 	for (const side of runs.flatMap(({ sides }) => sides)) {
 		const back = sideKey(side.to, side.from, side.handles && [side.handles[1], side.handles[0]]);
 		const others = left.get(back);
+
 		if (others?.length) {
 			others.pop();
 			continue;
 		}
+
 		const key = sideKey(side.from, side.to, side.handles);
 		left.set(key, [...(left.get(key) ?? []), side]);
 	}
+
 	const onward = new Map<string, ISide[]>();
+
 	for (const side of [...left.values()].flat()) {
 		const key = placeKey(side.from);
 		onward.set(key, [...(onward.get(key) ?? []), side]);
 	}
+
 	const joined: IRun[] = [];
+
 	for (const waiting of onward.values()) {
 		while (waiting.length > 0) {
 			const sides = [waiting.pop() as ISide];
+
 			for (;;) {
 				const next = onward.get(placeKey(sides[sides.length - 1].to))?.pop();
+
 				if (!next) {
 					break;
 				}
+
 				sides.push(next);
 			}
+
 			joined.push(withoutBreaks({ sides, isClosed: true }));
 		}
 	}
+
 	return joined;
 };
 
@@ -196,10 +222,13 @@ const quarterOf = ({ from, to, handles }: ISide) => {
 	if (!handles) {
 		return null;
 	}
+
 	const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+
 	if (Math.abs(dx) < 0.05 || Math.abs(dy) < 0.05) {
 		return null;
 	}
+
 	const out: TVec = [handles[0][0] - from[0], handles[0][1] - from[1]];
 	const back: TVec = [handles[1][0] - to[0], handles[1][1] - to[1]];
 	const within = 0.02;
@@ -207,9 +236,11 @@ const quarterOf = ({ from, to, handles }: ISide) => {
 		areBothNear(out, [dx * QUARTER, 0], within) && areBothNear(back, [0, -dy * QUARTER], within);
 	const isDownFirst =
 		areBothNear(out, [0, dy * QUARTER], within) && areBothNear(back, [-dx * QUARTER, 0], within);
+
 	if (!isAcrossFirst && !isDownFirst) {
 		return null;
 	}
+
 	return { rx: Math.abs(dx), ry: Math.abs(dy), isForward: dx * dy > 0 === isAcrossFirst };
 };
 
@@ -236,6 +267,7 @@ class Pen {
 			this.text += letter;
 			this.last = "";
 		}
+
 		for (const number of numbers) {
 			// A minus, or a point after a number that has one, starts the next number by itself.
 			const isApart =
@@ -245,6 +277,7 @@ class Pen {
 			this.text += isApart ? number : ` ${number}`;
 			this.last = number;
 		}
+
 		// After a move, more pairs are lines.
 		this.letter = letter === "m" ? "l" : letter;
 	}
@@ -274,9 +307,11 @@ class Pen {
 
 	line(to: TVec) {
 		const [dx, dy] = this.way(to);
+
 		if (dx === 0 && dy === 0) {
 			return;
 		}
+
 		if (dy === 0) {
 			this.write("h", [this.said(dx)]);
 		} else if (dx === 0) {
@@ -284,6 +319,7 @@ class Pen {
 		} else {
 			this.write("l", [this.said(dx), this.said(dy)]);
 		}
+
 		this.go([dx, dy]);
 	}
 
@@ -335,10 +371,12 @@ class Pen {
 /** Runs as path data. */
 const pathDataOf = (runs: IRun[], decimals: number) => {
 	const pen = new Pen(decimals);
+
 	for (const { sides, isClosed } of runs) {
 		const start = sides[0].from;
 		pen.move(start);
 		const quarters = sides.map(quarterOf);
+
 		if (isClosed && sides.length === 4 && quarters.every(Boolean)) {
 			// A whole ellipse, in two halves.
 			const [{ rx, ry, isForward }] = quarters as { rx: number; ry: number; isForward: boolean }[];
@@ -347,8 +385,10 @@ const pathDataOf = (runs: IRun[], decimals: number) => {
 			pen.close(start);
 			continue;
 		}
+
 		sides.forEach(({ from, to, handles }, i) => {
 			const quarter = quarters[i];
+
 			if (quarter) {
 				pen.quarter(to, quarter.isForward);
 			} else if (handles) {
@@ -366,10 +406,12 @@ const pathDataOf = (runs: IRun[], decimals: number) => {
 				pen.line(to);
 			}
 		});
+
 		if (isClosed) {
 			pen.close(start);
 		}
 	}
+
 	return pen.data;
 };
 
@@ -377,6 +419,7 @@ const isWhole = (value: number) => Math.abs(value) < 5e-7;
 
 export const numberOf = (value: number, decimals = 2) => {
 	const rounded = Math.round(value * 10 ** decimals) / 10 ** decimals;
+
 	return (isWhole(rounded) ? "0" : String(rounded)).replace(/^(-?)0\./, "$1.");
 };
 
@@ -388,6 +431,7 @@ export const shortColor = (color: string) => {
 		seen < 255 ? `${plain}${seen.toString(16).padStart(2, "0")}` : plain
 	).toLowerCase();
 	const pairs = whole.slice(1).match(/../g) ?? [];
+
 	return pairs.every(([a, b]) => a === b) ? `#${pairs.map(([a]) => a).join("")}` : whole;
 };
 
@@ -404,13 +448,16 @@ class References {
 	add(textFor: (id: string) => string) {
 		const text = textFor("");
 		const known = this.byText.get(text);
+
 		if (known) {
 			return known;
 		}
+
 		const count = this.byText.size;
 		const id = count < 26 ? String.fromCharCode(97 + count) : `a${count}`;
 		this.byText.set(text, id);
 		this.written.push(textFor(id));
+
 		return id;
 	}
 }
@@ -425,24 +472,30 @@ const paintOf = (
 	if (paint.kind === "solid") {
 		return shortColor(paint.color);
 	}
+
 	if (paint.kind !== "linear" && paint.kind !== "radial") {
 		throw new NotCompactError(paint.kind);
 	}
+
 	const stops = [...paint.stops]
 		.sort((a, b) => a.offset - b.offset)
 		.map(({ offset, color }) => {
 			const at = numberOf(offset, 3);
+
 			return `<stop${at === "0" ? "" : ` offset='${at}'`} stop-color='${shortColor(color)}'/>`;
 		})
 		.join("");
+
 	if (paint.kind === "linear") {
 		const [x1, y1] = applyMatrix(matrix, [paint.x1, paint.y1]);
 		const [x2, y2] = applyMatrix(matrix, [paint.x2, paint.y2]);
 		const places = Object.entries({ x1, y1, x2, y2 })
 			.map(([name, value]) => ` ${name}='${numberOf(value)}'`)
 			.join("");
+
 		return `url(#${references.add((id) => `<linearGradient id='${id}' gradientUnits='userSpaceOnUse'${places}>${stops}</linearGradient>`)})`;
 	}
+
 	const [cx, cy] = applyMatrix(matrix, [paint.cx, paint.cy]);
 	const r = paint.r * scaleOf(matrix);
 	// One that just fills the box it's in needn't say where it is, so all of its colors share it.
@@ -451,9 +504,11 @@ const paintOf = (
 		[cx - r - around.minX, cx + r - around.maxX, cy - r - around.minY, cy + r - around.maxY].every(
 			(off) => Math.abs(off) < 0.05,
 		);
+
 	if (fillsBox) {
 		return `url(#${references.add((id) => `<radialGradient id='${id}'>${stops}</radialGradient>`)})`;
 	}
+
 	return `url(#${references.add((id) => `<radialGradient id='${id}' gradientUnits='userSpaceOnUse' cx='${numberOf(cx)}' cy='${numberOf(cy)}' r='${numberOf(r)}'>${stops}</radialGradient>`)})`;
 };
 
@@ -469,25 +524,31 @@ const strokeLook = (
 	const scale = scaleOf(matrix);
 	const look = new Map([["stroke", paintOf(stroke.paint, matrix, references)]]);
 	const width = numberOf(stroke.width * scale);
+
 	if (width !== "1") {
 		look.set("stroke-width", width);
 	}
+
 	if (stroke.cap !== "butt") {
 		look.set("stroke-linecap", stroke.cap);
 	}
+
 	if (stroke.join === "miter") {
 		look.set("stroke-miterlimit", String(MITER_LIMIT));
 	} else {
 		look.set("stroke-linejoin", stroke.join);
 	}
+
 	if (stroke.dash) {
 		// Finer than the rest: a dash is a hair off again at every one after it.
 		look.set("stroke-dasharray", stroke.dash.map((one) => numberOf(one * scale, 4)).join(" "));
 		const offset = numberOf(stroke.dashOffset * scale, 3);
+
 		if (offset !== "0") {
 			look.set("stroke-dashoffset", offset);
 		}
 	}
+
 	return look;
 };
 
@@ -495,11 +556,13 @@ const isRectOver = (run: IRun, view: IBounds) => {
 	if (run.sides.length !== 4) {
 		return false;
 	}
+
 	const isUpright = run.sides.every(
 		({ from, to, handles }) =>
 			!handles && (Math.abs(from[0] - to[0]) < 1e-6 || Math.abs(from[1] - to[1]) < 1e-6),
 	);
 	const { minX, minY, maxX, maxY } = boundsOfRun(run);
+
 	return (
 		isUpright &&
 		minX <= view.minX + 1e-6 &&
@@ -511,6 +574,7 @@ const isRectOver = (run: IRun, view: IBounds) => {
 
 const isInSight = (run: IRun, reach: number, view: IBounds) => {
 	const { minX, minY, maxX, maxY } = boundsOfRun(run);
+
 	return (
 		maxX + reach > view.minX &&
 		maxY + reach > view.minY &&
@@ -534,16 +598,19 @@ const drawnOf = (
 		{ opacity: 1, blend: "normal", glow: null, items: list.backdrop },
 		...list.groups,
 	];
+
 	for (const group of groups) {
 		if (group.glow || group.blend !== "normal" || group.layers?.length) {
 			throw new NotCompactError("glow, blend or group");
 		}
+
 		const clips = (group.clips ?? [])
 			.map((clip) => runsOf(clip, IDENTITY))
 			// A mask that covers it all hides nothing.
 			.filter((runs) => !(runs.length === 1 && isRectOver(runs[0], view)))
 			.map((runs) => {
 				const data = pathDataOf(turnedAlike(runs), 2);
+
 				return references.add((id) => `<clipPath id='${id}'><path d='${data}'/></clipPath>`);
 			});
 		// Surfaces that can lie over one another are drawn in the order they come.
@@ -555,26 +622,35 @@ const drawnOf = (
 			all: IRun[],
 		) => {
 			const runs = all.filter((run) => isInSight(run, one.reach, view));
+
 			if (runs.length === 0) {
 				return;
 			}
+
 			const key = JSON.stringify([...one.look, one.isArea]);
 			const known = byLook.get(key);
+
 			if (known) {
 				known.runs.push(...runs);
+
 				return;
 			}
+
 			const added = { ...one, runs, opacity: group.opacity, clips };
 			drawn.push(added);
+
 			if (canJoin && !isSeeThrough(paint)) {
 				byLook.set(key, added);
 			}
 		};
+
 		for (const { path, matrix, fill, stroke, clip } of group.items) {
 			if (clip || (stroke && !isEven(matrix))) {
 				throw new NotCompactError("pieces");
 			}
+
 			const runs = runsOf(path, matrix);
+
 			if (fill && runs.some((run) => isInSight(run, 0, view))) {
 				// Things that can be seen through are never joined, so each keeps its own box.
 				const isAlone = runs.length === 1 && isSeeThrough(fill.paint);
@@ -582,13 +658,16 @@ const drawnOf = (
 				const look = new Map([["fill", paintOf(fill.paint, matrix, references, around)]]);
 				// One that crosses itself is filled by the rule it was made for, by itself.
 				const isArea = !fill.isNonzero && !runs.some(isFolded);
+
 				if (!isArea && !fill.isNonzero) {
 					look.set("fill-rule", "evenodd");
 				}
+
 				const hasSeam = fill.hasSeam && !stroke && !isSeeThrough(fill.paint);
 				// Turned as they lie among all its outlines, in sight or not.
 				put(fill.paint, { look, isArea, hasSeam, reach: 0 }, isArea ? turnedAlike(runs) : runs);
 			}
+
 			if (stroke) {
 				const look = new Map([["fill", "none"], ...strokeLook(stroke, matrix, references)]);
 				const reach = stroke.width * scaleOf(matrix) * (stroke.join === "miter" ? 5 : 0.75);
@@ -596,6 +675,7 @@ const drawnOf = (
 			}
 		}
 	}
+
 	return drawn;
 };
 
@@ -603,6 +683,7 @@ const areaOf = (spots: TVec[]) =>
 	Math.abs(
 		spots.reduce((sum, [x, y], i) => {
 			const [nextX, nextY] = spots[(i + 1) % spots.length];
+
 			return sum + x * nextY - nextX * y;
 		}, 0),
 	) / 2;
@@ -615,8 +696,10 @@ const areaOf = (spots: TVec[]) =>
 const tiledBy = (drawn: IDrawn[], view: IBounds) => {
 	const whole = (view.maxX - view.minX) * (view.maxY - view.minY);
 	let covered = 0;
+
 	for (let at = 0; at < drawn.length && covered < whole * 1.001; at++) {
 		const { runs, hasSeam } = drawn[at];
+
 		if (
 			!hasSeam ||
 			!isSolidLook(drawn[at]) ||
@@ -624,11 +707,14 @@ const tiledBy = (drawn: IDrawn[], view: IBounds) => {
 		) {
 			return 0;
 		}
+
 		covered += runs.reduce((sum, run) => sum + areaOf(cutToBox(run, view)), 0);
+
 		if (Math.abs(covered - whole) < whole * 1e-4) {
 			return at + 1;
 		}
 	}
+
 	return 0;
 };
 
@@ -645,6 +731,7 @@ const withSeams = (drawn: IDrawn[]) => {
 	const lower = new Set(
 		[...looksOf.values()].flatMap((looks) => [...looks].sort((a, b) => a - b).slice(0, -1)),
 	);
+
 	return drawn.map((one, at) =>
 		lower.has(at)
 			? {
@@ -666,6 +753,7 @@ const attributesOf = (look: Iterable<[string, string]>) =>
 /** What several looks have in common, to say once around them all. */
 const sharedLook = (looks: Map<string, string>[]) => {
 	const [first] = looks;
+
 	return new Map(
 		[...first].filter(([name, value]) => looks.every((one) => one.get(name) === value)),
 	);
@@ -720,6 +808,7 @@ export const compactSvg = (
 		.filter(({ runs }) => runs.length > 0);
 	// Colors that cover everything: the last one that does is all that shows of them.
 	let backgroundColor: string | null = null;
+
 	while (
 		drawn.length > 0 &&
 		isSolidLook(drawn[0]) &&
@@ -727,6 +816,7 @@ export const compactSvg = (
 	) {
 		backgroundColor = drawn.shift()?.look.get("fill") ?? null;
 	}
+
 	// Of cells that cover everything, the color that takes the most to say needn't be drawn: it's
 	// what shows where no other is.
 	const datas = new Map(
@@ -739,9 +829,11 @@ export const compactSvg = (
 	const [longest] = drawn
 		.slice(0, tiledBy(drawn, view))
 		.sort((one, other) => lengthOf(other) - lengthOf(one));
+
 	if (longest) {
 		backgroundColor = longest.look.get("fill") ?? null;
 	}
+
 	const left = drawn.filter((one) => one !== longest);
 	const looks = withSeams(left).map(({ look, ...one }, i) => ({
 		...one,
@@ -749,11 +841,13 @@ export const compactSvg = (
 		data: datas.get(left[i]) ?? "",
 	}));
 	const parts: string[] = [];
+
 	for (let at = 0; at < looks.length; ) {
 		// Neighbours masked and faded alike are said together, with what else they share.
 		const { opacity, clips } = looks[at];
 		const inCommon = (end: number) => sharedLook(looks.slice(at, end).map(({ look }) => look));
 		let end = at + 1;
+
 		while (
 			end < looks.length &&
 			opacity === 1 &&
@@ -763,12 +857,14 @@ export const compactSvg = (
 		) {
 			end++;
 		}
+
 		const shared = end - at > 1 ? inCommon(end) : new Map<string, string>();
 		const inside = looks
 			.slice(at, end)
 			.filter(({ data }) => data !== "")
 			.map(({ look, data }) => {
 				const own = [...look].filter(([name]) => !shared.has(name));
+
 				return `<path${attributesOf(own)} d='${data}'/>`;
 			})
 			.join("");
@@ -789,6 +885,7 @@ export const compactSvg = (
 		);
 		at = end;
 	}
+
 	return {
 		svg: `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${numberOf(width, 3)} ${numberOf(height, 3)}'>${references.written.join("")}${parts.join("")}</svg>`,
 		width,

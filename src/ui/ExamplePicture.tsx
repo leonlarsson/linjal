@@ -40,11 +40,13 @@ const PlayingPicture = ({
 	}, [isReady]);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (ctx && list) {
 			const scale = PLAYED_WIDTH / list.width;
 			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
 		}
 	}, [list]);
+
 	return (
 		<canvas
 			ref={canvas}
@@ -70,6 +72,7 @@ interface IStillPictureProps {
 
 const MadePicture = ({ id, pictureOf }: Pick<IStillPictureProps, "id" | "pictureOf">) => {
 	const address = usePatternPicture(id, pictureOf);
+
 	return address && <img className={styles.image} src={address} alt="" draggable={false} />;
 };
 

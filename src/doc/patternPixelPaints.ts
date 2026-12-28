@@ -38,14 +38,18 @@ const SUNLIGHT: TLab = [0.97, -0.004, 0.026];
 /** A color's tones, from deep shade to full light. */
 export const tonesOf = (color: string): TLab[] => {
 	const own = labOf(color);
+
 	return Array.from({ length: TONES }, (_, i): TLab => {
 		if (i < DARKER.length) {
 			const by = DARKER[i];
 			const [, a, b] = mixed(own, SHADE, (1 - by) * 0.55);
+
 			return [own[0] * by, a, b];
 		}
+
 		const t = LIGHTER[i - DARKER.length];
 		const [L, a, b] = mixed(own, SUNLIGHT, t);
+
 		return [Math.min(L, 0.98), a, b];
 	});
 };
@@ -88,9 +92,11 @@ export const paletteOf = (
 			tones.map((tone) => {
 				const lit = mixed(tone, night, (1 - bright) * 0.85);
 				all.push(colorOfLab(mixed(lit, air, Math.min(far, 0.9))));
+
 				return all.length - 1;
 			}),
 		);
+
 		return ramps.length - 1;
 	};
 	const own = new Map<string, TRamp>();
@@ -101,15 +107,19 @@ export const paletteOf = (
 		["ground", groundColor, [0, 1, 2]],
 		["water", waterColor, [0, 1]],
 	];
+
 	for (const [paint, color, hazes] of paints) {
 		if (!color) {
 			continue;
 		}
+
 		const tones = tonesOf(color);
+
 		for (const haze of hazes) {
 			own.set(`${paint} ${haze}`, add(tones, haze));
 		}
 	}
+
 	if (waterColor) {
 		// Shallow water, and the bottom under a hand's breadth of it.
 		const water = tonesOf(waterColor);
@@ -117,39 +127,48 @@ export const paletteOf = (
 		const through = (share: number, by: number) =>
 			water.map((tone, i): TLab => {
 				const [L, a, b] = mixed(tone, under[i], share);
+
 				return [L * by, a, b];
 			});
 		own.set("shoal 0", add(through(0.36, 0.93), 0));
 		own.set("bottom 0", add(through(0.72, 0.84), 0));
 	}
+
 	const things = new Map<string, TRamp>();
+
 	for (const { color, hazes } of thingColors) {
 		for (const haze of hazes) {
 			const name = `${color} ${haze}`;
+
 			if (!things.has(name)) {
 				things.set(name, add(tonesOf(color), haze));
 			}
 		}
 	}
+
 	return {
 		colors: all,
 		ramps,
 		rampOf: (paint, haze) => {
 			for (let at = haze; at >= 0; at--) {
 				const ramp = own.get(`${paint} ${at}`);
+
 				if (ramp !== undefined) {
 					return ramp;
 				}
 			}
+
 			return null;
 		},
 		rampOfColor: (color, haze = 0) => {
 			for (let at = haze; at >= 0; at--) {
 				const ramp = things.get(`${color} ${at}`);
+
 				if (ramp !== undefined) {
 					return ramp;
 				}
 			}
+
 			return LAND;
 		},
 		lightness: all.map((color) => labOf(color)[0]),

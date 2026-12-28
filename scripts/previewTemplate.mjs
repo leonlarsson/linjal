@@ -39,13 +39,16 @@ const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8")
 const lightnessOf = (hex) => {
 	const [red, green, blue] = [1, 3, 5].map((at) => {
 		const share = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+
 		return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
 	});
+
 	return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
 const contrastOf = (one, other) => {
 	const [light, dark] = [lightnessOf(one), lightnessOf(other)].sort((a, b) => b - a);
+
 	return (light + 0.05) / (dark + 0.05);
 };
 
@@ -58,6 +61,7 @@ export const cardColorsOf = (colors) => {
 	const strongestOf = (inks) =>
 		inks.reduce((best, ink) => (contrastOf(ink, ground) > contrastOf(best, ground) ? ink : best));
 	const own = strongestOf(rest.length > 0 ? rest : [ground]);
+
 	return {
 		ground,
 		ink: contrastOf(own, ground) >= LEAST_CONTRAST ? own : strongestOf(["#ffffff", "#0b0d12"]),
@@ -114,9 +118,11 @@ export const fitCard = (card) =>
 			await document.fonts.ready;
 			const name = document.querySelector("h1");
 			name.style.width = "max-content";
+
 			if (name.offsetWidth > widest) {
 				name.style.width = "min-content";
 			}
+
 			name.style.fontSize = `${Math.min(size, (size * widest) / name.offsetWidth)}px`;
 		},
 		{ widest: WIDEST_NAME, size: NAME_SIZE },

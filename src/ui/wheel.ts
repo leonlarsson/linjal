@@ -15,11 +15,14 @@ export const zoomOfWheel = ({
 	| { factor: number; by?: undefined }
 	| { factor: null; by: TVec } => {
 	const isMouseWheel = deltaX === 0 && Number.isInteger(deltaY) && Math.abs(deltaY) >= 50;
+
 	if (ctrlKey || metaKey) {
 		return { factor: Math.exp(-deltaY * (isMouseWheel ? 0.0025 : 0.012)) };
 	}
+
 	if (isMouseWheel && !shiftKey) {
 		return { factor: Math.exp(-deltaY * 0.0018) };
 	}
+
 	return { factor: null, by: shiftKey && deltaX === 0 ? [deltaY, 0] : [deltaX, deltaY] };
 };

@@ -108,23 +108,30 @@ const unlocked = (shapes: TShape[]) => shapes.filter((shape) => !shape.isLocked)
 
 export const selectAll = () => {
 	const state = editor();
+
 	// After a press in the timeline, everything is every keyframe it lists.
 	if (isTimelineInHand()) {
 		state.setSelectedKeyIds(listedKeyIds());
+
 		return;
 	}
+
 	if (selectAllPixels()) {
 		return;
 	}
+
 	const editing = editedShape(state);
+
 	if (editing) {
 		state.select({
 			pointIds: editing.points.map((point) => point.id),
 			edgeIds: [],
 			surfaceKeys: [],
 		});
+
 		return;
 	}
+
 	// Stepped into a group, everything is everything in it.
 	const inside = enteredGroupOf(state);
 	const shapes = inside === null ? state.doc.shapes : membersOf(state.doc, inside);
@@ -137,9 +144,11 @@ export const selectAll = () => {
 /** Shows the document's own settings in the inspector, from its size on, whatever is in hand. */
 export const showDocumentSettings = () => {
 	const state = editor();
+
 	if (!state.isInPixels) {
 		state.select(NO_SELECTION);
 	}
+
 	state.setPreferences({ showsInspector: true });
 	state.setAsksDocumentSettings(true);
 };
@@ -148,10 +157,12 @@ export const showDocumentSettings = () => {
 export const deselect = () => {
 	const state = editor();
 	const { selection } = state;
+
 	if (selection.pointIds.length + selection.edgeIds.length + selection.surfaceKeys.length > 0) {
 		state.select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	} else if (selection.editingId) {
 		state.select({ ...NO_SELECTION, shapeIds: [selection.editingId] });
+
 		if (state.tool === "edit") {
 			state.setTool("select");
 		}
@@ -162,13 +173,17 @@ export const deselect = () => {
 
 export const deselectAll = () => {
 	const state = editor();
+
 	if (isTimelineInHand() && state.selectedKeyIds.length > 0) {
 		state.setSelectedKeyIds([]);
+
 		return;
 	}
+
 	if (deselectPixels()) {
 		return;
 	}
+
 	if (state.selection.editingId) {
 		state.select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	} else {
@@ -182,8 +197,10 @@ export const invertSelection = () => {
 	if (invertPixels()) {
 		return;
 	}
+
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (editing) {
 		const taken = pointsOfSelection(editing, state.selection);
 		state.select({
@@ -191,8 +208,10 @@ export const invertSelection = () => {
 			edgeIds: [],
 			surfaceKeys: [],
 		});
+
 		return;
 	}
+
 	state.select({
 		...NO_SELECTION,
 		shapeIds: state.doc.shapes
@@ -208,9 +227,11 @@ export const invertSelection = () => {
 export const selectConnected = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return;
 	}
+
 	const reached = connectedPoints(editing, pointsOfSelection(editing, state.selection));
 	state.select({ pointIds: [...reached], edgeIds: [], surfaceKeys: [] });
 };
@@ -219,6 +240,7 @@ export const selectConnected = () => {
 export const selectAllSurfaces = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (editing) {
 		state.select({
 			pointIds: [],
@@ -231,20 +253,28 @@ export const selectAllSurfaces = () => {
 /** Into the selected shape to work on its points, or back out. */
 export const toggleEditing = () => {
 	const state = editor();
+
 	if (state.selection.editingId) {
 		state.select({ ...NO_SELECTION, shapeIds: [state.selection.editingId] });
 		state.setTool("select");
+
 		return;
 	}
+
 	const [first] = unlocked(selectedShapes(state));
+
 	if (first?.text) {
 		notify("Text has no points to edit", "Use Object → Convert to shapes first.");
+
 		return;
 	}
+
 	if (first?.pixels) {
 		enterPixels(first.id);
+
 		return;
 	}
+
 	if (first) {
 		state.select({ ...NO_SELECTION, shapeIds: [first.id], editingId: first.id });
 		state.setTool("edit");
@@ -255,19 +285,24 @@ export const toggleEditing = () => {
 
 export const deleteSelection = () => {
 	const state = editor();
+
 	if (state.isInPixels && (removePickedLight() || removePixels() || removeBlocks())) {
 		return;
 	}
+
 	const { selection } = state;
 	const editing = editedShape(state);
+
 	if (editing) {
 		const edgeIds = new Set([
 			...selection.edgeIds,
 			...selection.surfaceKeys.flatMap(edgeIdsOfSurfaceKey),
 		]);
+
 		if (selection.pointIds.length === 0 && edgeIds.size === 0) {
 			return;
 		}
+
 		editShape(
 			editing.id,
 			(shape) => {
@@ -284,12 +319,16 @@ export const deleteSelection = () => {
 					![...gone].some((id) => track.property === pointProperty(id)),
 			);
 		});
+
 		return;
 	}
+
 	const ids = new Set(unlocked(selectedShapes(state)).map((shape) => shape.id));
+
 	if (ids.size === 0) {
 		return;
 	}
+
 	state.commit((doc) => {
 		doc.shapes = doc.shapes.filter((shape) => !ids.has(shape.id));
 		doc.animation.tracks = doc.animation.tracks.filter((track) => !ids.has(track.shapeId));
@@ -300,11 +339,13 @@ export const deleteSelection = () => {
 export const copiesWithTracks = (shapes: TShape[], tracks: TTrack[], offset: number) => {
 	const copies: TShape[] = [];
 	const copiedTracks: TTrack[] = [];
+
 	for (const shape of shapes) {
 		const copy = copyOfShape(shape);
 		copy.transform.x += offset;
 		copy.transform.y += offset;
 		copies.push(copy);
+
 		for (const track of tracks) {
 			if (track.shapeId === shape.id) {
 				copiedTracks.push({
@@ -324,21 +365,27 @@ export const copiesWithTracks = (shapes: TShape[], tracks: TTrack[], offset: num
 			}
 		}
 	}
+
 	return { copies, copiedTracks };
 };
 
 export const duplicateSelection = () => {
 	const state = editor();
+
 	if (state.isInPixels && (duplicatePixels() || duplicateBlocks())) {
 		return;
 	}
+
 	if (state.selection.editingId) {
 		return;
 	}
+
 	const shapes = selectedShapes(state);
+
 	if (shapes.length === 0) {
 		return;
 	}
+
 	const { copies, copiedTracks } = copiesWithTracks(shapes, state.doc.animation.tracks, 12);
 	const groups = groupsForCopies(state.doc, shapes, copies);
 	const groupTracks = tracksForCopiedGroups(state.doc.animation.tracks, copies, groups);
@@ -409,21 +456,28 @@ export const hasClipboard = () => clipboard !== null && clipboard.shapes.length 
 
 export const copySelection = () => {
 	const state = editor();
+
 	// Keyframes picked in the timeline are what's in hand: Copy takes those.
 	if (copySelectedKeys()) {
 		return;
 	}
+
 	const ofPixels = copyPixels();
+
 	if (ofPixels) {
 		copiedLast = "shapes";
 		ownCopyIs(ofPixels);
 		notify("Copied the selected pixels");
+
 		return;
 	}
+
 	const shapes = selectedShapes(state);
+
 	if (shapes.length === 0) {
 		return;
 	}
+
 	forgetCopiedPixels();
 	copiedLast = "shapes";
 	const ids = new Set(shapes.map((shape) => shape.id));
@@ -442,9 +496,12 @@ export const cutSelection = () => {
 	if (editor().selectedKeyIds.length > 0) {
 		copySelectedKeys();
 		deleteSelectedKeys();
+
 		return;
 	}
+
 	copySelection();
+
 	if (!editor().selection.editingId) {
 		deleteSelection();
 	}
@@ -452,20 +509,27 @@ export const cutSelection = () => {
 
 export const pasteClipboard = () => {
 	const state = editor();
+
 	if (hasKeyClipboard()) {
 		pasteKeys();
+
 		return;
 	}
+
 	if (pastePixels()) {
 		return;
 	}
+
 	if (!clipboard || clipboard.shapes.length === 0) {
 		return;
 	}
+
 	const { copies, copiedTracks } = copiesWithTracks(clipboard.shapes, clipboard.tracks, 12);
+
 	for (const copy of copies) {
 		copy.name = copy.name.replace(/ copy$/, "");
 	}
+
 	// Judged by the document as it was when copied: what was copied may have been cut since.
 	const groups = groupsForCopies(clipboard.from, clipboard.shapes, copies);
 	const groupTracks = tracksForCopiedGroups(clipboard.from.animation.tracks, copies, groups);
@@ -477,6 +541,7 @@ export const pasteClipboard = () => {
 		doc.animation.tracks.push(...copiedTracks, ...groupTracks);
 	});
 	state.select({ ...NO_SELECTION, shapeIds: copies.map((copy) => copy.id) });
+
 	if (state.tool !== "select") {
 		state.setTool("select");
 	}
@@ -487,7 +552,9 @@ export const canNudge = (state: IEditorState) => {
 	if (state.tool !== "select" && state.tool !== "edit") {
 		return false;
 	}
+
 	const editing = editedShape(state);
+
 	return editing
 		? pointsOfSelection(editing, state.selection).size > 0
 		: unlocked(selectedShapes(state)).length > 0;
@@ -497,15 +564,19 @@ export const canNudge = (state: IEditorState) => {
 export const nudge = (dx: number, dy: number) => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (editing) {
 		const ids = [...pointsOfSelection(editing, state.selection)];
+
 		if (ids.length === 0) {
 			return;
 		}
+
 		state.commit(
 			(doc) => {
 				for (const id of ids) {
 					const value = valueAt(state.doc, editing, pointProperty(id), state.time);
+
 					if (Array.isArray(value)) {
 						writeAnimated(doc, editing.id, pointProperty(id), [value[0] + dx, value[1] + dy]);
 					}
@@ -513,12 +584,16 @@ export const nudge = (dx: number, dy: number) => {
 			},
 			{ coalesce: "nudge" },
 		);
+
 		return;
 	}
+
 	const shapes = unlocked(selectedShapes(state));
+
 	if (shapes.length === 0) {
 		return;
 	}
+
 	state.commit(
 		(doc) => {
 			for (const shape of shapes) {
@@ -538,16 +613,21 @@ export type TArrange = "front" | "forward" | "backward" | "back";
 
 export const arrange = (how: TArrange) => {
 	const state = editor();
+
 	if (state.isInPixels && arrangeBlocks(how)) {
 		return;
 	}
+
 	const ids = new Set(state.selection.shapeIds);
+
 	if (ids.size === 0) {
 		return;
 	}
+
 	state.commit((doc) => {
 		const picked = doc.shapes.filter((shape) => ids.has(shape.id));
 		const rest = doc.shapes.filter((shape) => !ids.has(shape.id));
+
 		if (how === "front") {
 			doc.shapes = [...rest, ...picked];
 		} else if (how === "back") {
@@ -557,12 +637,15 @@ export const arrange = (how: TArrange) => {
 			const order = [...doc.shapes];
 			const step = how === "forward" ? 1 : -1;
 			const indexes = order.map((_, i) => i);
+
 			for (const i of step === 1 ? indexes.reverse() : indexes) {
 				const j = i + step;
+
 				if (ids.has(order[i].id) && order[j] && !ids.has(order[j].id)) {
 					[order[i], order[j]] = [order[j], order[i]];
 				}
 			}
+
 			doc.shapes = order;
 		}
 	});
@@ -572,9 +655,11 @@ export const arrange = (how: TArrange) => {
 export const moveShapeTo = (shapeId: string, index: number) => {
 	editor().commit((doc) => {
 		const from = doc.shapes.findIndex((shape) => shape.id === shapeId);
+
 		if (from < 0) {
 			return;
 		}
+
 		const [shape] = doc.shapes.splice(from, 1);
 		doc.shapes.splice(Math.min(Math.max(index, 0), doc.shapes.length), 0, shape);
 	});
@@ -587,9 +672,11 @@ export const align = (how: TAlign) => {
 	const state = editor();
 	const scene = sceneOf(state.doc, state.time);
 	const posed = unlocked(selectedShapes(state)).flatMap((shape) => scene.byId.get(shape.id) ?? []);
+
 	if (posed.length === 0) {
 		return;
 	}
+
 	const frame =
 		posed.length === 1
 			? { minX: 0, minY: 0, maxX: state.doc.width, maxY: state.doc.height }
@@ -597,11 +684,14 @@ export const align = (how: TAlign) => {
 	state.commit((doc) => {
 		for (const one of posed) {
 			const box = boundsOfShape(one);
+
 			if (isEmptyBounds(box)) {
 				continue;
 			}
+
 			let dx = 0;
 			let dy = 0;
+
 			if (how === "left") {
 				dx = frame.minX - box.minX;
 			} else if (how === "right") {
@@ -615,6 +705,7 @@ export const align = (how: TAlign) => {
 			} else {
 				dy = (frame.minY + frame.maxY) / 2 - (box.minY + box.maxY) / 2;
 			}
+
 			const x = valueAt(state.doc, one.base, "transform.x", state.time);
 			const y = valueAt(state.doc, one.base, "transform.y", state.time);
 			writeAnimated(doc, one.base.id, "transform.x", (typeof x === "number" ? x : 0) + dx);
@@ -628,9 +719,11 @@ export const distribute = (along: "horizontal" | "vertical") => {
 	const state = editor();
 	const scene = sceneOf(state.doc, state.time);
 	const posed = unlocked(selectedShapes(state)).flatMap((shape) => scene.byId.get(shape.id) ?? []);
+
 	if (posed.length < 3) {
 		return;
 	}
+
 	const axis = along === "horizontal" ? 0 : 1;
 	const centers = posed
 		.map((one) => ({ one, center: centerOf(boundsOfShape(one))[axis] }))
@@ -653,9 +746,11 @@ export const distribute = (along: "horizontal" | "vertical") => {
 
 const eachSelected = (recipe: (shape: TShape) => void, changesSurfaces = false) => {
 	const state = editor();
+
 	for (const shape of unlocked(selectedShapes(state))) {
 		editShape(shape.id, recipe, { coalesce: "each-selected", changesSurfaces });
 	}
+
 	state.endCoalescing();
 };
 
@@ -669,8 +764,10 @@ export const flipSelection = (across: "horizontal" | "vertical") =>
 			} else {
 				shape.transform.scaleY *= -1;
 			}
+
 			return;
 		}
+
 		flipShape(shape, across);
 	});
 
@@ -723,9 +820,11 @@ export const resetTransforms = () =>
 /** Those that can be made one shape: a pixel picture has no outline to join, and would be lost. */
 const withOutlines = (shapes: TShape[]) => {
 	const drawn = shapes.filter((shape) => !shape.pixels);
+
 	if (drawn.length < shapes.length) {
 		notify("Pixel pictures were left out", "They have no outline to join or combine.");
 	}
+
 	return drawn;
 };
 
@@ -733,27 +832,34 @@ const withOutlines = (shapes: TShape[]) => {
 export const joinShapes = () => {
 	const state = editor();
 	const shapes = withOutlines(unlocked(selectedShapes(state)));
+
 	if (shapes.length < 2) {
 		return;
 	}
+
 	const [target, ...others] = shapes;
 	const ids = new Set(others.map((shape) => shape.id));
 	state.commit((doc) => {
 		const into = doc.shapes.find((shape) => shape.id === target.id);
+
 		if (!into) {
 			return;
 		}
+
 		applyTransform(into);
 		// Joined with other lines it's no longer the words it spelled.
 		into.text = null;
+
 		for (const other of others) {
 			const copy = structuredClone(other);
 			const size = scaleOf(matrixOfShape(copy));
 			transformPoints(copy, matrixOfShape(copy));
+
 			// Its corners stay as round as they were, whatever the shape they join has.
 			for (const point of copy.points) {
 				point.cornerRadius = cornerRadiusOf(copy, point) * size;
 			}
+
 			// Fresh ids, in case the two are copies of one another.
 			const pointIds = new Map(copy.points.map((point) => [point.id, newId()]));
 			const edgeIds = new Map(copy.edges.map((edge) => [edge.id, newId()]));
@@ -769,6 +875,7 @@ export const joinShapes = () => {
 				})),
 			);
 			addCrossingOf(into, copy, pointIds, edgeIds);
+
 			for (const [key, paint] of Object.entries(copy.surfaces)) {
 				const renamed = edgeIdsOfSurfaceKey(key)
 					.map((id) => edgeIds.get(id) ?? id)
@@ -777,6 +884,7 @@ export const joinShapes = () => {
 				into.surfaces[renamed] = paint;
 			}
 		}
+
 		doc.shapes = doc.shapes.filter((shape) => !ids.has(shape.id));
 		doc.animation.tracks = doc.animation.tracks.filter((track) => !ids.has(track.shapeId));
 	});
@@ -799,9 +907,11 @@ const COMBINED: Record<TBooleanKind, string> = {
 export const combineSelection = (kind: TBooleanKind) => {
 	const state = editor();
 	const shapes = withOutlines(unlocked(selectedShapes(state)));
+
 	if (shapes.length < 2) {
 		return;
 	}
+
 	const [target, ...others] = shapes;
 	// Everything in the page's own space, where the shapes can be compared.
 	const placed = shapes.map((shape) => {
@@ -809,9 +919,11 @@ export const combineSelection = (kind: TBooleanKind) => {
 		// The outline as it's drawn: with its corners rounded.
 		bakeCorners(copy);
 		transformPoints(copy, matrixOfShape(copy));
+
 		return copy;
 	});
 	const result = combineShapes(placed, kind);
+
 	if (!result) {
 		const isOpen = placed.some((shape) => freshTopologyOf(shape).surfaces.length === 0);
 		notify(
@@ -820,14 +932,18 @@ export const combineSelection = (kind: TBooleanKind) => {
 				? "Every shape needs a closed area. Close open lines first."
 				: "The shapes don't overlap that way.",
 		);
+
 		return;
 	}
+
 	const ids = new Set(others.map((shape) => shape.id));
 	state.commit((doc) => {
 		const into = doc.shapes.find((shape) => shape.id === target.id);
+
 		if (!into) {
 			return;
 		}
+
 		const paint = into.fill ?? Object.values(into.surfaces).find((own) => own !== null) ?? null;
 		applyTransform(into);
 		// No longer the words it spelled, if it was text.
@@ -869,31 +985,40 @@ export const partsOfShape = (
 	const partOf = new Map<string, Set<string>>();
 	const lone = new Set<string>();
 	const joined = new Set(shape.edges.flatMap((edge) => [edge.a, edge.b]));
+
 	for (const point of shape.points) {
 		if (partOf.has(point.id)) {
 			continue;
 		}
+
 		if (!joined.has(point.id)) {
 			// Dots with no lines stay together as one part.
 			lone.add(point.id);
 			continue;
 		}
+
 		const part = connectedPoints(shape, [point.id]);
+
 		for (const id of part) {
 			partOf.set(id, part);
 		}
 	}
+
 	if (new Set(partOf.values()).size > 1) {
 		for (const surface of topologyOf(shape).surfaces) {
 			if (surface.holes.length === 0 || !paintOfSurface(shape, surface.key)) {
 				continue;
 			}
+
 			const outline = partOf.get(surface.boundary[0]?.from ?? "");
+
 			for (const hole of surface.holes) {
 				const inner = partOf.get(hole[0]?.from ?? "");
+
 				if (!outline || !inner || inner === outline) {
 					continue;
 				}
+
 				for (const id of inner) {
 					outline.add(id);
 					partOf.set(id, outline);
@@ -901,7 +1026,9 @@ export const partsOfShape = (
 			}
 		}
 	}
+
 	const parts = [...new Set(partOf.values())];
+
 	return lone.size > 0 ? [...parts, lone] : parts;
 };
 
@@ -940,26 +1067,35 @@ const dropPointTracks = (doc: TDoc, shapeId: string) => {
  */
 export const outlineStroke = () => {
 	const state = editor();
+
 	if (state.selection.editingId) {
 		return;
 	}
+
 	const made = unlocked(selectedShapes(state)).flatMap((shape) => {
 		const outline = !shape.stroke.enabled ? null : outlineOfShapeStroke(shape);
+
 		return outline ? [{ shape, outline, newId: newId() }] : [];
 	});
+
 	if (made.length === 0) {
 		notify("Nothing to outline", "The selection has no stroke.");
+
 		return;
 	}
+
 	const selected: string[] = [];
 	state.commit((doc) => {
 		for (const { shape: before, outline, newId: id } of made) {
 			const at = doc.shapes.findIndex((candidate) => candidate.id === before.id);
 			const shape = doc.shapes[at];
+
 			if (!shape) {
 				continue;
 			}
+
 			const paint = structuredClone(before.stroke.paint);
+
 			if (ownPaintOf(before) === null && !before.pixels) {
 				takeOutline(shape, structuredClone(outline), paint);
 				shape.stroke.enabled = false;
@@ -967,6 +1103,7 @@ export const outlineStroke = () => {
 				selected.push(shape.id);
 				continue;
 			}
+
 			const stroke = structuredClone(before);
 			stroke.id = id;
 			stroke.name = `${before.name} stroke`;
@@ -991,24 +1128,33 @@ export const outlineStroke = () => {
  */
 export const offsetPreview = (distance: number, join: TShape["stroke"]["join"]): TCurve[] => {
 	const state = editor();
+
 	if (state.selection.editingId || distance === 0) {
 		return [];
 	}
+
 	const scene = sceneOf(state.doc, state.time);
+
 	return unlocked(selectedShapes(state)).flatMap((shape) => {
 		const outline = offsetOfShape(shape, distance, join);
 		const posed = scene.byId.get(shape.id);
+
 		if (!outline || !posed) {
 			return [];
 		}
+
 		const at = new Map(outline.points.map((point) => [point.id, [point.x, point.y] as TVec]));
+
 		return outline.edges.flatMap((edge) => {
 			const a = at.get(edge.a);
 			const b = at.get(edge.b);
+
 			if (!a || !b) {
 				return [];
 			}
+
 			const [p0, p1, p2, p3] = curveOfEdge(edge, a, b);
+
 			return [
 				[
 					applyMatrix(posed.matrix, p0),
@@ -1027,32 +1173,41 @@ export const offsetSelection = (
 	keepsOriginal: boolean,
 ) => {
 	const state = editor();
+
 	if (state.selection.editingId || distance === 0) {
 		return;
 	}
+
 	const shapes = unlocked(selectedShapes(state));
 	const made = shapes.flatMap((shape) => {
 		const outline = offsetOfShape(shape, distance, join);
+
 		return outline ? [{ shape, outline, newId: newId() }] : [];
 	});
+
 	if (made.length === 0) {
 		notify(
 			"Nothing left",
 			distance < 0 ? "The selection is too small to move in that far." : "Nothing to offset.",
 		);
+
 		return;
 	}
+
 	const selected: string[] = [];
 	state.commit((doc) => {
 		for (const { shape: before, outline, newId: id } of made) {
 			const at = doc.shapes.findIndex((candidate) => candidate.id === before.id);
 			const shape = doc.shapes[at];
+
 			if (!shape) {
 				continue;
 			}
+
 			// A line that encloses nothing becomes an outline, which takes the line's colour.
 			const isOpen = freshTopologyOf(before).surfaces.length === 0;
 			const paint = isOpen ? structuredClone(before.stroke.paint) : ownPaintOf(before);
+
 			if (!keepsOriginal) {
 				takeOutline(shape, structuredClone(outline), paint);
 				shape.stroke.enabled = isOpen ? false : shape.stroke.enabled;
@@ -1060,6 +1215,7 @@ export const offsetSelection = (
 				selected.push(shape.id);
 				continue;
 			}
+
 			const copy = structuredClone(before);
 			copy.id = id;
 			copy.name = `${before.name} offset`;
@@ -1071,6 +1227,7 @@ export const offsetSelection = (
 		}
 	});
 	state.select({ ...NO_SELECTION, shapeIds: selected });
+
 	if (made.length < shapes.length) {
 		notify("Some shapes were left out", "They are too small to move in that far.");
 	}
@@ -1084,17 +1241,21 @@ export const offsetSelection = (
 export const splitShapes = () => {
 	const state = editor();
 	const shapes = unlocked(selectedShapes(state)).filter((shape) => partsOfShape(shape).length > 1);
+
 	if (shapes.length === 0) {
 		return;
 	}
+
 	const madeIds: string[] = [];
 	state.commit((doc) => {
 		for (const shape of shapes) {
 			const { id } = shape;
 			const at = doc.shapes.findIndex((candidate) => candidate.id === id);
+
 			if (at < 0) {
 				continue;
 			}
+
 			// Each part gets an origin of its own, so the points have to be where they're seen.
 			const whole = structuredClone(shape);
 			applyTransform(whole);
@@ -1114,6 +1275,7 @@ export const splitShapes = () => {
 				);
 				centerOrigin(part);
 				madeIds.push(part.id);
+
 				return part;
 			});
 			doc.shapes.splice(at, 1, ...parts);
@@ -1131,13 +1293,17 @@ export const splitShapes = () => {
 const edgesInSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return [];
 	}
+
 	if (state.selection.edgeIds.length > 0) {
 		return state.selection.edgeIds;
 	}
+
 	const points = pointsOfSelection(editing, state.selection);
+
 	return editing.edges
 		.filter((edge) => points.has(edge.a) && points.has(edge.b))
 		.map((edge) => edge.id);
@@ -1147,9 +1313,11 @@ export const subdivideSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
 	const edgeIds = edgesInSelection();
+
 	if (!editing || edgeIds.length === 0) {
 		return;
 	}
+
 	let made: string[] = [];
 	editShape(editing.id, (shape) => {
 		made = subdivideEdges(shape, edgeIds);
@@ -1162,9 +1330,11 @@ export const subdivideSelection = () => {
 export const dissolveSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing || state.selection.pointIds.length === 0) {
 		return;
 	}
+
 	let count = 0;
 	editShape(
 		editing.id,
@@ -1177,6 +1347,7 @@ export const dissolveSelection = () => {
 		},
 		{ changesSurfaces: true },
 	);
+
 	if (count === 0) {
 		notify("Nothing to dissolve", "Only points with exactly two edges can be dissolved.");
 	}
@@ -1186,9 +1357,11 @@ export const dissolveSelection = () => {
 export const weldSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return;
 	}
+
 	const among = state.selection.pointIds.length > 1 ? new Set(state.selection.pointIds) : undefined;
 	let merged = 0;
 	editShape(
@@ -1210,9 +1383,11 @@ export const connectSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
 	const [a, b, ...more] = state.selection.pointIds;
+
 	if (!editing || !a || !b || more.length > 0) {
 		return;
 	}
+
 	let made: string[] = [];
 	editShape(
 		editing.id,
@@ -1227,9 +1402,11 @@ export const connectSelection = () => {
 export const fanSelection = () => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing || state.selection.surfaceKeys.length === 0) {
 		return;
 	}
+
 	let made: string[] = [];
 	editShape(editing.id, (shape) => {
 		made = fanSurfaces(shape, state.selection.surfaceKeys);
@@ -1240,9 +1417,11 @@ export const fanSelection = () => {
 export const smoothSelection = (smooth: boolean) => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return;
 	}
+
 	const ids = [...pointsOfSelection(editing, state.selection)];
 	editShape(
 		editing.id,
@@ -1252,6 +1431,7 @@ export const smoothSelection = (smooth: boolean) => {
 				// nothing to be smooth with: they become one point first. So do edges lying
 				// exactly on one another, which make a point look like a meeting of three.
 				const reach = 1.5 / state.view.zoom + 0.5;
+
 				for (const id of ids) {
 					const point = shape.points.find((candidate) => candidate.id === id);
 					const twins = point
@@ -1260,12 +1440,15 @@ export const smoothSelection = (smooth: boolean) => {
 									other.id !== id && Math.hypot(other.x - point.x, other.y - point.y) < reach,
 							)
 						: [];
+
 					for (const twin of twins) {
 						mergePoints(shape, id, twin.id);
 					}
 				}
+
 				dropDoubledEdges(shape);
 			}
+
 			for (const id of ids) {
 				setPointSmooth(shape, id, smooth);
 			}
@@ -1279,9 +1462,11 @@ export const smoothSelection = (smooth: boolean) => {
 export const curveSelection = (curved: boolean) => {
 	const editing = editedShape(editor());
 	const edgeIds = edgesInSelection();
+
 	if (!editing || edgeIds.length === 0) {
 		return;
 	}
+
 	editShape(editing.id, (shape) => {
 		for (const id of edgeIds) {
 			setEdgeCurved(shape, id, curved);
@@ -1292,9 +1477,11 @@ export const curveSelection = (curved: boolean) => {
 export const markSelectionAsDots = (isDot: boolean) => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return;
 	}
+
 	const ids = pointsOfSelection(editing, state.selection);
 	editShape(editing.id, (shape) => {
 		for (const point of shape.points) {
@@ -1302,6 +1489,7 @@ export const markSelectionAsDots = (isDot: boolean) => {
 				point.isDot = isDot;
 			}
 		}
+
 		if (isDot && !shape.dots.enabled) {
 			shape.dots.enabled = true;
 			shape.dots.placement = "markedPoints";
@@ -1313,12 +1501,15 @@ export const markSelectionAsDots = (isDot: boolean) => {
 export const fillSelectedSurfaces = (paint: TPaint | null, coalesce?: string) => {
 	const state = editor();
 	const editing = editedShape(state);
+
 	if (!editing) {
 		return;
 	}
+
 	const animated = state.selection.surfaceKeys.filter(
 		(key) => paint && (state.autoKey || trackOf(state.doc, editing.id, surfaceProperty(key))),
 	);
+
 	if (paint && animated.length > 0) {
 		// Where the fill has keyframes, the paint goes into one at the playhead.
 		state.commit(
@@ -1329,8 +1520,10 @@ export const fillSelectedSurfaces = (paint: TPaint | null, coalesce?: string) =>
 			},
 			{ coalesce },
 		);
+
 		return;
 	}
+
 	editShape(
 		editing.id,
 		(shape) => {
@@ -1355,6 +1548,7 @@ export const shadeSelectionAsFacets = (color?: string) => {
 	const { facetLightAngle, facetContrast } = state.toolOptions;
 	const editing = editedShape(state);
 	const shapes = editing ? [editing] : unlocked(selectedShapes(state));
+
 	for (const shape of shapes) {
 		const keys =
 			editing && state.selection.surfaceKeys.length > 0 ? state.selection.surfaceKeys : undefined;
@@ -1375,7 +1569,9 @@ export const shadeSelectionAsFacets = (color?: string) => {
 			{ coalesce: "shade-facets" },
 		);
 	}
+
 	state.endCoalescing();
+
 	if (shapes.every((shape) => topologyOf(shape).surfaces.length === 0)) {
 		notify("No surfaces to shade", "Close a loop of lines to make a surface first.");
 	}
@@ -1384,6 +1580,7 @@ export const shadeSelectionAsFacets = (color?: string) => {
 export const isAnyEdgeCurved = () => {
 	const editing = editedShape(editor());
 	const ids = new Set(edgesInSelection());
+
 	return editing?.edges.some((edge) => ids.has(edge.id) && !isStraightEdge(edge)) ?? false;
 };
 
@@ -1404,6 +1601,7 @@ const setFlag = (shapeIds: Iterable<string>, flag: "isHidden" | "isLocked", valu
 const otherIds = () => {
 	const state = editor();
 	const selected = new Set(state.selection.shapeIds);
+
 	return state.doc.shapes.filter((shape) => !selected.has(shape.id)).map((shape) => shape.id);
 };
 
@@ -1440,10 +1638,13 @@ export const unlockAll = () => setFlag(allIds(), "isLocked", false);
 /** Solo: the canvas shows only the selection; again, and it shows everything. */
 export const toggleSolo = () => {
 	const state = editor();
+
 	if (soloOf(state)) {
 		state.setSolo(null);
+
 		return;
 	}
+
 	if (state.selection.shapeIds.length > 0) {
 		state.setSolo(state.selection.shapeIds);
 	}
@@ -1480,9 +1681,11 @@ const lookOf = (shape: TShape, look: TSharedLook) => {
 export const selectSame = (look: TSharedLook) => {
 	const state = editor();
 	const wanted = new Set(selectedShapes(state).map((shape) => lookOf(shape, look)));
+
 	if (wanted.size === 0) {
 		return;
 	}
+
 	const inside = enteredGroupOf(state);
 	const within =
 		inside === null ? null : new Set(membersOf(state.doc, inside).map((one) => one.id));
@@ -1516,12 +1719,15 @@ export const renameShape = (shapeId: string, name: string) => {
 	const state = editor();
 	const picked = state.selection.shapeIds;
 	const typed = name.trim();
+
 	if (typed === "" || picked.length < 2 || !picked.includes(shapeId)) {
 		editShape(shapeId, (shape) => {
 			shape.name = typed || shape.name;
 		});
+
 		return;
 	}
+
 	state.commit(
 		(doc) => {
 			const those = doc.shapes.filter((shape) => picked.includes(shape.id)).reverse();
@@ -1541,6 +1747,7 @@ export const shapesUnderPointer = () => {
 	const { doc, time } = editor();
 	const at = pointerOnCanvas.doc;
 	const inside = enteredGroupOf(editor());
+
 	return at
 		? shapesAt(sceneOf(doc, time), at, pickReach())
 				.map((posed) => posed.base)
@@ -1554,13 +1761,17 @@ export const shapesUnderPointer = () => {
  */
 export const selectUnderPointer = (step: 1 | -1) => {
 	const state = editor();
+
 	if (state.selection.editingId) {
 		return;
 	}
+
 	const under = shapesUnderPointer();
+
 	if (under.length === 0) {
 		return;
 	}
+
 	const now = under.findIndex((shape) => state.selection.shapeIds.includes(shape.id));
 	const next = now < 0 ? 0 : (now + step + under.length) % under.length;
 	state.select({ ...NO_SELECTION, shapeIds: [under[next].id] });
@@ -1576,18 +1787,22 @@ export const selectUnderPointer = (step: 1 | -1) => {
 export const exitGroup = () => {
 	const state = editor();
 	const inside = enteredGroupOf(state);
+
 	if (inside === null) {
 		return false;
 	}
+
 	const parentId = groupOf(state.doc, { groupId: inside })?.parentId ?? null;
 	state.enterGroup(parentId);
 	state.select({
 		...NO_SELECTION,
 		shapeIds: membersOf(state.doc, inside).map((shape) => shape.id),
 	});
+
 	if (state.tool === "edit") {
 		state.setTool("select");
 	}
+
 	return true;
 };
 
@@ -1596,6 +1811,7 @@ export const groupToEnter = (
 	state: Pick<ReturnType<typeof editor>, "doc" | "selection" | "enteredGroupId"> = editor(),
 ) => {
 	const [first] = selectedShapes(state);
+
 	return first && !state.selection.editingId
 		? (unitOf(state.doc, first, enteredGroupOf(state))?.groupId ?? null)
 		: null;
@@ -1607,6 +1823,7 @@ export const enterGroup = (groupId: string) => {
 	state.select(NO_SELECTION);
 	state.enterGroup(groupId);
 	state.setGroupUnfolded(groupId, true);
+
 	if (state.tool === "edit") {
 		state.setTool("select");
 	}
@@ -1638,19 +1855,23 @@ const wholeGroupsIn = (doc: TDoc, ids: Set<string>) =>
  */
 export const groupOfSelection = (rest: { name?: string; isClipped?: boolean } = {}) => {
 	const state = editor();
+
 	if (!canGroup()) {
 		return null;
 	}
+
 	const ids = new Set(state.selection.shapeIds);
 	const whole = wholeGroupsIn(state.doc, ids);
 	// What goes into the new group: each selected shape, or the outermost whole group around it.
 	const parents = new Set<string | null>();
 	const taken = new Map<string, string | null>();
+
 	for (const shape of selectedShapes(state)) {
 		const outermost = pathOfGroup(state.doc, shape.groupId).find((group) => whole.has(group.id));
 		taken.set(shape.id, outermost?.id ?? null);
 		parents.add(outermost ? outermost.parentId : shape.groupId);
 	}
+
 	const [onlyParent] = parents;
 	const group = makeGroup(rest.name ?? nextGroupName(state.doc), {
 		parentId: parents.size === 1 ? (onlyParent ?? null) : null,
@@ -1660,19 +1881,23 @@ export const groupOfSelection = (rest: { name?: string; isClipped?: boolean } = 
 		const picked = doc.shapes.filter((shape) => ids.has(shape.id));
 		const top = doc.shapes.reduce((last, shape, at) => (ids.has(shape.id) ? at : last), -1);
 		const below = doc.shapes.slice(0, top + 1).filter((shape) => !ids.has(shape.id));
+
 		for (const shape of picked) {
 			const inside = taken.get(shape.id) ?? null;
 			const moved = inside ? doc.groups.find((candidate) => candidate.id === inside) : null;
+
 			if (moved) {
 				moved.parentId = group.id;
 			} else {
 				shape.groupId = group.id;
 			}
 		}
+
 		doc.groups.push(group);
 		doc.shapes = [...below, ...picked, ...doc.shapes.slice(top + 1)];
 	});
 	state.setGroupUnfolded(group.id, true);
+
 	return group.id;
 };
 
@@ -1690,30 +1915,36 @@ export const ungroupSelection = () => {
 	const ids = new Set(state.selection.shapeIds);
 	const whole = wholeGroupsIn(state.doc, ids);
 	const gone = new Set<string>();
+
 	for (const shape of selectedShapes(state)) {
 		const outermost = pathOfGroup(state.doc, shape.groupId).find((group) => whole.has(group.id));
 		const id = outermost?.id ?? shape.groupId;
+
 		if (id !== null) {
 			gone.add(id);
 		}
 	}
+
 	state.commit((doc) => {
 		// Innermost first, so what's inside two dissolved groups ends up outside both.
 		const order = doc.groups
 			.filter((group) => gone.has(group.id))
 			.sort((a, b) => pathOfGroup(doc, b.id).length - pathOfGroup(doc, a.id).length);
+
 		for (const group of order) {
 			for (const shape of doc.shapes) {
 				if (shape.groupId === group.id) {
 					shape.groupId = group.parentId;
 				}
 			}
+
 			for (const other of doc.groups) {
 				if (other.parentId === group.id) {
 					other.parentId = group.parentId;
 				}
 			}
 		}
+
 		doc.groups = doc.groups.filter((group) => !gone.has(group.id));
 	});
 };
@@ -1722,6 +1953,7 @@ export const ungroupSelection = () => {
 const clippedGroupsOfSelection = () => {
 	const state = editor();
 	const ids = new Set<string>();
+
 	for (const shape of selectedShapes(state)) {
 		for (const group of pathOfGroup(state.doc, shape.groupId)) {
 			if (group.isClipped) {
@@ -1729,6 +1961,7 @@ const clippedGroupsOfSelection = () => {
 			}
 		}
 	}
+
 	return ids;
 };
 
@@ -1743,26 +1976,34 @@ export const canReleaseMask = () => clippedGroupsOfSelection().size > 0;
  */
 export const makeClippingMask = () => {
 	const state = editor();
+
 	if (!canMakeMask()) {
 		return;
 	}
+
 	const shapes = selectedShapes(state);
 	const [mask] = shapes;
+
 	if (topologyOf(mask).surfaces.length === 0) {
 		notify(
 			"The bottom shape can't mask",
 			`${mask.name} is an open line. A mask needs a closed area.`,
 		);
+
 		return;
 	}
+
 	const ids = new Set(shapes.map((shape) => shape.id));
 	const whole = state.doc.groups.find((group) => {
 		const members = membersOf(state.doc, group.id);
+
 		return members.length === ids.size && members.every((shape) => ids.has(shape.id));
 	});
+
 	if (whole) {
 		state.commit((doc) => {
 			const group = doc.groups.find((candidate) => candidate.id === whole.id);
+
 			if (group) {
 				group.isClipped = true;
 			}
@@ -1770,6 +2011,7 @@ export const makeClippingMask = () => {
 	} else {
 		groupOfSelection({ isClipped: true });
 	}
+
 	notify(
 		"Clipping mask made",
 		`${mask.name} masks the ${ids.size === 2 ? "shape" : "shapes"} above it.`,
@@ -1779,9 +2021,11 @@ export const makeClippingMask = () => {
 /** The groups the selection is in stop clipping; they stay groups. */
 export const releaseClippingMask = () => {
 	const ids = clippedGroupsOfSelection();
+
 	if (ids.size === 0) {
 		return;
 	}
+
 	editor().commit((doc) => {
 		for (const group of doc.groups) {
 			if (ids.has(group.id)) {
@@ -1794,6 +2038,7 @@ export const releaseClippingMask = () => {
 export const setGroupClipped = (groupId: string, isClipped: boolean) =>
 	editor().commit((doc) => {
 		const group = doc.groups.find((candidate) => candidate.id === groupId);
+
 		if (group) {
 			group.isClipped = isClipped;
 		}
@@ -1802,6 +2047,7 @@ export const setGroupClipped = (groupId: string, isClipped: boolean) =>
 export const renameGroup = (groupId: string, name: string) =>
 	editor().commit((doc) => {
 		const group = doc.groups.find((candidate) => candidate.id === groupId);
+
 		if (group) {
 			group.name = name.trim() || group.name;
 		}
@@ -1810,6 +2056,7 @@ export const renameGroup = (groupId: string, name: string) =>
 const eachInGroup = (groupId: string, recipe: (shape: TShape) => void) =>
 	editor().commit((doc) => {
 		const ids = groupIdsUnder(doc, groupId);
+
 		for (const shape of doc.shapes) {
 			if (shape.groupId !== null && ids.has(shape.groupId)) {
 				recipe(shape);
@@ -1858,11 +2105,14 @@ export const dropInLayers = (what: { shapeId: string } | { groupId: string }, to
 		const rest = doc.shapes.filter((shape) => !moved.includes(shape));
 		let at: number;
 		let parentId: string | null;
+
 		if ("besideShapeId" in to) {
 			const beside = rest.find((shape) => shape.id === to.besideShapeId);
+
 			if (!beside) {
 				return;
 			}
+
 			at = rest.indexOf(beside) + (to.side === "above" ? 1 : 0);
 			parentId = beside.groupId;
 		} else {
@@ -1870,25 +2120,31 @@ export const dropInLayers = (what: { shapeId: string } | { groupId: string }, to
 			const group = doc.groups.find((candidate) => candidate.id === groupId);
 			const ids = groupIdsUnder(doc, groupId);
 			const members = rest.filter((shape) => shape.groupId !== null && ids.has(shape.groupId));
+
 			// Nowhere to land beside or inside what's being dragged itself.
 			if (!group || members.length === 0 || movedGroups.has(groupId)) {
 				return;
 			}
+
 			const isBelow = "besideGroupId" in to && to.side === "below";
 			at = isBelow ? rest.indexOf(members[0]) : rest.indexOf(members[members.length - 1]) + 1;
 			parentId = "intoGroupId" in to ? groupId : group.parentId;
 		}
+
 		if (moved.length === 0 || (parentId !== null && movedGroups.has(parentId))) {
 			return;
 		}
+
 		if ("shapeId" in what) {
 			moved[0].groupId = parentId;
 		} else {
 			const group = doc.groups.find((candidate) => candidate.id === what.groupId);
+
 			if (group) {
 				group.parentId = parentId;
 			}
 		}
+
 		rest.splice(at, 0, ...moved);
 		doc.shapes = rest;
 	});
@@ -1903,13 +2159,17 @@ export const dropInLayers = (what: { shapeId: string } | { groupId: string }, to
 export const toggleKey = (shapeId: string, property: string, sets?: boolean) => {
 	const state = editor();
 	const owner = ownerOf(state.doc, shapeId);
+
 	if (!owner) {
 		return;
 	}
+
 	const value = valueAt(state.doc, owner, property, state.time);
+
 	if (value === null) {
 		return;
 	}
+
 	const track = state.doc.animation.tracks.find(
 		(candidate) => candidate.shapeId === shapeId && candidate.property === property,
 	);
@@ -1948,12 +2208,15 @@ export const keySelection = () => {
 		if (editing) {
 			for (const point of editing.points) {
 				const value = valueAt(state.doc, editing, pointProperty(point.id), state.time);
+
 				if (value !== null) {
 					setKey(doc, editing.id, pointProperty(point.id), state.time, value);
 				}
 			}
+
 			return;
 		}
+
 		for (const shape of selectedShapes(state)) {
 			for (const property of [
 				"transform.x",
@@ -1963,6 +2226,7 @@ export const keySelection = () => {
 				"transform.scaleY",
 			]) {
 				const value = valueAt(state.doc, shape, property, state.time);
+
 				if (value !== null) {
 					setKey(doc, shape.id, property, state.time, value);
 				}
@@ -1976,10 +2240,13 @@ export const reverseSelectedKeys = () => {
 	const state = editor();
 	const picked = new Set(state.selectedKeyIds);
 	const span = spanOfKeys(state.doc.animation.tracks, picked);
+
 	if (!span) {
 		notify("Select two or more keyframes", "They're played backwards over the time they cover.");
+
 		return;
 	}
+
 	state.commit((doc) => {
 		for (const track of doc.animation.tracks) {
 			reverseKeys(track, picked, span.start, span.end);
@@ -1992,15 +2259,21 @@ export const repeatSelectedKeys = () => {
 	const state = editor();
 	const picked = new Set(state.selectedKeyIds);
 	const span = spanOfKeys(state.doc.animation.tracks, picked);
+
 	if (!span) {
 		notify("Select two or more keyframes", "They're repeated until the end of the loop.");
+
 		return;
 	}
+
 	const { duration } = state.doc.animation;
+
 	if (span.end + (span.end - span.start) > duration + 1e-6) {
 		notify("No room to repeat", "The selected keyframes already reach the end of the loop.");
+
 		return;
 	}
+
 	const made: string[] = [];
 	state.commit((doc) => {
 		for (const track of doc.animation.tracks) {
@@ -2018,14 +2291,17 @@ export const moveKeys = (times: Record<string, number>) => {
 		(doc) => {
 			for (const track of doc.animation.tracks) {
 				let hasMoved = false;
+
 				for (const key of track.keys) {
 					const time = times[key.id];
+
 					if (time !== undefined) {
 						const frame = Math.round(Math.min(Math.max(time, 0), duration) * framesPerSecond);
 						key.time = Math.min(frame / framesPerSecond, duration);
 						hasMoved = true;
 					}
 				}
+
 				if (hasMoved) {
 					track.keys.sort((a, b) => a.time - b.time);
 				}
@@ -2097,15 +2373,18 @@ export const copySelectedKeys = () => {
 			.filter((key) => ids.has(key.id))
 			.map((key) => ({ shapeId: track.shapeId, property: track.property, key })),
 	);
+
 	if (taken.length === 0) {
 		return false;
 	}
+
 	const first = Math.min(...taken.map((one) => one.key.time));
 	keyClipboard = taken.map((one) => ({ ...one, after: one.key.time - first }));
 	copiedLast = "keys";
 	// The system's clipboard gets a note, so a paste here isn't taken for something from outside.
 	ownCopyIs(`${taken.length} keyframes`);
 	notify(taken.length === 1 ? "Copied 1 keyframe" : `Copied ${taken.length} keyframes`);
+
 	return true;
 };
 
@@ -2118,16 +2397,21 @@ const otherTargets = (sources: string[]) => {
 	const state = editor();
 	const shapes = selectedShapes(state);
 	const whole = wholeGroupOf(state.doc, shapes);
+
 	if (whole && whole.id !== state.enteredGroupId) {
 		const inside = new Set([whole.id, ...shapes.map((shape) => shape.id)]);
+
 		for (const id of groupIdsUnder(state.doc, whole.id)) {
 			inside.add(id);
 		}
+
 		return sources.every((id) => inside.has(id)) || unlocked(shapes).length === 0
 			? null
 			: [whole.id];
 	}
+
 	const targets = unlocked(shapes).map((shape) => shape.id);
+
 	return targets.some((id) => !sources.includes(id)) ? targets : null;
 };
 
@@ -2139,9 +2423,11 @@ const otherTargets = (sources: string[]) => {
  */
 export const pasteKeys = () => {
 	const state = editor();
+
 	if (!keyClipboard || keyClipboard.length === 0) {
 		return;
 	}
+
 	const copied = keyClipboard;
 	const sources = [...new Set(copied.map((one) => one.shapeId))].filter((id) => id !== DOCUMENT_ID);
 	const targets = sources.length > 0 ? otherTargets(sources) : null;
@@ -2152,34 +2438,44 @@ export const pasteKeys = () => {
 	state.commit((doc) => {
 		const place = (ownerId: string, one: (typeof copied)[number]) => {
 			const owner = ownerOf(state.doc, ownerId);
+
 			if (!owner || !isAnimatable(owner, one.property)) {
 				unfitCount += 1;
+
 				return;
 			}
+
 			const time = state.time + one.after;
+
 			if (time > duration + SAME_TIME) {
 				lateCount += 1;
+
 				return;
 			}
+
 			setKey(doc, ownerId, one.property, time, structuredClone(one.key.value), one.key.ease);
 			const track = doc.animation.tracks.find(
 				(candidate) => candidate.shapeId === ownerId && candidate.property === one.property,
 			);
 			const key = track?.keys.find((candidate) => Math.abs(candidate.time - time) < SAME_TIME);
+
 			if (key) {
 				key.ease = one.key.ease;
 				key.easeCurve = one.key.easeCurve;
 				pasted.push(key.id);
 			}
 		};
+
 		for (const one of copied) {
 			if (!targets || one.shapeId === DOCUMENT_ID) {
 				place(one.shapeId, one);
 			}
 		}
+
 		if (!targets) {
 			return;
 		}
+
 		// A move is pasted as a move from where each is now, not to where the first was.
 		const from = copied.filter((one) => one.shapeId === sources[0]);
 		const firstOf = (property: string) =>
@@ -2189,20 +2485,25 @@ export const pasteKeys = () => {
 					(first, one) => (first === null || one.after < first.after ? one : first),
 					null,
 				);
+
 		for (const ownerId of targets) {
 			const owner = ownerOf(state.doc, ownerId);
 			const shifts = new Map<string, number>();
+
 			for (const property of ["transform.x", "transform.y"]) {
 				const first = firstOf(property);
 				const now = owner ? valueAt(state.doc, owner, property, state.time) : null;
+
 				if (first && typeof first.key.value === "number" && typeof now === "number") {
 					shifts.set(property, now - first.key.value);
 				}
 			}
+
 			for (const one of from) {
 				if (isOutlineProperty(one.property)) {
 					continue;
 				}
+
 				const shift = shifts.get(one.property);
 				place(
 					ownerId,
@@ -2214,6 +2515,7 @@ export const pasteKeys = () => {
 		}
 	});
 	state.setSelectedKeyIds(pasted);
+
 	if (pasted.length === 0) {
 		notify(
 			"Nothing pasted",
@@ -2251,9 +2553,11 @@ export const setLoopLength = (seconds: number) => {
 	const state = editor();
 	const length = clamp(seconds, 0.25, 120);
 	const before = state.doc.animation.duration;
+
 	if (length === before) {
 		return;
 	}
+
 	const stretches = state.preferences.lengthStretchesKeys;
 	state.commit(
 		(doc) => {
@@ -2263,17 +2567,21 @@ export const setLoopLength = (seconds: number) => {
 						key.time = retimed(key.time, length / before);
 					}
 				}
+
 				for (const shape of doc.shapes) {
 					if (shape.pixels) {
 						shape.pixels = paced(shape.pixels, length / before);
 					}
 				}
+
 				Object.assign(doc.animation, retimedClips(doc.animation, length / before));
+
 				for (const motion of doc.animation.readyMotions ?? []) {
 					motion.length = clamp((motion.length * length) / before, 0.1, 60);
 					motion.startTime = clamp((motion.startTime * length) / before, 0, 120);
 				}
 			}
+
 			doc.animation.duration = length;
 		},
 		{ coalesce: "animation-duration" },
@@ -2291,22 +2599,29 @@ export const fitKeysToLoop = () => {
 		...state.doc.animation.tracks.flatMap((track) => track.keys.map((key) => key.time)),
 		0,
 	);
+
 	if (last <= duration + SAME_TIME) {
 		return;
 	}
+
 	state.commit((doc) => {
 		for (const track of doc.animation.tracks) {
 			const kept: typeof track.keys = [];
+
 			for (const key of track.keys) {
 				key.time = Math.round((key.time / last) * duration * framesPerSecond) / framesPerSecond;
+
 				// Two squeezed onto one frame: the later one stays.
 				if (kept.length > 0 && Math.abs(kept[kept.length - 1].time - key.time) < SAME_TIME) {
 					kept.pop();
 				}
+
 				kept.push(key);
 			}
+
 			track.keys = kept;
 		}
+
 		// What they're around goes with them.
 		Object.assign(doc.animation, retimedClips(doc.animation, duration / last));
 	});
@@ -2319,6 +2634,7 @@ export const deleteKeysPastEnd = () => {
 		for (const track of doc.animation.tracks) {
 			track.keys = track.keys.filter((key) => key.time <= doc.animation.duration + SAME_TIME);
 		}
+
 		doc.animation.tracks = doc.animation.tracks.filter((track) => track.keys.length > 0);
 	});
 };
@@ -2344,8 +2660,10 @@ export const keyPoints = () => {
 			if (!shape) {
 				continue;
 			}
+
 			for (const point of shape.points) {
 				const value = valueAt(state.doc, shape, pointProperty(point.id), state.time);
+
 				if (value !== null) {
 					setKey(doc, shape.id, pointProperty(point.id), state.time, value);
 				}
@@ -2358,16 +2676,20 @@ export const keyPoints = () => {
 export const deleteSelectedKeys = () => {
 	const state = editor();
 	const ids = new Set(state.selectedKeyIds);
+
 	if (ids.size === 0) {
 		return false;
 	}
+
 	state.commit((doc) => {
 		for (const track of doc.animation.tracks) {
 			track.keys = track.keys.filter((key) => !ids.has(key.id));
 		}
+
 		doc.animation.tracks = doc.animation.tracks.filter((track) => track.keys.length > 0);
 	});
 	state.setSelectedKeyIds([]);
+
 	return true;
 };
 

@@ -42,26 +42,33 @@ const wayOfMost = (seen: ISeenColor[], whole: number): TLab => {
 		),
 	);
 	let way: TLab = [-1, 0.02, 0.02];
+
 	for (let round = 0; round < 40; round++) {
 		const next = spread.map((row) => dot(row as TLab, way)) as TLab;
 		const long = Math.hypot(...next);
+
 		if (long < 1e-9) {
 			break;
 		}
+
 		way = next.map((one) => one / long) as TLab;
 	}
+
 	return way[0] > 0 ? (way.map((one) => -one) as TLab) : way;
 };
 
 /** Where on the line so much of the picture lies before. */
 const toneAt = (tones: ITone[], share: number) => {
 	let sum = 0;
+
 	for (const tone of tones) {
 		sum += tone.share;
+
 		if (sum >= share) {
 			return tone.at;
 		}
 	}
+
 	return tones.at(-1)?.at ?? 0;
 };
 
@@ -87,24 +94,30 @@ export const coversOf = (
 	prints: TInk["prints"],
 ): ((color: string) => number) => {
 	const whole = colors.reduce((sum, { share }) => sum + share, 0);
+
 	if (whole <= 0) {
 		return () => 1;
 	}
+
 	const way = wayOfMost(colors, whole);
 	const placeOf = (color: string) => dot(labOf(color), way);
 	const tones = colors
 		.map(({ color, share }) => ({ at: placeOf(color), share: share / whole }))
 		.sort((one, other) => one.at - other.at);
 	let [light, dark] = [toneAt(tones, 0.004), toneAt(tones, 0.996)];
+
 	if (dark - light < ONE_COLOR && bare <= BARE_GROUND) {
 		// So few marks on a ground are still what there is to print, not a stray tone to pass over.
 		[light, dark] = [tones[0].at, tones[tones.length - 1].at];
 	}
+
 	const reach = dark - light;
+
 	if (reach < ONE_COLOR) {
 		// One color alone: all of it prints, on whatever is bare.
 		return () => (bare > BARE_GROUND || prints !== "auto" ? 1 : USUAL_COVER);
 	}
+
 	const alike = Math.min(ALIKE, reach * ALIKE_SHARE);
 	const near = (at: number, within: number) =>
 		tones.filter((tone) => Math.abs(tone.at - at) <= within + 1e-9);
@@ -115,6 +128,7 @@ export const coversOf = (
 		some.reduce(
 			(best, { at }) => {
 				const amount = amountNear(at, within);
+
 				return amount > best.amount + 1e-9 ? { at, amount } : best;
 			},
 			{ at: light, amount: 0 },
@@ -141,6 +155,7 @@ export const coversOf = (
 	// left as paper too it would be lost.
 	const thicknessAt = (at: number) => {
 		const far = Math.max(Math.abs(at - clear) - none, 0);
+
 		return at > clear === full > clear
 			? Math.min(far / (Math.abs(full - clear) - none), 1)
 			: Math.min(far / reach, 1) * PAST_GROUND;
@@ -155,6 +170,7 @@ export const coversOf = (
 		LEAST_BEND,
 		MOST_BEND,
 	);
+
 	return (color) => thicknessAt(placeOf(color)) ** bend;
 };
 
@@ -166,6 +182,7 @@ const MOST_UNSEEN = 24;
 const withUnseen = (seen: ISeenColor[], groups: IDrawGroup[]): ISeenColor[] => {
 	const known = new Set(seen.map(({ color }) => color));
 	const missed = new Set<string>();
+
 	for (const { fill, stroke } of groups.flatMap((group) => group.items)) {
 		for (const paint of [fill?.paint, stroke?.paint]) {
 			if (paint?.kind === "solid" && !known.has(paint.color) && missed.size < MOST_UNSEEN) {
@@ -173,6 +190,7 @@ const withUnseen = (seen: ISeenColor[], groups: IDrawGroup[]): ISeenColor[] => {
 			}
 		}
 	}
+
 	return [...seen, ...[...missed].map((color) => ({ color, share: UNSEEN_SHARE }))];
 };
 
@@ -182,6 +200,7 @@ const withUnseen = (seen: ISeenColor[], groups: IDrawGroup[]): ISeenColor[] => {
  */
 const coatOf = (paper: string, ink: string, cover: number, alpha: number) => {
 	const [from, to] = [parseColor(paper), parseColor(ink)];
+
 	return toHex({
 		r: lerp(from.r, to.r, cover),
 		g: lerp(from.g, to.g, cover),
@@ -200,6 +219,7 @@ export interface IInkReading {
 
 export const inkReadingOf = (groups: IDrawGroup[], sheet: IFinishSheet): IInkReading => {
 	const { colors, bare } = colorsSeen(groups, boundsOnPage(sheet));
+
 	return { colors: withUnseen(colors, groups), bare };
 };
 
@@ -216,14 +236,17 @@ export const inOneInk = (
 	const { colors, bare } = sheet.atRest ?? inkReadingOf(groups, sheet);
 	const coverOf = coversOf(colors, bare, prints);
 	const known = new Map<string, string>();
+
 	return [
 		laid(sheet, `${id}-paper`, [filled(boxPath(grownBox(sheet.box, 1)), paperColor)]),
 		...recolored(groups, (color) => {
 			let made = known.get(color);
+
 			if (!made) {
 				made = coatOf(paperColor, ink, coverOf(color) * strength, parseColor(color).a);
 				known.set(color, made);
 			}
+
 			return made;
 		}),
 	];
@@ -256,9 +279,11 @@ export const withRestKept = <T extends TAtRest>(posed: T, settings: T): T => {
 	if (posed === settings || !settings.finishes.some(goesByRest)) {
 		return posed;
 	}
+
 	const { box: _, ...own } = settings as T & Partial<TPattern>;
 	const atRest = restOf.get(settings) ?? ({ ...own, finishes: [] } as unknown as TAtRest);
 	restOf.set(settings, atRest);
+
 	return {
 		...posed,
 		finishes: posed.finishes.map((one) => (goesByRest(one) ? { ...one, atRest } : one)),
@@ -272,6 +297,7 @@ export const withoutRest = <T extends Pick<TPattern, "finishes">>(settings: T): 
 				...settings,
 				finishes: settings.finishes.map((one) => {
 					const { atRest: _, ...rest } = one as TPosedFinish;
+
 					return rest as TFinish;
 				}),
 			}

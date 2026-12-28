@@ -75,6 +75,7 @@ export const lightOfStep = (step: number, steps: number) => (step + 0.5) / (step
 /** How wide and long a step's strokes are, in rows. */
 export const sizeOfStep = (look: IStrokeLook, stroke: ICellStroke, step: number) => {
 	const light = lightOfStep(step, look.steps);
+
 	return {
 		width: look.cell * stroke.width * lerp(look.thinnest, 1, light),
 		length: lerp(look.shortest, look.longest, light),
@@ -108,39 +109,50 @@ export const strokesOf = (
 	const next = newRowReader(view, look.softness * cell);
 	const cells = Math.round(view.width / cell);
 	const isStaggered = stagger > 0.001;
+
 	for (let row = 0; row < view.rows; row++) {
 		const way = rowWay?.(row);
 		const slide = way?.slide ?? 0;
+
 		for (let index = 0; index < strokes.length; index++) {
 			const stroke = strokes[index];
 			const values = light[stroke.channel];
 			const least = stroke.isDarkUnlit ? 0 : glow + (way?.lift ?? 0);
 			const gain = (way?.gains[index] ?? 1) * stroke.strength;
 			reader.read(values, row);
+
 			if (isStaggered) {
 				next.read(values, Math.min(row + 1, view.rows - 1));
 			}
+
 			for (let i = 0; i < cells; i++) {
 				const x = (i + stroke.x) * cell;
 				const isLower = isStaggered && i % 2 === 1;
 				const from = x - slide;
 				let bright = reader.at(from, goesRound);
+
 				if (isLower) {
 					bright = lerp(bright, next.at(from, goesRound), stagger);
 				}
+
 				bright = clamp(least + (1 - least) * bright, 0, 1);
+
 				if (cellWay) {
 					bright = cellWay(bright, i, row, index);
 				}
+
 				bright = toneOf(clamp(bright * gain, 0, 1));
+
 				if (bright < LEAST_LIGHT) {
 					continue;
 				}
+
 				const step = clamp(Math.floor(bright * steps + 1e-6), 0, steps - 1);
 				made[index * steps + step].spots.push(x, row + 0.5 + stroke.drop + (isLower ? stagger : 0));
 			}
 		}
 	}
+
 	return made;
 };
 
@@ -158,8 +170,10 @@ const laidOver = (under: string, wanted: string, isAdded: boolean) => {
 	const between = (from: number, to: number) => {
 		const [low, high] = isAdded ? [255 - from, 255 - to] : [from, to];
 		const share = low < 1 ? 1 : clamp(high / low, 0, 1);
+
 		return isAdded ? (1 - share) * 255 : share * 255;
 	};
+
 	return toHex({ r: between(a.r, b.r), g: between(a.g, b.g), b: between(a.b, b.b), a: 1 });
 };
 
@@ -196,6 +210,7 @@ export const layersOfStep = (
 	const lit = isLight ? 1 : Math.max(r, g, b) / 255;
 	const pale = mixColors(full, isLight ? "#000000" : "#ffffff", heat * 0.6 * lit * light * light);
 	let under = ground;
+
 	return Array.from({ length: count }, (_, i) => {
 		// 0 is the outermost, 1 the innermost; a stroke too small for layers is one between them.
 		const inward = count === 1 ? 0.8 : i / (count - 1);
@@ -203,6 +218,7 @@ export const layersOfStep = (
 		const wanted = mixColors(outer, pale, inward ** 1.5);
 		const own = laid === "over" ? wanted : laidOver(under, wanted, laid === "added");
 		under = wanted;
+
 		return {
 			width: count === 1 ? 1 : 1 - 0.42 * inward * fade,
 			length: count === 1 ? 1 : 1 - 0.42 * inward * fade,
@@ -215,9 +231,11 @@ export const layersOfStep = (
 export const toneBy = ({ brightness, contrast }: { brightness: number; contrast: number }) => {
 	const lifted = 2 ** (-brightness * 1.4);
 	const hard = (contrast - 0.5) * 2;
+
 	return (light: number) => {
 		const t = lifted === 1 ? light : light ** lifted;
 		const curve = t * t * (3 - 2 * t);
+
 		return clamp(t + (curve - t) * (hard > 0 ? hard * 1.6 : hard), 0, 1);
 	};
 };
@@ -225,6 +243,7 @@ export const toneBy = ({ brightness, contrast }: { brightness: number; contrast:
 /** Light is added on a dark ground, and on a light one strokes take some of it away. */
 export const isDarkGround = (color: string) => {
 	const { r, g, b } = parseColor(color);
+
 	return r * 0.3 + g * 0.59 + b * 0.11 < 140;
 };
 
@@ -257,6 +276,7 @@ export interface IScreenMarks {
 /** How many layers a screen's strokes have, `row` px to a row: more, the wider the widest is. */
 export const layerCountOf = (strokes: ICellStroke[], cell: number, row: number, unit = 1) => {
 	const widest = Math.max(...strokes.map(({ width }) => width)) * cell * row;
+
 	return LAYER_WIDTHS.filter((from) => widest >= from * unit).length;
 };
 
@@ -288,6 +308,7 @@ export const strokeMarks = (
 	const lots: IScreenMarks[] = [];
 	const isAdded = isDarkGround(ground);
 	const layers = layerCountOf(strokes, look.cell, row, unit);
+
 	for (let layer = 0; layer < LAYER_WIDTHS.length; layer++) {
 		made.forEach(({ stroke, step }, i) => {
 			const { width, length } = sizeOfStep(look, strokes[stroke], step);
@@ -310,12 +331,14 @@ export const strokeMarks = (
 			});
 		});
 	}
+
 	if (halo !== null) {
 		strokes.forEach(({ color }, stroke) => {
 			for (let level = 0; level < HALO_STEPS; level++) {
 				const lit = lerp(HALO_FROM, 1, (level + 1) / HALO_STEPS);
 				const isIn = (step: number) => {
 					const light = lightOfStep(step, look.steps);
+
 					return light <= lit + 1e-9 && light > lit - (1 - HALO_FROM) / HALO_STEPS;
 				};
 				lots.push({
@@ -334,5 +357,6 @@ export const strokeMarks = (
 			}
 		});
 	}
+
 	return lots;
 };

@@ -42,6 +42,7 @@ const LEAST_REACH = 0.3;
 
 const rgbOf = (color: string) => {
 	const { r, g, b } = parseColor(color);
+
 	return [r / 255, g / 255, b / 255];
 };
 
@@ -56,6 +57,7 @@ const strongest = (color: number[], paper: number[], share: number) => {
 		...ways.map((way, k) => (Math.abs(way) < 0.02 ? 4 : ((way > 0 ? 1 : 0) - paper[k]) / way)),
 		4,
 	);
+
 	return ways.map((way, k) => clamp(paper[k] + way * lerp(1, Math.max(most, 1), share), 0, 1));
 };
 
@@ -69,6 +71,7 @@ export const finestAsciiSize = (
 	{ width, height }: { width: number; height: number },
 ) => {
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+
 	return Math.ceil(finestTyped(box, finish) / unitOf(box) - 1e-6);
 };
 
@@ -80,6 +83,7 @@ export const typingGrid = (finish: TAsciiFinish, { box, unit }: IFinishSheet) =>
 	const wanted = Math.max(finish.size * unit, finestTyped(box, finish));
 	const columns = Math.max(Math.round(width / (wanted * wide)), 1);
 	const rows = Math.max(Math.round(height / (wanted * tall)), 1);
+
 	return { columns, rows, cellWide: width / columns, cellTall: height / rows };
 };
 
@@ -94,6 +98,7 @@ export const readForTyping = (
 	const [byX, byY] = [ACROSS / cellWide, DOWN / cellTall];
 	const { box } = sheet;
 	const toPlaces: TMatrix = [byX, 0, 0, byY, -box.minX * byX, -box.minY * byY];
+
 	return lightOfPicture(groups, {
 		width: columns * ACROSS,
 		height: rows * DOWN,
@@ -128,14 +133,17 @@ export const typed = (
 	// By the colors the picture is set in, not those in it now, or one that moves would flicker.
 	const reach = sheet.colors.reduce((far, color) => {
 		const [r, g, b] = rgbOf(color);
+
 		return Math.max(far, apart(r, g, b, ground));
 	}, LEAST_REACH);
 	const tones = new Float32Array(columns * rows);
 	/** Each place's color, in levels: one number for the three. */
 	const colors = new Int32Array(columns * rows);
+
 	for (let i = 0; i < tones.length; i++) {
 		const [column, row] = [i % columns, Math.floor(i / columns)];
 		let [most, sum, weight, r, g, b] = [0, 0, 0, 0, 0, 0];
+
 		for (let place = 0; place < ACROSS * DOWN; place++) {
 			const y = row * DOWN + Math.floor(place / ACROSS);
 			const at = (y * across + column * ACROSS + (place % ACROSS)) * 4;
@@ -149,6 +157,7 @@ export const typed = (
 			g += seen[at + 1] * counts;
 			b += seen[at + 2] * counts;
 		}
+
 		// A hairline is a small part of its place and would be gone from an average.
 		const far = lerp(sum / (ACROSS * DOWN), most, 0.4) / reach;
 		const tone = clamp(far, 0, 1) ** 0.8;
@@ -170,6 +179,7 @@ export const typed = (
 	const knownColors = new Map<number, string>();
 	const colorOf = (level: number) => {
 		let color = knownColors.get(level);
+
 		if (!color) {
 			if (finish.inks === "one") {
 				const sunk = finish.fade * (1 - level / inkSteps) ** 1.4;
@@ -179,8 +189,10 @@ export const typed = (
 				const own = [Math.floor(rest / (LEVELS + 1)), rest % (LEVELS + 1), blue];
 				color = hexOf(own.map((one) => one / LEVELS));
 			}
+
 			knownColors.set(level, color);
 		}
+
 		return color;
 	};
 
@@ -189,34 +201,42 @@ export const typed = (
 	const spotsIn = (lots: Map<number, number[]>, key: number) => {
 		const spots = lots.get(key) ?? [];
 		lots.set(key, spots);
+
 		return spots;
 	};
 	const beat = Math.round(finish.shift * BEATS);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const i = row * columns + column;
 			let tone = tones[i];
+
 			if (tone < LEAST) {
 				continue;
 			}
+
 			const next = throwsAt(column, row, finish.seed);
 			const [picked, often] = [next(), next()];
 			const stray = (restlessAt(picked, often, beat, BEATS) - 0.5) * finish.unrest * 2.4;
 			let glyph = clamp(Math.floor(tone * set.length + stray), 0, set.length - 1);
 			const isInside = column > 0 && row > 0 && column < columns - 1 && row < rows - 1;
+
 			if (finish.edgeStrength > 0 && isInside) {
 				const gx = tones[i + 1] - tones[i - 1];
 				const gy = (tones[i + columns] - tones[i - columns]) * (cellWide / cellTall);
+
 				if (Math.hypot(gx, gy) > lerp(0.7, 0.05, finish.edgeStrength ** 0.6)) {
 					glyph = set.length + leanOf(gx, gy);
 					tone = Math.max(tone, 0.6);
 				}
 			}
+
 			const level = finish.inks === "one" ? Math.round(tone * inkSteps) : colors[i];
 			const swell = Math.min(Math.floor(tone * swells), swells - 1);
 			const x = thousandths(box.minX + (column + 0.5) * cellWide);
 			const y = thousandths(box.minY + (row + 0.5) * cellTall);
 			spotsIn(marks, (level * all.length + glyph) * swells + swell).push(x, y);
+
 			if (finish.backlight > 0) {
 				// As faint as its place is, or where faint places end would show as an edge.
 				spotsIn(backs, level * (BACK_STEPS + 1) + Math.round(tone * BACK_STEPS)).push(x, y);
@@ -233,6 +253,7 @@ export const typed = (
 		tallness?: number,
 	): IDrawItem => {
 		const places = Float64Array.from(spots);
+
 		return filled(
 			[
 				tallness === undefined
@@ -263,6 +284,7 @@ export const typed = (
 		const [level, glyph] = [Math.floor(rest / all.length), rest % all.length];
 		const grown =
 			swells > 1 ? lerp(1 - finish.swell * 0.35, 1 + finish.swell * 0.6, swell / (swells - 1)) : 1;
+
 		return markOf(
 			characterMark(all[glyph], finish.isBold),
 			spots,
@@ -273,5 +295,6 @@ export const typed = (
 	const page = laid(sheet, `${finish.id}-paper`, [filled(boxPath(box), paperColor), ...behind]);
 	const letters = laid(sheet, `${finish.id}-characters`, characters);
 	const cut = sheetCut(sheet);
+
 	return [page, letters].map((group) => ({ ...group, clips: [...(group.clips ?? []), ...cut] }));
 };

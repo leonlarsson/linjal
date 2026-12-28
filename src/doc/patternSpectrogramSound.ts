@@ -42,6 +42,7 @@ const MOST_SPECKS_ACROSS = 2000;
 
 const smooth = (share: number) => {
 	const t = clamp(share, 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -51,12 +52,14 @@ const spreadOf = (pitchStretch: number) => pitchStretch * 60;
 /** How high up the picture a pitch is, both as shares; a pitch of 1 is at its top. */
 export const heightOfPitch = (pitch: number, pitchStretch: number) => {
 	const spread = spreadOf(pitchStretch);
+
 	return spread < 1e-3 ? pitch : Math.log(1 + spread * pitch) / Math.log(1 + spread);
 };
 
 /** The pitch at a height up the picture. */
 export const pitchAtHeight = (height: number, pitchStretch: number) => {
 	const spread = spreadOf(pitchStretch);
+
 	return spread < 1e-3 ? height : (Math.exp(height * Math.log(1 + spread)) - 1) / spread;
 };
 
@@ -67,6 +70,7 @@ const throughAt = (values: number[], share: number) => {
 	const t = at - from;
 	const value = (k: number) => values[clamp(k, 0, values.length - 1)];
 	const [a, b, c, d] = [value(from - 1), value(from), value(from + 1), value(from + 2)];
+
 	return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 };
 
@@ -108,8 +112,10 @@ interface IRoom extends ISoundGrid, ILayers {
 /** Smooth noise along one line, from 0 to 1, a value every so many columns. */
 const flickerOf = (random: () => number, length: number) => {
 	const values = Array.from({ length: Math.ceil(length) + 2 }, () => random());
+
 	return (at: number) => {
 		const from = Math.floor(at);
+
 		return lerp(values[from] ?? 0.5, values[from + 1] ?? 0.5, smooth(at - from));
 	};
 };
@@ -132,13 +138,16 @@ const layLine = (
 	const smear = Math.abs(rise) * 0.62;
 	const width = Math.sqrt(own * own + smear * smear);
 	const peak = energy * Math.sqrt(own / width);
+
 	if (peak < SILENT) {
 		return;
 	}
+
 	const reach = Math.ceil(Math.max(width * 3.2, own * 10 * Math.min(glow, 1.6) + smear));
 	const shine = own * (1.6 + glow) + smear;
 	const from = Math.max(Math.round(row) - reach, 0);
 	const to = Math.min(Math.round(row) + reach, rows - 1);
+
 	for (let r = from; r <= to; r++) {
 		const off = r - row;
 		const core = (off / width) * (off / width);
@@ -164,6 +173,7 @@ const RESONANCES = [
 const characterOf = (voice: TSpectrogramVoice, seed: number) => {
 	const random = seededRandom(seed * 977 + throwOfId(voice.id) * 131 + 7);
 	const steps = voice.sound === "voice" ? 5 : 1;
+
 	return {
 		random,
 		phase: random() * TAU,
@@ -189,21 +199,25 @@ const resonancesAt = ({ resonances }: TCharacter, share: number) =>
 	resonances.map(({ width, strength, at }) => {
 		const along = share * (at.length - 1);
 		const from = Math.min(Math.floor(along), Math.max(at.length - 2, 0));
+
 		return { width, strength, at: lerp(at[from], at[from + 1] ?? at[from], smooth(along - from)) };
 	});
 
 const loudnessAt = (resonances: ReturnType<typeof resonancesAt>, pitch: number, wide = 1) => {
 	let sum = 0;
+
 	for (const { width, strength, at } of resonances) {
 		const off = (pitch - at) / (width * wide);
 		sum += off * off < 14 ? strength * Math.exp(-off * off) : 0;
 	}
+
 	return sum;
 };
 
 /** How loud the whole of a voice is as it goes, by what it is. */
 const swellAt = (sound: TSpectrogramVoice["sound"], share: number, phase: number) => {
 	const arc = Math.sin(Math.PI * clamp(share * 0.94 + 0.03, 0, 1));
+
 	switch (sound) {
 		case "voice":
 			return 0.3 + 0.7 * Math.sqrt(arc);
@@ -225,6 +239,7 @@ const SIDEBAND = 0.011;
 /** The columns of a stretch, whole ones and one at the least, so that short ones are as crisp as long. */
 const columnsOf = ({ from, to }: IStretch, columns: number) => {
 	const start = Math.round(from * columns);
+
 	return { start, length: Math.max(Math.round(to * columns) - start, 1) };
 };
 
@@ -251,6 +266,7 @@ const laySung = (
 	const flickers = lines.map(() => flickerOf(random, length / every));
 	const was = new Float64Array(echoes).fill(Number.NaN);
 	const wobbles = TAU * voice.wobblePace * 10 * (length / columns);
+
 	for (let c = 0; c < length; c++) {
 		const share = (c + 0.5) / length;
 		const column = inRound(start + c, columns);
@@ -261,28 +277,35 @@ const laySung = (
 		const lowest = pitch * 2 ** (voice.bend * bentAt(voice.curve, share, song) + wobble);
 		const swell = swellAt(sound, share, phase);
 		const louder = isStack ? resonancesAt(character, share) : null;
+
 		for (let echo = 0; echo < echoes; echo++) {
 			// A signal has its other lines on both sides of it, a voice at twice, three times its pitch.
 			const step = isSignal ? (echo % 2 === 0 ? 1 : -1) * Math.ceil(echo / 2) : echo;
 			const at = isSignal ? lowest + step * SIDEBAND : lowest * (echo + 1);
+
 			if (at > 1.03) {
 				break;
 			}
+
 			const line = lines[echo];
 			// The higher a line, the later it may set in and the sooner it may stop.
 			const high = echo / echoes;
 			const sets = isStack ? line.starts * (0.015 + 0.1 * high) : 0;
 			const stops = isStack ? 1 - line.ends * (0.02 + 0.22 * high) : 1;
 			const near = Math.min((share - sets) * length + 0.5, (stops - share) * length + 0.5);
+
 			if (at <= 0 || near <= 0) {
 				was[echo] = Number.NaN;
 				continue;
 			}
+
 			let energy = loud * swell * swell * smooth(near / edge) * Math.exp(-Math.abs(step) * fade);
+
 			if (louder) {
 				energy *= lerp(1, 0.004 + loudnessAt(louder, at), voice.resonance);
 				energy *= lerp(1, 0.25 + 1.4 * line.strength, voice.resonance * 0.6);
 			}
+
 			const flicker = flickers[echo](c / every);
 			energy *= lerp(
 				1,
@@ -301,12 +324,14 @@ const laySung = (
 			);
 			was[echo] = row;
 		}
+
 		if (voice.breath > 0 && isStack) {
 			// Words begin and end sharply, and what glides comes out of nothing and goes back to it.
 			const sets =
 				sound === "glide" ? swell * swell : smooth(share * 25) * smooth((1 - share) * 14);
 			const around = loud * voice.breath * 0.035 * sets;
 			const wide = louder ?? [];
+
 			for (let r = 0; r < rows; r++) {
 				const p = pitchOfRow[r];
 				breath[r * columns + column] += around * (0.03 + loudnessAt(wide, p, 1.7));
@@ -336,24 +361,30 @@ const layNoise = (
 	const stripes = Array.from({ length }, () => random());
 	const dense = isBeat ? voice.breath : 0.15 + voice.breath * 0.85;
 	const lasting = isBeat ? Math.ceil(length * 1.6) : length;
+
 	for (let r = 0; r < rows; r++) {
 		const height = (r + 0.5) / rows;
 		const off = (height - middle) / voice.reach;
 		const body = isData ? (Math.abs(off) <= 0.5 ? 1 : 0) : Math.exp(-off * off * 2.2);
+
 		if (body < 1e-4) {
 			continue;
 		}
+
 		const torn = lerp(1, 0.55 + 0.9 * tongues(height * 88), Math.min(fray, 1));
 		const own = lerp(1, 0.4 + 1.2 * grain(height * 390), Math.min(fray, 1) * 0.8);
 		// It rings the longest where it's lowest: the slope of a drum's right edge.
 		const holds = length * 0.2 * torn * lerp(1.25, 0.4, Math.sqrt(pitchOfRow[r]));
 		const lean = 0.03 * Math.sin(height * 31 + phase) + 0.02 * Math.sin(height * 83 + phase * 3);
+
 		for (let c = 0; c < lasting; c++) {
 			const at = r * columns + inRound(start + c, columns);
+
 			if (isBeat) {
 				gust[at] += loud * dense * body * own * 0.9 * Math.exp(-c / holds);
 				continue;
 			}
+
 			if (isData) {
 				// Two columns to a stripe, some of them left out, and a line along either edge.
 				const stripe = stripes[c >> 1];
@@ -361,26 +392,32 @@ const layNoise = (
 				tone[at] += Math.abs(off) > 0.5 - 1.2 / rows / voice.reach ? loud * 0.25 : 0;
 				continue;
 			}
+
 			const share = (c + 0.5) / length;
 			const edges = smooth((share + lean) / 0.07) * smooth((1 - share + lean) / 0.16);
 			gust[at] += loud * dense * body * edges * 0.32;
 		}
 	}
+
 	if (!isBeat || voice.breath >= 1) {
 		return;
 	}
+
 	// The drum's own note, which falls to where it stays as the skin comes to rest.
 	const pitch = pitchOfRow[clamp(Math.floor(middle * rows), 0, rows - 1)];
 	const note = loud * (1 - voice.breath);
 	let was = Number.NaN;
+
 	for (let c = 0; c < length * 2.2; c++) {
 		const t = c / (length * 0.32);
 		const now = pitch * 2 ** (voice.bend * Math.exp(-t * 2.4));
+
 		for (let echo = 0; echo < voice.echoes; echo++) {
 			const row = room.rowOfPitch(now * (1 + echo * 0.72));
 			const energy = note * Math.exp(-t * (0.8 + echo * 0.7) - echo * voice.echoFade * 2.4);
 			const rise = echo > 0 || Number.isNaN(was) ? 0 : row - was;
 			layLine(room, inRound(start + c, columns), row, energy, voice.thickness * 2.2, 0.03, rise);
+
 			if (echo === 0) {
 				was = row;
 			}
@@ -407,18 +444,23 @@ export const loadOf = (
 		const linesOf = (thickness: number) => {
 			const own = Math.max(LINE * thickness * rows, THINNEST);
 			const reach = own * Math.max(3.2, 10 * Math.min(glowStrength, 1.6));
+
 			// Placing a line takes as long as some twelve cells of it.
 			return echoes * (Math.min((reach * 2 + 2) / rows, 1) + 12 / rows);
 		};
 		// A stretch is a column at the least.
 		const length = Math.max(voice.length, repeats / columns);
+
 		if (isNoise(voice)) {
 			const hasNote = sound === "beat" && breath < 1;
 			// Each cell of a hiss, which fades at both its ends, takes twice what a drum's does.
 			const cloud = sound === "hiss" ? 3 : 1.6;
+
 			return sum + length * (cloud + (hasNote ? 2.2 * linesOf(voice.thickness * 2.2) : 0));
 		}
+
 		const hasAir = breath > 0 && echoes > 3 && sound !== "signal";
+
 		return sum + length * (linesOf(voice.thickness * 1.15) + (hasAir ? 4 : 0));
 	}, 0);
 
@@ -443,9 +485,11 @@ export const stretchesOf = (voice: TSpectrogramVoice, seed: number): IStretch[] 
 	const span = every * (repeats > 1 ? 1 - voice.repeatGap : 1);
 	const first = voice.x - length / 2;
 	const random = seededRandom(seed * 613 + throwOfId(voice.id) * 197 + 3);
+
 	return Array.from({ length: repeats }, (_, i) => {
 		const from = first + i * every;
 		const key = repeats > 1 && sound === "signal" ? random() : 1;
+
 		return { from, to: from + span * (key < 0.2 ? 0 : key < 0.6 ? 0.45 : 1) };
 	}).filter(({ from, to }) => to > from);
 };
@@ -456,12 +500,15 @@ const layVoice = (room: IRoom, voice: TSpectrogramVoice, seed: number, stretches
 	const isAgain = stretches.length > 1;
 	const middle = 1 - voice.y;
 	const pitch = room.pitchOfRow[clamp(Math.floor(middle * room.rows), 0, room.rows - 1)];
+
 	for (const stretch of stretches) {
 		const loud = voice.strength * voice.strength * (isAgain ? 0.6 + 0.4 * random() : 1);
+
 		if (isNoise(voice)) {
 			layNoise(room, voice, character, middle, stretch, loud);
 			continue;
 		}
+
 		// A signal is on its note each time. Anything else comes a little higher or lower.
 		const strays = isAgain && voice.sound !== "signal" ? 1 + (random() - 0.5) * 0.05 : 1;
 		laySung(room, voice, character, pitch * strays, stretch, loud);
@@ -478,31 +525,39 @@ const specksOf = (seed: number, { columns, rows }: ISoundGrid, across: number, u
 	const [re, im] = [new Float32Array(count), new Float32Array(count)];
 	// Few rows look at few of the lines of specks; the rest only have their throws taken.
 	const isSeen = new Uint8Array(up + 2);
+
 	for (let r = 0; r < rows; r++) {
 		const line = Math.floor(((r + 0.5) / rows) * up);
 		isSeen.fill(1, line, line + 2);
 	}
+
 	for (let i = 0; i < count; i++) {
 		const [near, round] = [random(), random()];
+
 		if (isSeen[Math.floor(i / across)] === 0) {
 			continue;
 		}
+
 		const size = Math.sqrt(-Math.log(1 - near));
 		const turn = round * TAU;
 		re[i] = size * Math.cos(turn);
 		im[i] = size * Math.sin(turn);
 	}
+
 	const shifts = Array.from({ length: up + 2 }, () => random());
 	const [real, imaginary] = [new Float32Array(columns * rows), new Float32Array(columns * rows)];
+
 	for (let r = 0; r < rows; r++) {
 		const high = ((r + 0.5) / rows) * up;
 		const line = Math.floor(high);
 		const part = smooth(high - line);
 		const norm = 1 / Math.sqrt(part * part + (1 - part) * (1 - part));
+
 		for (let k = 0; k < 2; k++) {
 			const share = (k === 0 ? 1 - part : part) * norm;
 			const first = (line + k) * across;
 			const shift = shifts[line + k];
+
 			for (let c = 0; c < columns; c++) {
 				const along = (c / columns + shift) * across;
 				const from = Math.floor(along);
@@ -515,22 +570,28 @@ const specksOf = (seed: number, { columns, rows }: ISoundGrid, across: number, u
 			}
 		}
 	}
+
 	return { real, imaginary };
 };
 
 /** Lets everything ring on after it has stopped: what's there goes on ever fainter, round the loop. */
 const letRing = ({ tone, gust, breath, columns, rows }: IRoom, tailLength: number) => {
 	const lasts = (tailLength * columns) / 3.4;
+
 	if (lasts < 0.3) {
 		return;
 	}
+
 	const keeps = Math.exp(-1 / lasts);
+
 	for (let r = 0; r < rows; r++) {
 		let ringing = 0;
+
 		// Once round to know what still rings at the start, then once more to add it.
 		for (let c = 0; c < columns * 2; c++) {
 			const at = r * columns + (c % columns);
 			ringing = ringing * keeps + (tone[at] + gust[at] * 0.3) * (1 - keeps);
+
 			if (c >= columns) {
 				breath[at] += ringing * 0.06;
 			}
@@ -561,9 +622,11 @@ export const loudnessIn = (
 		glow: look.glowStrength,
 		fray: frayStrength,
 	};
+
 	for (const voice of voices) {
 		layVoice(room, voice, seed, stretchesOf(voice, seed));
 	}
+
 	letRing(room, look.tailLength);
 	const { tone, breath, gust } = room;
 	// Breath is torn into long flat streaks, gusts into short specks.
@@ -576,9 +639,11 @@ export const loudnessIn = (
 	const still = 0.0011 * look.noiseStrength * look.noiseStrength;
 	const torn = Math.min(frayStrength, 2);
 	const loudness = new Float32Array(count);
+
 	for (let r = 0; r < rows; r++) {
 		// There's always a hum at the very bottom.
 		const hum = still * (0.25 + 8 * Math.exp(-r / rows / 0.05));
+
 		for (let c = 0; c < columns; c++) {
 			const at = r * columns + c;
 			const [a, b] = [streaks.real[at], streaks.imaginary[at]];
@@ -593,5 +658,6 @@ export const loudnessIn = (
 			loudness[at] = energy > 0 ? Math.log(1 + energy * gain) / top : 0;
 		}
 	}
+
 	return loudness;
 };

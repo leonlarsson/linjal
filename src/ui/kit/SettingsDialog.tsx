@@ -73,6 +73,7 @@ interface ISettingsDialogProps {
 
 const matches = (row: TSettingsRow, words: string[]) => {
 	const text = `${row.label} ${row.description ?? ""} ${row.keywords ?? ""}`.toLowerCase();
+
 	return words.every((word) => text.includes(word));
 };
 
@@ -91,6 +92,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			{row.description && <p className={styles.rowDescription}>{row.description}</p>}
 		</div>
 	);
+
 	if (row.kind === "switch") {
 		return (
 			<div className={styles.row}>
@@ -102,6 +104,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			</div>
 		);
 	}
+
 	if (row.kind === "select") {
 		return (
 			<div className={styles.row}>
@@ -113,6 +116,7 @@ const SettingsRow = ({ row }: { row: TSettingsRow }) => {
 			</div>
 		);
 	}
+
 	return (
 		<BaseNumberField.Root
 			id={id}
@@ -167,6 +171,7 @@ export const SettingsDialog = ({
 				.filter((group) => group.rows.length > 0),
 		}))
 		.filter((page) => page.groups.length > 0);
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange} title={title} closeLabel="Done" wide>
 			<div className={styles.columns}>

@@ -43,6 +43,7 @@ const movingDoc = (
 		keys: [key(0, from), key(2, to)],
 	};
 	doc.animation = { ...doc.animation, duration: 2, framesPerSecond: FPS, tracks: [track] };
+
 	return doc;
 };
 
@@ -54,6 +55,7 @@ interface IFakeImage {
 /** What draws nothing, for the one picture the page makes itself. */
 const blankCanvas = (width: number, height: number) => {
 	const ctx: object = new Proxy({}, { get: () => () => ({}), set: () => true });
+
 	return { width, height, getContext: () => ctx } as unknown as HTMLCanvasElement;
 };
 
@@ -75,6 +77,7 @@ const playerWith = (
 	const imageOf = (size: number) => {
 		const image = { size, isClosed: false };
 		images.push(image);
+
 		return image as unknown as ImageBitmap;
 	};
 	const player = newPatternPlayer<ImageBitmap>({
@@ -109,6 +112,7 @@ const playerWith = (
 	const view: TMatrix = [1, 0, 0, 1, 0, 0];
 	const play = (doc: TDoc, frame: number, isPlaying = true) => {
 		clock += 1000 / FPS;
+
 		return player.play({
 			doc,
 			time: (frame % COUNT) / FPS,
@@ -130,6 +134,7 @@ const playerWith = (
 		for (; answered < asked.length; answered++) {
 			asked[answered].answer();
 		}
+
 		await new Promise((resolve) => setTimeout(resolve, 0));
 	};
 	/**
@@ -139,14 +144,17 @@ const playerWith = (
 	const run = async (doc: TDoc, from: number, count: number) => {
 		const shown: number[] = [];
 		const id = standInIdOf(standingPatternsOf(doc)[0]);
+
 		for (let frame = from; frame < from + count; frame++) {
 			const played = play(doc, frame);
 			const image = played?.pictures.get(id)?.image as unknown as IFakeImage | undefined;
 			shown.push(image?.size ?? 0);
 			await answerAll();
 		}
+
 		return shown;
 	};
+
 	return { player, asked, images, play, start, answerAll, run };
 };
 
@@ -156,12 +164,14 @@ describe("playing patterns by pictures", () => {
 	it("makes none until the page has been too slow, and takes over from a slow one at once", () => {
 		const { play, start, asked } = playerWith();
 		const light = movingDoc();
+
 		// Nor for one that takes the page all the time there is, but nearly keeps up.
 		for (const took of [1, 80, 120]) {
 			start(light, took);
 			expect(play(light, 0)).toBeNull();
 			expect(asked).toHaveLength(0);
 		}
+
 		const doc = movingDoc();
 		start(doc);
 		// The page's own drawing of it, until the first comes.
@@ -175,11 +185,13 @@ describe("playing patterns by pictures", () => {
 		let frame = 0;
 		// The page shows three frames of every four.
 		start(doc, 130);
+
 		while (frame < COUNT * 4 && play(doc, frame) === null) {
 			start(doc, 130);
 			await answerAll();
 			frame += 1;
 		}
+
 		expect(frame).toBeLessThan(COUNT * 4);
 		expect(asked.length).toBeGreaterThan(COUNT / 2);
 	});
@@ -192,9 +204,11 @@ describe("playing patterns by pictures", () => {
 		const made = asked.length;
 		expect(made).toBe(COUNT);
 		const shown = await run(doc, 0, COUNT);
+
 		for (const [frame, size] of shown.entries()) {
 			expect(size).toBeCloseTo(sizeAt(frame), 6);
 		}
+
 		expect(asked).toHaveLength(made);
 	});
 
@@ -270,6 +284,7 @@ describe("playing patterns by pictures", () => {
 				height: 200,
 			});
 		expect(zoomed(1)?.pictures.size).toBe(1);
+
 		for (const zoom of [1.1, 1.3, 2]) {
 			expect([...(zoomed(zoom)?.pictures.values() ?? [])][0]).toMatchObject({ scale: 1 });
 		}

@@ -22,6 +22,7 @@ const countWorkers = (page: Page) =>
 				if (counted.areNone) {
 					throw new Error("There are no workers.");
 				}
+
 				super(...args);
 				const post = this.postMessage.bind(this) as (sent: unknown, moved: Transferable[]) => void;
 				this.postMessage = (sent: unknown, moved: unknown = []) => {
@@ -29,6 +30,7 @@ const countWorkers = (page: Page) =>
 						this.isExporting = true;
 						counted.started++;
 					}
+
 					post(sent, moved as Transferable[]);
 				};
 			}
@@ -43,6 +45,7 @@ const countWorkers = (page: Page) =>
 const countedOn = (page: Page) =>
 	page.evaluate(() => {
 		const { started, stopped } = (globalThis as never as { counted: ICounted }).counted;
+
 		return { started, stopped };
 	});
 
@@ -74,6 +77,7 @@ for (const [what, example, format, options] of [
 				});
 				const { counted } = globalThis as never as { counted: ICounted & { areNone: boolean } };
 				const sums: { sum: string; size: number; started: number; stopped: number }[] = [];
+
 				for (const areNone of [false, true]) {
 					Object.assign(counted, { areNone, started: 0, stopped: 0 });
 					const file: Blob = await exportDoc(doc, {
@@ -87,6 +91,7 @@ for (const [what, example, format, options] of [
 					const { started, stopped } = counted;
 					sums.push({ sum, size: file.size, started, stopped });
 				}
+
 				return sums;
 			},
 			{ example, format, options },

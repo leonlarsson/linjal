@@ -33,6 +33,7 @@ interface ICloudLook {
 const lookOf = (seed: number, row: number, place: number, amount: number): ICloudLook => {
 	const random = ownRandom(seed, place, row, 41);
 	const [isIn, large, y] = [random(), random(), random()];
+
 	return {
 		// Those there grow with how many there are, so none is suddenly in the picture.
 		size: clamp((amount * 1.1 - isIn) * 6, 0, 1) * lerp(0.11, 0.2, large),
@@ -40,6 +41,7 @@ const lookOf = (seed: number, row: number, place: number, amount: number): IClou
 		heaps: Array.from({ length: HEAPS }, (_, k) => {
 			const at = (k / (HEAPS - 1)) * 2 - 1;
 			const [x, tall, wide] = [random(), random(), random()];
+
 			return {
 				x: at * 0.72 + (x - 0.5) * 0.16,
 				// Higher in the middle, low at both ends.
@@ -68,6 +70,7 @@ export const cloudsOver = (
 	if (amount <= 0) {
 		return [];
 	}
+
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const shorter = Math.min(width, height);
 	// Large ones have more room between them, so they don't lie on each other.
@@ -76,6 +79,7 @@ export const cloudsOver = (
 	const clouds: ICloud[] = [];
 	ROWS.forEach((row, r) => {
 		const start = box.minX + (ownRandom(seed, r, 0, 42)() - 1) * step;
+
 		for (let place = -1; start + (place - 0.5) * step < box.maxX; place++) {
 			const { size, y, heaps } = between(
 				lookOf(seed, r, place, amount),
@@ -84,9 +88,11 @@ export const cloudsOver = (
 				smoothly(0.3, 0.7, gone),
 			);
 			const wide = size * large * shorter;
+
 			if (wide < shorter * 0.012) {
 				continue;
 			}
+
 			const middle: TVec = [start + (place + gone) * step, box.minY + (row + y) * height];
 			const tall = wide * 0.5;
 			/** How high its top is at a place across it, from -1 to 1, with every heap so much smaller. */
@@ -95,6 +101,7 @@ export const cloudsOver = (
 					0,
 					...heaps.map((heap) => {
 						const off = (x - heap.x) / (heap.wide * by);
+
 						return Math.abs(off) < 1 ? heap.tall * by * Math.sqrt(1 - off * off) : 0;
 					}),
 				);
@@ -103,6 +110,7 @@ export const cloudsOver = (
 			// Its underside is flat but for rounded ends.
 			const underAt = (x: number) => {
 				const end = Math.min(x - from, to - x) / 0.22;
+
 				return end >= 1 ? 0.24 : 0.24 * Math.sqrt(Math.max(1 - (1 - end) ** 2, 0));
 			};
 			const xs = Array.from({ length: STEPS + 1 }, (_, k) => lerp(from, to, k / STEPS));
@@ -118,5 +126,6 @@ export const cloudsOver = (
 			});
 		}
 	});
+
 	return clouds;
 };

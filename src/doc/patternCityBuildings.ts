@@ -124,29 +124,38 @@ const roofThings = (roof: IPlot, z: number, brief: IBrief): IVolume[] => {
 	const { random, detail, shade, salt } = brief;
 	const [length, depth] = [lengthOf(roof), depthOf(roof)];
 	const [what, where, turn, isIn] = [random(), random(), random(), random()];
+
 	if (Math.min(length, depth) < 0.45 || isIn > 0.25 + detail * 0.75) {
 		return [];
 	}
+
 	const room = insetBy(roof, 0.12);
 	const spot = (width: number, deep: number, share: number, side: number): IPlot => {
 		const i0 = lerp(room.i0, Math.max(room.i1 - width, room.i0), share);
 		const j0 = lerp(room.j0, Math.max(room.j1 - deep, room.j0), side);
+
 		return { i0, j0, i1: Math.min(i0 + width, room.i1), j1: Math.min(j0 + deep, room.j1) };
 	};
+
 	if (what < 0.2) {
 		// A garden, in the parks' color.
 		return [volume(insetBy(roof, 0.14), z, z + 0.05, { isGreen: true, shade, salt })];
 	}
+
 	if (what < 0.4) {
 		const tank = spot(0.34, 0.34, where, turn);
+
 		return [volume(tank, z, z + 0.34, { kind: "drum", shade: clamp(shade + 0.18, 0, 1), salt })];
 	}
+
 	if (what < 0.72) {
 		return [volume(spot(0.42, 0.34, where, turn), z, z + 0.2, { shade, salt })];
 	}
+
 	// Two machines side by side, the one in front first.
 	const near = spot(0.3, 0.3, 0.9, turn);
 	const far = spot(0.3, 0.3, 0.1, turn);
+
 	return length > 0.95
 		? [volume(near, z, z + 0.13, { shade, salt }), volume(far, z, z + 0.13, { shade, salt })]
 		: [volume(near, z, z + 0.13, { shade, salt })];
@@ -172,6 +181,7 @@ const tiered = (plot: IPlot, brief: IBrief): IVolume => {
 		// Each tier takes so much of what's left, the last all of it.
 		const to = at === count - 1 ? height : from + (height - from) * (at === 0 ? first : 0.55);
 		const above = insetBy(inside, step);
+
 		return volume(inside, from, to, {
 			shade: clamp(shade + at * 0.03, 0, 1),
 			windows,
@@ -184,6 +194,7 @@ const tiered = (plot: IPlot, brief: IBrief): IVolume => {
 						: roofThings(inside, to, brief),
 		});
 	};
+
 	return tier(0, plot, 0);
 };
 
@@ -192,6 +203,7 @@ const mast = (roof: IPlot, z: number, height: number, shade: number): IVolume =>
 	const [i, j] = [(roof.i0 + roof.i1) / 2, (roof.j0 + roof.j1) / 2];
 	const foot = 0.1;
 	const thin = 0.028;
+
 	return volume({ i0: i - foot, j0: j - foot, i1: i + foot, j1: j + foot }, z, z + 0.12, {
 		shade,
 		on: [
@@ -216,6 +228,7 @@ const onBase = (plot: IPlot, brief: IBrief): IVolume => {
 		salt,
 		on: roofThings(place, height, brief),
 	});
+
 	return volume(plot, 0, low, {
 		shade: shade * 0.85,
 		isGreen: false,
@@ -252,6 +265,7 @@ const stepped = (plot: IPlot, brief: IBrief): IVolume => {
 			isGreen: true,
 			shade,
 		});
+
 		return volume(between(0, share, 0), z, top, {
 			shade: clamp(shade + at * 0.02, 0, 1),
 			windows,
@@ -259,6 +273,7 @@ const stepped = (plot: IPlot, brief: IBrief): IVolume => {
 			on: at < count - 1 ? [...(isGarden ? [garden] : []), stepAt(at + 1, top)] : [],
 		});
 	};
+
 	return stepAt(0, 0);
 };
 
@@ -266,6 +281,7 @@ const stepped = (plot: IPlot, brief: IBrief): IVolume => {
 const round = (plot: IPlot, brief: IBrief): IVolume => {
 	const { height, shade, windows, salt } = brief;
 	const inner = insetBy(plot, 0.2);
+
 	return volume(plot, 0, height, {
 		kind: "drum",
 		shade,
@@ -291,6 +307,7 @@ export const house = (plot: IPlot, brief: IBrief, along: "ridgeI" | "ridgeJ"): I
 		const place: IPlot = isAlongI
 			? { i0: at - thick, i1: at + thick, j0: across.from, j1: across.to }
 			: { i0: across.from, i1: across.to, j0: at - thick, j1: at + thick };
+
 		return volume(place, height + pitch * (1 - (thick * 2) / deep), height + pitch + 0.13, {
 			shade,
 			salt,
@@ -303,6 +320,7 @@ export const house = (plot: IPlot, brief: IBrief, along: "ridgeI" | "ridgeJ"): I
 					...(second < detail * 0.35 ? [chimneyAt(0.82)] : []),
 					...(first < detail * 0.75 ? [chimneyAt(isAtEnd < 0.5 ? 0.18 : 0.5)] : []),
 				];
+
 	return volume(plot, 0, height, {
 		shade,
 		roofShade,
@@ -317,6 +335,7 @@ export const house = (plot: IPlot, brief: IBrief, along: "ridgeI" | "ridgeJ"): I
 /** A low hall with a row of ridges, or a flat one with lights in its roof. */
 export const hall = (plot: IPlot, brief: IBrief): IVolume => {
 	const isSaw = brief.random() < 0.6;
+
 	return volume(plot, 0, brief.height, {
 		shade: brief.shade,
 		roofShade: brief.roofShade ?? brief.shade,
@@ -333,20 +352,25 @@ export const buildingOn = (plot: IPlot, brief: IBrief): IVolume => {
 	const what = brief.random();
 	const side = Math.min(lengthOf(plot), depthOf(plot));
 	const isSquare = Math.abs(lengthOf(plot) - depthOf(plot)) < 0.3;
+
 	if (brief.height > 1.6 && side > 0.9) {
 		if (what < 0.5) {
 			return tiered(plot, brief);
 		}
+
 		if (what < 0.72 && side > 1.4) {
 			return onBase(plot, brief);
 		}
+
 		if (what > 0.9 && isSquare) {
 			return round(plot, brief);
 		}
 	}
+
 	if (brief.height > 0.8 && brief.height < 4 && what > 0.6 && what < 0.78 && side > 0.8) {
 		return stepped(plot, brief);
 	}
+
 	return block(plot, brief);
 };
 
@@ -368,11 +392,13 @@ const towerOn = (
 	const base = (on: IVolume[], low: number) =>
 		volume(plot, 0, low, { shade: 0.8, windows: "bands", salt: salt + 1, on });
 	const inner = insetBy(plot, 0.16);
+
 	switch (top) {
 		case "dome": {
 			const low = height * 0.45;
 			const ring = insetBy(plot, 0.34);
 			const dome = insetBy(plot, 0.4);
+
 			return base(
 				[
 					volume(inner, height * 0.18, low, {
@@ -405,11 +431,13 @@ const towerOn = (
 					salt: salt + k,
 					on: k < count - 1 ? [at(k + 1)] : [],
 				});
+
 			return at(0);
 		}
 		case "crown": {
 			const body = height * 0.84;
 			const rim = insetBy(plot, 0.26);
+
 			return base(
 				[
 					volume(inner, 0.35, body, {
@@ -430,6 +458,7 @@ const towerOn = (
 		default: {
 			const body = height * 0.62;
 			const next = insetBy(plot, 0.3);
+
 			return base(
 				[
 					volume(inner, 0.4, body, {

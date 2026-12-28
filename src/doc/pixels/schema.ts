@@ -254,23 +254,28 @@ const colorIds = new WeakMap<TPixels, readonly string[]>();
  */
 export const colorIdsOf = (pixels: TPixels): readonly string[] => {
 	let ids = colorIds.get(pixels);
+
 	if (!ids) {
 		const found = new Set<string>([...MATERIALS, ...pixels.colors.map(({ id }) => id)]);
+
 		for (const layer of pixels.layers) {
 			const painted = isPaintLayer(layer)
 				? layer.sheets
 				: isBlockLayer(layer)
 					? layer.blocks.flatMap(({ paints = [] }) => paints)
 					: [];
+
 			for (const { paint } of painted) {
 				for (const id of paint.flatMap(({ colors }) => colors)) {
 					found.add(id);
 				}
 			}
 		}
+
 		ids = [...found];
 		colorIds.set(pixels, ids);
 	}
+
 	return ids;
 };
 
@@ -298,6 +303,7 @@ export const newBlockLayer = (name: string): TBlockLayer => ({
 /** An empty picture: one frame, one layer, and a sun high at the right. */
 export const newPixels = (width: number, height: number): TPixels => {
 	const frame = { id: newId(), seconds: 0.125 };
+
 	return {
 		width,
 		height,
@@ -321,12 +327,15 @@ export const newPixels = (width: number, height: number): TPixels => {
 /** What a layer shows in a frame: its own sheet there, else the last before it. */
 export const sheetAt = (pixels: TPixels, layer: TPaintLayer, frameId: string) => {
 	const upTo = pixels.frames.findIndex(({ id }) => id === frameId);
+
 	for (let i = upTo; i >= 0; i--) {
 		const sheet = layer.sheets.find((one) => one.frameId === pixels.frames[i]?.id);
+
 		if (sheet) {
 			return sheet;
 		}
 	}
+
 	return null;
 };
 
@@ -353,6 +362,7 @@ export const colorsOf = (pixels: TPixels) => {
 		"shades" in palette && shared
 			? MATERIALS.map((id) => (palette.byColor[id] ? rampOfHexes(palette.byColor[id]) : shared))
 			: [...rampsOf(palette as IPixelPalette)];
+
 	return colorIdsOf(pixels).map(
 		(id, i) =>
 			ramps[i] ??
@@ -383,5 +393,6 @@ export const tableOf = (pixels: TPixels) => {
 					),
 				),
 	);
+
 	return Uint8Array.from([...ramps, ...inLamplight].flat(2));
 };

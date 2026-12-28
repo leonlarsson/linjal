@@ -58,10 +58,12 @@ const wallIn = (app, id) =>
 				const canvas = document.createElement("canvas");
 				[canvas.width, canvas.height] = [image.width, image.height];
 				canvas.getContext("2d").drawImage(image, 0, 0);
+
 				return canvas.toDataURL("image/webp", quality);
 			};
 			const lookAt = async (settings) => {
 				const { picture: one } = stepOfVariation(from, { settings, change: "" }, 0);
+
 				return (await drawVariation(stillOf(one), lookWidth)).look;
 			};
 			const six = await pickVariations(
@@ -71,10 +73,12 @@ const wallIn = (app, id) =>
 			);
 			const heldOf = (one) => heldOfLink(patternToLink(one));
 			const relatives = [];
+
 			for (const [place, variation] of six.entries()) {
 				if (!variation) {
 					throw new Error(`Nothing to put at ${place} round ${wanted}: pick another example`);
 				}
+
 				const step = stepOfVariation(from, variation, place);
 				relatives.push({
 					change: step.change,
@@ -83,10 +87,13 @@ const wallIn = (app, id) =>
 					src: await drawnAs(step.picture, relativeSize),
 				});
 			}
+
 			const drawn = [];
+
 			for (const size of wallSizes) {
 				drawn.push({ width: size.width, src: await drawnAs(picture, size) });
 			}
+
 			return { held: heldOf(picture), drawn, relatives };
 		},
 		{
@@ -98,6 +105,7 @@ const wallIn = (app, id) =>
 	);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const app = await browser.newPage();
 	await app.goto(`${baseURL}/patterns/examples`);
@@ -105,11 +113,14 @@ try {
 	const save = (path, src) => files.set(path, Buffer.from(src.split(",")[1], "base64"));
 	const wall = [];
 	const relatives = {};
+
 	for (const id of WALL) {
 		const made = await wallIn(app, id);
+
 		for (const { width, src } of made.drawn) {
 			save(`wall/${id}-${width}`, src);
 		}
+
 		made.relatives.forEach((one, place) => {
 			save(`relatives/${id}-${place}`, one.src);
 		});
@@ -117,15 +128,18 @@ try {
 		relatives[id] = made.relatives.map(({ src: _src, ...rest }) => rest);
 		console.log(`${id}: ${relatives[id].map(({ change }) => change).join(", ")}`);
 	}
+
 	// All at once and last: the dev server loads its page again when one of them changes.
 	rmSync(PICTURES, { recursive: true, force: true });
 	mkdirSync(`${PICTURES}wall`, { recursive: true });
 	mkdirSync(`${PICTURES}relatives`, { recursive: true });
 	let bytes = 0;
+
 	for (const [path, file] of files) {
 		writeFileSync(`${PICTURES}${path}.webp`, file);
 		bytes += file.length;
 	}
+
 	const write = (name, held) =>
 		writeFileSync(`${ROOT}src/editor/${name}.json`, `${JSON.stringify(held, null, "\t")}\n`);
 	write("exploreWall", wall);

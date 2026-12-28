@@ -24,6 +24,7 @@ describe("a pixel picture as a shape", () => {
 			Array.from(row, (_, x) => {
 				const surface = made && surfaceAt(made, [10 + (x + 0.5) * 10, 20 + (y + 0.5) * 10]);
 				const paint = surface && made.surfaces[surface.key];
+
 				return paint?.kind === "solid" ? (paint.color === "#ff0000" ? "r" : "b") : ".";
 			}).join(""),
 		);

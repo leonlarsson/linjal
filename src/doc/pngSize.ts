@@ -25,11 +25,14 @@ export const withPixelsPerInch = (png: Uint8Array, pixelsPerInch: number): Uint8
 	const headerEnd = endOf(SIGNATURE_LENGTH);
 	const parts = [png.subarray(0, headerEnd), pngChunk("pHYs", said)];
 	let at = headerEnd;
+
 	while (at < png.length && typeAt(at) !== "IDAT") {
 		if (typeAt(at) !== "pHYs") {
 			parts.push(png.subarray(at, endOf(at)));
 		}
+
 		at = endOf(at);
 	}
+
 	return [...parts, png.subarray(at)];
 };

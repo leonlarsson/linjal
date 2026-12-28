@@ -31,9 +31,11 @@ export const rampsOf = (colors: string[]): IRamps => {
 	const byLight = (places: number[]) =>
 		[...places].sort((a, b) => lightnessOf(colors[a]) - lightnessOf(colors[b]) || a - b);
 	const all = colors.map((_, place) => place);
+
 	if (colors.length < OWN_LAND_FROM) {
 		return { ramps: [byLight(all), byLight(all)] };
 	}
+
 	return { ramps: [byLight(all.slice(0, SKY_COLORS)), byLight(all.slice(SKY_COLORS))] };
 };
 
@@ -44,12 +46,16 @@ const thresholdsOf = (grid: TDitherGrid): ((x: number, y: number) => number) => 
 	if (grid === "none") {
 		return () => 0.5;
 	}
+
 	if (grid === "lines") {
 		const order = [0, 2, 1, 3];
+
 		return (_, y) => (order[y & 3] + 0.5) / 4;
 	}
+
 	const side = { checks: 2, fine: 4, smooth: 8 }[grid];
 	const table = bayerOf(side);
+
 	return (x, y) => (table[y & (side - 1)][x & (side - 1)] + 0.5) / side ** 2;
 };
 
@@ -78,6 +84,7 @@ export const makeScreen = (
 	const ramp = new Uint8Array(columns * rows);
 	const threshold = thresholdsOf(grid);
 	const steps = ramps.map((ramp) => ramp.length - 1);
+
 	return {
 		columns,
 		rows,
@@ -93,6 +100,7 @@ export const makeScreen = (
 		},
 		resolved: () => {
 			const colors = new Uint16Array(columns * rows);
+
 			for (let y = 0, at = 0; y < rows; y++) {
 				for (let x = 0; x < columns; x++, at++) {
 					const of = ramp[at];
@@ -102,6 +110,7 @@ export const makeScreen = (
 					colors[at] = ramps[of][Math.min(under + (isOver ? 1 : 0), steps[of])];
 				}
 			}
+
 			return colors;
 		},
 	};
@@ -134,6 +143,7 @@ export const screenPlaceOf = (box: TPatternOptions["box"], size: number): IScree
 	const cell = clamp(Math.round(size), Math.max(finest, 1), Math.max(coarsest, finest, 1));
 	const columns = Math.max(Math.ceil(width / cell - 1e-6), 1);
 	const rows = Math.max(Math.floor(height / cell + 1e-6), 1);
+
 	return {
 		cell,
 		columns,
@@ -189,41 +199,52 @@ export const shapesOfPixels = (
 	const lay = (rank: number, y: number, x: number) => {
 		if (openRow[rank] === y && openTo[rank] >= x) {
 			openTo[rank] = x + 1;
+
 			return;
 		}
+
 		if (openRow[rank] >= 0) {
 			runs[rank].push(openRow[rank], openFrom[rank], openTo[rank]);
 		}
+
 		openRow[rank] = y;
 		openFrom[rank] = x;
 		openTo[rank] = x + 1;
 	};
+
 	for (let y = 0, at = 0; y < rows; y++) {
 		for (let x = 0; x < columns; x++, at++) {
 			const own = ranks[at];
 			lay(own, y, x);
+
 			for (let under = 1; under <= shadesUnder && under <= own; under++) {
 				lay(own - under, y, x);
 			}
+
 			// It lies under those of a later color right beside, over or under it too.
 			const l = x > 0 ? ranks[at - 1] : own;
 			const r = x < columns - 1 ? ranks[at + 1] : own;
 			const u = y > 0 ? ranks[at - columns] : own;
 			const d = y < rows - 1 ? ranks[at + columns] : own;
+
 			if (l < own) {
 				lay(l, y, x);
 			}
+
 			if (r < own) {
 				lay(r, y, x);
 			}
+
 			if (u < own) {
 				lay(u, y, x);
 			}
+
 			if (d < own) {
 				lay(d, y, x);
 			}
 		}
 	}
+
 	order.forEach((_, rank) => {
 		if (openRow[rank] >= 0) {
 			runs[rank].push(openRow[rank], openFrom[rank], openTo[rank]);
@@ -236,6 +257,7 @@ export const shapesOfPixels = (
 		while (names.length <= i) {
 			names.push(nextName());
 		}
+
 		return names[i];
 	};
 	const clampX = (x: number) => clamp(left + x * cell, box.minX, box.maxX);
@@ -243,16 +265,21 @@ export const shapesOfPixels = (
 	const before = lastMade.place === placeKey ? lastMade.rows : [];
 	const madeOf = (rank: number): IMadeRows => {
 		const list = runs[rank];
+
 		if (list.length === 0) {
 			// One of no length for a color that isn't there now, so a loop always has the same shapes.
 			list.push(rows - 1, 0, 0);
 		}
+
 		const known = before[rank];
+
 		if (known && isSameRuns(known.runs, list)) {
 			return known;
 		}
+
 		const points: TPoint[] = [];
 		const edges: TEdge[] = [];
+
 		for (let i = 0; i < list.length; i += 3) {
 			const y = top + (list[i] + 0.5) * cell;
 			const [a, b] = [nameOf(i), nameOf(i + 1)];
@@ -262,10 +289,12 @@ export const shapesOfPixels = (
 			);
 			edges.push({ ...LINE, id: nameOf(i + 2), a, b });
 		}
+
 		return { runs: list, points, edges };
 	};
 	const made = order.map((_, rank) => madeOf(rank));
 	lastMade = { place: placeKey, rows: made };
+
 	return order.map((color, rank) => {
 		const { points, edges } = made[rank];
 		// Its thousands of points are known to be right, so they're not looked through one by one.
@@ -282,6 +311,7 @@ export const shapesOfPixels = (
 				join: "miter",
 			},
 		} as unknown as Partial<TShape>);
+
 		return { ...shape, points, edges };
 	});
 };

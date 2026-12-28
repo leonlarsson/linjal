@@ -7,16 +7,21 @@
  */
 export const seedOfText = (text: string, most = MOST_SEED): number | null => {
 	const typed = text.trim();
+
 	if (typed === "") {
 		return null;
 	}
+
 	if (/^\d{1,16}$/.test(typed) && Number(typed) <= most) {
 		return Number(typed);
 	}
+
 	let hash = 0x811c9dc5;
+
 	for (const byte of new TextEncoder().encode(typed)) {
 		hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
 	}
+
 	return hash % (most + 1);
 };
 

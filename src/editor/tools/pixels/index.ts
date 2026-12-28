@@ -27,11 +27,15 @@ const handOf = ({ toolId }: TInHand): IPixelHand =>
 /** A pixel tool as people know it, whichever kind it is. */
 export const pixelToolInfo = ({ toolId }: TInHand) => {
 	const tool = toolOf(toolId);
+
 	if (!tool) {
 		const { name, key, about, hint } = handOf({ toolId });
+
 		return { name, key, about, hint };
 	}
+
 	const sizes = tool.takes.includes("size") ? " · Alt+right-drag: size and hardness" : "";
+
 	return {
 		name: tool.name,
 		key: tool.key ?? "",
@@ -59,6 +63,7 @@ const dropPress = () => {
 	pressed = null;
 	pressedOn = null;
 	hand?.onDrop?.();
+
 	return hand !== null;
 };
 
@@ -79,6 +84,7 @@ const putDown = (hand: IPixelHand) => {
 
 usePixelOptions.subscribe((now, before) => {
 	const left = handOf(before);
+
 	if (left !== handOf(now) && left !== pressed) {
 		putDown(left);
 	}
@@ -108,6 +114,7 @@ export const pixelsTool: ITool = {
 		pressedOn = null;
 		hand.onUp?.(pointer);
 		pressed = null;
+
 		if (hand !== inHand()) {
 			putDown(hand);
 		}

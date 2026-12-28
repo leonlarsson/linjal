@@ -39,6 +39,7 @@ export const OwnedFields = ({
 	const around = useContext(FieldOwnerContext);
 	const path = `${around.path} ${name}`;
 	const isFolded = useContext(FoldedFieldsContext) && query === "";
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset's own layout can't hold the rail
 		<div

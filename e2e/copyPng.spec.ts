@@ -6,9 +6,11 @@ import { act, expect, openEditor, read, test } from "./editor";
 const copiedPicture = (page: Page) =>
 	page.evaluate(async () => {
 		const [item] = await navigator.clipboard.read();
+
 		if (!item?.types.includes("image/png")) {
 			return null;
 		}
+
 		const image = await createImageBitmap(await item.getType("image/png"));
 		const canvas = document.createElement("canvas");
 		canvas.width = image.width;
@@ -16,6 +18,7 @@ const copiedPicture = (page: Page) =>
 		const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
 		ctx.drawImage(image, 0, 0);
 		const middle = ctx.getImageData(image.width / 2, image.height / 2, 1, 1).data;
+
 		return { width: image.width, height: image.height, middle: [...middle] };
 	});
 

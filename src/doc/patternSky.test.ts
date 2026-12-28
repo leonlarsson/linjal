@@ -27,15 +27,18 @@ const seenOf = (settings: TSettings, orb: TOrb, { width, height }: (typeof PICTU
 	skylines.set(settings, skyline);
 	const radius = (orb.size * Math.min(width, height)) / 2;
 	let [seen, all] = [0, 0];
+
 	for (let i = -15; i <= 15; i++) {
 		for (let k = -15; k <= 15; k++) {
 			const [x, y] = [orb.x * width + (i / 15) * radius, orb.y * height + (k / 15) * radius];
+
 			if (i * i + k * k <= 225) {
 				all++;
 				seen += x >= 0 && x <= width && y >= 0 && y < skyline(x) ? 1 : 0;
 			}
 		}
 	}
+
 	return seen / all;
 };
 /** The least there is to see of any in a sky. */
@@ -71,6 +74,7 @@ describe("a sky someone placed, over a new land", () => {
 		"keeps what's in it, in new places, all to be seen: $width × $height",
 		(size) => {
 			const places = new Set<string>();
+
 			for (const seed of SEEDS) {
 				const thrown = underNewLand(placed, seed, size);
 				expect(withoutPlaces(thrown)).toEqual(withoutPlaces(placed));
@@ -80,6 +84,7 @@ describe("a sky someone placed, over a new land", () => {
 				expect(apart / Math.min(size.width, size.height), `seed ${seed}`).toBeGreaterThan(0.25);
 				places.add(JSON.stringify(placesOf(thrown)));
 			}
+
 			expect(places.size).toBe(SEEDS.length);
 		},
 	);
@@ -93,6 +98,7 @@ describe("a sky someone placed, over a new land", () => {
 				orbs: Array.from({ length: 12 }, (_, i) => ({ ...orbs[1], id: `o${i + 1}` })),
 			},
 		};
+
 		for (const seed of SEEDS.slice(0, 4)) {
 			const thrown = underNewLand(many, seed);
 			expect(leastSeen(thrown, PICTURES[0]), `seed ${seed}`).toBeGreaterThan(0.33);
@@ -112,14 +118,18 @@ describe("a sky someone placed, over a new land", () => {
 		],
 	])("stays where it is %s, unless it would be hidden", (_, nextOf) => {
 		const [size] = PICTURES;
+
 		for (const seed of SEEDS.slice(0, 10)) {
 			const next = nextOf(seed, size);
 			expect(withoutPlaces(next)).toEqual(withoutPlaces(placed));
+
 			for (const [i, orb] of next.ridgelines.orbs.entries()) {
 				const was = placed.ridgelines.orbs[i];
+
 				if (orb.y !== was.y || orb.x !== was.x) {
 					expect(seenOf(next, was, size)).toBeLessThan(0.36);
 				}
+
 				expect(seenOf(next, orb, size)).toBeGreaterThan(0.24);
 			}
 		}
@@ -154,13 +164,17 @@ describe("a sky someone placed, over a new land", () => {
 		for (let place = 0; place < 6; place++) {
 			for (let attempt = 0; attempt < 3; attempt++) {
 				const { settings, change } = variationAt(placed, { seed: 3 }, place, attempt);
+
 				if (settings.kind !== "ridgelines") {
 					continue;
 				}
+
 				expect(leastSeen(settings, PICTURES[0]), change).toBeGreaterThan(0.24);
+
 				if (/colors|hues/i.test(change)) {
 					expect(placesOf(settings), change).toEqual(placesOf(placed));
 				}
+
 				if (/layout|Remixed/.test(change)) {
 					expect(placesOf(settings), change).not.toEqual(placesOf(placed));
 				}
@@ -170,6 +184,7 @@ describe("a sky someone placed, over a new land", () => {
 
 	it("has only places a setting can hold", () => {
 		const orbs = SEEDS.flatMap((seed) => underNewLand(placed, seed).ridgelines.orbs);
+
 		for (const setting of ORB_SETTINGS) {
 			if (setting.type === "number") {
 				const values = orbs.map((orb) => (orb[setting.path as "x"] ?? 0) * (setting.by ?? 1));

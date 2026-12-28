@@ -38,6 +38,7 @@ const straight = (sides: number, corners: number[]) => (way: number) => {
 	const side = Math.floor(at / slice);
 	const from = at - side * slice;
 	const [a, b] = [corners[side % corners.length], corners[(side + 1) % corners.length]];
+
 	return (a * b * Math.sin(slice)) / (a * Math.sin(from) + b * Math.sin(slice - from));
 };
 
@@ -45,14 +46,17 @@ const straight = (sides: number, corners: number[]) => (way: number) => {
 const traced = (pointAt: (t: number) => [x: number, y: number]) => {
 	const points = Array.from({ length: PLACES * 2 }, (_, i) => {
 		const [x, y] = pointAt((i / (PLACES * 2)) * TAU);
+
 		return { way: mod(Math.atan2(y, x), TAU), out: Math.hypot(x, y) };
 	}).sort((a, b) => a.way - b.way);
+
 	return (way: number) => {
 		const at = mod(way, TAU);
 		const next = points.findIndex((point) => point.way > at);
 		const b = points[next === -1 ? 0 : next];
 		const a = points.at(next === -1 ? -1 : next - 1) ?? b;
 		const between = mod(b.way - a.way, TAU);
+
 		return between === 0 ? b.out : a.out + ((b.out - a.out) * mod(at - a.way, TAU)) / between;
 	};
 };
@@ -103,6 +107,7 @@ const workedOut = (shape: TGlassShape) => {
 			weights.reduce((sum, weight, k) => sum + weight * sharp[mod(i + k - reach, PLACES)], 0) / all,
 	);
 	const area = soft.reduce((sum, out) => sum + out * out, 0) / PLACES;
+
 	return Float64Array.from([...soft, soft[0]], (out) => out / Math.sqrt(area));
 };
 
@@ -112,9 +117,11 @@ const kept = new Map<TGlassShape, Float64Array>();
 export const outlineOf = (shape: TGlassShape) => {
 	const places = kept.get(shape) ?? workedOut(shape);
 	kept.set(shape, places);
+
 	return (way: number) => {
 		const place = mod(way / TAU, 1) * PLACES;
 		const before = Math.floor(place);
+
 		return places[before] + (places[before + 1] - places[before]) * (place - before);
 	};
 };
@@ -127,24 +134,30 @@ export const pointWaysOf = (shape: TGlassShape, count: number) => {
 	const outAt = outlineOf(shape);
 	const points = Array.from({ length: PLACES + 2 }, (_, i): [x: number, y: number] => {
 		const way = (i / PLACES) * TAU;
+
 		return [Math.cos(way) * outAt(way), Math.sin(way) * outAt(way)];
 	});
 	const steps = points.slice(1).map(([x, y], i) => [x - points[i][0], y - points[i][1]]);
 	const gone = steps.slice(0, PLACES).map(([x, y]) => Math.hypot(x, y));
 	const bends = steps.slice(0, PLACES).map(([x, y], i) => {
 		const [nextX, nextY] = steps[i + 1];
+
 		return Math.abs(Math.atan2(x * nextY - y * nextX, x * nextX + y * nextY));
 	});
 	const [allGone, allBends] = [gone, bends].map((all) => all.reduce((sum, one) => sum + one, 0));
 	const ways: number[] = [];
 	let sum = 0;
+
 	for (let i = 0; i < PLACES; i++) {
 		const more = (gone[i] / allGone + bends[i] / allBends) / 2;
+
 		while (ways.length < count && ways.length / count < sum + more) {
 			ways.push(((i + (ways.length / count - sum) / more) / PLACES) * TAU);
 		}
+
 		sum += more;
 	}
+
 	return ways;
 };
 
@@ -156,6 +169,7 @@ export const glassShapeOf = (
 	if (piece.shape !== "auto") {
 		return piece.shape;
 	}
+
 	return shape === "mixed"
 		? GLASS_SHAPES[
 				Math.floor(

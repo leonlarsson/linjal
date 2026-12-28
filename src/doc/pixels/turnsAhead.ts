@@ -21,17 +21,21 @@ const FACING_STEPS = 100;
 
 const small = (from: Float32Array, steps: number) => {
 	const to = new Int8Array(from.length);
+
 	for (let i = 0; i < from.length; i++) {
 		to[i] = Math.max(Math.min(Math.round(from[i] * steps), 127), -127);
 	}
+
 	return to;
 };
 
 const whole = (from: Int8Array, steps: number) => {
 	const to = new Float32Array(from.length);
+
 	for (let i = 0; i < from.length; i++) {
 		to[i] = from[i] / steps;
 	}
+
 	return to;
 };
 
@@ -62,9 +66,11 @@ let shown: { key: string; image: IBlockImage } | null = null;
 
 export const imageAhead = (key: string): IBlockImage | null => {
 	const found = ahead.get(key);
+
 	if (!found || shown?.key === key) {
 		return found && shown ? shown.image : null;
 	}
+
 	const image = {
 		...found,
 		shade: whole(found.shade, SHADE_STEPS),
@@ -74,5 +80,6 @@ export const imageAhead = (key: string): IBlockImage | null => {
 		lit: found.lit && whole(found.lit, SHADE_STEPS),
 	};
 	shown = { key, image };
+
 	return image;
 };

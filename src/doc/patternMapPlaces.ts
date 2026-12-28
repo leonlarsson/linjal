@@ -36,10 +36,12 @@ const LAST = ["by", "ness", "holt", "wick", "vik", "mark", "ford", "stead", "dal
 export const mapNames = (seed: number, count: number): string[] => {
 	const all = FIRST.flatMap((first) => LAST.map((last) => first + last));
 	const random = seededRandom(seed * 97 + 13);
+
 	for (let i = all.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[all[i], all[j]] = [all[j], all[i]];
 	}
+
 	return all.slice(0, count);
 };
 
@@ -71,34 +73,42 @@ const makePlaces = (
 	const random = seededRandom(seed * 31 + 77);
 	const slopeOf = (i: number) => {
 		const [dx, dy] = [heights[i + 1] - heights[i - 1], heights[i + columns] - heights[i - columns]];
+
 		return (Math.sqrt(dx * dx + dy * dy) / step) * 50;
 	};
 
 	// Far enough from water to stay dry, near enough to fetch it.
 	const near = new Float64Array(count).fill(99);
 	const queue: number[] = [];
+
 	for (let i = 0; i < count; i++) {
 		if (flows[i] > 5 || heights[i] <= 0) {
 			near[i] = 0;
 			queue.push(i);
 		}
 	}
+
 	for (let k = 0; k < queue.length; k++) {
 		const i = queue[k];
+
 		for (const by of [1, -1, columns, -columns]) {
 			const j = i + by;
+
 			if (j >= 0 && j < count && near[j] > near[i] + 1) {
 				near[j] = near[i] + 1;
 				queue.push(j);
 			}
 		}
 	}
+
 	const good: { at: number; bad: number }[] = [];
+
 	for (let r = 2; r < rows - 2; r++) {
 		for (let c = 2; c < columns - 2; c++) {
 			const i = r * columns + c;
 			const [x, y] = placeOf(i);
 			const thrown = random();
+
 			if (
 				Math.abs(x) < width / 2 - 34 &&
 				Math.abs(y) < height / 2 - 26 &&
@@ -112,20 +122,25 @@ const makePlaces = (
 			}
 		}
 	}
+
 	good.sort((a, b) => a.bad - b.bad || a.at - b.at);
 	const spots: TVec[] = [...own];
 	const apart = Math.min(150, Math.sqrt((width * height) / 14));
+
 	for (const { at } of good) {
 		if (spots.length >= MOST_TOWNS + own.length) {
 			break;
 		}
+
 		const [x, y] = placeOf(at);
 		// The first few keep well apart; those after settle between them.
 		const least = spots.length < 7 ? apart : apart * 0.62;
+
 		if (spots.every(([ox, oy]) => (x - ox) * (x - ox) + (y - oy) * (y - oy) > least * least)) {
 			spots.push([x, y]);
 		}
 	}
+
 	const names = mapNames(seed, spots.length);
 	const towns = spots.map(
 		(at, i): IMapTown => ({ at, name: names[i], rank: i === 0 ? 2 : i < 4 ? 1 : 0 }),
@@ -146,60 +161,78 @@ const makePlaces = (
 			let at = heap.length;
 			heap.push(node);
 			keys.push(key);
+
 			while (at > 0) {
 				const over = (at - 1) >> 1;
+
 				if (keys[over] <= key) {
 					break;
 				}
+
 				heap[at] = heap[over];
 				keys[at] = keys[over];
 				at = over;
 			}
+
 			heap[at] = node;
 			keys[at] = key;
 		};
 		const pop = () => {
 			const [node, lastNode, lastKey] = [heap[0], heap.pop() as number, keys.pop() as number];
 			let at = 0;
+
 			for (;;) {
 				let next = 2 * at + 1;
+
 				if (next >= heap.length) {
 					break;
 				}
+
 				if (next + 1 < heap.length && keys[next + 1] < keys[next]) {
 					next++;
 				}
+
 				if (lastKey <= keys[next]) {
 					break;
 				}
+
 				heap[at] = heap[next];
 				keys[at] = keys[next];
 				at = next;
 			}
+
 			if (heap.length > 0) {
 				heap[at] = lastNode;
 				keys[at] = lastKey;
 			}
+
 			return node;
 		};
 		const isDone = new Uint8Array(count);
 		cost[from] = 0;
 		push(from, 0);
+
 		while (heap.length > 0) {
 			const i = pop();
+
 			if (i === to) {
 				break;
 			}
+
 			if (isDone[i] === 1) {
 				continue;
 			}
+
 			isDone[i] = 1;
 			const [x, y] = [i % columns, Math.floor(i / columns)];
+
 			for (const [dx, dy] of STEPS) {
 				const [nx, ny] = [x + dx, y + dy];
+
 				if (nx < 1 || ny < 1 || nx >= columns - 1 || ny >= rows - 1) {
 					continue;
 				}
+
 				const j = ny * columns + nx;
 				const long = Math.sqrt(dx * dx + dy * dy);
 				const rise = ((heights[j] - heights[i]) / (long * step)) * 100;
@@ -207,6 +240,7 @@ const makePlaces = (
 					long *
 					(1 + rise * rise * steep + (heights[j] <= 0.004 ? 40 : 0) + (flows[j] > 6 ? 2.5 : 0)) *
 					(isShared && isUsed[j] === 1 ? 0.35 : 1);
+
 				if (cost[i] + each < cost[j]) {
 					cost[j] = cost[i] + each;
 					before[j] = i;
@@ -215,14 +249,19 @@ const makePlaces = (
 				}
 			}
 		}
+
 		const way: number[] = [];
+
 		for (let at = to; at >= 0; at = before[at]) {
 			way.push(at);
+
 			if (isShared) {
 				isUsed[at] = 1;
 			}
 		}
+
 		let line = way.reverse().map(placeOf);
+
 		for (let pass = 0; pass < 6; pass++) {
 			line = line.map(([x, y], i) =>
 				i === 0 || i === line.length - 1
@@ -233,6 +272,7 @@ const makePlaces = (
 						],
 			);
 		}
+
 		return line;
 	};
 
@@ -248,6 +288,7 @@ const makePlaces = (
 		[(random() - 0.5) * width * 0.7, -height * 0.6],
 	];
 	const ends = (line: TVec[], from: TVec) => [from, ...line.slice(1)];
+
 	for (let i = 0; i < towns.length; i++) {
 		if (i === 0) {
 			for (const side of sides.slice(0, 2)) {
@@ -259,17 +300,22 @@ const makePlaces = (
 					});
 				}
 			}
+
 			continue;
 		}
+
 		const [x, y] = placeAt(i);
 		let [nearest, least] = [0, Number.POSITIVE_INFINITY];
+
 		for (let j = 0; j < i; j++) {
 			const [ox, oy] = placeAt(j);
 			const far = (x - ox) * (x - ox) + (y - oy) * (y - oy);
+
 			if (far < least) {
 				[nearest, least] = [j, far];
 			}
 		}
+
 		const line = ends(find(nodes[i], nodes[nearest], STEEP, true), placeAt(i));
 		roads.push({
 			spots: [...line.slice(0, -1), placeAt(nearest)],
@@ -277,7 +323,9 @@ const makePlaces = (
 			isMain: i < 5 + own.length,
 		});
 	}
+
 	const railways: TVec[][] = [];
+
 	if (towns.length > 1) {
 		const [a, b] = [nodeAt(sides[0]), nodeAt(sides[2])];
 		railways.push(
@@ -289,7 +337,9 @@ const makePlaces = (
 			find(nodeAt(sides[3]), nodeAt(sides[1]), STEEP * 2.4, false),
 		);
 	}
+
 	const [patches, bushes] = [noiseField(seed + 71, 200, 0.55), noiseField(seed + 72, 46, 0.5)];
+
 	return {
 		towns,
 		roads,
@@ -312,9 +362,12 @@ export const placesOn = (
 	known.set(land, kept);
 	const key = JSON.stringify(wants);
 	const places = kept.get(key) ?? makePlaces(land, wants);
+
 	if (kept.size > 3) {
 		kept.clear();
 	}
+
 	kept.set(key, places);
+
 	return places;
 };

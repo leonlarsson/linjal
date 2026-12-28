@@ -19,9 +19,11 @@ export const defOf = (schema: z.ZodType) => schema.def as unknown as ISchemaDef;
 /** The schema inside its defaults and its "or null". */
 export const innerOf = (schema: z.ZodType): z.ZodType => {
 	let current = schema;
+
 	for (let next = defOf(current).innerType; next; next = defOf(current).innerType) {
 		current = next;
 	}
+
 	return current;
 };
 
@@ -43,15 +45,19 @@ export const numbersIn = (schema: z.ZodType, roots: Map<z.ZodType, string> = new
 	const walk = (given: z.ZodType, path: string) => {
 		const own = innerOf(given);
 		const root = roots.get(own);
+
 		if (root !== undefined) {
 			rootsAt.set(path, root);
+
 			return;
 		}
+
 		walkInto(own, path);
 	};
 	const walkInto = (own: z.ZodType, path: string) => {
 		const def = defOf(own);
 		const at = (key: string) => (path ? `${path}.${key}` : key);
+
 		switch (def.type) {
 			case "number": {
 				const { minValue, maxValue } = own as z.ZodNumber;
@@ -59,36 +65,44 @@ export const numbersIn = (schema: z.ZodType, roots: Map<z.ZodType, string> = new
 					min: minValue ?? Number.NEGATIVE_INFINITY,
 					max: maxValue ?? Number.POSITIVE_INFINITY,
 				});
+
 				return;
 			}
 			case "object":
 				for (const [key, field] of Object.entries(def.shape ?? {})) {
 					walk(field, at(key));
 				}
+
 				return;
 			case "array":
 				walk(def.element as z.ZodType, at("*"));
+
 				return;
 			case "record":
 				walk(def.valueType as z.ZodType, at("*"));
+
 				return;
 			case "tuple":
 				for (const item of def.items ?? []) {
 					walk(item, at("*"));
 				}
+
 				return;
 			case "pipe":
 				walk(def.out as z.ZodType, path);
+
 				return;
 			case "union":
 				for (const option of def.options ?? []) {
 					walk(option, path);
 				}
+
 				return;
 			default:
 		}
 	};
 	// Called on a root itself, it's walked: only one met on the way is left to its own name.
 	walkInto(innerOf(schema), roots.get(innerOf(schema)) ?? "");
+
 	return { numbers, rootsAt };
 };

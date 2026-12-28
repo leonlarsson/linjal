@@ -14,6 +14,7 @@ export const pixelShape = (pixels: TPixels, box: IBounds, name = "Pixels"): TSha
 		fill: null,
 		pixels,
 	});
+
 	return { ...shape, stroke: { ...shape.stroke, enabled: false } };
 };
 
@@ -25,6 +26,7 @@ export const leastPixelSize = (width: number, height: number) =>
 export const pixelsAcross = (width: number, height: number, pixelSize: number) => {
 	const size = Math.max(pixelSize, leastPixelSize(width, height));
 	const [across, down] = [Math.ceil(width / size), Math.ceil(height / size)];
+
 	return pixelShape(newPixels(across, down), {
 		minX: 0,
 		minY: 0,
@@ -38,6 +40,7 @@ export const squareWithin = (width: number, height: number, side: number) => {
 	const fits = Math.min(width, height) / side;
 	const across = (fits >= 1 ? Math.floor(fits) : fits) * side;
 	const [minX, minY] = [Math.round((width - across) / 2), Math.round((height - across) / 2)];
+
 	return pixelShape(newPixels(side, side), {
 		minX,
 		minY,
@@ -52,14 +55,18 @@ export const squareWithin = (width: number, height: number, side: number) => {
  */
 export const pixelSizeIn = ({ shapes }: Pick<TDoc, "shapes">): number | null => {
 	let size: number | null = null;
+
 	for (const shape of shapes) {
 		if (shape.isHidden) {
 			continue;
 		}
+
 		const { x, y, rotation, scaleX, scaleY } = shape.transform;
+
 		if (!shape.pixels || rotation !== 0 || scaleX !== 1 || scaleY !== 1) {
 			return null;
 		}
+
 		const [xs, ys] = [shape.points.map((p) => p.x), shape.points.map((p) => p.y)];
 		const [left, top] = [Math.min(...xs), Math.min(...ys)];
 		const [across, down] = [
@@ -69,11 +76,14 @@ export const pixelSizeIn = ({ shapes }: Pick<TDoc, "shapes">): number | null => 
 		const isOnGrid = [(left + x) / across, (top + y) / across].every(
 			(at) => Math.abs(at - Math.round(at)) < 1e-6,
 		);
+
 		if (Math.abs(across - down) > 1e-6 || !isOnGrid || (size !== null && size !== across)) {
 			return null;
 		}
+
 		size = across;
 	}
+
 	return size !== null && size > 1 ? size : null;
 };
 
@@ -84,6 +94,7 @@ export const isPainted = ({ layers }: TPixels) =>
 /** What in a picture written by hand would be dropped, in words. */
 export const problemsInPixels = (pixels: TPixels): string[] => {
 	const { paletteId } = pixels;
+
 	return [
 		...(isPaletteOf(pixels, paletteId)
 			? []

@@ -9,11 +9,13 @@ type TColor = [number, number, number];
 /** A render with `colorAt` in each pixel. */
 const look = (colorAt: (x: number, y: number) => TColor) => {
 	const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
+
 	for (let y = 0; y < HEIGHT; y++) {
 		for (let x = 0; x < WIDTH; x++) {
 			pixels.set([...colorAt(x, y), 255], (y * WIDTH + x) * 4);
 		}
 	}
+
 	return lookOfPixels(pixels, WIDTH, HEIGHT);
 };
 

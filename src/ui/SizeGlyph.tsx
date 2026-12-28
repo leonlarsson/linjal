@@ -14,6 +14,7 @@ interface ISizeGlyphProps {
 export const SizeGlyph = ({ size, side = 16, isHugged = false }: ISizeGlyphProps) => {
 	const longest = Math.max(size.width, size.height);
 	const share = longest < 256 ? 0.4 : longest < 1000 ? 0.7 : 1;
+
 	return (
 		<span className={styles.glyph} style={{ width: isHugged ? undefined : side, height: side }}>
 			<span

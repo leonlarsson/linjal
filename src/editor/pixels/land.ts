@@ -85,10 +85,12 @@ const pieceAt = ({ shape, isNew }: IFound, at: TVec, isCarving: boolean) => {
 	if (isNew) {
 		return null;
 	}
+
 	const { land } = pixelOptions();
 	const kind = isCarving ? undefined : land;
 	const under = blockUnder(shape, at);
 	const [picked] = pickedBlocks().blocks.filter((one) => canPaintOn(one, kind));
+
 	return picked ?? (under && canPaintOn(under, kind) ? under : null);
 };
 
@@ -96,20 +98,24 @@ const pieceAt = ({ shape, isNew }: IFound, at: TVec, isCarving: boolean) => {
 const sheetFor = ({ width, height }: TPixels, was: TPlacedBlock | null): ISheet => {
 	const area = areaOfText(was?.sets.area);
 	const at = { left: 0, top: 0 };
+
 	if (was && area) {
 		at.left = was.x - Math.round(area.width / 2);
 		at.top = was.y - area.height;
 	}
+
 	const left = Math.min(-MARGIN, at.left);
 	const top = Math.min(-MARGIN, at.top);
 	const right = Math.max(width + MARGIN, at.left + (area?.width ?? 0));
 	const bottom = Math.max(height + MARGIN, at.top + (area?.height ?? 0));
 	const across = right - left;
 	const sheet = new Uint8Array(across * (bottom - top));
+
 	for (let y = 0; area && y < area.height; y++) {
 		const row = area.at.subarray(y * area.width, (y + 1) * area.width);
 		sheet.set(row, (at.top - top + y) * across + at.left - left);
 	}
+
 	return {
 		left,
 		top,
@@ -125,9 +131,11 @@ const sheetFor = ({ width, height }: TPixels, was: TPlacedBlock | null): ISheet 
 const pieceOf = (sheet: ISheet, placed: TPlacedBlock): TPlacedBlock | null => {
 	const { width, height, at } = sheet;
 	let [left, top, right, bottom] = [width, height, 0, 0];
+
 	for (let y = 0; y < height; y++) {
 		const row = at.subarray(y * width, (y + 1) * width);
 		const first = row.indexOf(1);
+
 		if (first >= 0) {
 			left = Math.min(left, first);
 			right = Math.max(right, row.lastIndexOf(1) + 1);
@@ -135,9 +143,11 @@ const pieceOf = (sheet: ISheet, placed: TPlacedBlock): TPlacedBlock | null => {
 			bottom = y + 1;
 		}
 	}
+
 	if (right <= left) {
 		return null;
 	}
+
 	const area: IArea = {
 		left: sheet.left + left - sheet.movedX,
 		top: sheet.top + top - sheet.movedY,
@@ -145,10 +155,12 @@ const pieceOf = (sheet: ISheet, placed: TPlacedBlock): TPlacedBlock | null => {
 		height: bottom - top,
 		at: new Uint8Array((right - left) * (bottom - top)),
 	};
+
 	for (let y = 0; y < area.height; y++) {
 		const from = (top + y) * width + left;
 		area.at.set(at.subarray(from, from + area.width), y * area.width);
 	}
+
 	return {
 		...placed,
 		x: sheet.left + left + Math.round(area.width / 2),
@@ -160,6 +172,7 @@ const pieceOf = (sheet: ISheet, placed: TPlacedBlock): TPlacedBlock | null => {
 const dab = ({ sheet, size, isCarving }: IPainting, [x, y]: TSpot) =>
 	visitTip({ size, shape: "round" }, (u, v) => {
 		const [i, j] = [x + u - sheet.left, y + v - sheet.top];
+
 		if (i >= 0 && j >= 0 && i < sheet.width && j < sheet.height) {
 			sheet.at[j * sheet.width + i] = isCarving ? 0 : 1;
 		}
@@ -172,22 +185,28 @@ const withPiece = ({ layer, pixels, was }: IPainting, piece: TPlacedBlock | null
 				one.id === was.id ? (piece ? withBlockChanged(one, piece, posingIn(pixels)) : []) : one,
 			)
 		: [...layer.blocks, ...(piece ? [piece] : [])];
+
 	return withBlocks(pixels, layer.id, blocks);
 };
 
 const show = (now: IPainting) => {
 	const began = performance.now();
+
 	if (!now.isCarving) {
 		closeSmallHoles(now.sheet, (now.size * now.size) / 3);
+
 		if (LANDS.some((land) => land.id === now.placed.block && "fillsDown" in land)) {
 			fillDown(now.sheet, Math.floor(now.sheet.at.lastIndexOf(1) / now.sheet.width) + 1);
 		}
 	}
+
 	const piece = pieceOf(now.sheet, now.placed);
+
 	if (piece) {
 		// Here and not by a worker: it follows the brush.
 		blocksHere()?.buildHere(piece);
 	}
+
 	const both = [now.was, now.shown, piece].filter((one) => one !== null);
 	showLive(now.found, withPiece(now, piece), reachOfBlocks(both));
 	now.shown = piece;
@@ -203,10 +222,13 @@ const showSoon = () => {
 		if (!painting) {
 			return;
 		}
+
 		if (performance.now() < painting.next) {
 			showSoon();
+
 			return;
 		}
+
 		show(painting);
 	});
 };
@@ -221,22 +243,28 @@ export const readyLand = () => {
 export const beginLand = (at: TVec, carves: boolean) => {
 	if (!blocksHere()) {
 		readyLand();
+
 		return;
 	}
+
 	const { land, layerId } = pixelOptions();
 	const found = pictureToPlaceOn();
 	const was = pieceAt(found, at, carves);
+
 	if (carves && !was) {
 		return;
 	}
+
 	const own = found.shape.pixels.layers.find(
 		(layer) => isBlockLayer(layer) && layer.blocks.some(({ id }) => id === was?.id),
 	);
 	const { pixels, layer } = blockLayerFor(found.shape.pixels, own?.id ?? layerId);
 	const brush = pixelToolOf(pixelOptions());
+
 	if (!brush || !canChange(found.shape, layer)) {
 		return;
 	}
+
 	const from = spotIn(found, at);
 	painting = {
 		found,
@@ -267,9 +295,11 @@ export const beginLand = (at: TVec, carves: boolean) => {
 
 export const goOnWithLand = (at: TVec) => {
 	const now = painting;
+
 	if (!now) {
 		return;
 	}
+
 	const to = spotIn(now.found, at);
 	let step = 0;
 	const gap = Math.max(1, Math.floor(now.size / 8));
@@ -287,29 +317,38 @@ export const dropLand = () => {
 	cancelAnimationFrame(frame);
 	const wasPainting = painting !== null;
 	painting = null;
+
 	if (wasPainting) {
 		hideLive();
 	}
+
 	return wasPainting;
 };
 
 export const endLand = () => {
 	const now = painting;
+
 	if (!now) {
 		return;
 	}
+
 	cancelAnimationFrame(frame);
 	show(now);
 	painting = null;
 	const piece = now.shown;
+
 	if (!piece && !now.was) {
 		hideLive();
+
 		return;
 	}
+
 	commitPixels(now.found, withPiece(now, piece), { isAsShown: true });
+
 	if (now.found.isNew) {
 		editor().select({ ...NO_SELECTION, shapeIds: [now.found.shape.id] });
 	}
+
 	pixelOptions().set({ layerId: now.layer.id });
 	// Its settings are then beside it, and the next stroke goes on with it.
 	pickBlocks(piece ? [piece.id] : []);

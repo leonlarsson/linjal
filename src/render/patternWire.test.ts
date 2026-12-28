@@ -8,6 +8,7 @@ import { newListReceiver, newListSender, openedList, type TOutlinePool } from ".
 
 const listOf = (kind: TPatternKind, flowShift = 0, hour = 9) => {
 	const settings = startingSettingsOf(kind);
+
 	return buildDisplayList(
 		docOfPicture({
 			settings: { ...settings, flowShift, city: { ...settings.city, hour } },
@@ -23,6 +24,7 @@ const listOf = (kind: TPatternKind, flowShift = 0, hour = 9) => {
 const newLine = (pool?: TOutlinePool) => {
 	const send = newListSender();
 	const receive = newListReceiver(pool);
+
 	return (list: IDisplayList) => receive(structuredClone(send(list)));
 };
 
@@ -40,6 +42,7 @@ describe("handing lists from a worker to the page", () => {
 			listOf("isometricCity", 0.2, 21),
 		];
 		const kept = lists.map(hand);
+
 		// Opened last, and out of turn: a loop's frames are kept as they came.
 		for (const at of [3, 0, 4, 2, 1]) {
 			expect(openedList(kept[at])).toEqual(lists[at]);

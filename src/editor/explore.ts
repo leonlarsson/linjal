@@ -66,6 +66,7 @@ export const stepOfVariation = (
 ): IExploreStep => {
 	const { picture } = from;
 	const { motion } = picture;
+
 	return {
 		id: idAt(from, place),
 		picture: {
@@ -92,16 +93,20 @@ export const hereOf = ({ steps, at }: ITrail) => steps[at];
 /** On to another: what had been gone back from is let go, unless it's the very next. */
 export const trailTo = ({ steps, at }: ITrail, step: IExploreStep): ITrail => {
 	const here = steps[at];
+
 	if (here.id === step.id && here.turn === step.turn) {
 		// The same wall with others round it: no further in, and no way back that isn't in the menu.
 		return wallKeyOf(here) === wallKeyOf(step)
 			? { steps, at }
 			: { steps: [...steps.slice(0, at), step], at };
 	}
+
 	const next = steps[at + 1];
+
 	if (next && wallKeyOf(next) === wallKeyOf(step)) {
 		return { steps, at: at + 1 };
 	}
+
 	return { steps: [...steps.slice(0, at + 1), step], at: at + 1 };
 };
 

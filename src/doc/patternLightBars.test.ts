@@ -15,6 +15,7 @@ const drawn = (own: Partial<TPatternOptions["lightBars"]>, rest: Partial<TPatter
 		...rest,
 		lightBars: { ...start.lightBars, ...own },
 	});
+
 	return shapes.filter(({ name }) => /^\d+: \d+$/.test(name));
 };
 
@@ -54,6 +55,7 @@ describe("light bars", () => {
 		const middleOf = (angle: number) => {
 			const all = placesOf(drawn({ sideFade: 0 }, { variant: "fan", angle })).flat();
 			const [x, y] = [0, 1].map((k) => all.reduce((sum, at) => sum + at[k], 0) / all.length);
+
 			return Math.hypot(x - 600, y - 400);
 		};
 		expect(middleOf(130)).toBeCloseTo(middleOf(0), 1);

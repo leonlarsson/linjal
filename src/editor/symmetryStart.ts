@@ -17,6 +17,7 @@ import type { INextLine } from "./symmetryOptions";
  */
 export const openWithSymmetry = async (doc: TDoc, line: INextLine = {}) => {
 	const then = () => drawWithSymmetry(line);
+
 	if (isOpenAlready()) {
 		await startDoc(doc, { then });
 	} else {

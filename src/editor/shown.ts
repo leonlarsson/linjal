@@ -54,7 +54,9 @@ export const soloOf = (state: Pick<IEditorState, "doc" | "soloIds">): Set<string
 	if (!state.soloIds) {
 		return null;
 	}
+
 	const ids = new Set(state.soloIds);
+
 	return state.doc.shapes.some((shape) => ids.has(shape.id)) ? ids : null;
 };
 
@@ -65,11 +67,14 @@ export const withPreview = (doc: TDoc, preview: IPreview | null): TDoc => {
 	if (!preview) {
 		return doc;
 	}
+
 	if (lastPreviewed && lastPreviewed.doc === doc && lastPreviewed.preview === preview) {
 		return lastPreviewed.shown;
 	}
+
 	const shown: TDoc = { ...doc, ...preview.apply(doc) };
 	lastPreviewed = { doc, preview, shown };
+
 	return shown;
 };
 
@@ -85,18 +90,22 @@ const outlineWidthOf = (state: Pick<IEditorState, "preferences" | "view" | "isPl
 /** A shape that isn't in the document yet, as the canvas would show it. */
 export const shownShapeOf = (state: TState, shape: TShape): TShape => {
 	const width = outlineWidthOf(state);
+
 	return width === null ? shape : asOutline(shape, width);
 };
 
 export const shownDocOf = (state: TState): TDoc => {
 	const solo = state.isPlaying ? null : state.soloIds;
 	const width = outlineWidthOf(state);
+
 	if (!solo && width === null) {
 		return state.doc;
 	}
+
 	if (last && last.doc === state.doc && last.solo === solo && last.width === width) {
 		return last.shown;
 	}
+
 	const only = soloOf(state);
 	const shown: TDoc = {
 		...state.doc,
@@ -111,10 +120,12 @@ export const shownDocOf = (state: TState): TDoc => {
 					})),
 		shapes: state.doc.shapes.map((shape) => {
 			const kept = only && !only.has(shape.id) ? { ...shape, isHidden: true } : shape;
+
 			return width === null || kept.isHidden ? kept : asOutline(kept, width);
 		}),
 	};
 	last = { doc: state.doc, solo, width, shown };
+
 	return shown;
 };
 

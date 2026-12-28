@@ -92,6 +92,7 @@ export const markPath = (
 	height = size,
 ): TPath => {
 	const r = size / 2;
+
 	switch (outline) {
 		case "circle":
 			return [["O", x, y, r]];
@@ -110,6 +111,7 @@ export const markPath = (
 			return placedPath(characterPath(outline), x, y, size);
 		case "pill": {
 			const h = height / 2;
+
 			// Left open: a fill closes it, and closing thousands in one path is slow to draw.
 			return [
 				["M", x, y - h],
@@ -136,9 +138,12 @@ export const withRowsDrawnOut = (path: TPath): TPath =>
 				if (segment[0] !== "R") {
 					return [segment];
 				}
+
 				const [, rows] = segment;
+
 				return Array.from({ length: rows.length / 3 }, (_, i): TPath => {
 					const [from, to, y] = [rows[i * 3], rows[i * 3 + 1], rows[i * 3 + 2]];
+
 					return [
 						["M", from, y],
 						["L", to, y],
@@ -154,7 +159,9 @@ export const withMarksDrawnOut = (path: TPath): TPath =>
 				if (segment[0] !== "D") {
 					return [segment];
 				}
+
 				const [, outline, size, spots, height] = segment;
+
 				return Array.from({ length: spots.length / 2 }, (_, i) =>
 					markPath(outline, spots[i * 2], spots[i * 2 + 1], size, height),
 				).flat();
@@ -168,6 +175,7 @@ export const transformPath = (
 ): TPath => {
 	const x = (px: number, py: number) => a * px + c * py + e;
 	const y = (px: number, py: number) => b * px + d * py + f;
+
 	return withRowsDrawnOut(withMarksDrawnOut(path)).map((segment): TSegment => {
 		switch (segment[0]) {
 			case "M":
@@ -235,6 +243,7 @@ export const walkPath = (path: TPath, pen: IPen) => {
 				break;
 			case "D": {
 				const [, outline, size, spots, height = size] = segment;
+
 				for (let i = 0; i < spots.length; i += 2) {
 					if (outline === "square") {
 						pen.rect(spots[i] - size / 2, spots[i + 1] - size / 2, size, size);
@@ -244,13 +253,16 @@ export const walkPath = (path: TPath, pen: IPen) => {
 						walkPath(markPath(outline, spots[i], spots[i + 1], size), pen);
 					}
 				}
+
 				break;
 			}
 			case "R": {
 				const [, rows] = segment;
+
 				for (let i = 0; i < rows.length; i += 3) {
 					pen.row(rows[i], rows[i + 1], rows[i + 2]);
 				}
+
 				break;
 			}
 		}
@@ -266,9 +278,11 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 	const pillWay = (width: number, height: number) => {
 		const key = `${width} ${height}`;
 		let way = pillWays.get(key);
+
 		if (way === undefined) {
 			let [atX, atY] = [0, -1];
 			way = "";
+
 			for (const curve of PILL_CURVES) {
 				const steps = curve.map((value, i) =>
 					n(i % 2 === 0 ? ((value - atX) * width) / 2 : ((value - atY) * height) / 2),
@@ -276,8 +290,10 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 				way += `c${steps.join(" ")}`;
 				[atX, atY] = [curve[4], curve[5]];
 			}
+
 			pillWays.set(key, way);
 		}
+
 		return way;
 	};
 	walkPath(path, {
@@ -296,5 +312,6 @@ export const pathToSvg = (path: TPath, decimals = 2) => {
 			parts.push(`M${n(x)} ${n(y - height / 2)}${pillWay(width, height)}`),
 		row: (from, to, y) => parts.push(`M${n(from)} ${n(y)}H${n(to)}`),
 	});
+
 	return parts.join("");
 };

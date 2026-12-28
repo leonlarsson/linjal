@@ -18,16 +18,19 @@ export const EditorErrorScreen = ({ error, reset, ...rest }: ErrorComponentProps
 	const isKeptInBrowser = useEditor((s) => s.isKeptInBrowser);
 	// What a link opened isn't someone's work yet: there's nothing of theirs to lose.
 	const isSafe = isKeptInBrowser || isViewing;
+
 	if (isHome) {
 		// The start page itself, with no document behind it.
 		return <ErrorScreen error={error} reset={reset} {...rest} />;
 	}
+
 	const goToStartPage = async () => {
 		await leaveBrokenDoc();
 		// Off a link's address, which would open it again.
 		await navigate({ to: "/", replace: true });
 		reset();
 	};
+
 	return (
 		<TooltipProvider>
 			<MessagePage

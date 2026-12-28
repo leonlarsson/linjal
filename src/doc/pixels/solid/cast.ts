@@ -53,15 +53,18 @@ export interface IPacked {
 export const packed = (solids: readonly TSolid[]): IPacked => {
 	const cutsFrom = new Int32Array(solids.length + 1);
 	const all = [...solids];
+
 	for (const [i, { cuts = [] }] of solids.entries()) {
 		cutsFrom[i] = all.length;
 		all.push(...cuts);
 	}
+
 	cutsFrom[solids.length] = all.length;
 	const planesFrom = new Int32Array(all.length + 1);
 	const pointsFrom = new Int32Array(all.length + 1);
 	const planes: number[] = [];
 	const points: number[] = [];
+
 	for (const [i, solid] of all.entries()) {
 		if (solid.kind === "ball") {
 			points.push(...solid.at, ...solid.size);
@@ -69,13 +72,16 @@ export const packed = (solids: readonly TSolid[]): IPacked => {
 			for (const { n, d } of solid.planes) {
 				planes.push(...n, d);
 			}
+
 			for (const point of solid.points) {
 				points.push(...point);
 			}
 		}
+
 		planesFrom[i + 1] = planes.length / 4;
 		pointsFrom[i + 1] = points.length / 3;
 	}
+
 	return {
 		count: solids.length,
 		isBall: Uint8Array.from(all, ({ kind }) => (kind === "ball" ? 1 : 0)),
@@ -93,6 +99,7 @@ const span = { least: 0, most: 0 };
 
 const spanOf = ({ isBall, pointsFrom, points }: IPacked, at: number, [x, y, z]: T3) => {
 	const from = pointsFrom[at] * 3;
+
 	if (isBall[at]) {
 		const middle = points[from] * x + points[from + 1] * y + points[from + 2] * z;
 		const reach = Math.sqrt(
@@ -100,19 +107,25 @@ const spanOf = ({ isBall, pointsFrom, points }: IPacked, at: number, [x, y, z]: 
 		);
 		span.least = middle - reach;
 		span.most = middle + reach;
+
 		return;
 	}
+
 	let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
 	const end = pointsFrom[at + 1] * 3;
+
 	for (let i = from; i < end; i += 3) {
 		const reach = points[i] * x + points[i + 1] * y + points[i + 2] * z;
+
 		if (reach < least) {
 			least = reach;
 		}
+
 		if (reach > most) {
 			most = reach;
 		}
 	}
+
 	span.least = least;
 	span.most = most;
 };
@@ -127,6 +140,7 @@ export const viewFrom = (toward: T3, scale: number, solids: IPacked): IView => {
 		Number.NEGATIVE_INFINITY,
 		Number.NEGATIVE_INFINITY,
 	];
+
 	for (let at = 0; at < solids.count; at++) {
 		spanOf(solids, at, right);
 		left = Math.min(left, span.least * scale);
@@ -135,10 +149,12 @@ export const viewFrom = (toward: T3, scale: number, solids: IPacked): IView => {
 		top = Math.min(top, -span.most * scale);
 		bottom = Math.max(bottom, -span.least * scale);
 	}
+
 	left = Math.floor(left) - 1;
 	top = Math.floor(top) - 1;
 	const width = Math.max(Math.ceil(end) + 1 - left, 1);
 	const height = Math.max(Math.ceil(bottom) + 1 - top, 1);
+
 	return { right, up, toward, scale, left, top, width, height };
 };
 
@@ -154,6 +170,7 @@ const metBy = ({ planes }: IPacked, { right, up, toward }: IView): IMet => {
 	const count = planes.length / 4;
 	const sums = new Float64Array(count * 3);
 	const ways = new Int8Array(count);
+
 	for (let k = 0; k < count; k++) {
 		const [x, y, z, d] = [planes[k * 4], planes[k * 4 + 1], planes[k * 4 + 2], planes[k * 4 + 3]];
 		const facing = x * toward[0] + y * toward[1] + z * toward[2];
@@ -164,6 +181,7 @@ const metBy = ({ planes }: IPacked, { right, up, toward }: IView): IMet => {
 		sums[k * 3 + 1] = -(x * right[0] + y * right[1] + z * right[2]) * by;
 		sums[k * 3 + 2] = (x * up[0] + y * up[1] + z * up[2]) * by;
 	}
+
 	return { sums, ways };
 };
 
@@ -181,6 +199,7 @@ const meets = (
 	if (isBall[at]) {
 		const p = pointsFrom[at] * 3;
 		let [a, b, c] = [0, 0, -1];
+
 		for (let i = 0; i < 3; i++) {
 			const size = points[p + 3 + i];
 			const from = (right[i] * x - up[i] * y - points[p + i]) / size;
@@ -189,23 +208,30 @@ const meets = (
 			b += way * from;
 			c += from * from;
 		}
+
 		const left = b * b - a * c;
+
 		if (left <= 0) {
 			return false;
 		}
+
 		const root = Math.sqrt(left);
 		met.out = (root - b) / a;
 		met.into = (-root - b) / a;
 		met.outFace = 0;
 		met.intoFace = 0;
+
 		return true;
 	}
+
 	const first = planesFrom[at];
 	const end = planesFrom[at + 1];
 	let [out, into, outFace, intoFace] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0, 0];
+
 	for (let k = first; k < end; k++) {
 		const s = sums[k * 3] + sums[k * 3 + 1] * x + sums[k * 3 + 2] * y;
 		const way = ways[k];
+
 		if (way === 1) {
 			if (s < out) {
 				out = s;
@@ -219,14 +245,17 @@ const meets = (
 		} else if (s < 0) {
 			return false;
 		}
+
 		if (into >= out) {
 			return false;
 		}
 	}
+
 	met.out = out;
 	met.into = into;
 	met.outFace = outFace;
 	met.intoFace = intoFace;
+
 	return true;
 };
 
@@ -242,6 +271,7 @@ const outlineOf = (
 ) => {
 	const from = pointsFrom[at];
 	const count = pointsFrom[at + 1] - from;
+
 	if (order.length < count) {
 		order = new Int32Array(count);
 		acrosses = new Float64Array(count);
@@ -249,6 +279,7 @@ const outlineOf = (
 		outline.xs = new Float64Array(count * 2 + 2);
 		outline.ys = new Float64Array(count * 2 + 2);
 	}
+
 	for (let i = 0; i < count; i++) {
 		const p = (from + i) * 3;
 		const [x, y, z] = [points[p], points[p + 1], points[p + 2]];
@@ -256,6 +287,7 @@ const outlineOf = (
 		const down = -(x * up[0] + y * up[1] + z * up[2]) * scale - top;
 		// Few corners, so putting each in its place is the quickest way to order them.
 		let k = i;
+
 		while (
 			k > 0 &&
 			(acrosses[k - 1] > across || (acrosses[k - 1] === across && downs[k - 1] > down))
@@ -264,9 +296,11 @@ const outlineOf = (
 			downs[k] = downs[k - 1];
 			k--;
 		}
+
 		acrosses[k] = across;
 		downs[k] = down;
 	}
+
 	const { xs, ys } = outline;
 	let made = 0;
 	const lay = (i: number, least: number) => {
@@ -278,17 +312,22 @@ const outlineOf = (
 		) {
 			made--;
 		}
+
 		xs[made] = acrosses[i];
 		ys[made] = downs[i];
 		made++;
 	};
+
 	for (let i = 0; i < count; i++) {
 		lay(i, 0);
 	}
+
 	const half = made - 1;
+
 	for (let i = count - 2; i >= 0; i--) {
 		lay(i, half);
 	}
+
 	outline.count = Math.max(made - 1, 1);
 };
 
@@ -297,29 +336,36 @@ let [froms, tos] = [new Float64Array(0), new Float64Array(0)];
 
 const findRows = (first: number, last: number) => {
 	const rows = last - first + 1;
+
 	if (froms.length < rows) {
 		froms = new Float64Array(rows * 2);
 		tos = new Float64Array(rows * 2);
 	}
+
 	froms.fill(Number.POSITIVE_INFINITY, 0, rows);
 	tos.fill(Number.NEGATIVE_INFINITY, 0, rows);
 	const { count, xs, ys } = outline;
 	let [ax, ay] = [xs[count - 1], ys[count - 1]];
+
 	for (let i = 0; i < count; i++) {
 		const [bx, by] = [xs[i], ys[i]];
 		const from = Math.max(Math.ceil(Math.min(ay, by) - 0.5), first);
 		const to = Math.min(Math.ceil(Math.max(ay, by) - 0.5) - 1, last);
 		const slope = (bx - ax) / (by - ay);
+
 		for (let j = from; j <= to; j++) {
 			const x = ax + slope * (j + 0.5 - ay);
 			const row = j - first;
+
 			if (x < froms[row]) {
 				froms[row] = x;
 			}
+
 			if (x > tos[row]) {
 				tos[row] = x;
 			}
 		}
+
 		ax = bx;
 		ay = by;
 	}
@@ -330,24 +376,31 @@ const SHELVES = 1024;
 const inOrderOf = (nearest: Float64Array) => {
 	const count = nearest.length;
 	let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
 	for (const near of nearest) {
 		least = Math.min(least, near);
 		most = Math.max(most, near);
 	}
+
 	const by = (SHELVES - 1) / (most - least || 1);
 	const starts = new Int32Array(SHELVES + 1);
 	const shelves = new Int32Array(count);
+
 	for (let at = 0; at < count; at++) {
 		shelves[at] = Math.floor((most - nearest[at]) * by);
 		starts[shelves[at] + 1]++;
 	}
+
 	for (let i = 0; i < SHELVES; i++) {
 		starts[i + 1] += starts[i];
 	}
+
 	const inOrder = new Int32Array(count);
+
 	for (let at = 0; at < count; at++) {
 		inOrder[starts[shelves[at]]++] = at;
 	}
+
 	return inOrder;
 };
 
@@ -365,15 +418,18 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 	const { sums, ways } = by;
 	// The nearest first: what stands behind it is then passed over without a sum.
 	const nearest = new Float64Array(count);
+
 	for (let at = 0; at < count; at++) {
 		spanOf(solids, at, toward);
 		nearest[at] = span.most;
 	}
+
 	const inOrder = inOrderOf(nearest);
 	/** The faces of a solid that look at us: where each is on this row, and how that changes across. */
 	let fronts = 0;
 	const frontFaces = new Int32Array(MOST_FRONTS);
 	const [atRow, across] = [new Float64Array(MOST_FRONTS), new Float64Array(MOST_FRONTS)];
+
 	for (const at of inOrder) {
 		const most = nearest[at];
 		spanOf(solids, at, right);
@@ -385,15 +441,19 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 		const firstCut = cutsFrom[at];
 		const cutCount = cutsFrom[at + 1] - firstCut;
 		const exact = isExact[at] === 1;
+
 		if (exact) {
 			outlineOf(solids, at, view);
 			findRows(fromY, toY);
 		}
+
 		const firstFace = planesFrom[at];
 		const endFace = planesFrom[at + 1];
 		const isPlain = exact && cutCount === 0;
+
 		if (isPlain) {
 			fronts = 0;
+
 			for (let k = firstFace; k < endFace; k++) {
 				if (ways[k] === 1) {
 					frontFaces[fronts] = k;
@@ -402,55 +462,71 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 				}
 			}
 		}
+
 		for (let j = fromY; j <= toY; j++) {
 			const y = (top + j + 0.5) / scale;
 			let [first, last] = [fromX, toX];
+
 			if (exact) {
 				first = Math.max(first, Math.ceil(froms[j - fromY] - 0.5));
 				last = Math.min(last, Math.ceil(tos[j - fromY] - 0.5) - 1);
 			}
+
 			const row = j * width;
+
 			if (isPlain) {
 				// Within its outline a ray meets it for sure, so only where it comes out is asked.
 				for (let f = 0; f < fronts; f++) {
 					const k = frontFaces[f] * 3;
 					atRow[f] = sums[k] + (sums[k + 1] * (left + 0.5)) / scale + sums[k + 2] * y;
 				}
+
 				for (let i = first; i <= last; i++) {
 					const to = row + i;
 					const had = depth[to];
+
 					if (most <= had) {
 						continue;
 					}
+
 					let out = Number.POSITIVE_INFINITY;
 					let front = -1;
+
 					for (let f = 0; f < fronts; f++) {
 						const s = atRow[f] + across[f] * i;
+
 						if (s < out) {
 							out = s;
 							front = f;
 						}
 					}
+
 					if (out > had && front >= 0) {
 						depth[to] = out;
 						solid[to] = at;
 						face[to] = frontFaces[front] - firstFace;
 					}
 				}
+
 				continue;
 			}
+
 			for (let i = first; i <= last; i++) {
 				const to = row + i;
 				const had = depth[to];
 				const x = (left + i + 0.5) / scale;
+
 				if (most <= had || !meets(solids, by, view, at, x, y) || met.out <= had) {
 					continue;
 				}
+
 				let { out, outFace } = met;
 				const { into } = met;
+
 				// What's cut away in front goes; a cut may start inside another.
 				for (let round = 0; round < cutCount; round++) {
 					let isCut = false;
+
 					for (let c = 0; c < cutCount; c++) {
 						if (
 							meets(solids, by, view, firstCut + c, x, y) &&
@@ -462,10 +538,12 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 							isCut = true;
 						}
 					}
+
 					if (!isCut) {
 						break;
 					}
 				}
+
 				if (out > into && out > had) {
 					depth[to] = out;
 					solid[to] = at;
@@ -474,6 +552,7 @@ export const cast = (solids: IPacked, view: IView): ISeen => {
 			}
 		}
 	}
+
 	return { view, depth, solid, face };
 };
 
@@ -493,6 +572,7 @@ export const isHiddenAt = (
 	const { right, up, toward, scale, left, width } = view;
 	const x = Math.floor((px * right[0] + py * right[1] + pz * right[2]) * scale - left);
 	const y = Math.floor(-(px * up[0] + py * up[1] + pz * up[2]) * scale - view.top);
+
 	return (
 		x >= 0 &&
 		y >= 0 &&

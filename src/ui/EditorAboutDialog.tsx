@@ -15,6 +15,7 @@ export const EditorAboutDialog = () => {
 		setDialog(null);
 		void openPatternPage({ to: "/patterns/generator" });
 	};
+
 	return (
 		<AboutDialog
 			open={isOpen}

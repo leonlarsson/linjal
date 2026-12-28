@@ -16,6 +16,7 @@ const moving = (patch: Partial<TDoc> = {}): TDoc => {
 		ease: "linear" as const,
 	}));
 	const track = { id: "t", shapeId: doc.shapes[0].id, property: "transform.rotation", keys };
+
 	return { ...doc, animation: { ...doc.animation, duration: 3, tracks: [track] } } as TDoc;
 };
 

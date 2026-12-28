@@ -60,9 +60,11 @@ describe("a Botanical pattern", () => {
 		timeout: 60_000,
 	}, () => {
 		const first = drawn(optionsOf());
+
 		for (let seed = 50; seed < 58; seed++) {
 			gardenOf(optionsOf({ seed }), undefined);
 		}
+
 		expect(drawn(optionsOf())).toBe(first);
 	});
 
@@ -108,6 +110,7 @@ describe("a Botanical pattern", () => {
 
 	it("keeps its leaves clear of the ground in every set of colors, their shaded halves too", () => {
 		const own = patternKindOf("botanical").colorSets ?? [];
+
 		for (const { name, colors } of [...own, ...colorSetsFor("botanical")]) {
 			const inks = inksOf({ colors });
 			const apart = [2, 3].flatMap((number) =>
@@ -141,6 +144,7 @@ describe("a Botanical pattern", () => {
 	it("keeps a leaf's shaded half and a petal's edge as they are while the breeze turns them", () => {
 		const night = { ...optionsOf({ size: 180, count: 6, angle: -30, cellGap: 0.08 }), box: WIDE };
 		const drooping = { ...randomPattern(13, "botanical"), size: 110, box: BOX };
+
 		// One leaf swings past upright between the first two, and a flower nods over its stem in the last.
 		for (const [options, before, after] of [
 			[night, 0.536, 0.54],
@@ -190,17 +194,21 @@ describe("a Botanical pattern", () => {
 		const sizesAt = (growth: number, kind: string) => {
 			const grown = grownBy(garden, growth);
 			const all = garden.things.filter((thing) => thing.kind === kind);
+
 			return all.reduce((sum, thing) => sum + grown.thing(thing).size, 0) / all.length;
 		};
+
 		for (const growth of [0.3, 0.6, 0.8]) {
 			expect(sizesAt(growth, "leaf")).toBeGreaterThan(sizesAt(growth, "flower"));
 		}
+
 		expect(sizesAt(1, "leaf")).toBe(1);
 		expect(sizesAt(1, "flower")).toBe(1);
 	});
 
 	it("grows by a preset that starts and ends in full bloom, and is read back from its keyframes", () => {
 		const grow = PATTERN_MOTIONS.find(({ id }) => id === "grow");
+
 		for (const tune of [
 			{ speed: 1, amount: 0 },
 			{ speed: 3, amount: 40 },
@@ -211,6 +219,7 @@ describe("a Botanical pattern", () => {
 			expect(Math.min(...values.map(Number))).toBe(tune.amount / 100);
 			expect(track && grow?.tuneOf(track, start, 16)).toEqual(tune);
 		}
+
 		expect(grow?.whyOff(start)).toBeNull();
 		expect(grow?.whyOff(DEFAULT_PATTERN)).toMatch(/Only Botanical/);
 	});
@@ -228,6 +237,7 @@ describe("a Botanical pattern", () => {
 						const [list, , part] = one.path.split(".");
 						const all = Object.entries(item).find(([key]) => key === list)?.[1];
 						const next = part ? all.map((each: object) => ({ ...each, [part]: value })) : value;
+
 						return !schema.safeParse({ ...item, [list]: next }).success;
 					})
 					.map((value) => `${one.path} ${value}`),

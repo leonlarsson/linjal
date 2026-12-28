@@ -9,7 +9,9 @@ const stampedBy = (doc: TDoc, { stamps }: TShape) => {
 	if (!stamps.enabled) {
 		return [];
 	}
+
 	const members = membersOf(doc, stamps.sourceId);
+
 	return doc.shapes
 		.filter((shape) => shape.id === stamps.sourceId || members.includes(shape))
 		.map((shape) => ({ ...shape, isHidden: true }));
@@ -23,6 +25,7 @@ const stampedBy = (doc: TDoc, { stamps }: TShape) => {
 export const listOfDrawnShape = (state: IEditorState, shape: TShape): IDisplayList => {
 	const { doc } = state;
 	const stamped = stampedBy(doc, shape);
+
 	return buildDisplayList(
 		{
 			...doc,

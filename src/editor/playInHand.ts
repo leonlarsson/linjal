@@ -43,11 +43,15 @@ export const playInHand = <T extends object>({
 		if (page.history) {
 			return { history: page.history, linked: page.linked };
 		}
+
 		const steps = readStepsIn(stepsKey, fromLink);
+
 		if (steps) {
 			return steps;
 		}
+
 		const picture = last();
+
 		return picture && { history: startHistory(picture), linked: null };
 	};
 	/**
@@ -57,15 +61,18 @@ export const playInHand = <T extends object>({
 	const opening = (hash: string): { inHand: ITabSteps<T> | null; isUnreadable: boolean } => {
 		const inHand = now();
 		const linked = hash.length > 1 ? fromLink(hash) : null;
+
 		if (!linked) {
 			return { inHand, isUnreadable: hash.length > 1 };
 		}
+
 		const isInHand = inHand && toLink(inHand.history.picture) === toLink(linked);
 		const history = !inHand
 			? startHistory(linked)
 			: isInHand
 				? inHand.history
 				: arrivedAt(inHand.history, linked);
+
 		return { inHand: { history, linked }, isUnreadable: false };
 	};
 	/** Keeps the picture for the next visit, and the steps to it for this tab. */
@@ -75,11 +82,13 @@ export const playInHand = <T extends object>({
 		} catch {
 			// A browser that keeps nothing opens the page on its first picture instead.
 		}
+
 		keepStepsIn(stepsKey, inHand, toLink);
 	};
 	/** The link of the picture the page has, or had when it broke. */
 	const linkInHand = () => {
 		const inHand = now();
+
 		return inHand && linkIfAny(inHand.history.picture, toLink);
 	};
 	/**
@@ -97,5 +106,6 @@ export const playInHand = <T extends object>({
 		keep(steps);
 		forgetHash();
 	};
+
 	return { page, last, opening, keep, linkInHand, startAnew };
 };

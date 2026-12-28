@@ -59,12 +59,14 @@ const openExplore = () => {
 		isCalm: prefersCalm,
 		onChange: tell,
 	});
+
 	return {
 		studio,
 		view,
 		versionNow: () => version,
 		listen: (listener: () => void) => {
 			listeners.add(listener);
+
 			return () => {
 				listeners.delete(listener);
 			};
@@ -81,6 +83,7 @@ const trailTowards = (come: IPatternPicture): ITrail => {
 	const picture = come.grid.enabled
 		? { ...come, settings: tileAloneOf(come, 0), grid: DEFAULT_GRID, motion: undefined }
 		: come;
+
 	return {
 		steps: [...FIRST_TRAIL.steps, stepOf(`brought-${seedOfText(patternToLink(picture))}`, picture)],
 		at: 1,
@@ -98,6 +101,7 @@ const sayIfGrid = (come: IPatternPicture | null) => {
 
 const Hint = () => {
 	const isTouch = useMediaQuery("(hover: none)");
+
 	return isTouch ? "Tap one to go into it, or pinch" : "Point at one and scroll to go into it";
 };
 
@@ -112,6 +116,7 @@ const ExploreBar = memo(({ picture, time, onHold }: IExploreBarProps) => {
 	const navigate = useNavigate();
 	const [isAboutOpen, setIsAboutOpen] = useState(false);
 	const { copyAddress, isCopied } = useCopiedAddress();
+
 	return (
 		<>
 			<PatternBar
@@ -160,9 +165,11 @@ export const ExplorePage = () => {
 	const { tiles, isResting, isFilled, pointedId } = shown;
 	// The bars are of the wall it last rested at: they change once it's come to another.
 	const rested = useRef(shown.trail);
+
 	if (isResting) {
 		rested.current = shown.trail;
 	}
+
 	const trail = rested.current;
 	const here = hereOf(trail);
 	const [time, setTime] = useState(0);
@@ -179,9 +186,11 @@ export const ExplorePage = () => {
 		const opening = come.current
 			? trailTowards(come.current)
 			: trailWhereLeft(FIRST_TRAIL.steps[0]);
+
 		if (opening) {
 			view.openAt(opening);
 		}
+
 		isUnreadable.current ||= window.location.hash.length > 1 && !come.current;
 		forgetHash();
 		document.getElementById(EXPLORE_ARRIVAL_ID)?.remove();
@@ -190,6 +199,7 @@ export const ExplorePage = () => {
 	const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
 	useEffect(() => {
 		clearTimeout(closing.current);
+
 		return () => {
 			closing.current = setTimeout(explore.close);
 		};
@@ -198,10 +208,12 @@ export const ExplorePage = () => {
 	useEffect(() => {
 		// The generator and the editor are a click away: what they open on is read in the meantime.
 		readKeptSoon();
+
 		if (isUnreadable.current) {
 			isUnreadable.current = false;
 			notifyUnreadableLink("pattern");
 		}
+
 		sayIfGrid(come.current);
 		come.current = null;
 		// A link pasted into the address bar of this page, which doesn't load it again.
@@ -209,16 +221,20 @@ export const ExplorePage = () => {
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const picture = linkedPicture();
+
 			if (picture) {
 				view.openAt(trailTowards(picture));
 				sayIfGrid(picture);
 			} else {
 				notifyUnreadableLink("pattern");
 			}
+
 			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [view]);
 

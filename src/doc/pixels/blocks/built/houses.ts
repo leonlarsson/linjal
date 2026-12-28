@@ -50,6 +50,7 @@ const chimney = (m: Model, at: T3, tall: number, stone: IMade, isLit: boolean) =
 		m.box({ size: [9, 9, tall], ...stone });
 		m.box({ at: [0, 0, tall], size: [11.5, 11.5, 2.4], ...stone, texture: undefined, shade: 5 });
 		m.post({ at: [0, 0, tall + 2.4], radius: 2.2, top: 1.8, height: 4, of: "brick", shade: 3.6 });
+
 		if (isLit) {
 			for (let i = 0; i < 4; i++) {
 				m.ball({
@@ -74,13 +75,17 @@ const timbers = (
 	hasRail = true,
 ) => {
 	const tall = to - from;
+
 	for (const up of hasRail ? [from, from + tall * 0.55, to - 1.6] : [from, to - 1.6]) {
 		m.box({ at: [out, 0, up], size: [1.4, width, 2], ...beam });
 	}
+
 	const bays = Math.max(Math.round(width / 13), 2);
+
 	for (let i = 0; i <= bays; i++) {
 		m.box({ at: [out, -width / 2 + (width * i) / bays, from], size: [1.5, 2, tall], ...beam });
 	}
+
 	for (const side of [1, -1]) {
 		m.beam({
 			from: [out, (side * width) / 2, from + tall * 0.55],
@@ -177,6 +182,7 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 			for (let i = 0; i < storeys; i++) {
 				timbers(m, width / 2 + 1.4, length + 2, foot + i * 17, foot + (i + 1) * 17, beam, false);
 			}
+
 			for (const one of [...upstairs, below]) {
 				letIn(m, one, {
 					filled: glass,
@@ -184,15 +190,18 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 					deep: 0.4,
 				});
 			}
+
 			if (isLit) {
 				m.lamp([width / 2 + 5, below.at[1], 10], 26);
 			}
 		});
 		m.facing(["x", "-x"], () => {
 			const end = length / 2 + 1;
+
 			for (let i = 0; i < storeys; i++) {
 				timbers(m, end + 0.4, width + 2, foot + i * 17, foot + (i + 1) * 17, beam);
 			}
+
 			const loft: IOpening = { at: [end, 0, high + 6], size: [7, 10], isPointed: false };
 			m.slab({
 				at: [end - 1.5, 0, high],
@@ -206,6 +215,7 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 				cuts: m.hole(() => openingIn(m, loft)),
 			});
 			letIn(m, loft, { filled: glass, trim: beam, deep: 0.4 });
+
 			for (const side of [1, -1]) {
 				m.box({ at: [end + 0.5, side * 8, high], size: [1.5, 2, ridge * 0.55], ...beam });
 				m.beam({
@@ -231,6 +241,7 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 		});
 		letIn(m, { ...way, at: [length / 2 + 0.6, 0, 0] }, { filled: door, trim: beam, sill: false });
 		m.box({ at: [length / 2 + 3, 0, 0], size: [6, 14, 1.6], ...rock, texture: undefined });
+
 		if (isLit) {
 			m.box({
 				at: [length / 2 + 2.6, 9, 11],
@@ -241,6 +252,7 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 			});
 			m.lamp([length / 2 + 6, 8, 11], 34);
 		}
+
 		m.roof({
 			at: [0, 0, high - 1.5],
 			size: [length + 10, width + 13, ridge + 4],
@@ -248,6 +260,7 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 			...roofOf(roof, roofing),
 		});
 		m.box({ at: [0, 0, high + ridge + 4.6], size: [length + 10, 3, 2], ...madeOf(roof, 5) });
+
 		if (hasDormer) {
 			m.within([length * 0.1, 0, high + 11], 90, () => {
 				const out = width / 2 - 2;
@@ -272,9 +285,11 @@ export const TIMBER_HOUSE: IBlockRecipe = {
 				});
 			});
 		}
+
 		if (hasChimney) {
 			chimney(m, [-length * 0.28, -6, 0], high + ridge + 16, rock, isLit);
 		}
+
 		if (length > 80) {
 			// A board on an arm over the way.
 			m.beam({ from: [length / 2, -12, 24], to: [length / 2 + 14, -12, 24], thick: 1.6, ...beam });
@@ -311,6 +326,7 @@ export const SMITHY: IBlockRecipe = {
 		m.box({ size: [48, 48, 1.4], ...madeOf(stone, 3.4), texture: "flagstones" });
 		m.box({ at: [-21, 0, 0], size: [5, 44, 26], ...rock });
 		m.box({ at: [0, -21, 0], size: [44, 5, 26], ...rock });
+
 		for (const [x, y] of [
 			[21, 21],
 			[21, -1],
@@ -326,6 +342,7 @@ export const SMITHY: IBlockRecipe = {
 				...beam,
 			});
 		}
+
 		m.box({ at: [0, 0, 26], size: [54, 54, 2], ...beam });
 		m.box({ at: [0, 0, 28], size: [58, 58, 26], top: 0.12, ...roofOf(roof, roofing) });
 		m.box({ at: [-8, -12, 0], size: [16, 13, 10], ...rock });
@@ -340,6 +357,7 @@ export const SMITHY: IBlockRecipe = {
 		m.post({ at: [9, 9, 0], radius: 3.4, height: 6, of: "wood", shade: 3 });
 		m.box({ at: [9, 9, 6], size: [4, 8, 1.6], of: "metal", shade: 2.4 });
 		m.box({ at: [9, 10, 7.6], size: [4, 9, 2], of: "metal", shade: 3.4 });
+
 		if (lit) {
 			m.lamp([2, 2, 14], 46);
 		}

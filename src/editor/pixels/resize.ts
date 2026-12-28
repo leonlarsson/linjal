@@ -19,12 +19,15 @@ export const putResized = (before: TPixelShape, after: TPixelShape) => {
 		shapes: doc.shapes.map((shape) => (shape.id === before.id ? after : shape)),
 	};
 	selectMask(before, null);
+
 	if (!fillsArtboard(before, doc)) {
 		commit((draft) => {
 			draft.shapes = withIt.shapes;
 		});
+
 		return;
 	}
+
 	const { minX, minY, width, height } = boxOfPicture(after);
 	const { doc: next } = withArtboard(withIt, {
 		minX,

@@ -62,6 +62,7 @@ test("a shape is set to move along a line by clicking the line", async ({ page }
 	const onPage = () =>
 		read(page, (s) => {
 			const shape = s.doc.shapes[1];
+
 			return [shape.origin[0] + shape.transform.x, shape.origin[1] + shape.transform.y];
 		});
 	const before = await onPage();
@@ -77,6 +78,7 @@ test("a group rides a line as one", async ({ page }) => {
 		s.openDoc({ ...s.doc, shapes: [], animation: { ...s.doc.animation, tracks: [] } }),
 	);
 	await page.keyboard.press("p");
+
 	for (const point of [
 		[60, 400],
 		[450, 400],
@@ -84,6 +86,7 @@ test("a group rides a line as one", async ({ page }) => {
 		const at = await onCanvas(page, point);
 		await page.mouse.click(at.x, at.y);
 	}
+
 	await page.keyboard.press("Enter");
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
@@ -117,6 +120,7 @@ test("dragging what rides a line slides it along the line", async ({ page }) => 
 	);
 	const disc = await read(page, (s) => {
 		const shape = s.doc.shapes.find((each) => each.name === "Earth");
+
 		return shape
 			? [shape.origin[0] + shape.transform.x, shape.origin[1] + shape.transform.y]
 			: null;
@@ -131,6 +135,7 @@ test("dragging what rides a line slides it along the line", async ({ page }) => 
 	const after = await read(page, (s) => {
 		const group = s.doc.groups.find((each) => each.name === "Earth");
 		const shape = s.doc.shapes.find((each) => each.name === "Earth");
+
 		return {
 			start: group?.follow?.startShare,
 			// Its own place hasn't changed: the line carries it.
@@ -159,6 +164,7 @@ test("a path is chosen by name, and Ctrl while dragging takes a rider off its pa
 	const lineOf = () =>
 		read(page, (s) => {
 			const follow = s.doc.groups.find((each) => each.name === "Earth")?.follow;
+
 			return follow
 				? (s.doc.shapes.find((shape) => shape.id === follow.lineId)?.name ?? null)
 				: null;
@@ -181,6 +187,7 @@ test("a path is chosen by name, and Ctrl while dragging takes a rider off its pa
 	// Ctrl while dragging: off the path, and to where the pointer goes.
 	const disc = await read(page, (s) => {
 		const shape = s.doc.shapes.find((each) => each.name === "Earth");
+
 		return shape ? [shape.origin[0], shape.origin[1]] : [0, 0];
 	});
 	const from = await onCanvas(page, disc as [number, number]);
@@ -193,6 +200,7 @@ test("a path is chosen by name, and Ctrl while dragging takes a rider off its pa
 	await page.keyboard.up("Control");
 	const freed = await read(page, (s) => {
 		const shape = s.doc.shapes.find((each) => each.name === "Earth");
+
 		return {
 			follow: s.doc.groups.find((each) => each.name === "Earth")?.follow ?? null,
 			moved: shape ? [shape.transform.x, shape.transform.y] : null,

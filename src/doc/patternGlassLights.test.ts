@@ -25,6 +25,7 @@ const drawn = (
 		...rest,
 		glassLights: { ...start.glassLights, ...own },
 	});
+
 	return shapes.filter(({ name }) => name.endsWith(": light"));
 };
 

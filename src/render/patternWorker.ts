@@ -47,8 +47,10 @@ let answerExport: Promise<ReturnType<typeof newExportAnswerer>> | null = null;
 scope.onmessage = ({ data }) => {
 	if ("exporting" in data) {
 		answerExport = blocksFor(data.exporting).then(() => newExportAnswerer(data));
+
 		return;
 	}
+
 	if ("work" in data) {
 		if ("thing" in data.work) {
 			void answerExport?.then((answer) =>
@@ -56,18 +58,25 @@ scope.onmessage = ({ data }) => {
 					scope.postMessage(reply, handedOver),
 				),
 			);
+
 			return;
 		}
+
 		void answerPictureWork(data as IPoolRequest<TPictureWork>, (reply, handedOver) =>
 			scope.postMessage(reply, handedOver),
 		);
+
 		return;
 	}
+
 	if ("placing" in data) {
 		void paintAsked(data, (reply, handedOver) => scope.postMessage(reply, handedOver));
+
 		return;
 	}
+
 	const { id, picture, isFrame } = data;
+
 	try {
 		const list = send(listOfPicture(picture), isFrame);
 		scope.postMessage({ id, list } satisfies IPatternReply, [list.numbers.buffer]);

@@ -14,6 +14,7 @@ const keyOf = (moves: boolean) =>
 const lastUsed = (moves: boolean) => {
 	try {
 		const kept = localStorage.getItem(keyOf(moves));
+
 		return EXPORT_FORMATS.find((format) => format.id === kept);
 	} catch {
 		return undefined;
@@ -42,15 +43,19 @@ export const startingFormatOf = (doc: TDoc, wants?: TWantedExport): TExportForma
 	if (wants === "print") {
 		return "pdf";
 	}
+
 	const wantsAnimation = wants === "animation";
 	const moves = docMoves(doc);
 	const last = lastUsed(moves);
 	const canUse = last && (last.id !== "video" || canExportVideo());
+
 	if (canUse && (last.isAnimated || !wantsAnimation)) {
 		return last.id;
 	}
+
 	if (!moves && !wantsAnimation) {
 		return "png";
 	}
+
 	return isHeavyAsGif(doc) && canExportVideo() ? "video" : "gif";
 };

@@ -54,10 +54,13 @@ const madeOf = (groups: IDrawGroup[], more: object, on = sheet) => {
 	const seen = readForPixels(groups, grid, on);
 	const [made] = inPixels(seen, grid, finish, on, () => shadesIn(groups, on), null);
 	const paint = made.items[0].fill?.paint;
+
 	if (paint?.kind !== "pixels") {
 		throw new Error("no picture");
 	}
+
 	const { picture } = paint;
+
 	return { grid, colors: Array.from(picture.at, (place) => hexOf(picture.table, place)) };
 };
 

@@ -34,6 +34,7 @@ describe("split color", () => {
 			expect(lights[0].points.length).toBeGreaterThan(8);
 			expect(lights[0].points.every(({ x, y }) => Number.isFinite(x + y))).toBe(true);
 		}
+
 		expect(sketchOfFigure(settingsOf(), subject)).toMatch(/^M-?[\d.]+ -?[\d.]+L/);
 	});
 
@@ -72,6 +73,7 @@ describe("split color", () => {
 		const isCorner = line.map(([x, y], i) => {
 			const [[ax, ay], [bx, by]] = [line[i - 1] ?? [x, y], line[i + 1] ?? [x, y]];
 			const [one, other] = [Math.atan2(y - ay, x - ax), Math.atan2(by - y, bx - x)];
+
 			return i > 0 && i < line.length - 1 && Math.abs(Math.sin(other - one)) > 0.15;
 		});
 		// A ring's line has sixty places to a turn, so there's a corner at every twelfth alone.
@@ -85,8 +87,10 @@ describe("split color", () => {
 		// The longest straight piece is as long as before: nothing joins two slices.
 		const longest = ({ points, edges }: typeof light) => {
 			const at = new Map(points.map((one) => [one.id, one]));
+
 			return edges.reduce((most, { a, b }) => {
 				const [from, to] = [at.get(a), at.get(b)];
+
 				return from && to ? Math.max(most, Math.hypot(from.x - to.x, from.y - to.y)) : most;
 			}, 0);
 		};

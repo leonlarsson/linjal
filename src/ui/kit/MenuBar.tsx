@@ -41,6 +41,7 @@ export const MenuBar = ({ children, isFolded }: IMenuBarProps) => {
 			</FoldedContext>
 		);
 	}
+
 	return <Menubar className={styles.bar}>{children}</Menubar>;
 };
 
@@ -54,9 +55,11 @@ interface IMenuBarMenuProps {
 /** One menu of a MenuBar. */
 export const MenuBarMenu = ({ label, children }: IMenuBarMenuProps) => {
 	const isFolded = use(FoldedContext);
+
 	if (isFolded) {
 		return <SubMenu label={label}>{children}</SubMenu>;
 	}
+
 	return (
 		<BaseMenu.Root
 			onOpenChangeComplete={(open) => {

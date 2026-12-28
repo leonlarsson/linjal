@@ -78,6 +78,7 @@ export const lengthOf = (spots: TVec[]) =>
 /** A loop with fewer points: thinned in two halves, since a line back to its own start has no length to go by. */
 export const slimLoop = (spots: TVec[], tolerance: number): TVec[] => {
 	const middle = Math.floor(spots.length / 2);
+
 	return [
 		...simplified(spots.slice(0, middle + 1), tolerance).slice(0, -1),
 		...simplified([...spots.slice(middle), spots[0]], tolerance).slice(0, -1),
@@ -88,33 +89,42 @@ export const slimLoop = (spots: TVec[], tolerance: number): TVec[] => {
 export const chainOf = (spots: TVec[], most: number, reach = Number.POSITIVE_INFINITY): TVec[] => {
 	const left = [...spots];
 	const chain: TVec[] = left.splice(0, 1);
+
 	while (left.length > 0 && chain.length < most) {
 		const [x, y] = chain[chain.length - 1];
 		const far = left.map((spot) => (spot[0] - x) ** 2 + (spot[1] - y) ** 2);
 		const nearest = Math.min(...far);
+
 		if (nearest > reach * reach) {
 			break;
 		}
+
 		chain.push(...left.splice(far.indexOf(nearest), 1));
 	}
+
 	return chain;
 };
 
 /** The place a share of the way along a line, and the way it runs there. */
 export const alongLine = (spots: TVec[], share: number): { at: TVec; way: TVec } => {
 	let left = lengthOf(spots) * clamp(share, 0, 1);
+
 	for (let i = 1; i < spots.length; i++) {
 		const [a, b] = [spots[i - 1], spots[i]];
 		const long = far(a, b);
+
 		if (left <= long || i === spots.length - 1) {
 			const t = long === 0 ? 0 : Math.min(left / long, 1);
+
 			return {
 				at: [lerp(a[0], b[0], t), lerp(a[1], b[1], t)],
 				way: long === 0 ? [1, 0] : [(b[0] - a[0]) / long, (b[1] - a[1]) / long],
 			};
 		}
+
 		left -= long;
 	}
+
 	return { at: spots[0] ?? [0, 0], way: [1, 0] };
 };
 
@@ -122,29 +132,37 @@ export const alongLine = (spots: TVec[], share: number): { at: TVec; way: TVec }
 export const spacedAlong = (spots: TVec[], apart: number) => {
 	const all: { at: TVec; way: TVec }[] = [];
 	let left = apart / 2;
+
 	for (let i = 1; i < spots.length; i++) {
 		const [a, b] = [spots[i - 1], spots[i]];
 		const long = far(a, b);
+
 		if (long === 0) {
 			continue;
 		}
+
 		const way: TVec = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+
 		while (left <= long) {
 			all.push({ at: [a[0] + way[0] * left, a[1] + way[1] * left], way });
 			left += apart;
 		}
+
 		left -= long;
 	}
+
 	return all;
 };
 
 /** A line made rounder by cutting its corners. */
 export const rounder = (spots: TVec[], isClosed: boolean, passes = 2): TVec[] => {
 	let now = spots;
+
 	for (let pass = 0; pass < passes; pass++) {
 		const count = isClosed ? now.length : now.length - 1;
 		const cut = Array.from({ length: count }, (_, i): TVec[] => {
 			const [[ax, ay], [bx, by]] = [now[i], now[(i + 1) % now.length]];
+
 			return [
 				[ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25],
 				[ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75],
@@ -152,12 +170,14 @@ export const rounder = (spots: TVec[], isClosed: boolean, passes = 2): TVec[] =>
 		}).flat();
 		now = isClosed ? cut : [now[0], ...cut, now[now.length - 1]];
 	}
+
 	return now;
 };
 
 export const ringOf = ([x, y]: TVec, radius: number, sides = 40): TVec[] =>
 	Array.from({ length: sides }, (_, i) => {
 		const [cos, sin] = turnOf(i / sides);
+
 		return [x + cos * radius, y + sin * radius];
 	});
 
@@ -172,6 +192,7 @@ export const blobOf = (
 		Array.from({ length: sides }, (_, i): TVec => {
 			const [cos, sin] = turnOf(i / sides);
 			const out = radius * (1 + (random() - 0.5) * 2 * unevenness);
+
 			return [x + cos * out, y + sin * out * squash];
 		}),
 		true,
@@ -181,11 +202,13 @@ export const blobOf = (
 const rimmed = ({ columns, rows, values, at }: IContourGrid): IContourGrid => {
 	const wide = columns + 3;
 	const all = new Float64Array(wide * (rows + 3)).fill(-99);
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			all[(r + 1) * wide + c + 1] = values[r * (columns + 1) + c];
 		}
 	}
+
 	return { columns: columns + 2, rows: rows + 2, values: all, at: (c, r) => at(c - 1, r - 1) };
 };
 
@@ -225,6 +248,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	/** How much of a part there is: 1 is the style's own, and past that it goes on to all of it. */
 	const share = (part: keyof IMapLook["shares"]) => {
 		const [set, base] = [own[part], look.shares[part]];
+
 		return set <= 1 ? base * set : lerp(base, 1, set - 1);
 	};
 
@@ -255,6 +279,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 			seed,
 			own: own.pieces.filter(({ kind }) => kind === "town").map(placeOf),
 		});
+
 		return known;
 	};
 
@@ -267,6 +292,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	const slips = new Map(
 		marks.map((color, i): [string, TVec] => {
 			const [cos, sin] = turnOf(0.13 + i * 0.382);
+
 			return [color, [cos * own.misprint * 7, sin * own.misprint * 7]];
 		}),
 	);
@@ -274,6 +300,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	/** Where a place on the map comes on the picture. */
 	const put = ([x, y]: TVec, level?: number, slip = NO_SLIP): TVec => {
 		const up = rise === 0 ? 0 : (level ?? Math.max(heightAt(x, y), sea)) * rise;
+
 		return [origin[0] + (x + slip[0]) * unit, origin[1] + (y + slip[1] - up) * unit];
 	};
 	const slipOf = (color: string) =>
@@ -331,6 +358,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	/** Areas over a level of a grid, with the hollows in them left out. */
 	const regionsOf = (grid: IContourGrid) => {
 		const closed = rimmed(grid);
+
 		return (level: number, tolerance = 0.5): IRegions => {
 			const outlines = contourLines(closed, level)
 				.filter(({ isClosed, spots }) => isClosed && spots.length > 6)
@@ -338,20 +366,24 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 				.filter((spots) => spots.length > 3);
 			const boxes = outlines.map((outline) => {
 				let [x0, y0, x1, y1] = [1e9, 1e9, -1e9, -1e9];
+
 				for (const [x, y] of outline) {
 					x0 = Math.min(x0, x);
 					x1 = Math.max(x1, x);
 					y0 = Math.min(y0, y);
 					y1 = Math.max(y1, y);
 				}
+
 				return [x0, y0, x1, y1];
 			});
 			const holes = new Set<number>();
 			outlines.forEach((outline, i) => {
 				const [x, y] = outline[0];
 				let over = 0;
+
 				for (let j = 0; j < outlines.length; j++) {
 					const [x0, y0, x1, y1] = boxes[j];
+
 					if (
 						j !== i &&
 						x > x0 &&
@@ -363,10 +395,12 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 						over++;
 					}
 				}
+
 				if (over % 2 === 1) {
 					holes.add(i);
 				}
 			});
+
 			return { outlines, holes };
 		};
 	};
@@ -376,6 +410,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		const key = Math.round(level * 1e6);
 		const regions = kept.get(key) ?? above(level);
 		kept.set(key, regions);
+
 		return regions;
 	};
 
@@ -407,11 +442,13 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 			(r / rows - 0.5) * tall * 1.02,
 		];
 		const values = new Float64Array((columns + 1) * (rows + 1));
+
 		for (let r = 0; r <= rows; r++) {
 			for (let c = 0; c <= columns; c++) {
 				values[r * (columns + 1) + c] = valueAt(...at(c, r));
 			}
 		}
+
 		return { columns, rows, values, at };
 	};
 
@@ -430,10 +467,12 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 			heightAt(x + by, y) - heightAt(x - by, y),
 			heightAt(x, y + by) - heightAt(x, y - by),
 		];
+
 		return -(dx * sunX + dy * sunY) * 14;
 	};
 	const slopeAt = (x: number, y: number): TVec => {
 		const by = 5;
+
 		return [
 			(heightAt(x + by, y) - heightAt(x - by, y)) * 14,
 			(heightAt(x, y + by) - heightAt(x, y - by)) * 14,
@@ -442,11 +481,14 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	/** Shades the land by the sun: dark on the far sides, and a little light on the near. */
 	const shade = (dark: string, light: string, strength = 1, steps = 5) => {
 		const amount = share("shading") * strength;
+
 		if (amount <= 0) {
 			return;
 		}
+
 		const grid = gridOf((x, y) => (heightAt(x, y) > sea - 0.02 ? lightAt(x, y) : 0), 6.5);
 		const away = { ...grid, values: grid.values.map((value) => -value) };
+
 		for (let i = 0; i < steps; i++) {
 			fillWhere(
 				away,
@@ -455,7 +497,9 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 				"Shadow",
 			);
 		}
+
 		const lit = Math.ceil(steps * 0.6);
+
 		for (let i = 0; i < lit; i++) {
 			fillWhere(
 				grid,
@@ -483,6 +527,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		if (!options.hasLines) {
 			return [];
 		}
+
 		const all: { spots: TVec[]; level: number; isClosed: boolean }[] = [];
 		const stroke = (isHeavy: boolean) =>
 			patternStrokeOf(
@@ -490,27 +535,36 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 				{ kind: "solid", color: options.lineColor ?? withAlpha(color, opacity) },
 			);
 		const strokes = [stroke(false), stroke(true)];
+
 		for (const [i, name] of ["thin", "heavy"].entries()) {
 			line([], { color: name, width: 1, stroke: strokes[i] });
 		}
+
 		const [from, to] = isSea
 			? [-Math.ceil(0.6 / levelStep), Math.ceil(Math.max(sea, 0) / levelStep)]
 			: [1 - Math.ceil(climb), levels + 1];
+
 		for (let k = from; k < to; k++) {
 			// Where they lie on the land, whatever the water does: a tide goes over them.
 			const level = (k + (isSea ? 0 : climb)) * levelStep;
+
 			if (isSea ? level > sea - levelStep * 0.4 : level <= sea) {
 				continue;
 			}
+
 			const isHeavy = !isSea && heavy > 0 && k % heavy === 0;
+
 			for (const { spots, isClosed } of contourLines(land.grid, level)) {
 				if (spots.length < 5) {
 					continue;
 				}
+
 				const slim = isClosed ? slimLoop(spots, 0.4) : simplified(spots, 0.4);
+
 				if (slim.length < 3) {
 					continue;
 				}
+
 				line(slim, {
 					color: isHeavy ? "heavy" : "thin",
 					width: 1,
@@ -519,17 +573,20 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 					stroke: strokes[isHeavy ? 1 : 0],
 					level,
 				});
+
 				if (isHeavy) {
 					all.push({ spots, level, isClosed });
 				}
 			}
 		}
+
 		return all;
 	};
 
 	/** The land's tints, from the shore up. */
 	const tint = (tints: { from: number; color: string }[], strength = 1) => {
 		const amount = share("heightColors") * strength;
+
 		for (const { from, color } of tints) {
 			if (from > sea) {
 				fillAbove(from, amount >= 1 ? color : mixColors(inks.paper, color, amount));
@@ -555,9 +612,11 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 
 	const woods = (color: string, level = 0.1) => {
 		const amount = share("woods");
+
 		if (amount <= 0) {
 			return;
 		}
+
 		const { woodAt } = places();
 		const grid = gridOf((x, y) => (heightAt(x, y) > sea + 0.006 ? woodAt(x, y) : -1), 7);
 		fillWhere(grid, level + (0.6 - amount) * 0.9, color, "Woods");
@@ -567,6 +626,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	const dryRuns = (spots: TVec[]) => {
 		const runs: TVec[][] = [];
 		let run: TVec[] = [];
+
 		for (const spot of spots) {
 			if (isDry(spot)) {
 				run.push(spot);
@@ -575,23 +635,30 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 				run = [];
 			}
 		}
+
 		return [...runs, run].filter(({ length }) => length > 2);
 	};
 
 	const rivers = (color: string, strength = 1) => {
 		const amount = share("rivers");
+
 		if (amount <= 0) {
 			return;
 		}
+
 		// More water shows smaller streams, and those already there grow.
 		const least = lerp(16, 1.2, Math.sqrt(amount));
+
 		for (const { spots, flows } of land.rivers) {
 			const first = flows.findIndex((flow) => flow > least);
+
 			if (first < 0 || spots.length - first < 5) {
 				continue;
 			}
+
 			const most = Math.sqrt(flows[flows.length - 1]);
 			const wide = clamp(0.3 + most * 0.3 * strength, 0.5, 6.5);
+
 			for (const run of dryRuns(spots.slice(Math.max(first - 1, 0)))) {
 				const [step, last] = [Math.max(Math.round(run.length / 22), 1), run.length - 1];
 				const slim = run.filter((_, i) => i % step === 0 || i === last);
@@ -611,6 +678,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		const amount = share("towns");
 		const placed = own.pieces.filter(({ kind }) => kind === "town").length;
 		const all = places().towns;
+
 		return all
 			.slice(0, placed + Math.round((all.length - placed) * amount))
 			.filter(({ at }) => isDry(at));
@@ -618,6 +686,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	const roads = () => {
 		const amount = share("roads");
 		const all = places().roads;
+
 		return all
 			.slice(0, Math.ceil(all.length * amount))
 			.flatMap(({ spots, isMain }) =>
@@ -627,6 +696,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	const railways = () => {
 		const amount = share("railways");
 		const all = places().railways;
+
 		return all.slice(0, Math.ceil(all.length * amount)).flatMap(dryRuns);
 	};
 
@@ -648,6 +718,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 
 	const faceOf = (wanted: TLetterFace | "typewriter" = look.face) => {
 		const face = own.lettering === "auto" ? wanted : own.lettering;
+
 		return face === "typewriter" ? undefined : face;
 	};
 	const write = (
@@ -692,6 +763,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		spacing = 0,
 	) => {
 		const large = size * own.letterSize;
+
 		return [
 			Math.max(...lines.map((one) => textWidth(one, { size: large, face: faceOf(face), spacing }))),
 			lines.length * large * 1.12,
@@ -730,19 +802,25 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 		const spots: TVec[] = wants.isCentered
 			? [[-w / 2, -h / 2]]
 			: Array.from({ length: steps + 1 }, (_, i) => besides(gap + i * 5)).flat();
+
 		for (const [dx, dy] of spots) {
 			const [x, y] = [at[0] + dx, at[1] + dy];
+
 			if (Math.abs(x + w / 2) + w / 2 > width / 2 || Math.abs(y + h / 2) + h / 2 > height / 2) {
 				// Cut off by the edge, a word is only half of one.
 				continue;
 			}
+
 			if (!wants.isCentered && !isFree(x - 1, y - 1, x + w + 1, y + h + 1)) {
 				continue;
 			}
+
 			taken.push([x, y, x + w, y + h]);
+
 			if (!isShown) {
 				return true;
 			}
+
 			if (filled) {
 				pen.lift();
 				// Its box and letters stand together, however the land rises under them.
@@ -762,6 +840,7 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 					{ line: { color, width: 1.1 * unit } },
 				);
 			}
+
 			const large = size * own.letterSize;
 			lines.forEach((words, i) => {
 				const left = x + (filled ? 3.5 : 0);
@@ -775,8 +854,10 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 					...(!filled && halo && { halo }),
 				});
 			});
+
 			return true;
 		}
+
 		return false;
 	};
 
@@ -784,22 +865,27 @@ export const makeSheet = (options: TPatternOptions, look: IMapLook, groupId: str
 	const strewn = (name: number, apart: number, most: number) => {
 		const random = seededRandom(seed * 911 + name * 77 + 5);
 		const spots: TVec[] = [];
+
 		for (let i = 0; i < most * 5 && spots.length < most; i++) {
 			const spot: TVec = [(random() - 0.5) * width, (random() - 0.5) * height];
+
 			if (spots.every((other) => far(other, spot) > apart)) {
 				spots.push(spot);
 			}
 		}
+
 		return spots;
 	};
 	/** What goes along a line and comes round again, as it flows: where each is, and how it's turned. */
 	const travelers = (lines: TVec[][], each = 1) => {
 		const amount = share("travelers");
 		const count = Math.round(lines.length * each * amount * 2);
+
 		return Array.from({ length: Math.min(count, 60) }, (_, i) => {
 			const own_ = lines[i % lines.length];
 			const share_ = mod(i * 0.382 + 0.2 + options.flowShift, 1);
 			const { at, way } = alongLine(own_, share_);
+
 			// It grows from nothing at one end, and is gone at the other.
 			return { at, way, size: clamp(Math.min(share_, 1 - share_) * 14, 0, 1) };
 		});
@@ -870,5 +956,6 @@ export type TMapSheet = ReturnType<typeof makeSheet>;
 /** Whether a paper is dark enough for light lines. */
 export const isDarkColor = (color: string) => {
 	const [r, g, b] = [1, 3, 5].map((from) => Number.parseInt(color.slice(from, from + 2), 16));
+
 	return r * 0.3 + g * 0.59 + b * 0.11 < 110;
 };

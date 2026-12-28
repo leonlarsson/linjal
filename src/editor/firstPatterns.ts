@@ -82,6 +82,7 @@ export const firstSizeHere = () =>
  */
 export const sizeOfThrow = ({ width, height }: { width: number; height: number }) => {
 	const here = firstSizeHere();
+
 	return here.height > here.width && width > height && !isChosenSize({ width, height })
 		? here
 		: { width, height };

@@ -51,6 +51,7 @@ const ALPS: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const area = areaOfText(values.area);
+
 		return alps({
 			area,
 			width: area?.width ?? number("width"),
@@ -86,6 +87,7 @@ const WOOD: IBlockRecipe = {
 		const { of, tone } = colorOfText(String(values.needles));
 		const area = areaOfText(values.area);
 		const room = roomOverWood(number("trees"));
+
 		return wood({
 			area:
 				area ??
@@ -124,6 +126,7 @@ const FIRS: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.needles));
+
 		return standOfFirs({
 			width: number("width"),
 			tall: number("tall"),
@@ -155,6 +158,7 @@ const CRAG: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.stone));
+
 		return crag({
 			area:
 				areaOfText(values.area) ??
@@ -196,6 +200,7 @@ const MEADOW: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.grass));
+
 		return meadow({
 			area:
 				areaOfText(values.area) ??
@@ -235,6 +240,7 @@ const ROAD: IBlockRecipe = {
 		const number = numbersOf(values);
 		const { of, tone } = colorOfText(String(values.dirt));
 		const grass = colorOfText(String(values.grass));
+
 		return road({
 			area: areaOfText(values.area) ?? roadArea(number("width"), number("height"), seed % 9973),
 			seed: seed % 9973,
@@ -261,6 +267,7 @@ const CLOUDS: IBlockRecipe = {
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
 		const area = areaOfText(values.area);
+
 		return cloudBank({
 			area,
 			width: area?.width ?? number("width"),
@@ -285,6 +292,7 @@ const MIST: IBlockRecipe = {
 	parts: [],
 	scenery: (values, { seed, scale }) => {
 		const number = numbersOf(values);
+
 		return mist({
 			width: number("width"),
 			height: number("height"),

@@ -25,6 +25,7 @@ const CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&!-./+";
 const SIZE = 100;
 
 const fonts = {};
+
 for (const [name, file] of Object.entries(FONTS)) {
 	const data = readFileSync(require.resolve(file));
 	const font = opentype.parse(
@@ -33,6 +34,7 @@ for (const [name, file] of Object.entries(FONTS)) {
 	const scale = SIZE / font.unitsPerEm;
 	const capital = font.charToGlyph("H").getBoundingBox();
 	const glyphs = {};
+
 	for (const character of CHARACTERS) {
 		const glyph = font.charToGlyph(character);
 		glyphs[character] = {
@@ -40,6 +42,7 @@ for (const [name, file] of Object.entries(FONTS)) {
 			advance: Math.round((glyph.advanceWidth ?? 0) * scale * 10) / 10,
 		};
 	}
+
 	fonts[name] = { capHeight: Math.round(capital.y2 * scale * 10) / 10, glyphs };
 }
 

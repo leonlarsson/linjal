@@ -48,6 +48,7 @@ const curveFrom = ([x, y]: TSpot, size = 1) =>
 		const share = i / 40;
 		const angle = 0.12 + 0.3 * share + 0.08 * Math.sin(share * 9);
 		const reach = (120 + 240 * share) * size;
+
 		return [x + reach * Math.sin(angle), y - reach * Math.cos(angle)];
 	});
 const CURVE = curveFrom(CENTER);
@@ -56,10 +57,12 @@ const drawAlong = async (page: Page, spots: TSpot[], letsGo = true) => {
 	const from = await onCanvas(page, spots[0]);
 	await page.mouse.move(from.x, from.y);
 	await page.mouse.down();
+
 	for (const spot of spots.slice(1)) {
 		const to = await onCanvas(page, spot);
 		await page.mouse.move(to.x, to.y);
 	}
+
 	if (letsGo) {
 		await page.mouse.up();
 	}
@@ -68,13 +71,16 @@ const drawAlong = async (page: Page, spots: TSpot[], letsGo = true) => {
 /** Whether the canvas shows magenta, or near it, within a few px of a place on the artboard. */
 const isDrawnAt = async (page: Page, [x, y]: TSpot) => {
 	const view = await read(page, (s) => s.view);
+
 	return page.evaluate(
 		({ left, top }) => {
 			const canvas = document.querySelector("canvas");
 			const ctx = canvas?.getContext("2d");
+
 			if (!canvas || !ctx) {
 				return false;
 			}
+
 			const ratio = canvas.width / canvas.getBoundingClientRect().width;
 			const reach = 4;
 			const { data } = ctx.getImageData(
@@ -83,11 +89,13 @@ const isDrawnAt = async (page: Page, [x, y]: TSpot) => {
 				reach * 2 + 1,
 				reach * 2 + 1,
 			);
+
 			for (let i = 0; i < data.length; i += 4) {
 				if (data[i] > 200 && data[i + 1] < 90 && data[i + 2] > 200) {
 					return true;
 				}
 			}
+
 			return false;
 		},
 		{ left: x * view.zoom + view.x, top: y * view.zoom + view.y },
@@ -100,9 +108,11 @@ const copiesOf = ([x, y]: TSpot, copyCount: number, center = CENTER): TSpot[] =>
 	const reach = Math.hypot(dx, dy);
 	const angle = Math.atan2(dx, -dy);
 	const step = (Math.PI * 4) / copyCount;
+
 	return Array.from({ length: copyCount }, (_, i) => {
 		// Every other one is its mirror image across the upright line.
 		const at = Math.floor(i / 2) * step + (i % 2 === 0 ? angle : -angle);
+
 		return [center[0] + reach * Math.sin(at), center[1] - reach * Math.cos(at)];
 	});
 };
@@ -124,6 +134,7 @@ test("a line repeats round the center while it's drawn, and is one shape and one
 	// The button is still down: nothing is in the document yet, and every copy shows already.
 	expect(await read(page, (s) => s.doc.shapes.length)).toBe(0);
 	const copies = copiesOf(CURVE[24], 12);
+
 	for (const at of copies) {
 		await expect.poll(() => isDrawnAt(page, at)).toBe(true);
 	}
@@ -139,6 +150,7 @@ test("a line repeats round the center while it's drawn, and is one shape and one
 		selected: [],
 		shapes: [{ symmetry: { kind: "radial", copyCount: 12, isMirrored: true }, origin: CENTER }],
 	});
+
 	for (const at of copies) {
 		await expect.poll(() => isDrawnAt(page, at)).toBe(true);
 	}
@@ -173,10 +185,12 @@ test("Escape gives up a line, and the pen, shapes and dots repeat too", async ({
 		[540, 180],
 		[520, 330],
 	];
+
 	for (const spot of corners) {
 		const { x, y } = await onCanvas(page, spot);
 		await page.mouse.click(x, y);
 	}
+
 	await page.keyboard.press("Enter");
 	await page.keyboard.press("o");
 	await drawAlong(page, [
@@ -206,6 +220,7 @@ test("Escape gives up a line, and the pen, shapes and dots repeat too", async ({
 		const { origin, points, transform } = s.doc.shapes[0];
 		const angle = (transform.rotation * Math.PI) / 180;
 		const [dx, dy] = [points[0].x - origin[0], points[0].y - origin[1]];
+
 		return origin[0] + dx * Math.cos(angle) - dy * Math.sin(angle);
 	});
 	expect(startX).toBeCloseTo(CENTER[0], 4);
@@ -323,9 +338,11 @@ const checkHandedOver = async (page: Page) => {
 	const curve = curveFrom(center, 0.8);
 	await drawAlong(page, curve, false);
 	const copies = copiesOf(curve[20], 6, center);
+
 	for (const at of copies) {
 		await expect.poll(() => isDrawnAt(page, at)).toBe(true);
 	}
+
 	await page.mouse.up();
 	const shapes = await read(page, (s) =>
 		s.doc.shapes.map(({ symmetry, origin, stroke, glow }) => ({
@@ -345,6 +362,7 @@ const checkHandedOver = async (page: Page) => {
 			stops: 3,
 		},
 	]);
+
 	for (const at of copies) {
 		await expect.poll(() => isDrawnAt(page, at)).toBe(true);
 	}
@@ -386,11 +404,13 @@ test("a finger draws it as a mouse does, and all its settings fit on a phone", a
 	await openBlank(page);
 	await act(page, (s) => s.setTool("grid"));
 	await page.getByLabel("Symmetry", { exact: true }).first().click();
+
 	for (const name of [/^Symmetry type, /, "Line colors", "Glow", "Spin", "Move center"]) {
 		const box = await page.getByRole("button", { name, exact: true }).first().boundingBox();
 		expect(box?.x ?? -1, String(name)).toBeGreaterThanOrEqual(0);
 		expect((box?.x ?? 0) + (box?.width ?? 0), String(name)).toBeLessThanOrEqual(390);
 	}
+
 	await act(page, (s) => s.setTool("pencil"));
 	await page.waitForTimeout(200);
 	await fitView(page);
@@ -399,9 +419,11 @@ test("a finger draws it as a mouse does, and all its settings fit on a phone", a
 	const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) =>
 		cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [at] : [] });
 	await touch("touchStart", spots[0]);
+
 	for (const spot of spots.slice(1)) {
 		await touch("touchMove", spot);
 	}
+
 	await touch("touchEnd");
 	await expect
 		.poll(() => read(page, (s) => s.doc.shapes.map((shape) => shape.symmetry.kind)))

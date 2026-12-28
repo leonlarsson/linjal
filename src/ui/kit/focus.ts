@@ -9,6 +9,7 @@ import {
 
 /** When the pointer was last pressed or let go. */
 let lastPressAt = Number.NEGATIVE_INFINITY;
+
 if (typeof window !== "undefined") {
 	for (const kind of ["pointerdown", "pointerup"]) {
 		window.addEventListener(kind, () => (lastPressAt = performance.now()), true);
@@ -40,6 +41,7 @@ export const releaseFocusAfterPointerClick = (event: MouseEvent<HTMLElement>) =>
  */
 export const pressWithoutFocus = (event: MouseEvent<HTMLElement>) => {
 	event.preventDefault();
+
 	if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
 		document.activeElement.blur();
 	}
@@ -53,6 +55,7 @@ export const pressWithoutFocus = (event: MouseEvent<HTMLElement>) => {
 export const releaseFocusAfterClosing = () => {
 	requestAnimationFrame(() => {
 		const active = document.activeElement;
+
 		if (
 			active instanceof HTMLElement &&
 			active !== document.body &&
@@ -72,12 +75,15 @@ export const releaseFocusAfterClosing = () => {
 export const useOpener = (isOpen: boolean) => {
 	const [wasOpen, setWasOpen] = useState(false);
 	const [opener, setOpener] = useState<Element | null>(null);
+
 	if (isOpen !== wasOpen) {
 		setWasOpen(isOpen);
+
 		if (isOpen) {
 			setOpener(document.activeElement);
 		}
 	}
+
 	return (closeType: string) =>
 		closeType === "keyboard" &&
 		(opener instanceof HTMLElement && opener.isConnected && opener !== document.body
@@ -114,9 +120,11 @@ export const useKeepsFocus = (
 	const held = useRef<{ item: HTMLElement; at: number; control: number } | null>(null);
 	useEffect(() => {
 		const element = list.current;
+
 		if (!element) {
 			return;
 		}
+
 		const onFocus = ({ target }: FocusEvent) => {
 			const item = (target as Element).closest<HTMLElement>(itemSelector);
 			held.current = item && {
@@ -136,6 +144,7 @@ export const useKeepsFocus = (
 		};
 		element.addEventListener("focusin", onFocus);
 		element.addEventListener("focusout", onBlur);
+
 		return () => {
 			element.removeEventListener("focusin", onFocus);
 			element.removeEventListener("focusout", onBlur);
@@ -144,6 +153,7 @@ export const useKeepsFocus = (
 	useLayoutEffect(() => {
 		const was = held.current;
 		const element = list.current;
+
 		if (
 			!was ||
 			!element ||
@@ -153,6 +163,7 @@ export const useKeepsFocus = (
 		) {
 			return;
 		}
+
 		held.current = null;
 		const items = [...element.querySelectorAll<HTMLElement>(itemSelector)];
 		const next = items[Math.min(was.at, items.length - 1)];

@@ -25,11 +25,13 @@ export const fieldOver = (
 	const rows = Math.ceil((box.maxY - box.minY) / step) + 1;
 	const across = columns + 2;
 	const values = new Float64Array(across * (rows + 2)).fill(OUTSIDE);
+
 	for (let r = 0; r < rows; r++) {
 		for (let c = 0; c < columns; c++) {
 			values[(r + 1) * across + c + 1] = at(box.minX + c * step, box.minY + r * step);
 		}
 	}
+
 	return { x: box.minX - step, y: box.minY - step, step, values, across };
 };
 
@@ -73,6 +75,7 @@ export const areaOver = ({ x, y, step, values, across }: IField, level: number):
 	const rows = values.length / across;
 	// Sides are numbered by the place they start from: a level one 2n, an upright one 2n + 1.
 	const next = new Map<number, number>();
+
 	for (let r = 0; r + 1 < rows; r++) {
 		for (let c = 0; c + 1 < across; c++) {
 			const n = r * across + c;
@@ -82,32 +85,39 @@ export const areaOver = ({ x, y, step, values, across }: IField, level: number):
 				(values[n + across + 1] > level ? 2 : 0) |
 				(values[n + across] > level ? 1 : 0);
 			const sides = [n * 2, (n + 1) * 2 + 1, (n + across) * 2, n * 2 + 1];
+
 			for (const [from, to] of CROSSINGS[lies]) {
 				next.set(sides[from], sides[to]);
 			}
 		}
 	}
+
 	const spotOn = (side: number): [number, number] => {
 		const n = side >> 1;
 		const isUpright = side % 2 === 1;
 		const [first, last] = [values[n], values[isUpright ? n + across : n + 1]];
 		// Against the ring, the edge is the box's own.
 		const share = first === OUTSIDE ? 1 : last === OUTSIDE ? 0 : (level - first) / (last - first);
+
 		return [
 			rounded(x + ((n % across) + (isUpright ? 0 : share)) * step),
 			rounded(y + (Math.floor(n / across) + (isUpright ? share : 0)) * step),
 		];
 	};
 	const path: TSegment[] = [];
+
 	for (const start of next.keys()) {
 		let side: number | undefined = start;
+
 		while (side !== undefined && next.has(side)) {
 			path.push([side === start ? "M" : "L", ...spotOn(side)]);
 			const following: number | undefined = next.get(side);
 			next.delete(side);
 			side = following;
 		}
+
 		path.push(["Z"]);
 	}
+
 	return path;
 };

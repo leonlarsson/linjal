@@ -108,6 +108,7 @@ export const NewDialog = () => {
 	const [size, setSize] = useState(FIRST_SIZE);
 	const { kept, read } = useKeptDocs(isOpen);
 	const close = () => setDialog(null);
+
 	return (
 		<Dialog
 			open={isOpen}

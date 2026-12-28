@@ -37,6 +37,7 @@ export const StartAnewScreen = ({
 }: IStartAnewScreenProps) => {
 	const [address] = useState(addressInHand);
 	const { copyAddress, isCopied } = useCopiedAddress();
+
 	return (
 		<TooltipProvider>
 			<MessagePage

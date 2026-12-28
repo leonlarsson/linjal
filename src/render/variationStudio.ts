@@ -29,6 +29,7 @@ export const openVariationStudio = (workerCount?: number): IVariationStudio => {
 		workers: workerCount,
 	});
 	let wanted: string[] | null = null;
+
 	return {
 		draw: (purpose, picture, width) =>
 			wanted && !wanted.includes(purpose)

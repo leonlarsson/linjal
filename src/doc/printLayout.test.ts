@@ -13,6 +13,7 @@ const laid = (settings: Partial<TPrintSettings>, goesOn = true, picture = WIDE) 
 const placeOf = ({ pages: [page] }: ReturnType<typeof laid>, picture = WIDE) => {
 	const [scale, , , , x, y] = page.artworks[0].matrix;
 	const [left, top] = [x - page.trim.minX, y - page.trim.minY].map((at) => at / MM);
+
 	return {
 		left,
 		top,
@@ -99,6 +100,7 @@ describe("layOutPrint", () => {
 			],
 		}).pages;
 		expect(page.marks).toHaveLength(2);
+
 		for (const { path } of page.marks) {
 			for (const segment of path) {
 				const [x, y] = [segment[1], segment[2]] as [number, number];
@@ -125,6 +127,7 @@ describe("layOutPrint", () => {
 
 	it("knows each paper by an id of its own, standing up", () => {
 		expect(new Set(PAPERS.map(({ id }) => id)).size).toBe(PAPERS.length);
+
 		for (const { size } of PAPERS) {
 			expect(size[0]).toBeLessThanOrEqual(size[1]);
 		}

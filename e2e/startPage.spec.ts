@@ -19,6 +19,7 @@ const keepDocs = async (page: Page, names: string[]) => {
 		await expect(page.getByRole("button", { name: "Autosaved" })).toBeVisible();
 		await page.waitForTimeout(600);
 	}
+
 	await page.getByRole("menuitem", { name: "File" }).click();
 	await page.getByRole("menuitem", { name: "Close" }).click();
 	await expect(page.locator("[data-home]")).toBeVisible();
@@ -34,9 +35,11 @@ const drawLine = async (page: Page) => {
 		] as const;
 	await page.mouse.move(...at(0));
 	await page.mouse.down();
+
 	for (let step = 1; step <= 20; step++) {
 		await page.mouse.move(...at(step / 20));
 	}
+
 	await page.mouse.up();
 };
 

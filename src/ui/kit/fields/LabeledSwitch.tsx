@@ -41,6 +41,7 @@ export const LabeledSwitch = ({
 			<label htmlFor={id}>{label}</label>
 		</span>
 	);
+
 	return about ? (
 		<Tooltip label={label} about={about}>
 			{control}

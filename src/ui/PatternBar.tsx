@@ -65,6 +65,7 @@ export const PatternBar = ({
 	// Words first, then the app's name, then Copy link and Open in go into the menu.
 	const folds = useFoldsToFit(bar, 4, isNarrow ? "narrow" : "wide");
 	const isCompact = isNarrow || folds >= 1;
+
 	return (
 		<TopBar
 			ref={bar}

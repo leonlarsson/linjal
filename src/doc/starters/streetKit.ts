@@ -40,6 +40,7 @@ export const scaleAt = (depth: number) => 1 / (1 + depth);
  */
 export const spot = (x: number, y: number, depth: number): TVec => {
 	const scale = scaleAt(depth) * METRE;
+
 	return [VANISHING[0] + x * scale, VANISHING[1] - (y - EYE_HEIGHT) * scale];
 };
 
@@ -124,12 +125,14 @@ const middleOf = (points: TPoint[]): TVec => {
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
 	let maxY = Number.NEGATIVE_INFINITY;
+
 	for (const point of points) {
 		minX = Math.min(minX, point.x);
 		minY = Math.min(minY, point.y);
 		maxX = Math.max(maxX, point.x);
 		maxY = Math.max(maxY, point.y);
 	}
+
 	return [(minX + maxX) / 2, (minY + maxY) / 2];
 };
 
@@ -140,16 +143,20 @@ const middleOf = (points: TPoint[]): TVec => {
 export const parts = (name: string, lines: TVec[][], isClosed: boolean, look: TLook): TShape => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const line of lines) {
 		const own = line.map((at) => makePoint(at));
 		points.push(...own);
+
 		for (let i = 1; i < own.length; i++) {
 			edges.push(makeEdge(own[i - 1].id, own[i].id));
 		}
+
 		if (isClosed && own.length > 2) {
 			edges.push(makeEdge(own[own.length - 1].id, own[0].id));
 		}
 	}
+
 	return newShape({ name, points, edges, origin: middleOf(points), stroke: NO_STROKE, ...look });
 };
 
@@ -161,9 +168,11 @@ export const patch = (name: string, outline: TVec[], fill: TPaint, look: TLook =
 export const curves = (name: string, lines: TVec[][], look: TLook): TShape => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const line of lines) {
 		const own = line.map((at) => makePoint(at));
 		points.push(...own);
+
 		for (let i = 1; i < own.length; i++) {
 			const before = line[Math.max(i - 2, 0)];
 			const from = line[i - 1];
@@ -179,6 +188,7 @@ export const curves = (name: string, lines: TVec[][], look: TLook): TShape => {
 			);
 		}
 	}
+
 	return newShape({ name, points, edges, origin: middleOf(points), stroke: NO_STROKE, ...look });
 };
 
@@ -194,6 +204,7 @@ export const box = (left: number, top: number, right: number, bottom: number): T
 export const oval = (cx: number, cy: number, rx: number, ry: number, count = 16): TVec[] =>
 	Array.from({ length: count }, (_, i): TVec => {
 		const turn = (i / count) * Math.PI * 2;
+
 		return [cx + Math.cos(turn) * rx, cy + Math.sin(turn) * ry];
 	});
 
@@ -247,10 +258,12 @@ const glyphCache = new Map<string, ISubpath[]>();
 const glyphOf = (font: TFontName, character: string) => {
 	const key = `${font}:${character}`;
 	let known = glyphCache.get(key);
+
 	if (!known) {
 		known = parsePathData(LETTERING[font].glyphs[character]?.d ?? "");
 		glyphCache.set(key, known);
 	}
+
 	return known;
 };
 
@@ -273,22 +286,28 @@ export const letterOutlines = (
 	const scale = height / baked.capHeight;
 	const characters = [...text];
 	const subpaths: ISubpath[] = [];
+
 	if (isVertical) {
 		const step = height * (1.16 + tracking);
 		const top = center[1] - (step * (characters.length - 1)) / 2;
 		characters.forEach((character, i) => {
 			const glyph = baked.glyphs[character];
+
 			if (!glyph) {
 				return;
 			}
+
 			const x = center[0] - (glyph.advance * scale) / 2;
 			const baseline = top + i * step + height / 2;
+
 			for (const subpath of glyphOf(font, character)) {
 				subpaths.push(transformSubpath(subpath, [scale, 0, 0, scale, x, baseline]));
 			}
 		});
+
 		return subpaths;
 	}
+
 	const gap = height * tracking;
 	const widths = characters.map((character) =>
 		character === " " ? height * 0.35 : (baked.glyphs[character]?.advance ?? 0) * scale,
@@ -301,8 +320,10 @@ export const letterOutlines = (
 				subpaths.push(transformSubpath(subpath, [scale, 0, 0, scale, x, center[1] + height / 2]));
 			}
 		}
+
 		x += widths[i] + gap;
 	});
+
 	return subpaths;
 };
 
@@ -326,9 +347,11 @@ export const lettering = (
 		stroke: NO_STROKE,
 		...rest,
 	});
+
 	if (fill) {
 		fillByRule(shape, subpaths, fill, false);
 	}
+
 	return shape;
 };
 
@@ -555,6 +578,7 @@ export const kanaStrokes = (
 	const characters = [...text];
 	const step = size * 1.14;
 	const first = -(step * (characters.length - 1)) / 2;
+
 	return characters.flatMap((character, i) => {
 		const strokes =
 			character === "ー"
@@ -565,6 +589,7 @@ export const kanaStrokes = (
 		const along = first + i * step;
 		const x = center[0] + (isVertical ? 0 : along) - size / 2;
 		const y = center[1] + (isVertical ? along : 0) - size / 2;
+
 		return strokes.map((line) =>
 			line.map((at): TVec => [x + (at[0] / 100) * size, y + (at[1] / 100) * size]),
 		);

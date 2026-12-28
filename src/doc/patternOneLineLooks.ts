@@ -29,6 +29,7 @@ export const ONE_LINE_COLORS = [
 /** The ground and the colors that stand out from it: a line can't be read in one that doesn't. */
 const readable = ([ground, ...marks]: string[], least: number) => {
 	const found = marks.filter((mark) => Math.abs(lightnessOf(mark) - lightnessOf(ground)) > least);
+
 	return [
 		ground,
 		...(found.length > 0 ? found : [lightnessOf(ground) > 0.6 ? "#161412" : "#f4efe4"]),
@@ -61,6 +62,7 @@ const COMPANION = OneLineCompanionSchema.parse({ id: "c1" });
 const run: TLook = ({ settings, between, pick, colorsOf }) => {
 	const colors = colorsOf(hasRun);
 	const isLit = isDark(colors) && between(0, 1) < 0.45;
+
 	return {
 		size: Math.round(between(24, 64)),
 		variant: pick(EVERY_STYLE),
@@ -83,6 +85,7 @@ const shape: TLook = ({ between, pick, colorsOf }) => {
 			? (["heart", "star", "ball", "ball"] as const)
 			: (["heart", "star", "moon", "ball", "ball", "ring", "disc", "hills"] as const),
 	);
+
 	return {
 		size: Math.round(isInk ? between(22, 30) : between(26, 38)),
 		variant: pick(["folded", "folded", "wander", "switchback"] as const),
@@ -157,6 +160,7 @@ const pulses: TLook = ({ settings, between, pick, colorsOf }) => ({
 /** A second line that keeps it company. */
 const paired: TLook = ({ between, pick, colorsOf }) => {
 	const style = pick(["inline", "inline", "casing", "shadow"] as const);
+
 	return {
 		size: Math.round(between(34, 72)),
 		variant: pick(EVERY_STYLE),
@@ -214,6 +218,7 @@ const brushed: TLook = ({ settings, between, pick, colorsOf }) => ({
 /** Drawn with a broad pen, all but level or upright: thick one way, a hairline the other. */
 const penned: TLook = ({ between, pick, colorsOf }) => {
 	const variant = pick(EVERY_STYLE);
+
 	return {
 		size: Math.round(between(24, 46)),
 		variant,
@@ -258,11 +263,13 @@ export const withOneLineLook = <T extends TSettings>(settings: T, random: () => 
 	const colorsOf: IThrow["colorsOf"] = (suits, least = 0.22) => {
 		const isOwn = random() < 0.75;
 		const thrown = readable(settings.colors, least);
+
 		return !isOwn && suits(thrown)
 			? thrown
 			: pick(ONE_LINE_COLORS.map(({ colors }) => colors).filter(suits));
 	};
 	const { oneLine, ...rest } = pick(LOOKS)({ settings, between, pick, colorsOf });
+
 	return {
 		...settings,
 		// Seldom dashed, and never with the lines so thin that they'd vanish.

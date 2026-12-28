@@ -34,6 +34,7 @@ describe("a pattern cropped in its picture", () => {
 	it("covers the picture at any zoom, place and turn", () => {
 		for (const crop of crops) {
 			const back = invert(matrixOfCrop(crop, box));
+
 			for (const [x, y] of CORNERS) {
 				const at = applyMatrix(back, [40 + x * 640, 20 + y * 360]);
 				expect(at[0]).toBeGreaterThan(box.minX - 0.01);
@@ -59,6 +60,7 @@ describe("a pattern cropped in its picture", () => {
 		// On its way there it's where it was on the screen, and the corner never moves.
 		const crop = { zoom: 2, x: 0.3, y: 0.6, rotation: 15 };
 		const held = placeSeenAt(crop, size, [0, 1]);
+
 		for (const share of [0.6, 0.8, 1]) {
 			const on = seenAt(pulledCrop(crop, size, [1, 0], 0.6, share), size, held);
 			expect(on[0]).toBeCloseTo(0, 2);
@@ -119,6 +121,7 @@ describe("a pattern cropped in its picture", () => {
 			})),
 		};
 		const remade = withPatternRemade(moved, id, { ...options, crop: WHOLE_PATTERN });
+
 		for (const { transform } of remade.shapes) {
 			expect(transform.x).toBeCloseTo(100);
 			expect(transform.scaleX).toBeCloseTo(1);

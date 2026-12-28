@@ -13,23 +13,29 @@ import { KindPage } from "#/ui/KindPage";
 export const Route = createFileRoute("/patterns_/$kind")({
 	beforeLoad: ({ params }) => {
 		const kind = kindOfSlug(params.kind);
+
 		if (!kind) {
 			throw redirect({ to: "/patterns", replace: true });
 		}
+
 		const { slug } = PATTERN_KIND_PAGES[kind];
+
 		if (slug !== params.kind) {
 			throw redirect({ to: "/patterns/$kind", params: { kind: slug }, replace: true });
 		}
 	},
 	head: ({ params }) => {
 		const kind = kindOfSlug(params.kind);
+
 		if (!kind) {
 			return {};
 		}
+
 		const {
 			word,
 			paragraphs: [description],
 		} = PATTERN_KIND_PAGES[kind];
+
 		return {
 			...pageHead({
 				title: `${word} pattern generator`,
@@ -51,6 +57,7 @@ export const Route = createFileRoute("/patterns_/$kind")({
 function KindRoute() {
 	const { kind: slug } = Route.useParams();
 	const kind = kindOfSlug(slug);
+
 	// By its kind, so another's page starts at its top.
 	return kind && <KindPage key={kind} kind={kind} />;
 }

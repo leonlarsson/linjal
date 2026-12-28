@@ -141,6 +141,7 @@ const CanvasMenu = ({
 	const patternCommand = usePatternCommandName();
 	const motionCommand = useReadyMotionsCommandName();
 	const canFillWithPattern = at !== null && outlineForPattern() !== null;
+
 	return (
 		<ContextMenu at={at} onClose={onClose}>
 			{isEditing ? (
@@ -331,9 +332,11 @@ const Question = () => {
 	const setQuestion = useQuestion((s) => s.setQuestion);
 	// Kept while the dialog closes, so its words don't vanish mid-fade.
 	const [shown, setShown] = useState(question);
+
 	if (question && question !== shown) {
 		setShown(question);
 	}
+
 	return (
 		<ConfirmDialog
 			open={question !== null}
@@ -376,6 +379,7 @@ const SaveStatus = () => {
 						? `Saved in this browser as you work. Save writes to ${fileName}.`
 						: "Saved in this browser as you work.",
 				};
+
 	// A menu, not a button that saves: a download shouldn't come from clicking a status.
 	return (
 		<span className={styles.saveStatus} data-warns={!isKeptInBrowser || undefined}>
@@ -430,6 +434,7 @@ const EditorBar = () => {
 	const bar = useRef<HTMLElement>(null);
 	const folds = useFoldsToFit(bar, 2);
 	const isTight = isNarrow || folds >= 2;
+
 	return (
 		<TopBar
 			ref={bar}
@@ -529,6 +534,7 @@ const PanelSheet = () => {
 			setOpen("inspector");
 		}
 	}, [inspectorQuery]);
+
 	return (
 		<div className={styles.sheet} data-open={open ?? undefined}>
 			<div className={styles.sheetTabs} role="toolbar" aria-label="Panels" data-part="">
@@ -565,6 +571,7 @@ const EditorKeys = () => {
 	usePrintKey(null);
 	useParts(dialog === null);
 	usePlayback();
+
 	return null;
 };
 
@@ -618,6 +625,7 @@ const ViewShell = () => {
 		viewing?.from === "shared"
 			? sharedByLinkWords(viewing.expiresAt)
 			: `A template that comes with ${APP_NAME}.`;
+
 	return (
 		<TooltipProvider>
 			<div className={styles.viewShell}>
@@ -692,6 +700,7 @@ const ViewFoot = ({ moves }: { moves: boolean }) => {
 		{ hotkey: "Mod+=", callback: zoomIn, options: { meta: { name: "Zoom in" } } },
 		{ hotkey: "Mod+-", callback: zoomOut, options: { meta: { name: "Zoom out" } } },
 	]);
+
 	return (
 		<BottomBar
 			start={
@@ -758,6 +767,7 @@ export const AppShell = () => {
 			if (isGone) {
 				return;
 			}
+
 			if (asksWhatToMake) {
 				// Nothing was open last: the start page, with no document behind it.
 				useEditor.getState().setHome(true);
@@ -767,6 +777,7 @@ export const AppShell = () => {
 			) {
 				useEditor.getState().setDialog("new");
 			}
+
 			stop = startAutosave();
 			// The canvas mounts now, and fits the artboard to itself before it first draws.
 			setReady(true);
@@ -777,6 +788,7 @@ export const AppShell = () => {
 			const isTyping =
 				target instanceof HTMLElement &&
 				(target.isContentEditable || target.matches("input, textarea, select"));
+
 			if (
 				!isTyping &&
 				!useEditor.getState().isHome &&
@@ -789,6 +801,7 @@ export const AppShell = () => {
 			}
 		};
 		window.addEventListener("paste", onPaste);
+
 		return () => {
 			window.removeEventListener("paste", onPaste);
 			isGone = true;
@@ -799,20 +812,25 @@ export const AppShell = () => {
 	const isNarrow = useNarrowLayout();
 	// On a narrow window the panels are in the sheet, not beside the canvas.
 	const hasSide = !isNarrow && (preferences.showsLayers || preferences.showsInspector);
+
 	if (!isReady) {
 		// A shared link's document on its way, or why it can't be opened.
 		if (isLinkArriving) {
 			return <DocumentLinkScreen />;
 		}
+
 		// The app's own background, for the few milliseconds the read takes.
 		return <div className={styles.shell} aria-busy="true" />;
 	}
+
 	if (isHome) {
 		return <HomeShell />;
 	}
+
 	if (isViewing) {
 		return <ViewShell />;
 	}
+
 	return (
 		<TooltipProvider>
 			<EditorKeys />

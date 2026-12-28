@@ -63,6 +63,7 @@ const idAt = (number: number) => {
 	while (ids.length <= number) {
 		ids.push(`e${ids.length.toString(36)}`);
 	}
+
 	return ids[number];
 };
 
@@ -73,6 +74,7 @@ const inkedBefore = new WeakMap<IInk, { inks: IInk[]; box: IBounds; lines: TInke
 
 const inkedLines = (inks: IInk[], box: IBounds): TInked => {
 	const known = inkedBefore.get(inks[0]);
+
 	if (
 		known?.inks.length === inks.length &&
 		known.inks.every((ink, i) => ink === inks[i]) &&
@@ -80,8 +82,10 @@ const inkedLines = (inks: IInk[], box: IBounds): TInked => {
 	) {
 		return known.lines;
 	}
+
 	const lines = linesOf(inks, box);
 	inkedBefore.set(inks[0], { inks, box, lines });
+
 	return lines;
 };
 
@@ -93,17 +97,22 @@ const linesOf = (inks: IInk[], box: IBounds): TInked => {
 	const points: TPoint[] = [];
 	const edges: TShape["edges"] = [];
 	let widest = 0.1;
+
 	for (const { knots, used } of inks) {
 		for (let k = PER_KNOT - 1; k < used; k += PER_KNOT) {
 			widest = Math.max(widest, knots[k]);
 		}
 	}
+
 	widest = Math.min(hundredths(widest + 0.005), WIDEST_STROKE);
 	let numbered = 0;
+
 	for (const { knots, ends, lines } of inks) {
 		let k = 0;
+
 		for (let line = 0; line < lines; line++) {
 			let before = "";
+
 			for (; k < ends[line]; k += PER_KNOT) {
 				const id = idAt(numbered++);
 				points.push({
@@ -114,6 +123,7 @@ const linesOf = (inks: IInk[], box: IBounds): TInked => {
 					cornerRadius: null,
 					widthShare: Math.round(Math.min(knots[k + 6] / widest, 1) * 1e4 + HAIR) / 1e4,
 				});
+
 				if (before !== "") {
 					const last = k - PER_KNOT;
 					edges.push({
@@ -127,16 +137,19 @@ const linesOf = (inks: IInk[], box: IBounds): TInked => {
 						isHidden: false,
 					});
 				}
+
 				before = id;
 			}
 		}
 	}
+
 	return { points, edges, widest };
 };
 
 /** Every line of one color as one shape. */
 const inkShape = (name: string, inks: IInk[], color: string, box: IBounds) => {
 	const { points, edges, widest } = inkedLines(inks, box);
+
 	return newShapeOf({
 		name,
 		points,
@@ -181,15 +194,19 @@ const chainOf = (
 	const sag = isOne ? 0 : 0.16 + 0.085 * Math.min(links - 1, 6);
 	const middles = Array.from({ length: links }, (_, i) => {
 		const angle = links > 1 ? sag * (1 - (2 * i) / (links - 1)) : 0;
+
 		return { angle, x: 0, y: 0 };
 	});
+
 	for (let i = 1; i < links; i++) {
 		const way = (middles[i].angle + middles[i - 1].angle) / 2;
 		middles[i].x = middles[i - 1].x + Math.cos(way) * pitch * scale;
 		middles[i].y = middles[i - 1].y + Math.sin(way) * pitch * scale;
 	}
+
 	const last = middles[links - 1];
 	const lowest = Math.max(...middles.map(({ y }) => y));
+
 	return joinedForm(
 		middles.map(({ angle, x, y }, i) => {
 			const roll = Math.PI * flowed + (isOne ? 0 : i % 2 === 0 ? CROSSED : -CROSSED);
@@ -203,10 +220,12 @@ const chainOf = (
 				px * as + py * rc * ac,
 				py * rs,
 			];
+
 			return tubeForm(
 				(share) => {
 					const [c, s] = [Math.cos(TAU * share), Math.sin(TAU * share)];
 					const [px, py, pz] = turned(c * long * scale, s * scale);
+
 					return {
 						at: placed([px + x - last.x / 2, py + y - lowest / 2, pz], scale * (lift + thick)),
 						radius: thick * scale,
@@ -232,6 +251,7 @@ const formOf = (
 	const laid = ([px, py, pz]: TPlace3): TPlace3 => {
 		const ty = py * Math.cos(tilt) - pz * Math.sin(tilt);
 		const tz = py * Math.sin(tilt) + pz * Math.cos(tilt);
+
 		return [
 			px * Math.cos(turn) - ty * Math.sin(turn),
 			px * Math.sin(turn) + ty * Math.cos(turn),
@@ -241,21 +261,25 @@ const formOf = (
 	/** A place of it in the picture, its middle `z` over the page. */
 	const placed = (own: TPlace3, z: number): TPlace3 => {
 		const [px, py, pz] = laid(own);
+
 		return [x + px, y + py, z + pz];
 	};
 	// Some turn as the picture flows, by so much that they come to look as they did.
 	const flowed = movesOf(variant) === "forms" ? flowShift : 0;
+
 	switch (one.kind) {
 		case "ring":
 			return chainOf(Math.round(one.links), radius, { flowed, tilt, placed, laid });
 		case "knot": {
 			const thick = radius * 0.19;
 			const spun = (TAU / 3) * flowed;
+
 			return tubeForm(
 				(share) => {
 					const a = TAU * share;
 					const far = radius * (0.54 + 0.27 * Math.cos(3 * a));
 					const [c, s] = [Math.cos(2 * a + spun), Math.sin(2 * a + spun)];
+
 					return {
 						at: placed(
 							[c * far, s * far, radius * 0.3 * Math.sin(3 * a)],
@@ -272,11 +296,13 @@ const formOf = (
 			const [turns, grows] = [4.5, 2.35];
 			const first = grows ** -turns;
 			const scale = radius / 1.05;
+
 			return tubeForm(
 				(share) => {
 					const a = turns * TAU * share;
 					const far = grows ** (a / TAU) * first * scale;
 					const [c, s] = [Math.cos(a), Math.sin(a)];
+
 					return {
 						at: placed([c * far * 0.62, s * far * 0.62, (scale - far) * 0.55], radius * 0.45),
 						radius: far * 0.44,
@@ -299,12 +325,14 @@ const formOf = (
 			const low = 1 - 0.62 * one.flatness;
 			const foot = y + radius * 0.3 * low;
 			const settled = (at: number, own: number) => lerp(at, Math.min(at, foot - own), one.flatness);
+
 			for (let i = 0; i < count; i++) {
 				const t = (i + 0.5) / count - 0.5;
 				const r = radius * (0.6 - Math.abs(t) * 0.72) * (0.82 + random() * 0.36) * low;
 				const long = 1 + 0.9 * one.flatness * (1 - Math.abs(t) * 1.8);
 				const [hx, hy] = [x + t * radius * 2.1, y + radius * 0.22 * low - r * 0.5];
 				heads.push(hx, settled(hy, r), z + r * 0.5, r);
+
 				// Some in front of it, for its face.
 				for (let k = 0; k < 4; k++) {
 					const [a, out] = [random() * TAU, r * (0.2 + random() * 0.45)];
@@ -317,7 +345,9 @@ const formOf = (
 						own,
 					);
 				}
+
 				const billows = 7;
+
 				for (let k = 0; k < billows; k++) {
 					const a = -Math.PI * (-0.16 + (1.32 * (k + random() * 0.8)) / billows);
 					const under = Math.sin(a) > 0 ? 0.75 : 1;
@@ -331,13 +361,16 @@ const formOf = (
 					);
 				}
 			}
+
 			// As far to the sides as it's near its foot.
 			const ends = [0, 1, 2, 3, 4].map((i) => [heads[i * 4], heads[i * 4]]);
+
 			for (let i = 0; i < balls.length; i += 4) {
 				if (foot - balls[i + 1] < balls[i + 3] * 1.6) {
 					ends.push([balls[i], balls[i]]);
 				}
 			}
+
 			return heapForm(
 				Float64Array.from([...heads, ...balls]),
 				Float64Array.from(heads),
@@ -366,6 +399,7 @@ const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: num
 		? darkAt
 		: (x, y, ...facing) => {
 				const down = clamp((y - minY) / (maxY - minY || 1), 0, 1);
+
 				return lerp(darkAt(x, y, ...facing), 0.08 + 0.5 * down * down, flatness * 0.75);
 			};
 
@@ -373,10 +407,12 @@ const softened = (darkAt: TDarkAt, { minY, maxY }: IForm["reach"], flatness: num
 const diskOf = (x: number, y: number, radius: number, size: number): ILine[] => {
 	const count = Math.max(Math.round((radius * 0.9) / (size * 0.5)), 3);
 	const apart = (radius * 0.9) / count;
+
 	return Array.from({ length: count }, (_, ring) => {
 		const own = apart * (ring + 0.5);
 		const steps = 48;
 		const turns = Array.from({ length: steps + 1 }, (_, i) => (TAU * i) / steps);
+
 		return {
 			xs: turns.map((turn) => x + Math.cos(turn) * own),
 			ys: turns.map((turn) => y + Math.sin(turn) * own),
@@ -405,11 +441,13 @@ const LONGEST_EDGE = 12;
 /** How far an edge is turned from the lights, from 0 right at them to 1 away from them all. */
 const shadeOn = (lights: ILit[], x: number, y: number, z: number, [nx, ny, nz]: TPlace3) => {
 	let lit = 0;
+
 	for (const light of lights) {
 		const [dx, dy, dz] = [light.x - x, light.y - y, light.z - z];
 		const far = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
 		lit += ((dx * nx + dy * ny + dz * nz) / far) * light.strength;
 	}
+
 	return clamp(0.55 - lit * 0.9, 0, 1);
 };
 
@@ -468,6 +506,7 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	]);
 	const { forms, hidden } = keptThings(thingsBy, () => {
 		const made = items.map((one) => formOf(one, options));
+
 		return { forms: made, hidden: hidesOf(made, size * widest) };
 	});
 	const waver = byHand(engraving.handStrength, size, seed, box);
@@ -497,50 +536,63 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 					const tone = hatch.tone || ownTone;
 					const last = prints.at(-1);
 					const ink = last?.tone === tone ? last.ink : newInk();
+
 					if (ink !== last?.ink) {
 						prints.push({ name, tone, ink });
 					}
+
 					const stops: IStops = { hides, plate, ends, thins, waver };
 					const lengths = { spacing, longest, shortest };
+
 					return (cut) => printCut(ink, cut, stops, lengths);
 				},
 			});
+
 			return prints;
 		});
 	const unmoved = forms.length > 0 ? hidden() : null;
 	/** What the things lie on or hang before. */
 	const printRest = () => {
 		const sheet = isOutdoors ? null : clothOf(options, forms, lights, thingsBy);
+
 		if (sheet && isPale) {
 			sheet.darks.forEach((dark, k) => {
 				sheet.darks[k] = 1 - dark;
 			});
 		}
+
 		const sea = variant === "sea" ? seaOf(options, lights, isPale) : null;
 		const skyAt = isOutdoors ? skyOf(options, lights) : null;
+
 		return printed(({ cutWith, angle, isFirst, onto }) => {
 			if (sheet) {
 				const { us, slopes, alongs } = sheet.laid(angle, cutWith.spacing);
 				cutField(sheet.field, us, slopes, sheet.darks, alongs, cutWith, onto(unmoved, 0));
 			}
+
 			if (sea) {
 				const hides: THides = (x, y, flat) =>
 					Math.max(sea.hides(x, y, flat), unmoved?.(x, y, 0) ?? -1e6);
 				sea.cut(cutWith, angle, onto(hides, 0));
+
 				if (isFirst && engraving.outlineStrength > 0) {
 					const wide = engraving.outlineStrength * size * (isPale ? 0.16 : 0.3);
 					const crested = onto(unmoved, 0);
+
 					for (const cut of sea.crests) {
 						cutAlong(cut, crested, wide);
 					}
 				}
 			}
+
 			if (!skyAt || !isFirst) {
 				return;
 			}
+
 			const hides: THides | null = sea
 				? (x, y, z) => Math.max(unmoved?.(x, y, z) ?? -1e6, y - sea.topAt(x))
 				: unmoved;
+
 			if (lights.length > 0) {
 				cutRays(
 					options,
@@ -551,9 +603,11 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 					onto(hides, 0),
 				);
 			}
+
 			// On a dark ground the light itself is what there's most ink on: rings close together.
 			for (const { x, y } of isPale ? lights : []) {
 				const ringed = onto(hides, 0);
+
 				for (const ring of diskOf(x, y, DISK * unit, size)) {
 					cutAlong(ring, ringed);
 				}
@@ -570,20 +624,25 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 				: lights;
 			const litAt = darkOn(form, isOutdoors ? [form] : forms, own, options, unit, one.darkness);
 			const darkAt = one.kind === "cloud" ? softened(litAt, form.reach, one.flatness) : litAt;
+
 			// Lifted a little, or in a pale ink they'd only be half lit against the cloth.
 			return isPale ? (...at) => 1 - darkAt(...at) ** 1.35 : darkAt;
 		});
+
 		return printed(({ cutWith, angle, isFirst, onto }) => {
 			items.forEach(({ tone }, k) => {
 				const form = forms[k];
 				const { isOutside: ends } = form;
 				const others = hidden(ends ? form : null);
 				form.cut(cutWith, form.turn + angle, darkAts[k], onto(others, tone, { ends }));
+
 				if (!isFirst || engraving.outlineStrength === 0) {
 					return;
 				}
+
 				const inFront = hidden(ends ? form : null, form);
 				const outlined = onto(inFront, tone, { shortest: size, thins: DRAWN_IN });
+
 				for (const { places, facings, swells } of form.edges()) {
 					const wide = engraving.outlineStrength * size;
 					const outline = {
@@ -612,18 +671,21 @@ export const engravingIn = (asked: TPatternOptions): IPatternMade => {
 	const rest = keptRest(JSON.stringify(plain), printRest);
 	const onThings = keptOnThings(JSON.stringify(still), printThings);
 	const layers: { name: string; color: string; inks: IInk[] }[] = [];
+
 	for (const { name, tone, ink } of engraving.hatches.flatMap((_, i) => [
 		...rest[i],
 		...onThings[i],
 	])) {
 		const color = rampOf(marks, tone);
 		const layer = layers.find((one) => one.name === name && one.color === color);
+
 		if (layer) {
 			layer.inks.push(ink);
 		} else {
 			layers.push({ name, color, inks: [ink] });
 		}
 	}
+
 	return {
 		shapes: [
 			backdropOf(asked, group.id),

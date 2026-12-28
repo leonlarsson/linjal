@@ -10,6 +10,7 @@ const overBy = (element: HTMLElement) => {
 		element.getBoundingClientRect().right -
 		Number.parseFloat(getComputedStyle(element).paddingRight || "0");
 	const ends = [...element.children].map((child) => child.getBoundingClientRect().right);
+
 	return Math.ceil(
 		Math.max(element.scrollWidth - element.clientWidth, ...ends.map((end) => end - edge)) +
 			[...element.children].reduce((sum, part) => sum + spillOf(part), 0),
@@ -36,11 +37,14 @@ export const useFoldsToFit = (
 	const check = useRef(() => {});
 	check.current = () => {
 		const element = bar.current;
+
 		if (!element) {
 			return;
 		}
+
 		const over = overBy(element);
 		const isOver = over > 1;
+
 		if (isOver && step < most) {
 			needs.current[step] = element.clientWidth + over;
 			setStep(step + 1);
@@ -50,14 +54,18 @@ export const useFoldsToFit = (
 	};
 	useLayoutEffect(() => {
 		const element = bar.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => check.current());
 		observer.observe(element);
+
 		for (const child of element.children) {
 			observer.observe(child);
 		}
+
 		return () => observer.disconnect();
 	}, [bar]);
 	useLayoutEffect(() => {
@@ -68,5 +76,6 @@ export const useFoldsToFit = (
 	useLayoutEffect(() => {
 		check.current();
 	}, [step, layout]);
+
 	return step;
 };

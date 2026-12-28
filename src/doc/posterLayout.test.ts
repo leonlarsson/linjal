@@ -14,6 +14,7 @@ const boxOf = (path: TPath) =>
 	boundsOf(
 		path.flatMap((segment): TVec[] => {
 			const [, ...numbers] = segment as [string, ...number[]];
+
 			return Array.from({ length: numbers.length / 2 }, (_, i) => [
 				numbers[i * 2],
 				numbers[i * 2 + 1],
@@ -54,6 +55,7 @@ describe("layOutPrint with several sheets", () => {
 			// The same size on every sheet, and only moved from one to the next.
 			expect(matrix.slice(0, 4)).toEqual([scale, 0, 0, scale]);
 			const [dx, dy] = [ax - matrix[4], ay - matrix[5]];
+
 			return {
 				minX: clip.minX + dx,
 				maxX: clip.maxX + dx,
@@ -67,10 +69,12 @@ describe("layOutPrint with several sheets", () => {
 		parts.forEach((part, i) => {
 			const right = (i + 1) % columnCount === 0 ? null : parts[i + 1];
 			const below = parts[i + columnCount];
+
 			if (right) {
 				expect(right.minX).toBeLessThanOrEqual(part.maxX + 1e-6);
 				expect(right.minY).toBeCloseTo(part.minY);
 			}
+
 			if (below) {
 				expect(below.minY).toBeLessThanOrEqual(part.maxY + 1e-6);
 				expect(below.minX).toBeCloseTo(part.minX);
@@ -101,15 +105,19 @@ describe("layOutPrint with several sheets", () => {
 				maxX: bare.maxX + slack(clip.maxX - bare.maxX),
 				maxY: bare.maxY + slack(clip.maxY - bare.maxY),
 			};
+
 			for (const { path, lineWidth } of marks) {
 				// Each line by itself: one down the left and one along the top are round everything.
 				const runs = path.reduce<(typeof path)[]>((all, segment) => {
 					if (segment[0] === "M" && lineWidth !== null) {
 						all.push([]);
 					}
+
 					(all[all.length - 1] ?? all[all.push([]) - 1]).push(segment);
+
 					return all;
 				}, []);
+
 				for (const run of runs) {
 					const box = boxOf(run);
 					const half = (lineWidth ?? 0) / 2 - 1e-6;
@@ -160,6 +168,7 @@ describe("layOutPrint with several sheets", () => {
 	it("still prints on a sheet that's all margin or overlap", () => {
 		const { pages } = laid({ margin: 100, overlap: 100, size: "a5" }, { paper: "a6" });
 		expect(pages.length).toBeGreaterThan(0);
+
 		for (const { artworks } of pages) {
 			const [{ clip }] = artworks;
 			expect(clip.maxX - clip.minX).toBeGreaterThan(0);

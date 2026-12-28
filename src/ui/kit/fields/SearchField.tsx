@@ -46,6 +46,7 @@ export const SearchField = ({
 		},
 		{ target: input, ignoreInputs: false },
 	);
+
 	return (
 		<div className={styles.well} data-search="" data-boxed={isBoxed || undefined} data-size={size}>
 			<span className={styles.searchIcon}>

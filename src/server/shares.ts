@@ -46,6 +46,7 @@ export interface IShareMeta {
 /** `bytes` random bytes, base64url without padding. */
 export const randomKey = (bytes: number) => {
 	const random = crypto.getRandomValues(new Uint8Array(bytes));
+
 	return btoa(String.fromCharCode(...random))
 		.replace(/\+/g, "-")
 		.replace(/\//g, "_")
@@ -55,6 +56,7 @@ export const randomKey = (bytes: number) => {
 /** SHA-256 of a text, as hex: what a delete key is kept as. */
 export const sha256 = async (text: string) => {
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+
 	return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
@@ -95,12 +97,14 @@ const keptDocument = (text: string): IKept => {
 	const parsed = parsedJson(text, "a document");
 	const check = checkDoc(parsed);
 	const doc = check.opens ? repairDoc(parsed) : null;
+
 	if (!doc) {
 		throw new ShareRefused(
 			"The document doesn't open: fix these and send it again.",
 			check.errors.slice(0, PROBLEMS_LISTED),
 		);
 	}
+
 	return { text: JSON.stringify(doc), title: doc.name };
 };
 
@@ -125,14 +129,17 @@ const keptPattern = (text: string): IKept => {
 			? parsed.link
 			: null;
 	const picture = link === null ? null : patternFromLink(link, PATTERN_FALLBACK);
+
 	if (!picture) {
 		throw new ShareRefused(
 			'It isn\'t a pattern: send { "link": "…" }, with what follows /patterns# in its link.',
 		);
 	}
+
 	const kind = picture.grid.enabled
 		? "Grid"
 		: (PATTERN_KINDS.find((each) => each.id === picture.settings.kind)?.name ?? "Pattern");
+
 	return { text: patternToLink(picture), title: kind };
 };
 
@@ -169,10 +176,12 @@ const ID_TRIES = 3;
 const unusedId = async (store: IShareStore, bytes: number) => {
 	for (let tries = 0; tries < ID_TRIES; tries++) {
 		const id = randomKey(bytes);
+
 		if ((await store.getWithMetadata(id, "text")).value === null) {
 			return id;
 		}
 	}
+
 	throw new Error(`No unused share id after ${ID_TRIES} tries`);
 };
 
@@ -186,14 +195,17 @@ export const share = async (
 	now = new Date(),
 ): Promise<IShared> => {
 	const info = SHARE_KINDS[kind];
+
 	if (!info.expiries.some((each) => each.seconds === expiresIn)) {
 		throw new ShareRefused(
 			`A ${info.noun} is kept for ${expiriesInWords(kind)} seconds, not ${expiresIn}.`,
 		);
 	}
+
 	const kept = KEPT[kind](text);
 	const bytes = bytesOf(kept.text);
 	const most = MOST_SHARED_BYTES[kind];
+
 	if (bytes > most) {
 		throw new ShareRefused(
 			kind === "document"
@@ -201,6 +213,7 @@ export const share = async (
 				: `The pattern is ${sizeInWords(bytes)}: at most ${sizeInWords(most)} can be shared. Its long link still works.`,
 		);
 	}
+
 	const id = await unusedId(store, info.idBytes);
 	const deleteKey = randomKey(32);
 	const isPermanent = expiresIn === PERMANENT;
@@ -217,6 +230,7 @@ export const share = async (
 			"title",
 		),
 	});
+
 	return {
 		id,
 		url: `${origin}/${info.address}/${id}`,
@@ -231,7 +245,9 @@ export const readShare = async (store: IShareStore, kind: TShareKind, id: string
 	if (!isShareId(kind, id)) {
 		return null;
 	}
+
 	const { value, metadata } = await store.getWithMetadata(id, "text");
+
 	return value === null ? null : { text: value, metadata };
 };
 
@@ -243,12 +259,16 @@ export const deleteShare = async (
 	deleteKey: string,
 ): Promise<"deleted" | "gone" | "refused"> => {
 	const found = await readShare(store, kind, id);
+
 	if (!found) {
 		return "gone";
 	}
+
 	if (!found.metadata || (await sha256(deleteKey)) !== found.metadata.deleteKeyHash) {
 		return "refused";
 	}
+
 	await store.delete(id);
+
 	return "deleted";
 };

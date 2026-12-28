@@ -28,11 +28,13 @@ export const workOffPage = <TAsk, TReply extends { kind: string }>(
 	{ onReady, onReply, onFail }: IOffPageAnswers<TReply>,
 ): IOffPage<TAsk> | null => {
 	let worker: Worker;
+
 	try {
 		worker = start();
 	} catch {
 		return null;
 	}
+
 	let isOver = false;
 	const stop = () => {
 		isOver = true;
@@ -49,14 +51,17 @@ export const workOffPage = <TAsk, TReply extends { kind: string }>(
 	worker.onerror = fail;
 	worker.onmessage = ({ data }: MessageEvent<TReply | IReady>) => {
 		window.clearTimeout(timer);
+
 		if (isOver) {
 			return;
 		}
+
 		if (data.kind === "ready") {
 			onReady?.();
 		} else {
 			onReply(data as TReply);
 		}
 	};
+
 	return { ask: (ask, moved = []) => worker.postMessage(ask, moved), stop };
 };

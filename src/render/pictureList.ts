@@ -11,15 +11,20 @@ let under: { key: string; list: IDisplayList } | null = null;
 
 export const listOfPicture = (picture: IPatternPicture): IDisplayList => {
 	const { settings, motion } = picture;
+
 	if (settings.finishes.length === 0 || motion?.tracks.length) {
 		return buildDisplayList(docOfPicture(picture), 0);
 	}
+
 	const plain = { ...picture, settings: { ...settings, finishes: [] } };
 	const key = JSON.stringify(plain);
+
 	if (under?.key !== key) {
 		under = { key, list: buildDisplayList(docOfPicture(plain), 0) };
 	}
+
 	const sheet = under.list.groups.length > 0 ? finishSheetOfPicture(picture) : null;
+
 	return sheet ? finishedList(under.list, sheet) : under.list;
 };
 
@@ -30,6 +35,7 @@ const HEAVY = 20_000;
 export const isHeavy = ({ groups }: IDisplayList) => {
 	const isPlain = (part?: { paint: { kind: string } }) => !part || part.paint.kind === "solid";
 	let weight = 0;
+
 	for (const { path, fill, stroke } of groups.flatMap((group) => group.items)) {
 		const marks = path.reduce(
 			(sum, part) =>
@@ -38,5 +44,6 @@ export const isHeavy = ({ groups }: IDisplayList) => {
 		);
 		weight += (path.length + marks) * (isPlain(fill) && isPlain(stroke) ? 1 : 12);
 	}
+
 	return weight > HEAVY;
 };

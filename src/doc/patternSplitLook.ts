@@ -85,6 +85,7 @@ export const figuresIn = ({
 	if (!split.dealsFigures) {
 		return split.figures;
 	}
+
 	const random = seededRandom(seed * 7717 + 334);
 	const pick = DEALT[Math.floor(random() * DEALT.length)];
 	const figure = split.subject === "any" ? pick : split.subject;
@@ -112,6 +113,7 @@ export const figuresIn = ({
 	const room = roomIn(rows);
 	// As far apart as they're large, so that a few don't stand far from each other.
 	const step = (room * short * 1.02) / long;
+
 	return Array.from({ length: count }, (_, i): TSplitFigure => {
 		const row = Math.floor(i / inRow);
 		const here = Math.min(inRow, count - row * inRow);
@@ -121,6 +123,7 @@ export const figuresIn = ({
 		const share = count > 1 ? i / (count - 1) : 0;
 		const isFlat = isFlatFigure(figure);
 		const turned = (i - (count - 1) / 2) * TURNED_ON;
+
 		return SplitFigureSchema.parse({
 			id: `f${i + 1}`,
 			figure,
@@ -162,6 +165,7 @@ export const finenessOf = (figure: TSplitKind) => FINENESS[figure] ?? 1;
 export const newSplitFigure = (id: string, what?: string): TSplitFigure => {
 	const figure = SPLIT_FIGURES.find((one) => one === what) ?? "ring";
 	const [turn, tilt, angle] = stanceOf(figure);
+
 	return SplitFigureSchema.parse({ id, figure, size: 0.5, turn, tilt, angle });
 };
 
@@ -187,6 +191,7 @@ export const splitColorLook = <T extends Omit<TPatternOptions, "box">>(
 	const [style, isOwn, dealt, bold, many, finer, count] = Array.from({ length: 7 }, random);
 	const variant = THROWN_STYLES[Math.floor(style * THROWN_STYLES.length)];
 	const isRow = many < 0.24;
+
 	return {
 		...thrown,
 		variant,

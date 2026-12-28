@@ -92,6 +92,7 @@ export const hourOf = (time: number): IHour => {
 	);
 	const [[from, a], [to, b]] = [HOURS[next - 1], HOURS[next]];
 	const share = (hour - from) / (to - from);
+
 	return Object.fromEntries(
 		Object.keys(a).map((key) => [key, lerp(a[key as keyof IHour], b[key as keyof IHour], share)]),
 	) as unknown as IHour;

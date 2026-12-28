@@ -49,12 +49,14 @@ const QUICK_PIXELS = 120_000;
 const canvasOf = (width: number, height: number) => {
 	const canvas = new OffscreenCanvas(Math.max(width, 1), Math.max(height, 1));
 	const ctx = canvas.getContext("2d");
+
 	return ctx && { canvas, ctx };
 };
 
 const drawnAs = (list: IDisplayList, width: number) => {
 	const scale = width / list.width;
 	const layer = canvasOf(Math.round(width), Math.round(list.height * scale));
+
 	if (layer) {
 		drawDisplayList(
 			layer.ctx as unknown as CanvasRenderingContext2D,
@@ -63,6 +65,7 @@ const drawnAs = (list: IDisplayList, width: number) => {
 			{ clipsToArtboard: true },
 		);
 	}
+
 	return layer?.canvas;
 };
 
@@ -86,10 +89,13 @@ const pathOf = (line: TVec[], scale: number) => {
 	path.moveTo(...at(line[0]));
 	// Every so many of its spots will do for a brush this wide.
 	const step = Math.max(Math.floor(line.length / 40), 1);
+
 	for (let i = step; i < line.length; i += step) {
 		path.lineTo(...at(line[i]));
 	}
+
 	path.lineTo(...at(line[line.length - 1]));
+
 	return path;
 };
 
@@ -115,11 +121,14 @@ export const makeStageWork = (reply: TReply) => {
 		if (!stage || stage.width < 2) {
 			return false;
 		}
+
 		const share = Math.min(Math.sqrt(QUICK_PIXELS / (stage.width * stage.height)), 1);
 		const small = canvasOf(Math.round(stage.width * share), Math.round(stage.height * share));
+
 		if (!small) {
 			return false;
 		}
+
 		const { canvas, ctx } = small;
 		ctx.drawImage(stage, 0, 0, canvas.width, canvas.height);
 		const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -127,6 +136,7 @@ export const makeStageWork = (reply: TReply) => {
 		ctx.putImageData(image, 0, 0);
 		const { width, height } = stage;
 		stage.getContext("2d")?.drawImage(canvas, 0, 0, width, height);
+
 		return true;
 	};
 
@@ -136,77 +146,101 @@ export const makeStageWork = (reply: TReply) => {
 		// Several asked for in one go: only the last is made.
 		await pause();
 		const ctx = stage?.getContext("2d");
+
 		if (isStale() || !stage || !ctx) {
 			return;
 		}
+
 		if (recolor && recolored(recolor.from, recolor.to)) {
 			reply({ kind: "begun", token });
 			isRecolored = isQuick;
+
 			if (isQuick) {
 				// The whole is on its way.
 				return;
 			}
+
 			await frame();
 			await pause();
+
 			if (isStale()) {
 				return;
 			}
 		}
+
 		const list = buildDisplayList(docOfPicture(picture), 0);
 		await pause();
+
 		if (isStale()) {
 			return;
 		}
+
 		let best: OffscreenCanvas | ImageBitmap | undefined =
 			fine?.token === token ? fine.bitmap : drawnAs(list, picture.width * ratio);
+
 		if (!best) {
 			return;
 		}
+
 		if (line) {
 			// What was there before stays under it.
 			const before = canvasOf(best.width, best.height);
+
 			if (isOverLast && stage.width > 1) {
 				before?.ctx.drawImage(stage, 0, 0, best.width, best.height);
 			}
+
 			stage.width = best.width;
 			stage.height = best.height;
+
 			if (before) {
 				ctx.drawImage(before.canvas, 0, 0);
 			}
+
 			let paint = ctx.createPattern(best, "no-repeat");
 			const path = pathOf(line, best.width / picture.width);
 			const farthest = Math.hypot(best.width, best.height) * 2;
 			const from = (7 * best.width) / picture.width;
 			let startedAt = 0;
+
 			for (;;) {
 				const now = await frame();
+
 				if (isStale()) {
 					return;
 				}
+
 				startedAt ||= now;
 				const share = (now - startedAt) / GROWS_IN;
+
 				if (share >= 1 || !paint) {
 					break;
 				}
+
 				if (fine?.token === token && best !== fine.bitmap) {
 					best = fine.bitmap;
 					paint = ctx.createPattern(best, "no-repeat");
 				}
+
 				ctx.strokeStyle = paint ?? "transparent";
 				ctx.lineCap = "round";
 				ctx.lineJoin = "round";
 				ctx.lineWidth = from + farthest * smooth(share) ** 2;
 				ctx.stroke(path);
+
 				if (startedAt === now) {
 					reply({ kind: "begun", token });
 				}
 			}
 		}
+
 		grown = token;
 		show(fine?.token === token ? fine.bitmap : best);
+
 		if (!line) {
 			reply({ kind: "begun", token });
 		}
+
 		if (!isQuick || fine?.token === token) {
 			reply({ kind: "done", token });
 		}
@@ -215,9 +249,12 @@ export const makeStageWork = (reply: TReply) => {
 	const putFine = ({ token, bitmap }: Extract<TStageAsk, { kind: "fine" }>) => {
 		if (latest !== token) {
 			bitmap.close();
+
 			return;
 		}
+
 		fine = { token, bitmap };
+
 		if (grown === token || isRecolored) {
 			show(bitmap);
 			reply({ kind: "done", token });
@@ -247,10 +284,12 @@ export const makeStageWork = (reply: TReply) => {
 				break;
 			case "clear":
 				latest = ask.token;
+
 				if (stage) {
 					stage.width = 1;
 					stage.height = 1;
 				}
+
 				break;
 			case "still":
 				try {
@@ -259,6 +298,7 @@ export const makeStageWork = (reply: TReply) => {
 					// Without a picture, but answered: the next one is waiting for it.
 					reply({ kind: "done", token: ask.token });
 				}
+
 				break;
 		}
 	};

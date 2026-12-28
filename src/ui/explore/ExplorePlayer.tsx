@@ -36,6 +36,7 @@ const PlayedPicture = ({
 	const height = Math.round((size.current * picture.height) / picture.width);
 	useLayoutEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (ctx && list) {
 			const scale = size.current / list.width;
 			drawDisplayList(ctx, list, [scale, 0, 0, scale, 0, 0], { clipsToArtboard: true });
@@ -43,8 +44,10 @@ const PlayedPicture = ({
 	}, [list]);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
+
 		return () => {
 			const last = shown?.cloneNode() as HTMLCanvasElement | undefined;
+
 			if (shown && last) {
 				last.getContext("2d")?.drawImage(shown, 0, 0);
 				host.append(last);
@@ -55,6 +58,7 @@ const PlayedPicture = ({
 			}
 		};
 	}, [host]);
+
 	return <canvas ref={canvas} width={size.current} height={height} />;
 };
 
@@ -80,6 +84,7 @@ export const ExplorePlayer = ({ picture, host, isHeld, onTime, slot }: IExploreP
 	useEffect(() => setHeld(isHeld), [isHeld]);
 	useEffect(() => onTime(playhead), [playhead]);
 	const over = isPlayed.current ? host() : null;
+
 	return (
 		<>
 			{slot && createPortal(player, slot)}

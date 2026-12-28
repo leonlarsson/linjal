@@ -20,16 +20,20 @@ export const answerPalette = async (asked: string) => {
 	const isPicture = asked.endsWith(".png");
 	const paletteId = isPicture ? asked.slice(0, -4) : asked;
 	const palette = PIXEL_PALETTES.find(({ id }) => id === paletteId);
+
 	if (!palette) {
 		return jsonAnswer(
 			{ error: `No palette has that name. ${AGENT_PATHS.pixelPalettes} lists them.` },
 			404,
 		);
 	}
+
 	if (isPicture) {
 		return pngAnswer(await pngOfPalette(paletteId, 4), 300);
 	}
+
 	const ramps = colorsOf({ ...newPixels(1, 1), paletteId });
+
 	return jsonAnswer({
 		id: paletteId,
 		name: palette.name,

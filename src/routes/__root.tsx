@@ -90,6 +90,7 @@ export const Route = createRootRoute({
 function RootDocument({ children }: { children: ReactNode }) {
 	// A page to read scrolls as one; the rest are the window's height, their panels scrolling.
 	const isToRead = useIsPageToRead();
+
 	return (
 		// A script in a page's head may say something here first (`lib/patternArrival.ts`).
 		<html lang="en" data-scrolls={isToRead || undefined} suppressHydrationWarning>

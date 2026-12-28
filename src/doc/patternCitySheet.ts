@@ -61,6 +61,7 @@ export const mirrorPart = (share: number, facing: TFacing, set: number) =>
 /** The light or the shaded side of a sort of tree. */
 export const treePart = (trees: { color: string | null }[], sort: number, isLight: boolean) => {
 	const side = isLight ? "light" : "shade";
+
 	return trees[sort].color === null
 		? PART[isLight ? "treeLight" : "treeShade"]
 		: part(`tree${sort}${side}`, (colors) => colors.treesOf(sort)[side]);
@@ -104,14 +105,17 @@ export interface ICityLayer {
 
 export const newCitySheet = () => {
 	const lots = new Map<string, ILot>();
+
 	return {
 		put: (level: number, part: ICityPart, loops: TVec[][], hasLines = false) => {
 			const key = `${level}|${part.key}`;
 			let lot = lots.get(key);
+
 			if (!lot) {
 				lot = { level, part, hasLines, loops: [] };
 				lots.set(key, lot);
 			}
+
 			for (const loop of loops) {
 				lot.loops.push(loop);
 			}
@@ -119,14 +123,18 @@ export const newCitySheet = () => {
 		/** Each lot as a shape: `prefix` sets the ids of its points apart from another sheet's. */
 		layers: (prefix: string, origin: TVec): ICityLayer[] => {
 			const idOf = numberedIds(prefix);
+
 			return [...lots.values()].map(({ level, part, hasLines, loops }) => {
 				const points: TPoint[] = [];
 				const edges: TEdge[] = [];
+
 				for (const loop of loops) {
 					const first = points.length;
+
 					for (const [x, y] of loop) {
 						points.push({ id: idOf(), x: tidy(x), y: tidy(y), isDot: false, cornerRadius: null });
 					}
+
 					for (let i = 0; i < loop.length; i++) {
 						edges.push({
 							id: idOf(),
@@ -140,12 +148,14 @@ export const newCitySheet = () => {
 						});
 					}
 				}
+
 				const shape = newShapeOf({
 					name: nameOf(level),
 					origin,
 					fill: { kind: "solid", color: "#000000" },
 					stroke: NO_STROKE,
 				} as Partial<TShape>);
+
 				// Its outlines go in as they are: reading thousands of points through the schema
 				// would be most of what a frame takes.
 				return { level, part, hasLines, shape: { ...shape, points, edges } };
@@ -201,6 +211,7 @@ export const paintedLayer = (
 	// What isn't there at this moment (lamps by day) keeps its shape, so frames have the same
 	// ones, but not its outlines: a document would carry thousands of points nobody sees.
 	const isHidden = shape.points.length === 0 || splitAlpha(color).alpha === 0;
+
 	return {
 		...shape,
 		...(isHidden && { points: [], edges: [] }),

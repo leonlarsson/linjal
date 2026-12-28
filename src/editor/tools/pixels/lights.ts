@@ -24,8 +24,10 @@ export const lightsHand: IPixelHand = {
 	onMove: ({ doc, screen }, isDown) => {
 		if (isDown) {
 			goOnLight(doc);
+
 			return;
 		}
+
 		const shape = pictureInHand(editor());
 		setOverlay({ cursor: shape && gripUnder(shape, screen) ? "move" : null });
 	},

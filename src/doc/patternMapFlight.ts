@@ -52,10 +52,12 @@ const WARNED = [
 
 const north = (share: number): TVec => {
 	const [cos, sin] = turnOf(share);
+
 	return [sin, -cos];
 };
 const out = ([x, y]: TVec, share: number, by: number): TVec => {
 	const [dx, dy] = north(share);
+
 	return [x + dx * by, y + dy * by];
 };
 export const drawFlight = (sheet: TMapSheet) => {
@@ -115,6 +117,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 				true,
 				1,
 			);
+
 			for (const line of [13, 8, 4]) {
 				sheet.line(outline, { color: withAlpha(accent, 0.13), width: line, isClosed: true });
 			}
@@ -128,15 +131,20 @@ export const drawFlight = (sheet: TMapSheet) => {
 		const corners = Array.from({ length: 5 + (i % 2) }, (_, k): TVec => {
 			const [cos, sin] = turnOf(k / (5 + (i % 2)) + 0.05);
 			const reach = 52 + random() * 34;
+
 			return [at[0] + cos * reach * 1.15, at[1] + sin * reach * 0.86];
 		});
+
 		if (!isPrinted(i, zones.length)) {
 			return;
 		}
+
 		sheet.line(corners, { color, width: 1.8, isClosed: true });
+
 		for (const { at: on, way } of spacedAlong([...corners, corners[0]], 4)) {
 			sheet.line([on, [on[0] - way[1] * 7.5, on[1] + way[0] * 7.5]], { color, width: 1 });
 		}
+
 		const name =
 			i % 2 === 0
 				? [`R-${200 + Math.floor(random() * 500)}`, "SFC TO 18 000"]
@@ -151,12 +159,14 @@ export const drawFlight = (sheet: TMapSheet) => {
 			.map((other, k) => ({ other, k, long: (other[0] - at[0]) ** 2 + (other[1] - at[1]) ** 2 }))
 			.filter(({ k }) => k > i)
 			.sort((a, b) => a.long - b.long);
+
 		for (const { other } of others.slice(0, 2)) {
 			ways.push([at, other]);
 		}
 	});
 	[0.08, 0.41, 0.63, 0.87].forEach((share, i) => {
 		const from = beacons[i % beacons.length];
+
 		if (from) {
 			ways.push([from, out([0, 0], share, Math.max(width, height))]);
 		}
@@ -165,10 +175,13 @@ export const drawFlight = (sheet: TMapSheet) => {
 		if (!isPrinted(i, ways.length)) {
 			return;
 		}
+
 		sheet.line([a, b], { color: withAlpha(blue, 0.24), width: 5 });
 		sheet.line([a, b], { color: blue, width: 0.9 });
+
 		for (const share of [0.5, 0.36, 0.64]) {
 			const { at } = alongLine([a, b], share);
+
 			if (sheet.hasRoom(at, 20, 9)) {
 				sheet.label(at, [`V ${5 + ((i * 47) % 290)}`], {
 					color: blue,
@@ -187,6 +200,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 		if (!sheet.hasRoom(at, 11, 13)) {
 			return;
 		}
+
 		sheet.keep(at, 11, 13);
 		const set = { color, size: 10.5, align: "center", face: "plain", halo: cream } as const;
 		sheet.write(top, [at[0], at[1] - 7], set);
@@ -202,19 +216,26 @@ export const drawFlight = (sheet: TMapSheet) => {
 	fields.forEach((at, i) => {
 		const isLarge = i === 0;
 		const color = i % 3 === 1 ? accent : blue;
+
 		if (!isPrinted(i, fields.length)) {
 			return;
 		}
+
 		sheet.keep(at, 17);
+
 		if (!isLarge && i % 3 === 2) {
 			sheet.line(ringOf(at, 40, 60), { color, width: 1.6, isClosed: true, dash: 4, gap: 2.4 });
 			sheet.label(out(at, 0.62, 27), ["32"], { color, size: 9, isCentered: true, box: cream });
+
 			return;
 		}
+
 		const rings = isLarge ? [42, 88, 138] : [40, 84];
+
 		for (const ring of rings) {
 			sheet.line(ringOf(at, ring, 90), { color, width: 2, isClosed: true });
 		}
+
 		const cuts = isLarge ? [0.05, 0.31, 0.55, 0.8] : [0.12, 0.6];
 		cuts.forEach((cut, k) => {
 			const from = isLarge && k % 2 === 0 ? 1 : 0;
@@ -239,8 +260,10 @@ export const drawFlight = (sheet: TMapSheet) => {
 		if (!isPrinted(i, beacons.length)) {
 			return;
 		}
+
 		const radius = 50;
 		sheet.line(ringOf(at, radius, 72), { color: blue, width: 1.1, isClosed: true });
+
 		for (let k = 0; k < 72; k++) {
 			const long = k % 6 === 0 ? 9 : k % 2 === 0 ? 6 : 3.5;
 			const share = k / 72 - 0.017;
@@ -249,6 +272,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 				width: 0.8,
 			});
 		}
+
 		for (let k = 0; k < 12; k++) {
 			sheet.write(String(k * 3), out(at, k / 12 - 0.017, radius - 15), {
 				color: blue,
@@ -258,6 +282,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 				halo: cream,
 			});
 		}
+
 		sheet.line([at, out(at, -0.017, radius + 10)], { color: blue, width: 1 });
 		sheet.pen.lift();
 		const hexagon = Array.from({ length: 6 }, (_, k): TVec => out(at, k / 6 + 1 / 12, 7));
@@ -295,26 +320,33 @@ export const drawFlight = (sheet: TMapSheet) => {
 	strips.forEach(({ at, color, isLarge, name }, i) => {
 		const random = sheet.random(420 + i);
 		const [first, second, call, long] = [random(), random(), random(), random()];
+
 		if (i >= Math.ceil(strips.length * signs)) {
 			return;
 		}
+
 		const radius = isLarge ? 11 : 6.2;
 		sheet.pen.lift();
+
 		if (isLarge) {
 			sheet.area([ringOf(at, 14, 40)], cream, { line: { color, width: 1.4 } });
 		} else {
 			for (let k = 0; k < 4 && call < 0.6; k++) {
 				sheet.line([out(at, k / 4, 5), out(at, k / 4, 9.4)], { color, width: 2.3 });
 			}
+
 			sheet.area([ringOf(at, radius, 26)], color);
 		}
+
 		const runs = isLarge ? [first, first + 0.13 + second * 0.2] : [first];
+
 		for (const run of runs) {
 			sheet.line([out(at, run, radius), out(at, run + 0.5, radius)], {
 				color: isLarge ? color : cream,
 				width: isLarge ? 4.4 : 1.8,
 			});
 		}
+
 		if (!isLarge && long < 0.3) {
 			sheet.label([at[0] + 0.01, at[1] - 13], ["★"], {
 				color,
@@ -324,6 +356,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 				face: "typewriter",
 			});
 		}
+
 		sheet.keep(at, radius + 2);
 		const mhz = (118 + Math.floor(call * 18) + Math.floor(first * 10) / 10).toFixed(1);
 		const up = feetAt(sheet, at);
@@ -345,9 +378,11 @@ export const drawFlight = (sheet: TMapSheet) => {
 	masts.slice(0, Math.ceil(masts.length * signs)).forEach((at, i) => {
 		const random = sheet.random(480 + i);
 		const [tall, high, lit] = [random() < 0.28, random(), random() < 0.35];
+
 		if (!sheet.isDry(at) || !sheet.hasRoom([at[0], at[1] - 5], 6, 9)) {
 			return;
 		}
+
 		sheet.keep([at[0], at[1] - 5], 6, 9);
 		const up = tall ? 15 : 9;
 		sheet.line(
@@ -359,12 +394,14 @@ export const drawFlight = (sheet: TMapSheet) => {
 			{ color: blue, width: 1.3 },
 		);
 		sheet.dots([at], blue, 2.2);
+
 		if (lit) {
 			for (const way of [-0.12, 0, 0.12]) {
 				const top: TVec = [at[0], at[1] - up - 1];
 				sheet.line([out(top, way, 1.5), out(top, way, 5)], { color: blue, width: 0.9 });
 			}
 		}
+
 		const rises = Math.floor(tall ? 340 + high * 200 : 70 + high * 160);
 		sheet.label(at, [String(feetAt(sheet, at) + rises), `(${rises})`], {
 			color: blue,
@@ -382,6 +419,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 			if (!sheet.hasRoom([at[0] + 4, at[1] - 6], 8, 9)) {
 				return;
 			}
+
 			sheet.keep([at[0] + 4, at[1] - 6], 8, 9);
 			sheet.line([at, [at[0], at[1] - 13]], { color: accent, width: 1.2 });
 			sheet.area(
@@ -413,6 +451,7 @@ export const drawFlight = (sheet: TMapSheet) => {
 		most: 26,
 		heightAt: (at) => feetAt(sheet, at),
 	});
+
 	for (const { at, name, rank } of towns) {
 		sheet.label(at, [rank > 0 ? name.toUpperCase() : name], {
 			color: ink,
@@ -425,23 +464,29 @@ export const drawFlight = (sheet: TMapSheet) => {
 
 	// The highest thing in each square, in hundreds of feet, large enough to read at a glance.
 	const { xs, ys, step } = grid;
+
 	if (step > 90 && sheet.share("grid") > 0) {
 		for (const x of [xs[0] - step, ...xs]) {
 			for (const y of [ys[0] - step, ...ys]) {
 				let most = 0;
+
 				for (let k = 0; k < 64; k++) {
 					const spot: TVec = [
 						x + ((k % 8) + 0.5) * (step / 8),
 						y + (Math.floor(k / 8) + 0.5) * (step / 8),
 					];
+
 					if (Math.abs(spot[0]) < width / 2 && Math.abs(spot[1]) < height / 2) {
 						most = Math.max(most, feetAt(sheet, spot));
 					}
 				}
+
 				const at: TVec = [x + step / 2, y + step / 2];
+
 				if (Math.abs(at[0]) > width / 2 - 34 || Math.abs(at[1]) > height / 2 - 30 || most === 0) {
 					continue;
 				}
+
 				const feet = Math.ceil((most + 700) / 100);
 				const color = withAlpha(blue, clamp(sheet.share("names"), 0, 1) * 0.55);
 				sheet.write(String(Math.floor(feet / 10)), [at[0] - 6, at[1]], {
@@ -459,5 +504,6 @@ export const drawFlight = (sheet: TMapSheet) => {
 			}
 		}
 	}
+
 	drawTravelers(sheet, ways, { kind: "plane", color: ink, size: 15, each: 0.5, line: cream });
 };

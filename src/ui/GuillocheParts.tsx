@@ -31,9 +31,11 @@ export const InkField = ({ name, colors, inks, onChange }: IInkFieldProps) => {
 	const used = inks.length === 0 ? marks.map((_, i) => i) : inks.map(({ tone }) => markAt(tone));
 	const change = (mark: number) => {
 		const next = used.includes(mark) ? used.filter((one) => one !== mark) : [...used, mark];
+
 		if (next.length === 0) {
 			return;
 		}
+
 		onChange(
 			next.reduce<TInk[]>(
 				(made, one) => [...made, { id: freeIdIn(made, "i"), tone: one / last }],
@@ -41,6 +43,7 @@ export const InkField = ({ name, colors, inks, onChange }: IInkFieldProps) => {
 			),
 		);
 	};
+
 	return (
 		<Field
 			label="Colors"
@@ -50,6 +53,7 @@ export const InkField = ({ name, colors, inks, onChange }: IInkFieldProps) => {
 			<div className={styles.inks}>
 				{marks.map((color, i) => {
 					const turn = used.indexOf(i) + 1;
+
 					return (
 						<button
 							// biome-ignore lint/suspicious/noArrayIndexKey: a color is known by its place
@@ -85,6 +89,7 @@ const ROSETTE_LINES: Record<TRosette["design"], [petals: number, depth: number, 
 const rosettePath = (design: TRosette["design"]) => {
 	const [petals, depth, point] = ROSETTE_LINES[design];
 	const steps = petals * 8;
+
 	return [
 		[7, 0],
 		[4.6, 0.5],
@@ -94,8 +99,10 @@ const rosettePath = (design: TRosette["design"]) => {
 				const wave = (1 + Math.cos(Math.PI * 2 * ((i / steps) * petals + shift))) / 2;
 				const far = reach * (1 - depth * 2 * (1 - wave ** point));
 				const turn = (Math.PI * 2 * i) / steps;
+
 				return `${(14 + Math.sin(turn) * far).toFixed(2)} ${(8 - Math.cos(turn) * far).toFixed(2)}`;
 			});
+
 			return `M${spots.join("L")}Z`;
 		})
 		.join("");

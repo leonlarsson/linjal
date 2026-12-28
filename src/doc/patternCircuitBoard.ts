@@ -123,6 +123,7 @@ interface IPlaced {
 /** The least from one trace to the next, which is also the finest its size gets. */
 export const finestCircuit = ({ box, angle }: Pick<TPatternOptions, "box" | "angle">) => {
 	const cover = coverOfTurned(box, (angle / 360) * TAU);
+
 	return Math.sqrt(((cover.maxX - cover.minX) * (cover.maxY - cover.minY)) / MOST_PLACES);
 };
 
@@ -147,6 +148,7 @@ const boardOf = (options: TPatternOptions) => {
 	const [middleColumn, middleRow] = [(columns - 1) / 2, (rows - 1) / 2];
 	const placeAt = (c: number, r: number): TVec => {
 		const [u, v] = [c - middleColumn, r - middleRow];
+
 		return [
 			middle[0] + (u * lattice.across[0] + v * lattice.down[0]) * pitch,
 			middle[1] + (u * lattice.across[1] + v * lattice.down[1]) * pitch,
@@ -155,6 +157,7 @@ const boardOf = (options: TPatternOptions) => {
 	/** The place nearest a spot, unrounded. */
 	const placeOf = ([x, y]: TVec): TVec => {
 		const v = (y - middle[1]) / (pitch * lattice.down[1]);
+
 		return [(x - middle[0]) / pitch - v * lattice.down[0] + middleColumn, v + middleRow];
 	};
 
@@ -183,27 +186,34 @@ const boardOf = (options: TPatternOptions) => {
 				Math.abs(other.at[0] - placed.at[0]) > other.half[0] + placed.half[0] + pitch * 4 ||
 				Math.abs(other.at[1] - placed.at[1]) > other.half[1] + placed.half[1] + pitch * 4,
 		);
+
 		if (isClear || isKept) {
 			parts.push(placed);
 		}
+
 		return isClear;
 	};
+
 	for (const { kind, x, y, size, stretch } of own.parts) {
 		// Where it was put is on the picture, and the board may be turned.
 		const at = turnedAbout([box.minX + x * width, box.minY + y * height], middle, -turn);
 		const half = (size * unit) / 2;
 		put(kind, at, [half * (kind === "round" || kind === "hole" ? 1 : stretch), half], true);
 	}
+
 	const chips = Math.round(options.count);
 	const large = unit * 0.13 * own.chipSize;
 	const round = (isRound: boolean): TCircuitPart["kind"] => (isRound ? "round" : "chip");
+
 	if (style.chips === "middle" && chips > 0) {
 		const half = large * 1.55;
 		put(round(!!style.isRound), middle, [half * (style.isRound ? 1 : 1.12), half], false);
 	}
+
 	if (style.chips === "rows" && chips > 0) {
 		const across = Math.max(Math.round(Math.sqrt((chips * wide) / tall)), 1);
 		const down = Math.max(Math.round(chips / across), 1);
+
 		for (let i = 0; i < across * down; i++) {
 			const at: TVec = [
 				cover.minX + (((i % across) + 0.5) / across) * wide,
@@ -213,8 +223,10 @@ const boardOf = (options: TPatternOptions) => {
 			put(round(!!style.isRound), at, [half, half], false);
 		}
 	}
+
 	if (style.chips === "scattered" || style.chips === "middle") {
 		const wanted = style.chips === "middle" ? chips - 1 : chips;
+
 		for (let i = 0; i < wanted; i++) {
 			const [size, long, side, kind] = [random(), random(), random(), random()];
 			const half = large * (i === 0 ? 1.15 : lerp(0.42, 0.9, size));
@@ -227,12 +239,14 @@ const boardOf = (options: TPatternOptions) => {
 							? [half * 1.7, half * 0.28]
 							: [half * 0.28, half * 1.7]
 						: [half * Math.sqrt(stretch), half / Math.sqrt(stretch)];
+
 			// Tried in a few places; where the board is full it's left out.
 			for (let k = 0; k < 14; k++) {
 				const at: TVec = [
 					lerp(cover.minX + shape[0] * 0.4, cover.maxX - shape[0] * 0.4, random()),
 					lerp(cover.minY + shape[1] * 0.4, cover.maxY - shape[1] * 0.4, random()),
 				];
+
 				if (put(kind < 0.18 ? "round" : kind < 0.34 ? "strip" : "chip", at, shape, false)) {
 					break;
 				}
@@ -248,9 +262,11 @@ const boardOf = (options: TPatternOptions) => {
 			: Math.max(Math.abs(x - at[0]) - half[0], Math.abs(y - at[1]) - half[1]);
 	const isFree = (c: number, r: number) => {
 		const spot = placeAt(c, r);
+
 		if (isHex && (spot[0] < cover.minX - pitch * 2 || spot[0] > cover.maxX + pitch * 2)) {
 			return false;
 		}
+
 		return parts.every((part) => farFrom(part, spot) > pitch * 0.45);
 	};
 
@@ -262,23 +278,28 @@ const boardOf = (options: TPatternOptions) => {
 		if (part.kind === "hole" || part.kind === "bare") {
 			return;
 		}
+
 		const [hx, hy] = part.half;
 		const around: { spot: TVec; out: TVec; column: number; row: number; round: number }[] = [];
 		const low = placeOf([part.at[0] - hx - pitch * 2, part.at[1] - hy - pitch * 2]);
 		const high = placeOf([part.at[0] + hx + pitch * 2, part.at[1] + hy + pitch * 2]);
 		const slack = isHex ? rows / 2 : 0;
+
 		for (let r = Math.floor(low[1]); r <= Math.ceil(high[1]); r++) {
 			for (let c = Math.floor(low[0] - slack); c <= Math.ceil(high[0] + slack); c++) {
 				if (c < 0 || r < 0 || c >= columns || r >= rows || pinned.has(r * columns + c)) {
 					continue;
 				}
+
 				const spot = placeAt(c, r);
 				const far = farFrom(part, spot);
 				const [dx, dy] = [spot[0] - part.at[0], spot[1] - part.at[1]];
 				const [overX, overY] = [Math.abs(dx) - hx, Math.abs(dy) - hy];
+
 				if (far < pitch * 0.45 || far > pitch * 1.4) {
 					continue;
 				}
+
 				if (isRoundKind(part.kind)) {
 					const from = Math.hypot(dx, dy);
 					around.push({
@@ -291,13 +312,16 @@ const boardOf = (options: TPatternOptions) => {
 				} else if (overX < 0 !== overY < 0 && far < pitch * (isHex ? 1.3 : 0.6)) {
 					// Not at its corners, and along one side alone on a strip.
 					const out: TVec = overX > overY ? [Math.sign(dx), 0] : [0, Math.sign(dy)];
+
 					if (part.kind !== "strip" || hx > hy === (out[0] === 0)) {
 						around.push({ spot, out, column: c, row: r, round: Math.atan2(dy, dx) });
 					}
 				}
 			}
 		}
+
 		around.sort((a, b) => a.round - b.round || a.row - b.row || a.column - b.column);
+
 		for (const { spot, out, column, row } of around) {
 			pinned.add(row * columns + column);
 			starts.push({ column, row, heading: stepTowards(lattice, out), owner });
@@ -305,16 +329,20 @@ const boardOf = (options: TPatternOptions) => {
 			legs.push({ from: [spot[0] - out[0] * far, spot[1] - out[1] * far], to: spot, owner });
 		}
 	});
+
 	if (style.setsOff) {
 		const fullness = clamp(own.fullness + (style.fullness ?? 0) + 0.4, 0.05, 1);
 		const deal = seededRandom(seed * 19 + 1);
+
 		if (style.setsOff === "side") {
 			let r = 0;
+
 			while (r < rows) {
 				const bundle = 1 + Math.floor(deal() * 9);
 				// However few there are, one lies near the middle.
 				const isMiddle = r <= middleRow && r + bundle > middleRow;
 				const isOn = deal() < fullness || isMiddle;
+
 				for (let k = 0; k < bundle && r < rows; k++, r++) {
 					if (isOn) {
 						const column = isHex
@@ -323,10 +351,12 @@ const boardOf = (options: TPatternOptions) => {
 						starts.push({ column, row: r, heading: 0, owner: 500 + r - k });
 					}
 				}
+
 				r += deal() < 0.5 ? 1 : 0;
 			}
 		} else {
 			const wide = Math.round(columns * 0.32 * fullness);
+
 			for (let k = -wide; k <= wide; k++) {
 				starts.push({
 					column: Math.round(middleColumn + k + (isHex ? -rows / 4 : 0)),
@@ -345,11 +375,13 @@ const boardOf = (options: TPatternOptions) => {
 					if (style.pull === "along") {
 						return [0.55, 0];
 					}
+
 					const spot = placeAt(c, r);
 					const about: TVec =
 						style.setsOff === "middle" ? [middle[0], cover.maxY + unit * 0.35] : middle;
 					const [x, y] = [spot[0] - about[0], spot[1] - about[1]];
 					const far = Math.hypot(x, y) || 1;
+
 					return style.pull === "out"
 						? [(x / far) * 0.8, (y / far) * 0.8]
 						: [(-y / far) * 0.95 + (x / far) * 0.25, (x / far) * 0.95 + (y / far) * 0.25];
@@ -368,6 +400,7 @@ const boardOf = (options: TPatternOptions) => {
 		pullAt,
 		seed,
 	});
+
 	return { parts, legs, routes, isTaken, columns, rows, placeAt, pitch, unit, middle, turn, cover };
 };
 
@@ -385,12 +418,15 @@ const boardFor = (options: TPatternOptions): TBoard => {
 		...[own.corners, own.chipSize, own.parts],
 	]);
 	const known = laidOut.find((one) => one.key === key);
+
 	if (known) {
 		return known.board;
 	}
+
 	const board = boardOf(options);
 	laidOut.unshift({ key, board });
 	laidOut.length = Math.min(laidOut.length, MOST_KEPT);
+
 	return board;
 };
 
@@ -404,6 +440,7 @@ export const circuitInks = (colors: string[]) => {
 		[accent, trace, ground, "#ffffff"].find(
 			(ink) => Math.abs(lightnessOf(ink) - lightnessOf(body)) > 0.3,
 		) ?? accent;
+
 	return {
 		ground,
 		trace,
@@ -437,6 +474,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 	const isBent = own.melt > 0 || own.bulge !== 0;
 	const bentAt = (at: TVec): TVec => {
 		let [x, y] = at;
+
 		if (own.melt > 0) {
 			const drift = Math.sin(time * TAU) * unit * 0.02;
 			const far = own.melt * unit * 0.55;
@@ -445,12 +483,14 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 				y + (meltY(at[0], at[1] + drift) - 0.5) * far,
 			];
 		}
+
 		if (own.bulge !== 0) {
 			const [dx, dy] = [x - middle[0], y - middle[1]];
 			const far = Math.min(Math.hypot(dx, dy) / reach, 1);
 			const by = 1 + own.bulge * 0.75 * (1 - far * far);
 			[x, y] = [middle[0] + dx * by, middle[1] + dy * by];
 		}
+
 		return [x, y];
 	};
 	const onPage = (at: TVec) => turnedAbout(at, middle, turn);
@@ -473,6 +513,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 				flipX ? 2 * middle[0] - x : x,
 				flipY ? 2 * middle[1] - y : y,
 			];
+
 			return { pane, flipped, isFirst: !flipX && !flipY };
 		}),
 	);
@@ -487,6 +528,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 	const marks = markColorsOf(colors);
 	const colorOfTrace = (route: IRoute, spots: TVec[]) => {
 		const inkSet = marks.length > 2 ? [marks[0], marks[1], ...marks.slice(3)] : marks;
+
 		switch (own.traceColoring) {
 			case "bundles":
 				return inkSet[mod(route.owner * 7 + seed, inkSet.length)];
@@ -497,6 +539,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 				);
 			case "across": {
 				const at = spots[Math.floor(spots.length / 2)] ?? [0, 0];
+
 				return rampOf(inkSet, Math.round(clamp((at[0] - box.minX) / width, 0, 1) * 9) / 9);
 			}
 			default:
@@ -519,6 +562,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 		const late = route.isFromChip ? route.share * 0.35 : 0.2 + route.share * 0.4;
 		const done = own.drawn >= 1 ? 1 : clamp((own.drawn - late) / (1 - late - 0.1), 0, 1);
 		const color = colorOfTrace(route, spots);
+
 		return {
 			spots,
 			length,
@@ -539,6 +583,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 	/** How far lights have gone along a trace: from all before its start to all past its end. */
 	const lightEnd = (length: number, from: number) => {
 		const long = own.lightLength * pitch;
+
 		return mod(time * own.lightRounds + from, 1) * (length + long);
 	};
 	// Round ends take a width off each gap.
@@ -553,8 +598,10 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 		const line = (spots: TVec[], color: string, width: number, more: object = {}) =>
 			pen.line(spots.map(shown), { color, width, isRound: true, ...more });
 		pen.lift();
+
 		if (own.relief > 0) {
 			const by = own.relief * pitch * 0.45;
+
 			for (const { shown: spots, width: thick } of traces) {
 				line(
 					spots.map(([x, y]): TVec => [x + by * 0.7, y + by]),
@@ -562,27 +609,36 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 					thick * 1.05,
 				);
 			}
+
 			pen.lift();
 		}
+
 		// Free places as holes in the board, in a copper of its own.
 		if (own.viaShare > 0) {
 			const vias: { at: TVec; share: number }[] = [];
+
 			for (let i = 0; i < columns * rows; i++) {
 				const pick = mod(Math.sin(i * 12.9898 + seed) * 43758.5453, 1);
+
 				if (isTaken[i] === 0 && pick < own.viaShare) {
 					vias.push({ at: shown(placeAt(i % columns, Math.floor(i / columns))), share: 1 });
 				}
 			}
+
 			pen.dots(vias, { color: mixColors(inks.trace, inks.ground, 0.45), most: pitch * 0.24 });
 		}
+
 		for (const { from, to } of legs) {
 			line([from, to], inks.accent, pitch * Math.max(own.traceWidth, 0.2), { isRound: false });
 		}
+
 		for (const { shown: spots, color, width: thick } of traces) {
 			line(spots.length > 1 ? spots : [], color, thick, dashes);
 		}
+
 		if (own.traceStyle === "hollow") {
 			pen.lift();
+
 			for (const { shown: spots, width: thick } of traces) {
 				line(spots.length > 1 ? spots : [], inks.ground, thick * 0.5);
 			}
@@ -592,11 +648,13 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 		pen.lift();
 		const long = own.lightLength * pitch;
 		const tail = 4;
+
 		for (let k = 0; k < tail; k++) {
 			for (const { spots, length, light, width: thick, color, done } of traces) {
 				if (light === null) {
 					continue;
 				}
+
 				const end = lightEnd(length, light);
 				const from = end - long * (1 - k / tail);
 				const part = done < 1 ? [] : partOfLine(spots, Math.max(from, 0), Math.min(end, length));
@@ -615,11 +673,14 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 			if (!part || done < 1) {
 				continue;
 			}
+
 			const at = length * lerp(0.3, 0.7, part.partAt);
 			const [a, b] = partOfLine(spots, at - 0.01, at + 0.01);
+
 			if (!a || !b) {
 				continue;
 			}
+
 			const way = Math.atan2(b[1] - a[1], b[0] - a[0]);
 			const [cos, sin] = [Math.cos(way), Math.sin(way)];
 			const block = (from: number, to: number, half: number): TVec[] =>
@@ -631,6 +692,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 				].map(([u, v]) =>
 					shown([a[0] + (u * cos - v * sin) * pitch, a[1] + (u * sin + v * cos) * pitch]),
 				);
+
 			if (part.partKind < 0.55) {
 				pen.area([block(-0.95, 0.95, 0.36)], inks.accent, "Part");
 				pen.area([block(-0.55, 0.55, 0.36)], inks.chip, "Part");
@@ -643,18 +705,22 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 		// Pads at both ends of every trace.
 		pen.lift();
 		const pads: TVec[] = [];
+
 		for (const { spots, done } of traces) {
 			pads.push(shown(spots[0]));
+
 			if (done >= 1) {
 				pads.push(shown(spots[spots.length - 1]));
 			}
 		}
+
 		if (own.padSize > 0) {
 			const across = pitch * own.padSize;
 			const spots = pads.map((at) => ({ at, share: 1 }));
 			const shape = own.pads === "squares" ? ("square" as const) : ("circle" as const);
 			pen.dots(spots, { color: inks.accent, most: across, shape });
 			pen.lift();
+
 			if (own.pads !== "dots") {
 				pen.dots(spots, { color: inks.ground, most: across * 0.46 });
 			}
@@ -665,6 +731,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 			if (kind === "bare") {
 				continue;
 			}
+
 			const [x, y] = at;
 			const isRound = kind === "round" || kind === "hole";
 			const [hx, hy] = [half[0] - pitch * 0.12, half[1] - pitch * 0.12];
@@ -678,6 +745,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 							[x - hx + by, y + hy - by],
 						] as TVec[])
 				).map(shown);
+
 			if (own.relief > 0) {
 				const by = own.relief * pitch * 0.9;
 				pen.area(
@@ -686,14 +754,17 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 					"Shadow",
 				);
 			}
+
 			if (kind === "hole") {
 				pen.area([outline(0)], inks.accent, "Hole");
 				pen.area([outline(Math.min(hx * 0.3, pitch * 0.8))], inks.ground, "Hole");
 				continue;
 			}
+
 			pen.area([outline(0)], inks.chip, "Chip");
 			const thin = Math.max(pitch * 0.09, 0.4);
 			const least = Math.min(hx, hy);
+
 			if (own.chipDetail > 0 && least > pitch * 0.8) {
 				pen.line(outline(Math.min(pitch * 0.55, least * 0.3)), {
 					color: inks.onChip,
@@ -701,6 +772,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 					isClosed: true,
 				});
 			}
+
 			if (own.chipDetail >= 0.35 && least > pitch * 2) {
 				// The dot that says which way round it goes.
 				const mark: TVec = isRound
@@ -708,6 +780,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 					: [x - hx + pitch * 1.5, y - hy + pitch * 1.5];
 				pen.dots([{ at: shown(mark), share: 1 }], { color: inks.onChip, most: pitch * 0.5 });
 			}
+
 			if (own.chipDetail > 0.6 && least > pitch * 2.6) {
 				const core = Math.min(least * 0.5, least - pitch * 2);
 				const cells = Math.max(Math.round(core / (pitch * 0.55)), 2);
@@ -717,6 +790,7 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 						Math.floor(i / cells) / (cells - 1) - 0.5,
 					];
 					const beat = Math.sin((time + share + Math.hypot(u, v) * 0.7) * TAU);
+
 					return {
 						at: shown([x + u * core * 1.7, y + v * core * 1.7]),
 						share: clamp(0.55 + 0.45 * beat, 0.15, 1),
@@ -739,12 +813,14 @@ const circuitDrawn = (options: TPatternOptions): IPatternMade => {
 			) {
 				const words = codeOf(seededRandom(Math.floor(share * 1e6) + 3));
 				const type = Math.min(least * 0.42, (hx * 2 - pitch * 2) / (words.length * 0.62));
+
 				if (type > 4) {
 					pen.text(words, [x, y], { color: inks.onChip, size: type, align: "center" });
 				}
 			}
 		}
 	});
+
 	return { shapes: [backdropOf(options, group.id), ...pen.shapes()], groups: [group] };
 };
 
@@ -800,6 +876,7 @@ export const circuitLook = <T extends Omit<TPatternOptions, "box">>(
 		{ windings: rounded(0.2 + much * 0.4) },
 		{ chipDetail: 1 },
 	];
+
 	return {
 		...thrown,
 		variant,

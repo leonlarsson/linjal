@@ -74,6 +74,7 @@ const rectanglesIn = (
 			[x + width, y + height],
 			[x, y + height],
 		];
+
 		return turn === 0 ? corners : corners.map((corner) => turnedAbout(corner, middle, turn));
 	});
 	const cutToBox = (whole: TVec[][]) => {
@@ -81,15 +82,18 @@ const rectanglesIn = (
 		const tiles: number[] = [];
 		whole.forEach((outline, i) => {
 			const kept = withinBox(outline, box);
+
 			if (kept.length >= 3 && areaOf(kept) > 0.5) {
 				cells.push(kept);
 				tiles.push(rects[i].tile);
 			}
 		});
+
 		return { cells, tiles };
 	};
 	const { cells, tiles } = cutToBox(outlines);
 	const joinedCells = joinedAtCorners(cells);
+
 	// Neighbours can take a corner a hair inside the box's edge for two places: their surfaces
 	// then run together and lose their colours. Joined before they're cut, they're cut alike.
 	return outlines.some((outline) => outline.some((corner) => isHairFromEdge(corner, box))) &&
@@ -127,10 +131,13 @@ export const cellsIn = ({ box, size, stray, seed }: TPatternOptions, wrap?: IWra
 		if (!wrap) {
 			return sites[row]?.[column];
 		}
+
 		const own = gridCell(wrap, columns, rows, column, row);
+
 		return movedBy([sites[own.row][own.column]], own.by)[0];
 	};
 	const cells: TVec[][] = [];
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const site = sites[row][column];
@@ -144,23 +151,29 @@ export const cellsIn = ({ box, size, stray, seed }: TPatternOptions, wrap?: IWra
 						}
 					: box,
 			);
+
 			// Points can stray at most half a cell, so the nearest are within two rows and columns.
 			for (let dr = -2; dr <= 2; dr++) {
 				for (let dc = -2; dc <= 2; dc++) {
 					const other = siteAt(column + dc, row + dr);
+
 					if (!other || (dr === 0 && dc === 0)) {
 						continue;
 					}
+
 					const half: TVec = [(site[0] + other[0]) / 2, (site[1] + other[1]) / 2];
 					cell = cutBy(cell, half, [other[0] - site[0], other[1] - site[1]]);
 				}
 			}
+
 			const kept = tidyOutline(cell);
+
 			if (kept.length >= 3 && areaOf(kept) > 0.5) {
 				cells.push(kept);
 			}
 		}
 	}
+
 	return { cells };
 };
 
@@ -181,12 +194,15 @@ export const cubesIn = ({ box, size }: TPatternOptions): IMesh => {
 	const radius = across / Math.sqrt(3);
 	const corner = (middle: TVec, k: number): TVec => {
 		const angle = degToRad(-90 + 60 * k);
+
 		return [middle[0] + Math.cos(angle) * radius, middle[1] + Math.sin(angle) * radius];
 	};
 	const outlines: TVec[][] = [];
 	const faces: number[] = [];
+
 	for (let row = -1; box.minY + (row - 1) * radius * 1.5 < box.maxY; row++) {
 		const shift = mod(row, 2) === 0 ? 0 : across / 2;
+
 		for (let column = -1; box.minX + (column - 1) * across < box.maxX; column++) {
 			const middle: TVec = [box.minX + column * across + shift, box.minY + row * radius * 1.5];
 			const k = (at: number) => corner(middle, at);
@@ -198,19 +214,23 @@ export const cubesIn = ({ box, size }: TPatternOptions): IMesh => {
 			faces.push(0, 1, 2);
 		}
 	}
+
 	const cells: TVec[][] = [];
 	const kept: number[] = [];
 	outlines.forEach((outline, i) => {
 		const inside = withinBox(outline, box);
+
 		if (inside.length >= 3 && areaOf(inside) > 0.5) {
 			cells.push(inside);
 			kept.push(faces[i]);
 		}
 	});
+
 	return {
 		cells,
 		tilesOf: (colorCount) => {
 			const tiles = cubeTiles(colorCount);
+
 			return kept.map((face) => tiles[face]);
 		},
 		shades: kept.map((face) => CUBE_SHADES[face]),
@@ -223,11 +243,13 @@ export const bricksIn = ({ box, size, variant }: TPatternOptions): IMesh => {
 	const tall = sizeFor(box, size, 0.5);
 	const long = tall * 2;
 	const rects: { x: number; y: number; width: number; height: number; tile: number }[] = [];
+
 	if (variant === "basket") {
 		for (let row = 0; box.minY + row * long < box.maxY; row++) {
 			for (let column = 0; box.minX + column * long < box.maxX; column++) {
 				const [x, y] = [box.minX + column * long, box.minY + row * long];
 				const isAlong = (row + column) % 2 === 0;
+
 				for (let pair = 0; pair < 2; pair++) {
 					rects.push(
 						isAlong
@@ -239,14 +261,18 @@ export const bricksIn = ({ box, size, variant }: TPatternOptions): IMesh => {
 		}
 	} else {
 		const isStacked = variant === "stacked";
+
 		for (let row = 0; box.minY + row * tall < box.maxY; row++) {
 			const shift = isStacked || row % 2 === 0 ? 0 : long / 2;
+
 			for (let x = box.minX - shift; x < box.maxX; x += long) {
 				rects.push({ x, y: box.minY + row * tall, width: long, height: tall, tile: 0 });
 			}
 		}
 	}
+
 	const { cells, tiles } = rectanglesIn(rects, box);
+
 	return {
 		cells,
 		tilesOf:
@@ -267,13 +293,16 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
 	const [lowX, highX] = [(cover.minX - middle[0]) / unit - 3, (cover.maxX - middle[0]) / unit + 1];
 	const [lowY, highY] = [(cover.minY - middle[1]) / unit - 3, (cover.maxY - middle[1]) / unit + 1];
 	const rects: { x: number; y: number; width: number; height: number; tile: number }[] = [];
+
 	// A brick lying along at (a + 2b, a - 2b) and one standing up beside it, in units.
 	for (let a = Math.floor((lowX + lowY) / 2) - 2; a <= Math.ceil((highX + highY) / 2) + 2; a++) {
 		for (let b = Math.floor((lowX - highY) / 4) - 2; b <= Math.ceil((highX - lowY) / 4) + 2; b++) {
 			const [x, y] = [a + 2 * b, a - 2 * b];
+
 			if (x < lowX || x > highX || y < lowY || y > highY) {
 				continue;
 			}
+
 			const pair = mod(a, 2) * 2;
 			rects.push(
 				{
@@ -293,7 +322,9 @@ export const herringboneIn = ({ box, size, angle }: TPatternOptions): IMesh => {
 			);
 		}
 	}
+
 	const { cells, tiles } = rectanglesIn(rects, box, turn);
+
 	return {
 		cells,
 		tilesOf: (colorCount) => tiles.map((tile) => (colorCount >= 4 ? tile : tile % 2) % colorCount),
@@ -320,18 +351,21 @@ const classicChevronsIn = ({ box, size, height }: TPatternOptions): IMesh => {
 	const cells: TVec[][] = [];
 	const bands: number[] = [];
 	const lowest = -Math.ceil(rise / band) - 1;
+
 	for (let k = lowest; box.minY + k * band < box.maxY + band; k++) {
 		for (let i = 0; i < turns; i++) {
 			const piece = withinBox(
 				[lineAt(k, i), lineAt(k, i + 1), lineAt(k + 1, i + 1), lineAt(k + 1, i)],
 				box,
 			);
+
 			if (piece.length >= 3 && areaOf(piece) > 0.5) {
 				cells.push(piece);
 				bands.push(k - lowest);
 			}
 		}
 	}
+
 	return { cells, tilesOf: (colorCount) => bands.map((k) => k % colorCount) };
 };
 
@@ -339,6 +373,7 @@ export const chevronsIn = (options: TPatternOptions): IMesh => {
 	if (options.variant === "classic") {
 		return classicChevronsIn(options);
 	}
+
 	const { box, size, count, height, variant } = options;
 	const band = sizeFor(box, size, 1);
 	// `count` chevrons across, each a rise and a fall, their points reaching as far as `height`
@@ -356,6 +391,7 @@ export const chevronsIn = (options: TPatternOptions): IMesh => {
 	];
 	const cells: TVec[][] = [];
 	const bands: number[] = [];
+
 	// Every line reaches the top at its unraised points, so nothing shows above band 0.
 	for (let k = 0; box.minY + startOf(k) - rise < box.maxY && k < MOST_CELLS; k++) {
 		for (let i = 0; i < turns; i++) {
@@ -363,12 +399,14 @@ export const chevronsIn = (options: TPatternOptions): IMesh => {
 				[lineAt(k, i), lineAt(k, i + 1), lineAt(k + 1, i + 1), lineAt(k + 1, i)],
 				box,
 			);
+
 			if (piece.length >= 3 && areaOf(piece) > 0.5) {
 				cells.push(piece);
 				bands.push(k);
 			}
 		}
 	}
+
 	return { cells, tilesOf: (colorCount) => bands.map((k) => bandColorOf(k, colorCount)) };
 };
 
@@ -389,6 +427,7 @@ export const quiltIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 	];
 	const cells: TVec[][] = [];
 	const halves: { isDark: boolean; block: number }[] = [];
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const x0 = box.minX + (column * width) / columns;
@@ -412,6 +451,7 @@ export const quiltIn = ({ box, size, stray, seed }: TPatternOptions): IMesh => {
 			halves.push({ isDark: true, block }, { isDark: false, block });
 		}
 	}
+
 	return {
 		cells,
 		tilesOf: (colorCount) =>
@@ -435,12 +475,14 @@ const halvingOf = ({ box, size, center }: Pick<TPatternOptions, "box" | "size" |
 	const edge = sizeFor(box, size, 1.6);
 	// Each halving makes the rhombs a golden ratio smaller and about 2.6 times as many.
 	const halvings = Math.min(Math.max(Math.ceil(Math.log(far / edge) / Math.log(GOLDEN)), 1), 11);
+
 	return { middle, far, halvings };
 };
 
 /** The largest size a Penrose tiling is still at its finest at: one more and it's halved once less. */
 export const finestPenrose = (options: TPatternOptions) => {
 	const { far, halvings } = halvingOf({ ...options, size: 0 });
+
 	return Math.floor(far / GOLDEN ** (halvings - 1));
 };
 
@@ -460,6 +502,7 @@ export const penroseIn = (options: TPatternOptions): IMesh => {
 			middle[1] + Math.sin(turn + (k * Math.PI) / 10) * far,
 		];
 		const [b, c] = [point(2 * i - 1), point(2 * i + 1)];
+
 		return i % 2 === 0 ? [0, middle, c, b] : [0, middle, b, c];
 	});
 	const toward = (from: TVec, to: TVec, share: number): TVec => [
@@ -470,6 +513,7 @@ export const penroseIn = (options: TPatternOptions): IMesh => {
 	const reaches = ([, a, b, c]: TTriangle) => {
 		const xs = [a[0], b[0], c[0]];
 		const ys = [a[1], b[1], c[1]];
+
 		return (
 			Math.max(...xs) >= box.minX &&
 			Math.min(...xs) <= box.maxX &&
@@ -477,8 +521,10 @@ export const penroseIn = (options: TPatternOptions): IMesh => {
 			Math.min(...ys) <= box.maxY
 		);
 	};
+
 	for (let pass = 0; pass < halvings; pass++) {
 		const next: TTriangle[] = [];
+
 		for (const [kind, a, b, c] of triangles) {
 			if (kind === 0) {
 				const p = toward(a, b, 1 / GOLDEN);
@@ -489,34 +535,43 @@ export const penroseIn = (options: TPatternOptions): IMesh => {
 				next.push([1, r, c, a], [1, q, r, b], [0, r, q, a]);
 			}
 		}
+
 		triangles = next.filter(reaches);
 	}
+
 	// Two triangles on the same long side are one rhomb.
 	const keyOf = (from: TVec, to: TVec) => {
 		const [p, q] = [from, to].map((at) => `${Math.round(at[0] * 20)},${Math.round(at[1] * 20)}`);
+
 		return p < q ? `${p}|${q}` : `${q}|${p}`;
 	};
 	const bySide = new Map<string, TTriangle[]>();
+
 	for (const triangle of triangles) {
 		const key = keyOf(triangle[2], triangle[3]);
 		bySide.set(key, [...(bySide.get(key) ?? []), triangle]);
 	}
+
 	const outlines: TVec[][] = [];
 	const kinds: number[] = [];
+
 	for (const pair of bySide.values()) {
 		const [[kind, a, b, c], other] = pair;
 		outlines.push(other ? [a, b, other[1], c] : [a, b, c]);
 		kinds.push(kind);
 	}
+
 	const cells: TVec[][] = [];
 	const kept: number[] = [];
 	outlines.forEach((outline, i) => {
 		const inside = withinBox(outline, box);
+
 		if (inside.length >= 3 && areaOf(inside) > 0.5) {
 			cells.push(inside);
 			kept.push(kinds[i]);
 		}
 	});
+
 	return {
 		cells: joinedAtCorners(cells),
 		tilesOf: (colorCount) =>
@@ -535,54 +590,68 @@ const mergedOutlines = (groups: TVec[][][]): { outline: TVec[]; group: number }[
 	const spots = new Map<string, TVec>();
 	const keyAt = (at: TVec) => {
 		const [gx, gy] = [Math.round(at[0] * STEP), Math.round(at[1] * STEP)];
+
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
 				const key = `${gx + dx},${gy + dy}`;
+
 				if (spots.has(key)) {
 					return key;
 				}
 			}
 		}
+
 		const key = `${gx},${gy}`;
 		spots.set(key, at);
+
 		return key;
 	};
 	const merged: { outline: TVec[]; group: number }[] = [];
 	groups.forEach((cells, group) => {
 		const sides = new Set<string>();
 		const keyed = cells.map((cell) => cell.map(keyAt));
+
 		for (const keys of keyed) {
 			keys.forEach((from, i) => {
 				const to = keys[(i + 1) % keys.length];
+
 				if (from !== to) {
 					sides.add(`${from}>${to}`);
 				}
 			});
 		}
+
 		// A side whose way back is also a side is inside the group.
 		const next = new Map<string, string>();
+
 		for (const side of sides) {
 			const [from, to] = side.split(">");
+
 			if (!sides.has(`${to}>${from}`)) {
 				next.set(from, to);
 			}
 		}
+
 		while (next.size > 0) {
 			const [start] = next.keys();
 			const loop: TVec[] = [];
 			let at: string | undefined = start;
+
 			while (at !== undefined && next.has(at)) {
 				loop.push(spots.get(at) as TVec);
 				const to: string | undefined = next.get(at);
 				next.delete(at);
 				at = to;
 			}
+
 			const kept = tidyOutline(loop);
+
 			if (kept.length >= 3 && areaOf(kept) > 0.5) {
 				merged.push({ outline: kept, group });
 			}
 		}
 	});
+
 	return merged;
 };
 
@@ -607,6 +676,7 @@ export const twistedRaysIn = (
 	const pieces = 48;
 	const placeOf = (turn: number, share: number): TVec => {
 		const angle = turn + twist * Math.PI * 2 * share;
+
 		return [middle[0] + Math.cos(angle) * far * share, middle[1] + Math.sin(angle) * far * share];
 	};
 	const groups = turns.map((from, i) => {
@@ -615,8 +685,10 @@ export const twistedRaysIn = (
 		// A wide ray is cut across as well, so its outer side keeps to the curve; by as many
 		// all the way out, so the pieces meet corner to corner.
 		const across = Math.max(Math.ceil((to - from) * 12), 1);
+
 		for (let piece = 0; piece < pieces; piece++) {
 			const [inner, outer] = [piece / pieces, (piece + 1) / pieces];
+
 			for (let k = 0; k < across; k++) {
 				const [a, b] = [from + ((to - from) * k) / across, from + ((to - from) * (k + 1)) / across];
 				const cell =
@@ -624,14 +696,17 @@ export const twistedRaysIn = (
 						? [placeOf(a, 0), placeOf(a, outer), placeOf(b, outer)]
 						: [placeOf(a, inner), placeOf(a, outer), placeOf(b, outer), placeOf(b, inner)];
 				const kept = withinBox(cell, box);
+
 				if (kept.length >= 3 && areaOf(kept) > 1e-4) {
 					cells.push(kept);
 				}
 			}
 		}
+
 		return cells;
 	});
 	const merged = mergedOutlines(groups);
+
 	return {
 		cells: merged.map(({ outline }) => outline),
 		rays: merged.map(({ group }) => tileOf(group, rays)),

@@ -33,19 +33,24 @@ export const reachOf = (
 	stamp: IStampInHand = NO_STAMP,
 ): TSpot[] => {
 	const spots: TSpot[] = [];
+
 	if (takes.includes("stamp")) {
 		return stamp.brush ? pixelsOfBrush(stamp.brush).map(({ x, y }) => [x, y]) : [[0, 0]];
 	}
+
 	if (takes.includes("text")) {
 		return spotsOfText(letters.text, letters.face, letters.size);
 	}
+
 	if (reach) {
 		return reach(size);
 	}
+
 	const tip = { size: takes.includes("size") ? size : 1, shape };
 	visitTip(takes.includes("tip") ? tip : { ...tip, shape: "round" }, (x, y) => {
 		spots.push([x, y]);
 	});
+
 	return spots;
 };
 

@@ -21,6 +21,7 @@ export const rounded = (value: number) => Math.round(value * 10000) / 10000;
 /** Where the cards of a layout are, as shares of the picture. */
 export const placesOf = (variant: string, count: number, aspect: number, seed: number): IRect[] => {
 	const whole = { x: 0, y: 0, width: 1, height: 1 };
+
 	if (variant === "strip") {
 		return Array.from({ length: count }, (_, i) =>
 			aspect >= 1
@@ -28,12 +29,15 @@ export const placesOf = (variant: string, count: number, aspect: number, seed: n
 				: { x: 0, y: i / count, width: 1, height: 1 / count },
 		);
 	}
+
 	if (variant === "single") {
 		return [whole];
 	}
+
 	if (variant === "board") {
 		const random = seededRandom(seed * 131 + 77);
 		const places = [whole];
+
 		while (places.length < count) {
 			const sizes = places.map(({ width, height }) => width * height);
 			const largest = sizes.indexOf(Math.max(...sizes));
@@ -57,20 +61,26 @@ export const placesOf = (variant: string, count: number, aspect: number, seed: n
 						]),
 			);
 		}
+
 		return places.sort((a, b) => a.y - b.y || a.x - b.x);
 	}
+
 	// The grid whose cells are nearest to square, with none left over where that can be.
 	let best = { columns: 1, cost: Number.POSITIVE_INFINITY };
+
 	for (let columns = 1; columns <= count; columns++) {
 		const rows = Math.ceil(count / columns);
 		const cost = Math.abs(Math.log((aspect / columns) * rows)) + (columns * rows - count) * 0.35;
 		best = cost < best.cost ? { columns, cost } : best;
 	}
+
 	const rows = Math.ceil(count / best.columns);
+
 	return Array.from({ length: count }, (_, i) => {
 		const row = Math.floor(i / best.columns);
 		// A last row that's short shares its width out.
 		const inRow = row === rows - 1 ? count - row * best.columns : best.columns;
+
 		return {
 			x: (i - row * best.columns) / inRow,
 			y: row / rows,
@@ -111,6 +121,7 @@ export const inksOf = (
 	const seen = (color: string) => contrastOf(color, under) >= 1.9;
 	const strong =
 		ground === "accent" ? (seen(other) ? other : over) : ([accent, ...accents].find(seen) ?? over);
+
 	return {
 		ground: under,
 		ink: over,
@@ -124,6 +135,7 @@ export const inksOf = (
 /** The same inks as they'd be left behind, `left` of the way still there. */
 export const fadedInks = (inks: IInks, left: number): IInks => {
 	const fade = (color: string) => mixColors(inks.ground, color, left);
+
 	return {
 		ground: inks.ground,
 		ink: fade(inks.ink),
@@ -144,9 +156,11 @@ type TBends = Pick<TReadouts, "wobble" | "stepped" | "twist" | "bulge"> & {
 
 export const bendOf = (own: TBends, box: IRect, seed: number, thin: number) => {
 	const { sliced = 0, sliceCount = 9 } = own;
+
 	if ([own.wobble, own.stepped, own.twist, own.bulge, sliced].every((one) => one === 0)) {
 		return null;
 	}
+
 	const [cx, cy] = [box.x + box.width / 2, box.y + box.height / 2];
 	const reach = Math.min(box.width, box.height) / 2;
 	const random = seededRandom(seed * 17 + 3);
@@ -159,13 +173,16 @@ export const bendOf = (own: TBends, box: IRect, seed: number, thin: number) => {
 	}));
 	const slices = Array.from({ length: sliceCount }, () => random() * 2 - 1);
 	const step = own.stepped * reach * 0.12 + thin * 0.01;
+
 	return ([x, y]: TVec): TVec => {
 		let [px, py] = [x, y];
+
 		for (const { often, angle, from, way, size } of own.wobble > 0 ? shakes : []) {
 			const by = Math.sin((x * Math.cos(angle) + y * Math.sin(angle)) * often + from) * size;
 			px += Math.cos(way) * by;
 			py += Math.sin(way) * by;
 		}
+
 		if (own.twist !== 0 || own.bulge !== 0) {
 			const [dx, dy] = [px - cx, py - cy];
 			const far = Math.min(Math.hypot(dx, dy) / reach, 1);
@@ -175,16 +192,19 @@ export const bendOf = (own: TBends, box: IRect, seed: number, thin: number) => {
 			const [cos, sin] = [Math.cos(by) * grown, Math.sin(by) * grown];
 			[px, py] = [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
 		}
+
 		if (sliced !== 0) {
 			const strip = Math.floor(((py - cy) / reach / 2 + 0.5) * sliceCount);
 			px += slices[clamp(strip, 0, sliceCount - 1)] * sliced * reach;
 		}
+
 		if (own.stepped > 0) {
 			[px, py] = [
 				cx + Math.round((px - cx) / step) * step,
 				cy + Math.round((py - cy) / step) * step,
 			];
 		}
+
 		return [px, py];
 	};
 };
@@ -203,6 +223,7 @@ export const cardRectOf = (
 		width: card.width * width - gap,
 		height: card.height * height - gap,
 	};
+
 	if (isDealt) {
 		const [left, top] = [card.x - card.width / 2 < 0.001, card.y - card.height / 2 < 0.001];
 		const [right, bottom] = [card.x + card.width / 2 > 0.999, card.y + card.height / 2 > 0.999];
@@ -211,6 +232,7 @@ export const cardRectOf = (
 		outer.width -= ((left ? 1 : 0) + (right ? 1 : 0)) * (gap / 2);
 		outer.height -= ((top ? 1 : 0) + (bottom ? 1 : 0)) * (gap / 2);
 	}
+
 	return outer;
 };
 
@@ -225,8 +247,10 @@ export const heldCards = <T extends { x: number; y: number; width: number; heigh
 ): T[] => {
 	const whole = { minX: 0, minY: 0, maxX: width, maxY: height };
 	const gap = gapShare * Math.min(width, height);
+
 	return cards.map((card) => {
 		const drawn = cardRectOf(whole, card, gap, true);
+
 		return {
 			...card,
 			x: rounded((drawn.x + drawn.width / 2) / width),
@@ -246,6 +270,7 @@ export const frameOf = (
 	unit: number,
 ) => {
 	const [right, bottom] = [x + width, y + height];
+
 	if (style === "line" || style === "both") {
 		pen.line(
 			[
@@ -257,8 +282,10 @@ export const frameOf = (
 			{ color: inks.faint, width: thin, isClosed: true },
 		);
 	}
+
 	if (style === "corners" || style === "both") {
 		const long = unit * 1.5;
+
 		for (const [cx, cy, dx, dy] of [
 			[x, y, 1, 1],
 			[right, y, -1, 1],
@@ -275,8 +302,10 @@ export const frameOf = (
 			);
 		}
 	}
+
 	if (style === "crosses") {
 		const long = unit * 0.6;
+
 		for (const [cx, cy] of [
 			[x, y],
 			[right, y],
@@ -299,11 +328,14 @@ export const frameOf = (
 			);
 		}
 	}
+
 	if (style === "ruler") {
 		const pieces = Math.max(Math.round(width / (unit * 0.5) / 10), 1) * 10;
+
 		for (let i = 0; i <= pieces; i++) {
 			const at = x + (width * i) / pieces;
 			const long = unit * (i % 10 === 0 ? 0.9 : i % 5 === 0 ? 0.6 : 0.32);
+
 			for (const [edge, way] of [
 				[y, 1],
 				[bottom, -1],

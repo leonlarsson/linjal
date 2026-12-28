@@ -38,6 +38,7 @@ const windowAt = (
 		...trim,
 	});
 	const made = glass();
+
 	for (const side of isDouble ? [-1, 1] : [0]) {
 		m.slab({
 			at: [out + 0.6, along + (side * (wide + 1)) / 2, up],
@@ -46,6 +47,7 @@ const windowAt = (
 			...made,
 		});
 	}
+
 	m.box({ at: [out + 0.6, along, up - 1.4], size: [1.8, all + 2, 1.2], ...trim });
 };
 
@@ -77,6 +79,7 @@ const tower = (
 		const { trim, roof } = dress;
 		m.post({ radius, height, ...made });
 		m.post({ radius: radius + 0.9, height: 1.6, at: [0, 0, height * 0.52], ...trim });
+
 		for (const up of windows) {
 			for (const angle of [50, 110, 170, 238, 292, 340]) {
 				m.within([0, 0, 0], angle, () =>
@@ -84,7 +87,9 @@ const tower = (
 				);
 			}
 		}
+
 		const out = radius + gallery;
+
 		if (gallery > 0) {
 			// Small arches carry it, dark between them.
 			m.post({
@@ -97,6 +102,7 @@ const tower = (
 			});
 			m.post({ at: [0, 0, height - 4], radius: out, height: 4, ...made });
 			const teeth = Math.max(Math.round(out * 1.15), 8);
+
 			for (let i = 0; i < teeth; i++) {
 				m.within([0, 0, 0], (i / teeth) * 360, () => {
 					m.box({ at: [out - 0.8, 0, height], size: [1.8, 2.5, 3], ...trim });
@@ -106,10 +112,13 @@ const tower = (
 		} else {
 			m.post({ at: [0, 0, height - 2], radius: radius + 1, height: 2.4, ...trim });
 		}
+
 		const eaves = gallery > 0 ? radius * 0.86 : radius + 1.8;
+
 		if (gallery > 0) {
 			m.post({ at: [0, 0, height], radius: radius * 0.74, height: 7, ...made });
 		}
+
 		const foot = height + (gallery > 0 ? 7 : 0.4);
 		m.post({ at: [0, 0, foot], radius: eaves, top: eaves * 0.72, height: cone * 0.18, ...roof });
 		m.post({
@@ -147,8 +156,10 @@ const wing = (
 		m.roof({ at: [0, 0, tall], size: [long + 1, deep + 5, ridge], thick: 1.6, ...roof });
 		m.facing(["-y", "y"], () => {
 			const out = deep / 2;
+
 			for (const up of rows) {
 				m.box({ at: [out + 0.3, 0, up - 5], size: [1.2, long, 1], ...trim, shade: 4.6 });
+
 				for (let i = 0; i < count; i++) {
 					windowAt(
 						m,
@@ -159,11 +170,14 @@ const wing = (
 					);
 				}
 			}
+
 			// A cornice on small brackets under the eaves.
 			m.box({ at: [out + 0.8, 0, tall - 2.4], size: [2.4, long, 2.2], ...trim });
+
 			for (let along = -long / 2 + 1.5; along < long / 2; along += 3.4) {
 				m.box({ at: [out + 0.6, along, tall - 4.6], size: [1.6, 1.4, 2.2], ...trim, shade: 4.2 });
 			}
+
 			for (let i = 0; i < dormers; i++) {
 				const along = -long / 2 + (long / dormers) * (i + 0.5);
 				m.within([out - 3.5, along, tall + 3.4], 0, () => {
@@ -176,14 +190,17 @@ const wing = (
 		m.facing(["x", "-x"], () => {
 			const end = long / 2;
 			const steps = Math.max(Math.round(ridge / 5), 3);
+
 			for (let i = 0; i < steps; i++) {
 				const wide = (deep + 5) * (1 - i / steps);
 				const step = (ridge + 4) / steps;
 				m.box({ at: [end, 0, tall + step * i], size: [2.6, wide, step], ...made });
 				m.box({ at: [end, 0, tall + step * (i + 1) - 0.8], size: [3.4, wide + 0.8, 1.3], ...trim });
 			}
+
 			for (const up of rows) {
 				const across = Math.max(Math.round(deep / 12), 2);
+
 				for (let i = 0; i < across; i++) {
 					windowAt(
 						m,
@@ -194,6 +211,7 @@ const wing = (
 					);
 				}
 			}
+
 			windowAt(m, dress, [end + 1.3, 0, tall + ridge * 0.22], [2.6, 7], true);
 		});
 	});
@@ -208,15 +226,19 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 			const out = 13;
 			m.box({ at: [out + 0.4, 0, 19], size: [1.4, 36, 1.6], ...trim });
 			m.box({ at: [out + 0.6, 0, 34], size: [2, 36, 2.4], ...trim });
+
 			// A stepped gable of pale stone over the way in.
 			for (let i = 0; i < 5; i++) {
 				m.box({ at: [out - 1, 0, 34 + i * 4.4], size: [3, 23 - i * 5, 4.6], ...dress.wall });
 				m.box({ at: [out - 1, 0, 38 + i * 4.4], size: [4, 24 - i * 5, 1.2], ...trim });
 			}
+
 			windowAt(m, dress, [out + 0.6, 0, 40], [2.6, 6], true);
+
 			for (const along of [-7.5, 0, 7.5]) {
 				windowAt(m, dress, [out, along, 23.5], [2.8, 6.4]);
 			}
+
 			m.slab({ at: [out, 0, 0], points: archOf(16, 17.6, false), thick: 1.6, ...trim });
 			m.slab({
 				at: [out + 0.8, 0, 0],
@@ -238,6 +260,7 @@ const gatehouse = (m: Model, dress: IDress, at: T3) =>
 				windowAt(m, dress, [18, along, 23.5], [2.8, 6.4]);
 			}
 		});
+
 		for (const x of [-18, 18]) {
 			tower(m, dress, [x, -11, 0], {
 				radius: 5.4,
@@ -270,6 +293,7 @@ const onHill = (x: number, up: number, side: -1 | 1 = -1): T3 => {
 	const share = wide + ((narrow - wide) * (up - low)) / (high - low);
 	const [halfX, halfY] = [(HILL_SIZE[0] / 2) * share, (HILL_SIZE[1] / 2) * share];
 	const along = Math.min(Math.abs(x - HILL_AT[0]) / halfX, 1);
+
 	return [x, HILL_AT[1] + side * halfY * (1 - along ** 4) ** 0.25, up];
 };
 
@@ -278,12 +302,15 @@ const roadOf = (): T3[] => {
 	const edge = onHill(-118, 0);
 	const level = Array.from({ length: 24 }, (_, i): T3 => {
 		const t = i / 24;
+
 		return [-110 - 8 * t ** 2, -18 + (edge[1] + 18) * t, 0];
 	});
 	const down = Array.from({ length: 60 }, (_, i) => {
 		const t = i / 59;
+
 		return onHill(-118 - 62 * Math.sin((t * Math.PI) / 2), -40 * t ** 1.2);
 	});
+
 	return [...level, ...down];
 };
 
@@ -293,9 +320,11 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		m.box({ at: [-7, 9, -26], size: [276, 92, 24], top: [0.97, 0.92], ...base });
 		m.box({ at: [-7, 9, -2], size: [270, 87, 2], ...trim, shade: 4.8 });
 	}
+
 	if (ground !== "hill") {
 		return;
 	}
+
 	m.mound({
 		at: [HILL_AT[0], HILL_AT[1], 0],
 		size: HILL_SIZE,
@@ -305,9 +334,11 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		texture: "grass",
 	});
 	const road = roadOf();
+
 	for (const at of road) {
 		m.ball({ at, size: [6, 4.4, 1.7], of: "sand", shade: 3.7 + m.between(-0.35, 0.35) });
 	}
+
 	const isByRoad = ([x, y, z]: T3, room: number) =>
 		road.some((at) => Math.hypot(at[0] - x, (at[1] - y) * 0.7, at[2] - z) < room);
 
@@ -332,9 +363,11 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 			});
 		}
 	}
+
 	// Bushes along the walls.
 	for (let x = -84; x < 132; x += m.between(7, 14)) {
 		const size = m.between(2.6, 5.4);
+
 		for (let i = 0; i < 4; i++) {
 			m.ball({
 				at: [x + (i - 1.5) * size * 0.6, -32 + m.between(-3, 2), size * m.between(0.2, 0.7) - 0.5],
@@ -344,6 +377,7 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 			});
 		}
 	}
+
 	// Firs, thickest at both ends and low on the slope, so the walls stay clear.
 	for (let i = 0; i < 112; i++) {
 		const x = m.between(-190, 174);
@@ -351,9 +385,11 @@ const groundUnder = (m: Model, ground: string, { base, trim }: IDress) => {
 		const side = i < 64 ? -1 : 1;
 		const at = isEnd ? onHill(x, -14, side) : onHill(x, m.between(-38, -12), side);
 		const tall = isEnd ? m.between(30, 44) : m.between(18, 27);
+
 		if (isByRoad(at, 13)) {
 			continue;
 		}
+
 		m.within([at[0], at[1] - side * (isEnd ? m.between(4, 40) : 1), at[2] - 2], 0, () => {
 			// Dark within, or one sees through its few branches.
 			m.post({
@@ -426,6 +462,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			dormers: 4,
 		});
 		m.box({ at: [66, 0, 0], size: [95, 45, 6], ...dress.trim, shade: 4.4 });
+
 		for (const [x, y] of [
 			[112, -21],
 			[112, 21],
@@ -434,14 +471,17 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		] as const) {
 			tower(m, dress, [x, y, 0], { radius: 5.8, height: 94, cone: 30, windows: [22, 48, 72] });
 		}
+
 		// A balcony of two floors before the great hall.
 		m.within([66, 0, 0], 0, () =>
 			m.facing(["x"], () => {
 				m.box({ at: [51, 0, 24], size: [8, 22, 3], ...dress.trim });
 				m.box({ at: [51, 0, 42], size: [8, 22, 2.4], ...dress.trim });
+
 				for (const along of [-10, -5, 0, 5, 10]) {
 					m.post({ at: [54, along, 27], radius: 0.8, height: 15, sides: 6, ...dress.trim });
 				}
+
 				m.box({ at: [51, 0, 44.4], size: [9, 24, 7], top: [0.2, 0.7], ...dress.roof });
 			}),
 		);
@@ -467,14 +507,17 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 		});
 		m.within([-38, 4, 0], 0, () => {
 			m.box({ size: [25, 25, 84], ...dress.wall });
+
 			for (const up of [24, 48, 70]) {
 				m.box({ at: [0, 0, up], size: [26.6, 26.6, 1.6], ...dress.trim });
 			}
+
 			m.facing(["-y", "x", "y", "-x"], () => {
 				for (const up of [12, 32, 55]) {
 					windowAt(m, dress, [12.5, -4.6, up], [2.8, 7]);
 					windowAt(m, dress, [12.5, 4.6, up], [2.8, 7]);
 				}
+
 				for (let along = -14; along <= 14; along += 4.6) {
 					m.box({ at: [13.6, along, 74], size: [4, 1.6, 6], ...dress.trim, shade: 4.6 });
 				}
@@ -485,6 +528,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 					m.box({ at: [14.6, along, 85], size: [1.8, 3, 3.6], ...dress.trim });
 				}
 			});
+
 			for (const [x, y] of [
 				[14, -14],
 				[-14, -14],
@@ -493,6 +537,7 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			] as const) {
 				tower(m, dress, [x, y, 74], { radius: 3, height: 20, cone: 14 });
 			}
+
 			tower(m, dress, [0, 0, 85], { radius: 9, height: 22, cone: 32, gallery: 2, windows: [5] });
 		});
 
@@ -506,9 +551,11 @@ export const FAIRY_CASTLE: IBlockRecipe = {
 			dormers: 2,
 		});
 		m.box({ at: [-60, -16, 0], size: [80, 4, 13], ...dress.wall });
+
 		for (let x = -98; x < -20; x += 5) {
 			m.box({ at: [x, -17, 13], size: [3, 2, 3], ...dress.trim });
 		}
+
 		gatehouse(m, dress, [-110, -4, 0]);
 	},
 };

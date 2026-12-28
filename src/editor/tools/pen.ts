@@ -52,17 +52,23 @@ const standing = () => {
 	if (!chain) {
 		return null;
 	}
+
 	const shape = shapeById(editor().doc, chain.shapeId);
 	const has = (id: string) => shape?.points.some((point) => point.id === id) ?? false;
+
 	if (has(chain.lastId)) {
 		return chain;
 	}
+
 	const trail = [...chain.trail];
 	let back = trail.pop();
+
 	while (back !== undefined && !has(back)) {
 		back = trail.pop();
 	}
+
 	chain = back === undefined ? null : { ...chain, lastId: back, outHandle: null, trail };
+
 	return chain;
 };
 
@@ -85,6 +91,7 @@ const lastOnPage = (): TVec | null => {
 	standing();
 	const posed = chain && posedNow(chain.shapeId);
 	const point = posed?.index.pointById.get(chain?.lastId ?? "");
+
 	return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 };
 
@@ -94,6 +101,7 @@ const firstOf = ({ trail, lastId }: { trail: string[]; lastId: string }) => trai
 const handleLeaving = (shape: Pick<TShape, "edges">, pointId: string): TVec | null => {
 	const edges = shape.edges.filter((edge) => edge.a === pointId || edge.b === pointId);
 	const [only] = edges;
+
 	return edges.length !== 1 ? null : only.a === pointId ? only.handleA : only.handleB;
 };
 
@@ -101,6 +109,7 @@ const handleLeaving = (shape: Pick<TShape, "edges">, pointId: string): TVec | nu
 const startOnPage = (): TVec | null => {
 	const posed = chain && posedNow(chain.shapeId);
 	const point = chain && posed?.index.pointById.get(firstOf(chain));
+
 	return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 };
 
@@ -123,6 +132,7 @@ const SQUARE_WITHIN = Math.cos((12 * Math.PI) / 180);
 /** A handle square to a mirror line where it nearly is, so the line runs smoothly into its mirror image. */
 const squareTo = (mirror: TMatrix, pull: TVec): TVec => {
 	const across = scale(sub(pull, applyToDirection(mirror, pull)), 0.5);
+
 	return length(across) >= SQUARE_WITHIN * length(pull) ? across : pull;
 };
 
@@ -133,49 +143,62 @@ const finish = () => {
 	chain = null;
 	press = null;
 	clearOverlay();
+
 	if (shapeId) {
 		const shape = shapeById(editor().doc, shapeId);
 		const used = new Set(shape?.edges.flatMap((edge) => [edge.a, edge.b]));
+
 		if (shape?.points.some((point) => !used.has(point.id) && !point.isDot)) {
 			editShape(shapeId, (draft) => removeLoosePoints(draft));
 		}
+
 		dropIfEmpty(shapeId);
 	}
+
 	if (had) {
 		// The line is done: its last point no longer stands out as the one being drawn from.
 		editor().select({ pointIds: [], edgeIds: [], surfaceKeys: [] });
 	}
+
 	if (isOwn && shapeById(editor().doc, shapeId)) {
 		finishRepeated();
 	} else if (isOwn) {
 		editor().select(NO_SELECTION);
 	}
+
 	editor().setStatus(null);
+
 	if (had) {
 		playOn();
 	}
+
 	return had;
 };
 
 const targetOf = (pointer: IPointer): TVec => {
 	const from = lastOnPage();
+
 	return pointer.shift && from ? constrainAngle(from, pointer.doc) : pointer.doc;
 };
 
 const onDown = (pointer: IPointer) => {
 	const state = editor();
 	standing();
+
 	if (chain && chain.shapeId !== state.selection.editingId) {
 		chain = null;
 	}
+
 	const repeats = symmetryInHand(state);
 	gestureCount++;
 	const key = `pen-${gestureCount}`;
 	const shapeId = chain?.shapeId ?? drawingShape("Line", {}, key);
 	const posed = posedNow(shapeId);
+
 	if (!posed) {
 		return;
 	}
+
 	const snapped = snapNow(pointer, posed, repeats);
 	const isClosed = closesWithCopies(snapped);
 	const local = toLocal(posed, snapped.at);
@@ -188,7 +211,9 @@ const onDown = (pointer: IPointer) => {
 			if (!pointId && snapped.edge) {
 				pointId = splitEdge(shape, snapped.edge.edgeId, snapped.edge.t)?.pointId ?? null;
 			}
+
 			pointId ??= addPoint(shape, local);
+
 			if (from && from.lastId !== pointId) {
 				if (from.outHandle) {
 					edgeId = addEdge(shape, from.lastId, pointId, { handleA: from.outHandle });
@@ -197,6 +222,7 @@ const onDown = (pointer: IPointer) => {
 					const made = connectWithLine(shape, from.lastId, pointId);
 					edgeId = made[made.length - 1] ?? null;
 				}
+
 				if (snapped.pointId && edgeId && !pointer.alt) {
 					// Ending on a point a curve already leaves: the line arrives along that curve's
 					// handle, so the two meet smoothly. Dragging out of the click still reshapes it,
@@ -211,8 +237,10 @@ const onDown = (pointer: IPointer) => {
 								? others[0].handleA
 								: others[0].handleB
 							: null;
+
 					if (arriving && leaving) {
 						const mirrored: TVec = [-leaving[0], -leaving[1]];
+
 						if (arriving.b === pointId) {
 							arriving.handleB = mirrored;
 						} else {
@@ -221,9 +249,11 @@ const onDown = (pointer: IPointer) => {
 					}
 				}
 			}
+
 			const meets = snapped.symmetry?.kind === "start" ? snapped.symmetry.copy : null;
 			const leaving = meets && !pointer.alt && from ? handleLeaving(shape, firstOf(from)) : null;
 			const last = shape.edges.find((edge) => edge.id === edgeId);
+
 			if (meets && leaving && last) {
 				// Closing a ring with its copies: it arrives along the handle the next copy leaves by.
 				const onCopy = applyToDirection(
@@ -232,19 +262,24 @@ const onDown = (pointer: IPointer) => {
 				);
 				last.handleB = [-onCopy[0], -onCopy[1]];
 			}
+
 			settleOrigin(shape);
 		},
 		// One undo step with the curve dragged out of this click.
 		{ changesSurfaces: true, coalesce: key },
 	);
+
 	if (!pointId) {
 		return;
 	}
+
 	if (from && from.lastId === pointId) {
 		// The same point again (a double click): the line ends here.
 		finish();
+
 		return;
 	}
+
 	// The line has reached something that was already there: it ends here, once the click is
 	// let go, so dragging out of it can still curve the last stretch.
 	const endsLine = from !== null && (isClosed || Boolean(snapped.pointId || snapped.edge));
@@ -277,28 +312,35 @@ const onDown = (pointer: IPointer) => {
 const onMove = (pointer: IPointer, isDown: boolean) => {
 	const state = editor();
 	const line = standing();
+
 	if (isDown && press && line) {
 		// Dragging out of a click pulls curve handles out of the point.
 		const posed = posedNow(press.shapeId);
+
 		if (!posed) {
 			return;
 		}
+
 		const start = applyMatrix(posed.matrix, press.at);
 		const dragged = sub(pointer.doc, start);
 		const pull = applyToDirection(
 			posed.inverse,
 			press.mirror && !pointer.mod ? squareTo(press.mirror, dragged) : dragged,
 		);
+
 		if (Math.hypot(pull[0], pull[1]) * state.view.zoom < 4) {
 			return;
 		}
+
 		line.outHandle = pull;
 		const { edgeId, pointId } = press;
+
 		if (edgeId) {
 			editShape(
 				press.shapeId,
 				(shape) => {
 					const edge = shape.edges.find((candidate) => candidate.id === edgeId);
+
 					if (edge?.b === pointId) {
 						edge.handleB = [-pull[0], -pull[1]];
 					} else if (edge) {
@@ -308,6 +350,7 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 				{ coalesce: press.key },
 			);
 		}
+
 		const at = applyMatrix(posed.matrix, press.at);
 		const out = applyMatrix(posed.matrix, [press.at[0] + pull[0], press.at[1] + pull[1]]);
 		const back = applyMatrix(posed.matrix, [press.at[0] - pull[0], press.at[1] - pull[1]]);
@@ -319,18 +362,23 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 			lines: [],
 			curves: [],
 		});
+
 		return;
 	}
+
 	const posed = posedNow(chain?.shapeId ?? state.selection.editingId);
 	const repeats = symmetryInHand(state);
 	const snapped = snapNow(pointer, posed, repeats);
 	const copies = repeats?.frame.copies.slice(1) ?? [];
 	const from = lastOnPage();
 	const marker = snapped.kind ? { at: snapped.at, kind: snapped.kind } : null;
+
 	if (!chain || !from || !posed) {
 		setOverlay({ snap: marker, lines: [], curves: [] });
+
 		return;
 	}
+
 	if (chain.outHandle) {
 		const point = posed.index.pointById.get(chain.lastId);
 		const control = point
@@ -341,6 +389,7 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 	} else {
 		setOverlay({ snap: marker, lines: [[from, snapped.at]], curves: [], handles: [], copies });
 	}
+
 	state.setStatus(
 		snapped.symmetry
 			? closesWithCopies(snapped)
@@ -358,8 +407,10 @@ const onUp = () => {
 	if (press?.endsLine) {
 		editor().endCoalescing();
 		finish();
+
 		return;
 	}
+
 	press = null;
 	editor().endCoalescing();
 	setOverlay({ handles: [] });
@@ -379,11 +430,13 @@ export const penTool: ITool = {
 		if (finish()) {
 			return true;
 		}
+
 		// No line in progress: Escape puts the pen down, with what was drawn selected as a whole.
 		const state = editor();
 		const { editingId, shapeIds } = state.selection;
 		state.select({ ...NO_SELECTION, shapeIds: editingId ? [editingId] : shapeIds });
 		state.setTool("select");
+
 		return true;
 	},
 	onLeave: finish,

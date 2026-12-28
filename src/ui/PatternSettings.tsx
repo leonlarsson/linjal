@@ -334,14 +334,17 @@ const KindPicture = ({ kind, settings }: { kind: TPatternKind; settings: TPatter
 	const { colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle } = settings;
 	useEffect(() => {
 		const shown = canvas.current;
+
 		if (!shown) {
 			return;
 		}
+
 		return drawKindSoon(shown, {
 			options: kindPictureOptions(kind, settings),
 			scale: PICTURE.scale,
 		});
 	}, [kind, colors, coloring, gradientShape, hasLines, lineColor, lineStyle, angle]);
+
 	return <canvas ref={canvas} className={styles.picture} />;
 };
 
@@ -355,6 +358,7 @@ const EmptyPicture = () => <span className={styles.picture} />;
 const kindPictureOptions = (kind: TPatternKind, settings: TPatternSettings): TPatternOptions => {
 	const { hasLines } = settings;
 	const { picture, startsWith } = patternKindOf(kind);
+
 	// Each kind as it first is: its own first variant and marks, round the middle.
 	return {
 		...withOwnScaled(
@@ -472,9 +476,11 @@ const AUTO_LINE_COLOR: Record<TPatternLines, string> = {
 /** An example of the Auto line color to show in its swatch. */
 const autoLineColorOf = (settings: TPatternSettings, lines: TPatternLines) => {
 	const last = settings.colors.at(-1) ?? settings.colors[0];
+
 	if (lines === "pattern") {
 		return last;
 	}
+
 	return lines === "contours" ? mixColors(last, "#000000", 0.32) : patternLineColor(settings);
 };
 
@@ -505,6 +511,7 @@ const MOST_BORDERS = 6;
 const movedIn = <T,>(list: T[], from: number, to: number) => {
 	const kept = list.filter((_, index) => index !== from);
 	kept.splice(to, 0, list[from]);
+
 	return kept;
 };
 
@@ -534,9 +541,11 @@ const holdingStill = (held: Element | null, change: () => void) => {
 	const before = held?.getBoundingClientRect().top ?? 0;
 	flushSync(change);
 	let scroller = held?.parentElement;
+
 	while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
 		scroller = scroller.parentElement;
 	}
+
 	if (held && scroller) {
 		scroller.scrollTop += held.getBoundingClientRect().top - before;
 	}
@@ -565,19 +574,23 @@ const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRo
 	/** Moves the colour at `from` by `steps` rows, and says where it went. */
 	const moved = (from: number, steps: number) => {
 		const to = Math.min(Math.max(from + steps, 0), latest.current.count - 1);
+
 		if (to !== from) {
 			latest.current.onMove(from, to);
 		}
+
 		return to;
 	};
 	const rowsOf = () => {
 		const list = grip.current?.closest("[data-grip-row]")?.parentElement;
+
 		return list ? [...list.querySelectorAll<HTMLElement>(":scope > [data-grip-row]")] : [];
 	};
 	useArrows(grip, {
 		name: `Move ${itemName}`,
 		onMove: (_, dy) => {
 			const to = moved(index, dy);
+
 			if (to !== index) {
 				announce(`Moved to ${to + 1} of ${count}`);
 				requestAnimationFrame(() =>
@@ -586,6 +599,7 @@ const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRo
 			}
 		},
 	});
+
 	return (
 		<IconButton
 			ref={grip}
@@ -600,6 +614,7 @@ const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRo
 				if (count <= 1) {
 					return;
 				}
+
 				event.preventDefault();
 				let at = index;
 				const hold = (isHolding: boolean) =>
@@ -617,9 +632,11 @@ const RowGrip = ({ index, count, itemName, itemNumber = index + 1, onMove }: IRo
 					const rows = rowsOf();
 					const y = move.clientY + shift;
 					let over = rows.findIndex((row) => y < row.getBoundingClientRect().bottom);
+
 					if (over === -1) {
 						over = rows.length - 1;
 					}
+
 					if (over !== at) {
 						at = moved(at, over - at);
 					}
@@ -798,9 +815,11 @@ const OwnField = ({
 		hint: off ?? setting.hint,
 		disabled: !!off,
 	};
+
 	if (setting.type === "switch") {
 		return <SwitchField {...common} checked={value as boolean} onChange={onChange} />;
 	}
+
 	if (setting.type === "color") {
 		return (
 			<ColorField
@@ -812,6 +831,7 @@ const OwnField = ({
 			/>
 		);
 	}
+
 	if (setting.type === "choice") {
 		return (
 			<ChoiceField
@@ -822,10 +842,12 @@ const OwnField = ({
 			/>
 		);
 	}
+
 	const { min, max, step, suffix, comesRound, by = 1 } = setting;
 	// Without the odd digits a share times a hundred leaves.
 	const whole = Math.round((value as number) * by * 100) / 100;
 	const shown = comesRound ? Math.round((whole % comesRound) * 100) / 100 : whole;
+
 	return (
 		<SliderField
 			{...common}
@@ -889,6 +911,7 @@ export const PickRow = ({
 			setIsFolded?.(false);
 		}
 	}, [isPicked, setIsFolded]);
+
 	return (
 		<div
 			className={styles.pickRow}
@@ -968,6 +991,7 @@ export const PickList = ({
 	const [isDragging, setIsDragging] = useState(false);
 	const section = useRef<HTMLDivElement>(null);
 	useKeepsFocus(section, "[data-pick-row]", { fallback: "button" });
+
 	return (
 		<div
 			ref={section}
@@ -1025,6 +1049,7 @@ const newConnection = (points: THotspot[], connections: TConnection[]): TConnect
 	const { connections: made } = HeatSchema.parse({
 		connections: [{ ...last, id: freeIdIn(connections, "c"), pointIds: pair }],
 	});
+
 	return made[0];
 };
 
@@ -1066,9 +1091,11 @@ const ItemFields = <T extends { id: string }>({
 		// one: `leaves.*.width`.
 		const [first, second, third] = one.path.split(".");
 		const held = item[first as keyof T];
+
 		if (second === "*" && third) {
 			const all = held as { id: string }[];
 			const [own] = all;
+
 			return own ? (
 				<OwnField
 					key={one.path}
@@ -1089,7 +1116,9 @@ const ItemFields = <T extends { id: string }>({
 				/>
 			) : null;
 		}
+
 		const value = second ? (held as Record<string, unknown>)[second] : held;
+
 		return (
 			<OwnField
 				key={one.path}
@@ -1104,10 +1133,12 @@ const ItemFields = <T extends { id: string }>({
 			/>
 		);
 	};
+
 	return settings
 		.filter((one) => !one.ownerPath)
 		.map((one) => {
 			const owned = settings.filter(({ ownerPath }) => ownerPath === one.path);
+
 			return owned.length === 0 ? (
 				fieldOf(one)
 			) : (
@@ -1173,6 +1204,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 	const { adds = [{ value: "", label: name, hint: undefined }] } = list;
 	const fullReason = `${list.most} ${list.names.toLowerCase()} at most`;
 	const isInMenu = adds.length > 2 || (adds.length > 1 && !!list.addsFromMenu);
+
 	return (
 		<>
 			{isInMenu && !isFull ? (
@@ -1214,6 +1246,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 								{list.adds ? label : `Add ${label}`}
 							</Button>
 						);
+
 						return isFull ? (
 							addButton
 						) : (
@@ -1244,6 +1277,7 @@ const PlacingButtons = ({ list, hint, places, onAdd }: IPlacingButtonsProps) => 
 /** Which one of such a list is picked: the picture's too, where they're placed on it. */
 const usePickedPlace = (places?: IListPlaces) => {
 	const [ownPickedId, setOwnPickedId] = useState<string | null>(null);
+
 	return places
 		? { pickedId: places.pickedId, setPickedId: places.onPick }
 		: { pickedId: ownPickedId, setPickedId: setOwnPickedId };
@@ -1266,6 +1300,7 @@ const Hotspots = ({ settings, list, places, keyOf, onChange }: IPlacedListProps)
 	const { pickedId, setPickedId } = usePickedPlace(places);
 	const picked = pickedIn(points, pickedId);
 	const thrown = Math.max(Math.round(count) - points.length, 0);
+
 	return (
 		<PickList
 			keywords={points.length === 0 ? "across down pull" : ""}
@@ -1331,6 +1366,7 @@ const OrbSample = ({ orb, colors }: { orb: TOrb; colors: string[] }) => {
 	const radius = 3 + Math.min(orb.size, 0.8) * 5;
 	const isFilled = orb.style === "full" || orb.style === "fading";
 	const turn = `rotate(${orb.angle} 14 8)`;
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -1400,6 +1436,7 @@ const Orbs = ({ settings, list, places, isFolded, keyOf, onChange }: IOrbsProps)
 					? "It's the farthest, so there's nothing behind it. Drag it up the list to bring it nearer."
 					: "There's nothing behind it to stand out from."
 				: null;
+
 	return (
 		<PickList
 			keywords={orbs.length === 0 ? ORB_SETTINGS.map((one) => one.name).join(" ") : ""}
@@ -1474,6 +1511,7 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 	const path = isCrater
 		? `M0 ${level}H${left}L${14 - half * 0.45} ${tip}Q14 ${level + 2} ${14 + half * 0.45} ${tip}L${right} ${level}H28`
 		: `M0 ${level}H${left}C${14 - half * 0.4} ${level} ${14 - half * 0.3} ${tip} 14 ${tip}S${14 + half * 0.4} ${level} ${right} ${level}H28`;
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -1486,6 +1524,7 @@ const LandformSample = ({ form, colors }: { form: TLandform; colors: string[] })
 /** One of a list left out of the picture for now, or back in it: then nothing is said of it. */
 const shownOrNot = <T extends { isHidden?: boolean }>(item: T, isShown: boolean): T => {
 	const { isHidden: _, ...rest } = item;
+
 	return isShown ? (rest as T) : { ...item, isHidden: true };
 };
 
@@ -1545,6 +1584,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean; isHidden?: boole
 		onItemsChange(withItem(items, "isPlaced" in next ? { ...next, isPlaced: true } : next));
 	const last = pickedIn(items, pickedId);
 	const picked = isFolded && !places?.isOn && last?.id !== pickedId ? undefined : last;
+
 	return (
 		<PickList
 			label={label}
@@ -1565,6 +1605,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean; isHidden?: boole
 		>
 			{items.map((item, place) => {
 				const name = `${nameOf(item)} ${place + 1}`;
+
 				return (
 					<OwnedFields
 						key={item.id}
@@ -1615,6 +1656,7 @@ const PlacedRows = <T extends { id: string; isPlaced?: boolean; isHidden?: boole
 /** The peaks and valleys on a land, as a list, and the settings of the one picked. */
 const Landforms = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, ridgelines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1644,6 +1686,7 @@ const CitySample = ({ place, colors }: { place: TCityPlace; colors: string[] }) 
 		park: "M8 14V11A3 3 0 1 1 9 11V14ZM19 14V11A3 3 0 1 1 20 11V14ZM13 14V8A3.5 3.5 0 1 1 15 8V14Z",
 		lake: "M14 3L26 9L14 15L2 9Z",
 	}[place.kind];
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -1656,6 +1699,7 @@ const CitySample = ({ place, colors }: { place: TCityPlace; colors: string[] }) 
 /** The centers, towers, parks and lakes of a city. */
 const CityPlaces = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, city } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1697,6 +1741,7 @@ type TCityThing = ICityItem & { color?: string | null; colors?: string[] };
 /** What one of them is colored with while it has no color of its own. */
 const cityColorOf = (name: string, colors: string[]) => {
 	const last = colors.at(-1) ?? colors[0];
+
 	return name === "Beacons"
 		? "#ff4436"
 		: CITY_LISTS.trees.sorts.some(({ label }) => label === name)
@@ -1722,6 +1767,7 @@ const CityThings = ({ list, hint, textOf, settings, ...rest }: ICityThingsProps)
 			: [],
 	);
 	const everywhere = "";
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1900,6 +1946,7 @@ const LineSample = ({ path, colors, ink = markColorsOf(colors)[0] }: ILineSample
 /** The shapes in a line, as a list, and the settings of the one picked. */
 const LineShapes = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, oneLine } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1925,6 +1972,7 @@ const LinesBeside = ({
 	...rest
 }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
 	const { colors, oneLine } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1948,12 +1996,14 @@ const waveSampleOf = ({ height, length }: TPatternSettings["ridgelines"]["waves"
 	const tall = 1.5 + Math.min(height, 1) * 8;
 	const half = Math.min(Math.max(length * 14, 3), 28) / 2;
 	const turns = Math.ceil(28 / half) + 1;
+
 	return `M0 ${8 + tall / 2}${Array.from({ length: turns }, (_, i) => `s${half * 0.63} ${i % 2 === 0 ? -tall : tall} ${half} ${i % 2 === 0 ? -tall : tall}`).join("")}`;
 };
 
 /** The waves a land's lines run in, as a list, and the settings of the one picked. */
 const LineWaves = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, ridgelines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -1979,6 +2029,7 @@ const RIM_PATHS = {
 /** The rims round a land, as a list, and the settings of the one picked. */
 const Rims = ({ settings, ...rest }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange">) => {
 	const { colors, ridgelines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2011,6 +2062,7 @@ const WARP_LINES = {
 
 const WarpSample = ({ warp, colors }: { warp: TWarp; colors: string[] }) => {
 	const marks = markColorsOf(colors);
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -2033,6 +2085,7 @@ const PixelThingSample = ({
 	settings: TPatternSettings;
 }) => {
 	const { sky, paths } = iconOfThing(thing, settings);
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: sky }}>
 			<svg
@@ -2052,6 +2105,7 @@ const PixelThingSample = ({
 /** The places where Op art's figure is bent, as a list, and the settings of the one picked. */
 const Warps = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, opArt } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2073,6 +2127,7 @@ const Warps = ({ settings, ...rest }: IOrbsProps) => {
 /** Where Op art's tunnels end, as a list, and the place of the one picked. */
 const Tunnels = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, opArt } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2117,6 +2172,7 @@ const PixelThings = ({ settings, ...rest }: IOrbsProps) => {
 	const { pixelLand } = settings;
 	const withThings = (dealsThings: boolean, things: TPixelThing[]) =>
 		rest.onChange({ pixelLand: { ...pixelLand, dealsThings, things } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2148,6 +2204,7 @@ const Sounds = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, spectrogram } = settings;
 	const withVoices = (dealsVoices: boolean, voices: TSpectrogramVoice[]) =>
 		rest.onChange({ spectrogram: { ...spectrogram, dealsVoices, voices } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2209,6 +2266,7 @@ const FinishRows = ({
 	const lampPlaces = placesOfList(places, "lamps");
 	const throwName = picked && finishThrowOf(picked);
 	const middlePlaces = placesOfList(places, "splitMiddles");
+
 	return (
 		<>
 			<PickList
@@ -2229,6 +2287,7 @@ const FinishRows = ({
 			>
 				{finishes.map((finish, place) => {
 					const name = `${finishNameOf(finish)} ${place + 1}`;
+
 					return (
 						<div key={finish.id} data-grip-row>
 							<OwnedFields
@@ -2345,6 +2404,7 @@ const FinishRows = ({
 export const Finishes = (props: IFinishesProps) => {
 	const { settings, base = settings, pictureSize, isAll, onChange } = props;
 	const { onLook = (finishes: TFinish[]) => onChange({ finishes }) } = props;
+
 	return (
 		<Group
 			title="Finish"
@@ -2389,6 +2449,7 @@ const inksOfPart =
 /** A guilloche's rosettes, as a list, and the settings of the one picked. */
 const Rosettes = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, guilloche } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2411,6 +2472,7 @@ const Rosettes = ({ settings, ...rest }: IOrbsProps) => {
 /** A guilloche's ribbons, as a list, and the settings of the one picked: any of its places picks it. */
 const Ribbons = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, guilloche } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2434,6 +2496,7 @@ const Ribbons = ({ settings, ...rest }: IOrbsProps) => {
 /** The borders round a guilloche, as a list, and the settings of the one picked. */
 const GuillocheBorders = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "places">) => {
 	const { colors, guilloche } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2457,6 +2520,7 @@ const GuillocheBorders = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "plac
 /** The fields behind a guilloche, as a list, and the settings of the one picked. */
 const GuillocheFields = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "places">) => {
 	const { colors, guilloche } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2481,6 +2545,7 @@ const GuillocheFields = ({ settings, ...rest }: Omit<IOrbsProps, "list" | "place
 const SpeciesSample = ({ species, colors }: { species: TSpecies; colors: string[] }) => {
 	const { of: colorOf } = inksOf({ colors });
 	const petals = species.flowers[0]?.petals[0]?.colorNumber ?? species.berries[0]?.colorNumber;
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="0 0 28 16" aria-hidden="true">
@@ -2504,6 +2569,7 @@ const SpeciesRows = ({
 }: Pick<IOrbsProps, "settings" | "keyOf" | "onChange" | "isFolded">) => {
 	const { colors, botanical } = settings;
 	const { species } = botanical;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2549,6 +2615,7 @@ const FORM_PATHS: Record<TEngravingForm["kind"], string> = {
 /** The things in an Engraving, as a list, and the settings of the one picked. */
 const EngravingForms = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, engraving } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2569,6 +2636,7 @@ const EngravingForms = ({ settings, ...rest }: IOrbsProps) => {
 const Plants = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, botanical } = settings;
 	const { plants, species } = botanical;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2592,6 +2660,7 @@ const Plants = ({ settings, ...rest }: IOrbsProps) => {
 /** The lights on an Engraving, as a list, and the settings of the one picked. */
 const EngravingLights = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, engraving } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2623,9 +2692,11 @@ type TUnplacedProps = Pick<IOrbsProps, "settings" | "keyOf" | "onChange">;
 const hatchPath = (angle: number, spacing: number) => {
 	const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
 	const apart = 2 + spacing;
+
 	return [-2, -1, 0, 1, 2]
 		.map((line) => {
 			const [x, y] = [14 - s * line * apart, 8 + c * line * apart];
+
 			return `M${x - c * 7} ${y - s * 7}L${x + c * 7} ${y + s * 7}`;
 		})
 		.join("");
@@ -2634,6 +2705,7 @@ const hatchPath = (angle: number, spacing: number) => {
 /** An Engraving's layings of lines, as a list, and the settings of the one picked. */
 const Hatches = ({ settings, ...rest }: TUnplacedProps) => {
 	const { colors, engraving } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2657,6 +2729,7 @@ const Hatches = ({ settings, ...rest }: TUnplacedProps) => {
 const Folds = ({ settings, ...rest }: TUnplacedProps) => {
 	const { colors, engraving } = settings;
 	const list = foldListOf(settings);
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2683,6 +2756,7 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, scanlines } = settings;
 	const withPictures = (dealsPictures: boolean, pictures: TScanlinesPicture[]) =>
 		rest.onChange({ scanlines: { ...scanlines, dealsPictures, pictures } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2720,6 +2794,7 @@ const ScreenPictures = ({ settings, ...rest }: IOrbsProps) => {
 /** The places where a Turing grows otherwise, and the settings of the one picked. */
 const TuringPlaces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { turing, colors } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2738,6 +2813,7 @@ const TuringPlaces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 /** The parts put on a Circuit board, and the settings of the one picked. */
 const CircuitParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { circuitBoard, colors } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2756,6 +2832,7 @@ const CircuitParts = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 /** The pieces put on a Coral, and the settings of the one picked. */
 const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { coral, colors } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2774,6 +2851,7 @@ const CoralPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 /** What's put on a Map, and the settings of the one picked. */
 const MapPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { map, colors } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -2793,6 +2871,7 @@ const MapPieces = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 const FigureCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) => {
 	const { figures, colors } = settings;
 	const cards = figureCardsToEdit(settings, picture);
+
 	return (
 		<>
 			<PlacedRows
@@ -2826,6 +2905,7 @@ const ReadoutCards = ({ settings, picture = USUAL_SIZE, ...rest }: IOrbsProps) =
 	const cards = readoutCardsToEdit(settings, picture);
 	const withCards = (dealsCards: boolean, next: TReadoutCard[]) =>
 		rest.onChange({ readouts: { ...readouts, dealsCards, cards: next } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2858,6 +2938,7 @@ const AsciiScenes = ({ settings, picture: _picture, ...rest }: IOrbsProps) => {
 	const { ascii, colors } = settings;
 	const withScenes = (dealsScenes: boolean, scenes: TAsciiScene[]) =>
 		rest.onChange({ ascii: { ...ascii, dealsScenes, scenes } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2892,6 +2973,7 @@ const GlassLights = ({ settings, picture, ...rest }: IOrbsProps) => {
 		rest.onChange({ glassLights: { ...glassLights, dealsPieces, pieces } });
 	const shapeOf = (one: TGlassLight) =>
 		glassShapeOf(one, { shape: glassLights.shape, seed: settings.seed });
+
 	return (
 		<>
 			<PlacedRows
@@ -2923,6 +3005,7 @@ const LightRows = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, lightBars } = settings;
 	const withRows = (dealsRows: boolean, rows: TLightRow[]) =>
 		rest.onChange({ lightBars: { ...lightBars, dealsRows, rows } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2954,6 +3037,7 @@ const SplitFigures = ({ settings, picture, ...rest }: IOrbsProps) => {
 	const { colors, split } = settings;
 	const withFigures = (dealsFigures: boolean, figures: TSplitFigure[]) =>
 		rest.onChange({ split: { ...split, dealsFigures, figures } });
+
 	return (
 		<>
 			<PlacedRows
@@ -2985,6 +3069,7 @@ const SplitFigures = ({ settings, picture, ...rest }: IOrbsProps) => {
 /** The bands of light on a screen, as a list, and the settings of the one picked. */
 const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, scanlines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -3005,6 +3090,7 @@ const ScreenBands = ({ settings, ...rest }: IOrbsProps) => {
 /** The rows of a screen that went wrong, as a list, and the settings of the one picked. */
 const ScreenFaults = ({ settings, ...rest }: IOrbsProps) => {
 	const { colors, scanlines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -3023,6 +3109,7 @@ const ScreenFaults = ({ settings, ...rest }: IOrbsProps) => {
 /** What's left of earlier pictures on a screen, as a list, and the settings of the one picked. */
 const ScreenGhosts = ({ settings, ...rest }: TUnplacedProps) => {
 	const { colors, scanlines } = settings;
+
 	return (
 		<PlacedRows
 			{...rest}
@@ -3050,8 +3137,10 @@ const CellStrokes = ({ settings, ...rest }: TUnplacedProps) => {
 	/** The color a stroke has by its place, where it has none of its own. */
 	const autoColorOf = ({ id }: TScanlinesStroke) => {
 		const at = strokes.findIndex((one) => one.id === id);
+
 		return colors[1 + (at % Math.max(colors.length - 1, 1))] ?? colors[0];
 	};
+
 	return (
 		<>
 			<PlacedRows
@@ -3134,6 +3223,7 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 	}));
 	const routeNameOf = (route: string) => {
 		const [setting] = CONNECTION_SETTINGS;
+
 		return setting.type === "choice"
 			? setting.options.find((option) => option.value === route)?.label.toLowerCase()
 			: route;
@@ -3155,6 +3245,7 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 			Add connection
 		</Button>
 	);
+
 	return (
 		<PickList
 			keywords={connections.length === 0 ? "from to route" : ""}
@@ -3170,6 +3261,7 @@ const Connections = ({ heat, keyOf, onChange }: IHeatListProps) => {
 		>
 			{connections.map((one, place) => {
 				const stops = points.length > 0 ? one.pointIds.map(placeOf) : [];
+
 				return (
 					<OwnedFields
 						key={one.id}
@@ -3249,9 +3341,11 @@ const samplePaths = new Map<TChosenMotif["motif"], string>();
 
 const samplePathOf = (id: TChosenMotif["motif"]) => {
 	const known = samplePaths.get(id);
+
 	if (known !== undefined) {
 		return known;
 	}
+
 	const { repeat, lines } = motifOf(id, 1);
 	const [u, v] = repeat;
 	const steps = [-3, -2, -1, 0, 1, 2, 3];
@@ -3266,6 +3360,7 @@ const samplePathOf = (id: TChosenMotif["motif"]) => {
 		)
 		.join("");
 	samplePaths.set(id, path);
+
 	return path;
 };
 
@@ -3315,6 +3410,7 @@ const Motifs = ({ settings, keyOf, onChange }: IMotifsProps) => {
 			Add motif
 		</Button>
 	);
+
 	return (
 		<PickList
 			keywords={motifs.length === 0 ? "motif share size turn" : ""}
@@ -3429,6 +3525,7 @@ const WeaveStripes = ({ way, settings, keyOf, mirror, onChange }: IWeaveStripesP
 		weave.warpStripes.length > 0 &&
 		weave.weftOrder === "same" &&
 		!weave.splitsColors;
+
 	return (
 		<PickList
 			label={name}
@@ -3580,6 +3677,7 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 	const whyNot = "Cane and Hexagonal have one structure all over: pick another style.";
 	const nameOf = (path: string, value: string) => {
 		const setting = AREA_SETTINGS.find((one) => one.path === path);
+
 		return setting?.type === "choice"
 			? (setting.options.find((option) => option.value === value)?.label ?? value)
 			: value;
@@ -3603,6 +3701,7 @@ const WeaveAreas = ({ settings, keyOf, onChange }: IWeaveAreasProps) => {
 			Add area
 		</Button>
 	);
+
 	return (
 		<PickList
 			keywords={areas.length === 0 ? "shape width spacing offset style" : ""}
@@ -3758,6 +3857,7 @@ const ShuffleButton = ({
 	const label = isForAll
 		? "Shuffle all: the same settings, arranged anew in every tile"
 		: `Shuffle: the same settings, arranged anew${seed ? ". Right-click to type a seed" : ""}`;
+
 	return (
 		<>
 			<IconButton
@@ -3821,6 +3921,7 @@ export const Throws = ({
 		}
 	}, [isSearching]);
 	const holds = <HoldButtons settings={isForAll ? undefined : settings} />;
+
 	// Searching, the box takes the row; left empty, it gives the row back to the throws. The holds
 	// stay under both: were the header to grow as the box is left, what's pressed under it would move
 	// away before the press is let go, and the click be lost.
@@ -3846,6 +3947,7 @@ export const Throws = ({
 			</div>
 		);
 	}
+
 	return (
 		<ColumnHead hasUndo={!!undo} under={holds}>
 			<Tooltip
@@ -3964,6 +4066,7 @@ export const SettingsShown = ({
 			onChange={onChange}
 		/>
 	);
+
 	return (
 		<BottomBar
 			className={styles.foot}
@@ -4030,6 +4133,7 @@ const MotionSettings = ({
 	const reasonOf = (id: string) =>
 		PATTERN_MOTIONS.find((one) => one.id === id)?.whyOff(settings) ?? null;
 	const setPreset = presetSetter(moves);
+
 	return (
 		<>
 			<Searchable words={PRESET_WORDS}>
@@ -4041,6 +4145,7 @@ const MotionSettings = ({
 				PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((preset) => {
 					const tune = on.get(preset.id) ?? startingTune(preset, base);
 					const { amount } = preset;
+
 					return (
 						<Fragment key={preset.id}>
 							<SliderField
@@ -4282,8 +4387,10 @@ export const PatternSettings = ({
 	const showMode = (next: TPatternSettingsMode) => {
 		if (shown) {
 			shown.onChange(next === "simple" ? "all" : next);
+
 			return;
 		}
+
 		setOwnMode(next);
 		rememberSettingsMode(next);
 	};
@@ -4306,13 +4413,16 @@ export const PatternSettings = ({
 	// since, not everything a throw set. Settings that aren't the ones last sent are from elsewhere.
 	const since = useRef(settings);
 	const sent = useRef(settings);
+
 	if (settings !== sent.current) {
 		// But for what's placed on the picture, which are changes like any made here.
 		if (!places?.placingIn) {
 			since.current = settings;
 		}
+
 		sent.current = settings;
 	}
+
 	const setSettings = (next: TPatternSettings) => {
 		sent.current = next;
 		onChange(next);
@@ -4325,19 +4435,24 @@ export const PatternSettings = ({
 		endPlacing();
 		const next = moves && keepsOwn ? withMovingSkyKept(moves.motion, moves.base, thrown) : thrown;
 		since.current = next;
+
 		if (moves && moves.motion.tracks.length > 0) {
 			sent.current = next;
 			moves.onChange(motionAfterThrow(moves.motion, moves.base, next, keepsOwn), next);
+
 			return;
 		}
+
 		setSettings(next);
 	};
 	// A look is new finishes: never keyframes of the last one's, and what moves by a preset still does.
 	const pickLook = (finishes: TFinish[]) => {
 		if (!moves) {
 			setSettings({ ...settings, finishes });
+
 			return;
 		}
+
 		const next = { ...moves.base, finishes };
 		sent.current = next;
 		moves.onChange(motionAfterThrow(moves.motion, moves.base, next, true), next);
@@ -4347,8 +4462,10 @@ export const PatternSettings = ({
 	const pickExample = (example: IPatternExample) => {
 		if (!moves) {
 			throwSettings(example.settings);
+
 			return;
 		}
+
 		endPlacing();
 		moves.onChange(
 			moves.loopLengthOff ? withDuration(example.motion, moves.motion.duration) : example.motion,
@@ -4373,11 +4490,14 @@ export const PatternSettings = ({
 			Object.entries(next).filter(([key, value]) => value !== base[key as keyof typeof base]),
 		);
 		since.current = { ...since.current, ...patch };
+
 		if (moves && moves.motion.tracks.length > 0) {
 			sent.current = next;
 			moves.onChange(motion, next);
+
 			return;
 		}
+
 		setSettings(next);
 	};
 	// What's set under All draws whichever way the settings are shown, so Simple says it's there.
@@ -4566,6 +4686,7 @@ export const PatternSettings = ({
 	const placedListIn = (id: keyof typeof PLACED_LISTS, isFolded = false) => {
 		const list = listOf(id);
 		const List = PLACED_LISTS[id];
+
 		return (
 			list && (
 				<List
@@ -4875,6 +4996,7 @@ export const PatternSettings = ({
 			onChange={(lineWidth) => change({ lineWidth })}
 		/>
 	);
+
 	if (isBasics) {
 		return (
 			<>
@@ -4896,6 +5018,7 @@ export const PatternSettings = ({
 			</>
 		);
 	}
+
 	return (
 		<SectionFolds>
 			<Throws
@@ -5625,6 +5748,7 @@ export const PatternSettings = ({
 												(other) => other.ownerPath === one.path && isOwnShown(other),
 											);
 											const hasAngle = one.path === anglesOwner;
+
 											return owned.length === 0 && !hasAngle ? (
 												ownField(one)
 											) : (

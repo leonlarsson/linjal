@@ -25,11 +25,14 @@ describe.each(PATTERN_MOODS)("$id, on every kind", ({ id: mood, changes }) => {
 
 	it("goes one way, and comes out where it was put", () => {
 		expect(open.length).toBeGreaterThan(THROWN.length / 2);
+
 		for (const settings of open) {
 			const read = STOPS.map((stop) => moodOf(withMood(settings, mood, stop), mood));
+
 			for (let i = 1; i < read.length; i++) {
 				expect(read[i], nameOf(settings)).toBeGreaterThanOrEqual(read[i - 1] - 0.04);
 			}
+
 			expect(read[read.length - 1] - read[0], nameOf(settings)).toBeGreaterThan(0.5);
 		}
 	});
@@ -51,6 +54,7 @@ describe.each(PATTERN_MOODS)("$id, on every kind", ({ id: mood, changes }) => {
 				expect(moved.kind).toBe(settings.kind);
 				expect(moved.seed).toBe(settings.seed);
 				expect(moved.colors).toHaveLength(settings.colors.length);
+
 				if (changes === "layout") {
 					expect(moved.colors, nameOf(settings)).toEqual(settings.colors);
 				} else {
@@ -59,6 +63,7 @@ describe.each(PATTERN_MOODS)("$id, on every kind", ({ id: mood, changes }) => {
 						nameOf(settings),
 					).toEqual({ size: settings.size, count: settings.count, stray: settings.stray });
 				}
+
 				const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 				expect(PatternSchema.parse({ ...moved, box }), nameOf(settings)).toEqual(
 					expect.objectContaining({ ...moved, box }),
@@ -94,6 +99,7 @@ describe("what the moods do", () => {
 	it("Light puts a pattern on a light ground, Dark on a dark one, its marks clear of both", () => {
 		for (const seed of SEEDS) {
 			const lines = randomPattern(seed, "contours");
+
 			for (const [stop, isLight] of [
 				[0, false],
 				[1, true],
@@ -110,11 +116,14 @@ describe("what the moods do", () => {
 	it("keeps every mark off its ground at every stop between dark and light", () => {
 		for (const seed of SEEDS) {
 			const lines = { ...randomPattern(seed, "truchet"), variant: "" };
+
 			for (const stop of STOPS) {
 				const moved = withMood(lines, "light", stop);
+
 				if (moved === lines) {
 					continue;
 				}
+
 				const [ground, ...marks] = moved.colors.map(lightnessOf);
 				expect(Math.max(...marks.map((mark) => Math.abs(mark - ground)))).toBeGreaterThan(0.1);
 			}
@@ -141,6 +150,7 @@ describe("what the moods do", () => {
 		const meanOf = (stop: number) => {
 			const bands = { ...randomPattern(12, "contours"), variant: "bands", colors };
 			const lights = withMood(bands, "light", stop).colors.map(lightnessOf);
+
 			return lights.reduce((sum, light) => sum + light, 0) / lights.length;
 		};
 		expect(meanOf(0)).toBeLessThan(meanOf(0.4));
@@ -168,6 +178,7 @@ describe("how fine a kind gets", () => {
 		const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
 		const cellsAt = (size: number) => {
 			const { shapes } = makePattern({ ...randomPattern(3, kind), size, stray: 0, box });
+
 			return shapes.reduce((sum, shape) => sum + shape.points.length, 0);
 		};
 		// Twice as large, there are clearly fewer of them: it isn't still held back at its finest.

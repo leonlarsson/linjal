@@ -39,6 +39,7 @@ const isClear = (tones: TTones) => tones.every((tone) => tone >= NEAR_CLEAR);
 
 const channelsOf = (color: string): TTones => {
 	const { r, g, b } = parseColor(color);
+
 	return [r / 255, g / 255, b / 255];
 };
 
@@ -50,6 +51,7 @@ const PLAIN_PAPERS = { pale: "#fbf8f1", dark: "#0b0a0e" };
 /** Whether a color can be the paper: with only ink on it, any other has to come out of it still. */
 const isPaper = (color: string) => {
 	const tones = channelsOf(color);
+
 	return Math.min(...tones) > 0.72 || Math.max(...tones) < 0.4;
 };
 
@@ -63,6 +65,7 @@ const MISSED = 0.1;
 const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet) => {
 	const light = lightnessOf(ground);
 	const all = new Set(colors);
+
 	for (const { fill, stroke } of groups.flatMap((group) => group.items)) {
 		for (const paint of [fill?.paint, stroke?.paint]) {
 			if (paint?.kind === "solid") {
@@ -70,6 +73,7 @@ const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet)
 			}
 		}
 	}
+
 	return [...all].some((color) =>
 		light < DARK_PAPER ? lightnessOf(color) < light - MISSED : lightnessOf(color) > light + MISSED,
 	);
@@ -79,9 +83,11 @@ const losesOn = (ground: string, groups: IDrawGroup[], { colors }: IFinishSheet)
 const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 	const first = groups.at(0);
 	const item = first?.items.at(0);
+
 	if (item?.fill?.paint.kind !== "solid" || (first?.opacity ?? 0) < 1) {
 		return null;
 	}
+
 	const { box, matrix } = sheet;
 	const spots = item.path.flatMap((segment): TVec[] =>
 		segment[0] === "M" || segment[0] === "L" ? [[segment[1], segment[2]]] : [],
@@ -91,13 +97,16 @@ const groundOf = (groups: IDrawGroup[], sheet: IFinishSheet): string | null => {
 		spots.map(([px, py]) => (axis === 0 ? a * px + c * py + e : b * px + d * py + f)),
 	);
 	const reach = (values: number[]) => [Math.min(...values), Math.max(...values)];
+
 	if (spots.length === 0 || spots.length > 12) {
 		return null;
 	}
+
 	const [left, right] = reach(x);
 	const [top, bottom] = reach(y);
 	const width = (box.maxX - box.minX) * matrix[0];
 	const height = (box.maxY - box.minY) * matrix[3];
+
 	return right - left >= width * 0.98 && bottom - top >= height * 0.98
 		? item.fill.paint.color
 		: null;
@@ -130,10 +139,12 @@ const lerpTones = (from: TTones, to: TTones, share: number): TTones => [
 /** How far a color is from the nearest tint of an ink. */
 const offTintsOf = (ink: TTones, tones: TTones) => {
 	let [along, whole] = [0, 0];
+
 	for (let i = 0; i < 3; i++) {
 		along += (tones[i] - 1) * (ink[i] - 1);
 		whole += (ink[i] - 1) ** 2;
 	}
+
 	return apart(tones, lerpTones(CLEAR, ink, Math.min(Math.max(along / (whole || 1), 0), 1)));
 };
 
@@ -152,12 +163,15 @@ const ownPlates =
 		if (isClear(tones) || inks.length === 0) {
 			return inks.map(() => CLEAR);
 		}
+
 		const near = inks.map(
 			(ink) => 1 / (offTintsOf(ink, tones) + 0.3 * apart(ink, tones) + 0.004) ** 2.6,
 		);
 		const all = near.reduce((sum, one) => sum + one, 0);
+
 		return near.map((one): TTones => {
 			const share = one / all;
+
 			return share > 0.98
 				? tones
 				: (tones.map((tone) => Math.max(tone, LEAST_TONE) ** share) as TTones);
@@ -168,6 +182,7 @@ const ownPlates =
 const wayOf = (tones: TTones): TTones => {
 	const kept = tones.map((tone) => -Math.log(Math.max(tone, 0.02))) as TTones;
 	const far = Math.hypot(...kept) || 1;
+
 	return kept.map((one) => one / far) as TTones;
 };
 
@@ -184,20 +199,26 @@ const threeInks = (inks: TTones[]): TTones[] => {
 	const picked: TTones[] = [];
 	const offOf = (way: TTones) =>
 		Math.min(2, ...picked.map((one) => Math.hypot(...one.map((value, i) => value - way[i]))));
+
 	for (const pool of [ways, QUIET_INKS]) {
 		while (picked.length < 3) {
 			const furthest = [...pool].sort((one, other) => offOf(other) - offOf(one)).at(0);
+
 			if (!furthest || offOf(furthest) < 0.35) {
 				break;
 			}
+
 			picked.push(furthest);
 		}
 	}
+
 	while (picked.length < 3) {
 		picked.push(QUIET_INKS[picked.length]);
 	}
+
 	const strong = picked.map((way) => way.map((value) => 0.2 + value ** 2) as TTones);
 	const all = [0, 1, 2].map((i) => strong[0][i] + strong[1][i] + strong[2][i]);
+
 	return strong.map((ink) => ink.map((value, i) => value / all[i]) as TTones);
 };
 
@@ -210,6 +231,7 @@ const curveOf = (share: number, paper: number, isDark: boolean): number[] =>
 		const value = i / (CURVE_VALUES - 1);
 		const tone = isDark ? (1 - value) / Math.max(1 - paper, 0.004) : value / Math.max(paper, 0.004);
 		const through = (LEAST_TONE + (1 - LEAST_TONE) * Math.min(tone, 1)) ** share;
+
 		return Math.round((isDark ? 1 - through : through) * 1e4) / 1e4;
 	});
 
@@ -223,13 +245,16 @@ const MOST_PLATES = 8;
  */
 const paperFor = (groups: IDrawGroup[], sheet: IFinishSheet, bare: number): string => {
 	const ground = groundOf(groups, sheet) ?? (bare > BARE_GROUND ? sheet.ground : null);
+
 	if (ground && isPaper(ground) && !losesOn(ground, groups, sheet)) {
 		return ground;
 	}
+
 	const tones = sheet.colors.map(channelsOf);
 	const [r, g, b] = [0, 1, 2].map(
 		(i) => (tones.reduce((sum, one) => sum + one[i], 0) / Math.max(tones.length, 1)) * 255,
 	);
+
 	return lightnessOf(toHex({ r, g, b, a: 1 })) > 0.58 ? PLAIN_PAPERS.pale : PLAIN_PAPERS.dark;
 };
 
@@ -246,6 +271,7 @@ const pressOf = (
 		.map((color) => tonesOn(channelsOf(color), under, isDark))
 		.filter((tones) => !isClear(tones));
 	const own = oneOfEach(inks);
+
 	return finish.inks === "three" || own.length > MOST_PLATES
 		? { paper, isDark, count: 3, platesOf: null, shares: threeInks(inks) }
 		: { paper, isDark, count: own.length, platesOf: ownPlates(own), shares: [] };
@@ -264,14 +290,19 @@ const tonesOn = (color: TTones, paper: TTones, isDark: boolean): TTones =>
 const FINER = 6;
 const finerStops = (stops: TGradientStop[]): TGradientStop[] => {
 	const sorted = [...stops].sort((a, b) => a.offset - b.offset);
+
 	return sorted.flatMap((stop, i) => {
 		const next = sorted[i + 1];
+
 		if (!next || next.offset - stop.offset < 1e-6 || next.color === stop.color) {
 			return [stop];
 		}
+
 		const [a, b] = [parseColor(stop.color), parseColor(next.color)];
+
 		return Array.from({ length: FINER }, (_, k) => {
 			const t = k / FINER;
+
 			return {
 				offset: stop.offset + (next.offset - stop.offset) * t,
 				color: toHex({
@@ -308,10 +339,12 @@ const inkedPaint = (
 			// Thousands of threads each have a gradient of their own place, in the same few colors.
 			const key = paint.stops.map(({ offset, color }) => `${offset} ${color}`).join();
 			let stops = known.get(key);
+
 			if (!stops) {
 				stops = finerStops(paint.stops).map((stop) => ({ ...stop, color: inked(stop.color) }));
 				known.set(key, stops);
 			}
+
 			return { ...paint, stops };
 		}
 	}
@@ -326,17 +359,21 @@ export const recolored = (
 		paints: new Map<TResolvedPaint, TResolvedPaint>(),
 		stops: new Map<string, TGradientStop[]>(),
 	}));
+
 	return withFlatPixels(groups).map((group) => {
 		const isAdded = group.blend === "add" || group.blend === "screen";
 		const { paints, stops } = known[isAdded ? 1 : 0];
 		const paintOf = (paint: TResolvedPaint) => {
 			let made = paints.get(paint);
+
 			if (!made) {
 				made = inkedPaint(paint, (color) => inked(color, isAdded), stops);
 				paints.set(paint, made);
 			}
+
 			return made;
 		};
+
 		return {
 			...group,
 			glow: group.glow && {
@@ -359,12 +396,15 @@ const placesOf = (finish: TMisprint, count: number) => {
 	if (finish.plates.length > 0) {
 		return Array.from({ length: count }, (_, i) => finish.plates[i % finish.plates.length]);
 	}
+
 	const random = seededRandom(finish.seed * 7919 + 11);
 	const start = random() * TAU;
+
 	return Array.from({ length: count }, (_, i) => {
 		// Each a good part of a turn on from the last, so no two lie the same way.
 		const way = start + i * TAU * 0.382 + (random() - 0.5) * 0.5;
 		const far = 0.62 + random() * 0.38;
+
 		return { x: Math.cos(way) * far, y: Math.sin(way) * far, turn: (random() - 0.5) * 0.12 };
 	});
 };
@@ -379,6 +419,7 @@ export const misprinted = (
 	if (finish.shift === 0 || groups.length === 0) {
 		return groups;
 	}
+
 	const { box, unit, matrix } = sheet;
 	const press = pressOf(finish, groups, sheet, bare);
 	const { paper, isDark, platesOf: separate } = press;
@@ -390,6 +431,7 @@ export const misprinted = (
 	const [halfWidth, halfHeight] = [middle[0] - box.minX, middle[1] - box.minY];
 	const bleed = places.reduce((most, { x, y, turn }) => {
 		const swing = Math.abs(Math.sin(degToRad(turn)));
+
 		return Math.max(
 			most,
 			(Math.abs(x) * shift + halfHeight * swing) / halfWidth,
@@ -411,6 +453,7 @@ export const misprinted = (
 		);
 	const paperUnder = laid(sheet, `${finish.id}-paper`, [filled(cut, paper)]);
 	const blend = isDark ? "screen" : "multiply";
+
 	if (!separate) {
 		// The picture as it is, put down in one ink after the other: what each keeps back of a color
 		// goes by red, green and blue alone, so it can be told of what's drawn.
@@ -426,6 +469,7 @@ export const misprinted = (
 				) as IPrint["curves"],
 			})),
 		};
+
 		return [
 			paperUnder,
 			laid(sheet, `${finish.id}-ground`, [filled(boxPath(grownBox(box, 1)), paper)], {
@@ -441,14 +485,17 @@ export const misprinted = (
 			})),
 		];
 	}
+
 	const known = new Map<string, TTones[]>();
 	const platesOf = (color: string, isAdded: boolean) => {
 		const key = isAdded ? `+${color}` : color;
 		let made = known.get(key);
+
 		if (!made) {
 			made = separate(tonesOn(channelsOf(color), isAdded ? [0, 0, 0] : under, isDark));
 			known.set(key, made);
 		}
+
 		return made;
 	};
 	const made: IDrawGroup[] = [paperUnder];
@@ -462,6 +509,7 @@ export const misprinted = (
 		const inkOf = (color: string, isAdded: boolean) => {
 			const tones = platesOf(color, isAdded)[k];
 			const [r, g, b] = tones.map((tone) => (isDark ? 1 - tone : tone) * 255);
+
 			return toHex({ r, g, b, a: parseColor(color).a });
 		};
 		const moved = movedBy(place);
@@ -488,5 +536,6 @@ export const misprinted = (
 			})),
 		);
 	});
+
 	return made;
 };

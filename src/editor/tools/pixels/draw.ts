@@ -20,9 +20,12 @@ export const drawHand: IPixelHand = {
 	onDown: (pointer) => {
 		if (isSizePress(pointer)) {
 			beginResizing(pointer);
+
 			return;
 		}
+
 		isPicking = pointer.alt;
+
 		if (isPicking) {
 			pickAt(pointer.doc);
 		} else {
@@ -32,21 +35,26 @@ export const drawHand: IPixelHand = {
 	onMove: (pointer, isDown) => {
 		if (isResizing()) {
 			goOnResizing(pointer);
+
 			return;
 		}
+
 		if (isDown && isPicking) {
 			pickAt(pointer.doc);
 		} else if (isDown) {
 			goOnWithStroke(pointer);
 		}
+
 		setOverlay({ brush: brushAt(pointer.doc) });
 	},
 	onUp: ({ doc }) => {
 		if (isResizing()) {
 			endResizing();
 			setOverlay({ brush: brushAt(doc) });
+
 			return;
 		}
+
 		isPicking = false;
 		endStroke();
 	},

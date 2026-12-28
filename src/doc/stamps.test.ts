@@ -184,6 +184,7 @@ describe("stamps", () => {
 				const [item] =
 					buildDisplayList(doc, time).groups.find((each) => each.shapeId === "vine:stamps:frame")
 						?.items ?? [];
+
 				return applyMatrix(item.matrix, [0, 0]);
 			};
 			expect(frameAt(1)[0]).toBeCloseTo(frameAt(0)[0]);

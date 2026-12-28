@@ -20,11 +20,13 @@ export const rulerStepOf = (zoom: number) => {
 	const least = LEAST_STEP / zoom;
 	const power = 10 ** Math.floor(Math.log10(least));
 	const lead = [1, 2, 5, 10].find((one) => one * power >= least) ?? 10;
+
 	return lead * power;
 };
 
 const withAlpha = (hex: string, alpha: number) => {
 	const value = Number.parseInt(hex.slice(1), 16);
+
 	return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 };
 
@@ -48,31 +50,38 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 
 		const drawOne = (element: HTMLCanvasElement | null, isTop: boolean) => {
 			const ctx = element?.getContext("2d");
+
 			if (!element || !ctx) {
 				return;
 			}
+
 			const ratio = window.devicePixelRatio || 1;
 			const box = element.getBoundingClientRect();
 			const length = isTop ? box.width : box.height;
 			const width = Math.max(Math.round(box.width * ratio), 1);
 			const height = Math.max(Math.round(box.height * ratio), 1);
+
 			if (element.width !== width || element.height !== height) {
 				element.width = width;
 				element.height = height;
 			}
+
 			const tokens = canvasTokens();
 			const { view, doc } = useEditor.getState();
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			ctx.fillStyle = tokens.surface;
 			ctx.fillRect(0, 0, box.width, box.height);
+
 			// Along the ruler is x from here on: the left one is drawn turned a quarter.
 			if (!isTop) {
 				ctx.translate(0, length);
 				ctx.rotate(-Math.PI / 2);
 			}
+
 			const offset = isTop ? view.x : view.y;
 			const toRuler = (position: number) => {
 				const along = position * view.zoom + offset;
+
 				return isTop ? along : length - along;
 			};
 			// The artboard's own stretch, a little lighter.
@@ -90,6 +99,7 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 			ctx.textBaseline = "top";
 			ctx.lineWidth = 1;
 			ctx.beginPath();
+
 			for (let value = first; value <= last + step; value += step) {
 				for (let part = 0; part < 10; part++) {
 					const along = Math.round(toRuler(value + (part * step) / 10)) + 0.5;
@@ -97,24 +107,29 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 					ctx.moveTo(along, RULER_SIZE);
 					ctx.lineTo(along, RULER_SIZE - tick);
 				}
+
 				const label = String(Math.round(value));
 				const at = toRuler(value);
 				ctx.fillText(label, isTop ? at + 3 : at - 3 - ctx.measureText(label).width, 2);
 			}
+
 			ctx.stroke();
 
 			// Where the pointer is, and where a guide being dragged would land.
 			const drag = guideDrag();
 			const marks: { along: number; color: string }[] = [];
+
 			if (pointer) {
 				marks.push({
 					along: isTop ? pointer[0] : length - pointer[1],
 					color: tokens.text,
 				});
 			}
+
 			if (drag?.isOnCanvas && (drag.axis === "vertical") === isTop) {
 				marks.push({ along: toRuler(drag.position), color: tokens.guide });
 			}
+
 			for (const mark of marks) {
 				ctx.strokeStyle = mark.color;
 				ctx.beginPath();
@@ -143,6 +158,7 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 				event.clientY <= box.bottom;
 			const next: [number, number] | null =
 				box && isOver ? [event.clientX - box.left, event.clientY - box.top] : null;
+
 			if (next !== null || pointer !== null) {
 				pointer = next;
 				schedule();
@@ -153,6 +169,7 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 		const unsubscribeLook = useLook.subscribe(schedule);
 		const stopListening = onRedrawRequest(schedule);
 		schedule();
+
 		return () => {
 			window.removeEventListener("pointermove", onMove);
 			unsubscribe();
@@ -166,12 +183,15 @@ export const Rulers = ({ canvas }: IRulersProps) => {
 		if (event.button !== 0 || !canvas.current) {
 			return;
 		}
+
 		event.preventDefault();
 		const { preferences, setPreferences } = useEditor.getState();
+
 		if (!preferences.showsGuides) {
 			// A guide dragged out is meant to be seen.
 			setPreferences({ showsGuides: true });
 		}
+
 		startGuideDrag({ axis }, canvas.current, event);
 	};
 

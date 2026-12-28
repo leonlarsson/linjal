@@ -66,6 +66,7 @@ export const poseAt = (turn: TTurn, seconds: number) => ({
 export const spotsAtRest = (spots: TVec[], turn: TTurn, seconds: number): TVec[] => {
 	const { angle, scale } = poseAt(turn, seconds);
 	const [c, s] = [Math.cos(-angle) / scale, Math.sin(-angle) / scale];
+
 	return spots.map(([x, y]) => [x * c - y * s, x * s + y * c]);
 };
 
@@ -121,6 +122,7 @@ export const shapeOfLine = (line: IDrawnLine, colors: string[], size: ISize): TS
 		span: "shape",
 	});
 	const [inner, outer] = colorsOfLine(line.tint, colors);
+
 	return newShape({
 		name: "Line",
 		...drawn,
@@ -157,6 +159,7 @@ export const movingShapeOfLine = (
 ): TShape => {
 	const shape = shapeOfLine(line, colors, size);
 	const { angle } = poseAt(line.turn, seconds);
+
 	return {
 		...shape,
 		// As a whole, its copies with it: a mirror doesn't stay where it was either.
@@ -197,6 +200,7 @@ const loopAt =
 		const angle = TAU * share * 1.02;
 		const [x, y] = [reach[0] * Math.cos(angle), reach[1] * Math.sin(angle)];
 		const [c, s] = [Math.cos(lean), Math.sin(lean)];
+
 		return [middle[0] + x * c - y * s, middle[1] + x * s + y * c];
 	};
 
@@ -205,6 +209,7 @@ const curlsAt =
 	(middle: TVec, reach: number, curl: number, times: number) =>
 	(share: number): TVec => {
 		const angle = TAU * share;
+
 		return [
 			middle[0] + reach * Math.cos(angle) + curl * Math.cos(times * angle),
 			middle[1] + reach * Math.sin(angle) + curl * Math.sin(times * angle),
@@ -217,6 +222,7 @@ const petalsAt = (petals: { reach: number; from: number; sweep: number }[]) => (
 	const { reach, from, sweep } = petals[at];
 	const along = share * petals.length - at;
 	const [radius, angle] = [0.05 + reach * Math.sin(Math.PI * along), from + sweep * along];
+
 	return [radius * Math.cos(angle), radius * Math.sin(angle)] as TVec;
 };
 
@@ -266,6 +272,7 @@ const EDGE = 56;
 export const fittedTo = (spots: TVec[], { width, height }: ISize): TVec[] => {
 	const reach = Math.max(...spots.map((spot) => Math.hypot(...spot)));
 	const scale = Math.min(FITS, Math.max(width / 2 - EDGE, 40) / height) / reach;
+
 	return spots.map(([x, y]) => [x * scale, y * scale]);
 };
 
@@ -276,14 +283,17 @@ export const fittedTo = (spots: TVec[], { width, height }: ISize): TVec[] => {
 export const handTimes = (spots: TVec[]): number[] => {
 	const lengths = spots.map((spot, i) => (i === 0 ? 0 : distance(spots[i - 1], spot)));
 	const whole = lengths.reduce((sum, one) => sum + one, 0);
+
 	if (whole === 0) {
 		return spots.map((_, i) => (spots.length > 1 ? i / (spots.length - 1) : 1));
 	}
+
 	let [along, passed] = [0, 0];
 	const times = spots.map((spot, i) => {
 		along += lengths[i];
 		const [before, after] = [spots[i - 1], spots[i + 1]];
 		let bend = 0;
+
 		if (before && after) {
 			const [a, b] = [
 				Math.atan2(spot[1] - before[1], spot[0] - before[0]),
@@ -292,10 +302,13 @@ export const handTimes = (spots: TVec[]): number[] => {
 			const turned = Math.abs(((b - a + 3 * Math.PI) % TAU) - Math.PI);
 			bend = (turned * whole) / Math.max(lengths[i], whole / spots.length / 4);
 		}
+
 		const share = along / whole;
 		const atEnds = 1 + 2.2 * Math.exp(-share / 0.05) + 2.2 * Math.exp(-(1 - share) / 0.05);
 		passed += lengths[i] * (0.6 + Math.cbrt(bend) / 2) * atEnds;
+
 		return passed;
 	});
+
 	return times.map((time) => time / passed);
 };

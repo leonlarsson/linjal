@@ -43,25 +43,32 @@ const push = new Float64Array(6);
  */
 const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 	push.fill(0);
+
 	for (const { kind, at, reach, strength, fall, along, waves, run } of bends) {
 		if (strength === 0) {
 			continue;
 		}
+
 		const dx = (x - at[0]) / reach;
 		const dy = (y - at[1]) / reach;
+
 		if (kind === "roll") {
 			const off = dx * along[0] + dy * along[1];
 			const left = 1 - off * off;
+
 			if (left <= 0) {
 				continue;
 			}
+
 			const share = left ** fall;
 			const speed = strength * reach * off * share;
 			push[0] += speed * along[0];
 			push[1] += speed * along[1];
+
 			if (isPlaceOnly) {
 				continue;
 			}
+
 			const change = strength * (share - 2 * fall * off * off * left ** (fall - 1));
 			push[2] += change * along[0] * along[0];
 			push[3] += change * along[0] * along[1];
@@ -69,13 +76,17 @@ const pushAt = (bends: IBend[], x: number, y: number, isPlaceOnly: boolean) => {
 			push[5] += change * along[1] * along[1];
 			continue;
 		}
+
 		const left = 1 - dx * dx - dy * dy;
+
 		if (left <= 0) {
 			continue;
 		}
+
 		const share = left ** fall;
 		// How that share falls away with the distance squared, twice over.
 		const slope = isPlaceOnly ? 0 : -2 * fall * left ** (fall - 1);
+
 		if (kind === "bulge") {
 			push[0] += strength * reach * dx * share;
 			push[1] += strength * reach * dy * share;
@@ -128,9 +139,11 @@ const fillChange = (
 	pushAt(bends, place[0], place[1], isPlaceOnly);
 	into[0] = push[0] * by;
 	into[1] = push[1] * by;
+
 	if (isPlaceOnly) {
 		return;
 	}
+
 	into[2] = (push[2] * place[2] + push[3] * place[3]) * by;
 	into[3] = (push[4] * place[2] + push[5] * place[3]) * by;
 	into[4] = (push[2] * place[4] + push[3] * place[5]) * by;
@@ -151,8 +164,10 @@ const isBentAt = (bends: IBend[], x: number, y: number) =>
 		if (strength === 0) {
 			return false;
 		}
+
 		const dx = x - at[0];
 		const dy = y - at[1];
+
 		return kind === "roll"
 			? Math.abs(dx * along[0] + dy * along[1]) < reach
 			: dx * dx + dy * dy < reach * reach;
@@ -162,13 +177,16 @@ const isBentAt = (bends: IBend[], x: number, y: number) =>
 const carry = (bends: IBend[], x: number, y: number, isBack: boolean, isPlaceOnly: boolean) => {
 	now.set([x, y, 1, 0, 0, 1]);
 	const [first, second, third, fourth] = changes;
+
 	if (isPlaceOnly) {
 		// What the last place left there of its steps.
 		for (const one of changes) {
 			one.fill(0);
 		}
 	}
+
 	const by = (isBack ? -1 : 1) / STEPS;
+
 	for (let step = 0; step < STEPS; step++) {
 		fillChange(first, bends, now, by, isPlaceOnly);
 		goOn(first, 0.5);
@@ -177,6 +195,7 @@ const carry = (bends: IBend[], x: number, y: number, isBack: boolean, isPlaceOnl
 		fillChange(third, bends, on, by, isPlaceOnly);
 		goOn(third, 1);
 		fillChange(fourth, bends, on, by, isPlaceOnly);
+
 		for (let i = 0; i < 6; i++) {
 			now[i] =
 				now[i] +
@@ -193,7 +212,9 @@ export const bentPlace = (bends: IBend[], x: number, y: number): TBentPlace => {
 	if (!isBentAt(bends, x, y)) {
 		return [x, y, 1, 0, 0, 1];
 	}
+
 	carry(bends, x, y, false, false);
+
 	return [now[0], now[1], now[2], now[3], now[4], now[5]];
 };
 
@@ -202,7 +223,9 @@ export const bentTo = (bends: IBend[], x: number, y: number, isBack = false): TV
 	if (!isBentAt(bends, x, y)) {
 		return [x, y];
 	}
+
 	carry(bends, x, y, isBack, true);
+
 	return [now[0], now[1]];
 };
 
@@ -230,6 +253,7 @@ export const sheetShown = (bends: IBend[], box: IBounds, middle: TVec, turn: num
 		shown.maxX = Math.max(shown.maxX, u);
 		shown.maxY = Math.max(shown.maxY, v);
 	};
+
 	for (let i = 0; i <= PLACES_ASIDE; i++) {
 		const [x, y] = [
 			lerp(box.minX, box.maxX, i / PLACES_ASIDE),
@@ -240,6 +264,7 @@ export const sheetShown = (bends: IBend[], box: IBounds, middle: TVec, turn: num
 		follow(box.minX, y);
 		follow(box.maxX, y);
 	}
+
 	return shown;
 };
 
@@ -253,6 +278,7 @@ export const wayOf = (angle: number): TVec => [
 export const nearnessTo = ({ kind, at, reach, along }: IBend, [x, y]: TVec) => {
 	const [dx, dy] = [(x - at[0]) / reach, (y - at[1]) / reach];
 	const out = kind === "roll" ? Math.abs(dx * along[0] + dy * along[1]) : Math.hypot(dx, dy);
+
 	return clamp(1 - out, 0, 1);
 };
 
@@ -260,5 +286,6 @@ export const nearnessTo = ({ kind, at, reach, along }: IBend, [x, y]: TVec) => {
 export const holdOf = ({ kind, at, reach, along, fall }: IBend, [x, y]: TVec) => {
 	const [dx, dy] = [(x - at[0]) / reach, (y - at[1]) / reach];
 	const off = kind === "roll" ? dx * along[0] + dy * along[1] : Math.hypot(dx, dy);
+
 	return Math.max(1 - off * off, 0) ** fall;
 };

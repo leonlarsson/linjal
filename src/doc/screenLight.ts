@@ -61,23 +61,31 @@ const coverStretch = (
 	touched: [number, number],
 ) => {
 	const [a, b] = [Math.max(from / pixel, 0), Math.min(to / pixel, pixels)];
+
 	if (b <= a) {
 		return;
 	}
+
 	if (isFine) {
 		const [first, last] = [Math.floor(a), Math.min(Math.floor(b), pixels - 1)];
+
 		for (let i = first; i <= last; i++) {
 			covered[i] += (Math.min(b, i + 1) - Math.max(a, i)) * share;
 		}
+
 		touched[0] = Math.min(touched[0], first);
 		touched[1] = Math.max(touched[1], last + 1);
+
 		return;
 	}
+
 	// Whole pixels: those whose middle it's over.
 	const [first, last] = [Math.ceil(a - 0.5 - HAIR), Math.ceil(b - 0.5 - HAIR)];
+
 	for (let i = first; i < last; i++) {
 		covered[i] += share;
 	}
+
 	touched[0] = Math.min(touched[0], first);
 	touched[1] = Math.max(touched[1], last);
 };
@@ -97,15 +105,18 @@ export const stretched = (
 	stretchesAt: (y: number) => TVec[],
 ): TCovering => {
 	const looks = view.isFine ? LOOKS : 1;
+
 	return {
 		...rowsBetween(view, from, to),
 		cover: (row, covered) => {
 			const touched: [number, number] = [view.pixels, 0];
+
 			for (let look = 0; look < looks; look++) {
 				for (const [a, b] of stretchesAt(row + (look + 0.5) / looks)) {
 					coverStretch(view, covered, a, b, 1 / looks, touched);
 				}
 			}
+
 			return touched[1] > touched[0] ? touched : null;
 		},
 	};
@@ -115,30 +126,38 @@ export const stretched = (
 export const filled = (view: IScreenView, loops: TVec[][]): TCovering => {
 	let from = Number.POSITIVE_INFINITY;
 	let to = Number.NEGATIVE_INFINITY;
+
 	for (const loop of loops) {
 		for (const [, y] of loop) {
 			from = Math.min(from, y);
 			to = Math.max(to, y);
 		}
 	}
+
 	return stretched(view, from, to, (height) => {
 		// A corner right at the height that's looked at is on one side of it for both its edges.
 		const y = height + HAIR;
 		const crossings: number[] = [];
+
 		for (const loop of loops) {
 			let [ax, ay] = loop[loop.length - 1];
+
 			for (const [bx, by] of loop) {
 				if (ay <= y !== by <= y) {
 					crossings.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
 				}
+
 				[ax, ay] = [bx, by];
 			}
 		}
+
 		crossings.sort((a, b) => a - b);
 		const stretches: TVec[] = [];
+
 		for (let i = 0; i + 1 < crossings.length; i += 2) {
 			stretches.push([crossings[i], crossings[i + 1]]);
 		}
+
 		return stretches;
 	});
 };
@@ -152,6 +171,7 @@ export const dashed = (view: IScreenView, a: TVec, b: TVec, least: number): TCov
 	const [low, high] = [Math.floor(top[1] + HAIR), Math.floor(foot[1] + HAIR)];
 	const slope = foot[1] - top[1] > HAIR ? (foot[0] - top[0]) / (foot[1] - top[1]) : 0;
 	const half = Math.max(least, view.pixel) / 2;
+
 	return {
 		from: clamp(low, 0, view.rows),
 		to: clamp(high + 1, 0, view.rows),
@@ -162,13 +182,16 @@ export const dashed = (view: IScreenView, a: TVec, b: TVec, least: number): TCov
 			const middle = (from + to) / 2;
 			const touched: [number, number] = [view.pixels, 0];
 			let [start, end] = [Math.min(from, middle - half), Math.max(to, middle + half)];
+
 			if (!view.isFine) {
 				// As many whole pixels wherever it lies in them, so a line is as thick all along it.
 				const count = Math.max(Math.round((end - start) / view.pixel), 1);
 				start = Math.round((start + end) / 2 / view.pixel - count / 2 + HAIR) * view.pixel;
 				end = start + count * view.pixel;
 			}
+
 			coverStretch(view, covered, start, end, 1, touched);
+
 			return touched[1] > touched[0] ? touched : null;
 		},
 	};
@@ -179,6 +202,7 @@ export const everywhere = (view: IScreenView, from = 0, to = view.rows): TCoveri
 	...rowsBetween(view, from, to),
 	cover: (_, covered) => {
 		covered.fill(1);
+
 		return [0, view.pixels];
 	},
 });
@@ -201,22 +225,29 @@ export const layInto = (
 	shares: number[],
 ) => {
 	const { pixels, pixel, covered } = view;
+
 	for (let row = layer.from; row < layer.to; row++) {
 		const touched = layer.cover(row, covered);
+
 		if (!touched) {
 			continue;
 		}
+
 		for (let i = touched[0]; i < touched[1]; i++) {
 			const share = Math.min(covered[i], 1);
 			covered[i] = 0;
+
 			if (share <= 0) {
 				continue;
 			}
+
 			const bright = layer.lightAt ? clamp(layer.lightAt((i + 0.5) * pixel, row + 0.5), 0, 1) : 1;
 			const at = row * pixels + i;
+
 			for (let channel = 0; channel < light.length; channel++) {
 				const values = light[channel];
 				const own = shares[channel] * (layer.shares?.[channel] ?? 1);
+
 				if (strength < 0) {
 					values[at] *= 1 + strength * share * bright * own;
 				} else if (layer.isOver) {
@@ -242,25 +273,33 @@ export const newRowReader = (view: IScreenView, soft: number) => {
 		if (at <= 0) {
 			return at * (sums[1] - sums[0]);
 		}
+
 		if (at >= pixels) {
 			return sums[pixels] + (at - pixels) * (sums[pixels] - sums[pixels - 1]);
 		}
+
 		const i = Math.floor(at);
+
 		return sums[i] + (at - i) * (sums[i + 1] - sums[i]);
 	};
+
 	return {
 		read: (values: Float32Array, row: number) => {
 			const from = row * pixels;
+
 			for (let i = 0; i < pixels; i++) {
 				sums[i + 1] = sums[i] + values[from + i];
 			}
 		},
 		at: (x: number, goesRound = false) => {
 			const place = goesRound ? mod(x / pixel, pixels) : x / pixel;
+
 			if (half < 0.01) {
 				const i = clamp(Math.floor(place + HAIR), 0, pixels - 1);
+
 				return sums[i + 1] - sums[i];
 			}
+
 			return (sumTo(place + half) - sumTo(place - half)) / (half * 2);
 		},
 	};

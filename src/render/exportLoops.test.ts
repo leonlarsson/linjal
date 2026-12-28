@@ -38,6 +38,7 @@ describe("how many loops an export holds", () => {
 			expect(loopsFor({ seconds: 1e9 }, loop)).toBe(most);
 			expect(most === 1 || most * loop <= MOST_REPEATED_SECONDS + 1e-3).toBe(true);
 		}
+
 		expect(mostLoopsOf(900)).toBe(1);
 		// A tenth of a second isn't exact in binary: none is lost to that.
 		expect(mostLoopsOf(0.1)).toBe(6000);
@@ -69,6 +70,7 @@ describe("the part of a loop to export", () => {
 describe("where the frames of a part are", () => {
 	const all = (steps: number, playback: TPlayback) => {
 		const count = framesFor(steps, playback);
+
 		return Array.from({ length: count }, (_, frame) => shareOfFrame(frame, count, playback));
 	};
 

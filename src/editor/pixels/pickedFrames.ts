@@ -32,6 +32,7 @@ export const pickedFramesOf = (
 	ids: readonly string[] = usePickedFrames.getState().ids,
 ): string[] => {
 	const picked = new Set(ids);
+
 	return picked.has(shown) ? frames.flatMap(({ id }) => (picked.has(id) ? [id] : [])) : [shown];
 };
 
@@ -44,9 +45,12 @@ export const pickFrame = (
 ) => {
 	if (how === "alone") {
 		pick([frameId]);
+
 		return;
 	}
+
 	const had = pickedFramesOf(pixels, shown);
+
 	if (how === "one-more") {
 		// The one shown stays: something has to be drawn on.
 		pick(
@@ -54,8 +58,10 @@ export const pickFrame = (
 				? had.filter((id) => id !== frameId || id === shown)
 				: [...had, frameId],
 		);
+
 		return;
 	}
+
 	const [from, to] = [shown, frameId]
 		.map((one) => pixels.frames.findIndex(({ id }) => id === one))
 		.sort((a, b) => a - b);
@@ -76,14 +82,18 @@ const layerIn = ({ layers }: TPixels, layerId: string) =>
 export const otherFramesOf = (pixels: TPixels, layerId: string): string[] => {
 	const shown = frameInHand(pixels);
 	const layer = layerIn(pixels, layerId);
+
 	if (!layer) {
 		return [];
 	}
+
 	const seen = new Set([sheetAt(pixels, layer, shown)?.frameId]);
+
 	return pickedFramesOf(pixels, shown).filter((id) => {
 		const from = sheetAt(pixels, layer, id)?.frameId;
 		const isNew = id !== shown && !seen.has(from);
 		seen.add(from);
+
 		return isNew;
 	});
 };
@@ -97,17 +107,22 @@ const withFramePainted = (
 ): TPixels => {
 	const layer = layerIn(pixels, layerId);
 	const sheet = layer && sheetAt(pixels, layer, frameId);
+
 	if (!layer || !sheet) {
 		return pixels;
 	}
+
 	const paint = copyOfPaint(paintOf(pixels, layer, frameId));
 	const changed = boxInside(change(paint), pixels);
+
 	if (!changed) {
 		return pixels;
 	}
+
 	const ids = colorIdsOf(pixels);
 	const boxes = packedPaint(paint, ids, { kept: sheet.paint, changed });
 	rememberPaint(boxes, paint, ids);
+
 	return {
 		...pixels,
 		layers: pixels.layers.map((one) =>

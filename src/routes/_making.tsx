@@ -15,5 +15,6 @@ export const Route = createFileRoute("/_making")({
 
 function MakingRoute() {
 	const generator = useMatch({ from: "/_making/patterns_/generator", shouldThrow: false });
+
 	return <PatternPage isGenerator={generator !== undefined} />;
 }

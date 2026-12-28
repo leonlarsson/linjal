@@ -93,6 +93,7 @@ export const build = (): TDoc => {
 	const waveLines = Array.from({ length: 7 }, (_, row): TVec[] => {
 		const y = SEA + 14 + row * 19;
 		const from = 40 + random() * 120;
+
 		return Array.from({ length: 9 }, (_, i): TVec => [from + i * (60 + row * 8), y]);
 	});
 	shapes.push(

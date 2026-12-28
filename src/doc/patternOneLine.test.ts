@@ -56,58 +56,74 @@ const madeWith = (
 
 const lineOf = (shapes: TShape[]) => {
 	const found = shapes.find(({ name }) => name === "Line");
+
 	if (!found) {
 		throw new Error("No line");
 	}
+
 	return found;
 };
 
 /** A shape's edges walked from one end to the other, or once round; null when they're not one line. */
 const walked = (shape: TShape) => {
 	const at = new Map<string, typeof shape.edges>();
+
 	for (const edge of shape.edges) {
 		for (const id of [edge.a, edge.b]) {
 			at.set(id, [...(at.get(id) ?? []), edge]);
 		}
 	}
+
 	const ends = [...at].filter(([, edges]) => edges.length === 1).map(([id]) => id);
 	const isPlain = [...at.values()].every(({ length }) => length <= 2);
+
 	if (!isPlain || ![0, 2].includes(ends.length) || at.size !== shape.points.length) {
 		return null;
 	}
+
 	let here = ends[0] ?? shape.edges[0].a;
 	const seen = new Set<string>();
 	const way: { edge: (typeof shape.edges)[number]; from: string }[] = [];
+
 	while (way.length < shape.edges.length) {
 		const next = at.get(here)?.find(({ id }) => !seen.has(id));
+
 		if (!next) {
 			return null;
 		}
+
 		seen.add(next.id);
 		way.push({ edge: next, from: here });
 		here = next.a === here ? next.b : next.a;
 	}
+
 	return { way, isClosed: ends.length === 0 };
 };
 
 /** Places along the line about `step` apart, each with how far along it is and how wide it is there. */
 const placesOn = (shape: TShape, step: number) => {
 	const line = walked(shape);
+
 	if (!line) {
 		throw new Error("Not one line");
 	}
+
 	const points = new Map(shape.points.map((point) => [point.id, point]));
 	const places: { at: TVec; along: number; width: number }[] = [];
 	let along = 0;
+
 	for (const { edge, from } of line.way) {
 		const [start, end] = [points.get(edge.a), points.get(edge.b)];
+
 		if (!start || !end) {
 			throw new Error("An edge to nowhere");
 		}
+
 		const curve = curveOfEdge(edge, [start.x, start.y], [end.x, end.y]);
 		const [a, b] = [start, end].map(({ widthShare = 1 }) => widthShare * shape.stroke.width);
 		const long = Math.hypot(curve[3][0] - curve[0][0], curve[3][1] - curve[0][1]);
 		const count = Math.max(Math.ceil(long / step), 1);
+
 		for (let i = 0; i < count; i++) {
 			const t = from === edge.a ? i / count : 1 - i / count;
 			const at = pointOnCurve(curve, t);
@@ -116,6 +132,7 @@ const placesOn = (shape: TShape, step: number) => {
 			places.push({ at, along, width: a + (b - a) * t });
 		}
 	}
+
 	return { places, length: along, isClosed: line.isClosed };
 };
 
@@ -136,6 +153,7 @@ const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 	let least = Number.POSITIVE_INFINITY;
 	places.forEach((one, i) => {
 		const [cx, cy] = one.at.map(cellOf);
+
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
 				for (const j of cells.get(`${cx + dx},${cy + dy}`) ?? []) {
@@ -143,6 +161,7 @@ const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 					const apart = other.along - one.along;
 					const between = isClosed ? Math.min(apart, length - apart) : apart;
 					const far = Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]);
+
 					// Half round a turn from each other, two places are as far apart as it's wide: only
 					// what's further along the line than that has come back beside it.
 					if (j > i && between > far * further) {
@@ -152,6 +171,7 @@ const leastGap = (shape: TShape, size: number, further = ROUND_A_TURN) => {
 			}
 		}
 	});
+
 	return least;
 };
 
@@ -164,6 +184,7 @@ const PROPORTIONS = [
 	[1.05, 1],
 ].map(([across, down]) => {
 	const by = Math.sqrt((500 * 320) / (across * down));
+
 	return boxOf(Math.round(across * by), Math.round(down * by));
 });
 
@@ -180,6 +201,7 @@ describe("One line", () => {
 						const line = lineOf(shapes);
 						const about = `${variant} ${box.maxX}x${box.maxY} at ${size}, ${detail}`;
 						expect(walked(line), about).not.toBeNull();
+
 						for (const { at, width } of placesOn(line, 40).places) {
 							const room = Math.min(at[0], at[1], box.maxX - at[0], box.maxY - at[1]);
 							expect(room - width / 2, about).toBeGreaterThan(-0.01);
@@ -231,6 +253,7 @@ describe("One line", () => {
 					{ thickness: 0.6, focuses: [{ ...FOCUS, shape: "ball", detail: 0, swell: 1 }] },
 				],
 			];
+
 			for (const [look, oneLine] of looks) {
 				const size = 26;
 				const line = lineOf(madeWith({ variant, size, count: 2 }, oneLine));
@@ -270,6 +293,7 @@ describe("One line", () => {
 			{ coloring: "bands", colorRuns: 7 },
 			{ pulses: [{ ...PULSE, strength: 1 }] },
 		];
+
 		for (const oneLine of looks) {
 			const shapes = madeWith({ variant: "keys", size: 40 }, oneLine);
 			const under = shapes.find(({ name }) => name === "Under the line");
@@ -277,16 +301,20 @@ describe("One line", () => {
 				if (!shape) {
 					throw new Error("Nothing under it");
 				}
+
 				const points = new Map(shape.points.map((point) => [point.id, point]));
 				const { way } = walked(shape) ?? { way: [] };
+
 				return way.flatMap(({ edge, from }, i) => {
 					const before = way.at(i - 1);
 					const point = points.get(from);
+
 					return before && point && before.edge.color !== edge.color ? [point] : [];
 				});
 			};
 			const [over, below] = [jointsOf(lineOf(shapes)), jointsOf(under)];
 			expect(over.length).toBeGreaterThan(5);
+
 			for (const joint of over) {
 				const near = Math.min(...below.map((p) => Math.hypot(p.x - joint.x, p.y - joint.y)));
 				expect(near).toBeGreaterThan(0.5);
@@ -315,6 +343,7 @@ describe("One line", () => {
 						const reach = stroke.cap === "butt" ? 0 : stroke.width;
 						// The bare room between it and the row beside it.
 						const beside = stroke.width / thickness - stroke.width;
+
 						for (let i = 1; i < starts.length; i++) {
 							const [from, to] = [at.get(ends[i - 1].id), at.get(starts[i].id)];
 							const gap = Math.hypot((to?.x ?? 0) - (from?.x ?? 0), (to?.y ?? 0) - (from?.y ?? 0));
@@ -352,10 +381,12 @@ describe("One line", () => {
 				edges.map(({ color }) => color),
 			]);
 		const still = placesOf({}, {});
+
 		for (const property of ["flowShift", "lineDashOffset", "colorOffset", "fieldShift"] as const) {
 			expect(placesOf({ [property]: 1 }, {}), property).toEqual(still);
 			expect(placesOf({ [property]: 0.4 }, {}), property).not.toEqual(still);
 		}
+
 		expect(placesOf({}, { drawShift: 1 })).toEqual(still);
 	});
 
@@ -422,6 +453,7 @@ describe("One line", () => {
 				.filter(({ name }) => ["Start", "End"].includes(name))
 				.map(({ points }) => {
 					const xs = points.map(({ x }) => x);
+
 					return Math.max(...xs) - Math.min(...xs);
 				});
 		const [both, start, end] = [widthOf("both"), widthOf("start"), widthOf("end")];
@@ -494,6 +526,7 @@ describe("One line", () => {
 				0.25,
 			);
 			expect(lineStyle).toBe("solid");
+
 			// Light only shines in the dark.
 			if ([...oneLine.glows, ...oneLine.pulses].some(({ strength }) => strength > 0)) {
 				expect(ground, `${seed}`).toBeLessThan(0.4);
@@ -510,6 +543,7 @@ describe("One line", () => {
 		let settings: TSettings = START;
 		// There's none to begin with.
 		expect(placedListsOf(settings)[0].items).toEqual([]);
+
 		for (const [i, [x, y]] of [
 			[0, 0],
 			[1, 1],
@@ -521,9 +555,11 @@ describe("One line", () => {
 			expect(id).toBe(`f${i + 1}`);
 			expect(placedListsOf(settings)[0].items[i]).toMatchObject({ x, y, name: "Star" });
 		}
+
 		expect(walked(lineOf(madeWith(settings, settings.oneLine)))).not.toBeNull();
 		// Its other handle is as far from its middle as it reaches, whichever side it's shown on.
 		const list = placedListsOf(settings)[0];
+
 		for (const [id, tip] of [
 			["f1", 0.4],
 			["f2", 0.4],
@@ -531,6 +567,7 @@ describe("One line", () => {
 			const sized = placedListsOf(withPatch(settings, list.withTip?.(id, size, tip) ?? {}))[0];
 			expect(sized.items.find((one) => one.id === id)?.tipIn?.(size)).toBeCloseTo(tip, 1);
 		}
+
 		const moved = withPatch(settings, list.withMoved("f3", 0.25, 0.75));
 		expect(moved.oneLine.focuses[2]).toMatchObject({ x: 0.25, y: 0.75, isPlaced: true });
 		// Hills are all over the picture: there's no place to take them by, but they have their number.
@@ -542,10 +579,12 @@ describe("One line", () => {
 		expect(placedListsOf(hilly)[0].items.map((one) => !!one.isEverywhere)).toEqual([
 			...[true, false, false, false],
 		]);
+
 		// With all of them gone it's a plain line again, and the next one is the first.
 		for (const { id } of list.items) {
 			settings = withPatch(settings, placedListsOf(settings)[0].without(id));
 		}
+
 		expect(settings.oneLine.focuses).toEqual([]);
 		expect(placedListsOf(settings)[0].withAdded().id).toBe("f1");
 	});
@@ -562,6 +601,7 @@ const withShapes = (settings: TSettings, ...shapes: string[]): TSettings => {
 	);
 	// Not at their finest, which takes many times as long and says no more.
 	const focuses = oneLine.focuses.map((one) => ({ ...one, detail: Math.min(one.detail, 1) }));
+
 	return { ...rest, oneLine: { ...oneLine, focuses } };
 };
 const withLines = (settings: TSettings, ...styles: string[]) =>
@@ -625,6 +665,7 @@ const lookOf = (shapes: TShape[]) =>
 		if (["id", "groupId", "a", "b"].includes(key)) {
 			return undefined;
 		}
+
 		return typeof value === "number" ? Math.round(value * 1000) : value;
 	});
 
@@ -632,19 +673,25 @@ const lookOf = (shapes: TShape[]) =>
 const faultOf = (settings: TSettings, shapes: TShape[]): string | null => {
 	const line = lineOf(shapes);
 	const numbers = line.points.flatMap(({ x, y, widthShare = 1 }) => [x, y, widthShare]);
+
 	if (![line.stroke.width, ...numbers].every(Number.isFinite)) {
 		return "not a number";
 	}
+
 	if (line.points.some(({ x, y }) => x < 0 || y < 0 || x > SMALL.maxX || y > SMALL.maxY)) {
 		return "outside the picture";
 	}
+
 	if (settings.lineStyle !== "solid") {
 		return null;
 	}
+
 	if (!walked(line)) {
 		return "not one line";
 	}
+
 	const further = settings.oneLine.roundness < 0.3 ? ROUND_A_CORNER : ROUND_A_TURN;
+
 	return leastGap(line, settings.size, further) > 0 ? null : "touches itself";
 };
 
@@ -653,13 +700,17 @@ const valuesOf = <T>(one: TOwnSetting<T>, now: unknown): unknown[] => {
 	if (one.type === "switch") {
 		return [!now];
 	}
+
 	if (one.type === "choice") {
 		return one.options.map(({ value }) => value);
 	}
+
 	if (one.type === "color") {
 		return [null, "#c04030"];
 	}
+
 	const { min, max, step, by = 1 } = one;
+
 	return [0, 0.35, 0.5, 0.8, 1].map(
 		(share) => (min + Math.round((share * (max - min)) / step) * step) / by,
 	);
@@ -692,6 +743,7 @@ describe("every setting of One line", () => {
 				]);
 				const fault = looked.has(line) ? looked.get(line) : faultOf(settings, shapes);
 				looked.set(line, fault ?? null);
+
 				return fault;
 			};
 			const check = (name: string, isLeftOut: boolean, all: TSettings[]) => {
@@ -700,16 +752,20 @@ describe("every setting of One line", () => {
 				const changes =
 					ends.some(({ shapes }) => lookOf(shapes) !== now) ||
 					all.slice(1, -1).some((next) => lookOf(drawn(next)) !== now);
+
 				if (changes === isLeftOut) {
 					bad.push(`${name}: ${isLeftOut ? "left out, but does something" : "does nothing"}`);
 				}
+
 				for (const { next, shapes } of isLeftOut ? [] : ends) {
 					const fault = faultIn(next, shapes);
+
 					if (fault) {
 						bad.push(`${name}: ${fault}`);
 					}
 				}
 			};
+
 			for (const one of ownSettingsOf("oneLine")) {
 				// Pulses go at their speed only as Flow plays.
 				if (!one.path.endsWith(".speed")) {
@@ -723,7 +779,9 @@ describe("every setting of One line", () => {
 					);
 				}
 			}
+
 			const { focuses, companions } = base.oneLine;
+
 			for (const item of focuses) {
 				for (const one of lineShapeSettingsOf(base)) {
 					check(
@@ -741,6 +799,7 @@ describe("every setting of One line", () => {
 					);
 				}
 			}
+
 			for (const item of companions) {
 				for (const one of COMPANION_SETTINGS) {
 					check(
@@ -758,6 +817,7 @@ describe("every setting of One line", () => {
 					);
 				}
 			}
+
 			expect(bad.join("\n")).toBe("");
 		},
 	);
@@ -772,13 +832,16 @@ describe("every setting of One line", () => {
 			[0, 1],
 		];
 		const kinds = ["heart", "star", "ball", "moon", "band", "hills"];
+
 		for (const count of [0, 1, 2, MOST_SHAPES]) {
 			let settings: TSettings = { ...START, size: 40 };
+
 			for (let i = 0; i < count; i++) {
 				const [x, y] = spots[i];
 				const [list] = placedListsOf(settings);
 				settings = { ...settings, ...list.withAdded({ x, y }, kinds[i]).patch };
 			}
+
 			settings = withLines(settings, ...["casing", "inline", "shadow", "track"].slice(0, count));
 			const [shapes, lines] = [placedListsOf(settings)[0], companionListOf(settings)];
 			expect([shapes.items.length, lines.items.length]).toEqual([count, Math.min(count, 4)]);
@@ -807,8 +870,10 @@ describe("a shape in a line that sways", () => {
 				amountAt(places[0]) >= 0.5 ? [curve[0]] : [],
 			);
 			const straight = amountIn(settings.oneLine.focuses[0], BOX, settings.seed, "#0a0f1e");
+
 			return { count: found.length, outside: found.filter((at) => straight(at) < 0.5).length };
 		};
+
 		for (const strength of [0, 0.5, 1]) {
 			const { count, outside } = heart(strength);
 			expect(count).toBeGreaterThan(20);

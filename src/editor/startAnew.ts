@@ -42,8 +42,10 @@ export const stepsWithout = <TPicture>(
 ): ITabSteps<TPicture> => {
 	const isWhole = (one: TPicture) => {
 		const link = linkIfAny(one, toLink);
+
 		return link !== null && link !== broken;
 	};
+
 	return {
 		history: {
 			...startHistory(picture),

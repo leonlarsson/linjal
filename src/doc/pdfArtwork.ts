@@ -141,22 +141,29 @@ const isCoveredFirst = ({ backdrop: [ground] }: IDisplayList) =>
  */
 export const drawsAddAsScreen = (list: IDisplayList) => {
 	const isCovered = isCoveredFirst(list);
+
 	return list.groups.some((group, i) => {
 		const layers = group.layers ?? [];
 		const before = list.groups[i - 1]?.layers ?? [];
+
 		if ([group, ...layers].some(({ opacity }) => opacity <= 0)) {
 			return false;
 		}
+
 		return [...layers, group].some(({ blend }, depth) => {
 			const isShape = depth === layers.length;
+
 			// A layer is asked about once, by the first of what's in it.
 			if (blend !== "add" || (!isShape && before[depth]?.id === layers[depth].id)) {
 				return false;
 			}
+
 			if (depth === 0) {
 				return !isCovered && (i > 0 || list.backdrop.length > 0 || !!group.glow);
 			}
+
 			const isFirst = layers.slice(0, depth).some(({ id }, at) => before[at]?.id !== id);
+
 			return !isFirst || (isShape && !!group.glow);
 		});
 	});
@@ -169,11 +176,13 @@ const isPicture = ({ blur, glass }: IDrawLayer) => !!blur || !!glass;
 export const picturesIn = ({ groups }: IDisplayList) => {
 	const inLayers = groups.flatMap(({ layers = [] }) => {
 		const at = layers.findIndex(isPicture);
+
 		return at < 0 || layers.some(({ opacity }) => opacity <= 0) ? [] : [layers[at].id];
 	});
 	const glowing = groups.filter(
 		({ glow, opacity, layers }) => glow && opacity > 0 && !layers?.some(isPicture),
 	);
+
 	return new Set(inLayers).size + glowing.length;
 };
 
@@ -217,6 +226,7 @@ const itemsPerCopy = (items: IDrawItem[]) => {
 			(item, i) =>
 				item.matrix === items[i - (i % count)].matrix && isSameDrawing(item, items[i % count]),
 		);
+
 	return repeats ? count : items.length;
 };
 
@@ -232,11 +242,13 @@ type TPaintOperator = "f" | "f*" | "S";
 /** The circles of a path that's nothing but circles; else null. */
 const circlesOf = (path: TPath): ICircle[] | null => {
 	const circles: ICircle[] = [];
+
 	for (const segment of path) {
 		if (segment[0] === "O") {
 			circles.push({ x: segment[1], y: segment[2], r: segment[3] });
 		} else if (segment[0] === "D" && segment[1] === "circle") {
 			const [, , size, spots] = segment;
+
 			for (let i = 0; i < spots.length; i += 2) {
 				circles.push({ x: spots[i], y: spots[i + 1], r: size / 2 });
 			}
@@ -244,6 +256,7 @@ const circlesOf = (path: TPath): ICircle[] | null => {
 			return null;
 		}
 	}
+
 	return circles;
 };
 
@@ -251,6 +264,7 @@ const circlesOf = (path: TPath): ICircle[] | null => {
 const byCurve = (values: number[], value: number) => {
 	const at = value * (values.length - 1);
 	const below = Math.min(Math.floor(at), values.length - 2);
+
 	return values[below] + (values[below + 1] - values[below]) * (at - below);
 };
 
@@ -264,10 +278,12 @@ const printedGroups = (groups: IDrawGroup[], { matrix, curves }: IPrint, isInk: 
 		const { r, g, b, a } = parseColor(color);
 		const [red, green, blue] = [r, g, b].map((channel, i) => {
 			const value = channel / 255;
+
 			return isAdded && isInk
 				? byCurve(curves[i], 1) - byCurve(curves[i], 1 - value)
 				: byCurve(curves[i], value);
 		});
+
 		return toHex({ r: red * 255, g: green * 255, b: blue * 255, a });
 	});
 	// One matrix stays one: that's how a drawing repeated in several places is known.
@@ -275,9 +291,11 @@ const printedGroups = (groups: IDrawGroup[], { matrix, curves }: IPrint, isInk: 
 	const move = (from: TMatrix) => {
 		const known = moved.get(from) ?? multiply(matrix, from);
 		moved.set(from, known);
+
 		return known;
 	};
 	const cut = (clips?: TPath[]) => clips?.map((clip) => transformPath(clip, matrix));
+
 	return made.map((group) => ({
 		...group,
 		clips: cut(group.clips),
@@ -290,27 +308,33 @@ const printedGroups = (groups: IDrawGroup[], { matrix, curves }: IPrint, isInk: 
 const doOverlap = (circles: ICircle[], extra: number) => {
 	const widest = circles.reduce((most, { r }) => Math.max(most, r + extra), 0) * 2 || 1;
 	const cells = new Map<string, ICircle[]>();
+
 	for (const circle of circles) {
 		const column = Math.floor(circle.x / widest);
 		const row = Math.floor(circle.y / widest);
+
 		for (let i = column - 1; i <= column + 1; i++) {
 			for (let j = row - 1; j <= row + 1; j++) {
 				for (const other of cells.get(`${i},${j}`) ?? []) {
 					const apart = Math.hypot(other.x - circle.x, other.y - circle.y);
+
 					if (apart < other.r + circle.r + extra * 2) {
 						return true;
 					}
 				}
 			}
 		}
+
 		const key = `${column},${row}`;
 		const cell = cells.get(key);
+
 		if (cell) {
 			cell.push(circle);
 		} else {
 			cells.set(key, [circle]);
 		}
 	}
+
 	return false;
 };
 
@@ -321,6 +345,7 @@ const patternText = (content: PdfContent, pattern: TPdfRef, { operator }: IBrush
 /** The box round a path as it's told, with room for its line. */
 const boxAround = (path: TPath, { reach }: IBrush): IBounds => {
 	const [minX, minY, maxX, maxY] = reachOfPath(path, IDENTITY, reach + 1);
+
 	return { minX, minY, maxX, maxY };
 };
 
@@ -373,6 +398,7 @@ class ArtworkWriter {
 		const content = new PdfContent(this.decimals);
 		await this.items(content, list.backdrop);
 		await this.run(content, list.groups, 0, this.isCovered);
+
 		return this.finish(content, this.room);
 	}
 
@@ -381,9 +407,11 @@ class ArtworkWriter {
 	/** What's been drawn, as an object others can show; `isApart` when it's mixed before it is. */
 	private finish(content: PdfContent, box: IBounds, isApart = false) {
 		const n = (value: number) => pdfNumber(value, this.decimals + 1);
+
 		if (isApart) {
 			this.isSeeThrough = true;
 		}
+
 		return this.file.addStream(
 			`/Type/XObject/Subtype/Form/BBox[${n(box.minX)} ${n(box.minY)} ${n(box.maxX)} ${n(box.maxY)}]${isApart ? "/Group<</S/Transparency/CS/DeviceRGB/I true/K false>>" : ""}/Resources ${refText(this.file.add(content.resources(this.colorSpace)))}`,
 			content.text,
@@ -397,12 +425,14 @@ class ArtworkWriter {
 	) {
 		const content = new PdfContent(this.decimals);
 		await draw(content);
+
 		return content.isEmpty ? null : this.finish(content, box, isApart);
 	}
 
 	/** The box items reach, no larger than `within`: what's mixed by itself is kept that small. */
 	private boxOf(items: IDrawItem[], within: IBounds): IBounds | null {
 		let { minX, minY, maxX, maxY } = EMPTY_BOUNDS;
+
 		for (const item of items) {
 			// A sharp corner reaches past its line by as much as the miter limit lets it.
 			const { width, join } = item.stroke ?? { width: 1, join: "round" };
@@ -413,12 +443,14 @@ class ArtworkWriter {
 			maxX = Math.max(maxX, reach[2]);
 			maxY = Math.max(maxY, reach[3]);
 		}
+
 		const box = {
 			minX: Math.max(minX, within.minX),
 			minY: Math.max(minY, within.minY),
 			maxX: Math.min(maxX, within.maxX),
 			maxY: Math.min(maxY, within.maxY),
 		};
+
 		return isEmptyBounds(box) ? null : box;
 	}
 
@@ -435,6 +467,7 @@ class ArtworkWriter {
 		if (alpha < 0.9995) {
 			this.isSeeThrough = true;
 		}
+
 		if (alpha < 0.9995 || content.hasSaid(which)) {
 			this.look(content, which, `/${which} ${pdfNumber(alpha, 4)}`);
 		}
@@ -456,31 +489,40 @@ class ArtworkWriter {
 				onto.clip(clip);
 			}
 		};
+
 		if (blend === "add" && isCovered) {
 			await this.add(content, mix, draw, box, clipped);
+
 			return;
 		}
+
 		if (isPlainMix(mix) && clips.length === 0) {
 			await draw(content, 1);
+
 			return;
 		}
+
 		content.save();
 		clipped(content);
+
 		if (blend !== "normal") {
 			this.isSeeThrough = true;
 			// On nothing at all there's nothing to add to: Screen leaves such a place as Add would,
 			// and is the nearest there is where it's half there.
 			this.look(content, "BM", `/BM/${BLEND_NAMES[blend === "add" ? "screen" : blend]}`);
 		}
+
 		if ((isPlainMix(mix) && !isWhole) || isOne) {
 			await draw(content, opacity);
 		} else {
 			const apart = await this.drawing((inner) => draw(inner, 1), box, true);
+
 			if (apart) {
 				this.fade(content, opacity, "ca");
 				content.write(`${content.nameOf("XObject", apart)} Do`);
 			}
 		}
+
 		content.restore();
 	}
 
@@ -512,12 +554,14 @@ class ArtworkWriter {
 				clipped(inner);
 				const apart =
 					opacity >= 1 || isOne ? null : await this.drawing((own) => draw(own, 1), box, true);
+
 				if (apart) {
 					this.fade(inner, opacity, "ca");
 					inner.write(`${inner.nameOf("XObject", apart)} Do`);
 				} else {
 					await draw(inner, opacity);
 				}
+
 				inner.restore();
 			},
 			around,
@@ -531,9 +575,11 @@ class ArtworkWriter {
 			around,
 			true,
 		);
+
 		if (!onBlack || !grey) {
 			return;
 		}
+
 		content.save();
 		this.fade(content, ADD_HALF, "ca");
 		content.write(`${content.nameOf("XObject", onBlack)} Do`);
@@ -549,14 +595,18 @@ class ArtworkWriter {
 	 */
 	private async run(content: PdfContent, groups: IDrawGroup[], depth: number, isCovered: boolean) {
 		let at = 0;
+
 		while (at < groups.length) {
 			const layer = groups[at].layers?.[depth];
 			let end = at + 1;
+
 			if (layer) {
 				while (end < groups.length && groups[end].layers?.[depth]?.id === layer.id) {
 					end += 1;
 				}
+
 				const together = groups.slice(at, end);
+
 				if (layer.opacity > 0 && isPicture(layer)) {
 					await this.asPicture(content, together, depth, isCovered);
 				} else if (layer.opacity > 0 && layer.prints) {
@@ -579,17 +629,21 @@ class ArtworkWriter {
 						isCovered,
 					);
 				}
+
 				at = end;
 				continue;
 			}
+
 			const { clips } = groups[at];
 			// Add masks what it adds, not where: a mask's smoothed edge would show.
 			const isMaskedApart = groups[at].blend === "add" && isCovered;
+
 			if (!clips || isMaskedApart) {
 				await this.group(content, groups[at], clips, isCovered);
 				at = end;
 				continue;
 			}
+
 			while (
 				end < groups.length &&
 				!groups[end].layers?.[depth] &&
@@ -599,13 +653,17 @@ class ArtworkWriter {
 			) {
 				end += 1;
 			}
+
 			content.save();
+
 			for (const clip of clips) {
 				content.clip(clip);
 			}
+
 			for (const group of groups.slice(at, end)) {
 				await this.group(content, group, undefined, isCovered);
 			}
+
 			content.restore();
 			at = end;
 		}
@@ -620,15 +678,19 @@ class ArtworkWriter {
 		this.drawnCount += 1;
 		this.options.onProgress?.(Math.min(this.drawnCount / this.groupCount, 1));
 		const { opacity, blend, glow, items } = group;
+
 		if (opacity <= 0) {
 			return;
 		}
+
 		if (glow) {
 			await this.glow(content, group, glow, clips, isCovered);
 		}
+
 		const [only] = items;
 		const isOne = items.length === 1 && !!only.fill && !only.fill.hasSeam && !only.stroke;
 		const box = isPlainMix(group) ? this.room : this.boxOf(items, this.room);
+
 		if (box) {
 			await this.mix(
 				content,
@@ -650,10 +712,13 @@ class ArtworkWriter {
 	) {
 		const drawn = this.options.drawGlow(group);
 		await this.options.breathe();
+
 		if (!drawn) {
 			return;
 		}
+
 		const picture = await addPicture(this.file, drawn.pixels, glow.color, this.options.breathe);
+
 		for (let left = glow.strength * group.opacity; left > 0.01; left -= 1) {
 			await this.mix(
 				content,
@@ -663,6 +728,7 @@ class ArtworkWriter {
 				isCovered,
 			);
 		}
+
 		this.pictureCount += 1;
 	}
 
@@ -678,9 +744,11 @@ class ArtworkWriter {
 		const drawn = this.options.drawAsPicture(inside, layer);
 		this.drawnCount += groups.length;
 		await this.options.breathe();
+
 		if (!drawn) {
 			return;
 		}
+
 		const picture = await addPicture(this.file, drawn.pixels, null, this.options.breathe);
 		await this.mix(
 			content,
@@ -712,41 +780,50 @@ class ArtworkWriter {
 	 */
 	private async items(content: PdfContent, items: IDrawItem[], opacity = 1): Promise<void> {
 		const count = items.length > 1 ? itemsPerCopy(items) : items.length;
+
 		if (count < items.length) {
 			const own = items.slice(0, count).map((item) => ({ ...item, matrix: IDENTITY }));
 			const length = own.reduce(
 				(sum, { path, clip }) => sum + path.length + (clip?.length ?? 0),
 				0,
 			);
+
 			if (length * (items.length / count - 1) > 24) {
 				const box = this.boxOf(own, EVERYWHERE);
 				const once = box && (await this.drawing((inner) => this.items(inner, own, opacity), box));
+
 				for (let at = 0; once && at < items.length; at += count) {
 					content.save();
 					content.concat(items[at].matrix);
 					content.write(`${content.nameOf("XObject", once)} Do`);
 					content.restore();
 				}
+
 				return;
 			}
 		}
+
 		// What's open: the matrix and clip the last item was drawn in, kept while the next has the same.
 		let open: IDrawItem | null = null;
 		const leave = () => {
 			if (open && (open.clip || open.matrix !== IDENTITY)) {
 				content.restore();
 			}
+
 			open = null;
 		};
 		const enter = (item: IDrawItem) => {
 			if (open && open.matrix === item.matrix && open.clip === item.clip) {
 				return;
 			}
+
 			leave();
 			open = item;
+
 			if (item.clip || item.matrix !== IDENTITY) {
 				content.save();
 				content.concat(item.matrix);
+
 				if (item.clip) {
 					content.clip(item.clip);
 				}
@@ -754,27 +831,34 @@ class ArtworkWriter {
 		};
 		const rest = async () => {
 			this.itemCount += 1;
+
 			if (this.itemCount % ITEMS_PER_TURN === 0) {
 				await this.options.breathe();
 			}
 		};
+
 		for (let at = 0; at < items.length; ) {
 			let end = at;
+
 			while (end < items.length && hasSeam(items[end])) {
 				end++;
 			}
+
 			for (const item of items.slice(at, end)) {
 				enter(item);
 				await this.seam(content, item);
 				await rest();
 			}
+
 			for (const item of items.slice(at, Math.max(end, at + 1))) {
 				enter(item);
 				await this.item(content, item, opacity);
 				await rest();
 			}
+
 			at = Math.max(end, at + 1);
 		}
+
 		leave();
 	}
 
@@ -794,19 +878,23 @@ class ArtworkWriter {
 		if (path.length === 0) {
 			return;
 		}
+
 		if (fill) {
 			const operator = fill.isNonzero ? "f" : "f*";
 			const circles = this.sharedCircles(content, path, fill.paint, opacity, operator);
 			await this.coat(content, path, fill.paint, opacity, { operator, reach: 0, circles });
 		}
+
 		if (stroke && stroke.width > 0) {
 			const { width, cap, join, dash, dashOffset } = stroke;
 			content.set("w", `${content.n(width)} w`);
 			content.set("J", `${CAPS[cap]} J`);
 			content.set("j", `${JOINS[join]} j`);
+
 			if (join === "miter") {
 				content.set("M", `${MITER_LIMIT} M`);
 			}
+
 			const total = dash ? dash[0] + dash[1] : 0;
 			content.set(
 				"d",
@@ -836,15 +924,19 @@ class ArtworkWriter {
 		extra = 0,
 	): ICircle[] | null {
 		const circles = path[0][0] === "O" || path[0][0] === "D" ? circlesOf(path) : null;
+
 		if (!circles || circles.length < FEWEST_SHARED || content.hasSaid("BM")) {
 			return null;
 		}
+
 		// Lines are as wide on a large circle as on a small one, so only ones of a size share.
 		if (operator === "S" && circles.some(({ r }) => r !== circles[0].r)) {
 			return null;
 		}
+
 		// By the even-odd rule (`f*`) two circles leave a hole where they meet.
 		const canOverlap = operator !== "f*" && opacity >= 1 && isOpaque(paint);
+
 		return canOverlap || !doOverlap(circles, extra) ? circles : null;
 	}
 
@@ -858,36 +950,47 @@ class ArtworkWriter {
 	) {
 		if (paint.kind === "solid") {
 			this.layOn(content, path, this.solid(paint.color, brush), opacity, brush);
+
 			return;
 		}
+
 		if (paint.kind === "specks") {
 			const specks = await this.speckPattern(paint, content.matrix);
 			const { alpha } = splitAlpha(paint.color);
 			const say = patternText(content, specks, brush);
 			this.layOn(content, path, { say, alpha }, opacity, brush);
+
 			return;
 		}
+
 		if (paint.kind === "pixels") {
 			const { picture, x, y, width, height, isWhole } = paint;
 			const known =
 				this.pixelPictures.get(picture) ?? addPixels(this.file, picture, this.options.breathe);
 			this.pixelPictures.set(picture, known);
 			content.save();
+
 			if (!isWhole) {
 				content.clip(path);
 			}
+
 			const box = { minX: x, minY: y, maxX: x + width, maxY: y + height };
 			this.picture(content, await known, box, opacity);
 			content.restore();
+
 			return;
 		}
+
 		if (paint.kind !== "grain") {
 			await this.gradientCoat(content, path, paint, opacity, brush);
+
 			return;
 		}
+
 		if (paint.backgroundColor) {
 			this.layOn(content, path, this.solid(paint.backgroundColor, brush), opacity, brush);
 		}
+
 		const specks = await this.grainPattern(paint, content.matrix);
 		const alpha = splitAlpha(paint.color).alpha * paint.strength;
 		this.layOn(content, path, { say: patternText(content, specks, brush), alpha }, opacity, brush);
@@ -904,22 +1007,27 @@ class ArtworkWriter {
 			// A line with no length has no colors along it, and the canvas draws nothing.
 			return;
 		}
+
 		const even = evenAlphaOf(paint);
 		const alpha = (even ?? 1) * opacity;
 		const shadings = await addShadings(this.file, paint, "color");
+
 		if (even === null) {
 			content.save();
 			await this.maskBy(content, paint, path, brush);
 		}
+
 		// One drawn in parts, or in triangles, which some readers lay a little over each other, is
 		// drawn whole before it's faded: where two meet would show in it otherwise.
 		const isInParts = paint.kind === "conic" || shadings.length > 1;
+
 		if (isInParts && (even === null || alpha < 0.9995)) {
 			const whole = await this.drawing(
 				(inner) => this.gradientCoat(inner, path, withoutAlpha(paint), 1, brush),
 				boxAround(path, brush),
 				true,
 			);
+
 			if (whole && alpha > 0.0005) {
 				this.fade(content, alpha, "ca");
 				content.write(`${content.nameOf("XObject", whole)} Do`);
@@ -927,6 +1035,7 @@ class ArtworkWriter {
 		} else {
 			// A pattern is laid from where the drawing began, whatever has moved it since.
 			const matrix = content.matrix.map((part) => pdfNumber(part, 6)).join(" ");
+
 			for (const shading of shadings) {
 				const pattern = this.file.add(
 					`<</PatternType 2/Matrix[${matrix}]/Shading ${refText(shading)}>>`,
@@ -935,6 +1044,7 @@ class ArtworkWriter {
 				this.layOn(content, path, { say, alpha: 1 }, alpha, brush);
 			}
 		}
+
 		if (even === null) {
 			content.restore();
 		}
@@ -949,17 +1059,23 @@ class ArtworkWriter {
 		{ operator, circles }: IBrush,
 	) {
 		const isStroke = operator === "S";
+
 		if (alpha * opacity <= 0.0005) {
 			return;
 		}
+
 		this.fade(content, alpha * opacity, isStroke ? "CA" : "ca");
 		content.set(isStroke ? "stroke" : "fill", say);
+
 		if (!circles) {
 			content.path(path);
 			content.write(operator);
+
 			return;
 		}
+
 		const n = (value: number) => content.n(value);
+
 		for (const { x, y, r } of circles) {
 			content.write(
 				isStroke ? `q 1 0 0 1 ${n(x)} ${n(y)} cm` : `q ${n(r)} 0 0 ${n(r)} ${n(x)} ${n(y)} cm`,
@@ -974,6 +1090,7 @@ class ArtworkWriter {
 		const parts = [1, 3, 5].map((at) =>
 			pdfNumber(Number.parseInt(color.slice(at, at + 2), 16) / 255, 4),
 		);
+
 		return { say: `${parts.join(" ")} ${operator === "S" ? "RG" : "rg"}`, alpha };
 	}
 
@@ -1001,17 +1118,21 @@ class ArtworkWriter {
 	private tilePattern(key: string, side: number, matrix: TMatrix, make: () => Promise<TPdfRef>) {
 		const laid = matrix.map((part) => pdfNumber(part, 6)).join(" ");
 		const known = this.tilePatterns.get(`${key}|${laid}`);
+
 		if (known) {
 			return known;
 		}
+
 		const made = make().then((tile) => {
 			this.isSeeThrough = true;
+
 			return this.file.addStream(
 				`/Type/Pattern/PatternType 1/PaintType 1/TilingType 1/BBox[0 0 ${side} ${side}]/XStep ${side}/YStep ${side}/Matrix[${laid}]/Resources<</XObject<</X${tile} ${refText(tile)}>>>>`,
 				`${side} 0 0 -${side} 0 ${side} cm /X${tile} Do`,
 			);
 		});
 		this.tilePatterns.set(`${key}|${laid}`, made);
+
 		return made;
 	}
 
@@ -1030,9 +1151,11 @@ class ArtworkWriter {
 		const { size, x, y } = paint;
 		const detail = size * scaleOf(matrix) * this.options.pixelsPerUnit > 2 ? 2 : 1;
 		const key = `${speckKey(paint)}|${detail}`;
+
 		return this.tilePattern(key, SPECK_TILE, multiply(matrix, [size, 0, 0, size, x, y]), () => {
 			const made = this.specks.get(key) ?? addSpecks(this.file, paint, detail);
 			this.specks.set(key, made);
+
 			return made;
 		});
 	}
@@ -1047,5 +1170,6 @@ export const addArtwork = async (
 ): Promise<IWrittenArtwork> => {
 	const writer = new ArtworkWriter(file, colorSpace, list, options);
 	const ref = await writer.draw(list);
+
 	return { ref, isSeeThrough: writer.isSeeThrough, pictureCount: writer.pictureCount };
 };

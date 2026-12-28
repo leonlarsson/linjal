@@ -7,6 +7,7 @@ import { StartAnewScreen } from "./StartAnewScreen";
 
 const addressInHand = () => {
 	const link = linkInHand();
+
 	return link && `/patterns#${link}`;
 };
 

@@ -17,6 +17,7 @@ export const kindPictureOf = (kind: TPatternKind) => fileOf(`kinds/${kind}`);
 export const printFilesOf = ({ id }: IPrint): IPrintFiles => {
 	const srcset = (name: string, widths: number[]) =>
 		widths.map((width) => `${fileOf(`prints/${name}-${width}`)} ${width}w`).join(", ");
+
 	return { upright: srcset(id, [900, 1440]), wide: srcset(`${id}-wide`, [1160, 1840]) };
 };
 

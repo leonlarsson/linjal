@@ -46,19 +46,23 @@ export const textOnLine = (
 	let x = 0;
 	characters.forEach((character, i) => {
 		const advance = (baked.glyphs[character]?.advance ?? 28) * scale;
+
 		if (baked.glyphs[character]) {
 			stands.push({ character, middle: x + advance / 2, advance });
 		}
+
 		x += advance + (i < characters.length - 1 ? letterSpacing * size : 0);
 	});
 	const width = x;
 	const start = startOnPath(path.total, width, "center", 0);
 
 	const subpaths: ISubpath[] = [];
+
 	for (const { character, middle } of stands) {
 		const { spot, angle } = path.at(start + middle);
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
+
 		// Drawn around the middle of its own width on the baseline, then turned and put on the line.
 		for (const subpath of letterOutlines(character, [0, -height / 2], height, {
 			font,
@@ -67,6 +71,7 @@ export const textOnLine = (
 			subpaths.push(transformSubpath(subpath, [cos, sin, -sin, cos, spot[0], spot[1]]));
 		}
 	}
+
 	const { points, edges } = networkOfSubpaths(subpaths, { closesOpenSubpaths: true });
 	const tidy = (value: number) => Math.round(value * 100) / 100;
 	const shape = newShape({
@@ -97,5 +102,6 @@ export const textOnLine = (
 		...look,
 	});
 	fillByRule(shape, subpaths, fill, false);
+
 	return shape;
 };

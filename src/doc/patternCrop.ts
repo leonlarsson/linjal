@@ -73,12 +73,14 @@ export const cropOf = (settings: Omit<TPattern, "box">): TCrop | null =>
 /** How far a turned picture reaches from its middle, across and down, in px. */
 const halfReach = ({ width, height }: IFrameSize, degrees: number): TVec => {
 	const [cos, sin] = [Math.abs(Math.cos(degToRad(degrees))), Math.abs(Math.sin(degToRad(degrees)))];
+
 	return [(width * cos + height * sin) / 2, (width * sin + height * cos) / 2];
 };
 
 /** How near a pattern has to be to cover the picture as it's turned. */
 const coveringZoom = (size: IFrameSize, degrees: number) => {
 	const [across, down] = halfReach(size, degrees);
+
 	return Math.max((across * 2) / size.width, (down * 2) / size.height, 1);
 };
 
@@ -95,6 +97,7 @@ const matrixInFrame = (crop: TCrop, size: IFrameSize): TMatrix => {
 	const x = across + crop.x * Math.max(width - across * 2, 0);
 	const y = down + crop.y * Math.max(height - down * 2, 0);
 	const turned = multiply(rotation(degToRad(crop.rotation)), scaling(zoom, zoom));
+
 	return multiply(translation(width / 2, height / 2), multiply(turned, translation(-x, -y)));
 };
 
@@ -102,6 +105,7 @@ const matrixInFrame = (crop: TCrop, size: IFrameSize): TMatrix => {
 export const matrixOfCrop = (crop: TCrop, box: TBox): TMatrix => {
 	const size = { width: box.maxX - box.minX, height: box.maxY - box.minY };
 	const onPage = multiply(translation(box.minX, box.minY), matrixInFrame(crop, size));
+
 	return multiply(onPage, translation(-box.minX, -box.minY));
 };
 
@@ -117,9 +121,11 @@ export const placeSeenAt = (crop: TCrop | null, size: IFrameSize, seen: TVec): T
 	if (!crop) {
 		return seen;
 	}
+
 	const zoom = zoomOfCrop(crop, size);
 	const corner = applyMatrix(matrixInFrame(crop, size), [0, 0]);
 	const by = sub(inPx(seen, size), corner);
+
 	return inShares(scale(rotate(by, degToRad(-crop.rotation)), 1 / zoom), size);
 };
 
@@ -136,15 +142,18 @@ const holding = (crop: TCrop, size: IFrameSize, place: TVec, seen: TVec): TCrop 
 		const side = axis === 0 ? size.width : size.height;
 		const room = side - reach[axis] * 2;
 		const was = axis === 0 ? crop.x : crop.y;
+
 		// With no room to move in, where it was is as good as anywhere.
 		return room > side * 1e-6 ? clamp((middle[axis] - reach[axis]) / room, 0, 1) : was;
 	});
+
 	return { ...crop, x: round(x, 5), y: round(y, 5) };
 };
 
 /** An angle as the setting has it, within half a turn either way. */
 const withinHalfTurn = (degrees: number) => {
 	const within = (((degrees % 360) + 540) % 360) - 180;
+
 	return within === -180 && degrees > 0 ? 180 : within;
 };
 
@@ -162,6 +171,7 @@ export const cropWith = (
 	const isOut = zoom !== undefined && zoom <= coveringZoom(size, turned) * 1.0005;
 	const near = isOut ? 1 : round(clamp(zoom ?? crop.zoom, 1, MOST_CROP_ZOOM), 3);
 	const next = { ...crop, zoom: near, rotation: turned };
+
 	return holding(next, size, placeSeenAt(crop, size, at), to);
 };
 
@@ -178,6 +188,7 @@ export const draggedCrop = (crop: TCrop, size: IFrameSize, from: TVec, to: TVec)
 	// How much of the pattern can be seen at once with that place there: its nearest sides say.
 	const seen = ([0, 1] as const).flatMap((axis) => {
 		const side = axis === 0 ? size.width : size.height;
+
 		return [
 			[place[axis], reach[axis] + away[axis]],
 			[side - place[axis], reach[axis] - away[axis]],
@@ -185,6 +196,7 @@ export const draggedCrop = (crop: TCrop, size: IFrameSize, from: TVec, to: TVec)
 	});
 	const needed = Math.min(1 / Math.min(...seen), coveringZoom(size, crop.rotation) * DRAGGED_ZOOM);
 	const near = needed > zoom * 1.0005 ? round(needed, 3) : crop.zoom;
+
 	return holding({ ...crop, zoom: near }, size, inShares(place, size), to);
 };
 
@@ -194,6 +206,7 @@ export type TCropCorner = readonly [0 | 1, 0 | 1];
 /** A place of the picture as it's seen, once it's drawn in or out to a share of itself from a corner. */
 const pulledPlace = ([x, y]: TVec, corner: TCropCorner, share: number): TVec => {
 	const [heldX, heldY] = [1 - corner[0], 1 - corner[1]];
+
 	return [heldX + (x - heldX) * share, heldY + (y - heldY) * share];
 };
 
@@ -213,17 +226,21 @@ export const mostPulled = (crop: TCrop, size: IFrameSize, corner: TCropCorner): 
 			),
 		);
 	let [least, most] = [1, zoomOfCrop(crop, size)];
+
 	if (isInside(most)) {
 		return most;
 	}
+
 	for (let i = 0; i < 20; i++) {
 		const middle = (least + most) / 2;
+
 		if (isInside(middle)) {
 			least = middle;
 		} else {
 			most = middle;
 		}
 	}
+
 	return least;
 };
 
@@ -250,9 +267,11 @@ export const pulledCrop = (
 export const croppedShapes = (shapes: TShape[], crop: TCrop, box: TBox): TShape[] => {
 	const matrix = matrixOfCrop(crop, box);
 	const zoom = Math.hypot(matrix[0], matrix[1]);
+
 	return shapes.map((shape) => {
 		const { glow, origin, transform: own } = shape;
 		const at = sub(applyMatrix(matrix, add(origin, [own.x, own.y])), origin);
+
 		return {
 			...shape,
 			transform: {

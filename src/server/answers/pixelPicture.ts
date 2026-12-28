@@ -10,12 +10,14 @@ import { wholeNumberIn } from "../wholeNumberIn";
 const pixelsIn = (input: unknown) => {
 	const given = input as { shapes?: unknown; pixels?: unknown } | null;
 	const shapes = Array.isArray(given?.shapes) ? given.shapes : [given];
+
 	return shapes.find((shape) => shape?.pixels)?.pixels ?? input;
 };
 
 /** The PNG of a pixel picture someone sent, as its address asks for it, or what's wrong with it. */
 export const answerPicture = async (input: unknown, request: Request) => {
 	const parsed = PixelsSchema.safeParse(pixelsIn(input));
+
 	if (!parsed.success) {
 		return jsonAnswer(
 			{
@@ -27,22 +29,27 @@ export const answerPicture = async (input: unknown, request: Request) => {
 			400,
 		);
 	}
+
 	const pixels = parsed.data;
 	const { searchParams } = new URL(request.url);
 	const isAll = searchParams.get("frame") === "all";
 	const count = pixels.frames.length;
 	const frame = isAll ? 1 : wholeNumberIn(searchParams, "frame", 1, count);
 	const scale = wholeNumberIn(searchParams, "scale", 4, 64);
+
 	if (frame === null) {
 		return jsonAnswer(
 			{ error: `"frame" is a whole number from 1 to ${count}, as many as it has, or all.` },
 			400,
 		);
 	}
+
 	if (scale === null) {
 		return jsonAnswer({ error: '"scale" is a whole number from 1 to 64.' }, 400);
 	}
+
 	await blocksOnServer(pixels);
+
 	return pngAnswer(
 		await (isAll
 			? pngOfFrames(pixels, scale)

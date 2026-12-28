@@ -101,6 +101,7 @@ export const Button = ({
 				if (!isBusy) {
 					onClick?.(event);
 				}
+
 				releaseFocusAfterPointerClick(event);
 			}}
 		>
@@ -111,6 +112,7 @@ export const Button = ({
 			{mark && <span className={styles.mark} />}
 		</BaseButton>
 	);
+
 	if (disabled && disabledReason) {
 		// A disabled button takes no pointer, so what's round it tells why.
 		return (
@@ -121,11 +123,14 @@ export const Button = ({
 			</Tooltip>
 		);
 	}
+
 	if (!isCompact && !mark && !hint) {
 		return button;
 	}
+
 	const about = [hint, mark && hint ? `Now: ${mark}` : mark].filter(Boolean).join(". ");
 	const said = isCompact && about ? `${children}: ${about}` : about || children;
+
 	return <Tooltip label={said}>{button}</Tooltip>;
 };
 

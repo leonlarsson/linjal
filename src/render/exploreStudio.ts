@@ -100,13 +100,16 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		while (making < workers && !isClosed) {
 			let next = -1;
 			let first = Number.POSITIVE_INFINITY;
+
 			for (const [index, { purpose }] of waiting.entries()) {
 				const rank = ranks.get(purpose);
+
 				if (rank !== undefined && rank < first) {
 					first = rank;
 					next = index;
 				}
 			}
+
 			if (next < 0) {
 				// Unless what has just been made asks for more at once.
 				setTimeout(() => {
@@ -114,8 +117,10 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 						pool.renew();
 					}
 				});
+
 				return;
 			}
+
 			const [{ work, resolve, reject }] = waiting.splice(next, 1);
 			making += 1;
 			pool
@@ -139,10 +144,12 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		kept.delete(id);
 		kept.set(id, image);
 		let pixels = [...kept.values()].reduce((sum, one) => sum + pixelsOf(one), 0);
+
 		for (const [oldest, old] of kept) {
 			if (pixels <= MOST_KEPT[size]) {
 				break;
 			}
+
 			// What's wanted now is never let go of, nor what has just been made.
 			if (oldest !== id && !ranks.has(`${size} ${oldest}`)) {
 				pixels -= pixelsOf(old);
@@ -151,14 +158,17 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 				old.close();
 			}
 		}
+
 		onMade({ what: size, id });
 	};
 
 	const fetched = async (address: string) => {
 		const response = await fetch(address);
+
 		if (!response.ok) {
 			throw new Error("The picture isn't there.");
 		}
+
 		return createImageBitmap(await response.blob());
 	};
 
@@ -166,10 +176,13 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		const purpose = `${size} ${step.id}`;
 		const address = readyMade.addressOf(step, size);
 		const ready = address ? await fetched(address).catch(() => null) : null;
+
 		if (ready) {
 			return ready;
 		}
+
 		const picture = stillOf(step.picture);
+
 		return size === "large"
 			? drawn<ImageBitmap>(purpose, { kind: "whole", picture, width: widths.large })
 			: (
@@ -185,11 +198,14 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 	const pickSix = async (step: IExploreStep, purpose: string) => {
 		const key = wallKeyOf(step);
 		const ready = await readyMade.sixOf(step);
+
 		if (ready) {
 			sixes.set(key, ready);
 			onMade({ what: "six", wall: key });
+
 			return;
 		}
+
 		const { picture, mood, turn, differsIn } = step;
 		/** How the settings look with the motion this pattern has. */
 		const shownAs = (settings: IPatternPicture["settings"]) =>
@@ -202,11 +218,13 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 				width: widths.small,
 			});
 			images.set(settings, image);
+
 			if (images.size > MOST_TRIED) {
 				const [[oldest, old]] = images;
 				images.delete(oldest);
 				old.close();
 			}
+
 			return look;
 		};
 		await pickVariations(
@@ -221,14 +239,17 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 					key,
 					known.map((one, other) => (other === place ? taken : one)),
 				);
+
 				if (taken && image) {
 					images.delete(variation.settings);
 					begun.add(`small ${taken.id}`);
 					keep("small", taken.id, image);
 				}
+
 				onMade({ what: "six", wall: key });
 			},
 		);
+
 		for (const image of images.values()) {
 			image.close();
 		}
@@ -236,9 +257,11 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 
 	const begin = (wish: TExploreWish) => {
 		const purpose = purposeOf(wish);
+
 		if (begun.has(purpose) || (wish.what === "six" && readyMade.sixes.has(wallKeyOf(wish.step)))) {
 			return;
 		}
+
 		begun.add(purpose);
 		const { what, step } = wish;
 		(what === "six"
@@ -246,6 +269,7 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 			: makePictureOf(step, what).then((image) => keep(what, step.id, image))
 		).catch((error) => {
 			begun.delete(purpose);
+
 			if (!isClosed) {
 				console.error(error);
 			}
@@ -262,18 +286,22 @@ export const openExploreStudio = (readyMade: IReadyMade, onMade: (made: TExplore
 		/** Everything that's wanted now, the first first; what isn't in it is no longer wanted. */
 		want: (wishes: TExploreWish[]) => {
 			ranks = new Map(wishes.map((wish, rank) => [purposeOf(wish), rank]));
+
 			for (const wish of wishes) {
 				begin(wish);
 			}
+
 			pump();
 		},
 		close: () => {
 			isClosed = true;
 			pool.close();
+
 			for (const kept of Object.values(pictures)) {
 				for (const image of kept.values()) {
 					image.close();
 				}
+
 				kept.clear();
 			}
 		},

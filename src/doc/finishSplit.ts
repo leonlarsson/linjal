@@ -53,6 +53,7 @@ const keptBy = (steps: number[], middleColor: TSplit["middleColor"]): TKept[] =>
 			kept[k][channel] = all > 0 ? one / all : 1 / steps.length;
 		});
 	});
+
 	return kept;
 };
 
@@ -67,10 +68,12 @@ const placesOf = (finish: TSplit, steps: number[], { box, unit }: IFinishSheet):
 		box.minX + (box.maxX - box.minX) * finish.x,
 		box.minY + (box.maxY - box.minY) * finish.y,
 	];
+
 	return steps.map((step) => {
 		const far = finish.distance * unit * step;
 		const larger = 1 + finish.zoom * step;
 		const lean: TMatrix = [1, 0, -Math.tan(degToRad(finish.slant * step)), 1, 0, 0];
+
 		return multiply(
 			translation(Math.cos(way) * far, Math.sin(way) * far),
 			around(
@@ -91,10 +94,13 @@ const bleedOf = (places: TMatrix[], { box }: IFinishSheet) => {
 		[box.maxX, box.maxY],
 		[box.minX, box.maxY],
 	];
+
 	return places.reduce((most, place) => {
 		const back = invert(place);
+
 		return corners.reduce((furthest, corner) => {
 			const [cx, cy] = applyMatrix(back, corner);
+
 			return Math.max(furthest, Math.abs(cx - x) / halfWidth, Math.abs(cy - y) / halfHeight);
 		}, most);
 	}, 1);
@@ -109,9 +115,11 @@ export const splitApart = (
 	sheet: IFinishSheet,
 ): IDrawGroup[] => {
 	const { strength, distance, copies, middleColor } = finish;
+
 	if (groups.length === 0 || strength === 0 || (distance === 0 && !hasSplitMiddle(finish))) {
 		return groups;
 	}
+
 	const { box, matrix, ground } = sheet;
 	const steps = stepsOf(Math.round(copies));
 	const places = placesOf(finish, steps, sheet);
@@ -128,11 +136,13 @@ export const splitApart = (
 	const prints = keptBy(steps, middleColor).map((kept, i) =>
 		printed(places[i], kept.map((share) => share * strength) as TKept),
 	);
+
 	if (strength < 1) {
 		// What hasn't come apart, in the middle, where the picture is drawn sharpest.
 		const rest = 1 - strength;
 		prints.splice(Math.floor((prints.length + 1) / 2), 0, printed(IDENTITY, [rest, rest, rest]));
 	}
+
 	const layer: IDrawLayer = {
 		id: `${sheet.id}:${finish.id}`,
 		opacity: 1,
@@ -141,6 +151,7 @@ export const splitApart = (
 		prints,
 	};
 	const depth = sheet.layers.length;
+
 	return [
 		// Light adds up from none. A picture with nothing behind it adds up on nothing, and stays see-through.
 		...(ground

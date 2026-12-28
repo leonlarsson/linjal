@@ -25,9 +25,11 @@ interface ILinkAsked {
 /** The link the page's address holds, if it holds one. */
 export const linkInAddress = (): ILinkAsked | null => {
 	const match = /^\/(template|d)\/([^/]+)\/?$/.exec(window.location.pathname);
+
 	if (!match) {
 		return null;
 	}
+
 	return {
 		from: match[1] === "template" ? "template" : "shared",
 		id: decodeURIComponent(match[2]),
@@ -79,24 +81,32 @@ export const goOnFromFailedLink = () => {
  */
 export const docOfLinkInAddress = async (): Promise<{ doc: TDoc; viewing: IViewing } | null> => {
 	const link = linkInAddress();
+
 	if (!link) {
 		return null;
 	}
+
 	if (link.from === "template") {
 		const starter = STARTERS.find((candidate) => candidate.id === link.id);
+
 		if (!starter) {
 			// An id that isn't a starter's: the editor as usual.
 			leaveLinkAddress();
+
 			return null;
 		}
+
 		return { doc: starter.create(), viewing: { from: "template", expiresAt: null } };
 	}
+
 	useLinkArrival.setState({ isFetching: true, secondsLeft: null, failure: null });
+
 	try {
 		const { doc, expiresAt } = await fetchSharedDoc(link.id, (secondsLeft) =>
 			useLinkArrival.setState({ secondsLeft }),
 		);
 		useLinkArrival.setState({ isFetching: false, secondsLeft: null });
+
 		return { doc, viewing: { from: "shared", expiresAt } };
 	} catch (error) {
 		const failure = error instanceof ShareError ? error.message : "It couldn't be opened.";
@@ -106,6 +116,7 @@ export const docOfLinkInAddress = async (): Promise<{ doc: TDoc; viewing: IViewi
 		useLinkArrival.setState({ isFetching: false, secondsLeft: null, failure });
 		await wentOn;
 		leaveLinkAddress();
+
 		return null;
 	}
 };

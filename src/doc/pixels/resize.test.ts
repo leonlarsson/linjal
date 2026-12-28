@@ -28,11 +28,13 @@ const drawn = () => {
 		],
 	};
 	const shape = pixelShape(pixels, { minX: 0, minY: 0, maxX: 80, maxY: 80 });
+
 	return { ...shape, pixels };
 };
 
 const inked = (pixels: TPixels, frame: number) => {
 	const picture = pictureOf(pixels, pixels.frames[frame].id);
+
 	return Array.from({ length: pixels.width * pixels.height }, (_, i) => [
 		i % pixels.width,
 		Math.floor(i / pixels.width),

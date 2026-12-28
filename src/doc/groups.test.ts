@@ -70,6 +70,7 @@ describe("groups inside groups", () => {
 		// s0 and s3 are in "outer"; s1 and s4 in "inner", which is in "outer"; s2 is loose.
 		const doc = docOf(["outer", "inner", null, "outer", "inner"], ["outer", "inner"]);
 		doc.groups[1].parentId = "outer";
+
 		return doc;
 	};
 
@@ -126,6 +127,7 @@ describe("a clipping mask", () => {
 		// Ten squares in a row, of which only the first lies under the mask.
 		const points = [];
 		const edges = [];
+
 		for (let i = 0; i < 10; i++) {
 			const corners = [
 				[i * 100, 0],
@@ -136,6 +138,7 @@ describe("a clipping mask", () => {
 			points.push(...corners);
 			edges.push(...corners.map((point, j) => makeEdge(point.id, corners[(j + 1) % 4].id)));
 		}
+
 		const row = newShape({ name: "Row", groupId: "g", points, edges });
 		row.fill = { kind: "solid", color: "#ff0000" };
 		row.stroke.enabled = true;
@@ -173,6 +176,7 @@ describe("a group as one thing", () => {
 		});
 		doc.shapes[0].groupId = "g";
 		doc.shapes[1].groupId = "g";
+
 		return doc;
 	};
 
@@ -265,6 +269,7 @@ describe("a group's own motion", () => {
 		const cornerAt = (time: number) => {
 			const posed = sceneOf(doc, time).byId.get(doc.shapes[0].id);
 			const point = posed?.shape.points[0];
+
 			return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : null;
 		};
 		const start = cornerAt(0);

@@ -26,15 +26,18 @@ const withSurfaceTracksFollowing = (before: TDoc, after: TDoc) => {
 	if (!after.animation.tracks.some((track) => surfaceOfProperty(track.property) !== null)) {
 		return after;
 	}
+
 	const renames = surfaceTrackRenames(
 		after.animation.tracks,
 		new Map(before.shapes.map((shape) => [shape.id, shape])),
 		new Map(after.shapes.map((shape) => [shape.id, shape])),
 		(shape) => freshTopologyOf(shape).surfaces.map((surface) => surface.key),
 	);
+
 	if (renames.size === 0) {
 		return after;
 	}
+
 	return produce(after, (draft) => {
 		for (const track of draft.animation.tracks) {
 			track.property = renames.get(track.id) ?? track.property;
@@ -290,6 +293,7 @@ const setCorner = (doc: TDoc, corner: [number, number]) => {
 /** The view that shows `next` where `before` was. */
 const viewFollowing = (view: IView, before: TDoc, next: TDoc): IView => {
 	const [from, to] = [cornerOf(before), cornerOf(next)];
+
 	return from[0] === to[0] && from[1] === to[1]
 		? view
 		: {
@@ -431,13 +435,16 @@ export const setDocFollower = (follow: (before: TDoc, next: TDoc) => TDoc) => {
 const selectionIn = (doc: TDoc, selection: ISelection): ISelection => {
 	const shapeIds = selection.shapeIds.filter((id) => doc.shapes.some((shape) => shape.id === id));
 	const editing = doc.shapes.find((shape) => shape.id === selection.editingId);
+
 	if (!editing) {
 		return shapeIds.length === selection.shapeIds.length && selection.editingId === null
 			? selection
 			: { ...NO_SELECTION, shapeIds };
 	}
+
 	const pointIds = new Set(editing.points.map((point) => point.id));
 	const edgeIds = new Set(editing.edges.map((edge) => edge.id));
+
 	return {
 		shapeIds: [editing.id],
 		editingId: editing.id,
@@ -464,6 +471,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 	create<IEditorState>()((set, get) => ({
 		get doc() {
 			unopened.doc ??= STARTERS[0].create();
+
 			return unopened.doc;
 		},
 		past: [],
@@ -523,11 +531,13 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			const before = inside === null ? null : new Set(doc.shapes.map((shape) => shape.id));
 			let next = produce(doc, (draft) => {
 				recipe(draft);
+
 				if (draft.shapes.length > doc.shapes.length) {
 					// A second rectangle is "Rectangle 2".
 					const known = new Set(doc.shapes.map((shape) => shape.id));
 					numberDrawnNames(draft.shapes as TShape[], (shape) => !known.has(shape.id));
 				}
+
 				// What's made while working inside a group is made in that group.
 				if (before && draft.groups.some((group) => group.id === inside)) {
 					for (const shape of draft.shapes) {
@@ -536,14 +546,17 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 						}
 					}
 				}
+
 				// Whatever was done to the shapes, a group's stay together.
 				tidyGroups(draft as TDoc);
+
 				// A group that's gone takes its own keyframes with it.
 				if (doc.groups.length > 0 && draft.animation.tracks.length > 0) {
 					const kept = new Set(draft.groups.map((group) => group.id));
 					const gone = new Set(
 						doc.groups.filter((group) => !kept.has(group.id)).map((group) => group.id),
 					);
+
 					if (gone.size > 0 && draft.animation.tracks.some((track) => gone.has(track.shapeId))) {
 						draft.animation.tracks = draft.animation.tracks.filter(
 							(track) => !gone.has(track.shapeId),
@@ -551,9 +564,11 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 					}
 				}
 			});
+
 			if (next === doc) {
 				return;
 			}
+
 			next = keepSurfaces(doc, next);
 			next = withSurfaceTracksFollowing(doc, next);
 			// Linked copies take what was changed in one of them.
@@ -574,9 +589,11 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		undo: () => {
 			const { doc, past, future, selection, view } = get();
 			const previous = past[past.length - 1];
+
 			if (!previous) {
 				return;
 			}
+
 			set({
 				doc: previous,
 				past: past.slice(0, -1),
@@ -590,9 +607,11 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		redo: () => {
 			const { doc, past, future, selection, view } = get();
 			const [next, ...rest] = future;
+
 			if (!next) {
 				return;
 			}
+
 			set({
 				doc: next,
 				past: [...past, doc],
@@ -653,13 +672,16 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 			const next = { ...get().selection, ...selection };
 			// Selecting something outside the group being worked in steps out as far as needed.
 			const { doc, enteredGroupId } = get();
+
 			if (enteredGroupId !== null && next.shapeIds.length > 0) {
 				const picked = doc.shapes.filter((shape) => next.shapeIds.includes(shape.id));
 				const holding = deepestGroupHolding(doc, enteredGroupId, picked);
+
 				if (holding !== enteredGroupId) {
 					set({ enteredGroupId: holding });
 				}
 			}
+
 			// Text has no points of its own to work on: its outline is drawn from its words.
 			// Nor has a pixel picture: they're only the box it lies in.
 			const hasNoPoints =
@@ -694,6 +716,7 @@ export const useEditor = keepOnHotReload("editor-store", () =>
 		},
 		setPlaying: (isPlaying) => {
 			set({ isPlaying });
+
 			if (!isPlaying) {
 				// Paused, the playhead is on a frame again.
 				get().setTime(get().time);

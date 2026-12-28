@@ -11,6 +11,7 @@ import type { IPointer, ITool } from "./types";
 
 const isMoving = () => {
 	const { enabled, isMovingCenter } = editor().toolOptions.symmetry;
+
 	return enabled && isMovingCenter;
 };
 
@@ -22,14 +23,17 @@ const centerAt = (pointer: IPointer) => {
 	const { doc, view } = editor();
 	const middle: TVec = [doc.width / 2, doc.height / 2];
 	const reach = (SNAP_REACH * reachScale()) / view.zoom;
+
 	if (!pointer.mod) {
 		const centers = sceneNow().shapes.map((posed) => frameOfShape(posed)?.center);
+
 		for (const at of [middle, ...centers]) {
 			if (at && distance(at, pointer.doc) <= reach) {
 				return { at, kind: "point" as const, isMiddle: at === middle };
 			}
 		}
 	}
+
 	return { ...snap(pointer.doc, { isOff: pointer.mod }), isMiddle: false };
 };
 
@@ -73,14 +77,17 @@ export const withSymmetryCenter = (tool: ITool): ITool => ({
 	onCancel: () => {
 		if (isMoving()) {
 			stop();
+
 			return true;
 		}
+
 		return tool.onCancel?.() ?? false;
 	},
 	onLeave: () => {
 		if (isMoving()) {
 			stop();
 		}
+
 		(tool.onLeave ?? tool.onCancel)?.();
 	},
 });

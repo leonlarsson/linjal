@@ -15,10 +15,12 @@ import {
 
 const north = (share: number): TVec => {
 	const [cos, sin] = turnOf(share);
+
 	return [sin, -cos];
 };
 const out = ([x, y]: TVec, share: number, by: number): TVec => {
 	const [dx, dy] = north(share);
+
 	return [x + dx * by, y + dy * by];
 };
 
@@ -45,9 +47,11 @@ export const drawGrid = (
 	const [columns, rows] = [Math.floor(halfX / step + 0.5), Math.floor(halfY / step + 0.5)];
 	const xs = Array.from({ length: columns * 2 }, (_, i) => (i - columns + 0.5) * step);
 	const ys = Array.from({ length: rows * 2 }, (_, i) => (i - rows + 0.5) * step);
+
 	if (amount <= 0) {
 		return { xs, ys, step };
 	}
+
 	const ink = withAlpha(color, clamp(amount, 0.12, 1));
 	// Over land that's lifted off the paper, a grid follows it.
 	const piece = sheet.own.lift > 0 ? 14 : step;
@@ -65,6 +69,7 @@ export const drawGrid = (
 			{ color: ink, width },
 		);
 	};
+
 	if (sort === "crosses") {
 		for (const x of xs) {
 			for (const y of ys) {
@@ -76,9 +81,11 @@ export const drawGrid = (
 		for (const x of xs) {
 			run([x, -halfY], [x, halfY]);
 		}
+
 		for (const y of ys) {
 			run([-halfX, y], [halfX, y]);
 		}
+
 		if (sort === "ticks") {
 			for (const x of xs) {
 				for (let i = 0; i * (step / 30) < sheet.height; i++) {
@@ -86,6 +93,7 @@ export const drawGrid = (
 					run([x - by, y], [x + by, y]);
 				}
 			}
+
 			for (const y of ys) {
 				for (let i = 0; i * (step / 30) < sheet.width + step; i++) {
 					const [x, by] = [(xs[0] ?? 0) - step + i * (step / 30), i % 5 === 0 ? 4 : 2];
@@ -94,6 +102,7 @@ export const drawGrid = (
 			}
 		}
 	}
+
 	if (hasNumbers) {
 		const first = 12 + Math.floor(sheet.random(40)() * 50);
 		const inset = sheet.own.hasFrame ? 48 : 12;
@@ -108,6 +117,7 @@ export const drawGrid = (
 			});
 		});
 	}
+
 	return { xs, ys, step };
 };
 
@@ -143,14 +153,17 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 	const bars: TVec[][] = [];
 	const across = Math.floor((X * 2) / each);
 	const down = Math.floor((Y * 2) / each);
+
 	for (let i = 0; i < across; i += 2) {
 		const [a, b] = [-X + (i * X * 2) / across, -X + ((i + 1) * X * 2) / across];
 		bars.push(rect(a, -Y - 6, b, -Y - 1.4), rect(a, Y + 1.4, b, Y + 6));
 	}
+
 	for (let i = 1; i < down; i += 2) {
 		const [a, b] = [-Y + (i * Y * 2) / down, -Y + ((i + 1) * Y * 2) / down];
 		bars.push(rect(-X - 6, a, -X - 1.4, b), rect(X + 1.4, a, X + 6, b));
 	}
+
 	pen.area(bars, ink, "Degrees");
 	const [lat, lon] = [
 		40 + Math.floor(sheet.random(41)() * 25),
@@ -158,8 +171,10 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 	];
 	const size = 8.5;
 	const minutes = (i: number) => `${String((i * 10) % 60).padStart(2, "0")}'`;
+
 	for (let i = 2; i < across; i += 4) {
 		const x = -X + (i * X * 2) / across;
+
 		for (const y of [-Y - 14, Y + 14]) {
 			pen.text(`${lon + Math.floor(i / 6)}°${minutes(i)}E`, flat([x, y]), {
 				color: ink,
@@ -168,8 +183,10 @@ export const drawFrame = (sheet: TMapSheet, paper: string, ink: string) => {
 			});
 		}
 	}
+
 	for (let i = 2; i < down; i += 4) {
 		const y = Y - (i * Y * 2) / down;
+
 		for (const x of [-X - 14, X + 14]) {
 			pen.text(`${lat + Math.floor(i / 6)}°${minutes(i)}N`, flat([x, y]), {
 				color: ink,
@@ -223,17 +240,20 @@ export const drawCompassStar = (
 	{ ink, paper, accent }: { ink: string; paper: string; accent: string },
 ) => {
 	const halves: [TVec[][], TVec[][]] = [[], []];
+
 	for (const [first, long] of [
 		[1 / 8, 0.62],
 		[0, 1],
 	]) {
 		const groups: [TVec[][], TVec[][]] = [[], []];
+
 		for (let i = 0; i < 4; i++) {
 			const share = first + i / 4;
 			const tip = out(at, share, radius * long);
 			groups[0].push([at, tip, out(at, share + 1 / 8, radius * 0.2)]);
 			groups[1].push([at, tip, out(at, share - 1 / 8, radius * 0.2)]);
 		}
+
 		halves[0].push(...groups[0]);
 		halves[1].push(...groups[1]);
 		sheet.area(groups[0], paper, { name: "Compass", line: { color: ink, width: 0.8 } });
@@ -242,12 +262,14 @@ export const drawCompassStar = (
 			line: { color: ink, width: 0.8 },
 		});
 	}
+
 	for (const [by, width] of [
 		[0.74, 1],
 		[0.8, 0.6],
 	]) {
 		sheet.line(ringOf(at, radius * by, 64), { color: ink, width, isClosed: true });
 	}
+
 	["N", "E", "S", "W"].forEach((letter, i) => {
 		sheet.write(letter, out(at, i / 4, radius * 1.18), {
 			color: ink,
@@ -267,6 +289,7 @@ export const drawCompassRose = (sheet: TMapSheet, at: TVec, radius: number, colo
 	]) {
 		const own = radius * by;
 		sheet.line(ringOf(at, own, 72), { color, width: 0.8, isClosed: true });
+
 		for (let i = 0; i < 72; i++) {
 			const long = i % 6 === 0 ? 0.13 : i % 2 === 0 ? 0.08 : 0.045;
 			sheet.line([out(at, i / 72 + off, own), out(at, i / 72 + off, own - radius * long)], {
@@ -274,6 +297,7 @@ export const drawCompassRose = (sheet: TMapSheet, at: TVec, radius: number, colo
 				width: 0.7,
 			});
 		}
+
 		for (let i = 0; i < 12; i++) {
 			sheet.write(
 				by === 1 ? String(i * 30).padStart(3, "0") : String(i * 3).padStart(2, "0"),
@@ -282,6 +306,7 @@ export const drawCompassRose = (sheet: TMapSheet, at: TVec, radius: number, colo
 			);
 		}
 	}
+
 	sheet.line([out(at, 0, radius * 1.16), out(at, 0.5, radius * 0.4)], { color, width: 0.9 });
 	sheet.area(
 		[[out(at, 0, radius * 1.2), out(at, 0.014, radius * 1.05), out(at, -0.014, radius * 1.05)]],
@@ -298,6 +323,7 @@ export const drawHouses = (sheet: TMapSheet, color: string, largest = 26) => {
 		const [cos, sin] = turnOf(random());
 		const reach = largest * [0.62, 0.85, 1.15][rank];
 		const many = [13, 26, 48][rank];
+
 		for (let k = 0; k < many; k++) {
 			const [along, off, long, wide, side] = [random(), random(), random(), random(), random()];
 			const isCross = side < 0.35;
@@ -307,9 +333,11 @@ export const drawHouses = (sheet: TMapSheet, color: string, largest = 26) => {
 			];
 			const [x, y] = isCross ? [v, u] : [u, v];
 			const spot: TVec = [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos];
+
 			if (!sheet.isDry(spot)) {
 				continue;
 			}
+
 			const [w, h] = [1.5 + long * 2.4, 1.3 + wide * 1.3];
 			// Each by itself, so the town's name can stand close without lying on any.
 			sheet.keep(spot, w * 0.8);
@@ -327,6 +355,7 @@ export const drawHouses = (sheet: TMapSheet, color: string, largest = 26) => {
 				),
 			);
 		}
+
 		sheet.keep(at, reach * 0.55);
 	});
 	sheet.area(all, color, { name: "Houses" });
@@ -340,6 +369,7 @@ export const drawRailways = (
 ) => {
 	for (const line of sheet.railways()) {
 		sheet.line(line, { color, width: light ? width * 2 : width });
+
 		if (light) {
 			sheet.line(line, { color: light, width: width * 1.1, dash: 5, gap: 5 });
 		} else {
@@ -376,6 +406,7 @@ export const drawRoads = (
 	},
 ) => {
 	const all = sheet.roads();
+
 	for (const { spots, isMain } of all) {
 		if (isMain) {
 			sheet.line(spots, { color: casing, width: width + 1.6, isRound: true });
@@ -389,7 +420,9 @@ export const drawRoads = (
 			});
 		}
 	}
+
 	sheet.pen.lift();
+
 	for (const { spots, isMain } of all) {
 		if (isMain) {
 			sheet.line(spots, { color: fill, width, isRound: true });
@@ -397,16 +430,19 @@ export const drawRoads = (
 			sheet.line(spots, { color: minorFill, width: width * 0.62, isRound: true });
 		}
 	}
+
 	return all;
 };
 
 /** Tops worth a mark, the highest first, no two close together. */
 export const topsOn = (sheet: TMapSheet, most: number) => {
 	const left: TVec[] = [];
+
 	for (const { at, height } of sheet.land.tops) {
 		if (left.length >= most) {
 			break;
 		}
+
 		if (
 			height > sheet.sea + 0.03 &&
 			left.every(([x, y]) => (x - at[0]) ** 2 + (y - at[1]) ** 2 > 3600)
@@ -414,6 +450,7 @@ export const topsOn = (sheet: TMapSheet, most: number) => {
 			left.push(at);
 		}
 	}
+
 	return left;
 };
 
@@ -435,18 +472,24 @@ export const drawTops = (
 ) => {
 	const signs: TVec[][] = [];
 	const amount = sheet.share("symbols");
+
 	if (sort === "dot") {
 		sheet.dots([], color, 3.4);
 	}
+
 	if (amount > 0 && sheet.share("names") > 0) {
 		sheet.ready({ color, size, face: "plain", halo: sheet.inks.paper });
 	}
+
 	const tops = topsOn(sheet, most);
+
 	for (const at of tops.slice(0, Math.ceil(tops.length * amount))) {
 		if (!sheet.hasRoom(at, 5)) {
 			continue;
 		}
+
 		sheet.keep(at, 5);
+
 		if (sort === "dot") {
 			sheet.dots([at], color, 3.4);
 		} else {
@@ -462,14 +505,17 @@ export const drawTops = (
 				),
 			);
 		}
+
 		sheet.label(at, [String(heightAt(at))], { color, size, face: "plain", gap: 7 });
 	}
+
 	if (sort === "triangle") {
 		sheet.area(signs, color, { name: "Tops" });
 	} else {
 		for (const sign of signs) {
 			sheet.line(sign, { color, width: 1.1, isClosed: true });
 		}
+
 		sheet.dots(
 			signs.map((sign): TVec => [sign[0][0], sign[0][1] + 5]),
 			color,
@@ -487,16 +533,20 @@ export const drawCrossings = (
 	write: (at: TVec, level: number) => void,
 ) => {
 	const step = 14;
+
 	for (const share of uprights) {
 		const x = share * width;
 		let last = fieldAt(x, -height / 2);
+
 		for (let y = step - height / 2; y < height / 2 - 8; y += step) {
 			const next = fieldAt(x, y);
+
 			for (const level of levels) {
 				if (last < level !== next < level) {
 					write([x, y - step + (step * (level - last)) / (next - last)], level);
 				}
 			}
+
 			last = next;
 		}
 	}
@@ -518,18 +568,23 @@ export const drawContourNumbers = (
 		drawCrossings(sheet, uprights, sheet.land.heightAt, levels, (at, level) =>
 			sheet.write(String(sheet.metersOf(level)), at, style),
 		);
+
 		return;
 	}
+
 	const wanted = heavy
 		.filter(({ spots }) => spots.length > 30)
 		.sort((a, b) => b.spots.length - a.spots.length)
 		.slice(0, Math.round(14 * Math.min(sheet.share("names") * 1.2, 1)));
+
 	for (const { spots, level } of wanted) {
 		for (const share of [0.31, 0.62, 0.12, 0.8]) {
 			const { at, way } = alongLine(spots, share);
+
 			if (!sheet.hasRoom(at, 13, 8)) {
 				continue;
 			}
+
 			// In steps of 15 degrees, so a turned digit is seldom a shape of its own.
 			const angle = (Math.atan2(way[1], way[0]) * 180) / Math.PI;
 			let turn = Math.round(angle / 15) * 15;
@@ -612,14 +667,17 @@ export const drawTravelers = (
 		lines.filter((one) => one.length > 1),
 		each,
 	);
+
 	if (kind === "dot") {
 		sheet.area(
 			going.map(({ at, size: share }) => ringOf(at, Math.max(size * share, 0.01), 14)),
 			color,
 			{ name: "Travelers", ...(line && { line: { color: line, width: 1.2 } }) },
 		);
+
 		return;
 	}
+
 	for (const { at, way, size: share } of going) {
 		sheet.area([sheet.placed(TRAVELERS[kind], at, Math.max(size * share, 0.01), way)], color, {
 			name: "Travelers",
@@ -634,9 +692,11 @@ const MOST_TREES = 14_000;
 
 export const drawTrees = (sheet: TMapSheet, color: string, size: number, apart: number) => {
 	const amount = sheet.share("woods");
+
 	if (amount <= 0) {
 		return;
 	}
+
 	const { woodAt } = sheet.places();
 	const random = sheet.random(60);
 	const trees: TVec[][] = [];
@@ -644,6 +704,7 @@ export const drawTrees = (sheet: TMapSheet, color: string, size: number, apart: 
 		Math.ceil(sheet.width / apart),
 		Math.ceil(sheet.height / (apart * 0.72)),
 	];
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			const [jx, jy, large, chance] = [random(), random(), random(), random()];
@@ -651,6 +712,7 @@ export const drawTrees = (sheet: TMapSheet, color: string, size: number, apart: 
 				(c + jx * 0.9 - columns / 2) * apart,
 				(r + jy * 0.9 - rows / 2) * apart * 0.72,
 			];
+
 			if (
 				trees.length < MOST_TREES &&
 				sheet.isDry(at) &&
@@ -672,6 +734,7 @@ export const drawTrees = (sheet: TMapSheet, color: string, size: number, apart: 
 			}
 		}
 	}
+
 	sheet.area(trees, color, { name: "Trees" });
 };
 
@@ -679,20 +742,24 @@ export const drawTrees = (sheet: TMapSheet, color: string, size: number, apart: 
 export const drawPieces = (sheet: TMapSheet) => {
 	const { inks, own } = sheet;
 	const unitOf = Math.min(sheet.width, sheet.height);
+
 	for (const piece of own.pieces) {
 		const at = sheet.placeOf(piece);
 		const radius = Math.max((piece.size * unitOf) / 2, 4);
 		const accent = inks.accent;
+
 		switch (piece.kind) {
 			case "airfield": {
 				const s = clamp(radius * 0.35, 9, 60);
 				sheet.area([ringOf(at, s)], accent, { line: { color: inks.paper, width: 2 } });
+
 				for (const share of [0.09, 0.3]) {
 					sheet.line([out(at, share, s * 0.72), out(at, share + 0.5, s * 0.72)], {
 						color: inks.paper,
 						width: s * 0.26,
 					});
 				}
+
 				break;
 			}
 			case "flag": {
@@ -716,6 +783,7 @@ export const drawPieces = (sheet: TMapSheet) => {
 			}
 			case "cross": {
 				const s = clamp(radius * 0.4, 9, 120);
+
 				for (const [a, b] of [
 					[-1, -1],
 					[-1, 1],
@@ -728,6 +796,7 @@ export const drawPieces = (sheet: TMapSheet) => {
 						{ color: accent, width: s * 0.3, isRound: true },
 					);
 				}
+
 				break;
 			}
 			case "target":
@@ -738,12 +807,14 @@ export const drawPieces = (sheet: TMapSheet) => {
 						isClosed: true,
 					});
 				}
+
 				for (let i = 0; i < 4; i++) {
 					sheet.line([out(at, i / 4, radius * 0.8), out(at, i / 4, radius * 1.2)], {
 						color: accent,
 						width: clamp(radius * 0.035, 1, 5),
 					});
 				}
+
 				break;
 			case "zone": {
 				const random = sheet.random(200 + piece.id.length);
@@ -769,9 +840,11 @@ export const drawClouds = (
 	fieldOf: (shift: number) => (x: number, y: number) => number,
 ) => {
 	const { clouds } = sheet.own;
+
 	if (clouds <= 0) {
 		return;
 	}
+
 	const field = fieldOf(sheet.flow);
 	const level = 0.86 - clouds * 0.42;
 	const shadow = sheet.gridOf((x, y) => field(x - 26, y - 30), 14);
@@ -786,9 +859,11 @@ export const drawClouds = (
 /** Where the paper has been folded: a crease, light on one side of it and dark on the other. */
 export const drawFolds = (sheet: TMapSheet) => {
 	const { folds } = sheet.own;
+
 	if (folds <= 0) {
 		return;
 	}
+
 	const [halfX, halfY] = [sheet.width / 2, sheet.height / 2];
 	const { pen, put } = sheet;
 	const columns = Math.max(Math.round(sheet.width / 230), 2);
@@ -809,8 +884,10 @@ export const drawFolds = (sheet: TMapSheet) => {
 			isIn: i % 2 === 1,
 		})),
 	];
+
 	for (const { at, isUp, isIn } of creases) {
 		const [first, second] = isIn ? ["#000000", "#ffffff"] : ["#ffffff", "#000000"];
+
 		for (const [by, share] of [
 			[34, 0.05],
 			[20, 0.06],
@@ -822,6 +899,7 @@ export const drawFolds = (sheet: TMapSheet) => {
 				[second, at, at + by],
 			] as const) {
 				const ink = withAlpha(color, Math.round(folds * share * 1000) / 1000);
+
 				if (isUp) {
 					band(from, -halfY - 4, to, halfY + 4, ink);
 				} else {

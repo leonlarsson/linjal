@@ -37,7 +37,9 @@ export const useEditorAddress = (isReady: boolean) => {
 		if (!isReady) {
 			return;
 		}
+
 		const { isHome: showsHome, isInPixels, setHome, setPlaying, setDialog } = useEditor.getState();
+
 		if (path === HOME && !showsHome) {
 			// What the editor was in the middle of doesn't come along.
 			setPlaying(false);
@@ -46,12 +48,15 @@ export const useEditorAddress = (isReady: boolean) => {
 		} else if (path === PIXELS) {
 			if (!hasOpenDoc()) {
 				void startPixels();
+
 				return;
 			}
+
 			// The tools first, or the address would follow the document to the vector ones.
 			if (!isInPixels) {
 				enterPixels();
 			}
+
 			if (showsHome) {
 				setHome(false);
 			}
@@ -73,8 +78,10 @@ export const useEditorAddress = (isReady: boolean) => {
 		if (!isReady) {
 			return;
 		}
+
 		return useEditor.subscribe((state, before) => {
 			const [to, from] = [addressOf(state), addressOf(before)];
+
 			if (to !== from && window.location.pathname !== to && !state.viewing) {
 				void navigate({
 					to,
@@ -90,6 +97,7 @@ export const useEditorAddress = (isReady: boolean) => {
 		if (!isReady) {
 			return;
 		}
+
 		// The one a reload finds open is worked on with the tools the address says.
 		const { doc: found } = useEditor.getState();
 		let opened = window.location.pathname === EDITOR ? found.id : "";
@@ -97,12 +105,15 @@ export const useEditorAddress = (isReady: boolean) => {
 			if (showsHome || viewing || doc.id === opened) {
 				return;
 			}
+
 			opened = doc.id;
+
 			if (isAllPixels(doc)) {
 				enterPixels();
 			}
 		};
 		follow(useEditor.getState());
+
 		return useEditor.subscribe(follow);
 	}, [isReady]);
 

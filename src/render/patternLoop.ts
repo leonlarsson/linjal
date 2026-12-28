@@ -22,6 +22,7 @@ export const newPlayClock = (startsAt = 0): IPlayClock => {
 	let time = startsAt;
 	let runs = false;
 	const listeners = new Set<() => void>();
+
 	return {
 		now: () => time,
 		isRunning: () => runs,
@@ -29,14 +30,17 @@ export const newPlayClock = (startsAt = 0): IPlayClock => {
 			if (next === time && isRunning === runs) {
 				return;
 			}
+
 			time = next;
 			runs = isRunning;
+
 			for (const listener of listeners) {
 				listener();
 			}
 		},
 		listen: (listener) => {
 			listeners.add(listener);
+
 			return () => listeners.delete(listener);
 		},
 	};
@@ -53,6 +57,7 @@ export interface IPatternLoop {
 /** The frame a loop's clock is on. Held at the end it's the end, not the start again. */
 export const frameNowOf = ({ count, clock }: IPatternLoop) => {
 	const frame = Math.floor(clock.now() * PLAYED_FRAME_RATE + 1e-6);
+
 	return clock.isRunning() ? frame % count : Math.min(frame, count);
 };
 
@@ -65,9 +70,11 @@ const WELL_AHEAD = 90;
  */
 export const strideFor = (perSecond: number) => {
 	let stride = 1;
+
 	while (stride < LONGEST_STRIDE && PLAYED_FRAME_RATE / stride > perSecond) {
 		stride *= 2;
 	}
+
 	return stride;
 };
 
@@ -108,14 +115,17 @@ export const newLoopFrames = <T>(
 
 	const placeOf = (frame: number) => {
 		const known = placeOfFrame[frame];
+
 		if (known !== undefined) {
 			return known;
 		}
+
 		const key = JSON.stringify(pictureAt(frame));
 		const place = placeOfPicture.get(key) ?? frame;
 		placeOfPicture.set(key, place);
 		placeOfFrame[frame] = place;
 		framesAt.set(place, [...(framesAt.get(place) ?? []), frame]);
+
 		return place;
 	};
 
@@ -126,12 +136,15 @@ export const newLoopFrames = <T>(
 	const dropLast = (now: number) => {
 		let last = -1;
 		let furthest = -1;
+
 		for (const place of kept.keys()) {
 			const ahead = aheadOf(place, now);
+
 			if (ahead > furthest) {
 				[last, furthest] = [place, ahead];
 			}
 		}
+
 		bytes -= kept.get(last)?.bytes ?? 0;
 		kept.delete(last);
 	};
@@ -142,19 +155,23 @@ export const newLoopFrames = <T>(
 			if (kept.size === 0) {
 				return null;
 			}
+
 			for (let back = 0; back <= Math.min(mostBack, count - 1); back++) {
 				const place = placeOf(back === 0 ? now : (now - back + count) % count);
 				const known = kept.get(place);
+
 				if (known) {
 					return { place, made: known.made };
 				}
 			}
+
 			return null;
 		},
 		/** Keeps a frame. Past what there's room for, those the playhead gets to last go. */
 		keep: (place: number, made: T, size: number, now: number) => {
 			bytes += size - (kept.get(place)?.bytes ?? 0);
 			kept.set(place, { made, bytes: size });
+
 			while (bytes > mostBytes && kept.size > 1) {
 				dropLast(now);
 			}
@@ -166,30 +183,40 @@ export const newLoopFrames = <T>(
 		 */
 		next: ({ now, lag, stride, inHand, isOne }: INextFrame): IFrameToMake | null => {
 			const isWanted = (place: number) => !kept.has(place) && !inHand.has(place);
+
 			if (lag === 0 || isOne) {
 				const held = placeOf(now);
+
 				if (isWanted(held) || isOne) {
 					return isWanted(held) ? { place: held, canWait: false, isFirst: true } : null;
 				}
 			}
+
 			const room = kept.size === 0 ? count : Math.floor((mostBytes / bytes) * kept.size);
+
 			for (let every = stride; every >= 1; every /= 2) {
 				const slots = Math.ceil(count / every);
+
 				if (every < stride && slots > room) {
 					return null;
 				}
+
 				const first = Math.ceil((now + lag) / every);
 				// Where not all of it has room, a few short of that: some are being made already.
 				const most = slots <= room ? slots : Math.max(room - Math.ceil(lag / every) - 8, 1);
+
 				for (let slot = 0; slot < most; slot++) {
 					const place = placeOf(((first + slot) % slots) * every);
+
 					if (isWanted(place)) {
 						const isBetween = every === 1 && stride > 1;
 						const canWait = isBetween || (stride === 1 && slot > WELL_AHEAD);
+
 						return { place, canWait, isFirst: slot === 0 && every === stride };
 					}
 				}
 			}
+
 			return null;
 		},
 	};

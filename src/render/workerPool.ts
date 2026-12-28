@@ -90,6 +90,7 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	/** The page makes one itself, once it has answered what it's in the middle of. */
 	const makeOneHere = async (asked: IAsked<TJob, TMade>) => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
+
 		try {
 			asked.resolve(await makeHere(workOf(asked.job)));
 		} catch (error) {
@@ -106,9 +107,11 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 	/** Lets a worker go that can't, what it was on first in the queue again. */
 	const giveUpOn = (worker: Worker) => {
 		const asked = workers.get(worker);
+
 		if (asked) {
 			waiting.unshift(asked);
 		}
+
 		workers.delete(worker);
 		worker.terminate();
 		most -= 1;
@@ -128,32 +131,42 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 			workers.set(worker, null);
 			worker.onmessage = ({ data }: MessageEvent<IPoolReply<TMade>>) => {
 				const asked = workers.get(worker);
+
 				if (asked?.id !== data.id) {
 					return;
 				}
+
 				if (data.made === null && !canWorkersMake) {
 					giveUpOn(worker);
+
 					return;
 				}
+
 				workers.set(worker, null);
+
 				if (data.made === null) {
 					void makeOneHere(asked);
 				} else {
 					canWorkersMake = true;
 					asked.resolve(data.made);
 				}
+
 				const made = (madeBy.get(worker) ?? 0) + 1;
 				madeBy.set(worker, made);
+
 				if (made >= mostEach * 2) {
 					replace(worker);
 				}
+
 				pump();
 			};
 			worker.onerror = () => giveUpOn(worker);
+
 			return worker;
 		} catch {
 			// No workers here: the page makes them.
 			most = 0;
+
 			return null;
 		}
 	};
@@ -162,21 +175,27 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 		for (const worker of workers.keys()) {
 			worker.terminate();
 		}
+
 		workers.clear();
 	};
 
 	const pump = () => {
 		clearTimeout(rest);
+
 		if (isClosed) {
 			return;
 		}
+
 		while (waiting.length > 0) {
 			const free = [...workers].find(([, asked]) => asked === null)?.[0];
 			const worker = free ?? (workers.size < most ? addWorker() : null);
+
 			if (!worker) {
 				break;
 			}
+
 			const asked = waiting.shift() as IAsked<TJob, TMade>;
+
 			try {
 				const work = workOf(asked.job);
 				const request: IPoolRequest<TWork> = { id: asked.id, work };
@@ -186,13 +205,17 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 				asked.reject(error);
 			}
 		}
+
 		if (most <= 0 && !isMakingHere) {
 			const next = waiting.shift();
+
 			if (next) {
 				void makeNextHere(next);
 			}
 		}
+
 		const isIdle = workers.size > 0 && [...workers.values()].every((asked) => asked === null);
+
 		if (restMs !== undefined && isIdle) {
 			rest = setTimeout(letWorkersGo, restMs);
 		}
@@ -200,17 +223,20 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 
 	const letGo = (isUnwanted: (job: TJob) => boolean) => {
 		let count = 0;
+
 		for (let i = waiting.length - 1; i >= 0; i--) {
 			if (isUnwanted(waiting[i].job)) {
 				waiting.splice(i, 1)[0].reject(new NotWantedError());
 				count += 1;
 			}
 		}
+
 		return count;
 	};
 
 	const stop = (isUnwanted: (job: TJob) => boolean) => {
 		letGo(isUnwanted);
+
 		for (const [worker, asked] of [...workers]) {
 			if (asked && isUnwanted(asked.job)) {
 				workers.delete(worker);
@@ -218,6 +244,7 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 				asked.reject(new NotWantedError());
 			}
 		}
+
 		pump();
 	};
 
@@ -235,8 +262,10 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 			new Promise((resolve, reject) => {
 				if (isClosed) {
 					reject(new NotWantedError());
+
 					return;
 				}
+
 				waiting.push({ id: nextId++, job, resolve, reject });
 				pump();
 			}),
@@ -246,9 +275,11 @@ export const openWorkerPool = <TJob, TWork, TMade>({
 			isClosed = true;
 			clearTimeout(rest);
 			letGo(() => true);
+
 			for (const asked of workers.values()) {
 				asked?.reject(new NotWantedError());
 			}
+
 			letWorkersGo();
 		},
 	};

@@ -17,6 +17,7 @@ const MOST_KEPT = 120;
 let maker: IPictureMaker<IDocStillAsk> | null = null;
 const makerOfAll = () => {
 	maker ??= startPictureMaker<IDocStillAsk>("still", (ask) => ({ kind: "still", ask }), stillOf);
+
 	return maker;
 };
 
@@ -27,6 +28,7 @@ const keep = (key: string, picture: CanvasImageSource, width: number, height: nu
 	copy.getContext("2d")?.drawImage(picture, 0, 0);
 	made.set(key, copy);
 	const [oldest] = made.keys();
+
 	if (made.size > MOST_KEPT) {
 		made.delete(oldest);
 	}
@@ -47,15 +49,19 @@ export const DocThumbnail = ({ docId, changedAt }: IDocThumbnailProps) => {
 	const isNear = useIsNear(canvas);
 	useEffect(() => {
 		const element = canvas.current;
+
 		if (!element || !isNear) {
 			return;
 		}
+
 		const ratio = Math.min(window.devicePixelRatio || 1, 2);
 		const width = Math.round(element.clientWidth * ratio);
 		const height = Math.round(element.clientHeight * ratio);
+
 		if (width === 0 || height === 0) {
 			return;
 		}
+
 		const key = `${docId}:${changedAt}@${width}x${height}`;
 		const show = (picture: CanvasImageSource) => {
 			element.width = width;
@@ -63,14 +69,18 @@ export const DocThumbnail = ({ docId, changedAt }: IDocThumbnailProps) => {
 			element.getContext("2d")?.drawImage(picture, 0, 0);
 		};
 		const known = made.get(key);
+
 		if (known) {
 			show(known);
+
 			return;
 		}
+
 		return makerOfAll().ask({ docId, width, height }, (picture) => {
 			keep(key, picture, width, height);
 			show(picture);
 		});
 	}, [docId, changedAt, isNear]);
+
 	return <canvas ref={canvas} className={styles.thumbnail} />;
 };

@@ -169,8 +169,10 @@ const meshOf = (
 	const columns = Math.ceil(box.width / side) + 1;
 	const rows = Math.max(Math.round(box.height / rowHeight), 1);
 	const grid: TPoint[][] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		grid.push([]);
+
 		for (let column = 0; column <= columns; column++) {
 			const x = (column - (row % 2 === 1 ? 0.5 : 0)) * side;
 			const isEdge = row === 0 || row === rows;
@@ -181,23 +183,29 @@ const meshOf = (
 			grid[row].push(makePoint(at));
 		}
 	}
+
 	const edges: TEdge[] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		for (let column = 0; column <= columns; column++) {
 			const here = grid[row][column];
+
 			if (column < columns) {
 				edges.push(makeEdge(here.id, grid[row][column + 1].id));
 			}
+
 			if (row < rows) {
 				edges.push(makeEdge(here.id, grid[row + 1][column].id));
 				// The other way down: to the right under a row that isn't shifted, to the left under one that is.
 				const beside = row % 2 === 0 ? column + 1 : column - 1;
+
 				if (beside >= 0 && beside <= columns) {
 					edges.push(makeEdge(here.id, grid[row + 1][beside].id));
 				}
 			}
 		}
 	}
+
 	return { points: grid.flat(), edges };
 };
 
@@ -208,6 +216,7 @@ const meshOf = (
 const crowdRow = (baseline: number, size: number, random: () => number): TVec[] => {
 	const outline: TVec[] = [[-20, HEIGHT + 30]];
 	let x = -20 - random() * size;
+
 	while (x < WIDTH + 20) {
 		const width = size * (0.9 + random() * 0.35);
 		const tall = size * (0.1 + random() * 0.5);
@@ -217,6 +226,7 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 		const neck = head * 0.45;
 		const top = shoulder - head * 2.1;
 		outline.push([x, shoulder + size * 0.3], [x + width * 0.16, shoulder]);
+
 		// An arm in the air, now and then, from the shoulder before the neck: it leans away
 		// from the head, narrows to the wrist and ends in a hand.
 		if (random() < 0.3) {
@@ -232,22 +242,29 @@ const crowdRow = (baseline: number, size: number, random: () => number): TVec[] 
 				from[1] + along[1] * up + across[1] * side,
 			];
 			outline.push(at(0, -half * 1.2), at(far * 0.82, -half * 0.8));
+
 			for (let step = 0; step <= 5; step++) {
 				const angle = (Math.PI * step) / 5;
 				outline.push(at(far + Math.sin(angle) * half * 1.5, -Math.cos(angle) * half * 1.35));
 			}
+
 			outline.push(at(far * 0.82, half * 0.8), at(0, half * 1.2));
 		}
+
 		outline.push([middle - neck, shoulder - head * 0.1]);
+
 		// The head, round from one side of the neck to the other.
 		for (let step = 0; step <= 10; step++) {
 			const angle = Math.PI * (0.72 + (1.56 * step) / 10);
 			outline.push([middle + Math.cos(angle) * head, top + head - Math.sin(angle) * head * -1.08]);
 		}
+
 		outline.push([middle + neck, shoulder - head * 0.1], [x + width * 0.84, shoulder]);
 		x += width;
 	}
+
 	outline.push([x, baseline + size * 0.3], [WIDTH + 20, HEIGHT + 30]);
+
 	return outline;
 };
 
@@ -369,14 +386,17 @@ export const createSpotlightsDoc = (): TDoc => {
 		const swings = Array.from({ length: lamp.swings }, (_, i) =>
 			i % 2 === 0 ? lamp.swing : -lamp.swing,
 		);
+
 		for (const part of [barrel, mouth, lens]) {
 			track(part, "transform.rotation", keysOf(swings, lamp.lead));
 		}
+
 		const widths = [lamp.widths[0], lamp.widths[1], lamp.widths[0], lamp.widths[1]];
 		track(lens, "light.cone.width", keysOf(widths, lamp.lead + 1));
 		track(lens, "fill", keysOf(lamp.colors.map(solid)));
 		track(lens, "glow.color", keysOf(lamp.colors));
 		lenses.push(lens);
+
 		return [clamp, barrel, mouth, lens, yoke, ...bolts];
 	});
 
@@ -431,6 +451,7 @@ export const createSpotlightsDoc = (): TDoc => {
 		track(lens, "fill", keysOf(light.colors.map(solid), 0, "hold"));
 		track(lens, "glow.color", keysOf(light.colors, 0, "hold"));
 		lenses.push(lens);
+
 		return [foot, can, lens];
 	});
 	const lightIds = lenses.map((lens) => lens.id);
@@ -503,9 +524,11 @@ export const createSpotlightsDoc = (): TDoc => {
 
 	// The truss: two rails and the bracing between them.
 	const braces: TVec[] = [];
+
 	for (let x = -10, i = 0; x <= WIDTH + 10; x += 20, i++) {
 		braces.push([x, i % 2 === 0 ? TRUSS_BOTTOM : TRUSS_TOP]);
 	}
+
 	const truss = [
 		polylineShape(braces, false, {
 			name: "Bracing",
@@ -562,11 +585,14 @@ export const createSpotlightsDoc = (): TDoc => {
 				},
 				stroke: line("#232a42", 1),
 			});
+
 			for (const property of ["transform.scaleX", "transform.scaleY"]) {
 				track(cone, property, onTheBeat(1, 1.16));
 			}
+
 			return [rim, cone];
 		});
+
 		return [...cabinets, ...cones];
 	});
 
@@ -657,6 +683,7 @@ export const createSpotlightsDoc = (): TDoc => {
 			isLocked: true,
 		});
 		track(shape, "transform.y", onTheBeat(0, row.lift, row.offset));
+
 		return shape;
 	});
 

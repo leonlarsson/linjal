@@ -17,11 +17,13 @@ const BLUE: TColor = [20, 60, 200];
 const drawn = () => {
 	const across = 2 * LOOKS_IN_PIXEL;
 	const data = new Uint8ClampedArray(across * LOOKS_IN_PIXEL * 4);
+
 	for (let y = 0; y < LOOKS_IN_PIXEL; y++) {
 		for (let x = 0; x < LOOKS_IN_PIXEL; x++) {
 			data.set([...(x === 0 ? BLUE : RED), 255], (y * across + x) * 4);
 		}
 	}
+
 	return data;
 };
 

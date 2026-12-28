@@ -5,6 +5,7 @@ const ROWS = ["  :+o  ", " -*#%= ", " :o@#+ ", "  -*:  "];
 /** A scene in its row of the list: a small ball of characters, larger or smaller as it is. */
 export const AsciiSceneSample = ({ size, colors }: { size: number; colors: string[] }) => {
 	const fontSize = 0.18 + 0.16 * Math.min(size, 1);
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="-1.05 -0.6 2.1 1.2" aria-hidden="true">

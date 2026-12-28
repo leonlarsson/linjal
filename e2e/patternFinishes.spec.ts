@@ -32,27 +32,33 @@ const offFrom = (page: Page, lookId: string | null) =>
 				1,
 			);
 			const shown = document.querySelector<HTMLCanvasElement>('canvas[aria-label="The pattern"]');
+
 			if (!shown) {
 				return 255;
 			}
+
 			const [left, top] = [(shown.width - width) / 2, (shown.height - height) / 2].map(Math.round);
 			const [one, other] = [
 				shown.getContext("2d")?.getImageData(left, top, width, height).data,
 				wanted.getContext("2d")?.getImageData(0, 0, width, height).data,
 			];
 			let most = 0;
+
 			for (let y = 20; y < height - 20; y += 20) {
 				for (let x = 20; x < width - 20; x += 20) {
 					for (let channel = 0; channel < 3; channel++) {
 						let sum = 0;
+
 						for (let i = 0; i < 400; i++) {
 							const at = ((y + Math.floor(i / 20)) * width + x + (i % 20)) * 4 + channel;
 							sum += (one?.[at] ?? 0) - (other?.[at] ?? 255);
 						}
+
 						most = Math.max(most, Math.abs(sum) / 400);
 					}
 				}
 			}
+
 			return most;
 		},
 		[JSON.stringify(PICTURE), lookId],

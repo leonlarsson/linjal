@@ -16,6 +16,7 @@ const rect = (x: number, y: number, width: number, height: number, color: string
 
 const compactOf = (shapes: TShape[], repeats = false, [width, height] = [100, 60]) => {
 	const doc = newDoc({ width, height, shapes });
+
 	return compactSvg(buildDisplayList(doc, 0), { folded: new Set(), repeats });
 };
 
@@ -92,6 +93,7 @@ describe("compactSvg", () => {
 					},
 				},
 			}));
+
 			return compactSvg({ ...list, groups: [{ ...group, items }] }).svg;
 		};
 		const fading = withStops("#ff000000");

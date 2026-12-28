@@ -70,22 +70,27 @@ interface IShot {
 const tilted = (id: TCameraId, tilt?: number): ICamera => {
 	const camera = CAMERAS[id];
 	const [x, y, z] = camera.toward;
+
 	if (tilt === undefined || Math.abs((Math.asin(z) * 180) / Math.PI - tilt) < 0.5) {
 		return camera;
 	}
+
 	const up = (tilt * Math.PI) / 180;
 	const out = Math.cos(up) / Math.hypot(x, y);
+
 	return { ...camera, toward: [x * out, y * out, Math.max(Math.sin(up), 0.02)] };
 };
 
 /** A way in the picture as it is on a model that's turned. */
 const onTurned = ([x, y, z]: T3, turn: number): T3 => {
 	const [cos, sin] = wayOf(turn);
+
 	return [x * cos + y * sin, y * cos - x * sin, z];
 };
 
 const cameraAt = (id: TCameraId, tilt?: number, turn = 0): ICamera => {
 	const camera = tilted(id, tilt);
+
 	return turn === 0
 		? camera
 		: {
@@ -107,6 +112,7 @@ const SKY = Array.from({ length: SKY_LIGHTS }, (_, i): T3 => {
 	const z = Math.sqrt(1 - (i + 0.5) / SKY_LIGHTS);
 	const angle = i * 2.399963;
 	const out = Math.sqrt(1 - z * z);
+
 	return [Math.cos(angle) * out, Math.sin(angle) * out, Math.max(z, 0.2)];
 }).map(unit);
 /** How far a shade strays to dither into the next one. */
@@ -120,6 +126,7 @@ const faceOf = (solid: TSolid, face: number): { plane?: IPlane; finish: IFinish 
 	const cut = face >= CUT ? solid.cuts?.[Math.floor(face / CUT) - 1] : undefined;
 	const one = cut ?? solid;
 	const plane = one.kind === "loft" ? one.planes[face % CUT] : undefined;
+
 	return {
 		plane,
 		finish: plane?.finish ?? (one.kind === "ball" ? one.finish : { of: "stone", shade: 4 }),
@@ -141,16 +148,22 @@ const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number
 	const one = cut ?? solid;
 	// The inside of a hole faces into it.
 	const way = cut ? -1 : 1;
+
 	if (one.kind === "ball") {
 		const { at, size } = one;
 		faces((x - at[0]) / size[0] ** 2, (y - at[1]) / size[1] ** 2, (z - at[2]) / size[2] ** 2, way);
+
 		return;
 	}
+
 	const { n, round } = one.planes[face % CUT];
+
 	if (!round) {
 		faces(n[0], n[1], n[2], way);
+
 		return;
 	}
+
 	const { from, axis } = round;
 	const [a, b, c] = [x - from[0], y - from[1], z - from[2]];
 	const along = a * axis[0] + b * axis[1] + c * axis[2];
@@ -178,20 +191,26 @@ const readerOf = (texture: ITexture, of: TMaterial) => {
 	textureNames.set(texture, name);
 	let [atX, atY] = [Number.NaN, Number.NaN];
 	let piece: (ITexel | undefined)[] = [];
+
 	return (x: number, y: number) => {
 		const [i, j] = [Math.floor(x / PIECE), Math.floor(y / PIECE)];
+
 		if (i !== atX || j !== atY) {
 			const key = `${name} ${of} ${i} ${j}`;
 			const known = texels.get(key);
 			piece = known ?? new Array(PIECE * PIECE);
+
 			if (!known) {
 				texels.set(key, piece, PIECE * PIECE);
 			}
+
 			[atX, atY] = [i, j];
 		}
+
 		const at = (y - j * PIECE) * PIECE + x - i * PIECE;
 		const texel = piece[at] ?? texelAt(texture, x, y, of);
 		piece[at] = texel;
+
 		return texel;
 	};
 };
@@ -208,6 +227,7 @@ const readyOf = (model: Model): IReady => {
 	const known = readied.get(model);
 	const ready = known ?? { solids: packed(model.solids), skies: new Map() };
 	readied.set(model, ready);
+
 	return ready;
 };
 /** How many sizes and finenesses of sky are kept of a model. */
@@ -216,16 +236,21 @@ const MOST_SKIES = 4;
 const skiesOver = ({ solids, skies }: IReady, scale: number, every: number) => {
 	const key = `${scale} ${every}`;
 	const known = skies.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const made = SKY.filter((_, i) => i % every === 0).map((way) =>
 		cast(solids, viewFrom(way, 0.5 * scale, solids)),
 	);
+
 	if (skies.size >= MOST_SKIES) {
 		skies.clear();
 	}
+
 	skies.set(key, made);
+
 	return made;
 };
 
@@ -233,14 +258,17 @@ const skiesOver = ({ solids, skies }: IReady, scale: number, every: number) => {
 const depthOf = (skies: readonly ISeen[], [x, y, z]: T3, [a, b, c]: T3) => {
 	let hidden = 0;
 	let asked = 0;
+
 	for (const { view, depth } of skies) {
 		const { toward } = view;
 		const by = a * toward[0] + b * toward[1] + c * toward[2];
+
 		if (by > 0) {
 			asked += by;
 			hidden += isHiddenAt(view, depth, x, y, z, 1.2) ? by : 0;
 		}
 	}
+
 	// A face that looks down sees none of the sky.
 	return asked > 0 ? hidden / asked : 1;
 };
@@ -263,14 +291,17 @@ const isSnowedOn = (much: number, { point, n, u, v, depth }: IPlaceOnFace) =>
 /** How many shades lighter its lamps make a place that faces so, at night. */
 const lampsOn = (lamps: readonly IModelLamp[], point: T3, n: T3) => {
 	let sum = 0;
+
 	for (const { at, reach } of lamps) {
 		const [x, y, z] = [at[0] - point[0], at[1] - point[1], at[2] - point[2]];
 		const far = Math.sqrt(x * x + y * y + z * z);
+
 		if (far < reach) {
 			const facing = (n[0] * x + n[1] * y + n[2] * z) / (far + 0.01);
 			sum += Math.max(facing + 0.15, 0) * (1 - far / reach) * 6;
 		}
 	}
+
 	return Math.min(sum, 5);
 };
 
@@ -278,9 +309,11 @@ const lampsOn = (lamps: readonly IModelLamp[], point: T3, n: T3) => {
 const groundShadow = (sun: ISeen, skies: readonly ISeen[], point: T3) => {
 	const lit = isHidden(sun, point, 0.5) ? SHADOW : 0;
 	let hidden = 0;
+
 	for (const { view, depth } of skies) {
 		hidden += isHiddenAt(view, depth, point[0], point[1], point[2], 1) ? 1 : 0;
 	}
+
 	return Math.max(lit + (hidden / skies.length) * 2 - FAINT, 0);
 };
 
@@ -310,6 +343,7 @@ const roomWithShadow = (
 ): IRoom => {
 	const room = roomOfModel(view, fine);
 	const soft = 16 * scale;
+
 	for (const { points } of solids) {
 		for (const point of points) {
 			// The shadow of it on the ground.
@@ -323,6 +357,7 @@ const roomWithShadow = (
 			room.bottom = Math.max(room.bottom, Math.ceil(y + soft));
 		}
 	}
+
 	return room;
 };
 
@@ -336,6 +371,7 @@ export const sizeOfPhotograph = (
 		viewFrom(toward, unitSize * FULL.fine * scale, readyOf(model).solids),
 		FULL.fine,
 	);
+
 	return { width: right - left - 2, height: bottom - top - 2 };
 };
 
@@ -343,6 +379,7 @@ export const sizeOfPhotograph = (
 const trimmed = (image: IBlockImage): IBlockImage => {
 	const { width, height } = image;
 	let [left, top, right, bottom] = [width, height, 0, 0];
+
 	for (let i = 0; i < width * height; i++) {
 		if ((image.of[i] ?? -1) >= 0 || (image.darkens?.[i] ?? 0) > 0) {
 			const [x, y] = [i % width, Math.floor(i / width)];
@@ -352,16 +389,21 @@ const trimmed = (image: IBlockImage): IBlockImage => {
 			bottom = Math.max(bottom, y + 1);
 		}
 	}
+
 	if (right <= left) {
 		return image;
 	}
+
 	const cut = <T extends IBlockImage["of"] | Uint8Array | Float32Array>(from: T): T => {
 		const to = from.slice(0, (right - left) * (bottom - top)) as T;
+
 		for (let y = top; y < bottom; y++) {
 			to.set(from.subarray(y * width + left, y * width + right), (y - top) * (right - left));
 		}
+
 		return to;
 	};
+
 	return {
 		width: right - left,
 		height: bottom - top,
@@ -388,23 +430,30 @@ interface IRelief {
 const drawLines = (image: IBlockImage, { near, upward }: IRelief) => {
 	const { width, height } = image;
 	const shade = image.shade.slice();
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const to = y * width + x;
+
 			if ((image.of[to] ?? -1) < 0 || image.glows[to]) {
 				continue;
 			}
+
 			let line = 0;
+
 			for (let side = 0; side < 4; side++) {
 				const dy = side < 2 ? 0 : side * 2 - 5;
 				const X = side < 2 ? x + side * 2 - 1 : x;
 				const Y = y + dy;
 				const from = Y * width + X;
+
 				if (X < 0 || Y < 0 || X >= width || Y >= height || (image.of[from] ?? -1) < 0) {
 					line = Math.min(line, -0.9);
 					continue;
 				}
+
 				const step = (near[from] ?? 0) - (near[to] ?? 0);
+
 				if (step > 3) {
 					line = Math.min(line, -1.3);
 				} else if (dy === 1 && step > -2) {
@@ -412,6 +461,7 @@ const drawLines = (image: IBlockImage, { near, upward }: IRelief) => {
 					line = turn > 0.35 && line === 0 ? 0.9 : line;
 				}
 			}
+
 			// Between two shades it's dots of both, wherever the light then takes it.
 			const dots = (ditherAt(x, y) - 0.5) * DOTS;
 			image.shade[to] = clamp((shade[to] ?? 0) + line, -2, 9) + dots;
@@ -474,6 +524,7 @@ export const photograph = (
 	const placeSeen = (i: number, j: number, depth: number): T3 => {
 		const across = (view.left + i + 0.5) / view.scale;
 		const up = -(view.top + j + 0.5) / view.scale;
+
 		return [
 			r[0] * across + h[0] * up + w[0] * depth,
 			r[1] * across + h[1] * up + w[1] * depth,
@@ -484,15 +535,18 @@ export const photograph = (
 	const readerFor = (finish: IFinish) => {
 		const known = readers.get(finish);
 		const reader = known ?? readerOf(finish.texture as ITexture, finish.of);
+
 		if (!known) {
 			readers.set(finish, reader);
 		}
+
 		return reader;
 	};
 	/** Which look of a pixel is its middle one, each way. */
 	const middle = Math.floor(fine / 2);
 	const near = new Float32Array(size).fill(-1e9);
 	const upward = new Float32Array(size);
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const to = y * width + x;
@@ -501,17 +555,22 @@ export const photograph = (
 			let best = -1;
 			let bestAway = 99;
 			let [nx, ny, nz] = [0, 0, 0];
+
 			for (let k = 0; k < fine * fine; k++) {
 				const i = (left + x) * fine + (k % fine) - view.left;
 				const j = (top + y) * fine + Math.floor(k / fine) - view.top;
+
 				if (i < 0 || j < 0 || i >= view.width || j >= view.height) {
 					continue;
 				}
+
 				const from = j * view.width + i;
 				const at = seen.solid[from];
+
 				if (at < 0) {
 					continue;
 				}
+
 				const solid = solids[at];
 				count++;
 				const depth = seen.depth[from];
@@ -529,11 +588,13 @@ export const photograph = (
 				ny += facing[1];
 				nz += facing[2];
 				const away = Math.abs((k % fine) - middle) + Math.abs(Math.floor(k / fine) - middle);
+
 				if (away < bestAway) {
 					bestAway = away;
 					best = from;
 				}
 			}
+
 			if (count < least) {
 				if (image.darkens && count === 0) {
 					// Where the look through this pixel meets the ground.
@@ -545,8 +606,10 @@ export const photograph = (
 					const ground = add(p, view.toward, -p[2] / view.toward[2]);
 					image.darkens[to] = groundShadow(sun, skies, add(ground, [0, 0, 0.3]));
 				}
+
 				continue;
 			}
+
 			const solid = solids[seen.solid[best] ?? 0] as TSolid;
 			const face = seen.face[best] ?? 0;
 			const point = placeSeen(
@@ -566,6 +629,7 @@ export const photograph = (
 			let { of, shade } = finish;
 			let glows = finish.glows === true;
 			let [tx, ty] = [0, 0];
+
 			if (finish.texture) {
 				const texel = readerFor(finish)(Math.floor(u) + 512, 512 - Math.floor(v));
 				of = texel.of;
@@ -573,35 +637,46 @@ export const photograph = (
 				glows ||= texel.glows;
 				[tx, ty] = [texel.nx * 0.4, texel.ny * 0.4];
 			}
+
 			const own = finish.look?.(u, v);
+
 			if (own) {
 				of = own.of ?? of;
 				shade = own.shade ?? shade;
 				glows = own.glows ?? glows;
 			}
+
 			const clear = add(point, n, 0.9);
 			const depth = depthOf(skies, clear, n);
+
 			if (snow && !finish.isBare && !glows && isSnowedOn(snow.much, { point, n, u, v, depth })) {
 				of = snow.of;
 				shade = snow.shade + (noiseAt(u * 0.25, v * 0.25, 93) - 0.5) * 0.8;
 			}
+
 			image.of[to] = placeOf.get(of) ?? 0;
 			near[to] = nearest;
 			upward[to] = soft[2];
+
 			if (glows) {
 				image.glows[to] = 1;
 				image.shade[to] = shade;
 				continue;
 			}
+
 			const isShadowed = dot(n, camera.sun) <= 0 || isHidden(sun, clear, 1);
 			image.shade[to] = shade - depth * HOLLOW - (isShadowed ? SHADOW : 0) + 0.8;
+
 			if (image.lit) {
 				image.lit[to] = lampsOn(allLamps, point, soft) * (1 - depth * 0.5);
 			}
+
 			image.nx[to] = dot(soft, view.right) + tx;
 			image.ny[to] = -dot(soft, view.up) + ty;
 		}
 	}
+
 	drawLines(image, { near, upward });
+
 	return trimmed(image);
 };

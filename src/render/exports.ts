@@ -142,11 +142,14 @@ export const secondsOf = ({ start, end, playback }: ISpan) =>
 /** A span kept inside the loop and never shorter than a hundredth of a second; the whole loop without one. */
 export const spanOf = (doc: TDoc, span?: ISpan): ISpan => {
 	const { duration } = doc.animation;
+
 	if (!span) {
 		return { start: 0, end: duration };
 	}
+
 	const start = Math.min(Math.max(span.start, 0), Math.max(duration - 0.01, 0));
 	const end = Math.min(Math.max(span.end, start + 0.01), duration);
+
 	return { start, end, playback: span.playback };
 };
 
@@ -190,17 +193,21 @@ const isGifRate = (rate: number) =>
 /** The frame rates a format can be made at. Empty for the formats that use the document's own. */
 export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
 	const ofFrames = rateOfFrames(doc);
+
 	if (format === "gif") {
 		return ofFrames !== null && isGifRate(ofFrames)
 			? [...new Set([...GIF_FRAME_RATES, ofFrames])].sort((a, b) => a - b)
 			: GIF_FRAME_RATES;
 	}
+
 	if (format === "video" || format === "animatedSvg") {
 		const own = doc.animation.framesPerSecond;
 		const rates = format === "video" ? VIDEO_FRAME_RATES : SVG_FRAME_RATES;
 		const besides = format === "animatedSvg" && ofFrames !== null ? [own, ofFrames] : [own];
+
 		return [...new Set([...rates, ...besides])].sort((a, b) => a - b);
 	}
+
 	return [];
 };
 
@@ -212,14 +219,17 @@ export const frameRatesOf = (format: TExportFormat, doc: TDoc): number[] => {
 export const defaultFrameRateOf = (format: TExportFormat, doc: TDoc) => {
 	const own = doc.animation.framesPerSecond;
 	const ofFrames = rateOfFrames(doc);
+
 	if (ofFrames !== null && format !== "video" && (format !== "gif" || isGifRate(ofFrames))) {
 		return ofFrames;
 	}
+
 	if (format === "gif") {
 		return GIF_FRAME_RATES.reduce((best, rate) =>
 			Math.abs(rate - own) < Math.abs(best - own) ? rate : best,
 		);
 	}
+
 	return format === "video" ? Math.max(...VIDEO_FRAME_RATES, own) : own;
 };
 
@@ -249,23 +259,29 @@ export const closesOnItself = (doc: TDoc, span: ISpan) => {
 	if (span.playback === "backAndForth") {
 		return true;
 	}
+
 	const scale = Math.min(SEAM_SIZE / Math.max(doc.width, doc.height), 1);
 	const [first, last] = [span.start, span.end].map((time) => {
 		const canvas = renderToCanvas(buildDisplayList(doc, time), scale);
+
 		return canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 	});
+
 	if (!first || !last) {
 		return true;
 	}
+
 	// By how much each place changes as well as how many do: a dot that hops from one side to the
 	// other counts, a petal's outline a shade off or a window's light changing color doesn't.
 	let change = 0;
+
 	for (let i = 0; i < first.length; i += 4) {
 		const most = Math.max(
 			...[0, 1, 2, 3].map((channel) => Math.abs(first[i + channel] - last[i + channel])),
 		);
 		change += (most / 255) ** 2;
 	}
+
 	return change / (first.length / 4) < LEAST_JUMP;
 };
 
@@ -298,6 +314,7 @@ const breathe = async (signal?: AbortSignal) => {
 		});
 		lastTurn = performance.now();
 	}
+
 	signal?.throwIfAborted();
 };
 
@@ -326,7 +343,9 @@ const withResolution = async (png: Blob, pixelsPerInch: number | undefined) => {
 	if (pixelsPerInch === undefined) {
 		return png;
 	}
+
 	const parts = withPixelsPerInch(new Uint8Array(await png.arrayBuffer()), pixelsPerInch);
+
 	return new Blob(parts as Uint8Array<ArrayBuffer>[], { type: "image/png" });
 };
 
@@ -415,6 +434,7 @@ const exportGif = async (
 		(frame) => {
 			const pixels = held.get(frame) ?? null;
 			held.delete(frame);
+
 			return { time: timeOf(frame), scale, look, pixels, isFirst: frame === 0 };
 		},
 		(bytes, frame) => {
@@ -430,6 +450,7 @@ const exportGif = async (
 	out[0] = out[0].subarray(openingLength);
 	// Back and forth, the way home: the frames between the two ends, the last first.
 	const home = Array.from({ length: count - different }, (_, i) => out[different - 2 - i]);
+
 	return new Blob(
 		[
 			opening,
@@ -459,6 +480,7 @@ const exportVideo = async (
 	if (!canExportVideo()) {
 		throw new Error("no video encoder");
 	}
+
 	const {
 		BufferTarget,
 		CanvasSource,
@@ -479,18 +501,23 @@ const exportVideo = async (
 	canvas.width = width;
 	canvas.height = height;
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) {
 		throw new Error("no canvas");
 	}
+
 	const choices = [
 		{ format: new Mp4OutputFormat(), codecs: ["avc"] as const },
 		{ format: new WebMOutputFormat(), codecs: ["vp9", "vp8", "av1"] as const },
 	];
+
 	for (const { format, codecs } of choices) {
 		const codec = await getFirstEncodableVideoCodec([...codecs], { width, height });
+
 		if (!codec) {
 			continue;
 		}
+
 		const target = new BufferTarget();
 		const output = new Output({ format, target });
 		// Each frame as it's encoded, to be put in again for every loop after the first.
@@ -507,6 +534,7 @@ const exportVideo = async (
 		output.addVideoTrack(source, { frameRate: rate });
 		await output.start();
 		const frameLength = secondsOf(span) / lastingFramesOf(count, span.playback);
+
 		try {
 			await frames.each(
 				"picture",
@@ -526,8 +554,10 @@ const exportVideo = async (
 			await output.cancel();
 			throw error;
 		}
+
 		await output.finalize();
 		const whole = loops > 1 ? new BufferTarget() : target;
+
 		if (loops > 1) {
 			// The loop starts on a frame that needs none before it, as every film does, so it can
 			// follow itself: the frames are only given later times, not drawn or encoded again.
@@ -535,20 +565,26 @@ const exportVideo = async (
 			const repeated = new EncodedVideoPacketSource(codec);
 			longer.addVideoTrack(repeated, { frameRate: rate });
 			await longer.start();
+
 			for (let loop = 0; loop < loops; loop++) {
 				for (const { packet, meta } of packets) {
 					const timestamp = packet.timestamp + (loop * count) / rate;
 					await repeated.add(packet.clone({ timestamp }), loop === 0 ? meta : undefined);
 				}
+
 				await breathe(signal);
 			}
+
 			await longer.finalize();
 		}
+
 		if (!whole.buffer) {
 			throw new Error("no video");
 		}
+
 		return new Blob([whole.buffer], { type: format.mimeType.split(";")[0] });
 	}
+
 	throw new Error("no video codec");
 };
 
@@ -579,11 +615,13 @@ const exportAnimatedSvg = async (
 	frames.close();
 	const writing = svg.write();
 	let step = writing.next();
+
 	while (!step.done) {
 		onProgress?.(LOOKING_SHARE + step.value * (1 - LOOKING_SHARE));
 		await breathe(signal);
 		step = writing.next();
 	}
+
 	return new Blob([step.value], { type: "image/svg+xml" });
 };
 
@@ -591,6 +629,7 @@ const exportAnimatedSvg = async (
 export const sheetLayoutOf = (doc: TDoc, span = spanOf(doc)) => {
 	const count = frameCountOf(doc, defaultFrameRateOf("spriteSheet", doc), span);
 	const columns = Math.ceil(Math.sqrt(count));
+
 	return { count, columns, rows: Math.ceil(count / columns) };
 };
 
@@ -606,9 +645,11 @@ const exportSpriteSheet = async (
 	sheet.width = cellWidth * columns;
 	sheet.height = cellHeight * rows;
 	const ctx = sheet.getContext("2d");
+
 	if (!ctx) {
 		throw new Error("no canvas");
 	}
+
 	await frames.each(
 		"picture",
 		count,
@@ -618,6 +659,7 @@ const exportSpriteSheet = async (
 			onProgress?.((frame + 1) / count);
 		},
 	);
+
 	return canvasToBlob(sheet);
 };
 
@@ -645,6 +687,7 @@ const exportMoving = async (
 		breathe: () => breathe(options.signal),
 		signal: options.signal,
 	});
+
 	try {
 		return await MOVING[format](doc, span, { ...options, format }, frames);
 	} finally {
@@ -672,6 +715,7 @@ export const exportDoc = async (whole: TDoc, options: IExportOptions): Promise<B
 	const wanted = span.playback === "once" ? 1 : Math.round(options.loops ?? 1);
 	const loops = Math.min(Math.max(wanted, 1), mostLoopsOf(seconds));
 	const { format } = options;
+
 	switch (format) {
 		case "png":
 			return withResolution(

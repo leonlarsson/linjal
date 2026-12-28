@@ -85,6 +85,7 @@ interface IRow {
 
 const marksOf = (tracks: TTrack[]): IMark[] => {
 	const byMoment = new Map<number, IMark>();
+
 	for (const track of tracks) {
 		for (const key of track.keys) {
 			const moment = Math.round(key.time * 1000);
@@ -93,6 +94,7 @@ const marksOf = (tracks: TTrack[]): IMark[] => {
 			byMoment.set(moment, mark);
 		}
 	}
+
 	return [...byMoment.values()].sort((a, b) => a.time - b.time);
 };
 
@@ -100,6 +102,7 @@ const marksOf = (tracks: TTrack[]): IMark[] => {
 const rowsOf = (tracks: TTrack[], owner: unknown): IRow[] => {
 	const rows: IRow[] = [];
 	const pointTracks = tracks.filter((track) => pointOfProperty(track.property) !== null);
+
 	for (const track of tracks) {
 		if (pointOfProperty(track.property) === null) {
 			rows.push({
@@ -110,6 +113,7 @@ const rowsOf = (tracks: TTrack[], owner: unknown): IRow[] => {
 			});
 		}
 	}
+
 	if (pointTracks.length > 0) {
 		rows.push({
 			id: `points-${pointTracks[0].shapeId}`,
@@ -118,6 +122,7 @@ const rowsOf = (tracks: TTrack[], owner: unknown): IRow[] => {
 			marks: marksOf(pointTracks),
 		});
 	}
+
 	return rows;
 };
 
@@ -131,12 +136,15 @@ const pickMark = (keyIds: string[], adds: boolean) => {
 	const { selectedKeyIds, setSelectedKeyIds } = useEditor.getState();
 	const hasAll = keyIds.every((id) => selectedKeyIds.includes(id));
 	let ids = selectedKeyIds;
+
 	if (adds) {
 		ids = hasAll ? ids.filter((id) => !keyIds.includes(id)) : [...new Set([...ids, ...keyIds])];
 	} else if (!hasAll) {
 		ids = keyIds;
 	}
+
 	setSelectedKeyIds(ids);
+
 	return ids;
 };
 
@@ -144,6 +152,7 @@ const pickMark = (keyIds: string[], adds: boolean) => {
 const timesOf = (keyIds: string[]) => {
 	const picked = new Set(keyIds);
 	const times = new Map<string, number>();
+
 	for (const track of useEditor.getState().doc.animation.tracks) {
 		for (const key of track.keys) {
 			if (picked.has(key.id)) {
@@ -151,6 +160,7 @@ const timesOf = (keyIds: string[]) => {
 			}
 		}
 	}
+
 	return times;
 };
 
@@ -182,6 +192,7 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 	const framesPerSecond = useEditor((s) => s.doc.animation.framesPerSecond);
 	const isSelected = useEditor((s) => mark.keyIds.every((id) => s.selectedKeyIds.includes(id)));
 	const frame = Math.round(mark.time * framesPerSecond);
+
 	return (
 		<button
 			type="button"
@@ -201,9 +212,11 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 			}}
 			onPointerDown={(event) => {
 				event.stopPropagation();
+
 				if (event.button !== 0) {
 					return;
 				}
+
 				const startTimes = timesOf(pickMark(mark.keyIds, event.shiftKey));
 				const startX = event.clientX;
 				const stretches = event.altKey;
@@ -214,22 +227,29 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 				// listens on the window rather than on the diamond.
 				const onMove = (move: PointerEvent) => {
 					const dx = move.clientX - startX;
+
 					if (!hasMoved && Math.abs(dx) < 3) {
 						return;
 					}
+
 					hasMoved = true;
 					const frames = Math.round((dx / width) * duration * framesPerSecond);
+
 					if (stretches) {
 						// With Alt the others stretch with it, about the far end of what's selected.
 						const stretched = stretchedTimes(startTimes, mark.time, frames / framesPerSecond);
 						moveKeys(stretched);
 						showDraggedKey(stretched[draggedId] ?? null);
+
 						return;
 					}
+
 					const times: Record<string, number> = {};
+
 					for (const [id, time] of startTimes) {
 						times[id] = time + frames / framesPerSecond;
 					}
+
 					moveKeys(times);
 					showDraggedKey(times[draggedId] ?? null);
 				};
@@ -237,6 +257,7 @@ const KeyMark = ({ mark, of, ruler }: IKeyMarkProps) => {
 					window.removeEventListener("pointermove", onMove);
 					window.removeEventListener("pointerup", onUp);
 					showDraggedKey(null);
+
 					if (hasMoved) {
 						settleKeys();
 					} else {
@@ -261,6 +282,7 @@ const labelStepOf = (frameCount: number, framesPerSecond: number) => {
 	const steps = [0.25, 0.5, 1, 2, 5, 10, 15, 30, 60]
 		.map((seconds) => seconds * framesPerSecond)
 		.filter((frames) => Number.isInteger(frames) && frames >= 1);
+
 	return steps.find((frames) => frameCount / frames <= 12) ?? steps[steps.length - 1] ?? 1;
 };
 
@@ -273,13 +295,17 @@ const Ruler = () => {
 	const labelEvery = labelStepOf(frameCount, framesPerSecond) * (isNarrow ? 4 : 1);
 	// About a hundred ticks at most, however long the loop, on a step the numbers fall on.
 	let step = 1;
+
 	while (frameCount / step > 100 || labelEvery % step !== 0) {
 		step += 1;
 	}
+
 	const ticks: number[] = [];
+
 	for (let frame = 0; frame <= frameCount; frame += step) {
 		ticks.push(frame);
 	}
+
 	return (
 		<>
 			{ticks.map((frame) => (
@@ -307,6 +333,7 @@ const draggedKey = keepOnHotReload("timeline-dragged-key", () => ({
 const showDraggedKey = (time: number | null) => {
 	if (draggedKey.time !== time) {
 		draggedKey.time = time;
+
 		for (const listener of draggedKey.listeners) {
 			listener();
 		}
@@ -315,6 +342,7 @@ const showDraggedKey = (time: number | null) => {
 
 const watchDraggedKey = (listener: () => void) => {
 	draggedKey.listeners.add(listener);
+
 	return () => {
 		draggedKey.listeners.delete(listener);
 	};
@@ -323,6 +351,7 @@ const watchDraggedKey = (listener: () => void) => {
 const Playhead = () => {
 	const time = useEditor((s) => s.time);
 	const duration = useEditor((s) => s.doc.animation.duration);
+
 	return <div className={styles.playhead} style={shareOf(time, duration)} />;
 };
 
@@ -338,6 +367,7 @@ const Readout = () => {
 		() => null,
 	);
 	const time = clamp(dragged ?? playhead, 0, duration);
+
 	return (
 		<span className={styles.readout} data-key={dragged !== null || undefined}>
 			{dragged !== null && <span className={styles.readoutKey}>Keyframe</span>}
@@ -357,6 +387,7 @@ const EaseMenu = () => {
 	const tracks = useEditor((s) => s.doc.animation.tracks);
 	const selectedKeyIds = useEditor((s) => s.selectedKeyIds);
 	const eases = new Set<TEase>();
+
 	for (const track of tracks) {
 		for (const key of track.keys) {
 			if (selectedKeyIds.includes(key.id)) {
@@ -364,9 +395,11 @@ const EaseMenu = () => {
 			}
 		}
 	}
+
 	const [only] = eases.size === 1 ? [...eases] : [];
 	const name = eases.size === 0 ? "—" : only ? nameOfEase(only) : "mixed";
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<span className={styles.ease}>
 			<Menu>
@@ -418,6 +451,7 @@ const LoopClips = () => {
 	const clip = clips.find(({ id }) => id === clipId);
 	const setAtPlayhead = (end: "start" | "end") =>
 		clip && setClipTimes(clip.id, { [end]: useEditor.getState().time });
+
 	return (
 		<ClipMenu
 			clips={clips}
@@ -462,6 +496,7 @@ const Transport = ({ query, onQueryChange }: ITransportProps) => {
 	const doc = useEditor((s) => s.doc);
 	const pastEnd = keysPastEnd(doc);
 	const isInPixels = useEditor((s) => s.isInPixels);
+
 	return (
 		<div className={styles.transport}>
 			<IconButton
@@ -671,15 +706,18 @@ export const Timeline = () => {
 	// The list's own height, to know how many rows fit.
 	useEffect(() => {
 		const element = body.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => {
 			setScroll((known) =>
 				known.height === element.clientHeight ? known : { ...known, height: element.clientHeight },
 			);
 		});
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, []);
 	const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -688,11 +726,13 @@ export const Timeline = () => {
 	// can have hundreds of shapes, and this runs on every edit.
 	const keyedTracks = useMemo(() => {
 		const byOwner = new Map<string, TTrack[]>();
+
 		for (const track of tracks) {
 			if (track.keys.length > 0) {
 				byOwner.set(track.shapeId, [...(byOwner.get(track.shapeId) ?? []), track]);
 			}
 		}
+
 		return byOwner;
 	}, [tracks]);
 	const selected = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -706,6 +746,7 @@ export const Timeline = () => {
 	const keyedGroups = groups.filter((group) => hasKeys(group.id));
 	// Each keyed group's shapes, however deep, from one walk up from every shape.
 	const membersByGroup = new Map<string, string[]>(keyedGroups.map((group) => [group.id, []]));
+
 	if (keyedGroups.length > 0) {
 		for (const shape of shapes) {
 			for (const group of pathOfGroup({ groups }, shape.groupId)) {
@@ -713,6 +754,7 @@ export const Timeline = () => {
 			}
 		}
 	}
+
 	const groupRows = keyedGroups.map((group) => ({
 		id: group.id,
 		name: group.name,
@@ -748,6 +790,7 @@ export const Timeline = () => {
 				// Selected as part of a group selected whole, which has its own row, a shape that
 				// doesn't move adds an empty row (a pattern's shape, after Change pattern).
 				const isInWhole = wholeMembers.has(shape.id);
+
 				return onlySelected
 					? selected.has(shape.id) && (moves || !isInWhole)
 					: (selected.has(shape.id) && !isInWhole) || moves;
@@ -766,6 +809,7 @@ export const Timeline = () => {
 		// A search keeps a shape by its name (with all its rows) or by the rows that match.
 		const rowsShown =
 			words.length === 0 || matches(shape.name) ? all : all.filter((row) => matches(row.label));
+
 		return {
 			shape,
 			own,
@@ -777,20 +821,26 @@ export const Timeline = () => {
 	// Only the shapes in view (and a few around) are drawn: a document can have hundreds.
 	const tops: number[] = [];
 	let fullHeight = 0;
+
 	for (const entry of shown) {
 		tops.push(fullHeight);
 		fullHeight += ROW_HEIGHT * (1 + (foldedIds.includes(entry.shape.id) ? 0 : entry.rows.length));
 	}
+
 	const viewTop = scroll.top - SPARE_HEIGHT;
 	const viewBottom = scroll.top + scroll.height + SPARE_HEIGHT;
 	let from = 0;
+
 	while (from < shown.length && (tops[from + 1] ?? fullHeight) < viewTop) {
 		from += 1;
 	}
+
 	let to = from;
+
 	while (to < shown.length && tops[to] < viewBottom) {
 		to += 1;
 	}
+
 	const heightBefore = tops[from] ?? fullHeight;
 	const heightAfter = fullHeight - (tops[to] ?? fullHeight);
 	const hiddenCount = onlySelected
@@ -819,6 +869,7 @@ export const Timeline = () => {
 			setTimelineInHand(section.current?.contains(event.target as Node) === true);
 		};
 		window.addEventListener("focusin", onFocus);
+
 		return () => {
 			window.removeEventListener("pointerdown", onPress, true);
 			window.removeEventListener("focusin", onFocus);
@@ -838,9 +889,11 @@ export const Timeline = () => {
 				const lane = diamond.parentElement;
 				const keyIds = diamond.dataset.keyIds?.split(" ") ?? [];
 				const { selectedKeyIds } = useEditor.getState();
+
 				if (!keyIds.every((id) => selectedKeyIds.includes(id))) {
 					pickMark(keyIds, false);
 				}
+
 				moveKeysBy(frames);
 				// One that lands where another of its row is, or leaves it, is another diamond now.
 				requestAnimationFrame(() => {
@@ -850,6 +903,7 @@ export const Timeline = () => {
 				});
 			},
 		);
+
 		return { callback, options: { ...options, meta: { name, group: "In the timeline" } } };
 	};
 	useHotkeys(
@@ -863,20 +917,26 @@ export const Timeline = () => {
 	);
 	const toggleFold = (shapeId: string, isAll: boolean) => {
 		const isFoldedNow = foldedIds.includes(shapeId);
+
 		if (isAll) {
 			// With Alt: every shape's tracks at once.
 			setFoldedIds(isFoldedNow ? [] : shown.map((entry) => entry.shape.id));
+
 			return;
 		}
+
 		setFoldedIds(isFoldedNow ? foldedIds.filter((id) => id !== shapeId) : [...foldedIds, shapeId]);
 	};
 
 	const timeAt = (clientX: number) => {
 		const box = ruler.current?.getBoundingClientRect();
+
 		if (!box) {
 			return 0;
 		}
+
 		const share = (clientX - box.left - LANE_PADDING) / Math.max(box.width - LANE_PADDING * 2, 1);
+
 		return clamp(share, 0, 1) * duration;
 	};
 
@@ -887,6 +947,7 @@ export const Timeline = () => {
 			if (event.button !== 0) {
 				return;
 			}
+
 			event.currentTarget.setPointerCapture(event.pointerId);
 			const state = useEditor.getState();
 			state.setPlaying(false);
@@ -905,11 +966,14 @@ export const Timeline = () => {
 			if (event.button !== 0) {
 				return;
 			}
+
 			scrub.onPointerDown(event);
+
 			// A press on a lane, where no keyframe is, lets go of the ones picked.
 			if (!event.shiftKey && useEditor.getState().selectedKeyIds.length > 0) {
 				useEditor.getState().setSelectedKeyIds([]);
 			}
+
 			const startX = event.clientX;
 			const startY = event.clientY;
 			const kept = event.shiftKey ? useEditor.getState().selectedKeyIds : [];
@@ -919,6 +983,7 @@ export const Timeline = () => {
 				if (!isBoxing && Math.hypot(move.clientX - startX, move.clientY - startY) < 4) {
 					return;
 				}
+
 				isBoxing = true;
 				const left = Math.min(startX, move.clientX);
 				const top = Math.min(startY, move.clientY);
@@ -926,16 +991,19 @@ export const Timeline = () => {
 				const bottom = Math.max(startY, move.clientY);
 				setBox({ left, top, width: right - left, height: bottom - top });
 				const ids = new Set(kept);
+
 				for (const mark of lanes?.querySelectorAll<HTMLElement>("[data-key-ids]") ?? []) {
 					const at = mark.getBoundingClientRect();
 					const x = at.left + at.width / 2;
 					const y = at.top + at.height / 2;
+
 					if (x >= left && x <= right && y >= top && y <= bottom) {
 						for (const id of (mark.dataset.keyIds ?? "").split(" ")) {
 							ids.add(id);
 						}
 					}
 				}
+
 				useEditor.getState().setSelectedKeyIds([...ids]);
 			};
 			const onUp = () => {
@@ -993,6 +1061,7 @@ export const Timeline = () => {
 						const note = effectsNote(shape);
 						const { isSelected } = shape;
 						const isShapeFolded = foldedIds.includes(shape.id);
+
 						return (
 							<div key={shape.id} className={styles.group}>
 								<div className={styles.shapeLabel} data-selected={isSelected || undefined}>

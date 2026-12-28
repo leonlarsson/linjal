@@ -29,14 +29,17 @@ export const bayerOf = (side: number): number[][] => {
 	if (side === 1) {
 		return [[0]];
 	}
+
 	const half = bayerOf(side / 2);
 	const [a, b] = [half.length, half.length * 2];
+
 	return Array.from({ length: b }, (_, y) =>
 		Array.from({ length: b }, (_, x) => {
 			const add = [
 				[0, 2],
 				[3, 1],
 			][Math.floor(y / a)][Math.floor(x / a)];
+
 			return half[y % a][x % a] * 4 + add;
 		}),
 	);
@@ -50,28 +53,36 @@ const thresholdOf = (
 	if (method === "bayer2" || method === "bayer4" || method === "bayer8") {
 		const side = Number(method.slice(5));
 		const grid = bayerOf(side);
+
 		return (column, row) => (grid[row % side][column % side] + 0.5) / side ** 2;
 	}
+
 	if (method === "dots") {
 		// Dots that grow from the middles of a grid laid at 45°, as a printed screen's do.
 		return (column, row) => {
 			const [u, v] = [((column + row) / 8) * TAU, ((column - row) / 8) * TAU];
+
 			return clamp(0.5 - (Math.cos(u) + Math.cos(v)) / 4.2, 0.02, 0.98);
 		};
 	}
+
 	if (method === "lines") {
 		const order = [0, 2, 3, 1];
+
 		return (column, row) => (order[row % 4] + 0.5 + ((column % 2) - 0.5) * 0.3) / 4;
 	}
+
 	if (method === "crosshatch") {
 		// One pen's lines, then the other's across them, then both again between, then the rest:
 		// each comes on as the tone reaches the share of the paper those before it cover.
 		return (column, row) => {
 			const [one, other] = [(column + row) % 6, (((column - row) % 6) + 6) % 6];
 			const turns = [one === 0, other === 0, one === 3, other === 3, one % 2 === 0, true];
+
 			return [1.5, 4, 6.5, 9, 12, 16][turns.indexOf(true)] / 18;
 		};
 	}
+
 	const random = seededRandom(seed * 331 + 7);
 	const SIDE = 128;
 	// Noise less its own surroundings: evenly strewn, without the clumps plain noise has.
@@ -80,11 +91,13 @@ const thresholdOf = (
 	const sharp = plain.map((value, i) => {
 		const [x, y] = [i % SIDE, Math.floor(i / SIDE)];
 		let around = 0;
+
 		for (let dy = -1; dy <= 1; dy++) {
 			for (let dx = -1; dx <= 1; dx++) {
 				around += at(x + dx, y + dy);
 			}
 		}
+
 		return value - around / 9;
 	});
 	const ranked = sharp.map((_, i) => i).sort((one, other) => sharp[one] - sharp[other]);
@@ -92,6 +105,7 @@ const thresholdOf = (
 	ranked.forEach((place, rank) => {
 		ranks[place] = (rank + 0.5) / sharp.length;
 	});
+
 	return (column, row) => ranks[(row % SIDE) * SIDE + (column % SIDE)];
 };
 
@@ -128,6 +142,7 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 	const random = seededRandom(seed * 1543 + 9);
 	const many = Math.max(Math.round(count), 1);
 	const swirl = TAU * flowShift;
+
 	switch (variant) {
 		case "orbs": {
 			// Soft lights that run together where they meet, each on a little round of its own.
@@ -136,42 +151,52 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 				const pace = i % 2 === 0 ? 1 : -1;
 				const angle = TAU * (turn + drift * pace);
 				const reach = 0.1 + fieldShiftReach * 0.5;
+
 				return {
 					x: (x - 0.5) * 1.5 + reach * (Math.cos(angle) - Math.cos(TAU * turn)),
 					y: (y - 0.5) * 0.95 + reach * (Math.sin(angle) - Math.sin(TAU * turn)),
 					size: 0.1 + size ** 1.6 * 0.26,
 				};
 			});
+
 			return (x, y) => {
 				const sum = orbs.reduce(
 					(all, orb) => all + orb.size ** 2 / ((x - orb.x) ** 2 + (y - orb.y) ** 2 + 0.002),
 					0,
 				);
+
 				return 1 - Math.exp(-sum * 0.75) + (hills(x, y, 0.2) - 0.5) * stray * 0.35;
 			};
 		}
 		case "balls": {
 			// Balls lit from a side, the light going round them as it flows.
 			const balls: { x: number; y: number; radius: number }[] = [];
+
 			for (let tries = 0; balls.length < many && tries < many * 60; tries++) {
 				const radius = (0.4 * (0.45 + random() * 0.75)) / Math.sqrt(many) ** 0.85;
 				const [x, y] = [(random() - 0.5) * 1.7, (random() - 0.5) * 0.95];
+
 				if (balls.every((one) => Math.hypot(one.x - x, one.y - y) > one.radius + radius * 0.95)) {
 					balls.push({ x, y, radius });
 				}
 			}
+
 			const light = [Math.cos(swirl - 2.3) * 0.75, Math.sin(swirl - 2.3) * 0.75, 0.62];
+
 			return (x, y) => {
 				for (const ball of balls) {
 					const [u, v] = [(x - ball.x) / ball.radius, (y - ball.y) / ball.radius];
 					const flat = u * u + v * v;
+
 					if (flat <= 1) {
 						const lit = u * light[0] + v * light[1] + Math.sqrt(1 - flat) * light[2];
 						const rough = (hills(x, y, ball.radius * 0.5) - 0.5) * stray * 0.7;
+
 						// A little light comes back round the dark side.
 						return clamp(lit, 0, 1) * 0.95 + 0.12 * flat ** 3 + 0.05 + rough;
 					}
 				}
+
 				return 0;
 			};
 		}
@@ -179,6 +204,7 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 			return (x, y) => {
 				const far = Math.hypot(x, y) + (hills(x, y, 0.5) - 0.5) * stray * 0.35;
 				const wave = 0.5 + 0.5 * Math.cos(TAU * (far * many * 1.1 - flowShift));
+
 				return wave * (1.05 - far * 0.45);
 			};
 		case "spiral":
@@ -187,6 +213,7 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 				const turn = Math.atan2(y, x) / TAU;
 				const arms = many;
 				const bend = Math.log(far + 0.06) * 0.9 * (1 + stray);
+
 				return (
 					(0.5 + 0.5 * Math.cos(TAU * (turn * arms + bend * arms - flowShift))) *
 					Math.min(far * 5, 1)
@@ -197,12 +224,14 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 				const pushX = hills(x, y, 0.55) - 0.5;
 				const pushY = hills(x + 9, y + 4, 0.55) - 0.5;
 				const vein = hills(x + pushX * 1.5, y + pushY * 1.5, 0.42);
+
 				return 0.5 + 0.5 * Math.sin(TAU * (vein * many * 0.8 + x * 0.35 - flowShift));
 			};
 		case "ridges":
 			return (x, y) => {
 				// Peaks where the land crosses its middle height, as mountains seen from above.
 				const high = 1 - Math.abs(hills(x, y, 0.5) - 0.5) * 5.2;
+
 				return Math.max(high, 0) ** 1.4 * (0.45 + hills(x + 3, y - 6, 0.8));
 			};
 		case "sweep":
@@ -210,6 +239,7 @@ const pictureOf = (options: TPatternOptions): ((x: number, y: number) => number)
 				// There and back, so a turn of it has no seam; one part is a single ramp across.
 				const rough = (hills(x, y, 0.45) - 0.5) * stray * 0.7;
 				const along = x * many * 0.28 + 0.25 + rough - flowShift;
+
 				return 1 - Math.abs((((along % 1) + 1) % 1) * 2 - 1);
 			};
 		case "waves":
@@ -250,12 +280,15 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 	const pushesOf = (many: number) => {
 		const random = seededRandom(seed * 727 + 13);
 		const pushes: number[] = [];
+
 		while (pushes.length < many) {
 			const [long, off] = [1 + Math.floor(random() * 9), random() < 0.45 ? random() - 0.5 : 0];
+
 			for (let i = 0; i < long; i++) {
 				pushes.push(off * dither.glitch * 0.5);
 			}
 		}
+
 		return pushes;
 	};
 	/** How light it is at a place given in shares of the box, or `aside` px from there. */
@@ -263,16 +296,20 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 		const px = box.minX + across * width + aside;
 		const py = box.minY + down * tall;
 		let [x, y] = [(px - cx) / side, (py - cy) / side];
+
 		if (dither.warp > 0) {
 			const [a, b] = [bent(x * 260 + 900, y * 260 + 900), bent(x * 260 + 4000, y * 260 + 2000)];
 			x += (a - 0.5) * dither.warp * 1.4;
 			y += (b - 0.5) * dither.warp * 1.4;
 		}
+
 		const raw = picture(x * cos + y * sin, y * cos - x * sin);
 		let tone = clamp((raw - 0.5) * dither.contrast + 0.5 + dither.brightness, 0, 1);
+
 		if (dither.inverts) {
 			tone = 1 - tone;
 		}
+
 		if (dither.edgeFade > 0) {
 			const out = clamp(
 				(Math.hypot(across * 2 - 1, down * 2 - 1) - (1.25 - dither.edgeFade * 1.1)) / 0.65,
@@ -281,6 +318,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			);
 			tone *= 1 - out * out * (3 - 2 * out);
 		}
+
 		return tone;
 	};
 	/** The color at each place of a grid, by how light it is there: 0 for the ground's. */
@@ -289,14 +327,17 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 		const spread = SPREADS[dither.method];
 		const threshold = spread ? null : thresholdOf(dither.method, seed);
 		const errors = spread ? new Float64Array(across * (down + 2)) : null;
+
 		for (let row = 0; row < down; row++) {
 			for (let column = 0; column < across; column++) {
 				const tone = tones[row * across + column];
 				let level: number;
+
 				if (errors && spread) {
 					const wantedTone = tone * levels + errors[row * across + column] * dither.strength;
 					level = clamp(Math.round(wantedTone), 0, levels);
 					const left = clamp(wantedTone - level, -1, 1);
+
 					for (const [dx, dy, share] of spread) {
 						if (column + dx >= 0 && column + dx < across) {
 							errors[(row + dy) * across + column + dx] += left * share;
@@ -305,14 +346,17 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 				} else {
 					const at = threshold?.(column, row) ?? 0.5;
 					level = clamp(Math.floor(tone * levels + lerp(0.5, 1 - at, dither.strength)), 0, levels);
+
 					// Nothing at all where the picture is black, everything where it's white.
 					if (tone <= 0) {
 						level = 0;
 					}
 				}
+
 				made[row * across + column] = level;
 			}
 		}
+
 		return made;
 	};
 	/** The darker half has no light to give, and each color's glow is drawn by itself. */
@@ -324,6 +368,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			strength: dither.glowStrength,
 		}) as TShape["glow"];
 	const large = LARGE_MARKS.find((one) => one === options.markShape);
+
 	if (large) {
 		const shapes = largeMarksIn(large, {
 			options,
@@ -334,10 +379,13 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			pushesOf,
 			glowOf,
 		});
+
 		return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
 	}
+
 	const pushes = pushesOf(rows).map((push) => Math.round(push * columns) * cell);
 	const tones = new Float64Array(columns * rows);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			tones[row * columns + column] = toneAt(
@@ -347,6 +395,7 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			);
 		}
 	}
+
 	const found = levelsOn(columns, rows, tones);
 	const fades = dither.shrink > 0 ? 5 : 1;
 	const byLook = Array.from({ length: levels * fades }, () => [] as TPoint[]);
@@ -370,8 +419,10 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 		if (points.length === 0) {
 			return [];
 		}
+
 		const [level, fade] = [Math.floor(look / fades), look % fades];
 		const grown = fades > 1 ? lerp(1, 0.3 + (0.7 * fade) / (fades - 1), dither.shrink) : 1;
+
 		return [
 			newShapeOf({
 				name: `Specks ${look + 1}`,
@@ -393,5 +444,6 @@ export const ditherIn = (options: TPatternOptions): IPatternMade => {
 			} as unknown as Partial<TShape>),
 		];
 	});
+
 	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
 };

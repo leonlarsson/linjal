@@ -46,11 +46,14 @@ const BACK_TO_LINK_ABOUT = "Puts the print back as the link you opened had it.";
 const openingOf = () => {
 	const opening = openingPrint(window.location.hash);
 	const { picture } = patternBrought;
+
 	if (!picture || picture.grid.enabled) {
 		return opening;
 	}
+
 	const before = opening.history.picture;
 	const seed = picture.settings.seed;
+
 	return {
 		linked: null,
 		isUnreadable: false,
@@ -77,10 +80,13 @@ const pictureToKeep = (print: TOverprint) => {
 	canvas.width = KEPT_WIDTH;
 	canvas.height = Math.round(saved.height * scale);
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		return "";
 	}
+
 	const sheetAt = (saved.width - print.width) / 2;
+
 	for (const { color, to } of framesRound(print).reverse()) {
 		context.fillStyle = color;
 		context.fillRect(
@@ -90,9 +96,11 @@ const pictureToKeep = (print: TOverprint) => {
 			(print.height + to * 2) * scale,
 		);
 	}
+
 	const place = { x: sheetAt * scale, y: sheetAt * scale, scale };
 	drawPaper(context, print, place);
 	drawInks(context, print, print.inks, place);
+
 	return canvas.toDataURL("image/webp", 0.8);
 };
 
@@ -154,6 +162,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 
 	useLayoutEffect(() => {
 		patternBrought.picture = null;
+
 		// The address stays the page's own; Copy link is where a print's link is made.
 		if (window.location.hash) {
 			window.history.replaceState(window.history.state, "", window.location.pathname);
@@ -176,6 +185,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 		}, KEEP_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
+
 		return () => {
 			window.clearTimeout(wait);
 			window.removeEventListener("pagehide", keep);
@@ -199,7 +209,9 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const arrived = overprintFromLink(window.location.hash);
+
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
@@ -207,9 +219,11 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			} else {
 				notifyUnreadableLink("print");
 			}
+
 			window.history.replaceState(window.history.state, "", window.location.pathname);
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 
@@ -250,6 +264,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 			hotkey,
 			callback: () => {
 				const ink = print.inks.at(at);
+
 				if (ink) {
 					setPickedId(ink.id);
 					setIsInHand(true);
@@ -348,6 +363,7 @@ export const OverprintPage = ({ onShown }: IOverprintPageProps) => {
 						stage={stage}
 						onPressed={(count, isDone) => {
 							setDownCount(count);
+
 							if (isDone) {
 								setStage("wall");
 							}

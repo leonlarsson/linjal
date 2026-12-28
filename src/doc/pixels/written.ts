@@ -29,7 +29,9 @@ const markOf = (mark: z.output<typeof MarkSchema>) => {
 	if (typeof mark !== "string") {
 		return mark;
 	}
+
 	const [, color = mark, shade = "4"] = /^(\S+)\s+([\d.]+)$/.exec(mark.trim()) ?? [];
+
 	return {
 		color,
 		shade: Number.parseFloat(shade) || 0,
@@ -55,6 +57,7 @@ export const PaintRowsSchema = z
 		const known = new Map(Object.entries(marks).map(([name, mark]) => [name, markOf(mark)]));
 		const colors = [...new Set([...known.values()].map(({ color }) => color))];
 		const paint = newPaint(width, rows.length);
+
 		for (const [name, { color, shade }] of known) {
 			if (shade > SHADES - 1) {
 				context.addIssue({
@@ -64,16 +67,20 @@ export const PaintRowsSchema = z
 				});
 			}
 		}
+
 		const missing = new Set<string>();
 		rows.forEach((row, down) => {
 			for (let across = 0; across < row.length; across++) {
 				const mark = known.get(row[across]);
+
 				if (!mark) {
 					if (!EMPTY.includes(row[across])) {
 						missing.add(row[across]);
 					}
+
 					continue;
 				}
+
 				const at = down * width + across;
 				paint.of[at] = colors.indexOf(mark.color);
 				paint.shade[at] = Math.round(mark.shade * 8);
@@ -82,6 +89,7 @@ export const PaintRowsSchema = z
 				paint.isFixed[at] = mark.takesLight ? 0 : 1;
 			}
 		});
+
 		if (missing.size > 0) {
 			context.addIssue({
 				code: "custom",
@@ -89,5 +97,6 @@ export const PaintRowsSchema = z
 				message: `"rows" has ${[...missing].map((one) => `"${one}"`).join(", ")}, which "marks" says nothing of.`,
 			});
 		}
+
 		return packedPaint(paint, colors).map((box) => ({ ...box, x: box.x + x, y: box.y + y }));
 	});

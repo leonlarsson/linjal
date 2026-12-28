@@ -52,14 +52,19 @@ const namedIn = (value: unknown, path: readonly string[] = []): [text: string, p
 
 const problemWith = (setting: TSetting, value: unknown): string | null => {
 	const names = typeof value === "string" ? value.split("|") : [];
+
 	if (!isValueFor(setting, value)) {
 		const choices = setting.kind === "choice" ? setting.choices.map(({ id }) => id) : [];
+
 		return `takes ${KINDS[setting.kind] ?? "something this version can't read"}${choices.length > 0 ? `: ${choices.join(", ")}` : ""}.`;
 	}
+
 	if (setting.kind === "texture") {
 		const unknown = names.find((name) => name !== PLAIN && !textureOf(name));
+
 		return unknown === undefined ? null : `there's no texture "${unknown}".`;
 	}
+
 	return null;
 };
 
@@ -72,13 +77,16 @@ export const problemsOfUse = (
 	from: readonly TSetting[] = [],
 ): string[] => {
 	const recipe = typeof block === "string" ? blockOf(block) : block;
+
 	if (!recipe) {
 		return [`there's no block "${block}". The library shows every block's name.`];
 	}
+
 	const { name, versions = [] } = recipe;
 	const settings = allSettingsOf(recipe);
 	const isVersion =
 		version === undefined || version === PLAIN || versions.some(({ id }) => id === version);
+
 	return [
 		...(isVersion
 			? []
@@ -87,20 +95,25 @@ export const problemsOfUse = (
 				]),
 		...Object.entries(sets).flatMap(([id, value]) => {
 			const setting = settings.find((one) => one.id === id);
+
 			if (!setting) {
 				return [
 					`${name} has no setting "${id}". ${oneOfThese(settings.map((one) => `"${one.id}"`))}`,
 				];
 			}
+
 			// A value handed on from the outer block is one of its settings, which has to be of the same kind.
 			if (typeof value === "string" && isSum(value)) {
 				const outer = from.find((one) => value === `$${one.id}`);
+
 				return outer && outer.kind !== setting.kind
 					? [`${name}'s "${id}" is a ${setting.kind}, and "${outer.id}" is a ${outer.kind}.`]
 					: [];
 			}
+
 			const problem = problemWith(setting, value);
 			const held = setting.kind === "block" && problem === null ? heldOf(value) : null;
+
 			return problem === null
 				? held
 					? problemsOfUse(held).map((one) => `in ${name}'s "${id}", ${one}`)
@@ -117,16 +130,21 @@ const problemsOfPart = (
 	settings: readonly TSetting[],
 ): readonly string[] => {
 	const kind = isObject(part) && typeof part.part === "string" ? PART_FIELDS[part.part] : undefined;
+
 	if (!kind) {
 		return [`${where}: "part" must be one of ${Object.keys(PART_FIELDS).join(", ")}.`];
 	}
+
 	const problems: string[] = [];
+
 	for (const field of kind.needs.split(" ")) {
 		if (part[field] === undefined) {
 			problems.push(`${where} needs "${field}".`);
 		}
 	}
+
 	const known = [...COMMON_FIELDS, ...kind.needs.split(" "), ...kind.may.split(" ")];
+
 	for (const [field, value] of Object.entries(part)) {
 		if (!known.includes(field)) {
 			problems.push(
@@ -141,12 +159,14 @@ const problemsOfPart = (
 			}
 		}
 	}
+
 	if (
 		part.part === "shape" &&
 		(!Array.isArray(part.points) || part.points.length < 3 || !part.points.every(isPair))
 	) {
 		problems.push(`${where}: "points" is three places or more, like [[0, 0], [8, 0], [4, 9]].`);
 	}
+
 	if (
 		part.part === "pixels" &&
 		(!Array.isArray(part.rows) || !part.rows.every((row) => typeof row === "string"))
@@ -156,25 +176,31 @@ const problemsOfPart = (
 
 	const isSetting = (id: string) => settings.some((setting) => setting.id === id);
 	const all = oneOfThese(settings.map(({ id }) => `"${id}"`));
+
 	if (part.when !== undefined) {
 		const names = typeof part.when === "string" ? namesInWhen(part.when) : null;
+
 		if (!names) {
 			problems.push(
 				`${where}: "when" is a setting's name, like "lid", "!lid", "tap=two" or "width>20", several with & between.`,
 			);
 		}
+
 		for (const name of (names ?? []).filter((one) => !isSetting(one))) {
 			problems.push(`${where}: "when" asks for "${name}", which isn't a setting. ${all}`);
 		}
 	}
+
 	if (part.part === "slot" && typeof part.setting === "string") {
 		const setting = settings.find(({ id }) => id === part.setting);
+
 		if (setting?.kind !== "block") {
 			problems.push(
 				`${where}: "setting" names a setting of the kind "block", and "${part.setting}" ${setting ? `is a ${setting.kind}` : "isn't a setting"}.`,
 			);
 		}
 	}
+
 	for (const [text, path] of namedIn(part)) {
 		if (!isSum(text)) {
 			problems.push(
@@ -182,10 +208,13 @@ const problemsOfPart = (
 			);
 			continue;
 		}
+
 		const [name = "", ...others] = [...text.matchAll(/\$(\w+)/g)].map(([, one = ""]) => one);
+
 		for (const one of [name, ...others].filter((id) => !isSetting(id))) {
 			problems.push(`${where}: nothing in "settings" or "picks" is called "${one}". ${all}`);
 		}
+
 		const setting = settings.find(({ id }) => id === name);
 		const [field = ""] = path;
 		const last = path.at(-1) ?? "";
@@ -197,6 +226,7 @@ const problemsOfPart = (
 					: field === "texture" || field === "block"
 						? field
 						: "number";
+
 		if (
 			setting &&
 			wants &&
@@ -208,8 +238,10 @@ const problemsOfPart = (
 			);
 		}
 	}
+
 	const names = (field: string, isKnown: (name: string) => boolean, hint: string) => {
 		const value = part[field];
+
 		for (const name of typeof value === "string" && !value.includes("$") ? value.split("|") : []) {
 			if (!isKnown(name)) {
 				problems.push(`${where}: there's no ${field} "${name}". ${hint}`);
@@ -227,6 +259,7 @@ const problemsOfPart = (
 		"The library shows every texture's name.",
 	);
 	const layout = isObject(part.texture) && part.texture.layout;
+
 	if (isObject(layout) && layout.kind === "rows") {
 		for (const field of ["heights", "widths"].filter((one) => !Array.isArray(layout[one]))) {
 			problems.push(`${where}: a texture laid in rows says its "${field}", like [4, 6].`);
@@ -234,6 +267,7 @@ const problemsOfPart = (
 	} else if (isObject(part.texture) && !isObject(layout)) {
 		problems.push(`${where}: a texture of its own says its "layout", like { "kind": "plain" }.`);
 	}
+
 	if (part.part === "block" && typeof part.block === "string" && !part.block.includes("$")) {
 		for (const block of part.block.split("|")) {
 			const { version, sets } = part as { version?: string; sets?: TSets };
@@ -242,6 +276,7 @@ const problemsOfPart = (
 			);
 		}
 	}
+
 	return problems;
 };
 
@@ -251,18 +286,23 @@ const problemsOfSettings = (settings: unknown): string[] => {
 			'"settings" is a list, like [{ "id": "lid", "name": "Lid", "kind": "switch", "starts": true }].',
 		];
 	}
+
 	return (settings as unknown as TSetting[]).flatMap((setting, i) => {
 		const { id, name, kind, starts } = setting;
 		const where = `Setting ${typeof id === "string" ? `"${id}"` : i + 1}`;
+
 		if (typeof id !== "string" || !/^\w+$/.test(id)) {
 			return [`${where} needs an "id": letters and digits, like "tapColor".`];
 		}
+
 		if (!(kind in KINDS)) {
 			return [`${where}: "kind" is one of ${Object.keys(KINDS).join(", ")}.`];
 		}
+
 		if (kind === "choice" && !Array.isArray(setting.choices)) {
 			return [`${where} needs "choices": [{ "id": "one", "name": "One" }, …].`];
 		}
+
 		const wrong = problemWith(setting, starts);
 		const held = kind === "block" && wrong === null ? heldOf(starts) : null;
 		const choices = kind === "block" || kind === "texture" ? (setting.choices ?? []) : [];
@@ -274,11 +314,13 @@ const problemsOfSettings = (settings: unknown): string[] => {
 				const problem = other
 					? problemWith(other, value)
 					: `isn't one of the settings listed after "${id}".`;
+
 				return problem ? [`${where}, choice "${choice.id}": "${one}" ${problem}`] : [];
 			}),
 		);
 		const isThere = (one: string) =>
 			kind === "block" ? blockOf(one) !== undefined : one === PLAIN || textureOf(one) !== undefined;
+
 		return [
 			...(typeof name === "string" ? [] : [`${where} needs a "name" for people to read.`]),
 			...(settings.findIndex((one) => one.id === id) === i ? [] : [`${where} is there twice.`]),
@@ -297,33 +339,41 @@ const problemsOfSettings = (settings: unknown): string[] => {
 
 const problemsOfVersions = (recipe: IBlockRecipe): string[] => {
 	const given: unknown = recipe.versions ?? [];
+
 	if (!Array.isArray(given) || !given.every(isObject)) {
 		return ['"versions" is a list, like [{ "id": "steel", "name": "Steel", "sets": { … } }].'];
 	}
+
 	const bent = given.find(
 		({ sets = {}, parts = {}, adds = [] }) =>
 			!isObject(sets) || !isObject(parts) || !Array.isArray(adds) || !adds.every(isObject),
 	);
+
 	if (bent) {
 		return [
 			`Version "${bent.id}": "sets" and "parts" go by name, { "door": … }, and "adds" is a list of parts.`,
 		];
 	}
+
 	const versions: readonly IVersion[] = recipe.versions ?? [];
 	const settings = allSettingsOf(recipe);
+
 	return versions.flatMap((version, i) => {
 		const { id, name, from, sets = {}, parts = {}, adds = [] } = version;
 		const where = `Version ${typeof id === "string" ? `"${id}"` : i + 1}`;
+
 		if (typeof id !== "string" || id === PLAIN) {
 			return [
 				`${where} needs an "id" of its own${id === PLAIN ? `: "${PLAIN}" is the recipe itself` : ""}.`,
 			];
 		}
+
 		if (!isId(id)) {
 			return [
 				`${where}: an id is lowercase words with hyphens, like "50s" or "glass-top", since "${recipe.id ?? "kitchen-sink"}/${id}" names it for good.`,
 			];
 		}
+
 		const others = versions.filter((_, k) => k !== i);
 		const listed = inVersion(recipe, id).parts;
 		const ids = listed.flatMap(({ part }) => part.id ?? []);
@@ -334,6 +384,7 @@ const problemsOfVersions = (recipe: IBlockRecipe): string[] => {
 		const before = [...line.parts.map(({ part }) => part), ...adds].flatMap(
 			({ id: partId }) => partId ?? [],
 		);
+
 		return [
 			...(typeof name === "string" ? [] : [`${where} needs a "name" for people to read.`]),
 			...(others.some((one) => one.id === id) ? [`${where} is there twice.`] : []),
@@ -376,27 +427,36 @@ export const problemsOf = (json: unknown): string[] => {
 	if (!isObject(json)) {
 		return ['A block is an object: { "parts": [ … ] }.'];
 	}
+
 	const { parts, picks = {}, settings = [] } = json;
+
 	if (!Array.isArray(parts) || parts.length === 0) {
 		return ['A block needs "parts": a list with at least one part in it.'];
 	}
+
 	if (!isObject(picks) || !Object.values(picks).every((one) => typeof one === "string")) {
 		return ['"picks" is names and what each throws, like { "wall": "brick|planks" }.'];
 	}
+
 	const wrong = problemsOfSettings(settings);
+
 	if (wrong.length > 0) {
 		return wrong;
 	}
+
 	if (json.id !== undefined && !isId(json.id)) {
 		return [`The block's "id" is lowercase words with hyphens, like "kitchen-sink".`];
 	}
+
 	const recipe = json as unknown as IBlockRecipe;
 	const all = allSettingsOf(recipe);
 	const ids = parts.flatMap((part: TPart) => part?.id ?? []);
+
 	return [
 		...Object.entries(picks).flatMap(([id, starts]) => {
 			const setting = all.find((one) => one.id === id);
 			const problem = setting && problemWith(setting, starts);
+
 			return problem ? [`Pick "${id}": it ${problem}`.replace("it there's", "there's")] : [];
 		}),
 		...parts.flatMap((part: TJson, i) =>
@@ -420,6 +480,7 @@ export const recipeFromText = (
 	try {
 		const json: unknown = JSON.parse(text);
 		const problems = problemsOf(json);
+
 		return problems.length > 0
 			? { recipe: null, problems }
 			: {

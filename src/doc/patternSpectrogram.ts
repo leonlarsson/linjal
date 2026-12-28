@@ -78,6 +78,7 @@ const levelsIn = (
 	const { laneCount, colorSteps } = spectrogram;
 	const voices = voicesIn(options);
 	const levels = new Uint8Array(columns * rowsOfLane * laneCount);
+
 	for (let lane = 0; lane < laneCount; lane++) {
 		const loudness = loudnessIn(
 			voicesOfLane(voices, lane, laneCount),
@@ -85,14 +86,17 @@ const levelsIn = (
 			spectrogram,
 			seed + lane * 71,
 		);
+
 		for (let r = 0; r < rowsOfLane; r++) {
 			const to = (lane * rowsOfLane + rowsOfLane - 1 - r) * columns;
+
 			for (let c = 0; c < columns; c++) {
 				const share = (loudness[r * columns + c] - QUIET) / (1 - QUIET);
 				levels[to + c] = clamp(Math.floor(share * colorSteps + 0.5), 0, colorSteps);
 			}
 		}
 	}
+
 	return levels;
 };
 
@@ -100,10 +104,12 @@ const levelsIn = (
 const makeNames = () => {
 	const names: string[] = [];
 	const nextName = numberedIds("p");
+
 	return (i: number) => {
 		while (names.length <= i) {
 			names.push(nextName());
 		}
+
 		return names[i];
 	};
 };
@@ -131,14 +137,18 @@ const rowsOf = (cells: ICells, steps: number, goesOn = false): TMarks[] => {
 	const nameOf = makeNames();
 	const marks = Array.from({ length: steps }, (): TMarks => ({ points: [], edges: [] }));
 	const from = new Int32Array(steps);
+
 	for (let r = 0; r < rows; r++) {
 		const y = top + (r + 0.5) * cellHeight;
 		let before = 0;
+
 		for (let c = 0; c <= last; c++) {
 			const level = c < last ? levels[r * columns + (c % columns)] : 0;
+
 			for (let step = before; step < level; step++) {
 				from[step] = c;
 			}
+
 			for (let step = level; step < before; step++) {
 				lineBetween(
 					marks[step],
@@ -147,15 +157,18 @@ const rowsOf = (cells: ICells, steps: number, goesOn = false): TMarks[] => {
 					[left + c * cellWidth, y],
 				);
 			}
+
 			before = level;
 		}
 	}
+
 	for (const mark of marks) {
 		if (mark.edges.length === 0) {
 			// One of no length where nothing is that loud, so a loop always has the same shapes.
 			lineBetween(mark, nameOf, [left, top], [left, top]);
 		}
 	}
+
 	return marks;
 };
 
@@ -167,14 +180,17 @@ const runsIn = (
 	const [lines, length] = isDown ? [columns, rows] : [rows, columns];
 	const [toNext, toLine] = isDown ? [columns, 1] : [1, columns];
 	let runs = 0;
+
 	for (let line = 0; line < lines; line++) {
 		let before = 0;
+
 		for (let i = 0; i < length; i++) {
 			const level = levels[line * toLine + i * toNext];
 			runs += level > before ? level - before : 0;
 			before = level;
 		}
 	}
+
 	return runs;
 };
 
@@ -211,18 +227,22 @@ const gridOf = (settings: TSoundSettings, area: IArea, cell: number) => {
 	const wanted = Math.round(along / (cell * cellStretch));
 	let columns = Math.max(isRound ? Math.min(wanted, 1600) : wanted, least);
 	let rows = Math.max(Math.round(up / laneCount / cell), FEWEST_SOUND_ROWS);
+
 	// Fewer rows make each line reach over more of them, so it's asked again.
 	for (let i = 0; i < 6; i++) {
 		// Each voice is in one lane alone.
 		const work = columns * rows * loadOf(voices, { columns, rows }, spectrogram);
 		const over = Math.max((columns * rows * laneCount) / MOST_SOUND_GRID, work / MOST_SOUND_WORK);
+
 		if (over <= 1) {
 			break;
 		}
+
 		const fewer = Math.max(Math.floor(rows / Math.sqrt(over)), FEWEST_SOUND_ROWS);
 		columns = Math.max(Math.floor((columns * rows) / fewer / over), least);
 		rows = fewer;
 	}
+
 	return { columns, rows };
 };
 
@@ -239,17 +259,21 @@ export const finestSoundSize = (settings: TSoundSettings, { width, height }: IAr
 	// Round, what's drawn is as wide as it's tall whatever a cell of the sound is, but for rays.
 	const wide = isRound && drawnAs !== "lines" ? 1 : cellStretch;
 	const cell = Math.max(Math.sqrt(area / (most * wide)), 1);
+
 	if (isRound) {
 		return cell;
 	}
+
 	const wanted = Math.round(width / (cell * cellStretch));
 	const { columns } = gridOf(settings, { width, height }, cell);
+
 	return columns < wanted ? width / (columns * cellStretch) : cell;
 };
 
 const cellSizeOf = (options: TOptions) => {
 	const { minX, minY, maxX, maxY } = options.box;
 	const finest = finestSoundSize(options, { width: maxX - minX, height: maxY - minY });
+
 	return Math.max(options.size, finest);
 };
 
@@ -261,12 +285,15 @@ const straightCells = (options: TOptions, cell: number): ICells => {
 	const { columns, rows } = gridOf(options, { width, height }, cell);
 	const cellHeight = height / (rows * laneCount);
 	const levels = levelsIn(options, columns, rows, (width / height) * laneCount);
+
 	if (laneCount > 1) {
 		const gap = Math.max(Math.round(rows * LANE_GAP), 1);
+
 		for (let lane = 1; lane < laneCount; lane++) {
 			levels.fill(0, lane * rows * columns, (lane * rows + gap) * columns);
 		}
 	}
+
 	return {
 		columns,
 		rows: rows * laneCount,
@@ -281,12 +308,14 @@ const straightCells = (options: TOptions, cell: number): ICells => {
 /** Where a round one lies: its middle, how far out it goes and where its hole ends. */
 export const ringOf = ({ box, spectrogram }: Pick<TOptions, "box" | "spectrogram">) => {
 	const outer = (Math.min(box.maxX - box.minX, box.maxY - box.minY) / 2) * spectrogram.roundSize;
+
 	return { middle: middleOf(box), outer, inner: outer * spectrogram.holeSize };
 };
 
 /** How far from its middle a round one is ever seen, however it's turned: past that nothing is made. */
 const seenOut = ({ box }: TOptions, outer: number, cell: number) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
+
 	return Math.min(Math.sqrt(width * width + height * height) / 2 + cell, outer);
 };
 
@@ -306,17 +335,21 @@ const roundSound = (options: TOptions, cell: number) => {
 	const past = 1e-6;
 	const levelAt = (turn: number, out: number) => {
 		const r = Math.floor(((outer - out) / (outer - inner)) * all + past);
+
 		if (r < 0 || r >= all) {
 			return 0;
 		}
+
 		return levels[r * columns + (Math.floor(turn * columns + past) % columns)];
 	};
+
 	return { middle, outer, inner, columns, rows: all, levels, levelAt };
 };
 
 /** How far round a place is from the top, clockwise, in turns. */
 export const turnAt = (x: number, y: number) => {
 	const turn = Math.atan2(x, -y) / TAU;
+
 	return turn < 0 ? turn + 1 : turn;
 };
 
@@ -326,13 +359,16 @@ const roundCells = (options: TOptions, cell: number): ICells => {
 	const seen = seenOut(options, outer, cell);
 	const side = Math.max(Math.ceil((seen * 2) / cell), 8);
 	const levels = new Uint8Array(side * side);
+
 	for (let r = 0; r < side; r++) {
 		const y = (r + 0.5) * cell - (side * cell) / 2;
+
 		for (let c = 0; c < side; c++) {
 			const x = (c + 0.5) * cell - (side * cell) / 2;
 			levels[r * side + c] = levelAt(turnAt(x, y), Math.sqrt(x * x + y * y));
 		}
 	}
+
 	return {
 		columns: side,
 		rows: side,
@@ -354,19 +390,25 @@ const dotsOf = (options: TOptions, cell: number): TMarks[] => {
 	const steps = spectrogram.colorSteps;
 	const marks = Array.from({ length: steps }, (): TMarks => ({ points: [], edges: [] }));
 	const nameOf = makeNames();
+
 	if (spectrogram.layout === "round") {
 		const { middle, outer, inner, levelAt } = roundSound(options, cell);
 		const seen = seenOut(options, outer, cell);
 		const rings = Math.max(Math.round((outer - inner) / cell), 4);
+
 		for (let ring = 0; ring < rings; ring++) {
 			const out = lerp(outer, inner, (ring + 0.5) / rings);
+
 			if (out > seen) {
 				continue;
 			}
+
 			const count = Math.max(Math.round((TAU * out) / cell), 6);
+
 			for (let i = 0; i < count; i++) {
 				const turn = (i + (ring % 2) / 2) / count;
 				const level = levelAt(turn, out);
+
 				if (level > 0) {
 					const angle = turn * TAU;
 					const at: TVec = [middle[0] + Math.sin(angle) * out, middle[1] - Math.cos(angle) * out];
@@ -379,15 +421,18 @@ const dotsOf = (options: TOptions, cell: number): TMarks[] => {
 			options,
 			cell,
 		);
+
 		for (let r = 0; r < rows; r++) {
 			for (let c = 0; c < columns; c++) {
 				const level = levels[r * columns + c];
+
 				if (level > 0) {
 					dotAt(marks, nameOf, level, [left + (c + 0.5) * cellWidth, top + (r + 0.5) * cellHeight]);
 				}
 			}
 		}
 	}
+
 	return marks;
 };
 
@@ -399,25 +444,32 @@ const raysOf = (
 	const nameOf = makeNames();
 	const marks = Array.from({ length: steps }, (): TMarks => ({ points: [], edges: [] }));
 	const from = new Int32Array(steps);
+
 	for (let c = 0; c < columns; c++) {
 		const angle = ((c + 0.5) / columns) * TAU;
 		const [along, down] = [Math.sin(angle), -Math.cos(angle)];
 		const at = (r: number): TVec => {
 			const out = lerp(outer, inner, r / rows);
+
 			return [middle[0] + along * out, middle[1] + down * out];
 		};
 		let last = 0;
+
 		for (let r = 0; r <= rows; r++) {
 			const level = r < rows ? levels[r * columns + c] : 0;
+
 			for (let step = last; step < level; step++) {
 				from[step] = r;
 			}
+
 			for (let step = level; step < last; step++) {
 				lineBetween(marks[step], nameOf, at(from[step]), at(r));
 			}
+
 			last = level;
 		}
 	}
+
 	return marks;
 };
 
@@ -432,9 +484,11 @@ const lastMade = new Map<string, IMade>();
 const madeOf = (options: TOptions): IMade => {
 	const key = keyOf(options);
 	const known = lastMade.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const { drawnAs, layout, laneCount, colorSteps: steps } = options.spectrogram;
 	const isRound = layout === "round";
 	const make = (): IMade => {
@@ -442,35 +496,46 @@ const madeOf = (options: TOptions): IMade => {
 		// How much of its cell a mark fills, from a hairline to more than all of it.
 		const sizesOf = (cell: number, least: number, most: number) =>
 			Array.from({ length: steps }, (_, i) => cell * lerp(least, most, (i + 1) / steps));
+
 		if (drawnAs === "dots") {
 			const marks = dotsOf(options, finest);
+
 			return { marks, goingBy: () => marks, sizes: sizesOf(finest, 0.16, 1.08), isDots: true };
 		}
+
 		const isRays = drawnAs === "lines" && isRound;
 		/** A sound in cells with no more to draw than there's room for, and how large they are. */
 		const fitted = <T extends ICells | ReturnType<typeof roundSound>>(at: (cell: number) => T) => {
 			const sound = at(finest);
 			const over = runsIn(sound, isRays) / MOST_SOUND_RUNS;
+
 			if (over <= 1) {
 				return { sound, cell: finest };
 			}
+
 			// With no fewer rows to be had, there are fewer columns alone.
 			const isLow = !isRound && sound.rows <= FEWEST_SOUND_ROWS * laneCount;
 			const cell = finest * (isLow ? over : Math.sqrt(over));
+
 			return { sound: at(cell), cell };
 		};
+
 		if (isRays) {
 			const { sound, cell } = fitted((size) => roundSound(options, size));
 			const marks = raysOf(sound, steps);
+
 			return { marks, goingBy: () => marks, sizes: sizesOf(cell, 0.1, 0.9), isDots: false };
 		}
+
 		const { sound, cell } = fitted((size) => (isRound ? roundCells : straightCells)(options, size));
 		const marks = rowsOf(sound, steps);
 		let goingBy = isRound ? marks : null;
+
 		return {
 			marks,
 			goingBy: () => {
 				goingBy ??= rowsOf(sound, steps, true);
+
 				return goingBy;
 			},
 			sizes:
@@ -482,16 +547,20 @@ const madeOf = (options: TOptions): IMade => {
 	};
 	const made = make();
 	const oldest = lastMade.keys().next().value;
+
 	if (lastMade.size >= LAST_KEPT && oldest !== undefined) {
 		lastMade.delete(oldest);
 	}
+
 	lastMade.set(key, made);
+
 	return made;
 };
 
 /** How far into its turn a setting is, from 0 to just under 1: a whole turn is none at all. */
 const turnOf = (shift: number) => {
 	const turn = mod(shift, 1);
+
 	return turn > 1 - 1e-7 || turn < 1e-7 ? 0 : turn;
 };
 
@@ -536,6 +605,7 @@ const shapesOf = (
 						},
 					}),
 		} as unknown as Partial<TShape>);
+
 		return { ...shape, points, edges };
 	});
 
@@ -565,9 +635,11 @@ const sweepShapes = (
 ): TShape[] => {
 	const { box, colors, spectrogram } = options;
 	const part = turnOf(at);
+
 	if (part === 0) {
 		return [];
 	}
+
 	const [ground, light] = [colors[0], colors.at(-1) ?? colors[0]];
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const thick = Math.max(Math.min(width, height) * 0.0022, 1);
@@ -582,6 +654,7 @@ const sweepShapes = (
 	} as const;
 	const acrossOf = (stops: { offset: number; color: string }[]) =>
 		({ kind: "linear", gradientAngle: 0, span: "surface", stops }) as const;
+
 	if (spectrogram.layout === "round") {
 		const { middle, outer, inner } = ringOf(options);
 		const opacity = Math.min(part / COMES_IN, (1 - part) / COMES_IN, 1);
@@ -592,6 +665,7 @@ const sweepShapes = (
 			...stopsOf(FADES, ground, Math.max(fade, 0.001)),
 			{ offset: 1, color: withAlpha(ground, 0) },
 		];
+
 		return [
 			areaOf(ellipseShape(middle[0], middle[1], out, out), {
 				...rest,
@@ -612,6 +686,7 @@ const sweepShapes = (
 			}),
 		];
 	}
+
 	const long = fade * width;
 	const shine = width * 0.03;
 	// Where the line is, from beside the picture on the left to beside it on the right.
@@ -633,6 +708,7 @@ const sweepShapes = (
 			),
 		),
 	});
+
 	return [
 		...(long > 0 ? [faded] : []),
 		glow,
@@ -661,6 +737,7 @@ export const spectrogramIn = (options: TPatternOptions): IPatternMade => {
 				? [{ rotation: -gone * 360 }]
 				: [{ x: -gone * width }, { x: (1 - gone) * width }];
 	const copies = places.map((place) => shapesOf(made, marks, options, inside.id, place));
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),

@@ -19,6 +19,7 @@ const pdfOf = (
 		...extra,
 	];
 	const body = objects.map((object, i) => `${i + 1} 0 obj\n${object}\nendobj\n`).join("");
+
 	return new Uint8Array(
 		Buffer.from(
 			`%PDF-1.5\n%\xe2\xe3\xcf\xd3\n${body}trailer\n<< /Root 1 0 R >>\n%%EOF\n`,

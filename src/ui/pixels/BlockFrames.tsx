@@ -13,14 +13,17 @@ import styles from "./Pixels.module.css";
 /** Numbers in words, those in a row as one: "2–5, 8". */
 const inRuns = (numbers: readonly number[]) => {
 	const runs: [number, number][] = [];
+
 	for (const one of numbers) {
 		const last = runs.at(-1);
+
 		if (last && last[1] === one - 1) {
 			last[1] = one;
 		} else {
 			runs.push([one, one]);
 		}
 	}
+
 	return runs.map(([from, to]) => (from === to ? `${from}` : `${from}–${to}`)).join(", ");
 };
 
@@ -46,6 +49,7 @@ export const BlockFrames = ({ pixels, blocks, frameId, canTurn }: IBlockFramesPr
 		.filter((i) => i > 0)
 		.sort((a, b) => a - b)
 		.map((i) => i + 1);
+
 	return (
 		<Section
 			title="Animate"

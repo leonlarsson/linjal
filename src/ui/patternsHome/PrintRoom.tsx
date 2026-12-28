@@ -38,19 +38,23 @@ const NEXT_AFTER = 100;
 const useNextFetched = ({ picture }: TInHand, sheet: TSheet, isWanted: boolean) => {
 	useEffect(() => {
 		const next = isWanted ? nextPrint(picture, sheet) : null;
+
 		if (!next) {
 			return;
 		}
+
 		let wait = 0;
 		const begin = () => {
 			wait = window.setTimeout(() => fetchPrint(hang(next), sheet), NEXT_AFTER);
 		};
+
 		// While the page itself is loading, what's on it comes first.
 		if (document.readyState === "complete") {
 			begin();
 		} else {
 			window.addEventListener("load", begin, { once: true });
 		}
+
 		return () => {
 			window.clearTimeout(wait);
 			window.removeEventListener("load", begin);
@@ -120,12 +124,15 @@ const useHungPictures = (
 		if (!isKnown) {
 			return;
 		}
+
 		const left = last.current.sheets;
 		last.current = { sheets, copy };
+
 		if (left && left.wide !== files && !isCovered) {
 			setLeaving(left);
 		}
 	}, [files, copy, isKnown]);
+
 	return { sheets, copy, leaving, hasLeft: () => setLeaving(null) };
 };
 
@@ -191,6 +198,7 @@ export const PrintRoom = ({
 	const keepFirst = (event: MouseEvent<HTMLElement>) => {
 		const isPlain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey;
 		const pressed = isPlain && (event.target as Element).closest("a, button");
+
 		if (pressed) {
 			flushSync(() => {
 				setSaysOwn(pressed instanceof HTMLAnchorElement ? isOwn : null);
@@ -209,6 +217,7 @@ export const PrintRoom = ({
 			<span className={styles.withThis}> with this pattern</span>
 		</span>
 	);
+
 	return (
 		<section className={styles.room} aria-label="Pattern generator">
 			<div

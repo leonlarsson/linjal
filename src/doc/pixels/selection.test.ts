@@ -50,9 +50,11 @@ describe("selecting pixels", () => {
 		paint.nx[1 * 8 + 1] = 5;
 		paint.of[1 * 8 + 2] = 4;
 		const mask = maskBetween(8, 8, [1, 1], [3, 2]);
+
 		if (!mask) {
 			throw new Error("Nothing selected");
 		}
+
 		const ids = ["a", "b", "c", "d", "e"];
 		const piece = pieceOf(paint, mask, ids, []);
 		wipe(paint, mask);

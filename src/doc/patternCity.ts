@@ -70,21 +70,27 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 	layRipples(moving, built, box, flow);
 	layGlints(moving, built.glints, box, flow);
 	const cars = carsIn(built, options, flow);
+
 	if (cars.length > 0) {
 		keepRoomForCars(moving, city.traffic);
 	}
+
 	for (const front of nearestFirst(built, cars)) {
 		drawCars(moving, built, box, front, light.night, city.traffic);
 	}
+
 	if (shadows) {
 		layCarShadows(moving, built, box, cars, shadows.ground, light.shadowLength);
 	}
+
 	const boats = sortsOf(city.traffic, ["boats"]);
+
 	for (const boat of built.boats) {
 		if (boat.from < totalOf(boats)) {
 			drawBoat(moving, built, box, boatAt(boat, flow), sortOf(boats, boat.deal));
 		}
 	}
+
 	const within = (outlines: TVec[][]) =>
 		outlines.map((outline) => withinBox(outline, box)).filter((outline) => outline.length > 2);
 	// A cloud's shadow falls well below it, over whatever is there.
@@ -108,6 +114,7 @@ export const isometricCityIn = (options: TPatternOptions): IPatternMade => {
 		...(shadows?.layers ?? []),
 		...moving.layers("m", middleOf(box)),
 	].sort((one, other) => one.level - other.level);
+
 	return {
 		shapes: [
 			{ ...backdropOf({ box, colors: [colors.ground] }, group.id), name: "Streets" },
@@ -151,15 +158,18 @@ const lightWindows = (
 	const halves = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
 	const wholes = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
 	const inWater = new Map<number, TVec[][]>(sorts.map(({ at }) => [at, []]));
+
 	for (const { loops, inWater: mirrored, litFrom, turn, deal } of sorts.length > 0 ? windows : []) {
 		const here = lit * (1 + FLICKER * Math.sin(TAU * (flow + turn)));
 		const over = here - litFrom;
+
 		if (over > 0) {
 			// It comes on by way of half its light.
 			(over < lit * 0.03 ? halves : wholes).get(sortOf(sorts, deal))?.push(...loops);
 			inWater.get(sortOf(sorts, deal))?.push(...mirrored);
 		}
 	}
+
 	for (const { at } of sorts) {
 		sheet.put(LEVEL.window, windowPart(at, 0.5), halves.get(at) ?? []);
 		sheet.put(LEVEL.window, windowPart(at, 1), wholes.get(at) ?? []);
@@ -175,14 +185,17 @@ const lightBeacons = (
 	flow: number,
 ) => {
 	const sorts = sortsOf(lights, ["beacons"]);
+
 	for (const { at } of sorts) {
 		sheet.put(LEVEL.beacon, beaconPart(at, 0.22), []);
 		sheet.put(LEVEL.beacon + 0.1, beaconPart(at, 1), []);
 	}
+
 	for (const { at: middle, light, glow, rank, turn, deal } of sorts.length > 0 ? tips : []) {
 		if (rank >= totalOf(sorts)) {
 			continue;
 		}
+
 		const at = sortOf(sorts, deal);
 		const large = 0.72 + 0.28 * Math.sin(TAU * (flow * BLINKS + turn));
 		const grown = (loops: TVec[][]) =>
@@ -212,6 +225,7 @@ const layFlat = (
 		corners.map(([i, j]) => view.at(i, j)),
 		box,
 	);
+
 	if (outline.length > 2) {
 		sheet.put(level, part, [outline]);
 	}
@@ -233,6 +247,7 @@ const layRipples = (
 ) => {
 	for (const { i, j, long, turn } of built.ripples) {
 		const half = (long / 2) * (0.55 + 0.45 * Math.sin(TAU * (flow * 2 + turn)));
+
 		if (half > 0.02) {
 			const plot = { i0: i - half, i1: i + half, j0: j, j1: j + 0.05 };
 			layFlat(sheet, built, box, LEVEL.water + 0.01, PART.ripple, cornersOf(plot));
@@ -251,6 +266,7 @@ const layGlints = (
 		glints
 			.map(({ x, y, half, thin, turn }) => {
 				const long = half * (0.74 + 0.26 * Math.sin(TAU * (flow * 3 + turn)));
+
 				return withinBox(
 					[
 						[x - long, y],
@@ -267,6 +283,7 @@ const layGlints = (
 	sheet.put(LEVEL.water + 0.008, PART.water, strokes(breaks));
 	sheet.put(LEVEL.water + 0.012, PART.morning, strokes(morning));
 	sheet.put(LEVEL.water + 0.012, PART.evening, strokes(evening));
+
 	for (const { at, glints } of lamps) {
 		sheet.put(LEVEL.water + 0.011, lampPart(at, true), strokes(glints));
 	}
@@ -275,15 +292,19 @@ const layGlints = (
 const carsIn = (built: IBuiltCity, options: TPatternOptions, flow: number): ICar[] => {
 	const { seed, city } = options;
 	const amount = totalOf(sortsOf(city.traffic, DRIVEN));
+
 	if (amount === 0 || BODIES.cars.width * built.view.halfWidth < built.unit * 3) {
 		return [];
 	}
+
 	const { minX, maxX, minY, maxY } = options.box;
 	const room = built.view.halfWidth;
 	const isInSight = ({ i, j }: ICar) => {
 		const [x, y] = built.view.at(i, j);
+
 		return x > minX - room && x < maxX + room && y > minY - room && y < maxY + room;
 	};
+
 	return built.roads
 		.flatMap((road) =>
 			carsOn(road, {
@@ -304,16 +325,20 @@ const keepRoomForCars = (sheet: TCitySheet, traffic: TCity["traffic"]) => {
 				sheet.put(LEVEL.traffic, vehiclePart(at, facing), []);
 			}
 		}
+
 		if (color !== null) {
 			sheet.put(LEVEL.traffic + 0.05, vehiclePart(at, "up"), []);
 		}
 	}
+
 	for (const share of CAR_SHARES) {
 		for (const facing of ["light", "shade", "up"] as const) {
 			sheet.put(LEVEL.traffic, facePart(share, facing), []);
 		}
+
 		sheet.put(LEVEL.traffic + 0.05, facePart(share, "up"), []);
 	}
+
 	sheet.put(LEVEL.traffic + 0.05, PART.glass, []);
 	sheet.put(LEVEL.lamp + 0.02, PART.beam, []);
 	sheet.put(LEVEL.shadow, PART.shadow, []);
@@ -331,16 +356,19 @@ interface IFrontOfCars {
 /** Cars by what stands in front of them, the nearest first. */
 const nearestFirst = (built: IBuiltCity, cars: ICar[]): IFrontOfCars[] => {
 	const lots = new Map<IHorizonPart, ICar[]>();
+
 	for (const car of cars) {
 		// What's in front of its far end is in front of all of it.
 		const front = built.frontOf(
 			car.i - (Math.abs(car.heading[0]) > 0.7 ? CAR_REACH : CAR_ASIDE),
 			car.j - (Math.abs(car.heading[1]) > 0.7 ? CAR_REACH : CAR_ASIDE),
 		);
+
 		if (front) {
 			lots.set(front, [...(lots.get(front) ?? []), car]);
 		}
 	}
+
 	return [...lots].map(([front, own]) => ({
 		front,
 		cars: own.sort((one, other) => other.i + other.j - one.i - one.j),
@@ -360,6 +388,7 @@ const facesOfBlock = ({ view }: IBuiltCity, { corners, z0, z1 }: IBlock) => {
 	corners.forEach(([i, j], k) => {
 		const [nextI, nextJ] = corners[(k + 1) % corners.length];
 		const out: TVec = [nextJ - j, i - nextI];
+
 		if (out[0] + out[1] > 1e-6) {
 			sides.push({
 				looksLeft: out[1] > out[0],
@@ -372,6 +401,7 @@ const facesOfBlock = ({ view }: IBuiltCity, { corners, z0, z1 }: IBlock) => {
 			});
 		}
 	});
+
 	return { sides, top: faceOf(corners.map(([i, j]) => view.at(i, j, z1))) };
 };
 
@@ -394,6 +424,7 @@ const seerOf =
 			.seenOf(face)
 			.map((piece) => (piece.some(([, y]) => y < box.minY) ? withinBox(piece, box) : piece))
 			.filter((piece) => piece.length > 2);
+
 		if (pieces.length > 0) {
 			sheet.put(level, part, pieces);
 		}
@@ -411,6 +442,7 @@ const drawCars = (
 	const see = seerOf(sheet, box, horizon);
 	const hasCabin = BODIES.cars.width * built.view.halfWidth > built.unit * 4;
 	const sorts = sortsOf(traffic, DRIVEN);
+
 	for (const car of cars) {
 		const share = CAR_SHARES[Math.round(car.shade * (CAR_SHARES.length - 1))];
 		const at = sortOf(sorts, car.deal);
@@ -423,29 +455,39 @@ const drawCars = (
 			z0: 0.02,
 			z1: height,
 		});
+
 		for (const { face, looksLeft } of body.sides) {
 			see(LEVEL.traffic, painted(looksLeft ? "light" : "shade"), face);
 		}
+
 		see(LEVEL.traffic, painted("up"), body.top);
+
 		if (hasCabin) {
 			const cabin = facesOfBlock(built, {
 				corners: laidAlong(car, rectangle(length * over.from, length * over.to, width * 0.82)),
 				z0: height,
 				z1: over.height,
 			});
+
 			for (const { face } of cabin.sides) {
 				see(LEVEL.traffic + 0.05, PART.glass, face);
 			}
+
 			see(LEVEL.traffic + 0.05, painted("up"), cabin.top);
+
 			for (const { face } of cabin.sides) {
 				horizon.cover(face);
 			}
+
 			horizon.cover(cabin.top);
 		}
+
 		for (const { face } of body.sides) {
 			horizon.cover(face);
 		}
+
 		horizon.cover(body.top);
+
 		if (night > 0.25) {
 			layFlat(
 				sheet,
@@ -472,7 +514,9 @@ const without = (plot: IPlot, taken: IPlot[]): IPlot[] =>
 				if (i0 >= one.i1 || i1 <= one.i0 || j0 >= one.j1 || j1 <= one.j0) {
 					return [one];
 				}
+
 				const [from, to] = [Math.max(one.j0, j0), Math.min(one.j1, j1)];
+
 				return [
 					{ ...one, j1: from },
 					{ ...one, j0: to },
@@ -488,16 +532,20 @@ const byCell = (plots: IPlot[]) => {
 	const cells = new Map<string, IPlot[]>();
 	const keysOf = ({ i0, i1, j0, j1 }: IPlot) => {
 		const keys: string[] = [];
+
 		for (let i = Math.floor(i0); i <= Math.floor(i1); i++) {
 			for (let j = Math.floor(j0); j <= Math.floor(j1); j++) {
 				keys.push(`${i}|${j}`);
 			}
 		}
+
 		return keys;
 	};
+
 	for (const plot of plots) {
 		for (const key of keysOf(plot)) {
 			const own = cells.get(key);
+
 			if (own) {
 				own.push(plot);
 			} else {
@@ -505,6 +553,7 @@ const byCell = (plots: IPlot[]) => {
 			}
 		}
 	}
+
 	return (plot: IPlot) => [...new Set(keysOf(plot).flatMap((key) => cells.get(key) ?? []))];
 };
 
@@ -523,9 +572,11 @@ const layCarShadows = (
 	if (built.view.halfWidth * 0.1 < built.unit * 1.5) {
 		return;
 	}
+
 	const shaded = shadeNear.get(ground) ?? byCell(ground);
 	shadeNear.set(ground, shaded);
 	const { width, length: long } = BODIES.cars;
+
 	for (const { i, j, heading } of cars) {
 		const [along, down] = heading.map((share) => (width + (long - width) * Math.abs(share)) / 2);
 		const reach = 0.14 * length;
@@ -535,6 +586,7 @@ const layCarShadows = (
 			j0: j - down,
 			j1: j + down,
 		};
+
 		for (const part of without(plot, shaded(plot))) {
 			layFlat(sheet, built, box, LEVEL.shadow, PART.shadow, cornersOf(part));
 		}
@@ -550,9 +602,11 @@ const drawBoat = (
 	sort: number,
 ) => {
 	const front = built.frontOf(boat.i, boat.j);
+
 	if (!front) {
 		return;
 	}
+
 	const { view } = built;
 	const horizon = newHorizon(box, front);
 	const see = seerOf(sheet, box, horizon);
@@ -567,9 +621,11 @@ const drawBoat = (
 		z0: 0,
 		z1: 0.09,
 	});
+
 	for (const { face } of hull.sides) {
 		see(LEVEL.traffic, PART.hull, face);
 	}
+
 	see(LEVEL.traffic, vehiclePart(sort, "shade"), hull.top);
 	const [mast, boom, bow] = laidAlong(boat, [
 		[0.06, 0],
@@ -584,6 +640,7 @@ const drawBoat = (
 		vehiclePart(sort, "shade"),
 		faceOf([view.at(...mast, 0.8), foot, view.at(...bow, 0.13)]),
 	);
+
 	for (const side of [-1, 1]) {
 		const wake = laidAlong(boat, [
 			[-0.27, side * 0.07],

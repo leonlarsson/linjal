@@ -31,29 +31,37 @@ const routeIn = (
 	const count = 1 + (seed % 5);
 	const grid = gridFor(width, height, size, ROUTES[style], count);
 	const route = ROUTES[style].routeFor({ ...grid, seed, stray, count });
+
 	return { grid, route };
 };
 
 /** What's wrong with a way through a grid of whole squares, or nothing. */
 const faultOf = ({ stops, isClosed }: IRoute, columns: number, rows: number): string | null => {
 	const seen = new Set(stops.map(({ x, y }) => `${x},${y}`));
+
 	if (seen.size !== stops.length) {
 		return "comes by a square twice";
 	}
+
 	if (stops.length !== columns * rows) {
 		return `comes by ${stops.length} of ${columns * rows}`;
 	}
+
 	if (stops.some(({ x, y }) => x < 0 || y < 0 || x > columns || y > rows)) {
 		return "leaves the grid";
 	}
+
 	const steps = isClosed ? [...stops, stops[0]] : stops;
+
 	for (let i = 1; i < steps.length; i++) {
 		const [a, b] = [steps[i - 1], steps[i]];
+
 		// Squares side by side, one step at a time: such a line can't cross itself.
 		if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) {
 			return `jumps from ${a.x},${a.y} to ${b.x},${b.y}`;
 		}
 	}
+
 	return null;
 };
 
@@ -80,11 +88,13 @@ describe("a line's way through a grid", () => {
 		const { sides, fewest, routeFor } = ROUTES[style];
 		const fits = (side: number) =>
 			side >= fewest && (sides === "any" || side % 2 === (sides === "even" ? 0 : 1));
+
 		for (let columns = 1; columns <= 40; columns++) {
 			for (let rows = 1; rows <= 40; rows++) {
 				if (!fits(columns) || !fits(rows)) {
 					continue;
 				}
+
 				for (const stray of [0, 0.7]) {
 					const route = routeFor({
 						columns,
@@ -113,6 +123,7 @@ describe("a line's way through a grid", () => {
 const cross = (a: IStop, b: IStop, c: IStop, d: IStop) => {
 	const side = (p: IStop, q: IStop, r: IStop) =>
 		(q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+
 	return (
 		side(a, b, c) * side(a, b, d) <= 1e-12 &&
 		side(c, d, a) * side(c, d, b) <= 1e-12 &&
@@ -138,6 +149,7 @@ describe("a way made finer in places", () => {
 			[[1500, 500], 4],
 		] as [[number, number], number][]) {
 			const { grid, route } = routeIn(style, box, 130, seed, 0.6);
+
 			for (const depth of [1, 2, 3]) {
 				const { stops, isClosed } = refinedRoute(
 					route,
@@ -154,6 +166,7 @@ describe("a way made finer in places", () => {
 					label,
 				).toBeCloseTo(grid.columns * grid.rows, 6);
 				const line = isClosed ? [...stops, stops[0]] : stops;
+
 				for (let i = 1; i < line.length; i++) {
 					const [a, b] = [line[i - 1], line[i]];
 					const [dx, dy] = [Math.abs(a.x - b.x), Math.abs(a.y - b.y)];
@@ -169,11 +182,13 @@ describe("a way made finer in places", () => {
 		const { grid, route } = routeIn(style, [1200, 800], 100, 5, 0.6);
 		const { stops, isClosed } = refinedRoute(route, 3, nearMiddle(grid.columns, grid.rows));
 		const line = isClosed ? [...stops, stops[0]] : stops;
+
 		for (let i = 1; i < line.length; i++) {
 			for (let j = i + 2; j < line.length; j++) {
 				if (isClosed && i === 1 && j === line.length - 1) {
 					continue;
 				}
+
 				if (cross(line[i - 1], line[i], line[j - 1], line[j])) {
 					throw new Error(`${style}: piece ${i} crosses piece ${j}`);
 				}

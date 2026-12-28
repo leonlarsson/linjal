@@ -22,6 +22,7 @@ export const letItSnow = (m: Model, { snow }: TValues, much = 0.8) => {
 /** A color setting's value as what something is made of, lighter or darker by some shades. */
 export const madeOf = (color: unknown, shade: number): { of: TMaterial; shade: number } => {
 	const { of, tone } = colorOfText(String(color));
+
 	return { of, shade: shade + tone };
 };
 
@@ -59,6 +60,7 @@ export const stained =
 		const isLead = modulo(v, 4) < 0.9;
 		const of = pane > 0.88 ? "bloom" : pane > 0.76 ? "brick" : pane > 0.7 ? "cloth" : "light";
 		const shade = isLead ? 1 : pane > 0.7 ? 4.6 : pane > 0.35 ? 5 : 3.6;
+
 		return isLit ? { of, shade, glows: true } : { of, shade: shade - 3 };
 	};
 
@@ -67,9 +69,11 @@ export const panes =
 	(isLit: boolean, wide = 4, tall = 6): TLook =>
 	(u, v) => {
 		const isBar = modulo(u, wide) < 1 || modulo(v, tall) < 1;
+
 		if (!isLit) {
 			return isBar ? { of: "wood", shade: 3 } : { of: "water", shade: 1.6 };
 		}
+
 		return { of: "light", shade: isBar ? 1.6 : 5 - (v % 1) * 0.6, glows: true };
 	};
 
@@ -100,9 +104,11 @@ export const letIn = (
 	}: { filled: IMade; trim: IMade; sill?: boolean; bar?: boolean; deep?: number },
 ) => {
 	m.slab({ at: [x - deep, y, z], points: archOf(width, height, isPointed), thick: 0.8, ...filled });
+
 	if (bar) {
 		m.box({ at: [x - 1.2, y, z], size: [1.6, 1.2, height * 0.8], ...trim });
 	}
+
 	m.slab({
 		at: [x, y, z],
 		points: archOf(width + 4, height + 2.6, isPointed),
@@ -112,6 +118,7 @@ export const letIn = (
 			m.slab({ at: [x, y, z - 1], points: archOf(width, height + 1, isPointed), thick: 8 }),
 		),
 	});
+
 	if (sill) {
 		m.box({ at: [x + 0.8, y, z - 1.8], size: [3.4, width + 5, 2], ...trim });
 	}
@@ -123,8 +130,10 @@ export const pinnacle = (m: Model, at: T3, wide: number, tall: number, trim: IMa
 		m.box({ size: [wide, wide, tall * 0.35], ...trim });
 		m.box({ at: [0, 0, tall * 0.35], size: [wide + 2, wide + 2, 1.4], ...trim });
 		m.box({ at: [0, 0, tall * 0.35 + 1.4], size: [wide, wide, tall * 0.65], top: 0, ...trim });
+
 		for (let i = 1; i < 4; i++) {
 			const out = (wide / 2) * (1 - i / 4) + 0.3;
+
 			for (const [a, b] of [
 				[1, 1],
 				[1, -1],
@@ -137,6 +146,7 @@ export const pinnacle = (m: Model, at: T3, wide: number, tall: number, trim: IMa
 				});
 			}
 		}
+
 		m.ball({ at: [0, 0, tall + 1.6], size: 1.2, ...tip });
 	});
 

@@ -36,6 +36,7 @@ export const PictureBoundary = ({
 	children,
 }: IPictureBoundaryProps) => {
 	const [broken, setBroken] = useState<{ picture: IPatternPicture; error: unknown } | null>(null);
+
 	if (broken?.picture !== picture) {
 		return (
 			<CatchBoundary
@@ -47,6 +48,7 @@ export const PictureBoundary = ({
 			</CatchBoundary>
 		);
 	}
+
 	return (
 		<div className={styles.broken}>
 			<MessageInPlace

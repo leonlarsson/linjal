@@ -38,6 +38,7 @@ const ROUND: TLightShape[] = ["circle", "hoop", "diamond", "block"];
 export const newLightRow = (id: string, layout: TLightLayout, shape: TLightShape): TLightRow => {
 	const [length, width, spread, inset] = FITS[layout];
 	const isRound = ROUND.includes(shape) && layout !== "nested";
+
 	return LightRowSchema.parse({
 		id,
 		layout,
@@ -62,6 +63,7 @@ export const turnedInPicture = (
 ): TVec => {
 	const turn = (degrees / 180) * Math.PI;
 	const [dx, dy] = [(x - 0.5) * width, (y - 0.5) * height];
+
 	return [
 		0.5 + (dx * Math.cos(turn) - dy * Math.sin(turn)) / width,
 		0.5 + (dx * Math.sin(turn) + dy * Math.cos(turn)) / height,
@@ -78,6 +80,7 @@ export const lightRowsIn = ({
 	if (!lightBars.dealsRows) {
 		return lightBars.rows;
 	}
+
 	const random = seededRandom(seed * 9173 + 11);
 	const layout = LIGHT_LAYOUTS.find((one) => one === variant) ?? "side";
 	const shapes = DEALT[layout];
@@ -86,14 +89,17 @@ export const lightRowsIn = ({
 	const [wide, tall] = box ? [box.maxX - box.minX, box.maxY - box.minY] : [16, 9];
 	const shorter = Math.min(wide, tall);
 	const { rowCount } = lightBars;
+
 	return Array.from({ length: rowCount }, (_, i): TLightRow => {
 		const one = newLightRow(`r${i + 1}`, layout, shape);
 		const [turned, shifted] = [random(), random()];
 		const away = rowCount === 1 ? 0 : i / (rowCount - 1) - 0.5;
 		const base = { ...one, colorShift: i === 0 ? 0 : shifted };
+
 		if (rowCount === 1) {
 			return base;
 		}
+
 		switch (layout) {
 			// From the foot and from the head of the picture by turns, or from its sides.
 			case "fan":
@@ -114,6 +120,7 @@ export const lightRowsIn = ({
 				const step = Math.min(0.62, ((Math.max(wide, tall) / shorter) * 0.62) / (rowCount - 1));
 				const [x, y] = wide >= tall ? [(step * shorter) / wide, 0] : [0, (step * shorter) / tall];
 				const size = 1 - 0.16 * (rowCount - 1);
+
 				return {
 					...base,
 					x: 0.5 + away * (rowCount - 1) * x,
@@ -167,6 +174,7 @@ export const lightBarsLook = <T extends Omit<TPatternOptions, "box">>(
 	const variant = layouts[Math.floor(style * layouts.length)];
 	// Long rows that lie across each other get muddled when there are three.
 	const most = variant === "side" || variant === "wave" ? 2 : 3;
+
 	return {
 		...thrown,
 		variant,

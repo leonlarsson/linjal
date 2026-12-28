@@ -50,6 +50,7 @@ interface ITrail {
 const withinSides = (a: TVec, b: TVec, box: TPatternOptions["box"]): [TVec, TVec] | null => {
 	const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
 	let [from, to] = [0, 1];
+
 	for (const [by, room] of [
 		[-dx, a[0] - box.minX],
 		[dx, box.maxX - a[0]],
@@ -59,12 +60,14 @@ const withinSides = (a: TVec, b: TVec, box: TPatternOptions["box"]): [TVec, TVec
 		if (by === 0 ? room < 0 : by < 0 && room / by > to) {
 			return null;
 		}
+
 		if (by < 0) {
 			from = Math.max(from, room / by);
 		} else if (by > 0) {
 			to = Math.min(to, room / by);
 		}
 	}
+
 	return from < to
 		? [
 				[a[0] + dx * from, a[1] + dy * from],
@@ -84,24 +87,29 @@ const hotspotsOf = ({ box, count, height, center, seed, heat }: TPatternOptions)
 	// The placed ones are the first of the count. One is thrown even so: where a path would go
 	// that no placed hotspot draws.
 	const wanted = clamp(Math.round(count) - heat.points.length, 1, 24);
+
 	for (let i = 0; i < wanted; i++) {
 		// The place farthest from the hotspots so far, of a few thrown: they keep apart, and one
 		// more hotspot leaves the others where they were.
 		let best: TVec = [0, 0];
 		let farthest = -1;
+
 		for (let tries = 0; tries < 8; tries++) {
 			const at: TVec = [random() - 0.5, random() - 0.5];
 			const far = Math.min(
 				1,
 				...spots.map((one) => Math.hypot(at[0] - one.at[0], at[1] - one.at[1])),
 			);
+
 			if (far > farthest) {
 				farthest = far;
 				best = at;
 			}
 		}
+
 		spots.push({ at: best, weight: 0.35 + random() ** 1.5 });
 	}
+
 	return spots.map(({ at, weight }) => ({
 		at: [cx + at[0] * width * height * 1.1, cy + at[1] * tall * height * 1.1] as TVec,
 		weight,
@@ -130,6 +138,7 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 	let sum = 0;
 	const edges = weights.map((weight) => {
 		sum += weight;
+
 		return sum / whole;
 	});
 	/** How much a path that drew `share` ends at each of them, from 0 to 1; what's left, elsewhere. */
@@ -138,11 +147,15 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 			if (edge <= 0) {
 				return 0;
 			}
+
 			const t = clamp((edge - share) / CHANGING_OVER + 0.5, 0, 1);
+
 			return t * t * (3 - 2 * t);
 		};
+
 		return edges.map((edge, i) => {
 			const isLast = leavesNone && i === edges.length - 1;
+
 			return (isLast ? 1 : isPast(edge)) - (i > 0 ? isPast(edges[i - 1]) : 0);
 		});
 	};
@@ -166,6 +179,7 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 		const near = spots.map((spot) => {
 			const [dx, dy] = [spot.at[0] - at[0], spot.at[1] - at[1]];
 			const holds = clamp(spot.pull / 0.15, 0, 1) * nearnessOf(dx, dy, reach * 0.45);
+
 			return { dx, dy, holds, draws: spot.pull * 0.6 * nearnessOf(dx, dy, reach) };
 		});
 		let [x, y, whole] = [0, 0, 0];
@@ -180,8 +194,10 @@ const placedOf = ({ box, count, heat }: TPatternOptions, thrownWeight: number) =
 		});
 		// Several on one side never draw it past them.
 		const fits = Math.max(whole / 0.75, 1);
+
 		return [at[0] + x / fits, at[1] + y / fits];
 	};
+
 	return { spots, drawnTo, endOf, bent };
 };
 
@@ -195,9 +211,11 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 	const placed = placedOf(options, whole);
 	const pick = (share: number) => {
 		let left = share * whole;
+
 		return Math.max(
 			hotspots.findIndex(({ weight }) => {
 				left -= weight;
+
 				return left <= 0;
 			}),
 			0,
@@ -209,6 +227,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 	const pushAt = (px: number, py: number): TVec => {
 		// From the box's corner, so the same settings draw the same wherever the pattern is.
 		const [x, y] = [px - box.minX, py - box.minY];
+
 		return [land(x, y) - 0.5, land(x + longest * 7.3, y + longest * 3.1) - 0.5];
 	};
 	const paths = Math.round(heat.pathCount);
@@ -225,6 +244,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 		const open: TVec = [box.minX + r2 * width, box.minY + r3 * tall];
 		let start = hotspots[from].at;
 		let end = strays || other === from ? open : hotspots[other].at;
+
 		if (placed.spots.length > 0) {
 			// Their own numbers, so the paths no placed hotspot draws stay as they were.
 			const draws = seededRandom(seed * 3571 + path * 197 + 3);
@@ -235,6 +255,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 			const to = strays ? open : placed.endOf(end, last);
 			end = [lerp(to[0], open[0], back), lerp(to[1], open[1], back)];
 		}
+
 		const jitter = (): TVec => [near(random) * size * 0.8, near(random) * size * 0.8];
 		const [j1, j2] = [jitter(), jitter()];
 		const a: TVec = [start[0] + j1[0], start[1] + j1[1]];
@@ -245,6 +266,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 			random() * longest * 1.4 * (1 - heat.bundling) ** 2,
 		];
 		const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+
 		if (variant === "orbits") {
 			// Round and round one hotspot, a little further out each time.
 			const turns = 1 + Math.floor(r1 * 3);
@@ -253,6 +275,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 			const lean = random() * TAU;
 			const outer = inner * (1 + r3 * 0.9);
 			const count = steps;
+
 			return {
 				phase,
 				spots: Array.from({ length: count + 1 }, (_, i): TVec => {
@@ -265,10 +288,12 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 						start[1] + x * Math.sin(lean) + y * Math.cos(lean),
 					];
 					const push = pushAt(at[0] + own[0], at[1] + own[1]);
+
 					return [at[0] + push[0] * stray * far * 1.8, at[1] + push[1] * stray * far * 1.8];
 				}),
 			};
 		}
+
 		if (variant === "arcs") {
 			// One clean curve, leaning to a side: all alike when bundled, any way when not.
 			const lean = lerp(near(random) * 0.9, 0.35, heat.bundling) * (0.3 + stray * 1.4);
@@ -277,15 +302,18 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 				(a[0] + b[0]) / 2 - (b[1] - a[1]) * lean + push[0] * long * stray,
 				(a[1] + b[1]) / 2 + (b[0] - a[0]) * lean + push[1] * long * stray,
 			];
+
 			return {
 				phase,
 				spots: Array.from({ length: 41 }, (_, i): TVec => {
 					const t = i / 40;
 					const [p, q, r] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+
 					return [a[0] * p + bend[0] * q + b[0] * r, a[1] * p + bend[1] * q + b[1] * r];
 				}),
 			};
 		}
+
 		if (variant === "streets") {
 			// On a grid of streets, turning only at crossings, now and then cutting a corner.
 			const pitch = Math.max(size * lerp(0.35, 0.8, heat.bundling), longest / 160);
@@ -296,6 +324,7 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 			const stops = 1 + Math.round(stray * 4);
 			const spots: TVec[] = [];
 			let at = onStreet(a);
+
 			for (let stop = 1; stop <= stops; stop++) {
 				const t = stop / stops;
 				const off = stop < stops ? stray * long * 0.35 : 0;
@@ -315,18 +344,24 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 							[at[0], to[1] - Math.sign(dy) * cut],
 							[at[0] + Math.sign(dx) * cut, to[1]],
 						];
+
 				for (const next of [...corner, to]) {
 					const far = Math.hypot(next[0] - at[0], next[1] - at[1]);
 					const parts = Math.max(Math.ceil(far / pitch), 1);
+
 					for (let i = 0; i < parts && far > 0.01; i++) {
 						spots.push([lerp(at[0], next[0], i / parts), lerp(at[1], next[1], i / parts)]);
 					}
+
 					at = next;
 				}
 			}
+
 			spots.push(at);
+
 			return { spots, phase };
 		}
+
 		const milling = heat.linger > 0 ? Math.round(steps * 0.42) : 0;
 		const going = steps - milling;
 		// Milling about: smooth loops round the hotspot that come off where the path sets out.
@@ -335,15 +370,18 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 		const milledAt = (at: TVec, t: number): TVec => {
 			const far = wide * Math.sin((Math.PI * (1 - t)) / 2) ** 0.8;
 			const push = pushAt(at[0] + own[0] + t * size * 3, at[1] + own[1]);
+
 			return [
 				at[0] + (Math.sin(TAU * (f1 * t + p1)) + push[0] * stray * 2) * far,
 				at[1] + (Math.sin(TAU * (f2 * t + p2)) + push[1] * stray * 2) * far,
 			];
 		};
 		const spots: TVec[] = [];
+
 		for (let i = 0; i < milling; i++) {
 			spots.push(milledAt(a, i / milling));
 		}
+
 		for (let i = 0; i <= going; i++) {
 			const t = i / going;
 			const x = lerp(a[0], b[0], t);
@@ -352,8 +390,10 @@ const trailsOf = (options: TPatternOptions): ITrail[] => {
 			const off = Math.sin(Math.PI * t) ** 0.75 * stray * (long * 0.9 + size * 2) * 1.5;
 			spots.push([x + push[0] * off, y + push[1] * off]);
 		}
+
 		return { spots, phase };
 	});
+
 	// Streets keep to their grid, so only where they lead is drawn.
 	return placed.spots.length === 0 || variant === "streets"
 		? trails
@@ -384,6 +424,7 @@ const connectionsOf = ({
 		(field(x - apart, y - apart) + field(x, y) + field(x + apart, y + apart)) / 3;
 	const placeOf = (id: string): TVec | null => {
 		const point = heat.points.find((one) => one.id === id);
+
 		return point ? [box.minX + point.x * width, box.minY + point.y * tall] : null;
 	};
 	const wanted = heat.connections.reduce((sum, one) => sum + one.pathCount, 0);
@@ -393,10 +434,12 @@ const connectionsOf = ({
 		CONNECTION_STEPS[0],
 		CONNECTION_STEPS[1],
 	);
+
 	return heat.connections.flatMap((one): ITrail[] => {
 		const place = throwOfId(one.id);
 		const stops = one.pointIds.flatMap((id) => {
 			const at = placeOf(id);
+
 			return at ? [at] : [];
 		});
 		// From each hotspot it goes through to the next, all but those in the same place.
@@ -404,17 +447,21 @@ const connectionsOf = ({
 			const a = stops[leg];
 			const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
 			const across: TVec = [-(b[1] - a[1]) / long, (b[0] - a[0]) / long];
+
 			return long < 1 ? [] : [{ a, b, long, across, leg }];
 		});
+
 		if (legs.length === 0) {
 			return [];
 		}
+
 		// Each swings in its own time, all where they are at rest at a whole turn.
 		const rest = place * 0.37;
 		const swing = one.sway * 0.22 * (Math.sin(TAU * (flowShift + rest)) - Math.sin(TAU * rest));
 		const pulse = { strength: one.pulseStrength, count: one.pulseCount, speed: one.pulseSpeed };
 		const waves = one.waveCount * TAU;
 		const pieces = Math.max(Math.round(steps / legs.length), 12);
+
 		return Array.from({ length: Math.max(Math.round(one.pathCount * kept), 1) }, (_, path) => {
 			const random = seededRandom(seed * 5227 + place * 911 + path * 53 + 7);
 			const [phase, side] = [random(), near(random)];
@@ -435,6 +482,7 @@ const connectionsOf = ({
 									2.2 *
 									arch ** 1.3
 								: 0;
+
 				return bent + swing * long * arch + side * one.fan * long * 0.3 * arch ** 0.8;
 			};
 			const spots = legs.flatMap(({ a, b, long, across, leg }, nth) =>
@@ -443,12 +491,14 @@ const connectionsOf = ({
 					const [x, y] = [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 					const off = offAt(t, long, x - box.minX, y - box.minY);
 					const [from, to] = [ends[leg], ends[leg + 1]];
+
 					return [
 						x + across[0] * off + lerp(from[0], to[0], t),
 						y + across[1] * off + lerp(from[1], to[1], t),
 					];
 				}).slice(nth === 0 ? 0 : 1),
 			);
+
 			return { spots, phase: one.isInStep ? 0 : phase, pulse };
 		});
 	});
@@ -471,19 +521,23 @@ const heatOf = ({ box, heat }: TPatternOptions, trails: ITrail[]): IHeat => {
 		(x - box.minX) / step + pad - 0.5,
 		(y - box.minY) / step + pad - 0.5,
 	];
+
 	for (const { spots } of trails) {
 		for (let i = 1; i < spots.length; i++) {
 			const [ax, ay] = spots[i - 1];
 			const [bx, by] = spots[i];
 			const long = Math.hypot(bx - ax, by - ay);
 			const parts = Math.max(Math.ceil(long / step), 1);
+
 			for (let part = 0; part < parts; part++) {
 				const t = (part + 0.5) / parts;
 				const [gx, gy] = place(lerp(ax, bx, t), lerp(ay, by, t));
 				const [c, r] = [Math.floor(gx), Math.floor(gy)];
+
 				if (c < 0 || r < 0 || c >= columns - 1 || r >= rows - 1) {
 					continue;
 				}
+
 				// Shared among the four places round it, so it moves smoothly as the path does.
 				const [u, v, much] = [gx - c, gy - r, long / parts / step];
 				values[r * columns + c] += much * (1 - u) * (1 - v);
@@ -493,16 +547,20 @@ const heatOf = ({ box, heat }: TPatternOptions, trails: ITrail[]): IHeat => {
 			}
 		}
 	}
+
 	const reach = (heat.reach * Math.min(width, tall)) / step;
+
 	for (let pass = 0; pass < 3; pass++) {
 		values = spreadOut(values, columns, rows, reach);
 	}
+
 	const read = (x: number, y: number) => {
 		const [gx, gy] = place(x, y);
 		const c = clamp(Math.floor(gx), 0, columns - 2);
 		const r = clamp(Math.floor(gy), 0, rows - 2);
 		const [u, v] = [clamp(gx - c, 0, 1), clamp(gy - r, 0, 1)];
 		const at = r * columns + c;
+
 		return lerp(
 			lerp(values[at], values[at + 1], u),
 			lerp(values[at + columns], values[at + columns + 1], u),
@@ -514,6 +572,7 @@ const heatOf = ({ box, heat }: TPatternOptions, trails: ITrail[]): IHeat => {
 		.flatMap(({ spots }) => spots.filter((_, i) => i % 3 === 0).map(([x, y]) => read(x, y)))
 		.sort((one, other) => one - other);
 	const hottest = Math.max(along[Math.floor(along.length * 0.97)] ?? 0, 1e-9);
+
 	return {
 		at: (x, y) => clamp((Math.max(read(x, y), 0) / hottest) ** heat.contrast * heat.exposure, 0, 1),
 	};
@@ -526,20 +585,25 @@ const spreadOut = (values: Float64Array, columns: number, rows: number, reach: n
 	const share = 1 / (whole * 2 + 1 + part * 2);
 	const along = (from: Float64Array, lines: number, count: number, next: number, line: number) => {
 		const to = new Float64Array(from.length);
+
 		for (let l = 0; l < lines; l++) {
 			const start = l * line;
 			const at = (i: number) => (i < 0 || i >= count ? 0 : from[start + i * next]);
 			let sum = 0;
+
 			for (let i = -whole; i <= whole; i++) {
 				sum += at(i);
 			}
+
 			for (let i = 0; i < count; i++) {
 				to[start + i * next] = (sum + part * (at(i - whole - 1) + at(i + whole + 1))) * share;
 				sum += at(i + whole + 1) - at(i - whole);
 			}
 		}
+
 		return to;
 	};
+
 	return along(along(values, rows, columns, 1, columns), columns, rows, columns, 1);
 };
 
@@ -552,9 +616,11 @@ const groundOf = (
 	groupId: string,
 ): TShape[] => {
 	const { box, colors } = options;
+
 	if (ground.style === "none" || ground.strength === 0) {
 		return [];
 	}
+
 	const steps = Math.round(ground.steps);
 	const [width, tall] = [box.maxX - box.minX, box.maxY - box.minY];
 	const colorOf = (step: number) =>
@@ -578,6 +644,7 @@ const groundOf = (
 			fill: { kind: "solid", color: colorOf(step) },
 			stroke: NO_STROKE,
 		} as Partial<TShape>);
+
 	if (ground.style === "bands") {
 		const step = Math.max(width, tall) / 110;
 		const columns = Math.ceil(width / step) + 2;
@@ -587,6 +654,7 @@ const groundOf = (
 			clamp(box.minX + ((column - 1) * width) / (columns - 2), box.minX, box.maxX),
 			clamp(box.minY + ((row - 1) * tall) / (rows - 2), box.minY, box.maxY),
 		];
+
 		for (let row = 0; row <= rows; row++) {
 			for (let column = 0; column <= columns; column++) {
 				// Nothing past the box, so every band is a closed area.
@@ -594,32 +662,40 @@ const groundOf = (
 				values[row * (columns + 1) + column] = isPast ? -1 : heat.at(...at(column, row));
 			}
 		}
+
 		return Array.from({ length: steps }, (_, i) => i + 1).flatMap((level) => {
 			const lines = contourLines({ columns, rows, values, at }, (level - 0.7) / steps);
 			const outlines = lines.filter((line) => line.isClosed).map((line) => line.spots);
+
 			if (outlines.length === 0) {
 				return [];
 			}
+
 			const parts = outlinesParts(outlines, numberedIds("g"));
 			// Inside an even number of rings it's cooler again: a hollow, kept empty.
 			const hollows = outlines.flatMap((outline, i) => {
 				const around = outlines.filter(
 					(other, j) => j !== i && isInsideOutline(other, outline[0]),
 				).length;
+
 				return around % 2 === 1 ? [[surfaceKeyOf(parts.edgesOfCells[i]), null] as const] : [];
 			});
+
 			return [shapeOf(level, parts, Object.fromEntries(hollows))];
 		});
 	}
+
 	const across = Math.max(ground.cellSize, Math.sqrt((width * tall) / 3000), 4);
 	const byStep = Array.from({ length: steps + 1 }, () => [] as TVec[][]);
 	const add = (outline: TVec[], x: number, y: number) => {
 		const step = Math.min(Math.ceil(heat.at(x, y) * steps - 0.3), steps);
+
 		if (step > 0) {
 			byStep[step].push(outline);
 		}
 	};
 	const room = across * (1 - ground.cellGap);
+
 	if (ground.style === "squares") {
 		const [columns, rows] = [
 			Math.max(Math.round(width / across), 1),
@@ -627,6 +703,7 @@ const groundOf = (
 		];
 		const [w, h] = [width / columns, tall / rows];
 		const [gx, gy] = [(w * (1 - room / across)) / 2, (h * (1 - room / across)) / 2];
+
 		for (let row = 0; row < rows; row++) {
 			for (let column = 0; column < columns; column++) {
 				const [x, y] = [box.minX + column * w, box.minY + row * h];
@@ -644,6 +721,7 @@ const groundOf = (
 		}
 	} else {
 		const radius = across / Math.sqrt(3);
+
 		for (let row = 0; row * radius * 1.5 - radius < tall; row++) {
 			for (let column = 0; column * across - across / 2 < width; column++) {
 				const x = box.minX + column * across + (row % 2 === 0 ? 0 : across / 2);
@@ -652,17 +730,21 @@ const groundOf = (
 					regularOutline([x, y], (radius * room) / across, 6, Math.PI / 6),
 					box,
 				);
+
 				if (outline.length >= 3) {
 					add(outline, clamp(x, box.minX, box.maxX), clamp(y, box.minY, box.maxY));
 				}
 			}
 		}
 	}
+
 	return byStep.flatMap((outlines, step) => {
 		if (outlines.length === 0) {
 			return [];
 		}
+
 		const parts = outlinesParts(outlines, numberedIds("g"));
+
 		return [withGapsEmpty(shapeOf(step, parts), parts.edgesOfCells)];
 	});
 };
@@ -675,8 +757,10 @@ const gatherer = (prefix: string) => {
 	const pointAt = ([x, y]: TVec) => {
 		const id = idOf();
 		points.push({ id, x, y, isDot: false, cornerRadius: null });
+
 		return id;
 	};
+
 	return {
 		pointAt,
 		join: (a: string, b: string, step: number, color: string, width: number) => {
@@ -730,17 +814,21 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 		lineStyle === "dotted" ? [dashed, gapped * wider] : [dashed * wider, gapped * wider];
 	const swellOf = (share: number) => 1 + heat.swell * share ** 1.5;
 	const ownPulse = { strength: heat.pulseStrength, count: Math.round(heat.pulseCount), speed: 1 };
+
 	for (const { spots, phase, pulse = ownPulse } of trails) {
 		const heats = spots.map(([x, y], i) => {
 			const base = field.at(x, y);
+
 			if (pulse.strength === 0) {
 				return base;
 			}
+
 			const share = i / (spots.length - 1);
 			const along = (pulse.speed < 0 ? 1 - share : share) * Math.round(pulse.count);
 			// A comet: brightest at its head, its tail trailing off behind.
 			const behind = (((phase - along + flowShift * Math.abs(pulse.speed)) % 1) + 1) % 1;
 			const beat = Math.exp(-behind * 7) * Math.min((1 - behind) * 12, 1);
+
 			return clamp(base * (1 - pulse.strength * 0.75) + beat * pulse.strength, 0, 1);
 		});
 		const stepOf = (i: number) => Math.round(((heats[i - 1] + heats[i]) / 2) * (PATH_STEPS - 1));
@@ -748,24 +836,31 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 			const share = step / (PATH_STEPS - 1);
 			drawn.join(from, to, step, colorAt(share), lineScale * swellOf(share));
 		};
+
 		if (dash === 0) {
 			let last: string | null = null;
+
 			for (let i = 1; i < spots.length; i++) {
 				const shown = withinSides(spots[i - 1], spots[i], box);
+
 				if (!shown) {
 					last = null;
 					continue;
 				}
+
 				const from: string = last ?? drawn.pointAt(shown[0]);
 				const to = drawn.pointAt(shown[1]);
 				line(from, to, stepOf(i));
 				last = isInside(spots[i]) ? to : null;
 			}
+
 			continue;
 		}
+
 		// Dashes are laid along the whole path, so they run on where its colour changes.
 		const whole = dash + gap;
 		let travelled = ((((phase - options.lineDashOffset) % 1) + 1) % 1) * whole;
+
 		for (let i = 1; i < spots.length; i++) {
 			const [a, b] = [spots[i - 1], spots[i]];
 			const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -773,13 +868,16 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 				lerp(a[0], b[0], far / (long || 1)),
 				lerp(a[1], b[1], far / (long || 1)),
 			];
+
 			for (let start = -travelled; start < long; start += whole) {
 				const [from, to] = [Math.max(start, 0), Math.min(start + dash, long)];
 				const shown = to > from ? withinSides(at(from), at(to), box) : null;
+
 				if (shown) {
 					line(drawn.pointAt(shown[0]), drawn.pointAt(shown[1]), stepOf(i));
 				}
 			}
+
 			travelled = (travelled + long) % whole;
 		}
 	}
@@ -789,6 +887,7 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 		const place = throwOfId(lot.id);
 		const specks = gatherer("s");
 		const spread = lot.spread * Math.min(box.maxX - box.minX, box.maxY - box.minY) * 0.45;
+
 		for (let speck = 0; speck < Math.round(lot.count) && places.length > 0; speck++) {
 			const random = seededRandom(options.seed * 9973 + place * 7349 + speck * 17 + 3);
 			const from = places[Math.floor(random() * places.length)];
@@ -798,17 +897,21 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 			const varies = 1 + near(random) * lot.variation;
 			const pace = 1 + Math.floor(random() * 3);
 			const flicker = 0.5 + 0.5 * Math.cos(TAU * (flowShift * pace + random()));
+
 			if (!isInside(at)) {
 				continue;
 			}
+
 			const share = clamp(field.at(...at) * 0.9 + near(random) * 0.12, 0, 1);
 			const shown = lot.size * varies * (1 - lot.twinkle * flicker) * (0.7 + share * 0.6);
 			const isStreak = options.markShape === "strip";
 			// A streak is as much thinner as it's longer, so it weighs what a dot does.
 			const width = Math.round(shown * (isStreak ? 0.5 : 1) * 4) / 4;
+
 			if (width <= 0) {
 				continue;
 			}
+
 			const step = Math.round(share * (SPECK_STEPS - 1));
 			// A streak lies along the way out from its path; a dot is a line too short to see.
 			const long = isStreak ? shown * 2.5 : 0.01;
@@ -821,6 +924,7 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 				width,
 			);
 		}
+
 		return specks.parts();
 	});
 
@@ -869,6 +973,7 @@ export const heatmapIn = (options: TPatternOptions): IPatternMade => {
 					} as Partial<TShape>),
 				]
 			: [];
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),

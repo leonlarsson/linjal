@@ -24,6 +24,7 @@ const joinedUp = (spots: ISpot[], isClosed: boolean): ILoop => ({
 	start: spots[0].at,
 	pieces: (isClosed ? [...spots.slice(1), spots[0]] : spots.slice(1)).map((to, i) => {
 		const from = spots[i];
+
 		return {
 			to: to.at,
 			handles: from.out || to.into ? [from.out ?? NONE, to.into ?? NONE] : null,
@@ -48,6 +49,7 @@ export const ribAt = ({ base, heading, bend, length }: IRib, t: number): TVec =>
 	const chord = Math.abs(turn) < 1e-4 ? 1 : Math.sin(turn / 2) / (turn / 2);
 	const way = heading + turn / 2;
 	const reach = length * t * chord;
+
 	return [base[0] + Math.cos(way) * reach, base[1] + Math.sin(way) * reach];
 };
 
@@ -55,6 +57,7 @@ export const ribAt = ({ base, heading, bend, length }: IRib, t: number): TVec =>
 const besideRib = (rib: IRib, t: number, off: number): TVec => {
 	const [x, y] = ribAt(rib, t);
 	const way = headingAt(rib, t);
+
 	return [x - Math.sin(way) * off, y + Math.cos(way) * off];
 };
 
@@ -80,6 +83,7 @@ export const widthsOf = (belly: number, tip: number) => {
 	const start = clamp((end * belly) / (1 - belly), 0.36, 3);
 	const at = start / (start + end);
 	const most = at ** start * (1 - at) ** end;
+
 	return (t: number) => (t <= 0 || t >= 1 ? 0 : (t ** start * (1 - t) ** end) / most);
 };
 
@@ -95,6 +99,7 @@ const smoothRun = (at: (u: number) => TVec, count: number): ISpot[] =>
 		const [a, b] = [at(low), at(high)];
 		const by = 1 / ((high - low) * count * 3);
 		const way: TVec = [(b[0] - a[0]) * by, (b[1] - a[1]) * by];
+
 		return {
 			at: at(u),
 			...(i > 0 && { into: [-way[0], -way[1]] as TVec }),
@@ -106,6 +111,7 @@ const smoothRun = (at: (u: number) => TVec, count: number): ISpot[] =>
 const runsJoined = (out: ISpot[], back: ISpot[]): ILoop => {
 	const turned = [...back].reverse().map(({ at, into, out: on }) => ({ at, into: on, out: into }));
 	const last = out[out.length - 1];
+
 	return joinedUp(
 		[
 			{ ...out[0], into: turned[turned.length - 1].into },
@@ -122,9 +128,11 @@ type TEdgeOf = (side: 1 | -1, wide: number) => ISpot[];
 
 const bladeEdge = (rib: IRib, cut: ILeafCut, count: number): TEdgeOf => {
 	const widths = widthsOf(cut.belly, cut.tip);
+
 	return (side, wide) =>
 		smoothRun((u) => {
 			const t = eased(u);
+
 			return besideRib(rib, t, side * wide * widths(t));
 		}, count);
 };
@@ -146,10 +154,12 @@ const lobedEdge = (
 	sharp: number,
 ): TEdgeOf => {
 	const widths = widthsOf(cut.belly, Math.min(cut.tip, 0.6));
+
 	return (side, wide) => {
 		const off = (t: number, share: number) =>
 			besideRib(rib, t, side * wide * Math.max(widths(t), 0.02) * share);
 		const spots: ISpot[] = [{ at: ribAt(rib, 0) }];
+
 		for (let i = 0; i < lobes; i++) {
 			const [a, b] = [notchAt(i, lobes), notchAt(i + 1, lobes)];
 			const isLast = i === lobes - 1;
@@ -164,6 +174,7 @@ const lobedEdge = (
 			const reach = Math.hypot(top[0] - before.at[0], top[1] - before.at[1]);
 			before.out = [Math.cos(outwards) * reach * 0.5, Math.sin(outwards) * reach * 0.5];
 			const round = lerp(0.52, 0.08, sharp) * span;
+
 			if (isLast) {
 				const last = headingAt(rib, 1) - side * 0.5;
 				spots.push({
@@ -172,6 +183,7 @@ const lobedEdge = (
 				});
 				break;
 			}
+
 			const along: TVec = [Math.cos(way) * round, Math.sin(way) * round];
 			const down = headingAt(rib, b) + side * (Math.PI / 2) * 0.72;
 			const drop = Math.hypot(top[0] - inner[0], top[1] - inner[1]);
@@ -180,6 +192,7 @@ const lobedEdge = (
 				{ at: inner, into: [Math.cos(down) * drop * 0.45, Math.sin(down) * drop * 0.45] },
 			);
 		}
+
 		return spots;
 	};
 };
@@ -201,8 +214,10 @@ export const wedge = (rib: IRib, from: number, to: number, wide: number): ILoop 
 	const count = 2;
 	const at = (side: number) => (u: number) => {
 		const t = lerp(from, to, u);
+
 		return besideRib(rib, t, (side * wide * (1 - u)) / 2);
 	};
+
 	return runsJoined(smoothRun(at(1), count), smoothRun(at(-1), count));
 };
 
@@ -266,6 +281,7 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 		folds: [],
 		near: [],
 	};
+
 	if (lie.isEdgeOn) {
 		drawn.bodies.push(runsJoined(edge(lit, wide * 1.02), middle));
 		drawn.near.push(runsJoined(edge(lit, widthOn(lit)), middle));
@@ -273,6 +289,7 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 		const [right, left] = [edge(1, widthOn(1)), edge(-1, widthOn(-1))];
 		drawn.bodies.push(runsJoined(right, left));
 		drawn.halves.push(runsJoined(middle, shadeSide === 1 ? right : left));
+
 		if (fold > 0 && isPlain) {
 			// The edge away from the shade lies over the leaf for a stretch, back to front.
 			const widths = widthsOf(cut.belly, cut.tip);
@@ -280,6 +297,7 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 			const over = (u: number, share: number) => {
 				const t = lerp(from, to, u);
 				const swell = Math.sin(Math.PI * u) ** 0.9;
+
 				return besideRib(rib, t, lit * widthOn(lit) * widths(t) * (1.02 - swell * share * fold));
 			};
 			drawn.folds.push(
@@ -290,16 +308,19 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 			);
 		}
 	}
+
 	if (lie.veins > 0) {
 		const widths = widthsOf(cut.belly, isLobed ? Math.min(cut.tip, 0.6) : cut.tip);
 		// A lobed leaf's veins run out into its lobes, one to each.
 		const lobes = Math.max(Math.round(cut.parts), 2);
 		const count = isLobed ? lobes - 1 : lie.veins;
+
 		for (const side of [1, -1] as const) {
 			// A half that's slim or turned away has none: they'd stand out past its edge.
 			if (lie.roomIn(widthOn(side)) < VEINED_FROM) {
 				continue;
 			}
+
 			for (let i = 0; i < count; i++) {
 				const t = isLobed
 					? notchAt(i, lobes) + 0.02
@@ -308,9 +329,11 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 					? lobeTopAt(i, lobes, cut.sharpness) - 0.01
 					: Math.min(t + lerp(0.2, 0.1, t), 0.96);
 				const off = side * widthOn(side) * widths(to) * 0.74;
+
 				if (lie.roomIn(Math.abs(off)) < 5) {
 					continue;
 				}
+
 				drawn.veins.push(
 					lineBetween(
 						ribAt(rib, t),
@@ -321,9 +344,11 @@ const bladeDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 			}
 		}
 	}
+
 	if (lie.veins >= 0) {
 		drawn.ribs.push(wedge(rib, 0, 0.9, lie.ribWidth));
 	}
+
 	return drawn;
 };
 
@@ -348,14 +373,17 @@ const frondDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 			{ ...lie, turn: 0, fold: 0, veins: -1, isEdgeOn: false },
 		);
 		whole.bodies.push(...made.bodies);
+
 		if (lie.roomIn(own.length) > 26 && side === lie.shadeSide) {
 			whole.halves.push(...made.bodies);
 		}
 	};
 	// With only a few pairs they're all of a size, and stand clear of its foot.
 	const few = clamp((8 - pairs) / 5, 0, 1);
+
 	for (let i = 0; i < pairs; i++) {
 		const t = lerp(lerp(0.1, 0.26, few), 0.94, i / pairs);
+
 		for (const side of [1, -1] as const) {
 			const length =
 				wide *
@@ -369,6 +397,7 @@ const frondDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 			add(own, clamp(room / Math.max(length, 1), 0.05, 0.5), side);
 		}
 	}
+
 	const last = Math.max(wide * 0.5, step * 1.1);
 	add(
 		{ base: ribAt(rib, 0.95), heading: headingAt(rib, 0.95), bend: rib.bend * 0.1, length: last },
@@ -376,6 +405,7 @@ const frondDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 		1,
 	);
 	whole.ribs.push(wedge(rib, 0, 0.98, lie.ribWidth));
+
 	return whole;
 };
 
@@ -389,6 +419,7 @@ const palmDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	const at = (angle: number, far: number, bow = 0): TVec => {
 		const way = heading + angle + bow;
 		const squash = 1 - Math.max(Math.sign(angle) * lie.turn, 0) * 0.5 * Math.abs(Math.sin(angle));
+
 		return [middle[0] + Math.cos(way) * far * squash, middle[1] + Math.sin(way) * far * squash];
 	};
 	const step = (spread * 2) / (fingers - 1);
@@ -396,6 +427,7 @@ const palmDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 	const veins: TLine[] = [];
 	const halves: ISpot[] = [];
 	const from = (a: TVec, b: TVec, by: number): TVec => [(a[0] - b[0]) * by, (a[1] - b[1]) * by];
+
 	for (let i = 0; i < fingers; i++) {
 		const angle = -spread + step * i;
 		const far = reach * lerp(1, 0.5, (Math.abs(angle) / spread) ** 1.4);
@@ -417,6 +449,7 @@ const palmDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 				(at(angle + side * 0.7, far * 0.82)[1] - top[1]) * 0.5 + across[1],
 			],
 		});
+
 		if (i < fingers - 1) {
 			const next = reach * lerp(1, 0.5, (Math.abs(angle + step) / spread) ** 1.4);
 			const inner = at(angle + step / 2, Math.min(far, next) * (1 - lerp(0.2, 0.82, cut.depth)));
@@ -424,15 +457,19 @@ const palmDrawn = (rib: IRib, cut: ILeafCut, lie: ILeafLie): ILeafDrawn => {
 		} else {
 			spots[0].into = from(at(angle + side, far * belly), spots[0].at, 0.7);
 		}
+
 		if (i === (fingers - 1) / 2) {
 			halves.push(...spots.slice(0, spots.findIndex((spot) => spot.at === top) + 1));
 		}
+
 		if (lie.veins >= 0 && lie.roomIn(far) > 14) {
 			veins.push(lineBetween(ribAt(rib, 0.16), at(angle * 0.9, far * 0.42), at(angle, far * 0.8)));
 		}
 	}
+
 	const start = halves[0];
 	const end = halves[halves.length - 1];
+
 	return {
 		bodies: [joinedUp(spots, true)],
 		halves: [
@@ -460,12 +497,15 @@ export const lineThrough = (spots: TVec[]): TLine => {
 	const way = (i: number): TVec => {
 		const [a, b] = [spots[Math.max(i - 1, 0)], spots[Math.min(i + 1, spots.length - 1)]];
 		const by = (i === 0 || i === spots.length - 1 ? 1 : 0.5) / 3;
+
 		return [(b[0] - a[0]) * by, (b[1] - a[1]) * by];
 	};
+
 	return {
 		start: spots[0],
 		pieces: spots.slice(1).map((to, i) => {
 			const [out, into] = [way(i), way(i + 1)];
+
 			return { to, handles: [out, [-into[0], -into[1]]] };
 		}),
 	};
@@ -491,6 +531,7 @@ export const tendrilSpots = (
 	const curl = (at: TVec, way: number, to: 1 | -1, long: number, round: number): TVec[] => {
 		const count = Math.ceil(7 + round * 8);
 		const spots: TVec[] = [at];
+
 		for (let i = 0; i < count; i++) {
 			const t = (i + 0.5) / count;
 			// It bows away first, as if to take a run at it.
@@ -500,15 +541,19 @@ export const tendrilSpots = (
 			const [x, y] = spots[i];
 			spots.push([x + Math.cos(on) * step, y + Math.sin(on) * step]);
 		}
+
 		return spots;
 	};
 	const long = radius * lerp(3, 4.6, clamp(turns / 3, 0, 1));
 	const main = curl(from, heading, side, long, turns);
+
 	if (throws[2] > 0.4) {
 		return [main];
 	}
+
 	const at = Math.round((main.length - 1) * 0.24);
 	const way = Math.atan2(main[at][1] - main[at - 1][1], main[at][0] - main[at - 1][0]);
+
 	return [main, curl(main[at], way, side === 1 ? -1 : 1, long * 0.52, turns * 0.8)];
 };
 
@@ -530,8 +575,10 @@ export const roundLoop = (at: TVec, radius: number, squash = 1, way = 0): ILoop 
 	).map(([x, y, dx, dy]): ISpot => {
 		const [px, py] = put(x, y);
 		const out = put(dx, dy);
+
 		return { at: [at[0] + px, at[1] + py], out, into: [-out[0], -out[1]] };
 	});
+
 	return joinedUp(spots, true);
 };
 
@@ -568,12 +615,14 @@ export const facingAt = (
 	const x = Math.cos(angle) * out * Math.cos(view) + up * Math.sin(view);
 	const y = Math.sin(angle) * out;
 	const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
+
 	return [at[0] + x * cos - y * sin, at[1] + x * sin + y * cos];
 };
 
 /** How squarely we see what stands at an angle of a flower, so far up it: its inside above 0. */
 export const facesUs = ({ view, rise, curl }: IFacing, angle: number, t = 0.5) => {
 	const up = rise + curl * t;
+
 	return Math.cos(up) * Math.cos(view) + Math.sin(up) * Math.cos(angle) * Math.sin(view);
 };
 
@@ -603,12 +652,14 @@ export const petalLoop = (
 	const side = (u: number, sign: number): TVec => {
 		const far = lerp(foot, reach * end(1) * 0.98, u);
 		const swell = form === "narrow" ? u ** 0.35 : Math.sin((Math.PI / 2) * u) ** 0.62;
+
 		return facingAt(facing, angle + sign * half * swell * lerp(0.92, 1, u), Math.max(far, foot));
 	};
 	const over = (u: number): TVec => {
 		const v = lerp(-1, 1, u);
 		// Rounded over at the corners, where the sides come in.
 		const round = form === "narrow" || form === "round" ? 0.02 : 0;
+
 		return facingAt(facing, angle + half * v * (1 - round * v * v), reach * end(v));
 	};
 	const count = form === "frilled" ? 6 : form === "notched" ? 4 : form === "pointed" ? 2 : 3;
@@ -619,6 +670,7 @@ export const petalLoop = (
 		if (form === "pointed") {
 			return { at: b.at, into: a.into, out: b.out };
 		}
+
 		// One way on through the corner, between the side's and the end's.
 		const [into, out] = [a.into ?? NONE, b.out ?? NONE];
 		const [inLength, outLength] = [Math.hypot(...into) || 1, Math.hypot(...out) || 1];
@@ -627,6 +679,7 @@ export const petalLoop = (
 			out[1] / outLength - into[1] / inLength,
 		];
 		const long = Math.hypot(...way) || 1;
+
 		return {
 			at: b.at,
 			into: [(-way[0] / long) * inLength, (-way[1] / long) * inLength],
@@ -639,6 +692,7 @@ export const petalLoop = (
 		form === "pointed"
 			? { at: lastTop.at, into: lastTop.into, out: down[0].out }
 			: softened({ at: lastTop.at, into: lastTop.into }, { at: lastTop.at, out: down[0].out });
+
 	return joinedUp([...up.slice(0, -1), before, ...top.slice(1, -1), after, ...down.slice(1)], true);
 };
 
@@ -646,6 +700,7 @@ export const petalLoop = (
 const pointedTop = (over: (u: number) => TVec): ISpot[] => {
 	const left = smoothRun((u) => over(u / 2), 1);
 	const right = smoothRun((u) => over(0.5 + u / 2), 1);
+
 	return [left[0], { at: left[1].at, into: left[1].into, out: right[0].out }, right[1]];
 };
 

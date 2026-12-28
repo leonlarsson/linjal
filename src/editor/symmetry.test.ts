@@ -25,14 +25,17 @@ import { DEFAULT_SYMMETRY, type INextLine } from "./symmetryOptions";
 /** Draws a line through a few places on the page, as a tool does. */
 const drawLine = (spots: TVec[]) => {
 	const frame = symmetryInHand()?.frame;
+
 	if (!frame) {
 		throw new Error("nothing repeats");
 	}
+
 	const into = intoFrame(frame);
 	const id = addRepeated(
 		repeatedShape(frame, { points: spots.map((at) => makePoint(applyMatrix(into, at))) }),
 	);
 	finishRepeated();
+
 	return id;
 };
 
@@ -40,14 +43,17 @@ const drawLine = (spots: TVec[]) => {
 const placeOf = (id: string, time = editor().time): TVec => {
 	const posed = sceneOf(editor().doc, time).byId.get(id);
 	const point = posed?.shape.points[0];
+
 	return posed && point ? applyMatrix(posed.matrix, [point.x, point.y]) : [Number.NaN, 0];
 };
 
 const shapeOf = (id: string) => {
 	const shape = editor().doc.shapes.find((one) => one.id === id);
+
 	if (!shape) {
 		throw new Error("no such shape");
 	}
+
 	return shape;
 };
 
@@ -261,10 +267,12 @@ describe("starting from a drawing made elsewhere", () => {
 		// Its copies lie as the other line's do when nothing has turned it.
 		const { frame } = symmetryInHand() ?? {};
 		const asBefore = symmetryMatrices(before).map((copy) => applyMatrix(copy, [360, 250]));
+
 		for (const copy of frame?.copies ?? []) {
 			const at = applyMatrix(copy, [360, 250]);
 			expect(Math.min(...asBefore.map((other) => distance(at, other)))).toBeLessThan(1e-6);
 		}
+
 		const { stroke, glow, fill } = editor().brush;
 		expect(after.blend).toBe("screen");
 		expect(fill).toEqual(before.fill);
@@ -297,6 +305,7 @@ describe("starting from a drawing made elsewhere", () => {
 	it("mirrors every other copy when they're even in number, unless told", () => {
 		const mirrored = (line: INextLine) => {
 			drawWithSymmetry(line);
+
 			return editor().toolOptions.symmetry.isMirrored;
 		};
 		expect(mirrored({ copyCount: 8 })).toBe(true);

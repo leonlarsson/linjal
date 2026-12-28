@@ -77,6 +77,7 @@ const swaying = (random: () => number, waves = 5, most = 4) => {
 		laps: (random() < 0.5 ? -1 : 1) * (1 + Math.floor(random() * Math.min(i + 1, most))),
 	}));
 	const whole = parts.reduce((sum, { size }) => sum + size, 0) * 0.62;
+
 	return (at: number, time: number) =>
 		parts.reduce(
 			(sum, { often, size, from, laps }) =>
@@ -117,6 +118,7 @@ const turned = ([x, y, z]: number[], across: number, over: number) => {
 		Math.sin(over),
 	];
 	const [x1, z1] = [x * cosA + z * sinA, z * cosA - x * sinA];
+
 	return [x1, y * cosO - z1 * sinO, z1 * cosO + y * sinO];
 };
 
@@ -137,6 +139,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					random() * TAU,
 				];
 				const angle = from + time * TAU * (i % 2 === 0 ? 1 : -1);
+
 				return {
 					x: box.x + box.width * (x + Math.cos(angle) * far),
 					y: box.y + box.height * (y + Math.sin(angle) * far),
@@ -149,11 +152,13 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			];
 			const near = Math.min(box.width, box.height) * 0.6 * accentShare;
 			let strongest = 0;
+
 			for (let row = 0; row < rows; row++) {
 				for (let column = 0; column < columns; column++) {
 					const [x, y] = [left + (column + 0.5) * step, top + (row + 0.5) * step];
 					let [fx, fy] = [0, 0];
 					let isNear = false;
+
 					for (const [i, pole] of poles.entries()) {
 						const [dx, dy] = [x - pole.x, y - pole.y];
 						const far = Math.hypot(dx, dy) + step * 0.4;
@@ -161,6 +166,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 						fy += (pole.pull * dy) / far ** 2;
 						isNear ||= i === 0 && far < near;
 					}
+
 					const strength = Math.hypot(fx, fy);
 					strongest = Math.max(strongest, strength);
 					const long = step * lerp(0.2, 0.42, clamp(strength * step * 3, 0, 1));
@@ -174,6 +180,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 				}
 			}
+
 			for (const { x, y, pull } of poles) {
 				pen.line(arcOf([x, y], [step * 0.3, step * 0.3]), {
 					color: pull > 0 ? inks.accent : inks.ink,
@@ -181,6 +188,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					isClosed: true,
 				});
 			}
+
 			return [
 				{ label: "NEEDLES", value: String(columns * rows) },
 				{ label: "POLES", value: String(poles.length) },
@@ -197,6 +205,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const channels = count(2, 8, detail);
 			const waves = Array.from({ length: channels }, () => swaying(random, 4, 3));
 			const middle = box.y + box.height / 2;
+
 			for (let i = 0; i <= 8; i++) {
 				const x = box.x + (box.width * i) / 8;
 				pen.line(
@@ -207,6 +216,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: inks.faint, width: thin, dash: 3 },
 				);
 			}
+
 			pen.line(
 				[
 					[box.x, middle],
@@ -216,6 +226,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			);
 			const window = (share: number) => Math.sin(share * Math.PI) ** 0.7;
 			const pieces = 170;
+
 			for (const wave of waves) {
 				pen.line(
 					spanOf(0, 1, pieces, (share) => [
@@ -225,6 +236,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: inks.mid, width: thin },
 				);
 			}
+
 			const sum = (share: number) =>
 				(waves.reduce((all, wave) => all + wave(share * 1.6, time), 0) / Math.sqrt(channels)) *
 				window(share) *
@@ -234,6 +246,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				if (sum(share) > sum(peak)) {
 					peak = share;
 				}
+
 				return [
 					box.x + box.width * share,
 					middle - clamp(sum(share), -0.92, 0.92) * box.height * 0.5,
@@ -247,6 +260,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			pen.line([at, [at[0], box.y + box.height]], { color: inks.accent, width: thin, dash: 4 });
 			pen.area([arcOf(at, [thin * 4, thin * 4])], inks.accent, "Peak");
 			pen.area([arcOf(at, [thin * 2, thin * 2])], inks.ground, "Peak's middle");
+
 			if (hasWords) {
 				const isLate = peak > 0.75;
 				pen.text(
@@ -260,6 +274,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					},
 				);
 			}
+
 			return [
 				{ label: "CHANNELS", value: String(channels) },
 				{ label: "PEAK AT", value: fixed(peak), isLive: true },
@@ -285,6 +300,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				"Sector",
 			);
 			const rings = count(2, 7, detail);
+
 			for (let i = 1; i <= rings; i++) {
 				const far = (radius * i) / rings;
 				pen.line(arcOf(at, [far, far]), {
@@ -293,7 +309,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					isClosed: true,
 				});
 			}
+
 			ticksRound(sheet, at, radius, 72, 18, radius * 0.07);
+
 			for (const [dx, dy] of [
 				[1, 0],
 				[0, 1],
@@ -306,6 +324,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: inks.faint, width: thin },
 				);
 			}
+
 			const echoes = Array.from({ length: count(5, 22, detail) }, () => ({
 				angle: random() * TAU,
 				far: Math.sqrt(0.03 + random() * 0.85),
@@ -317,6 +336,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				most: radius * (isLarge ? 0.07 : 0.035),
 				steps: 5,
 			});
+
 			for (const [isSeen, isLarge] of [
 				[false, false],
 				[false, true],
@@ -325,7 +345,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			]) {
 				pen.dots([], echoLook(isSeen, isLarge));
 			}
+
 			let seen = 0;
+
 			for (const echo of echoes) {
 				const since = mod(angle - echo.angle, TAU) / TAU;
 				seen += since < wide / TAU ? 1 : 0;
@@ -338,11 +360,13 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					echoLook(since < wide / TAU, echo.size > 0.6),
 				);
 			}
+
 			pen.line([at, [at[0] + Math.cos(angle) * radius, at[1] + Math.sin(angle) * radius]], {
 				color: inks.accent,
 				width: thin * 2,
 				glows: true,
 			});
+
 			if (hasWords) {
 				for (const [words, x, y] of [
 					["000", 0, -1],
@@ -357,6 +381,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					});
 				}
 			}
+
 			return [
 				{ label: "ECHOES", value: String(echoes.length) },
 				{ label: "IN SECTOR", value: padded(seen, 2), isLive: true },
@@ -385,6 +410,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					random() * TAU,
 					random() < 0.5 ? 1 : -1,
 				];
+
 				return {
 					x: box.x + box.width * x + Math.cos(from + laps * time * TAU) * far * shorter,
 					y: box.y + box.height * y + Math.sin(from + laps * time * TAU) * far * shorter,
@@ -394,6 +420,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const step = shorter / 64;
 			const [columns, rows] = [Math.ceil(box.width / step), Math.ceil(box.height / step)];
 			const values = new Float64Array((columns + 1) * (rows + 1));
+
 			for (let row = 0; row <= rows; row++) {
 				for (let column = 0; column <= columns; column++) {
 					const [x, y] = [box.x + column * step, box.y + row * step];
@@ -403,6 +430,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 				}
 			}
+
 			const grid = {
 				columns,
 				rows,
@@ -411,10 +439,12 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			};
 			const levels = count(3, 14, detail);
 			let bodies = 0;
+
 			for (let i = 0; i < levels; i++) {
 				const level = lerp(0.62, 5, (i / Math.max(levels - 1, 1)) ** 1.7);
 				const isMain = i === 0;
 				const isAccent = !isMain && i / levels > 1 - accentShare;
+
 				for (const { spots, isClosed } of contourLines(grid, level)) {
 					bodies += isMain ? 1 : 0;
 					pen.line(spots, {
@@ -423,12 +453,15 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 						isClosed,
 					});
 				}
+
 				// Its shape is there also while nothing's that high.
 				pen.line([], { color: isAccent ? inks.accent : inks.mid, width: thin });
 			}
+
 			for (const { x, y } of drops) {
 				pen.dots([{ at: [x, y], share: 1 }], { color: inks.accent, most: thin * 5 });
 			}
+
 			return [
 				{ label: "SOURCES", value: String(amount) },
 				{ label: "LEVELS", value: String(levels) },
@@ -455,6 +488,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				laps: i === 1 ? -1 : 1,
 			}));
 			let [least, most] = [1, 0];
+
 			for (let row = 0; row < rows; row++) {
 				for (let column = 0; column < columns; column++) {
 					const [u, v] = [(column + 0.5 - columns / 2) / rows, (row + 0.5) / rows - 0.5];
@@ -482,6 +516,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 				}
 			}
+
 			return [
 				{ label: "DOTS", value: `${columns}×${rows}` },
 				{ label: "LEAST", value: fixed(least), isLive: true },
@@ -501,6 +536,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const columns = Math.floor(box.width / wide);
 			const tapes = Array.from({ length: rows }, (_, row) => {
 				const [often, laps] = [0.28 + random() * 0.4, 1 + Math.floor(random() * 3)];
+
 				return {
 					holes: Array.from({ length: columns }, () => random() < often),
 					by: Math.floor(time * columns * (row % 2 === 0 ? laps : -laps) + 1e-6),
@@ -514,6 +550,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			let sum = 0;
 			tapes.forEach(({ holes, by }, row) => {
 				const y = box.y + (row + 0.5) * tall;
+
 				for (let column = 0; column < columns; column++) {
 					const x = box.x + (column + 0.5) * wide + (box.width - columns * wide) / 2;
 					const isHole = holes[mod(column + by, columns)];
@@ -534,6 +571,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				}
 			});
 			const edge = box.x + (box.width - columns * wide) / 2;
+
 			if (readWide > 0) {
 				for (const column of [readFrom, readFrom + readWide]) {
 					pen.line(
@@ -545,6 +583,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 				}
 			}
+
 			return [
 				{ label: "PLACES", value: String(rows * columns) },
 				{ label: "PUNCHED", value: String(punched) },
@@ -567,6 +606,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const seam = Math.floor(layers * (0.35 + random() * 0.35));
 			const heightAt = (across: number, layer: number, isPast: boolean) => {
 				const depth = layer / layers;
+
 				return (
 					box.y +
 					box.height *
@@ -581,21 +621,25 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			// The fault leans, so a layer is cut where it comes to the line itself, on either side.
 			const cutOf = (layer: number, isPast: boolean) => {
 				let [low, high] = [fault - lean, fault + lean];
+
 				for (let i = 0; i < 16; i++) {
 					const across = (low + high) / 2;
 					const down = (heightAt(across, layer, isPast) - box.y) / box.height;
 					const isBeyond = across > fault + ((down - 0.1) / 0.9 - 0.5) * lean;
 					[low, high] = isBeyond ? [low, across] : [across, high];
 				}
+
 				return low;
 			};
 			const sideOf = (layer: number, isPast: boolean) => {
 				const cut = cutOf(layer, isPast);
+
 				return spanOf(isPast ? cut : 0, isPast ? 1 : cut, 80, (across) => [
 					box.x + box.width * across,
 					heightAt(across, layer, isPast),
 				]);
 			};
+
 			if (accentShare > 0) {
 				const thick = Math.max(Math.round(layers * accentShare * 0.45), 1);
 				pen.area(
@@ -607,6 +651,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					"Seam",
 				);
 			}
+
 			for (let layer = 0; layer <= layers; layer++) {
 				for (const isPast of [false, true]) {
 					pen.line(sideOf(layer, isPast), {
@@ -615,6 +660,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					});
 				}
 			}
+
 			pen.line(
 				[
 					[box.x + box.width * (fault - 0.5 * lean), box.y + box.height * 0.1],
@@ -622,6 +668,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				],
 				{ color: inks.ink, width: thin, dash: 5 },
 			);
+
 			return [
 				{ label: "LAYERS", value: String(layers) },
 				{ label: "SEAM", value: `${padded((seam / layers) * 100, 2)}%` },
@@ -648,12 +695,16 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const hole: TVec[] = [];
 			const corner = (i: number): TVec => {
 				const angle = (i / blades) * TAU + turn;
+
 				return [at[0] + Math.cos(angle) * inner * open, at[1] + Math.sin(angle) * inner * open];
 			};
+
 			for (let i = 0; i < blades; i++) {
 				hole.push(corner(i));
 			}
+
 			pen.area([hole], inks.accent, "Opening");
+
 			for (let i = 0; i < blades; i++) {
 				const [a, b] = [corner(i), corner(i + 1)];
 				// On from the opening's side to where it meets the ring.
@@ -666,6 +717,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				const far = along + Math.sqrt(Math.max(inner * inner - off, 0));
 				pen.line([a, [a[0] + ux * far, a[1] + uy * far]], { color: inks.ink, width: thin * 1.2 });
 			}
+
 			return [
 				{ label: "BLADES", value: String(blades) },
 				{ label: "OPEN", value: `${padded(open * open * 100, 2)}%`, isLive: true },
@@ -688,12 +740,14 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const chosen = Math.floor(amount * (0.4 + random() * 0.55));
 			const place = (far: number, angle: number): TVec => {
 				const [x, y] = [Math.cos(angle) * far, Math.sin(angle) * far * squash];
+
 				return [
 					at[0] + x * Math.cos(tilt) - y * Math.sin(tilt),
 					at[1] + x * Math.sin(tilt) + y * Math.cos(tilt),
 				];
 			};
 			let reading = 0;
+
 			for (let i = 0; i < amount; i++) {
 				const far = radius * lerp(0.17, 0.98, ((i + 1) / amount) ** 1.15);
 				const [from, size, laps] = [
@@ -703,6 +757,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				];
 				const angle = from + time * TAU * laps;
 				const isChosen = i === Math.min(chosen, amount - 1);
+
 				if (isChosen) {
 					const wide = lerp(0.2, 3, accentShare);
 					pen.area(
@@ -712,6 +767,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 					reading = mod((angle / TAU) * 360, 360);
 				}
+
 				pen.line(spanOf(0, TAU, 110, (one) => place(far, one)).slice(0, -1), {
 					color: isChosen ? inks.accent : inks.mid,
 					width: thin * (isChosen ? 1.8 : 1),
@@ -724,7 +780,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					"Body",
 				);
 			}
+
 			pen.area([arcOf(at, [radius * 0.055, radius * 0.055])], inks.ink, "Middle");
+
 			return [
 				{ label: "BODIES", value: String(amount) },
 				{ label: "TILT", value: `${padded(Math.acos(squash) * (180 / Math.PI), 2)}°` },
@@ -749,6 +807,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const slow = swaying(random, 3, 1);
 			const valueAt = (i: number, when: number) => {
 				const across = i / bars;
+
 				return clamp(
 					(0.32 + 0.34 * slow(across, when) + 0.26 * wave(across * 4, when)) *
 						(1.15 - across * 0.6),
@@ -784,6 +843,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: isBest ? inks.accent : inks.mid, width: thin },
 				);
 			});
+
 			for (let i = 0; i <= 4; i++) {
 				const y = base - box.height * 0.92 * (i / 4);
 				pen.line(
@@ -793,6 +853,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					],
 					{ color: i === 0 ? inks.ink : inks.faint, width: thin, ...(i > 0 && { dash: 3 }) },
 				);
+
 				if (hasWords && i > 0) {
 					pen.text(String(i * 25), [left - type * 0.8, y], {
 						color: inks.mid,
@@ -801,6 +862,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					});
 				}
 			}
+
 			return [
 				{ label: "BANDS", value: String(bars) },
 				{ label: "HIGHEST", value: padded(best + 1), isLive: true },
@@ -824,6 +886,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					spin,
 					over,
 				);
+
 				return { at: [at[0] + x * radius, at[1] + y * radius] as TVec, z };
 			};
 			/** The part of a line on the near side is drawn full, the far side faint. */
@@ -843,6 +906,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				};
 				spots.forEach(({ at: spot, z }) => {
 					run.push(spot);
+
 					if (z >= 0 !== isNear) {
 						put();
 						isNear = z >= 0;
@@ -854,14 +918,17 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				pen.line([], { color: far, width: thin });
 			};
 			const lines = count(6, 18, detail);
+
 			for (let i = 0; i < lines; i++) {
 				const east = (i / lines) * Math.PI;
 				round((share) => place(share * TAU, east), inks.mid, thin, inks.faint);
 			}
+
 			for (let i = 1; i < lines / 2 + 1; i++) {
 				const north = (i / (Math.floor(lines / 2) + 1) - 0.5) * Math.PI;
 				round((share) => place(north, share * TAU), inks.mid, thin, inks.faint);
 			}
+
 			// A way from one place to another, the shortest there is.
 			const [a, b] = Array.from({ length: 2 }, (_, i) => ({
 				north: (random() - 0.5) * 1.6,
@@ -882,9 +949,11 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					spin,
 					over,
 				);
+
 				return { at: [at[0] + x * radius, at[1] + y * radius] as TVec, z };
 			};
 			round(along, inks.accent, thin * 2.2, inks.tint);
+
 			for (const share of [0, 1]) {
 				const { at: spot, z } = along(share);
 				pen.dots([{ at: spot, share: 1 }], {
@@ -893,7 +962,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				});
 				pen.dots([], { color: z >= 0 ? inks.tint : inks.accent, most: radius * 0.06 });
 			}
+
 			pen.line(arcOf(at, [radius, radius]), { color: inks.ink, width: thin * 1.8, isClosed: true });
+
 			return [
 				{ label: "LINES", value: String(lines) },
 				{ label: "WAY", value: `${padded(apart * (180 / Math.PI))}°` },
@@ -937,6 +1008,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				],
 				{ color: inks.faint, width: thin, isClosed: true },
 			);
+
 			for (let i = lines - 1; i >= 0; i--) {
 				const phase = from + time * TAU - i * 0.055;
 				pen.line(spanOf(0, 1, 240, (share) => place(share, phase)).slice(0, -1), {
@@ -946,7 +1018,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					...(i === 0 && { glows: true }),
 				});
 			}
+
 			const spot = place(time, from + time * TAU);
+
 			for (const end of [
 				[spot[0], at[1] + radius],
 				[at[0] - radius, spot[1]],
@@ -954,7 +1028,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				pen.line([spot, end], { color: inks.ink, width: thin, dash: 3 });
 				pen.dots([{ at: end, share: 1 }], { color: inks.ink, most: thin * 5 });
 			}
+
 			pen.dots([{ at: spot, share: 1 }], { color: inks.ink, most: thin * 9 });
+
 			return [
 				{ label: "RATIO", value: `${a}:${b}` },
 				{ label: "TRACES", value: String(lines) },
@@ -979,6 +1055,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				size: 0.4 + random(),
 			}));
 			let strongest = 0;
+
 			for (let row = 0; row < rows; row++) {
 				const y = box.y + (row + 0.5) * tall;
 				const fine = swaying(random, 6, 6);
@@ -986,8 +1063,10 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				const sizeAt = (across: number) => {
 					// The paper runs on under the pen, so each tremor goes along its row and down to the next.
 					const now = mod(row + across - time * rows, rows);
+
 					return quakes.reduce((sum, { at, size }) => {
 						const since = mod(now - at, rows);
+
 						return (
 							sum + (since < 1.4 ? size * (1 - Math.exp(-since * 60)) * Math.exp(-since * 4.5) : 0)
 						);
@@ -998,6 +1077,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					spanOf(0, 1, 260, (across) => {
 						const size = sizeAt(across);
 						strongest = Math.max(strongest, size);
+
 						return [
 							box.x + box.width * across,
 							y +
@@ -1008,6 +1088,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				);
 				pen.line([], { color: inks.accent, width: thin });
 			}
+
 			return [
 				{ label: "HOURS", value: String(rows) },
 				{ label: "EVENTS", value: padded(quakes.length, 2) },
@@ -1048,6 +1129,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					24,
 				);
 				const back = arcOf(at, [radius * edge, radius], Math.PI / 2, -Math.PI / 2, 24);
+
 				return [...rim, ...back.slice(1, -1)];
 			});
 			pen.area(
@@ -1056,14 +1138,17 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				"Moons",
 			);
 			pen.area([moons[now]], inks.accent, "Tonight's");
+
 			for (const at of spots) {
 				pen.line(arcOf(at, [radius, radius]), { color: inks.mid, width: thin, isClosed: true });
 			}
+
 			pen.line(arcOf(spots[now], [radius * 1.24, radius * 1.24]), {
 				color: inks.accent,
 				width: thin * 1.5,
 				isClosed: true,
 			});
+
 			return [
 				{ label: "NIGHTS", value: String(all) },
 				{ label: "NIGHT", value: padded(now + 1, 2), isLive: true },
@@ -1089,6 +1174,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				at[0] + Math.cos(angle + turn) * far * radius,
 				at[1] + Math.sin(angle + turn) * far * radius,
 			];
+
 			for (const far of [0.31, 0.62]) {
 				pen.line(arcOf(at, [radius * far, radius * far]), {
 					color: inks.faint,
@@ -1096,12 +1182,14 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					isClosed: true,
 				});
 			}
+
 			for (let i = 0; i < 12; i++) {
 				pen.line([place((i / 12) * TAU, 0.08), place((i / 12) * TAU, 0.93)], {
 					color: inks.faint,
 					width: thin,
 				});
 			}
+
 			pen.line(arcOf(at, [radius * 0.93, radius * 0.93]), {
 				color: inks.ink,
 				width: thin * 1.4,
@@ -1113,6 +1201,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				far: Math.sqrt(random()) * 0.9,
 				size: 0.12 + random() ** 6,
 			}));
+
 			for (const { angle, far, size } of stars) {
 				pen.dots([{ at: place(angle, far), share: size }], {
 					color: inks.ink,
@@ -1120,23 +1209,29 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					steps: 6,
 				});
 			}
+
 			const signs = count(1, 5, accentShare * 1.4);
 			let joined = 0;
+
 			for (let i = 0; i < signs; i++) {
 				let [angle, far] = [(i / signs) * TAU + random(), 0.35 + random() * 0.35];
 				const spots: TVec[] = [];
 				const steps = 5 + Math.floor(random() * 3);
+
 				for (let j = 0; j < steps; j++) {
 					spots.push(place(angle, far));
 					angle += 0.12 + random() * 0.24;
 					far = clamp(far + (random() - 0.5) * 0.34, 0.15, 0.85);
 				}
+
 				joined += steps;
 				pen.line(spots, { color: inks.accent, width: thin * 1.3 });
+
 				for (const spot of spots) {
 					pen.dots([{ at: spot, share: 1 }], { color: inks.accent, most: radius * 0.034 });
 				}
 			}
+
 			return [
 				{ label: "STARS", value: String(stars.length + joined) },
 				{ label: "SIGNS", value: padded(signs, 2) },
@@ -1156,6 +1251,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const every = [8, 13, 21, 34][Math.floor(random() * 4)];
 			const lit = Math.max(Math.round(every * accentShare), accentShare > 0 ? 1 : 0);
 			const most = (radius / Math.sqrt(seeds)) * 1.75;
+
 			for (let i = 0; i < seeds; i++) {
 				const far = Math.sqrt((i + 0.5) / seeds);
 				const angle = i * 2.399963229728653 + time * TAU;
@@ -1173,6 +1269,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: i % every < lit ? inks.accent : inks.ink, most, steps: 8 },
 				);
 			}
+
 			return [
 				{ label: "SEEDS", value: String(seeds) },
 				{ label: "SPIRALS", value: String(every) },
@@ -1209,6 +1306,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				{ color: inks.mid, width: thin, dash: 5 },
 			);
 			const rays = count(5, 31, detail);
+
 			for (let i = 0; i < rays; i++) {
 				const y = (i / Math.max(rays - 1, 1) - 0.5) * 2 * high * 0.9;
 				// Rays by the rim meet a little sooner, as they do in a real one.
@@ -1224,9 +1322,11 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: isLit ? inks.accent : inks.ink, width: thin * (isLit ? 1.4 : 1) },
 				);
 			}
+
 			for (const way of [-1, 1]) {
 				pen.dots([{ at: [x + way * focal, cy], share: 1 }], { color: inks.ink, most: thin * 7 });
 			}
+
 			return [
 				{ label: "RAYS", value: String(rays) },
 				{ label: "FOCAL", value: fixed(focal / high), isLive: true },
@@ -1252,6 +1352,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				from[1] + Math.cos(angle) * long,
 			];
 			const shots = count(9, 41, detail);
+
 			// Half a swing, flashed at even times: close together where it turns.
 			for (let i = 0; i < shots; i++) {
 				const angle = Math.sin((i / (shots - 1) - 0.5) * Math.PI) * wide;
@@ -1263,6 +1364,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					isClosed: true,
 				});
 			}
+
 			pen.line(spanOf(-wide * 1.12, wide * 1.12, 40, bobAt), {
 				color: inks.ink,
 				width: thin,
@@ -1278,6 +1380,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const bob = bobAt(angleAt(time));
 			pen.line([from, bob], { color: inks.accent, width: thin * 1.8 });
 			pen.area([arcOf(bob, [radius * 0.09, radius * 0.09])], inks.accent, "Bob");
+
 			return [
 				{ label: "FLASHES", value: String(shots) },
 				{ label: "SWING", value: `${padded((wide * 360) / Math.PI, 2)}°` },
@@ -1300,6 +1403,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			// Round and back to where it began: what's read is a circle in a field of chance.
 			const valueAt = (i: number) => {
 				const angle = (i / days) * TAU;
+
 				return clamp(
 					0.45 +
 						0.3 * season(Math.cos(angle) * 0.4 + 0.5, time) +
@@ -1326,6 +1430,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					},
 				);
 			});
+
 			for (let i = 0; i < 12; i++) {
 				const angle = (i / 12) * TAU - Math.PI / 2;
 				pen.dots(
@@ -1338,7 +1443,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: inks.mid, most: radius * 0.025 },
 				);
 			}
+
 			pen.line(arcOf(at, [outer, outer]), { color: inks.faint, width: thin, isClosed: true });
+
 			return [
 				{ label: "DAYS", value: String(days) },
 				{ label: "BEST DAY", value: padded(best + 1), isLive: true },
@@ -1357,6 +1464,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const radius = Math.min(box.height * 0.17, box.width * 0.14);
 			const spin = 0.5 + random() * 0.9;
 			const swing = Math.sin(time * TAU);
+
 			for (let i = 0; i < lines; i++) {
 				const y0 = ((i + 0.5) / lines - 0.5) * box.height;
 				const isNear = Math.abs(y0) / box.height < accentShare * 0.4;
@@ -1375,6 +1483,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 						spin *
 						near *
 						(1 - Math.exp(-behind * 0.35));
+
 					return [x, cy + (y0 >= 0 ? far : -far) + wag + swing * radius * 0.05 * near];
 				});
 				pen.line(spots, {
@@ -1382,7 +1491,9 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					width: thin * (isNear ? 1.4 : 1),
 				});
 			}
+
 			pen.area([arcOf([cx, cy], [radius * 0.92, radius * 0.92])], inks.ink, "Body");
+
 			return [
 				{ label: "LINES", value: String(lines) },
 				{ label: "BODY", value: fixed((radius * 2) / box.height) },
@@ -1408,6 +1519,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				share * turns * TAU + strand * 2.4 + time * TAU;
 			const rungs = Math.round(count(9, 30, detail) * turns * 0.6);
 			let lit = 0;
+
 			for (let i = 0; i < rungs; i++) {
 				const share = (i + 0.5) / rungs;
 				const [a, b] = [angleAt(share, 0), angleAt(share, 1)];
@@ -1427,12 +1539,14 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					steps: 5,
 				});
 			}
+
 			for (const strand of [0, 1]) {
 				pen.line(
 					spanOf(0, 1, 160, (share) => place(share, Math.sin(angleAt(share, strand)) * reach)),
 					{ color: inks.ink, width: thin * 1.8 },
 				);
 			}
+
 			return [
 				{ label: "PAIRS", value: String(rungs) },
 				{ label: "MARKED", value: padded(lit, 2) },
@@ -1458,12 +1572,15 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					over,
 				);
 				const near = 1 / (1 - z * 0.22);
+
 				return { at: [at[0] + x * radius * 1.14 * near, at[1] + y * radius * 1.14 * near], z };
 			};
 			const corners: number[][] = [];
+
 			for (let i = 0; i < side ** 3; i++) {
 				corners.push([i % side, Math.floor(i / side) % side, Math.floor(i / side / side)]);
 			}
+
 			for (const corner of corners) {
 				for (let way = 0; way < 3; way++) {
 					if (corner[way] < side - 1) {
@@ -1472,12 +1589,14 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					}
 				}
 			}
+
 			// What's marked is a cap: what lies nearest the middle of one side, and under it.
 			const middle = (side - 1) / 2;
 			const isMarked = ([x, y, z]: number[]) =>
 				Math.max(Math.abs(x - middle), Math.abs(z - middle)) + (side - 1 - y) * 0.5 <=
 				accentShare * (side + 0.6) * 0.8 + 0.01;
 			let marked = 0;
+
 			for (const corner of corners) {
 				const { at: spot, z } = place(corner);
 				const isLit = accentShare > 0 && isMarked(corner);
@@ -1488,6 +1607,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					steps: 6,
 				});
 			}
+
 			return [
 				{ label: "NODES", value: String(side ** 3) },
 				{ label: "BONDS", value: String(3 * side * side * (side - 1)) },
@@ -1508,6 +1628,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const step = box.width / amount;
 			const chosen = Math.floor(random() * amount);
 			let reading = 0;
+
 			for (let i = 0; i < amount; i++) {
 				const wave = swaying(random, 3, 2);
 				const value = clamp(0.5 + wave(0, time) * 0.42, 0.02, 0.98);
@@ -1518,6 +1639,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				const tall = bottom - box.y;
 				const y = bottom - value * tall;
 				const marks = 40;
+
 				for (let j = 0; j <= marks; j++) {
 					const at = bottom - (j / marks) * tall;
 					const long = j % 10 === 0 ? 0.34 : j % 5 === 0 ? 0.24 : 0.15;
@@ -1531,6 +1653,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					);
 					pen.line([], { color: isUnder ? inks.mid : color, width: thin * (isUnder ? 1 : 1.5) });
 				}
+
 				const size = clamp(step * 0.16, thin * 4, tall * 0.05);
 				pen.area(
 					[
@@ -1543,6 +1666,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					color,
 					"Pointer",
 				);
+
 				if (hasWords) {
 					pen.text(padded(value * 100, 2), [x, bottom + type * 1.5], {
 						color,
@@ -1551,8 +1675,10 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 						isLive: true,
 					});
 				}
+
 				reading = isChosen ? value : reading;
 			}
+
 			return [
 				{ label: "GAUGES", value: String(amount) },
 				{ label: "WATCHED", value: padded(chosen + 1, 2) },
@@ -1574,6 +1700,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					0.4 + random() * 0.6,
 					random() * TAU,
 				];
+
 				return {
 					x: x + 0.07 * Math.cos(from + time * TAU),
 					y: y + 0.07 * Math.sin(from + time * TAU),
@@ -1586,6 +1713,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 			const [columns, rows] = [Math.ceil(box.width / step), Math.ceil(box.height / step)];
 			const values = new Float64Array((columns + 1) * (rows + 1));
 			let top = { value: 0, at: [box.x, box.y] as TVec };
+
 			for (let row = 0; row <= rows; row++) {
 				for (let column = 0; column <= columns; column++) {
 					const at: TVec = [
@@ -1608,6 +1736,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					top = value > top.value ? { value, at } : top;
 				}
 			}
+
 			const grid = {
 				columns,
 				rows,
@@ -1618,6 +1747,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				],
 			};
 			const lines = count(7, 30, detail);
+
 			for (let i = 1; i <= lines; i++) {
 				const level = (i / (lines + 1)) * 1.5;
 				const isHeavy = i % 5 === 0;
@@ -1625,11 +1755,14 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 				const color = isHigh ? inks.accent : isHeavy ? inks.ink : inks.mid;
 				const width = thin * (isHeavy ? 1.8 : 1);
 				pen.line([], { color, width });
+
 				for (const { spots, isClosed } of contourLines(grid, level)) {
 					pen.line(spots, { color, width, isClosed });
 				}
 			}
+
 			const size = thin * 5;
+
 			for (const [dx, dy] of [
 				[1, 0],
 				[0, 1],
@@ -1642,6 +1775,7 @@ export const INSTRUMENTS: Record<TInstrument, IInstrument> = {
 					{ color: inks.ink, width: thin * 2 },
 				);
 			}
+
 			return [
 				{ label: "HILLS", value: String(hills.length) },
 				{ label: "LINES", value: String(lines) },

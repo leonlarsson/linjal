@@ -51,6 +51,7 @@ export const trailOf = (drawn: IStretch[]): TVec[] => drawn.flatMap((stretch) =>
 /** The nearest of the eight directions to where `by` points. */
 const axisOf = (by: TVec): TVec => {
 	const angle = Math.round(Math.atan2(by[1], by[0]) / (Math.PI / 4)) * (Math.PI / 4);
+
 	return [Math.cos(angle), Math.sin(angle)];
 };
 
@@ -60,23 +61,29 @@ const axisOf = (by: TVec): TVec => {
  */
 export const drawStraight = (drawn: IStretch[], to: TVec, zoom: number) => {
 	let run = drawn[drawn.length - 1];
+
 	if (!run.isStraight) {
 		const from = run.spots[run.spots.length - 1];
 		run = { ...newStretch(from), spots: [from, from], isStraight: true };
 		drawn.push(run);
 	}
+
 	const [from] = run.spots;
 	const by: TVec = [to[0] - from[0], to[1] - from[1]];
+
 	if (!run.axis) {
 		if (Math.hypot(by[0], by[1]) * zoom < AXIS_AFTER) {
 			return;
 		}
+
 		run.axis = axisOf(by);
 	}
+
 	const along = Math.max(by[0] * run.axis[0] + by[1] * run.axis[1], 0);
 	const off = Math.abs(by[0] * run.axis[1] - by[1] * run.axis[0]);
 	const end: TVec = [from[0] + run.axis[0] * along, from[1] + run.axis[1] * along];
 	run.spots = [from, end];
+
 	if (off * zoom > TURN_AFTER && along * zoom > AXIS_AFTER) {
 		drawn.push({
 			...newStretch(end),
@@ -92,15 +99,19 @@ export const drawStraight = (drawn: IStretch[], to: TVec, zoom: number) => {
 export const drawFreehand = (drawn: IStretch[], to: TVec, zoom: number) => {
 	let current = drawn[drawn.length - 1];
 	const last = current.spots[current.spots.length - 1];
+
 	if (distance(last, to) * zoom < 2) {
 		return false;
 	}
+
 	// Shift let go: freehand again, on from where the straight run ended.
 	if (current.isStraight) {
 		current = newStretch(last);
 		drawn.push(current);
 	}
+
 	current.spots.push(to);
+
 	return true;
 };
 
@@ -109,11 +120,13 @@ export const simplifyLine = (points: TVec[], tolerance: number): TVec[] => {
 	if (points.length <= 2) {
 		return points;
 	}
+
 	const first = points[0];
 	const last = points[points.length - 1];
 	const span = distance(first, last);
 	let farthest = 0;
 	let worst = 0;
+
 	for (let i = 1; i < points.length - 1; i++) {
 		const [x, y] = points[i];
 		const away =
@@ -125,14 +138,17 @@ export const simplifyLine = (points: TVec[], tolerance: number): TVec[] => {
 							last[0] * first[1] -
 							last[1] * first[0],
 					) / span;
+
 		if (away > worst) {
 			worst = away;
 			farthest = i;
 		}
 	}
+
 	if (worst <= tolerance) {
 		return [first, last];
 	}
+
 	return [
 		...simplifyLine(points.slice(0, farthest + 1), tolerance).slice(0, -1),
 		...simplifyLine(points.slice(farthest), tolerance),
@@ -149,17 +165,21 @@ export interface ISpots {
 const spotsOf = (drawn: IStretch[], thin: (stretch: IStretch) => TVec[]): ISpots => {
 	const spots: TVec[] = [];
 	const isCorner: boolean[] = [];
+
 	for (const stretch of drawn) {
 		for (const spot of stretch.isStraight ? stretch.spots : thin(stretch)) {
 			const last = spots[spots.length - 1];
+
 			if (last && distance(last, spot) < 1e-6) {
 				isCorner[spots.length - 1] ||= stretch.isStraight;
 				continue;
 			}
+
 			spots.push(spot);
 			isCorner.push(stretch.isStraight);
 		}
 	}
+
 	return { spots, isCorner };
 };
 
@@ -174,15 +194,18 @@ const OPEN_SPOTS = 3;
 export const settledLineOf = (drawn: IStretch[], tolerance: number) =>
 	spotsOf(drawn, ({ spots, settling }) => {
 		let thinned = simplifyLine(settling.open, tolerance);
+
 		for (; settling.taken < spots.length; settling.taken++) {
 			settling.open.push(spots[settling.taken]);
 			thinned = simplifyLine(settling.open, tolerance);
+
 			while (thinned.length > OPEN_SPOTS + 1) {
 				settling.kept.push(thinned[0]);
 				settling.open = settling.open.slice(settling.open.indexOf(thinned[1]));
 				thinned = simplifyLine(settling.open, tolerance);
 			}
 		}
+
 		return [...settling.kept, ...thinned];
 	});
 
@@ -205,14 +228,18 @@ const withEndAt = (spots: TVec[], to: TVec) => {
 	const over = Math.hypot(by[0], by[1]) * 5;
 	let left = 0;
 	const moved = [...spots];
+
 	for (let i = spots.length - 1; i > 0; i--) {
 		left += i === spots.length - 1 ? 0 : distance(spots[i], spots[i + 1]);
+
 		if (left > over) {
 			break;
 		}
+
 		const share = over > 0 ? 1 - left / over : 1;
 		moved[i] = [spots[i][0] + by[0] * share, spots[i][1] + by[1] * share];
 	}
+
 	return moved;
 };
 
@@ -229,9 +256,11 @@ export const joinedSpots = (
 ): IJoinedSpots => {
 	const { isCorner } = line;
 	const count = line.spots.length;
+
 	if (isLoop) {
 		// Shut at the center, it's a petal: its tip there is a corner.
 		const isPetal = start?.kind === "center";
+
 		return {
 			spots: [...line.spots.slice(0, -1), line.spots[0]],
 			isCorner,
@@ -240,17 +269,20 @@ export const joinedSpots = (
 			after: isPetal ? null : line.spots[1],
 		};
 	}
+
 	const spots = end ? withEndAt(line.spots, end.at) : line.spots;
 	const [first, second] = spots;
 	const last = spots[count - 1];
 	const secondLast = spots[count - 2];
 	let before = start?.kind === "mirror" && start.copy ? applyMatrix(start.copy, second) : null;
 	let after = end?.kind === "mirror" && end.copy ? applyMatrix(end.copy, secondLast) : null;
+
 	if (end?.kind === "start" && end.copy) {
 		// A ring of copies, each ending where the next begins.
 		before = applyMatrix(invert(end.copy), secondLast);
 		after = applyMatrix(end.copy, second);
 	}
+
 	return {
 		spots,
 		isCorner,
@@ -276,16 +308,21 @@ export const handlesOf = (
 	const directions = spots.map((at, i): TVec | null => {
 		const from = spots[i - 1] ?? before;
 		const to = spots[i + 1] ?? after;
+
 		if (smoothing <= 0 || isCorner[i] || !from || !to) {
 			return null;
 		}
+
 		const back = distance(from, at);
 		const ahead = distance(at, to);
+
 		return normalize(add(scale(sub(at, from), ahead / back), scale(sub(to, at), back / ahead)));
 	});
+
 	return spots.slice(1).map((to, i) => {
 		const reach = distance(spots[i], to) * share;
 		const [leaving, arriving] = [directions[i], directions[i + 1]];
+
 		return [leaving && scale(leaving, reach), arriving && scale(arriving, -reach)];
 	});
 };
@@ -301,9 +338,11 @@ export const networkAlong = (line: IJoinedSpots, smoothing: number, isFilled = f
 	const edges = handlesOf(line, smoothing).map(([leaving, arriving], i) =>
 		makeEdge(points[i].id, points[(i + 1) % points.length].id, leaving, arriving),
 	);
+
 	if (isFilled && !isLoop && points.length > 2) {
 		const back = makeEdge(points[points.length - 1].id, points[0].id, null, null);
 		edges.push({ ...back, isHidden: true });
 	}
+
 	return { points, edges };
 };

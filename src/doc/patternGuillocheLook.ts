@@ -27,6 +27,7 @@ const softlyThrough = (...places: [number, number][]) =>
 			const [before, after] = [places[i - 1], places[i + 1]];
 			const between = (k: 0 | 1) =>
 				before && after ? (before[k] + 4 * place[k] + after[k]) / 6 : place[k];
+
 			return [between(0), between(1)];
 		}),
 	);
@@ -67,6 +68,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 			[0.72, 0.46],
 			[1.12, 0.56],
 		];
+
 		return {
 			fields: [
 				field({
@@ -130,6 +132,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 		const design = pick(["petals", "lace", "star", "petals", "loops"] as const);
 		const hole = share(0.32, 0.26, 0.36);
 		const x = often(false, 0.35) ? pick([0.5, 0.32, 0.68]) : 0.5;
+
 		return {
 			fields: often(false, 0.35)
 				? [
@@ -188,6 +191,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 			petalCount: pick([8, 10, 12]),
 			inks: [1, 0, 0.5],
 		};
+
 		return {
 			fields: [
 				field({
@@ -280,6 +284,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 	waves: ({ share, pick, often }) => {
 		const isFlipped = often(false, 0.5);
 		const down = (y: number) => (isFlipped ? 1 - y : y);
+
 		return {
 			fields: [],
 			ribbons: [
@@ -320,6 +325,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 	lace: ({ share, pick, often }) => {
 		const isMirrored = often(false, 0.5);
 		const across = (x: number) => thousandths(isMirrored ? 1 - x : x);
+
 		return {
 			fields: [],
 			ribbons: [],
@@ -381,12 +387,14 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 		const row = [...half, center, ...[...half].reverse()];
 		const long = row.reduce((sum, { width }) => sum + width + gap, -gap);
 		let at = (16 / 9 - long) / 2;
+
 		return {
 			fields: [],
 			ribbons: row.map(({ inks, ...one }, i) => {
 				const x = thousandths((at + one.width / 2) / (16 / 9));
 				at += one.width + gap;
 				const isBack = i > half.length;
+
 				return ribbon({
 					...one,
 					id: `n${i + 1}`,
@@ -419,6 +427,7 @@ const COMPOSED: Record<string, (deal: IDeal) => TParts> = {
 				// What's added lies over all but the one in the middle, or nothing of it would show.
 				isBehind: i < 3,
 			});
+
 		return {
 			fields: [],
 			ribbons: [],
@@ -453,6 +462,7 @@ export const withGuillocheStyle = <T extends TThrown>(settings: T, variant: stri
 		before: TItem[],
 		most: number,
 	): TItem[] => [...dealt, ...before.filter(isAdded).slice(0, most - dealt.length)];
+
 	return {
 		...settings,
 		variant,
@@ -504,6 +514,7 @@ export const guillocheLook = <T extends TThrown>(
 		angle: deal.pick([25, 35, 45, 60]),
 		place: deal.share(0.35, 0.2, 0.8),
 	});
+
 	return {
 		...thrown,
 		variant,

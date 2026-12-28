@@ -21,6 +21,7 @@ export const exampleOfAddress = (
 ): IPatternExample | null => {
 	const wanted = lettersOf(id);
 	const isWanted = (one: string) => lettersOf(one) === wanted;
+
 	return (
 		examples.find((one) => isWanted(one.id)) ??
 		examples.find((one) => one.formerIds.some(isWanted)) ??
@@ -31,6 +32,7 @@ export const exampleOfAddress = (
 /** An example as it's best shown: from where its kind's page opens it, if that says, else its start. */
 export const shownFromOf = (example: IPatternExample): IShownExample => {
 	const named = PATTERN_KIND_PAGES[example.kind].examples.find(({ id }) => id === example.id);
+
 	return { example, opensAt: named?.opensAt, focus: named?.focus };
 };
 
@@ -40,6 +42,7 @@ export const examplesBeside = (
 	wall: IPatternExample[] = mixedExamples(PATTERN_EXAMPLES),
 ) => {
 	const at = wall.indexOf(example);
+
 	return {
 		previous: wall[(at + wall.length - 1) % wall.length],
 		next: wall[(at + 1) % wall.length],
@@ -56,6 +59,7 @@ const andOf = (words: string[]) =>
 export const wordsOfExample = ({ name, kind, seconds, settings }: IPatternExample) => {
 	const { word } = PATTERN_KIND_PAGES[kind];
 	const colors = andOf(colorWordsOf(settings.colors).slice(0, MOST_COLORS_SAID));
+
 	return {
 		title: `${name}, a free ${word} pattern`,
 		description:

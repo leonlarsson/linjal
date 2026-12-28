@@ -96,6 +96,7 @@ export class PdfContent {
 	/** The name of another object, which is then one of those this drawing uses. */
 	nameOf(kind: TNamed, ref: TPdfRef) {
 		this.named[kind].add(ref);
+
 		return `/${NAMES[kind]}${ref}`;
 	}
 
@@ -110,6 +111,7 @@ export class PdfContent {
 				(kind) =>
 					`/${kind}<<${[...this.named[kind]].map((ref) => `/${NAMES[kind]}${ref} ${refText(ref)}`).join("")}>>`,
 			);
+
 		return `<</ColorSpace<</DefaultRGB ${refText(colorSpace)}${inks}>>${lists.join("")}>>`;
 	}
 
@@ -121,6 +123,7 @@ export class PdfContent {
 
 	restore() {
 		const said = this.saved.pop();
+
 		if (said) {
 			this.said = said;
 			this.write("Q");
@@ -132,6 +135,7 @@ export class PdfContent {
 		if (isIdentity(matrix)) {
 			return;
 		}
+
 		const [a, b, c, d, e, f] = matrix;
 		this.write(
 			`${[a, b, c, d].map((part) => pdfNumber(part, 6)).join(" ")} ${pdfNumber(e, this.said.decimals + 1)} ${pdfNumber(f, this.said.decimals + 1)} cm`,
@@ -153,6 +157,7 @@ export class PdfContent {
 		const close = () => {
 			this.parts.push("h\n");
 		};
+
 		return {
 			move,
 			line: (x, y) => {
@@ -182,6 +187,7 @@ export class PdfContent {
 	/** A circle round where it's drawing, told finely enough to be drawn far larger. */
 	circle(r: number) {
 		let text = this.circles.get(r);
+
 		if (!text) {
 			const said = this.said;
 			this.said = { ...said, decimals: 5 };
@@ -191,6 +197,7 @@ export class PdfContent {
 			this.said = said;
 			this.circles.set(r, text);
 		}
+
 		this.parts.push(text);
 	}
 
@@ -200,6 +207,7 @@ export class PdfContent {
 			// Nothing to be inside of: a clip of no path at all would let everything show.
 			this.write("0 0 0 0 re");
 		}
+
 		this.path(path);
 		this.write("W* n");
 	}

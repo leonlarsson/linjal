@@ -34,6 +34,7 @@ export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) =
 	const [isRenaming, setRenaming] = useState(false);
 	const [isSearching, setSearching] = useState(false);
 	const box = useRef<HTMLInputElement>(null);
+
 	if (isSearching || query !== "") {
 		return (
 			// Left empty, the search gives the row back to the name.
@@ -56,6 +57,7 @@ export const PanelHeader = ({ owner, tab, query, onQuery }: IPanelHeaderProps) =
 			</header>
 		);
 	}
+
 	return (
 		<header className={styles.header}>
 			<Tooltip label={owner.kind}>

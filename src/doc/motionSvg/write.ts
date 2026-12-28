@@ -109,9 +109,11 @@ const columnsOf = (rows: Rows, columns: number[]): Rows =>
 /** Something worked out a bit at a time, all in one go. */
 const finished = <TResult>(work: TWork<TResult>): TResult => {
 	let step = work.next();
+
 	while (!step.done) {
 		step = work.next();
 	}
+
 	return step.value;
 };
 
@@ -223,14 +225,17 @@ export class MotionWriter {
 		const n = (value: number) => numberOf(value, 3);
 		const { width, height } = this.follower;
 		const { groups } = this.follower;
+
 		for (const group of groups) {
 			if (group.frame) {
 				const cells = new WholeCells(group, group.frame, this.moments).draw(width, height);
+
 				while (!cells.next().done) {
 					yield 0;
 				}
 			}
 		}
+
 		const units: IUnit[] = [];
 		const parts = this.partsOf(groups, 0);
 		const count = Math.max(
@@ -238,17 +243,21 @@ export class MotionWriter {
 			1,
 		);
 		let read = 0;
+
 		for (const part of parts) {
 			units.push(...part.make());
 			read += part.count;
 			yield (read / count) * 0.3;
 		}
+
 		const work = this.allMoved(this.runsOf(units));
 		let step = work.next();
+
 		while (!step.done) {
 			yield 0.3 + Math.min(this.builtCount / count, 1) * 0.7;
 			step = work.next();
 		}
+
 		const body = step.value;
 		// What reaches past the artboard is cut off, as in every other export: by a clip, since an
 		// <svg> inside this one would keep a clock of its own.
@@ -261,6 +270,7 @@ export class MotionWriter {
 		definitions.unshift(...drawnOnce([...definitions, ...drawn], () => this.nextId()));
 		const scale = this.options.scale ?? 1;
 		const { title } = this.options;
+
 		return [
 			`<svg xmlns="http://www.w3.org/2000/svg" width="${n(width * scale)}" height="${n(height * scale)}" viewBox="0 0 ${n(width)} ${n(height)}" fill-rule="evenodd" clip-rule="evenodd">`,
 			title ? `<title>${escapeText(title)}</title>` : "",
@@ -276,12 +286,15 @@ export class MotionWriter {
 	private define(definition: INode) {
 		const text = nodeText(definition);
 		const known = this.definitions.get(text);
+
 		if (known) {
 			return known.id;
 		}
+
 		const id = this.nextId();
 		definition.attributes = new Map([["id", id], ...definition.attributes]);
 		this.definitions.set(text, { id, node: definition });
+
 		return id;
 	}
 
@@ -293,10 +306,12 @@ export class MotionWriter {
 	private sightOf(isSeen: Uint8Array, from: number) {
 		const key = `${from} ${isSeen.join("")}`;
 		let sight = this.sights.get(key);
+
 		if (!sight) {
 			sight = (at) => !isSeen[at + from];
 			this.sights.set(key, sight);
 		}
+
 		return sight;
 	}
 
@@ -308,15 +323,18 @@ export class MotionWriter {
 	private played(keys: ISaid[], isStepped: boolean): ISaid[] {
 		const all =
 			keys[0].time > 0 ? [{ time: 0, text: keys[0].text, curve: null }, ...keys] : [...keys];
+
 		if (this.playback !== "backAndForth") {
 			return all;
 		}
+
 		const out = all.map((key) => ({ ...key, time: key.time / 2 }));
 		// Homeward, what's held until the next was there is held from when that one goes.
 		const home = isStepped
 			? all.slice(0, -1).map((key, i) => ({ ...key, time: 1 - all[i + 1].time / 2 }))
 			: all.slice(0, -1).map((key, i) => {
 					const curve = all[i + 1].curve;
+
 					return {
 						time: 1 - key.time / 2,
 						text: key.text,
@@ -327,15 +345,18 @@ export class MotionWriter {
 							: null,
 					};
 				});
+
 		return [...out, ...home.reverse()];
 	}
 
 	/** Keyframes written out, or nothing when they all say the same. `what` is the tag and what it moves. */
 	private motion(what: string, given: ISaid[], isStepped = false): string {
 		const [first] = given;
+
 		if (!first || given.every((key) => key.text === first.text)) {
 			return "";
 		}
+
 		// It stays as it came to be.
 		const last = given[given.length - 1];
 		const whole =
@@ -365,6 +386,7 @@ export class MotionWriter {
 						.map(({ curve }) => (curve ?? [0, 0, 1, 1]).map((one) => numberOf(one, 3)).join(" "))
 						.join(";")}"`
 				: "";
+
 		return `<${what} values="${values}"${keyTimes}${mode}${this.timing}/>`;
 	}
 
@@ -387,30 +409,40 @@ export class MotionWriter {
 				: undefined;
 		const steps = new Float64Array(count);
 		let widest = 0;
+
 		for (let at = 1; at < count; at++) {
 			let step = 0;
+
 			for (let i = 0; i < size; i++) {
 				const allowed = typeof tolerance === "number" ? tolerance : tolerance[i];
 				const gone = data[at * size + i] - data[(at - 1) * size + i];
+
 				if (Math.abs(gone) > Math.max(step, LEAST_JUMP) * allowed && slides) {
 					// A corner that hops along its line goes nowhere anyone sees.
 					const j = i ^ 1;
 					const other = data[at * size + j] - data[(at - 1) * size + j];
+
 					if (j > i ? slides(at, i, gone, other) : slides(at, j, other, gone)) {
 						continue;
 					}
 				}
+
 				step = Math.max(step, Math.abs(gone) / allowed);
 			}
+
 			steps[at] = isUnseen(at) || isUnseen(at - 1) ? 0 : step;
 			widest = Math.max(widest, steps[at]);
 		}
+
 		const jumps: number[] = [];
+
 		if (widest > LEAST_JUMP) {
 			const speed = (at: number) => {
 				const span = at > 0 && at < count ? times[at] - times[at - 1] : 0;
+
 				return span > 1e-9 ? steps[at] / span : 0;
 			};
+
 			for (let at = 1; at < count; at++) {
 				if (
 					steps[at] > LEAST_JUMP &&
@@ -421,14 +453,17 @@ export class MotionWriter {
 				}
 			}
 		}
+
 		if (jumps.length === 0) {
 			return { rows: { size, count, data }, times, isUnseen };
 		}
+
 		const all = new Float64Array((count + jumps.length) * size);
 		const allTimes = new Float64Array(count + jumps.length);
 		const moments: number[] = [];
 		let to = 0;
 		let jump = 0;
+
 		for (let at = 0; at < count; at++) {
 			if (jumps[jump] === at) {
 				all.set(rows.row(at - 1), to * size);
@@ -436,10 +471,12 @@ export class MotionWriter {
 				moments.push(at - 1);
 				jump++;
 			}
+
 			all.set(rows.row(at), to * size);
 			allTimes[to++] = times[at];
 			moments.push(at);
 		}
+
 		return {
 			rows: { size, count: to, data: all },
 			times: allTimes,
@@ -461,22 +498,28 @@ export class MotionWriter {
 		if (given.isStill || isStill(asStored(given), { times: this.times, tolerance, isUnseen })) {
 			return { first: textsOf([given.row(0)])[0], motion: "" };
 		}
+
 		const { rows, times, isUnseen: isHidden } = this.timed(given, from, tolerance, isUnseen, make);
 		const slides =
 			make && typeof tolerance === "number" ? slidesAlong(make, rows, tolerance) : undefined;
 		const options = { times, tolerance, isUnseen: isHidden, slides };
 		const even = evenKeys(rows, options);
 		const ways: IKey[][] = [even];
+
 		if (even.length > 3 && this.fittingLeft > 0) {
 			this.fittingLeft -= rows.count * (rows.size + 20);
 			const eased = easedKeys(rows, options);
+
 			if (eased.length < even.length) {
 				ways.push(eased);
 			}
+
 			const loose = looseKeys(rows, options, even.length);
+
 			if (loose) {
 				ways.push(loose);
 			}
+
 			// Without times, as many more as their times would take.
 			const count = (loose ?? even).length;
 			const [sample] = textsOf([even[0].row]);
@@ -486,12 +529,15 @@ export class MotionWriter {
 				count - 1,
 				count * (1 + (this.timeDecimals + 2) / (sample.length + 1)),
 			);
+
 			if (spaced) {
 				ways.push(spaced);
 			}
 		}
+
 		const texts = ways.map((keys) => {
 			const said = textsOf(keys.map(({ row }) => row));
+
 			return {
 				first: said[0],
 				motion: this.motion(
@@ -500,6 +546,7 @@ export class MotionWriter {
 				),
 			};
 		});
+
 		return texts.reduce((best, one) => (one.motion.length < best.motion.length ? one : best));
 	}
 
@@ -522,9 +569,11 @@ export class MotionWriter {
 			isUnseen,
 			(all) => all.map((row) => numberOf(row[0], decimals)),
 		);
+
 		if (motion) {
 			onto.motions.push(motion);
 		}
+
 		if (first !== usual || motion) {
 			onto.attributes.set(name, first);
 		}
@@ -549,9 +598,11 @@ export class MotionWriter {
 			(all) => all.map((row) => shortColor(toHex({ r: row[0], g: row[1], b: row[2], a: 1 }))),
 		);
 		onto.attributes.set(name, first);
+
 		if (motion) {
 			onto.motions.push(motion);
 		}
+
 		this.putNumber(
 			onto,
 			opacityName,
@@ -567,24 +618,32 @@ export class MotionWriter {
 	private putPresence(onto: INode, isSeen: Uint8Array, isAsked?: Uint8Array) {
 		const keys: ISaid[] = [];
 		let last: string | null = null;
+
 		for (let at = 0; at < this.moments; at++) {
 			if (isAsked && !isAsked[at]) {
 				continue;
 			}
+
 			const text = isSeen[at] ? "inline" : "none";
+
 			if (text !== last) {
 				keys.push({ time: at === 0 ? 0 : this.times[at], text, curve: null });
 				last = text;
 			}
 		}
+
 		if (keys.length === 0 || (keys.length === 1 && keys[0].text === "inline")) {
 			return;
 		}
+
 		keys[0].time = 0;
+
 		if (keys[0].text === "none") {
 			onto.attributes.set("display", "none");
 		}
+
 		const motion = this.motion('animate attributeName="display"', keys, true);
+
 		if (motion) {
 			onto.motions.push(motion);
 		}
@@ -611,6 +670,7 @@ export class MotionWriter {
 		names.forEach((name, column) => {
 			this.putNumber(gradient, name, columnsOf(rows, [column]), from, allowed, isUnseen);
 		});
+
 		for (let at = names.length; at < rows.size; at += 5) {
 			const stop = node("stop");
 			this.putNumber(stop, "offset", columnsOf(rows, [at]), from, SHARE_TOLERANCE, isUnseen, "0");
@@ -625,6 +685,7 @@ export class MotionWriter {
 			);
 			gradient.inside.push(stop);
 		}
+
 		return this.define(gradient);
 	}
 
@@ -660,18 +721,22 @@ export class MotionWriter {
 		);
 		["x", "y"].forEach((name, column) => {
 			const keys: ISaid[] = [];
+
 			for (let at = 0; at < places.stored; at++) {
 				if (!isUnseen(at) || places.isStill) {
 					const time = this.times[from + at];
 					keys.push({ time, text: numberOf(places.row(at)[column], 2), curve: null });
 				}
 			}
+
 			pattern.attributes.set(name, keys[0]?.text ?? "0");
 			const motion = this.motion(`animate attributeName="${name}"`, keys, true);
+
 			if (motion) {
 				pattern.motions.push(motion);
 			}
 		});
+
 		return this.define(pattern);
 	}
 
@@ -686,8 +751,10 @@ export class MotionWriter {
 	) {
 		if (paint.kind === "solid") {
 			this.putColor(onto, name, `${name}-opacity`, rows, slot.from, [0, 1, 2, 3], isUnseen);
+
 			return;
 		}
+
 		if (paint.kind === "grain") {
 			// The same tile the canvas repeats, at the same size, smoothed between specks alike.
 			const side = numberOf(GRAIN_TILE * paint.size, 3);
@@ -710,8 +777,10 @@ export class MotionWriter {
 				),
 			);
 			onto.attributes.set(name, `url(#${id})`);
+
 			return;
 		}
+
 		if (paint.kind === "pixels") {
 			// One picture across the box it's laid in, its pixels kept as squares.
 			const { x, y, width, height, picture } = paint;
@@ -739,17 +808,23 @@ export class MotionWriter {
 				),
 			);
 			onto.attributes.set(name, `url(#${id})`);
+
 			return;
 		}
+
 		if (paint.kind === "specks") {
 			onto.attributes.set(name, `url(#${this.specksId(paint, rows, slot.from, isUnseen)})`);
+
 			return;
 		}
+
 		if (paint.kind === "conic") {
 			// As a line's color, its first; a fill is drawn as wedges.
 			this.putColor(onto, name, `${name}-opacity`, rows, slot.from, [5, 6, 7, 8], isUnseen);
+
 			return;
 		}
+
 		onto.attributes.set(
 			name,
 			`url(#${this.gradientId(paint, rows, slot.from, tolerance, isUnseen)})`,
@@ -777,17 +852,22 @@ export class MotionWriter {
 				one.isUnseen === isUnseen &&
 				Math.abs(one.tolerance - tolerance) < tolerance * 0.05,
 		);
+
 		if (same) {
 			return same.written;
 		}
+
 		const written = yield* this.writtenPath(track, tolerance, isUnseen, (make, rows, decimals) => {
 			if (isMarks) {
 				return marksData(rows, decimals);
 			}
+
 			const less = withFewerPoints({ make, rows }, tolerance * LEFT_OUT);
+
 			return pathData(less.make, less.rows, decimals);
 		});
 		known.push({ isMarks, isUnseen, tolerance, written });
+
 		return written;
 	}
 
@@ -801,26 +881,35 @@ export class MotionWriter {
 		const decimals = isMoving ? pathDecimalsFor(tolerance) : decimalsFor(tolerance);
 		const { from, runs } = track;
 		const what = 'animate attributeName="d"';
+
 		if (runs.length === 1) {
 			const [{ make, rows }] = runs;
 			const written = (all: ArrayLike<number>[]) => dataOf(make, all, decimals);
+
 			return this.fitted(what, rows, from, tolerance * FITTED, isUnseen, written, make);
 		}
+
 		const inFrames = (make: string, row: ArrayLike<number>) => dataOf(make, [row], decimals)[0];
 		// From one keyframe to the next within each run, held where it jumps to another.
 		const joined = this.runsOfPath(track);
+
 		if (!joined) {
 			return yield* this.framesOfPath(track, isUnseen, inFrames);
 		}
+
 		if (joined.length === 1) {
 			const [{ make, rows }] = joined;
 			const written = (all: ArrayLike<number>[]) => dataOf(make, all, decimals);
+
 			return this.fitted(what, rows, from, tolerance * FITTED, isUnseen, written, make);
 		}
+
 		const gliding = joined.reduce((sum, { rows }) => sum + rows.count - 1, 0);
+
 		if (gliding < (this.moments - from) * LEAST_GLIDING && joined.length > 4) {
 			return yield* this.framesOfPath(track, isUnseen, inFrames);
 		}
+
 		const keys: ISaid[] = [];
 		joined.forEach((run, i) => {
 			const next = joined[i + 1];
@@ -829,12 +918,15 @@ export class MotionWriter {
 			const said = (moment: number, text: string) => {
 				keys.push({ time: this.times[moment], text, curve: null });
 			};
+
 			if (rows.isStill || count === 1) {
 				const [text] = dataOf(run.make, [rows.row(0)], decimals);
 				said(run.from, text);
 				said(next ? next.from : this.moments - 1, text);
+
 				return;
 			}
+
 			const seen = { size: rows.size, count, data: rows.data };
 			const options = {
 				times: this.times.subarray(run.from),
@@ -852,17 +944,21 @@ export class MotionWriter {
 			fitted.forEach(({ time }, j) => {
 				keys.push({ time, text: texts[j], curve: null });
 			});
+
 			if (next && run.from + count - 1 < next.from) {
 				said(next.from, texts[texts.length - 1]);
 			}
 		});
 		const glided = { first: keys[0].text, motion: this.motion(what, keys) };
+
 		if (glided.motion.length > LONG_MOTION) {
 			const stepped = yield* this.framesOfPath(track, isUnseen, inFrames);
+
 			if (stepped.motion.length * WORTH_GLIDING < glided.motion.length) {
 				return stepped;
 			}
 		}
+
 		return glided;
 	}
 
@@ -874,18 +970,24 @@ export class MotionWriter {
 	/** A path's runs with those that go on into one another joined; null when it's too much work. */
 	private runsOfPath(track: PathTrack) {
 		const known = this.pathRuns.get(track);
+
 		if (known) {
 			return known;
 		}
+
 		if (track.runs.length > 1) {
 			const work = joiningWork(track.runs, this.reach());
+
 			if (work > this.joiningLeft) {
 				return null;
 			}
+
 			this.joiningLeft -= work;
 		}
+
 		const joined = joinedRuns(track.runs, this.reach());
 		this.pathRuns.set(track, joined);
+
 		return joined;
 	}
 
@@ -901,22 +1003,27 @@ export class MotionWriter {
 	): TWork<INode[] | null> {
 		const isMoving = track.runs.length > 1 || !track.runs[0].rows.isStill;
 		const loops = isMoving ? yield* new LoopFinder(track, this.moments, apart).found() : null;
+
 		if (!loops) {
 			return null;
 		}
+
 		const nodes: INode[] = [];
 		const rest = yield* this.loopsMoved(loops, track.from, tolerance, isUnseen, nodes);
 		const together = new Map<string, ILoopTrack[]>();
+
 		for (const [i, loop] of rest.entries()) {
 			const key = this.timingOf(loop, tolerance, track.from, isUnseen) ?? `by itself ${i}`;
 			yield;
 			const known = together.get(key);
+
 			if (known) {
 				known.push(loop);
 			} else {
 				together.set(key, [loop]);
 			}
 		}
+
 		for (const alike of together.values()) {
 			const [{ isThere, path }] = alike;
 			const sight = this.sightOf(isThere, 0);
@@ -929,6 +1036,7 @@ export class MotionWriter {
 			nodes.push(drawn);
 			yield;
 		}
+
 		return nodes;
 	}
 
@@ -954,6 +1062,7 @@ export class MotionWriter {
 	): TWork<ILoopTrack[]> {
 		const bunches: { loops: ILoopTrack[]; move: Rows; isHidden: (at: number) => boolean }[] = [];
 		const rest: ILoopTrack[] = [];
+
 		for (const loop of loops) {
 			const { path, isThere } = loop;
 			const [run] = path.runs;
@@ -963,10 +1072,12 @@ export class MotionWriter {
 					? moveOfPath(run, tolerance * FITTED, true, isHidden)
 					: null;
 			yield;
+
 			if (!move) {
 				rest.push(loop);
 				continue;
 			}
+
 			const places = placesOf(stillTrack(path), IDENTITY_ROW, isHidden);
 			const bunch = bunches.find(
 				(one) =>
@@ -974,20 +1085,24 @@ export class MotionWriter {
 					isSameRow(one.loops[0].isThere, isThere) &&
 					isSameMove(one.move, move, places, tolerance / 3, isHidden),
 			);
+
 			if (bunch) {
 				bunch.loops.push(loop);
 			} else {
 				bunches.push({ loops: [loop], move, isHidden });
 			}
 		}
+
 		for (const { loops: alike, move, isHidden } of bunches) {
 			const whole = this.oneTrackOf(alike);
 			const asPath = yield* this.pathOf(whole, tolerance, isHidden);
+
 			// A straight slide is as short as that already.
 			if (asPath.motion.length < SHORT_MOTION) {
 				rest.push(...alike);
 				continue;
 			}
+
 			const still = stillTrack(whole);
 			const { first } = yield* this.pathOf(still, tolerance, isHidden);
 			const drawn = node("path", [["d", first]]);
@@ -995,12 +1110,14 @@ export class MotionWriter {
 			const places = placesOf(still, IDENTITY_ROW, isHidden);
 			const moved = yield* this.moved(move, whole.from, places, isHidden, [drawn]);
 			const length = moved.reduce((sum, one) => sum + nodeText(one).length, 0);
+
 			if (length < asPath.motion.length + asPath.first.length) {
 				nodes.push(...moved);
 			} else {
 				rest.push(...alike);
 			}
 		}
+
 		return rest;
 	}
 
@@ -1013,9 +1130,11 @@ export class MotionWriter {
 	): string | null {
 		const { path, isThere } = loop;
 		const joined = this.runsOfPath(path);
+
 		if (joined?.length !== 1) {
 			return null;
 		}
+
 		const turns = isThere.reduce<number[]>(
 			(all, there, at) => (there === (all.length & 1) ? all : [...all, at]),
 			[],
@@ -1031,6 +1150,7 @@ export class MotionWriter {
 					isUnseen: this.hiddenLoop(loop, from, isUnseen),
 					slides: slidesAlong(make, stored, allowed),
 				});
+
 		return `${turns.join(" ")}:${keys.map(({ time }) => time).join(" ")}`;
 	}
 
@@ -1041,17 +1161,22 @@ export class MotionWriter {
 		const rows = new Rows(all.reduce((sum, run) => sum + run.rows.size, 0));
 		const stored = Math.max(...all.map((run) => run.rows.stored));
 		const row = new Float64Array(rows.size);
+
 		for (let at = 0; at < stored; at++) {
 			let to = 0;
+
 			for (const run of all) {
 				row.set(run.rows.row(at), to);
 				to += run.rows.size;
 			}
+
 			rows.push(row);
 		}
+
 		rows.holdTo(this.moments - path.from);
 		const one = new PathTrack(path.from);
 		one.runs.push({ from: path.from, make: all.map((run) => run.make).join(""), rows });
+
 		return one;
 	}
 
@@ -1065,25 +1190,32 @@ export class MotionWriter {
 		let lastRun = -1;
 		let lastRow: ArrayLike<number> = [];
 		let nth = 0;
+
 		for (let at = from; at < this.moments; at++) {
 			while (runs[nth + 1] && runs[nth + 1].from <= at) {
 				nth++;
 			}
+
 			// On the frames, and wherever it jumps between two.
 			const isJump = at > 0 && this.times[at] === this.times[at - 1];
+
 			if (isUnseen(at - from) || !(this.follower.isFrame[at] || isJump || lastRun < 0)) {
 				continue;
 			}
+
 			const run = runs[nth];
 			const row = run.rows.row(at - run.from);
+
 			if (lastRun === nth && isSameRow(lastRow, row)) {
 				continue;
 			}
+
 			lastRun = nth;
 			lastRow = row;
 			frames.push({ time: this.times[at], text: dataOf(run.make, row), curve: null });
 			yield;
 		}
+
 		return frames.length === 0
 			? { first: "", motion: "" }
 			: {
@@ -1106,9 +1238,11 @@ export class MotionWriter {
 			fill.paint.kind === "solid" &&
 			track.runs.every(({ make }) => make === "Dcircle" || make === "Dsquare") &&
 			track.runs.every(({ make }) => make === track.runs[0].make);
+
 		if (!isDotted) {
 			return { drawn: yield* this.loopedPath(slot, track, tolerance, isUnseen), size: null };
 		}
+
 		const isTiled = areTiles(track);
 		const isSolid = !!slot.fill && isOpaque(fill?.paint, slot.fill);
 		const bunches =
@@ -1119,14 +1253,18 @@ export class MotionWriter {
 		// Squares side by side that aren't one path any more close the gap as surfaces do.
 		const more = isTiled && drawn.tag === "g" ? SEAM_WIDTH : 0;
 		const size = new Rows(1);
+
 		for (const run of track.runs) {
 			for (let i = 0; i < run.rows.stored; i++) {
 				size.push([run.rows.row(i)[0] + more]);
 			}
+
 			size.holdTo(run.from + run.rows.count - track.from);
 		}
+
 		drawn.attributes.set("fill", "none");
 		drawn.attributes.set("stroke-linecap", track.runs[0].make === "Dcircle" ? "round" : "square");
+
 		return { drawn, size };
 	}
 
@@ -1138,18 +1276,24 @@ export class MotionWriter {
 	): INode[] | null {
 		const isMoving = track.runs.length > 1 || !track.runs[0].rows.isStill;
 		const bunches = isMoving ? markBunchesOf(track, this.moments) : null;
+
 		if (!bunches) {
 			return null;
 		}
+
 		const [size] = track.runs[0].rows.row(0);
+
 		return bunches.map(({ places, turns }) => {
 			const isThere = new Uint8Array(this.moments);
+
 			for (let i = 0; i < turns.length; i += 2) {
 				isThere.fill(1, turns[i], turns[i + 1]);
 			}
+
 			const [data] = dataOf([size, ...places], pathDecimalsFor(tolerance));
 			const drawn = node("path", [["d", data]]);
 			this.putPresence(drawn, isThere);
+
 			return drawn;
 		});
 	}
@@ -1168,11 +1312,14 @@ export class MotionWriter {
 		const isPlain =
 			numbers > QUICK_TO_WRITE &&
 			length < numbers * (track.runs.length > 1 ? LESS_THAN_FRAMES : PLAINLY_LESS);
+
 		if (group && isPlain) {
 			return group;
 		}
+
 		const { first, motion } = yield* this.pathOf(track, tolerance, isUnseen, isMarks);
 		const one = node("path", [["d", first]], [], motion ? [motion] : []);
+
 		return group && length < nodeText(one).length ? group : one;
 	}
 
@@ -1193,6 +1340,7 @@ export class MotionWriter {
 		const isPlain = !!slot.fill && filled?.isNonzero && isOpaque(filled.paint, slot.fill);
 		const apart = isStroke ? "always" : isPlain ? "alike" : "uncrossed";
 		let parts = this.takenApart.get(track);
+
 		if (parts === undefined) {
 			const { make, rows } = track.runs[0];
 			// Marks that aren't dots say their size in the path itself.
@@ -1210,19 +1358,23 @@ export class MotionWriter {
 						: null;
 			this.takenApart.set(track, parts);
 		}
+
 		return yield* this.shorter(parts, track, tolerance, isUnseen);
 	}
 
 	private clipIdOf(track: PathTrack, tolerance: number, isUnseen: (at: number) => boolean) {
 		const known = this.clipIds.get(track);
+
 		if (known) {
 			return known;
 		}
+
 		const { first, motion } = finished(this.pathOf(track, tolerance, isUnseen));
 		const id = this.define(
 			node("clipPath", [], [node("path", [["d", first]], [], motion ? [motion] : [])]),
 		);
 		this.clipIds.set(track, id);
+
 		return id;
 	}
 
@@ -1234,11 +1386,13 @@ export class MotionWriter {
 		const isUnseen = this.sightOf(isSeen, slot.from);
 		const page = frame ? inFrame(slot.matrix, frame, slot.from) : slot.matrix;
 		let growth = 0;
+
 		for (let at = 0; at < page.stored; at++) {
 			if (!isUnseen(at) || page.isStill) {
 				growth = Math.max(growth, mostScaleOf(page.row(at)));
 			}
 		}
+
 		const tolerance = this.tolerance / Math.max(growth, 1e-3);
 		// A path whose points all go the same way is one that's moved, and says no more than that.
 		const [run] = slot.path.runs;
@@ -1255,6 +1409,7 @@ export class MotionWriter {
 		const still = hasMove ? page.row(0).slice() : null;
 		const places = placesOf(path, still ?? IDENTITY_ROW, isUnseen);
 		const reach = (slot.line?.row(0)[0] ?? 0) / 2;
+
 		return {
 			move,
 			from: slot.from,
@@ -1284,15 +1439,20 @@ export class MotionWriter {
 		const [only] = drawn;
 		const holder = drawn.length === 1 ? only : node("g", [], drawn);
 		hideUnseen(holder);
+
 		if (!(where instanceof Rows)) {
 			const text = matrixText(where, this.tolerance, places);
+
 			if (text) {
 				holder.attributes.set("transform", text);
 			}
+
 			return [holder];
 		}
+
 		// It starts out with no size at all: from its own space to the page at every moment.
 		const own = placesOf(path, IDENTITY_ROW, isUnseen);
+
 		return yield* this.moved(where, slot.from, own, isUnseen, [holder]);
 	}
 
@@ -1303,10 +1463,13 @@ export class MotionWriter {
 		isUnseen: (at: number) => boolean,
 	): TWork<INode[]> {
 		const { fill, stroke } = slot.item;
+
 		if (fill?.paint.kind === "conic" && !stroke && slot.fill) {
 			return this.wedges(slot, fill.paint, track, tolerance, isUnseen);
 		}
+
 		const { drawn, size } = yield* this.drawnPath(slot, track, tolerance, isUnseen);
+
 		if (fill && slot.fill) {
 			if (size) {
 				this.putPaint(drawn, "stroke", fill.paint, slot.fill, slot, tolerance, isUnseen);
@@ -1315,23 +1478,28 @@ export class MotionWriter {
 				// A hairline of the fill's own color closes the gaps between surfaces that share an
 				// edge: both are the color the path says, once.
 				this.putColor(drawn, "color", "opacity", slot.fill, slot.from, [0, 1, 2, 3], isUnseen);
+
 				for (const [name, value] of SEAM) {
 					drawn.attributes.set(name, value);
 				}
 			} else {
 				this.putPaint(drawn, "fill", fill.paint, slot.fill, slot, tolerance, isUnseen);
 			}
+
 			if (fill.isNonzero && !size) {
 				drawn.attributes.set("fill-rule", "nonzero");
 			}
 		} else {
 			drawn.attributes.set("fill", "none");
 		}
+
 		if (stroke && slot.stroke && slot.line) {
 			this.putPaint(drawn, "stroke", stroke.paint, slot.stroke, slot, tolerance, isUnseen);
+
 			if (drawn.tag === "g") {
 				fadeAsOne(drawn);
 			}
+
 			this.putNumber(
 				drawn,
 				"stroke-width",
@@ -1341,26 +1509,32 @@ export class MotionWriter {
 				isUnseen,
 				"1",
 			);
+
 			if (stroke.cap !== "butt") {
 				drawn.attributes.set("stroke-linecap", stroke.cap);
 			}
+
 			if (stroke.join === "miter") {
 				drawn.attributes.set("stroke-miterlimit", String(MITER_LIMIT));
 			} else {
 				drawn.attributes.set("stroke-linejoin", stroke.join);
 			}
+
 			if (stroke.dash) {
 				this.putDash(drawn, slot, slot.line, tolerance, isUnseen);
 			}
+
 			if (hasRows(slot.item)) {
 				// Rows that move are paths of their own: with smooth edges, what's under them would show
 				// between one and the next wherever the picture isn't shown at its own size.
 				drawn.attributes.set("shape-rendering", "crispEdges");
 			}
 		}
+
 		if (slot.clip) {
 			drawn.attributes.set("clip-path", `url(#${this.clipIdOf(slot.clip, tolerance, isUnseen)})`);
 		}
+
 		return [drawn];
 	}
 
@@ -1381,9 +1555,11 @@ export class MotionWriter {
 			(all) => all.map((row) => `${numberOf(row[0], 3)} ${numberOf(row[1], 3)}`),
 		);
 		onto.attributes.set("stroke-dasharray", first);
+
 		if (motion) {
 			onto.motions.push(motion);
 		}
+
 		this.putNumber(
 			onto,
 			"stroke-dashoffset",
@@ -1408,10 +1584,12 @@ export class MotionWriter {
 	): INode[] {
 		const rows = slot.fill as Rows;
 		const slots: ISlot[] = [];
+
 		for (let at = 0; at < rows.stored; at++) {
 			const row = rows.row(at);
 			const stops = paint.stops.map((_, i) => {
 				const [offset, r, g, b, a] = row.subarray(4 + i * 5, 9 + i * 5);
+
 				return { offset, color: toHex({ r, g, b, a }) };
 			});
 			const [cx, cy, angle, far] = row;
@@ -1437,11 +1615,13 @@ export class MotionWriter {
 				one.fill?.push(colorRowOf(wedge.color));
 			});
 		}
+
 		for (const one of slots) {
 			one.path.end(this.moments);
 			one.matrix.holdTo(rows.count);
 			one.fill?.holdTo(rows.count);
 		}
+
 		const isAsked = slot.shown.asked(this.moments);
 		const inside = finished(
 			this.allMoved(this.runsOf(slots.map((one) => this.unitOf(one, null, isAsked)))),
@@ -1454,6 +1634,7 @@ export class MotionWriter {
 			],
 			saidOnce(inside),
 		);
+
 		return slot.clip
 			? [
 					node(
@@ -1470,9 +1651,11 @@ export class MotionWriter {
 	/** Units next to each other that move alike, as runs. */
 	private runsOf(units: IUnit[]): IUnit[][] {
 		const runs: IUnit[][] = [];
+
 		for (const unit of units) {
 			const run = runs[runs.length - 1];
 			const lead = run?.[0];
+
 			if (
 				lead &&
 				!lead.staysOut &&
@@ -1493,32 +1676,40 @@ export class MotionWriter {
 				runs.push([unit]);
 			}
 		}
+
 		return runs;
 	}
 
 	private *allBuilt(units: IUnit[]): TWork<INode[]> {
 		const all: INode[] = [];
+
 		for (const unit of units) {
 			all.push(...(yield* unit.build()));
 		}
+
 		return all;
 	}
 
 	private *allMoved(runs: IUnit[][]): TWork<INode[]> {
 		const all: INode[] = [];
+
 		for (const run of runs) {
 			all.push(...(yield* this.movedTogether(run)));
 		}
+
 		return all;
 	}
 
 	private *movedTogether(run: IUnit[]): TWork<INode[]> {
 		const [{ move, from }] = run;
 		const inside = saidOnce(yield* this.allBuilt(run));
+
 		if (!move) {
 			return inside;
 		}
+
 		const isUnseen = (at: number) => run.every((unit) => !unit.isSeen[at + from]);
+
 		return yield* this.moved(
 			move,
 			from,
@@ -1541,11 +1732,13 @@ export class MotionWriter {
 		const { pivot } = turn;
 		const [px, py] = pivot;
 		let most = 0;
+
 		for (let at = 0; at < turn.sizes.stored; at++) {
 			if (!isUnseen(at) || turn.sizes.isStill) {
 				most = Math.max(most, ...turn.sizes.row(at).map(Math.abs));
 			}
 		}
+
 		const reach = Math.max(...places.map(([x, y]) => Math.hypot(x - px, y - py)), 1);
 		const times = { times: this.times, isUnseen };
 		const grows = !isStillAt(turn.sizes, 1, {
@@ -1579,6 +1772,7 @@ export class MotionWriter {
 			tolerance: this.tolerance * (turns || grows || leans ? 0.45 : 0.7),
 			textOf: (row) => pairText(row, decimals),
 		});
+
 		if (turns) {
 			ways.push({
 				type: "rotate",
@@ -1588,6 +1782,7 @@ export class MotionWriter {
 				textOf: (row) => `${numberOf(row[0], angleDecimals)}${center}`,
 			});
 		}
+
 		if (leans) {
 			ways.push({
 				type: "skewX",
@@ -1597,6 +1792,7 @@ export class MotionWriter {
 				textOf: (row) => numberOf(row[0], angleDecimals),
 			});
 		}
+
 		if (grows) {
 			const allowed = (this.tolerance * 0.35) / reach;
 			const digits = decimalsFor(allowed);
@@ -1609,17 +1805,22 @@ export class MotionWriter {
 				textOf: (row) => (isEven ? numberOf(row[0], digits) : pairText(row, digits)),
 			});
 		}
+
 		const steps: { type: string; usual: string; first: string; motion: string }[] = [];
+
 		for (const { type, usual, rows, tolerance, textOf } of ways) {
 			const what = `animateTransform attributeName="transform" type="${type}"`;
 			const said = this.fitted(what, rows, from, tolerance, isUnseen, (all) => all.map(textOf));
 			steps.push({ type, usual, ...said });
 			yield;
 		}
+
 		let drawn = inside;
+
 		if (isFromPivot && (px !== 0 || py !== 0)) {
 			drawn = [node("g", [["transform", `translate(${pairText([-px, -py], decimals)})`]], inside)];
 		}
+
 		return steps
 			.filter(({ motion, first, usual }) => motion || first !== usual)
 			.reduceRight(
@@ -1640,23 +1841,29 @@ export class MotionWriter {
 	/** The shapes in order, neighbors in a group that fades or blends as one taken together. */
 	private partsOf(groups: IGroupTrack[], depth: number) {
 		const parts: { count: number; make: () => IUnit[] }[] = [];
+
 		for (let at = 0; at < groups.length; ) {
 			const id = groups[at].layerIds[depth];
+
 			if (id === undefined) {
 				const group = groups[at];
 				parts.push({ count: group.slots.length, make: () => this.unitsOfGroup(group) });
 				at++;
 				continue;
 			}
+
 			let end = at + 1;
+
 			while (end < groups.length && groups[end].layerIds[depth] === id) {
 				end++;
 			}
+
 			const within = groups.slice(at, end);
 			const count = within.reduce((sum, group) => sum + group.slots.length, 0);
 			parts.push({ count, make: () => [this.unitOfLayer(id, within, depth)] });
 			at = end;
 		}
+
 		return parts;
 	}
 
@@ -1664,16 +1871,20 @@ export class MotionWriter {
 		const layer = this.follower.layers.get(id);
 		const units = this.partsOf(groups, depth + 1).flatMap((part) => part.make());
 		const isSeen = new Uint8Array(this.moments);
+
 		for (const group of groups) {
 			group.shown.asked(this.moments).forEach((one, at) => {
 				isSeen[at] |= one;
 			});
 		}
+
 		const opacity = new Rows(1);
+
 		for (let at = 0; at < this.moments; at++) {
 			// Nothing of it is drawn when it has faded out, and nothing is said of it when it's whole.
 			opacity.push([layer?.opacity[at] ?? (isSeen[at] ? 1 : 0)]);
 		}
+
 		const runs = this.runsOf(units);
 		// What it does to all that's in it, it does where it is on the page.
 		const staysPut =
@@ -1684,6 +1895,7 @@ export class MotionWriter {
 				!everyRow(layer.blur, (row) => row[0] === 0));
 		// A group that all moves as one can be moved with its neighbors.
 		const isOne = runs.length === 1 && !staysPut && runs[0].every((unit) => !unit.staysOut);
+
 		return {
 			move: isOne ? runs[0][0].move : null,
 			from: isOne ? runs[0][0].from : 0,
@@ -1706,11 +1918,14 @@ export class MotionWriter {
 		const held = (what: INode[]) => {
 			const holder = node("g", [], what);
 			this.putNumber(holder, "opacity", opacity, 0, SHARE_TOLERANCE, () => false, "1");
+
 			return holder;
 		};
+
 		if (!layer) {
 			return [held(inside)];
 		}
+
 		const { from, blend, blur, clips, prints } = layer;
 		const isUnseen = this.sightOf(isSeen, from);
 		// Its clip is on the very group that blends: one around it would leave nothing to blend with.
@@ -1721,21 +1936,27 @@ export class MotionWriter {
 			const holder = held(
 				cuts.reduce((within, by) => [node("g", [["clip-path", by]], within)], what),
 			);
+
 			if (blend !== "normal") {
 				// A group that blends is kept apart from the page first, so only the whole of it does.
 				holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[blend]};isolation:isolate`);
 			}
+
 			if (!everyRow(blur, (row) => row[0] === 0)) {
 				holder.attributes.set("filter", `url(#${this.blurId(blur, from, isUnseen)})`);
 			}
+
 			if (cut) {
 				holder.attributes.set("clip-path", cut);
 			}
+
 			return holder;
 		};
+
 		if (prints.length === 0) {
 			return [drawn(inside)];
 		}
+
 		// The picture is written once, and each print of it refers to that. One that moves is written
 		// out in each: referred to, a group with something moving in it now and then stands still in
 		// Safari, from when the file is opened, and the prints of it come apart.
@@ -1751,6 +1972,7 @@ export class MotionWriter {
 			[0, height],
 		];
 		const all: INode[] = [];
+
 		for (const { matrix, curves } of prints) {
 			// The filter isn't on what refers to the picture: moved by itself, that stops at a moment in Safari.
 			const print = node(
@@ -1758,18 +1980,22 @@ export class MotionWriter {
 				[["filter", `url(#${this.curvesId(curves, from, isUnseen)})`]],
 				picture ? [node("use", [["href", `#${picture}`]])] : structuredClone(inside),
 			);
+
 			if (matrix.isStill) {
 				const place = matrixText(matrix.row(0), this.tolerance, corners);
+
 				if (place) {
 					print.attributes.set("transform", place);
 				}
 			}
+
 			all.push(
 				drawn(
 					matrix.isStill ? [print] : yield* this.moved(matrix, from, corners, isUnseen, [print]),
 				),
 			);
 		}
+
 		return all;
 	}
 
@@ -1777,6 +2003,7 @@ export class MotionWriter {
 	private filterId(reach: number, pieces: INode[]) {
 		const { width, height } = this.follower;
 		const n = (value: number) => numberOf(value, 1);
+
 		return this.define(
 			node(
 				"filter",
@@ -1799,11 +2026,13 @@ export class MotionWriter {
 		const blur = node("feGaussianBlur");
 		const half = eachRow(radii, 1, ([radius]) => [radius / 2]);
 		this.putNumber(blur, "stdDeviation", half, from, Math.max(widest / 200, 0.01), isUnseen);
+
 		return { blur, widest };
 	}
 
 	private blurId(radii: Rows, from: number, isUnseen: (at: number) => boolean) {
 		const { blur, widest } = this.blurOf(radii, from, isUnseen);
+
 		return this.filterId(widest * 2, [blur]);
 	}
 
@@ -1819,6 +2048,7 @@ export class MotionWriter {
 				isUnseen,
 				(all) => all.map((row) => Array.from(row, (value) => numberOf(value, 3)).join(" ")),
 			);
+
 			return node(
 				`feFunc${"RGB"[i]}`,
 				[
@@ -1829,6 +2059,7 @@ export class MotionWriter {
 				motion ? [motion] : [],
 			);
 		});
+
 		// A tenth of the picture past its edges, for what's printed out of place.
 		return this.filterId(Math.max(width, height) * 0.1, [
 			node("feComponentTransfer", [], channels),
@@ -1841,9 +2072,11 @@ export class MotionWriter {
 		const isUnseen = this.sightOf(isSeen, group.from);
 		const always = new Uint8Array(this.moments).fill(1);
 		const isWhole = group.opacity.isStill && group.opacity.row(0)[0] >= 1;
+
 		if (isWhole && !group.glow && group.blend === "normal" && group.clips.length === 0) {
 			return group.slots.map((slot) => this.unitOf(slot, null, always));
 		}
+
 		// What a mask cuts off moves with the mask, where the mask keeps its shape.
 		const [clip] = group.clips;
 		const clipMove =
@@ -1858,6 +2091,7 @@ export class MotionWriter {
 		const runs = this.runsOf(units);
 		const isOne = runs.length === 1 && !group.glow && group.clips.length === 0;
 		const isAlone = group.blend !== "normal";
+
 		return [
 			{
 				move: frame ?? (isOne && !isAlone ? runs[0][0].move : null),
@@ -1883,19 +2117,23 @@ export class MotionWriter {
 		const inside = yield* isOne ? this.allBuilt(runs[0]) : this.allMoved(runs);
 		let holder = node("g", [], saidOnce(inside));
 		this.putFade(holder, group, isSeen);
+
 		if (group.glow) {
 			holder.attributes.set("filter", `url(#${this.glowId(group, group.glow, isUnseen)})`);
 		}
+
 		// Masks go around the whole of it, so its glow is cut off with it.
 		for (const one of new Set(group.clips)) {
 			const track = isFramed ? stillTrack(one) : one;
 			const id = this.clipIdOf(track, this.tolerance, isUnseen);
 			holder = node("g", [["clip-path", `url(#${id})`]], [holder]);
 		}
+
 		// The outermost blends: a mask around it would leave it nothing to blend with.
 		if (group.blend !== "normal") {
 			holder.attributes.set("style", `mix-blend-mode:${BLEND_CSS[group.blend]}`);
 		}
+
 		return [holder];
 	}
 
@@ -1904,17 +2142,23 @@ export class MotionWriter {
 		if (group.glow) {
 			// A shape that glows fades in its filter.
 			this.putPresence(onto, isSeen);
+
 			return;
 		}
+
 		if (group.opacity.isStill) {
 			this.putNumber(onto, "opacity", group.opacity, group.from, SHARE_TOLERANCE, () => false, "1");
 			this.putPresence(onto, isSeen);
+
 			return;
 		}
+
 		const opacity = new Rows(1);
+
 		for (let at = 0; at < this.moments; at++) {
 			opacity.push([isSeen[at] ? group.opacity.row(at - group.from)[0] : 0]);
 		}
+
 		this.putNumber(onto, "opacity", opacity, 0, SHARE_TOLERANCE, () => false, "1");
 	}
 
@@ -1927,6 +2171,7 @@ export class MotionWriter {
 		const { blur, widest } = this.blurOf(columnsOf(glow, [4]), from, isUnseen);
 		blur.attributes = new Map([["in", "SourceGraphic"], ...blur.attributes, ["result", "blur"]]);
 		const pieces = [blur];
+
 		if (group.hasGlowColor) {
 			const flood = node("feFlood");
 			this.putColor(flood, "flood-color", "flood-opacity", glow, from, [0, 1, 2, 3], isUnseen);
@@ -1939,6 +2184,7 @@ export class MotionWriter {
 				]),
 			);
 		}
+
 		const merged: string[] = [];
 		const addFaded = (source: string, name: string, shares: Rows) => {
 			const share = node("feFuncA", [["type", "linear"]]);
@@ -1954,26 +2200,35 @@ export class MotionWriter {
 		const stored = Math.max(glow.stored, opacity.stored);
 		const partOf = (nth: number) => {
 			const shares = new Rows(1);
+
 			for (let at = 0; at < stored; at++) {
 				const whole = glow.row(at)[5] * opacity.row(at)[0];
 				shares.push([Math.min(Math.max(whole - nth, 0), 1)]);
 			}
+
 			shares.holdTo(glow.count);
+
 			return shares;
 		};
+
 		for (let nth = 0; ; nth++) {
 			const shares = partOf(nth);
+
 			if (largestOf(shares) <= LEAST_GLOW) {
 				break;
 			}
+
 			addFaded("blur", `glow${nth}`, shares);
 		}
+
 		if (everyRow(opacity, (row) => row[0] >= 1)) {
 			merged.push("SourceGraphic");
 		} else {
 			addFaded("SourceGraphic", "own", opacity);
 		}
+
 		const names = merged.map((name) => node("feMergeNode", [["in", name]]));
+
 		return this.filterId(widest * 3, [...pieces, node("feMerge", [], names)]);
 	}
 }
@@ -2042,6 +2297,7 @@ const escapeText = (text: string) =>
 
 const colorRowOf = (color: string) => {
 	const value = Number.parseInt(color.slice(1).padEnd(8, "f"), 16);
+
 	return [(value >>> 24) & 255, (value >>> 16) & 255, (value >>> 8) & 255, (value & 255) / 255];
 };
 
@@ -2051,15 +2307,18 @@ const everyRow = (rows: Rows, holds: (row: ArrayLike<number>) => boolean) => {
 			return false;
 		}
 	}
+
 	return true;
 };
 
 /** The largest there is in rows of one number. */
 const largestOf = (rows: Rows) => {
 	let most = Number.NEGATIVE_INFINITY;
+
 	for (let at = 0; at < rows.stored; at++) {
 		most = Math.max(most, rows.row(at)[0]);
 	}
+
 	return most;
 };
 
@@ -2077,6 +2336,7 @@ const isStillAt = (
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -2085,11 +2345,14 @@ const shifted = (rows: Rows, [dx, dy]: TVec) => eachRow(rows, 2, ([x, y]) => [x 
 /** Where things go as seen from something that moves itself. */
 const inFrame = (matrices: Rows, frame: Rows, from: number) => {
 	const seen = new Rows(6);
+
 	for (let at = 0; at < Math.max(matrices.stored, frame.stored - from); at++) {
 		const back = invert(frame.row(at + from) as unknown as TMatrix);
 		seen.push(multiply(back, matrices.row(at) as unknown as TMatrix));
 	}
+
 	seen.holdTo(matrices.count);
+
 	return seen;
 };
 
@@ -2097,10 +2360,12 @@ const inFrame = (matrices: Rows, frame: Rows, from: number) => {
 /** Lines that are see-through, see-through as a group: where two cross, it shows no more. */
 const fadeAsOne = (group: INode) => {
 	const share = group.attributes.get("stroke-opacity");
+
 	if (share !== undefined) {
 		group.attributes.delete("stroke-opacity");
 		group.attributes.set("opacity", share);
 	}
+
 	group.motions = group.motions.map((motion) =>
 		motion.replace('attributeName="stroke-opacity"', 'attributeName="opacity"'),
 	);
@@ -2109,17 +2374,21 @@ const fadeAsOne = (group: INode) => {
 /** Whether a paint hides whatever is under it, all along. */
 const isOpaque = (paint: TResolvedPaint | undefined, rows: Rows) => {
 	const first = paint?.kind === "solid" ? 3 : paint?.kind === "linear" ? 8 : 7;
+
 	if (paint?.kind !== "solid" && paint?.kind !== "linear" && paint?.kind !== "radial") {
 		return false;
 	}
+
 	for (let at = 0; at < rows.stored; at++) {
 		const row = rows.row(at);
+
 		for (let i = first; i < row.length; i += 5) {
 			if (row[i] < 0.999) {
 				return false;
 			}
 		}
 	}
+
 	return true;
 };
 
@@ -2130,6 +2399,7 @@ const stillTrack = (track: PathTrack) => {
 	only.push(rows.row(0));
 	only.holdTo(rows.count);
 	still.runs.push({ from: track.from, make, rows: only });
+
 	return still;
 };
 
@@ -2145,6 +2415,7 @@ const placesOf = (
 		Number.NEGATIVE_INFINITY,
 		Number.NEGATIVE_INFINITY,
 	];
+
 	for (const { from, make, rows } of track.runs) {
 		for (let i = 0; i < rows.stored; i++) {
 			if (!isUnseen(from + i - track.from) || rows.isStill) {
@@ -2156,10 +2427,13 @@ const placesOf = (
 			}
 		}
 	}
+
 	if (minX > maxX) {
 		return [];
 	}
+
 	const [a, b, c, d, e, f] = Array.from(matrix);
+
 	return [
 		[minX, minY],
 		[maxX, minY],
@@ -2172,6 +2446,7 @@ const widened = (places: TVec[], by: number): TVec[] => {
 	const [xs, ys] = [places.map(([x]) => x), places.map(([, y]) => y)];
 	const [left, right] = [Math.min(...xs) - by, Math.max(...xs) + by];
 	const [top, bottom] = [Math.min(...ys) - by, Math.max(...ys) + by];
+
 	return places.length === 0
 		? []
 		: [
@@ -2197,8 +2472,10 @@ const matrixText = (matrix: ArrayLike<number>, tolerance: number, places: TVec[]
 	const digits = Math.min(decimalsFor((tolerance * 0.2) / reach), 7);
 	const [sa, sb, sc, sd] = [a, b, c, d].map((one) => numberOf(one, digits));
 	const [se, sf] = [e, f].map((one) => numberOf(one, decimals));
+
 	if (sb === "0" && sc === "0" && sa === "1" && sd === "1") {
 		return se === "0" && sf === "0" ? "" : `translate(${se} ${sf})`;
 	}
+
 	return `matrix(${[sa, sb, sc, sd, se, sf].join(" ")})`;
 };

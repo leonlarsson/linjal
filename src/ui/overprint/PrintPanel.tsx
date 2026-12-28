@@ -79,9 +79,11 @@ export const PrintPanel = ({
 	useEffect(() => {
 		const { activeElement } = document;
 		const isLost = activeElement === document.body || activeElement?.closest("[inert]");
+
 		if (wasInert.current && !isInert && isLost) {
 			main.current?.focus({ preventScroll: true });
 		}
+
 		wasInert.current = isInert;
 	}, [isInert]);
 	const list = useRef<HTMLDivElement>(null);
@@ -91,6 +93,7 @@ export const PrintPanel = ({
 		if (inks.length < countBefore.current && document.activeElement === document.body) {
 			list.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
 		}
+
 		countBefore.current = inks.length;
 	}, [inks.length]);
 	const names = namesOfInks(print);
@@ -145,6 +148,7 @@ export const PrintPanel = ({
 			)}
 		</span>
 	);
+
 	return (
 		<div className={styles.panel} inert={isInert}>
 			<div className={styles.choices}>
@@ -252,6 +256,7 @@ export const PrintPanel = ({
 /** As many of a set's inks as the print has, on the set's paper. */
 const inkCirclesOf = (print: TOverprint, set: (typeof INK_SETS)[number]) => {
 	const { paper, inks } = inColorsOf(print, set);
+
 	// Bare paper has no inks to count: three show best what they make together.
 	return inks.length > 0
 		? { paper, inks }
@@ -292,6 +297,7 @@ const Plate = ({ ink, print, name, isPicked, isHeld, isBar, onPick }: IPlateProp
 			<span className={styles.prints}>{pattern}</span>
 		</span>
 	);
+
 	return isBar ? (
 		<BigButton color={ink.color} size="md" isActive={isPicked} label={label} onClick={onPick}>
 			{said}
@@ -323,6 +329,7 @@ const PatternShelf = ({ ink, name, print, isReady, onTake }: IPatternShelfProps)
 		const picture = { settings, grid: DEFAULT_GRID, width: 900, height: 1200 };
 		onTake({ prints: "auto", pattern: patternForPlate(picture, print) });
 	};
+
 	return (
 		<fieldset className={styles.shelf}>
 			<legend>
@@ -379,6 +386,7 @@ const ShelfTile = ({ name, print, ink, isPicked, isReady, onTake }: IShelfTilePr
 		() => ({ ...print, margin: 0, inks: [ink] }),
 		[print.paper, print.width, print.height, print.texture, ink.pattern, ink.color],
 	);
+
 	return (
 		<PictureTile
 			ref={element}

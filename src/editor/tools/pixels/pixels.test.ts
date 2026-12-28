@@ -9,9 +9,11 @@ describe("the pixel tools", () => {
 		const names = TOOLS.map(({ id }) => pixelToolInfo({ toolId: id }).name);
 		expect(new Set(names).size).toBe(names.length);
 		const withKeys = TOOLS.filter(({ key }) => key);
+
 		for (const { id, key } of withKeys) {
 			expect(PIXEL_KEYS.get(key ?? ""), id).toBe(id);
 		}
+
 		// One that isn't there falls back to painting, not to a crash.
 		expect(pixelToolInfo({ toolId: "from a later version" }).hint).not.toBe("");
 	});

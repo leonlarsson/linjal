@@ -15,9 +15,11 @@ const CLEAR_PER_LINE = 1.6;
  */
 export const drawSymmetryGuides = (ctx: CanvasRenderingContext2D, state: IEditorState) => {
 	const repeats = canRepeat(state.tool) ? symmetryInHand(state) : null;
+
 	if (!repeats) {
 		return;
 	}
+
 	const { center, mirrors, rays } = repeats.frame;
 	const { doc, view } = state;
 	const { amber, bg } = canvasTokens();
@@ -50,19 +52,24 @@ export const drawSymmetryGuides = (ctx: CanvasRenderingContext2D, state: IEditor
 	ctx.strokeStyle = withAlpha(guide, isLight ? 0.55 : 0.38);
 	ctx.setLineDash([5, 4]);
 	ctx.beginPath();
+
 	for (const mirror of mirrors) {
 		line(mirror, 1);
 		line(mirror, -1);
 	}
+
 	ctx.stroke();
 	ctx.setLineDash([]);
 	ctx.strokeStyle = withAlpha(guide, isLight ? 0.35 : 0.24);
 	ctx.beginPath();
+
 	for (const ray of rays) {
 		line(ray, 1);
 	}
+
 	ctx.stroke();
 	ctx.restore();
+
 	// The center itself, over whatever is drawn there: dark under amber.
 	for (const [color, width] of [
 		[withAlpha(bg, 0.7), 3],

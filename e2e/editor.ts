@@ -35,6 +35,7 @@ export const test = base.extend<{
 					};
 				}, `${APP_NAME.toLowerCase()}:section:patterns.`);
 			}
+
 			await use(undefined);
 		},
 		{ auto: true },
@@ -81,6 +82,7 @@ export const goToPage = async (page: Page, name: string) => {
 		if (!(await item.isVisible())) {
 			await page.getByRole("navigation", { name: "Pages" }).getByRole("button").click();
 		}
+
 		await item.click({ timeout: 1500 });
 	}).toPass();
 };
@@ -89,6 +91,7 @@ export const goToPage = async (page: Page, name: string) => {
 export const unfold = async (page: Page, name: RegExp) => {
 	const head = page.getByRole("button", { name });
 	await head.waitFor();
+
 	if ((await head.getAttribute("aria-expanded")) === "false") {
 		await head.click();
 	}
@@ -100,12 +103,15 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 	// tests want the editor: the store begins with the first starter in it, which shows once
 	// the start page is put away.
 	await page.locator("canvas, [data-home]").first().waitFor();
+
 	if (await page.evaluate(() => globalThis.__editorStore.getState().isHome)) {
 		if (keepsFirstScreen) {
 			return;
 		}
+
 		await page.evaluate(() => globalThis.__editorStore.getState().setHome(false));
 	}
+
 	// A template's link opens it to be looked at (a link preview): most tests want it in the editor,
 	// as it was before anything in it is changed (so not kept yet, as Edit a copy would).
 	if (
@@ -119,6 +125,7 @@ export const openEditor = async (page: Page, path = "/", keepsFirstScreen = fals
 			state.setViewing(null);
 		});
 	}
+
 	await page.locator("canvas").first().waitFor();
 	await page.waitForFunction(
 		() => (globalThis.__editorStore?.getState().viewportSize.width ?? 0) > 0,
@@ -158,6 +165,7 @@ export const act = <A>(page: Page, run: (state: IEditorState, arg: A) => void, a
 export const onCanvas = async (page: Page, point: [number, number]) => {
 	const box = await page.locator("canvas").first().boundingBox();
 	const view = await read(page, (s) => s.view);
+
 	return {
 		x: (box?.x ?? 0) + point[0] * view.zoom + view.x,
 		y: (box?.y ?? 0) + point[1] * view.zoom + view.y,
@@ -189,9 +197,11 @@ export const openTab = (page: Page, name: TPanelTab) => panelTab(page, name).cli
 /** Types into the properties panel's search, which is behind a button until it's used. */
 export const searchSettings = async (page: Page, text: string) => {
 	const box = page.getByPlaceholder("Search settings");
+
 	if (!(await box.isVisible())) {
 		await page.getByRole("button", { name: "Search settings" }).click();
 	}
+
 	await box.fill(text);
 };
 
@@ -212,6 +222,7 @@ export const kindInHand = (page: Page) =>
 /** Opens the gallery of every example, from the patterns page or the pattern dialog, and gives it. */
 export const openExamples = async (page: Page) => {
 	await page.getByRole("button", { name: /^Show all \d+$/ }).click();
+
 	return page.getByRole("dialog", { name: "Examples" });
 };
 

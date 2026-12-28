@@ -32,6 +32,7 @@ interface IPickFieldProps {
 /** The button the list opens from, which says what its field is for. */
 const PickTrigger = ({ id, children }: { id: string; children: ReactNode }) => {
 	const description = useDescription();
+
 	return (
 		<Combobox.Trigger id={id} className={styles.selectTrigger} aria-description={description}>
 			{children}
@@ -54,6 +55,7 @@ export const PickField = ({
 	const id = useId();
 	const search = useRef<HTMLInputElement>(null);
 	const chosen = options.find((option) => option.value === value) ?? null;
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<Combobox.Root

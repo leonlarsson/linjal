@@ -38,20 +38,25 @@ const blurred = (values: Float32Array, spread: number) => {
 	const whole = weights.reduce((sum, weight) => sum + weight, 0);
 	const pass = (from: Float32Array, isDown: boolean) => {
 		const to = new Float32Array(from.length);
+
 		for (let y = 0; y < side; y++) {
 			for (let x = 0; x < side; x++) {
 				let sum = 0;
+
 				for (let k = -reach; k <= reach; k++) {
 					const at = isDown
 						? ((y + k + side) % side) * side + x
 						: y * side + ((x + k + side) % side);
 					sum += from[at] * weights[k + reach];
 				}
+
 				to[y * side + x] = sum / whole;
 			}
 		}
+
 		return to;
 	};
+
 	return pass(pass(values, false), true);
 };
 
@@ -59,6 +64,7 @@ const blurred = (values: Float32Array, spread: number) => {
 const swellsOf = (cells: number, random: () => number) => {
 	const heights = Array.from({ length: cells * cells }, random);
 	const step = SPECK_TILE / cells;
+
 	return (x: number, y: number) => {
 		const [gx, gy] = [x / step, y / step];
 		const [ix, iy] = [Math.floor(gx), Math.floor(gy)];
@@ -67,6 +73,7 @@ const swellsOf = (cells: number, random: () => number) => {
 		const at = (c: number, r: number) => heights[(r % cells) * cells + (c % cells)];
 		const top = at(ix, iy) + (at(ix + 1, iy) - at(ix, iy)) * tx;
 		const bottom = at(ix, iy + 1) + (at(ix + 1, iy + 1) - at(ix, iy + 1)) * tx;
+
 		return top + (bottom - top) * ty;
 	};
 };
@@ -85,22 +92,27 @@ const lands = new Map<string, ISpeckLand>();
 const landOfTile = (tile: TSpeckTile, seed: number): ISpeckLand => {
 	const key = `${tile}${seed}`;
 	const known = lands.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const random = seededRandom(seed * 7577 + (tile === "fine" ? 7 : 19));
 	const raw = Float32Array.from({ length: SPECK_TILE * SPECK_TILE }, () => random() - 0.5);
 	const near = blurred(raw, tile === "fine" ? 0.75 : 1.1);
 	const heights = new Float32Array(raw.length);
+
 	if (tile === "fine") {
 		// With its slow swells taken out, no clump of specks tells where the tile repeats.
 		const wide = blurred(raw, 3.5);
+
 		for (let i = 0; i < heights.length; i++) {
 			heights[i] = near[i] - wide[i];
 		}
 	} else {
 		// How it gathers in large is the picture's to say: a clump in the tile would be seen again.
 		const swells = [43, 79].map((cells) => swellsOf(cells, random));
+
 		for (let i = 0; i < heights.length; i++) {
 			const [x, y] = [i % SPECK_TILE, Math.floor(i / SPECK_TILE)];
 			heights[i] =
@@ -110,26 +122,34 @@ const landOfTile = (tile: TSpeckTile, seed: number): ISpeckLand => {
 				(swells[1](x, y) - 0.5) * 0.44;
 		}
 	}
+
 	let [sum, squares] = [0, 0];
+
 	for (const height of heights) {
 		sum += height;
 		squares += height * height;
 	}
+
 	const middle = sum / heights.length;
 	const stray = Math.sqrt(squares / heights.length - middle * middle);
+
 	for (let i = 0; i < heights.length; i++) {
 		heights[i] = (heights[i] - middle) / stray;
 	}
+
 	const inOrder = Float32Array.from(heights).sort();
 	const floods = Float32Array.from(
 		{ length: FLOOD_STEPS + 1 },
 		(_, i) => inOrder[Math.min(Math.round((i / FLOOD_STEPS) * inOrder.length), inOrder.length - 1)],
 	);
 	const land = { heights, floods };
+
 	if (lands.size >= MOST_LANDS) {
 		lands.delete(lands.keys().next().value ?? "");
 	}
+
 	lands.set(key, land);
+
 	return land;
 };
 
@@ -146,14 +166,18 @@ const strengthsOf = ({ tile, seed, cover, isSoft }: ISpeckLook, detail: 1 | 2) =
 	const flood = floods[Math.round(Math.min(Math.max(cover, 0), 1) * FLOOD_STEPS)];
 	const strengthOf = (height: number) => {
 		const depth = flood - height;
+
 		if (isSoft) {
 			return depth <= 0 ? 0 : Math.min((depth / 2.1) ** 1.3, 1);
 		}
+
 		return Math.min(Math.max((depth * detail) / EDGE + 0.5, 0), 1);
 	};
+
 	if (detail === 1) {
 		return heights.map(strengthOf);
 	}
+
 	const side = SPECK_TILE;
 	const at = (x: number, y: number) =>
 		heights[(((y % side) + side) % side) * side + (((x % side) + side) % side)];
@@ -162,6 +186,7 @@ const strengthsOf = ({ tile, seed, cover, isSoft }: ISpeckLook, detail: 1 | 2) =
 	const alongRow = (x: number, y: number) =>
 		half(at(x - 1, y), at(x, y), at(x + 1, y), at(x + 2, y));
 	const strengths = new Float32Array(side * side * 4);
+
 	for (let y = 0; y < side; y++) {
 		for (let x = 0; x < side; x++) {
 			const first = y * 2 * side * 2 + x * 2;
@@ -175,6 +200,7 @@ const strengthsOf = ({ tile, seed, cover, isSoft }: ISpeckLook, detail: 1 | 2) =
 			);
 		}
 	}
+
 	return strengths;
 };
 
@@ -183,12 +209,14 @@ export const speckPixels = (look: ISpeckLook, detail: 1 | 2) => {
 	const strengths = strengthsOf(look, detail);
 	const { r, g, b, a } = parseColor(look.color);
 	const pixels = new Uint8ClampedArray(strengths.length * 4);
+
 	for (let i = 0; i < strengths.length; i++) {
 		pixels[i * 4] = r;
 		pixels[i * 4 + 1] = g;
 		pixels[i * 4 + 2] = b;
 		pixels[i * 4 + 3] = strengths[i] * a * 255;
 	}
+
 	return pixels;
 };
 
@@ -198,6 +226,7 @@ const stored = (raw: Uint8Array) => {
 	const out = new Uint8Array(2 + raw.length + blocks * 5 + 4);
 	out.set([0x78, 0x01]);
 	let at = 2;
+
 	for (let block = 0; block < blocks; block++) {
 		const part = raw.subarray(block * 65535, (block + 1) * 65535);
 		const { length } = part;
@@ -214,12 +243,16 @@ const stored = (raw: Uint8Array) => {
 		out.set(part, at + 5);
 		at += 5 + length;
 	}
+
 	let [a, b] = [1, 0];
+
 	for (const byte of raw) {
 		a = (a + byte) % 65521;
 		b = (b + a) % 65521;
 	}
+
 	out.set([b >>> 8, b & 255, a >>> 8, a & 255], at);
+
 	return out;
 };
 
@@ -236,11 +269,13 @@ export const speckRows = (look: ISpeckLook, detail: 1 | 2) => {
 	const perByte = 8 / bits;
 	const rowLength = side / perByte + 1;
 	const rows = new Uint8Array(rowLength * side);
+
 	for (let i = 0; i < strengths.length; i++) {
 		const [x, y] = [i % side, Math.floor(i / side)];
 		rows[y * rowLength + 1 + Math.floor(x / perByte)] |=
 			Math.round(strengths[i] * steps) << (8 - bits * ((x % perByte) + 1));
 	}
+
 	return { rows, side, bits, steps };
 };
 
@@ -265,10 +300,12 @@ const speckPng = (look: ISpeckLook) => {
 	];
 	const png = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
 	let at = 0;
+
 	for (const part of parts) {
 		png.set(part, at);
 		at += part.length;
 	}
+
 	return png;
 };
 
@@ -283,13 +320,18 @@ const MOST_URLS = 48;
 export const speckUrl = (look: ISpeckLook) => {
 	const key = speckKey(look);
 	const known = urls.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const url = `data:image/png;base64,${base64Of(speckPng(look))}`;
+
 	if (urls.size >= MOST_URLS) {
 		urls.delete(urls.keys().next().value ?? "");
 	}
+
 	urls.set(key, url);
+
 	return url;
 };

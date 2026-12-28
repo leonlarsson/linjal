@@ -28,6 +28,7 @@ export const OwnBrushTiles = ({
 		toolId === OWN_BRUSH_ID ? stamp.brush?.id : undefined,
 	);
 	const isInHand = useEditor((s) => s.tool === "pixels");
+
 	return (
 		<div className={styles.tiles}>
 			{brushes.map((brush) => (
@@ -70,6 +71,7 @@ export const OwnBrushTiles = ({
 export const OwnBrushes = ({ onPick }: { onPick: () => void }) => {
 	const brushes = useOwnBrushes((s) => s.brushes);
 	const isAny = usePixelMask((s) => s.mask !== null);
+
 	return (
 		<section className={styles.own} aria-label="Your brushes">
 			<header>

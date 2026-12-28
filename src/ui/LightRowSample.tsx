@@ -6,6 +6,7 @@ import styles from "./PatternSettings.module.css";
 /** A row of light in its row of the list: a few of its copies, in the pattern's colors. */
 export const LightRowSample = ({ row, colors }: { row: TLightRow; colors: string[] }) => {
 	const copies = sketchOfRow(row);
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="-1.05 -0.6 2.1 1.2" aria-hidden="true">

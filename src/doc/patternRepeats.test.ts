@@ -75,6 +75,7 @@ const faultOf = (options: TPatternOptions) => {
 	const wrap = wrapOf(box, options.repeatLayout);
 	const tile = drawn(options);
 	const far = boxOf(box.minX + 90, box.minY + 70, box.maxX - box.minX, box.maxY - box.minY);
+
 	return (
 		seamFault(tile, wrap) ??
 		(SEE_THROUGH.includes(options.kind) ? null : gapFault(tile, wrap)) ??
@@ -91,6 +92,7 @@ const stylesOf = ({ id, variants }: (typeof PATTERN_KINDS)[number]) =>
 /** What Randomize throws for a kind, on a tile of some size or other and at some moment of its motion. */
 const thrownOn = (seed: number, kind: TPatternOptions["kind"]): TPatternOptions => {
 	const thrown = { ...DEFAULT_PATTERN, ...randomPattern(seed, kind) };
+
 	return {
 		...thrown,
 		box: boxOf(0, 0, 120 + ((seed * 37) % 300), 120 + ((seed * 53) % 260)),
@@ -124,6 +126,7 @@ describe("a tile that repeats", () => {
 						.filter((_, i) => isThorough || i % 3 === layout)
 						.flatMap((settings) => {
 							const fault = faultOf({ ...settings, repeatLayout });
+
 							return fault ? [`${repeatLayout}, seed ${settings.seed}: ${fault}`] : [];
 						}),
 				);
@@ -143,6 +146,7 @@ describe("a tile that repeats", () => {
 		const faults = [...ONCE_AT_FAULT, ...throws].flatMap(([kind, seed]) => {
 			const options = thrownOn(seed, kind);
 			const fault = isRepeating(options) && faultOf(options);
+
 			return fault ? [`${kind}, seed ${seed}: ${fault}`] : [];
 		});
 		expect(faults).toEqual([]);
@@ -160,6 +164,7 @@ describe("a tile that repeats", () => {
 	it("has every cell of a tiling once, none over another", { timeout: 60_000 }, () => {
 		// Stripes have no cell that's the tile's own: each runs on over the sheet without end.
 		const tilings = REPEATING.filter(({ family, id }) => family === "mesh" && id !== "stripes");
+
 		for (const kind of tilings) {
 			for (const variant of stylesOf(kind)) {
 				for (const repeatLayout of LAYOUTS) {
@@ -169,9 +174,11 @@ describe("a tile that repeats", () => {
 					const mesh = makePattern(options).shapes.find(
 						({ surfaces }) => surfaces && Object.keys(surfaces).length > 0,
 					);
+
 					if (!mesh) {
 						throw new Error(`${kind.id} drew no cells`);
 					}
+
 					const index = indexShape(mesh);
 					const whole = topologyOf(mesh).surfaces.reduce((sum, surface) => {
 						const [cell] = polygonsOfSurface(surface, index);
@@ -184,6 +191,7 @@ describe("a tile that repeats", () => {
 							(all, at, i) => all + cross(at, cell[(i + 1) % cell.length]),
 							0,
 						);
+
 						return isOwn ? sum + Math.abs(area) / 2 : sum;
 					}, 0);
 					const { minX, minY, maxX, maxY } = options.box;
@@ -226,6 +234,7 @@ describe("Repeats", () => {
 				expect(isRepeating({ kind: id, variant, repeats: true })).toBe(whyNot === null);
 			}
 		}
+
 		expect(whyNoRepeat({ kind: "penrose" })).toBe("Penrose tiles never repeat.");
 	});
 

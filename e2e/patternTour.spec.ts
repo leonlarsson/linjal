@@ -108,6 +108,7 @@ test("a pattern that played in the generator is still once the pattern editor gr
 			attributes: true,
 		});
 		await new Promise((resolve) => setTimeout(resolve, 1500));
+
 		return count;
 	});
 	expect(changes).toBe(0);

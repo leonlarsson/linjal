@@ -42,6 +42,7 @@ const [CALM, CLEAR] = [0.115, 0.26];
 /** How near a color comes to the green to blue of foliage: 1 at its middle, less than 0 for a warm one. */
 const greennessOf = (color: string) => {
 	const [, a, b] = labOf(color);
+
 	return Math.cos(Math.atan2(b, a) - (190 / 180) * Math.PI) * Math.min(Math.hypot(a, b) / 0.08, 1);
 };
 
@@ -50,6 +51,7 @@ const asLeaf = (color: string, ground: string) => {
 	const [light, a, b] = labOf(color);
 	const [own, by] = [lightnessOf(ground), Math.min(CALM / Math.max(Math.hypot(a, b), 1e-4), 1)];
 	const clear = own < 0.55 ? Math.max(light, own + CLEAR) : Math.min(light, own - CLEAR);
+
 	return colorOfLab([clear, a * by, b * by]);
 };
 
@@ -62,6 +64,7 @@ export const plantColorsOf = (colors: string[]): string[] => {
 	if (colors.length < 3 || colors.length > 5) {
 		return colors;
 	}
+
 	const [ground, ...rest] = colors;
 	const own = lightnessOf(ground);
 	const isDark = own < 0.55;
@@ -77,6 +80,7 @@ export const plantColorsOf = (colors: string[]): string[] => {
 				: [nearest.find((color) => apartOf(color) > 0.12) ?? nearest[0]];
 	const showy = (color: string) => {
 		const [, a, b] = labOf(color);
+
 		return Math.hypot(a, b) * (1.4 - greennessOf(color)) + apartOf(color) * 0.1;
 	};
 	const flowers = rest
@@ -86,6 +90,7 @@ export const plantColorsOf = (colors: string[]): string[] => {
 	const leaf = asLeaf(leaves[0], ground);
 	// Two alike can both go to the leaves: the flowers then take the one that stands out most as well.
 	const [flower = nearest[nearest.length - 1]] = flowers;
+
 	return [
 		ground,
 		leaf,
@@ -115,6 +120,7 @@ export const newPlant = (
 ): TPlant => {
 	const x = at?.x ?? NEXT_ROOTS[plants.length % NEXT_ROOTS.length];
 	const y = at?.y ?? 0.95;
+
 	// It leans in towards the middle, as far as it's from there.
 	return BotanicalPlantSchema.parse({
 		id,
@@ -187,6 +193,7 @@ export const botanicalLook = (
 	const { botanical } = thrown;
 	const { colors } = sets[Math.floor(dealt * sets.length)];
 	const isDark = lightnessOf(colors[0]) < 0.5;
+
 	return {
 		...thrown,
 		variant,

@@ -61,16 +61,20 @@ export const RailTabs = ({
 		8;
 	useEffect(() => {
 		const element = root.current;
+
 		if (!element) {
 			return;
 		}
+
 		const fit = () => setLow(element.clientHeight < needed);
 		fit();
 		const observer = new ResizeObserver(fit);
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, [needed]);
 	const orientation = isAcross || isLow ? "horizontal" : "vertical";
+
 	return (
 		<BaseTabs.Root
 			ref={root}

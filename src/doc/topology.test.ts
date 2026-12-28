@@ -15,6 +15,7 @@ import { freshTopologyOf, keepSurfaces, surfaceAt } from "./topology";
 const wheel = (): TDoc => {
 	const rim = Array.from({ length: 6 }, (_, i): TVec => {
 		const turn = (i * Math.PI) / 3;
+
 		return [100 * Math.cos(turn), 100 * Math.sin(turn)];
 	});
 	const { points, edges } = outlinesParts(
@@ -22,9 +23,11 @@ const wheel = (): TDoc => {
 		numberedIds("w"),
 	);
 	const shape = newShape({ points, edges });
+
 	for (const [i, { key }] of freshTopologyOf(shape).surfaces.entries()) {
 		shape.surfaces[key] = { kind: "solid", color: `#00000${i}` };
 	}
+
 	return newDoc({ shapes: [shape] });
 };
 
@@ -37,6 +40,7 @@ const keysOf = (shape: TShape) =>
 const changed = (doc: TDoc, change: (shape: TShape) => void): TDoc => {
 	const shape = structuredClone(doc.shapes[0]);
 	change(shape);
+
 	return keepSurfaces(doc, { ...doc, shapes: [shape] });
 };
 
@@ -122,6 +126,7 @@ describe("surfaces while edges cross", () => {
 			[0, -900],
 			[100, 0],
 		];
+
 		for (const at of path) {
 			doc = withMiddleAt(doc, middle, at);
 			expect(keysOf(doc.shapes[0]), `the middle at ${at}`).toEqual(keys);
@@ -129,6 +134,7 @@ describe("surfaces while edges cross", () => {
 			// In one go too, not only by way of the places before.
 			expect(keysOf(withMiddleAt(start, middle, at).shapes[0]), `straight to ${at}`).toEqual(keys);
 		}
+
 		doc = withMiddleAt(doc, middle, [5, 5]);
 		expect(keysOf(doc.shapes[0])).toEqual(keys);
 		expect(doc.shapes[0]).not.toHaveProperty("crossing");
@@ -144,6 +150,7 @@ describe("surfaces while edges cross", () => {
 		const start = wheel();
 		const middle = middleOf(start);
 		const crossed = withMiddleAt(start, middle, [150, 90]);
+
 		for (const { id } of crossed.shapes[0].edges) {
 			const cut = changed(crossed, (shape) => void splitEdge(shape, id, 0.4));
 			expect(keysOf(cut.shapes[0]), `${id} cut in two`).toHaveLength(6);
@@ -157,6 +164,7 @@ describe("surfaces while edges cross", () => {
 	it("are all in a mirrored copy made real, apart from it or joined to it", () => {
 		const start = wheel();
 		const crossed = withMiddleAt(start, middleOf(start), [-150, 90]);
+
 		for (const side of [100, 400]) {
 			const both = changed(crossed, (shape) => {
 				shape.symmetry.kind = "mirrorX";
@@ -182,6 +190,7 @@ describe("a pattern's folded cells", () => {
 	it("are all drawn, each in its own colour", () => {
 		const box = { minX: 0, minY: 0, maxX: 960, maxY: 540 };
 		let folded = 0;
+
 		for (const kind of PATTERN_KINDS.filter((one) => one.family === "mesh")) {
 			for (let seed = 1; seed <= 25; seed++) {
 				const [mesh] = makePattern({
@@ -197,6 +206,7 @@ describe("a pattern's folded cells", () => {
 				expect(bare.length, `${kind.id} ${seed}`).toBe(0);
 			}
 		}
+
 		expect(folded).toBeGreaterThan(0);
 	});
 });
@@ -210,6 +220,7 @@ describe("pieces of one shape that touch", () => {
 			[x + side, y + side],
 			[x, y + side],
 		];
+
 		return outlinesParts([corners], numberedIds(id));
 	};
 	const holesOf = (...pieces: ReturnType<typeof square>[]) =>
@@ -222,6 +233,7 @@ describe("pieces of one shape that touch", () => {
 
 	it("lie beside each other, whichever side they touch on", () => {
 		const middle = square("m", 100.1, 100.1, 100.3);
+
 		for (const [x, y] of [
 			[200.4, 130],
 			[60.1, 130],

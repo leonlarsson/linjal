@@ -30,14 +30,17 @@ const linesOf = ({ from, to, foot, tall, seed, side, unit }: IShore) => {
 	const inAt = (x: number) => (side < 0 ? (to - x) / wide : (x - from) / wide);
 	const waterAt = (x: number) => {
 		const bay = (waveOf(seed + 61, x / (unit * 0.09)) - 0.5) * unit * 0.012;
+
 		return Math.round(foot + bay + (side === 0 ? 0 : clamp(inAt(x), 0, 1) ** 0.8 * tall * 0.13));
 	};
 	const groundAt = (x: number) => {
 		const u = clamp(inAt(x), 0, 1);
 		const rise = side === 0 ? Math.max(1 - (2 * u - 1) ** 2, 0) ** 0.6 * 0.13 : u ** 0.7 * 0.36;
 		const bump = 0.75 + waveOf(seed + 62, x / (unit * 0.07)) * 0.5;
+
 		return Math.round(waterAt(x) - Math.max(tall * rise * bump, 1));
 	};
+
 	return { inAt, waterAt, groundAt };
 };
 
@@ -47,10 +50,12 @@ export const shoalOfShore = (shore: IShore, columns: number) => {
 	const { from, to, unit } = shore;
 	const lines = Array.from({ length: columns }, (_, x) => waterAt(clamp(x, from, to)));
 	const reach = unit * 0.03;
+
 	return (x: number, y: number) => {
 		const beside = Math.max(from - x, x - to, 0) / 2.5;
 		const under = y - lines[x];
 		const isNear = under >= 0 && under < reach && beside < reach;
+
 		return isNear ? 1 - Math.sqrt(beside * beside + under * under) / reach : 0;
 	};
 };
@@ -67,6 +72,7 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 		from + ((i + 0.15 + chanceOf(seed, i, n) * 0.7) / n) * wide;
 	const heightAt = (x: number) => {
 		const u = inAt(x);
+
 		return side === 0
 			? 0.45 + 0.55 * Math.max(1 - (2.3 * u - 0.9) ** 2, 0)
 			: 0.42 + 0.58 * clamp(u * 1.9, 0, 1) ** 0.8;
@@ -82,6 +88,7 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 		const y = Math.round(
 			lerp(waterAt(x) - 2, groundAt(x) + 1, side === 0 ? 0.6 : 0.35 + back * 0.65),
 		);
+
 		return { x, y, tall: size, seed: seed * 7 + i, light, back };
 	}).filter(({ x }) => inAt(x) > 0.04 && inAt(x) < (side === 0 ? 0.93 : 1.2));
 	/** Most of a wood is pines, but for the firs that stand out at its edge. */
@@ -89,11 +96,14 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 		const isPine = side !== 0 && inAt(tree.x) > 0.25 && chanceOf(tree.seed, 74) < 0.7;
 		(isPine ? paintWoodPine : paintFir)(brush, { ...tree, sun });
 	};
+
 	for (const tree of trees.filter((one) => one.back > 0.45).sort((a, b) => a.y - b.y)) {
 		paintTree(tree, sunAt(tree.x) * 0.75);
 	}
+
 	for (let x = first; x < last; x++) {
 		const [water, ground] = [waterAt(x), groundAt(x)];
+
 		for (let y = ground; y <= water; y++) {
 			const lie = bumpsOf(seed + 64, x / (unit * 0.035), y / (unit * 0.016));
 			const isGrass = y < water - unit * 0.008 && growth > 0;
@@ -101,24 +111,31 @@ export const paintShore = (brush: TBrush, shore: IShore, columns: number) => {
 			const tone = isGrass ? 1 + lie * 2.2 + sun : 2.2 + lie * 2;
 			brush(x, y, isGrass ? "tree" : "ground", clamp(tone, 0, 4));
 		}
+
 		brush(x, water, "ground", 1);
 	}
+
 	for (const tree of trees.filter((one) => one.back <= 0.45).sort((a, b) => a.y - b.y)) {
 		paintTree(tree, 0.35 + sunAt(tree.x) * 0.75);
 	}
+
 	const bushes = Math.round((wide / (unit * 0.03)) * growth);
+
 	for (let i = 0; i < bushes; i++) {
 		const x = Math.round(place(bushes, i + 0));
 		const y = Math.round(lerp(groundAt(x), waterAt(x) - 1, 0.25 + chanceOf(seed, i, 81) * 0.6));
 		const size = unit * (0.02 + chanceOf(seed, i, 82) * 0.035) * (side === 0 ? 0.7 : 1);
+
 		if (chanceOf(seed, i, 83) < 0.75) {
 			paintBush(brush, { x, y, tall: size, seed: seed * 5 + i, light, sun: 0.3 + sunAt(x) * 0.8 });
 		} else {
 			paintTuft(brush, { x, y, tall: size * 0.6, seed: seed + i, blades: 6 });
 		}
 	}
+
 	// Pale stones along the water, heaped up at its tip.
 	const stones = Math.round(wide / (unit * 0.014));
+
 	for (let i = 0; i < stones; i++) {
 		const luck = chanceOf(seed, i, 91);
 		const tip = side === 0 ? chanceOf(seed, i, 92) : chanceOf(seed, i, 92) ** 1.7;

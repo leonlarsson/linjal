@@ -44,6 +44,7 @@ export const InlineNumber = ({
 			<ScrubCursor />
 		</BaseNumberField.ScrubArea>
 	);
+
 	return (
 		<BaseNumberField.Root
 			className={styles.inline}

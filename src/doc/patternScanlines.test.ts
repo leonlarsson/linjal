@@ -38,6 +38,7 @@ const screenOf = (
 	rest: Partial<TSettings> = {},
 ): TSettings => {
 	const start = startingSettingsOf("scanlines");
+
 	return { ...start, size: 24, ...rest, scanlines: { ...start.scanlines, ...own } };
 };
 
@@ -98,9 +99,11 @@ describe("Scanlines", () => {
 			if (one.isLeftOut?.(base)) {
 				return false;
 			}
+
 			const changes = valuesOf(one).some(
 				(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
 			);
+
 			return changes === ((one.whyOff?.(base) ?? null) !== null);
 		});
 		expect(bad.map(({ path }) => path)).toEqual([]);
@@ -128,9 +131,11 @@ describe("Scanlines", () => {
 				if (one.isLeftOut?.(plain) || one.type === "color") {
 					return false;
 				}
+
 				const changes = valuesOf(one).some(
 					(value) => held({ ...plain, [one.path]: value }) !== now,
 				);
+
 				return changes === ((one.whyOff?.(plain) ?? null) !== null);
 			});
 			expect(bad.map(({ path, name }) => `${path} (${name})`)).toEqual([]);
@@ -146,9 +151,11 @@ describe("Scanlines", () => {
 		const box = { minX: 0, minY: 0, maxX: width, maxY: height };
 		const lots = screenMarks({ ...screenOf(CROWDED, { size: 1 }), box });
 		const layers = new Map<string, number>();
+
 		for (const { name, spots } of lots) {
 			layers.set(name, (layers.get(name) ?? 0) + spots.length / 2);
 		}
+
 		expect(layers.get("Strokes")).toBeGreaterThan(0);
 		expect(layers.get("Strokes")).toBeLessThanOrEqual(MOST_SCREEN_STROKES * 1.05);
 	});
@@ -164,6 +171,7 @@ describe("Scanlines", () => {
 					scanlines: { ...settings.scanlines, rollShift: at, faultShift: at, flickerShift: at },
 				}).shapes.map(({ name, dots }) => `${name} ${dots.size} ${dots.color}`);
 			const start = namesAt(0);
+
 			for (const at of [0.2, 0.55, 0.9]) {
 				expect(namesAt(at)).toEqual(start);
 			}
@@ -196,9 +204,11 @@ describe("Scanlines", () => {
 
 	it("has the same on its screen in any colors, with its strokes side by side or not", () => {
 		const { colorSets = [] } = patternKindOf("scanlines");
+
 		for (let seed = 0; seed < 120; seed++) {
 			const thrown = randomPattern(seed, "scanlines");
 			const now = picturesIn(thrown);
+
 			for (const { colors } of [...colorSets, { colors: ["#000000", "#ffffff"] }]) {
 				for (const strokeLayout of ["beside", "over"] as const) {
 					const scanlines = { ...thrown.scanlines, strokeLayout };
@@ -233,10 +243,12 @@ describe("Scanlines", () => {
 		const tube = ["#ff2a1c", "#34f56e", "#2430ff"];
 		expect(sharesOfColor("#000000", tube)).toEqual([0, 0, 0]);
 		expect(Math.min(...sharesOfColor("#ffffff", tube))).toBeGreaterThan(0.8);
+
 		for (const share of sharesOfColor("#808080", tube)) {
 			expect(share).toBeGreaterThan(0.4);
 			expect(share).toBeLessThan(0.6);
 		}
+
 		const [red, green, blue] = sharesOfColor("#7f150e", tube);
 		expect(red).toBeCloseTo(0.5, 1);
 		expect(Math.max(green, blue)).toBeLessThan(0.1);
@@ -248,6 +260,7 @@ describe("Scanlines", () => {
 	it("draws strokes as long as they're to be, however thin", () => {
 		const lengths = [1, 0.3].map((strokeWidth) => {
 			const { shapes } = makePattern({ ...screenOf({ strokeWidth }, { size: 100 }), box: BOX });
+
 			return Math.max(
 				...shapes
 					.filter(({ name }) => name === "Strokes")

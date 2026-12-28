@@ -29,6 +29,7 @@ export const snapTo = (value: number, step: number) =>
 /** Rounded to a few decimals, for numbers written to files. */
 export const round = (value: number, decimals = 3) => {
 	const power = 10 ** decimals;
+
 	return Math.round(value * power) / power;
 };
 
@@ -48,6 +49,7 @@ export const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1
 
 export const normalize = (a: TVec): TVec => {
 	const size = length(a);
+
 	return size < 1e-12 ? [0, 0] : [a[0] / size, a[1] / size];
 };
 
@@ -59,6 +61,7 @@ export const lerpVec = (a: TVec, b: TVec, t: number): TVec => [
 export const rotate = (a: TVec, radians: number): TVec => {
 	const cos = Math.cos(radians);
 	const sin = Math.sin(radians);
+
 	return [a[0] * cos - a[1] * sin, a[0] * sin + a[1] * cos];
 };
 
@@ -87,9 +90,11 @@ export const applyToDirection = (m: TMatrix, p: TVec): TVec => [
 
 export const invert = (m: TMatrix): TMatrix => {
 	const det = m[0] * m[3] - m[1] * m[2];
+
 	if (Math.abs(det) < 1e-12) {
 		return IDENTITY;
 	}
+
 	return [
 		m[3] / det,
 		-m[1] / det,
@@ -105,6 +110,7 @@ export const translation = (x: number, y: number): TMatrix => [1, 0, 0, 1, x, y]
 export const rotation = (radians: number): TMatrix => {
 	const cos = Math.cos(radians);
 	const sin = Math.sin(radians);
+
 	return [cos, sin, -sin, cos, 0, 0];
 };
 
@@ -139,12 +145,14 @@ export const isEmptyBounds = (b: IBounds) => b.minX > b.maxX || b.minY > b.maxY;
 
 export const boundsOf = (points: Iterable<TVec>): IBounds => {
 	const b = { ...EMPTY_BOUNDS };
+
 	for (const [x, y] of points) {
 		b.minX = Math.min(b.minX, x);
 		b.minY = Math.min(b.minY, y);
 		b.maxX = Math.max(b.maxX, x);
 		b.maxY = Math.max(b.maxY, y);
 	}
+
 	return b;
 };
 
@@ -169,11 +177,13 @@ export const boundsOverlap = (a: IBounds, b: IBounds) =>
 /** A random number generator that gives the same numbers for the same seed (mulberry32). */
 export const seededRandom = (seed: number) => {
 	let state = seed >>> 0;
+
 	return () => {
 		state = (state + 0x6d2b79f5) >>> 0;
 		let t = state;
 		t = Math.imul(t ^ (t >>> 15), t | 1);
 		t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
 		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 	};
 };
@@ -181,9 +191,11 @@ export const seededRandom = (seed: number) => {
 /** A number from 0 to 1 for a string, the same every time (for a steady random per id). */
 export const hashToUnit = (text: string) => {
 	let hash = 2166136261;
+
 	for (let i = 0; i < text.length; i++) {
 		hash ^= text.charCodeAt(i);
 		hash = Math.imul(hash, 16777619);
 	}
+
 	return (hash >>> 0) / 4294967296;
 };

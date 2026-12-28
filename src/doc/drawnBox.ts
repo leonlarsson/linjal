@@ -38,14 +38,19 @@ const turnsOf = ([p0, p1, p2, p3]: TCurve, axis: 0 | 1): number[] => {
 	const a = p3[axis] - 3 * p2[axis] + 3 * p1[axis] - p0[axis];
 	const b = 2 * (p2[axis] - 2 * p1[axis] + p0[axis]);
 	const c = p1[axis] - p0[axis];
+
 	if (Math.abs(a) < 1e-9) {
 		return Math.abs(b) < 1e-9 ? [] : [-c / b];
 	}
+
 	const under = b * b - 4 * a * c;
+
 	if (under < 0) {
 		return [];
 	}
+
 	const root = Math.sqrt(under);
+
 	return [(-b + root) / (2 * a), (-b - root) / (2 * a)];
 };
 
@@ -71,10 +76,13 @@ const wayOnCurve = (curve: TCurve, t: number): TVec => {
 			2 * u * t * (p2[axis] - p1[axis]) +
 			t * t * (p3[axis] - p2[axis]),
 	) as TVec;
+
 	if (length(way) > 1e-9) {
 		return normalize(way);
 	}
+
 	const other = t < 0.5 ? pointOnCurve(curve, t + 0.01) : pointOnCurve(curve, t - 0.01);
+
 	return normalize(
 		t < 0.5 ? sub(other, pointOnCurve(curve, t)) : sub(pointOnCurve(curve, t), other),
 	);
@@ -91,6 +99,7 @@ const linesOf = (path: TPath, matrix: TMatrix): ILine[] => {
 			line = { pieces: [], isClosed: false };
 			lines.push(line);
 		}
+
 		return line;
 	};
 	const straightTo = (to: TVec) => {
@@ -101,8 +110,10 @@ const linesOf = (path: TPath, matrix: TMatrix): ILine[] => {
 				{ at: to, way },
 			]);
 		}
+
 		from = to;
 	};
+
 	for (const segment of path) {
 		if (segment[0] === "M") {
 			line = null;
@@ -133,6 +144,7 @@ const linesOf = (path: TPath, matrix: TMatrix): ILine[] => {
 			line = null;
 		}
 	}
+
 	return lines;
 };
 
@@ -141,6 +153,7 @@ const roundBox = (at: TVec, radius: number, matrix: TMatrix): IBounds => {
 	const [x, y] = applyMatrix(matrix, at);
 	const across = radius * Math.hypot(matrix[0], matrix[2]);
 	const down = radius * Math.hypot(matrix[1], matrix[3]);
+
 	return { minX: x - across, minY: y - down, maxX: x + across, maxY: y + down };
 };
 
@@ -150,6 +163,7 @@ const boxOfPoints = (points: TVec[], matrix: TMatrix) =>
 /** The box around a path's marks and whole circles, `half` a line's width added round each. */
 const boxOfMarks = (path: TPath, matrix: TMatrix, half: number): IBounds => {
 	let box = EMPTY_BOUNDS;
+
 	for (const segment of path) {
 		if (segment[0] === "O") {
 			box = unionBounds(box, roundBox([segment[1], segment[2]], segment[3] + half, matrix));
@@ -177,10 +191,13 @@ const boxOfMarks = (path: TPath, matrix: TMatrix, half: number): IBounds => {
 							matrix,
 						);
 			const middles: TVec[] = [];
+
 			for (let i = 0; i < spots.length; i += 2) {
 				middles.push([spots[i], spots[i + 1]]);
 			}
+
 			const all = boxOfPoints(middles, matrix);
+
 			if (!isEmptyBounds(all)) {
 				box = unionBounds(box, {
 					minX: all.minX + one.minX - matrix[4],
@@ -191,6 +208,7 @@ const boxOfMarks = (path: TPath, matrix: TMatrix, half: number): IBounds => {
 			}
 		}
 	}
+
 	return box;
 };
 
@@ -216,6 +234,7 @@ const boxOfStroke = (
 	const roundAt = (at: TVec) => {
 		box = unionBounds(box, roundBox(at, half, matrix));
 	};
+
 	for (const { pieces, isClosed } of linesOf(path, matrix)) {
 		for (const piece of pieces) {
 			for (const { at, way } of piece) {
@@ -223,21 +242,27 @@ const boxOfStroke = (
 				outline.push(add(at, aside), sub(at, aside));
 			}
 		}
+
 		pieces.forEach((piece, i) => {
 			const next = pieces[i + 1] ?? (isClosed ? pieces[0] : undefined);
+
 			if (!next) {
 				return;
 			}
+
 			const corner = piece[piece.length - 1];
 			const turned = sub(corner.way, next[0].way);
+
 			if (length(turned) < 1e-6) {
 				return;
 			}
+
 			if (join === "round") {
 				roundAt(corner.at);
 			} else if (join === "miter") {
 				// Half the sine of half the angle between the two sides says how far out they meet.
 				const sine = length(add(corner.way, next[0].way)) / 2;
+
 				if (sine > 0 && 1 / sine <= MITER_LIMIT) {
 					outline.push(add(corner.at, scale(normalize(turned), half / sine)));
 				}
@@ -245,9 +270,11 @@ const boxOfStroke = (
 		});
 		const first = pieces[0]?.[0];
 		const last = pieces.at(-1)?.at(-1);
+
 		if (isClosed || !first || !last) {
 			continue;
 		}
+
 		if (cap === "round") {
 			roundAt(first.at);
 			roundAt(last.at);
@@ -262,6 +289,7 @@ const boxOfStroke = (
 			}
 		}
 	}
+
 	return unionBounds(box, boxOfPoints(outline, matrix));
 };
 
@@ -272,6 +300,7 @@ const overlapOf = (a: IBounds, b: IBounds): IBounds => {
 		maxX: Math.min(a.maxX, b.maxX),
 		maxY: Math.min(a.maxY, b.maxY),
 	};
+
 	return isEmptyBounds(both) ? EMPTY_BOUNDS : both;
 };
 
@@ -282,12 +311,15 @@ const isSeen = (paint: NonNullable<IDrawItem["fill"]>["paint"]) =>
 const boxOfItem = (packed: IDrawItem): IBounds => {
 	const item = { ...packed, path: withRowsDrawnOut(packed.path) };
 	let box = EMPTY_BOUNDS;
+
 	if (item.fill && isSeen(item.fill.paint)) {
 		box = boxOfPath(item.path, item.matrix);
 	}
+
 	if (item.stroke && item.stroke.width > 0 && isSeen(item.stroke.paint)) {
 		box = unionBounds(box, boxOfStroke(item.path, item.matrix, item.stroke));
 	}
+
 	return item.clip && !isEmptyBounds(box) ? overlapOf(box, boxOfPath(item.clip, item.matrix)) : box;
 };
 
@@ -296,10 +328,13 @@ export const drawnBoxOf = (group: IDrawGroup): IBounds => {
 	if (group.opacity <= 0) {
 		return EMPTY_BOUNDS;
 	}
+
 	const own = group.items.map(boxOfItem).reduce(unionBounds, EMPTY_BOUNDS);
+
 	if (isEmptyBounds(own)) {
 		return EMPTY_BOUNDS;
 	}
+
 	const glow = group.glow ? group.glow.radius * GLOW_REACH : 0;
 	const box = {
 		minX: own.minX - glow,
@@ -307,5 +342,6 @@ export const drawnBoxOf = (group: IDrawGroup): IBounds => {
 		maxX: own.maxX + glow,
 		maxY: own.maxY + glow,
 	};
+
 	return (group.clips ?? []).map((clip) => boxOfPath(clip, IDENTITY)).reduce(overlapOf, box);
 };

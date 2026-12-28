@@ -32,6 +32,7 @@ export const FoldedFieldsContext = createContext(false);
 /** A field's name in full, for screen readers: "Border color" where its label is only "Color". */
 export const useFieldName = (label: string) => {
 	const { namePrefix } = useContext(FieldOwnerContext);
+
 	return namePrefix === "" ? label : `${namePrefix} ${label.toLowerCase()}`;
 };
 
@@ -43,6 +44,7 @@ export const useFieldFilter = (label: string) => {
 	const query = usePanelFilter();
 	const { path, isOwnerRow, keywords } = useContext(FieldOwnerContext);
 	const isFound = query !== "" && matchesFilter(`${path} ${label} ${keywords}`, query);
+
 	return {
 		hidden: query !== "" && !isFound && !isOwnerRow,
 		"data-filter-match": isFound || undefined,

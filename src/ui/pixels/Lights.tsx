@@ -43,6 +43,7 @@ const DUSK = 0.7;
 
 const LightFields = ({ shape, light }: { shape: TPixelShape; light: TPixelLight }) => {
 	const isLamp = light.kind === "lamp";
+
 	return (
 		<>
 			<SegmentedField
@@ -108,6 +109,7 @@ const BlockLights = ({
 }) => {
 	const pickedIds = usePixelOptions((s) => s.pickedBlockIds);
 	const isDrawing = useEditor((s) => s.tool === "pixels");
+
 	return shining.map(({ layerId, placed, isOn, lamps }) => (
 		<PickRow
 			key={placed.id}
@@ -136,6 +138,7 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 		const kind = light.kind === "sun" ? "Sun" : "Light";
 		counts[kind] = (counts[kind] ?? 0) + 1;
 		const isOnly = lights.filter((one) => one.kind === light.kind).length === 1;
+
 		return { light, name: isOnly ? kind : `${kind} ${counts[kind]}` };
 	});
 	const kit = useBlocks();
@@ -144,6 +147,7 @@ export const Lights = ({ shape }: { shape: TPixelShape }) => {
 	const isTooLight =
 		daylight > DUSK && (shining.length > 0 || lights.some(({ kind }) => kind === "lamp"));
 	useEffect(() => () => pointAtLights([]), []);
+
 	return (
 		<>
 			<SliderField

@@ -32,6 +32,7 @@ export const usePatternKept = ({
 	useEffect(() => {
 		const made = tabStepsKeeper();
 		keeper.current = made;
+
 		return made.stop;
 	}, []);
 	useEffect(() => {

@@ -61,6 +61,7 @@ export const Slice = () => {
 	useEffect(() => {
 		// Whatever keeps a pattern from being drawn, there's a way on.
 		const wait = window.setTimeout(() => setIsShown(true), LONGEST_WAIT);
+
 		return () => window.clearTimeout(wait);
 	}, []);
 	const [isGone, setIsGone] = useState(false);
@@ -68,7 +69,9 @@ export const Slice = () => {
 		if (!isShown) {
 			return;
 		}
+
 		const fade = window.setTimeout(() => setIsGone(true), FADES_FOR);
+
 		return () => window.clearTimeout(fade);
 	}, [isShown]);
 	// Gone to from another page here there's no such picture yet: only a newcomer's fits.
@@ -77,6 +80,7 @@ export const Slice = () => {
 			!isInBrowser ||
 			(!slicePage.history && !lastSlice() && !window.location.hash && !patternBrought.picture),
 	);
+
 	return (
 		<>
 			{isInBrowser && <SlicePage onShown={() => setIsShown(true)} />}

@@ -27,6 +27,7 @@ const startWithLine = async (page: TPage) => {
 const textOf = (page: TPage) =>
 	read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.text);
+
 		return shape ? { id: shape.id, lineId: shape.text?.onPath?.lineId ?? null } : null;
 	});
 
@@ -48,6 +49,7 @@ test("the Text tool clicked on a line sets new text along it, as one undo step",
 	// The letters stand on the line: the middle one is near the top of the hill.
 	const top = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.text);
+
 		return Math.min(...(shape?.points ?? []).map((point) => point.y + (shape?.transform.y ?? 0)));
 	});
 	expect(top).toBeGreaterThan(150);
@@ -110,6 +112,7 @@ test("a text's Put on path button waits for a click on a line", async ({ page })
 			const shape = s.doc.shapes.find((one) => one.text);
 			const xs = (shape?.points ?? []).map((point) => point.x + (shape?.transform.x ?? 0));
 			const ys = (shape?.points ?? []).map((point) => point.y + (shape?.transform.y ?? 0));
+
 			return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 		});
 	const onLine = await middleOfText();

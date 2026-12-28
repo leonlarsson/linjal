@@ -48,6 +48,7 @@ const stillShared = (links: readonly ISharedLink[]) =>
 const loadLinks = (): ISharedLink[] => {
 	try {
 		const stored = JSON.parse(localStorage.getItem(KEY) ?? "[]") as unknown;
+
 		return Array.isArray(stored)
 			? stillShared(
 					(stored as ISharedLink[]).map((link) => ({ ...link, kind: link.kind ?? "document" })),
@@ -60,6 +61,7 @@ const loadLinks = (): ISharedLink[] => {
 
 const saveLinks = (links: ISharedLink[]) => {
 	useSharedLinks.setState({ links });
+
 	try {
 		localStorage.setItem(KEY, JSON.stringify(links));
 	} catch {
@@ -94,12 +96,15 @@ const PROBLEMS_SAID = 3;
 const errorOf = async (response: Response) => {
 	try {
 		const body = (await response.json()) as { error?: unknown; problems?: unknown };
+
 		if (typeof body.error !== "string") {
 			return `It answered ${response.status}.`;
 		}
+
 		const problems = Array.isArray(body.problems)
 			? body.problems.slice(0, PROBLEMS_SAID).filter((each) => typeof each === "string")
 			: [];
+
 		return problems.length > 0 ? `${body.error} ${problems.join("; ")}.` : body.error;
 	} catch {
 		return `It answered ${response.status}.`;
@@ -122,13 +127,16 @@ export interface IShareRequest {
 const fingerprintOf = (text: string) => {
 	let h1 = 0xdeadbeef;
 	let h2 = 0x41c6ce57;
+
 	for (let i = 0; i < text.length; i++) {
 		const code = text.charCodeAt(i);
 		h1 = Math.imul(h1 ^ code, 2654435761);
 		h2 = Math.imul(h2 ^ code, 1597334677);
 	}
+
 	h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
 	h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+
 	return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 };
 
@@ -156,6 +164,7 @@ export const shareIt = async (
 	seconds: number,
 ): Promise<ISharedLink> => {
 	let response: Response;
+
 	try {
 		response = await fetch(`${SHARE_KINDS[kind].api}?expiresIn=${seconds}`, {
 			method: "POST",
@@ -165,12 +174,15 @@ export const shareIt = async (
 	} catch {
 		throw new ShareError(OFFLINE);
 	}
+
 	if (!response.ok) {
 		throw new ShareError(await errorOf(response), { isPaused: response.status === 503 });
 	}
+
 	const shared = (await response.json()) as Omit<ISharedLink, "title" | "kind">;
 	const link: ISharedLink = { ...shared, kind, title, of, sharedAt: new Date().toISOString() };
 	saveLinks([link, ...stillShared(useSharedLinks.getState().links)]);
+
 	return link;
 };
 
@@ -180,12 +192,15 @@ export const stopSharing = async (link: ISharedLink) => {
 		method: "DELETE",
 		headers: { Authorization: `Bearer ${link.deleteKey}` },
 	}).catch(() => null);
+
 	if (!response) {
 		throw new ShareError(OFFLINE);
 	}
+
 	if (!response.ok && response.status !== 404) {
 		throw new ShareError(await errorOf(response));
 	}
+
 	saveLinks(useSharedLinks.getState().links.filter((each) => each.id !== link.id));
 };
 
@@ -214,6 +229,7 @@ export const secondsLeftToTry = (
 	const secondsLeft = waitsTheMinute
 		? ARRIVING_SECONDS - Math.round((now - started) / 1000)
 		: ((MOST_TRIES - tries) * TRY_AGAIN_MS) / 1000;
+
 	return secondsLeft > 0 ? secondsLeft : null;
 };
 
@@ -234,8 +250,10 @@ const fetchShared = async (
 ): Promise<{ text: string; expiresAt: string | null }> => {
 	const started = Date.now();
 	const waitsTheMinute = sharedFromHere(id);
+
 	for (let tries = 1; ; tries++) {
 		let response: Response;
+
 		try {
 			response = await fetch(`${SHARE_KINDS[kind].api}/${encodeURIComponent(id)}`, {
 				cache: "no-store",
@@ -243,13 +261,17 @@ const fetchShared = async (
 		} catch {
 			throw new ShareError(OFFLINE);
 		}
+
 		if (response.ok) {
 			return { text: await response.text(), expiresAt: response.headers.get(EXPIRES_HEADER) };
 		}
+
 		const secondsLeft = secondsLeftToTry(tries, started, waitsTheMinute);
+
 		if (response.status !== 404 || secondsLeft === null) {
 			throw new ShareError(await errorOf(response));
 		}
+
 		onWaiting?.(secondsLeft);
 		await new Promise((resolve) => setTimeout(resolve, TRY_AGAIN_MS));
 	}
@@ -265,14 +287,17 @@ export const fetchSharedDoc = async (
 ): Promise<{ doc: TDoc; expiresAt: string | null }> => {
 	const { text, expiresAt } = await fetchShared("document", id, onWaiting);
 	let doc: TDoc | null = null;
+
 	try {
 		doc = repairDoc(JSON.parse(text));
 	} catch {
 		// Read below as unreadable.
 	}
+
 	if (!doc) {
 		throw new ShareError("What the link holds isn't a document this app can read.");
 	}
+
 	return { doc: { ...doc, id: newId() }, expiresAt };
 };
 
@@ -284,8 +309,10 @@ export const fetchSharedPattern = async (
 ): Promise<{ picture: IPatternPicture; expiresAt: string | null }> => {
 	const { text, expiresAt } = await fetchShared("pattern", id, onWaiting);
 	const picture = patternFromLink(text, fallback);
+
 	if (!picture) {
 		throw new ShareError("What the link holds isn't a pattern this app can read.");
 	}
+
 	return { picture, expiresAt };
 };

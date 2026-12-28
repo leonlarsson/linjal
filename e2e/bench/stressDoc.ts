@@ -22,16 +22,19 @@ const hsl = (hue: number) => {
 	const f = (n: number) => {
 		const k = (n + hue / 30) % 12;
 		const value = lightness - reach * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+
 		return Math.round(value * 255)
 			.toString(16)
 			.padStart(2, "0");
 	};
+
 	return `#${f(0)}${f(8)}${f(4)}`;
 };
 
 export const build = (): TDoc => {
 	const random = seededRandom(7);
 	const shapes: TShape[] = [];
+
 	for (let row = 0; row < ROWS; row++) {
 		for (let column = 0; column < COLUMNS; column++) {
 			const count = shapes.length + 1;
@@ -64,6 +67,7 @@ export const build = (): TDoc => {
 			);
 		}
 	}
+
 	return newDoc({
 		name: "Stress 3000",
 		width: WIDTH,

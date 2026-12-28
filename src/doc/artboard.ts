@@ -47,6 +47,7 @@ export const boxAtSize = (from: ISize, to: ISize, [across, down]: TAnchor): IBou
 	// `+ 0` keeps a -0 out of the document.
 	const minX = Math.round((from.width - width) * across) + 0;
 	const minY = Math.round((from.height - height) * down) + 0;
+
 	return { minX, minY, maxX: minX + width, maxY: minY + height };
 };
 
@@ -57,6 +58,7 @@ export const sizeInProportion = (from: ISize, change: Partial<ISize>): ISize => 
 			? change.width / from.width
 			: (change.height ?? from.height) / from.height;
 	const fits = Math.min(by, LARGEST_SIDE / from.width, LARGEST_SIDE / from.height);
+
 	return { width: wholeSide(from.width * fits), height: wholeSide(from.height * fits) };
 };
 
@@ -79,7 +81,9 @@ export const boxWithSideAt = (
 		if (way === 0) {
 			return size;
 		}
+
 		const out = isFromCenter ? 2 * way * (spot - size / 2) : way > 0 ? spot : size - spot;
+
 		// Dragged past the side across from it, it stops there: the artboard never turns over.
 		return Math.max(out, 1);
 	};
@@ -89,6 +93,7 @@ export const boxWithSideAt = (
 	const size = !keepsProportion
 		? { width, height }
 		: sizeInProportion(from, down === 0 || (across !== 0 && isWider) ? { width } : { height });
+
 	return boxAtSize(from, size, anchorOfSide(side, isFromCenter));
 };
 
@@ -114,10 +119,13 @@ const isAlike = (a: unknown, b: unknown): boolean => {
 	if (typeof a === "number" && typeof b === "number") {
 		return Math.abs(a - b) <= 0.01;
 	}
+
 	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
 		return a === b;
 	}
+
 	const keys = Object.keys(a);
+
 	return (
 		keys.length === Object.keys(b).length &&
 		keys.every((key) =>
@@ -150,6 +158,7 @@ const lookOf = (shape: TShape) => {
 	const { x, y, ...turned } = transform;
 	const placeOf = new Map(points.map((point, i) => [point.id, i]));
 	const edgePlaceOf = new Map(edges.map((edge, i) => [edge.id, i]));
+
 	return {
 		...rest,
 		...turned,
@@ -173,10 +182,12 @@ const lookOf = (shape: TShape) => {
 /** The shapes and groups other things name: what a text runs along, what's stamped, what lights. */
 const namedIn = (doc: TDoc, exceptIds: Set<string>) => {
 	const named = new Set<string>();
+
 	for (const shape of doc.shapes) {
 		if (exceptIds.has(shape.id)) {
 			continue;
 		}
+
 		for (const id of [
 			shape.follow?.lineId,
 			shape.text?.onPath?.lineId,
@@ -188,11 +199,13 @@ const namedIn = (doc: TDoc, exceptIds: Set<string>) => {
 			}
 		}
 	}
+
 	for (const group of doc.groups) {
 		if (group.follow) {
 			named.add(group.follow.lineId);
 		}
 	}
+
 	return named;
 };
 
@@ -211,15 +224,18 @@ const isAsMade = (doc: TDoc, group: TGroup, pattern: TPatternOptions) => {
 	const inner = groupsWithin(doc, group.id);
 	const ids = new Set([...members, ...inner].map((one) => one.id));
 	const named = namedIn(doc, ids);
+
 	if (
 		doc.animation.tracks.some((track) => ids.has(track.shapeId)) ||
 		[...ids].some((id) => named.has(id))
 	) {
 		return false;
 	}
+
 	const made = makePattern(pattern);
 	const [, ...madeInner] = made.groups;
 	const lookOfGroup = ({ id: _id, name: _name, parentId: _parentId, ...rest }: TGroup) => rest;
+
 	return (
 		made.shapes.length === members.length &&
 		madeInner.length === inner.length &&
@@ -242,12 +258,16 @@ const fillingOf = new WeakMap<TDoc, IFillingPatterns>();
 /** The generated patterns that fill the artboard. */
 export const patternsFillingArtboard = (doc: TDoc): IFillingPatterns => {
 	const known = fillingOf.get(doc);
+
 	if (known) {
 		return known;
 	}
+
 	const found: IFillingPatterns = { remadeIds: [], keptIds: [] };
+
 	for (const group of doc.groups) {
 		const box = group.pattern?.box;
+
 		if (
 			!group.pattern ||
 			!box ||
@@ -259,20 +279,25 @@ export const patternsFillingArtboard = (doc: TDoc): IFillingPatterns => {
 		) {
 			continue;
 		}
+
 		(isAsMade(doc, group, group.pattern) ? found.remadeIds : found.keptIds).push(group.id);
 	}
+
 	if (Object.isFrozen(doc)) {
 		fillingOf.set(doc, found);
 	}
+
 	return found;
 };
 
 /** A pattern made again for the whole artboard, its names, locks and hidden shapes as they were. */
 const withPatternFilling = (doc: TDoc, groupId: string): TDoc => {
 	const group = doc.groups.find((one) => one.id === groupId);
+
 	if (!group?.pattern) {
 		return doc;
 	}
+
 	const before = membersOf(doc, groupId);
 	const next = withPatternRemade(doc, groupId, {
 		...group.pattern,
@@ -283,14 +308,18 @@ const withPatternFilling = (doc: TDoc, groupId: string): TDoc => {
 	const isSameCount = after.length === before.length;
 	const isAllLocked = before.every((shape) => shape.isLocked);
 	const isAllHidden = before.every((shape) => shape.isHidden);
+
 	return {
 		...doc,
 		shapes: next.shapes.map((shape) => {
 			const place = placeOf.get(shape.id);
+
 			if (place === undefined) {
 				return shape;
 			}
+
 			const was = isSameCount ? before[place] : undefined;
+
 			return {
 				...shape,
 				name: was?.name ?? shape.name,
@@ -309,8 +338,10 @@ const movedBy = (doc: TDoc, [dx, dy]: TVec): TDoc => {
 	if (dx === 0 && dy === 0) {
 		return doc;
 	}
+
 	const shapeIds = new Set(doc.shapes.map((shape) => shape.id));
 	const byProperty: Record<string, number> = { "transform.x": dx, "transform.y": dy };
+
 	return {
 		...doc,
 		shapes: doc.shapes.map((shape) => ({
@@ -322,8 +353,10 @@ const movedBy = (doc: TDoc, [dx, dy]: TVec): TDoc => {
 			if (!group.pattern) {
 				return group;
 			}
+
 			const { minX, minY, maxX, maxY } = group.pattern.box;
 			const box = { minX: minX + dx, minY: minY + dy, maxX: maxX + dx, maxY: maxY + dy };
+
 			return { ...group, pattern: { ...group.pattern, box } };
 		}),
 		guides: doc.guides.map((guide) => ({
@@ -334,6 +367,7 @@ const movedBy = (doc: TDoc, [dx, dy]: TVec): TDoc => {
 			...doc.animation,
 			tracks: doc.animation.tracks.map((track) => {
 				const by = shapeIds.has(track.shapeId) ? byProperty[track.property] : undefined;
+
 				return by === undefined
 					? track
 					: {
@@ -368,16 +402,19 @@ const fitInto = (from: ISize, to: ISize, [across, down]: TAnchor) => {
 	const byWidth = to.width / from.width;
 	const byHeight = to.height / from.height;
 	const larger = Math.max(byWidth, byHeight);
+
 	// The same proportion but for the rounding to whole pixels: the artwork covers all of it, a
 	// part of a pixel over, rather than leave a hairline along a side.
 	if (from.width * larger - to.width < 1 && from.height * larger - to.height < 1) {
 		return { by: larger, at: [0, 0] as TVec };
 	}
+
 	const by = Math.min(byWidth, byHeight);
 	const at: TVec = [
 		Math.round((to.width - from.width * by) * across),
 		Math.round((to.height - from.height * by) * down),
 	];
+
 	return { by, at };
 };
 
@@ -390,9 +427,11 @@ export const withArtboard = (
 	const width = wholeSide(box.maxX - box.minX);
 	const height = wholeSide(box.maxY - box.minY);
 	const isSameSize = width === doc.width && height === doc.height;
+
 	if (isSameSize && (scalesArtwork || (box.minX === 0 && box.minY === 0))) {
 		return { doc, limited: new Set(), keptPatternIds: [] };
 	}
+
 	const filling = patternsFillingArtboard(doc);
 	const fit = scalesArtwork ? fitInto(doc, { width, height }, anchor) : null;
 	const { doc: scaled, limited } = fit
@@ -406,6 +445,7 @@ export const withArtboard = (
 		pattern.box.minY <= NEARLY &&
 		pattern.box.maxX >= width - NEARLY &&
 		pattern.box.maxY >= height - NEARLY;
+
 	return {
 		doc: fit ? withMotionsScaled(doc, next) : next,
 		limited,
@@ -448,26 +488,32 @@ export const artworkBox = (doc: TDoc, shapeIds: string[] | null = null): IBounds
 	const frameCount = framesOf(doc);
 	const boxAt = (frame: number) => {
 		let box = seen.get(frame);
+
 		if (!box) {
 			box = buildDisplayList(looked, frame / doc.animation.framesPerSecond)
 				.groups.filter((group) => {
 					const id = group.drawnWithId ?? group.shapeId;
+
 					return !leftOut.has(id) && (!wanted || wanted.has(id));
 				})
 				.map(drawnBoxOf)
 				.reduce(unionBounds, EMPTY_BOUNDS);
 			seen.set(frame, box);
 		}
+
 		return box;
 	};
+
 	if (docMoves(doc)) {
 		const step = Math.max(frameCount / LOOKS, 1);
 		const looks = Array.from({ length: Math.ceil(frameCount / step) }, (_, i) =>
 			Math.floor(i * step),
 		);
+
 		for (const frame of looks) {
 			boxAt(frame);
 		}
+
 		if (step > 1) {
 			// The farthest it gets each way is between two looks: every frame there is looked at.
 			for (const reachOf of [
@@ -480,6 +526,7 @@ export const artworkBox = (doc: TDoc, shapeIds: string[] | null = null): IBounds
 					reachOf(boxAt(frame)) > reachOf(boxAt(best)) ? frame : best,
 				);
 				const reach = Math.ceil(step);
+
 				for (let near = farthest - reach; near <= farthest + reach; near++) {
 					boxAt((near + frameCount) % frameCount);
 				}
@@ -488,14 +535,18 @@ export const artworkBox = (doc: TDoc, shapeIds: string[] | null = null): IBounds
 	} else {
 		boxAt(0);
 	}
+
 	const box = [...seen.values()].reduce(unionBounds, EMPTY_BOUNDS);
+
 	if (isEmptyBounds(box)) {
 		return null;
 	}
+
 	// A hair over a pixel's edge (a rounding's worth) doesn't take the next pixel.
 	const hair = 1e-3;
 	const minX = Math.floor(box.minX + hair) + 0;
 	const minY = Math.floor(box.minY + hair) + 0;
+
 	return {
 		minX,
 		minY,

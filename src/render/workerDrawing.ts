@@ -30,6 +30,7 @@ const cardList = (): IDisplayList => {
 		{ offset: 0, color: "#ff8a3cff" },
 		{ offset: 1, color: "#3c50ff90" },
 	];
+
 	return {
 		width: CARD_UNITS,
 		height: CARD_UNITS,
@@ -66,6 +67,7 @@ const cardList = (): IDisplayList => {
 /** The card's pixels as whoever calls this draws it; null where nothing can be drawn. */
 export const drawTestCard = () => {
 	const canvas = renderToCanvas(cardList(), CARD_SIZE / CARD_UNITS);
+
 	return canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data ?? null;
 };
 
@@ -80,27 +82,33 @@ export const runsAlongPixels = (path: TPath, matrix: TMatrix) => {
 	let last: TVec | null = null;
 	const isAlong = (from: TVec | null, to: TVec | null) =>
 		!from || !to || Math.abs(from[0] - to[0]) < HAIR || Math.abs(from[1] - to[1]) < HAIR;
+
 	for (const segment of path) {
 		if (segment[0] === "Z") {
 			if (!isAlong(last, start)) {
 				return false;
 			}
+
 			last = start;
 		} else if (segment[0] === "M" || segment[0] === "L") {
 			const at = applyMatrix(matrix, [segment[1], segment[2]]);
+
 			if (!at.every(isOnPixels)) {
 				return false;
 			}
+
 			// A loop that's left open is closed by whoever cuts along it.
 			if (!isAlong(last, segment[0] === "M" ? start : at)) {
 				return false;
 			}
+
 			start = segment[0] === "M" ? at : start;
 			last = at;
 		} else {
 			return false;
 		}
 	}
+
 	return isAlong(last, start);
 };
 
@@ -111,8 +119,10 @@ const cutsAlongPixels = ({ width, height, backdrop, groups }: IDisplayList, scal
 	const isAlong = (path: TPath) => {
 		const is = known.get(path) ?? runsAlongPixels(path, view);
 		known.set(path, is);
+
 		return is;
 	};
+
 	return (
 		isOnPixels(width * scale) &&
 		isOnPixels(height * scale) &&
@@ -133,5 +143,6 @@ export const newDrawingCheck = (ofPage: Uint8ClampedArray | null) => {
 		ofPage !== null &&
 		own?.length === ofPage.length &&
 		own.every((value, i) => value === ofPage[i]);
+
 	return (list: IDisplayList, scale: number) => isAlike && cutsAlongPixels(list, scale);
 };

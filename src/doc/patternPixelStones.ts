@@ -12,8 +12,10 @@ export const paintPebble = (
 ) => {
 	const half = Math.max(wide / 2, 0.6);
 	const high = Math.max(half * (0.75 + chanceOf(seed, 1) * 0.5), 1);
+
 	for (let up = 0; up <= high; up++) {
 		const reach = half * Math.sqrt(Math.max(1 - (up / (high + 0.6)) ** 2, 0));
+
 		for (let dx = -Math.round(reach); dx <= Math.round(reach); dx++) {
 			const lit = up / high + (dx / Math.max(half, 1)) * light * 0.5;
 			const tone = lit > 0.55 ? 5 : lit > 0.15 ? 4 : up === 0 ? 1 : 3;
@@ -39,6 +41,7 @@ export const paintTuft = (
 		const high = Math.max(tall * (0.5 + chanceOf(seed, i, 2) * 0.5), 1);
 		const foot = x + (chanceOf(seed, i, 3) - 0.5) * blades * 0.55;
 		const tone = 2 + Math.floor(chanceOf(seed, i, 4) * 3);
+
 		for (let up = 0; up < high; up++) {
 			const s = up / high;
 			brush(
@@ -95,10 +98,13 @@ const WIDTHS: Record<TRockLook, number> = { sharp: 0.98, round: 1.35, rocky: 1.2
 
 const formAt = (form: [number, number][], u: number) => {
 	const next = form.findIndex(([at]) => at >= u);
+
 	if (next <= 0) {
 		return form[Math.max(next, 0)][1];
 	}
+
 	const [[a, high], [b, low]] = [form[next - 1], form[next]];
+
 	return lerp(high, low, (u - a) / Math.max(b - a, 1e-6));
 };
 
@@ -126,6 +132,7 @@ export const paintBoulder = (
 		const u = clamp((dx * side - from) / wide, 0, 1);
 		const chips =
 			(waveOf(seed, u * 9 + 3) - 0.5) * 0.1 + (waveOf(seed + 1, u * 27 + 3) - 0.5) * 0.045;
+
 		return tall * Math.max(formAt(FORMS[look], u) + chips * Math.min(u * 8, (1 - u) * 5, 1), 0);
 	};
 	/** How far its face stands out at a place: blocks split along its beds, and the grain on them. */
@@ -134,6 +141,7 @@ export const paintBoulder = (
 		// Its beds lean the way it does.
 		const [along, across] = [u * 0.8 + v * 0.6, v * 0.8 - u * 0.6];
 		const bend = (bumpsOf(seed + 4, u * 3, v * 3) - 0.5) * 0.5;
+
 		return (
 			(1 - Math.abs(2 * bumpsOf(seed + 5, along * 2.6 + 9 + bend, across * 3.4) - 1)) * 1.2 +
 			(1 - Math.abs(2 * bumpsOf(seed + 6, along * 7 + 9, across * 9 + bend) - 1)) * 0.5 +
@@ -147,6 +155,7 @@ export const paintBoulder = (
 	/** Its steep side, worn in and out from the top down, in ledges and small nicks. */
 	const wornAt = (up: number) => {
 		const v = up / tall;
+
 		return (
 			tall *
 			(((1 - v) * 0.05 + (waveOf(seed + 12, v * 4.3) - 0.3) * 0.075) * clamp((1 - v) * 7, 0.15, 1) +
@@ -156,26 +165,33 @@ export const paintBoulder = (
 	};
 	const footAt = (dx: number) =>
 		Math.round((waveOf(seed + 9, dx / (tall * 0.13)) - 0.35) * sunk * 1.6 + underAt(dx));
+
 	// Its shade lies on the ground along its foot, longer on the side away from the light.
 	for (let dx = Math.floor(from); dx <= -from; dx++) {
 		const long = tall * (0.05 + 0.03 * waveOf(seed + 15, dx / (tall * 0.09)));
 		const at = x + dx - Math.round(light * tall * 0.03);
+
 		for (let down = 0; down <= long; down++) {
 			const row = y - footAt(dx) + down;
+
 			if (isGround(at, row)) {
 				brush(at, row, "ground", down < long * 0.6 ? 1 : 2);
 			}
 		}
 	}
+
 	for (let dx = Math.floor(from); dx <= -from; dx++) {
 		const top = topAt(dx);
 		// It's sunk in the ground, which rises and falls along its foot.
 		const foot = footAt(dx);
+
 		for (let up = foot; up <= Math.round(top); up++) {
 			const inside = dx * side - from - wornAt(up);
+
 			if (look === "sharp" && inside < 0) {
 				continue;
 			}
+
 			const depth = (top - up) / tall;
 			const face = faceAt(dx, up);
 			const lean = (faceAt(dx + 1.5, up) - faceAt(dx - 1.5, up)) * -light * tall * 0.03;
@@ -187,34 +203,44 @@ export const paintBoulder = (
 			// Cracks along its beds.
 			const [u, v] = [(dx * side) / tall, up / tall];
 			const crack = bumpsOf(seed + 10, (u * 0.8 + v * 0.6) * 4, (v * 0.8 - u * 0.6) * 11);
+
 			if (Math.abs(crack - 0.5) < 0.022) {
 				tone -= 1.6;
 			}
+
 			if (face < 0.46) {
 				tone = Math.min(tone, 1.6);
 			}
+
 			if (up <= foot + tall * 0.02) {
 				tone = Math.min(tone, 1);
 			}
+
 			if (look === "sharp" && inside < tall * 0.03) {
 				// Its worn side turns away, and catches light only on its ledges.
 				tone -= light * side < 0 ? -0.4 : 1.3;
 			}
+
 			brush(x + dx, y - up, "rock", clamp(tone, 0, 5));
 		}
 	}
+
 	// Sand has blown up against it in places, and grass grows there, over its foot.
 	const drifts = Math.max(Math.round((wide / tall) * 3.4), 2);
+
 	for (let i = 0; i < drifts; i++) {
 		const middle = from + ((i + chanceOf(seed, i, 23)) / drifts) * wide;
 		const half = tall * (0.06 + chanceOf(seed, i, 24) * 0.07);
 		const high = half * (0.35 + chanceOf(seed, i, 25) * 0.3);
+
 		for (let dx = Math.round(middle - half); dx <= middle + half; dx++) {
 			const foot = footAt(dx);
 			const rise = Math.round(high * Math.max(1 - ((dx - middle) / half) ** 2, 0));
+
 			if (!isGround(x + dx, y - foot + 2)) {
 				continue;
 			}
+
 			// Down past its shade, so the sand runs on into the rest of the bank.
 			for (let up = foot - Math.round(rise * 1.6); up <= foot + rise; up++) {
 				const grain = chanceOf(seed + 26, (x + dx) >> 1, up);
@@ -222,9 +248,11 @@ export const paintBoulder = (
 			}
 		}
 	}
+
 	for (let i = 0; i < Math.round(wide / (tall * 0.085)); i++) {
 		const at = Math.round(from + chanceOf(seed, i, 21) * wide);
 		const row = y - footAt(at) + 2;
+
 		if (chanceOf(seed, i, 20) < 0.62 && isGround(x + at, row)) {
 			const size = tall * (0.06 + chanceOf(seed, i, 22) * 0.1);
 			const blades = 5 + Math.round(size * 0.35);
@@ -253,6 +281,7 @@ export const bankTopAt =
 			((waveOf(seed + 1, column / (unit * 0.13)) - 0.5) * 0.24 +
 				(waveOf(seed + 2, column / (unit * 0.045)) - 0.5) * 0.09) *
 			ruggedness;
+
 		return Math.round(y + (rows - y) * clamp(Math.abs(u) ** 1.9 + bay, -0.12, 1.05));
 	};
 
@@ -273,44 +302,54 @@ export const paintBank = (
 	const from = Math.max(Math.floor(x - half * 1.1), 0);
 	const to = Math.min(Math.ceil(x + half * 1.1), columns);
 	const wet = Math.max(Math.round(unit * 0.012), 1);
+
 	for (let px = from; px < to; px++) {
 		const top = topAt(px);
+
 		for (let y = Math.max(top, 0); y < rows; y++) {
 			const [u, v] = [px / unit, y / unit];
 			const lie =
 				bumpsOf(seed + 3, u * 9, v * 20) * 0.65 + bumpsOf(seed + 4, u * 30, v * 60) * 0.35;
 			const before = bumpsOf(seed + 3, (u - 0.012) * 9, (v - 0.008) * 20);
 			let tone = 3 + (lie - 0.5) * 2 + (bumpsOf(seed + 3, u * 9, v * 20) - before) * -light * 5;
+
 			if (y < top + wet) {
 				tone = 1;
 			} else if (y < top + wet * 2) {
 				tone = 2;
 			}
+
 			// Gravel, a pixel or two at a time.
 			const grit = chanceOf(seed + 5, px >> 1, y);
 			tone += y >= top + wet * 2 ? (grit < 0.07 ? -1 : grit > 0.95 ? 1 : 0) : 0;
+
 			if (isStony && y >= top + wet) {
 				// Shingle: pale stones side by side, a dark chink between some.
 				const stone = chanceOf(seed + 6, (px + (y % 2)) >> 1, y);
 				tone = y < top + wet * 2 ? 2 : stone < 0.13 ? 2 : stone < 0.5 + (lie - 0.5) * 1.2 ? 4 : 5;
 			}
+
 			brush(px, y, "ground", clamp(tone, 0, 5));
 		}
 	}
+
 	const pieces = Math.round(((to - from) / unit) * 60);
 	const spots = Array.from({ length: pieces }, (_, i) => {
 		const px = Math.round(lerp(from, to, chanceOf(seed, i, 50)));
 		const top = topAt(px);
+
 		return {
 			px,
 			y: Math.round(lerp(top + wet, rows + unit * 0.02, chanceOf(seed, i, 51) ** 1.3)),
 			i,
 		};
 	}).sort((a, b) => a.y - b.y);
+
 	for (const { px, y, i } of spots) {
 		// Grass keeps together, in the hollows.
 		const isGrass =
 			!isStony && bumpsOf(seed + 8, (px / unit) * 6, (y / unit) * 9) < 0.28 + growth * 0.4;
+
 		if (isGrass && chanceOf(seed, i, 52) < 0.35 + growth * 0.5) {
 			const tall = unit * (0.018 + chanceOf(seed, i, 53) * 0.032);
 			paintTuft(brush, { x: px, y, tall, seed: seed + i * 7, blades: 4 + Math.floor(tall * 0.8) });

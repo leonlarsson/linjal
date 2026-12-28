@@ -74,6 +74,7 @@ interface IRoofSide {
 const roofSidesOf = ({ i0, j0, i1, j1, z1, roof, pitch }: IVolume): IRoofSide[] => {
 	const top = z1 + pitch;
 	const [mi, mj] = [(i0 + i1) / 2, (j0 + j1) / 2];
+
 	switch (roof) {
 		case "ridgeI":
 			return [
@@ -171,20 +172,24 @@ const roofSidesOf = ({ i0, j0, i1, j1, z1, roof, pitch }: IVolume): IRoofSide[] 
 const isTurnedHere = (spots: TVec[]) =>
 	spots.reduce((sum, [x, y], i) => {
 		const [nextX, nextY] = spots[(i + 1) % spots.length];
+
 		return sum + x * nextY - nextX * y;
 	}, 0) > 0.01;
 
 /** Stretches of numbers put together where they meet or overlap. */
 const joinedStretches = (stretches: [number, number][]) => {
 	const joined: [number, number][] = [];
+
 	for (const [from, to] of stretches.sort((a, b) => a[0] - b[0])) {
 		const last = joined[joined.length - 1];
+
 		if (last && from <= last[1] + 1e-6) {
 			last[1] = Math.max(last[1], to);
 		} else {
 			joined.push([from, to]);
 		}
 	}
+
 	return joined;
 };
 
@@ -196,17 +201,22 @@ const unitedPlots = (plots: IPlot[]): IPlot[] => {
 	const sorted = [...plots].sort((a, b) => a.j0 - b.j0);
 	let next = 0;
 	let active: IPlot[] = [];
+
 	for (let k = 0; k < edges.length - 1; k++) {
 		const [j0, j1] = [edges[k], edges[k + 1]];
+
 		while (next < sorted.length && sorted[next].j0 <= j0) {
 			active.push(sorted[next++]);
 		}
+
 		active = active.filter((plot) => plot.j1 > j0);
 		const here = new Set<string>();
+
 		for (const [i0, i1] of joinedStretches(active.map((plot) => [plot.i0, plot.i1]))) {
 			const key = `${i0}|${i1}`;
 			here.add(key);
 			const known = open.get(key);
+
 			if (known) {
 				known.j1 = j1;
 			} else {
@@ -215,12 +225,14 @@ const unitedPlots = (plots: IPlot[]): IPlot[] => {
 				made.push(plot);
 			}
 		}
+
 		for (const key of [...open.keys()]) {
 			if (!here.has(key)) {
 				open.delete(key);
 			}
 		}
 	}
+
 	return made;
 };
 
@@ -228,8 +240,10 @@ const unitedPlots = (plots: IPlot[]): IPlot[] => {
 const roundOf = (view: ICityView, i: number, j: number, reach: number, sides: number): TVec[] => {
 	const [x, y] = view.at(i, j);
 	const wide = reach * Math.SQRT2;
+
 	return Array.from({ length: sides }, (_, k) => {
 		const angle = (k / sides) * Math.PI * 2;
+
 		return [
 			x + Math.cos(angle) * wide * view.halfWidth,
 			y + Math.sin(angle) * wide * view.halfHeight,
@@ -295,6 +309,7 @@ const builtBy = (options: TPatternOptions) => {
 	const { box, size, seed, variant, stray, height, city } = options;
 	const { hour, clouds, contrast, shadowStrength, traffic, lights, trees, colorSets, ...own } =
 		city;
+
 	return JSON.stringify([
 		box,
 		size,
@@ -322,9 +337,11 @@ export const builtCityOf = (asked: TPatternOptions): IBuiltCity => {
 	// The one asked for last is the last to go.
 	kept.delete(key);
 	kept.set(key, known);
+
 	if (kept.size > MOST_KEPT) {
 		kept.delete(kept.keys().next().value as string);
 	}
+
 	return known;
 };
 
@@ -360,6 +377,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					[view.at(i0, j0), view.at(i1, j0), view.at(i1, j1), view.at(i0, j1)],
 					box,
 				);
+
 				return outline.length > 2 ? [outline] : [];
 			}),
 		);
@@ -377,12 +395,15 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				corners.map(([i, j]) => view.at(i, j)),
 				box,
 			);
+
 			if (outline.length > 2) {
 				sheet.put(LEVEL.water + 0.02, part, [outline]);
 			}
 		};
+
 		for (const { i0, i1, j0, j1 } of waters) {
 			const [mi, mj] = [(i0 + i1) / 2, (j0 + j1) / 2];
+
 			if (!isWater(mi, j0 - 0.01)) {
 				const end = isWater(i1 + 0.01, mj) ? i1 + down : i1;
 				lay(PART.quayLight, [
@@ -392,6 +413,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					[i0 + down, j0 + down],
 				]);
 			}
+
 			if (!isWater(i0 - 0.01, mj)) {
 				const end = isWater(mi, j1 + 0.01) ? j1 + down : j1;
 				lay(PART.quayShade, [
@@ -410,23 +432,28 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			? []
 			: waters.flatMap(({ i0, i1, j0, j1 }) => {
 					const ripples: IRipple[] = [];
+
 					for (let a = Math.ceil(i0 / 1.6); a * 1.6 < i1; a++) {
 						for (let b = Math.ceil(j0 / 1.6); b * 1.6 < j1; b++) {
 							const own = ownRandom(seed, a, b, 31);
 							const [isIn, x, y, long, count, turn] = [own(), own(), own(), own(), own(), own()];
+
 							if (isIn > 0.42) {
 								continue;
 							}
+
 							for (let k = 0; k < 1 + count * 2; k++) {
 								const from = a * 1.6 + x * 1.2 + k * 0.22;
 								const j = b * 1.6 + y * 1.2 + k * 0.2;
 								const to = from + 0.3 + long * 0.4 - k * 0.1;
+
 								if (from > i0 + 0.4 && to < i1 - 0.2 && j > j0 + 0.4 && j < j1 - 0.2) {
 									ripples.push({ i: (from + to) / 2, j, long: to - from, turn: turn + k * 0.12 });
 								}
 							}
 						}
 					}
+
 					return ripples;
 				});
 
@@ -442,10 +469,12 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	const greenOf = (across: ITrack, down: ITrack) => {
 		const key = `${across.index}|${down.index}`;
 		let known = greenAt.get(key);
+
 		if (known === undefined) {
 			known = plan.greenOf(across, down);
 			greenAt.set(key, known);
 		}
+
 		return known;
 	};
 	const towers = towersOn(plan, box);
@@ -471,19 +500,24 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		// Street lights, now on one side and now on the other.
 		const apart = isAvenue ? 0.95 : 1.25;
 		const lights = Math.max(Math.round((to - from) / apart), 1);
+
 		for (let k = 0; k < lights && view.halfWidth * 0.3 > unit * 3; k++) {
 			const at = lerp(from, to, (k + 0.5) / lights);
 			const over = k % 2 === 0 ? near + 0.06 : far - 0.06;
 			lamps.push(isAlongI ? [at, over] : [over, at]);
 		}
+
 		if (cityStyle === "blocks" || city.detail <= 0 || view.halfWidth * 0.05 < unit * 0.7) {
 			return;
 		}
+
 		if (isAvenue && wide > 0.5) {
 			const middle = (near + far) / 2;
+
 			for (let at = from + 0.5; at < to - 0.7; at += 0.62) {
 				dashes.push(across(at, at + 0.3, middle - 0.022, middle + 0.022));
 			}
+
 			for (let at = near + 0.1; at < far - 0.1; at += 0.15) {
 				dashes.push(across(from + 0.1, from + 0.32, at, at + 0.075));
 			}
@@ -498,6 +532,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		const isBridge =
 			green?.kind === "lake" &&
 			((across.isStreet && across.isAvenue) || (down.isStreet && down.isAvenue));
+
 		return green &&
 			!isBridge &&
 			green === greenOf(beside, below) &&
@@ -515,36 +550,48 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		city.colorSets.forEach(({ id, covers, placeId, share }, k) => {
 			const isThere =
 				placeId === null || one.placeId === placeId || near.some((place) => place.id === placeId);
+
 			if (!isThere || throwFor(seed, id, a, b) >= share) {
 				return;
 			}
+
 			if (covers !== "roofs") {
 				dress.wallSet = k + 1;
 			}
+
 			if (covers !== "walls") {
 				dress.roofSet = k + 1;
 			}
 		});
+
 		return dressed(one, dress);
 	};
+
 	for (const { across, down, a, b } of cells) {
 		const plot: IPlot = { i0: across.from, i1: across.to, j0: down.from, j1: down.to };
+
 		if (!isInSight(plot, view, box, highest)) {
 			continue;
 		}
+
 		const cell = `${a}|${b}`;
+
 		if (across.isStreet || down.isStreet) {
 			const park = parkOver(across, down);
+
 			if (park) {
 				(park.kind === "lake" ? lakes : lawns).push(plot);
 			} else {
 				standing.push({ cell, isOpen: true, ones: [] });
+
 				if (across.isStreet !== down.isStreet) {
 					layStreet(plot, down.isStreet, across.isAvenue || down.isAvenue);
 				}
 			}
+
 			continue;
 		}
+
 		const green = greenOf(across, down);
 		const style = plan.styleOf(across, down) ?? cityStyle;
 		const setting: IBlockSetting = {
@@ -568,9 +615,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			green?.kind === "lake" && setting.towers.length === 0
 				? sailingOn(plot, seed, across.index, down.index)
 				: null;
+
 		if (boat) {
 			boats.push(boat);
 		}
+
 		const near = plan.centersOf(across, down);
 		const ones = made.standing.map((one, k) =>
 			isTree(one)
@@ -584,6 +633,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		);
 		standing.push({ cell, isOpen: boat !== null, ones });
 	}
+
 	flat(LEVEL.pavement, PART.pavement, pavements);
 	flat(LEVEL.lawn, PART.lawn, [
 		...unitedPlots(lawns),
@@ -597,14 +647,17 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	const room = view.halfWidth;
 	const streetLamps: ILamp[] = [];
 	const lampLights = city.lights.flatMap(({ kind }, at) => (kind === "lamps" ? [at] : []));
+
 	for (const [i, j] of lampLights.length > 0 ? lamps : []) {
 		const own = ownRandom(seed, Math.round(i * 20), Math.round(j * 20), 51)();
 		const at = lampLights[Math.floor(own * lampLights.length)];
 		const [x, y] = view.at(i, j);
 		streetLamps.push({ i, j, at });
+
 		if (x < box.minX - room || x > box.maxX + room || y < box.minY - room || y > box.maxY + room) {
 			continue;
 		}
+
 		for (const [reach, isNear] of [
 			[0.5, false],
 			[0.27, true],
@@ -612,12 +665,15 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			if (isNear && !isClose) {
 				continue;
 			}
+
 			const pool = withinBox(roundOf(view, i, j, reach, isClose ? 16 : 10), box);
+
 			if (pool.length > 2) {
 				sheet.put(LEVEL.lamp + (isNear ? 0.01 : 0), lampPart(at, isNear), [pool]);
 			}
 		}
 	}
+
 	const pools = patches.filter(({ kind }) => kind === "water");
 	flat(LEVEL.water, PART.water, [...unitedPlots(lakes), ...pools]);
 	layQuays(lakes, LAKE_DEPTH);
@@ -628,6 +684,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		volumes.push(one);
 		one.on.forEach(gather);
 	};
+
 	for (const { ones } of standing) {
 		for (const one of ones) {
 			if (!isTree(one)) {
@@ -635,9 +692,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			}
 		}
 	}
+
 	/** What a box throws on what lies so high, along the plan. */
 	const shadowOf = (one: IVolume, z: number, length: number): IPlot => {
 		const [near, far] = [Math.max(one.z0 - z, 0) * length, (one.z1 - z) * length];
+
 		return {
 			i0: one.i0 + Math.min(near, far),
 			i1: one.i1 + Math.max(near, far),
@@ -656,13 +715,16 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				shadow.i0 >= under.i0 &&
 				shadow.j0 >= under.j0 &&
 				shadow.j1 <= under.j1;
+
 			if (!isInside) {
 				thrown.push(shadow);
 			}
+
 			for (const other of one.on) {
 				throwAll(other, isInside ? under : shadow);
 			}
 		};
+
 		for (const { ones } of standing) {
 			for (const one of ones) {
 				if (!isTree(one)) {
@@ -670,12 +732,15 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				}
 			}
 		}
+
 		return unitedPlots(thrown);
 	};
 	const casters = new Map<number, IVolume[]>();
+
 	for (const one of volumes) {
 		for (let j = Math.floor(one.j0); j < one.j1; j++) {
 			const known = casters.get(j);
+
 			if (known) {
 				known.push(one);
 			} else {
@@ -683,16 +748,20 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			}
 		}
 	}
+
 	/** Where higher houses beside a roof, and what stands on it, leave it in shade. */
 	const shadowsOn = (roof: IVolume, length: number): IPlot[] => {
 		const plots: IPlot[] = [];
 		const seen = new Set<IVolume>();
+
 		for (let j = Math.floor(roof.j0); j < roof.j1; j++) {
 			for (const one of casters.get(j) ?? []) {
 				const over = one.z1 - roof.z1;
+
 				if (over <= 0.03 || one === roof || seen.has(one)) {
 					continue;
 				}
+
 				seen.add(one);
 				const shadow = shadowOf(one, roof.z1, length);
 				const plot: IPlot = {
@@ -701,11 +770,13 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					j0: Math.max(shadow.j0, roof.j0),
 					j1: Math.min(shadow.j1, roof.j1),
 				};
+
 				if (plot.i1 - plot.i0 > 0.01 && plot.j1 - plot.j0 > 0.01) {
 					plots.push(plot);
 				}
 			}
 		}
+
 		return plots.length > 1 ? unitedPlots(plots) : plots;
 	};
 
@@ -721,20 +792,25 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			.filter((piece) => piece.length > 2);
 	const seen = (level: number, part: ICityPart, face: IFace, hasLines = false) => {
 		const pieces = withinTop(horizon.seenOf(face));
+
 		if (pieces.length > 0) {
 			sheet.put(level, part, pieces, hasLines);
 		}
+
 		return pieces.length > 0;
 	};
 	const windows: ICityWindow[] = [];
 	/** A window where one can be lit, over the wall or the dark window that's there without. */
 	const lightIn = (face: IFace, litFrom: number, random: () => number) => {
 		const loops = withinTop(horizon.seenOf(face));
+
 		if (loops.length === 0) {
 			return null;
 		}
+
 		const inWater: TVec[][] = [];
 		windows.push({ loops, inWater, litFrom, turn: random(), deal: random() });
+
 		return inWater;
 	};
 	/** The windows on what a lake shows, which it shows too. */
@@ -759,9 +835,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		const [tall, wide] = [one.z1 - one.z0, long];
 		const count = Math.floor((tall - 0.12) / floors);
 		const columns = Math.floor((wide - 0.08) / steps);
+
 		if (count < 1 || columns < 1 || one.windows === "none") {
 			return;
 		}
+
 		const quad = (from: number, to: number, low: number, high: number): IFace => ({
 			upper: [along(from, high), along(to, high)],
 			lower: [along(from, low), along(to, low)],
@@ -778,21 +856,25 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			light: () => TVec[][] | null,
 		) => {
 			const inWater = light();
+
 			if (inWater) {
 				own?.push({ facing, from, to, low, high, inWater });
 			}
 		};
+
 		if (one.windows === "strips") {
 			for (let column = 0; column < columns; column++) {
 				const from = margin + (column + 0.28) * steps;
 				seen(level, unlit, quad(from, from + steps * 0.44, one.z0 + 0.1, one.z1 - 0.1));
 			}
 		}
+
 		for (let floor = 0; floor < count; floor++) {
 			const low = zOf(floor) + floors * 0.2;
 			const high = low + floors * 0.52;
 			// Now and then a whole floor is lit, or a wall stays dark.
 			const wholeFrom = random() / 0.22;
+
 			if (one.windows === "bands") {
 				const face = quad(margin * 0.6 + 0.02, wide - margin * 0.6 - 0.02, low, high);
 				seen(level, unlit, face);
@@ -801,13 +883,16 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				);
 				continue;
 			}
+
 			for (let column = 0; column < columns; column++) {
 				const from = margin + (column + 0.24) * steps;
 				const face = quad(from, from + steps * 0.52, low, high);
 				const own = random();
+
 				if (one.windows === "grid") {
 					seen(level, unlit, face);
 				}
+
 				note([from, from + steps * 0.52], low, high, () =>
 					lightIn(face, Math.min(own / 0.55, Math.max(wholeFrom, own / 3)), turns),
 				);
@@ -828,6 +913,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					? PART.treeLight
 					: PART.treeShade
 				: facePart(share, facing, 0, one.wallSet);
+
 			return seen(level, part, face, true);
 		};
 		const isRidged = one.roof === "ridgeI" || one.roof === "ridgeJ";
@@ -866,19 +952,24 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					},
 		);
 		const hasDetail = hasDetailOn(one);
+
 		if (hasDetail || one.isPlain) {
 			if (lit) {
 				windowsOn(one, "light", i1 - i0, (at, z) => view.at(i0 + at, j1, z), level + 0.3);
 			}
+
 			if (shaded) {
 				windowsOn(one, "shade", j1 - j0, (at, z) => view.at(i1, j1 - at, z), level + 0.3);
 			}
 		}
+
 		const roofShare = shareOf(one.roofShade);
+
 		if (one.roof === "saw") {
 			// Each ridge is upright towards the light and slopes away behind, the front one first.
 			const count = Math.max(Math.round((j1 - j0) / 0.5), 1);
 			const step = (j1 - j0) / count;
+
 			for (let k = count - 1; k >= 0; k--) {
 				const [back, front] = [j0 + k * step, j0 + (k + 1) * step];
 				const pane = faceOf([
@@ -901,6 +992,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				seen(level, facePart(roofShare, "light", -0.12, one.roofSet), pane, true);
 				seen(level, facePart(share, "shade", 0, one.wallSet), side, true);
 				seen(level, facePart(roofShare, "up", 0, one.roofSet), slope, true);
+
 				for (const face of [pane, side, slope]) {
 					horizon.cover(face);
 				}
@@ -908,9 +1000,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		} else {
 			for (const { facing, corners } of roofSidesOf(one)) {
 				const spots = corners.map(([i, j, z]) => view.at(i, j, z));
+
 				if (!isTurnedHere(spots)) {
 					continue;
 				}
+
 				const face = faceOf(spots);
 				const isSeen = seen(
 					level,
@@ -919,11 +1013,14 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					true,
 				);
 				faces.push(face);
+
 				if (!isSeen || isRidged || one.roof === "point") {
 					continue;
 				}
+
 				// A rim round the roof, and what lies in shade on it.
 				const rim = 0.055;
+
 				if (
 					hasDetail &&
 					!one.isGreen &&
@@ -942,6 +1039,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 						]),
 					);
 				}
+
 				const xs = spots.map(([x]) => x);
 				roofs.push({
 					roof: one,
@@ -950,6 +1048,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				});
 			}
 		}
+
 		return faces;
 	};
 
@@ -971,15 +1070,18 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		 */
 		const front = ([x, y]: TVec, from: number, to: number): TVec[] => {
 			const stops = new Set([from, to]);
+
 			for (const stop of [0.42, 0.68, ...Array.from({ length: sides + 1 }, (_, k) => k / sides)]) {
 				if (stop > from && stop < to) {
 					stops.add(stop);
 				}
 			}
+
 			return [...stops]
 				.sort((a, b) => a - b)
 				.map((stop) => {
 					const angle = Math.PI * (1 - stop);
+
 					return [x + Math.cos(angle) * wide, y + Math.sin(angle) * deep];
 				});
 		};
@@ -989,11 +1091,13 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			["shade", 0.68, 1],
 		];
 		const faces: IFace[] = [];
+
 		if (one.kind === "dome") {
 			const tall = Math.max(head[1] < foot[1] ? foot[1] - head[1] : 1, 1);
 			const over = (from: number, to: number) =>
 				Array.from({ length: sides + 1 }, (_, k): TVec => {
 					const angle = Math.PI * (1 - lerp(from, to, k / sides));
+
 					return [foot[0] + Math.cos(angle) * wide, foot[1] - Math.sin(angle) * tall];
 				});
 			const whole: IFace = { upper: over(0, 1), lower: front(foot, 0, 1) };
@@ -1001,6 +1105,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			// The side in shade, bounded by a curve down from the top.
 			const bend = Array.from({ length: sides + 1 }, (_, k): TVec => {
 				const angle = (Math.PI / 2) * (k / sides);
+
 				return [
 					foot[0] + Math.sin(angle) * wide * 0.35,
 					foot[1] + deep * 0.92 - (tall + deep * 0.92) * Math.cos(angle),
@@ -1014,25 +1119,31 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				lower: [...bend, ...under],
 			});
 			faces.push(whole);
+
 			return faces;
 		}
+
 		for (const [facing, from, to] of parts) {
 			const face: IFace = { upper: front(head, from, to), lower: front(foot, from, to) };
 			seen(level, facePart(share, facing, 0, one.wallSet), face);
 			faces.push(face);
 		}
+
 		const lid: IFace = {
 			upper: Array.from({ length: sides + 1 }, (_, k): TVec => {
 				const angle = Math.PI * (1 - k / sides);
+
 				return [head[0] + Math.cos(angle) * wide, head[1] - Math.sin(angle) * deep];
 			}),
 			lower: front(head, 0, 1),
 		};
 		seen(level, facePart(shareOf(one.roofShade), "up", 0, one.roofSet), lid, true);
 		faces.push(lid);
+
 		if (one.windows !== "none" && hasDetailOn(one)) {
 			const count = Math.floor((one.z1 - one.z0 - 0.12) / floors);
 			const random = seededRandom(one.salt);
+
 			for (let floor = 0; floor < count; floor++) {
 				const low = one.z0 + 0.1 + (floor + 0.2) * floors;
 				const band: IFace = {
@@ -1044,6 +1155,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 				lightIn(band, litFrom, random);
 			}
 		}
+
 		return faces;
 	};
 
@@ -1051,9 +1163,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	const tips: (Omit<ICityTip, "rank"> & { height: number })[] = [];
 	const noteTip = (one: IVolume) => {
 		const height = one.z1 + one.pitch;
+
 		if (one.on.length > 0 || one.isGreen || height < LEAST_TIP) {
 			return;
 		}
+
 		const [i, j] = [(one.i0 + one.i1) / 2, (one.j0 + one.j1) / 2];
 		const [x, y] = view.at(i, j, height);
 		const wide = Math.max(view.halfWidth * 0.05, unit * 2);
@@ -1063,12 +1177,14 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					faceOf(
 						Array.from({ length: sides }, (_, k): TVec => {
 							const angle = ((k + 0.5) / sides) * Math.PI * 2;
+
 							return [x + Math.cos(angle) * radius, y - wide * 0.6 + Math.sin(angle) * radius];
 						}),
 					),
 				),
 			);
 		const light = discOf(wide, 8);
+
 		if (light.length > 0) {
 			const own = ownRandom(seed, Math.round(i * 20), Math.round(j * 20), 52);
 			tips.push({
@@ -1085,10 +1201,12 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		noteTip(one);
 		noteMirrored(one);
 		const faces = one.kind === "box" ? drawBox(one, level) : drawRound(one, level);
+
 		// What stands on it is nearer than all of what's behind, and lies over it.
 		for (const other of one.on) {
 			drawVolume(other, level + 1);
 		}
+
 		for (const face of faces) {
 			horizon.cover(face);
 		}
@@ -1099,9 +1217,11 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		const [light, shade] = [treePart(city.trees, sort, true), treePart(city.trees, sort, false)];
 		const [x, y] = view.at(i, j);
 		const wide = radius * Math.SQRT2 * view.halfWidth;
+
 		if (wide < unit * 4.4) {
 			return;
 		}
+
 		if (kind === "pointed") {
 			const tip: TVec = [x, y - height * view.rise];
 			const low = wide * 0.5;
@@ -1111,9 +1231,12 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			seen(1, shade, right);
 			horizon.cover(left);
 			horizon.cover(right);
+
 			return;
 		}
+
 		const sides = clamp(Math.round(wide * 1.2), 4, 9);
+
 		if (kind === "tall") {
 			const tall = Math.max(height * view.rise, wide * 2);
 			// Widest low down, and drawn in to a point at the top and a narrow foot.
@@ -1121,6 +1244,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			const sideOf = (across: number, isUp: boolean): TVec[] =>
 				Array.from({ length: sides + 1 }, (_, k) => {
 					const u = k / sides;
+
 					return isUp
 						? [x + across * (1 - u * (0.22 + 0.78 * u)), widest + (y - tall - widest) * u]
 						: [x + across * (1 - 0.72 * u * u), widest + (y + wide * 0.18 - widest) * u];
@@ -1134,12 +1258,15 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			// A dark edge along the lit side parts it from one right behind it.
 			seen(1.3, light, between(-wide * 0.8, wide * 0.28));
 			horizon.cover(crown);
+
 			return;
 		}
+
 		const middle = y - Math.max(height * view.rise * 0.72, wide * 0.85);
 		const arc = (from: number, to: number, [cx, cy]: TVec, across: number, tall: number): TVec[] =>
 			Array.from({ length: sides + 1 }, (_, k) => {
 				const angle = Math.PI * lerp(from, to, k / sides);
+
 				return [cx - Math.cos(angle) * across, cy - Math.sin(angle) * tall];
 			});
 		// A crown right down to the ground, lit from the upper left.
@@ -1160,8 +1287,10 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 		const [across, down] = cell.split("|").map(Number);
 		const { from: i0, to: i1 } = plan.alongI[across];
 		const { from: j0, to: j1 } = plan.alongJ[down];
+
 		return { i0, i1, j0, j1 };
 	};
+
 	for (const { cell, isOpen, ones } of standing) {
 		if (isOpen) {
 			const { i0, i1, j0, j1 } = plotOf(cell);
@@ -1171,6 +1300,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			];
 			fronts.set(cell, horizon.partOf(from, to));
 		}
+
 		for (const one of ones) {
 			if (isTree(one)) {
 				drawTree(one);
@@ -1195,14 +1325,18 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 			const on = newCitySheet();
 			const ground = shadowsOnGround(length);
 			flatOn(on, LEVEL.shadow, PART.shadow, ground);
+
 			for (const { roof, level, front } of roofs) {
 				const plots = shadowsOn(roof, length);
 				// Every story has its shape at every hour, so a day keeps the same ones.
 				on.put(level, PART.shadow, []);
+
 				if (plots.length === 0) {
 					continue;
 				}
+
 				const over = newHorizon(box, front);
+
 				for (const { i0, i1, j0, j1 } of plots) {
 					const face = faceOf([
 						view.at(i0, j0, roof.z1),
@@ -1213,8 +1347,10 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 					on.put(level, PART.shadow, withinTop(over.seenOf(face)));
 				}
 			}
+
 			last = { length, made: { ground, layers: on.layers("s", origin) } };
 		}
+
 		return last.made;
 	};
 	// Beacons go to the tallest first.
@@ -1222,6 +1358,7 @@ const buildCity = (options: TPatternOptions): IBuiltCity => {
 	const tallTips = tips.filter(({ height }) => height >= tips[0].height * TIP_FROM);
 	const trackAt = (tracks: ITrack[], at: number) =>
 		tracks.findIndex(({ from, to }) => at >= from && at < to);
+
 	return {
 		view,
 		unit,
@@ -1256,11 +1393,14 @@ const BACK_OF_TOP = 0.75;
 const towersOn = (plan: ICityPlan, box: TPatternOptions["box"]) => {
 	const blocks = (tracks: ITrack[]) => tracks.filter((track) => !track.isStreet);
 	const taken = new Map<string, { place: ILaidPlace; plot: IPlot }[]>();
+
 	for (const place of plan.places) {
 		if (place.kind !== "tower") {
 			continue;
 		}
+
 		let best: { key: string; plot: IPlot; off: number } | null = null;
+
 		for (const across of blocks(plan.alongI)) {
 			for (const down of blocks(plan.alongJ)) {
 				const wide = Math.min(2, across.to - across.from, down.to - down.from) - 0.28;
@@ -1278,11 +1418,13 @@ const towersOn = (plan: ICityPlan, box: TPatternOptions["box"]) => {
 						one.plot.j0 < plot.j1 &&
 						plot.j0 < one.plot.j1,
 				);
+
 				if (isFree && (!best || off < best.off)) {
 					best = { key, plot, off };
 				}
 			}
 		}
+
 		if (best) {
 			const { plot } = best;
 			const { at, halfHeight } = plan.view;
@@ -1293,5 +1435,6 @@ const towersOn = (plan: ICityPlan, box: TPatternOptions["box"]) => {
 			taken.set(best.key, [...(taken.get(best.key) ?? []), { place: { ...place, y }, plot }]);
 		}
 	}
+
 	return taken;
 };

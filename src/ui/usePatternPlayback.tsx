@@ -28,7 +28,9 @@ const followedTimeOf = (clock: IPlayClock) => {
 	if (!clock.isRunning()) {
 		return clock.now();
 	}
+
 	const step = FOLLOWED_FRAMES / RESTED_FRAME_RATE;
+
 	return restedAt(Math.floor(clock.now() / step + 1e-6) * step);
 };
 
@@ -47,6 +49,7 @@ const LoopPlayBar = ({ clock, duration, ...bar }: ILoopPlayBarProps) => {
 		() => Math.min(restedAt(clock.now()), duration),
 		() => 0,
 	);
+
 	return (
 		<PlayBar
 			{...bar}
@@ -83,18 +86,22 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 		if (!isPlaying || !moves || isHeld) {
 			return;
 		}
+
 		let startedAt = 0;
 		const step = (now: number) => {
 			// It begins, or has been put somewhere else as it plays: on from there.
 			if (!clock.isRunning()) {
 				startedAt = now - Math.min(clock.now(), duration) * 1000;
 			}
+
 			clock.set(((now - startedAt) / 1000) % duration, true);
 			frame = requestAnimationFrame(step);
 		};
 		let frame = requestAnimationFrame(step);
+
 		return () => {
 			cancelAnimationFrame(frame);
+
 			// It rests on a whole frame, unless something else has put it where it is.
 			if (clock.isRunning()) {
 				clock.set(restedAt(clock.now()));
@@ -106,9 +113,11 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 	const lastShown = useRef(settings);
 	const shownSettings = useMemo(() => {
 		const now = moves ? settingsAt(settings, motion, playhead) : settings;
+
 		if (!moves || JSON.stringify(now) !== JSON.stringify(lastShown.current)) {
 			lastShown.current = now;
 		}
+
 		return lastShown.current;
 	}, [moves, settings, motion, playhead]);
 	// As it is at the playhead, with no keyframes left to pose it again.
@@ -142,6 +151,7 @@ export const usePatternPlayback = (picture: IPatternPicture, startsAt = 0) => {
 			keyTimes={keyTimesOf(motion)}
 		/>
 	);
+
 	return {
 		motion,
 		moves,

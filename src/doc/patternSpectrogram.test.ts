@@ -34,6 +34,7 @@ const spectrogramOf = (
 	rest: Partial<TSettings> = {},
 ): TSettings => {
 	const start = startingSettingsOf("spectrogram");
+
 	return { ...start, size: 6, ...rest, spectrogram: { ...start.spectrogram, ...own } };
 };
 
@@ -49,16 +50,20 @@ const COUNTED = ["exp", "sqrt", "log", "sin", "floor", "round", "min", "max", "a
 const countingWork = <T>(make: () => T) => {
 	const kept = COUNTED.map((name) => [name, Math[name]] as const);
 	let calls = 0;
+
 	for (const [name, real] of kept) {
 		Object.assign(Math, {
 			[name]: (...values: [number, number]) => {
 				calls++;
+
 				return real(...values);
 			},
 		});
 	}
+
 	try {
 		const made = make();
+
 		return { made, calls };
 	} finally {
 		Object.assign(Math, Object.fromEntries(kept));
@@ -90,9 +95,11 @@ describe("Spectrogram", () => {
 			if (one.isLeftOut?.(base)) {
 				return false;
 			}
+
 			const changes = valuesOf(one).some(
 				(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
 			);
+
 			return changes === ((one.whyOff?.(base) ?? null) !== null);
 		});
 		expect(bad.map(({ path }) => path)).toEqual([]);
@@ -106,6 +113,7 @@ describe("Spectrogram", () => {
 			const held = (voice: typeof plain) => spectrogramOf({ dealsVoices: false, voices: [voice] });
 			const full = { echoes: 6, repeats: 3, wobble: 0.5, bend: 1 };
 			const breaths = [0, 0.5, 1].map((breath) => ({ ...full, breath }));
+
 			for (const more of [{}, ...breaths, { ...full, echoes: 1, breath: 1 }]) {
 				const voice = SpectrogramVoiceSchema.parse({ ...plain, ...more });
 				const now = drawn(held(voice));
@@ -113,9 +121,11 @@ describe("Spectrogram", () => {
 					if (one.isLeftOut?.(voice)) {
 						return false;
 					}
+
 					const changes = valuesOf(one).some(
 						(value) => drawn(held({ ...voice, [one.path]: value })) !== now,
 					);
+
 					return changes === ((one.whyOff?.(voice) ?? null) !== null);
 				});
 				expect(bad.map(({ path }) => path)).toEqual([]);
@@ -178,9 +188,11 @@ describe("Spectrogram", () => {
 		const { spectrogram: look } = spectrogramOf({ tailLength: 0, noiseStrength: 0 });
 		const loudness = loudnessIn([voice], { columns, rows, aspect: 1.8 }, look, 5);
 		const isOn = new Array<boolean>(columns).fill(false);
+
 		for (const { from, to } of stretchesOf(voice, 5)) {
 			isOn.fill(true, Math.round(from * columns), Math.round(to * columns));
 		}
+
 		const loudestIn = (c: number) =>
 			Math.max(...Array.from({ length: rows }, (_, r) => loudness[r * columns + c]));
 		const on = isOn.flatMap((one, c) => (one ? [loudestIn(c)] : []));
@@ -201,6 +213,7 @@ describe("Spectrogram", () => {
 		"takes a bounded amount of work, whatever it's given: %s",
 		(_, maxX, maxY) => {
 			const box = { minX: 0, minY: 0, maxX, maxY };
+
 			for (const layout of ["straight", "round"] as const) {
 				for (const sound of ["voice", "beat", "hiss"] as const) {
 					const voice = { sound, echoes: 60, thickness: 8, reach: 2, breath: 0.9, x: 0.5 };
@@ -235,10 +248,12 @@ describe("Spectrogram", () => {
 		const seam = 0.7 * 480;
 		const beginning = starts.filter(({ x }, i) => i % 2 === 0 && Math.abs(x - seam) < 1e-6);
 		expect(beginning.length).toBeGreaterThan(0);
+
 		for (const { y } of beginning) {
 			const reaches = ends.some((one, i) => i % 2 === 1 && one.y === y && one.x > seam + 1);
 			expect(reaches).toBe(true);
 		}
+
 		// At rest it ends where the picture does.
 		const still = makePattern({ ...settings, flowShift: 0 }).shapes;
 		expect(Math.max(...still.flatMap(({ points }) => points.map(({ x }) => x)))).toBe(480);

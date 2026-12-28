@@ -22,11 +22,13 @@ interface IExploreTrailProps {
 export const ExploreTrail = ({ trail, studio, onBack, onTravel }: IExploreTrailProps) => {
 	const { steps, at } = trail;
 	const first = Math.max(at - SHOWN_BEHIND, 0);
+
 	return (
 		<nav className={styles.trail} aria-label="Where you've been">
 			<ol className={styles.steps}>
 				{steps.slice(first, at).map((step, index) => {
 					const ready = wallPictureOf(step);
+
 					return (
 						<li key={wallKeyOf(step)} className={styles.step}>
 							<Tooltip label={`Back to ${nameOfStep(step)}`}>

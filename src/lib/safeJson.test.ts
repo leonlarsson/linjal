@@ -16,9 +16,11 @@ describe("untrusted JSON", () => {
 
 	it("refuses nesting deeper than any document", () => {
 		let deep: unknown = 1;
+
 		for (let i = 0; i <= MOST_DEPTH + 1; i++) {
 			deep = [deep];
 		}
+
 		expect(() => safeJson(deep)).toThrow(UnsafeJsonError);
 	});
 });

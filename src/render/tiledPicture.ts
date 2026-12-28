@@ -40,6 +40,7 @@ export const wholeTile = (
 	layout: TRepeatLayout,
 ) => {
 	const nearest = (side: number, by: number) => Math.max(Math.round((side * scale) / by), 1) * by;
+
 	return {
 		width: nearest(tile.width, layout === "brick" ? 2 : 1),
 		height: nearest(tile.height, layout === "halfDrop" ? 2 : 1),
@@ -58,16 +59,19 @@ const cornersIn = (
 	// Whole columns for a half-drop and whole rows for a brick, each as far along as it's moved.
 	const [lines, from] = isDrop ? [width, box.x - x] : [height, box.y - y];
 	const reach = isDrop ? box.width : box.height;
+
 	for (let line = Math.floor(from / lines); line * lines < from + reach; line++) {
 		const moved = line * (isDrop ? down : across);
 		const [step, start, room] = isDrop
 			? [height, box.y - y - moved, box.height]
 			: [width, box.x - x - moved, box.width];
+
 		for (let i = Math.floor(start / step); i * step < start + room; i++) {
 			const [dx, dy] = isDrop ? stepped(wrap, line, i) : stepped(wrap, i, line);
 			corners.push([x + dx, y + dy]);
 		}
 	}
+
 	return corners;
 };
 
@@ -89,9 +93,11 @@ export const drawTiled = (
 		width: Math.min(box.x + box.width, canvas.width) - left,
 		height: Math.min(box.y + box.height, canvas.height) - top,
 	};
+
 	if (shown.width <= 0 || shown.height <= 0) {
 		return kept;
 	}
+
 	const corners = cornersIn(tiling, shown);
 	ctx.save();
 	ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -103,11 +109,13 @@ export const drawTiled = (
 	const isKept =
 		kept?.list === list && kept.canvas.width === width && kept.canvas.height === height;
 	let drawing = isKept ? kept : null;
+
 	if (!isLarge && !drawing) {
 		const made = document.createElement("canvas");
 		made.width = width;
 		made.height = height;
 		const madeCtx = made.getContext("2d");
+
 		if (madeCtx) {
 			drawDisplayList(madeCtx, list, [width / list.width, 0, 0, height / list.height, 0, 0], {
 				clipsToArtboard: true,
@@ -115,6 +123,7 @@ export const drawTiled = (
 			drawing = { list, canvas: made };
 		}
 	}
+
 	for (const [x, y] of corners) {
 		if (drawing) {
 			ctx.drawImage(drawing.canvas, x, y);
@@ -124,15 +133,18 @@ export const drawTiled = (
 			});
 		}
 	}
+
 	if (edgeColors) {
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.beginPath();
+
 		for (const [x, y] of corners) {
 			// Its top and left alone: the other two are its neighbours'.
 			ctx.moveTo(x, y + height);
 			ctx.lineTo(x, y);
 			ctx.lineTo(x + width, y);
 		}
+
 		ctx.lineWidth = Math.max(Math.round(sharpness), 1);
 		const dash = 5 * sharpness;
 		edgeColors.forEach((color, i) => {
@@ -141,6 +153,8 @@ export const drawTiled = (
 			ctx.stroke();
 		});
 	}
+
 	ctx.restore();
+
 	return drawing;
 };

@@ -101,9 +101,11 @@ const USUAL: ISize = { width: 1920, height: 1080 };
 
 const exampleOf = (id: string) => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id);
+
 	if (!example) {
 		throw new Error(`No pattern example is called ${id}`);
 	}
+
 	return example;
 };
 
@@ -112,6 +114,7 @@ export const startPatternOf = (
 	thrown: IThrow | null = null,
 ): IStartPattern => {
 	const { settings, motion } = exampleOf(id);
+
 	return {
 		...{ id, ground, ink, seed: thrown?.seed ?? null, position: thrown?.position ?? position },
 		kind: patternKindOf(settings.kind).name,
@@ -156,6 +159,7 @@ const choose = (): IPatternsOfVisit => {
 			]),
 		),
 	};
+
 	try {
 		const seeds = Object.values(chosen.still).map(({ id, seed }) => [id, seed]);
 		window.sessionStorage.setItem(
@@ -165,6 +169,7 @@ const choose = (): IPatternsOfVisit => {
 	} catch {
 		// Then the next visit may show one of these again now and then.
 	}
+
 	return chosen;
 };
 
@@ -173,5 +178,6 @@ let ofThisVisit: IPatternsOfVisit | null = null;
 /** What the tiles show this visit: others at the next, the same for as long as the page is open. */
 export const patternsOfVisit = (): IPatternsOfVisit => {
 	ofThisVisit ??= choose();
+
 	return ofThisVisit;
 };

@@ -33,15 +33,18 @@ type TState = Pick<IEditorState, "doc" | "selection">;
 const selectedOwners = ({ doc, selection }: TState): string[] => {
 	const picked = new Set(selection.shapeIds);
 	const owners = new Set<string>();
+
 	for (const shape of doc.shapes) {
 		if (!picked.has(shape.id)) {
 			continue;
 		}
+
 		const whole = pathOfGroup(doc, shape.groupId).find((group) =>
 			membersOf(doc, group.id).every((member) => picked.has(member.id)),
 		);
 		owners.add(whole?.id ?? shape.id);
 	}
+
 	return [...owners];
 };
 
@@ -50,11 +53,13 @@ export const textOfLetters = ({ doc, selection }: TState): TShape | null => {
 	if (selection.shapeIds.length === 0 || !doc.animation.readyMotions) {
 		return null;
 	}
+
 	const picked = new Set(selection.shapeIds);
 	const word = wordOfLetters(
 		doc,
 		doc.shapes.filter((shape) => picked.has(shape.id)),
 	)?.word;
+
 	return word?.text ? word : null;
 };
 
@@ -70,6 +75,7 @@ const motionsOfSelection = (state: TState): TReadyMotion[] => {
 			isSameOwners(motion.ownerIds, owners) ||
 			owners.every((id) => motion.madeIds.includes(id) || motion.ownerIds.includes(id)),
 	);
+
 	return found ? all.filter((motion) => isSameOwners(motion.ownerIds, found.ownerIds)) : [];
 };
 
@@ -81,7 +87,9 @@ export const motionsOn = (state: TState, target: TMotionTarget) => {
 			motions: readyMotionsOf(state.doc).filter((motion) => motion.ownerIds.length === 0),
 		};
 	}
+
 	const motions = state.selection.shapeIds.length > 0 ? motionsOfSelection(state) : [];
+
 	return { ownerIds: motions[0]?.ownerIds ?? selectedOwners(state), motions };
 };
 
@@ -94,9 +102,11 @@ export const startingTarget = (state: TState): TMotionTarget => {
 	const isAll = doc.shapes.every(
 		(shape) => shape.isLocked || shape.isHidden || selection.shapeIds.includes(shape.id),
 	);
+
 	if (selection.shapeIds.length === 0) {
 		return "drawing";
 	}
+
 	return motionsOfSelection(state).length > 0 ||
 		(!isAll && motionsOn(state, "drawing").motions.length === 0)
 		? "selection"
@@ -116,15 +126,19 @@ export const readyMotionsCommandName = (state: TState) =>
 export const useReadyMotionsCommandName = () => {
 	const doc = useEditor((s) => s.doc);
 	const selection = useEditor((s) => s.selection);
+
 	return useMemo(() => readyMotionsCommandName({ doc, selection }), [doc, selection]);
 };
 
 export const openReadyMotions = () => {
 	const why = whyNoReadyMotions(editor().doc);
+
 	if (why) {
 		notify("Nothing to move yet", why);
+
 		return;
 	}
+
 	editor().setDialog("readyMotions");
 };
 
@@ -170,6 +184,7 @@ export const docWithMotions = (
 export const motionsPreview = (wanted: IMotionsWanted): IPreview => ({
 	apply: (doc) => {
 		const { shapes, groups, animation } = docWithMotions(doc, wanted);
+
 		return { shapes, groups, animation };
 	},
 	shapeCount: 0,
@@ -179,6 +194,7 @@ export const motionsPreview = (wanted: IMotionsWanted): IPreview => ({
 /** A moment at which everything that comes in is there: where the playhead rests. */
 export const restingTime = (doc: TDoc) => {
 	const [from, to] = calmOf(doc, readyMotionsOf(doc));
+
 	return from > 0 ? (from + to) / 2 : 0;
 };
 
@@ -199,10 +215,13 @@ const write = (wanted: IMotionsWanted) => {
  */
 export const applyMotions = (wanted: IMotionsWanted) => {
 	const touched = wanted.inPlaceOf.filter((motion) => isChangedByHand(editor().doc, motion));
+
 	if (touched.length === 0) {
 		write(wanted);
+
 		return;
 	}
+
 	const names = touched.map((motion) => readyMotionOf(motion.motionId)?.name ?? "a motion");
 	ask({
 		title: wanted.motions.length === 0 ? "Remove changed keyframes?" : "Replace changed keyframes?",

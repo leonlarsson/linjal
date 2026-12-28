@@ -19,6 +19,7 @@ const sizeText = (
 	const [across, down] = [width, height].map(
 		(mm) => Math.round((mm / mmOf(unit, pixelsPerInch)) * times) / times,
 	);
+
 	return `${across} × ${down} ${PRINT_UNITS.find(({ id }) => id === unit)?.label}`;
 };
 
@@ -35,6 +36,7 @@ export const PrintFacts = ({ printable: { list, layout }, settings }: IPrintNote
 	const what = list.groups.some(({ layers }) => layers?.some(({ glass }) => glass))
 		? "part"
 		: "glow";
+
 	return (
 		<>
 			{layout.poster && (

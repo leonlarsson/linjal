@@ -159,6 +159,7 @@ export const PatternGrips = ({
 				? unfinishedMarginOf(settings)
 				: settings.margin;
 		const { box } = boxInsideMargin(whole, margin);
+
 		return {
 			left: box.minX,
 			top: box.minY,
@@ -170,6 +171,7 @@ export const PatternGrips = ({
 	const insideOf = (list?: IPlacedList) => {
 		const { left, top, width, height } = boxOf(list);
 		const shownAt = area.width / picture.width;
+
 		return {
 			left: area.left + left * shownAt,
 			top: area.top + top * shownAt,
@@ -184,16 +186,19 @@ export const PatternGrips = ({
 	const placeOf = (place: TVec, list?: IPlacedList): TVec => {
 		const inside = insideOf(list);
 		const [x, y] = seenAt(cropFor(list), boxOf(list), place);
+
 		return [inside.left + x * inside.width, inside.top + y * inside.height];
 	};
 	const shareOf = ([x, y]: TVec, list?: IPlacedList): TVec => {
 		const inside = insideOf(list);
 		const seen: TVec = [(x - inside.left) / inside.width, (y - inside.top) / inside.height];
+
 		return placeSeenAt(cropFor(list), boxOf(list), seen);
 	};
 	/** A place moved by so much of the picture, as it's seen: across is across, however it's turned. */
 	const nudged = (place: TVec, by: TVec, list?: IPlacedList): TVec => {
 		const size = boxOf(list);
+
 		return placeSeenAt(cropFor(list), size, add(seenAt(cropFor(list), size, place), by));
 	};
 	/** Whether a place is in the picture, and not in what of the pattern is outside it. */
@@ -243,12 +248,16 @@ export const PatternGrips = ({
 		if (!pull) {
 			return 0;
 		}
+
 		const { value } = pull;
 		const of = `${settings.kind} ${pull.key}`;
+
 		if (rest.current?.of !== of) {
 			rest.current = { of, value, reach: Math.sqrt(nearest * farthest) };
 		}
+
 		const { value: was, reach } = rest.current;
+
 		return clamp((reach * value) / was, nearest, farthest);
 	};
 	const reach = pulled ?? restingReach();
@@ -273,11 +282,13 @@ export const PatternGrips = ({
 		if (held.current) {
 			return;
 		}
+
 		const near = isCoarse
 			? [pickedKey]
 			: nearestTo(pointer.current ?? pivot)
 					.slice(0, NEAR_THINGS)
 					.map(({ placed }) => keyOf(placed));
+
 		for (const thing of grips.current?.querySelectorAll<HTMLElement>(`.${styles.thing}`) ?? []) {
 			thing.toggleAttribute("data-near", near.includes(thing.dataset.grip ?? ""));
 		}
@@ -288,6 +299,7 @@ export const PatternGrips = ({
 		const [nearest] = nearestTo(at);
 		const placed = nearest?.far <= TAP_REACH ? nearest.placed : null;
 		setPickedKey(placed && keyOf(placed));
+
 		if (placed) {
 			onPick(placed.listId, placed.id);
 		}
@@ -300,16 +312,20 @@ export const PatternGrips = ({
 	useEffect(() => {
 		const all = grips.current;
 		const around = all?.closest<HTMLElement>("[data-holds-canvas]");
+
 		if (!all || !around) {
 			return;
 		}
+
 		let resting: ReturnType<typeof setTimeout> | undefined;
 		const sleep = () => {
 			// Held or pointed at, they stay.
 			if (held.current || all.querySelector(":hover")) {
 				resting = setTimeout(sleep, SHOWN_MS);
+
 				return;
 			}
+
 			all.removeAttribute("data-awake");
 		};
 		const wake = () => {
@@ -328,6 +344,7 @@ export const PatternGrips = ({
 		wake();
 		const placeIn = ({ clientX, clientY }: globalThis.PointerEvent): TVec => {
 			const { left, top } = all.getBoundingClientRect();
+
 			return [clientX - left, clientY - top];
 		};
 		const near = (event: globalThis.PointerEvent) => {
@@ -344,9 +361,11 @@ export const PatternGrips = ({
 		};
 		const lift = (event: globalThis.PointerEvent) => {
 			const at = placeIn(event);
+
 			if (tapped && Math.hypot(at[0] - tapped[0], at[1] - tapped[1]) < TAP_SLIP) {
 				reached.current.tap(at);
 			}
+
 			tapped = null;
 		};
 		const miss = () => {
@@ -368,6 +387,7 @@ export const PatternGrips = ({
 		around.addEventListener("pointerup", lift);
 		around.addEventListener("pointercancel", miss);
 		around.addEventListener("pointerleave", leave);
+
 		return () => {
 			clearTimeout(resting);
 			all.removeEventListener("focusin", onFocusIn);
@@ -391,6 +411,7 @@ export const PatternGrips = ({
 		if (event.button !== 0 || held.current || (event.pointerType === "touch" && !onFinger(event))) {
 			return;
 		}
+
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const from: TVec = [event.clientX, event.clientY];
 		grips.current?.removeAttribute("data-keyed");
@@ -415,11 +436,14 @@ export const PatternGrips = ({
 	};
 	const letGo = (isDropped: boolean) => {
 		const was = held.current;
+
 		if (!was) {
 			return;
 		}
+
 		held.current = null;
 		setHolding(null);
+
 		if (was.what === "size" && pull && pulled !== null && !isDropped) {
 			// It stays where it's let go of, or as near as an arm goes.
 			rest.current = {
@@ -428,6 +452,7 @@ export const PatternGrips = ({
 				reach: clamp(pulled, nearest, farthest),
 			};
 		}
+
 		setPulled(null);
 		onHold(false, isDropped && was.isMoving);
 	};
@@ -445,15 +470,19 @@ export const PatternGrips = ({
 
 	const drag = (event: PointerEvent<HTMLElement>) => {
 		const now = held.current;
+
 		if (!now || now.pointerId !== event.pointerId) {
 			return;
 		}
+
 		const to: TVec = [event.clientX, event.clientY];
 		const isStarting = !now.isMoving;
 		now.isMoving ||= Math.hypot(to[0] - now.from[0], to[1] - now.from[1]) >= DRAG_START;
+
 		if (!now.isMoving) {
 			return;
 		}
+
 		const pace = event.altKey && now.what !== "thing" ? SLOWLY : 1;
 		const box = grips.current?.getBoundingClientRect();
 		const fromPivot = ([x, y]: TVec): TVec => [
@@ -463,51 +492,66 @@ export const PatternGrips = ({
 		now.by = [now.by[0] + (to[0] - now.last[0]) * pace, now.by[1] + (to[1] - now.last[1]) * pace];
 		now.turned += turnBetween(degreesOf(fromPivot(now.last)), degreesOf(fromPivot(to))) * pace;
 		now.last = to;
+
 		if (now.what === "size" && pull) {
 			const out = Math.max(now.reach + now.by[0] * now.way[0] + now.by[1] * now.way[1], 1);
 			setPulled(out);
 			const value = pulledTo(pull, (now.value * out) / now.reach, event.shiftKey ? PULL_STEPS : 1);
+
 			if (value !== pull.value) {
 				onChange({ ...settings, [pull.key]: value });
 			}
+
 			return;
 		}
+
 		if (now.what === "angle") {
 			const angle = turnedTo(now.settings.angle + now.turned, event.shiftKey ? TURN_STEP : 1);
+
 			if (angle !== settings.angle) {
 				onChange({ ...settings, angle });
 			}
+
 			return;
 		}
+
 		// Shift keeps to the way it's gone the most, across or down.
 		const [dx, dy] = now.by;
 		const by: TVec = !event.shiftKey ? now.by : Math.abs(dx) >= Math.abs(dy) ? [dx, 0] : [0, dy];
 		const at: TVec = [now.at[0] + by[0], now.at[1] + by[1]];
+
 		if (now.what === "center") {
 			const inside = insideOf();
 			const near = event.ctrlKey || event.metaKey ? 0 : SNAP;
 			const next = centerAt(shareOf(at), [near / inside.width, near / inside.height]);
+
 			if (next.some((share, i) => share !== settings.center[i])) {
 				onChange({ ...settings, center: next });
 			}
+
 			return;
 		}
+
 		if (!now.placed) {
 			return;
 		}
+
 		// Alt leaves it where it was and drags a copy, as in the editor.
 		const copied =
 			isStarting && event.altKey ? withPlaceCopied(settings, picture, now.placed) : null;
+
 		if (copied) {
 			now.placed = { ...now.placed, id: copied.id };
 			setHolding({ what: "thing", key: keyOf(now.placed) });
 			setPickedKey(keyOf(now.placed));
 			onPick(now.placed.listId, copied.id);
 		}
+
 		moveThing(copied?.settings ?? settings, now.placed, at);
 	};
 	const moveThing = (from: TPatternSettings, { listId, id }: IPlaced, at: TVec) => {
 		const list = allPlacedOf(from, picture).find((one) => one.id === listId);
+
 		if (list) {
 			const [x, y] = shareOf(at, list);
 			onChange({ ...from, ...list.withMoved(id, clamp(x, 0, 1), clamp(y, 0, 1)) });
@@ -526,6 +570,7 @@ export const PatternGrips = ({
 		onMove: (dx, dy, event) => {
 			const what = (event.target as HTMLElement).dataset.grip;
 			grips.current?.setAttribute("data-keyed", "");
+
 			if (what === "size" && pull && !pull.whyOff) {
 				// Right and up make it larger: by a fiftieth, or its smallest step where that's more.
 				const steps = dx - dy;
@@ -544,7 +589,9 @@ export const PatternGrips = ({
 					center: centerAt(nudged(settings.center, [dx / 100, dy / 100])),
 				});
 			}
+
 			const thing = thingAt(event.target);
+
 			if (thing) {
 				const { list, item } = thing;
 				const to = placeOf(nudged(standOf(list, item), [dx * KEY_STEP, dy * KEY_STEP], list), list);
@@ -557,6 +604,7 @@ export const PatternGrips = ({
 			hotkey,
 			callback: ({ target }: KeyboardEvent) => {
 				const thing = thingAt(target);
+
 				if (thing && thing.list.items.length > (thing.list.least ?? 0)) {
 					onChange({ ...settings, ...thing.list.without(thing.item.id) });
 				}
@@ -590,9 +638,11 @@ export const PatternGrips = ({
 	 */
 	const wordsOf = (key: string, [x, y]: TVec, words: string, arm: TVec | null) => {
 		const isHeld = holding?.key === key;
+
 		if (!isHeld && pointed !== key) {
 			return null;
 		}
+
 		const isUnderFinger = isCoarse && isHeld;
 		const [toX, toY]: TVec = !arm || isUnderFinger ? [0, y < 64 ? 1 : -1] : [arm[1], -arm[0]];
 		const off = isUnderFinger ? 34 : GRIP / 2 + 4;
@@ -603,6 +653,7 @@ export const PatternGrips = ({
 			half + 4,
 			Math.max(room.width - half - 4, half + 4),
 		);
+
 		return (
 			<span
 				className={styles.words}
@@ -622,6 +673,7 @@ export const PatternGrips = ({
 	const hasArm = pull !== null || turn !== null;
 	// Out of sight there's nothing to take hold of, unless that's where it's being dragged.
 	const showsCenter = center !== null && (isMiddleShown || holding?.what === "center");
+
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset is for a form's fields.
 		<div
@@ -636,6 +688,7 @@ export const PatternGrips = ({
 				const placed = { listId: list.id, id: item.id };
 				const at = placeOf(standOf(list, item), list);
 				const name = calledOf(list, item);
+
 				return (
 					<button
 						key={keyOf(placed)}

@@ -65,6 +65,7 @@ interface IEaselProps {
 
 const transformAt = (turn: TTurn, seconds: number) => {
 	const { angle, scale } = poseAt(turn, seconds);
+
 	return `rotate(${angle}rad) scale(${scale})`;
 };
 
@@ -83,6 +84,7 @@ const inkLook = (
 	const middle: TVec = [width / 2, height / 2];
 	const turned = around(middle, rotation(angle));
 	const back = around(middle, rotation(-angle));
+
 	return {
 		colors,
 		middle,
@@ -169,15 +171,18 @@ export const Easel = ({
 	const seconds = () => {
 		const { turning } = layers.current[1];
 		const share = turning?.effect?.getComputedTiming().progress ?? 0;
+
 		return (stoodAt.current + share * TURN_SECONDS) % TURN_SECONDS;
 	};
 	useImperativeHandle(ref, () => ({ seconds, size: () => size ?? { width: 720, height: 400 } }));
 	const stand = () => {
 		stoodAt.current = seconds();
+
 		for (const turn of TURNS) {
 			const layer = layers.current[turn];
 			layer.turning?.cancel();
 			layer.turning = null;
+
 			if (layer.canvas) {
 				layer.canvas.style.transform = transformAt(turn, stoodAt.current);
 			}
@@ -185,9 +190,11 @@ export const Easel = ({
 	};
 	const turnOnce = () => {
 		stand();
+
 		if (isStill) {
 			return;
 		}
+
 		for (const turn of TURNS) {
 			const layer = layers.current[turn];
 			layer.turning =
@@ -195,10 +202,12 @@ export const Easel = ({
 					duration: TURNS_IN,
 					easing: TURN_EASE,
 				}) ?? null;
+
 			if (layer.turning) {
 				layer.turning.onfinish = () => setMotion("rests");
 			}
 		}
+
 		setMotion("plays");
 	};
 	// Paused halfway through a turn, it stops where it is. Its own line is drawn again after, below.
@@ -211,9 +220,11 @@ export const Easel = ({
 	}, [isStill]);
 	const inkAgain = () => {
 		ink.current?.clear();
+
 		for (const { spots, look } of wet.current) {
 			ink.current?.whole(look, spots);
 		}
+
 		if (hand.current) {
 			ink.current?.whole(hand.current.look, hand.current.spots);
 		}
@@ -223,14 +234,17 @@ export const Easel = ({
 		if (!inkCanvases.line.current || !inkCanvases.glow.current) {
 			return;
 		}
+
 		ink.current = inkOn(inkCanvases.line.current, inkCanvases.glow.current);
 		maker.current = startPictureMaker<ILinesRequest>(
 			"lines",
 			(request) => ({ kind: "lines", request }),
 			linesPicture,
 		);
+
 		return () => {
 			maker.current?.stop();
+
 			for (const turn of TURNS) {
 				layers.current[turn].keys = [];
 				layers.current[turn].turning?.cancel();
@@ -243,10 +257,12 @@ export const Easel = ({
 		if (!size) {
 			return;
 		}
+
 		const side = Math.ceil(Math.hypot(size.width, size.height) * 1.1);
 		const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST_PIXELS) / side);
 		const pixels = Math.round(side * ratio);
 		let asked = 0;
+
 		for (const turn of TURNS) {
 			const layer = layers.current[turn];
 			const mine = lines.filter((line) => line.turn === turn);
@@ -256,34 +272,42 @@ export const Easel = ({
 			const isSame = keys.join("|") === layer.keys.join("|");
 			const isOneMore =
 				layer.keys.length > 0 && keys.slice(0, -1).join("|") === layer.keys.join("|");
+
 			if (isSame) {
 				continue;
 			}
+
 			if (!isOneMore) {
 				layer.round += 1;
 			}
+
 			layer.keys = keys;
 			const put = (picture: CanvasImageSource | null) => {
 				const { canvas } = layer;
 				const ctx = canvas?.getContext("2d");
+
 				if (!canvas || !ctx) {
 					return;
 				}
+
 				if (!isOneMore || !picture) {
 					canvas.width = picture ? pixels : 1;
 					canvas.height = canvas.width;
 					canvas.style.width = `${side}px`;
 					canvas.style.height = `${side}px`;
 				}
+
 				if (picture) {
 					ctx.globalCompositeOperation = "screen";
 					ctx.drawImage(picture, 0, 0, pixels, pixels);
 				}
 			};
+
 			if (mine.length === 0) {
 				put(null);
 				continue;
 			}
+
 			asked += 1;
 			const { round } = layer;
 			const wetNow = wet.current.length;
@@ -291,25 +315,33 @@ export const Easel = ({
 				{ lines: isOneMore ? mine.slice(-1) : mine, colors, size, side, ratio },
 				(picture) => {
 					asked -= 1;
+
 					if (round === layer.round) {
 						put(picture);
 					}
+
 					if (asked > 0) {
 						return;
 					}
+
 					isWaiting.current = false;
+
 					if (show.current || hand.current) {
 						return;
 					}
+
 					wet.current = wet.current.slice(wetNow);
 					inkAgain();
+
 					if (!drawsItself && lines.length > 0) {
 						turnOnce();
 					}
 				},
 			);
 		}
+
 		isWaiting.current = asked > 0;
+
 		if (lines.length === 0) {
 			wet.current = [];
 			inkAgain();
@@ -322,12 +354,15 @@ export const Easel = ({
 	useEffect(() => {
 		const [element, shown] = [place.current, pictures.current];
 		const [line] = lines;
+
 		if (!drawsItself || !line || !size || !element || !shown) {
 			return;
 		}
+
 		if (isStill) {
 			return;
 		}
+
 		shown.style.opacity = "0";
 		const spots = onPage(line.spots, size);
 		const times = handTimes(line.spots);
@@ -348,11 +383,14 @@ export const Easel = ({
 			show.current = null;
 			watch.disconnect();
 			cancelAnimationFrame(frame);
+
 			for (const fade of fades) {
 				fade.cancel();
 			}
+
 			shown.style.opacity = "";
 			ink.current?.clear();
+
 			if (isWhole) {
 				turnOnce();
 			}
@@ -360,33 +398,42 @@ export const Easel = ({
 		const bloom = () => {
 			if (isWaiting.current) {
 				frame = requestAnimationFrame(bloom);
+
 				return;
 			}
+
 			const timing = { duration: BLOOMS_IN, easing: "ease-in-out", fill: "forwards" } as const;
 			fades.push(shown.animate([{ opacity: 0 }, { opacity: 1 }], timing));
+
 			for (const { current } of Object.values(inkCanvases)) {
 				const rest = current && getComputedStyle(current).opacity;
+
 				if (current && rest) {
 					fades.push(current.animate([{ opacity: rest }, { opacity: 0 }], timing));
 				}
 			}
+
 			fades[0].onfinish = () => end(true);
 		};
 		const draw = (now: number) => {
 			startedAt ||= now;
 			const share = (now - startedAt) / DRAWS_IN;
 			let until = done;
+
 			while (until < spots.length && times[until] <= share) {
 				until += 1;
 			}
+
 			if (until > done) {
 				ink.current?.add(spots.slice(done, until));
 				done = until;
 			}
+
 			frame = requestAnimationFrame(done < spots.length ? draw : bloom);
 		};
 		show.current = end;
 		watch.observe(element);
+
 		return () => show.current?.(false);
 	}, [drawsItself, hasSize, isStill]);
 
@@ -395,7 +442,9 @@ export const Easel = ({
 			if (!size || show.current || wet.current.length > 0 || hand.current) {
 				return;
 			}
+
 			ink.current?.clear();
+
 			if (spot) {
 				const turn = nextTurn();
 				const look = inkLook(
@@ -411,16 +460,20 @@ export const Easel = ({
 			if (!size) {
 				return;
 			}
+
 			show.current?.(false);
 			stand();
+
 			if (drawsItself) {
 				// What was drawn to show how makes room for whoever is here.
 				ink.current?.clear();
 				stoodAt.current = 0;
+
 				for (const { canvas } of Object.values(layers.current)) {
 					canvas?.getContext("2d")?.reset();
 				}
 			}
+
 			const turn = nextTurn();
 			const look = inkLook(
 				colorsOfLine(tint, colors),
@@ -437,6 +490,7 @@ export const Easel = ({
 		onMove: (spots) => {
 			hand.current?.spots.push(...spots);
 			ink.current?.add(spots);
+
 			if (size) {
 				onSpots(spots.map((spot) => shareOf(spot, size)));
 			}
@@ -444,14 +498,18 @@ export const Easel = ({
 		onEnd: (line) => {
 			const held = hand.current;
 			hand.current = null;
+
 			if (!held || !size) {
 				return;
 			}
+
 			if (!line) {
 				inkAgain();
 				onLine(null);
+
 				return;
 			}
+
 			wet.current.push({ spots: held.spots, look: held.look });
 			const spots = line.map((spot) => shareOf(spot, size));
 			onLine({
@@ -463,6 +521,7 @@ export const Easel = ({
 			});
 		},
 	});
+
 	return (
 		<div className={styles.room}>
 			<div ref={place} className={styles.easel} style={{ background: DRAWING_GROUND }}>

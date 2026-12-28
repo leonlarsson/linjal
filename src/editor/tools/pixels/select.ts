@@ -22,8 +22,10 @@ export const selectHand: IPixelHand = {
 	onMove: ({ doc, shift }, isDown) => {
 		if (isDown) {
 			goOnSelecting(doc, shift);
+
 			return;
 		}
+
 		setOverlay({ cursor: isOnSelected(doc) ? "move" : null });
 	},
 	onUp: endSelecting,

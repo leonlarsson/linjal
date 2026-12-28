@@ -105,6 +105,7 @@ const letGo = (made: unknown) => {
 const newTaker = () => {
 	// Each names outlines by their place in the list it sent before, so each has its own receiver.
 	const receivers = new Map<number, ReturnType<typeof newListReceiver>>();
+
 	return <Thing extends TExportThing>(
 		sent: IExportSent[Thing] | IListSent,
 		thing: Thing,
@@ -114,10 +115,12 @@ const newTaker = () => {
 			// All but a list come over as what they are.
 			return { sent, open: () => sent as unknown as IExportMade[Thing] };
 		}
+
 		const { workerId, list } = sent as IListSent;
 		const receive = receivers.get(workerId) ?? newListReceiver(null);
 		receivers.set(workerId, receive);
 		const kept = receive(list);
+
 		return { sent, open: () => makeFromList(() => openedList(kept), thing, work) };
 	};
 };
@@ -152,6 +155,7 @@ export const openFrameMaker = (
 		const start = () => {
 			const worker = startWorker();
 			started += 1;
+
 			try {
 				worker.postMessage({
 					exporting: doc,
@@ -162,9 +166,11 @@ export const openFrameMaker = (
 				worker.terminate();
 				throw error;
 			}
+
 			return worker;
 		};
 		signal?.addEventListener("abort", close);
+
 		return openWorkerPool<TExportJob, TExportJob, TExportSent>({
 			start,
 			workOf: (job) => job,
@@ -186,14 +192,17 @@ export const openFrameMaker = (
 		const taken = async () => {
 			try {
 				const sent = await pool?.ask(job);
+
 				if (sent && crew === "starting") {
 					crew = "working";
 				}
+
 				return sent ? take(sent as IExportSent[Thing] | IListSent, thing, work) : null;
 			} catch {
 				return null;
 			}
 		};
+
 		return { job, work, taken: taken() };
 	};
 
@@ -202,6 +211,7 @@ export const openFrameMaker = (
 		const late = setTimeout(close, Math.max(LATE_MS, pace * LATE_TIMES));
 		const made = await asked;
 		clearTimeout(late);
+
 		return made;
 	};
 
@@ -218,13 +228,16 @@ export const openFrameMaker = (
 			pace = spent / madeHere;
 			await breathe();
 		};
+
 		while (crew === "none" && at < count) {
 			await makeHere();
+
 			if (spent > TRIED_MS && pace > WORTH_FRAME_MS && pace * (count - at) > WORTH_MS) {
 				pool = openPool();
 				crew = "starting";
 			}
 		}
+
 		/** When the first of the workers' was used, and how many have been since. */
 		let since = 0;
 		let usedSince = 0;
@@ -233,8 +246,10 @@ export const openFrameMaker = (
 			if (usedSince === 0) {
 				since = performance.now();
 			}
+
 			usedSince += 1;
 			const passed = usedSince - 1;
+
 			return madeHere > 0 && passed >= mostAhead * 2 && performance.now() - since > pace * passed;
 		};
 		let asked = crew === "starting" ? at + Math.floor(START_MS / pace) : at;
@@ -251,28 +266,35 @@ export const openFrameMaker = (
 			pool?.letGo((one) => one === job);
 			void taken.then((made) => letGo(made?.sent));
 		};
+
 		try {
 			await askAhead();
+
 			while (at < count) {
 				const isAsked = asked - ahead.length <= at;
 				const next = isAsked ? ahead.shift() : undefined;
+
 				if (next && crew === "working") {
 					const taken = await inGoodTime(next.taken);
 					signal?.throwIfAborted();
 					await use(taken?.open() ?? makeFromDoc(doc, thing, next.work), at);
 					letGo(taken?.sent);
 					at += 1;
+
 					if (areWorkersSlower()) {
 						close();
 					}
+
 					await breathe();
 				} else {
 					// Until the first of the workers' comes, the page doesn't wait for them.
 					if (next) {
 						passOver(next);
 					}
+
 					await makeHere(next?.work);
 				}
+
 				await askAhead();
 			}
 		} finally {

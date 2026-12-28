@@ -24,6 +24,7 @@ const kept = (page: Page) =>
 		const key = Object.keys(localStorage).find((one) => one.endsWith(":overprint"));
 		const link = (key && localStorage.getItem(key)) || "";
 		const text = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+
 		return link ? (JSON.parse(text) as { inks: { id: string; x?: number }[] }) : null;
 	});
 
@@ -35,9 +36,11 @@ test("an ink is slid by hand on the print, a step to undo, and is there again af
 	await openPrint(page, linkOf([disc("sun")]));
 	await expect(page).toHaveURL(/\/patterns\/overprint$/);
 	const box = await page.getByRole("group", { name: /^Sheet/ }).boundingBox();
+
 	if (!box) {
 		throw new Error("no print");
 	}
+
 	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 	await page.mouse.move(x, y);
 	await page.mouse.down();
@@ -166,9 +169,11 @@ test("Print rolls the inks on and hangs the print on the wall, to save or to go 
 			);
 	await expect.poll(stretch).toBeLessThan(0.02);
 	await expect(save).toBeFocused({ timeout: 15_000 });
+
 	for (const name of ["As SVG", "Change it", "Another"]) {
 		await expect(wall.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
 	}
+
 	await expect(wall.getByText(/^Red and blue on/)).toBeVisible();
 	const saved = page.waitForEvent("download");
 	await save.click();
@@ -194,6 +199,7 @@ test("the bar's buttons are side by side on the smallest phone too, and on one l
 	page,
 }) => {
 	await openPrint(page, linkOf([disc("sun")]));
+
 	for (const [width, height] of [
 		[320, 800],
 		[390, 800],
@@ -207,6 +213,7 @@ test("the bar's buttons are side by side on the smallest phone too, and on one l
 				all.map((one) => one.getBoundingClientRect()).map(({ left, right }) => ({ left, right })),
 			);
 		const inOrder = boxes.sort((one, other) => one.left - other.left);
+
 		for (const [at, { left, right }] of inOrder.entries()) {
 			expect(left).toBeGreaterThanOrEqual(inOrder[at - 1]?.right ?? 0);
 			expect(right).toBeLessThanOrEqual(width);

@@ -79,9 +79,11 @@ interface ILayerRowProps {
 /** What a dragged row carries: a shape's id or a group's. */
 const draggedFrom = (data: string) => {
 	const [kind, id] = data.split(":");
+
 	if (!id) {
 		return null;
 	}
+
 	return kind === "group" ? { groupId: id } : kind === "shape" ? { shapeId: id } : null;
 };
 
@@ -114,12 +116,14 @@ const MotionMarks = ({ motion, holder }: { motion: IMotionKinds; holder?: string
 	if (!motion.hasKeyframes && !motion.hasEffects) {
 		return <span className={styles.motion} aria-hidden="true" />;
 	}
+
 	const kinds = !motion.hasEffects
 		? "Keyframes"
 		: motion.hasKeyframes
 			? "Keyframes and effects"
 			: "Effects";
 	const label = holder ? `${kinds} ${holder}` : kinds;
+
 	return (
 		<Tooltip label={label}>
 			<span className={styles.motion} role="img" aria-label={label}>
@@ -151,6 +155,7 @@ const GroupRow = ({
 	const isEntered = useEditor((s) => enteredGroupOf(s) === group.id);
 	const areHidden = members.every((shape) => shape.isHidden);
 	const areLocked = members.every((shape) => shape.isLocked);
+
 	return (
 		<div
 			className={styles.row}
@@ -179,9 +184,11 @@ const GroupRow = ({
 				event.preventDefault();
 				const dragged = draggedFrom(event.dataTransfer.getData("text/plain"));
 				onDragOver(null);
+
 				if (!dragged || !dropSide || ("groupId" in dragged && dragged.groupId === group.id)) {
 					return;
 				}
+
 				if (dropSide === "below" && isUnfolded) {
 					// Under an open group's row is inside it, on top.
 					dropInLayers(dragged, { intoGroupId: group.id });
@@ -286,6 +293,7 @@ const LayerRow = ({
 	// What a text says, beside its name, unless its name already is that.
 	const said = shape.text?.content.replace(/\s+/g, " ").trim() ?? "";
 	const words = said !== "" && said.toLowerCase() !== shape.name.trim().toLowerCase() ? said : null;
+
 	return (
 		<div
 			className={styles.row}
@@ -312,6 +320,7 @@ const LayerRow = ({
 				event.preventDefault();
 				const dragged = draggedFrom(event.dataTransfer.getData("text/plain"));
 				onDragOver(null);
+
 				if (dragged && dropSide) {
 					dropInLayers(dragged, { besideShapeId: shape.id, side: dropSide });
 				}
@@ -352,6 +361,7 @@ const LayerRow = ({
 					onClick={(event) => {
 						releaseFocusAfterPointerClick(event);
 						const { selection } = useEditor.getState();
+
 						if (event.shiftKey || event.metaKey || event.ctrlKey) {
 							const has = selection.shapeIds.includes(shape.id);
 							select({
@@ -431,6 +441,7 @@ const layerRows = (
 ): TLayerRow[] => {
 	const has = (name: string) => {
 		const lowered = name.toLowerCase();
+
 		return words.every((word) => lowered.includes(word));
 	};
 	const doc = { groups };
@@ -439,47 +450,62 @@ const layerRows = (
 		if (groupId === null) {
 			return NO_GROUPS;
 		}
+
 		let path = paths.get(groupId);
+
 		if (!path) {
 			path = pathOfGroup(doc, groupId);
 			paths.set(groupId, path);
 		}
+
 		return path;
 	};
 	// Everything in each group, top first, and each clipped group's bottom shape.
 	const members = new Map<string, TShape[]>();
 	const maskIds = new Set<string>();
+
 	for (let at = shapes.length - 1; at >= 0; at -= 1) {
 		for (const group of pathOf(shapes[at].groupId)) {
 			members.set(group.id, [...(members.get(group.id) ?? []), shapes[at]]);
 		}
 	}
+
 	const links = linkCounts(shapes);
+
 	for (const group of groups) {
 		const inside = members.get(group.id);
+
 		if (group.isClipped && inside) {
 			maskIds.add(inside[inside.length - 1].id);
 		}
 	}
+
 	const rows: TLayerRow[] = [];
 	let open: TGroup[] = [];
+
 	for (let at = shapes.length - 1; at >= 0; at -= 1) {
 		const shape = shapes[at];
 		const path = pathOf(shape.groupId);
+
 		if (words.length > 0 && !has(searchTextOf(shape)) && !path.some((group) => has(group.name))) {
 			continue;
 		}
+
 		// The groups this shape is in that the one above it wasn't get their rows first.
 		let shared = 0;
+
 		while (shared < path.length && open[shared]?.id === path[shared].id) {
 			shared += 1;
 		}
+
 		let isShown = path
 			.slice(0, shared)
 			.every((group) => words.length > 0 || unfoldedGroupIds.includes(group.id));
+
 		for (let depth = shared; depth < path.length; depth += 1) {
 			const group = path[depth];
 			const isUnfolded = words.length > 0 || unfoldedGroupIds.includes(group.id);
+
 			if (isShown) {
 				rows.push({
 					kind: "group",
@@ -489,9 +515,12 @@ const layerRows = (
 					depth,
 				});
 			}
+
 			isShown &&= isUnfolded;
 		}
+
 		open = path;
+
 		if (isShown) {
 			rows.push({
 				kind: "shape",
@@ -502,6 +531,7 @@ const layerRows = (
 			});
 		}
 	}
+
 	return rows;
 };
 
@@ -521,10 +551,13 @@ const withPictureRows = (
 	how: Omit<Parameters<typeof pictureRowsOf>[1], "depth">,
 ) => {
 	const at = rows.findIndex((row) => row.kind === "shape" && row.shape.id === picture?.id);
+
 	if (!picture || at < 0) {
 		return rows;
 	}
+
 	const inside = pictureRowsOf(picture, { ...how, depth: rows[at].depth + 1 });
+
 	return [...rows.slice(0, at + 1), ...inside, ...rows.slice(at + 1)];
 };
 
@@ -541,6 +574,7 @@ const SPARE_ROWS = 8;
 /** Scrolls the list to a row that's out of sight. */
 const showRow = (list: HTMLElement, at: number) => {
 	const top = at * ROW_HEIGHT;
+
 	if (at >= 0 && (top < list.scrollTop || top + ROW_HEIGHT > list.scrollTop + list.clientHeight)) {
 		list.scrollTop = top - list.clientHeight / 2 + ROW_HEIGHT / 2;
 	}
@@ -586,15 +620,18 @@ export const LayersPanel = () => {
 	// The list's own height, to know how many rows fit.
 	useEffect(() => {
 		const element = list.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => {
 			setScroll((known) =>
 				known.height === element.clientHeight ? known : { ...known, height: element.clientHeight },
 			);
 		});
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, []);
 
@@ -605,9 +642,11 @@ export const LayersPanel = () => {
 		const element = list.current;
 		const state = useEditor.getState();
 		const first = state.doc.shapes.find((shape) => shape.id === firstSelectedId);
+
 		if (!element || !first) {
 			return;
 		}
+
 		const picked = new Set(state.selection.shapeIds);
 		// The outermost group that was picked whole stands for the shape; those around it open.
 		const path = pathOfGroup(state.doc, first.groupId);
@@ -616,12 +655,14 @@ export const LayersPanel = () => {
 		);
 		const whole = wholeAt >= 0 ? path[wholeAt] : null;
 		let unfolded = state.unfoldedGroupIds;
+
 		for (const group of whole ? path.slice(0, wholeAt) : path) {
 			if (!unfolded.includes(group.id)) {
 				state.setGroupUnfolded(group.id, true);
 				unfolded = [...unfolded, group.id];
 			}
 		}
+
 		const shown = withPictureRows(
 			layerRows(state.doc.shapes, state.doc.groups, words, unfolded),
 			picture,
@@ -640,16 +681,20 @@ export const LayersPanel = () => {
 		const layer = picture?.pixels.layers.find(
 			(one) => isBlockLayer(one) && one.blocks.some(({ id }) => id === firstPickedId),
 		);
+
 		if (!picture || !layer || !list.current) {
 			return;
 		}
+
 		const options = usePixelOptions.getState();
 		const opened = isLayerOpen(picture.pixels, layer, options.unfoldedLayers)
 			? options.unfoldedLayers
 			: { ...options.unfoldedLayers, [layer.id]: true };
+
 		if (opened !== options.unfoldedLayers) {
 			options.set({ unfoldedLayers: opened });
 		}
+
 		const shown = withPictureRows(layerRows(shapes, groups, words, unfoldedGroupIds), picture, {
 			kit,
 			words,
@@ -659,6 +704,7 @@ export const LayersPanel = () => {
 		const at = shown.findIndex((row) => idOfRow(row) === firstPickedId);
 		// Once the rows it opened are drawn, so there's as far to scroll.
 		const frame = requestAnimationFrame(() => showRow(element, at));
+
 		return () => cancelAnimationFrame(frame);
 	}, [firstPickedId]);
 
@@ -674,6 +720,7 @@ export const LayersPanel = () => {
 			? name.closest<HTMLElement>("[data-layer-row]")?.dataset.layerRow
 			: undefined;
 		const at = rows.findIndex((row) => idOfRow(row) === id);
+
 		return at < 0 ? null : { at, row: rows[at] };
 	};
 	const focusRow = (id: string) =>
@@ -684,6 +731,7 @@ export const LayersPanel = () => {
 	const isRenamedByKey = useRef(false);
 	const setRenaming = (id: string, isRenaming: boolean) => {
 		setRenamingId(isRenaming ? id : null);
+
 		if (isRenaming) {
 			isRenamedByKey.current = false;
 		} else if (isRenamedByKey.current) {
@@ -699,6 +747,7 @@ export const LayersPanel = () => {
 			() => rowInHand() !== null,
 			() => {
 				const hand = rowInHand();
+
 				if (hand) {
 					callback(hand);
 				}
@@ -707,6 +756,7 @@ export const LayersPanel = () => {
 	const goBy = (steps: number) =>
 		onRow(({ at }) => {
 			const next = rows[at + steps];
+
 			if (next) {
 				focusRow(idOfRow(next));
 			}
@@ -716,6 +766,7 @@ export const LayersPanel = () => {
 			if (row.kind === "group") {
 				useEditor.getState().setGroupUnfolded(row.group.id, isUnfolded);
 			}
+
 			if (row.kind === "pixels" && row.isOpen !== null) {
 				unfoldLayer(row.layer.id, isUnfolded);
 			}
@@ -724,6 +775,7 @@ export const LayersPanel = () => {
 		if (row.kind === "block") {
 			return;
 		}
+
 		setRenaming(idOfRow(row), true);
 		isRenamedByKey.current = true;
 	});
@@ -837,6 +889,7 @@ export const LayersPanel = () => {
 						note={`${found} of ${shapes.length}`}
 						onChange={(next) => {
 							setQuery(next);
+
 							if (list.current) {
 								list.current.scrollTop = 0;
 							}
@@ -904,6 +957,7 @@ export const LayersPanel = () => {
 								"aria-posinset": from + at + 1,
 								"aria-setsize": rows.length,
 							};
+
 							if (row.kind === "group") {
 								const picked = row.members.filter((shape) => selection.shapeIds.includes(shape.id));
 								// Folded, it speaks for all that's in it, whose rows aren't there to say so.
@@ -911,6 +965,7 @@ export const LayersPanel = () => {
 								const movers = under
 									? [...groups.filter((group) => under.has(group.id)), ...row.members]
 									: [row.group];
+
 								return (
 									<GroupRow
 										key={row.group.id}
@@ -930,9 +985,12 @@ export const LayersPanel = () => {
 									/>
 								);
 							}
+
 							const { shape } = row;
+
 							if (row.kind === "block") {
 								const { id } = row.placed;
+
 								return (
 									<BlockRow
 										key={id}
@@ -948,9 +1006,11 @@ export const LayersPanel = () => {
 									/>
 								);
 							}
+
 							if (row.kind === "pixels") {
 								const { id } = row.layer;
 								const hasFolds = row.shape.pixels.layers.some(isBlockLayer);
+
 								return (
 									<PixelLayerRow
 										key={id}
@@ -974,6 +1034,7 @@ export const LayersPanel = () => {
 									/>
 								);
 							}
+
 							return (
 								<LayerRow
 									key={shape.id}

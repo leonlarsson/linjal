@@ -126,19 +126,25 @@ const paintMountain = (scene: IScene, mountain: IMountain, depth: number) => {
 	const over = right > 0 && right < 1 ? mountainMap(mountain, -1).map : null;
 	const inks = inksAt(scene, depth, "rock");
 	const mist = mistOver(scene, depth, inks);
+
 	for (let row = 0; row < high; row++) {
 		const y = first + row;
+
 		if (y < 0 || y >= rows) {
 			continue;
 		}
+
 		// Mist lies at its foot, thinning upward in a few even steps.
 		const t = clamp((y - (foot - unit * 0.2)) / (unit * 0.2), 0, 1);
 		const veil = Math.round(t ** 1.5 * options.pixelLand.mist * (1 - depth) * 12) / 8;
+
 		for (let i = Math.max(-from, 0); i < wide && from + i < columns; i++) {
 			const own = (over && row >= right * high ? over : map)[row * wide + i];
+
 			if (own === 0) {
 				continue;
 			}
+
 			screen.set(from + i, y, ...(mist(from + i, y, veil) ?? inks[CLASS_INKS[own]]));
 		}
 	}
@@ -192,14 +198,17 @@ const paintWood = (
 	const apart = Math.max(tall * (kind === "pine" ? 0.3 : 0.5), 2);
 	const many = Math.ceil((to - from) / apart);
 	const snow = lowSnowOf(scene.options.pixelLand);
+
 	for (let i = 0; i <= many; i++) {
 		const x = Math.round(from + (i + (chanceOf(seed, i, 1) - 0.5) * 0.8) * apart);
 		// A wood has clearings: where it's thin only its thickest parts stand.
 		const wood =
 			waveOf(seed + 5, x / Math.max(scene.unit * 0.22, 6)) * 0.75 + chanceOf(seed, i, 2) * 0.25;
+
 		if (x < 0 || x >= scene.columns || wood > share * 1.15) {
 			continue;
 		}
+
 		const own = tall * (0.55 + 0.6 * chanceOf(seed, i, 3)) * (1.1 - 0.35 * wood);
 		TREES[kind](
 			(dx, dy, ink) =>
@@ -223,38 +232,49 @@ const paintSky = (scene: IScene) => {
 	const glows = scene.lights
 		.map((one) => ({ ...one, share: clamp(1 - (one.y - horizon) / (far * 0.45), 0, 1) }))
 		.filter((one) => one.share > 0);
+
 	for (let y = 0; y < last; y++) {
 		const tone = skyToneAt(scene, y);
 		const level = steppedSky(scene, tone);
+
 		for (let x = 0; x < columns; x++) {
 			// Rings of light round the sun, a step at a time.
 			let lift = 0;
+
 			for (const one of glows) {
 				const away = Math.hypot(x - one.x, (y - one.y) * 1.15);
+
 				if (away < far) {
 					const near = (1 - away / far) ** 1.6 * one.share;
 					lift = Math.max(lift, (near * SKY_GLOW * 0.9) / Math.sqrt(steps));
 				}
 			}
+
 			const isLifted = lift > 0 && tone < hour.low;
 			screen.set(x, y, SKY, isLifted ? steppedSky(scene, Math.min(tone + lift, hour.low)) : level);
 		}
 	}
+
 	const stars = hour.stars * starAmount;
+
 	if (stars <= 0) {
 		return;
 	}
+
 	// A star at most to each square of a grid, so none crowd each other.
 	const apart = Math.max(Math.round(unit / 22), 3);
+
 	for (let j = 0; j * apart < horizon; j++) {
 		for (let i = 0; i * apart < columns; i++) {
 			const x = Math.floor((i + 0.12 + chanceOf(seed, i, j + 500) * 0.76) * apart);
 			const y = Math.floor((j + 0.12 + chanceOf(seed, i, j + 900) * 0.76) * apart);
 			const high = Math.max(1 - y / Math.max(horizon, 1), 0);
 			const luck = chanceOf(seed, i, j + 1300);
+
 			if (x >= columns || y >= horizon || luck > stars * 0.75 * high ** 0.7) {
 				continue;
 			}
+
 			const under = screen.level[y * columns + x];
 			const isBright = luck < stars * 0.16 * high;
 			const level = Math.round(
@@ -267,10 +287,13 @@ const paintSky = (scene: IScene) => {
 				chanceOf(seed, i, j + 2100),
 				0.12,
 			);
+
 			if (level - under < 0.8 || (spell !== null && spell > 0.25 && spell < 0.75)) {
 				continue;
 			}
+
 			screen.set(x, y, SKY, level);
+
 			if (luck < stars * 0.035 * high && unit > 70 && spell === null) {
 				const arm = Math.min(Math.round(under) + 1, steps);
 				screen.set(x + 1, y, SKY, arm);
@@ -286,17 +309,21 @@ const paintSky = (scene: IScene) => {
 const paintShooting = (scene: IScene) => {
 	const { screen, columns, horizon, hour, options, seed, unit, flow } = scene;
 	const out = (flow - 0.62) / 0.045;
+
 	if (out <= 0 || out >= 1 || hour.stars * options.pixelLand.starAmount < 0.25) {
 		return;
 	}
+
 	const steps = screen.steps[SKY];
 	const side = chanceOf(seed, 47) < 0.5 ? -1 : 1;
 	const long = unit * 0.45;
 	const from = columns * (0.5 - side * (0.05 + chanceOf(seed, 48) * 0.3));
 	const top = horizon * (0.08 + chanceOf(seed, 49) * 0.15);
 	const tail = long * 0.4 * Math.min(1, (1 - out) * 2.5);
+
 	for (let i = 0; i < tail; i++) {
 		const along = long * out - i;
+
 		if (along >= 0) {
 			const [x, y] = [Math.round(from + side * along), Math.round(top + along * 0.5)];
 			screen.set(x, y, SKY, Math.max(steps - (i > tail * 0.35 ? 1 : 0), 0));
@@ -323,17 +350,21 @@ const paintSun = (scene: IScene, thing: TPixelThing) => {
 	const look = thing.look === "auto" ? auto : thing.look;
 	const side = thing.isFlipped ? -1 : 1;
 	const dim = Math.max(steps - 1, Math.min(settled(scene, hour.low * steps), steps));
+
 	for (let dy = -Math.floor(r); dy <= r; dy++) {
 		const half = Math.floor(Math.sqrt(r * r - dy * dy));
 		// Bars cut from its lower half, thicker the lower they are.
 		const bar = Math.max(Math.round(r * 0.2), 2);
+
 		if (look === "striped" && dy > 0 && (dy % bar) / bar < 0.2 + (dy / r) * 0.4) {
 			continue;
 		}
+
 		for (let dx = -half; dx <= half; dx++) {
 			if (look === "crescent" && Math.hypot(dx + side * r * 0.5, dy + r * 0.18) < r * 0.88) {
 				continue;
 			}
+
 			const isCrater =
 				isMoon &&
 				look === "full" &&
@@ -364,6 +395,7 @@ const paintCloud = (scene: IScene, thing: TPixelThing) => {
 	const look = thing.look === "auto" ? (chanceOf(seed, 79) < 0.5 ? "flat" : "puffy") : thing.look;
 	const way = chanceOf(seed, 78) < 0.5 ? -1 : 1;
 	const wide = thing.size * unit;
+
 	for (const isNext of flow > 0 ? [true, false] : [false]) {
 		const along = mod(flow + (isNext ? 0 : 0.5), 1);
 		const worn = (1 - comesAndGoes(along, 0.3)) * wide * 0.56;
@@ -398,18 +430,22 @@ const paintCloud = (scene: IScene, thing: TPixelThing) => {
 		const ends = new Map(
 			[...rowsOf].map(([y, row]) => {
 				const across = [...row.keys()];
+
 				return [y, [Math.min(...across) + worn, Math.max(...across) - worn]] as const;
 			}),
 		);
 		const has = (x: number, y: number) => {
 			const [from, to] = ends.get(y) ?? [1, 0];
+
 			return x >= from && x <= to && !!rowsOf.get(y)?.has(x);
 		};
+
 		for (const [y, row] of rowsOf) {
 			for (const [x, ink] of row) {
 				if (!has(x, y)) {
 					continue;
 				}
+
 				// What was inside it and is its top now takes the light.
 				const isTop = ink === "base" && worn > 0 && !has(x, y + 1) && rowsOf.get(y + 1)?.has(x);
 				const tone = ink === "lit" || isTop ? lit : ink === "base" ? base : belly;
@@ -429,6 +465,7 @@ const paintBirds = (scene: IScene, thing: TPixelThing) => {
 	const lap = columns + flock * 2;
 	const lead = mod(thing.x * columns + flock + side * flow * lap, lap) - flock;
 	const lift = Math.sin(TAU * flow * 2) * unit * 0.025;
+
 	for (let i = 0; i < thing.count; i++) {
 		// A loose wedge behind the one that leads.
 		const arm = i % 2 === 0 ? 1 : -1;
@@ -461,6 +498,7 @@ const rangeLayer = (scene: IScene, { high, depth, seed, look, apart }: IRange): 
 	const mountains = Array.from({ length: many }, (_, i): IMountain => {
 		const tall = Math.max(high * (0.45 + chanceOf(seed, i, 1) * 0.6), 2);
 		const wide = tall * (look === "round" ? 2.6 : 1.35) * (0.85 + chanceOf(seed, i, 2) * 0.5);
+
 		return {
 			x: Math.round((i - 0.5 + (chanceOf(seed, i, 3) - 0.5) * 0.7) * apart),
 			peak: Math.round(horizon - tall),
@@ -474,11 +512,13 @@ const rangeLayer = (scene: IScene, { high, depth, seed, look, apart }: IRange): 
 		};
 	}).sort((a, b) => a.peak - b.peak);
 	const top = new Int16Array(columns).fill(horizon);
+
 	for (const { from, wide, tops } of mountains.map(outlineOf)) {
 		for (let i = Math.max(-from, 0); i < wide && from + i < columns; i++) {
 			top[from + i] = Math.min(top[from + i], tops[i]);
 		}
 	}
+
 	return {
 		top,
 		paint: () => {
@@ -507,17 +547,21 @@ const groundLayer = (
 ): ILayer => {
 	const { columns, rows, screen, options, unit } = scene;
 	const top = Int16Array.from({ length: columns }, (_, x) => Math.round(topAt(x)));
+
 	return {
 		top,
 		paint: () => {
 			if (wood && wood.share > 0) {
 				paintWood(scene, top, depth, seed, wood);
 			}
+
 			const inks = inksAt(scene, depth, wood && wood.share > 0 ? "tree" : "ground");
 			const isWhite = lowSnowOf(options.pixelLand) > 0;
+
 			for (let x = 0; x < columns; x++) {
 				const isTuft = chanceOf(seed, x, 21) < 0.4;
 				const tuft = isTuft ? Math.round(chanceOf(seed, x, 22) ** 2 * grass) : 0;
+
 				for (let y = Math.max(top[x] - tuft, 0); y < rows; y++) {
 					screen.set(
 						x,
@@ -526,24 +570,32 @@ const groundLayer = (
 					);
 				}
 			}
+
 			const { mist } = options.pixelLand;
+
 			if (!isMisty || mist === 0) {
 				return;
 			}
+
 			// Drifts of mist, thickest at the trees' feet and gone at their tops.
 			const mistAt = mistOver(scene, depth, inks);
 			const high = unit * 0.13;
+
 			for (let x = 0; x < columns; x++) {
 				const roll = stirred(scene.flow, 1, (again) => waveOf(seed + 3 + again, x / (unit * 0.3)));
 				const drift = top[x] + (roll - 0.6) * high * 0.8;
+
 				for (let y = Math.max(Math.round(drift - high), 0); y < rows; y++) {
 					// Out of it again further down, where the ground is near.
 					const t = Math.min((y - drift + high) / high, 1 - (y - drift) / (high * 1.4));
+
 					if (t <= 0) {
 						continue;
 					}
+
 					const veil = Math.round(t ** 1.6 * mist * (1.1 - depth) * 14) / 8;
 					const tone = mistAt(x, y, veil);
+
 					if (tone) {
 						screen.set(x, y, ...tone);
 					}
@@ -576,15 +628,18 @@ const duneLayer = (scene: IScene, { base, high, depth, seed, long }: IDunes): IL
 			t < TURN
 				? Math.sin(((t / TURN) * Math.PI) / 2) ** 1.5
 				: Math.cos((((t - TURN) / (1 - TURN)) * Math.PI) / 2) ** 1.6;
+
 		return { rise: rise * size, t, i, crest: base - size * high };
 	};
 	const spots = Array.from({ length: columns }, (_, x) => at(x));
 	const top = Int16Array.from(spots, ({ rise }) => Math.round(base - rise * high));
 	const right = fromRightAt(scene, columns / 2);
+
 	return {
 		top,
 		paint: () => {
 			const inks = inksAt(scene, depth, "ground");
+
 			for (let x = 0; x < columns; x++) {
 				for (let y = Math.max(top[x], 0); y < rows; y++) {
 					// The slip face is a wedge from the crest down to the hollow, its edge bending a little.
@@ -616,6 +671,7 @@ const skylineLayer = (scene: IScene, high: number, depth: number, seed: number):
 	const least = Math.max(Math.round(unit * 0.05), 3);
 	// Highest downtown, off the middle, and lower towards the ends.
 	const middle = columns * (0.3 + chanceOf(seed, 1, 99) * 0.4);
+
 	for (let x = -Math.round(chanceOf(seed, 0) * least), n = 0; x < columns; n++) {
 		const wide = least + Math.round(chanceOf(seed, n, 1) ** 1.4 * unit * 0.08);
 		const town = Math.exp(-(((x - middle) / (unit * 0.55)) ** 2));
@@ -633,47 +689,61 @@ const skylineLayer = (scene: IScene, high: number, depth: number, seed: number):
 		});
 		x += wide + (chanceOf(seed, n, 5) < 0.25 ? Math.round(chanceOf(seed, n, 6) * least * 0.8) : 0);
 	}
+
 	for (const { from, to, roof } of blocks) {
 		for (let x = Math.max(from, 0); x < Math.min(to, columns); x++) {
 			top[x] = Math.min(top[x], roof);
 		}
 	}
+
 	return {
 		top,
 		paint: () => {
 			const inks = inksAt(scene, depth, "rock");
+
 			for (const { from, to, roof, seed: own, crown } of blocks) {
 				const wide = to - from;
 				const light = lightAt(scene, from);
 				const edge = depth > 0.35 && wide > 7 ? Math.max(Math.round(wide * 0.16), 1) : 0;
 				const step = crown < 0.3 && wide > 6 ? Math.round(wide * 0.22) : 0;
+
 				for (let y = Math.max(roof, 0); y < horizon; y++) {
 					const inset = y < roof + (horizon - roof) * 0.14 ? step : 0;
+
 					for (let x = from + inset; x < to - inset; x++) {
 						const isEdge = light < 0 ? x < from + inset + edge : x >= to - inset - edge;
 						screen.set(x, y, ...(isEdge ? inks.lit : inks.base));
 					}
 				}
+
 				const cap = Math.round(lowSnowOf(scene.options.pixelLand) * unit * 0.014 * (0.6 + crown));
+
 				for (let y = roof; y < roof + cap && y < horizon; y++) {
 					const inset = step;
+
 					for (let x = from + inset; x < to - inset; x++) {
 						screen.set(x, y, ...(y === roof + cap - 1 && cap > 1 ? inks.snowDim : inks.snow));
 					}
 				}
+
 				if (crown > 0.72 && wide > 4) {
 					const mast = Math.round(unit * (0.02 + chanceOf(own, 1) * 0.045));
+
 					for (let y = 1; y <= mast; y++) {
 						screen.set(from + (wide >> 1), roof - y, ...inks.base);
 					}
 				}
+
 				if (hour.lamps <= 0.1 || depth <= 0.15 || wide <= 4) {
 					continue;
 				}
+
 				// Windows on a grid of the block's own, some floors lit nearly whole.
 				const gap = chanceOf(own, 2) < 0.5 ? 2 : 3;
+
 				for (let y = roof + (step ? 3 : 2); y < horizon - 1; y += gap) {
 					const share = chanceOf(own, y, 3) < 0.3 ? 0.6 : 0.16;
+
 					for (let x = from + 1 + edge; x < to - 1; x += 2) {
 						const luck = chanceOf(own, x, y + 9);
 						const often = chanceOf(own, x, y + 13);
@@ -681,6 +751,7 @@ const skylineLayer = (scene: IScene, high: number, depth: number, seed: number):
 						const isGone = often < 0.16 && spellOf(flow, 1, often / 0.16, 0.35) !== null;
 						const isHome =
 							luck < share * 1.25 && spellOf(flow, 1, (luck / share - 1) * 4, 0.35) !== null;
+
 						if (
 							hour.lamps > 0.12 + often * 0.85 * (day > 0 ? 1 : 0) &&
 							(luck < share ? !isGone : isHome)
@@ -691,15 +762,19 @@ const skylineLayer = (scene: IScene, high: number, depth: number, seed: number):
 					}
 				}
 			}
+
 			// Haze between one row of blocks and the next, thickest at their feet.
 			const { mist } = scene.options.pixelLand;
 			const mistAt = mistOver(scene, depth, inks);
 			const from = Math.round(horizon - high * 0.55);
+
 			for (let y = Math.max(from, 0); mist > 0 && depth < 0.7 && y < horizon; y++) {
 				const t = (y - from) / Math.max(horizon - from, 1);
 				const veil = Math.round(t ** 1.4 * mist * (1 - depth) * 12) / 8;
+
 				for (let x = 0; x < columns && veil > 0; x++) {
 					const tone = y >= top[x] ? mistAt(x, y, veil) : null;
+
 					if (tone) {
 						screen.set(x, y, ...tone);
 					}
@@ -716,10 +791,12 @@ const inSight = (
 ) => {
 	let seen = 0;
 	const last = Math.min(middle + r, horizon);
+
 	for (let y = Math.max(middle - Math.floor(r), 0); x >= 0 && x < columns && y < last; y++) {
 		const at = y * columns + x;
 		seen += screen.ramp[at] === SKY && screen.level[at] >= screen.steps[SKY] - 1 ? 1 : 0;
 	}
+
 	return seen;
 };
 
@@ -740,6 +817,7 @@ const paintGlitter = (scene: IScene, light: IScene["lights"][number]) => {
 			screen.set(x, y, SKY, level);
 		}
 	};
+
 	for (let y = horizon; y < rows; y++) {
 		const near = (y - horizon) / deep;
 		// Strokes grow thicker towards the front, where the waves are nearer.
@@ -752,12 +830,15 @@ const paintGlitter = (scene: IScene, light: IScene["lights"][number]) => {
 			light.r *
 			lerp(0.95, 0.55, near) *
 			lerp(1, 0.3 + luck * 0.95, Math.min(0.35 + waterStir, 1));
+
 		if (stroke > 1 && luck < 0.1 + near * 0.6 * waterStir) {
 			continue;
 		}
+
 		const x = light.x + push;
 		put(x - half, x + half, y, Math.max(steps - 1, Math.min(1, steps)));
 		put(x - half * 0.72, x + half * 0.72, y, steps);
+
 		// A stray gleam to one side.
 		if (thrown(stroke, 85) < waterStir * 0.5 && near > 0.08) {
 			const side = chanceOf(own, stroke, 86) < 0.5 ? -1 : 1;
@@ -782,25 +863,32 @@ const paintColoredGlitter = (scene: IScene, light: IScene["lights"][number]) => 
 	const seen = Math.min(inSight(scene, light) / Math.max(light.r * 0.5, 1), 1);
 	const shown = lerp(1, seen, Math.min(Math.min(day, 1 - day) / 0.02, 1));
 	const { waterStir } = options.pixelLand;
+
 	for (let y = horizon + 1; y < rows; y++) {
 		const near = (y - horizon) / deep;
 		const spread = light.r * lerp(0.7, 1.5 + waterStir * 2, near ** 0.7) * shown;
 		const thick = near * unit > 90 ? 2 : 1;
 		const stroke = Math.floor((y - horizon) / thick) * 3;
+
 		// Fewer strokes to a row the nearer it is, and rows between with none.
 		for (let i = 0; i < 2; i++) {
 			const luck = thrown(stroke + i, 84);
+
 			if (luck < lerp(0.2, 0.62, near) + i * 0.2) {
 				continue;
 			}
+
 			const x = light.x + (thrown(stroke + i, 83) - 0.5) * spread * (i === 0 ? 0.7 : 1.9);
 			const half = spread * lerp(0.12, 0.62, thrown(stroke + i, 85)) * (i === 0 ? 1 : 0.4);
+
 			for (let px = Math.round(x - half); px <= Math.round(x + half); px++) {
 				const at = y * columns + px;
+
 				// What lies in the water, and the shallows near by, aren't lit by it.
 				if (px < 0 || px >= columns || screen.ramp[at] !== ramp) {
 					continue;
 				}
+
 				const isHeart = i === 0 && Math.abs(px - x) < half * 0.62 && luck > 0.55;
 				screen.set(px, y, isHeart ? SKY : ramp, isHeart ? steps : 5);
 			}
@@ -817,13 +905,16 @@ const waterLayer = (scene: IScene): ILayer => {
 				const seen = scene.lights.filter((light) => inSight(scene, light) > 0);
 				paintColoredWater(scene, scene.shoals);
 				paintGlints(scene);
+
 				for (const light of seen) {
 					paintColoredGlitter(scene, light);
 				}
 			},
 		};
 	}
+
 	const { screen, columns, rows, horizon, options, seed, unit, lights, flow } = scene;
+
 	return {
 		top: new Int16Array(columns).fill(horizon),
 		isWater: true,
@@ -833,12 +924,14 @@ const waterLayer = (scene: IScene): ILayer => {
 			const steps = screen.steps[SKY];
 			const deep = Math.max(rows - horizon, 1);
 			const seen = lights.filter((light) => inSight(scene, light) > 0);
+
 			for (let y = horizon; y < rows; y++) {
 				const near = (y - horizon) / deep;
 				// Seen from a little above, the water holds what's over it a little shorter.
 				const up = clamp(horizon - 1 - Math.floor((y - horizon) * 1.35), 0, rows - 1);
 				const push = swayAt(scene, y);
 				const long = unit * (0.08 + near * 0.2);
+
 				for (let x = 0; x < columns; x++) {
 					const from = clamp(x + push, 0, columns - 1);
 					const at = up * columns + from;
@@ -858,21 +951,26 @@ const waterLayer = (scene: IScene): ILayer => {
 						y > horizon + 1
 							? stirred(flow, 2, (again) => bumpsOf(seed + 81 + again, x / long, y * 0.8))
 							: 0.5;
+
 					if (wave > 0.96 - waterStir * 0.16) {
 						own = Math.min(Math.floor(own) + 1, screen.steps[of]);
 					} else if (wave < 0.02 + waterStir * 0.12) {
 						own = Math.max(Math.ceil(own) - 1, 0);
 					}
+
 					screen.set(x, y, of, own);
 				}
 			}
+
 			// A line of light where the land meets the water.
 			const shine = scene.hour.low * steps;
+
 			for (let x = 0; x < columns; x++) {
 				if (waveOf(seed + 91, x / (unit * 0.12)) > 0.28) {
 					screen.set(x, horizon, SKY, settled(scene, shine));
 				}
 			}
+
 			for (const light of seen) {
 				paintGlitter(scene, light);
 			}
@@ -883,12 +981,14 @@ const waterLayer = (scene: IScene): ILayer => {
 /** Ground at one side that frames the picture: its first row at each column. */
 const bankTop = (scene: IScene, side: number, high: number) => {
 	const { columns, rows, unit, seed } = scene;
+
 	return (x: number) => {
 		const u = side < 0 ? x / columns : 1 - x / columns;
 		const rise = clamp(1 - u / 0.52, 0, 1) ** 0.9;
 		const bumps =
 			(waveOf(seed + 43, x / (unit * 0.16)) - 0.5) * 0.36 +
 			(waveOf(seed + 44, x / (unit * 0.05)) - 0.5) * 0.12;
+
 		return rise === 0 ? rows + 1 : rows + 1 - unit * high * rise * (1 + bumps);
 	};
 };
@@ -903,6 +1003,7 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 		const ranges = Array.from({ length: many }, (_, i) => {
 			const t = many === 1 ? 0.5 : i / (many - 1);
 			const high = unit * lerp(0.24, 0.08, t) * (0.5 + options.height);
+
 			return rangeLayer(scene, {
 				high,
 				depth: 0.08 + t * 0.34,
@@ -911,6 +1012,7 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 				apart: Math.max(high * 1.7, 6),
 			});
 		});
+
 		return [
 			...ranges,
 			groundLayer(scene, {
@@ -936,9 +1038,11 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 	},
 	islands: (scene, many) => {
 		const { unit, options, seed } = scene;
+
 		return [
 			...Array.from({ length: many - 1 }, (_, i) => {
 				const t = many <= 2 ? 0 : i / (many - 2);
+
 				return rangeLayer(scene, {
 					high: unit * lerp(0.1, 0.06, t) * (0.5 + options.height),
 					depth: 0.05 + t * 0.25,
@@ -952,8 +1056,10 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 	},
 	desert: (scene, many) => {
 		const { unit, horizon, rows, options, seed } = scene;
+
 		return Array.from({ length: many }, (_, i) => {
 			const t = many === 1 ? 0.5 : i / (many - 1);
+
 			return duneLayer(scene, {
 				base: horizon + (rows - horizon) * t * 0.72,
 				high: unit * lerp(0.05, 0.2, t) * (0.4 + options.height),
@@ -967,6 +1073,7 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 		const { unit, horizon, rows, options, seed } = scene;
 		const { growth } = options.pixelLand;
 		const hills = many + 2;
+
 		return [
 			rangeLayer(scene, {
 				high: unit * 0.26 * (0.5 + options.height),
@@ -979,6 +1086,7 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 				const t = i / (hills - 1);
 				const base = lerp(horizon, rows + unit * 0.04, t ** 1.15);
 				const high = unit * (0.05 + 0.1 * t) * (0.4 + options.height);
+
 				return groundLayer(scene, {
 					topAt: (x) =>
 						base -
@@ -998,6 +1106,7 @@ const LANDS: Record<TLandStyle, (scene: IScene, many: number) => ILayer[]> = {
 		...Array.from({ length: many }, (_, i) => {
 			const t = many === 1 ? 1 : i / (many - 1);
 			const high = scene.unit * lerp(0.34, 0.16, t) * (0.5 + scene.options.height);
+
 			return skylineLayer(scene, high, 0.05 + t * 0.75, scene.seed * 5 + i);
 		}),
 		groundLayer(scene, {
@@ -1054,57 +1163,76 @@ const mirrored = (scene: IScene, pen: TPen, foot: number | Int16Array, share = 1
 			const wave = stirred(flow, 1, (again) => waveOf(seed + 96 + again, row * 0.42));
 			const lone = stirred(flow, 2, (again) => chanceOf(seed + 97 + again, row));
 			const reach = Math.min(0.6 + (row - first) * 0.075, 5) * Math.max(scene.unit / 270, 0.6);
+
 			return Math.round(((wave - 0.5) * 1.5 + (lone - 0.5) * 0.7) * 2 * reach);
 		}
+
 		// Whole rows of it are lost between the waves, more the farther down.
 		const lost = (0.15 + waterStir * 0.6) * Math.min(down / 14, 1) * (1 - still * 0.96);
 		const luck = stirred(flow, 3, (again) => chanceOf(seed + again, row, 93));
+
 		return luck < lost ? null : swayAt(scene, row);
 	};
+
 	return (x, y, tone) => {
 		pen(x, y, tone);
 		const own = typeof foot === "number" ? foot : foot[clamp(x, 0, columns - 1)];
 		const down = Math.floor((own - y) * share) + 1;
+
 		if (down < 1) {
 			return;
 		}
+
 		const row = own + down;
+
 		if (pushes[row] === undefined) {
 			// Along a shore a row is lost whole, however far under each column it is.
 			pushes[row] = pushAt(row, typeof foot === "number" ? down : 14);
 		}
+
 		const push = pushes[row];
+
 		if (push === null) {
 			return;
 		}
+
 		const [ramp, level] = tone;
 		const [px, py] = [x + push, row];
+
 		if (water.size > 0) {
 			const at = py * columns + px;
+
 			// Only water mirrors, not the sand that comes up through it.
 			if (px < 0 || px >= columns || py >= rows || !(water.has(screen.ramp[at]) || seen.has(at))) {
 				return;
 			}
+
 			if (isMirror) {
 				// Short streaks of water lie across it, more of them the farther down.
 				const streak = drifting(flow, scene.unit * 0.12, (by) =>
 					ripples((px - by) / (scene.unit * 0.055), row * 0.83),
 				);
+
 				if (streak > 0.9 - Math.min((row - first) / scene.unit, 0.3) * 1.1) {
 					return;
 				}
+
 				// A mirror shows things in their own colors, a shade deeper.
 				seen.add(at);
 				pen(px, py, [ramp, Math.max(level - 1, 0)]);
+
 				return;
 			}
+
 			const of = palette.ramps[ramp];
 			const light = palette.lightness[of[clamp(Math.round(level), 0, of.length - 1)]];
 			const isOwn = scene.thingRamps.has(ramp);
 			const held = screen.ramp[py * columns + px];
 			pen(px, py, isOwn ? [ramp, Math.max(level - 1, 0)] : [held, mirroredTone(light, still)]);
+
 			return;
 		}
+
 		pen(px, py, [ramp, Math.max(level - 1, 0)]);
 	};
 };
@@ -1117,9 +1245,11 @@ const paintSmoke = (
 ) => {
 	const { screen, columns, rows, seed, flow } = scene;
 	const chimney = chimneyOf(sprite);
+
 	if (!chimney) {
 		return;
 	}
+
 	const steps = screen.steps[SKY];
 	const PUFFS = 5;
 	const way = chanceOf(seed, 78) < 0.5 ? -1 : 1;
@@ -1128,14 +1258,17 @@ const paintSmoke = (
 		settled(scene, skyToneAt(scene, Math.min(fromY, scene.horizon)) * steps) + 1,
 		steps,
 	);
+
 	for (let i = 0; i < PUFFS; i++) {
 		const along = mod((i + 0.6) / PUFFS + flow * 4, 1);
 		const r = sprite.tall * 0.12 * Math.min(along * 4, 1, (1 - along) * 1.8);
 		const cx = fromX + way * sprite.tall * 0.5 * along ** 1.6;
 		const cy = fromY - 1 - sprite.tall * 0.95 * along;
+
 		for (let py = Math.floor(cy - r); py <= cy + r; py++) {
 			for (let px = Math.floor(cx - r * 1.3); px <= cx + r * 1.3; px++) {
 				const isIn = Math.hypot((px - cx) / 1.3, py - cy) <= r;
+
 				if (isIn && px >= 0 && px < columns && py >= 0 && py < rows) {
 					screen.set(px, py, SKY, tone);
 				}
@@ -1151,6 +1284,7 @@ const shoreOf = (scene: IScene, thing: TPixelThing, foot: number): IShore => {
 	const tall = Math.max(thing.size * unit, 2);
 	const side = thing.sort === "shore" ? (thing.x < 0.5 ? -1 : 1) : 0;
 	const half = tall * (1.25 + chanceOf(seedOfThing(scene, thing), 3) * 0.4);
+
 	return {
 		from: side === 0 ? x - half : side < 0 ? -unit * 0.02 : x,
 		to: side === 0 ? x + half : side < 0 ? x : columns + unit * 0.02,
@@ -1179,17 +1313,22 @@ const isShore = ({ sort, look }: TPixelThing) =>
 /** Where the things in the water make it shallow. */
 const shoalsOf = (scene: IScene, standing: { thing: TPixelThing; foot: number }[]): TShoal[] => {
 	const { rows, columns } = scene;
+
 	return standing.flatMap(({ thing, foot }): TShoal[] => {
 		if (isShore(thing)) {
 			const shoalOf = thing.look === "headland" ? shoalOfHeadland : shoalOfShore;
+
 			return [shoalOf(shoreOf(scene, thing, foot), columns)];
 		}
+
 		if (thing.sort === "bank") {
 			const topAt = bankTopAt(bankOf(scene, thing), rows);
 			const tops = Array.from({ length: columns }, (_, x) => topAt(x));
 			const reach = Math.max((rows - scene.horizon) * 0.42, 1);
+
 			return [(x, y) => 1 - (tops[x] - y) / reach];
 		}
+
 		return [];
 	});
 };
@@ -1198,11 +1337,14 @@ const shoalsOf = (scene: IScene, standing: { thing: TPixelThing; foot: number }[
 const groundIn = (scene: IScene) => {
 	const { columns, rows, screen } = scene;
 	const water = waterRampsOf(scene);
+
 	return (px: number, py: number) => {
 		if (px < 0 || py < 0 || px >= columns || py >= rows) {
 			return false;
 		}
+
 		const ramp = screen.ramp[py * columns + px];
+
 		return ramp !== SKY && !water.has(ramp);
 	};
 };
@@ -1227,8 +1369,10 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 	const tall = Math.max(thing.size * unit, 2);
 	const light = lightAt(scene, x);
 	const depth = depthOf(scene, foot);
+
 	if (thing.sort === "range" || thing.sort === "hills") {
 		const long = { x, foot, tall, seed, depth, roughness: options.stray };
+
 		if (thing.sort === "range") {
 			const form = RANGE_FORMS[thing.look] ?? "ridge";
 			const far = form === "massif" || form === "summit" ? 0.35 : 0.75;
@@ -1241,14 +1385,18 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 				Math.max(unit * lerp(0.012, 0.03, clamp((depth - 0.36) / 0.14, 0, 1)), 2),
 			);
 		}
+
 		return true;
 	}
+
 	const plain: TPen = (px, py, tone) => scene.screen.set(px, py, ...tone);
 	const pen = layer.isWater ? mirrored(scene, plain, foot, 0.85) : plain;
 	const brushWith = (own: TPen) =>
 		brushOf(scene, thing.sort === "branch" ? 1 : Math.max(depth, 0.5), own);
+
 	if (isShore(thing)) {
 		const shore = shoreOf(scene, thing, foot);
+
 		if (thing.look === "headland") {
 			// Large as it is, it stands well off, and the air shows on it.
 			const off = clamp(
@@ -1262,28 +1410,36 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		} else {
 			paintShore(brushWith(pen), shore, columns);
 		}
+
 		return true;
 	}
+
 	if (thing.sort === "bank") {
 		const { growth } = options.pixelLand;
 		const isStony = thing.look === "stony";
 		paintBank(brushWith(plain), bankOf(scene, thing), { columns, rows, growth, light, isStony });
+
 		return true;
 	}
+
 	const side = thing.isFlipped ? -1 : 1;
+
 	if (thing.sort === "rock") {
 		const look: TRockLook =
 			(["sharp", "rocky"] as const).find((one) => one === thing.look) ??
 			(thing.look === "auto" ? "sharp" : "round");
 		const isGround = groundIn(scene);
+
 		for (let i = thing.count - 1; i >= 0; i--) {
 			const size = i === 0 ? tall : tall * (0.3 + chanceOf(seed, i, 4) * 0.35);
 			const at = Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.7);
 			const own = { isGround, x: x + at, y: foot, tall: size, seed: seed + i, light, look, side };
 			paintBoulder(brushWith(pen), own);
 		}
+
 		return true;
 	}
+
 	if (thing.sort === "reeds") {
 		for (let i = 0; i < thing.count; i++) {
 			const at = Math.round((chanceOf(seed, i, 1) - 0.5) * thing.count * tall * 0.9);
@@ -1291,8 +1447,10 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 			const sway = swaying(scene.flow, 3, chanceOf(seed, i, 7)) * Math.min(tall * 0.12, 2);
 			paintTuft(brushWith(pen), { x: x + at, y: foot, tall, seed: seed + i, blades, sway });
 		}
+
 		return true;
 	}
+
 	const isRooted = groundIn(scene)(clamp(x, 0, columns - 1), Math.min(foot + 1, rows - 1));
 	const near = { x, y: foot, tall, seed, light };
 	const soil = tonesAt(scene, 1, "ground");
@@ -1302,9 +1460,11 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		(own: TPen): TBark =>
 		(px, py, tone) =>
 			own(px, py, soil(Math.min(tone, lightest)));
+
 	if (thing.sort === "undergrowth") {
 		const flowers = thing.flowers.map(({ amount, color }) => {
 			const petal = color ? scene.palette.rampOfColor(color) : null;
+
 			return {
 				amount,
 				bloom: (px: number, py: number, tone: number) =>
@@ -1318,16 +1478,22 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 			unit,
 			flowers,
 		});
+
 		return true;
 	}
+
 	if (thing.sort === "trunk") {
 		paintTrunk(brushWith(pen), near, { bark: barkWith(pen), moss: thing.moss, side, isRooted });
+
 		return true;
 	}
+
 	if (thing.sort === "branch") {
 		paintBranch(brushWith(plain), near, { bark: barkWith(plain), side });
+
 		return true;
 	}
+
 	if (thing.sort === "tree" && isNearTree(thing.look)) {
 		for (let i = 0; i < thing.count; i++) {
 			// The rest of a row to either side of the first, some behind it and some before.
@@ -1341,6 +1507,7 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 				tall: size,
 				seed: seed + i * 5,
 			};
+
 			if (thing.look === "spruce") {
 				paintSpruce(brushWith(pen), one, isRooted);
 			} else if (thing.look === "young") {
@@ -1354,8 +1521,10 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 				});
 			}
 		}
+
 		return true;
 	}
+
 	if (thing.sort === "tree" && (thing.look === "fir" || thing.look === "tall")) {
 		for (let i = 0; i < thing.count; i++) {
 			const at = Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 0.3);
@@ -1370,8 +1539,10 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 			};
 			(thing.look === "fir" ? paintFir : paintTallPine)(brushWith(pen), tree);
 		}
+
 		return true;
 	}
+
 	if (thing.sort === "boat" && thing.look === "canoe") {
 		const hull = thing.color ? scene.palette.rampOfColor(thing.color) : null;
 		const of = (paint: TLandPaint) => tonesAt(scene, 1, paint);
@@ -1417,16 +1588,20 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 		const speed = Math.max(Math.sin(TAU * flow), 0);
 		const strokeAt = (dx: number, down: number, half: number) => {
 			const y = foot - Math.round((dx + ahead) * 0.17) + down;
+
 			for (let i = -half; i <= half; i++) {
 				const px = x + (dx + ahead) * side + i;
 				const isIn = px >= 0 && px < columns && y >= 0 && y < rows;
+
 				if (isIn && lit !== null && ramps.has(scene.screen.ramp[y * columns + px])) {
 					plain(px, y, [lit, 5]);
 				}
 			}
 		};
+
 		for (let i = 0; i < 6 && flow > 0; i++) {
 			const reach = speed * 6 - i;
+
 			if (reach > 0) {
 				const astern = Math.round(-tall * (CANOE_LONG * 0.5 + 0.12 + i * 0.3));
 				strokeAt(
@@ -1436,11 +1611,14 @@ const paintScenery = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: nu
 				);
 			}
 		}
+
 		for (const blade of flow > 0 && speed > 0 ? blades : []) {
 			strokeAt(blade, 1, Math.max(Math.round(tall * 0.07), 1));
 		}
+
 		return true;
 	}
+
 	return false;
 };
 
@@ -1449,6 +1627,7 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 	if (paintScenery(scene, thing, layer, foot)) {
 		return;
 	}
+
 	const { screen, columns, rows, unit, style, options } = scene;
 	const { growth, snowCover, waterStir } = options.pixelLand;
 	const x = Math.round(thing.x * columns);
@@ -1480,32 +1659,41 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 					Math.max(1 - (dx / half) ** 2, 0) ** 0.8 *
 					(0.35 + waveOf(own, (dx / half) * 2.2 + 9) * 0.95),
 			);
+
 		for (let dx = -Math.ceil(half); dx <= half; dx++) {
 			const top = heightAt(dx);
+
 			for (let y = 0; y <= top; y++) {
 				const isLit = y >= top - high * 0.12 && dx * light > -half * 0.3;
 				pen(x + dx, foot - y, isLit ? inks.lit : inks.base);
 			}
 		}
+
 		// A strip of sand along its foot, that the water doesn't show.
 		const sand = Math.max(Math.round(high * 0.14), high > 3 ? 1 : 0);
+
 		for (let y = 0; y < sand; y++) {
 			const reach = Math.ceil(half * 1.04) - y * 2;
+
 			for (let dx = -reach; dx <= reach; dx++) {
 				plain(x + dx, foot - y, inks.paleDim);
 			}
 		}
+
 		return heightAt;
 	};
 	const level = () => 0;
+
 	if (thing.sort === "island" && layer.isWater && !["rocky", "round"].includes(thing.look)) {
 		const half = tall * (0.95 + chanceOf(own, 3) * 0.4);
 		const heightAt = mound(half, Math.max(tall * 0.24, 1));
 		const palms = growth > 0 ? Math.round(1 + growth * Math.min(tall / 9, 5)) : 0;
+
 		for (let i = 0; i < palms; i++) {
 			const stray = (chanceOf(own, i, 5) - 0.5) * 0.2;
 			const dx = Math.round((((i + 0.5) / palms - 0.5) * 1.15 + stray) * half);
 			const high = tall * (0.5 + 0.35 * chanceOf(own, i, 6)) * (1 - Math.abs(dx / half) * 0.3);
+
 			if (high >= 7) {
 				TREES[LAND_TREES[style]](put(x + dx, foot - heightAt(dx)), {
 					tall: high,
@@ -1515,8 +1703,10 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 				});
 			}
 		}
+
 		return;
 	}
+
 	if (thing.sort === "island" || thing.sort === "peak") {
 		const look = thing.look === "round" || thing.look === "mesa" ? thing.look : "rocky";
 		const wide = tall * { round: 1.9, mesa: 1.35, rocky: 1.15 }[look];
@@ -1532,14 +1722,18 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 			snow: snowCover,
 		};
 		paintMountain(scene, mountain, layer.isWater ? depth : Math.min(depth, 0.42) * 0.7);
+
 		if (!layer.isWater) {
 			return;
 		}
+
 		// Its other half, read back from what was just painted.
 		const { from, wide: across, tops } = outlineOf(mountain);
+
 		for (let px = Math.max(from, 0); px < Math.min(from + across, columns); px++) {
 			for (let y = Math.max(tops[px - from], 0); y <= foot; y++) {
 				const below = 2 * foot + 1 - y;
+
 				if (below < rows) {
 					const at = y * columns + px;
 					const [ramp, light0] = [screen.ramp[at] as TRamp, screen.level[at]];
@@ -1547,21 +1741,26 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 				}
 			}
 		}
+
 		return;
 	}
+
 	if (thing.sort === "tree") {
 		const kind = thing.look in TREES ? (thing.look as TTree) : LAND_TREES[style];
 		const apart = tall * (kind === "pine" ? 0.42 : 0.55);
 		const half = ((thing.count - 1) / 2) * apart;
 		const heightAt = layer.isWater ? mound(half + tall * 0.34, Math.max(tall * 0.12, 1)) : level;
+
 		for (let i = 0; i < thing.count; i++) {
 			const stray = thing.count > 1 ? (chanceOf(own, i, 1) - 0.5) * apart * 0.5 : 0;
 			const dx = Math.round(i * apart - half + stray);
 			const size = thing.count > 1 ? tall * (0.7 + chanceOf(own, i, 2) * 0.3) : tall;
 			TREES[kind](put(x + dx, foot - heightAt(dx)), { tall: size, seed: own + i, light, snow });
 		}
+
 		return;
 	}
+
 	if (thing.sort === "house") {
 		const isTower = thing.look === "lighthouse";
 		const heightAt = layer.isWater
@@ -1571,12 +1770,16 @@ const paintStanding = (scene: IScene, thing: TPixelThing, layer: ILayer, foot: n
 		const stand = foot - Math.max(heightAt(0) - 1, 0);
 		const sprite = { tall, seed: own, light, snow };
 		draw(put(x, stand), sprite);
+
 		if (!isTower) {
 			paintSmoke(scene, sprite, { x, stand, side: thing.isFlipped ? -1 : 1 });
 		}
+
 		return;
 	}
+
 	const draw = thing.look === "rowing" ? drawRowing : drawSail;
+
 	for (let i = 0; i < thing.count; i++) {
 		// The rest of a fleet to either side of the first, a little smaller.
 		const at = Math.round((i % 2 ? 1 : -1) * Math.ceil(i / 2) * tall * 1.3);
@@ -1602,6 +1805,7 @@ const paintFall = (scene: IScene, { id, sort: fall, amount: fallAmount }: TFall)
 	// They come in over the top and go out at the foot, a whole number of times a turn.
 	const [across, down] = [Math.ceil(columns / apart), Math.ceil(rows / apart)];
 	const [lapX, lapY] = [across * apart, down * apart];
+
 	for (let j = 0; j < down; j++) {
 		for (let i = 0; i < across; i++) {
 			const luck = chanceOf(seed, i, j + 4000);
@@ -1613,17 +1817,23 @@ const paintFall = (scene: IScene, { id, sort: fall, amount: fallAmount }: TFall)
 					? (Math.sin(TAU * (flow * 3 + luck * 7)) - Math.sin(TAU * luck * 7)) * unit * 0.012
 					: (y0 - y) / 2;
 			const x = mod(Math.floor((i + chanceOf(seed, i, j + 2000)) * apart) + Math.round(sway), lapX);
+
 			if (fall === "snow") {
 				const wide = luck < 0.16 && unit > 90 ? 2 : 1;
 				const level = hour.bright > 0.5 || luck < 0.5 ? steps : Math.max(steps - 1, 1);
+
 				for (let k = 0; k < wide * wide; k++) {
 					screen.set(x + (k % wide), y + Math.floor(k / wide), SKY, level);
 				}
+
 				continue;
 			}
+
 			const long = Math.max(Math.round(unit * (0.015 + luck * 0.03)), 2);
+
 			for (let k = 0; k < long; k++) {
 				const [px, py] = [x - (k >> 1), y + k];
+
 				if (py < rows && px >= 0 && px < columns) {
 					const under = Math.round(screen.level[py * columns + px]);
 					screen.set(px, py, SKY, Math.min(under + 1, steps));
@@ -1638,32 +1848,41 @@ const standOn = (scene: IScene, layers: ILayer[], thing: TPixelThing) => {
 	const x = clamp(Math.round(thing.x * scene.columns), 0, scene.columns - 1);
 	const wanted = Math.round(thing.y * scene.rows);
 	const water = layers.findIndex((layer) => layer.isWater);
+
 	if (thing.sort === "boat" && water >= 0) {
 		return { thing, on: water, foot: Math.max(wanted, scene.horizon + 1) };
 	}
+
 	if (thing.sort === "range" || thing.sort === "hills") {
 		return { thing, on: 0, foot: Math.min(wanted, scene.horizon) };
 	}
+
 	if (thing.sort === "branch") {
 		return { thing, on: layers.length - 1, foot: wanted };
 	}
+
 	const on = layers.reduce((nearest, layer, i) => (layer.top[x] <= wanted ? i : nearest), -1);
+
 	return on < 0 ? { thing, on: 0, foot: layers[0].top[x] } : { thing, on, foot: wanted };
 };
 
 /** An hour whose sky keeps its lightest color for the sun and the clouds. */
 const skyUnder = (hour: IHour, steps: number): IHour => {
 	const most = 1 - 0.66 / Math.max(steps, 1.4);
+
 	return { ...hour, low: Math.min(hour.low, most), top: Math.min(hour.top, most) };
 };
 
 /** Where the land's light comes from: the first light there is, or whichever is up as a day goes by. */
 const litFromOf = (lights: IScene["lights"], day: number, unit: number): IScene["litFrom"] => {
 	const [first] = lights;
+
 	if (!first) {
 		return null;
 	}
+
 	const now = day > 0 ? lightColumn(lights, unit * 0.35) : first.x;
+
 	return { rest: first.restX, now: now ?? first.x };
 };
 
@@ -1675,6 +1894,7 @@ const colorsOfThing = (thing: TPixelThing) => {
 	const hazes = thing.sort === "peak" ? [0, 1, 2, 3] : isFar ? [1, 2, 3] : [0, 1, 2];
 	const made = Object.values(PAINT_COLORS).map((key) => ({ color: thing[key], hazes }));
 	const painted = [thing.color, ...thing.flowers.map(({ color }) => color)];
+
 	return [...made, ...painted.map((color) => ({ color, hazes: [0] }))].flatMap(
 		({ color, hazes: own }) => (color ? [{ color, hazes: own }] : []),
 	);
@@ -1684,6 +1904,7 @@ const colorsOfThing = (thing: TPixelThing) => {
 const sceneFor = (scene: IScene, thing: TPixelThing): IScene => {
 	const { options, palette } = scene;
 	const { growth, snowCover, roughness } = thing;
+
 	return {
 		...scene,
 		options: {
@@ -1699,6 +1920,7 @@ const sceneFor = (scene: IScene, thing: TPixelThing): IScene => {
 			...palette,
 			rampOf: (paint, haze) => {
 				const own = paint in PAINT_COLORS ? thing[PAINT_COLORS[paint as "rock"]] : null;
+
 				return own ? palette.rampOfColor(own, haze) : palette.rampOf(paint, haze);
 			},
 		},
@@ -1759,12 +1981,14 @@ const setOut = (options: TPatternOptions) => {
 				a.foot - b.foot,
 		);
 	scene.shoals = shoalsOf(scene, standing);
+
 	return { scene, place, palette, things, layers, standing };
 };
 
 /** How far down a picture each thing that stands in it has its foot, by its id. */
 export const standsOf = (options: TPatternOptions): Map<string, number> => {
 	const { scene, standing } = setOut(options);
+
 	return new Map(standing.map(({ thing, foot }) => [thing.id, Math.min(foot / scene.rows, 1)]));
 };
 
@@ -1789,16 +2013,19 @@ export const paintPixelLand = (options: TPatternOptions) => {
 	const painted = decks.map((deck) => {
 		const heaps = overcastOf(scene, deck);
 		paintOvercast(scene, heaps, deck);
+
 		return heaps;
 	});
 	// Cloud lying low is of the nearest deck, or by itself under a clear sky.
 	const heaps =
 		lows.length > 0 ? (painted.at(-1) ?? overcastOf(scene, { id: "d1", layering: 0 })) : null;
+
 	for (const thing of things) {
 		if (thing.sort === "cloud" && !isLow(thing)) {
 			paintCloud(scene, thing);
 		}
 	}
+
 	layers.forEach((layer, i) => {
 		layer.paint();
 		const here = standing.filter(({ on }) => on === i);
@@ -1808,23 +2035,29 @@ export const paintPixelLand = (options: TPatternOptions) => {
 				paintStanding(sceneFor(scene, thing), thing, layer, foot);
 			}
 		};
+
 		if (i > 0 || !heaps) {
 			paintAll(here);
+
 			return;
 		}
+
 		// Low cloud lies on the mountains, behind the hills.
 		const { screen, columns, horizon } = scene;
 		const sky = { ramp: screen.ramp.slice(), level: screen.level.slice() };
 		paintAll(here.filter(isFar));
 		const tops = Int16Array.from({ length: columns }, (_, x) => {
 			let row = 0;
+
 			for (let at = x; row < horizon; row++, at += columns) {
 				if (screen.ramp[at] !== sky.ramp[at] || screen.level[at] !== sky.level[at]) {
 					break;
 				}
 			}
+
 			return row;
 		});
+
 		for (const thing of lows) {
 			const cloud = {
 				x: thing.x * scene.columns,
@@ -1832,6 +2065,7 @@ export const paintPixelLand = (options: TPatternOptions) => {
 				wide: thing.size * scene.unit,
 				seed: seedOfThing(scene, thing),
 			};
+
 			if (thing.look === "slope") {
 				paintSlopeCloud(scene, { ...cloud, side: thing.isFlipped ? -1 : 1 });
 			} else if (thing.look === "crest") {
@@ -1840,14 +2074,17 @@ export const paintPixelLand = (options: TPatternOptions) => {
 				paintLowCloud(scene, heaps, cloud);
 			}
 		}
+
 		paintAll(here.filter((one) => !isFar(one)));
 	});
 	inTurn(["birds"], paintBirds);
+
 	for (const fall of options.pixelLand.falls) {
 		if (fall.sort !== "none" && fall.amount > 0) {
 			paintFall(scene, fall);
 		}
 	}
+
 	return { pixels: scene.screen.resolved(), place, palette };
 };
 
@@ -1860,11 +2097,14 @@ export const pixelLandIn = (options: TPatternOptions): IPatternMade => {
 	const order = [...new Set([...sky, ...land, ...paints.flat()])];
 	// What's left over the first row is as most of that row is.
 	const first = new Map<number, number>();
+
 	for (let x = 0; x < place.columns; x++) {
 		first.set(pixels[x], (first.get(pixels[x]) ?? 0) + 1);
 	}
+
 	const [[most]] = [...first].sort((a, b) => b[1] - a[1]);
 	const backdrop = backdropOf({ ...options, colors: [colors[most]] }, group.id);
+
 	return {
 		shapes: [
 			backdrop,

@@ -14,11 +14,14 @@ const pagesAt = args.indexOf("--pages");
 const pageCount = pagesAt === -1 ? 3 : Math.max(Number.parseInt(args.splice(pagesAt, 2)[1], 10), 1);
 const [file, out] = args;
 const isSheet = !!out && extname(out) === ".png";
+
 if (!file || !out || !(isSheet || extname(out) === ".mp4")) {
 	console.error("Usage: pnpm film <film.ts> <out.mp4 or out.png> [--pages 3]");
 	process.exit(2);
 }
+
 const address = `/${relative(process.cwd(), resolve(file)).replaceAll("\\", "/")}`;
+
 if (address.startsWith("/..")) {
 	console.error("The film has to be a file in this repo, or the dev server won't serve it.");
 	process.exit(2);
@@ -54,6 +57,7 @@ const openPage = async () => {
 			import("/scripts/film/film.ts"),
 		]);
 		globalThis.openedFilm = await openFilm(film);
+
 		return {
 			frameCount: globalThis.openedFilm.frameCount,
 			framesPerSecond: film.framesPerSecond,
@@ -61,6 +65,7 @@ const openPage = async () => {
 	}, address);
 	const draw = async (index) =>
 		Buffer.from(await page.evaluate((at) => globalThis.openedFilm.drawFrame(at), index), "base64");
+
 	return { draw, frameCount, framesPerSecond };
 };
 
@@ -80,10 +85,12 @@ try {
 			pages.map(({ draw }, k) => {
 				const start = Math.floor((wanted.length * k) / pages.length);
 				const end = Math.floor((wanted.length * (k + 1)) / pages.length);
+
 				return use(k, async (each) => {
 					for (let i = start; i < end; i++) {
 						await each(await draw(wanted[i]), i);
 						drawnCount += 1;
+
 						if (drawnCount % 100 === 0) {
 							console.log(`${drawnCount} of ${wanted.length} frames`);
 						}
@@ -138,6 +145,7 @@ try {
 			...["-movflags", "+faststart", resolve(out)],
 		]);
 	}
+
 	console.log(
 		`${resolve(out)}: ${(frameCount / framesPerSecond).toFixed(1)} s, ${frameCount} frames`,
 	);

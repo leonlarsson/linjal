@@ -27,6 +27,7 @@ const sparesOf = (width: number, height: number) => {
 	if (spares?.[0].width !== width || spares[0].height !== height) {
 		spares = [newDrawnPixels(width, height), newDrawnPixels(width, height)];
 	}
+
 	return spares;
 };
 
@@ -69,13 +70,16 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 	const { into, layerId, inHand, frameId, underlay } = options;
 	const box = options.box ?? { left: 0, top: 0, right: width, bottom: height };
 	const drawn = into ?? newDrawnPixels(width, height);
+
 	if (into && !underlay) {
 		wipe(into, box);
 	}
+
 	if (hasBlocks(pixels) && !blocksHere()) {
 		// Whoever shows it draws it again once they're here.
 		loadBlocks().catch(() => {});
 	}
+
 	const lamps = pixels.layers.flatMap((layer) =>
 		layer.isHidden ? [] : (kindOf(layer)?.lampsOf?.(layer, pixels, frameId) ?? []),
 	);
@@ -88,33 +92,44 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 		const paint = inHand?.layerId === layer.id ? inHand.paint : undefined;
 		kindOf(layer)?.draw(layer, { into: onto, pixels, frameId, time, light, box, paint });
 	};
+
 	if (layerId) {
 		// As it is by itself, clipped to nothing.
 		const layer = pixels.layers.find(({ id }) => id === layerId);
+
 		if (layer) {
 			drawLayer(layer, drawn, box);
 		}
+
 		return drawn;
 	}
+
 	const drawLayers = (layers: readonly TPixelLayer[], onto: IDrawnPixels, box: IPixelBox) => {
 		let shownBase: TPixelLayer | null = null;
+
 		for (const layer of layers) {
 			const base = baseOf(pixels.layers, layer);
+
 			if (layer.isHidden || base?.isHidden) {
 				continue;
 			}
+
 			if (!base) {
 				drawLayer(layer, onto, box);
 				continue;
 			}
+
 			const [under, over] = sparesOf(width, height);
+
 			if (base !== shownBase) {
 				wipe(under, box);
 				drawLayer(base, under, box);
 				shownBase = base;
 			}
+
 			wipe(over, box);
 			drawLayer(layer, over, box);
+
 			for (let y = box.top; y < box.bottom; y++) {
 				for (let i = y * width + box.left; i < y * width + box.right; i++) {
 					if (over.at[i] !== NOTHING && under.at[i] !== NOTHING) {
@@ -124,16 +139,20 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 			}
 		}
 	};
+
 	if (!underlay) {
 		drawLayers(pixels.layers, drawn, box);
+
 		return drawn;
 	}
+
 	const from = Math.max(
 		pixels.layers.findIndex(({ id }) => id === underlay.layerId),
 		0,
 	);
 	const below = pixels.layers.slice(0, from);
 	const across = Math.ceil(width / SQUARE);
+
 	for (let row = Math.floor(box.top / SQUARE); row * SQUARE < box.bottom; row++) {
 		for (let column = Math.floor(box.left / SQUARE); column * SQUARE < box.right; column++) {
 			if (!underlay.hasSquare[row * across + column]) {
@@ -145,11 +164,14 @@ export const drawPixels = (pixels: TPixels, options: IDrawOptions = {}): IDrawnP
 			}
 		}
 	}
+
 	for (let y = box.top; y < box.bottom; y++) {
 		const row = y * width;
 		drawn.at.set(underlay.drawn.at.subarray(row + box.left, row + box.right), row + box.left);
 	}
+
 	drawLayers(pixels.layers.slice(from), drawn, box);
+
 	return drawn;
 };
 
@@ -164,6 +186,7 @@ export interface IPixelPicture extends IDrawnPixels {
 /** What a pixel of a picture is, as a place in its table; null where it's empty, or off the picture. */
 export const placeAt = ({ width, height, at }: IDrawnPixels, [x, y]: readonly [number, number]) => {
 	const value = x >= 0 && y >= 0 && x < width && y < height ? at[y * width + x] : NOTHING;
+
 	return value === NOTHING ? null : value;
 };
 
@@ -177,12 +200,15 @@ const shortOf = (value: unknown) => {
 	if (typeof value !== "object" || value === null) {
 		return JSON.stringify(value);
 	}
+
 	let number = objectNumbers.get(value);
+
 	if (number === undefined) {
 		objectCount += 1;
 		number = objectCount;
 		objectNumbers.set(value, number);
 	}
+
 	return `#${number}`;
 };
 
@@ -197,6 +223,7 @@ const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): string => {
 	const known = frameKeys.get(pixels) ?? new Map<string, string>();
 	frameKeys.set(pixels, known);
 	let key = known.get(frameId);
+
 	if (key === undefined) {
 		const { frames, layers, ...rest } = pixels;
 		const partsOf = (one: object, except?: string) =>
@@ -204,17 +231,21 @@ const keyOfFrame = (pixels: TPixels, frameId = pixels.frames[0].id): string => {
 				name === except ? "" : `${name}:${shortOf(value)}`,
 			);
 		const parts = partsOf(rest);
+
 		for (const layer of layers) {
 			const kind = kindOf(layer);
 			parts.push("|", ...partsOf(layer, kind?.inFrame?.setting));
 			parts.push(shortOf(kind?.inFrame?.partOf(pixels, layer, frameId)));
+
 			if (kind?.movesByTime && !kind.isEmpty(layer)) {
 				parts.push(`${frames.findIndex(({ id }) => id === frameId)}/${frames.length}`);
 			}
 		}
+
 		key = parts.join(" ");
 		known.set(frameId, key);
 	}
+
 	return key;
 };
 
@@ -245,29 +276,35 @@ const drawnAnew = (pixels: TPixels, frameId = pixels.frames[0].id): IPixelPictur
 	const part = last && standing.size > 0 ? partToRedraw(last, pixels, frameId, standing) : null;
 	let picture: IPixelPicture;
 	let underlay: IUnderlay | undefined;
+
 	if (last && part) {
 		const { box, from } = part;
 		const into = { ...last.picture, at: last.picture.at.slice() };
+
 		if (from) {
 			underlay =
 				last.underlay?.layerId === from
 					? last.underlay
 					: newUnderlay(from, pixels.width, pixels.height);
 		}
+
 		if (box.right > box.left) {
 			drawPixels(pixels, { into, box, frameId, underlay });
 		} else {
 			underlay = last.underlay;
 		}
+
 		picture = { ...into, since: { picture: last.picture, box } };
 		// One step back is enough: a long drag would keep every picture there was.
 		last.picture.since = undefined;
 	} else {
 		picture = { ...drawPixels(pixels, { frameId }), table: tableOf(pixels) };
 	}
+
 	if (standing.size > 0) {
 		drawnLast = { pixels, frameId, picture, standing, underlay };
 	}
+
 	return picture;
 };
 
@@ -276,10 +313,12 @@ export const pictureOf = (pixels: TPixels, frameId?: string): IPixelPicture => {
 	const key = keyOfFrame(pixels, frameId);
 	const inHand = picturesInHand.get(pixels);
 	let picture = inHand && inHand.frameId === frameId ? inHand.picture : pictures.get(key);
+
 	if (!picture) {
 		picture = drawnAnew(pixels, frameId);
 		rememberPicture(pixels, picture, frameId);
 	}
+
 	return picture;
 };
 
@@ -289,11 +328,13 @@ let numberCount = 0;
 /** A number of a picture's own: another one, or this one changed, has another. */
 export const pictureNumber = (picture: IPixelPicture) => {
 	let number = numbers.get(picture);
+
 	if (number === undefined) {
 		numberCount += 1;
 		number = numberCount;
 		numbers.set(picture, number);
 	}
+
 	return number;
 };
 
@@ -302,11 +343,13 @@ const urls = new WeakMap<IPixelPicture, string>();
 /** A picture as a PNG's data URL, made without a browser. */
 export const pictureUrl = (picture: IPixelPicture) => {
 	let url = urls.get(picture);
+
 	if (!url) {
 		const png = pngOf(rgbaOf(picture), picture.width, picture.height);
 		url = `data:image/png;base64,${base64Of(png)}`;
 		urls.set(picture, url);
 	}
+
 	return url;
 };
 
@@ -323,16 +366,21 @@ export const recoloredPicture = (
 	change: (color: string) => string,
 ): IPixelPicture => {
 	const known = turned.get(picture);
+
 	if (known?.by === by) {
 		return known.picture;
 	}
+
 	const table = new Uint8Array(picture.table.length);
+
 	for (let i = 0; i < table.length; i += 3) {
 		const { r, g, b } = parseColor(change(hexOf(picture.table, i / 3)));
 		table.set([r, g, b], i);
 	}
+
 	const made = { width: picture.width, height: picture.height, at: picture.at, table };
 	turned.set(picture, { by, picture: made });
+
 	return made;
 };
 
@@ -343,9 +391,11 @@ export const rgbaOf = (
 ): Uint8ClampedArray<ArrayBuffer> => {
 	const data = new Uint8ClampedArray((right - left) * (bottom - top) * 4);
 	let to = 0;
+
 	for (let y = top; y < bottom; y++) {
 		for (let x = left; x < right; x++, to += 4) {
 			const value = at[y * width + x];
+
 			if (value !== NOTHING) {
 				data[to] = table[value * 3];
 				data[to + 1] = table[value * 3 + 1];
@@ -354,5 +404,6 @@ export const rgbaOf = (
 			}
 		}
 	}
+
 	return data;
 };

@@ -32,12 +32,14 @@ const fakeWorkers = () => {
 			answer: (made) => worker.onmessage?.({ data: { id: worker.sent.at(-1)?.id ?? 0, made } }),
 		};
 		started.push(worker);
+
 		return Object.assign(worker, {
 			terminate: () => {
 				worker.isStopped = true;
 			},
 		}) as unknown as Worker;
 	};
+
 	return { started, start };
 };
 
@@ -49,6 +51,7 @@ const poolWith = (start: () => Worker, restMs?: number) =>
 			if (work === "bad") {
 				throw new Error("can't be made");
 			}
+
 			return `${work} here`;
 		},
 		restMs,
@@ -115,10 +118,12 @@ describe("a pool of workers", () => {
 		expect(started).toHaveLength(1);
 		pool.renew();
 		expect(started.map(({ isStopped }) => isStopped)).toEqual([true, false]);
+
 		// With no good moment it's done anyway, once it has made twice as many.
 		for (const job of ["c", "d", "e", "f"]) {
 			await make(job);
 		}
+
 		expect(started.map(({ isStopped }) => isStopped)).toEqual([true, true, false]);
 		pool.close();
 	});
@@ -158,9 +163,11 @@ describe("a pool of workers", () => {
 		const { started, start } = fakeWorkers();
 		const pool = poolWith(start);
 		const asked = JOBS.map((job) => pool.ask(job));
+
 		while (started.some((worker) => !worker.isStopped)) {
 			started.find((worker) => !worker.isStopped)?.answer(null);
 		}
+
 		await vi.runAllTimersAsync();
 		expect(await Promise.all(asked)).toEqual(JOBS.map((job) => `${job} here`));
 	});

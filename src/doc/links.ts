@@ -34,28 +34,37 @@ export const syncLinked = (before: TDoc, next: TDoc): TDoc => {
 	if (before.shapes === next.shapes || !next.shapes.some((shape) => shape.linkId !== null)) {
 		return next;
 	}
+
 	const was = new Map(before.shapes.map((shape) => [shape.id, shape]));
 	const sources = new Map<string, TShape>();
+
 	for (const shape of next.shapes) {
 		if (shape.linkId === null || sources.has(shape.linkId)) {
 			continue;
 		}
+
 		const old = was.get(shape.id);
+
 		if (old && old !== shape && old.linkId === shape.linkId && sharedDiffers(old, shape)) {
 			sources.set(shape.linkId, shape);
 		}
 	}
+
 	if (sources.size === 0) {
 		return next;
 	}
+
 	return {
 		...next,
 		shapes: next.shapes.map((shape) => {
 			const source = shape.linkId === null ? undefined : sources.get(shape.linkId);
+
 			if (!source || source === shape) {
 				return shape;
 			}
+
 			const kept = Object.fromEntries(OWN.map((key) => [key, shape[key]]));
+
 			return { ...source, ...kept } as TShape;
 		}),
 	};

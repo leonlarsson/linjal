@@ -82,6 +82,7 @@ export const PatternExportMenu = ({
 	usePrintKey(useDialogInFront() === null ? () => openDialog("print") : null);
 	const save = async (format: "png" | "svg", scale = 1, doc: TDoc = docNow()) => {
 		setIsMaking(true);
+
 		try {
 			const blob = await exportDoc(doc, { format, scale, time });
 			downloadBlob(blob, `${fileNameOf(doc.name)}.${format}`);
@@ -89,13 +90,16 @@ export const PatternExportMenu = ({
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
+
 		setIsMaking(false);
 	};
 	const copy = async (copying: Promise<boolean>) => {
 		setIsMaking(true);
+
 		if (await copying) {
 			markDone("export");
 		}
+
 		setIsMaking(false);
 	};
 	// One that repeats is exported as its tile; laid half a tile on, a straight one is two of them.
@@ -108,6 +112,7 @@ export const PatternExportMenu = ({
 					height: whole.height * (settings.repeatLayout === "brick" ? 2 : 1),
 				}
 			: null;
+
 	return (
 		<>
 			<Menu>

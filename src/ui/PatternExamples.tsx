@@ -32,6 +32,7 @@ interface IRowTileProps {
 const RowTile = ({ example, isInHand, onPick }: IRowTileProps) => {
 	const tile = useRef<HTMLButtonElement>(null);
 	const isNear = useIsNear(tile);
+
 	return (
 		<PictureTile
 			ref={tile}
@@ -78,9 +79,11 @@ export const PatternExamples = ({ settings, motion, onPick, onHold }: IPatternEx
 	useEffect(() => {
 		if (isOpen) {
 			onHold?.(true);
+
 			return () => onHold?.(false);
 		}
 	}, [isOpen]);
+
 	return (
 		<div className={styles.searchable} {...useFieldFilter(WORDS)}>
 			<fieldset className={styles.examples} aria-label="Examples">

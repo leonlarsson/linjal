@@ -27,6 +27,7 @@ const keptPattern = async (page: Page) => {
 			Object.entries(window.localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 	);
 	const held = link ? JSON.parse(Buffer.from(link, "base64url").toString()) : null;
+
 	return {
 		link,
 		pattern: held?.pattern as Record<string, unknown> | undefined,
@@ -52,19 +53,25 @@ test("nothing in the side panel runs past its edge, at any width", async ({ page
 		const shape = s.doc.shapes.find((candidate) => candidate.name === "Karaoke tubes");
 		s.select({ ...s.selection, shapeIds: shape ? [shape.id] : [] });
 	});
+
 	for (const sidePanelWidth of [276, 356, 480]) {
 		await act(page, (s, width) => s.setPreferences({ sidePanelWidth: width }), sidePanelWidth);
+
 		for (const tab of ["Shape", "Style", "Motion", "Effects"] as const) {
 			await openTab(page, tab);
 			const overflowing = await page.evaluate(() => {
 				const side = document.querySelector("aside");
+
 				if (!side) {
 					return ["no side panel"];
 				}
+
 				const edge = side.getBoundingClientRect().right;
+
 				return [...side.querySelectorAll("*")]
 					.filter((element) => {
 						const box = element.getBoundingClientRect();
+
 						return box.width > 0 && box.right > edge + 0.5;
 					})
 					.map((element) => element.className.toString());
@@ -78,9 +85,11 @@ test("panels resize by their edges and remember it", async ({ page }) => {
 	await openEditor(page);
 	const edge = page.getByRole("separator", { name: "Resize side panel" });
 	const box = await edge.boundingBox();
+
 	if (!box) {
 		throw new Error("no edge to drag");
 	}
+
 	await page.mouse.move(box.x + box.width / 2, box.y + 200);
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width / 2 - 100, box.y + 200, { steps: 4 });
@@ -426,6 +435,7 @@ test("a pattern goes inside the selected shape, which masks it", async ({ page }
 	expect(group?.isClipped).toBe(true);
 	const members = await read(page, (s) => {
 		const last = s.doc.groups.at(-1);
+
 		return s.doc.shapes.filter((shape) => shape.groupId === last?.id).map((shape) => shape.name);
 	});
 	expect(members).toEqual(["Outline", "Triangles"]);
@@ -554,6 +564,7 @@ test("coming back shows the document that was open, and never another one first"
 			note(seen.layerCounts, document.querySelector("[aria-label=Layers] header")?.textContent);
 			const store = (globalThis as { __editorStore?: { getState: () => { view: unknown } } })
 				.__editorStore;
+
 			if (store && document.querySelector("canvas")) {
 				note(seen.views, JSON.stringify(store.getState().view));
 			}
@@ -638,10 +649,12 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 			__picks: picks,
 			showSaveFilePicker: async (options: { suggestedName: string }) => {
 				picks.save += 1;
+
 				return fileOf(options.suggestedName);
 			},
 			showOpenFilePicker: async () => {
 				picks.open += 1;
+
 				return [await fileOf("from-disk.linjal.json")];
 			},
 		});
@@ -653,6 +666,7 @@ test("Save writes back to the file a document was saved to or opened from", asyn
 				const folder = await navigator.storage.getDirectory();
 				const handle = await folder.getFileHandle(name);
 				const text = await (await handle.getFile()).text();
+
 				return text === "" ? null : (JSON.parse(text).name as string);
 			} catch {
 				// Not there yet, or being written right now.
@@ -802,6 +816,7 @@ test("keyframes of a move pasted onto another shape start from where that shape 
 		s.select({ ...s.selection, shapeIds: [first.id] });
 		s.setSelectedKeyIds(["k1", "k2"]);
 		s.setTime(0);
+
 		return second.id;
 	});
 	const pasted = () =>
@@ -833,6 +848,7 @@ test("the timeline draws only the shapes in view", async ({ page }) => {
 		s.setPreferences({ timelineShowsAll: true });
 		s.commit((doc) => {
 			const base = JSON.stringify(doc.shapes[0]);
+
 			for (let i = 0; i < 200; i += 1) {
 				const copy = JSON.parse(base);
 				copy.id = `copy${i}`;
@@ -858,6 +874,7 @@ test("the timeline draws only the shapes in view", async ({ page }) => {
 		.first()
 		.evaluate((lane) => {
 			const scroller = lane.parentElement?.parentElement?.parentElement;
+
 			if (scroller) {
 				scroller.scrollTop = scroller.scrollHeight;
 			}
@@ -964,10 +981,12 @@ test("keyframes are pasted back onto the document or a group, and from one group
 			}),
 		[firstId, secondId],
 	);
+
 	for (const id of [firstId, secondId]) {
 		await selectShape(id);
 		await page.keyboard.press("Control+g");
 	}
+
 	const groupOf = (at: number) =>
 		read(page, (s) => s.doc.shapes.map((shape) => shape.groupId)).then((ids) => ids[at]);
 	const [group, otherGroup] = [await groupOf(0), await groupOf(1)];
@@ -1039,6 +1058,7 @@ test("drawn shapes are told apart by number, and one name names several", async 
 		.getByRole("button", { name: /Rectangle/ })
 		.first()
 		.click();
+
 	for (const y of [100, 200, 300]) {
 		const from = await onCanvas(page, [100, y]);
 		const to = await onCanvas(page, [300, y + 50]);
@@ -1047,6 +1067,7 @@ test("drawn shapes are told apart by number, and one name names several", async 
 		await page.mouse.move(to.x, to.y, { steps: 3 });
 		await page.mouse.up();
 	}
+
 	expect(await read(page, (s) => s.doc.shapes.map((shape) => shape.name))).toEqual([
 		"Rectangle",
 		"Rectangle 2",
@@ -1183,6 +1204,7 @@ test("the properties panel has tabs for the document, the brush and what's selec
 	await pick(1);
 	await act(page, (s) => s.setPreferences({ sidePanelWidth: 276 }));
 	const strip = panel.getByRole("tablist", { name: "Settings" });
+
 	for (const [height, orientation] of [
 		[900, "vertical"],
 		[560, "horizontal"],
@@ -1249,6 +1271,7 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 	await openEditor(page, "/template/spotlights");
 	const bar = page.getByRole("banner").first();
 	const lead = bar.locator("> div").first();
+
 	for (const width of [1600, 1300, 1200, 1100, 1000, 920, 901, 1000, 1100, 1300, 1600]) {
 		await page.setViewportSize({ width, height: 800 });
 		// Nothing runs off its edge: it's never wider than the window.
@@ -1263,6 +1286,7 @@ test("the editor's top bar folds as far as it must to fit any window, and unfold
 		const shown = await bar.locator("> h1").first().boundingBox();
 		expect(shown?.width ?? 0).toBeGreaterThanOrEqual(120);
 	}
+
 	// With room to spare the menus are a row again and the title is in the middle of the window.
 	await expect(page.getByRole("menuitem", { name: "Help" })).toBeVisible();
 	const title = await page.getByRole("button", { name: "Spotlights", exact: true }).boundingBox();
@@ -1283,9 +1307,11 @@ test("a pattern's colors come as sets to pick, it keeps a margin, resets, and is
 		"true",
 	);
 	await dialog.getByRole("slider", { name: "Margin" }).focus();
+
 	for (let step = 0; step < 20; step++) {
 		await page.keyboard.press("ArrowRight");
 	}
+
 	await dialog.getByRole("button", { name: "Add", exact: true }).click();
 	const pattern = () => read(page, (s) => s.doc.groups.at(-1)?.pattern);
 	expect((await pattern())?.colors[1]).toBe("#0b4f8a");
@@ -1852,6 +1878,7 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	await expect(crossings).toHaveCount(16);
 	const drawn = async () => {
 		const weave = (await settings())?.weave as { ownDraft?: string[] } | undefined;
+
 		return weave?.ownDraft?.join(" ");
 	};
 	await expect(crossings.nth(1)).toHaveAttribute("aria-pressed", "true");
@@ -1861,9 +1888,11 @@ test("Weave is drawn crossing by crossing, by the pointer and the keyboard, take
 	// A drag turns every crossing it goes over the way the first one went.
 	const from = await crossings.nth(4).boundingBox();
 	const to = await crossings.nth(7).boundingBox();
+
 	if (!from || !to) {
 		throw new Error("No crossings");
 	}
+
 	await page.mouse.move(from.x + 5, from.y + 5);
 	await page.mouse.down();
 	await page.mouse.move(to.x + 5, to.y + 5, { steps: 10 });
@@ -1960,15 +1989,19 @@ test("One line keeps to its room by Thickness, draws a shape, is drawn and taken
 		const edges = state.doc.shapes.find(({ name }) => name === "Line")?.edges ?? [];
 		const left = new Set(edges);
 		let here = edges[0]?.a;
+
 		for (let next = edges[0]; next; ) {
 			left.delete(next);
 			here = next.a === here ? next.b : next.a;
 			const on = [...left].filter(({ a, b }) => a === here || b === here);
+
 			if (on.length > 1) {
 				return "it branches";
 			}
+
 			next = on[0];
 		}
+
 		return edges.length > 20 && left.size === 0 ? "one line" : `${left.size} edges apart`;
 	});
 	expect(walked).toBe("one line");
@@ -1987,6 +2020,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 	};
 	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
 	const line = page.locator("main footer");
+
 	for (const [width, isNarrow] of [
 		[1440, false],
 		[980, true],
@@ -1997,6 +2031,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 		await page.setViewportSize({ width, height: 800 });
 		const boxOf = async (name: string) => {
 			const box = await line.getByRole("button", { name }).boundingBox();
+
 			return { x: 0, y: 0, width: 0, height: 0, ...box };
 		};
 		const shows = line.getByRole("radiogroup", { name: "Shows" }).or(line.getByLabel("Shows"));
@@ -2012,6 +2047,7 @@ test("the line under a moving pattern's picture fits, its play bar on a row of i
 			play.y >= switched.y + switched.height;
 		expect(isApart).toBe(true);
 	}
+
 	// It works there: a tap on Grid, which was under the play button, makes a grid.
 	await line.getByText("Grid", { exact: true }).click();
 	await expect(line.getByRole("button", { name: "Play" })).toHaveCount(0);
@@ -2026,6 +2062,7 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 			pattern: { heat?: { points?: { x: number; y: number }[] } };
 		};
 		const points = pattern.heat?.points ?? [];
+
 		return points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
 	};
 	await page.getByText("All", { exact: true }).last().click();
@@ -2036,6 +2073,7 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	await expect(page.getByText("Click the picture to add a hotspot")).toBeVisible();
 	const middle = async () => {
 		const box = await canvas.boundingBox();
+
 		return [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
 	};
 	const [x, y] = await middle();
@@ -2072,6 +2110,7 @@ test("hotspots are placed, moved and removed on the picture itself", async ({ pa
 	const place = page.getByRole("button", { name: "Place on picture" });
 	await expect(place).toBeVisible();
 	expect(await places()).toHaveLength(1);
+
 	// A throw is a new picture to look at, so placing ends by itself.
 	for (const name of [/^Shuffle/, /^Remix/]) {
 		await place.click();
@@ -2096,17 +2135,20 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 		const { pattern } = (await keptPattern(page)) as {
 			pattern: { ridgelines?: { orbs?: { id: string; x: number; y: number }[] } };
 		};
+
 		return pattern.ridgelines?.orbs ?? [];
 	};
 	const order = async () => (await orbs()).map((orb) => orb.id);
 	// Someone who looks for a planet finds them, and all three words lead there.
 	await page.getByRole("button", { name: "Search every setting" }).click();
 	const search = page.getByRole("textbox", { name: "Search settings" });
+
 	for (const word of ["planet", "moon", "sun"]) {
 		await search.fill(word);
 		await expect(page.getByRole("button", { name: "Add sun or moon" })).toBeVisible();
 		await expect(page.getByRole("slider", { name: "Line width" })).toBeHidden();
 	}
+
 	await search.fill("");
 	// Left empty, the search gives its row back to the throws, and a click that leaves it still lands.
 	await page.getByRole("button", { name: "Add sun or moon" }).click();
@@ -2117,9 +2159,11 @@ test("suns and moons are added, put in front of each other, placed on the pictur
 	// The nearest is at the top; carried to the bottom, it's behind the other.
 	const grip = page.getByRole("button", { name: "Drag to reorder sun or moon 2" });
 	const [from, to] = [await grip.boundingBox(), await rowOf(1).boundingBox()];
+
 	if (!from || !to) {
 		throw new Error("the rows aren't there");
 	}
+
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(from.x + 4, to.y + to.height / 2, { steps: 6 });
@@ -2162,6 +2206,7 @@ test("peaks and valleys are added, placed on the picture and given their heights
 		const { pattern } = (await keptPattern(page)) as {
 			pattern: { ridgelines?: { landforms?: { id: string; height: number; x: number }[] } };
 		};
+
 		return pattern.ridgelines?.landforms ?? [];
 	};
 	await page.getByRole("button", { name: "Add valley" }).click();
@@ -2204,6 +2249,7 @@ test("a low wave is dragged on the picture from where others lie too, and goes a
 				ridgelines?: { waves?: { id: string; x: number; y: number; height: number }[] };
 			};
 		};
+
 		return kept.pattern.ridgelines?.waves ?? [];
 	};
 	await unfold(page, /^Waves\s*3$/);
@@ -2233,6 +2279,7 @@ test("shapes are placed in One line by a click, sized and dragged there, and Rem
 				oneLine?: { focuses?: { id: string; shape: string; x: number; y: number; size: number }[] };
 			};
 		};
+
 		return pattern.oneLine?.focuses ?? [];
 	};
 	// Under Simple too, which is where most people meet it.
@@ -2284,6 +2331,7 @@ test("a tunnel is added to Op art on the picture and dragged there, and undone s
 			pattern: { opArt?: { overallStrength: number; tunnels: { x: number; y: number }[] } };
 		};
 		const { overallStrength, tunnels = [] } = pattern.opArt ?? {};
+
 		return { overallStrength, places: tunnels.map(({ x, y }) => [x, y]) };
 	};
 	await page.getByRole("button", { name: "Place on picture, tunnels" }).click();
@@ -2320,12 +2368,14 @@ test("on a tall picture a Guilloche's rosette goes where it's clicked, and its r
 		const { pattern } = (await keptPattern(page)) as {
 			pattern: { guilloche?: { rosettes: TPlaces; ribbons: { points: TPlaces }[] } };
 		};
+
 		return pattern.guilloche;
 	};
 	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
 	const [x, y] = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2];
 	const centerOf = async (name: string) => {
 		const handle = await page.getByRole("button", { name }).boundingBox();
+
 		return [
 			(handle?.x ?? 0) + (handle?.width ?? 0) / 2,
 			(handle?.y ?? 0) + (handle?.height ?? 0) / 2,
@@ -2364,6 +2414,7 @@ test("a plant is put in Botanical by a click, drawn out by its tip, and undone s
 			pattern: { botanical?: { plants?: Record<"x" | "y" | "tipX" | "tipY", number>[] } };
 		};
 		const { plants = [] } = pattern.botanical ?? {};
+
 		return plants.map(({ x, y, tipX, tipY }) => [x, y, tipX, tipY]);
 	};
 	await page.getByRole("button", { name: "Place on picture, plants" }).click();
@@ -2403,6 +2454,7 @@ test("a plant whose tip lies on its root is still moved by its root on the pictu
 			pattern: { botanical?: { plants?: { x: number; y: number }[] } };
 		};
 		const { x = 0, y = 0 } = pattern.botanical?.plants?.[0] ?? {};
+
 		return [x, y];
 	};
 	await page.getByRole("button", { name: "Place on picture, plants" }).click();
@@ -2473,6 +2525,7 @@ test("a ball is put in an Engraving on the picture and dragged there, stays when
 			pattern: { engraving?: { forms: { x: number; y: number; isPlaced: boolean }[] } };
 		};
 		const forms = pattern.engraving?.forms ?? [];
+
 		return forms.filter(({ isPlaced }) => isPlaced).map(({ x, y }) => [x, y]);
 	};
 	await page.getByRole("button", { name: "Place on picture, objects" }).click();
@@ -2666,6 +2719,7 @@ test("the patterns page's Copy link and Export show they worked without changing
 	const sizeOf = (button: typeof link) =>
 		button.evaluate((one) => {
 			const { width, height } = one.getBoundingClientRect();
+
 			return [Math.round(width), Math.round(height)];
 		});
 	const [linkSize, exportSize] = [await sizeOf(link), await sizeOf(exporting)];
@@ -2773,9 +2827,11 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	// Dragged onto the third row, it goes there, the colours between moving up.
 	const grip = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
 	const third = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
+
 	if (!grip || !third) {
 		throw new Error("The grips aren't on the page");
 	}
+
 	await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(third.x + third.width / 2, third.y + third.height / 2, { steps: 8 });
@@ -2784,9 +2840,11 @@ test("a pattern's colors are reordered by dragging their grips", async ({ page }
 	// And back by dragging it up onto the first row.
 	const from = await page.getByRole("button", { name: "Drag to reorder color 3" }).boundingBox();
 	const first = await page.getByRole("button", { name: "Drag to reorder color 1" }).boundingBox();
+
 	if (!from || !first) {
 		throw new Error("The grips aren't on the page");
 	}
+
 	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2, { steps: 8 });
@@ -2804,11 +2862,13 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 		.getByText(/^Color set/)
 		.last();
 	const widths = new Set<number>();
+
 	for (let turn = 0; turn < 8; turn++) {
 		await page.getByRole("button", { name: "Randomize" }).click();
 		widths.add(await custom.evaluate((label) => Math.round(label.getBoundingClientRect().width)));
 		expect(await custom.evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
 	}
+
 	expect(widths.size).toBe(1);
 	await page.getByRole("button", { name: "Grid", exact: true }).click();
 	await page.getByRole("button", { name: "Randomize all" }).click();
@@ -2841,9 +2901,11 @@ test("the patterns page fills a picture with a grid of random patterns, in a col
 	await page.keyboard.press("Escape");
 	// A click on a tile opens that one's settings, and what's chosen there is that tile's alone.
 	const picture = await page.locator("canvas[data-picks]").boundingBox();
+
 	if (!picture) {
 		throw new Error("no picture");
 	}
+
 	await page.mouse.click(picture.x + picture.width * 0.4, picture.y + picture.height * 0.5);
 	await expect(page.getByText("Tile 6", { exact: true })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Back to random" })).toBeDisabled();
@@ -2889,6 +2951,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 		'<meta property="og:image" content="https://linjal.app/og-patterns.jpg"/>',
 	);
 	expect(html.match(/<meta property="og:image"/g)).toHaveLength(1);
+
 	// The two pages a pattern is made on are found by that address, and shared with pictures of their own.
 	for (const [path, image] of [
 		["/patterns/generator", "/og-generator.jpg"],
@@ -2899,6 +2962,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 		expect(made).toContain('<link rel="canonical" href="https://linjal.app/patterns"/>');
 		expect((await request.get(image)).ok(), image).toBe(true);
 	}
+
 	// A chat app edges the preview with the color the page is sent with; a browser's bars go dark.
 	expect(html).toContain('<meta name="theme-color" content="#2ff0b4"/>');
 	await page.goto("/patterns/editor");
@@ -2932,6 +2996,7 @@ test("each page says what it is to search engines and link previews", async ({ p
 
 	// A share link's page may be read, or X draws no preview of it, but it isn't to be indexed.
 	const robots = await (await request.get("/robots.txt")).text();
+
 	for (const path of ["/p/", "/d/"]) {
 		expect(robots).not.toContain(`Disallow: ${path}`);
 		const shared = await (await request.get(`${path}nothing-here`)).text();
@@ -2980,9 +3045,11 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 			page,
 			(s, turn) => {
 				const gem = s.doc.shapes.find((shape) => shape.name === "Gem");
+
 				if (!gem) {
 					throw new Error("The gem isn't there.");
 				}
+
 				s.openDoc({
 					...s.doc,
 					shapes: [
@@ -3006,6 +3073,7 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 		page.evaluate(async () => {
 			const { gizmoOf } = await import("/src/editor/gizmo.ts" as string);
 			const { bounds } = gizmoOf(globalThis.__editorStore.getState());
+
 			return bounds as { minX: number; minY: number; maxX: number; maxY: number };
 		});
 	/** Drags the corner at the bottom right to a place, with a key held or none. */
@@ -3015,14 +3083,18 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 		const end = await onCanvas(page, to);
 		await page.mouse.move(from.x, from.y);
 		await page.mouse.down();
+
 		if (key) {
 			await page.keyboard.down(key);
 		}
+
 		await page.mouse.move(end.x, end.y, { steps: 5 });
 		await page.mouse.up();
+
 		if (key) {
 			await page.keyboard.up(key);
 		}
+
 		return box();
 	};
 
@@ -3058,10 +3130,12 @@ test("resizing lands the side that's dragged on a guide, at an angle and with Sh
 	await setUp(30);
 	const turned = await box();
 	let landed = turned;
+
 	for (let to = 0; to < 60 && Math.abs(landed.maxX - 430) > 0.01; to += 6) {
 		await setUp(30);
 		landed = await dragCorner([400 + to, turned.maxY + 1]);
 	}
+
 	expect(landed.maxX).toBeCloseTo(430, 1);
 });
 
@@ -3073,9 +3147,11 @@ test("a guide is dragged out of a ruler, snapped to, moved, and removed off the 
 	const left = page.getByLabel("Ruler: drag right for a vertical guide");
 	const box = await page.locator("canvas").first().boundingBox();
 	const rulerBox = await left.boundingBox();
+
 	if (!box || !rulerBox) {
 		throw new Error("The canvas and its rulers aren't there.");
 	}
+
 	const view = await read(page, (s) => s.view);
 	const at = (x: number, y: number) =>
 		[box.x + view.x + x * view.zoom, box.y + view.y + y * view.zoom] as const;
@@ -3161,9 +3237,11 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 			const ctx = canvas?.getContext("2d");
 			const state = globalThis.__editorStore.getState();
 			const shape = state.doc.shapes.find((one) => one.name === "Gem");
+
 			if (!ctx || !shape) {
 				return null;
 			}
+
 			const xs = shape.points.map((point) => point.x + shape.transform.x);
 			const ys = shape.points.map((point) => point.y + shape.transform.y);
 			const ratio = window.devicePixelRatio;
@@ -3171,11 +3249,13 @@ test("Ctrl+H hides the editor's marks over the artwork, and the bar says so", as
 			const y = (state.view.y + Math.min(...ys) * state.view.zoom) * ratio;
 			const pixels = ctx.getImageData(Math.round(x) - 4, Math.round(y) - 4, 8, 8).data;
 			let marked = 0;
+
 			for (let at = 0; at < pixels.length; at += 4) {
 				if (pixels[at + 2] > 180 && pixels[at] < 120) {
 					marked++;
 				}
 			}
+
 			return marked > 0;
 		});
 	await expect.poll(cornerIsMarked).toBe(true);
@@ -3260,9 +3340,11 @@ test("the background's settings take keyframes, with a row of their own in the t
 	await act(page, (s) => s.setTime(1));
 	const slider = page.getByRole("slider", { name: "Cell size" });
 	await slider.focus();
+
 	for (let step = 0; step < 12; step++) {
 		await page.keyboard.press("ArrowRight");
 	}
+
 	const keys = await read(
 		page,
 		(s) =>
@@ -3287,6 +3369,7 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 	const bar = page
 		.getByRole("banner")
 		.filter({ has: page.getByRole("heading", { name: "Pattern editor" }) });
+
 	for (const size of [
 		{ width: 1440, height: 900 },
 		{ width: 390, height: 844 },
@@ -3299,11 +3382,13 @@ test("the patterns page's top bar runs across it like the editor's, first on a p
 		expect(box?.y).toBe(0);
 		expect(box?.width).toBe(size.width);
 		await expect(bar.getByRole("button", { name: "Open in editor" })).toBeVisible();
+
 		if (size.width > 900) {
 			// One calm row, the same on every page about patterns.
 			expect(box?.height).toBe(48);
 		}
 	}
+
 	await bar.getByRole("link", { name: "Linjal", exact: true }).click();
 	await page.waitForURL((url) => url.pathname === "/");
 });
@@ -3490,9 +3575,11 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 	await expect(fit).toBeDisabled();
 	const fitted = (await zoom.textContent()) ?? "";
 	const box = await page.getByLabel("The pattern", { exact: true }).boundingBox();
+
 	if (!box) {
 		throw new Error("no picture");
 	}
+
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.wheel(0, -300);
 	await expect(zoom).not.toHaveText(fitted);
@@ -3521,6 +3608,7 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 			const ctx = canvas.getContext("2d");
 			// The mean color of a block in each of a 12 by 9 lattice of places.
 			const means: number[] = [];
+
 			for (let row = 1; row < 9; row++) {
 				for (let column = 1; column < 12; column++) {
 					const data = ctx?.getImageData(
@@ -3530,20 +3618,25 @@ test("the patterns page's picture zooms towards the pointer, drags, and fits aga
 						30,
 					).data;
 					let sum = 0;
+
 					for (let at = 0; data && at < data.length; at++) {
 						sum += data[at];
 					}
+
 					means.push(sum / (data?.length ?? 1));
 				}
 			}
+
 			return means;
 		});
 	await page.waitForTimeout(1200);
 	const asMade = await blocks();
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
 	for (let turn = 0; turn < 6; turn++) {
 		await page.mouse.wheel(0, -100);
 	}
+
 	await page.waitForTimeout(600);
 	await fit.click();
 	await page.waitForTimeout(1200);
@@ -3802,6 +3895,7 @@ test("a still drawing's preview has no play button or scrub bar", async ({ page 
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify(still),
 		});
+
 		return ((await response.json()) as { url: string }).url;
 	});
 	await page.goto(new URL(link).pathname);
@@ -3922,12 +4016,14 @@ test("a setting's own settings are grouped under it, and found by its name", asy
 	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
 	// The words can be of any level, in any order.
 	const stopColor = fill.getByRole("textbox", { name: "Stop color", exact: true });
+
 	for (const words of ["margin fill stop color", "stop color", "color stop"]) {
 		await search.fill(words);
 		await expect(stopColor).toBeVisible();
 		await expect(position).toBeHidden();
 		await expect(first).toBeHidden();
 	}
+
 	await search.fill("margin fill angle");
 	await expect(fill.getByRole("textbox", { name: "Angle", exact: true })).toBeVisible();
 	await expect(stopColor).toBeHidden();
@@ -4139,13 +4235,17 @@ test("the editor's shortcuts stand down behind a dialog, and undoing works besid
 	await dialog.getByRole("tab", { name: "GIF" }).click();
 	// Tab moves through it, all the way to its main action.
 	const main = dialog.getByRole("button", { name: "Export GIF" });
+
 	for (let i = 0; i < 25 && !(await main.evaluate((el) => el === document.activeElement)); i++) {
 		await page.keyboard.press("Tab");
 	}
+
 	await expect(main).toBeFocused();
+
 	for (const key of ["Delete", "Control+d", "p", "Control+a"]) {
 		await page.keyboard.press(key);
 	}
+
 	expect(await state()).toEqual(before);
 	// The Escape that closes it doesn't let go of what's selected as well.
 	await page.keyboard.press("Escape");
@@ -4248,9 +4348,11 @@ test("Ctrl+Z works in the editor with a slider just dragged", async ({ page }) =
 	);
 	await page.getByRole("tab", { name: "Style" }).click();
 	const box = await page.locator("input[type=range]").first().locator("xpath=..").boundingBox();
+
 	if (!box) {
 		throw new Error("no slider");
 	}
+
 	const steps = await read(page, (s) => s.past.length);
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();

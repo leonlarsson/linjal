@@ -44,6 +44,7 @@ export const ClipMenu = ({
 	children,
 }: IClipMenuProps) => {
 	const clip = clips.find(({ id }) => id === clipId);
+
 	return (
 		<>
 			<Menu>

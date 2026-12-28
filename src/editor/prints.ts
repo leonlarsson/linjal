@@ -245,10 +245,12 @@ const isGroup = (value: unknown): value is Record<string, unknown> =>
 /** The settings with what's changed put in, group by group; a list is changed whole. */
 const changed = <T extends object>(settings: T, changes: TChanges<T> = {}): T => {
 	const next = { ...settings } as Record<string, unknown>;
+
 	for (const [key, value] of Object.entries(changes)) {
 		const before = next[key];
 		next[key] = isGroup(value) && isGroup(before) ? changed(before, value) : value;
 	}
+
 	return next as T;
 };
 
@@ -265,21 +267,25 @@ const made: Record<TSheet, WeakMap<IPrint, IPatternPicture>> = {
 /** The same one each time it's asked for. */
 export const pictureOfPrint = (print: IPrint, sheet: TSheet): IPatternPicture => {
 	const known = made[sheet].get(print);
+
 	if (known) {
 		return known;
 	}
+
 	const thrown = { ...randomPattern(print.seed, print.kind, AS_OF), margin: 0 };
 	const upright = changed<TPatternSettings>(thrown, print.changes);
 	const wide = typeof print.wide === "function" ? print.wide(upright) : print.wide;
 	const settings = sheet === "wide" ? changed(upright, wide) : upright;
 	const picture = pictureAcross(grownBy(settings, GROWTH), sizeOfSheet(sheet));
 	made[sheet].set(print, picture);
+
 	return picture;
 };
 
 /** The largest sheet of a shape, how wide it is for its height, that fits in a picture. */
 const sheetIn = ({ width, height }: { width: number; height: number }, shape: number) => {
 	const tall = Math.min(height, width / shape);
+
 	return { width: Math.round(tall * shape), height: Math.round(tall) };
 };
 
@@ -289,6 +295,7 @@ const sheetIn = ({ width, height }: { width: number; height: number }, shape: nu
  */
 export const sizeAfter = ({ width, height }: IPatternPicture, sheet: TSheet) => {
 	const other = sizeOfSheet(sheet === "wide" ? "upright" : "wide");
+
 	return width === other.width && height === other.height ? sizeOfSheet(sheet) : { width, height };
 };
 
@@ -301,6 +308,7 @@ export const printFor = (
 	const own = pictureOfPrint(print, sheet);
 	const growth = sheetIn(size, shapeOfSheet(sheet)).height / own.height;
 	const { width, height } = size;
+
 	return growth === 1
 		? { ...own, width, height }
 		: { ...own, settings: grownBy(own.settings, growth), width, height };

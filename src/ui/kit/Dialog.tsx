@@ -79,20 +79,25 @@ const DialogBody = ({ label, children }: { label: string; children: ReactNode })
 	const [isStop, setStop] = useState(false);
 	useEffect(() => {
 		const element = body.current;
+
 		if (!element) {
 			return;
 		}
+
 		const look = () =>
 			setStop(
 				element.scrollHeight > element.clientHeight &&
 					[...element.children].every((child) => focusablesIn(child).length === 0),
 			);
 		const observer = new ResizeObserver(look);
+
 		for (const box of [element, ...element.children]) {
 			observer.observe(box);
 		}
+
 		return () => observer.disconnect();
 	}, []);
+
 	return (
 		<div
 			ref={body}
@@ -130,6 +135,7 @@ export const Dialog = ({
 	// Focus starts on the panel itself: no control is ringed before the keyboard is used.
 	const popup = useRef<HTMLDivElement>(null);
 	const finalFocus = useOpener(open);
+
 	return (
 		<BaseDialog.Root
 			open={open}
@@ -195,6 +201,7 @@ export const Dialog = ({
 								disabledReason={confirm.disabledReason}
 								onClick={() => {
 									confirm.onConfirm();
+
 									if (!confirm.keepOpen) {
 										onOpenChange(false);
 									}

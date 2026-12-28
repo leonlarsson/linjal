@@ -35,17 +35,22 @@ export const outlineOf = (shape: TPixelShape, blocks: readonly TPlacedBlock[]): 
 	const { width, height } = shape.pixels;
 	const corner = (x: number, y: number): TVec =>
 		applyMatrix(matrix, [minX + ((maxX - minX) * x) / width, minY + ((maxY - minY) * y) / height]);
+
 	return blocks.flatMap((placed) => {
 		const found = blockAt(placed);
+
 		if (!found) {
 			return [];
 		}
+
 		const { image, left, top } = found;
 		let round = sides.get(image);
+
 		if (!round) {
 			round = sidesOfGrid(image.width, image.height, (place) => image.of[place] >= 0);
 			sides.set(image, round);
 		}
+
 		return round.map(([ax, ay, bx, by]): [TVec, TVec] => [
 			corner(left + ax, top + ay),
 			corner(left + bx, top + by),
@@ -62,7 +67,9 @@ export const pickedOutline = (state: Pick<IEditorState, "isInPixels">) => {
 	if (!state.isInPixels || pixelOptions().pickedBlockIds.length === 0) {
 		return [];
 	}
+
 	const { shape, blocks } = pickedAsShown();
+
 	return shape ? outlineOf(shape, blocks) : [];
 };
 
@@ -78,6 +85,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 	let isShaping = false;
 	const letGo = () => {
 		isMoving = false;
+
 		if (isShaping) {
 			isShaping = false;
 			editor().setStatus(null);
@@ -93,6 +101,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 			localBoundsOf(shape).maxX,
 			localBoundsOf(shape).maxY,
 		]);
+
 		return (
 			x > Math.min(ax, bx) && x < Math.max(ax, bx) && y > Math.min(ay, by) && y < Math.max(ay, by)
 		);
@@ -102,20 +111,25 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 	/** Whether a press picks what's under it. */
 	const picksAt = ({ mod, shift, clickCount }: IPointer) =>
 		editor().preferences.selectsOnClick || mod || shift || clickCount >= 2;
+
 	return {
 		...tool,
 		onDown: (pointer) => {
 			const shape = pointer.button === 0 ? shapeHere() : null;
 			const handle = shape && blockHandleAt(pointer.doc);
+
 			if (handle) {
 				isMoving = true;
 				isShaping = true;
 				beginShaping(handle, pointer.doc);
 				setOverlay({ brush: null });
+
 				return;
 			}
+
 			const under = shape && blockUnder(shape, pointer.doc);
 			const picked = pickedBlocks().blocks.map(({ id }) => id);
+
 			if (
 				shape &&
 				hasAny(shape) &&
@@ -129,29 +143,40 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 				} else if (under) {
 					notify("Auto-select is off", "Pick a block in Layers, or hold Ctrl and click it.");
 				}
+
 				setOverlay({ brush: null });
+
 				return;
 			}
+
 			if (under) {
 				const isPicked = picked.includes(under.id);
+
 				if (pointer.shift) {
 					pickBlocks(isPicked ? picked.filter((id) => id !== under.id) : [...picked, under.id]);
 				} else if (!isPicked) {
 					pickBlocks([under.id]);
 				}
+
 				isMoving = !pointer.shift;
+
 				if (isMoving) {
 					beginMoving(pointer.doc, pointer.alt);
 				}
+
 				setOverlay({ brush: null });
+
 				return;
 			}
+
 			if (shape && hasAny(shape) && isOver(shape, pointer.doc) && !isOnHandle(pointer)) {
 				boxFrom = pointer.doc;
 				pickBlocks([]);
 				setOverlay({ brush: null });
+
 				return;
 			}
+
 			pickBlocks([]);
 			tool.onDown?.(pointer);
 		},
@@ -162,10 +187,14 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 				} else {
 					goOnMoving(pointer.doc, pointer.shift);
 				}
+
 				setOverlay({ brush: null });
+
 				return;
 			}
+
 			const shape = shapeHere();
+
 			if (boxFrom && shape) {
 				const [a, b] = [boxFrom, pointer.doc];
 				pickBlocksIn(shape, a, b);
@@ -178,29 +207,38 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 						maxY: Math.max(a[1], b[1]),
 					},
 				});
+
 				return;
 			}
+
 			const handle = !isDown && shape ? blockHandleAt(pointer.doc) : null;
+
 			if (handle) {
 				setOverlay({
 					hover: null,
 					cursor: cursorOfHandle(handle),
 					brush: null,
 				});
+
 				return;
 			}
+
 			const under = !isDown && shape && picksAt(pointer) ? blockUnder(shape, pointer.doc) : null;
+
 			if (shape && under) {
 				setOverlay({
 					hover: null,
 					cursor: "default",
 					brush: { outline: outlineOf(shape, [under]), resizing: null },
 				});
+
 				return;
 			}
+
 			if (editor().isInPixels) {
 				setOverlay({ brush: null });
 			}
+
 			tool.onMove?.(pointer, isDown);
 		},
 		onUp: (pointer) => {
@@ -217,16 +255,21 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 		onOut: () => setOverlay({ brush: null }),
 		onCancel: () => {
 			boxFrom = null;
+
 			if (isMoving) {
 				letGo();
 				dropMoving();
+
 				return true;
 			}
+
 			if (tool.onCancel?.()) {
 				return true;
 			}
+
 			const hadAny = pixelOptions().pickedBlockIds.length > 0;
 			pickBlocks([]);
+
 			return hadAny;
 		},
 		onLeave: () => {
@@ -234,6 +277,7 @@ export const withBlocks = (tool: ITool, isOnHandle: (pointer: IPointer) => boole
 			letGo();
 			dropMoving();
 			setOverlay({ brush: null });
+
 			if (tool.onLeave) {
 				tool.onLeave();
 			} else {

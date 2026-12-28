@@ -23,6 +23,7 @@ const QUALITY = 0.92;
 const DRAWS = 12;
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+
 try {
 	const page = await browser.newPage();
 	await page.goto(`${baseURL}/patterns`);
@@ -34,6 +35,7 @@ try {
 			// The faint glows add up in steps the eye sees as rings, which lie elsewhere in each draw.
 			let sums;
 			let canvas;
+
 			for (let draw = 0; draw < draws; draw++) {
 				const picture = markPicture(size.width, size.height);
 				const share = 0.8 + (0.4 * draw) / (draws - 1);
@@ -46,18 +48,22 @@ try {
 				context.drawImage(image, 0, 0);
 				const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
 				sums ??= new Float32Array(data.length);
+
 				for (let i = 0; i < data.length; i++) {
 					sums[i] += data[i];
 				}
 			}
+
 			const mean = Uint8ClampedArray.from(sums, (sum) => sum / draws);
 			canvas.getContext("2d").putImageData(new ImageData(mean, canvas.width), 0, 0);
 			const blob = await canvas.convertToBlob({ type: "image/webp", quality });
 			const bytes = new Uint8Array(await blob.arrayBuffer());
 			let binary = "";
+
 			for (let i = 0; i < bytes.length; i += 0x8000) {
 				binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
 			}
+
 			return { width: canvas.width, height: canvas.height, data: btoa(binary) };
 		},
 		{ size: SIZE, scale: SCALE, quality: QUALITY, draws: DRAWS },

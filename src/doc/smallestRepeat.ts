@@ -36,20 +36,24 @@ export const cutToBox = ({ sides }: IRun, box: IBounds): TVec[] => {
 		{ axis: 1, at: box.minY, way: 1 },
 		{ axis: 1, at: box.maxY, way: -1 },
 	];
+
 	return keeps.reduce<TVec[]>(
 		(spots, { axis, at, way }) =>
 			spots.flatMap((spot, i) => {
 				const next = spots[(i + 1) % spots.length];
 				const isIn = (spot[axis] - at) * way >= 0;
 				const isNextIn = (next[axis] - at) * way >= 0;
+
 				if (isIn === isNextIn) {
 					return isIn ? [spot] : [];
 				}
+
 				const share = (at - spot[axis]) / (next[axis] - spot[axis]);
 				const crossing: TVec = [
 					spot[0] + (next[0] - spot[0]) * share,
 					spot[1] + (next[1] - spot[1]) * share,
 				];
+
 				return isIn ? [spot, crossing] : [crossing];
 			}),
 		sides.map(({ from }) => from),
@@ -60,6 +64,7 @@ export const cutToBox = ({ sides }: IRun, box: IBounds): TVec[] => {
 const sideInBox = ({ from, to }: ISide, box: IBounds): [TVec, TVec] | null => {
 	const way: TVec = [to[0] - from[0], to[1] - from[1]];
 	let [start, end] = [0, 1];
+
 	for (const [axis, low, high] of [
 		[0, box.minX, box.maxX],
 		[1, box.minY, box.maxY],
@@ -68,12 +73,15 @@ const sideInBox = ({ from, to }: ISide, box: IBounds): [TVec, TVec] | null => {
 			if (from[axis] < low || from[axis] > high) {
 				return null;
 			}
+
 			continue;
 		}
+
 		const shares = [(low - from[axis]) / way[axis], (high - from[axis]) / way[axis]];
 		start = Math.max(start, Math.min(...shares));
 		end = Math.min(end, Math.max(...shares));
 	}
+
 	return end - start > 1e-9
 		? [
 				[from[0] + way[0] * start, from[1] + way[1] * start],
@@ -97,6 +105,7 @@ const piecesIn = ({ runs, isArea, reach, isDashed }: IRepeatPart, box: IBounds):
 	};
 	const fromCorner = (spots: TVec[]): TPiece =>
 		spots.map(([x, y]): TVec => [x - box.minX, y - box.minY]);
+
 	return runs.flatMap((run): TPiece[] => {
 		const { minX, minY, maxX, maxY } = boundsOfRun(run);
 		const isNear =
@@ -104,22 +113,28 @@ const piecesIn = ({ runs, isArea, reach, isDashed }: IRepeatPart, box: IBounds):
 			maxY > around.minY + SAME &&
 			minX < around.maxX - SAME &&
 			minY < around.maxY - SAME;
+
 		if (!isNear) {
 			return [];
 		}
+
 		if (isArea && isStraight(run)) {
 			const cut = cutToBox(run, around).filter(
 				([x, y], i, all) =>
 					Math.hypot(x - all[(i + 1) % all.length][0], y - all[(i + 1) % all.length][1]) > SAME,
 			);
+
 			return cut.length > 2 ? [fromCorner(cut)] : [];
 		}
+
 		if (!isArea && !isDashed && isStraight(run)) {
 			return run.sides.flatMap((side) => {
 				const cut = sideInBox(side, around);
+
 				return cut ? [fromCorner(cut)] : [];
 			});
 		}
+
 		return [fromCorner(run.sides.flatMap(spotsOf))];
 	});
 };
@@ -132,7 +147,9 @@ const isSamePiece = (one: TPiece, other: TPiece) => {
 	if (one.length !== other.length) {
 		return false;
 	}
+
 	const { length } = one;
+
 	return other.some(
 		(start, from) =>
 			isSamePlace(one[0], start) &&
@@ -149,10 +166,12 @@ const middleOf = (piece: TPiece): TVec => [
 /** Pieces to be asked for by where they are. */
 const byPlaceOf = (pieces: TPiece[]) => {
 	const known = new Map<string, TPiece[]>();
+
 	for (const piece of pieces) {
 		const key = middleOf(piece).map(Math.round).join();
 		known.set(key, [...(known.get(key) ?? []), piece]);
 	}
+
 	return (piece: TPiece) => {
 		const [x, y] = middleOf(piece);
 		// On the line between two whole numbers a hair either way changes which it's under.
@@ -161,6 +180,7 @@ const byPlaceOf = (pieces: TPiece[]) => {
 				[-SAME, SAME].map((dy) => `${Math.round(x + dx)},${Math.round(y + dy)}`),
 			),
 		);
+
 		return [...near].some((key) => known.get(key)?.some((one) => isSamePiece(one, piece)));
 	};
 };
@@ -169,7 +189,9 @@ const areSame = (one: TPiece[], other: TPiece[]) => {
 	if (one.length !== other.length) {
 		return false;
 	}
+
 	const isKnown = byPlaceOf(one);
+
 	return other.every(isKnown);
 };
 
@@ -184,6 +206,7 @@ export const smallestRepeat = (parts: IRepeatPart[], width: number, height: numb
 		const boxes = Array.from({ length: across * down }, (_, i): IBounds => {
 			const [w, h] = [width / across, height / down];
 			const [x, y] = [(i % across) * w, Math.floor(i / across) * h];
+
 			return { minX: x, minY: y, maxX: x + w, maxY: y + h };
 		});
 		const drawnIn = (box: IBounds) =>
@@ -192,8 +215,10 @@ export const smallestRepeat = (parts: IRepeatPart[], width: number, height: numb
 				.filter(({ pieces }) => pieces.length > 0);
 		const [first, ...rest] = boxes;
 		const own = drawnIn(first);
+
 		return rest.every((box) => {
 			const other = drawnIn(box);
+
 			return (
 				other.length === own.length &&
 				own.every(
@@ -208,9 +233,11 @@ export const smallestRepeat = (parts: IRepeatPart[], width: number, height: numb
 				return count;
 			}
 		}
+
 		return 1;
 	};
 	const across = mostParts(width, (count) => isRepeatOf(count, 1));
 	const down = mostParts(height, (count) => isRepeatOf(1, count));
+
 	return [width / across, height / down];
 };

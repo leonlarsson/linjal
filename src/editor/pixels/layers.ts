@@ -29,6 +29,7 @@ export const removeLayer = ({ id, pixels }: TPixelShape, layerId: string) => {
 	changePixels(id, (draft) => {
 		draft.layers = draft.layers.filter((one) => one.id !== layerId);
 	});
+
 	if (next && pixelOptions().layerId === layerId) {
 		pickLayer(next.id);
 	}
@@ -39,6 +40,7 @@ export const moveLayer = (shape: TPixelShape, layerId: string, by: 1 | -1) =>
 	changePixels(shape.id, ({ layers }) => {
 		const from = layers.findIndex(({ id }) => id === layerId);
 		const to = from + by;
+
 		if (from >= 0 && to >= 0 && to < layers.length) {
 			layers.splice(to, 0, ...layers.splice(from, 1));
 		}
@@ -51,9 +53,11 @@ export const dropLayer = (
 	{ besideId, side }: { besideId: string; side: "above" | "below" },
 ) => {
 	const isHere = shape.pixels.layers.some(({ id }) => id === layerId);
+
 	if (!isHere || layerId === besideId) {
 		return;
 	}
+
 	changePixels(shape.id, ({ layers }) => {
 		const [dragged] = layers.splice(
 			layers.findIndex(({ id }) => id === layerId),
@@ -72,6 +76,7 @@ type TLayerSettings = Partial<
 export const setLayer = (shape: TPixelShape, layerId: string, settings: TLayerSettings) =>
 	changePixels(shape.id, ({ layers }) => {
 		const layer = layers.find(({ id }) => id === layerId);
+
 		if (layer) {
 			Object.assign(layer, settings);
 		}

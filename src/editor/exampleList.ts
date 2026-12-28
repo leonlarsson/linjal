@@ -39,6 +39,7 @@ interface IExampleSaid {
 /** The name of its style, where its kind has several, or nothing. */
 export const styleNameOf = ({ kind, variant = "" }: Pick<IExampleSaid, "kind" | "variant">) => {
 	const style = variantOf({ kind, variant });
+
 	return patternKindOf(kind).variants?.find((one) => one.value === style)?.label ?? "";
 };
 
@@ -47,6 +48,7 @@ export const searchWordsOf = ({ name, colors, moves, repeats, ...of }: IExampleS
 	const kind = patternKindOf(of.kind);
 	// Marks and lines lie on the first color; what covers the picture is made of them all.
 	const isOnGround = kind.family === "strewn" || kind.family === "lines";
+
 	return [
 		name,
 		kind.name,
@@ -82,9 +84,11 @@ export const spreadTogether = <T>(lists: T[][]): T[] =>
 
 export const groupedBy = <T, TKey>(items: T[], keyOf: (item: T) => TKey): T[][] => {
 	const groups = new Map<TKey, T[]>();
+
 	for (const item of items) {
 		groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]);
 	}
+
 	return [...groups.values()];
 };
 
@@ -126,5 +130,6 @@ export const examplesFound = <T extends IListable>(
 			(!isMovingOnly || one.moves) &&
 			matchesFilter(one.words, wanted),
 	);
+
 	return family === "all" && wanted === "" ? mixedExamples(found) : found;
 };

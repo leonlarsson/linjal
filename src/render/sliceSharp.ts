@@ -35,8 +35,10 @@ export const useSharpSlice = (slice: TSlice, view: IPrintWindow | null) => {
 	useEffect(() => {
 		if (!view || !place) {
 			setMade(null);
+
 			return;
 		}
+
 		const job: ISliceWindowWork = { kind: "sliceWindow", slice, window: view };
 		let isCurrent = true;
 		const rest = window.setTimeout(() => {
@@ -46,6 +48,7 @@ export const useSharpSlice = (slice: TSlice, view: IPrintWindow | null) => {
 				() => {},
 			);
 		}, REST_MS);
+
 		return () => {
 			isCurrent = false;
 			window.clearTimeout(rest);
@@ -53,5 +56,6 @@ export const useSharpSlice = (slice: TSlice, view: IPrintWindow | null) => {
 		};
 	}, [slice, place]);
 	useEffect(() => () => made?.image.close(), [made]);
+
 	return made && made.slice === slice && made.place === place ? made.image : null;
 };

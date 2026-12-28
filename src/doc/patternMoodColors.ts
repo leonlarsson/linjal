@@ -43,56 +43,68 @@ const apartBy = (one: TLab, other: TLab) =>
 /** From 0 at `from` to 1 at `to`, easing in and out. */
 const eased = (value: number, from: number, to: number) => {
 	const share = clamp((value - from) / (to - from), 0, 1);
+
 	return share * share * (3 - 2 * share);
 };
 
 /** How far apart two hues are, from 0 to pi. */
 const hueGap = (one: number, other: number) => {
 	const gap = Math.abs(one - other) % (Math.PI * 2);
+
 	return gap > Math.PI ? Math.PI * 2 - gap : gap;
 };
 
 /** A paper, an ink or a gray: a color someone would call by no hue, which stays one. */
 const isNeutral = (lab: TLab) => {
 	const chroma = chromaOf(lab);
+
 	return chroma < 0.035 || (chroma < 0.06 && (lab[0] > 0.9 || lab[0] < 0.25));
 };
 
 /** How much of a hue a color has to anyone looking, from 0 (a gray, a paper) to 1. */
 const hueShareOf = (lab: TLab) => {
 	const isEdge = lab[0] > 0.9 || lab[0] < 0.25;
+
 	return eased(chromaOf(lab), 0.025, isEdge ? 0.085 : 0.075);
 };
 
 /** The lightness at which a hue can be strongest: a yellow's is high, a blue's low. */
 const strongestAt = (hue: number) => {
 	let [best, most] = [0.6, 0];
+
 	for (let L = 0.4; L <= 0.92; L += 0.02) {
 		const chroma = mostChromaAt(L, hue);
+
 		if (chroma > most) {
 			[best, most] = [L, chroma];
 		}
 	}
+
 	return best;
 };
 
 /** How far a yellow turns to clay on its way from one lightness to another: darker, it'd be olive. */
 const turnOfHue = (hue: number, from: number, to: number) => {
 	const clay = 0.95;
+
 	if (hue <= clay || hue >= 2.3) {
 		return 0;
 	}
+
 	return (hue - clay) * Math.min(eased(to, 0.45, 0.92) - eased(from, 0.45, 0.92), 0);
 };
 
 /** A color made lighter or darker, as strong for its new lightness as it was for its own. */
 const relit = (lab: TLab, L: number, was = lab[0]): TLab => {
 	const hue = hueOf(lab);
+
 	if (isNeutral(lab)) {
 		return labAt(L, chromaOf(lab), hue);
 	}
+
 	const share = Math.min(chromaOf(lab) / Math.max(mostChromaAt(was, hue), 0.01), 1);
 	const turned = hue + turnOfHue(hue, was, L);
+
 	return labAt(L, Math.max(chromaOf(lab), mostChromaAt(L, turned) * share * 0.85), turned);
 };
 
@@ -112,6 +124,7 @@ const quietEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 	const by = widest > far ? (far - near) / (widest - near) : 1;
 	const drawnIn = (L: number) => {
 		const off = Math.abs(L - middle);
+
 		return off <= near ? L : middle + Math.sign(L - middle) * (near + (off - near) * by);
 	};
 	const tint = [1, 2].map((axis) => meanOf(labs.map((lab) => lab[axis])));
@@ -120,13 +133,17 @@ const quietEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 		0.001,
 	);
 	const tintBy = Math.min(QUIET_TINTS / furthest, 1);
+
 	return labs.map((lab, index) => {
 		const L = drawnIn(lab[0]);
+
 		if (index === 0 && use === "ground") {
 			return labAt(L, Math.min(chromaOf(lab), QUIET_CHROMA), hueOf(lab));
 		}
+
 		const mixed: TLab = [L, lerp(tint[0], lab[1], tintBy), lerp(tint[1], lab[2], tintBy)];
 		const hue = hueOf(mixed) + turnOfHue(hueOf(mixed), lab[0], L);
+
 		return labAt(L, Math.min(chromaOf(mixed), QUIET_CHROMA), hue);
 	});
 };
@@ -147,21 +164,27 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 						(L - darkest) / (lightest - darkest),
 					);
 		}
+
 		// Away from the ground, each side as far as its furthest can go, at most twice as far.
 		const furthest = L > ground ? lightest - ground : ground - darkest;
 		const room = L > ground ? high - ground : ground - low;
+
 		return ground + (L - ground) * clamp(room / Math.max(furthest, 0.001), 1, 2);
 	};
+
 	return labs.map((lab, index) => {
 		const hue = hueOf(lab);
 		const colored = hueShareOf(lab);
 		/** As strong as that lightness lets it be, by as much of a hue as it has. */
 		const strong = (L: number, most: number) =>
 			labAt(L, lerp(chromaOf(lab), Math.max(mostChromaAt(L, hue) * most, 0), colored), hue);
+
 		if (use === "ground" && index === 0) {
 			const full = strong(lab[0], 0.9);
+
 			return chromaOf(full) > chromaOf(lab) ? full : lab;
 		}
+
 		const L = stretched(lab[0]);
 		// A hue of its own among the others goes to where that hue is strongest. Shades of one hue
 		// have only how light they are to tell them apart by, so they keep that.
@@ -184,6 +207,7 @@ const loudEndOf = (labs: TLab[], use: TGroundUse): TLab[] => {
 		const least = Math.min(Math.abs(from), 0.35);
 		const isNear = use === "ground" && Math.abs(wanted - ground) < least;
 		const clear = isNear ? ground + Math.sign(from || 1) * least : wanted;
+
 		return strong(clear, 0.96);
 	});
 };
@@ -195,6 +219,7 @@ const loudnessIn = (use: TGroundUse) => (labs: TLab[]) => {
 			apartBy(one, other),
 		),
 	);
+
 	return meanOf(gaps) + meanOf(labs.map(chromaOf)) * 2;
 };
 
@@ -212,6 +237,7 @@ const shadedEndOf = (labs: TLab[], isLight: boolean): TLab[] => {
 	const [darkest, lightest] = [Math.min(...lights), Math.max(...lights)];
 	const spread = Math.min(lightest - darkest, CELLS_SPREAD);
 	const start = isLight ? LIGHT_CELLS - spread : DARK_CELLS;
+
 	return labs.map((lab) => {
 		const L =
 			lightest - darkest < 0.001
@@ -219,6 +245,7 @@ const shadedEndOf = (labs: TLab[], isLight: boolean): TLab[] => {
 					? 0.9
 					: 0.28
 				: start + ((lab[0] - darkest) / (lightest - darkest)) * spread;
+
 		return relit(lab, L);
 	});
 };
@@ -235,6 +262,7 @@ const marksOn = (labs: TLab[], isLight: boolean): TLab[] => {
 	const partner = marks.reduce((best, lab, index) => {
 		const fits = isLight ? lab[0] >= 0.88 && isNeutral(lab) : lab[0] <= 0.32 && isNeutral(lab);
 		const beats = best < 0 || (isLight ? lab[0] > marks[best][0] : lab[0] < marks[best][0]);
+
 		return fits && beats ? index : best;
 	}, -1);
 	const lights = marks.filter((_, index) => index !== partner).map((lab) => lab[0]);
@@ -244,16 +272,19 @@ const marksOn = (labs: TLab[], isLight: boolean): TLab[] => {
 	const [low, high] = isLight
 		? [Math.min(darkest, end - reach), Math.min(lightest, end - near)]
 		: [Math.max(darkest, end + near), Math.max(lightest, end + reach)];
+
 	return marks.map((lab, index) => {
 		if (index === partner) {
 			return labAt(isLight ? 0.24 : 0.94, Math.min(chromaOf(ground), 0.05), hueOf(ground));
 		}
+
 		const L =
 			lightest - darkest < 0.01
 				? isLight
 					? low
 					: high
 				: lerp(low, high, (lab[0] - darkest) / (lightest - darkest));
+
 		return relit(lab, L);
 	});
 };
@@ -262,10 +293,13 @@ const groundEndOf = (labs: TLab[], isLight: boolean): TLab[] => {
 	const [ground] = labs;
 	const end = isLight ? LIGHT_GROUND : DARK_GROUND;
 	const isThere = isLight ? ground[0] >= end : ground[0] <= end;
+
 	if (isThere) {
 		return labs;
 	}
+
 	const weak = Math.min(chromaOf(ground), isLight ? 0.018 : 0.04);
+
 	return [
 		labAt(end, weak, hueOf(ground) + turnOfHue(hueOf(ground), ground[0], end)),
 		...marksOn(labs, isLight),
@@ -276,6 +310,7 @@ const endsOf = (labs: TLab[], mood: "loud" | "light", use: TGroundUse): IEnds =>
 	if (mood === "loud") {
 		return { low: quietEndOf(labs, use), high: loudEndOf(labs, use), measure: loudnessIn(use) };
 	}
+
 	return use === "ground"
 		? {
 				low: groundEndOf(labs, false),
@@ -298,14 +333,17 @@ const groundPlaceAt = (mood: number) =>
 	mood - (HURRY * Math.sin(mood * Math.PI * 2)) / (Math.PI * 2);
 const moodOfGroundPlace = (place: number) => {
 	let [low, high] = [0, 1];
+
 	for (let step = 0; step < 30; step++) {
 		const middle = (low + high) / 2;
+
 		if (groundPlaceAt(middle) < place) {
 			low = middle;
 		} else {
 			high = middle;
 		}
 	}
+
 	return (low + high) / 2;
 };
 
@@ -322,9 +360,11 @@ export const colorMoodOf = (
 	const labs = colors.map(labOf);
 	const { low, high, measure } = endsOf(labs, mood, use);
 	const [from, to] = [measure(low), measure(high)];
+
 	if (mood === "light" && use === "ground") {
 		return moodOfGroundPlace(placeOfGround(labs));
 	}
+
 	return to - from < 0.04 ? null : clamp((measure(labs) - from) / (to - from), 0, 1);
 };
 
@@ -334,6 +374,7 @@ const groundBetween = (from: TLab, to: TLab, share: number): TLab => {
 	const middle = 4 * eased(share, 0, 1) * (1 - eased(share, 0, 1));
 	const hue = isNeutral(from) && chromaOf(from) < 0.004 ? null : hueOf(from);
 	const chroma = lerp(chromaOf(from), chromaOf(to), share) + (hue === null ? 0 : 0.035 * middle);
+
 	return hue === null
 		? mixLabs(from, to, share)
 		: labAt(L, chroma, hue + turnOfHue(hue, from[0], L));
@@ -366,14 +407,17 @@ const crossed = (from: TLab[], to: TLab[], share: number): TLab[] => {
 	const hasTurned = share >= clamp(turnsAt, 0.1, 0.9);
 	const ground = groundBetween(from[0], to[0], share);
 	const clear = LEAST_CLEAR * Math.min(1, 6 * share * (1 - share));
+
 	return from.map((lab, index) => {
 		if (index === 0) {
 			return ground;
 		}
+
 		const mixed = mixLabs(lab, to[index], share);
 		const L = isPassed[index] ? (hasTurned ? to[index][0] : lab[0]) : mixed[0];
 		const isAbove =
 			(hasTurned ? sideOf(to[index], to[0], isRising) : sideOf(lab, from[0], isRising)) > 0;
+
 		return relit(
 			[L, mixed[1], mixed[2]],
 			clamp(isAbove ? Math.max(L, ground[0] + clear) : Math.min(L, ground[0] - clear), 0.05, 0.99),
@@ -387,6 +431,7 @@ const shareForGround = (labs: TLab[], isUp: boolean, share: number) => {
 	const mood = moodOfGroundPlace(place);
 	const next = groundPlaceAt(isUp ? mood + (1 - mood) * share : mood * (1 - share));
 	const left = isUp ? 1 - place : place;
+
 	return left < 0.0001 ? share : clamp(Math.abs(next - place) / left, 0, 1);
 };
 
@@ -405,5 +450,6 @@ export const colorsTowards = (
 		mood === "light" && use === "ground"
 			? crossed(labs, end, shareForGround(labs, isUp, share))
 			: labs.map((lab, index) => mixLabs(lab, end[index], share));
+
 	return moved.map((lab, index) => colorOfLab(lab, parseColor(colors[index]).a));
 };

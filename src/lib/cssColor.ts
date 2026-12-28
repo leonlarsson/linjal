@@ -53,17 +53,23 @@ const STORED = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
  */
 export const storedColorOf = (text: string): string => {
 	const trimmed = text.trim();
+
 	if (STORED.test(trimmed)) {
 		return trimmed;
 	}
+
 	if (isColor(trimmed)) {
 		return toHex(parseColor(trimmed));
 	}
+
 	const named = BY_NAME.get(trimmed.toLowerCase());
+
 	if (named) {
 		return named;
 	}
+
 	const [, r, g, b, alpha, percent] = RGB.exec(trimmed) ?? [];
+
 	return toHex({
 		r: Number(r ?? 0),
 		g: Number(g ?? 0),

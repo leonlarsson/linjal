@@ -25,9 +25,11 @@ export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 	const { colors, kind } = settings;
 	const sets = [...(patternKindOf(kind).colorSets ?? []), ...colorSetsFor(kind)];
 	const [own, setOwn] = useState<{ kind: string; colors: string[] } | null>(null);
+
 	if (!isIn(sets, colors) && own?.colors.join() !== colors.join()) {
 		setOwn({ kind, colors });
 	}
+
 	const shown =
 		own?.kind === kind && !isIn(sets, own.colors)
 			? [{ name: "Its own colors", colors: own.colors }, ...sets]
@@ -37,10 +39,13 @@ export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 	useEffect(() => {
 		const box = row.current;
 		const chip = box?.querySelector<HTMLElement>('[aria-pressed="true"]');
+
 		if (!box || !chip) {
 			return;
 		}
+
 		const [around, at] = [box.getBoundingClientRect(), chip.getBoundingClientRect()];
+
 		if (at.left < around.left || at.right > around.right) {
 			const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 			box.scrollBy({
@@ -49,6 +54,7 @@ export const ColorRow = ({ settings, onPick }: IColorRowProps) => {
 			});
 		}
 	}, [inUse, kind]);
+
 	return (
 		<div ref={row} className={styles.row} data-tour="colors">
 			<div

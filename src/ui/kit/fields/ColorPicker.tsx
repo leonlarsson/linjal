@@ -24,6 +24,7 @@ interface IHsva extends IHsv {
 const toHsva = (color: string, fallbackHue = 0): IHsva => {
 	const rgba = parseColor(color);
 	const hsv = rgbToHsv(rgba);
+
 	return { h: hsv.s === 0 ? fallbackHue : hsv.h, s: hsv.s, v: hsv.v, a: rgba.a };
 };
 
@@ -59,17 +60,20 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 	 */
 	const [model, setModel] = useState(() => ({ hsva: toHsva(value), seen: value, sent: value }));
 	let current = model;
+
 	if (model.seen !== value) {
 		current = isSameColor(value, model.sent)
 			? { ...model, seen: value }
 			: { hsva: toHsva(value, model.hsva.h), seen: value, sent: value };
 		setModel(current);
 	}
+
 	const { hsva } = current;
 
 	const change = (next: IHsva) => {
 		const color = fromHsva(next);
 		setModel({ hsva: next, seen: current.seen, sent: color });
+
 		if (color !== current.sent) {
 			onChange(color);
 		}
@@ -110,6 +114,7 @@ export const ColorPicker = ({ value, onChange, swatches }: IColorPickerProps) =>
 					if (event.button !== 0) {
 						return;
 					}
+
 					// Captured, so the drag keeps going when the pointer leaves the square.
 					event.currentTarget.setPointerCapture(event.pointerId);
 					pickInSquare(event);

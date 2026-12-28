@@ -76,19 +76,23 @@ export const fontNow = (id: TFontId): Font | null => fonts.ready.get(id) ?? null
 /** Reads a font: its file is fetched once, and the font reader with the first one. */
 export const loadFont = (id: TFontId): Promise<Font> => {
 	const known = fonts.loading.get(id);
+
 	if (known) {
 		return known;
 	}
+
 	const loading = fetch(BUILT_IN[id].url)
 		.then((response) => response.arrayBuffer())
 		.then(async (data) => (await import("opentype.js")).parse(data))
 		.then((font) => {
 			fonts.ready.set(id, font);
+
 			return font;
 		});
 	fonts.loading.set(id, loading);
 	// A failed load is tried again the next time it's asked for.
 	loading.catch(() => fonts.loading.delete(id));
+
 	return loading;
 };
 
@@ -135,10 +139,12 @@ const widthOf = (font: Font, text: string, options: ITextOptions) => {
 	glyphs.forEach((glyph, i) => {
 		const next = glyphs[i + 1];
 		width += ((glyph.advanceWidth ?? 0) + (next ? font.getKerningValue(glyph, next) : 0)) * scale;
+
 		if (next) {
 			width += options.letterSpacing * options.size;
 		}
 	});
+
 	return width;
 };
 
@@ -146,8 +152,10 @@ const widthOf = (font: Font, text: string, options: ITextOptions) => {
 const wrapLine = (font: Font, line: string, options: ITextOptions, width: number) => {
 	const lines: string[] = [];
 	let current = "";
+
 	for (const word of line.split(" ")) {
 		const longer = current === "" ? word : `${current} ${word}`;
+
 		if (current !== "" && widthOf(font, longer, options) > width) {
 			lines.push(current);
 			current = word;
@@ -155,7 +163,9 @@ const wrapLine = (font: Font, line: string, options: ITextOptions, width: number
 			current = longer;
 		}
 	}
+
 	lines.push(current);
+
 	return lines;
 };
 
@@ -183,13 +193,17 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 		const middle = x + advance / 2;
 		const { spot, angle } = path.at(start + middle);
 		x += advance + (next ? font.getKerningValue(glyph, next) * scale : 0);
+
 		if (next) {
 			x += options.letterSpacing * options.size;
 		}
+
 		if (glyph.index === 0 && character.trim() !== "") {
 			missing.push(character);
+
 			return;
 		}
+
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		const place = (px: number, py: number) =>
@@ -211,6 +225,7 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 				}
 			})
 			.join("");
+
 		if (d !== "") {
 			letters.push({ character, d });
 			stands.push([tidy(middle), tidy(advance)]);
@@ -220,6 +235,7 @@ const layoutOnPath = (font: Font, options: ITextOptions): ITextLayout => {
 	const ys = path.spots.map((spot) => spot[1]);
 	const left = Math.min(...xs) - options.size;
 	const top = Math.min(...ys) - options.size;
+
 	return {
 		letters,
 		run: { width, letters: stands },
@@ -236,6 +252,7 @@ export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
 	if (options.onPath) {
 		return layoutOnPath(font, options);
 	}
+
 	const scale = options.size / font.unitsPerEm;
 	const letters: ILetter[] = [];
 	const missing: string[] = [];
@@ -257,6 +274,7 @@ export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
 			const next = glyphs[i + 1];
 			const kerning = next ? font.getKerningValue(glyph, next) : 0;
 			x += ((glyph.advanceWidth ?? 0) + kerning) * scale;
+
 			if (next) {
 				x += options.letterSpacing * options.size;
 			}
@@ -265,11 +283,15 @@ export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
 		const left = align === "left" ? 0 : align === "right" ? -x : -x / 2;
 		glyphs.forEach((glyph, i) => {
 			const character = characters[i] ?? "";
+
 			if (glyph.index === 0 && character.trim() !== "") {
 				missing.push(character);
+
 				return;
 			}
+
 			const d = glyph.getPath(starts[i] + left, baseline, options.size).toPathData(3);
+
 			if (d !== "") {
 				letters.push({ character, d });
 			}
@@ -279,6 +301,7 @@ export const layoutText = (font: Font, options: ITextOptions): ITextLayout => {
 	});
 	const top = -font.ascender * scale;
 	const bottom = (lines.length - 1) * options.size * options.lineHeight - font.descender * scale;
+
 	return { letters, x: minX, y: top, width: maxX - minX, height: bottom - top, missing };
 };
 
@@ -302,6 +325,7 @@ const outlineOf = (font: Font, text: TText) => {
 	const layout = layoutText(font, optionsOf(text));
 	const d = layout.letters.map((letter) => letter.d).join(" ");
 	const made = d === "" ? null : filledShapeFromPathData(d, "", INK);
+
 	return {
 		layout,
 		// On a line, the text keeps where its letters stand, for riding the line as it moves.
@@ -337,10 +361,13 @@ export const placeText = async (
 ) => {
 	const font = await loadFont(text.fontId);
 	const { layout, points, edges, surfaces } = outlineOf(font, text);
+
 	if (edges.length === 0) {
 		notify("Nothing to place", "The font has no glyphs for this text.", "error");
+
 		return null;
 	}
+
 	const state = editor();
 	const at = textSpot() ?? [state.doc.width / 2, state.doc.height / 2];
 	const middle = middleOf(layout);
@@ -364,15 +391,18 @@ export const placeText = async (
 	);
 	state.setTool("select");
 	state.select({ ...NO_SELECTION, shapeIds: [shape.id] });
+
 	if (lineId === null || !putTextOnLine(shape.id, lineId)) {
 		state.endCoalescing();
 	}
+
 	if (layout.missing.length > 0) {
 		notify(
 			"Some characters were left out",
 			`Not in the font: ${[...new Set(layout.missing)].join(" ")}`,
 		);
 	}
+
 	return shape.id;
 };
 
@@ -385,9 +415,11 @@ const asked = new Map<string, number>();
 const setText = (shapeId: string, text: TText, font: Font) => {
 	const state = editor();
 	const before = shapeById(state.doc, shapeId);
+
 	if (!before?.text) {
 		return;
 	}
+
 	const { layout, points, edges, surfaces, text: laid } = outlineOf(font, text);
 	// A change of alignment alone leaves the words where they are: only the side they grow
 	// from changes. So the shape is moved back by as far as its outline moved over.
@@ -400,26 +432,32 @@ const setText = (shapeId: string, text: TText, font: Font) => {
 	state.commit(
 		(doc) => {
 			const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+
 			if (!shape?.text) {
 				return;
 			}
+
 			if (shape.name === titleOf(shape.text.content)) {
 				shape.name = titleOf(text.content);
 			}
+
 			shape.text = laid;
 			shape.points = points;
 			shape.edges = edges;
 			shape.surfaces = surfaces;
+
 			if (slide !== 0) {
 				const turn = (shape.transform.rotation * Math.PI) / 180;
 				const along = slide * shape.transform.scaleX;
 				shape.transform.x += along * Math.cos(turn);
 				shape.transform.y += along * Math.sin(turn);
 			}
+
 			if (layout.width > 0 && layout.height > 0 && !text.onPath) {
 				// Around its new middle, without the words moving on the page.
 				moveOrigin(shape, middleOf(layout));
 			}
+
 			// Keyframes of points are of an outline that's gone, and off its line there's nothing
 			// left for those of the text's place along it to move.
 			doc.animation.tracks = doc.animation.tracks.filter(
@@ -438,17 +476,22 @@ const setText = (shapeId: string, text: TText, font: Font) => {
  */
 export const changeText = (shapeId: string, changes: Partial<TText>) => {
 	const shape = shapeById(editor().doc, shapeId);
+
 	if (!shape?.text) {
 		return;
 	}
+
 	const text = { ...shape.text, ...changes };
 	const turn = (asked.get(shapeId) ?? 0) + 1;
 	asked.set(shapeId, turn);
 	const font = fontNow(text.fontId);
+
 	if (font) {
 		setText(shapeId, text, font);
+
 		return;
 	}
+
 	void loadFont(text.fontId).then((loaded) => {
 		if (asked.get(shapeId) === turn) {
 			setText(shapeId, text, loaded);
@@ -464,15 +507,19 @@ export const changeText = (shapeId: string, changes: Partial<TText>) => {
 export const setPathOffset = (shapeId: string, offset: number) => {
 	const { doc, autoKey } = editor();
 	const shape = shapeById(doc, shapeId);
+
 	if (!shape?.text?.onPath) {
 		return;
 	}
+
 	const hasKeys = doc.animation.tracks.some(
 		(track) => track.shapeId === shapeId && track.property === PATH_OFFSET && track.keys.length > 0,
 	);
+
 	if (!hasKeys) {
 		changeText(shapeId, { onPath: { ...shape.text.onPath, offset } });
 	}
+
 	if (hasKeys || autoKey) {
 		changeAnimated([shapeId], PATH_OFFSET, offset);
 	}
@@ -482,6 +529,7 @@ export const setPathOffset = (shapeId: string, offset: number) => {
 export const textAndLineOf = (shapes: TShape[]) => {
 	const [text, ...moreText] = shapes.filter((shape) => shape.text);
 	const [line, ...moreLines] = shapes.filter(canCarryText);
+
 	return text && line && moreText.length === 0 && moreLines.length === 0 && shapes.length === 2
 		? { text, line }
 		: null;
@@ -494,9 +542,11 @@ export const textAndLineOf = (shapes: TShape[]) => {
 const outlineAgain = (shapeId: string, font: Font) => {
 	editor().amendDoc((doc) => {
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+
 		if (!shape?.text) {
 			return;
 		}
+
 		const laid = outlineOf(font, shape.text);
 		shape.text = laid.text;
 		shape.points = laid.points;
@@ -512,6 +562,7 @@ const outlineAgain = (shapeId: string, font: Font) => {
 const bringTextsUpToDate = (doc: TDoc) => {
 	for (const shape of doc.shapes) {
 		const onPath = shape.text?.onPath;
+
 		if (shape.text && onPath && onPath.letters.length === 0 && shape.points.length > 0) {
 			void loadFont(shape.text.fontId).then(
 				(font) => outlineAgain(shape.id, font),
@@ -531,15 +582,20 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 	if (next.shapes === before.shapes) {
 		return next;
 	}
+
 	const beforeById = new Map(before.shapes.map((shape) => [shape.id, shape]));
 	const nextById = new Map(next.shapes.map((shape) => [shape.id, shape]));
 	const changes = new Map<string, TShape>();
+
 	for (const shape of next.shapes) {
 		const onPath = shape.text?.onPath;
+
 		if (!shape.text || !onPath?.lineId) {
 			continue;
 		}
+
 		const found = nextById.get(onPath.lineId);
+
 		if (!found || found.text) {
 			changes.set(shape.id, {
 				...shape,
@@ -547,13 +603,16 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			});
 			continue;
 		}
+
 		// Neither has changed: nothing to do (unchanged shapes are the very same objects).
 		if (beforeById.get(found.id) === found && beforeById.get(shape.id) === shape) {
 			continue;
 		}
+
 		const textBefore = beforeById.get(shape.id);
 		const placeOf = (one: TShape) => JSON.stringify([one.transform, one.origin]);
 		let line: TShape = found;
+
 		if (
 			beforeById.get(found.id) === found &&
 			textBefore?.text?.onPath?.lineId === found.id &&
@@ -572,10 +631,13 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			};
 			changes.set(line.id, line);
 		}
+
 		const chain = lineOfShape(line);
+
 		if (!chain) {
 			continue;
 		}
+
 		// Along the line at the size it's resized to, at its place and turn.
 		const curves = sizedCurves(chain.curves, line);
 		const place = {
@@ -587,21 +649,25 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			chain.isClosed === onPath.isClosed &&
 			JSON.stringify([place.transform, place.origin]) ===
 				JSON.stringify([shape.transform, shape.origin]);
+
 		if (isSame) {
 			continue;
 		}
+
 		const text = {
 			...shape.text,
 			onPath: { ...onPath, curves, isClosed: chain.isClosed },
 		};
 		const font = fontNow(text.fontId);
 		const placed = { ...shape, text, ...place };
+
 		if (!font) {
 			// Its font isn't read yet: the letters are set again as soon as it is.
 			changes.set(shape.id, placed);
 			void loadFont(text.fontId).then((loaded) => outlineAgain(shape.id, loaded));
 			continue;
 		}
+
 		const laid = outlineOf(font, text);
 		changes.set(shape.id, {
 			...placed,
@@ -611,6 +677,7 @@ const textsOnTheirLines = (before: TDoc, next: TDoc): TDoc => {
 			surfaces: laid.surfaces,
 		});
 	}
+
 	return changes.size === 0
 		? next
 		: { ...next, shapes: next.shapes.map((shape) => changes.get(shape.id) ?? shape) };
@@ -635,18 +702,23 @@ export const putTextOnLine = (textId: string, lineId: string) => {
 	const state = editor();
 	const text = shapeById(state.doc, textId);
 	const line = shapeById(state.doc, lineId);
+
 	if (!text?.text || text.isLocked || !line || !canCarryText(line)) {
 		return false;
 	}
+
 	const chain = lineOfShape(line);
+
 	if (!chain) {
 		return false;
 	}
+
 	const id = text.id;
 	// The text takes the line's place, turn and size, so the line's own space is the text's.
 	state.commit(
 		(doc) => {
 			const shape = doc.shapes.find((candidate) => candidate.id === id);
+
 			if (shape) {
 				// The line's place and turn, not its size: the letters keep theirs.
 				shape.transform = { ...line.transform, scaleX: 1, scaleY: 1 };
@@ -681,12 +753,14 @@ export const putTextOnLine = (textId: string, lineId: string) => {
 	});
 	state.endCoalescing();
 	state.select({ ...NO_SELECTION, shapeIds: [id] });
+
 	return true;
 };
 
 /** Sets the selected text along the selected line. */
 export const putTextOnPath = () => {
 	const pair = textAndLineOf(selectedShapes(editor()));
+
 	if (!pair || !putTextOnLine(pair.text.id, pair.line.id)) {
 		notify("Select a text and a line", "The text is set along the line.");
 	}
@@ -696,29 +770,36 @@ export const putTextOnPath = () => {
 const middleOnPage = (shapeId: string): TVec | null => {
 	const state = editor();
 	const posed = sceneOf(state.doc, state.time).byId.get(shapeId);
+
 	if (!posed) {
 		return null;
 	}
+
 	const box = boundsOfShape(posed);
+
 	return isEmptyBounds(box) ? null : [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 };
 
 /** Sets a text that follows a line in rows again, where it is. */
 export const releaseTextFromPath = () => {
 	const state = editor();
+
 	for (const shape of selectedShapes(state)) {
 		if (!shape.text?.onPath || shape.isLocked) {
 			continue;
 		}
+
 		const { id } = shape;
 		const was = middleOnPage(id);
 		changeText(id, { onPath: null });
 		// Its rows are laid out around the line's own start: put them back where the words were.
 		const now = middleOnPage(id);
+
 		if (was && now && fontNow(shape.text.fontId)) {
 			state.commit(
 				(doc) => {
 					const text = doc.shapes.find((candidate) => candidate.id === id);
+
 					if (text) {
 						text.transform.x += was[0] - now[0];
 						text.transform.y += was[1] - now[1];
@@ -727,6 +808,7 @@ export const releaseTextFromPath = () => {
 				{ coalesce: `text-${id}` },
 			);
 		}
+
 		state.endCoalescing();
 	}
 };
@@ -735,9 +817,11 @@ export const releaseTextFromPath = () => {
 const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
 	layoutText(font, optionsOf(text)).letters.flatMap((letter) => {
 		const made = filledShapeFromPathData(letter.d, letter.character, INK);
+
 		if (!made) {
 			return [];
 		}
+
 		const one: TShape = {
 			...structuredClone(shape),
 			id: newId(),
@@ -750,6 +834,7 @@ const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
 		};
 		// Each turns and resizes around its own middle from here on.
 		moveOrigin(one, made.origin);
+
 		return [one];
 	});
 
@@ -759,16 +844,21 @@ const lettersOf = (shape: TShape, text: TText, font: Font, groupId: string) =>
  */
 export const convertTextToShapes = async () => {
 	const texts = selectedShapes(editor()).filter((shape) => shape.text && !shape.isLocked);
+
 	if (texts.length === 0) {
 		return;
 	}
+
 	const fontsById = new Map<string, Font>();
+
 	for (const shape of texts) {
 		const id = shape.text?.fontId ?? DEFAULT_FONT_ID;
+
 		if (!fontsById.has(id)) {
 			fontsById.set(id, await loadFont(id));
 		}
 	}
+
 	const state = editor();
 	const madeIds: string[] = [];
 	state.commit((doc) => {
@@ -777,24 +867,29 @@ export const convertTextToShapes = async () => {
 			const at = doc.shapes.findIndex((shape) => shape.id === id);
 			const shape = doc.shapes[at];
 			const font = source.text ? fontsById.get(source.text.fontId) : undefined;
+
 			if (!shape?.text || !source.text) {
 				continue;
 			}
+
 			if (!font) {
 				// Its font is no longer at hand: the outline it has is kept, as one shape.
 				shape.text = null;
 				madeIds.push(shape.id);
 				continue;
 			}
+
 			// A group of the letters, inside whatever group the text was in.
 			const group = makeGroup(titleOf(source.text.content), { parentId: source.groupId });
 			// Made from the shape as it was before this change began: a plain copy, not a draft.
 			const letters = lettersOf(source, source.text, font, group.id);
+
 			if (letters.length < 2) {
 				shape.text = null;
 				madeIds.push(shape.id);
 				continue;
 			}
+
 			doc.groups.push(group);
 			doc.shapes.splice(at, 1, ...letters);
 			doc.animation.tracks = doc.animation.tracks.filter((track) => track.shapeId !== id);

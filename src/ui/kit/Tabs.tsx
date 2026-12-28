@@ -55,16 +55,20 @@ export const Tabs = <TValue extends string>({
 	const needed = tabs.length * (longest * CHARACTER_WIDTH + TAB_ROOM);
 	useEffect(() => {
 		const element = list.current;
+
 		if (!isSpread || !element) {
 			return;
 		}
+
 		const fit = () => setCompact(element.clientWidth < needed);
 		fit();
 		const observer = new ResizeObserver(fit);
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, [isSpread, needed]);
 	const showsIcons = isSpread && isCompact;
+
 	return (
 		<BaseTabs.Root
 			className={styles.root}
@@ -99,6 +103,7 @@ export const Tabs = <TValue extends string>({
 					);
 					// A greyed tab says why; a tab shown as an icon says its name.
 					const said = tab.disabled && tab.hint ? tab.hint : showsIcons ? tab.label : null;
+
 					return said ? (
 						<Tooltip key={tab.value} label={said}>
 							{button}

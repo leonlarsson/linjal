@@ -25,15 +25,18 @@ const SIZE_REST_MS = 120;
 /** The document drawn once by the page itself, where no worker can. */
 const drawHere = async (box: HTMLElement, docId: string, width: number) => {
 	const doc = await readDoc(docId);
+
 	if (!doc) {
 		return false;
 	}
+
 	const drawn = renderToCanvas(
 		buildDisplayList(doc, doc.animation.duration * STILL_AT),
 		width / doc.width,
 	);
 	drawn.className = styles.canvas;
 	box.replaceChildren(drawn);
+
 	return true;
 };
 
@@ -47,15 +50,18 @@ export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 	const play = useRef<(isPlaying: boolean) => void>(() => {});
 	useEffect(() => {
 		const element = box.current;
+
 		if (!element) {
 			return;
 		}
+
 		// Made here and not by React: a canvas can be handed to a worker only once.
 		const canvas = document.createElement("canvas");
 		canvas.className = styles.canvas;
 		element.replaceChildren(canvas);
 		const sizeOf = () => {
 			const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
 			return {
 				width: Math.max(Math.round(element.clientWidth * ratio), 1),
 				height: Math.max(Math.round(element.clientHeight * ratio), 1),
@@ -80,6 +86,7 @@ export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 							if (reply.kind !== "doc") {
 								return;
 							}
+
 							if (reply.outcome === "unreadable") {
 								onUnreadable();
 							} else if (reply.outcome === "failed") {
@@ -89,23 +96,28 @@ export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 						onFail: workHere,
 					})
 				: null;
+
 		if (worker) {
 			const shown = canvas.transferControlToOffscreen();
 			ask({ kind: "show", canvas: shown, id: docId, ...sizeOf() }, [shown]);
 		} else {
 			workHere();
 		}
+
 		play.current = (isPlaying) => ask({ kind: "play", isPlaying });
 		let timer = 0;
 		let isMeasured = false;
 		const sizes = new ResizeObserver(() => {
 			window.clearTimeout(timer);
+
 			if (isMeasured) {
 				timer = window.setTimeout(() => ask({ kind: "size", ...sizeOf() }), SIZE_REST_MS);
 			}
+
 			isMeasured = true;
 		});
 		sizes.observe(element);
+
 		return () => {
 			isGone = true;
 			sizes.disconnect();
@@ -116,9 +128,11 @@ export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 	}, []);
 	useEffect(() => {
 		const element = box.current;
+
 		if (!element || isStill) {
 			return;
 		}
+
 		let isInSight = false;
 		const look = () => play.current(isInSight && !document.hidden);
 		const watch = new IntersectionObserver((entries) => {
@@ -127,11 +141,13 @@ export const DocPicture = ({ docId, onUnreadable }: IDocPictureProps) => {
 		});
 		watch.observe(element);
 		document.addEventListener("visibilitychange", look);
+
 		return () => {
 			watch.disconnect();
 			document.removeEventListener("visibilitychange", look);
 			play.current(false);
 		};
 	}, [isStill]);
+
 	return <span ref={box} className={styles.box} />;
 };

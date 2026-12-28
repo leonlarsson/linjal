@@ -97,6 +97,7 @@ export const pageHead = ({ title, wholeTitle, description, path, knownAs, image 
 		wholeTitle ??
 		(title ? `${title}${TITLE_SEPARATOR}${APP_NAME}` : `${APP_NAME}: SVG editor and animator`);
 	const urlOf = (of: string) => `${APP_URL}${of === "/" ? "" : of}`;
+
 	return {
 		meta: [
 			{ title: fullTitle },

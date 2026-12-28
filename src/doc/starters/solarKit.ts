@@ -71,6 +71,7 @@ export const halfRing = (
 	const left = makePoint([cx - rx, cy]);
 	const middle = makePoint([cx, cy + ry * side]);
 	const right = makePoint([cx + rx, cy]);
+
 	return newShape({
 		name,
 		points: [left, middle, right],
@@ -87,9 +88,11 @@ export const halfRing = (
 /** One shape's area with another's taken out of it, as Object → Subtract leaves it. */
 export const cutOut = (from: TShape, cutter: TShape): TShape => {
 	const result = combineShapes([from, cutter], "subtract");
+
 	if (!result) {
 		return from;
 	}
+
 	const shape = { ...from, points: result.points, edges: result.edges, surfaces: {} };
 	const filled = new Set(result.filledKeys);
 	shape.surfaces = Object.fromEntries(
@@ -97,6 +100,7 @@ export const cutOut = (from: TShape, cutter: TShape): TShape => {
 			.surfaces.filter((surface) => !filled.has(surface.key))
 			.map((surface) => [surface.key, null]),
 	);
+
 	return shape;
 };
 
@@ -117,6 +121,7 @@ const partsOf = ({ reach, stretch = 0, turn = 0 }: IOrbit) => {
 	const depth = reach * Math.sqrt(1 - stretch * stretch);
 	const cos = Math.cos(turn);
 	const sin = Math.sin(turn);
+
 	return {
 		stretch,
 		// Across and down the page, each a swing: so much with the cosine, so much with the sine.
@@ -128,6 +133,7 @@ const partsOf = ({ reach, stretch = 0, turn = 0 }: IOrbit) => {
 /** Where something on an orbit is on the page, at an angle around it. */
 export const onOrbit = (orbit: IOrbit, angle: number): TVec => {
 	const { x, y } = partsOf(orbit);
+
 	return [
 		CX + x.middle + x.cos * Math.cos(angle) + x.sin * Math.sin(angle),
 		CY + y.middle + y.cos * Math.cos(angle) + y.sin * Math.sin(angle),
@@ -154,11 +160,13 @@ export const orbitPath = (
 		// How far round the next point is, the short way in the direction the path runs.
 		const first = angles[1] - angles[0];
 		let sweep = next - angle;
+
 		if (first > 0 && sweep <= 0) {
 			sweep += TAU;
 		} else if (first < 0 && sweep >= 0) {
 			sweep -= TAU;
 		}
+
 		return {
 			point: makePoint(onOrbit(orbit, angle)),
 			// The way it's heading there, for a quarter turn's handle this is `QUARTER` long.
@@ -169,11 +177,13 @@ export const orbitPath = (
 			handle: Math.abs(sweep - TAU / 4) < 1e-9 ? QUARTER : (4 / 3) * Math.tan(sweep / 4),
 		};
 	});
+
 	return newShape({
 		name,
 		points: spots.map((spot) => spot.point),
 		edges: spots.map((spot, i) => {
 			const next = spots[(i + 1) % spots.length];
+
 			return makeEdge(
 				spot.point.id,
 				next.point.id,
@@ -191,6 +201,7 @@ const timeAt = (orbit: IOrbit, start: number, angle: number, turnCount: number) 
 	const stretch = orbit.stretch ?? 0;
 	// It sweeps equal areas in equal times: fast near the sun, slow far from it.
 	const swept = (at: number) => at - stretch * Math.sin(at);
+
 	return ((swept(start) - swept(angle)) / (TAU * turnCount)) * LOOP;
 };
 
@@ -210,9 +221,11 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 	let angle = 0;
 	const wanted = Array.from({ length: SAMPLES + 1 }, (_, i) => {
 		const swept = (TAU * i) / SAMPLES;
+
 		for (let step = 0; step < 16; step++) {
 			angle -= (angle - stretch * Math.sin(angle) - swept) / (1 - stretch * Math.cos(angle));
 		}
+
 		return angle / TAU;
 	});
 	const missOf = (curve: [number, number, number, number]) =>
@@ -221,12 +234,14 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 	let curve: [number, number, number, number] = [0.2, 0.5, 0.8, 0.5];
 	let miss = missOf(curve);
 	const SPREAD = [0.02, 0.15, 0.3, 0.45, 0.55, 0.7, 0.85, 0.98];
+
 	for (const x1 of SPREAD) {
 		for (const y1 of SPREAD) {
 			for (const x2 of SPREAD) {
 				for (const y2 of SPREAD) {
 					const tried: [number, number, number, number] = [x1, y1, x2, y2];
 					const triedMiss = missOf(tried);
+
 					if (triedMiss < miss) {
 						curve = tried;
 						miss = triedMiss;
@@ -235,16 +250,20 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 			}
 		}
 	}
+
 	// Then each handle nudged in turn, by less and less, for as long as that brings it nearer.
 	for (let nudge = 0.1; nudge > 0.0005; nudge /= 2) {
 		let isNearer = true;
+
 		while (isNearer) {
 			isNearer = false;
+
 			for (let part = 0; part < 4; part++) {
 				for (const by of [nudge, -nudge]) {
 					const tried: [number, number, number, number] = [...curve];
 					tried[part] = Math.min(Math.max(tried[part] + by, 0), 1);
 					const triedMiss = missOf(tried);
+
 					if (triedMiss < miss - 1e-12) {
 						curve = tried;
 						miss = triedMiss;
@@ -254,8 +273,10 @@ export const paceOnOrbit = (orbit: IOrbit, start: number) => {
 			}
 		}
 	}
+
 	// The time since it was nearest the sun, as a share of a turn, when it's at `start`.
 	const since = -(start - stretch * Math.sin(start)) / TAU;
+
 	return {
 		easeCurve: curve.map((part) => Math.round(part * 1e4) / 1e4) as typeof curve,
 		startShare: since - Math.floor(since),
@@ -271,12 +292,15 @@ export const evenTimeAngles = (orbit: IOrbit, start: number, count: number) => {
 	const stretch = orbit.stretch ?? 0;
 	const swept = (at: number) => at - stretch * Math.sin(at);
 	let angle = start;
+
 	return Array.from({ length: count }, (_, i) => {
 		const wanted = swept(start) - (TAU * i) / count;
+
 		// Newton's way to the angle that has swept that much.
 		for (let step = 0; step < 12; step++) {
 			angle -= (swept(angle) - wanted) / (1 - stretch * Math.cos(angle));
 		}
+
 		return angle;
 	});
 };
@@ -286,14 +310,18 @@ const anglesOf = (start: number, turnCount: number, count: number, from = 0) => 
 	const end = start - TAU * turnCount;
 	const step = TAU / count;
 	const angles = [start];
+
 	// On a grid that starts at `from`, so a swing's turning points can be among them.
 	for (let k = Math.floor((start - from) / step); from + k * step > end + 1e-6; k--) {
 		const angle = from + k * step;
+
 		if (angle < start - 1e-6) {
 			angles.push(angle);
 		}
 	}
+
 	angles.push(end);
+
 	return angles;
 };
 
@@ -318,11 +346,14 @@ export const turnedFromSun = (
 		const [nextX, nextY] = onOrbit(orbit, angle + step);
 		let degrees =
 			((trailsBehind ? Math.atan2(y - nextY, x - nextX) : Math.atan2(y - CY, x - CX)) * 360) / TAU;
+
 		// Never a jump of a whole turn from one keyframe to the next.
 		if (i > 0) {
 			degrees += 360 * Math.round((last - degrees) / 360);
 		}
+
 		last = degrees;
+
 		return {
 			id: newId(),
 			time:
@@ -332,6 +363,7 @@ export const turnedFromSun = (
 		};
 	});
 	shape.transform = { ...shape.transform, rotation: keys[0].value as number };
+
 	return {
 		track: { id: newId(), shapeId: shape.id, property: "transform.rotation", keys } as TTrack,
 		angles,

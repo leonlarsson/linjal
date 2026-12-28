@@ -36,6 +36,7 @@ export const withRoom = (pixels: TPixels, room: IPixelRoom, onlyFrameId?: string
 		onlyFrameId,
 	};
 	const made = withLayers(pixels, (kind, layer) => kind.withPlacesFrom?.(pixels, layer, from));
+
 	return {
 		...withLayers(made, (kind, layer) => kind.moved?.(layer, left, top)),
 		width,
@@ -58,6 +59,7 @@ export const withScale = (
 		onlyFrameId,
 	};
 	const made = withLayers(pixels, (kind, layer) => kind.withPlacesFrom?.(pixels, layer, from));
+
 	return {
 		...withLayers(made, (kind, layer) => kind.scaled?.(layer, byX, byY)),
 		width,
@@ -75,8 +77,10 @@ export const withScale = (
 export const roomOfDrawing = (pixels: TPixels): IPixelRoom | null => {
 	const { width, height } = pixels;
 	let [left, top, right, bottom] = [width, height, 0, 0];
+
 	for (const { id } of pixels.frames) {
 		const { at } = pictureOf(pixels, id);
+
 		for (let i = 0; i < at.length; i++) {
 			if (at[i] !== NOTHING) {
 				const [x, y] = [i % width, Math.floor(i / width)];
@@ -87,6 +91,7 @@ export const roomOfDrawing = (pixels: TPixels): IPixelRoom | null => {
 			}
 		}
 	}
+
 	return right > left
 		? { width: right - left, height: bottom - top, left: 0 - left, top: 0 - top }
 		: null;
@@ -95,6 +100,7 @@ export const roomOfDrawing = (pixels: TPixels): IPixelRoom | null => {
 const boxOf = ({ points }: Pick<TShape, "points">) => {
 	const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
 	const [minX, minY] = [Math.min(...xs), Math.min(...ys)];
+
 	return { minX, minY, width: Math.max(...xs) - minX, height: Math.max(...ys) - minY };
 };
 
@@ -102,6 +108,7 @@ const boxOf = ({ points }: Pick<TShape, "points">) => {
 const across = <T extends TShape>(shape: T, to: ReturnType<typeof boxOf>): T => {
 	const from = boxOf(shape);
 	const [byX, byY] = [to.width / (from.width || 1), to.height / (from.height || 1)];
+
 	return {
 		...shape,
 		points: shape.points.map((point) => ({
@@ -121,6 +128,7 @@ export const shapeWithRoom = <T extends TShape & { pixels: TPixels }>(
 	const pixels = withRoom(shape.pixels, room, onlyFrameId);
 	const box = boxOf(shape);
 	const [sizeX, sizeY] = [box.width / shape.pixels.width, box.height / shape.pixels.height];
+
 	return {
 		...across(shape, {
 			minX: box.minX - room.left * sizeX + 0,
@@ -147,6 +155,7 @@ export const shapeWithScale = <T extends TShape & { pixels: TPixels }>(
 	const next = box.width / pixels.width;
 	const isWhole = Math.abs(was - Math.round(was)) < 1e-6 && was >= 1;
 	const pixelSize = isWhole ? Math.max(Math.round(next), 1) : next;
+
 	return {
 		...across(shape, {
 			minX: box.minX,
@@ -166,6 +175,7 @@ export const fillsArtboard = (
 	const { x, y, rotation, scaleX, scaleY } = shape.transform;
 	const box = boxOf(shape);
 	const [sizeX, sizeY] = [box.width / shape.pixels.width, box.height / shape.pixels.height];
+
 	return (
 		x === 0 &&
 		y === 0 &&

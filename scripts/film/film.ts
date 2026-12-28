@@ -60,9 +60,11 @@ export const easeOut = (share: number) => 1 - (1 - share) ** 3;
 
 const contextOf = (canvas: HTMLCanvasElement) => {
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) {
 		throw new Error("No canvas to draw on.");
 	}
+
 	return ctx;
 };
 
@@ -82,10 +84,13 @@ const pictureAt = (film: IFilm, shot: IShot, seconds: number) => {
 		{ ...picture, ...size, pattern: { ...picture.pattern, finishes } },
 		{ settings: DEFAULT_PATTERN, grid: DEFAULT_GRID, ...size },
 	);
+
 	if (!read) {
 		throw new Error(`${shot.names.join(" + ")} can't be read: is a finish's setting misspelled?`);
 	}
+
 	const time = startsAt + seconds * speed;
+
 	return renderToCanvas(
 		buildDisplayList(docOfPicture(read), picture.motion ? time % picture.motion.duration : 0),
 		1,
@@ -103,6 +108,7 @@ const drawNames = (
 	let x = film.width - BAR.gutter;
 	ctx.globalAlpha = opacity;
 	ctx.textAlign = "right";
+
 	if (isFinished) {
 		const words = `+ ${finish}`;
 		ctx.font = "600 40px 'Inter Variable'";
@@ -110,6 +116,7 @@ const drawNames = (
 		ctx.fillText(words, x, y);
 		x -= ctx.measureText(words).width + 16;
 	}
+
 	ctx.font = "500 40px 'Inter Variable'";
 	ctx.fillStyle = isFinished ? BAR.quiet : BAR.text;
 	ctx.fillText(pattern, x, y);
@@ -141,6 +148,7 @@ export const openFilm = async (film: IFilm) => {
 	const drawPictures = (at: number, frame: number) => {
 		const shot = shots[at];
 		const picture = pictureAt(film, shot, frame / framesPerSecond);
+
 		if (frame >= slideFrames) {
 			ctx.drawImage(picture, 0, 0);
 		} else {
@@ -153,6 +161,7 @@ export const openFilm = async (film: IFilm) => {
 			ctx.drawImage(picture, 0, Math.round(pictureHeight * (1 - come)));
 			under.width = 0;
 		}
+
 		// Let go of at once: a canvas left to the browser keeps its pixels for long.
 		picture.width = 0;
 	};
@@ -185,6 +194,7 @@ export const openFilm = async (film: IFilm) => {
 			const { at, frame } = frames[index];
 			drawPictures(at, frame);
 			drawBar(at, frame);
+
 			return canvas.toDataURL("image/jpeg", 0.96).split(",")[1];
 		},
 	};

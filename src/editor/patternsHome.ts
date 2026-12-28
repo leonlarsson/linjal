@@ -70,6 +70,7 @@ export const homeColorSets = (settings: TPatternSettings, ownColors: string[]): 
 		name: "Its own colors",
 		colors: ownColors,
 	};
+
 	return [
 		own,
 		...colorSetsFor(settings.kind).filter(({ colors }) => colors.join() !== ownColors.join()),
@@ -103,6 +104,7 @@ export const ownColorsOf = (picture: IPatternPicture, past: IPatternPicture[]): 
 	const others = [...past].reverse();
 	const end = others.findIndex((step) => keyApartFromColors(step) !== pattern);
 	const colors = [picture, ...others.slice(0, end < 0 ? undefined : end)].map(colorsShownIn);
+
 	return (
 		colors.find((one) => !setOfColors(picture.settings.kind, one)) ?? colors[colors.length - 1]
 	);
@@ -113,6 +115,7 @@ export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPattern
 	const { settings, motion = STILL } = picture;
 	const shown = settingsAt(settings, motion, 0);
 	const next = { ...shown, ...colorSetPatch(shown, set) };
+
 	return { ...picture, ...withSettingsEdit(settings, motion, shown, next, 0) };
 };
 
@@ -122,10 +125,13 @@ export const withColorSet = (picture: IPatternPicture, set: IColorSet): IPattern
  */
 export const randomized = (picture: IPatternPicture): IPatternPicture => {
 	const { settings, grid, width, height, motion = STILL } = picture;
+
 	if (grid.enabled) {
 		return { ...picture, grid: { ...grid, seed: grid.seed + 1, ownTiles: {} } };
 	}
+
 	const thrown = thrownApart(settings, { width, height });
+
 	return motion.tracks.length === 0
 		? { ...picture, settings: thrown }
 		: {

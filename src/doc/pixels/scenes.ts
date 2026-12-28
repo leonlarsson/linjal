@@ -95,6 +95,7 @@ const sceneOf = ({
 	const empty = newPixels(width, height);
 	const frameId = empty.frames[0].id;
 	const colorIds = colorIdsOf(empty);
+
 	return {
 		...empty,
 		frames: Array.from({ length: frameCount }, (_, i) => ({
@@ -116,6 +117,7 @@ const sceneOf = ({
 					...newBlockLayer(layer.name),
 					blocks: layer.blocks.map(([name, x, y, more], i) => {
 						const [block, version] = name.split("/");
+
 						return PlacedBlockSchema.parse({
 							id: `${layer.name}-${i + 1}`,
 							block,
@@ -128,14 +130,18 @@ const sceneOf = ({
 					}),
 				};
 			}
+
 			const paint = newPaint(width, height);
+
 			for (const [id, from, to, options] of layer.paint) {
 				const tool = toolOf(id);
+
 				if (tool) {
 					const canvas = newCanvas(paint, drawPixels(empty), colorIds, { ...PLAIN, ...options });
 					drawOnce(tool, canvas, from, to);
 				}
 			}
+
 			return {
 				...newPaintLayer(layer.name, frameId),
 				sheets: [{ frameId, paint: packedPaint(paint, colorIds) }],
@@ -223,6 +229,7 @@ const drawnBy = (corners: readonly TSpot[]): IArea => {
 	const [width, height] = [Math.max(...xs) - left + 1, Math.max(...ys) - top + 1];
 	const inside = corners.map(([x, y]): TSpot => [x - left, y - top]);
 	const at = maskInside(width, height, inside)?.at ?? new Uint8Array(width * height);
+
 	return { left, top, width, height, at };
 };
 
@@ -235,12 +242,14 @@ const landOf = (
 	const area = drawnBy(corners);
 	const { left, top, width, height } = area;
 	const foot = left + Math.round(width / 2);
+
 	return [block, foot, top + height, { seed, sets: { area: textOfArea(area), ...sets } }];
 };
 
 /** A wood on a ridge that runs along these places. */
 const ridge = (seed: number, trees: number, haze: number, crest: readonly TSpot[]) => {
 	const [first, last] = [crest[0] ?? [0, 0], crest.at(-1) ?? [0, 0]];
+
 	return landOf("wooded-hill", [[first[0], 424], ...crest, [last[0], 424]], seed, { trees, haze });
 };
 
@@ -255,6 +264,7 @@ const roadThrough = (places: readonly TSpot[], [narrow, wide]: TSpot, seed: numb
 	const [width, height] = [Math.max(...xs) + edge - left, Math.max(...ys) + edge - top];
 	const at = new Uint8Array(width * height);
 	const steps = (places.length - 1) * 60;
+
 	for (let i = 0; i <= steps; i++) {
 		// A curve through them all, so it bends and never turns on a point.
 		const k = Math.min(Math.floor(i / 60), places.length - 2);
@@ -272,13 +282,16 @@ const roadThrough = (places: readonly TSpot[], [narrow, wide]: TSpot, seed: numb
 						t * (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n] + t * (3 * (b[n] - c[n]) + d[n] - a[n]))),
 		) as [number, number];
 		const half = (narrow + ((wide - narrow) * i) / steps) / 2;
+
 		for (let v = Math.ceil(-half * 0.62); v <= half * 0.62; v++) {
 			const reach = half * Math.sqrt(1 - (v / (half * 0.62)) ** 2);
 			const from = Math.round(y - top + v) * width + Math.round(x - left - reach);
 			at.fill(1, from, from + Math.round(reach * 2) + 1);
 		}
 	}
+
 	const area = { left, top, width, height, at };
+
 	return [
 		"dirt-road",
 		left + Math.round(width / 2),
@@ -301,6 +314,7 @@ const grove = (
 		[to - 3, y - deep],
 		[to, y],
 	];
+
 	return landOf("wooded-hill", corners, seed, { trees, haze: 0, ...sets });
 };
 const BROAD = { broad: 1 };
@@ -1037,6 +1051,7 @@ export const docOfScene = ({ name, make }: IPixelScene): TDoc => {
 	const [maxX, maxY] = [pixels.width * pixelSize, pixels.height * pixelSize];
 	const doc = newDoc({ name, width: maxX, height: maxY });
 	const seconds = pixels.frames.reduce((sum, frame) => sum + frame.seconds, 0);
+
 	return {
 		...doc,
 		animation: { ...doc.animation, ...(pixels.frames.length > 1 && { duration: seconds }) },

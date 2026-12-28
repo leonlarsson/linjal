@@ -94,6 +94,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 	/** A length as it's shown in the unit picked, and the props of a field that sets it. */
 	const shown = (mm: number) => {
 		const times = 10 ** decimals;
+
 		return Math.round((mm / inMm) * times) / times;
 	};
 	const isPicture = paper === PICTURE_PAPER;
@@ -106,6 +107,7 @@ export const PrintFields = ({ doc, settings, onChange }: IPrintFieldsProps) => {
 	);
 	const usesPixels = isActual || unit === "px";
 	const place = hasSheets ? "poster" : "paper";
+
 	return (
 		<>
 			<OwnedFields

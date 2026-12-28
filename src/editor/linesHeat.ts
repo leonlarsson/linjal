@@ -81,20 +81,26 @@ export const lineLookOf = (id: string): ILineLook =>
 /** The line as spots at even steps along it, in px. */
 const evenly = (spots: TVec[]): TVec[] => {
 	const along = [0];
+
 	for (let i = 1; i < spots.length; i++) {
 		const [a, b] = [spots[i - 1], spots[i]];
 		along.push(along[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]));
 	}
+
 	const whole = along[along.length - 1];
 	const count = clamp(Math.round(whole / 6), 8, 500);
 	let at = 1;
+
 	return Array.from({ length: count + 1 }, (_, k): TVec => {
 		const wanted = (whole * k) / count;
+
 		while (at < along.length - 1 && along[at] < wanted) {
 			at++;
 		}
+
 		const share = (wanted - along[at - 1]) / (along[at] - along[at - 1] || 1);
 		const [a, b] = [spots[at - 1], spots[at]];
+
 		return [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share];
 	});
 };
@@ -117,14 +123,17 @@ const legOf = (spots: TVec[], from: number, to: number): ILeg => {
 	const across: TVec = [-dy / long, dx / long];
 	const shareOf = (i: number) => (i - from) / (to - from);
 	let [above, below] = [0, 0];
+
 	for (let i = from + 1; i < to; i++) {
 		const t = shareOf(i);
 		const arch = 2 * t * (1 - t) * long;
 		above += ((spots[i][0] - a[0]) * across[0] + (spots[i][1] - a[1]) * across[1]) * arch;
 		below += arch * arch;
 	}
+
 	const bend = clamp(below > 0 ? above / below : 0, -1, 1);
 	let [off, worst] = [0, Math.round((from + to) / 2)];
+
 	for (let i = from + 1; i < to; i++) {
 		const t = shareOf(i);
 		const by = bend * long * 2 * t * (1 - t);
@@ -132,10 +141,12 @@ const legOf = (spots: TVec[], from: number, to: number): ILeg => {
 			a[0] + dx * t + across[0] * by - spots[i][0],
 			a[1] + dy * t + across[1] * by - spots[i][1],
 		);
+
 		if (far > off) {
 			[off, worst] = [far, i];
 		}
 	}
+
 	return { from, to, bend, off, worst };
 };
 
@@ -151,12 +162,15 @@ interface IPart {
 const partsOf = (lines: TVec[][]): IPart[] => {
 	const parts = lines.slice(-MOST_LINES).map((line): IPart => {
 		const spots = evenly(line);
+
 		return { spots, legs: [legOf(spots, 0, spots.length - 1)] };
 	});
 	// A line has one hotspot more than it has legs.
 	const most = MOST_POINTS - parts.length;
+
 	for (let count = parts.length; count < most; count++) {
 		let [part, at, off] = [parts[0], 0, 0];
+
 		for (const one of parts) {
 			one.legs.forEach((leg, i) => {
 				if (leg.off > off && leg.to - leg.from >= 3) {
@@ -164,13 +178,16 @@ const partsOf = (lines: TVec[][]): IPart[] => {
 				}
 			});
 		}
+
 		if (off < NEAR_ENOUGH) {
 			break;
 		}
+
 		const { from, to, worst } = part.legs[at];
 		const middle = clamp(worst, from + 1, to - 1);
 		part.legs.splice(at, 1, legOf(part.spots, from, middle), legOf(part.spots, middle, to));
 	}
+
 	return parts;
 };
 
@@ -214,15 +231,18 @@ export const heatOfLines = (
 ): TPatternSettings => {
 	const stops: { at: TVec; long: number }[] = [];
 	const legs: { leg: ILeg; at: number }[] = [];
+
 	for (const part of partsOf(lines)) {
 		const longOf = (i: number) => (part.legs[i] ? part.legs[i].to - part.legs[i].from : 0);
 		[0, ...part.legs.map((leg) => leg.to)].forEach((spot, i) => {
 			if (part.legs[i]) {
 				legs.push({ leg: part.legs[i], at: stops.length });
 			}
+
 			stops.push({ at: part.spots[spot], long: longOf(i - 1) + longOf(i) });
 		});
 	}
+
 	const longest = Math.max(...stops.map(({ long }) => long), 1);
 	const settings: TPatternSettings = {
 		...startingSettingsOf("heatmap"),
@@ -247,6 +267,7 @@ export const heatOfLines = (
 			],
 		}),
 	};
+
 	return scaled(settings, clamp(Math.min(size.width, size.height) / USUAL_SIDE, 0.6, 2));
 };
 
@@ -258,6 +279,7 @@ export const quickOf = (settings: TPatternSettings): TPatternSettings | null => 
 	const { heat } = settings;
 	const pathCount = heat.connections.reduce((sum, one) => sum + one.pathCount, heat.pathCount);
 	const speckCount = heat.specks.reduce((sum, one) => sum + one.count, 0);
+
 	return pathCount > MOST_POINTS * 2 || speckCount > 1000
 		? {
 				...settings,

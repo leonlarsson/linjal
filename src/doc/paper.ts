@@ -143,18 +143,23 @@ export interface ISize {
 /** The paper in millimetres, lying the way it's asked to. */
 export const paperSizeOf = (picture: ISize, settings: TPrintSettings): ISize => {
 	const { paper, customWidth, customHeight, pixelsPerInch, margin } = settings;
+
 	if (paper === PICTURE_PAPER) {
 		const perPx = mmOf("px", pixelsPerInch);
+
 		return {
 			width: picture.width * perPx + margin * 2,
 			height: picture.height * perPx + margin * 2,
 		};
 	}
+
 	if (paper === CUSTOM_PAPER) {
 		return { width: customWidth, height: customHeight };
 	}
+
 	const { size, unit } = PAPERS.find(({ id }) => id === paper) ?? PAPERS[2];
 	const [short, long] = size.map((side) => side * mmOf(unit, pixelsPerInch));
+
 	return orientationOf(picture, settings) === "landscape"
 		? { width: long, height: short }
 		: { width: short, height: long };
@@ -167,6 +172,7 @@ export const orientationOf = (picture: ISize, { orientation }: TPrintSettings): 
 /** Whether the paper's name says how long its sides are, so it can be turned. */
 export const canTurnPaper = ({ paper }: TPrintSettings) => {
 	const named = PAPERS.find(({ id }) => id === paper);
+
 	return !!named && named.size[0] !== named.size[1];
 };
 

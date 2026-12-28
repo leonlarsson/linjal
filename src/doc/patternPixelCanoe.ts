@@ -46,14 +46,17 @@ export const drawCanoe = (
 	const open = Math.max(tall * 0.16, 1);
 	/** Where the paddles are in the water. */
 	const blades: number[] = [];
+
 	for (let dx = -Math.round(half); dx <= half; dx++) {
 		const rim = rimAt(dx);
 		const far = rim + open * Math.max(1 - Math.abs(dx / half) ** 2.2, 0);
+
 		for (let up = Math.round(rim); up <= Math.round(far); up++) {
 			const isRim = up === Math.round(far);
 			put(dx, up, isRim ? { ink: "rim", tone: 3 } : { ink: "inside", tone: dx % 7 === 0 ? 2 : 1 });
 		}
 	}
+
 	const seats = Array.from({ length: people }, (_, i) =>
 		people === 1 ? -half * 0.45 : -half * 0.68 + (i / (people - 1)) * half * 1.28,
 	);
@@ -74,10 +77,12 @@ export const drawCanoe = (
 					flow,
 				})
 			: null;
+
 	if (lively && people < 3 && chanceOf(seed + 73, 1) < 0.45) {
 		const x = Math.round(half * 0.12);
 		drawDog(put, { x, foot: base, high: tall * 0.5, wag: swaying(flow, 32) });
 	}
+
 	(lively ? [] : seats).forEach((at, who) => {
 		const paddles = who === 0 || who === people - 1;
 		// Whoever sits astern is the largest.
@@ -86,16 +91,20 @@ export const drawCanoe = (
 		const foot = Math.round(side + open * 0.4);
 		const shoulder = foot + high * 0.56;
 		const body = Math.max(high * 0.2, 1);
+
 		for (let up = foot; up <= shoulder; up++) {
 			const t = (up - foot) / Math.max(shoulder - foot, 1);
 			const wide = body * (0.85 + t * 0.3);
 			const lean = Math.round(t * high * 0.1);
+
 			for (let dx = -Math.round(wide); dx <= Math.round(wide); dx++) {
 				put(x + dx + lean, up, { ink: "coat", tone: dx < 0 ? 4 : t > 0.7 ? 3 : 2, who });
 			}
 		}
+
 		const r = Math.max(high * 0.155, 0.8);
 		const [hx, hy] = [x + Math.round(high * 0.13), shoulder + r * 1.15];
+
 		for (let dy = -Math.round(r); dy <= Math.round(r); dy++) {
 			for (let dx = -Math.round(r); dx <= Math.round(r); dx++) {
 				if (Math.hypot(dx, dy) <= r + 0.35) {
@@ -108,6 +117,7 @@ export const drawCanoe = (
 				}
 			}
 		}
+
 		if (paddles) {
 			// The paddle goes in ahead of whoever holds it.
 			const isPulling = stroke < PULL;
@@ -116,21 +126,26 @@ export const drawCanoe = (
 			const px = x + high * (0.62 - along * 0.34);
 			const py = shoulder + high * 0.12 + lift;
 			const reach = py + tall * 0.12 - lift;
+
 			if (isPulling) {
 				blades.push(Math.round(px - high * 0.08));
 			}
+
 			for (let i = 0; i <= reach; i++) {
 				const t = i / reach;
 				const [cx, cy] = [Math.round(px - t * high * 0.08), Math.round(py - i)];
 				put(cx, cy, { ink: "wood", tone: 4 });
+
 				if (t > 0.78) {
 					put(cx + 1, cy, { ink: "wood", tone: 3 });
 				}
 			}
+
 			for (const grip of [0.98, 0.45]) {
 				const from = [x + high * 0.16, shoulder - high * 0.06];
 				const to = [px, py * grip + foot * (1 - grip)];
 				const steps = Math.max(Math.round(Math.abs(to[0] - from[0])), 1);
+
 				for (let i = 0; i <= steps; i++) {
 					const t = i / steps;
 					const [ax, ay] = [
@@ -146,9 +161,11 @@ export const drawCanoe = (
 			}
 		}
 	});
+
 	for (let dx = -Math.round(half); dx <= half; dx++) {
 		const rim = Math.round(rimAt(dx));
 		const keel = Math.round((1 - endAt(dx)) * rim * 0.8);
+
 		for (let up = keel; up <= rim; up++) {
 			const t = (up - keel) / Math.max(rim - keel, 1);
 			put(
@@ -160,9 +177,11 @@ export const drawCanoe = (
 			);
 		}
 	}
+
 	for (const draw of lively?.over ?? []) {
 		draw();
 	}
+
 	return { long, blades: lively?.blades ?? blades };
 };
 

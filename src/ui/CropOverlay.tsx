@@ -62,6 +62,7 @@ const MOST_AROUND = 2400;
 /** To a quarter turn from just beside it. */
 const snapped = (degrees: number, within: number) => {
 	const quarter = Math.round(degrees / 90) * 90;
+
 	return Math.abs(degrees - quarter) <= within ? quarter : degrees;
 };
 
@@ -115,6 +116,7 @@ export const CropBar = ({ cropping, size }: ICropBarProps) => {
 	const zoom = zoomOfCrop(crop, size);
 	const zoomWords = `${Math.round(zoom * 100)}%`;
 	const turnWords = `${Math.round(crop.rotation * 10) / 10}°`;
+
 	return (
 		<BottomBar
 			start={
@@ -227,6 +229,7 @@ const Around = ({ picture, crop, room, whole, frame }: IAroundProps) => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
 		const painted = painter.paintedNow()?.window.canvas;
+
 		if (shown && ctx && painted) {
 			// Made for this size, or for the one before while the next is on its way.
 			shown.width = width;
@@ -246,6 +249,7 @@ const Around = ({ picture, crop, room, whole, frame }: IAroundProps) => {
 		[uncropped, width, height],
 	);
 	const move = matrixOfCrop(crop, { minX: 0, minY: 0, maxX: frame.width, maxY: frame.height });
+
 	return (
 		<div className={styles.around} style={{ clipPath: allBut(room, whole) }}>
 			<canvas
@@ -326,6 +330,7 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 	/** A place on the screen as shares of what's inside the margin, and in px from the middle of it. */
 	const shareAt = ([x, y]: TVec): TVec => {
 		const box = surface.current?.getBoundingClientRect();
+
 		return [
 			(x - (box?.left ?? 0) - frame.left) / frame.width,
 			(y - (box?.top ?? 0) - frame.top) / frame.height,
@@ -341,11 +346,13 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		change(draggedCrop(crop, size, from, [from[0] + x / frame.width, from[1] + y / frame.height]));
 	const twistOf = () => {
 		const [a, b] = [...fingers.current.values()];
+
 		return radToDeg(angleOf([b[0] - a[0], b[1] - a[1]]));
 	};
 	/** Two fingers are down, or one is again: from here it goes on from how it is now. */
 	const takeHold = () => {
 		const [first] = fingers.current.values();
+
 		if (fingers.current.size === 2) {
 			const { span, middle } = spanOf(fingers.current);
 			hold({ what: "pinch", from: shareAt(middle), span, last: twistOf(), turned: 0, crop });
@@ -365,17 +372,21 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		) {
 			return;
 		}
+
 		surface.current?.setPointerCapture(event.pointerId);
 		fingers.current.set(event.pointerId, placeOf(event));
 		takeHold();
 	};
 	const drag = (event: PointerEvent<HTMLElement>) => {
 		const now = held.current;
+
 		if (!now || !fingers.current.has(event.pointerId)) {
 			return;
 		}
+
 		const to = placeOf(event);
 		fingers.current.set(event.pointerId, to);
+
 		if (now.what === "pinch") {
 			const { span, middle } = spanOf(fingers.current);
 			const twist = twistOf();
@@ -388,11 +399,14 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 				...(past !== 0 && { rotation: snapped(now.crop.rotation + past, TURN_SNAP) }),
 			};
 			change(cropWith(now.crop, size, next, now.from, shareAt(middle)));
+
 			return;
 		}
+
 		if (now.what === "move") {
 			const [dx, dy] = [to[0] - now.from[0], to[1] - now.from[1]];
 			now.isMoving ||= Math.hypot(dx, dy) >= DRAG_START;
+
 			if (now.isMoving) {
 				// Shift keeps to the way it's gone the most, across or down.
 				const isAcross = Math.abs(dx) >= Math.abs(dy);
@@ -430,10 +444,13 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		};
 		const step = () => {
 			const progress = (performance.now() - began) / SETTLE_MS;
+
 			if (progress >= 1 || isStill) {
 				finish();
+
 				return;
 			}
+
 			goTo(Math.max(progress, 0));
 			asked = requestAnimationFrame(step);
 		};
@@ -443,9 +460,11 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 	useEffect(() => () => settling.current?.(), []);
 	const pull = (event: PointerEvent<HTMLElement>) => {
 		const now = held.current;
+
 		if (now?.what !== "corner" || now.id !== event.pointerId) {
 			return;
 		}
+
 		// Along the frame's own diagonal, so the part has the picture's shape.
 		const [dx, dy] = [event.clientX - now.from[0], event.clientY - now.from[1]];
 		const outward: TVec = [
@@ -458,10 +477,13 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 	};
 	const letGoOfCorner = (event: PointerEvent<HTMLElement>) => {
 		const now = held.current;
+
 		if (now?.what !== "corner" || now.id !== event.pointerId) {
 			return;
 		}
+
 		hold(null);
+
 		if (pulled && Math.abs(pulled.share - 1) > 0.005) {
 			settle(pulled, now.crop);
 		} else {
@@ -479,6 +501,7 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 			hotkey: "Escape",
 			callback: () => {
 				const now = held.current;
+
 				if (now) {
 					// What's being dragged is put back first.
 					fingers.current.clear();
@@ -509,9 +532,11 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 	latest.current = { zoomBy, moveBy, shareAt, change };
 	useEffect(() => {
 		const element = surface.current;
+
 		if (!element) {
 			return;
 		}
+
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
 			// The picture under it would be zoomed as well.
@@ -519,6 +544,7 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 			const now = latest.current;
 			const at = now.shareAt([event.clientX, event.clientY]);
 			const wanted = zoomOfWheel(event);
+
 			if (wanted.factor === null) {
 				now.moveBy([-wanted.by[0], -wanted.by[1]], at);
 			} else {
@@ -528,10 +554,12 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 		element.addEventListener("wheel", onWheel, { passive: false });
 		// The keyboard is on it from the start.
 		element.focus({ preventScroll: true });
+
 		return () => element.removeEventListener("wheel", onWheel);
 	}, []);
 
 	const shown = pulled ? placeOfPulled(frame, pulled) : frame;
+
 	return (
 		<div className={styles.overlay} data-one-step="" data-holding={holding ?? undefined}>
 			<Around picture={picture} crop={crop} room={room} whole={whole} frame={frame} />
@@ -571,6 +599,7 @@ export const CropOverlay = ({ cropping, picture, room, whole, size, frame }: ICr
 								if (event.button !== 0 || held.current || settling.current) {
 									return;
 								}
+
 								// Not a drag of the pattern as well.
 								event.stopPropagation();
 								event.currentTarget.setPointerCapture(event.pointerId);

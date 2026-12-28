@@ -39,6 +39,7 @@ const line = (path: TPath, width: number, dash: [number, number] | null = null):
 
 const drawn = (groups: IDrawGroup[], matrix: TMatrix = IDENTITY) => {
 	const data = lightOfPicture(groups, { width: SIZE, height: SIZE, matrix, ground: "#000000" });
+
 	return (x: number, y: number) => [...data.slice((y * SIZE + x) * 4, (y * SIZE + x) * 4 + 3)];
 };
 

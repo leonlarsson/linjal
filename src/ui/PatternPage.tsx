@@ -202,6 +202,7 @@ const SIDE_WIDTH_KEY = `${APP_NAME.toLowerCase()}:patternsPanelWidth`;
 const keptSideWidth = () => {
 	try {
 		const kept = Number(window.localStorage.getItem(SIDE_WIDTH_KEY));
+
 		return kept >= SIDE_WIDTHS.min && kept <= SIDE_WIDTHS.max ? kept : SIDE_WIDTHS.start;
 	} catch {
 		return SIDE_WIDTHS.start;
@@ -239,12 +240,14 @@ const openingOf = (): IOpening => {
 	const fromLink = patternFromLink(window.location.hash, fallback);
 	const inHand = patternInHand(fallback);
 	const history = inHand?.history ?? null;
+
 	if (fromLink) {
 		// One picked on another page of the site is no link to go back to: undo has all there was.
 		const { isOfferedPattern, opensAt = 0 } = window.history.state ?? {};
 		// Pressed before that page's scripts ran, it was loaded as any link is, from this site.
 		const isFromHere = document.referrer.startsWith(`${window.location.origin}/`);
 		const isLink = !isOfferedPattern;
+
 		return {
 			history: historyFor(fromLink, { history }),
 			fromLink,
@@ -254,6 +257,7 @@ const openingOf = (): IOpening => {
 			isNewcomer: !inHand && (!isLink || isFromHere),
 		};
 	}
+
 	return {
 		history: history ?? startHistory({ ...fallback, ...firstSizeHere() }),
 		fromLink,
@@ -296,9 +300,11 @@ const drawGrid = (
 	drawn: Map<number, IDrawnTile>,
 ) => {
 	const ctx = shown.getContext("2d");
+
 	if (!ctx) {
 		return () => {};
 	}
+
 	const whole = wholeSizeOf(picture);
 	const { scale } = placing;
 	const finest = Math.sqrt(MOST_PREVIEW_PIXELS / (whole.width * whole.height));
@@ -318,13 +324,17 @@ const drawGrid = (
 	const paint = (index: number, fromShapes = false) => {
 		const last = drawn.get(index);
 		const at = place(tiles[index]);
+
 		if (!last || !isInView(at)) {
 			return;
 		}
+
 		if (!fromShapes) {
 			ctx.drawImage(last.canvas, at.x, at.y, at.width, at.height);
+
 			return;
 		}
+
 		const { list } = last;
 		drawDisplayList(ctx, list, [at.width / list.width, 0, 0, at.height / list.height, at.x, at.y], {
 			clipsToArtboard: true,
@@ -340,6 +350,7 @@ const drawGrid = (
 		paint(index);
 		const last = drawn.get(index);
 		const key = keyOf(tile);
+
 		if (last?.key !== key) {
 			waiting.push(() => {
 				const width = tile.box.maxX - tile.box.minX;
@@ -362,6 +373,7 @@ const drawGrid = (
 				paint(index);
 			});
 		}
+
 		if (scale > keptScale * 1.01 && isInView(place(tile))) {
 			waiting.push(() => paint(index, true));
 		}
@@ -369,6 +381,7 @@ const drawGrid = (
 	let frame = 0;
 	const drawSome = () => {
 		const start = performance.now();
+
 		while (waiting.length > 0 && performance.now() - start < FRAME_BUDGET_MS) {
 			try {
 				waiting.shift()?.();
@@ -377,11 +390,13 @@ const drawGrid = (
 				console.error(error);
 			}
 		}
+
 		if (waiting.length > 0) {
 			frame = requestAnimationFrame(drawSome);
 		}
 	};
 	const rest = window.setTimeout(drawSome, drawn.size === 0 ? 0 : GRID_REST_MS);
+
 	return () => {
 		window.clearTimeout(rest);
 		cancelAnimationFrame(frame);
@@ -451,6 +466,7 @@ const filledOrFitted = (
 ) => {
 	const ways = [room.width / picture.width, room.height / picture.height];
 	const [whole, filled] = [Math.min(...ways), Math.max(...ways)];
+
 	return isFilled || whole / filled >= LEAST_SHOWN ? filled : whole * 0.94;
 };
 
@@ -509,6 +525,7 @@ const Preview = ({
 			),
 			0.001,
 		);
+
 		return {
 			zoom: at,
 			x: ((whole.width - box.minX - box.maxX) / 2) * at,
@@ -534,6 +551,7 @@ const Preview = ({
 		range: ZOOM_RANGE,
 		fitIn: ({ width, height }) => {
 			const margin = width < 600 ? 10 : 24;
+
 			return Math.max(
 				isEndless
 					? // Two each way at least, and never larger than it is.
@@ -598,20 +616,25 @@ const Preview = ({
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const ctx = shown?.getContext("2d");
+
 		if (!shown || !ctx || room.width < 1 || room.height < 1) {
 			return;
 		}
+
 		const width = Math.round(room.width * sharpness);
 		const height = Math.round(room.height * sharpness);
+
 		if (shown.width !== width || shown.height !== height) {
 			shown.width = width;
 			shown.height = height;
 		}
+
 		const placing = {
 			x: Math.round(left * sharpness),
 			y: Math.round(top * sharpness),
 			scale: zoom * sharpness,
 		};
+
 		if (isPainted) {
 			// The canvas doesn't show what was drawn there last any more.
 			rested.current.list = null;
@@ -621,9 +644,11 @@ const Preview = ({
 			// Until the first is there: a grid's tiles as they are, or whatever was there before.
 			const stopTiles =
 				isGrid && !fits ? drawGrid(shown, picture, placing, drawnTiles.current) : undefined;
+
 			if (fits) {
 				putMoved(ctx, [painted.whole, painted.window], placing);
 			}
+
 			const stopAsking = painter.ask({
 				picture,
 				whole: { width: wide, height: high },
@@ -631,29 +656,39 @@ const Preview = ({
 				height,
 				placing,
 			});
+
 			return () => {
 				stopTiles?.();
 				stopAsking();
 			};
 		}
+
 		if (!list && !isGrid) {
 			// Its first frame is on its way: what's there stays until then, where the view has it.
 			const painted = painter.paintedNow();
+
 			if (painted?.width === whole.width && painted.height === whole.height) {
 				putMoved(ctx, [painted.whole, painted.window], placing);
 			}
+
 			return;
 		}
+
 		painter.forget();
+
 		if (list && isFinished && !copies) {
 			return drawRested(shown, list, placing, rested.current);
 		}
+
 		rested.current.list = null;
+
 		if (!list) {
 			return drawGrid(shown, picture, placing, drawnTiles.current);
 		}
+
 		ctx.setTransform(1, 0, 0, 1, 0, 0);
 		ctx.clearRect(0, 0, width, height);
+
 		if (copies && tile && tileX !== null && tileY !== null) {
 			const { text, bg } = canvasTokens();
 			const tiling: ITiling = {
@@ -673,8 +708,10 @@ const Preview = ({
 				...(copies.showsEdges && { edgeColors: [bg, text] }),
 			};
 			keptTile.current = drawTiled(ctx, list, tiling, keptTile.current);
+
 			return;
 		}
+
 		drawDisplayList(ctx, list, [placing.scale, 0, 0, placing.scale, placing.x, placing.y], {
 			clipsToArtboard: true,
 			...(loop && { stillRuns: stillRuns.current }),
@@ -699,10 +736,13 @@ const Preview = ({
 	useLayoutEffect(() => {
 		const shown = canvas.current;
 		const drawn = isPainted ? painter.paintedNow()?.picture : list && pictureOfList(list);
+
 		if (!(isGripped || cropping) || !shown || !drawn || loop || isGrid || copies) {
 			follower.current.stop();
+
 			return;
 		}
+
 		follower.current.follow({
 			canvas: shown,
 			picture,
@@ -742,6 +782,7 @@ const Preview = ({
 		const { width, height } = gripSize;
 		const margin = (picked ? tiles[pickedTile ?? 0] : picture.settings).margin;
 		const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, margin);
+
 		return { box, size: { width: box.maxX - box.minX, height: box.maxY - box.minY } };
 	}, [gripSize.width, gripSize.height, picture, pickedTile]);
 	/** The pattern that's cropped as a picture of its own: a tile is one, as large as it is there. */
@@ -749,7 +790,9 @@ const Preview = ({
 		if (!pickedPattern) {
 			return pictureAcross(picture.settings, own);
 		}
+
 		const { box: _place, ...settings } = pickedPattern;
+
 		return pictureAcross({ ...settings, finishes: [] }, gripSize);
 	}, [picture, pickedTile]);
 	/**
@@ -760,10 +803,13 @@ const Preview = ({
 		if (!fingers.landed(event)) {
 			return true;
 		}
+
 		for (const id of fingers.ids()) {
 			canvas.current?.setPointerCapture(id);
 		}
+
 		drag.current = null;
+
 		return false;
 	};
 	// One stop for the whole grid, and the arrow keys from tile to tile: there can be a hundred.
@@ -781,6 +827,7 @@ const Preview = ({
 			buttons[row * columns + column]?.focus();
 		},
 	});
+
 	return (
 		<div className={styles.preview}>
 			{placing && <PlacingBar placing={placing} />}
@@ -800,9 +847,11 @@ const Preview = ({
 					data-places={placing ? true : undefined}
 					onPointerDown={(event) => {
 						event.currentTarget.setPointerCapture(event.pointerId);
+
 						if (!landFinger(event)) {
 							return;
 						}
+
 						drag.current = {
 							fromX: event.clientX,
 							fromY: event.clientY,
@@ -816,15 +865,20 @@ const Preview = ({
 						if (fingers.pinched(event)) {
 							return;
 						}
+
 						const grabbed = drag.current;
+
 						if (!grabbed) {
 							return;
 						}
+
 						const dx = event.clientX - grabbed.fromX;
 						const dy = event.clientY - grabbed.fromY;
+
 						if (!grabbed.moved && Math.hypot(dx, dy) < DRAG_START) {
 							return;
 						}
+
 						grabbed.moved = true;
 						moveTo(grabbed.x + dx, grabbed.y + dy);
 					}}
@@ -832,33 +886,44 @@ const Preview = ({
 						// What's left of a pinch, until every finger is off, is neither a drag nor a pick.
 						if (fingers.lifted(event)) {
 							drag.current = null;
+
 							return;
 						}
+
 						const dragged = drag.current;
 						const wasDrag = dragged?.moved;
 						drag.current = null;
+
 						if (dragged?.isSwipe) {
 							const [dx, dy] = [event.clientX - dragged.fromX, event.clientY - dragged.fromY];
+
 							if (Math.abs(dx) > Math.max(SWIPE.least, Math.abs(dy) * SWIPE.straighter)) {
 								onSwipe?.(dx < 0 ? 1 : -1);
 							} else {
 								fit();
 							}
+
 							return;
 						}
+
 						if (wasDrag || (!isGrid && !placing)) {
 							return;
 						}
+
 						const [pressedX, pressedY] = placeOf(event);
 						const x = (pressedX - left) / zoom;
 						const y = (pressedY - top) / zoom;
+
 						if (placing) {
 							const at = shareInPicture(placing, whole, [x, y]);
+
 							if (at) {
 								placing.onAdd(...at);
 							}
+
 							return;
 						}
+
 						const index = tiles.findIndex(
 							({ box }) => x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY,
 						);
@@ -1005,17 +1070,20 @@ const withCropOf = (
 	tile: number | null,
 ): IPatternPicture => {
 	const { settings, grid, motion } = picture;
+
 	if (tile !== null) {
 		const was = tileSettingsOf(from.grid, tile);
 		const own = { ...tileSettingsOf(grid, tile), crop: was.crop };
 		const { [tile]: _own, ...others } = grid.ownTiles;
 		// One that was the grid's own throw is that again.
 		const isThrown = !from.grid.ownTiles[tile] && JSON.stringify(own) === JSON.stringify(was);
+
 		return {
 			...picture,
 			grid: { ...grid, ownTiles: isThrown ? others : { ...others, [tile]: own } },
 		};
 	}
+
 	return {
 		...picture,
 		settings: { ...settings, crop: from.settings.crop },
@@ -1081,12 +1149,14 @@ const SharedPatternView = ({ id }: { id: string }) => {
 					});
 				}
 			});
+
 		return () => {
 			isCurrent = false;
 		};
 	}, [id]);
 	const close = () => void navigate({ to: "/patterns" });
 	const { picture, expiresAt, secondsLeft, failure } = arrival;
+
 	if (!picture) {
 		return (
 			<LinkScreen
@@ -1098,6 +1168,7 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			/>
 		);
 	}
+
 	return (
 		<PatternView
 			picture={picture}
@@ -1162,6 +1233,7 @@ export const PatternView = ({
 			{look && control}
 		</>
 	);
+
 	return (
 		<TooltipProvider>
 			<div className={styles.viewPage}>
@@ -1252,6 +1324,7 @@ export const PatternPage = ({ sharedId, isGenerator = false }: IPatternPageProps
 		startWithNewPattern();
 		setStart(start + 1);
 	};
+
 	return sharedId ? (
 		<SharedPatternView id={sharedId} />
 	) : (
@@ -1332,10 +1405,12 @@ const OwnPatternPage = ({
 	const followMotion = (next: TPatternMotion | undefined, startsOver = false) => {
 		const moves = !!next && next.tracks.length > 0;
 		const isFirstKey = !!next && next.tracks.every((track) => track.keys.length === 1);
+
 		if (moves && !isFirstKey && motion.tracks.length === 0 && !startsOver) {
 			setTime(0);
 			setPlaying(true);
 		}
+
 		if (!moves || startsOver) {
 			setPlaying(false);
 			setTime(0);
@@ -1404,10 +1479,13 @@ const OwnPatternPage = ({
 	// and of keyframes of one's own Remix (`keepsOwn`) keeps those it didn't change.
 	const takeThrow = (taken: TPatternSettings, keepsOwn = true, size = { width, height }) => {
 		const next = keepsOwn ? withMovingSkyKept(motion, settings, taken) : taken;
+
 		if (motion.tracks.length === 0) {
 			setPicture({ ...picture, ...size, settings: next });
+
 			return;
 		}
+
 		const moved = motionAfterThrow(motion, settings, next, keepsOwn);
 		setPicture({ ...picture, ...size, settings: next, motion: moved });
 		followMotion(moved);
@@ -1465,6 +1543,7 @@ const OwnPatternPage = ({
 			: undefined;
 	const resizeSide = (next: number) => {
 		setSideWidth(next);
+
 		try {
 			window.localStorage.setItem(SIDE_WIDTH_KEY, String(next));
 		} catch {
@@ -1489,6 +1568,7 @@ const OwnPatternPage = ({
 	useEffect(() => {
 		// The editor is a click away: what it opens on is read in the meantime.
 		readKeptSoon();
+
 		if (opening.isUnreadable) {
 			notifyUnreadableLink("pattern");
 		}
@@ -1499,7 +1579,9 @@ const OwnPatternPage = ({
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const shared = patternFromLink(window.location.hash, picture);
+
 			if (shared) {
 				setPicture(shared);
 				setLinkedPicture(shared);
@@ -1512,6 +1594,7 @@ const OwnPatternPage = ({
 			}
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [picture]);
 	const preset = SIZES.find((size) => size.width === width && size.height === height);
@@ -1566,6 +1649,7 @@ const OwnPatternPage = ({
 		// A pattern that moves waits where it is meanwhile, and goes on from there.
 		onHold: (isHeldNow, isDropped) => {
 			setHeld(isHeldNow);
+
 			if (isHeldNow) {
 				heldFrom.current = picture;
 			} else if (isDropped && heldFrom.current) {
@@ -1615,6 +1699,7 @@ const OwnPatternPage = ({
 		if (wasCropping.current && !isCropping && document.activeElement === document.body) {
 			cropButton.current?.focus({ preventScroll: true });
 		}
+
 		wasCropping.current = isCropping;
 	}, [isCropping]);
 	const crop = cropOff ? null : cropOf(inHand);
@@ -1632,6 +1717,7 @@ const OwnPatternPage = ({
 			onChange={(name) => {
 				const size = SIZES.find((one) => one.value === name);
 				setIsCustom(name === "custom");
+
 				if (size && name !== "custom") {
 					rememberChosenSize(size);
 					setPicture({ ...picture, width: size.width, height: size.height });
@@ -1738,6 +1824,7 @@ const OwnPatternPage = ({
 								showView(layout);
 								setPlacingIn(null);
 							}
+
 							if (grid.enabled !== (layout === "grid")) {
 								changeGrid({ enabled: layout === "grid" });
 							}
@@ -2092,6 +2179,7 @@ const OwnPatternPage = ({
 											setPlacingIn(list);
 											// In a land it starts with another like the one picked.
 											setAddingToPicture((what) => (list === "things" ? null : what));
+
 											if (list) {
 												showView("one");
 											}

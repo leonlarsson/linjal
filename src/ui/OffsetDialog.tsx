@@ -20,8 +20,10 @@ const OffsetForm = ({ onClose }: { onClose: () => void }) => {
 	// The outline it would make is drawn over the artwork as the settings change.
 	useEffect(() => {
 		setOverlay({ curves: offsetPreview(distance, join) });
+
 		return () => setOverlay({ curves: [] });
 	}, [distance, join]);
+
 	return (
 		<Dialog
 			open
@@ -66,6 +68,7 @@ const OffsetForm = ({ onClose }: { onClose: () => void }) => {
 export const OffsetDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "offset");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from the same values every time.
 	return isOpen ? <OffsetForm onClose={() => setDialog(null)} /> : null;
 };

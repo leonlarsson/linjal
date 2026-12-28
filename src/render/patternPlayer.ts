@@ -256,38 +256,46 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 
 	const sourceOf = (pattern: TPattern) => {
 		const known = numbered.get(pattern);
+
 		if (known) {
 			return known;
 		}
+
 		const settings = JSON.stringify(pattern);
 		const number = sources.get(settings) ?? nextId++;
 		sources.delete(settings);
 		sources.set(settings, number);
 		numbered.set(pattern, number);
+
 		if (sources.size > MOST_SOURCES) {
 			sources.delete(sources.keys().next().value as string);
 		}
+
 		return number;
 	};
 
 	/** What a frame is made from, in few words: the settings that stand still, and the others' values. */
 	const keyAt = (part: IPart<TImages>, frame: number): string => {
 		const known = part.keys[frame];
+
 		if (known !== undefined) {
 			return known;
 		}
+
 		const { group } = part.of;
 		// Of the settings as they're made: frames between two steps of a kind that goes by steps are one.
 		const pattern = posePatternOf(part, group, frame / part.framesPerSecond);
 		const values = part.tracks.map(({ property }) => [property, readPath({ pattern }, property)]);
 		const key = `${sourceOf(part.of.group.pattern as TPattern)}|${JSON.stringify(values)}`;
 		part.keys[frame] = key;
+
 		return key;
 	};
 
 	/** In the part that needs it first; one made for another zoom only stands in, so it's needed less. */
 	const waitOf = (frame: IKeptFrame<TImages>) => {
 		let least = Number.POSITIVE_INFINITY;
+
 		for (const part of parts.values()) {
 			if (frame.at >= 0 && frame.at < part.count && keyAt(part, frame.at) === frame.key) {
 				const ahead = (frame.at - part.head + part.count) % part.count;
@@ -295,6 +303,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				least = Math.min(least, frame.place === part.placeKey ? wait : wait + 1e6);
 			}
 		}
+
 		return least;
 	};
 
@@ -331,16 +340,21 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			known.framesPerSecond === framesPerSecond &&
 			known.tracks.length === tracks.length &&
 			known.tracks.every((track, i) => track === tracks[i]);
+
 		if (known && isSame) {
 			known.of = of;
+
 			return known;
 		}
+
 		const count = Math.max(Math.ceil(duration * framesPerSecond - 1e-6), 1);
 		const keys = new Array(count);
 		const loop = { of, tracks, animation, duration, framesPerSecond, count, keys };
+
 		if (known) {
 			return Object.assign(known, loop, { keptStep: 1, wholeAt: -1 });
 		}
+
 		const part: IPart<TImages> = {
 			...loop,
 			head: 0,
@@ -364,6 +378,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			wholeAt: -1,
 		};
 		parts.set(id, part);
+
 		return part;
 	};
 
@@ -372,13 +387,17 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		for (let back = 0; back <= Math.min(STAND_IN_FRAMES, part.count - 1); back++) {
 			const at = (part.head - back + part.count) % part.count;
 			const found = store.find(keyAt(part, at), part.placeKey, true);
+
 			if (found) {
 				found.at = at;
 				part.isBehind = false;
+
 				return found;
 			}
 		}
+
 		part.isBehind = true;
+
 		return part.shown?.image ? part.shown : null;
 	};
 
@@ -387,6 +406,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		const { list, bounds } = patternAlone(patternMadeAt(withPatternsAt(doc, time), part.of));
 		const place = wholeAt(view, bounds);
 		const { canvas, area } = drawFrame(list, place, canvasFor);
+
 		return store.add({
 			id: nextId++,
 			key: `page ${nextId}`,
@@ -410,13 +430,16 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	) => {
 		const scale = scaleOf(matrix);
 		const seen = seenOf(matrix, bounds, width, height);
+
 		if (!seen || !(scale > 0)) {
 			return false;
 		}
+
 		if (Math.abs(part.scale - scale) > scale * 1e-6) {
 			part.scale = scale;
 			part.scaledAt = part.place ? now() : 0;
 		}
+
 		const { place } = part;
 		const isAsLarge = part.placedFor === part.scale;
 		// While it's zoomed the pictures there are stretched, unless that's by too much.
@@ -424,18 +447,21 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			now() - part.scaledAt >= ZOOM_REST_MS ||
 			scale > part.placedFor * 1.6 ||
 			scale < part.placedFor * 0.5;
+
 		if (!place || (isAsLarge ? !holdsPlace(place, seen) : isDue)) {
 			if (part.placedFor !== part.scale) {
 				part.packing = "exact";
 				part.fineness = 1;
 				part.keptStep = 1;
 			}
+
 			part.place = placeFor(matrix, bounds, seen, part.fineness);
 			part.placeKey = placeKeyOf(part.place);
 			part.placedFor = part.scale;
 			part.fileSize = 0;
 			part.wholeAt = -1;
 		}
+
 		return true;
 	};
 
@@ -449,23 +475,30 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	const fitLoop = (part: IPart<TImages>, fileSize: number) => {
 		part.fileSize = averaged(part.fileSize, fileSize);
 		const room = mostPacked / parts.size / part.fileSize;
+
 		if (part.count / part.keptStep <= room) {
 			return;
 		}
+
 		if (part.packing === "exact") {
 			part.packing = "small";
 			part.fileSize = 0;
+
 			return;
 		}
+
 		if (part.fineness === 1) {
 			part.fineness = COARSER;
 			// Placed anew at the next frame.
 			part.place = null;
+
 			return;
 		}
+
 		while (part.count / part.keptStep > room * ROOM_TAKEN) {
 			part.keptStep *= 2;
 		}
+
 		store.unpack((frame) => keyAt(part, frame.at) === frame.key && !isKept(part, frame.at));
 	};
 
@@ -475,55 +508,69 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		const isThere = (at: number) => {
 			const key = keyAt(part, at);
 			const name = `${key} ${part.placeKey}`;
+
 			return store.has(key, part.placeKey) || inHand.has(name) || failed.has(name);
 		};
+
 		if (!isPlayingNow) {
 			return isThere(head) ? null : head;
 		}
+
 		const perFrame = 1000 / framesPerSecond;
 		// One waits for a worker as long as those before it are in hand.
 		const lead = Math.min(Math.ceil((part.trip * (1 + 1 / workers)) / perFrame) + 1, count >> 1);
 		const firstMissing = (step: number, reach: number) => {
 			for (let ahead = 0; ahead < Math.min(reach, count); ahead++) {
 				const at = (head + lead + ahead) % count;
+
 				if (at % step === 0 && !isThere(at)) {
 					return at;
 				}
 			}
+
 			return null;
 		};
 		// The first time round there are fewer made than shown: evenly spaced they look like fewer
 		// frames a second, where one after another they'd go by in bursts.
 		const share = (part.trip / perFrame / workers) * parts.size;
 		let step = 1;
+
 		while (step < share && step < WIDEST_STEP) {
 			step *= 2;
 		}
+
 		if (part.wholeAt !== store.changes()) {
 			for (let kept = Math.max(step, keptStep); kept >= keptStep; kept /= 2) {
 				const at = firstMissing(kept, count);
+
 				if (at !== null) {
 					return at;
 				}
 			}
+
 			part.wholeAt = store.changes();
 		}
+
 		// Those in between are made to be shown, never while the page draws the pattern itself.
 		for (let between = isShowing ? Math.min(step, keptStep / 2) : 0; between >= 1; between /= 2) {
 			const at = firstMissing(between, OPENED_AHEAD);
+
 			if (at !== null) {
 				return at;
 			}
 		}
+
 		return null;
 	};
 
 	const ask = (doc: TDoc, part: IPart<TImages>, at: number) => {
 		const { place, placeKey, of, packing } = part;
 		const pattern = posePatternOf(doc, of.group, at / part.framesPerSecond);
+
 		if (!place || !pattern) {
 			return;
 		}
+
 		const key = keyAt(part, at);
 		const name = `${key} ${placeKey}`;
 		inHand.add(name);
@@ -540,9 +587,11 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				inHand.delete(name);
 				part.took = averaged(part.took, took);
 				part.trip = averaged(part.trip, took + packed);
+
 				if (file && part.place === place && part.packing === packing) {
 					fitLoop(part, file.size);
 				}
+
 				part.bounds = bounds;
 				const isCurrent = at < part.count && keyAt(part, at) === key;
 				const frame = store.add({
@@ -561,20 +610,24 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				});
 				const isAhead =
 					isPlayingNow && isCurrent && (at - part.head + part.count) % part.count < part.count / 2;
+
 				if (frame.image && part.isBehind && !isAhead) {
 					// Too late for the playhead, or of settings that have changed since, but still
 					// nearer to it than what's shown.
 					part.shown = frame;
 				}
+
 				onReady();
 			},
 			(reason: unknown) => {
 				inHand.delete(name);
+
 				if (reason instanceof CannotMakeError) {
 					cannot = true;
 				} else if (!(reason instanceof NotWantedError)) {
 					failed.add(name);
 				}
+
 				onReady();
 			},
 		);
@@ -605,16 +658,20 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 	const timeOwn = (gap: number, framesPerSecond: number) => {
 		ownGaps.push(gap);
 		const isLong = ownGaps.reduce((sum, one) => sum + one, 0) >= TIME_TO_TELL;
+
 		if (ownGaps.length < (isLong ? 3 : FRAMES_TO_TELL)) {
 			return;
 		}
+
 		const usual = ownGaps.sort((a, b) => a - b)[ownGaps.length >> 1];
 		lateLooks = usual > (1000 / framesPerSecond) * LATE_SHARE ? lateLooks + 1 : 0;
+
 		if (isOn && ownGap > 0) {
 			const least = (1000 / ownGap) * 2 > framesPerSecond ? 1 : 2;
 			atOnce += usual > ownGap * HELD_BACK ? -1 : 1;
 			atOnce = Math.min(Math.max(atOnce, least), workers + 1);
 		}
+
 		ownGap = ownGap > 0 ? Math.min(ownGap * FORGOTTEN, usual) : usual;
 		ownGaps = [];
 	};
@@ -639,13 +696,16 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		const { count, head, framesPerSecond, placeKey } = part;
 		const ahead = Math.min(Math.round(LOOKED_AHEAD * framesPerSecond), count);
 		let there = 0;
+
 		for (let i = 0; i < ahead; i++) {
 			const key = keyAt(part, (head + i) % count);
+
 			// Those shown go on being shown as the zoom changes, stretched until there are others.
 			if (isShowing ? store.find(key, placeKey) !== null : store.has(key, placeKey)) {
 				there += 1;
 			}
 		}
+
 		return (there / ahead) * framesPerSecond + madePerSecond(part);
 	};
 
@@ -668,18 +728,22 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			for (let ahead = 0; ahead < Math.min(OPENED_AHEAD, part.count); ahead++) {
 				const at = (part.head + ahead) % part.count;
 				const frame = store.find(keyAt(part, at), part.placeKey);
+
 				if (frame) {
 					frame.at = at;
 					store.openSoon(frame);
 				}
 			}
 		}
+
 		// One more than there are workers, so none waits for the page to ask again. None are asked
 		// for until it's known how the page does without.
 		const most = isShowing || !isPlayingNow ? workers + 1 : ownGap > 0 ? atOnce : 0;
+
 		for (let turn = 0; inView.length > 0 && inHand.size < most; turn++) {
 			const part = inView[turn % inView.length];
 			const next = nextFrame(part);
+
 			if (next !== null) {
 				ask(doc, part, next);
 			} else if (inView.every((one) => nextFrame(one) === null)) {
@@ -694,15 +758,18 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		part.shown = nearest(part);
 		const isStuck =
 			isPlayingNow && part.isBehind && now() - part.shownAt > part.ownCost * LEFT_FREE;
+
 		if (part.shown === null || (isStuck && part.shown === before)) {
 			if (part.shown !== null) {
 				exactAt = null;
 			}
+
 			exactAt ??= part.head / part.framesPerSecond;
 			const started = now();
 			part.shown = drawnHere(doc, part, view, exactAt);
 			part.ownCost = now() - started;
 		}
+
 		if (part.shown !== before) {
 			part.shownAt = now();
 		}
@@ -713,9 +780,11 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		if (!isPlayingNow) {
 			return isShowing || ownTook > SLOW_TO_DRAG;
 		}
+
 		if (ownGap > HOLDS_UP) {
 			return true;
 		}
+
 		return isShowing
 			? isAsSmooth(playing, WORSE)
 			: ownGap > 0 && isAsSmooth(playing, 1) && playing.every((part) => nearest(part) !== null);
@@ -725,37 +794,48 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 		size: store.size,
 		play: (asked) => {
 			const { doc, time, isPlaying, view } = asked;
+
 			if (doc.id !== docId) {
 				forget();
 				docId = doc.id;
 			}
+
 			if (!isOn || cannot) {
 				return null;
 			}
+
 			const patterns = standingPatternsOf(doc);
+
 			if (patterns.length === 0) {
 				return null;
 			}
+
 			isPlayingNow = isPlaying;
 			const playing = patterns.map((of) => partOf(doc, of));
+
 			for (const [id, part] of parts) {
 				if (!playing.includes(part)) {
 					parts.delete(id);
 				}
 			}
+
 			for (const part of playing) {
 				part.head = Math.min(Math.round(time * part.framesPerSecond), part.count - 1);
 			}
+
 			isShowing = takesOver(playing);
 			drawnAt = isShowing ? 0 : drawnAt;
+
 			for (const part of playing) {
 				if (isShowing) {
 					show(doc, part, view);
 				}
+
 				part.bounds ??= boundsOfShapesIn(
 					patternMadeAt(withPatternsAt(doc, exactAt ?? time), part.of),
 				);
 			}
+
 			const shownDoc = withStandIns(
 				doc,
 				playing.map(({ of, shown, bounds }) => ({ of, box: (shown?.bounds ?? bounds) as IBounds })),
@@ -763,32 +843,41 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 			const scene = sceneOf(shownDoc, time);
 			const pictures = new Map<string, IFramePicture>();
 			const inView: IPart<TImages>[] = [];
+
 			for (const part of playing) {
 				const id = standInIdOf(part.of);
 				const onPage = scene.byId.get(id)?.matrix;
+
 				if (!onPage) {
 					continue;
 				}
+
 				const { shown, matrix: before } = part;
 				part.matrix = onPage;
 				const bounds = (shown?.bounds ?? part.bounds) as IBounds;
+
 				if (follow(part, multiply(view, onPage), bounds, asked)) {
 					inView.push(part);
 				}
+
 				if (shown?.image) {
 					const { image, area, scale } = shown;
 					const isGliding = before !== null && !isSameMatrix(onPage, before);
 					pictures.set(id, { id: shown.id, image, area, scale, isGliding });
 				}
 			}
+
 			prepare(doc, inView);
 			const took = playing.every((part) => part.took > 0)
 				? playing.reduce((sum, part) => sum + part.took, 0)
 				: Number.POSITIVE_INFINITY;
+
 			if (isPlaying && (took < QUICK_MS || (!isShowing && playing.some(isHopeless)))) {
 				standAside(patterns);
 			}
+
 			const key = [...pictures.values()].map(({ id }) => id).join();
+
 			return isShowing ? { doc: shownDoc, pictures, key } : null;
 		},
 		drewItself: ({ doc, time, isPlaying }, took) => {
@@ -796,28 +885,37 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				forget();
 				docId = doc.id;
 			}
+
 			exactAt = time;
+
 			for (const part of parts.values()) {
 				// What's shown next is what stands on the canvas now, not what was played before.
 				part.shown = null;
 			}
+
 			const at = now();
 			const isNext = isPlaying && drawnAt > 0;
 			const gap = Math.max(at - drawnAt, took);
 			drawnAt = isPlaying ? at : 0;
 			const playing = sourcesIn(standingPatternsOf(doc));
+
 			if (playing !== ownFor) {
 				timeAnew(playing);
 			}
+
 			ownTook = averaged(ownTook, took);
+
 			if (isNext) {
 				timeOwn(gap, doc.animation.framesPerSecond);
 			}
+
 			if (isOn || cannot || playing === "") {
 				return;
 			}
+
 			const perFrame = 1000 / doc.animation.framesPerSecond;
 			const isSlow = lateLooks >= LATE_LOOKS || took > perFrame * FAR_TOO_SLOW;
+
 			if (isSlow && playing !== betterWithout) {
 				isOn = true;
 				lateLooks = 0;
@@ -829,6 +927,7 @@ export const newPatternPlayer = <TImage extends CanvasImageSource>({
 				part.shown = null;
 				part.wholeAt = -1;
 			}
+
 			store.clear();
 			exactAt = null;
 		},
@@ -842,9 +941,11 @@ export const withPictures = (list: IDisplayList, pictures: IPlayed["pictures"]):
 	groups: list.groups.map((group) => {
 		const picture = pictures.get(group.shapeId);
 		const [first] = group.items;
+
 		if (!picture || !first) {
 			return group;
 		}
+
 		const { x, y, width, height } = picture.area;
 		const item: IPicturedItem = {
 			path: [
@@ -857,6 +958,7 @@ export const withPictures = (list: IDisplayList, pictures: IPlayed["pictures"]):
 			matrix: first.matrix,
 			picture,
 		};
+
 		return { ...group, items: [item] };
 	}),
 });

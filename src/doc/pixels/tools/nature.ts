@@ -78,14 +78,17 @@ const EDGE_RUN = 3;
 const isLedge = (c: ISight, x: number, y: number) => {
 	const colorAt = (u: number, v: number) => Math.floor(c.at(u, v) / SHADES);
 	const [under, over] = [colorAt(x, y), colorAt(x, y - 1)];
+
 	if (under === over || under < 0 || over < 0) {
 		return false;
 	}
+
 	for (let k = 1; k < EDGE_RUN; k++) {
 		if (colorAt(x, y + k) !== under || colorAt(x, y - 1 - k) !== over) {
 			return false;
 		}
 	}
+
 	return [-1, 1].some(
 		(side) => colorAt(x + side, y) === under && colorAt(x + side, y - 1) === over,
 	);
@@ -111,6 +114,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y) => {
 			const count = timesOf(c, 5 * amount(c, LEAF_DENSITY));
 			const contrast = amount(c, LEAF_CONTRAST);
+
 			for (let k = 0; k < count; k++) {
 				const a = c.random() * 6.283;
 				const r = Math.sqrt(c.random()) * 0.5;
@@ -147,10 +151,12 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		gap: 0.12,
 		dab: (c, x, y) => {
 			const count = timesOf(c, 2 * amount(c, GRASS_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const u = Math.round((c.random() - 0.5) * c.options.size * 0.7);
 				const h = (2 + c.random() * c.options.size * 0.75) * amount(c, GRASS_HEIGHT);
 				const bend = (c.random() - 0.5) * 2.6 * amount(c, GRASS_BEND);
+
 				for (let j = 0; j < h; j++) {
 					c.put(
 						x + u + bend * (j / h) ** 2,
@@ -177,15 +183,19 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		gap: 0.45,
 		dab: (c, x, y) => {
 			const count = timesOf(c, amount(c, FLOWER_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const u = (c.random() - 0.5) * c.options.size;
 				const h = Math.round((3 + Math.floor(c.random() * 4)) * amount(c, FLOWER_HEIGHT));
+
 				for (let j = 0; j < h; j++) {
 					c.put(x + u, y - j, "leaf", 2.8 + Math.min(j, 6) * 0.3);
 				}
+
 				for (const [p, q] of NEIGHBORS) {
 					c.put(x + u + p, y - h + q, c.options.of, c.options.shade);
 				}
+
 				c.put(x + u, y - h, "light", 6);
 			}
 		},
@@ -204,11 +214,13 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y, dx, dy) => {
 			const far = Math.hypot(dx, dy) || 1;
 			const count = timesOf(c, 2 * amount(c, FUR_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const u = (c.random() - 0.5) * c.options.size;
 				const v = (c.random() - 0.5) * c.options.size;
 				const shade = 2.6 + c.random() * 2.6;
 				const h = (3 + c.random() * 3) * amount(c, FUR_LENGTH);
+
 				for (let j = 0; j < h; j++) {
 					c.put(
 						x + u + (dx / far) * j,
@@ -235,6 +247,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		gap: 0.3,
 		dab: (c, x, y) => {
 			const count = timesOf(c, amount(c, PUFF_DENSITY));
+
 			for (let k = 0; k < count; k++) {
 				const r = c.options.size * (0.3 + c.random() * 0.25) * amount(c, PUFF_SIZE);
 				const u = (c.random() - 0.5) * c.options.size * 0.5;
@@ -257,6 +270,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 		dab: (c, x, y) =>
 			inDisc(c.options.size, (u, v) => {
 				const texture = textureOf("water");
+
 				if (texture) {
 					const texel = texelAt(texture, x + u + 512, y + v + 512);
 					c.put(x + u, y + v, texel.of, 4 + texel.shade + amount(c, WATER_LIGHT));
@@ -284,11 +298,13 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
+
 				if (isTop(c, X, Y) && hashAt(X >> 2, 11, 7) <= cover) {
 					const deep = Math.max(
 						1,
 						Math.round((1 + Math.floor(hashAt(X >> 1, 5, 7) * 2.4)) * depth),
 					);
+
 					for (let k = -1; k < deep; k++) {
 						c.put(X, Y + k, "sky", 6.6 - Math.min(Math.max(0, k), 3) * 0.7, 0, -0.3);
 					}
@@ -324,8 +340,10 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 				const Y = y + v;
 				// Across a wall, away from any edge, it hangs from the stroke.
 				const isEdge = hasTops || isOnlyFromEdges ? isIvyEdge(c, X, Y) : v === 0;
+
 				if (isEdge && hashAt(X, 2, 8) > 1 - 0.58 * density && c.isFirst(X, Y)) {
 					const long = 2 + hashAt(X, 3, 8) ** 2 * c.options.size * 1.5 * length;
+
 					for (let k = 0; k < long; k++) {
 						c.put(
 							X + Math.round(Math.sin(k * 0.7 + X)),
@@ -333,6 +351,7 @@ export const NATURE_TOOLS: readonly IPixelTool[] = [
 							c.options.of,
 							4.4 - (k / long) * 1.6 + hashAt(X, k, 9),
 						);
+
 						if (k % 3 === 1) {
 							c.put(X + 1 + Math.round(Math.sin(k * 0.7 + X)), Y + k, c.options.of, 5);
 						}

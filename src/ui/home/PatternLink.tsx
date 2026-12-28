@@ -26,7 +26,9 @@ export const PatternLink = ({ picture, label, className, children }: IPatternLin
 		if (!picture) {
 			return { to: "/patterns" };
 		}
+
 		const shown = picture();
+
 		return {
 			to: "/patterns/generator",
 			link: patternToLink({ ...shown, ...sizeOfThrow(shown) }),
@@ -36,6 +38,7 @@ export const PatternLink = ({ picture, label, className, children }: IPatternLin
 		const { to, link } = placeOf();
 		element.href = link ? `${to}#${link}` : to;
 	};
+
 	return (
 		<a
 			href={picture ? "/patterns/generator" : "/patterns"}

@@ -68,12 +68,15 @@ export const openingOf = (
 ): IOpening | null => {
 	const cut = after.cuts[after.cuts.length - 1];
 	const placedCut = placedTight(after).cuts.find((one) => one.cut.id === cut.id);
+
 	if (!placedCut) {
 		return null;
 	}
+
 	const { ends, shape } = placedCut;
 	const isAlong = dot(sub(ends[1], ends[0]), sub(to, from)) >= 0;
 	const line: TLine = isAlong ? ends : [ends[1], ends[0]];
+
 	return {
 		after,
 		before,
@@ -105,10 +108,13 @@ const cutSoFar = ({ line, shape }: IOpening, tip: number): TVec[] => {
 	if (shape.kind === "round") {
 		const { middle, radius } = windowIn(line);
 		const rim = circleOf(middle, radius);
+
 		return [...rim, rim[0]];
 	}
+
 	const course = courseOf(line, bulgeOf(shape));
 	const to = Math.min(tip, distance(...line));
+
 	return [course.at(0), ...course.between(0, to), course.at(to)];
 };
 
@@ -117,11 +123,14 @@ export const aheadOf = ({ line, shape }: IOpening, tip: number): TVec[] => {
 	if (shape.kind === "round") {
 		const { middle, radius } = windowIn(line);
 		const rim = circleOf(middle, radius);
+
 		return [...rim, rim[0]];
 	}
+
 	const course = courseOf(line, bulgeOf(shape));
 	const long = distance(...line);
 	const from = Math.min(tip, long);
+
 	return [course.at(from), ...course.between(from, long), line[1]];
 };
 
@@ -148,6 +157,7 @@ export interface ICutShown {
 
 const gapIn = ({ after, cutId }: IOpening, since: number | null) => {
 	const parted = since === null ? 0 : partingAt(since / 1000) * PARTING;
+
 	return ({ id }: TSliceCut) =>
 		Math.max(after.gap + (id === cutId ? parted : 0), 0) * Math.min(after.width, after.height);
 };
@@ -155,6 +165,7 @@ const gapIn = ({ after, cutId }: IOpening, since: number | null) => {
 /** The windows over a piece, which a line that goes under them leaves as they are. */
 const windowsOver = ({ before, shape }: IOpening, id: string) => {
 	const at = before.pieces.findIndex(({ piece }) => piece.id === id);
+
 	return shape.kind === "round"
 		? []
 		: before.pieces.slice(at + 1).flatMap(({ ring }) => (ring && ring.length > 2 ? [ring] : []));
@@ -163,8 +174,10 @@ const windowsOver = ({ before, shape }: IOpening, id: string) => {
 /** What the new pieces are, each by what it's cut from, on which side, and what it holds. */
 const washesOf = (opening: IOpening, placed: IPlacedSlice) => {
 	const { after, shape, side } = opening;
+
 	return after.cuts[after.cuts.length - 1].parts.flatMap(({ of, into }) => {
 		const one = placed.pieces.find(({ piece }) => piece.id === into);
+
 		return one
 			? [
 					{
@@ -188,22 +201,27 @@ export const shownNext = (
 	{ now, since = null, isCalm }: { now: number; since?: number | null; isCalm: boolean },
 ): ICutShown | null => {
 	const shown = opening ?? before?.opening;
+
 	if (!shown) {
 		return null;
 	}
+
 	const by = isCalm ? 1 : clamp(now - (before?.at ?? now - 16), 0, LONGEST_FRAME) / WASH_MS;
 	const share = opening ? 1 : Math.max((before?.share ?? 0) - by, 0);
 	const placed =
 		opening || !before ? placedSlice(shown.after, gapIn(shown, since), OFF_MOVING) : before.placed;
 	const washes = new Map<string, IWash>();
+
 	for (const [key, wash] of before?.washes ?? []) {
 		if (wash.share > by) {
 			washes.set(key, { ...wash, share: wash.share - by });
 		}
 	}
+
 	for (const { key, ...wash } of opening ? washesOf(opening, placed) : []) {
 		washes.set(key, { ...wash, share: Math.min((before?.washes.get(key)?.share ?? 0) + by, 1) });
 	}
+
 	return share > 0 || washes.size > 0
 		? { opening: shown, placed, share, washes, at: now, since }
 		: null;
@@ -222,6 +240,7 @@ export const drawOpening = (
 	const { after, line, tip, changed } = opening;
 	const share = settling(clamp((since ?? 0) / OPENED_MS, 0, 1));
 	const hasGap = after.gap > 0 || since !== null;
+
 	for (const { one, round, share: come } of washes.values()) {
 		washPiece(context, one, place, after, {
 			veil: lerp(VEIL, 1, share) * come,
@@ -230,9 +249,11 @@ export const drawOpening = (
 			hasGap,
 		});
 	}
+
 	if (there === 0) {
 		return;
 	}
+
 	const cutPieces = opening.before.pieces.filter(({ piece }) => changed.has(piece.id));
 	const windows = cutPieces.slice(-1).flatMap(({ piece }) => windowsOver(opening, piece.id));
 	context.save();
@@ -246,10 +267,12 @@ export const drawOpening = (
 		),
 		strength: there,
 	});
+
 	if (since !== null) {
 		// Let go, both sides come as they'll be, and part.
 		context.globalAlpha = share;
 		drawSlice(context, after, place, { placed, hasGap, isMoving: true, only: changed });
 	}
+
 	context.restore();
 };

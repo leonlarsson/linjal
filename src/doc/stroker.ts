@@ -28,6 +28,7 @@ const TINY = 1e-6;
 
 const unit = (v: TVec): TVec | null => {
 	const size = length(v);
+
 	return size > 1e-9 ? scale(v, 1 / size) : null;
 };
 
@@ -51,10 +52,12 @@ const turnOf = (curve: TCurve) => {
 		.map(unit)
 		.filter((leg): leg is TVec => leg !== null);
 	let turn = 0;
+
 	for (let i = 1; i < legs.length; i++) {
 		const dot = legs[i - 1][0] * legs[i][0] + legs[i - 1][1] * legs[i][1];
 		turn += Math.acos(Math.min(Math.max(dot, -1), 1));
 	}
+
 	return turn;
 };
 
@@ -63,15 +66,19 @@ const piecesOf = (curve: TCurve): TCurve[] => {
 	if (isStraight(curve)) {
 		return [curve];
 	}
+
 	const count = Math.min(Math.max(Math.ceil(turnOf(curve) / (Math.PI / 8)), 1), 16);
 	const pieces: TCurve[] = [];
 	let rest = curve;
+
 	for (let left = count; left > 1; left--) {
 		const [first, second] = splitCurve(rest, 1 / left);
 		pieces.push(first);
 		rest = second;
 	}
+
 	pieces.push(rest);
+
 	return pieces;
 };
 
@@ -79,20 +86,25 @@ const piecesOf = (curve: TCurve): TCurve[] => {
 const offsetPiece = (curve: TCurve, by: number): TCurve | null => {
 	const from = startDirection(curve);
 	const to = endDirection(curve);
+
 	if (!from || !to) {
 		return null;
 	}
+
 	const start = add(curve[0], sideways(from, by));
 	const end = add(curve[3], sideways(to, by));
+
 	if (isStraight(curve)) {
 		return line(start, end);
 	}
+
 	// The handles grow or shrink as the piece does: longer round the outside of a bend.
 	const chord = sub(curve[3], curve[0]);
 	const moved = sub(end, start);
 	const size = chord[0] * chord[0] + chord[1] * chord[1];
 	const ratio =
 		size > 1e-12 ? Math.min(Math.max((moved[0] * chord[0] + moved[1] * chord[1]) / size, 0), 4) : 1;
+
 	return [
 		start,
 		add(start, scale(sub(curve[1], curve[0]), ratio)),
@@ -112,6 +124,7 @@ const arc = (center: TVec, from: TVec, to: TVec): TCurve[] => {
 	const reach = (4 / 3) * Math.tan(step / 4) * radius;
 	const start = Math.atan2(a[1], a[0]);
 	const curves: TCurve[] = [];
+
 	for (let i = 0; i < count; i++) {
 		const one = start + i * step;
 		const two = one + step;
@@ -128,6 +141,7 @@ const arc = (center: TVec, from: TVec, to: TVec): TCurve[] => {
 			p3,
 		]);
 	}
+
 	return curves;
 };
 
@@ -144,25 +158,32 @@ const joinAt = (
 	if (distance(from, to) < TINY) {
 		return [];
 	}
+
 	const gap = sub(to, from);
+
 	// On the inside of the bend the two overlap: through the corner itself, which the cleaning
 	// up then cuts back to where they cross.
 	if (gap[0] * arriving[0] + gap[1] * arriving[1] <= 0) {
 		return [line(from, corner), line(corner, to)];
 	}
+
 	if (join === "round") {
 		return arc(corner, from, to);
 	}
+
 	if (join === "miter") {
 		const cos = arriving[0] * leaving[0] + arriving[1] * leaving[1];
 		const half = Math.sqrt(Math.max((1 + cos) / 2, 0));
+
 		if (half > 1 / MITER_LIMIT) {
 			// Where the two sides would meet if they ran on.
 			const along = (Math.abs(by) * Math.sqrt(Math.max(1 - half * half, 0))) / half;
 			const tip = add(from, scale(arriving, along));
+
 			return [line(from, tip), line(tip, to)];
 		}
 	}
+
 	return [line(from, to)];
 };
 
@@ -171,28 +192,34 @@ const sideOf = (chain: IChain, by: number, join: TJoin): TCurve[] => {
 	const side: TCurve[] = [];
 	let last: { end: TVec; direction: TVec; corner: TVec } | null = null;
 	let first: { start: TVec; direction: TVec } | null = null;
+
 	for (const curve of chain.curves) {
 		for (const piece of piecesOf(curve)) {
 			const moved = offsetPiece(piece, by);
 			const from = startDirection(piece);
 			const to = endDirection(piece);
+
 			if (!moved || !from || !to) {
 				continue;
 			}
+
 			if (last) {
 				side.push(...joinAt(last.corner, last.end, moved[0], last.direction, from, by, join));
 			} else {
 				first = { start: moved[0], direction: from };
 			}
+
 			side.push(moved);
 			last = { end: moved[3], direction: to, corner: piece[3] };
 		}
 	}
+
 	if (chain.isClosed && last && first) {
 		side.push(
 			...joinAt(last.corner, last.end, first.start, last.direction, first.direction, by, join),
 		);
 	}
+
 	return side;
 };
 
@@ -212,12 +239,16 @@ const capAt = (
 ): TCurve[] => {
 	if (cap === "round") {
 		const front = add(end, scale(direction, Math.abs(by)));
+
 		return [...arc(end, from, front), ...arc(end, front, to)];
 	}
+
 	if (cap === "square") {
 		const out = scale(direction, Math.abs(by));
+
 		return [line(from, add(from, out)), line(add(from, out), add(to, out)), line(add(to, out), to)];
 	}
+
 	return [line(from, to)];
 };
 
@@ -233,23 +264,29 @@ export const strokeLoops = (
 ): TCurve[][] => {
 	const by = width / 2;
 	const loops: TCurve[][] = [];
+
 	for (const chain of chains) {
 		const back = reversed(chain);
 		const left = sideOf(chain, by, join);
 		const right = sideOf(back, by, join);
+
 		if (left.length === 0 || right.length === 0) {
 			continue;
 		}
+
 		if (chain.isClosed) {
 			loops.push(left, right);
 			continue;
 		}
+
 		const lastCurve = chain.curves[chain.curves.length - 1];
 		const endsGoing = endDirection(lastCurve);
 		const startsGoing = endDirection(back.curves[back.curves.length - 1]);
+
 		if (!endsGoing || !startsGoing) {
 			continue;
 		}
+
 		loops.push([
 			...left,
 			...capAt(lastCurve[3], endsGoing, left[left.length - 1][3], right[0][0], by, cap),
@@ -257,16 +294,19 @@ export const strokeLoops = (
 			...capAt(chain.curves[0][0], startsGoing, right[right.length - 1][3], left[0][0], by, cap),
 		]);
 	}
+
 	return loops;
 };
 
 /** How many times the loops go round a point: not zero inside what they enclose. */
 export const windingAt = (loops: TVec[][], [x, y]: TVec) => {
 	let winding = 0;
+
 	for (const loop of loops) {
 		for (let i = 0; i < loop.length; i++) {
 			const a = loop[i];
 			const b = loop[(i + 1) % loop.length];
+
 			if (a[1] <= y) {
 				if (b[1] > y && (b[0] - a[0]) * (y - a[1]) - (x - a[0]) * (b[1] - a[1]) > 0) {
 					winding += 1;
@@ -276,6 +316,7 @@ export const windingAt = (loops: TVec[][], [x, y]: TVec) => {
 			}
 		}
 	}
+
 	return winding;
 };
 
@@ -285,6 +326,7 @@ export const flattenLoops = (loops: TCurve[][]): TVec[][] =>
 		loop.flatMap((curve) => {
 			const flat = isStraight(curve) ? [curve[0], curve[3]] : flattenCurve(curve);
 			flat.pop();
+
 			return flat;
 		}),
 	);
@@ -296,22 +338,27 @@ const handleOf = (from: TVec, to: TVec): TVec | null =>
 export const networkOfLoops = (loops: TCurve[][]) => {
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const loop of loops) {
 		const curves = loop.filter(
 			(curve) => !(isStraight(curve) && distance(curve[0], curve[3]) < TINY),
 		);
+
 		if (curves.length === 0) {
 			continue;
 		}
+
 		const first = makePoint(curves[0][0]);
 		points.push(first);
 		let from = first;
 		curves.forEach((curve, i) => {
 			const closes = i === curves.length - 1 && distance(curve[3], curves[0][0]) < 1e-3;
 			const to = closes ? first : makePoint(curve[3]);
+
 			if (!closes) {
 				points.push(to);
 			}
+
 			edges.push({
 				...makeEdge(from.id, to.id),
 				handleA: handleOf(curve[0], curve[1]),
@@ -319,10 +366,12 @@ export const networkOfLoops = (loops: TCurve[][]) => {
 			});
 			from = to;
 		});
+
 		if (from !== first) {
 			edges.push(makeEdge(from.id, first.id));
 		}
 	}
+
 	return { points, edges, surfaces: {} };
 };
 
@@ -336,11 +385,15 @@ export const outlineOfStroke = (
 	if (width <= 0) {
 		return null;
 	}
+
 	const loops = strokeLoops(chains, width, join, cap);
+
 	if (loops.length === 0) {
 		return null;
 	}
+
 	const flat = flattenLoops(loops);
+
 	return resolveNetwork(networkOfLoops(loops), null, (p) => windingAt(flat, p) !== 0, true);
 };
 
@@ -352,12 +405,14 @@ const drawnChains = (shape: TOutlined) => {
 	bakeCorners(baked);
 	const index = indexShape(baked);
 	const byWidth = new Map<number, TEdge[]>();
+
 	for (const edge of baked.edges) {
 		if (!edge.isHidden) {
 			const width = edge.width ?? baked.stroke.width;
 			addTo(byWidth, width, edge);
 		}
 	}
+
 	return {
 		baked,
 		index,
@@ -373,9 +428,11 @@ export const outlineOfShapeStroke = (shape: TOutlined): ICombined | null => {
 		if (width <= 0) {
 			return [];
 		}
+
 		const tapers = ({ shares }: IChain) => stops.length > 0 || shares !== undefined;
 		// A width that changes along the line: the outline it's drawn with, side by side.
 		const outlines = profiledPolygons(chains.filter(tapers), { width, stops, cap, join });
+
 		return [
 			...strokeLoops(
 				chains.filter((chain) => !tapers(chain)),
@@ -388,10 +445,13 @@ export const outlineOfShapeStroke = (shape: TOutlined): ICombined | null => {
 			),
 		];
 	});
+
 	if (loops.length === 0) {
 		return null;
 	}
+
 	const flat = flattenLoops(loops);
+
 	return resolveNetwork(networkOfLoops(loops), null, (p) => windingAt(flat, p) !== 0, true);
 };
 
@@ -407,6 +467,7 @@ export const offsetOfShape = (
 	if (distance === 0) {
 		return null;
 	}
+
 	const { baked, index } = drawnChains(shape);
 	const surfaces = freshTopologyOf(baked).surfaces;
 	const filled = surfaces.filter((surface) => paintOfSurface(baked, surface.key) !== null);
@@ -420,15 +481,19 @@ export const offsetOfShape = (
 		join,
 		join === "round" ? "round" : "butt",
 	);
+
 	if (loops.length === 0) {
 		return null;
 	}
+
 	const flat = flattenLoops(loops);
 	const network = networkOfLoops(loops);
 	const isInBand = (p: TVec) => windingAt(flat, p) !== 0;
+
 	if (areas.length === 0) {
 		return distance > 0 ? resolveNetwork(network, null, isInBand, true) : null;
 	}
+
 	// The shape's own outline goes in too: the result runs along it wherever the band doesn't reach.
 	const ids = new Map(baked.points.map((point) => [point.id, newId()]));
 	network.points.push(
@@ -443,6 +508,7 @@ export const offsetOfShape = (
 		})),
 	);
 	const isInArea = (p: TVec) => areas.some((polygons) => isInsidePolygons(polygons, p));
+
 	return resolveNetwork(
 		network,
 		null,

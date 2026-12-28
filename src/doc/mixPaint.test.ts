@@ -32,9 +32,11 @@ describe("paints between keyframes", () => {
 	it("grows a gradient out of a colour", () => {
 		const start = mixPaints(blue, sunset, 0);
 		expect(start.kind).toBe("linear");
+
 		if (start.kind === "linear") {
 			expect(start.stops.map((stop) => stop.color)).toEqual(["#0000ff", "#0000ff"]);
 		}
+
 		expect(mixPaints(blue, sunset, 1)).toEqual(sunset);
 		expect(mixPaints(sunset, blue, 1)).toEqual(blue);
 	});

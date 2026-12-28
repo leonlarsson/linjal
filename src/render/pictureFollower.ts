@@ -42,31 +42,39 @@ export const moveBetween = (
 ): IMoveOf | null => {
 	const changed = (Object.keys(to) as (keyof TSettings)[]).filter((key) => from[key] !== to[key]);
 	const [what] = changed;
+
 	if (changed.length === 1 && what === "crop") {
 		const { box } = boxInsideMargin({ minX: 0, minY: 0, maxX: width, maxY: height }, to.margin);
 		const move = multiply(matrixOfCrop(to.crop, box), invert(matrixOfCrop(from.crop, box)));
+
 		return { what, moves: [{ about: "middle", move }], isTelling: false, isSure: true };
 	}
+
 	if (changed.length !== 1 || (what !== "size" && what !== "angle" && what !== "center")) {
 		return null;
 	}
+
 	const { margin } = to;
 	const at = (share: number, side: number) => margin + share * (side - margin * 2);
 	const middle: TVec = [at(to.center[0], width), at(to.center[1], height)];
+
 	if (what === "center") {
 		const by = sub(middle, [at(from.center[0], width), at(from.center[1], height)]);
+
 		return {
 			what,
 			moves: [{ about: "middle", move: translation(...by) }],
 			isTelling: length(by) > Math.min(width, height) * 0.02,
 		};
 	}
+
 	const turned = degToRad(to.angle - from.angle);
 	// Below its finest a pattern is drawn as at that.
 	const sizeOf = (settings: TSettings) =>
 		Math.max(settings.size, finestSizeIn(settings, { width, height }));
 	const larger = sizeOf(to) / sizeOf(from);
 	const change = what === "size" ? scaling(larger, larger) : rotation(turned);
+
 	return {
 		what,
 		moves: [
@@ -124,6 +132,7 @@ export const newPictureFollower = () => {
 		if (!last) {
 			return;
 		}
+
 		// Moved, it stays inside the margin: the margin, its fill and the borders in it hold still.
 		const page = { minX: 0, minY: 0, maxX: whole.width, maxY: whole.height };
 		const { box, margin } = boxInsideMargin(page, move ? last.picture.settings.margin : 0);
@@ -144,11 +153,13 @@ export const newPictureFollower = () => {
 			ctx.clip();
 		};
 		keepInside();
+
 		if (move) {
 			ctx.transform(...move);
 			// Nor does its own margin come in with it.
 			keepInside();
 		}
+
 		// What was drawn last, from the canvas's px to the picture's own.
 		ctx.transform(1 / was.scale, 0, 0, 1 / was.scale, -was.x / was.scale, -was.y / was.scale);
 		ctx.drawImage(last.canvas, 0, 0);
@@ -161,21 +172,26 @@ export const newPictureFollower = () => {
 	const judge = (wanted: IWanted) => {
 		const { canvas, drawn, whole } = wanted;
 		const change = last && moveBetween(last.picture.settings, drawn.settings, whole);
+
 		if (!change?.isTelling) {
 			return;
 		}
+
 		const small = document.createElement("canvas");
 		const scale = COMPARED_WIDTH / canvas.width;
 		small.width = COMPARED_WIDTH;
 		small.height = Math.max(Math.round(canvas.height * scale), 1);
 		const ctx = small.getContext("2d", { willReadFrequently: true });
+
 		if (!ctx) {
 			return;
 		}
+
 		ctx.imageSmoothingQuality = "high";
 		const seen = (draw: () => void) => {
 			ctx.clearRect(0, 0, small.width, small.height);
 			draw();
+
 			return ctx.getImageData(0, 0, small.width, small.height).data;
 		};
 		// Made small as the others are, to the same part of a px, so what holds still is no difference.
@@ -212,9 +228,11 @@ export const newPictureFollower = () => {
 				last?.placing.x !== placing.x ||
 				last.placing.y !== placing.y ||
 				last.placing.scale !== placing.scale;
+
 			if (!last) {
 				lateSince = now;
 			}
+
 			if (isAnother) {
 				// One that comes in time needs no standing in for.
 				if (
@@ -226,6 +244,7 @@ export const newPictureFollower = () => {
 					judge(wanted);
 				}
 			}
+
 			if (isAnother || (isElsewhere && picture === drawn)) {
 				const kept = last?.canvas ?? document.createElement("canvas");
 				kept.width = canvas.width;
@@ -233,23 +252,30 @@ export const newPictureFollower = () => {
 				kept.getContext("2d")?.drawImage(canvas, 0, 0);
 				last = { canvas: kept, picture: drawn, placing };
 			}
+
 			if (picture === drawn) {
 				lateSince = now;
+
 				return;
 			}
+
 			const change = moveBetween(drawn.settings, picture.settings, whole);
 			const key = change && keyOf(drawn.settings, change.what);
+
 			if (key && known.has(key) && !held.has(key)) {
 				held.set(key, known.get(key) ?? null);
 			}
+
 			const by = key && held.get(key);
 			const move = change?.isSure
 				? change.moves[0].move
 				: change?.moves.find((one) => one.about === by)?.move;
 			const ctx = canvas.getContext("2d");
+
 			if (!move || !ctx || (!change?.isSure && now - lateSince < LATE_MS)) {
 				return;
 			}
+
 			// Itself under it, for what it no longer reaches.
 			put(ctx, wanted, null);
 			put(ctx, wanted, move);

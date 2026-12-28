@@ -102,19 +102,24 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 	const played = useRef(0);
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx || isHeld) {
 			return;
 		}
+
 		const ratio = window.devicePixelRatio || 1;
 		const draw = (at: number) => {
 			const frame = renderToCanvas(buildDisplayList(doc, at), scale * ratio);
 			ctx.clearRect(0, 0, frame.width, frame.height);
 			ctx.drawImage(frame, 0, 0);
 		};
+
 		if (!isAnimated) {
 			draw(time);
+
 			return;
 		}
+
 		const started = performance.now() - played.current;
 		let request = 0;
 		const tick = () => {
@@ -125,14 +130,17 @@ const Preview = ({ doc, isAnimated, isHeld, time, framesPerSecond, span }: IPrev
 			played.current = performance.now() - started;
 			const frame = Math.floor((played.current / 1000) * framesPerSecond);
 			draw(timeOfFrame(span, Math.min(frame % (count + held), count - 1), count));
+
 			if (!isPaused) {
 				request = requestAnimationFrame(tick);
 			}
 		};
 		request = requestAnimationFrame(tick);
+
 		return () => cancelAnimationFrame(request);
 	}, [doc, isAnimated, isHeld, isPaused, time, scale, framesPerSecond, span]);
 	const ratio = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+
 	return (
 		<div className={styles.preview} data-see-through={doc.background.isTransparent || undefined}>
 			<canvas
@@ -332,6 +340,7 @@ export const ExportDocDialog = ({
 	const printable = usePrintable(whole, time, isPrint ? print : null);
 
 	const facts: string[] = [];
+
 	if (format.id === "spriteSheet") {
 		facts.push(
 			`${width * sheet.columns} × ${height * sheet.rows} px`,
@@ -339,6 +348,7 @@ export const ExportDocDialog = ({
 		);
 	} else if (format.hasScale) {
 		facts.push(`${width} × ${height} px`);
+
 		if (isRealPng) {
 			facts.push(`${realWidth?.length} × ${realHeight} ${unit} at ${dotsPerInch} dpi`);
 		}
@@ -347,6 +357,7 @@ export const ExportDocDialog = ({
 	} else if (!isPrint) {
 		facts.push(`${doc.width} × ${doc.height}, scales to any size`);
 	}
+
 	if (format.isAnimated && format.id !== "spriteSheet") {
 		// An animated SVG moves between its frames, so how many there are says nothing of it.
 		const frames =
@@ -358,12 +369,14 @@ export const ExportDocDialog = ({
 		const wanted =
 			format.canRepeat && !playsOnce && "seconds" in wantedLoops ? wantedLoops.seconds : null;
 		const isOff = wanted !== null && Math.abs(wanted - loopSeconds * loops) > 0.05;
+
 		if (loops > 1 || isOff) {
 			facts.push(
 				`${loops} ${loops === 1 ? "loop" : "loops"} of ${shownSeconds(loopSeconds)} s${isOff ? `, the nearest to ${shownSeconds(wanted)} s` : ""}`,
 			);
 		}
 	}
+
 	const isTooLarge =
 		format.hasScale &&
 		!(format.id === "spriteSheet"
@@ -383,6 +396,7 @@ export const ExportDocDialog = ({
 		const { signal } = controller;
 		stopper.current = controller;
 		setProgress(0);
+
 		try {
 			const blob = await exportDoc(whole, {
 				format: format.id,
@@ -401,21 +415,26 @@ export const ExportDocDialog = ({
 			});
 			await use(blob);
 			rememberExportFormat(whole, format.id);
+
 			if (isPrint) {
 				rememberPrintSettings(print);
 			}
+
 			onClose();
 		} catch {
 			if (signal.aborted) {
 				setProgress(null);
+
 				return;
 			}
+
 			notify(
 				"Export failed",
 				isPrint ? "Try smaller paper." : "Try a smaller scale or a shorter loop.",
 				"error",
 			);
 		}
+
 		setProgress(null);
 	};
 
@@ -430,9 +449,11 @@ export const ExportDocDialog = ({
 
 	const copy = async () => {
 		setIsCopying(true);
+
 		if (await copyAsPng(whole, { time, scale })) {
 			markDone();
 		}
+
 		setIsCopying(false);
 	};
 
@@ -445,6 +466,7 @@ export const ExportDocDialog = ({
 				if (open) {
 					return;
 				}
+
 				// Cancel and Esc stop an export first, and leave its settings to be changed.
 				if (isBusy) {
 					stopper.current?.abort();
@@ -862,10 +884,13 @@ export const ExportDialog = () => {
 		if (!isOpen || !useEditor.getState().isPlaying) {
 			return;
 		}
+
 		const { setPlaying } = useEditor.getState();
 		setPlaying(false);
+
 		return () => setPlaying(true);
 	}, [isOpen]);
+
 	// Mounted only while open, so its choices start fresh and the preview costs nothing otherwise.
 	return isOpen ? (
 		<ExportDocDialog

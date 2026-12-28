@@ -53,6 +53,7 @@ export interface IStem {
 /** How far along its growing a stem gets to one of its spots, as a share of all of it. */
 export const shareOfSpot = ({ spots, entry = 0 }: IStem, spot: number) => {
 	const last = spots.length - 1;
+
 	return entry && spot !== entry + last ? ((spot - entry + last) % last) / last : spot / last;
 };
 
@@ -117,12 +118,15 @@ export interface IGarden {
 const dealtFrom = <T extends { share: number }>(list: T[], roll: number): T => {
 	const whole = list.reduce((sum, { share }) => sum + share, 0);
 	let left = roll * whole;
+
 	for (const one of list) {
 		left -= one.share;
+
 		if (left < 0) {
 			return one;
 		}
 	}
+
 	return list[list.length - 1];
 };
 
@@ -133,12 +137,15 @@ const dealtOrNone = <T extends { share: number }>(list: T[], roll: number): T | 
 		1,
 	);
 	let left = roll * whole;
+
 	for (const one of list) {
 		left -= one.share;
+
 		if (left < 0) {
 			return one;
 		}
 	}
+
 	return null;
 };
 
@@ -146,15 +153,18 @@ const dealtOrNone = <T extends { share: number }>(list: T[], roll: number): T | 
 const dealtInTurn = <T extends { share: number }>(list: T[], count: number, roll: number): T[] => {
 	const whole = list.reduce((sum, { share }) => sum + share, 0) || 1;
 	const owed = list.map(({ share }, i) => (share / whole) * (i === 0 ? roll : 1 - roll));
+
 	return Array.from({ length: count }, () => {
 		let next = 0;
 		list.forEach(({ share }, i) => {
 			owed[i] += share / whole;
+
 			if (owed[i] > owed[next] + 1e-9) {
 				next = i;
 			}
 		});
 		owed[next] -= 1;
+
 		return list[next];
 	});
 };
@@ -162,6 +172,7 @@ const dealtInTurn = <T extends { share: number }>(list: T[], count: number, roll
 /** Those of the species that flower, or all of them where none does. */
 const flowering = (list: TSpecies[]) => {
 	const some = list.filter(({ flowers }) => flowers.length > 0);
+
 	return some.length > 0 ? some : list;
 };
 
@@ -169,6 +180,7 @@ const flowering = (list: TSpecies[]) => {
 const dealtStems = ({ own, random }: Pick<IGrowing, "own" | "random">, count: number) => {
 	const dealt = dealtInTurn(own.species, count, random());
 	const [first] = flowering(own.species);
+
 	return dealt.some(({ flowers }) => flowers.length > 0) || count === 0
 		? dealt
 		: [first, ...dealt.slice(1)];
@@ -180,17 +192,21 @@ const MOST_THINGS = 3600;
 /** The rounds a leaf stands in: a little slimmer than it is to press with, and all of it to cover. */
 const roundsOfLeaf = (rib: IRib, leaf: TLeaf): IRound[] => {
 	const half = Math.max(rib.length * leaf.width * 0.5, 1);
+
 	if (leaf.form === "palm") {
 		return [{ at: ribAt(rib, 0.42), r: rib.length * 0.42, cover: rib.length * 0.8 }];
 	}
+
 	const widths = widthsOf(leaf.belly, leaf.tip);
 	const count = clamp(Math.round(rib.length / (half * 1.7)), 3, 8);
 	const [from, to] = [0.1, 0.94];
 	const between = (rib.length * (to - from)) / (count - 1) / 2;
+
 	return Array.from({ length: count }, (_, i) => {
 		const t = lerp(from, to, i / (count - 1));
 		// Lobes and leaflets lean forward, so they reach on past how wide it is there.
 		const wide = half * Math.max(widths(t), leaf.form === "blade" ? 0.1 : 0.4);
+
 		return {
 			at: ribAt(rib, t),
 			r: Math.max(wide * 0.9, rib.length * 0.012),
@@ -243,13 +259,17 @@ const roundsOfFlower = (
 		at[0] + Math.cos(heading) * radius * far,
 		at[1] + Math.sin(heading) * radius * far,
 	];
+
 	if (form === "spike") {
 		return [0.1, 0.75, 1.4, 1.95].map((far, i) => ({ at: on(far), r: radius * (0.42 - i * 0.07) }));
 	}
+
 	if (form === "umbel") {
 		return [{ at: on(0.35), r: radius * 0.86 }];
 	}
+
 	const room = roomOfLook(look);
+
 	return [{ at: on(room.on), r: radius * room.r }];
 };
 
@@ -264,6 +284,7 @@ const planted = (growing: IGrowing, stem: IStem): IStem => {
 		-garden.stems.length,
 		spots,
 	);
+
 	return stem;
 };
 
@@ -278,23 +299,29 @@ const pressOf = (
 	most = Number.POSITIVE_INFINITY,
 ) => {
 	let worst = 0;
+
 	for (const { at, r } of rounds) {
 		if (worst > most) {
 			break;
 		}
+
 		room.near(at, r, (stood, off) => {
 			if (off >= r) {
 				return;
 			}
+
 			if (stood.owner < 0) {
 				if (!stems.includes(stood.owner)) {
 					worst = Math.max(worst, ((r - off) / (r + stood.r)) * 0.42);
 				}
+
 				return;
 			}
+
 			worst = Math.max(worst, (r - off) / (2 * Math.min(r, stood.r)));
 		});
 	}
+
 	return worst;
 };
 
@@ -310,19 +337,24 @@ const added = (growing: IGrowing, thing: TGrown) => {
 	const { garden, room } = growing;
 	const { things } = garden;
 	const taken = new Set<number>();
+
 	for (const { at, r, cover = r } of thing.rounds) {
 		room.near(at, cover, ({ owner, r: thick, cover: wide }, off) => {
 			const other = things[owner];
+
 			if (other && off + thick < cover + wide && bandOf(other) === bandOf(thing)) {
 				taken.add(other.layer);
 			}
 		});
 	}
+
 	// The lowest layer with nothing it lies on: a few of them do for a whole picture.
 	let layer = 0;
+
 	while (taken.has(layer)) {
 		layer++;
 	}
+
 	things.push({ ...thing, layer });
 	room.add(thing.rounds, things.length - 1);
 };
@@ -337,11 +369,14 @@ const lieOf = ({ form, fold, teeth }: TLeaf, roll: number): TLie => {
 	if (roll >= fold || form === "palm") {
 		return "flat";
 	}
+
 	const share = roll / fold;
 	const isPlain = form === "blade" && teeth <= 0.02;
+
 	if (form === "frond") {
 		return share < 0.4 ? "curled" : "flat";
 	}
+
 	return share < 0.4 ? "edge" : share < 0.66 ? "curled" : isPlain ? "folded" : "flat";
 };
 
@@ -379,6 +414,7 @@ const leafGrown = (
 	const isEnd = stand === 0;
 	const lie = lieOf(leaf, throws[4]);
 	const curled = lie === "curled" ? lerp(1.9, 2.7, throws[5]) : 1;
+
 	for (const size of LEAF_SIZES.filter((one) => one >= least)) {
 		for (const turn of isEnd || crosses ? [0] : LEAF_TURNS) {
 			const standing = isEnd ? 0 : Math.max(stand + turn + side * off, LEAST_STAND);
@@ -405,14 +441,17 @@ const leafGrown = (
 				length: long,
 			};
 			const rounds = roundsOfLeaf(rib, leaf);
+
 			if (pressOf(growing, rounds, ownStems, press * 0.75) <= press * 0.75) {
 				const grown = { kind: "leaf", stem, spot, heading, layer: 0, rounds, throws } as const;
 				const isBehind = crosses === "behind";
 				added(growing, { ...grown, leaf, length: long, bend, stalk, side, isBehind, lie });
+
 				return true;
 			}
 		}
 	}
+
 	return false;
 };
 
@@ -434,11 +473,14 @@ const tendrilGrown = (
 		at: main[Math.round((main.length - 1) * t)],
 		r: radius * [0.12, 0.2, 0.42][i],
 	}));
+
 	if (pressOf(growing, rounds, stemNumbers(growing.garden, stem)) > 0.24) {
 		return false;
 	}
+
 	const thing = { stem, spot, heading, layer: 0, rounds, throws, side };
 	added(growing, { ...thing, kind: "tendril", tendrils, radius });
+
 	return true;
 };
 
@@ -449,9 +491,11 @@ const leafStep = ({ unit, lushness }: IGrowing, { species, scale }: IStem, leaf:
 /** Leaves along a stem, from a share of the way along it to another. */
 const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) => {
 	const { species, spots } = stem;
+
 	if (species.leaves.length === 0) {
 		return;
 	}
+
 	const whole = lengthOfSpots(spots);
 	const stepOfSpots = whole / (spots.length - 1);
 	const order = species.leafOrder;
@@ -460,6 +504,7 @@ const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) =>
 	// Along a stem without an end they swell and shrink in slow waves, whole ones all the way.
 	const swells = Math.max(Math.round(whole / (growing.unit * 4.4)), 1);
 	const phase = growing.random();
+
 	while (along < whole * to && growing.garden.things.length < MOST_THINGS) {
 		const leaf = dealtFrom(species.leaves, growing.random());
 		const t = along / whole;
@@ -477,15 +522,19 @@ const withLeaves = (growing: IGrowing, stem: IStem, from: number, to: number) =>
 			stand: crosses ? LEAST_STAND : stand,
 		});
 		const curl = dealtOrNone(species.tendrils, growing.random() * 1.6);
+
 		if (curl && t > 0.1) {
 			tendrilGrown(growing, stem, spot, curl, side === 1 ? -1 : 1);
 		}
+
 		if (order !== "alternate") {
 			leafGrown(growing, stem, spot, { leaf, side: side === 1 ? -1 : 1, stand, length });
 		}
+
 		if (order === "whorled") {
 			leafGrown(growing, stem, spot, { leaf, side, stand: stand * 0.3, length: length * 0.8 });
 		}
+
 		side = side === 1 ? -1 : 1;
 		along += leafStep(growing, stem, leaf) * lerp(0.72, 1.05, profile);
 	}
@@ -525,6 +574,7 @@ const withEnd = (growing: IGrowing, stem: IStem, ending: IEnding) => {
 		: throws[11] < blooms
 			? dealtOrNone(species.flowers, throws[8])
 			: null;
+
 	if (bloom) {
 		// Its view and how far it's open are dealt, not thrown, so no two near each other are alike.
 		const { opened } = growing;
@@ -534,31 +584,41 @@ const withEnd = (growing: IGrowing, stem: IStem, ending: IEnding) => {
 		const own = isBud && bloom.form === "open" ? { ...look, isBud: true } : look;
 		const open = Math.min(unit * 0.62 * stem.scale * rank, radius) * bloom.sizeScale;
 		const wanted = own.isBud ? open * 0.78 : open;
+
 		for (const size of [1, 0.85, 0.7, 0.56]) {
 			const rounds = roundsOfFlower(bloom, own, at, heading, wanted * size);
+
 			if (pressOf(growing, rounds, ownStems) <= press) {
 				const grown = { ...thing, flower: bloom, radius: wanted * size, look: own, rounds };
 				added(growing, { ...grown, kind: "flower" });
 				opened.count++;
+
 				if (isLeading && bloom.form === "open" && throws[10] < 0.75) {
 					withBud(growing, stem, rounds[0], throws[9] < 0.5 ? 1 : -1);
 				}
+
 				return;
 			}
 		}
 	}
+
 	const berries = dealtOrNone(species.berries, throws[9]);
+
 	if (berries) {
 		const wanted = Math.min(unit * 0.3 * stem.scale * berries.sizeScale, radius);
 		const rounds = [{ at, r: wanted }];
+
 		if (pressOf(growing, rounds, ownStems) <= 0.25) {
 			added(growing, { ...thing, kind: "berries", berries, radius: wanted, rounds });
+
 			return;
 		}
 	}
+
 	if (species.leaves.length === 0) {
 		return;
 	}
+
 	const leaf = dealtFrom(species.leaves, throws[10]);
 	const length = Math.min(unit * stem.scale * leaf.sizeScale * 0.7, radius * 1.5);
 	leafGrown(growing, stem, spot, { leaf, side: 1, stand: 0, length, least: 0.6 });
@@ -571,14 +631,17 @@ const withBud = (growing: IGrowing, stem: IStem, { at, r }: IRound, side: 1 | -1
 	const spot = Math.max(Math.round(last * 0.62), 1);
 	const heading = wayAlong(stem.spots, last);
 	const size = unit * 0.2;
+
 	for (const one of [side, -side]) {
 		const way = heading + one * 1.15;
 		const far = r + size * 1.5;
 		const to: TVec = [at[0] + Math.cos(way) * far, at[1] + Math.sin(way) * far];
 		const isIn = to[1] - size * 1.4 > growing.sky;
+
 		if (!isIn || pressOf(growing, [{ at: to, r: size }], []) > 0.1) {
 			continue;
 		}
+
 		const twig = twigTo(growing, stem, spot, to, {
 			pull: 0.6,
 			stand: 0.5,
@@ -586,6 +649,7 @@ const withBud = (growing: IGrowing, stem: IStem, { at, r }: IRound, side: 1 | -1
 		});
 		withEnd(growing, planted(growing, twig), { radius: unit * 0.4, blooms: 9, isBud: true });
 		withLeaves(growing, twig, 0.3, 0.8);
+
 		return;
 	}
 };
@@ -604,6 +668,7 @@ const twigTo = (
 	const off = Math.atan2(Math.sin(asked - way), Math.cos(asked - way));
 	// It sets out nearly the way the stem goes, then arches over to where it's going.
 	const heading = way + Math.sign(off || 1) * Math.min(Math.abs(off), stand);
+
 	return twigAlong(growing, parent, spot, archedTo(at, heading, to, pull, growing.unit * 0.11), {
 		...{ scale, thickness },
 	});
@@ -620,6 +685,7 @@ const twigAlong = (
 	const share = spot / (parent.spots.length - 1);
 	const time = lerp(parent.from, parent.to, shareOfSpot(parent, spot));
 	const wide = Math.max(parent.width * thickness, growing.unit * 0.014);
+
 	return {
 		spots,
 		species: parent.species,
@@ -644,12 +710,15 @@ const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 		if (stood.owner >= 0 || off > most) {
 			return;
 		}
+
 		const stem = garden.stems[-1 - stood.owner];
 		const { spot } = stood;
+
 		// Not from its very end, where something sits already, nor right at its root.
 		if (!stem.isEndless && (spot < 1 || spot > stem.spots.length - 3)) {
 			return;
 		}
+
 		// The room may hold a copy of the stem: the twig goes to this place from the stem itself.
 		const own = stem.spots[spot];
 		const to: TVec = [at[0] + by[0] - stood.at[0] + own[0], at[1] + by[1] - stood.at[1] + own[1]];
@@ -657,11 +726,13 @@ const sourceFor = (growing: IGrowing, at: TVec, reach: number) => {
 		const asked = Math.atan2(to[1] - own[1], to[0] - own[0]);
 		const lean = Math.abs(Math.atan2(Math.sin(asked - way), Math.cos(asked - way)));
 		const cost = (off + unit * 0.2) * (1 + Math.max(lean - 1, 0) * 1.1 + Math.max(0.35 - lean, 0));
+
 		if (cost < least - HAIR) {
 			least = cost;
 			best = { stem, spot, to };
 		}
 	});
+
 	return best as { stem: IStem; spot: number; to: TVec } | null;
 };
 
@@ -686,6 +757,7 @@ const sprigIn = (growing: IGrowing, at: TVec, reach: number) => {
 	);
 	planted(growing, stem);
 	withEnd(growing, stem, { radius: reach * 0.8, blooms: 0.75, isBud: reach < unit * 0.4 });
+
 	if (reach > unit * 0.3) {
 		withLeaves(growing, stem, 0.22, 0.82);
 	}
@@ -707,16 +779,20 @@ const MOST_TRIES = 900;
 const filled = (growing: IGrowing) => {
 	const { own, room, unit, garden, isCut } = growing;
 	const enough = unit * bareLeft(own.fullness);
+
 	for (let tried = 0; tried < MOST_TRIES && garden.things.length < MOST_THINGS; tried++) {
 		const { at, reach } = room.barest();
+
 		if (reach < enough) {
 			return;
 		}
+
 		// Thrown by the place, so what changes in one corner leaves the others as they were.
 		const random = seededRandom(seedOf(growing, at));
 		const here = { ...growing, random };
 		const before = garden.things.length;
 		const source = isCut ? null : sourceFor(growing, at, reach);
+
 		if (isCut) {
 			sprigIn(here, at, reach);
 		} else if (source) {
@@ -727,6 +803,7 @@ const filled = (growing: IGrowing) => {
 			const along = wayAlong(stem.spots, spot);
 			const off = Math.atan2(Math.sin(way - along), Math.cos(way - along));
 			const curl = dealtOrNone(stem.species.tendrils, random());
+
 			if (
 				curl &&
 				reach < unit * 0.62 &&
@@ -738,6 +815,7 @@ const filled = (growing: IGrowing) => {
 			} else if (far < unit * 0.55 && reach < unit * 0.4) {
 				// Near enough for a leaf of the stem's own.
 				const { leaves } = stem.species;
+
 				if (leaves.length > 0) {
 					const leaf = dealtFrom(leaves, random());
 					leafGrown(here, stem, spot, {
@@ -755,6 +833,7 @@ const filled = (growing: IGrowing) => {
 				withLeaves(here, twig, 0.18, 0.86);
 			}
 		}
+
 		// Whatever grew, the place isn't asked again: at the least it's as wide as it was.
 		room.close(at, garden.things.length > before ? reach * 0.45 : reach * 0.8);
 	}
@@ -772,6 +851,7 @@ const entryOf = (spots: TVec[], { tile }: IWrap) => {
 	const inside = spots.map((spot) => (((spot[on] - from + HAIR) % long) + long) % long);
 	const isBack = spots[spots.length - 1][on] < spots[0][on];
 	const best = isBack ? Math.max(...inside) : Math.min(...inside);
+
 	return inside.indexOf(best) % (spots.length - 1);
 };
 
@@ -793,6 +873,7 @@ const trailing = (
 	const along = ways.reduce((best, one) => {
 		const offOf = ({ way }: { way: TVec }) =>
 			Math.abs(Math.sin(Math.atan2(way[1], way[0]) - wanted));
+
 		return offOf(one) < offOf(best) - 1e-9 ? one : best;
 	});
 	// Run the way that's asked, not its opposite.
@@ -809,6 +890,7 @@ const trailing = (
 	const origin = atShareOf(wrap.tile, [startX, startY]);
 	const stems: { stem: IStem; swing: (t: number) => number }[] = [];
 	const dealt = dealtStems(growing, count);
+
 	for (const [i, species] of dealt.entries()) {
 		const [a, b, c] = [random(), random(), random()];
 		const { stray } = options;
@@ -826,6 +908,7 @@ const trailing = (
 		const spots = Array.from({ length: spotCount + 1 }, (_, k): TVec => {
 			const t = k / spotCount;
 			const off = swing(t);
+
 			return [from[0] + run[0] * t + normal[0] * off, from[1] + run[1] * t + normal[1] * off];
 		});
 		const width = unit * 0.05 * species.stemThickness;
@@ -836,10 +919,13 @@ const trailing = (
 		});
 		stems.push({ stem, swing });
 	}
+
 	// Into the hollow of each bend, a branch that leaves well before it and curls round.
 	const branches: { twig: IStem; radius: number }[] = [];
+
 	for (const [i, { stem }] of hasBranches ? stems.entries() : []) {
 		const last = stem.spots.length - 1;
+
 		for (let bend = 0; bend < waves * 2; bend++) {
 			const crest = (bend + 0.5) / 2 / waves;
 			const t = (((crest - phase - i * 0.5) % 1) + 1) % 1;
@@ -862,14 +948,17 @@ const trailing = (
 			});
 		}
 	}
+
 	const first = Math.floor(random() * RANKS.length);
 	branches.forEach(({ twig, radius }, i) => {
 		const rank = RANKS[(first + i) % RANKS.length];
 		withEnd(growing, twig, { radius: radius * 1.12, rank, isLeading: rank > 0.8 });
 	});
+
 	for (const { twig } of branches) {
 		withLeaves(growing, twig, 0.16, 0.84);
 	}
+
 	for (const { stem } of stems) {
 		withLeaves(growing, stem, 0, 0.995);
 	}
@@ -888,6 +977,7 @@ const stemBetween = (
 	const { unit } = growing;
 	const way = Math.atan2(tip[1] - root[1], tip[0] - root[0]);
 	const spots = archedTo(root, way - arch * 1.15, tip, 0.55, unit * 0.11);
+
 	return {
 		spots,
 		species,
@@ -908,22 +998,27 @@ const foliage: TLay = (growing) =>
 /** Places all over, thrown one at a time to where there's most room of a dozen. */
 const strewnPlaces = ({ random, round, options: { box } }: IGrowing, count: number): TVec[] => {
 	const places: TVec[] = [];
+
 	for (let i = 0; i < count; i++) {
 		let best: TVec = [0, 0];
 		let most = -1;
+
 		for (let tried = 0; tried < 14; tried++) {
 			const at = atShareOf(box, [random(), random()]);
 			const off = places.reduce(
 				(least, one) => Math.min(least, distanceAcross(round, one, at)),
 				Number.POSITIVE_INFINITY,
 			);
+
 			if (off > most) {
 				most = off;
 				best = at;
 			}
 		}
+
 		places.push(best);
 	}
+
 	return places;
 };
 
@@ -941,6 +1036,7 @@ const scattered: TLay = (growing) => {
 		const reach = unit * lerp(1.05, 1.35, long);
 		const [dx, dy] = [Math.cos(way) * reach, Math.sin(way) * reach];
 		const arch = species.arch * (bow < 0.5 ? -1 : 1) * lerp(0.5, 1.2, Math.abs(bow - 0.5) * 2);
+
 		return planted(
 			growing,
 			stemBetween(growing, [x - dx, y - dy], [x + dx * 0.8, y + dy * 0.8], arch, {
@@ -954,6 +1050,7 @@ const scattered: TLay = (growing) => {
 		const rank = RANKS[(first + i) % RANKS.length];
 		withEnd(growing, sprig, { radius: unit * 0.75, rank, isLeading: rank > 0.8 });
 	});
+
 	for (const sprig of sprigs) {
 		withLeaves(growing, sprig, 0.2, 0.86);
 	}
@@ -998,13 +1095,16 @@ const meadow: TLay = (growing) => {
 		const root: TVec = [x, box.maxY + unit * 0.3];
 		const tip: TVec = [x + lean, box.maxY - tall];
 		const from = throws[5] * 0.4;
+
 		return stemBetween(growing, root, tip, -Math.sign(lean) * species.arch * 0.35, {
 			...{ species, scale, from },
 		});
 	});
+
 	for (const stem of stems) {
 		planted(growing, stem);
 	}
+
 	stems.forEach((stem, i) => {
 		// The tall ones are the large ones.
 		withEnd(growing, stem, {
@@ -1013,6 +1113,7 @@ const meadow: TLay = (growing) => {
 			isLeading: i % 3 === 0,
 		});
 	});
+
 	for (const stem of stems) {
 		withLeaves(growing, stem, 0.08, 0.84);
 	}
@@ -1033,15 +1134,18 @@ const garland = (
 	const count = Math.max(Math.ceil(long / (unit * 0.11)), 8);
 	const twists = Math.max(Math.round(long / (unit * 1.9)), 1);
 	const [phase, wide] = [random(), unit * 0.15];
+
 	return [1, -1].flatMap((side) =>
 		dealt.map((species, strand) => {
 			const spots = Array.from({ length: count + 1 }, (_, i) => {
 				const t = i / count;
 				const wound = Math.sin(TAU * ((twists * t) / 2 + phase + strand / strands));
+
 				// They start from the foot a little apart, and end where the other side's do.
 				return at(side * (0.012 * strand + t * (0.488 - 0.03 * strand)), wound * wide);
 			});
 			const time = { from: 0.05 * strand, to: 0.9 };
+
 			return planted(growing, {
 				...{ spots, species, width: unit * 0.045 * species.stemThickness, taper: 0.45 },
 				...{ parent: null, isEndless: false, scale: 1, shrink: 0.75, ...time },
@@ -1080,19 +1184,23 @@ const cluster = (
 	const sorts = dealtInTurn(flowering(own.species), count, 1);
 	const middle = at(t, 0);
 	const mirrored = random() < 0.5 ? 1 : -1;
+
 	for (const [i, { along, out, ...ending }] of CLUSTER.slice(0, count).entries()) {
 		const step = (unit * 0.78 * scale) / (long * 2);
 		const place = at(t + mirrored * along * step, out * unit * 0.78 * scale);
 		// From whichever stem comes nearest, a little before it.
 		let best = { stem: stems[0], spot: 1, far: Number.POSITIVE_INFINITY };
+
 		for (const stem of stems) {
 			for (let spot = 2; spot < stem.spots.length - 3; spot++) {
 				const far = Math.hypot(stem.spots[spot][0] - place[0], stem.spots[spot][1] - place[1]);
+
 				if (far < best.far - HAIR) {
 					best = { stem, spot, far };
 				}
 			}
 		}
+
 		const { stem } = best;
 		const back = Math.max(best.spot - Math.round((unit * 0.5) / (unit * 0.11)), 1);
 		const [x, y] = stem.spots[back];
@@ -1122,14 +1230,18 @@ const dressed = (
 ) => {
 	const { unit, random, own } = growing;
 	const stems = garland(growing, at, long, strands);
+
 	for (const place of places) {
 		cluster(growing, stems, at, long, place);
 	}
+
 	// Short twigs to one side and the other: berries, a bud, a spray of leaves.
 	const sorts = dealtInTurn(own.species, 60, random());
 	let twigs = 0;
+
 	for (const stem of stems) {
 		const count = Math.max(Math.round(lengthOfSpots(stem.spots) / (unit * 1.5)), 1);
+
 		for (let i = 0; i < count; i++) {
 			const last = stem.spots.length - 1;
 			const spot = clamp(Math.round(((i + 0.2 + random() * 0.5) / count) * last), 1, last - 4);
@@ -1142,8 +1254,10 @@ const dressed = (
 			withEnd(growing, twig, { radius: unit * 0.4, blooms: 0.3, isBud: true });
 			withLeaves(growing, twig, 0.2, 0.86);
 		}
+
 		withEnd(growing, stem, { radius: unit * 0.4, blooms: 0 });
 	}
+
 	for (const stem of stems) {
 		withLeaves(growing, stem, 0.02, 0.97);
 	}
@@ -1155,6 +1269,7 @@ const wreathOf = ({ box }: TPatternOptions, unit: number) => {
 	const shorter = Math.min(wide, high);
 	const radius = Math.max(shorter * 0.5 - Math.max(unit * 0.92, shorter * 0.12), shorter * 0.2);
 	const drawn = radius * lerp(1, 1.42, clamp(Math.max(wide, high) / shorter - 1, 0, 0.8) / 0.8);
+
 	return {
 		middle: middleOf(box),
 		across: wide > high ? drawn : radius,
@@ -1166,6 +1281,7 @@ const wreath: TLay = (growing) => {
 	const { middle, across, down } = wreathOf(growing.options, growing.unit);
 	const at = (t: number, off: number): TVec => {
 		const way = Math.PI / 2 - t * TAU;
+
 		return [middle[0] + Math.cos(way) * (across + off), middle[1] + Math.sin(way) * (down + off)];
 	};
 	const { random } = growing;
@@ -1189,6 +1305,7 @@ const frameOf = ({ box, size }: TPatternOptions) => {
 	const inset = Math.min(size * 0.85, shorter * 0.2);
 	const [halfWide, halfHigh] = [widthOf(box) / 2 - inset, heightOf(box) / 2 - inset];
 	const corner = Math.min(halfWide, halfHigh, size) * 0.7;
+
 	return { middle: middleOf(box), halfWide, halfHigh, corner };
 };
 
@@ -1201,21 +1318,27 @@ const border: TLay = (growing) => {
 	const ahead = (off: number): TVec => {
 		const turnAt = (from: number, x: number, y: number, start: number): TVec => {
 			const way = start - (off - from) / corner;
+
 			return [x + Math.cos(way) * corner, y + Math.sin(way) * corner];
 		};
 		const [a, b] = [flatWide / 2, flatHigh];
+
 		if (off < a) {
 			return [off, halfHigh];
 		}
+
 		if (off < a + round) {
 			return turnAt(a, a, halfHigh - corner, Math.PI / 2);
 		}
+
 		if (off < a + round + b) {
 			return [halfWide, halfHigh - corner - (off - a - round)];
 		}
+
 		if (off < a + round * 2 + b) {
 			return turnAt(a + round + b, a, corner - halfHigh, 0);
 		}
+
 		return [a - (off - a - round * 2 - b), -halfHigh];
 	};
 	const at = (t: number, out: number): TVec => {
@@ -1226,6 +1349,7 @@ const border: TLay = (growing) => {
 		const [acrossBy, downBy] = [halfWide, halfHigh].map(
 			(half) => 1 + (out - wave * 0.12) / Math.max(half, 1),
 		);
+
 		return [middle[0] + Math.sign(t || 1) * x * acrossBy, middle[1] + y * downBy];
 	};
 	// Round to a lower corner on one side, and to the upper one across from it.
@@ -1252,6 +1376,7 @@ const rooted = (growing: IGrowing, stem: IStem, long: number) => {
 	const { unit, random } = growing;
 	const down = wayAlong(stem.spots, 0) + Math.PI;
 	const count = 7;
+
 	for (let i = 0; i < count; i++) {
 		const [a, b, c] = [random(), random(), random()];
 		const fan = i / (count - 1) - 0.5;
@@ -1259,12 +1384,14 @@ const rooted = (growing: IGrowing, stem: IStem, long: number) => {
 		const steps = 12;
 		let way = down + fan * 1.9;
 		const spots: TVec[] = [stem.spots[0]];
+
 		for (let k = 0; k < steps; k++) {
 			// They spread, then turn down again, wavering as they go.
 			way += (down - way) * 0.09 + Math.sin(k * lerp(0.7, 1.2, b) + c * TAU) * 0.2;
 			const [x, y] = spots[k];
 			spots.push([x + (Math.cos(way) * reach) / steps, y + (Math.sin(way) * reach) / steps]);
 		}
+
 		planted(growing, {
 			...{
 				spots,
@@ -1294,8 +1421,10 @@ const pressed: TLay = (growing) => {
 		const arch = (bow < 0.5 ? -1 : 1) * species.arch * 0.45;
 		const stem = planted(growing, stemBetween(growing, root, tip, arch, { species, scale }));
 		rooted(growing, stem, foot);
+
 		return { stem, reach: Math.min(each * 0.46, high * 0.5) };
 	});
+
 	for (const { stem, reach } of plants) {
 		withEnd(growing, stem, {
 			radius: Math.min(unit * scale, roomOver(growing, stem)),
@@ -1316,6 +1445,7 @@ const pressed: TLay = (growing) => {
 			const [x, y] = stem.spots[spot];
 			const to: TVec = [x + Math.cos(way) * far, y + Math.sin(way) * far];
 			const own = scale * lerp(0.9, 0.66, t);
+
 			return planted(
 				growing,
 				twigTo(growing, stem, spot, to, { pull: 0.6, stand: 0.42, scale: own }),
@@ -1326,6 +1456,7 @@ const pressed: TLay = (growing) => {
 			withEnd(growing, twig, { radius: unit * scale, rank, blooms: 1.2, isBud: i % 3 === 1 });
 		});
 		withLeaves(growing, stem, 0.06, 0.82);
+
 		for (const twig of twigs) {
 			withLeaves(growing, twig, 0.24, 0.86);
 		}
@@ -1354,6 +1485,7 @@ const climbing: TLay = (growing) => {
 			first * Math.cos(Math.PI * scrolls * t) * radius * lerp(0.25, 0.42, c);
 		const spots = Array.from({ length: steps + 1 }, (_, k): TVec => {
 			const t = k / steps;
+
 			return [middle + swing(t), lerp(from, to, t)];
 		});
 		const width = unit * 0.075 * species.stemThickness;
@@ -1361,11 +1493,14 @@ const climbing: TLay = (growing) => {
 			...{ spots, species, width, taper: 0.35, parent: null, isEndless: false, scale: 1 },
 			...{ from: 0, to: 0.9 },
 		});
+
 		return { stem, first };
 	});
 	const start = Math.floor(random() * RANKS.length);
+
 	for (const { stem, first } of stems) {
 		const last = stem.spots.length - 1;
+
 		for (let k = 0; k < scrolls; k++) {
 			const [a, b] = [random(), random()];
 			const side = (k % 2 ? first : -first) as 1 | -1;
@@ -1385,6 +1520,7 @@ const climbing: TLay = (growing) => {
 			ends.push({ twig, rank: RANKS[(start + ends.length) % RANKS.length] });
 		}
 	}
+
 	for (const { twig, rank } of ends) {
 		withEnd(growing, twig, {
 			radius: radius * 0.62,
@@ -1392,9 +1528,11 @@ const climbing: TLay = (growing) => {
 			isLeading: rank > 0.6,
 		});
 	}
+
 	for (const { twig } of ends) {
 		withLeaves(growing, twig, 0.12, 0.8);
 	}
+
 	for (const { stem } of stems) {
 		withLeaves(growing, stem, 0.03, 0.97);
 	}
@@ -1424,10 +1562,12 @@ const STYLES: Record<string, IStyle> = {
 		isWhole: true,
 		allowed: ({ box, seed }, unit) => {
 			const high = heightOf(box);
+
 			return ([x, y]) => {
 				const along = (x - box.minX) / unit;
 				const swell =
 					Math.sin(along * 0.41 + seed) * 0.5 + Math.sin(along * 0.93 + seed * 1.7) * 0.5;
+
 				return y - (box.maxY - high * (0.5 + swell * 0.16));
 			};
 		},
@@ -1438,11 +1578,13 @@ const STYLES: Record<string, IStyle> = {
 		allowed: (options, unit) => {
 			const { middle, across, down } = wreathOf(options, unit);
 			const half = Math.min(unit * 0.7, Math.min(across, down) * 0.45);
+
 			return (at) => {
 				const [x, y] = [at[0] - middle[0], at[1] - middle[1]];
 				const out = Math.hypot(x / across, y / down);
 				// Right in the middle there's no way out to measure along: it's as far as it gets.
 				const off = out > 0 ? ((out - 1) * Math.hypot(x, y)) / out : Math.min(across, down);
+
 				return half - Math.abs(off);
 			};
 		},
@@ -1451,12 +1593,14 @@ const STYLES: Record<string, IStyle> = {
 		lay: border,
 		allowed: (options, unit) => {
 			const { middle, halfWide, halfHigh, corner } = frameOf(options);
+
 			return ([x, y]) => {
 				const [dx, dy] = [
 					Math.abs(x - middle[0]) - halfWide + corner,
 					Math.abs(y - middle[1]) - halfHigh + corner,
 				];
 				const off = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0);
+
 				return unit * 0.8 - Math.abs(off - corner);
 			};
 		},
@@ -1487,9 +1631,11 @@ const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
 	const sets: number[] = [];
 	things.forEach((thing, index) => {
 		const taken = new Set<number>();
+
 		for (const { at, r, cover = r } of thing.rounds) {
 			room.near(at, cover + unit * APART, ({ owner, r: thick, cover: wide }, off) => {
 				const other = things[owner];
+
 				if (
 					other &&
 					owner < index &&
@@ -1501,12 +1647,16 @@ const setsApart = ({ garden: { things }, room, unit }: IGrowing) => {
 				}
 			});
 		}
+
 		let set = 0;
+
 		while (taken.has(set)) {
 			set++;
 		}
+
 		sets.push(set);
 	});
+
 	return sets;
 };
 
@@ -1531,6 +1681,7 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 		room: roomIn(box, unit, style.goesRound ? round : null, style.allowed?.(options, unit)),
 		random: seededRandom(seed * 7919 + 101),
 	};
+
 	for (const plant of own.plants) {
 		// By a throw of its own, so one more leaves the rest of the picture as it was.
 		const thrown = seededRandom(seed * 7919 + throwOfId(plant.id));
@@ -1547,13 +1698,16 @@ const gardenGrown = (options: TPatternOptions, wrap: IWrap | undefined): IGarden
 		withEnd(alone, stem, { radius, blooms: 9, isLeading: true });
 		withLeaves(alone, stem, 0.1, 0.9);
 	}
+
 	style.lay(growing);
 	filled(growing);
 	let sets: number[] | null = null;
 	garden.setsApart = () => {
 		sets ??= setsApart(growing);
+
 		return sets;
 	};
+
 	return garden;
 };
 
@@ -1570,9 +1724,11 @@ export const gardenOf = (options: TPatternOptions, wrap: IWrap | undefined): IGa
 	const garden = lately.get(key) ?? gardenGrown(options, wrap);
 	lately.delete(key);
 	lately.set(key, garden);
+
 	if (lately.size > MOST_KEPT) {
 		lately.delete(lately.keys().next().value as string);
 	}
+
 	return garden;
 };
 
@@ -1583,6 +1739,7 @@ export const shadowOf = (
 	wrap: IWrap | undefined,
 ) => {
 	const { botanical: own } = options;
+
 	return gardenOf(
 		{
 			...options,

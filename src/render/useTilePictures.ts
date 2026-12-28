@@ -26,19 +26,24 @@ const memory = keepOnHotReload("tilePictures", () => new Map<string, Map<string,
 
 const keepFor = (key: string) => {
 	let kept = memory.get(key);
+
 	if (!kept) {
 		kept = new Map();
 		memory.set(key, kept);
+
 		for (const [oldKey, old] of memory) {
 			if (memory.size <= PATTERNS_KEPT) {
 				break;
 			}
+
 			memory.delete(oldKey);
+
 			for (const image of old.values()) {
 				image.close();
 			}
 		}
 	}
+
 	return kept;
 };
 
@@ -84,14 +89,18 @@ export const useTilePictures = (
 		// What's missing keeps the picture it had until its own is drawn.
 		const ready = wanted.flatMap((one): [string, ImageBitmap][] => {
 			const image = kept?.get(one.id);
+
 			return image ? [[nameOf(one), image]] : [];
 		});
+
 		if (ready.length > 0) {
 			show(ready);
 		}
+
 		if (missing.length === 0) {
 			return;
 		}
+
 		let studio: ReturnType<typeof openVariationStudio> | null = null;
 		const timer = window.setTimeout(
 			() => {
@@ -105,9 +114,11 @@ export const useTilePictures = (
 						height,
 						grid: DEFAULT_GRID,
 					};
+
 					try {
 						const { image } = await opened.draw(one.id, picture, PICTURE_WIDTH);
 						const pictures = keepFor(key);
+
 						if (one.isPassing) {
 							for (const old of [...pictures.keys()]) {
 								if (old.startsWith(`${nameOf(one)} `)) {
@@ -115,6 +126,7 @@ export const useTilePictures = (
 								}
 							}
 						}
+
 						pictures.set(one.id, image);
 						show([[nameOf(one), image]]);
 					} catch (error) {
@@ -128,10 +140,12 @@ export const useTilePictures = (
 			},
 			dropsOld ? SHORT_REST_MS : REST_MS,
 		);
+
 		return () => {
 			window.clearTimeout(timer);
 			studio?.close();
 		};
 	}, [key, ids]);
+
 	return dropsOld && shown.key !== key ? NONE : shown.pictures;
 };

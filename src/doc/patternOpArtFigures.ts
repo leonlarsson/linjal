@@ -38,6 +38,7 @@ export const sheetOf = (options: TPatternOptions, bends: IBend[]): ISheet => {
 		middle[0] + u * cos - v * sin,
 		middle[1] + u * sin + v * cos,
 	];
+
 	return {
 		bends,
 		box,
@@ -45,11 +46,13 @@ export const sheetOf = (options: TPatternOptions, bends: IBend[]): ISheet => {
 		placeAt: (u, v) => {
 			const flat = flatAt(u, v);
 			const at = bentTo(bends, flat[0], flat[1]);
+
 			return { at, isFlat: at[0] === flat[0] && at[1] === flat[1] };
 		},
 		spotAt: (u, v) => {
 			const flat = flatAt(u, v);
 			const [x, y, xu, yu, xv, yv] = bentPlace(bends, flat[0], flat[1]);
+
 			return {
 				u,
 				v,
@@ -57,6 +60,7 @@ export const sheetOf = (options: TPatternOptions, bends: IBend[]): ISheet => {
 				isFlat: x === flat[0] && y === flat[1],
 				stepOf: (du, dv) => {
 					const [dx, dy] = [du * cos - dv * sin, du * sin + dv * cos];
+
 					return [xu * dx + xv * dy, yu * dx + yv * dy];
 				},
 			};
@@ -91,19 +95,24 @@ export const sideBetween = (
 	const [du, dv] = [to.u - from.u, to.v - from.v];
 	const [halfU, halfV] = [from.u + du / 2, from.v + dv / 2];
 	const middle = sheet.placeAt(halfU, halfV);
+
 	if (from.isFlat && to.isFlat && middle.isFlat) {
 		return [{ to: to.at, handles: null }];
 	}
+
 	const [out, into] = [from.stepOf(du / 3, dv / 3), to.stepOf(-du / 3, -dv / 3)];
 	const onCurve = (axis: 0 | 1) =>
 		(from.at[axis] + to.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8;
 	const off = Math.hypot(onCurve(0) - middle.at[0], onCurve(1) - middle.at[1]);
 	// One that turns back on itself is cut whatever its middle says, which could be right by chance.
 	const turnsBack = out[0] * into[0] + out[1] * into[1] >= 0;
+
 	if (halvings === 0 || (off < CLOSE_ENOUGH && !turnsBack)) {
 		return [{ to: to.at, handles: [out, into] }];
 	}
+
 	const halfway = sheet.spotAt(halfU, halfV);
+
 	return [
 		...sideBetween(sheet, from, halfway, halvings - 1),
 		...sideBetween(sheet, halfway, to, halvings - 1),
@@ -120,14 +129,17 @@ export const isInBox = ({ start, pieces }: ILoop, { minX, minY, maxX, maxY }: IB
 		top = Math.min(top, y);
 		bottom = Math.max(bottom, y);
 	};
+
 	for (const { to, handles } of pieces) {
 		if (handles) {
 			take(from[0] + handles[0][0], from[1] + handles[0][1]);
 			take(to[0] + handles[1][0], to[1] + handles[1][1]);
 		}
+
 		take(to[0], to[1]);
 		from = to;
 	}
+
 	return right > minX && left < maxX && bottom > minY && top < maxY;
 };
 
@@ -160,22 +172,27 @@ export const checksIn: TFigure = (options, sheet, turns) => {
 	const spotAt = (i: number, j: number) => {
 		const key = (i + 32768) * 65536 + j + 32768;
 		const known = spots.get(key);
+
 		if (known) {
 			return known;
 		}
+
 		const made = sheet.spotAt(lineAt(i) + offset, lineAt(j) + offset);
 		spots.set(key, made);
+
 		return made;
 	};
 	const firstOf = (from: number) => Math.floor((from - offset) / size) - 2;
 	const lastOf = (to: number) => Math.ceil((to - offset) / size) + 2;
 	const inset = ((1 - small) * size) / 2;
 	const inked: IInked[] = [];
+
 	for (let j = firstOf(shown.minY); j <= lastOf(shown.maxY); j++) {
 		for (let i = firstOf(shown.minX); i <= lastOf(shown.maxX); i++) {
 			if (mod(i + j, 2) === 1) {
 				continue;
 			}
+
 			const corners =
 				inset > 0
 					? [
@@ -191,6 +208,7 @@ export const checksIn: TFigure = (options, sheet, turns) => {
 				start: corners[0].at,
 				pieces: corners.flatMap((corner, k) => sideBetween(sheet, corner, corners[(k + 1) % 4])),
 			};
+
 			if (isInBox(loop, sheet.box)) {
 				const middleOn = (axis: 0 | 1) =>
 					corners.reduce((sum, { at }) => sum + at[axis], 0) / corners.length;
@@ -202,6 +220,7 @@ export const checksIn: TFigure = (options, sheet, turns) => {
 			}
 		}
 	}
+
 	return inked;
 };
 
@@ -222,6 +241,7 @@ export const stripesIn: TFigure = (options, sheet, turns) => {
 	const inked: IInked[] = [];
 	const from = Math.floor(shown.minY / apart - gone) - 1;
 	const to = Math.ceil(shown.maxY / apart - gone) + 1;
+
 	for (let k = from; k <= to; k++) {
 		const v = (k + gone) * apart;
 		const [upper, lower] = [lineAt(v - half), lineAt(v + half).reverse()];
@@ -231,15 +251,18 @@ export const stripesIn: TFigure = (options, sheet, turns) => {
 			start: corners[0].at,
 			pieces: corners.flatMap((corner, i) => {
 				const next = corners[(i + 1) % corners.length];
+
 				return corner.u === next.u
 					? [{ to: next.at, handles: null }]
 					: sideBetween(sheet, corner, next);
 			}),
 		};
+
 		if (isInBox(loop, box)) {
 			inked.push({ loop, turn: mod(k, turns), middle: corners[0].at });
 		}
 	}
+
 	return inked;
 };
 
@@ -271,10 +294,13 @@ const arcBetween = (
 	const into = to.stepOf(Math.sin(end) * by, -Math.cos(end) * by);
 	const offOn = (axis: 0 | 1) =>
 		(from.at[axis] + to.at[axis]) / 2 + ((out[axis] + into[axis]) * 3) / 8 - middle.at[axis];
+
 	if (halvings === 0 || Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH) {
 		return [{ to: to.at, handles: [out, into] }];
 	}
+
 	const halfway = sheet.spotAt(halfU, halfV);
+
 	return [
 		...arcBetween(sheet, { u, v, radius }, from, halfway, [start, half], halvings - 1),
 		...arcBetween(sheet, { u, v, radius }, halfway, to, [half, end], halvings - 1),
@@ -297,13 +323,16 @@ const staggered = (
 	offset: number,
 ): { i: number; j: number; u: number; v: number }[] => {
 	const found: { i: number; j: number; u: number; v: number }[] = [];
+
 	for (let j = Math.floor(minY / down) - 1; j <= Math.ceil(maxY / down) + 1; j++) {
 		const start = offset + (j * across) / 2;
 		const first = Math.floor((minX - start) / across) - 1;
+
 		for (let i = first; i <= Math.ceil((maxX - start) / across) + 1; i++) {
 			found.push({ i, j, u: start + i * across, v: j * down });
 		}
 	}
+
 	return found;
 };
 
@@ -315,6 +344,7 @@ export const dotsIn: TFigure = (options, sheet, turns) => {
 	const apart = sizeFor(options.box, options.size, 0.5) * DOTS_APART;
 	const radius = apart * Math.sqrt((opArt.inkShare * Math.sqrt(3)) / TAU);
 	const gone = (flowShift - Math.floor(flowShift)) * turns;
+
 	return staggered(sheet.shown, apart, (apart * Math.sqrt(3)) / 2, gone * apart).flatMap(
 		({ i, j, u, v }) => {
 			const middle = sheet.spotAt(u, v);
@@ -323,9 +353,11 @@ export const dotsIn: TFigure = (options, sheet, turns) => {
 			const reach = (Math.hypot(...across) + Math.hypot(...down)) * 2 + radius;
 			const [x, y] = middle.at;
 			const { minX, minY, maxX, maxY } = sheet.box;
+
 			if (x < minX - reach || x > maxX + reach || y < minY - reach || y > maxY + reach) {
 				return [];
 			}
+
 			const rim = [0, 1, 2, 3].map((k) =>
 				sheet.spotAt(u + Math.cos((k * TAU) / 4) * radius, v + Math.sin((k * TAU) / 4) * radius),
 			);
@@ -338,6 +370,7 @@ export const dotsIn: TFigure = (options, sheet, turns) => {
 					]),
 				),
 			};
+
 			return isInBox(loop, sheet.box) ? [{ loop, turn: mod(i - j, turns), middle: middle.at }] : [];
 		},
 	);
@@ -353,6 +386,7 @@ export const cubesIn: TFigure = (options, sheet, turns) => {
 	const side = sizeFor(options.box, options.size, 0.5) * CUBE_SIDE;
 	const wide = (side * Math.sqrt(3)) / 2;
 	const gone = (options.flowShift - Math.floor(options.flowShift)) * turns;
+
 	return staggered(sheet.shown, wide * 2, side * 1.5, gone * wide * 2).flatMap(({ i, j, u, v }) => {
 		const spot = (x: number, y: number) => sheet.spotAt(u + x * wide, v + y * side);
 		const [middle, bottom] = [spot(0, 0), spot(0, 1)];
@@ -364,11 +398,14 @@ export const cubesIn: TFigure = (options, sheet, turns) => {
 			spot(-1, 0.5),
 			spot(-1, -0.5),
 		]);
+
 		if (!isInBox(loop, sheet.box)) {
 			return [];
 		}
+
 		const [stepX, stepY] = middle.stepOf(1, 0);
 		const tucked = Math.min(1 + TUCKED / (Math.hypot(stepX, stepY) * wide), 1.2);
+
 		return [
 			{
 				loop,

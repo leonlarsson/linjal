@@ -87,26 +87,32 @@ const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, grew, way }:
 	const isTurned = drawn.near.length > 0;
 	const ownRim = Math.min(rim, narrowestOf(leaf, length) * MOST_RIM);
 	body(BODY, { color: isTurned && isShaded ? back : color, rim: ownRim }, drawn.bodies);
+
 	if (isShaded && !isTurned) {
 		const shade = leaf.shadeColorNumber ? inks.of(leaf.shadeColorNumber) : inks.shade(color);
 		put(INSIDE, { color: shade }, drawn.halves);
 	}
+
 	if (isTurned) {
 		(isLine ? body : put)(INSIDE, { color }, drawn.near);
 	}
+
 	put(LINES, { color: line, lineWidth: fine }, drawn.veins);
 	// A frond hangs on its rib, so that one is as its stem is.
 	const isHung = leaf.form === "frond" && !isLine;
 	put(LINES, { color: isHung ? color : line }, drawn.ribs);
+
 	if (drawn.folds.length > 0) {
 		(isLine ? body : put)(OVER, { color: back }, drawn.folds);
 	}
+
 	// Its stalk grows out of the stem a little before it, and goes on over the leaf's rim to its rib.
 	const green = inks.of(stem.species.stemColorNumber);
 	// Never thicker than its stem is there.
 	const share = thing.spot / (stem.spots.length - 1);
 	const thin = Math.min(length * RIB * 1.1, stem.width * lerp(1, stem.taper, share) * 0.62);
 	const far = thing.stalk;
+
 	if (far > 0) {
 		const behind = Math.min(far * 0.8, length * 0.1);
 		const foot: TVec = [at[0] - Math.cos(way) * behind, at[1] - Math.sin(way) * behind];
@@ -126,6 +132,7 @@ const drawLeaf = (drawing: IDrawing, thing: ILeafGrown, { at, turn, grew, way }:
 			},
 		]);
 	}
+
 	const over = Math.max(rim * 2, thin);
 	put(TOP, { color: green }, [
 		wedge(
@@ -154,9 +161,11 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 		if (count === 1) {
 			return at;
 		}
+
 		// Round one another as seeds in a head are, so none lies on the next.
 		const far = (radius - each) * Math.sqrt((i + 0.5) / count);
 		const way = heading + i * 2.39996 + throws[0] * 3;
+
 		return [at[0] + Math.cos(way) * far, at[1] + Math.sin(way) * far];
 	});
 	const back = (far: number): TVec => [
@@ -177,6 +186,7 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 		places.flatMap((place) => {
 			const way = wayOf(place);
 			const base: TVec = [place[0] - Math.cos(way) * r, place[1] - Math.sin(way) * r];
+
 			return leafDrawn(
 				{ base, heading: way, bend: 0, length: r * long },
 				{ form: "blade", half, belly: 0.44, tip: 0.3, parts: 0, depth: 0, sharpness: 0, teeth: 0 },
@@ -186,11 +196,13 @@ const drawBerries = (drawing: IDrawing, thing: IBerriesGrown, { at, turn }: ISea
 	const loops =
 		berries.form === "bud" ? drops(0.3, 2.3) : places.map((place) => roundLoop(place, r));
 	body(BODY, { color, rim: rim * 0.6 }, loops);
+
 	if (berries.form === "seed") {
 		// A seed head wears a flat crown.
 		const crowns = places.map((place): ILoop => {
 			const way = wayOf(place);
 			const on: TVec = [place[0] + Math.cos(way) * r, place[1] + Math.sin(way) * r];
+
 			return roundLoop(on, r * 0.72, 0.36, way);
 		});
 		body(OVER, { color: inks.back(color), rim: Math.max(rim * 0.4, 0.6) }, crowns);

@@ -33,15 +33,19 @@ export const TrackPicture = ({ settings, at, min, max, step, picture }: ITrackPi
 	const [width, setWidth] = useState(0);
 	useLayoutEffect(() => {
 		const room = element.current;
+
 		if (!room) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => setWidth(room.clientWidth));
 		observer.observe(room);
+
 		return () => observer.disconnect();
 	}, []);
 	const size = isNear && width > 0 ? { width, height: TRACK_HEIGHT } : null;
 	const image = useTrackPicture({ settings, at, min, max, step, picture, size });
+
 	return (
 		<span
 			ref={element}

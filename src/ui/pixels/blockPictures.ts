@@ -30,12 +30,15 @@ export const pictureOfBlock = (
 	const isOwn = dress.palettes.some(({ id }) => id === dress.paletteId);
 	const key = JSON.stringify([dress.paletteId, look, isOwn && dress.palettes]);
 	const known = made.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const placed: TPlacedBlock = { ...look, id: "one", x: 0, y: 0 };
 	const at = blocksHere()?.imageOfPlaced(placed) ? blockAt(placed) : null;
 	let picture: IBlockPicture | null = null;
+
 	if (at) {
 		const { left, top, right, bottom } = bodyOf(at.image);
 		const [width, height] = [right - left, bottom - top];
@@ -52,12 +55,15 @@ export const pictureOfBlock = (
 		};
 		picture = { url: pictureUrl({ ...drawPixels(pixels), table: tableOf(pixels) }), width, height };
 	}
+
 	if (picture) {
 		if (made.size >= MOST_KEPT) {
 			made.clear();
 		}
+
 		made.set(key, picture);
 	}
+
 	return picture;
 };
 

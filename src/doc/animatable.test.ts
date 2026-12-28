@@ -42,10 +42,12 @@ describe("what can be keyframed", () => {
 		]) {
 			expect(SHAPE_PROPERTIES, path).toContain(path);
 		}
+
 		// Not what a font lays out, nor the counts that keep a loop whole.
 		for (const path of ["text.size", "effects.*.cycleCount", "follow.lapCount", "name", "blend"]) {
 			expect(SHAPE_PROPERTIES, path).not.toContain(path);
 		}
+
 		expect(GROUP_PROPERTIES).toEqual(
 			expect.arrayContaining(["opacity", "transform.rotation", "effects.*.amount"]),
 		);

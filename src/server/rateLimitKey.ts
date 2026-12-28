@@ -12,10 +12,13 @@ const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 /** An IPv4 address as written, or null when it isn't one. */
 const ipv4Of = (text: string) => {
 	const match = IPV4.exec(text);
+
 	if (!match) {
 		return null;
 	}
+
 	const parts = match.slice(1).map(Number);
+
 	return parts.every((part) => part <= 255) ? parts.join(".") : null;
 };
 
@@ -23,18 +26,23 @@ const ipv4Of = (text: string) => {
 const ipv6GroupsOf = (text: string): number[] | null => {
 	// A zone ("%eth0") says nothing about who sent it.
 	const address = text.split("%")[0].toLowerCase();
+
 	if (!/^[0-9a-f:.]+$/.test(address) || address.split("::").length > 2) {
 		return null;
 	}
+
 	const groupsOf = (part: string): number[] | null => {
 		if (part === "") {
 			return [];
 		}
+
 		const groups: number[] = [];
 		const pieces = part.split(":");
+
 		for (const [index, piece] of pieces.entries()) {
 			// An IPv4 address may end it, as its last two groups.
 			const ipv4 = index === pieces.length - 1 ? ipv4Of(piece) : null;
+
 			if (ipv4) {
 				const [a, b, c, d] = ipv4.split(".").map(Number);
 				groups.push(a * 256 + b, c * 256 + d);
@@ -44,18 +52,23 @@ const ipv6GroupsOf = (text: string): number[] | null => {
 				return null;
 			}
 		}
+
 		return groups;
 	};
 	const [head, tail] = address.split("::");
 	const before = groupsOf(head);
 	const after = tail === undefined ? [] : groupsOf(tail);
+
 	if (!before || !after) {
 		return null;
 	}
+
 	if (tail === undefined) {
 		return before.length === 8 ? before : null;
 	}
+
 	const missing = 8 - before.length - after.length;
+
 	return missing >= 1 ? [...before, ...new Array<number>(missing).fill(0), ...after] : null;
 };
 
@@ -63,17 +76,22 @@ const ipv6GroupsOf = (text: string): number[] | null => {
 export const rateLimitKeyOf = (address: string | null | undefined): string => {
 	const text = (address ?? "").trim();
 	const ipv4 = ipv4Of(text);
+
 	if (ipv4) {
 		return ipv4;
 	}
+
 	const groups = ipv6GroupsOf(text);
+
 	if (!groups) {
 		return "unknown";
 	}
+
 	// An IPv4-mapped address (::ffff:a.b.c.d) is that IPv4 address.
 	if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
 		return [groups[6] >> 8, groups[6] & 255, groups[7] >> 8, groups[7] & 255].join(".");
 	}
+
 	return `${groups
 		.slice(0, 4)
 		.map((group) => group.toString(16))

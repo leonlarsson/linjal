@@ -56,21 +56,27 @@ export const flowerLookOf = (
 	const view = isBehind
 		? lerp(2.2, 2.75, throws[1])
 		: throws[1] ** lerp(2, 0.4, tilt) * Math.min(tilt * 2.7, 1.45);
+
 	if (form === "cup") {
 		// Always from the side, or it isn't a cup.
 		return { view: lerp(1.2, 1.5, throws[1]), cup: lerp(1.35, 1.65, throws[6]), isBud: false };
 	}
+
 	const closed = closedShare * (isLeading ? 0.4 : 1);
+
 	if (throws[7] < closed) {
 		const isBud = !isLeading && throws[7] < closed * 0.55;
+
 		return {
 			view: lerp(0.95, 1.4, throws[1]),
 			cup: Math.max(cup, lerp(0.7, 0.95, throws[6])),
 			isBud,
 		};
 	}
+
 	// Turned all the way to the side it's a flower held half up, not a plate seen edge on.
 	const held = clamp((view - 0.8) / 0.5, 0, 1) * (isBehind ? 0 : 1);
+
 	return { view, cup: Math.max(cup, held * lerp(0.46, 0.62, throws[6])), isBud: false };
 };
 
@@ -82,8 +88,10 @@ export const flowerOpening = (look: IFlowerLook, open: number): IFlowerLook => {
 	if (open >= 1 || look.isBud) {
 		return look;
 	}
+
 	const view = look.view > BUD_VIEW ? look.view : lerp(BUD_VIEW, look.view, open);
 	const showing = clamp((view - SHOWS_CALYX) / (BUD_VIEW - SHOWS_CALYX), 0, 1);
+
 	return {
 		...look,
 		view,
@@ -97,6 +105,7 @@ export const roomOfLook = ({ view, cup, isBud }: IFlowerLook) => {
 	if (isBud) {
 		return { on: 0.1, r: 0.5 };
 	}
+
 	const facing: IFacing = {
 		...{ at: [0, 0], heading: 0, view, reach: 1 },
 		...{ rise: riseOf(cup), curl: curlOf(cup) },
@@ -105,6 +114,7 @@ export const roomOfLook = ({ view, cup, isBud }: IFlowerLook) => {
 	const [near] = facingAt(facing, Math.PI, 1);
 	const wide = Math.abs(facingAt(facing, Math.PI / 2, 1)[1]);
 	const [low, high] = [Math.min(far, near, -0.12), Math.max(far, near)];
+
 	return { on: (low + high) / 2, r: Math.max(wide, (high - low) / 2) * 0.97 };
 };
 
@@ -125,6 +135,7 @@ const cameFrom = ({ stem, spot, radius }: IFlowerGrown) => {
 	const from =
 		[...tail].reverse().find(([x, y]) => Math.hypot(x - at[0], y - at[1]) > radius * 0.85) ??
 		tail[0];
+
 	return Math.atan2(from[1] - at[1], from[0] - at[0]);
 };
 
@@ -155,9 +166,11 @@ const drawCalyx = (
 		petalLoop(own, angle, 0.36, radius * 0.03, own.reach, "pointed"),
 	);
 	const [, across] = facingAt({ ...facing, at: [0, 0], heading: 0 }, Math.PI / 2, radius * 0.16);
+
 	if (thing.flower.form !== "cup") {
 		body(level + BODY, { color, rim: rim * 0.35 }, sepals);
 	}
+
 	body(level + EACH_ROW + BODY, { color }, [
 		roundLoop(facing.at, Math.abs(across), isBehind ? 0.9 : 0.72, facing.heading),
 	]);
@@ -191,6 +204,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 			0,
 			Math.max(cup, 1.05),
 		);
+
 		return { at, heading, view, rise: riseOf(standing), curl: curlOf(standing), reach };
 	};
 	rings.forEach((ring, index) => {
@@ -207,12 +221,15 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 		const wide = ring.form === "narrow" ? ring.width : ring.width * (1 + Math.min(cup, 1) * 0.55);
 		const isOverlapped = wide > 1.04;
 		turned += ring.turn * room * 2 + room + (random() - 0.5) * room * 0.6;
+
 		if (isCup) {
 			// One petal in front, and the next ring's between them.
 			turned = Math.PI + index * room + (throws[4] - 0.5) * 0.9;
 		}
+
 		const petals = Array.from({ length: count }, (_, i): IPetal => {
 			const [a, b, c] = [random(), random(), random()];
+
 			return {
 				angle: turned + (i / count) * TAU + (a - 0.5) * room * 0.24,
 				half: room * wide * (1 - 0.1 * b),
@@ -236,12 +253,15 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 			Math.abs(facesUs(facing, petal.angle)) < (isSmall ? 0.5 : 0.34);
 		const cut = (petal: IPetal, half: number, start: number, end: number, form = ring.form) => {
 			const own = (isSliver(petal) || isSmall) && form === "frilled" ? "round" : form;
+
 			return petalLoop(facing, petal.angle, petal.half * half, start, end, own);
 		};
+
 		if (index === 0 && !isLine && !isOverlapped && count < 7 && view < 1) {
 			// The green leaves under it, seen between its petals.
 			const between = petals.map((petal, i) => {
 				const next = petals[(i + 1) % count].angle + (i === count - 1 ? TAU : 0);
+
 				return petalLoop(
 					facing,
 					(petal.angle + next) / 2,
@@ -253,11 +273,13 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 			});
 			put(UNDER, { color: inks.of(stem.species.stemColorNumber) }, between);
 		}
+
 		for (const side of [true, false]) {
 			const stage = side ? index : last * 2 + 2 - index;
 			const [front, own] = side
 				? [inside, petals.filter(isWithin)]
 				: [color, petals.filter((one) => !isWithin(one))];
+
 			for (const row of isOverlapped ? [0, 1, 2] : [0]) {
 				const level = stage * EACH_STAGE + row * EACH_ROW;
 				const here = own.filter((one) => one.row === row);
@@ -269,12 +291,15 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 					if (isSliver(one)) {
 						return false;
 					}
+
 					const [x, y] = facingAt({ ...facing, at: [0, 0], heading: grew }, one.angle, reach);
+
 					return index > 0 || turnBetween(Math.atan2(y, x), from) > 0.62 || view > 0.9;
 				});
 				const joined = here.filter((one) => !outer.includes(one));
 				const isApart = isLine || (index === 0 && side);
 				const rims = isApart ? { rim: ownRim } : { rim: edgeWidth, rimColor: deep };
+
 				for (const [these, pen] of [
 					[outer, rims],
 					[joined, {}],
@@ -287,6 +312,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 						);
 					}
 				}
+
 				if (way === "shaded" && side && ring.footReach > 0.02 && open.length > 0) {
 					put(
 						level + INSIDE,
@@ -296,6 +322,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 						),
 					);
 				}
+
 				if (detail > 0.2 && roomIn(reach) > 40 && open.length > 0 && !(side && isCovered)) {
 					const offs = ring.form === "narrow" ? [0] : side ? [-0.34, 0, 0.34] : [-0.42, 0, 0.42];
 					put(
@@ -312,6 +339,7 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 										one.angle + off * one.half * lerp(0.55, 1, t),
 										foot + (one.reach - foot) * t,
 									);
+
 								return lineThrough([spot(a), spot((a + b) / 2), spot(b)]);
 							}),
 						),
@@ -321,14 +349,18 @@ const drawRings = (drawing: IDrawing, thing: IFlowerGrown, { at, turn, grew, tai
 		}
 	});
 	const outermost = facingOf(0, radius);
+
 	if (view < Math.PI / 2 - 0.05) {
 		drawHeart(drawing, thing, facingOf(last, radius), (last + 1) * EACH_STAGE, random() * TAU);
 	}
+
 	const top = (last * 2 + 3) * EACH_STAGE;
 	const calyxTurn = random() * TAU;
+
 	if (view > SHOWS_CALYX) {
 		drawCalyx(drawing, thing, outermost, top, calyxTurn);
 	}
+
 	if (view > Math.PI / 2) {
 		// From behind its stem lies over it.
 		// As much of it as was over the flower when both grew: the same spots however it's bent since.
@@ -364,8 +396,10 @@ const drawHeart = (
 	];
 	const threads = Array.from({ length: count }, (_, i) => {
 		const angle = turned + ((i + 0.3 * (i % 3)) / count) * TAU;
+
 		return { angle, far: heart * 1.25 + radius * [0.11, 0.2, 0.15][i % 3] };
 	});
+
 	if (options.botanical.detail > 0.2 && roomIn(radius) > 34 && heart > 0) {
 		put(
 			level + UNDER,
@@ -375,8 +409,10 @@ const drawHeart = (
 			),
 		);
 	}
+
 	if (threads.length > 0) {
 		const dot = Math.max(radius * 0.034, 0.8);
+
 		// Neighbors on levels of their own: two that touch in one shape would cut each other out.
 		for (const [i, on] of [BODY, INSIDE].entries()) {
 			put(
@@ -388,16 +424,19 @@ const drawHeart = (
 			);
 		}
 	}
+
 	if (heart > 0) {
 		body(level + EACH_ROW + BODY, { color, rim: rim * 0.5 }, [
 			roundLoop(middle, heart, squash, facing.heading),
 		]);
 	}
+
 	if (options.botanical.drawing !== "flat" && roomIn(heart) > 8) {
 		// Its crown: strokes that run out from its middle.
 		const [cos, sin] = [Math.cos(facing.heading), Math.sin(facing.heading)];
 		const spot = (angle: number, far: number): TVec => {
 			const [x, y] = [Math.cos(angle) * heart * far * squash, Math.sin(angle) * heart * far];
+
 			return [middle[0] + x * cos - y * sin, middle[1] + x * sin + y * cos];
 		};
 		put(
@@ -405,6 +444,7 @@ const drawHeart = (
 			{ color: mixColors(color, inks.ground, 0.45), lineWidth: fine * 0.9 },
 			Array.from({ length: 7 }, (_, i) => {
 				const angle = turned + (i / 7) * TAU;
+
 				return straight(spot(angle, 0.24), spot(angle, 0.66));
 			}),
 		);
@@ -442,12 +482,14 @@ const drawBud = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =>
 	);
 	const over = drop(0.14, wide * 0.78, radius * showing * 0.95, 0.4);
 	body(EACH_ROW + BODY, { color, rim: fine * 1.5, rimColor: deep }, over);
+
 	if (options.botanical.detail > 0.2 && roomIn(radius) > 30) {
 		const rib = ribOf(0.14, radius * showing * 0.95);
 		put(EACH_ROW + LINES, { color: mixColors(deep, inks.ground, 0.2), lineWidth: fine }, [
 			lineThrough([0.45, 0.62, 0.8].map((t) => ribAt(rib, t))),
 		]);
 	}
+
 	const sepals = [-0.62, 0.62].flatMap((off) =>
 		drop(off, 0.2, radius * lerp(1.05, 1.3, throws[4]), 0.6),
 	);
@@ -470,14 +512,17 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 	// Heads side by side lie in two rows, on levels of their own: in one they'd cut each other out.
 	const rows: [ILoop[], ILoop[]] = [[], []];
 	const hearts: [ILoop[], ILoop[]] = [[], []];
+
 	if (flower.form === "spike") {
 		const long = radius * lerp(1.9, 2.5, throws[2]);
 		const rib: IRib = { base: at, heading, bend: (throws[3] - 0.5) * 0.7, length: long };
 		const pairs = 7 + Math.floor(throws[4] * 4);
+
 		for (let i = 0; i < pairs; i++) {
 			const t = i / pairs;
 			const base = ribAt(rib, lerp(0.02, 0.92, t));
 			const way = heading + rib.bend * t;
+
 			for (const side of [1, -1]) {
 				const each = radius * lerp(0.5, 0.16, t);
 				const own: IRib = {
@@ -490,6 +535,7 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 				);
 			}
 		}
+
 		rows[0].push(roundLoop(ribAt(rib, 0.97), radius * 0.07));
 		put(UNDER, { color: green, lineWidth: Math.max(fine, radius * 0.05) }, [
 			lineThrough([0, 0.35, 0.7, 1].map((t) => ribAt(rib, t))),
@@ -502,6 +548,7 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 			at[1] - Math.sin(heading) * radius * 0.45,
 		];
 		const lines: TLine[] = [];
+
 		for (let i = 0; i < spokes; i++) {
 			const off = i / (spokes - 1) - 0.5;
 			const way = heading + off * spread;
@@ -514,14 +561,17 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 			const tip = ribAt(own, 1);
 			const each = radius * 0.075;
 			hearts[row].push(roundLoop(tip, each));
+
 			for (let k = 0; k < 6; k++) {
 				const round = way + (k / 6) * TAU;
 				const [x, y] = [Math.cos(round) * each * 2.1, Math.sin(round) * each * 2.1];
 				rows[row].push(roundLoop([tip[0] + x, tip[1] + y], each * 0.92));
 			}
 		}
+
 		put(UNDER, { color: green, lineWidth: Math.max(fine, radius * 0.035) }, lines);
 	}
+
 	rows.forEach((loops, row) => {
 		body(row * EACH_ROW + BODY, { color, rim: rim * 0.4 }, loops);
 		put(row * EACH_ROW + INSIDE, { color: inks.of(flower.heartColorNumber) }, hearts[row]);
@@ -530,6 +580,7 @@ const drawHead = (drawing: IDrawing, thing: IFlowerGrown, { at, turn }: ISeat) =
 
 export const drawFlower = (drawing: IDrawing, thing: IFlowerGrown, seat: ISeat) => {
 	const { form, petals } = thing.flower;
+
 	if (form === "spike" || form === "umbel") {
 		drawHead(drawing, thing, seat);
 	} else if (thing.look.isBud || petals.length === 0) {

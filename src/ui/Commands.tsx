@@ -45,6 +45,7 @@ const CommandsForm = ({ onClose }: { onClose: () => void }) => {
 	const commands = isBrowsing
 		? [...found].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group))
 		: found;
+
 	return (
 		<CommandPalette
 			open
@@ -81,6 +82,7 @@ const CommandsForm = ({ onClose }: { onClose: () => void }) => {
 export const Commands = () => {
 	const isOpen = useEditor((s) => s.dialog === "commands");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts empty every time.
 	return isOpen ? <CommandsForm onClose={() => setDialog(null)} /> : null;
 };

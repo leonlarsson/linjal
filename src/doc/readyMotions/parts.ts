@@ -74,6 +74,7 @@ export const placeOnPage = (shape: TShape): TMatrix => places.get(shape) ?? matr
 /** A copy of a shape made for a motion lies where the shape does. */
 export const placedAs = (copy: TShape, shape: TShape): TShape => {
 	places.set(copy, placeOnPage(shape));
+
 	return copy;
 };
 
@@ -91,24 +92,29 @@ const overlapOf = (a: IBounds, b: IBounds) =>
 const holdTogether = (a: IBounds, b: IBounds, share: number) => {
 	const across = Math.min(a.maxX, b.maxX) - Math.max(a.minX, b.minX);
 	const down = Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY);
+
 	if (across <= 0 || down <= 0) {
 		return false;
 	}
+
 	const isCrossed =
 		across > 0.8 * Math.min(a.maxX - a.minX, b.maxX - b.minX) &&
 		down > 0.8 * Math.min(a.maxY - a.minY, b.maxY - b.minY);
+
 	return isCrossed || across * down > share * Math.min(areaOf(a), areaOf(b));
 };
 
 /** Whether things lie beside each other rather than on each other: letters in a word, birds in a sky. */
 const areApart = (boxes: IBounds[]) => {
 	const sorted = [...boxes].sort((a, b) => a.minX - b.minX);
+
 	return sorted.every((box, i) => {
 		for (let j = i + 1; j < sorted.length && sorted[j].minX < box.maxX; j++) {
 			if (holdTogether(box, sorted[j], 0.3)) {
 				return false;
 			}
 		}
+
 		return true;
 	});
 };
@@ -125,12 +131,15 @@ const unionFind = (count: number) => {
 	const parent = Array.from({ length: count }, (_, i) => i);
 	const rootOf = (i: number): number => {
 		let at = i;
+
 		while (parent[at] !== at) {
 			parent[at] = parent[parent[at]];
 			at = parent[at];
 		}
+
 		return at;
 	};
+
 	return {
 		rootOf,
 		join: (a: number, b: number) => {
@@ -144,8 +153,10 @@ const isMarkOf = (small: IBounds, large: IBounds) => {
 	if (areaOf(small) > 0.4 * areaOf(large)) {
 		return false;
 	}
+
 	const across = Math.min(small.maxX, large.maxX) - Math.max(small.minX, large.minX);
 	const gap = Math.max(small.minY - large.maxY, large.minY - small.maxY);
+
 	return (
 		across >= 0.5 * Math.min(small.maxX - small.minX, large.maxX - large.minX) &&
 		gap < 0.35 * (large.maxY - large.minY)
@@ -156,43 +167,56 @@ const isMarkOf = (small: IBounds, large: IBounds) => {
 const piecesOf = (shape: TShape): IPiece[] => {
 	const place = new Map(shape.points.map((point, i) => [point.id, i]));
 	const { rootOf, join } = unionFind(shape.points.length);
+
 	for (const edge of shape.edges) {
 		const a = place.get(edge.a);
 		const b = place.get(edge.b);
+
 		if (a !== undefined && b !== undefined) {
 			join(a, b);
 		}
 	}
+
 	const pointById = new Map(shape.points.map((point) => [point.id, point]));
 	const byRoot = new Map<number, IPiece>();
+
 	for (const edge of shape.edges) {
 		const a = pointById.get(edge.a);
 		const b = pointById.get(edge.b);
+
 		if (!a || !b) {
 			continue;
 		}
+
 		const root = rootOf(place.get(edge.a) ?? 0);
 		let piece = byRoot.get(root);
+
 		if (!piece) {
 			piece = { pointIds: new Set(), outlines: [[]], box: boundsOf([]) };
 			byRoot.set(root, piece);
 		}
+
 		piece.pointIds.add(a.id).add(b.id);
 		piece.outlines[0].push(...flattenCurve(curveOfEdge(edge, [a.x, a.y], [b.x, b.y]), 8));
 	}
+
 	const loose = [...byRoot.values()];
+
 	for (const piece of loose) {
 		piece.box = boundsOf(piece.outlines[0]);
 	}
+
 	const groups = unionFind(loose.length);
 	loose.forEach((one, i) => {
 		loose.forEach((other, j) => {
 			if (i === j || areaOf(one.box) > areaOf(other.box)) {
 				return;
 			}
+
 			const isInside =
 				overlapOf(one.box, other.box) > 0.98 * areaOf(one.box) &&
 				isInsidePolygons(other.outlines, one.outlines[0][0]);
+
 			if (isInside || isMarkOf(one.box, other.box)) {
 				groups.join(i, j);
 			}
@@ -213,6 +237,7 @@ const piecesOf = (shape: TShape): IPiece[] => {
 				: piece,
 		);
 	});
+
 	return [...joined.values()];
 };
 
@@ -221,9 +246,11 @@ const isRow = (boxes: IBounds[]) => {
 	if (boxes.length < 3) {
 		return false;
 	}
+
 	const all = boxes.reduce(unionBounds);
 	const heights = boxes.map((box) => box.maxY - box.minY).sort((a, b) => a - b);
 	const usual = heights[Math.floor(heights.length / 2)];
+
 	return all.maxY - all.minY < 2.2 * usual && all.maxX - all.minX > 1.4 * usual && areApart(boxes);
 };
 
@@ -231,16 +258,21 @@ const isRow = (boxes: IBounds[]) => {
 const paintInPiece = (paint: TPaint, whole: IBounds, piece: IBounds): TPaint => {
 	const size = [piece.maxX - piece.minX || 1, piece.maxY - piece.minY || 1];
 	const shareIn = ([x, y]: TVec): TVec => [(x - piece.minX) / size[0], (y - piece.minY) / size[1]];
+
 	if (!("span" in paint) || paint.span !== "shape") {
 		return paint;
 	}
+
 	if (paint.kind === "linear") {
 		const [from, to] = gradientAxisOf(paint, whole);
+
 		return { ...paint, gradientLine: [shareIn(from), shareIn(to)] };
 	}
+
 	if (paint.kind === "radial" || paint.kind === "conic") {
 		const [x, y] = paint.gradientCenter;
 		const longer = Math.max(whole.maxX - whole.minX, whole.maxY - whole.minY);
+
 		return {
 			...paint,
 			gradientCenter: shareIn([
@@ -250,6 +282,7 @@ const paintInPiece = (paint: TPaint, whole: IBounds, piece: IBounds): TPaint => 
 			gradientRadius: Math.min((paint.gradientRadius * longer) / Math.max(...size), 4),
 		};
 	}
+
 	return paint;
 };
 
@@ -271,13 +304,17 @@ const cutOf = (doc: TDoc, shape: TShape, prefix: string, isAlone: boolean): ICut
 	if (!canBeCut(doc, shape)) {
 		return null;
 	}
+
 	const pieces = piecesOf(shape);
+
 	if (pieces.length < 2 || pieces.length > MOST_PIECES) {
 		return null;
 	}
+
 	if (!shape.text && !isAlone && !isRow(pieces.map((piece) => piece.box))) {
 		return null;
 	}
+
 	const whole = localBoundsOf(shape);
 	const group = makeGroup(shape.name, {
 		id: `${prefix}letters-${shape.id}`,
@@ -285,6 +322,7 @@ const cutOf = (doc: TDoc, shape: TShape, prefix: string, isAlone: boolean): ICut
 	});
 	const base = matrixOfShape(shape);
 	const words = shape.text ? [...shape.text.content.replace(/\s/g, "")] : [];
+
 	return {
 		shapeId: shape.id,
 		group,
@@ -317,13 +355,16 @@ const cutOf = (doc: TDoc, shape: TShape, prefix: string, isAlone: boolean): ICut
 				x: shape.transform.x + at[0] - now[0],
 				y: shape.transform.y + at[1] - now[1],
 			};
+
 			if (shape.fill) {
 				own.fill = paintInPiece(shape.fill, whole, box);
 			}
+
 			own.stroke = {
 				...shape.stroke,
 				paint: paintInPiece(shape.stroke.paint, whole, box) as TShape["stroke"]["paint"],
 			};
+
 			return own;
 		}),
 	};
@@ -343,7 +384,9 @@ export const shapesOfOwners = (doc: TDoc, ownerIds: string[]): TShape[] => {
 	if (ownerIds.length === 0) {
 		return doc.shapes.filter((shape) => !shape.isLocked && !shape.isHidden);
 	}
+
 	const ids = new Set(ownerIds);
+
 	return doc.shapes.filter(
 		(shape) =>
 			ids.has(shape.id) || pathOfGroup(doc, shape.groupId).some((group) => ids.has(group.id)),
@@ -357,20 +400,26 @@ const unitsIn = (doc: TDoc, wanted: Set<string>, insideId: string | null): TUnit
 	const step = (parentId: string | null) => {
 		const depth = parentId === null ? 0 : pathOfGroup(doc, parentId).length;
 		const own = parentId === null ? doc.shapes : membersOf(doc, parentId);
+
 		for (const shape of own) {
 			if (!wanted.has(shape.id)) {
 				continue;
 			}
+
 			const next = pathOfGroup(doc, shape.groupId)[depth];
+
 			if (!next) {
 				units.push({ shape });
 				continue;
 			}
+
 			if (seen.has(next.id)) {
 				continue;
 			}
+
 			seen.add(next.id);
 			const members = membersOf(doc, next.id);
+
 			if (members.every((member) => member.isHidden || wanted.has(member.id))) {
 				units.push({ group: next });
 			} else {
@@ -379,6 +428,7 @@ const unitsIn = (doc: TDoc, wanted: Set<string>, insideId: string | null): TUnit
 		}
 	};
 	step(insideId);
+
 	return units;
 };
 
@@ -399,11 +449,14 @@ const withCuts = (doc: TDoc, cuts: ICut[]): TDoc => {
 	if (cuts.length === 0) {
 		return doc;
 	}
+
 	const byId = new Map(cuts.map((cut) => [cut.shapeId, cut]));
+
 	return {
 		...doc,
 		shapes: doc.shapes.flatMap((shape) => {
 			const cut = byId.get(shape.id);
+
 			return cut ? [{ ...shape, isHidden: true }, ...cut.pieces] : [shape];
 		}),
 		groups: [...doc.groups, ...cuts.map((cut) => cut.group)],
@@ -444,17 +497,21 @@ export const findParts = (
 			.map((shape) => drawn.get(shape.id))
 			.filter((box) => box !== undefined && !isEmptyBounds(box))
 			.reduce<IBounds>((all, box) => (box ? unionBounds(all, box) : all), boundsOf([]));
+
 	if (partsBy !== "whole") {
 		// A drawing that's one group is what's in it.
 		while (units.length === 1 && isGroupUnit(units[0]) && !isSealed(units[0].group)) {
 			units = open(given, units[0].group);
 		}
+
 		// A group whose things lie apart (a word's letters) is opened; one that's a thing (a tree) isn't.
 		const opened = (unit: TUnit): TUnit[] => {
 			if (!isGroupUnit(unit) || isSealed(unit.group) || partsBy === "groups") {
 				return [unit];
 			}
+
 			const inside = open(given, unit.group);
+
 			return partsBy === "shapes" ||
 				(inside.length > 1 && areApart(inside.map((one) => boxOfUnit(given, one))))
 				? inside.flatMap(opened)
@@ -462,36 +519,45 @@ export const findParts = (
 		};
 		units = units.flatMap(opened);
 	}
+
 	const cuts =
 		wantsCuts && partsBy !== "whole"
 			? units.flatMap((unit) => {
 					const cut = isGroupUnit(unit)
 						? null
 						: cutOf(given, unit.shape, prefix, units.length === 1 || partsBy === "shapes");
+
 					return cut ? [cut] : [];
 				})
 			: [];
 	const doc = withCuts(given, cuts);
+
 	if (cuts.length > 0) {
 		const byId = new Map(cuts.map((cut) => [cut.shapeId, cut]));
 		units = units.flatMap((unit) => {
 			const cut = isGroupUnit(unit) ? undefined : byId.get(unit.shape.id);
+
 			return cut ? cut.pieces.map((shape) => ({ shape })) : [unit];
 		});
+
 		for (const group of buildDisplayList(atRest(doc), 0).groups) {
 			drawn.set(group.shapeId, drawnBoxOf(group));
 		}
 	}
+
 	const scene = sceneOf(atRest(doc), 0);
 	const parts = units.flatMap((unit): IPart[] => {
 		const shapes = shapesOfUnit(doc, unit).filter((shape) => !shape.isHidden);
 		const box = boxOfUnit(doc, unit);
+
 		if (isEmptyBounds(box) || shapes.length === 0) {
 			return [];
 		}
+
 		for (const shape of shapes) {
 			places.set(shape, scene.byId.get(shape.id)?.matrix ?? matrixOfShape(shape));
 		}
+
 		const id = isGroupUnit(unit) ? unit.group.id : unit.shape.id;
 		// A group turns around the middle of the points in it, a shape around its origin.
 		const posed = scene.byId.get(id);
@@ -500,6 +566,7 @@ export const findParts = (
 					boundsOf(
 						shapesOfUnit(doc, unit).flatMap((shape) => {
 							const matrix = scene.byId.get(shape.id)?.matrix;
+
 							return matrix
 								? shape.points.map((point) => applyMatrix(matrix, [point.x, point.y]))
 								: [];
@@ -519,6 +586,7 @@ export const findParts = (
 				),
 			)
 			.reduce<TMatrix>((all, one) => multiply(all, one), [1, 0, 0, 1, 0, 0]);
+
 		return [
 			{
 				id,
@@ -541,18 +609,21 @@ export const findParts = (
 	const whole = Math.max(areaOf(box), 1);
 	parts.forEach((part, i) => {
 		part.bulk = Math.min(areaOf(part.box) / whole, 1);
+
 		for (let j = i - 1; j >= 0; j--) {
 			const under = parts[j];
 			const [x, y] = part.middle;
 			const isWithin = overlapOf(under.box, part.box) > 0.97 * areaOf(part.box);
 			const isOver =
 				x > under.box.minX && x < under.box.maxX && y > under.box.minY && y < under.box.maxY;
+
 			if (areaOf(under.box) > (isWithin ? 1.02 : 1.8) * areaOf(part.box) && isOver) {
 				part.on = under;
 				break;
 			}
 		}
 	});
+
 	return { doc, parts, cuts, box };
 };
 
@@ -585,6 +656,7 @@ const placeIn = (
 		case "fromMiddle":
 		case "toMiddle": {
 			const away = Math.hypot(part.middle[0] - middle[0], part.middle[1] - middle[1]);
+
 			return order === "fromMiddle" ? away : -away;
 		}
 		case "largestFirst":
@@ -600,6 +672,7 @@ const placeIn = (
 const spreadOut = (turns: number[]) => {
 	const first = Math.min(...turns);
 	const reach = Math.max(...turns) - first;
+
 	return turns.map((turn) => (reach > 0 ? (turn - first) / reach : 0));
 };
 
@@ -611,6 +684,7 @@ export const putInOrder = (parts: IPart[], order: Exclude<TMotionOrder, "auto">,
 	if (parts.length === 0) {
 		return;
 	}
+
 	const middle = centerOf(box);
 	const values = parts.map((part, i) => placeIn(order, part, i, middle));
 	const sorted = [...new Set(values.map((value) => Math.round(value * 10) / 10))].sort(
@@ -620,6 +694,7 @@ export const putInOrder = (parts: IPart[], order: Exclude<TMotionOrder, "auto">,
 	const reach = Math.max(sorted[sorted.length - 1] - first, 1e-6);
 	const turns = values.map((value) => {
 		const rank = sorted.indexOf(Math.round(value * 10) / 10) / Math.max(sorted.length - 1, 1);
+
 		return Math.min(Math.max(((value - first) / reach + rank) / 2, 0), 1);
 	});
 	// Built up in the order it was drawn, it's taken down from the top.
@@ -655,18 +730,23 @@ export const bodiesOf = (parts: IPart[]): IBody[] => {
 	if (parts.length === 0) {
 		return [];
 	}
+
 	const isHost = new Set(parts.map((part) => part.on));
 	const grounds = new Set<IPart>();
+
 	for (const part of parts) {
 		const isLarge = part.bulk > 0.3 || (part.on && grounds.has(part.on) && part.bulk > 0.1);
+
 		if (isLarge && isHost.has(part)) {
 			grounds.add(part);
 		}
 	}
+
 	const free = parts.filter((part) => !grounds.has(part));
 	const leader = new Map(free.map((part) => [part, part]));
 	const leaderOf = (part: IPart): IPart => {
 		const next = leader.get(part) ?? part;
+
 		return next === part ? part : leaderOf(next);
 	};
 	free.forEach((part, i) => {
@@ -677,11 +757,14 @@ export const bodiesOf = (parts: IPart[]): IBody[] => {
 		}
 	});
 	const together = new Map<IPart, IPart[]>();
+
 	for (const part of free) {
 		together.set(leaderOf(part), [...(together.get(leaderOf(part)) ?? []), part]);
 	}
+
 	const bodyOf = (own: IPart[], isGround: boolean): IBody => {
 		const box = own.map((part) => part.box).reduce(unionBounds);
+
 		return {
 			id: own[0].id,
 			parts: own,
@@ -696,11 +779,14 @@ export const bodiesOf = (parts: IPart[]): IBody[] => {
 	};
 	const bodies = [...together.values()].map((own) => bodyOf(own, false));
 	const isStill = (body: IBody) => grounds.size > 0 && body.bulk > 0.2;
+
 	if (bodies.every(isStill)) {
 		return [{ ...bodyOf(parts, false), turn: 0 }];
 	}
+
 	const loose = bodies.filter((body) => !isStill(body));
 	const turns = spreadOut(loose.map((body) => body.turn));
+
 	return [
 		...[...grounds].map((part) => bodyOf([part], true)),
 		...bodies.filter(isStill).map((body) => ({ ...body, isGround: true })),

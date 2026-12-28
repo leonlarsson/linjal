@@ -29,6 +29,7 @@ const renameEdgeAround = (
 	becomes: string,
 ) => {
 	const around = crossing?.around[pointId];
+
 	if (around?.includes(edgeId)) {
 		around[around.indexOf(edgeId)] = becomes;
 	}
@@ -45,6 +46,7 @@ export const positionOf = (point: TPoint): TVec => [point.x, point.y];
 export const curveOf = (shape: Pick<TShape, "points">, edge: TEdge) => {
 	const a = pointOf(shape, edge.a);
 	const b = pointOf(shape, edge.b);
+
 	return a && b ? curveOfEdge(edge, positionOf(a), positionOf(b)) : null;
 };
 
@@ -54,6 +56,7 @@ export const edgesAtPoint = (shape: Pick<TShape, "edges">, pointId: string) =>
 export const addPoint = (shape: TNetwork, at: TVec, isDot = false) => {
 	const point: TPoint = { id: newId(), x: at[0], y: at[1], isDot, cornerRadius: null };
 	shape.points.push(point);
+
 	return point.id;
 };
 
@@ -66,20 +69,24 @@ export const addEdge = (
 ) => {
 	const handleA = handles.handleA ?? null;
 	const handleB = handles.handleB ?? null;
+
 	if (a === b || !pointOf(shape, a) || !pointOf(shape, b)) {
 		// Nothing to join: an edge to a point that isn't there would count at the other end
 		// without ever being seen.
 		return null;
 	}
+
 	if (handleA === null && handleB === null) {
 		const same = shape.edges.find(
 			(edge) =>
 				isStraightEdge(edge) && ((edge.a === a && edge.b === b) || (edge.a === b && edge.b === a)),
 		);
+
 		if (same) {
 			return same.id;
 		}
 	}
+
 	const edge: TEdge = {
 		id: newId(),
 		a,
@@ -91,6 +98,7 @@ export const addEdge = (
 		isHidden: false,
 	};
 	shape.edges.push(edge);
+
 	return edge.id;
 };
 
@@ -101,17 +109,21 @@ export const addEdge = (
 export const splitEdge = (shape: TNetwork, edgeId: string, t: number) => {
 	const edge = edgeOf(shape, edgeId);
 	const curve = edge && curveOf(shape, edge);
+
 	if (!edge || !curve) {
 		return null;
 	}
+
 	const [first, second] = splitCurve(curve, t);
 	const middle = first[3];
 	const pointId = addPoint(shape, middle);
 	const shares = sharesOfEdge(edge, new Map(shape.points.map((point) => [point.id, point])));
 	const added = shares && shape.points.find((point) => point.id === pointId);
+
 	if (added) {
 		added.widthShare = lerp(shares[0], shares[1], t);
 	}
+
 	const straight = isStraightEdge(edge);
 	const rest: TEdge = {
 		...edge,
@@ -122,13 +134,16 @@ export const splitEdge = (shape: TNetwork, edgeId: string, t: number) => {
 		handleB: straight ? null : sub(second[2], second[3]),
 	};
 	edge.b = pointId;
+
 	if (!straight) {
 		edge.handleA = sub(first[1], first[0]);
 		edge.handleB = sub(first[2], first[3]);
 	}
+
 	shape.edges.push(rest);
 	renameEdgeInSurfaces(shape.surfaces, edgeId, [edgeId, rest.id]);
 	renameEdgeAround(shape, rest.b, edgeId, rest.id);
+
 	return { pointId, restEdgeId: rest.id };
 };
 
@@ -168,23 +183,29 @@ export const removePoints = (shape: TNetwork, pointIds: Iterable<string>) => {
  */
 export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 	const [first, second, ...more] = edgesAtPoint(shape, pointId);
+
 	if (!first || !second || more.length > 0) {
 		return false;
 	}
+
 	const far = (edge: TEdge) => (edge.a === pointId ? edge.b : edge.a);
 	const farHandle = (edge: TEdge) => (edge.a === pointId ? edge.handleB : edge.handleA);
 	const start = far(first);
 	const end = far(second);
+
 	if (start === end) {
 		return false;
 	}
+
 	const curved = !isStraightEdge(first) || !isStraightEdge(second);
 	const startPoint = pointOf(shape, start);
 	const endPoint = pointOf(shape, end);
 	const middle = pointOf(shape, pointId);
+
 	if (!startPoint || !endPoint || !middle) {
 		return false;
 	}
+
 	// Handles reach further once one curve does the work of two.
 	const reach = (edge: TEdge, from: TPoint): TVec =>
 		scale(farHandle(edge) ?? scale(sub(positionOf(middle), positionOf(from)), 1 / 3), 2);
@@ -200,6 +221,7 @@ export const dissolvePoint = (shape: TNetwork, pointId: string) => {
 	shape.points = shape.points.filter((point) => point.id !== pointId);
 	renameEdgeInSurfaces(shape.surfaces, second.id, [first.id]);
 	renameEdgeAround(shape, end, second.id, first.id);
+
 	return true;
 };
 
@@ -208,34 +230,44 @@ export const mergePoints = (shape: TNetwork, keptId: string, goneId: string) => 
 	if (keptId === goneId) {
 		return;
 	}
+
 	for (const edge of shape.edges) {
 		if (edge.a === goneId) {
 			edge.a = keptId;
 		}
+
 		if (edge.b === goneId) {
 			edge.b = keptId;
 		}
 	}
+
 	const seen = new Set<string>();
 	shape.edges = shape.edges.filter((edge) => {
 		if (edge.a === edge.b) {
 			return false;
 		}
+
 		if (!isStraightEdge(edge)) {
 			return true;
 		}
+
 		const pair = [edge.a, edge.b].sort().join(">");
+
 		if (seen.has(pair)) {
 			return false;
 		}
+
 		seen.add(pair);
+
 		return true;
 	});
 	const gone = pointOf(shape, goneId);
 	const kept = pointOf(shape, keptId);
+
 	if (gone?.isDot && kept) {
 		kept.isDot = true;
 	}
+
 	shape.points = shape.points.filter((point) => point.id !== goneId);
 };
 
@@ -252,10 +284,12 @@ export const dropDoubledEdges = (shape: TNetwork) => {
 	const kept: TEdge[] = [];
 	const before = shape.edges.length;
 	const pointIds = new Set(shape.points.map((point) => point.id));
+
 	for (const edge of shape.edges) {
 		if (edge.a === edge.b || !pointIds.has(edge.a) || !pointIds.has(edge.b)) {
 			continue;
 		}
+
 		const twin = kept.find(
 			(other) =>
 				(other.a === edge.a &&
@@ -267,13 +301,17 @@ export const dropDoubledEdges = (shape: TNetwork) => {
 					same(other.handleA, edge.handleB) &&
 					same(other.handleB, edge.handleA)),
 		);
+
 		if (twin) {
 			renameEdgeInSurfaces(shape.surfaces, edge.id, [twin.id]);
 			continue;
 		}
+
 		kept.push(edge);
 	}
+
 	shape.edges = kept;
+
 	return before - kept.length;
 };
 
@@ -283,6 +321,7 @@ export const weldPoints = (shape: TNetwork, reach: number, among?: Set<string>) 
 	const candidates = () =>
 		shape.points.filter((point) => among === undefined || among.has(point.id));
 	let again = true;
+
 	while (again) {
 		again = false;
 		const points = candidates();
@@ -297,6 +336,7 @@ export const weldPoints = (shape: TNetwork, reach: number, among?: Set<string>) 
 			}
 		}
 	}
+
 	return merged;
 };
 
@@ -316,15 +356,19 @@ interface ICrossing {
 export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) => {
 	const from = pointOf(shape, fromId);
 	const to = pointOf(shape, toId);
+
 	if (!from || !to || fromId === toId) {
 		return [];
 	}
+
 	const start = positionOf(from);
 	const end = positionOf(to);
 	const span = distance(start, end);
+
 	if (span < 1e-9) {
 		return [];
 	}
+
 	// How close to an end still counts as that end, as a share of the line.
 	const margin = Math.min(0.5 / span, 0.01);
 	const crossings: ICrossing[] = [];
@@ -333,31 +377,42 @@ export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) =
 		if (point.id === fromId || point.id === toId) {
 			continue;
 		}
+
 		const near = nearestOnSegment(start, end, positionOf(point));
+
 		if (near.distance < 0.25 && near.t > margin && near.t < 1 - margin) {
 			crossings.push({ along: near.t, pointId: point.id });
 		}
 	}
+
 	for (const edge of shape.edges) {
 		const curve = curveOf(shape, edge);
+
 		if (!curve) {
 			continue;
 		}
+
 		const flat = isStraightEdge(edge) ? [curve[0], curve[3]] : flattenCurve(curve);
 		const pieces = flat.length - 1;
+
 		for (let i = 0; i < pieces; i++) {
 			const crossing = segmentCrossing(start, end, flat[i], flat[i + 1]);
+
 			if (!crossing || crossing.t <= margin || crossing.t >= 1 - margin) {
 				continue;
 			}
+
 			const edgeTime = (i + crossing.u) / pieces;
+
 			// At an edge's own end the point there is the crossing, found above.
 			if (edgeTime < 1e-3 || edgeTime > 1 - 1e-3) {
 				continue;
 			}
+
 			if (crossings.some((other) => Math.abs(other.along - crossing.t) < margin)) {
 				continue;
 			}
+
 			crossings.push({ along: crossing.t, edgeId: edge.id, edgeTime });
 		}
 	}
@@ -365,17 +420,21 @@ export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) =
 	// Cut each crossed edge from its far end back, so the times of the cuts still to make stay
 	// true for the half that keeps the edge's id.
 	const byEdge = new Map<string, ICrossing[]>();
+
 	for (const crossing of crossings) {
 		if (crossing.edgeId !== undefined) {
 			addTo(byEdge, crossing.edgeId, crossing);
 		}
 	}
+
 	for (const [edgeId, cuts] of byEdge) {
 		cuts.sort((a, b) => (b.edgeTime ?? 0) - (a.edgeTime ?? 0));
 		let whole = 1;
+
 		for (const cut of cuts) {
 			const time = (cut.edgeTime ?? 0) / whole;
 			const made = splitEdge(shape, edgeId, time);
+
 			if (made) {
 				cut.pointId = made.pointId;
 				whole = cut.edgeTime ?? whole;
@@ -390,12 +449,15 @@ export const connectWithLine = (shape: TNetwork, fromId: string, toId: string) =
 		toId,
 	];
 	const made: string[] = [];
+
 	for (let i = 1; i < stops.length; i++) {
 		const id = addEdge(shape, stops[i - 1], stops[i]);
+
 		if (id) {
 			made.push(id);
 		}
 	}
+
 	return made;
 };
 
@@ -404,14 +466,18 @@ export const setEdgeCurved = (shape: TNetwork, edgeId: string, curved: boolean) 
 	const edge = edgeOf(shape, edgeId);
 	const a = edge && pointOf(shape, edge.a);
 	const b = edge && pointOf(shape, edge.b);
+
 	if (!edge || !a || !b) {
 		return;
 	}
+
 	if (!curved) {
 		edge.handleA = null;
 		edge.handleB = null;
+
 		return;
 	}
+
 	if (isStraightEdge(edge)) {
 		const third = scale(sub(positionOf(b), positionOf(a)), 1 / 3);
 		edge.handleA = third;
@@ -426,9 +492,11 @@ export const setEdgeCurved = (shape: TNetwork, edgeId: string, curved: boolean) 
 export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean) => {
 	const point = pointOf(shape, pointId);
 	const edges = edgesAtPoint(shape, pointId);
+
 	if (!point) {
 		return;
 	}
+
 	const setHandle = (edge: TEdge, handle: TVec | null) => {
 		if (edge.a === pointId) {
 			edge.handleA = handle;
@@ -436,20 +504,26 @@ export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean
 			edge.handleB = handle;
 		}
 	};
+
 	if (!smooth) {
 		for (const edge of edges) {
 			setHandle(edge, null);
 		}
+
 		return;
 	}
+
 	const neighbour = (edge: TEdge) => pointOf(shape, edge.a === pointId ? edge.b : edge.a);
 	const handleOf = (edge: TEdge) => (edge.a === pointId ? edge.handleA : edge.handleB);
+
 	if (edges.length === 2) {
 		const before = neighbour(edges[0]);
 		const after = neighbour(edges[1]);
+
 		if (!before || !after) {
 			return;
 		}
+
 		// Handles already drawn keep their lengths and only turn into one line, halfway between
 		// where they pointed, so the curves stay close to what was drawn. With none to go by,
 		// the line runs along the direction between the two neighbours.
@@ -457,6 +531,7 @@ export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean
 		const second = handleOf(edges[1]);
 		const unitOf = (vector: TVec): TVec | null => {
 			const size = Math.hypot(vector[0], vector[1]);
+
 			return size > 1e-9 ? [vector[0] / size, vector[1] / size] : null;
 		};
 		const firstUnit = first && unitOf(first);
@@ -471,10 +546,13 @@ export const setPointSmooth = (shape: TNetwork, pointId: string, smooth: boolean
 			: distance(positionOf(point), positionOf(after)) / 3;
 		setHandle(edges[0], scale(unit, -firstSize));
 		setHandle(edges[1], scale(unit, secondSize));
+
 		return;
 	}
+
 	for (const edge of edges) {
 		const other = neighbour(edge);
+
 		if (other) {
 			setHandle(edge, scale(sub(positionOf(other), positionOf(point)), 1 / 3));
 		}
@@ -487,15 +565,19 @@ export const isPointSmooth = (shape: Pick<TShape, "edges">, pointId: string) => 
 		edge.a === pointId ? edge.handleA : edge.handleB,
 	);
 	const [first, second] = handles;
+
 	if (handles.length === 2) {
 		// Where two edges meet, smooth means their handles make one straight line.
 		if (!first || !second) {
 			return false;
 		}
+
 		const cross = first[0] * second[1] - first[1] * second[0];
 		const dot = first[0] * second[0] + first[1] * second[1];
+
 		return dot < 0 && Math.abs(cross) <= Math.abs(dot) * 0.02;
 	}
+
 	return handles.some((handle) => handle !== null);
 };
 
@@ -503,8 +585,10 @@ export const isPointSmooth = (shape: Pick<TShape, "edges">, pointId: string) => 
 export const connectedPoints = (shape: Pick<TShape, "edges">, pointIds: Iterable<string>) => {
 	const reached = new Set(pointIds);
 	let grew = true;
+
 	while (grew) {
 		grew = false;
+
 		for (const edge of shape.edges) {
 			if (reached.has(edge.a) !== reached.has(edge.b)) {
 				reached.add(edge.a);
@@ -513,22 +597,27 @@ export const connectedPoints = (shape: Pick<TShape, "edges">, pointIds: Iterable
 			}
 		}
 	}
+
 	return reached;
 };
 
 /** The middle of an edge as drawn (on the curve, not between its ends). */
 export const middleOfEdge = (shape: Pick<TShape, "points">, edge: TEdge): TVec | null => {
 	const curve = curveOf(shape, edge);
+
 	if (!curve) {
 		return null;
 	}
+
 	const [first] = splitCurve(curve, 0.5);
+
 	return first[3];
 };
 
 /** Moves a point's handles with it when it's the far end that moved: nothing to do, they're offsets. */
 export const movePoint = (shape: Pick<TShape, "points">, pointId: string, by: TVec) => {
 	const point = pointOf(shape, pointId);
+
 	if (point) {
 		const moved = add(positionOf(point), by);
 		point.x = moved[0];

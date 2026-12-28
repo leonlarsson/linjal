@@ -117,12 +117,15 @@ export type TSlicePiece = z.output<typeof SlicePieceSchema>;
 const isWhole = ({ cuts, pieces }: { cuts: TSliceCut[]; pieces: TSlicePiece[] }) => {
 	const ids = new Set(pieces.map(({ id }) => id));
 	const there = new Set([pieces[0]?.id]);
+
 	for (const { of, into } of cuts.flatMap(({ parts }) => parts)) {
 		if (!there.has(of) || there.has(into) || !ids.has(into)) {
 			return false;
 		}
+
 		there.add(into);
 	}
+
 	return ids.size === pieces.length && there.size === ids.size;
 };
 
@@ -157,6 +160,7 @@ export const onPicture = ([x, y]: TVec, { width, height }: TSliceSize): TVec => 
 ];
 const shareOf = (length: number, whole: number) => {
 	const share = Number((length / whole).toFixed(4));
+
 	// A link can't tell -0 from 0, and a picture is to be the same after one.
 	return share === 0 ? 0 : share;
 };
@@ -175,6 +179,7 @@ const widthOf = (outline: TVec[]) =>
 	Math.min(
 		...outline.map((from, index) => {
 			const way = normalize(sub(outline[(index + 1) % outline.length], from));
+
 			return Math.max(...outline.map((at) => Math.abs(cross(way, sub(at, from)))));
 		}),
 	);
@@ -185,6 +190,7 @@ const sharpestIn = (outline: TVec[]) =>
 		...outline.map((at, index) => {
 			const before = normalize(sub(outline.at(index - 1) as TVec, at));
 			const after = normalize(sub(outline[(index + 1) % outline.length], at));
+
 			return Math.acos(clamp(dot(before, after), -1, 1));
 		}),
 	);
@@ -196,6 +202,7 @@ const sidesOf = (outline: TVec[]) =>
 /** How far from being a sliver a piece is: 1 where it's as small, thin or sharp as it may be. */
 export const soundnessOf = (given: TVec[], { width, height }: TSliceSize) => {
 	const outline = sidesOf(given);
+
 	return outline.length < 3
 		? 0
 		: Math.min(
@@ -209,6 +216,7 @@ export const soundnessOf = (given: TVec[], { width, height }: TSliceSize) => {
 export const boxOf = (outline: TVec[]) => {
 	const across = outline.map(([x]) => x);
 	const down = outline.map(([, y]) => y);
+
 	return {
 		left: Math.min(...across),
 		top: Math.min(...down),
@@ -229,13 +237,16 @@ const isSoundIn =
 export const isInOutline = (outline: TVec[], [x, y]: TVec) => {
 	let isIn = false;
 	let [fromX, fromY] = outline[outline.length - 1] ?? [0, 0];
+
 	for (const [toX, toY] of outline) {
 		if (fromY > y !== toY > y && x < ((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX) {
 			isIn = !isIn;
 		}
+
 		fromX = toX;
 		fromY = toY;
 	}
+
 	return isIn;
 };
 
@@ -290,6 +301,7 @@ type TMadeBefore = WeakMap<TSliceCut, IMadeSoFar>;
 const madeBefore = ({ width, height, gap, cuts, pieces }: TSlice, before?: TMadeBefore) => {
 	for (let count = before ? cuts.length : 0; count > 0; count--) {
 		const known = before?.get(cuts[count - 1]);
+
 		if (
 			known?.of.width === width &&
 			known.of.height === height &&
@@ -301,6 +313,7 @@ const madeBefore = ({ width, height, gap, cuts, pieces }: TSlice, before?: TMade
 			return known;
 		}
 	}
+
 	return null;
 };
 
@@ -349,26 +362,32 @@ export const placedSlice = (
 			(kept, from, at) => sideOf(kept, courseOf([from, whole[(at + 1) % whole.length]]), 1),
 			outline,
 		);
+
 	for (const [at, cut] of slice.cuts.slice(from).entries()) {
 		const line: [TVec, TVec] = [onPicture(cut.from, slice), onPicture(cut.to, slice)];
 		const inset = gapOf(cut) / 2;
+
 		if (cut.shape.kind === "round") {
 			const middle = scale(add(...line), 0.5);
 			const windowOf = (more: number) =>
 				inPicture(circleOf(middle, Math.max(distance(...line) / 2 + more, 1), off));
+
 			for (const { into } of cut.parts) {
 				outlines.set(into, windowOf(-inset));
 				seated.set(into, windowOf(0));
 				rings.set(into, windowOf(inset));
 				order.push(into);
 			}
+
 			const path = windowOf(0);
 			cuts.push({ cut, ends: line, shape: cut.shape, path: [...path, ...path.slice(0, 1)] });
 			keepSoFar(from + at + 1);
 			continue;
 		}
+
 		const course = courseOf(line, bulgeOf(cut.shape), { off });
 		const crossed: number[] = [];
+
 		for (const { of, into } of cut.parts) {
 			const outline = outlines.get(of) ?? [];
 			const crossings = crossingsOf(outline, course);
@@ -380,12 +399,15 @@ export const placedSlice = (
 			seated.set(of, sideOf(whereSeated, course, -1, -UNDER_NEXT));
 			seated.set(into, sideOf(whereSeated, course, 1));
 			const ring = rings.get(of);
+
 			if (ring) {
 				rings.set(of, sideOf(ring, course, -1));
 				rings.set(into, sideOf(ring, course, 1));
 			}
+
 			order.splice(order.indexOf(of) + 1, 0, into);
 		}
+
 		if (crossed.length > 1) {
 			const [first, last] = [Math.min(...crossed), Math.max(...crossed)];
 			const { ends, bulge } = stretchOf(course, first, last);
@@ -396,12 +418,15 @@ export const placedSlice = (
 				path: [ends[0], ...course.between(first, last), ends[1]],
 			});
 		}
+
 		keepSoFar(from + at + 1);
 	}
+
 	return {
 		pieces: order.flatMap((id) => {
 			const piece = slice.pieces.find((one) => one.id === id);
 			const under = seated.get(id) ?? [];
+
 			return piece
 				? [
 						{
@@ -428,6 +453,7 @@ const tightMade: TMadeBefore = new WeakMap();
 export const placedTight = (slice: TSlice): IPlacedSlice => {
 	const placed = tightOf.get(slice) ?? placedSlice(slice, () => 0, undefined, tightMade);
 	tightOf.set(slice, placed);
+
 	return placed;
 };
 
@@ -435,6 +461,7 @@ export const placedTight = (slice: TSlice): IPlacedSlice => {
 export const placedOnce = (slice: TSlice): IPlacedSlice => {
 	const placed = placedOf.get(slice) ?? placedSlice(slice, undefined, undefined, restingMade);
 	placedOf.set(slice, placed);
+
 	return placed;
 };
 
@@ -446,6 +473,7 @@ export const changedPieces = (from: IPlacedSlice, to: IPlacedSlice): Set<string>
 	const before = new Map(from.pieces.map((one) => [one.piece.id, one]));
 	const changed = to.pieces.filter((one) => {
 		const was = before.get(one.piece.id);
+
 		return (
 			!was ||
 			was.piece !== one.piece ||
@@ -455,8 +483,10 @@ export const changedPieces = (from: IPlacedSlice, to: IPlacedSlice): Set<string>
 	});
 	const hasMovedWindow = changed.some(({ ring, piece }) => {
 		const was = before.get(piece.id);
+
 		return was && ring && was.outline.length !== 0 && was.piece === piece;
 	});
+
 	return hasMovedWindow ? null : new Set(changed.map(({ piece }) => piece.id));
 };
 
@@ -471,13 +501,16 @@ const LOOKED = 24;
 const turnsAt = (outline: TVec[], y: number) => {
 	const turns: number[] = [];
 	let [fromX, fromY] = outline[outline.length - 1] ?? [0, 0];
+
 	for (const [toX, toY] of outline) {
 		if (fromY > y !== toY > y) {
 			turns.push(((toX - fromX) * (y - fromY)) / (toY - fromY) + fromX);
 		}
+
 		fromX = toX;
 		fromY = toY;
 	}
+
 	return turns.sort((one, other) => one - other);
 };
 
@@ -486,30 +519,38 @@ const isAllSeen = (slice: TSlice) => {
 	if (slice.cuts.every(({ shape }) => shape.kind !== "round")) {
 		return true;
 	}
+
 	const { pieces } = placedTight(slice);
 	const seen = pieces.map(() => 0);
 	/** Which piece is on top at each place across a row, by its number in that order. */
 	const top = new Array<number>(LOOKED);
+
 	for (let row = 0; row < LOOKED; row++) {
 		const y = ((row + 0.5) / LOOKED) * slice.height;
 		top.fill(-1);
+
 		for (const [number, { outline }] of pieces.entries()) {
 			const turns = turnsAt(outline, y);
+
 			for (let at = 0; at + 1 < turns.length; at += 2) {
 				const from = Math.max(Math.ceil((turns[at] / slice.width) * LOOKED - 0.5), 0);
 				const to = Math.min((turns[at + 1] / slice.width) * LOOKED - 0.5, LOOKED - 1);
+
 				for (let across = from; across <= to; across++) {
 					top[across] = number;
 				}
 			}
 		}
+
 		for (const number of top) {
 			if (number >= 0) {
 				seen[number] += 1;
 			}
 		}
 	}
+
 	const least = LEAST_PIECE * 0.8 * LOOKED * LOOKED;
+
 	return seen.every((count) => count >= least);
 };
 
@@ -538,6 +579,7 @@ const moved = ([from, to]: [TVec, TVec], by: number, turn: number): [TVec, TVec]
 	const turned: TVec = [half[0] * cos - half[1] * sin, half[0] * sin + half[1] * cos];
 	const [x, y] = normalize(turned);
 	const at = add(middle, [-y * by, x * by]);
+
 	return [sub(at, turned), add(at, turned)];
 };
 
@@ -551,6 +593,7 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 	const smallest = Math.sqrt((LEAST_PIECE * width * height) / Math.PI) * LEAST_WINDOW;
 	const largest = Math.max(LARGEST_WINDOW * Math.min(width, height), smallest);
 	const placed = placedTight(slice);
+
 	for (let by = clamp(radius, smallest, largest); by >= smallest; by *= 0.9) {
 		const [x, y] = [clamp(middle[0], by, width - by), clamp(middle[1], by, height - by)];
 		// One whose middle is right on a cut is in no piece, so it takes one beside it.
@@ -564,10 +607,12 @@ const planWindow = (slice: TSlice, middle: TVec, radius: number): ICutPlan | nul
 			[x + by, y],
 		];
 		const plan: ICutPlan | null = of ? { line, shape: { kind: "round" }, of: [of] } : null;
+
 		if (plan && isAllSeen(planned(slice, plan))) {
 			return plan;
 		}
 	}
+
 	return null;
 };
 
@@ -594,9 +639,11 @@ export const planCut = (
 ): ICutPlan | null => {
 	const planning = planningCut(slice, from, to, options);
 	let step = planning.next();
+
 	while (!step.done) {
 		step = planning.next();
 	}
+
 	return step.value;
 };
 
@@ -624,12 +671,15 @@ export const planningCut = function* (
 	}: IPlanOptions = {},
 ): Generator<undefined, ICutPlan | null> {
 	const long = distance(from, to);
+
 	if (long < 1 || most < 1) {
 		return null;
 	}
+
 	if (shape.kind === "round") {
 		return planWindow(slice, scale(add(from, to), 0.5), long / 2);
 	}
+
 	const { pieces } = placedTight(slice);
 	const rough = new Map(
 		placedSlice(slice, () => 0, TRIED.off).pieces.map(({ piece, outline }) => [piece.id, outline]),
@@ -637,11 +687,14 @@ export const planningCut = function* (
 	const drawnCourse = courseOf([from, to], bulgeOf(shape));
 	const through = pieces.flatMap(({ piece, outline }) => {
 		const crossings = crossingsOf(outline, drawnCourse);
+
 		if (crossings.length < 2) {
 			return [];
 		}
+
 		const span = [Math.min(...crossings), Math.max(...crossings)];
 		const drawn = Math.min(span[1], long) - Math.max(span[0], 0);
+
 		return drawn > 0
 			? [{ id: piece.id, outline, span, drawn, share: drawn / (span[1] - span[0]) }]
 			: [];
@@ -651,9 +704,11 @@ export const planningCut = function* (
 		.filter(({ share, drawn }) => share > ENOUGH_THROUGH || drawn === longest)
 		.sort((one, other) => other.drawn - one.drawn)
 		.slice(0, most);
+
 	if (crossed.length === 0) {
 		return null;
 	}
+
 	const short = Math.min(slice.width, slice.height);
 	// An arc has many sides to try, so it's tried in fewer places.
 	const moves = drawnCourse.rise === 0 ? MOVES : MOVES.filter((_, at) => at % 3 === 0);
@@ -665,8 +720,10 @@ export const planningCut = function* (
 		if (drawnCourse.rise === 0) {
 			return { ends: line, bulge: 0 };
 		}
+
 		const course = courseOf(line, bulgeOf(shape), TRIED);
 		const at = crossed.flatMap(({ id }) => crossingsOf(rough.get(id) ?? [], course));
+
 		return at.length < 2 ? null : stretchOf(course, Math.min(...at), Math.max(...at));
 	};
 	const kept = new Map<[TVec, TVec], ReturnType<typeof keptAs>>();
@@ -681,9 +738,11 @@ export const planningCut = function* (
 			const known = kept.get(tried);
 			const one = known === undefined ? keptAs(tried) : known;
 			kept.set(tried, one);
+
 			if (!one) {
 				continue;
 			}
+
 			const { ends: line, bulge } = one;
 			const cutBy = (course: ICourse, isTried = false) =>
 				crossed
@@ -698,9 +757,11 @@ export const planningCut = function* (
 			// An arc is tried in few sides first, and then as it'll be.
 			const isLikely = bulge === 0 || cutBy(courseOf(line, bulge, TRIED), true).length >= count;
 			const cut = isLikely ? cutBy(courseOf(line, bulge)) : [];
+
 			if (cut.length < count) {
 				continue;
 			}
+
 			// The other side is the smaller one, so most of what's there stays as it is.
 			const right = cut.reduce((sum, one) => sum + areaOf(one.right), 0);
 			const left = cut.reduce((sum, one) => sum + areaOf(one.left), 0);
@@ -709,17 +770,21 @@ export const planningCut = function* (
 				right * (side === -1 ? KEEPS_SIDE : 1) <= left * (side === 1 ? KEEPS_SIDE : 1)
 					? { line, shape: shapeOfBulge(bulge), of }
 					: { line: [line[1], line[0]], shape: shapeOfBulge(-bulge), of };
+
 			if (looks++ >= MOST_LOOKS) {
 				return null;
 			}
+
 			if (isAllSeen(planned(slice, plan))) {
 				return plan;
 			}
 		}
+
 		return null;
 	};
 	const isSound = isSoundIn(slice);
 	const least = LEAST_PIECE * slice.width * slice.height;
+
 	return (
 		(yield* firstThrough(crossed.length, isSound)) ??
 		(yield* firstThrough(1, isSound)) ??
@@ -744,6 +809,7 @@ export const withCut = (
 	const next = { ...slice, cuts: [...slice.cuts, cut], pieces: [...slice.pieces, ...others] };
 	// Kept by its own ends, which are what's dragged later.
 	const placed = placedTight(next).cuts.find((one) => one.cut.id === id);
+
 	return placed ? withCutAt(next, id, placed.ends, placed.shape) : next;
 };
 
@@ -784,13 +850,16 @@ export const withoutCut = (slice: TSlice, id: string): TSlice => {
 	const gone = new Set<string>();
 	const cuts = slice.cuts.flatMap((cut) => {
 		const parts = cut.parts.filter(({ of }) => cut.id !== id && !gone.has(of));
+
 		for (const part of cut.parts) {
 			if (!parts.includes(part)) {
 				gone.add(part.into);
 			}
 		}
+
 		return parts.length > 0 ? [{ ...cut, parts }] : [];
 	});
+
 	return { ...slice, cuts, pieces: slice.pieces.filter((piece) => !gone.has(piece.id)) };
 };
 
@@ -807,6 +876,7 @@ export const hasNoSliver = (slice: TSlice, before: TSlice) => {
 	const were = new Map(
 		then.pieces.map(({ piece, outline }) => [piece.id, soundnessOf(outline, before)]),
 	);
+
 	return (
 		now.broken <= then.broken &&
 		now.cuts.length >= then.cuts.length &&
@@ -847,6 +917,7 @@ export const laidPattern = (
 		(foot - top) / patternSize.height,
 	);
 	const [wide, high] = [patternSize.width * scale, patternSize.height * scale];
+
 	return {
 		x: clamp(middleX - wide / 2, right - wide, left),
 		y: clamp(middleY - high / 2, foot - high, top),
@@ -870,6 +941,7 @@ const isBackdrop = ({ points, edges, transform }: TShape, { width, height }: TSl
 	const { left, top, right, foot } = boxOf(
 		points.map(({ x, y }): TVec => [x + transform.x, y + transform.y]),
 	);
+
 	return (
 		points.length === 4 &&
 		edges.length === 4 &&
@@ -905,12 +977,14 @@ const pieceInDoc = (
 		id: `${id}-outline`,
 		stroke: { ...shape.stroke, enabled: false },
 	};
+
 	if (!pattern) {
 		return {
 			shapes: [{ ...bare, name: "Plain piece", fill: { kind: "solid", color } }],
 			groups: [],
 		};
 	}
+
 	const made = makePattern({
 		...pattern,
 		repeats: false,
@@ -919,6 +993,7 @@ const pieceInDoc = (
 	// The same pattern is often in two pieces, and its shapes are named by its settings alone.
 	const own = (name: string) => `${id}-${name}`;
 	const [top] = made.groups;
+
 	return {
 		shapes: [
 			// What cuts it off is what's under it too, so that's cut off with it.
@@ -954,8 +1029,10 @@ const ringInDoc = ({ piece, ring }: IPlacedPiece, color: string, hasGap: boolean
 	if (!ring || !hasGap) {
 		return [];
 	}
+
 	const shape = polylineShape(ring, true);
 	const stroke = { ...shape.stroke, enabled: false };
+
 	return [{ ...shape, id: `${piece.id}-gap`, name: "Gap", stroke, fill: { kind: "solid", color } }];
 };
 
@@ -964,6 +1041,7 @@ export const docOfSlice = (slice: TSlice): TDoc => {
 	const { width, height, ground, gap } = slice;
 	const placed = placedSlice(slice).pieces.filter(({ outline }) => outline.length > 2);
 	const pieces = placed.map((one) => pieceInDoc(one, drawnOutline(one, gap > 0)));
+
 	return newDocOf({
 		name: "Slice",
 		width,

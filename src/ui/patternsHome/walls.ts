@@ -31,15 +31,19 @@ const apart = (one: TLab, other: TLab) =>
 
 const wallIn = ([, a, b]: TLab, { light, most, least, kept }: typeof DEEP): TLab => {
 	const chroma = Math.hypot(a, b);
+
 	if (chroma < GRAY) {
 		return [light, 0.003, 0.008];
 	}
+
 	if (light < 0.5 && isYellow([light, a, b])) {
 		return WARM_BLACK;
 	}
+
 	// Greens turn sour sooner than the rest.
 	const top = a < -0.3 * chroma && b > 0 ? most * 0.7 : most;
 	const by = Math.min(Math.max(chroma * kept, least), top) / chroma;
+
 	return [light, a * by, b * by];
 };
 
@@ -47,21 +51,26 @@ const wallIn = ([, a, b]: TLab, { light, most, least, kept }: typeof DEEP): TLab
 const pixelsOf = (print: CanvasImageSource, isSmooth = true): TLab[] => {
 	const canvas = Object.assign(document.createElement("canvas"), { width: ACROSS, height: DOWN });
 	const context = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!context) {
 		return [];
 	}
+
 	context.imageSmoothingEnabled = isSmooth;
 	context.imageSmoothingQuality = "high";
 	context.drawImage(print, 0, 0, ACROSS, DOWN);
 	const { data } = context.getImageData(0, 0, ACROSS, DOWN);
+
 	return Array.from({ length: ACROSS * DOWN }, (_, at) => {
 		const [r, g, b] = data.subarray(at * 4, at * 4 + 3);
+
 		return labOf(`#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`);
 	});
 };
 
 const isAtEdge = (_: TLab, at: number) => {
 	const [x, y] = [at % ACROSS, Math.floor(at / ACROSS)];
+
 	return x === 0 || y === 0 || x === ACROSS - 1 || y === DOWN - 1;
 };
 
@@ -76,14 +85,17 @@ const LEAST_SHARE = 0.015;
 export const colorsIn = (print: CanvasImageSource): string[] => {
 	const pixels = pixelsOf(print, false);
 	const found: { color: TLab; count: number }[] = [];
+
 	for (const pixel of pixels) {
 		const same = found.find(({ color }) => apart(color, pixel) < TWO);
+
 		if (same) {
 			same.count += 1;
 		} else {
 			found.push({ color: pixel, count: 1 });
 		}
 	}
+
 	return found
 		.sort((one, other) => other.count - one.count)
 		.filter(({ count }, place) => place === 0 || count > pixels.length * LEAST_SHARE)
@@ -95,14 +107,17 @@ export const wallFor = (pixels: TLab[], colors: string[]): string | null => {
 	if (pixels.length === 0) {
 		return null;
 	}
+
 	const edge = pixels.filter(isAtEdge);
 	const inks = [...new Set(colors.map((color) => color.slice(0, 7)))].map((color) => labOf(color));
 	// How much of the print each of its colors is, a vivid one counting for more than its share.
 	const weights = inks.map(() => 0);
+
 	for (const pixel of pixels) {
 		const far = inks.map((ink) => apart(ink, pixel));
 		weights[far.indexOf(Math.min(...far))] += 1 / pixels.length;
 	}
+
 	const light = meanOf(edge.map(([one]) => one)) * 0.6 + meanOf(pixels.map(([one]) => one)) * 0.4;
 	const candidates = inks.flatMap((ink, index) =>
 		[DEEP, QUIET].map((tone) => {
@@ -114,10 +129,12 @@ export const wallFor = (pixels: TLab[], colors: string[]): string | null => {
 			const hue = Math.min(chromaOf(ink), 0.18) * seen;
 			// The rest of the set goes before a near-black for yellow, and before a pink for a little red.
 			const isLast = tone === DEEP ? isYellow(ink) : isRed(ink) && weights[index] < 0.3;
+
 			return { wall, score: contrast * 1.6 + hue * (isLast ? -0.5 : 1.5) - lost * 3 };
 		}),
 	);
 	const [best] = candidates.sort((one, other) => other.score - one.score);
+
 	return best ? colorOfLab(best.wall) : null;
 };
 
@@ -130,5 +147,6 @@ export const wordsOn = (wall: string, colors: string[]) => {
 		.map((color) => color.slice(0, 7))
 		.sort((one, other) => labOf(one)[0] - labOf(other)[0]);
 	const [darkest, lightest] = [byLight[0], byLight[byLight.length - 1]];
+
 	return inkOn(wall, [mixColors(darkest, "#000000", 0.35), mixColors(lightest, "#ffffff", 0.6)], 7);
 };

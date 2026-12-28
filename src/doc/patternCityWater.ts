@@ -81,6 +81,7 @@ export const isMirroredIn = (lake: IPlot, one: IVolume, view: ICityView) => {
 	const nearer = Math.min(Math.max(away, 0), WIDEST_LEFT_OUT);
 	const [[from, to], [left, right]] = [spanOf(one, view), spanOf(lake, view)];
 	const high = one.z1 + one.pitch + LAKE_DEPTH * 2;
+
 	return (
 		isBehind &&
 		from < right &&
@@ -112,11 +113,14 @@ const shallowsOf = (lake: IPlot, lakes: IPlot[], seed: number, wide: number): TV
 			(1 + 0.22 * Math.sin(TAU * (t * 1.6 + turn)));
 		const inner = Array.from({ length: steps + 1 }, (_, k): TVec => {
 			const t = 1 - k / steps;
+
 			return at(t * long, off(t));
 		});
+
 		return [at(0, 0), at(long, 0), ...inner.slice(1, -1)];
 	};
 	const [mi, mj] = [(i0 + i1) / 2, (j0 + j1) / 2];
+
 	return [
 		...(isWaterAt(lakes, mi, j1 + 0.01)
 			? []
@@ -136,12 +140,15 @@ const sunOn = (lake: IPlot, at: number, { view, unit, seed }: IWaterSetting): IG
 	const apart = Math.max(view.halfHeight * 0.34, unit * 5);
 	const from = top + LAKE_DEPTH * view.rise + apart;
 	const glints: IGlint[] = [];
+
 	for (let y = from; y < bottom - apart * 0.8; y += apart) {
 		const t = (y - from) / Math.max(bottom - from, 1);
 		const [aside, long, turn, isIn] = [own(), own(), own(), own()];
+
 		if (isIn < 0.12) {
 			continue;
 		}
+
 		const wide = view.halfWidth * lerp(0.2, 1.15, t ** 0.8);
 		glints.push({
 			x: x + (aside - 0.5) * wide * 0.9,
@@ -151,6 +158,7 @@ const sunOn = (lake: IPlot, at: number, { view, unit, seed }: IWaterSetting): IG
 			turn,
 		});
 	}
+
 	return glints;
 };
 
@@ -159,6 +167,7 @@ const lampOn = (lake: IPlot, x: number, { view, unit }: IWaterSetting): IGlint[]
 	const { top, bottom } = shoresAt(lake, view, x);
 	const apart = Math.max(view.halfHeight * 0.2, unit * 3.2);
 	const first = top + LAKE_DEPTH * view.rise + apart * 0.8;
+
 	return [1, 0.72, 0.85, 0.5, 0.34]
 		.map((share, k) => ({
 			x: x + (k % 2 === 0 ? -1 : 1) * view.halfWidth * 0.02,
@@ -175,6 +184,7 @@ const shoresAt = ({ i0, i1, j0, j1 }: IPlot, view: ICityView, x: number) => {
 	const across = (x - view.middle[0]) / view.halfWidth;
 	const far = Math.max(i0 * 2 - across, j0 * 2 + across);
 	const near = Math.min(i1 * 2 - across, j1 * 2 + across);
+
 	return {
 		top: view.middle[1] + far * view.halfHeight,
 		bottom: view.middle[1] + near * view.halfHeight,
@@ -201,14 +211,17 @@ export const layWater = (
 			corners.map(([i, j]) => view.at(i, j)),
 			box,
 		);
+
 	for (const lake of lakes) {
 		const { i0, i1, j0, j1 } = lake;
 		const [left, right] = spanOf(lake, view);
 		const apex = view.at(i0, j0);
 		const foot = view.at(i1, j1);
+
 		if (right < box.minX || left > box.maxX || foot[1] < box.minY || apex[1] > box.maxY) {
 			continue;
 		}
+
 		put(
 			LEVEL.water + 0.004,
 			PART.shallows,
@@ -219,6 +232,7 @@ export const layWater = (
 		// From here on the page is upside down: up is down into the water.
 		const over = (i: number, j: number, z: number): TVec => {
 			const [x, y] = view.at(i, j, -2 * LAKE_DEPTH - z);
+
 			return [x, -y];
 		};
 		const behind = standing.filter(
@@ -230,6 +244,7 @@ export const layWater = (
 		const nearer = Math.max(nearest, 0) * 2 * view.halfHeight;
 		const mirrored = (i: number, j: number, z: number): TVec => {
 			const [x, y] = over(i, j, z);
+
 			return [x, y - nearer];
 		};
 		const horizon = newHorizon({ minX: left, maxX: right, minY: -foot[1], maxY: -apex[1] });
@@ -238,6 +253,7 @@ export const layWater = (
 		const shoreOf = (from: [number, number], to: [number, number], isWater: boolean): IFace => {
 			const z = isWater ? -2 * LAKE_DEPTH : 0;
 			const upper = [over(...from, z), over(...to, z)];
+
 			return { upper, lower: upper };
 		};
 		horizon.cover(shoreOf([i0, j1], [i0, j0], isWaterAt(lakes, i0 - 0.01, mj)));
@@ -250,6 +266,7 @@ export const layWater = (
 				let outline = piece.map(([x, y]): TVec => [x, -y]);
 				outline = cutBy(outline, shore.left, [-halfHeight, halfWidth]);
 				outline = withinBox(cutBy(outline, shore.right, [halfHeight, halfWidth]), box);
+
 				return outline.length > 2 ? [outline] : [];
 			});
 		const lay = (one: IVolume) => {
@@ -257,6 +274,7 @@ export const layWater = (
 			const wall = (facing: TFacing, face: IFace) => {
 				faces.push(face);
 				const outlines = seenOf(face);
+
 				if (outlines.length > 0) {
 					put(LEVEL.water + 0.006, mirrorPart(shareOf(one.shade), facing, one.wallSet), outlines);
 				}
@@ -264,6 +282,7 @@ export const layWater = (
 			const { z0, z1 } = one;
 			const top = z1 + one.pitch;
 			const [ci, cj] = [(one.i0 + one.i1) / 2, (one.j0 + one.j1) / 2];
+
 			if (one.kind === "box") {
 				const [a, b, c]: [number, number][] = [
 					[one.i0, one.j1],
@@ -276,11 +295,13 @@ export const layWater = (
 				});
 				wall("light", sideOf(a, b, one.roof === "ridgeJ" ? [mirrored(ci, one.j1, top)] : []));
 				wall("shade", sideOf(b, c, one.roof === "ridgeI" ? [mirrored(one.i1, cj, top)] : []));
+
 				if (one.roof === "point") {
 					const tip = mirrored(ci, cj, top);
 					wall("light", faceOf([mirrored(...a, z1), tip, mirrored(...b, z1)]));
 					wall("shade", faceOf([mirrored(...b, z1), tip, mirrored(...c, z1)]));
 				}
+
 				for (const pane of panesOf(one)) {
 					const at = (along: number, z: number) =>
 						pane.facing === "light"
@@ -313,6 +334,7 @@ export const layWater = (
 							];
 				const spots = heads.map(([aside, up]): TVec => [x + aside * wide, lerp(low, high, up)]);
 				const half = Math.floor(spots.length / 2);
+
 				for (const [facing, upper] of [
 					["light", spots.slice(0, half + 1)],
 					["shade", spots.slice(half)],
@@ -326,31 +348,38 @@ export const layWater = (
 					});
 				}
 			}
+
 			for (const face of faces) {
 				horizon.cover(face);
 			}
+
 			// What stands on it is set back from its walls, so they hide the foot of that.
 			one.on.forEach(lay);
 		};
 		behind.forEach(lay);
 		breaks.push(...breaksOn(lake, setting, (x, y) => !horizon.isSeen(x, -y)));
+
 		if (Math.min(i1 - i0, j1 - j0) >= 2.4 && halfWidth * 0.1 > unit) {
 			morning.push(...sunOn(lake, 0.36, setting));
 			evening.push(...sunOn(lake, 0.64, setting));
 		}
+
 		for (const { i, j, at } of streetLamps) {
 			const away = awayFrom(lake, { i0: i, i1: i, j0: j, j1: j });
+
 			if (away > 0 && away < WIDEST_LEFT_OUT && !isWaterAt(lakes, i, j)) {
 				lamps.push({ at, glints: lampOn(lake, view.at(i, j)[0], setting) });
 			}
 		}
 	}
+
 	return { breaks, morning, evening, lamps };
 };
 
 /** A building as one volume as high as all that stands on it. */
 const tallestOf = (one: IVolume): IVolume => {
 	const topOf = ({ z1, pitch, on }: IVolume): number => Math.max(z1 + pitch, ...on.map(topOf));
+
 	return { ...one, z1: topOf(one), pitch: 0 };
 };
 
@@ -367,15 +396,18 @@ const breaksOn = (
 	const step = view.halfWidth * 0.8;
 	const top = view.at(lake.i0, lake.j0)[1];
 	const rows = Math.ceil((view.at(lake.i1, lake.j1)[1] - top) / apart);
+
 	for (let row = 1; row < rows; row++) {
 		for (let x = left; x < right; x += step) {
 			const [aside, down, long, turn, isIn] = [own(), own(), own(), own(), own()];
 			const at: TVec = [x + aside * step, top + (row + down * 0.5) * apart];
 			const { top: shore, bottom } = shoresAt(lake, view, at[0]);
 			const far = (at[1] - shore) / Math.max(view.rise * 5, 1);
+
 			if (at[1] > bottom || far < 0.12 || isIn > 0.12 + far * 0.75 || !isMirrored(...at)) {
 				continue;
 			}
+
 			breaks.push({
 				x: at[0],
 				y: at[1],
@@ -385,5 +417,6 @@ const breaksOn = (
 			});
 		}
 	}
+
 	return breaks;
 };

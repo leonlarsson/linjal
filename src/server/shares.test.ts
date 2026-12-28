@@ -23,6 +23,7 @@ const memoryStore = () => {
 	const store: IShareStore = {
 		getWithMetadata: async (key) => {
 			const found = kept.get(key);
+
 			return { value: found?.value ?? null, metadata: found?.metadata ?? null };
 		},
 		put: async (key, value, { expirationTtl, metadata }) => {
@@ -32,6 +33,7 @@ const memoryStore = () => {
 			kept.delete(key);
 		},
 	};
+
 	return { store, kept };
 };
 
@@ -64,6 +66,7 @@ describe("documents shared by link", () => {
 
 	it("keep every starter, and give it back as it went in", async () => {
 		const { store } = memoryStore();
+
 		for (const starter of STARTERS) {
 			const sent = starter.create();
 			const shared = await share(store, "document", JSON.stringify(sent), 3600, ORIGIN);
@@ -157,6 +160,7 @@ describe("a new share's id", () => {
 		// The first id tried is taken.
 		store.getWithMetadata = async (key, type) => {
 			asked.push(key);
+
 			return asked.length === 1 ? { value: "someone else's", metadata: null } : read(key, type);
 		};
 		const shared = await share(store, "pattern", patternBody(), 0, ORIGIN);

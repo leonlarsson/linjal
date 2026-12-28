@@ -14,6 +14,7 @@ const levelLines = (count: number, apart: number) => {
 		makeEdge(points[i * 2].id, points[i * 2 + 1].id),
 	);
 	const stroke = { ...newShape().stroke, enabled: true, cap: "butt" as const, width: 1 };
+
 	return buildDisplayList(newDoc({ shapes: [newShape({ points, edges, stroke })] }), 0).groups[0];
 };
 

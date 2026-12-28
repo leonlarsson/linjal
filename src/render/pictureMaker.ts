@@ -31,9 +31,11 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 	/** Without a picture where none could be made: the next one is waiting for it. */
 	const done = (picture: CanvasImageSource | null) => {
 		const job = waiting.shift();
+
 		if (picture) {
 			job?.answer?.(picture);
 		}
+
 		isBusy = false;
 		next();
 	};
@@ -41,14 +43,19 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 		if (isBusy || isStopped) {
 			return;
 		}
+
 		while (waiting[0]?.answer === null) {
 			waiting.shift();
 		}
+
 		const [first] = waiting;
+
 		if (!first) {
 			return;
 		}
+
 		isBusy = true;
+
 		if (worker) {
 			worker.ask(toAsk(first.request));
 		} else {
@@ -56,6 +63,7 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 				const picture = await Promise.resolve(first.request)
 					.then(drawHere)
 					.catch(() => null);
+
 				if (!isStopped) {
 					done(picture);
 				}
@@ -73,15 +81,19 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 			if (reply.kind !== kind) {
 				return;
 			}
+
 			if (!reply.bitmap) {
 				workHere();
+
 				return;
 			}
+
 			done(reply.bitmap);
 			reply.bitmap.close();
 		},
 		onFail: workHere,
 	});
+
 	return {
 		ask: (wanted, answer) => {
 			lastId += 1;
@@ -91,6 +103,7 @@ export const startPictureMaker = <TRequest extends { id: number }>(
 			};
 			waiting.push(job);
 			next();
+
 			return () => {
 				job.answer = null;
 			};

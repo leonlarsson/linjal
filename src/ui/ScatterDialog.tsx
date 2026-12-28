@@ -24,8 +24,10 @@ const ScatterForm = ({ onClose }: { onClose: () => void }) => {
 	// Where the dots would land is drawn over the artwork as the settings change.
 	useEffect(() => {
 		setOverlay({ dots: scatterSpots({ place, dotCount, spread, sizeCount, seed }) });
+
 		return () => setOverlay({ dots: [] });
 	}, [place, dotCount, spread, sizeCount, seed]);
+
 	return (
 		<Dialog
 			open
@@ -97,6 +99,7 @@ const ScatterForm = ({ onClose }: { onClose: () => void }) => {
 export const ScatterDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "scatter");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from the same values every time.
 	return isOpen ? <ScatterForm onClose={() => setDialog(null)} /> : null;
 };

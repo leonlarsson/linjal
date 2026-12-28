@@ -29,6 +29,7 @@ export const MotionShelf = ({ moves, pictureSize }: IMotionShelfProps) => {
 		presetsMoving(moves),
 		isStill ? null : pointed,
 	);
+
 	return (
 		<div id={SHELF_ID} className={styles.shelf}>
 			<div className={`${styles.list} ${styles.looks} ${styles.motions}`}>

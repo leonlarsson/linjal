@@ -63,9 +63,11 @@ export const useBlocksShown = () => {
 	const { pickedBlockIds, block, toolId } = usePixelOptions();
 	const frameId = useFrameShown(usePicture().pixels);
 	const { blocks } = pickedBlocks({ doc, selection }, pickedBlockIds, frameId);
+
 	if (blocks.length > 0) {
 		return { looks: blocks, picked: blocks, frameId, arePicked: true };
 	}
+
 	return tool === "pixels" && toolId === PLACE_ID && block
 		? { looks: [block], picked: [], frameId, arePicked: false }
 		: null;
@@ -105,6 +107,7 @@ const ColorSetting = ({
 	const colorOf = (material: string, by: number) =>
 		hexOf(table, ids.indexOf(material) * SHADES + kit.shadeOfTone(by));
 	const words = typeof value === "string" ? kit.colorInWords(value) : "";
+
 	return (
 		<Field label={setting.name} hint={isIdle ? IDLE : setting.hint} disabled={isIdle}>
 			<Popover
@@ -155,6 +158,7 @@ const TEXTURES = TEXTURE_GROUPS.flatMap(({ textures }) => textures);
 const TextureSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"texture">) => {
 	const wanted = setting.choices;
 	const textures = wanted ? TEXTURES.filter(({ id }) => wanted.includes(id)) : TEXTURES;
+
 	return (
 		<PickField
 			label={setting.name}
@@ -178,9 +182,11 @@ const HeldSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"b
 	const ids =
 		setting.choices ?? kit.BLOCK_GROUPS.flatMap(({ blocks }) => blocks.map(({ id }) => id));
 	const options = ids.map((id) => ({ value: id, label: kit.blockOf(id)?.name ?? id }));
+
 	if (held && !ids.includes(held.block)) {
 		options.unshift({ value: held.block, label: kit.blockOf(held.block)?.name ?? held.block });
 	}
+
 	return (
 		<PickField
 			label={setting.name}
@@ -196,6 +202,7 @@ const HeldSetting = ({ kit, setting, value, isIdle, onChange }: ISettingProps<"b
 const SettingField = ({ setting, ...props }: ISettingProps<TSetting["kind"]>) => {
 	const { value, isIdle, onChange } = props;
 	const hint = isIdle ? IDLE : setting.hint;
+
 	switch (setting.kind) {
 		case "color":
 			return <ColorSetting setting={setting} {...props} />;
@@ -247,6 +254,7 @@ const SettingField = ({ setting, ...props }: ISettingProps<TSetting["kind"]>) =>
 export const canShine = (kit: TBlockKit, looks: readonly TBlockLook[]) => {
 	const [first] = looks;
 	const recipe = kit.blockOf(first.block);
+
 	return (
 		recipe !== undefined &&
 		looks.every(({ block }) => block === first.block) &&
@@ -266,9 +274,11 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 	const { variesBlocks, blockSpacing, set } = usePixelOptions();
 	const only = shown?.looks.length === 1 ? shown.looks[0] : null;
 	useEffect(() => (kit && only ? buildLooksAhead(only) : undefined), [kit, only]);
+
 	if (!shown) {
 		return null;
 	}
+
 	const { looks, picked, frameId, arePicked } = shown;
 	const [first] = looks;
 	const recipe = kit?.blockOf(first.block);
@@ -307,6 +317,7 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			/>
 		));
 	const blocksPainted = looks.some((look) => "paints" in look && look.paints !== undefined);
+
 	if (part === "look") {
 		return versions.length > 0 || looksBy.length > 0 ? (
 			<Section
@@ -359,6 +370,7 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			</Hint>
 		);
 	}
+
 	if (part === "light") {
 		return kit && recipe && canShine(kit, looks) ? (
 			<Section
@@ -407,8 +419,10 @@ export const BlockPanel = ({ part }: { part: TBlockPart }) => {
 			</Section>
 		) : null;
 	}
+
 	const isPlaceable = !arePicked && looks.length === 1;
 	const finer = isPlaceable && first.size < 1 ? finerPixelsFor(first) : null;
+
 	return (
 		<>
 			<header className={styles.blockHead}>

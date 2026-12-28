@@ -43,8 +43,10 @@ const bitmapOf = async (
 scope.onmessage = async ({ data }) => {
 	if (data.kind === "doc") {
 		void playDoc(data.ask, (reply) => scope.postMessage({ kind: "doc", ...reply }));
+
 		return;
 	}
+
 	const bitmap = await bitmapOf(() =>
 		data.kind === "lines" ? linesPicture(data.request) : stillOf(data.ask),
 	);

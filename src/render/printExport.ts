@@ -48,14 +48,17 @@ const lookAt = (list: IDisplayList, box: IBounds, scale: number) => {
 	canvas.width = Math.max(Math.round(width * scale), 1);
 	canvas.height = Math.max(Math.round(height * scale), 1);
 	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!ctx) {
 		return null;
 	}
+
 	ctx.fillStyle = "#ffffff";
 	ctx.fillRect(0, 0, canvas.width, canvas.height);
 	drawDisplayList(ctx, list, [scale, 0, 0, scale, -box.minX * scale, -box.minY * scale], {
 		clipsToArtboard: false,
 	});
+
 	return ctx.getImageData(0, 0, canvas.width, canvas.height);
 };
 
@@ -69,13 +72,17 @@ const looksSame = (one: TDoc, other: TDoc, time: number) => {
 	const box = { minX: 0, minY: 0, maxX: one.width, maxY: one.height };
 	const scale = LOOK_SIZE / Math.max(one.width, one.height);
 	const [a, b] = [one, other].map((doc) => lookAt(buildDisplayList(doc, time), box, scale)?.data);
+
 	if (!a || !b) {
 		return false;
 	}
+
 	let changed = 0;
+
 	for (let i = 0; i < a.length; i += 4) {
 		changed += areApart(a, i, b, i) ? 1 : 0;
 	}
+
 	return changed / (a.length / 4) < 0.002;
 };
 
@@ -106,11 +113,14 @@ const goesOnPast = (doc: TDoc, time: number, reach: number) => {
 			isFar: true,
 		},
 	];
+
 	return edges.every(({ box, isRow, isFar }) => {
 		const look = lookAt(list, box, scale);
+
 		if (!look) {
 			return false;
 		}
+
 		const { data } = look;
 		const length = isRow ? look.width : look.height;
 		/** The share of the edge along which the drawing `from` and `to` px inside it differ. */
@@ -119,12 +129,14 @@ const goesOnPast = (doc: TDoc, time: number, reach: number) => {
 				isFar ? EDGE_DEPTH - 1 - inside : EDGE_DEPTH + inside,
 			);
 			let count = 0;
+
 			for (let along = 0; along < length; along++) {
 				const [i, j] = [a, b].map(
 					(line) => (isRow ? line * look.width + along : along * look.width + line) * 4,
 				);
 				count += areApart(data, i, data, j) ? 1 : 0;
 			}
+
 			return count / length;
 		};
 		// Two px apart, so a line drawn along the edge, half of it past it, counts as ending too.
@@ -132,6 +144,7 @@ const goesOnPast = (doc: TDoc, time: number, reach: number) => {
 			changeBetween(at + 1, at + 3),
 		).sort((one, other) => one - other);
 		const middle = usual[Math.floor(usual.length / 2)];
+
 		return changeBetween(0, -2) <= middle * 1.5 + 0.01;
 	});
 };
@@ -154,9 +167,11 @@ const withPatternsPast = (whole: TDoc, time: number, reach: number) => {
 	const largerIds = new Set<string>();
 	const made = remadeIds.reduce((doc, id) => {
 		const pattern = doc.groups.find((group) => group.id === id)?.pattern;
+
 		if (!pattern) {
 			return doc;
 		}
+
 		const remade = isRepeating({ ...pattern, variant: variantOf(pattern) })
 			? withPatternRemade(doc, id, pattern, box)
 			: withPatternRemade(doc, id, {
@@ -165,13 +180,17 @@ const withPatternsPast = (whole: TDoc, time: number, reach: number) => {
 					margin: pattern.margin > 0 ? pattern.margin + reach : 0,
 				});
 		const larger = drawnFromShapes(doc, remade, id);
+
 		if (!looksSame(doc, larger, time)) {
 			return doc;
 		}
+
 		largerIds.add(id);
+
 		return larger;
 	}, still);
 	const inLarger = new Set([...largerIds].flatMap((id) => membersOf(made, id)).map(({ id }) => id));
+
 	return { doc: made, isWhole: made.shapes.every(({ id }) => inLarger.has(id)) };
 };
 
@@ -180,6 +199,7 @@ export const isRepeatingDoc = (doc: TDoc) => {
 	const { remadeIds } = patternsFillingArtboard(doc);
 	const [id] = remadeIds;
 	const pattern = doc.groups.find((group) => group.id === id)?.pattern;
+
 	return (
 		remadeIds.length === 1 &&
 		!!pattern &&
@@ -204,11 +224,14 @@ const withTilesAcross = (
 	const still = withPatternsAt(whole, time);
 	const [id] = patternsFillingArtboard(still).remadeIds;
 	const pattern = still.groups.find((group) => group.id === id)?.pattern;
+
 	if (!pattern) {
 		return whole;
 	}
+
 	const box = { minX: -reach, minY: -reach, maxX: width + reach, maxY: height + reach };
 	const remade = withPatternRemade(still, id, pattern, box);
+
 	return { ...drawnFromShapes(still, remade, id), width, height };
 };
 
@@ -242,15 +265,20 @@ const withDrawingPast = (doc: TDoc, time: number, reach: number) => {
 	const known = preparedOf.get(doc) ?? new Map<string, { doc: TDoc; goesOn: boolean }>();
 	preparedOf.set(doc, known);
 	const kept = known.get(key);
+
 	if (kept) {
 		return kept;
 	}
+
 	const { doc: larger, isWhole } = withPatternsPast(doc, time, reach);
 	const made = { doc: larger, goesOn: isWhole || goesOnPast(larger, time, reach) };
+
 	if (known.size > 8) {
 		known.clear();
 	}
+
 	known.set(key, made);
+
 	return made;
 };
 
@@ -258,18 +286,23 @@ const withDrawingPast = (doc: TDoc, time: number, reach: number) => {
 export const printableOf = (doc: TDoc, time: number, wanted: TPrintSettings): IPrintable => {
 	const settings = printSettingsFor(doc, wanted);
 	const layout = layOutPrint(doc, settings, true);
+
 	if (layout.tiles) {
 		const size = {
 			width: doc.width * layout.tiles[0],
 			height: doc.height * layout.tiles[1],
 		};
 		const across = withTilesAcross(doc, time, size, layout.reach);
+
 		return { list: buildDisplayList(across, time, layout.reach), layout };
 	}
+
 	if (layout.reach === 0) {
 		return { list: buildDisplayList(doc, time), layout };
 	}
+
 	const { doc: larger, goesOn } = withDrawingPast(doc, time, layout.reach);
+
 	return goesOn
 		? { list: buildDisplayList(larger, time, layout.reach), layout }
 		: { list: buildDisplayList(doc, time), layout: layOutPrint(doc, settings, false) };
@@ -288,10 +321,12 @@ const pictureOfSheets = ({ list, layout }: IPrintable, scale: number) => {
 	canvas.height = Math.max(Math.ceil(height * POINTS_PER_MM * scale), 1);
 	const ctx = canvas.getContext("2d");
 	const [size, , , , x, y] = matrix.map((part) => part * scale);
+
 	if (ctx) {
 		const view: TMatrix = [size, 0, 0, size, x - clip.minX * scale, y - clip.minY * scale];
 		drawDisplayList(ctx, list, view, { clipsToArtboard: false });
 	}
+
 	return { canvas, fromX: matrix[4] - clip.minX, fromY: matrix[5] - clip.minY };
 };
 
@@ -311,6 +346,7 @@ export const drawPrintPages = (
 		ctx.setTransform(scale, 0, 0, scale, left, top);
 		ctx.fillStyle = "#ffffff";
 		ctx.fillRect(0, 0, width, height);
+
 		for (const { matrix, clip } of artworks) {
 			ctx.save();
 			ctx.beginPath();
@@ -319,6 +355,7 @@ export const drawPrintPages = (
 			const view = matrix.map((part) => part * scale) as TMatrix;
 			view[4] += left;
 			view[5] += top;
+
 			if (picture) {
 				ctx.setTransform(1, 0, 0, 1, 0, 0);
 				ctx.drawImage(
@@ -329,13 +366,17 @@ export const drawPrintPages = (
 			} else {
 				drawDisplayList(ctx, list, view, { clipsToArtboard: false });
 			}
+
 			ctx.restore();
 		}
+
 		ctx.setTransform(scale, 0, 0, scale, left, top);
+
 		for (const { path, lineWidth, isWhite } of marks) {
 			const drawn = new Path2D(pathToSvg(path));
 			ctx.fillStyle = isWhite ? "#ffffff" : "#000000";
 			ctx.strokeStyle = ctx.fillStyle;
+
 			if (lineWidth === null) {
 				ctx.fill(drawn);
 			} else {
@@ -385,11 +426,13 @@ export const exportPdf = async (
 				room,
 				isOnlySoft ? scaleFor(layer.blur ?? 1) : most,
 			);
+
 			return made && { box: room, pixels: made.pixels };
 		},
 		pixelsPerUnit,
 		breathe,
 		onProgress,
 	});
+
 	return new Blob(parts as Uint8Array<ArrayBuffer>[], { type: "application/pdf" });
 };

@@ -12,9 +12,11 @@ const table = () => {
 		isFlipped: false,
 		sets: {},
 	});
+
 	if (!image) {
 		throw new Error("There's no such block.");
 	}
+
 	return image;
 };
 
@@ -25,9 +27,11 @@ describe("a block that's turned", () => {
 	it("has the very same pixels after four quarter turns", () => {
 		const image = table();
 		let turned = image;
+
 		for (let i = 0; i < 4; i++) {
 			turned = turnedImage(turned, 90);
 		}
+
 		expect([turned.width, turned.height, turned.footX, turned.footY]).toEqual([
 			image.width,
 			image.height,

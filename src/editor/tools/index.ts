@@ -76,10 +76,12 @@ const leaving = keepOnHotReload("tool-leaving", () => {
 		if (state.tool !== before.tool) {
 			holder.leave(before.tool, state.tool);
 		}
+
 		if (state.isInPixels && state.selection !== before.selection) {
 			holder.select(state);
 		}
 	});
+
 	return holder;
 });
 leaving.select = (state) => {
@@ -90,20 +92,25 @@ leaving.select = (state) => {
 };
 leaving.leave = (id, next) => {
 	const left = toolOf(id);
+
 	if (left.onLeave) {
 		left.onLeave();
 	} else {
 		left.onCancel?.();
 	}
+
 	const { doc, selection, select } = useEditor.getState();
+
 	if (next === "select" && selection.editingId) {
 		// The Select tool works on whole shapes: picking it steps out of a shape's points.
 		select({ ...NO_SELECTION, shapeIds: [selection.editingId] });
 	}
+
 	if (next === "edit" && !selection.editingId && selection.shapeIds.length === 1) {
 		// Edit points with one shape selected: straight into its points.
 		const [shapeId] = selection.shapeIds;
 		const shape = doc.shapes.find((candidate) => candidate.id === shapeId);
+
 		if (shape?.text) {
 			notify("Text has no points to edit", "Use Object → Convert to shapes first.");
 		} else if (shape && !shape.pixels && !shape.isLocked) {

@@ -338,6 +338,7 @@ export const plantNamed = (name: TPlantName, id: string, place = 0) => {
 	const plant = PLANTS[name];
 	const [most, some] = place % 2 ? [3, 2] : [2, 3];
 	const leaves = plant.leaves.map((leaf) => ({ ...leaf, colorNumber: most }));
+
 	return {
 		...plant,
 		id,

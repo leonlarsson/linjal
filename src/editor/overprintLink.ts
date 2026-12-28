@@ -48,11 +48,14 @@ const HeldInkSchema = OverprintInkSchema.omit({ pattern: true, id: true }).exten
 /** An ink a link holds, or null when it can't be read; one without a name is given one. */
 const inkOfHeld = (held: unknown, at: number): TOverprintInk | null => {
 	const ink = HeldInkSchema.safeParse(held);
+
 	if (!ink.success) {
 		return null;
 	}
+
 	const { patternV, pattern, id = `ink-${at + 1}`, ...rest } = ink.data;
 	const settings = settingsOfHeld(patternV, pattern);
+
 	return settings && { ...rest, id, pattern: settings };
 };
 
@@ -61,15 +64,19 @@ export const overprintOfHeld = (parsed: unknown): TOverprint | null => {
 	if (typeof parsed !== "object" || !parsed || !("inks" in parsed) || !Array.isArray(parsed.inks)) {
 		return null;
 	}
+
 	const held = withStoredColors(parsed) as Record<string, unknown> & { inks: unknown[] };
 	const inks = held.inks.map(inkOfHeld);
 	// A print with one of its inks gone isn't the print that was sent, nor is one of its shapes
 	// told from another's by a name they share.
 	const ids = new Set(inks.map((ink) => ink?.id));
+
 	if (inks.includes(null) || ids.size < inks.length) {
 		return null;
 	}
+
 	const print = OverprintSchema.safeParse({ ...held, inks });
+
 	return print.success ? print.data : null;
 };
 

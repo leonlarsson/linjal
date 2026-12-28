@@ -73,18 +73,22 @@ const effect = (kind: TEffectKind, rest: Partial<TEffect> = {}): TEffect => ({
 const thingOf = (name: string) => {
 	const words = name.replace(/,|'s\b/g, "").split(" ");
 	const isNumbered = /^\d+$/.test(words[1] ?? "");
+
 	if (isNumbered) {
 		return words.length === 2 ? `${words[0]}s` : `${words[0]} ${words[1]}`;
 	}
+
 	return THINGS[words[0]] ?? words[0];
 };
 
 /** What a thing's group is called: the part the others are named after, if there is one. */
 const nameOfThing = (thing: string, parts: TShape[]) => {
 	const whole = parts.find((part) => parts.every((other) => other.name.startsWith(part.name)));
+
 	if (whole) {
 		return whole.name;
 	}
+
 	return thing.replace(/^(Left|Right) (\d+)$/, "$1 building $2");
 };
 
@@ -150,6 +154,7 @@ export const createStreetDoc = (): TDoc => {
 		const radius = Math.min(rx, ry);
 		const reach = Math.max(rx, ry) - radius;
 		const count = Math.max(Math.ceil(reach / (radius * 0.55)), 0) + 1;
+
 		for (let i = 0; i < count; i++) {
 			const along = count === 1 ? 0 : (i / (count - 1)) * 2 * reach - reach;
 			const cx = at[0] + (rx > ry ? along : 0);
@@ -159,9 +164,11 @@ export const createStreetDoc = (): TDoc => {
 				oval(cx, cy, radius, radius, 20),
 				radial(withAlpha(color, share / Math.sqrt(count)), withAlpha(color, 0), [0.5, 0.5], 0.5),
 			);
+
 			if (outages.length > 0) {
 				tracks.push(flicker(halo, outages, 0.3));
 			}
+
 			put(depth + 0.004, halo);
 		}
 	};
@@ -180,12 +187,15 @@ export const createStreetDoc = (): TDoc => {
 		const half = Math.max(width / 2, 3);
 		const outline: TVec[] = [];
 		const count = 6;
+
 		for (let i = 0; i <= count; i++) {
 			outline.push([x - half * (1 - (i / count) * 0.35), top + (length * i) / count]);
 		}
+
 		for (let i = count; i >= 0; i--) {
 			outline.push([x + half * (1 - (i / count) * 0.35), top + (length * i) / count]);
 		}
+
 		put(
 			depth + 0.3,
 			// Mixed in as light: where two signs' smears cross, the road is brighter.
@@ -296,9 +306,11 @@ export const createStreetDoc = (): TDoc => {
 
 	// The zebra crossing, worn, and the lines along the kerbs.
 	const stripes: TVec[][] = [];
+
 	for (let x = -2.5; x < 2.2; x += 0.74) {
 		stripes.push(onRoad(x, x + 0.42, 1.55, 2.25));
 	}
+
 	put(
 		18,
 		parts("Crossing", stripes, true, { fill: gradient("#c9d2ff2e", "#c9d2ff12") }),
@@ -446,13 +458,17 @@ export const createStreetDoc = (): TDoc => {
 		const lit = new Map<string, TVec[][]>();
 		const ledges: TVec[][] = [];
 		const step = 0.36;
+
 		for (let floor = firstFloor; floor + 2 < roof; floor += 2.9) {
 			ledges.push([spot(x, floor - 0.35, near), spot(x, floor - 0.35, far)]);
+
 			for (let z = near + 0.1; z + step * 0.6 < far; z += step) {
 				if (random() < 0.12) {
 					continue;
 				}
+
 				const pane = onWall(x, z, z + step * 0.58, floor + 0.2, floor + 1.55);
+
 				if (random() < 0.34) {
 					const color = pick(litColors);
 					lit.set(color, [...(lit.get(color) ?? []), pane]);
@@ -461,17 +477,20 @@ export const createStreetDoc = (): TDoc => {
 				}
 			}
 		}
+
 		put(
 			depth,
 			parts(`${name} windows`, dark, true, { fill: gradient("#1a1d3a", "#0b0c18") }),
 			parts(`${name} ledges`, ledges, false, { stroke: stroke("#ffffff14", 1.2) }),
 		);
+
 		for (const [color, panes] of lit) {
 			put(
 				depth,
 				parts(`${name} lit windows`, panes, true, { fill: gradient(`${color}ee`, `${color}77`) }),
 			);
 		}
+
 		// A drainpipe, and the edge of the roof against the sky.
 		const pipeAt = near + (far - near) * between(0.3, 0.8);
 		put(
@@ -487,6 +506,7 @@ export const createStreetDoc = (): TDoc => {
 			),
 		);
 	};
+
 	for (const building of buildings) {
 		build(building);
 	}
@@ -494,6 +514,7 @@ export const createStreetDoc = (): TDoc => {
 	// Air conditioners, hung wherever there was room.
 	const coolers: TVec[][] = [];
 	const coolerFans: TVec[][] = [];
+
 	for (const [x, z, y] of [
 		[-3.3, 0.55, 2.75],
 		[-3.1, 1.5, 3.0],
@@ -510,6 +531,7 @@ export const createStreetDoc = (): TDoc => {
 		const [cx, cy] = spot(x + toStreet / 2, y + 0.28, z);
 		coolerFans.push(oval(cx, cy, metreAt(z) * 0.11, metreAt(z) * 0.19, 10));
 	}
+
 	put(
 		0.9,
 		parts("Air conditioners", coolers, true, {
@@ -543,6 +565,7 @@ export const createStreetDoc = (): TDoc => {
 	);
 	const carriages: TVec[][] = [];
 	const trainWindows: TVec[][] = [];
+
 	for (let i = 0; i < 5; i++) {
 		const start = i * 4.1;
 		carriages.push([
@@ -551,6 +574,7 @@ export const createStreetDoc = (): TDoc => {
 			rail(start + 3.95, 7.1),
 			rail(start, 7.1),
 		]);
+
 		for (let w = 0; w < 5; w++) {
 			const wx = start + 0.35 + w * 0.7;
 			trainWindows.push([
@@ -561,6 +585,7 @@ export const createStreetDoc = (): TDoc => {
 			]);
 		}
 	}
+
 	const train = parts("Train", carriages, true, {
 		fill: gradient("#3b4160", "#1c2036"),
 		stroke: stroke("#8fa0d033", 1),
@@ -571,6 +596,7 @@ export const createStreetDoc = (): TDoc => {
 	});
 	// It crosses from left to right once a loop, and is out of sight the rest of the time.
 	const trainLength = metreAt(railDepth) * 20.5;
+
 	for (const shape of [train, trainLights]) {
 		shape.transform.x = -trainLength - 420;
 		tracks.push(
@@ -581,6 +607,7 @@ export const createStreetDoc = (): TDoc => {
 			]),
 		);
 	}
+
 	put(railDepth + 0.05, train, trainLights);
 
 	// ---------------------------------------------------------------- the corner building
@@ -598,11 +625,13 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 	const sideWindows: TVec[][] = [];
+
 	for (let floor = 3.5; floor < 8; floor += 2.9) {
 		for (let z = CORNER + 0.12; z < 2.4; z += 0.36) {
 			sideWindows.push(onWall(RIGHT_WALL, z, z + 0.2, floor, floor + 1.4));
 		}
 	}
+
 	put(
 		2.61,
 		parts("Corner side windows", sideWindows, true, { fill: gradient("#1c1f3e", "#0b0c18") }),
@@ -630,9 +659,11 @@ export const createStreetDoc = (): TDoc => {
 
 	// Upstairs: windows, one with the television on, a balcony rail.
 	const upstairs: TVec[][] = [];
+
 	for (const x of [3.0, 4.15, 5.3]) {
 		upstairs.push(front(x, x + 0.85, 4.95, 6.3));
 	}
+
 	const television = patch(
 		"Television light",
 		front(4.15, 5.0, 4.95, 6.3),
@@ -700,18 +731,22 @@ export const createStreetDoc = (): TDoc => {
 	);
 	const shelves: TVec[][] = [];
 	const goods = new Map<string, TVec[][]>();
+
 	for (let row = 0; row < 4; row++) {
 		const y = 0.5 + row * 0.5;
 		shelves.push([corner(5.7, y), corner(8, y)]);
+
 		for (let x = 5.76; x < 6.9; x += 0.13) {
 			const color = pick(["#ff6b8a", "#ffd24a", "#5ec8ff", "#7be08a", "#ffffff", "#ff9a4a"]);
 			const tall = between(0.18, 0.36);
 			goods.set(color, [...(goods.get(color) ?? []), front(x, x + 0.1, y + 0.02, y + tall)]);
 		}
 	}
+
 	for (const [color, items] of goods) {
 		put(CORNER + 0.02, parts("Goods on the shelves", items, true, { fill: solid(`${color}cc`) }));
 	}
+
 	put(
 		CORNER + 0.02,
 		parts("Shelves", shelves, false, { stroke: stroke("#6b86a8", 1.6) }),
@@ -755,6 +790,7 @@ export const createStreetDoc = (): TDoc => {
 	// Two vending machines beside the door, lit from inside.
 	const machine = (left: number, body: string, light: string, name: string) => {
 		const cans = new Map<string, TVec[][]>();
+
 		for (let row = 0; row < 3; row++) {
 			for (let i = 0; i < 6; i++) {
 				const color = pick([
@@ -771,6 +807,7 @@ export const createStreetDoc = (): TDoc => {
 				cans.set(color, [...(cans.get(color) ?? []), front(x, x + 0.09, y, y + 0.19)]);
 			}
 		}
+
 		put(
 			CORNER - 0.01,
 			patch(`${name}`, front(left, left + 1, 0.02, 1.86), gradient(body, "#1a1c30")),
@@ -784,9 +821,11 @@ export const createStreetDoc = (): TDoc => {
 				},
 			),
 		);
+
 		for (const [color, items] of cans) {
 			put(CORNER - 0.012, parts(`${name} drinks`, items, true, { fill: solid(color) }));
 		}
+
 		put(
 			CORNER - 0.013,
 			parts(
@@ -799,6 +838,7 @@ export const createStreetDoc = (): TDoc => {
 				`${name} buttons`,
 				Array.from({ length: 6 }, (_, i) => {
 					const [bx, by] = corner(left + 0.145 + i * 0.135, 0.9);
+
 					return oval(bx, by, 1.6, 1.6, 6);
 				}),
 				true,
@@ -866,6 +906,7 @@ export const createStreetDoc = (): TDoc => {
 				stroke: stroke("#2a2d48", 1.2),
 			}),
 		);
+
 		return {
 			x0,
 			y0,
@@ -953,6 +994,7 @@ export const createStreetDoc = (): TDoc => {
 				stroke: stroke("#eaffff", 1.6),
 				glow: glow(CYAN, 7, 2.2),
 			});
+
 			if (i === 3) {
 				tracks.push(
 					flicker(
@@ -971,6 +1013,7 @@ export const createStreetDoc = (): TDoc => {
 					),
 				);
 			}
+
 			steady.push(shape);
 		});
 		put(1.06, ...steady);
@@ -1158,6 +1201,7 @@ export const createStreetDoc = (): TDoc => {
 		const reach = Math.max(18 * scaleShare(depth), 3);
 		const name = `Sign ${i + 1}`;
 		const shapes: TShape[] = [];
+
 		if (i % 3 === 0) {
 			// Tubes on a dark board.
 			shapes.push(
@@ -1178,14 +1222,19 @@ export const createStreetDoc = (): TDoc => {
 				}),
 			);
 		}
+
 		const lit = shapes[shapes.length - (i % 3 === 0 ? 1 : 2)];
+
 		if (i % 4 === 1) {
 			lit.effects = [effect("blink", { amount: 0.86, cycleCount: 2 + (i % 3), phase: random() })];
 		}
+
 		if (i % 5 === 2) {
 			lit.effects = [effect("fade", { amount: 0.5, cycleCount: 3, phase: random() })];
 		}
+
 		put(depth, ...shapes);
+
 		if (depth < 8) {
 			reflect(name, (x0 + x1) / 2, x1 - x0, depth, color, 0.8);
 		}
@@ -1296,6 +1345,7 @@ export const createStreetDoc = (): TDoc => {
 	const sag = (from: TVec, to: TVec, drop: number, count = 8): TVec[] =>
 		Array.from({ length: count + 1 }, (_, i): TVec => {
 			const t = i / count;
+
 			return [
 				from[0] + (to[0] - from[0]) * t,
 				from[1] + (to[1] - from[1]) * t + Math.sin(t * Math.PI) * drop,
@@ -1382,10 +1432,12 @@ export const createStreetDoc = (): TDoc => {
 		),
 	);
 	const bottles: TVec[][] = [];
+
 	for (let x = stallLeft + 0.2; x < stallRight - 0.25; x += 0.11) {
 		const tall = between(0.12, 0.26);
 		bottles.push(stallBox(x, x + 0.06, 1.72, 1.72 + tall));
 	}
+
 	put(
 		STALL + 0.05,
 		parts("Bottles", bottles, true, { fill: solid("#7a2e0c") }),
@@ -1458,9 +1510,11 @@ export const createStreetDoc = (): TDoc => {
 
 	// The counter, its posts and its wheels.
 	const planks: TVec[][] = [];
+
 	for (let x = stallLeft + 0.3; x < stallRight; x += 0.3) {
 		planks.push([stall(x, 0.2), stall(x, 0.93)]);
 	}
+
 	put(
 		STALL + 0.04,
 		parts(
@@ -1522,14 +1576,18 @@ export const createStreetDoc = (): TDoc => {
 	const roofRight = stallRight + 0.18;
 	const scallops: TVec[] = [];
 	const scallopCount = 12;
+
 	for (let i = 0; i <= scallopCount; i++) {
 		const x = roofLeft + ((roofRight - roofLeft) * i) / scallopCount;
 		scallops.push(stall(x, 2.08));
+
 		if (i < scallopCount) {
 			scallops.push(stall(x + (roofRight - roofLeft) / scallopCount / 2, 1.99));
 		}
 	}
+
 	const stripeBands: TVec[][] = [];
+
 	for (let i = 0; i < scallopCount; i += 2) {
 		const x0 = roofLeft + ((roofRight - roofLeft) * i) / scallopCount;
 		const x1 = roofLeft + ((roofRight - roofLeft) * (i + 1)) / scallopCount;
@@ -1541,6 +1599,7 @@ export const createStreetDoc = (): TDoc => {
 			stall(x0, 2.08),
 		]);
 	}
+
 	put(
 		STALL + 0.02,
 		patch(
@@ -1571,6 +1630,7 @@ export const createStreetDoc = (): TDoc => {
 	const panels: TVec[][] = [];
 	const curtainLeft = stallLeft + 0.2;
 	const panelWidth = (stallRight - 0.2 - curtainLeft) / 4;
+
 	for (let i = 0; i < 4; i++) {
 		const x = curtainLeft + i * panelWidth;
 		panels.push([
@@ -1582,6 +1642,7 @@ export const createStreetDoc = (): TDoc => {
 			stall(x + 0.015, 1.72),
 		]);
 	}
+
 	const sway = effect("wave", { amount: 1.6, cycleCount: 2, angle: 90, waveLength: 150 });
 	const [curtainX, curtainY] = stall(curtainLeft + panelWidth * 2, 1.735);
 	put(
@@ -1605,6 +1666,7 @@ export const createStreetDoc = (): TDoc => {
 		const writing = scene[scene.length - 1].shape;
 		const size = m * panelWidth * 0.5;
 		const step = size * 1.14;
+
 		for (const point of writing.points) {
 			const index = Math.min(Math.max(Math.round((point.x - curtainX) / step + 1.5), 0), 3);
 			point.x += (index - 1.5) * (m * panelWidth - step);
@@ -1635,6 +1697,7 @@ export const createStreetDoc = (): TDoc => {
 			[
 				...[-0.13, -0.05, 0.04, 0.12].map((dy): TVec[] => {
 					const half = m * 0.17 * Math.sqrt(1 - (dy / 0.23) ** 2);
+
 					return [
 						[lx - half, ly + m * dy],
 						[lx + half, ly + m * dy],
@@ -1670,6 +1733,7 @@ export const createStreetDoc = (): TDoc => {
 	// Stools, and two people eating with their backs to the rain.
 	const stools: TVec[][] = [];
 	const stoolLegs: TVec[][] = [];
+
 	for (const x of [-2.42, -1.92, -1.42]) {
 		stools.push(facing(x - 0.17, x + 0.17, 0.58, 0.64, STALL - 0.1));
 		stoolLegs.push(
@@ -1678,6 +1742,7 @@ export const createStreetDoc = (): TDoc => {
 			[spot(x - 0.15, 0.24, STALL - 0.1), spot(x + 0.15, 0.24, STALL - 0.1)],
 		);
 	}
+
 	put(
 		STALL - 0.1,
 		parts("Stool legs", stoolLegs, false, { stroke: stroke("#0a0b12", 2.6) }),
@@ -1772,6 +1837,7 @@ export const createStreetDoc = (): TDoc => {
 		reflect("Standing sign", (x0 + x1) / 2, x1 - x0, depth, "#ffd27a", 1.2);
 		const crates: TVec[][] = [];
 		const crateLines: TVec[][] = [];
+
 		for (const [x, y] of [
 			[-3.26, 0],
 			[-3.26, 0.34],
@@ -1784,6 +1850,7 @@ export const createStreetDoc = (): TDoc => {
 				[spot(x + 0.28, y, 0.3), spot(x + 0.28, y + 0.32, 0.3)],
 			);
 		}
+
 		put(
 			0.3,
 			parts("Crates", crates, true, {
@@ -1802,6 +1869,7 @@ export const createStreetDoc = (): TDoc => {
 	const person = (name: string, x: number, depth: number, rim: string, tall = 1.7) => {
 		const k = tall / 1.78;
 		const at = (dx: number, y: number) => spot(x + dx * k, y * k, depth);
+
 		return patch(
 			name,
 			[
@@ -1841,14 +1909,17 @@ export const createStreetDoc = (): TDoc => {
 		const at = (dx: number, y: number) => spot(x + dx, y, depth);
 		const canopy: TVec[] = [];
 		const count = 10;
+
 		for (let i = 0; i <= count; i++) {
 			const turn = Math.PI - (i / count) * Math.PI;
 			canopy.push(at(Math.cos(turn) * 0.56, top - 0.3 + Math.sin(turn) * 0.3));
 		}
+
 		for (let i = 3; i >= 1; i--) {
 			canopy.push(at(-0.56 + (1.12 * (i - 0.5)) / 3.5 + 0.08, top - 0.26));
 			canopy.push(at(-0.56 + (1.12 * (i - 1)) / 3.5 + 0.16, top - 0.3));
 		}
+
 		return [
 			parts(`${name} handle`, [[at(0.02, top - 0.28), at(0.02, top - 0.92)]], false, {
 				stroke: stroke("#0a0b12", 1.6),
@@ -1868,9 +1939,11 @@ export const createStreetDoc = (): TDoc => {
 		const bob = effect("float", { amount: 0.9, cycleCount: 4, phase: x });
 		const body = person(name, x, depth, rim, tall);
 		const cover = umbrella(`${name}'s umbrella`, x + 0.03, depth, tall + 0.5, canopy, canopyRim);
+
 		for (const shape of [body, ...cover]) {
 			shape.effects = [{ ...bob }];
 		}
+
 		put(depth, cover[0], body, cover[1]);
 	};
 	walker(
@@ -2016,8 +2089,10 @@ export const createStreetDoc = (): TDoc => {
 	// The road isn't a mirror: its roughness breaks every reflection into bars.
 	{
 		let depth = 0;
+
 		for (let band = 0; band < 6; band++) {
 			const lines: TVec[][] = [];
+
 			for (let i = 0; i < 7; i++) {
 				depth += 0.035 + depth * 0.09;
 				const [, y] = spot(0, 0, depth);
@@ -2027,6 +2102,7 @@ export const createStreetDoc = (): TDoc => {
 					[PAGE_WIDTH + 80, y],
 				]);
 			}
+
 			put(
 				depth + 0.001,
 				parts(`Road's roughness ${band + 1}`, lines, false, {
@@ -2093,10 +2169,12 @@ export const createStreetDoc = (): TDoc => {
 		const start = between(0, every - 0.7);
 		const scales: [number, number, "easeOut" | "hold"][] = [[0, 0.1, "hold"]];
 		const fades: [number, number, "easeOut" | "hold"][] = [[0, 0, "hold"]];
+
 		for (let t = start; t + 0.65 < DURATION; t += every) {
 			scales.push([t, 0.1, "easeOut"], [t + 0.6, 1, "hold"]);
 			fades.push([t, 0.9, "easeOut"], [t + 0.6, 0, "hold"]);
 		}
+
 		tracks.push(
 			track(ring, "transform.scaleX", scales),
 			track(ring, "transform.scaleY", scales),
@@ -2209,6 +2287,7 @@ export const createStreetDoc = (): TDoc => {
 		width: number,
 	) => {
 		const lines: TVec[][] = [];
+
 		for (let i = 0; i < count; i++) {
 			const x = between(-60, PAGE_WIDTH + 200);
 			const top = between(-period, 0);
@@ -2217,6 +2296,7 @@ export const createStreetDoc = (): TDoc => {
 				[x - (PAGE_HEIGHT + 40 - top) * 0.16, PAGE_HEIGHT + 40],
 			]);
 		}
+
 		return parts(name, lines, false, {
 			stroke: stroke(color, width, { dashLength: dash, dashGap: period - dash, cap: "round" }),
 			effects: [effect("flow", { amount: cycles })],
@@ -2225,6 +2305,7 @@ export const createStreetDoc = (): TDoc => {
 	put(3, rain("Rain, far off", 80, 7, 96, 58, "#9fb4ff2e", 0.8));
 	put(0.95, rain("Rain", 64, 13, 170, 42, "#bcd0ff42", 1));
 	put(0.02, rain("Rain, up close", 34, 26, 250, 37, "#dce8ff5c", 1.4));
+
 	// Drips off the edge of the stall's roof.
 	// Each in its own time, or they'd fall like a curtain.
 	for (let group = 0; group < 3; group++) {
@@ -2234,6 +2315,7 @@ export const createStreetDoc = (): TDoc => {
 				"Drips off the roof",
 				Array.from({ length: 3 }, (_, i): TVec[] => {
 					const x = roofLeft + 0.1 + (i * 3 + group) * 0.29;
+
 					return [spot(x, 1.99, STALL), spot(x, 0.02, STALL)];
 				}),
 				false,
@@ -2276,27 +2358,35 @@ export const createStreetDoc = (): TDoc => {
 	// is kept in stretches from its far end to the front, so the layer list reads as the picture.
 	const groups: TGroup[] = [];
 	const stretches = STRETCHES.map((stretch) => ({ ...stretch, group: makeGroup(stretch.name) }));
+
 	for (let from = 0; from < scene.length; ) {
 		const thing = thingOf(scene[from].shape.name);
 		let to = from + 1;
+
 		while (to < scene.length && thingOf(scene[to].shape.name) === thing) {
 			to += 1;
 		}
+
 		const parts = scene.slice(from, to).map((entry) => entry.shape);
 		const stretch = stretches.find((one) => scene[from].depth >= one.fromDepth)?.group;
+
 		if (parts.length > 1) {
 			const group = makeGroup(nameOfThing(thing, parts), { parentId: stretch?.id ?? null });
 			groups.push(group);
+
 			for (const part of parts) {
 				part.groupId = group.id;
 			}
 		} else if (stretch) {
 			parts[0].groupId = stretch.id;
 		}
+
 		from = to;
 	}
+
 	groups.push(...stretches.map((stretch) => stretch.group));
 	const passer = scene.find((entry) => entry.shape.name === "Passer-by")?.shape;
+
 	if (passer?.groupId) {
 		// Across in most of the loop, then out of sight until it starts over.
 		const reach = (RIGHT_WALL + 0.7 - (LEFT_WALL - 0.7)) * metreAt(CROSSING);
@@ -2310,6 +2400,7 @@ export const createStreetDoc = (): TDoc => {
 			],
 		});
 	}
+
 	return newDoc({
 		name: "Neon Street",
 		width: PAGE_WIDTH,

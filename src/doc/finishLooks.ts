@@ -137,6 +137,7 @@ export const FINISH_LOOKS: IFinishLook[] = [
 /** The look a picture's finishes are, or null when they're someone's own. */
 export const lookOfFinishes = (finishes: TFinish[]) => {
 	const given = JSON.stringify(finishes);
+
 	return FINISH_LOOKS.find((one) => JSON.stringify(one.finishes) === given) ?? null;
 };
 

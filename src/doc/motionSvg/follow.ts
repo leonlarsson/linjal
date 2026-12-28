@@ -53,29 +53,38 @@ export class Rows {
 	/** One more row: the numbers given, or as many of them as it takes from `start` on. */
 	push(row: ArrayLike<number>, start = 0) {
 		const { size } = this;
+
 		if (this.stored > 0) {
 			const last = (this.stored - 1) * size;
 			let i = 0;
 			const isLong = size > MOST_PRECISE;
+
 			while (
 				i < size &&
 				(isLong ? Math.fround(row[start + i]) : row[start + i]) === this.kept[last + i]
 			) {
 				i++;
 			}
+
 			if (i === size) {
 				this.count++;
+
 				return;
 			}
+
 			this.makeRoom(this.count + 1);
+
 			for (; this.stored < this.count; this.stored++) {
 				this.kept.copyWithin(this.stored * size, last, last + size);
 			}
 		}
+
 		const own = this.stored * size;
+
 		for (let i = 0; i < size; i++) {
 			this.kept[own + i] = row[start + i];
 		}
+
 		this.stored++;
 		this.count++;
 	}
@@ -87,6 +96,7 @@ export class Rows {
 
 	row(at: number) {
 		const start = Math.min(at, this.stored - 1) * this.size;
+
 		return this.kept.subarray(start, start + this.size);
 	}
 
@@ -119,6 +129,7 @@ export const isSameRow = (one: ArrayLike<number>, other: ArrayLike<number>) => {
 			return false;
 		}
 	}
+
 	return one.length === other.length;
 };
 
@@ -129,10 +140,13 @@ export const eachRow = (
 	worked: (row: TNumbers, at: number) => ArrayLike<number>,
 ) => {
 	const made = new Rows(size);
+
 	for (let at = 0; at < rows.stored; at++) {
 		made.push(worked(rows.row(at), at));
 	}
+
 	made.holdTo(rows.count);
+
 	return made;
 };
 
@@ -154,17 +168,21 @@ const shotOf = (given: TPath): IShot => {
 		mark?.[0] === "D" &&
 		!mark[1].startsWith("char ") &&
 		!(mark[1] === "square" && mark[4] !== undefined);
+
 	if (given.length === 1 && mark[0] === "D" && isMake) {
 		const row = new Float64Array(mark[3].length + 1);
 		row[0] = mark[2];
 		row.set(mark[3], 1);
 		// A pill's make says how many times as tall as wide it is.
 		const tall = mark[4] === undefined ? "" : String(round(mark[4] / mark[2], 4));
+
 		return { make: `D${mark[1]}${tall}`, row };
 	}
+
 	// Marks among other pieces, or of several sizes, a piece at a time; level lines likewise.
 	const path = withRowsDrawnOut(withMarksDrawnOut(given));
 	const [first] = path;
+
 	if (path.length > 0 && path.every((segment) => segment[0] === "O" && segment[3] === first[3])) {
 		// Circles of one size are marks alike, whoever drew them.
 		const row = new Float64Array(path.length * 2 + 1);
@@ -173,21 +191,27 @@ const shotOf = (given: TPath): IShot => {
 			row[i * 2 + 1] = segment[1] as number;
 			row[i * 2 + 2] = segment[2] as number;
 		});
+
 		return { make: "Dcircle", row };
 	}
+
 	let size = 0;
 	let make = "";
+
 	for (const segment of path) {
 		make += segment[0];
 		size += SIZES[segment[0]] ?? 0;
 	}
+
 	const row = new Float64Array(size);
 	let at = 0;
+
 	for (const segment of path) {
 		for (let i = 1; i < segment.length; i++) {
 			row[at++] = segment[i] as number;
 		}
 	}
+
 	return { make, row };
 };
 
@@ -219,11 +243,14 @@ export class PathTrack {
 		if (!this.takes(shot, at)) {
 			return this.upTo(at).put(shot, at);
 		}
+
 		if (this.lastAt === at) {
 			return this;
 		}
+
 		this.add(shot.make, shot.row, 0, shot.row.length, at);
 		this.last = shot;
+
 		return this;
 	}
 
@@ -232,6 +259,7 @@ export class PathTrack {
 		const run = this.runs[this.runs.length - 1];
 		// Moments it wasn't drawn at.
 		run?.rows.holdTo(at - run.from);
+
 		if (run && run.make === make && run.rows.size === size) {
 			run.rows.push(row, start);
 		} else {
@@ -239,6 +267,7 @@ export class PathTrack {
 			rows.push(row, start);
 			this.runs.push({ from: at, make, rows });
 		}
+
 		this.lastAt = at;
 	}
 
@@ -248,15 +277,19 @@ export class PathTrack {
 
 	private upTo(at: number) {
 		const other = new PathTrack(this.from);
+
 		for (const run of this.runs) {
 			if (run.from < at) {
 				const rows = new Rows(run.rows.size);
+
 				for (let i = 0; i < Math.min(run.rows.count, at - run.from); i++) {
 					rows.push(run.rows.row(i));
 				}
+
 				other.runs.push({ ...run, rows });
 			}
 		}
+
 		return other;
 	}
 
@@ -275,14 +308,17 @@ const isSameShot = (one: IShot, other: IShot) => {
 	if (one === other) {
 		return true;
 	}
+
 	if (one.make !== other.make || one.row.length !== other.row.length) {
 		return false;
 	}
+
 	for (let i = 0; i < one.row.length; i++) {
 		if (one.row[i] !== other.row[i]) {
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -297,8 +333,10 @@ export class Presence {
 			if (this.turns.length > 0) {
 				this.turns.push(this.lastAt + 1);
 			}
+
 			this.turns.push(at);
 		}
+
 		this.lastAt = at;
 	}
 
@@ -315,9 +353,11 @@ export class Presence {
 	asked(moments: number) {
 		const turns = this.turnsIn(moments);
 		const shown = new Uint8Array(moments);
+
 		for (let i = 0; i < turns.length; i += 2) {
 			shown.fill(1, turns[i], turns[i + 1] ?? moments);
 		}
+
 		return shown;
 	}
 }
@@ -379,8 +419,10 @@ export interface ILayerTrack {
 export const paintRow = (paint: TResolvedPaint): number[] => {
 	const colorRow = (color: string) => {
 		const { r, g, b, a } = parseColor(color);
+
 		return [r, g, b, a];
 	};
+
 	switch (paint.kind) {
 		case "solid":
 			return colorRow(paint.color);
@@ -393,6 +435,7 @@ export const paintRow = (paint: TResolvedPaint): number[] => {
 			const stops = [...paint.stops]
 				.sort((a, b) => a.offset - b.offset)
 				.flatMap(({ offset, color }) => [offset, ...colorRow(color)]);
+
 			return paint.kind === "linear"
 				? [paint.x1, paint.y1, paint.x2, paint.y2, ...stops]
 				: paint.kind === "radial"
@@ -429,6 +472,7 @@ const lookOf = (item: IDrawItem) => {
 	const lined = stroke
 		? `${paintLook(stroke.paint)}${stroke.cap}${stroke.join}${stroke.dash ? "d" : ""}`
 		: "";
+
 	return `${filled}|${lined}${clip ? "|c" : ""}${hasRows(item) ? "|rows" : ""}`;
 };
 
@@ -444,6 +488,7 @@ const sizeBySize = (item: IDrawItem): IDrawItem[] => {
 		fill?.paint.kind === "solid" &&
 		parseColor(fill.paint.color).a === 1 &&
 		path.every(([letter]) => letter === "D");
+
 	return isApart ? path.map((marks) => ({ ...item, path: [marks] })) : [item];
 };
 
@@ -466,14 +511,17 @@ export const boxOfShot = ({ make, row }: IShot) => {
 		maxX = Math.max(maxX, x + reach);
 		maxY = Math.max(maxY, y + reach);
 	};
+
 	if (make.startsWith("D")) {
 		const reach =
 			(row[0] / (make === "Dsquare" ? Math.SQRT2 : 2)) * Math.max(tallnessOf(make) ?? 1, 1);
+
 		for (let i = 1; i < row.length; i += 2) {
 			include(row[i], row[i + 1], reach);
 		}
 	} else if (make.includes("O")) {
 		let at = 0;
+
 		for (const letter of make) {
 			if (letter === "O") {
 				include(row[at], row[at + 1], row[at + 2]);
@@ -482,6 +530,7 @@ export const boxOfShot = ({ make, row }: IShot) => {
 					include(row[at + i], row[at + i + 1], 0);
 				}
 			}
+
 			at += SIZES[letter];
 		}
 	} else {
@@ -489,15 +538,19 @@ export const boxOfShot = ({ make, row }: IShot) => {
 			include(row[i], row[i + 1], 0);
 		}
 	}
+
 	return { minX, minY, maxX, maxY };
 };
 
 const middleOf = (shot: IShot, [a, b, c, d, e, f]: TMatrix): TVec => {
 	const { minX, minY, maxX, maxY } = boxOfShot(shot);
+
 	if (minX > maxX) {
 		return [0, 0];
 	}
+
 	const [x, y] = [(minX + maxX) / 2, (minY + maxY) / 2];
+
 	return [a * x + c * y + e, b * x + d * y + f];
 };
 
@@ -505,11 +558,13 @@ const middleOf = (shot: IShot, [a, b, c, d, e, f]: TMatrix): TVec => {
 const pointsOnPage = (shot: IShot | null, matrix: ArrayLike<number>) => {
 	const [a, b, c, d, e, f] = Array.from(matrix);
 	const points = new Float64Array(shot && !/[DO]/.test(shot.make) ? shot.row.length : 0);
+
 	for (let i = 0; shot && i < points.length; i += 2) {
 		const [x, y] = [shot.row[i], shot.row[i + 1]];
 		points[i] = a * x + c * y + e;
 		points[i + 1] = b * x + d * y + f;
 	}
+
 	return points;
 };
 
@@ -517,6 +572,7 @@ const pointsOnPage = (shot: IShot | null, matrix: ArrayLike<number>) => {
 const canGoTogether = ({ from, slots }: IGroupTrack, items: IDrawItem[]) => {
 	const isPlain = (paint?: TResolvedPaint) => !paint || paint.kind === "solid";
 	const [first] = slots;
+
 	return (
 		!!first &&
 		items.length >= FEWEST_STRIPES &&
@@ -559,8 +615,10 @@ interface ITold {
 /** A place worked out when it's first asked for, since most never are. */
 const once = (work: () => TVec) => {
 	let place: TVec | null = null;
+
 	return () => {
 		place ??= work();
+
 		return place;
 	};
 };
@@ -580,23 +638,29 @@ const longestRise = (values: number[]) => {
 		if (value < 0) {
 			return;
 		}
+
 		let low = 0;
 		let high = ends.length;
+
 		while (low < high) {
 			const middle = (low + high) >> 1;
+
 			if (values[ends[middle]] < value) {
 				low = middle + 1;
 			} else {
 				high = middle;
 			}
 		}
+
 		before[i] = low > 0 ? ends[low - 1] : -1;
 		ends[low] = i;
 	});
 	const kept = new Set<number>();
+
 	for (let at = ends[ends.length - 1] ?? -1; at >= 0; at = before[at]) {
 		kept.add(at);
 	}
+
 	return kept;
 };
 
@@ -617,33 +681,42 @@ const ABOUT_AS_MUCH = 0.25;
 const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number, to: number) => {
 	const pairs: [now: number, known: number][] = [];
 	const count = to - from;
+
 	if (free.length * count > MOST_TURNS) {
 		let next = 0;
+
 		for (let i = from; i < to; i++) {
 			let at = next;
+
 			while (
 				at < free.length &&
 				(known[free[at]].look !== now[i].look || isOtherColor(known[free[at]], now[i]))
 			) {
 				at++;
 			}
+
 			if (at < free.length) {
 				pairs.push([i, free[at]]);
 				next = at + 1;
 			}
 		}
+
 		return pairs;
 	}
+
 	const wide = free.length + 1;
 	const best = new Float64Array((count + 1) * wide);
 	const likeness = (i: number, j: number) => {
 		const [one, other] = [now[from + i - 1], known[free[j - 1]]];
 		const alike = (Math.min(one.size, other.size) + 1) / (Math.max(one.size, other.size) + 1);
+
 		if (one.look !== other.look || isOtherColor(one, other)) {
 			return -1;
 		}
+
 		return alike > ABOUT_AS_MUCH ? 1 : 0.01 + alike;
 	};
+
 	for (let i = 1; i <= count; i++) {
 		for (let j = 1; j < wide; j++) {
 			best[i * wide + j] = Math.max(
@@ -653,8 +726,10 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
 			);
 		}
 	}
+
 	for (let i = count, j = free.length; i > 0 && j > 0; ) {
 		const own = best[i * wide + j];
+
 		if (own === best[(i - 1) * wide + j]) {
 			i--;
 		} else if (own === best[i * wide + j - 1]) {
@@ -665,12 +740,14 @@ const likestInTurn = (known: ITold[], free: number[], now: ITold[], from: number
 			j--;
 		}
 	}
+
 	return pairs;
 };
 
 /** Which is which where nothing has come or gone, as nearly always, and each is where it was. */
 const stillThere = (known: ITold[], now: ITold[], reach: number): number[] | null => {
 	const fresh = known.flatMap((one, i) => (one.isFresh ? [i] : []));
+
 	return fresh.length === now.length &&
 		now.every(
 			(one, i) =>
@@ -691,14 +768,17 @@ const stillThere = (known: ITold[], now: ITold[], reach: number): number[] | nul
  */
 export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] => {
 	const all = stillThere(known, now, reach);
+
 	if (all) {
 		return all;
 	}
+
 	const pairs = now.map((one) => one.known ?? -1);
 	const taken = new Set(pairs);
 	const byMake = new Map<string, number[]>();
 	known.forEach((one, i) => {
 		const alike = byMake.get(one.make);
+
 		if (alike) {
 			alike.push(i);
 		} else {
@@ -708,12 +788,15 @@ export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] 
 	const lately = new Map<string, number>();
 	now.forEach((one, i) => {
 		const alike = byMake.get(one.make);
+
 		if (pairs[i] >= 0 || !alike) {
 			return;
 		}
+
 		const middle = lately.get(one.make) ?? 0;
 		let best = -1;
 		let least = reach;
+
 		for (
 			let at = Math.max(middle - LOOKED_THROUGH, 0);
 			at < Math.min(middle + LOOKED_THROUGH, alike.length);
@@ -722,17 +805,21 @@ export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] 
 			if (taken.has(alike[at])) {
 				continue;
 			}
+
 			const away = distance(one.place(), known[alike[at]].place());
+
 			// What stays about where it is may flash.
 			if (away > reach / 50 && isOtherColor(one, known[alike[at]])) {
 				continue;
 			}
+
 			// One that's still here before one that went away earlier.
 			if (away + (known[alike[at]].isFresh ? 0 : reach / 4) < least) {
 				least = away;
 				best = at;
 			}
 		}
+
 		if (best >= 0) {
 			pairs[i] = alike[best];
 			taken.add(alike[best]);
@@ -744,28 +831,36 @@ export const pairedUp = (known: ITold[], now: ITold[], reach: number): number[] 
 	// What's left, between two that are sure: taken in turn, where it's the same kind of thing.
 	const used = new Set(sure);
 	let from = 0;
+
 	while (from < now.length) {
 		if (sure[from] >= 0) {
 			from++;
 			continue;
 		}
+
 		let to = from;
+
 		while (to < now.length && sure[to] < 0) {
 			to++;
 		}
+
 		const free: number[] = [];
 		const end = to < now.length ? sure[to] : known.length;
+
 		for (let at = from > 0 ? sure[from - 1] + 1 : 0; at < end; at++) {
 			if (known[at].isFresh && !used.has(at)) {
 				free.push(at);
 			}
 		}
+
 		for (const [i, at] of likestInTurn(known, free, now, from, to)) {
 			sure[i] = at;
 			used.add(at);
 		}
+
 		from = to;
 	}
+
 	return sure;
 };
 
@@ -774,8 +869,10 @@ const mergedInOrder = <TKnown>(known: TKnown[], drawn: { at: number; made: TKnow
 	if (drawn.every(({ at }) => at >= 0)) {
 		return known;
 	}
+
 	const merged: TKnown[] = [];
 	let next = 0;
+
 	for (const { at, made } of drawn) {
 		if (at >= 0) {
 			while (next <= at) {
@@ -785,7 +882,9 @@ const mergedInOrder = <TKnown>(known: TKnown[], drawn: { at: number; made: TKnow
 			merged.push(made);
 		}
 	}
+
 	merged.push(...known.slice(next));
+
 	return merged;
 };
 
@@ -836,20 +935,24 @@ export class Follower {
 
 	private shot(path: TPath) {
 		let shot = this.shots.get(path);
+
 		if (!shot) {
 			shot = shotOf(path);
 			this.shots.set(path, shot);
 		}
+
 		return shot;
 	}
 
 	private newTrack(path: TPath, at: number) {
 		const shot = this.shot(path);
 		let track = this.newTracks.get(shot);
+
 		if (!track) {
 			track = new PathTrack(at).put(shot, at);
 			this.newTracks.set(shot, track);
 		}
+
 		return track;
 	}
 
@@ -860,6 +963,7 @@ export class Follower {
 			const kind = `${group.shapeId}|${kindOfGroup(group)}`;
 			const nth = times.get(kind) ?? 0;
 			times.set(kind, nth + 1);
+
 			return `${kind}|${nth}`;
 		});
 		// Without an id that's known, by what it's made of and where it is.
@@ -875,11 +979,14 @@ export class Follower {
 		const made = drawn.map((group, i) => {
 			const known = inOrder.has(i) ? pairs[i] : -1;
 			const track = known >= 0 ? this.groups[known] : this.newGroup(group, keys[i], at);
+
 			if (known >= 0) {
 				// The id it goes by now, to be found by next.
 				track.key = keys[i];
 			}
+
 			this.put(track, group, at);
+
 			return { at: known, made: track };
 		});
 		this.groups = mergedInOrder(this.groups, made);
@@ -887,6 +994,7 @@ export class Follower {
 
 	private toldOfTrack(group: IGroupTrack, at: number): ITold {
 		const [first] = group.slots;
+
 		return {
 			make: `${group.key.split("|").slice(1, -1).join("|")}|${group.slots.length}|${first?.look}|${first?.path.now?.make}`,
 			look: `${group.key.split("|").slice(1, -1).join("|")}|${first?.look}`,
@@ -900,6 +1008,7 @@ export class Follower {
 		const [first] = group.items;
 		const kind = kindOfGroup(group);
 		const look = lookOf(first);
+
 		return {
 			make: `${kind}|${group.items.length}|${look}|${this.shot(first.path).make}`,
 			look: `${kind}|${look}`,
@@ -933,14 +1042,17 @@ export class Follower {
 		};
 		track.shown.mark(at);
 		put(track.opacity, [group.opacity]);
+
 		if (track.glow && group.glow) {
 			const { r, g, b, a } = parseColor(group.glow.color ?? "#000000");
 			put(track.glow, [r, g, b, a, group.glow.radius, group.glow.strength]);
 		}
+
 		track.clips = track.clips.map((clip, i) =>
 			group.clips?.[i] ? clip.put(this.shot(group.clips[i]), at) : clip,
 		);
 		const layers = group.layers ?? [];
+
 		if (layers.some((layer) => !track.layerIds.includes(layer.id))) {
 			// A group may start to fade later than another around it: their order is the same.
 			const ids = layers.map((layer) => layer.id);
@@ -948,20 +1060,24 @@ export class Follower {
 				...ids.flatMap((id, i) => {
 					const next = track.layerIds.indexOf(id);
 					const last = i > 0 ? track.layerIds.indexOf(ids[i - 1]) : -1;
+
 					return next < 0 ? [id] : [...track.layerIds.slice(last + 1, next), id];
 				}),
 				...track.layerIds.slice(Math.max(...ids.map((id) => track.layerIds.indexOf(id)), -1) + 1),
 			];
 		}
+
 		for (const layer of layers) {
 			this.putLayer(layer, at);
 		}
+
 		this.putItems(track, group.items.flatMap(sizeBySize), at, group.shapeId.endsWith(TRAIL_ENDING));
 	}
 
 	/** What a group drawn as one is like at a moment, said by the first shape in it. */
 	private putLayer(layer: IDrawLayer, at: number) {
 		let kept = this.layers.get(layer.id);
+
 		if (!kept) {
 			kept = {
 				from: at,
@@ -976,9 +1092,11 @@ export class Follower {
 			};
 			this.layers.set(layer.id, kept);
 		}
+
 		if (kept.opacity[at] !== undefined) {
 			return;
 		}
+
 		const { from, blur, clips, prints } = kept;
 		const put = (rows: Rows, row: number[]) => {
 			rows.holdTo(at - from);
@@ -991,6 +1109,7 @@ export class Follower {
 		);
 		prints.forEach(({ matrix, curves }, i) => {
 			const now = layer.prints?.[i];
+
 			if (now) {
 				put(matrix, now.matrix);
 				curves.forEach((rows, channel) => {
@@ -1002,6 +1121,7 @@ export class Follower {
 
 	private putItems(track: IGroupTrack, items: IDrawItem[], at: number, isTrail: boolean) {
 		const looks = items.map(lookOf);
+
 		if (isTrail) {
 			// A band of a trail is told by how far behind its rider it is, the last being at it. It
 			// goes farther in a moment than the next is away, so where it is says nothing.
@@ -1011,11 +1131,14 @@ export class Follower {
 				const isIts = known?.look === looks[i];
 				const slot = isIts ? known : this.newSlot(item, looks[i], at);
 				this.putItem(slot, item, at);
+
 				return { at: isIts ? before + i : -1, made: slot };
 			});
 			track.slots = mergedInOrder(track.slots, bands);
+
 			return;
 		}
+
 		const known = track.slots.map(
 			(slot): ITold => ({
 				make: `${slot.look}|${slot.path.now?.make}`,
@@ -1043,17 +1166,21 @@ export class Follower {
 			fresh.every((slot, i) => {
 				const last = slot.path.now;
 				const shot = this.shot(items[i].path);
+
 				return slot.look === looks[i] && last !== null && (last === shot || isSameShot(last, shot));
 			});
+
 		if (!isSame && this.putTogether(track, items, looks, at)) {
 			return;
 		}
+
 		const pairs = isSame
 			? track.slots.flatMap((slot, i) => (slot.shown.last === at - 1 ? [i] : []))
 			: pairedUp(known, now, this.reach);
 		const made = items.map((item, i) => {
 			const slot = pairs[i] >= 0 ? track.slots[pairs[i]] : this.newSlot(item, looks[i], at);
 			this.putItem(slot, item, at);
+
 			return { at: pairs[i], made: slot };
 		});
 		track.slots = mergedInOrder(track.slots, made);
@@ -1067,6 +1194,7 @@ export class Follower {
 		if (!track.frame && !canGoTogether(track, items)) {
 			return false;
 		}
+
 		const spotOf = (make: string, shot: IShot, matrix: ArrayLike<number>) => ({
 			make,
 			points: () => pointsOnPage(shot, matrix),
@@ -1075,23 +1203,30 @@ export class Follower {
 		const were = fresh.map((i) => {
 			const { look, path, matrix } = track.slots[i];
 			const shot = path.now as IShot;
+
 			return spotOf(`${look}|${shot.make}`, shot, matrix.row(matrix.count - 1));
 		});
 		const are = items.map((item, i) => {
 			const shot = this.shot(item.path);
+
 			return spotOf(`${looks[i]}|${shot.make}`, shot, item.matrix);
 		});
 		const together = track.whole.find(were, are, [this.width / 2, this.height / 2]);
+
 		if (!track.frame && (!together || this.isStill(together.move))) {
 			return false;
 		}
+
 		const frame = track.frame ?? track.slots[0].matrix;
+
 		if (!track.frame) {
 			track.frame = frame;
+
 			for (const slot of track.slots) {
 				slot.matrix = frame;
 			}
 		}
+
 		frame.holdTo(at - track.from);
 		const before = Array.from(frame.row(frame.count - 1)) as TMatrix;
 		const now = together ? multiply(together.move, before) : before;
@@ -1108,6 +1243,7 @@ export class Follower {
 		const made = items.map((item, i) => {
 			const shot = shots[i];
 			let slot = track.slots[pairs[i]] as ISlot | undefined;
+
 			if (!slot) {
 				slot = {
 					...this.newSlot(item, looks[i], track.from),
@@ -1116,13 +1252,16 @@ export class Follower {
 				};
 				this.putLooks(slot, item, track.from, scaleOf(item.matrix) / grown);
 			}
+
 			const last = slot.path.now as IShot;
 			slot.path = slot.path.put(this.isNoise(last, shot) ? last : shot, at);
 			slot.shown.mark(at);
 			this.putLooks(slot, item, at, scaleOf(item.matrix) / grown);
+
 			return { at: pairs[i], made: slot };
 		});
 		track.slots = mergedInOrder(track.slots, made);
+
 		return true;
 	}
 
@@ -1150,9 +1289,11 @@ export class Follower {
 			...told(lookOf(items[i]), shot),
 			color: colorOfItem(items[i]),
 		}));
+
 		if (!known) {
 			return pairedUp(were, are, this.reach);
 		}
+
 		const pairs = known.map((nth) => (nth < 0 ? -1 : fresh[nth]));
 		// Those that aren't the same any more, as a cell that's cut by the edge: the nearest, where
 		// it can be told that they're pieces of one.
@@ -1160,6 +1301,7 @@ export class Follower {
 		const farthest = known.some((nth) => nth >= 0) ? this.reach : Number.POSITIVE_INFINITY;
 		const mayBeOne = (was: number, i: number, away: number) => {
 			const [before, now] = [track.slots[was].path.now as IShot, shots[i]];
+
 			return STRAIGHT.test(before.make) && STRAIGHT.test(now.make)
 				? away < farthest && isOneCell(cornersOf(now.row), cornersOf(before.row))
 				: away < this.reach;
@@ -1172,22 +1314,27 @@ export class Follower {
 				: left.flatMap((was) => {
 						const away = distance(one.place(), were[was].place());
 						const isAlike = one.look === were[was].look && !isOtherColor(one, were[was]);
+
 						return isAlike && mayBeOne(was, i, away) ? [{ i, was, away }] : [];
 					}),
 		);
+
 		for (const { i, was } of near.sort((one, other) => one.away - other.away)) {
 			if (pairs[i] < 0 && !used.has(was)) {
 				pairs[i] = was;
 				used.add(was);
 			}
 		}
+
 		const inOrder = longestRise(pairs);
+
 		return pairs.map((pair, i) => (inOrder.has(i) ? pair : -1));
 	}
 
 	/** Whether a move takes nothing on the page anywhere. */
 	private isStill(move: TMatrix) {
 		const { width, height } = this;
+
 		return [
 			[0, 0],
 			[width, 0],
@@ -1221,9 +1368,11 @@ export class Follower {
 	private putItem(slot: ISlot, item: IDrawItem, at: number) {
 		slot.shown.mark(at);
 		slot.path = slot.path.put(this.shot(item.path), at);
+
 		if (slot.clip && item.clip) {
 			slot.clip = slot.clip.put(this.shot(item.clip), at);
 		}
+
 		slot.matrix.holdTo(at - slot.from);
 		slot.matrix.push(item.matrix);
 		this.putLooks(slot, item, at);
@@ -1235,9 +1384,11 @@ export class Follower {
 			rows?.holdTo(at - slot.from);
 			rows?.push(row);
 		};
+
 		if (item.fill) {
 			put(slot.fill, paintRow(item.fill.paint));
 		}
+
 		if (item.stroke) {
 			put(slot.stroke, paintRow(item.stroke.paint));
 			put(
@@ -1253,23 +1404,29 @@ export class Follower {
 		const hold = (rows: Rows | null, from: number) => {
 			rows?.holdTo(moments - from);
 		};
+
 		for (const { from, blur, clips, prints } of this.layers.values()) {
 			for (const rows of [blur, ...prints.flatMap(({ matrix, curves }) => [matrix, ...curves])]) {
 				hold(rows, from);
 			}
+
 			for (const clip of clips) {
 				clip.end(moments);
 			}
 		}
+
 		for (const group of this.groups) {
 			hold(group.opacity, group.from);
 			hold(group.glow, group.from);
+
 			for (const clip of group.clips) {
 				clip.end(moments);
 			}
+
 			for (const slot of group.slots) {
 				slot.path.end(moments);
 				slot.clip?.end(moments);
+
 				for (const rows of [slot.matrix, slot.fill, slot.stroke, slot.line]) {
 					hold(rows, slot.from);
 				}
@@ -1287,6 +1444,7 @@ const colorOfSlot = ({ item, fill }: ISlot) =>
 
 const placeOfSlot = (slot: ISlot): TVec => {
 	const shot = slot.path.now;
+
 	return shot
 		? middleOf(shot, slot.matrix.row(slot.matrix.count - 1) as unknown as TMatrix)
 		: [0, 0];

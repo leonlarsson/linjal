@@ -17,6 +17,7 @@ const canvasFor = (width: number, height: number) => {
 	const canvas = document.createElement("canvas");
 	canvas.width = width;
 	canvas.height = height;
+
 	return canvas;
 };
 
@@ -28,6 +29,7 @@ export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null =>
 	if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") {
 		return null;
 	}
+
 	const isSmall = isSmallDevice();
 	const workers = Math.min(WORKERS, isSmall ? 2 : WORKERS);
 	let hasMade = false;
@@ -45,6 +47,7 @@ export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null =>
 			pool.letGo((job) => !job.isWanted());
 			const made = await pool.ask({ work, isWanted });
 			hasMade = true;
+
 			return made;
 		},
 		open: openFrame,
@@ -58,6 +61,7 @@ export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null =>
 	const onHide = () => {
 		if (document.visibilityState === "hidden") {
 			window.clearTimeout(resting);
+
 			if (isSmall) {
 				player.letGo();
 			} else {
@@ -66,11 +70,13 @@ export const openPatternPlayer = (onReady: () => void): IPatternPlayer | null =>
 		}
 	};
 	document.addEventListener("visibilitychange", onHide);
+
 	return {
 		...player,
 		play: (asked) => {
 			window.clearTimeout(resting);
 			resting = window.setTimeout(player.rest, REST_MS);
+
 			return player.play(asked);
 		},
 		close: () => {

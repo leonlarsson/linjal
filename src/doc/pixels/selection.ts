@@ -26,6 +26,7 @@ const maskOf = (
 	{ left, top, right, bottom }: IPixelBox = { left: 0, top: 0, right: width, bottom: height },
 ): IMask | null => {
 	const box = { left: width, top: height, right: 0, bottom: 0 };
+
 	for (let y = Math.max(top, 0); y < Math.min(bottom, height); y++) {
 		for (let x = Math.max(left, 0); x < Math.min(right, width); x++) {
 			if (at[y * width + x]) {
@@ -36,6 +37,7 @@ const maskOf = (
 			}
 		}
 	}
+
 	return box.right > box.left ? { width, height, at, box } : null;
 };
 
@@ -45,9 +47,11 @@ export const isInMask = ({ width, box, at }: IMask, x: number, y: number) =>
 /** The pixels something's painted on, of those in another mask when there is one. */
 export const maskOfPainted = ({ width, height, of }: IPaint, within: IMask | null) => {
 	const at = new Uint8Array(width * height);
+
 	for (let i = 0; i < at.length; i++) {
 		at[i] = of[i] >= 0 && (!within || within.at[i] === 1) ? 1 : 0;
 	}
+
 	return maskOf(width, height, at, within?.box);
 };
 
@@ -67,6 +71,7 @@ export const maskBetween = (
 		bottom: Math.max(ay, by) + 1,
 	};
 	const [halfWide, halfTall] = [(box.right - box.left) / 2, (box.bottom - box.top) / 2];
+
 	for (let y = Math.max(box.top, 0); y < Math.min(box.bottom, height); y++) {
 		for (let x = Math.max(box.left, 0); x < Math.min(box.right, width); x++) {
 			const across = (x + 0.5 - box.left - halfWide) / halfWide;
@@ -74,6 +79,7 @@ export const maskBetween = (
 			at[y * width + x] = !isRound || across * across + down * down <= 1 ? 1 : 0;
 		}
 	}
+
 	return maskOf(width, height, at, box);
 };
 
@@ -85,28 +91,34 @@ export const maskInside = (width: number, height: number, line: readonly TSpot[]
 			at[y * width + x] = 1;
 		}
 	};
+
 	for (let y = 0; y < height; y++) {
 		const crossings: number[] = [];
 		line.forEach(([ax, ay], i) => {
 			const [bx, by] = line[(i + 1) % line.length];
+
 			if (ay <= y !== by <= y) {
 				crossings.push(ax + ((y - ay) / (by - ay)) * (bx - ax));
 			}
 		});
 		crossings.sort((a, b) => a - b);
+
 		for (let i = 0; i + 1 < crossings.length; i += 2) {
 			for (let x = Math.ceil(crossings[i]); x <= crossings[i + 1]; x++) {
 				put(x, y);
 			}
 		}
 	}
+
 	line.forEach(([ax, ay], i) => {
 		const [bx, by] = line[Math.min(i + 1, line.length - 1)];
 		const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1);
+
 		for (let k = 0; k <= steps; k++) {
 			put(Math.round(ax + ((bx - ax) * k) / steps), Math.round(ay + ((by - ay) * k) / steps));
 		}
 	});
+
 	return maskOf(width, height, at);
 };
 
@@ -119,14 +131,18 @@ export const maskOfColor = (
 	if (x < 0 || y < 0 || x >= width || y >= height) {
 		return null;
 	}
+
 	const at = new Uint8Array(width * height);
 	const value = seen[y * width + x];
+
 	if (isAnywhere) {
 		for (let i = 0; i < at.length; i++) {
 			at[i] = seen[i] === value ? 1 : 0;
 		}
+
 		return maskOf(width, height, at);
 	}
+
 	const waiting = [y * width + x];
 	at[waiting[0]] = 1;
 	const visit = (i: number) => {
@@ -135,21 +151,27 @@ export const maskOfColor = (
 			waiting.push(i);
 		}
 	};
+
 	for (let i = waiting.pop(); i !== undefined; i = waiting.pop()) {
 		const across = i % width;
+
 		if (across > 0) {
 			visit(i - 1);
 		}
+
 		if (across < width - 1) {
 			visit(i + 1);
 		}
+
 		if (i >= width) {
 			visit(i - width);
 		}
+
 		if (i + width < at.length) {
 			visit(i + width);
 		}
 	}
+
 	return maskOf(width, height, at);
 };
 
@@ -160,15 +182,19 @@ export const joinedMasks = (one: IMask | null, other: IMask | null, how: TMaskJo
 	if (how === "alone" || !one || !other) {
 		return how === "taken" ? one : how === "alone" ? other : (one ?? other);
 	}
+
 	const at = one.at.slice();
+
 	for (let y = other.box.top; y < other.box.bottom; y++) {
 		for (let x = other.box.left; x < other.box.right; x++) {
 			const i = y * one.width + x;
+
 			if (other.at[i]) {
 				at[i] = how === "added" ? 1 : 0;
 			}
 		}
 	}
+
 	return maskOf(one.width, one.height, at);
 };
 
@@ -194,8 +220,10 @@ export const sidesOfMask = (mask: IMask) => {
 		add: (start: number, end: number) => void,
 	) => {
 		let start: number | null = null;
+
 		for (let k = from; k <= to; k++) {
 			const is = k < to && isSide(k);
+
 			if (is && start === null) {
 				start = k;
 			} else if (!is && start !== null) {
@@ -204,6 +232,7 @@ export const sidesOfMask = (mask: IMask) => {
 			}
 		}
 	};
+
 	for (let y = top; y <= bottom; y++) {
 		along(
 			left,
@@ -212,6 +241,7 @@ export const sidesOfMask = (mask: IMask) => {
 			(a, b) => sides.push([a, y, b, y]),
 		);
 	}
+
 	for (let x = left; x <= right; x++) {
 		along(
 			top,
@@ -220,6 +250,7 @@ export const sidesOfMask = (mask: IMask) => {
 			(a, b) => sides.push([x, a, x, b]),
 		);
 	}
+
 	return sides;
 };
 
@@ -251,15 +282,18 @@ export const pieceOf = (
 	const [width, height] = [box.right - box.left, box.bottom - box.top];
 	const piece = newPaint(width, height);
 	const taken = new Uint8Array(width * height);
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const i = (y + box.top) * paint.width + x + box.left;
+
 			if (at[i]) {
 				taken[y * width + x] = 1;
 				copyPixel(piece, y * width + x, paint, i);
 			}
 		}
 	}
+
 	return { paint: piece, taken, colorIds, colors };
 };
 
@@ -293,9 +327,11 @@ export const putPiece = (
 	const { width, height, of } = piece.paint;
 	const places =
 		piece.colorIds === colorIds ? null : piece.colorIds.map((id) => colorIds.indexOf(id));
+
 	for (let y = Math.max(0, -top); y < Math.min(height, paint.height - top); y++) {
 		for (let x = Math.max(0, -left); x < Math.min(width, paint.width - left); x++) {
 			const j = y * width + x;
+
 			if (of[j] >= 0) {
 				const i = (y + top) * paint.width + x + left;
 				copyPixel(paint, i, piece.paint, j);
@@ -303,6 +339,7 @@ export const putPiece = (
 			}
 		}
 	}
+
 	return boxOfPiece(piece, [left, top]);
 };
 
@@ -313,10 +350,12 @@ export const maskOfPiece = (width: number, height: number, piece: IPiece, [left,
 	piece.taken.forEach((is, j) => {
 		const x = (j % across) + left;
 		const y = Math.floor(j / across) + top;
+
 		if (is && x >= 0 && y >= 0 && x < width && y < height) {
 			at[y * width + x] = 1;
 		}
 	});
+
 	return maskOf(width, height, at, boxOfPiece(piece, [left, top]));
 };
 
@@ -328,6 +367,7 @@ export const turnedPiece = (piece: IPiece, how: TPieceTurn): IPiece => {
 	const [across, down] = how === "turned" ? [height, width] : [width, height];
 	const paint = newPaint(across, down);
 	const taken = new Uint8Array(across * down);
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const j = y * width + x;
@@ -346,5 +386,6 @@ export const turnedPiece = (piece: IPiece, how: TPieceTurn): IPiece => {
 			paint.ny[i] = how === "upended" ? -ny : how === "turned" ? nx : ny;
 		}
 	}
+
 	return { ...piece, paint, taken };
 };

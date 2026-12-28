@@ -66,6 +66,7 @@ export const PictureTile = ({
 			}}
 		/>
 	);
+
 	return hidesName || about ? (
 		<Tooltip label={name} about={about}>
 			{button}

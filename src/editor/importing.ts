@@ -31,6 +31,7 @@ const addShapes = (shapes: TShape[], groupName?: string, inner: TGroup[] = []) =
 		if (group) {
 			doc.groups.push(group);
 		}
+
 		doc.groups.push(
 			...inner.map((own) => ({ ...own, parentId: own.parentId ?? group?.id ?? null })),
 		);
@@ -65,10 +66,13 @@ export const importSvgText = (
 					height: state.doc.height,
 					currentColor: mainColorOf(state.brush.stroke.paint),
 				});
+
 	if (!imported) {
 		notify(`Couldn't read ${from}`, "Nothing was changed.", "error");
+
 		return false;
 	}
+
 	const skipped = imported.skippedCount + skippedBefore;
 	const left =
 		skipped === 1
@@ -76,10 +80,13 @@ export const importSvgText = (
 			: skipped > 1
 				? ` Skipped ${skipped} unsupported elements (text or images).`
 				: "";
+
 	if (imported.shapes.length === 0) {
 		notify(`Nothing to import from ${from}`, `It has no paths or shapes.${left}`, "error");
+
 		return false;
 	}
+
 	addShapes(imported.shapes, groupName, imported.groups);
 	const count = imported.shapes.length;
 	notify(
@@ -88,6 +95,7 @@ export const importSvgText = (
 		"success",
 		{ label: "Add motion…", onClick: openReadyMotions },
 	);
+
 	return true;
 };
 
@@ -96,6 +104,7 @@ const importSvg = async (file: File) =>
 
 const importPdf = async (file: File) => {
 	const artwork = await pdfToSvg(new Uint8Array(await file.arrayBuffer()));
+
 	if (!artwork) {
 		notify(
 			`Couldn't read ${file.name}`,
@@ -104,8 +113,10 @@ const importPdf = async (file: File) => {
 				: "Nothing was changed.",
 			"error",
 		);
+
 		return;
 	}
+
 	importSvgText(artwork.svg, file.name, nameOfFile(file), artwork.skippedCount);
 };
 
@@ -123,23 +134,31 @@ export const importFromPaste = (data: DataTransfer | null) => {
 	if (!data) {
 		return false;
 	}
+
 	const files = [...data.files];
+
 	if (files.length > 0) {
 		void importFiles(files);
+
 		return true;
 	}
+
 	const text = data.getData("text/plain");
+
 	if (text !== "" && isOwnCopy(text)) {
 		// What Copy here put on the clipboard: pasted as the shapes themselves, keyframes and all.
 		return false;
 	}
+
 	for (const candidate of [text, data.getData("text/html")]) {
 		if (svgInText(candidate) !== null) {
 			noteOutsidePaste(text);
 			importSvgText(candidate, "the pasted SVG", "Pasted SVG");
+
 			return true;
 		}
 	}
+
 	return false;
 };
 
@@ -147,6 +166,7 @@ export const importFromPaste = (data: DataTransfer | null) => {
 export const importFiles = async (files: File[], handles: (IFileHandle | null)[] = []) => {
 	for (const [at, file] of files.entries()) {
 		const name = file.name.toLowerCase();
+
 		if (isSvgFile(file)) {
 			await importSvg(file);
 		} else if (isPdfFile(file)) {
@@ -173,6 +193,7 @@ const startWithArtwork = async (bringIn: () => unknown) => {
 	const startedId = await startDoc(newDoc({ name: "Untitled" }), { isFresh: true });
 	await bringIn();
 	const { doc } = editor();
+
 	if (isHome && doc.id === startedId && doc.shapes.length === 0) {
 		await goHome();
 	}

@@ -9,6 +9,7 @@ import { createServer } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const [builder, out] = process.argv.slice(2);
+
 if (!builder || !out) {
 	console.error("Usage: pnpm doc:build <builder.ts> <out.json>");
 	process.exit(2);
@@ -23,12 +24,15 @@ const server = await createServer({
 	optimizeDeps: { noDiscovery: true },
 	resolve: { alias: { "#": resolve(root, "src") } },
 });
+
 try {
 	const made = await server.ssrLoadModule(resolve(builder));
+
 	if (typeof made.build !== "function") {
 		console.error("The builder must export a function named `build` that returns a document.");
 		process.exit(2);
 	}
+
 	const { checkDoc } = await server.ssrLoadModule("/src/doc/check.ts");
 	// As a file has it: plain JSON, with nothing a file couldn't hold.
 	const doc = JSON.parse(JSON.stringify(await made.build()));
@@ -38,6 +42,7 @@ try {
 	const list = (title, lines) => {
 		if (lines.length > 0) {
 			console.log(`\n${title}`);
+
 			for (const line of lines) {
 				console.log(`  - ${line}`);
 			}
@@ -46,6 +51,7 @@ try {
 	list("Errors (why it won't open):", result.errors);
 	list("Warnings (dropped, ignored or never drawn):", result.warnings);
 	list("Notes (worth a look):", result.notes);
+
 	if (!result.opens) {
 		console.error("\nNot written: it would not open.");
 		process.exitCode = 1;

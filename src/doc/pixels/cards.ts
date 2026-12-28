@@ -15,6 +15,7 @@ export const nameOfVersion = (block: string, version: string = PLAIN) =>
 /** The block and version a text names, whether or not they exist; null when it isn't such a name. */
 export const versionOfName = (text: string): { block: string; version: string } | null => {
 	const [, block, version = PLAIN] = NAME.exec(text) ?? [];
+
 	return block === undefined ? null : { block, version };
 };
 
@@ -51,15 +52,20 @@ export const colorInWords = (text: string): string =>
 			if (one === PLAIN) {
 				return "the texture's own color";
 			}
+
 			const { of, tone } = colorOfText(one);
 			const word = COLOR_WORDS[of] ?? one;
+
 			if (of === "stone" && tone >= 1) {
 				return tone >= 2 ? "white" : "off-white";
 			}
+
 			if (of === "metal" && tone <= -2) {
 				return "near black";
 			}
+
 			const much = Math.abs(tone) >= 2 ? "very " : "";
+
 			return tone === 0 ? word : `${much}${tone > 0 ? "light" : "dark"} ${word}`;
 		}),
 	);
@@ -70,11 +76,14 @@ export const valueInWords = (setting: TSetting, value: TSetting["starts"]): stri
 		const held = heldOf(value);
 		const block = held && blockOf(held.block);
 		const version = block?.versions?.find(({ id }) => id === held?.version);
+
 		return held ? (version?.name ?? block?.name ?? held.block) : "nothing";
 	}
+
 	if (setting.kind === "area") {
 		return value === null ? "by its other settings" : "drawn by hand";
 	}
+
 	if (typeof value === "string") {
 		return setting.kind === "color"
 			? colorInWords(value)
@@ -90,9 +99,11 @@ export const valueInWords = (setting: TSetting, value: TSetting["starts"]): stri
 						),
 				);
 	}
+
 	if (setting.kind === "switch") {
 		return typeof value === "number" ? "on now and then" : value === true ? "on" : "off";
 	}
+
 	return Array.isArray(value) ? value.join(" to ") : String(value);
 };
 
@@ -148,6 +159,7 @@ const settingCard = (setting: TSetting): ISettingCard => {
 			: setting.kind === "block" || setting.kind === "texture"
 				? setting.choices?.map((one) => ({ id: one, name: one === PLAIN ? "None" : nameOf(one) }))
 				: undefined;
+
 	return {
 		id,
 		name,
@@ -175,6 +187,7 @@ export const cardOfRecipe = (recipe: IBlockRecipe, group = "", version = PLAIN):
 		const made = own
 			? `${name}, a version of ${recipe.name.toLowerCase()}`
 			: `${name}${group ? `, from the group ${group}` : ""}`;
+
 		return {
 			id: nameOfVersion(recipe.id, own ? id : PLAIN),
 			version: own ? id : PLAIN,
@@ -187,6 +200,7 @@ export const cardOfRecipe = (recipe: IBlockRecipe, group = "", version = PLAIN):
 		};
 	};
 	const idle = idleSettingsOf(recipe, version);
+
 	return {
 		...cardIn(version),
 		block: recipe.id,
@@ -204,6 +218,7 @@ export const cardOf = (name: string): IBlockCard | null => {
 	const { block = "", version = PLAIN } = versionOfName(name) ?? {};
 	const recipe = blockOf(block);
 	const group = BLOCK_GROUPS.find(({ blocks }) => blocks.some(({ id }) => id === block));
+
 	return recipe && (version === PLAIN || recipe.versions?.some(({ id }) => id === version))
 		? cardOfRecipe(recipe, group?.name, version)
 		: null;

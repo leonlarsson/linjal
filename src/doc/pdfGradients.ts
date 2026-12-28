@@ -28,6 +28,7 @@ const FAN = 360;
 
 const valuesOf = (color: string, channel: TChannel) => {
 	const { r, g, b, a } = parseColor(color);
+
 	return channel === "alpha" ? [a, a, a] : [r / 255, g / 255, b / 255];
 };
 
@@ -48,6 +49,7 @@ const PART_OVERLAP = 1e-3;
 /** How many of the 255 levels the color between two stops changes by, in the channel that changes most. */
 const levelsBetween = (one: TGradientStop, other: TGradientStop) => {
 	const [from, to] = [parseColor(one.color), parseColor(other.color)];
+
 	return Math.max(
 		Math.abs(from.r - to.r),
 		Math.abs(from.g - to.g),
@@ -65,6 +67,7 @@ const runsOf = (stops: TGradientStop[]): TGradientStop[][] => {
 	const sorted = inOrder(stops);
 	const runs: TGradientStop[][] = [[sorted[0]]];
 	let levels = 0;
+
 	for (const [i, to] of sorted.slice(1).entries()) {
 		const from = sorted[i];
 		const length = to.offset - from.offset;
@@ -72,22 +75,27 @@ const runsOf = (stops: TGradientStop[]): TGradientStop[][] => {
 		const isEdge = length < 1e-6 && change > 0;
 		const isSteep = change / Math.max(length * READER_STEPS, 1e-9) > 12;
 		levels += change;
+
 		if (isEdge) {
 			runs.push([to]);
 			levels = 0;
 			continue;
 		}
+
 		if ((isSteep || levels > READER_STEPS) && runs[runs.length - 1].length > 1) {
 			runs.push([from]);
 			levels = change;
 		}
+
 		runs[runs.length - 1].push(to);
+
 		if (isSteep) {
 			// What comes after a steep part starts over too.
 			runs.push([to]);
 			levels = 0;
 		}
 	}
+
 	return runs;
 };
 
@@ -103,10 +111,13 @@ const functionOf = (run: TGradientStop[], channel: TChannel) => {
 		(piece) =>
 			`<</FunctionType 2/Domain[0 1]/C0${listOf(valuesOf(piece.from.color, channel))}/C1${listOf(valuesOf(piece.to.color, channel))}/N 1>>`,
 	);
+
 	if (said.length === 1) {
 		return said[0];
 	}
+
 	const bounds = pieces.slice(1).map((piece) => pdfNumber((piece.from.offset - from) / length, 6));
+
 	return `<</FunctionType 3/Domain[0 1]/Functions[${said.join("")}]/Bounds[${bounds.join(" ")}]/Encode[${pieces.map(() => "0 1").join(" ")}]>>`;
 };
 
@@ -136,6 +147,7 @@ const addFan = (
 		});
 		at += CORNER_BYTES;
 	};
+
 	for (let i = 0; i < edges.length - 1; i++) {
 		const [from, to] = [edges[i], edges[i + 1]];
 		// Just inside its two sides, so one that starts at a hard edge has the color past it.
@@ -148,6 +160,7 @@ const addFan = (
 			cy,
 			one.map((value, k) => (value + other[k]) / 2),
 		);
+
 		for (const [offset, values] of [
 			[from, one],
 			[to, other],
@@ -156,7 +169,9 @@ const addFan = (
 			corner(cx + Math.cos(way) * reach * 0.999, cy + Math.sin(way) * reach * 0.999, values);
 		}
 	}
+
 	const n = (value: number) => pdfNumber(value, 4);
+
 	return file.addStream(
 		`/ShadingType 4/ColorSpace/DeviceRGB/BitsPerCoordinate 32/BitsPerComponent 8/BitsPerFlag 8/Decode[${n(cx - reach)} ${n(cx + reach)} ${n(cy - reach)} ${n(cy + reach)} 0 1 0 1 0 1]`,
 		bytes,
@@ -176,7 +191,9 @@ export const addShadings = async (
 	if (paint.kind === "conic") {
 		return [await addFan(file, paint, channel)];
 	}
+
 	const runs = runsOf(paint.stops);
+
 	return runs.map((stops, i) => {
 		const first = stops[0];
 		const last = stops[stops.length - 1];
@@ -195,6 +212,7 @@ export const addShadings = async (
 						paint.y1 + (paint.y2 - paint.y1) * at,
 					])
 				: [from, to].flatMap((at) => [paint.cx, paint.cy, paint.r * at]);
+
 		return file.add(
 			`<</ShadingType ${paint.kind === "linear" ? 2 : 3}/ColorSpace/DeviceRGB/Coords[${coords.map(n).join(" ")}]/Function ${functionOf(run, channel)}/Extend[${i === 0} ${i === runs.length - 1}]>>`,
 		);
@@ -204,5 +222,6 @@ export const addShadings = async (
 /** How see-through a gradient is where that's the same all through it, else null. */
 export const evenAlphaOf = ({ stops }: TPdfGradient) => {
 	const [first, ...rest] = stops.map((stop) => parseColor(stop.color).a);
+
 	return rest.every((alpha) => Math.abs(alpha - first) < 1e-3) ? (first ?? 1) : null;
 };

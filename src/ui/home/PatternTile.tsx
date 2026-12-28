@@ -18,6 +18,7 @@ export interface ITileColors {
 /** For a line's pattern: the darkest of its colors under the lightest. */
 export const tileColorsOf = (colors: string[]): ITileColors => {
 	const byLight = [...colors].sort((a, b) => lightnessOf(a) - lightnessOf(b));
+
 	return { ground: byLight[0], ink: byLight[byLight.length - 1] };
 };
 

@@ -19,6 +19,7 @@ export const wheelTurns = () => {
 	let weakest = 0;
 	let isPaused = false;
 	let pausedUntil = 0;
+
 	return {
 		/** A wall has been reached: nothing more for so long, or until another scroll. */
 		pause: (until: number) => {
@@ -35,17 +36,22 @@ export const wheelTurns = () => {
 			const isNew = now - last > LEAST_APART;
 			last = now;
 			strongest = isNew ? strength : Math.max(strongest, strength);
+
 			if (!isPaused) {
 				return true;
 			}
+
 			const isPushed = strength > weakest * PUSHED && strength > strongest * LEAST_PUSHED;
 			weakest = Math.min(weakest, strength);
 			const isKeptUp = now >= pausedUntil && strength >= strongest * FALLING;
+
 			if (!isNew && !isPushed && !isKeptUp) {
 				return false;
 			}
+
 			isPaused = false;
 			strongest = strength;
+
 			return true;
 		},
 	};

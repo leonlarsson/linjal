@@ -55,14 +55,17 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 	useEffect(() => {
 		const element = frame.current;
 		const room = element?.parentElement;
+
 		if (!element || !room) {
 			return;
 		}
+
 		const measure = () => {
 			// Measured from what a drag has just changed, one side's rounding would creep into the other.
 			if (run.current) {
 				return;
 			}
+
 			const { width, height } = element.getBoundingClientRect();
 			const [, beside] = getComputedStyle(room).gridTemplateColumns.split(" ");
 			setSize({
@@ -73,6 +76,7 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 		const seenBy = new ResizeObserver(measure);
 		seenBy.observe(element);
 		seenBy.observe(room);
+
 		return () => seenBy.disconnect();
 	}, [tall, isDragged]);
 
@@ -87,13 +91,16 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 			const from = own?.from ?? { width, height };
 			run.current = { now, most, finer, from, last, to: { wide: 0, tall: 0 } };
 		}
+
 		return run.current;
 	};
 	const stretch = (to: Partial<ISize>) => {
 		const drag = begun();
+
 		if (!drag) {
 			return;
 		}
+
 		const { now, most } = drag;
 		const width = Math.min(to.width ?? now.width, most.width);
 		const height = Math.min(to.height ?? now.height, most.height);
@@ -108,10 +115,12 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 	};
 	const done = () => {
 		const { current } = run;
+
 		if (current && current.to.wide > 0) {
 			keepStretch(current.last, { ...current.to, from: current.from });
 			keepLaidOut();
 		}
+
 		run.current = null;
 		setDragged(null);
 	};
@@ -120,6 +129,7 @@ export const useStretch = (hand: TInHand, { seen, layOut, keepLaidOut }: IStretc
 			hand.change({ ...picture, ...own.from });
 		}
 	};
+
 	return {
 		frame,
 		style: shown ? ({ "--wide": shown.wide, "--tall": shown.tall } as CSSProperties) : undefined,

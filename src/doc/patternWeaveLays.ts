@@ -103,6 +103,7 @@ export const layAt = (box: IBounds, degrees: number) => {
 		Math.max(
 			...cornersOf(box).map((at) => Math.abs(dot([at[0] - middle[0], at[1] - middle[1]], way))),
 		);
+
 	return { along, across, alongReach: reachOf(along), acrossReach: reachOf(across) };
 };
 
@@ -137,32 +138,41 @@ const strandColorsOf = (
 	/** Each strand's color once the colors have gone `places` on. */
 	const colorsAfter = (places: number): ((index: number, spacing: number) => string) => {
 		const all = marks.map((_, i) => marks[mod(i + places, marks.length)]);
+
 		if (sett) {
 			return (index) => {
 				// The background, asked for by its number, never turns.
 				const { colorNumber } = sett.stripeOf(index);
+
 				return colorNumber === 1 ? options.colors[0] : all[mod(colorNumber - 2, all.length)];
 			};
 		}
+
 		const own = dealt.map((i) => all[i]);
+
 		if (order === "blend" || order === "fade") {
 			// From the first color at one side to the last at the other, a run at a time.
 			return (index, spacing) => {
 				const band = Math.floor(index / run);
 				const place = (band + 0.5) * run * spacing;
 				const along = clamp(place / Math.max(reach.across, 1) / 2 + 0.5, 0, 1);
+
 				if (order === "blend") {
 					return rampOf(own, Math.round(along * BLEND_STEPS) / BLEND_STEPS);
 				}
+
 				// As it's done on a loom, where strands can't be mixed: more and more of them in the
 				// next color, spread as evenly as can be (steps of the golden ratio).
 				const at = along * (own.length - 1);
 				const over = (at - Math.floor(at) - mod(band * 0.6180339887, 1)) / FADE_OVER + 0.5;
 				const step = Math.round(clamp(over, 0, 1) * 8) / 8;
+
 				return rampOf(own, (Math.floor(at) + step) / Math.max(own.length - 1, 1));
 			};
 		}
+
 		const indexOf = colorOrderOf(order, run, own.length, seed, SALT.color + (isWarps ? 0 : sort));
+
 		return (index) => own[indexOf(index)];
 	};
 	// All but a whole step counts as one, since a turn is a sum of fractions.
@@ -172,6 +182,7 @@ const strandColorsOf = (
 		colorsAfter(Math.floor(steps) + 1),
 	];
 	const part = steps - Math.floor(steps);
+
 	return (index: number, spacing: number): TColoring => {
 		const [color, next] = [colorNow(index, spacing), colorNext(index, spacing)];
 		// Each sets off in its own time, and all are done as the next step starts.
@@ -179,9 +190,11 @@ const strandColorsOf = (
 		const done = clamp((part - start) / TURN_LENGTH, 0, 1);
 		const isBack = mod(index, 2) === 1;
 		const front = (done * 2 - 1) * reach.along * (isBack ? -1 : 1);
+
 		if (part < 1e-6 || color === next) {
 			return { color, next: null };
 		}
+
 		// One that hasn't set off yet, or is done, says where it is too, off either end: a strand is
 		// drawn the same way for the whole step, so nothing comes and goes from frame to frame.
 		return {
@@ -207,6 +220,7 @@ export const desktopPxOf = ({ minX, minY, maxX, maxY }: IBounds) =>
 /** The stripes the strands of a sort lie in, or null while they're dealt. */
 const settFor = (weave: TWeave, sort: number) => {
 	const listed = stripesFor(weave, sort);
+
 	return listed && settOfStripes(listed);
 };
 
@@ -219,6 +233,7 @@ const pitchOf = (
 	widths = 1,
 ) => {
 	const area = (box.maxX - box.minX) * (box.maxY - box.minY);
+
 	return Math.max(size, Math.sqrt(area / weave.weftScale / widths / MOST_CROSSINGS), 2);
 };
 
@@ -232,12 +247,15 @@ const spunAs = (
 	stripe: TWeaveStripe | undefined,
 ): { finish: TFinish | null; widthShare: number } => {
 	const wovenBy = (by: number) => handWidth(by, seed, layIndex, index);
+
 	if (stripe?.finish.enabled) {
 		const { enabled, ...finish } = stripe.finish;
 		// Its ends are the weave's.
 		const { endRoundness } = weave;
+
 		return { finish: { ...finish, endRoundness }, widthShare: wovenBy(stray) };
 	}
+
 	const other = weave.finishes
 		.filter(
 			({ id, share, strands }) =>
@@ -245,10 +263,13 @@ const spunAs = (
 				ofStrand(seed, SALT.finish + (throwOfId(id) * 16 + layIndex) * 100, index) < share,
 		)
 		.at(-1);
+
 	if (!other) {
 		return { finish: null, widthShare: wovenBy(stray) };
 	}
+
 	const { roundness, gloss, fiberCount, endRoundness } = other;
+
 	return {
 		finish: { roundness, gloss, fiberCount, endRoundness },
 		widthShare: other.widthShare * wovenBy(other.stray),
@@ -258,6 +279,7 @@ const spunAs = (
 /** The strands of a lay from one side of the picture to the other, `spacing` apart, the middle one's index 0. */
 const strandsAcross = <T>(reach: number, spacing: number, strandAt: (index: number) => T) => {
 	const outmost = Math.ceil(reach / spacing + 1);
+
 	return Array.from({ length: outmost * 2 + 1 }, (_, n) => strandAt(n - outmost));
 };
 
@@ -294,11 +316,14 @@ const warpingOf = (
 	placeOf: (index) => {
 		if (!sett || sett.isEven) {
 			const whole = spacing * (1 - cellGap);
+
 			return { at: index * spacing, room: spacing, gap: spacing * cellGap, whole };
 		}
+
 		// A wide strand has no more air round it than a usual one, and a fine one less.
 		const { widthScale } = sett.stripeOf(index);
 		const [room, gap] = [widthScale * spacing, Math.min(widthScale, 1) * spacing * cellGap];
+
 		return { at: sett.placeOf(index) * spacing, room, gap, whole: room - gap };
 	},
 });
@@ -306,14 +331,17 @@ const warpingOf = (
 /** The strands of a lay from one side of the picture to the other, and so many more either side. */
 const placesAcross = (reach: number, { placeOf }: IWarping, more = 0) => {
 	const places: (IStrandPlace & { index: number })[] = [];
+
 	for (const step of [-1, 1]) {
 		let past = 0;
+
 		for (let index = step === 1 ? 0 : -1; past <= more; index += step) {
 			const place = placeOf(index);
 			places.push({ index, ...place });
 			past += Math.abs(place.at) > reach + place.room ? 1 : 0;
 		}
 	}
+
 	return places.sort((a, b) => a.index - b.index);
 };
 
@@ -329,45 +357,58 @@ const OFF_STEP = 0.01;
 /** Floats gathered into as few runs as they make: those of one length at even steps are one. */
 const gathered = (floats: IFloat[]): IRun[] => {
 	const byLength = new Map<number, IFloat[]>();
+
 	for (const float of floats) {
 		const length = Math.round(float.length * 1e3) / 1e3;
 		const alike = byLength.get(length);
+
 		if (alike) {
 			alike.push(float);
 		} else {
 			byLength.set(length, [float]);
 		}
 	}
+
 	return [...byLength].flatMap(([length, alike]) => {
 		const runs: IRun[] = [];
 		const isTaken = new Set<number>();
+
 		for (let first = 0; first < alike.length; first++) {
 			if (isTaken.has(first)) {
 				continue;
 			}
+
 			const { from } = alike[first];
 			let best: number[] = [first];
+
 			// By the step to each of the next few, since floats of one length may take turns.
 			for (let next = first + 1; next < Math.min(first + 5, alike.length); next++) {
 				const period = alike[next].from - from;
 				const chain = [first];
+
 				for (let i = next; i < alike.length; i++) {
 					const off = alike[i].from - (from + period * chain.length);
+
 					if (off > OFF_STEP) {
 						break;
 					}
+
 					if (off > -OFF_STEP && !isTaken.has(i)) {
 						chain.push(i);
 					}
 				}
+
 				if (chain.length >= LEAST_RUN && chain.length > best.length) {
 					best = chain;
 				}
 			}
+
 			const last = alike[best[best.length - 1]].from;
+
 			for (const i of best) {
 				isTaken.add(i);
 			}
+
 			runs.push({
 				from,
 				length,
@@ -375,6 +416,7 @@ const gathered = (floats: IFloat[]): IRun[] => {
 				count: best.length,
 			});
 		}
+
 		return runs;
 	});
 };
@@ -405,6 +447,7 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 				toEdge: (across, along) => {
 					const x = middle[0] + over.along[0] * across + down.along[0] * along;
 					const y = middle[1] + over.along[1] * across + down.along[1] * along;
+
 					return Math.min(x - box.minX, box.maxX - x, y - box.minY, box.maxY - y);
 				},
 			});
@@ -427,29 +470,38 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 			([low, high], axis) => {
 				const start = middle[axis] + across[axis] * side;
 				const [least, most] = axis === 0 ? [box.minX, box.maxX] : [box.minY, box.maxY];
+
 				if (Math.abs(along[axis]) < 1e-9) {
 					return [low, high];
 				}
+
 				const ends = [least - width - start, most + width - start].map((one) => one / along[axis]);
+
 				return [Math.max(low, Math.min(...ends)), Math.min(high, Math.max(...ends))];
 			},
 			[-reach * 2, reach * 2],
 		);
 		let first = -1;
+
 		for (let k = 0; k <= others.length; k++) {
 			const isOn = k < others.length && isOver(others[k]);
+
 			if (isOn) {
 				first = first < 0 ? k : first;
 				continue;
 			}
+
 			if (first < 0) {
 				continue;
 			}
+
 			const [start, end] = [others[first], others[k - 1]];
+
 			if (first === 0 && k === others.length) {
 				// It's on top all along.
 				return [{ from: 0, length: 1, period: 1, count: Number.POSITIVE_INFINITY }];
 			}
+
 			// Out to the edges of the strands it goes under, or stopping short of its place, cut free.
 			const [before, after] = weave.tucksUnder
 				? [others[first - 1]?.gap ?? 0, others[k]?.gap ?? 0]
@@ -457,10 +509,12 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 			const from = start.at - start.room / 2 - before / 2;
 			const to = end.at + end.room / 2 + after / 2;
 			first = -1;
+
 			if (to > seen[0] && from < seen[1]) {
 				floats.push({ from, length: to - from });
 			}
 		}
+
 		return gathered(floats);
 	};
 	const [warp, weft] = [0, 1].map((n): ILay => {
@@ -488,6 +542,7 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 			// By the cloth as it lies unturned, so it turns as one, its colors with it.
 			{ along: alongReach, across: layAt(box, isWarp ? 90 : 0).acrossReach },
 		);
+
 		return {
 			name: isWarp ? "Warp" : "Weft",
 			along,
@@ -509,6 +564,7 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 				const width = whole * widthShare;
 				// A narrower one lies a little to one side of its place.
 				const aside = (ofStrand(seed, SALT.place + n, index) - 0.5) * (whole - width) * 0.8;
+
 				return {
 					index,
 					offset: at + aside,
@@ -521,6 +577,7 @@ const clothOf = (options: TPatternOptions): IPass[] => {
 			}),
 		};
 	});
+
 	return [
 		{ lay: warp, isFloats: false },
 		{ lay: weft, isFloats: false },
@@ -538,10 +595,12 @@ interface ICover {
 /** What's on top of a strand between the places it's covered, which come again every `period`. */
 const floatsBetween = (covers: ICover[], period: number, less: number): IFloat[] => {
 	const sorted = [...covers].sort((a, b) => a.at - b.at);
+
 	return sorted.flatMap((cover, i) => {
 		const next = sorted[i + 1] ?? { ...sorted[0], at: sorted[0].at + period };
 		const from = cover.at + cover.half + less;
 		const length = next.at - next.half - less - from;
+
 		return length > 0.5 ? [{ from, length }] : [];
 	});
 };
@@ -565,6 +624,7 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 	const { box, angle, weave, cellGap } = options;
 	const pitch = pitchOf(options);
 	const placed = plan.map((one) => ({ ...one, ...layAt(box, angle + one.turn) }));
+
 	return placed.map((one, n): ILay => {
 		const sett = settFor(weave, one.sort);
 		const coloringOf = strandColorsOf(
@@ -572,6 +632,7 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 			{ sort: one.sort, sorts, layIndex: n, sett },
 			{ along: one.alongReach, across: layAt(box, one.turn).acrossReach },
 		);
+
 		return {
 			name: one.name,
 			along: one.along,
@@ -595,10 +656,12 @@ const openLaysOf = (options: TPatternOptions, plan: IOpenLay[], sorts: number, w
 						(other.offsetOf(k) - dot(other.across, one.across) * offset) / slant;
 					period = Math.abs(at(rest + every) - at(rest));
 					const lean = Math.abs(dot(other.along, one.along) / slant);
+
 					return { at: at(rest), half: width / 2 / Math.abs(slant) + (width / 2) * lean };
 				});
 				const place = { sort: one.sort, layIndex: n, index };
 				const { finish, widthShare } = spunAs(options, place, sett?.stripeOf(index));
+
 				return {
 					index,
 					offset,
@@ -639,6 +702,7 @@ const hexagonalOf = (options: TPatternOptions): IPass[] => {
 		(spacing / 3) * (1 - options.cellGap),
 	);
 	const [first, second, third] = lays;
+
 	return [
 		{ lay: first, isFloats: false },
 		{ lay: third, isFloats: false },
@@ -707,6 +771,7 @@ const caneOf = (options: TPatternOptions): IPass[] => {
 		2,
 		pitch * 0.76 * (1 - options.cellGap),
 	);
+
 	return [
 		{ lay: falling, isFloats: false },
 		{ lay: rising, isFloats: false },
@@ -723,6 +788,7 @@ const caneOf = (options: TPatternOptions): IPass[] => {
 export const finestWeave = ({ box, weave, variant }: TPatternOptions) => {
 	const isOpen = variant === "hexagonal" || variant === "cane";
 	const widths = isOpen ? 1 : widthsOf([settFor(weave, 0), settFor(weave, 1)]);
+
 	return pitchOf({ box, weave, size: 0 }, widths);
 };
 

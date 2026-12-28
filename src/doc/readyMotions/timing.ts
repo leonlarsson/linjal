@@ -42,5 +42,6 @@ export const timesOf = (
 	const room = duration - start - breath;
 	const inLength = Math.min(motion.length, motion.goesOut ? room * 0.55 : duration - start);
 	const outLength = Math.min(motion.length * 0.7, room * 0.38);
+
 	return { start, inLength, outStart: duration - breath - outLength, outLength };
 };

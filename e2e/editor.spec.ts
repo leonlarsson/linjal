@@ -17,6 +17,7 @@ test("the pen draws lines, a closed loop is a surface, and the bucket fills it",
 	await openEditor(page);
 	await startBlank(page);
 	await page.keyboard.press("p");
+
 	for (const point of [
 		[120, 120],
 		[380, 140],
@@ -26,6 +27,7 @@ test("the pen draws lines, a closed loop is a surface, and the bucket fills it",
 	] as [number, number][]) {
 		await click(page, point);
 	}
+
 	// Reaching the first point again ended the line; a new one from it cuts the loop in two.
 	await click(page, [120, 120]);
 	await click(page, [400, 380]);
@@ -106,6 +108,7 @@ test("exports a picture and a loop", async ({ page }) => {
 			doc.animation.framesPerSecond = 8;
 		}),
 	);
+
 	for (const format of ["PNG", "GIF", "Video", "Animated SVG"]) {
 		await page.getByRole("button", { name: "Export" }).first().click();
 		await page.getByText(format, { exact: true }).first().click();
@@ -153,6 +156,7 @@ test("cropping to the artboard leaves out what's off it", async ({ page }) => {
 		page.evaluate(() => {
 			const canvas = document.querySelector("canvas");
 			const pixel = canvas?.getContext("2d")?.getImageData(6, 6, 1, 1).data;
+
 			return pixel ? [pixel[0], pixel[1], pixel[2]] : null;
 		});
 	await page.waitForTimeout(200);
@@ -242,6 +246,7 @@ test("the pen leaves nothing behind, and Escape steps back to the Select tool", 
 			points: s.doc.shapes.map((shape) => shape.points.length),
 		}));
 	await page.keyboard.press("p");
+
 	for (const at of [
 		[100, 256],
 		[400, 256],
@@ -250,6 +255,7 @@ test("the pen leaves nothing behind, and Escape steps back to the Select tool", 
 		await page.mouse.click(spot.x, spot.y);
 		await page.waitForTimeout(700);
 	}
+
 	// Escape ends the line: still the pen, and no point left marked.
 	await page.keyboard.press("Escape");
 	expect(await now()).toMatchObject({ tool: "pen", pointCount: 0, points: [2] });
@@ -284,11 +290,13 @@ test("dragging out of the point a pen line closes on curves the closing stretch"
 		[400, 100],
 		[400, 400],
 	];
+
 	for (const at of spots) {
 		const spot = await onCanvas(page, at);
 		await page.mouse.click(spot.x, spot.y);
 		await page.waitForTimeout(700);
 	}
+
 	// Back on the first point: press, drag out, let go.
 	const first = await onCanvas(page, [100, 100]);
 	await page.mouse.move(first.x, first.y);
@@ -339,6 +347,7 @@ test("Smooth lines up the handles of a kinked point drawn with the pen", async (
 	const handles = await read(page, (s) => {
 		const shape = s.doc.shapes[0];
 		const id = shape.points[0].id;
+
 		return shape.edges.flatMap((edge) =>
 			edge.a === id ? [edge.handleA] : edge.b === id ? [edge.handleB] : [],
 		);
@@ -354,6 +363,7 @@ test("Smooth mends a corner made of two points on one spot, a doubled edge or a 
 	page,
 }) => {
 	await openEditor(page);
+
 	for (const fault of ["two points on one spot", "a doubled edge", "a speck of an edge"] as const) {
 		// A line down, a corner, a line right: but the corner isn't one plain point.
 		await act(
@@ -425,17 +435,23 @@ const penPress = async (
 ) => {
 	const spot = await onCanvas(page, at);
 	await page.mouse.move(spot.x, spot.y);
+
 	if (modifier) {
 		await page.keyboard.down(modifier);
 	}
+
 	await page.mouse.down();
+
 	if (by) {
 		await page.mouse.move(spot.x + by[0], spot.y + by[1], { steps: 5 });
 	}
+
 	await page.mouse.up();
+
 	if (modifier) {
 		await page.keyboard.up(modifier);
 	}
+
 	await page.waitForTimeout(650);
 };
 
@@ -444,6 +460,7 @@ const handlesAtFirstPoint = (page: Parameters<typeof onCanvas>[0]) =>
 	read(page, (s) => {
 		const shape = s.doc.shapes[0];
 		const id = shape.points[0].id;
+
 		return shape.edges.flatMap((edge) =>
 			edge.a === id ? [edge.handleA] : edge.b === id ? [edge.handleB] : [],
 		);
@@ -479,9 +496,11 @@ test("undo takes a pen point back with its curve, the pen goes on from the one b
 	const ids = shape.points.map((point) => point.id);
 	expect(ids).toHaveLength(4);
 	expect(shape.edges).toHaveLength(4);
+
 	for (const id of ids) {
 		expect(shape.edges.filter((edge) => edge.a === id || edge.b === id)).toHaveLength(2);
 	}
+
 	const [first, second] = (await handlesAtFirstPoint(page)) as [number, number][];
 	expect(Math.abs(first[0] * second[1] - first[1] * second[0])).toBeLessThan(1);
 	expect(first[0] * second[0] + first[1] * second[1]).toBeLessThan(0);
@@ -564,6 +583,7 @@ test("corners are rounded from the panel and by dragging a corner's ring, and st
 		const point = shape.points.reduce((best, one) =>
 			one.x + one.y < best.x + best.y ? one : best,
 		);
+
 		// Where it is on the page: the rectangle isn't turned or resized, only moved.
 		return { id: point.id, x: point.x + shape.transform.x, y: point.y + shape.transform.y };
 	});
@@ -639,6 +659,7 @@ test("a stroke becomes an outline, and an outline is offset in a new shape", asy
 	expect(shapes.map((shape) => shape.name)).toEqual(["Rectangle offset", "Rectangle"]);
 	const widthOf = (shape: (typeof shapes)[number]) => {
 		const xs = shape.points.map((point) => point.x);
+
 		return Math.max(...xs) - Math.min(...xs);
 	};
 	expect(widthOf(shapes[0]) - widthOf(shapes[1])).toBeCloseTo(40, 3);
@@ -733,9 +754,11 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 			const canvas = renderToCanvas(buildDisplayList(store.getState().doc, 0), 1);
 			const data = canvas.getContext("2d")?.getImageData(150, 150, 100, 60).data ?? [];
 			const values: number[] = [];
+
 			for (let i = 0; i < data.length; i += 4) {
 				values.push(data[i]);
 			}
+
 			return values;
 		});
 	const first = await specks();
@@ -750,6 +773,7 @@ test("a grain fill draws seeded specks, the same in SVG, and a new seed gives ne
 		const { displayListToSvg } = await import("/src/doc/svg.ts" as string);
 		const store = (globalThis as unknown as { __editorStore: { getState: () => { doc: never } } })
 			.__editorStore;
+
 		return displayListToSvg(buildDisplayList(store.getState().doc, 0));
 	});
 	expect(svg).toMatch(
@@ -778,6 +802,7 @@ test("a glow draws the same after a larger one as it does by itself", async ({ p
 			});
 			const doc = newDoc({ name: "Glow", width: 400, height: 400, shapes: [circle] });
 			const canvas = render(buildDisplayList(doc, 0), 1);
+
 			return [...(canvas.getContext("2d")?.getImageData(0, 0, 400, 400).data ?? [])];
 		};
 		// Each a copy of the module, whose spare canvases nothing else has drawn on.
@@ -787,8 +812,10 @@ test("a glow draws the same after a larger one as it does by itself", async ({ p
 		// divide by how much smaller the blur is made, and sizes that don't.
 		const sizes = [40, 40.5, 41, 41.5, 42];
 		const wanted = sizes.map((radius) => pixelsOf(alone, radius));
+
 		return sizes.map((radius, at) => {
 			pixelsOf(after, 71);
+
 			return pixelsOf(after, radius).reduce(
 				(largest, value, i) => Math.max(largest, Math.abs(value - wanted[at][i])),
 				0,
@@ -830,9 +857,11 @@ test("a gradient with many stops is zoomed into, stepped through and dragged in 
 	// Crowded stops are slim ticks; zoomed in, they're far enough apart for swatches.
 	const swatches = strip.getByRole("button", { name: /^Stop \d+ at/ });
 	expect(await swatches.count()).toBeLessThan(5);
+
 	for (let i = 0; i < 6; i++) {
 		await page.getByRole("button", { name: "Zoom in" }).click();
 	}
+
 	await expect(strip.getByText("64×")).toBeVisible();
 	await expect(page.getByRole("button", { name: "Zoom in" })).toBeDisabled();
 	const shown = await strip.locator("[data-stop]").count();
@@ -850,9 +879,11 @@ test("a gradient with many stops is zoomed into, stepped through and dragged in 
 	// Dragged at 64×, a stop moves finely, as one undo step.
 	const thumb = strip.locator(`[data-stop="${second}"]`);
 	const box = await thumb.boundingBox();
+
 	if (!box) {
 		throw new Error("no thumb");
 	}
+
 	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(box.x + box.width / 2 + 30, box.y + box.height / 2, { steps: 6 });
@@ -865,9 +896,11 @@ test("a gradient with many stops is zoomed into, stepped through and dragged in 
 
 	// A double click on the strip opens the gradient editor, on the same stops.
 	const zoomOut = page.getByRole("button", { name: "Zoom out" });
+
 	while (await zoomOut.isEnabled()) {
 		await zoomOut.click();
 	}
+
 	await expect(strip.getByText("1×")).toBeVisible();
 	await strip.locator("div").first().dblclick();
 	await expect(page.locator("[data-gradient-editor]").getByText("41 stops")).toBeVisible();
@@ -893,6 +926,7 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 		const level = Math.round((i / 10) * 255)
 			.toString(16)
 			.padStart(2, "0");
+
 		return { offset: i / 10, color: `#${level}${level}${level}` };
 	});
 	await act(
@@ -921,9 +955,11 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	);
 	const strip = editor.locator("div[class*=strip]").first();
 	const box = await strip.boundingBox();
+
 	if (!box) {
 		throw new Error("no strip");
 	}
+
 	const xAt = (offset: number) => box.x + box.width * offset;
 	const y = box.y + box.height / 2;
 
@@ -937,9 +973,11 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	// Dragging one of them moves all three together.
 	const handle = editor.locator('[data-stop="4"]');
 	const handleBox = await handle.boundingBox();
+
 	if (!handleBox) {
 		throw new Error("no handle");
 	}
+
 	const hx = handleBox.x + handleBox.width / 2;
 	const hy = handleBox.y + handleBox.height / 2;
 	await page.mouse.move(hx, hy);
@@ -958,9 +996,11 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 
 	// Alt and a drag leave them where they are and move copies.
 	const copyFrom = await handle.boundingBox();
+
 	if (!copyFrom) {
 		throw new Error("no handle");
 	}
+
 	await page.keyboard.down("Alt");
 	await page.mouse.move(copyFrom.x + copyFrom.width / 2, hy);
 	await page.mouse.down();
@@ -981,9 +1021,11 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 	await expect(editor.getByText("1×", { exact: true })).toHaveCount(0);
 	await editor.getByRole("button", { name: "Fit" }).click();
 	const fitted = await strip.boundingBox();
+
 	if (!fitted) {
 		throw new Error("no strip");
 	}
+
 	await page.mouse.dblclick(fitted.x + fitted.width * 0.95, fitted.y + fitted.height / 2);
 	const added = (await stopsOf()).at(-1);
 	expect(added?.offset).toBeCloseTo(0.95, 2);
@@ -1002,21 +1044,27 @@ test("the gradient editor picks, moves, copies, removes and tidies stops on a wi
 		.nth(-2)
 		.click({ modifiers: ["Shift"] });
 	const hue = await editor.locator("[class*=pickerStripControl]").first().boundingBox();
+
 	if (!hue) {
 		throw new Error("no hue strip");
 	}
+
 	const square = await editor.locator("[class*=pickerSquare]").first().boundingBox();
+
 	if (!square) {
 		throw new Error("no colour square");
 	}
+
 	await page.mouse.click(square.x + square.width * 0.9, square.y + square.height * 0.2);
 	await page.mouse.click(hue.x + hue.width * 0.66, hue.y + hue.height / 2);
 	const recolored = (await stopsOf()).slice().sort((a, b) => a.offset - b.offset);
+
 	for (const stop of recolored.slice(-2)) {
 		const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(stop.color.slice(at, at + 2), 16));
 		expect(b).toBeGreaterThan(r);
 		expect(b).toBeGreaterThan(g);
 	}
+
 	expect(recolored.at(-1)?.color).not.toBe(recolored.at(-2)?.color);
 
 	// Done closes it; the whole visit undoes in one step.
@@ -1052,9 +1100,11 @@ test("keyframes are boxed, copied, given a custom curve and fitted to a shorter 
 	const marks = page.locator("[data-key-ids]");
 	const last = await marks.last().boundingBox();
 	const first = await marks.first().boundingBox();
+
 	if (!first || !last) {
 		throw new Error("no keyframes in the timeline");
 	}
+
 	await page.mouse.move(first.x + 60, first.y - 4);
 	await page.mouse.down();
 	await page.mouse.move(last.x + 40, last.y + 20, { steps: 6 });
@@ -1106,6 +1156,7 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	const heightOf = () =>
 		read(page, (s) => {
 			const ys = s.doc.shapes[0].points.map((point) => point.y);
+
 			return Math.max(...ys) - Math.min(...ys);
 		});
 	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(1);
@@ -1121,6 +1172,7 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 		const shape = s.doc.shapes[0];
 		const ys = shape.points.map((point) => point.y);
 		const edge = (shape.text?.boxWidth ?? 0) / 2;
+
 		return {
 			x: shape.transform.x + edge + 14 / s.view.zoom,
 			y: shape.transform.y + (Math.min(...ys) + Math.max(...ys)) / 2,
@@ -1202,6 +1254,7 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 		read(page, (s) => {
 			const text = s.doc.shapes[0];
 			const ys = text.points.map((point) => point.y);
+
 			return {
 				y: (Math.min(...ys) + Math.max(...ys)) / 2,
 				x: text.transform.x,
@@ -1214,8 +1267,10 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	await act(page, (s) =>
 		s.commit((doc) => {
 			const line = doc.shapes.find((shape) => shape.id === "line");
+
 			if (line) {
 				line.transform.x += 40;
+
 				for (const point of line.points) {
 					point.y += 60;
 				}
@@ -1254,10 +1309,12 @@ test("text wraps in a box, follows a line, and keeps its font across a reload", 
 	await act(page, (s) => {
 		const old = structuredClone(s.doc);
 		const onPath = old.shapes[0].text?.onPath;
+
 		if (onPath) {
 			onPath.letters = [];
 			onPath.width = 0;
 		}
+
 		s.openDoc(old);
 	});
 	await expect
@@ -1372,6 +1429,7 @@ test("zoom to selection brings a layer picked in the list to the middle", async 
 		const shape = s.doc.shapes.find((each) => each.name === "Fish words");
 		const xs = shape?.points.map((point) => point.x + (shape?.transform.x ?? 0)) ?? [];
 		const ys = shape?.points.map((point) => point.y + (shape?.transform.y ?? 0)) ?? [];
+
 		return [
 			((Math.min(...xs) + Math.max(...xs)) / 2) * s.view.zoom + s.view.x - s.viewportSize.width / 2,
 			((Math.min(...ys) + Math.max(...ys)) / 2) * s.view.zoom +
@@ -1584,6 +1642,7 @@ test("a spotlight's cone is aimed and opened by its handles on the canvas, and r
 	const [middle, zoom] = await read(page, (s) => {
 		const { points } = s.doc.shapes[1];
 		const sum = points.reduce((at, point) => [at[0] + point.x, at[1] + point.y], [0, 0]);
+
 		return [[sum[0] / points.length, sum[1] / points.length], s.view.zoom] as const;
 	});
 	// A handle sits this far from where the cone opens, towards `degrees` round from the right.
@@ -1627,6 +1686,7 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 	await startBlank(page);
 	// The left half of a hexagon, its flat side on the right.
 	await page.keyboard.press("p");
+
 	for (const spot of [
 		[256, 160],
 		[196, 220],
@@ -1637,6 +1697,7 @@ test("a drawn half is mirrored across its flat side, its line can be dragged, an
 		const at = await onCanvas(page, spot);
 		await page.mouse.click(at.x, at.y);
 	}
+
 	await page.keyboard.press("Escape");
 	await page.keyboard.press("v");
 	await act(page, (s) => s.select({ ...s.selection, shapeIds: [s.doc.shapes[0].id] }));
@@ -1740,9 +1801,11 @@ test("a text's path offset takes keyframes, and the text travels along its line"
 	await act(page, (s) => s.setTime(1));
 	const slider = page.getByRole("slider", { name: "Path offset" });
 	await slider.focus();
+
 	for (let step = 0; step < 20; step++) {
 		await page.keyboard.press("ArrowRight");
 	}
+
 	const keys = await read(
 		page,
 		(s) =>
@@ -1784,9 +1847,11 @@ test("scrubbing keeps the keyframes picked, and new keyframes take the easing ch
 	expect(picked).toBeGreaterThan(0);
 	const timeline = page.getByLabel("Timeline", { exact: true });
 	const ruler = await timeline.locator('[class*="ruler"]').first().boundingBox();
+
 	if (!ruler) {
 		throw new Error("no ruler");
 	}
+
 	await page.mouse.move(ruler.x + ruler.width * 0.3, ruler.y + ruler.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(ruler.x + ruler.width * 0.6, ruler.y + ruler.height / 2, { steps: 4 });
@@ -1814,9 +1879,11 @@ test("scrubbing keeps the keyframes picked, and new keyframes take the easing ch
 	expect(eases).toEqual(["easeInOut", "linear"]);
 	// A press on a lane with no keyframe under it lets go of them.
 	const lane = await timeline.locator('[class*="lane"]').first().boundingBox();
+
 	if (!lane) {
 		throw new Error("no lane");
 	}
+
 	await page.mouse.click(lane.x + lane.width * 0.9, lane.y + lane.height / 2);
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(0);
 });
@@ -1836,9 +1903,11 @@ test("Select all takes the keyframes after a press in the timeline, and the shap
 	);
 	const timeline = page.getByLabel("Timeline", { exact: true });
 	const ruler = await timeline.locator('[class*="ruler"]').first().boundingBox();
+
 	if (!ruler) {
 		throw new Error("no ruler");
 	}
+
 	await page.mouse.click(ruler.x + ruler.width * 0.5, ruler.y + ruler.height / 2);
 	await page.keyboard.press("Control+a");
 	expect(await read(page, (s) => s.selectedKeyIds.length)).toBe(all);
@@ -1876,6 +1945,7 @@ test("the pencil with Shift draws straight runs and turns corners, and goes free
 	await page.keyboard.up("Shift");
 	const drawn = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.id === s.selection.editingId);
+
 		return shape
 			? {
 					points: shape.points.map((point) => [Math.round(point.x), Math.round(point.y)]),
@@ -1901,6 +1971,7 @@ test("the eyedropper shows the colors under the pointer beside it, and that it t
 		page.evaluate(async () => {
 			const path = "/src/editor/toolOverlay.ts";
 			const { toolOverlay } = await import(/* @vite-ignore */ path);
+
 			return toolOverlay().sample as { fill: string | null; isTaken: boolean } | null;
 		});
 	const gem = await onCanvas(page, [230, 300]);
@@ -1932,6 +2003,7 @@ test("Scale's width and height are linked by the chain between them, and change 
 	const scale = () =>
 		read(page, (s) => {
 			const shape = s.doc.shapes.find((one) => one.id === s.selection.shapeIds[0]);
+
 			return [shape?.transform.scaleX, shape?.transform.scaleY];
 		});
 	const width = page.getByRole("textbox", { name: "Scale W" });
@@ -1961,9 +2033,11 @@ test("a number box is dragged to change its number, and a click on it types", as
 		);
 	const box = page.getByRole("textbox", { name: "Rotation" });
 	const at = await box.boundingBox();
+
 	if (!at) {
 		throw new Error("no box");
 	}
+
 	const y = at.y + at.height / 2;
 	await page.mouse.move(at.x + at.width / 2, y);
 	await page.mouse.down();
@@ -1981,15 +2055,18 @@ test("a number box is dragged to change its number, and a click on it types", as
 	await box.blur();
 	const width = page.getByRole("textbox", { name: "Scale W" });
 	const w = await width.boundingBox();
+
 	if (!w) {
 		throw new Error("no box");
 	}
+
 	await page.mouse.move(w.x + w.width - 10, w.y + w.height / 2);
 	await page.mouse.down();
 	await page.mouse.move(w.x + w.width + 10, w.y + w.height / 2, { steps: 5 });
 	await page.mouse.up();
 	const scale = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.id === s.selection.shapeIds[0]);
+
 		return [shape?.transform.scaleX, shape?.transform.scaleY];
 	});
 	expect(scale[0]).toBeCloseTo(1.1, 5);
@@ -2002,11 +2079,14 @@ test("no surface goes missing when a point is dragged across the shape's other s
 	await openEditor(page);
 	const gem = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+
 		return shape && { id: shape.id, points: shape.points, edges: shape.edges, at: shape.transform };
 	});
+
 	if (!gem) {
 		throw new Error("No Gem in the first starter");
 	}
+
 	await act(
 		page,
 		(s, id) => {
@@ -2032,6 +2112,7 @@ test("no surface goes missing when a point is dragged across the shape's other s
 	await page.mouse.up();
 	const moved = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+
 		return { points: shape?.points, isCrossed: !!shape?.crossing };
 	});
 	expect(moved.points).not.toEqual(gem.points);
@@ -2056,6 +2137,7 @@ test("no surface goes missing when a point is dragged across the shape's other s
 	await page.keyboard.press("Control+z");
 	const undone = await read(page, (s) => {
 		const shape = s.doc.shapes.find((one) => one.name === "Gem");
+
 		return { points: shape?.points, isCrossed: !!shape?.crossing };
 	});
 	expect(undone).toEqual({ points: gem.points, isCrossed: false });

@@ -3079,9 +3079,11 @@ const fingerprintOf = (picture: IPatternPicture) => {
 				if (key === "pattern") {
 					continue;
 				}
+
 				if (key === "id" && typeof inner === "string" && !ids.has(inner)) {
 					ids.set(inner, `#${ids.size}`);
 				}
+
 				collect(inner);
 			}
 		}
@@ -3091,11 +3093,14 @@ const fingerprintOf = (picture: IPatternPicture) => {
 	const kept = new Map<string, string>();
 	const plain = (text: string) => {
 		const before = kept.get(text);
+
 		if (before !== undefined) {
 			return before;
 		}
+
 		const now = text.replace(/[\w-]+/g, (word) => ids.get(word) ?? word);
 		kept.set(text, now);
+
 		return now;
 	};
 	// Written out here rather than by a replacer of JSON.stringify()'s, which takes twice as long.
@@ -3103,12 +3108,15 @@ const fingerprintOf = (picture: IPatternPicture) => {
 		if (typeof value === "number") {
 			return JSON.stringify(Math.round(value * 1000) / 1000);
 		}
+
 		if (typeof value === "string") {
 			return JSON.stringify(plain(value));
 		}
+
 		if (Array.isArray(value)) {
 			return `[${value.map((item) => (item === undefined ? "null" : textOf(item))).join(",")}]`;
 		}
+
 		if (value && typeof value === "object") {
 			// A surface's key is its edges' ids sorted, which is another order each time: sorted
 			// again once they're plain, and the surfaces in the order of their keys. A group's
@@ -3118,14 +3126,17 @@ const fingerprintOf = (picture: IPatternPicture) => {
 				.filter(([key, inner]) => key !== "pattern" && inner !== undefined)
 				.map(([key, inner]): [string, unknown] => {
 					const name = plain(key);
+
 					return [name.includes("+") ? name.split("+").sort().join("+") : name, inner];
 				})
 				.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
 				.map(([key, inner]) => `${JSON.stringify(key)}:${textOf(inner)}`)
 				.join(",")}}`;
 		}
+
 		return JSON.stringify(value);
 	};
+
 	return createHash("sha256").update(textOf(doc)).digest("hex").slice(0, 16);
 };
 
@@ -3139,6 +3150,7 @@ const takenOf = (picture: IPatternPicture) => {
 	const asked = JSON.stringify(picture);
 	const fingerprint = taken.get(asked) ?? fingerprintOf(picture);
 	taken.set(asked, fingerprint);
+
 	return fingerprint;
 };
 
@@ -3291,6 +3303,7 @@ type TPixelThing = (typeof PIXEL_LAND.things)[number];
 /** Each setting of the things in a land, with the first of them that has it. */
 const PIXEL_THINGS = PIXEL_THING_SETTINGS.flatMap((setting) => {
 	const thing = PIXEL_LAND.things.find((one) => !setting.isLeftOut?.(one));
+
 	return thing ? [{ thing, setting }] : [];
 });
 
@@ -3300,6 +3313,7 @@ const withPixelThing = (thing: TPixelThing, path: string, value: unknown) => {
 	const next = part
 		? thing.flowers.map((one, i) => (i === 0 ? { ...one, [part]: value } : one))
 		: value;
+
 	return withPixelLand({
 		things: PIXEL_LAND.things.map((one) => (one.id === thing.id ? { ...one, [first]: next } : one)),
 	});
@@ -3561,6 +3575,7 @@ const TWO_PARTS = {
 };
 const withPart = (list: keyof typeof TWO_PARTS, patch: object): TPatternSettings => {
 	const [first, second] = TWO_PARTS[list];
+
 	return {
 		...DEFAULT_PATTERN,
 		kind: "guilloche",
@@ -3667,6 +3682,7 @@ const LINE_ITEMS = (
 			[list]: [...start.oneLine[list], { ...item, ...patch }],
 		}),
 	});
+
 	return settings.map((setting) => ({ setting, item: `oneLine.${list}`, id: item.id, showing }));
 });
 
@@ -3694,6 +3710,7 @@ const LAND_ITEMS = (
 			[list]: [{ id: `${list[0]}1` }, { ...item, ...patch }],
 		}),
 	});
+
 	return settings.map((setting) => ({
 		setting,
 		item: `ridgelines.${list}`,
@@ -3705,86 +3722,113 @@ const LAND_ITEMS = (
 /** Those settings in a style that goes by the setting at a path. */
 const withSomeFor = (kind: TPatternSettings["kind"], path: string): TPatternSettings => {
 	const settings = withSomeOfAll(kind);
+
 	if (/^spectrogram\.(round|hole)Size$/.test(path)) {
 		return withSounds({}, { layout: "round" });
 	}
+
 	if (/\.lights\.\*\.(tint|tone)$/.test(path)) {
 		// Only a light that's on has a color.
 		const [light] = settings.ridgelines.lights;
 		const lights = [{ ...light, strength: 0.8, tint: 0.4, tone: 0.2 }];
+
 		return { ...settings, ridgelines: { ...settings.ridgelines, landFill: "flat", lights } };
 	}
+
 	if (path === "ridgelines.peakLine") {
 		return { ...settings, ridgelines: { ...settings.ridgelines, colorsBy: "height" } };
 	}
+
 	if (/^ridgelines\.(waves\.|waveDrift$|inStepAt$)/.test(path)) {
 		// Only a land of waves has these, and what they do shows once Flow has played a little.
 		return { ...withVariant(settings, "waves"), size: 60, count: 14, flowShift: 0.1 };
 	}
+
 	if (path.startsWith("ridgelines.rims.")) {
 		const rims = [{ id: "r1", drop: 0.1, tone: 0.5 }];
+
 		return { ...settings, ridgelines: RidgelinesSchema.parse({ ...settings.ridgelines, rims }) };
 	}
+
 	if (/\.(spread|landShift)$/.test(path)) {
 		// Only a land that isn't a plain has these.
 		return withVariant(settings, "range");
 	}
+
 	if (kind === "weave") {
 		const turns = path === "weave.turnEvery";
 		// A streak's speed shows only once Flow has played a little.
 		const finishes = settings.weave.finishes.map((one) => ({ ...one, share: 0.6 }));
 		const weave = path.includes(".finishes.") ? { ...settings.weave, finishes } : settings.weave;
+
 		return { ...settings, weave, variant: turns ? "herringbone" : "twill", flowShift: 0.1 };
 	}
+
 	if (path === "city.shadowStrength") {
 		// Only the sun throws any.
 		return withCity({ hour: 15 });
 	}
+
 	if (path === "botanical.detail") {
 		// Only a large, broad and plain leaf has as many veins as this says.
 		const botanical = BotanicalSchema.parse({ species: [plantNamed("laurel", "s1")] });
+
 		return { ...settings, size: 170, botanical };
 	}
+
 	if (path === "scanlines.ditherStrength") {
 		// Only pixels are lit or not.
 		return withScreen({ pixelWidth: 2 });
 	}
+
 	if (/^circuitBoard\.(chipDetail|partShare|light|glow)/.test(path)) {
 		// Traces fine enough that a small picture has room for what these change.
 		const circuitBoard = { ...settings.circuitBoard, chipSize: 2, drawn: 1 };
+
 		return { ...settings, size: 10, circuitBoard };
 	}
+
 	if (path === "turing.dotGap") {
 		// Only dots have one.
 		return { ...settings, turing: { ...settings.turing, drawnAs: "dots" } };
 	}
+
 	if (path === "map.railways") {
 		// More land, so there are towns enough for tracks between them.
 		return { ...settings, variant: "atlas", size: 40, map: { ...settings.map, railways: 0 } };
 	}
+
 	const mapPart = /^map\.(symbols|names|rivers)$/.exec(path)?.[1];
+
 	if (mapPart) {
 		// From next to none of it, on a type that has much.
 		const variant =
 			{ symbols: "oldWorld", names: "weather", rivers: "laserScan" }[mapPart] ?? "hiking";
+
 		return { ...settings, variant, map: { ...settings.map, [mapPart]: 0.1 } };
 	}
+
 	if (path === "coral.crowding") {
 		// It has to have grown until there's no room, or there's no crowd.
 		return { ...settings, coral: { ...settings.coral, grown: 1, reach: 1, growsAt: "everywhere" } };
 	}
+
 	if (path === "engraving.horizon") {
 		// Only a sea has one.
 		return withVariant(settings, "sea");
 	}
+
 	if (path === "opArt.lights.*.angle") {
 		// Only a light that's on has one.
 		const lights = [{ ...settings.opArt.lights[0], strength: 0.7 }];
+
 		return { ...settings, opArt: { ...settings.opArt, lights } };
 	}
+
 	if (kind !== "nuIndustrial" || path.includes(".heroes.")) {
 		return settings;
 	}
+
 	return { ...settings, variant: path === "nuIndustrial.composition" ? "poster" : "panels" };
 };
 
@@ -3894,9 +3938,11 @@ const SCREEN_ITEMS = [
 		const picture =
 			SCANLINES_PICTURES.find((one) => {
 				const [, held] = withScreen({}, { picture: one }).scanlines.pictures;
+
 				return !setting.isLeftOut?.(held) && !setting.whyOff?.(held);
 			}) ?? "ball";
 		const showing = (patch: object) => withScreen({}, { picture, ...patch });
+
 		return { setting, item: "scanlines.pictures", id: "p2", showing };
 	}),
 	...SCREEN_STROKE_SETTINGS.map((setting) => ({
@@ -4090,6 +4136,7 @@ const ENGRAVED_ITEMS = (
 				...(list === "folds" && { forms: [] }),
 				[list]: CUT[list].map((one) => (one.id === id ? { ...one, ...patch } : one)),
 			});
+
 		return { setting, item: `engraving.${list}`, id, showing };
 	}),
 );
@@ -4126,9 +4173,11 @@ const withSounds = (voice: object = {}, own: object = {}): TPatternSettings => (
 const SOUND_ITEMS = VOICE_SETTINGS.map((setting) => {
 	const sound = SPECTROGRAM_SOUNDS.find((one) => {
 		const voice = withSounds({ sound: one }).spectrogram.voices[1];
+
 		return !setting.isLeftOut?.(voice) && !setting.whyOff?.(voice);
 	});
 	const showing = (patch: object) => withSounds({ sound, ...patch });
+
 	return { setting, item: "spectrogram.voices", id: "v2", showing };
 });
 
@@ -4208,6 +4257,7 @@ const withPlants = (species: object = {}, plant: object = {}): TPatternSettings 
 /** One setting of a species at another value: on all it has of a thing, as the panel sets it. */
 const speciesPatch = (path: string, value: unknown) => {
 	const [list, , part] = path.split(".") as [keyof typeof ROSE_WITH_ALL, string, string?];
+
 	return {
 		[list]: part
 			? (ROSE_WITH_ALL[list] as object[]).map((one) => ({ ...one, [part]: value }))
@@ -4223,6 +4273,7 @@ const ownFarOf = ({ min, max, step, by = 1 }: Pick<IOwnNumber, "min" | "max" | "
 const underOrbs = (...orbs: object[]): TPatternSettings => {
 	const settings = withSomeOfAll("ridgelines");
 	const [first] = settings.ridgelines.orbs;
+
 	return {
 		...settings,
 		ridgelines: {
@@ -4235,6 +4286,7 @@ const underOrbs = (...orbs: object[]): TPatternSettings => {
 /** Ridgelines in a style with these peaks and valleys on it. */
 const withLandforms = (variant: string, ...landforms: object[]): TPatternSettings => {
 	const settings = withSomeOfAll("ridgelines");
+
 	return {
 		...settings,
 		variant,
@@ -4345,6 +4397,7 @@ const PICTURES: [string, IPatternPicture][] = [
 		const marks = kind.markShapes ?? ["mixed" as const];
 		const colorings = kind.uses.includes("coloring") ? COLORINGS : (["gradient"] as const);
 		const counts = kind.countRange ?? [3, 7];
+
 		return [
 			...[1, 4242].map((seed) => one(`${kind.id} seed ${seed}`, { ...base, seed })),
 			...variants.flatMap((variant) =>
@@ -4394,6 +4447,7 @@ const PICTURES: [string, IPatternPicture][] = [
 					: setting.type === "choice"
 						? setting.options.map((option) => option.value)
 						: [setting.type === "color" ? "#3366cc" : true];
+
 			return values.map((value) =>
 				one(`${setting.path} ${value}`, { ...base, ...ownPatch(base, setting.path, value) }),
 			);
@@ -4734,6 +4788,7 @@ const PICTURES: [string, IPatternPicture][] = [
 	...GUILLOCHE_STYLES.flatMap((variant) =>
 		[270, 480].map((width): [string, IPatternPicture] => {
 			const [, picture] = one("", { kind: "guilloche", variant, size: 14, seed: width });
+
 			return [`guilloche ${variant} ${width} wide`, { ...picture, width, height: 480 }];
 		}),
 	),
@@ -5150,9 +5205,11 @@ const openedVersion1 = (pattern: object, isTile: boolean) => {
 		height: 300,
 	};
 	const picture = patternFromLink(link, fallback);
+
 	if (!picture) {
 		throw new Error("the link didn't open");
 	}
+
 	return picture;
 };
 
@@ -8197,6 +8254,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			const pattern = withSomeFor(id, setting.path);
 			// A pulse's speed, a whole number of places all through a loop, takes no keyframes.
 			const isColor = setting.type === "color";
+
 			if (
 				!(isColor || setting.type === "number") ||
 				!isKeyframable(
@@ -8206,8 +8264,10 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 			) {
 				return [];
 			}
+
 			const from = isColor ? "#cc3322" : ownValueOf(pattern, setting.path);
 			const to = isColor ? "#3366cc" : ownFarOf(setting);
+
 			return [
 				[
 					`setting ${setting.path}`,
@@ -8368,15 +8428,19 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 		if (setting.type !== "number" && setting.type !== "color") {
 			return [];
 		}
+
 		const [from, to] =
 			setting.type === "color" ? ["#cc3322", "#3366cc"] : [undefined, ownFarOf(setting)];
 		const [first, , part] = setting.path.split(".");
 		const path = `pixelLand.things.${thing.id}.${part ? `${first}.${thing.flowers[0].id}.${part}` : first}`;
+
 		if (!isKeyframable(withPixelThing(thing, setting.path, from ?? 0.1), path)) {
 			return [];
 		}
+
 		const held = part ? thing.flowers[0][part as "amount"] : thing[first as "size"];
 		const start = from ?? held ?? 0.1;
+
 		return [
 			[
 				`setting pixelLand.things ${setting.path} of ${thing.id}`,
@@ -8446,6 +8510,7 @@ const MOVING: [string, { pattern: Partial<TPatternSettings>; motion: object }][]
 	...PART_SETTINGS.flatMap(({ list, id, setting }): (typeof MOVING)[number][] => {
 		const pattern = withPart(list, {});
 		const path = `guilloche.${list}.${id}.${setting.path}`;
+
 		return setting.type === "number" && isKeyframable(pattern, path)
 			? [
 					[
@@ -8551,10 +8616,13 @@ const movingAt = (held: (typeof MOVING)[number][1], share: number): IPatternPict
 		JSON.stringify({ v: FINGERPRINTS_VERSION, ...held, width: 480, height: 360 }),
 	).toString("base64url");
 	const picture = patternFromLink(link, one("", {})[1]);
+
 	if (!picture?.motion) {
 		throw new Error("the link didn't open moving");
 	}
+
 	const { motion, ...still } = picture;
+
 	return { ...still, settings: settingsAt(picture.settings, motion, share * motion.duration) };
 };
 
@@ -8563,6 +8631,7 @@ const REPEATING: [string, IPatternPicture][] = PATTERN_KINDS.flatMap(({ id, vari
 	const styles = (variants?.map(({ value }) => value) ?? ["default"]).filter(
 		(variant) => whyNoRepeat({ kind: id, variant }) === null,
 	);
+
 	return styles.flatMap((variant, style) =>
 		(["straight", "halfDrop", "brick"] as const)
 			// The first style every way, the others one way each.
@@ -8687,11 +8756,13 @@ const REPEATING_FINGERPRINTS: Record<string, string> = {
 /** What's drawn, a kind at a time, with the grids together after them. */
 const byKind = <T>(all: T[], pictureOf: (one: T) => IPatternPicture): [string, T[]][] => {
 	const kinds = new Map<string, T[]>();
+
 	for (const one of all) {
 		const { grid, settings } = pictureOf(one);
 		const kind = grid.enabled ? "a grid" : settings.kind;
 		kinds.set(kind, [...(kinds.get(kind) ?? []), one]);
 	}
+
 	return [...kinds];
 };
 
@@ -8775,9 +8846,11 @@ describe("what links draw", () => {
 				}),
 			).toString("base64url");
 			const opened = patternFromLink(link, one("", {})[1]);
+
 			if (!opened) {
 				throw new Error("the link didn't open");
 			}
+
 			expect(fingerprintOf(opened)).toBe(fingerprint);
 			// Copied again, a link of this version, it's still the same grid.
 			const again = patternFromLink(patternToLink(opened), one("", {})[1]);
@@ -8812,9 +8885,11 @@ describe("what links draw", () => {
 		{ timeout: 180_000 },
 		(_kind, pictures) => {
 			const now = Object.fromEntries(pictures.map(([name, picture]) => [name, takenOf(picture)]));
+
 			if (process.env.FINGERPRINTS) {
 				console.log(JSON.stringify(now, null, "\t"));
 			}
+
 			for (const [name, fingerprint] of Object.entries(now)) {
 				expect(
 					fingerprint,
@@ -8826,9 +8901,11 @@ describe("what links draw", () => {
 
 	it("repeats as it did, for each kind that can", { timeout: 60_000 }, () => {
 		const now = Object.fromEntries(REPEATING.map(([name, picture]) => [name, takenOf(picture)]));
+
 		if (process.env.FINGERPRINTS) {
 			console.log(JSON.stringify(now, null, "\t"));
 		}
+
 		for (const [name, fingerprint] of Object.entries(now)) {
 			expect(
 				fingerprint,
@@ -8842,18 +8919,22 @@ describe("what links draw", () => {
 		{ timeout: 180_000 },
 		(_kind, links) => {
 			const now: Record<string, string> = {};
+
 			for (const [name, held] of links) {
 				for (const share of MOMENTS) {
 					now[`${name} at ${share}`] = takenOf(movingAt(held, share));
 				}
+
 				expect(
 					new Set(MOMENTS.map((share) => now[`${name} at ${share}`])).size,
 					`${name} doesn't move, so this would see no change to it`,
 				).toBeGreaterThan(1);
 			}
+
 			if (process.env.FINGERPRINTS) {
 				console.log(JSON.stringify(now, null, "\t"));
 			}
+
 			for (const [name, fingerprint] of Object.entries(now)) {
 				expect(
 					fingerprint,

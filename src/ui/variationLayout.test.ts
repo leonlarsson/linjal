@@ -45,25 +45,31 @@ describe.each(cases)("the six round a %s", (_name, room, picture) => {
 			expect(place.top).toBeGreaterThanOrEqual(0);
 			expect(bottomOf(place)).toBeLessThanOrEqual(room.height + 1);
 		}
+
 		// The runs have no words under them.
 		const runs = [...earlier, ...later].map((place) => ({
 			...place,
 			height: place.height - CAPTION_HEIGHT,
 		}));
+
 		for (const place of runs) {
 			expect(place.left).toBeGreaterThanOrEqual(0);
 			expect(place.left + place.width).toBeLessThanOrEqual(room.width);
 			expect(place.top).toBeGreaterThanOrEqual(RUN_LABEL_HEIGHT);
 			expect(bottomOf(place)).toBeLessThanOrEqual(room.height);
 		}
+
 		const all = [inHand, ...six, ...runs];
+
 		for (const [index, one] of all.entries()) {
 			for (const other of all.slice(index + 1)) {
 				expect(overlap(one, other)).toBe(false);
 			}
 		}
+
 		// The one in hand is clearly the largest, and each has the picture's shape, to a whole px.
 		expect(six).toHaveLength(6);
+
 		for (const place of six) {
 			expect(inHand.width / place.width).toBeGreaterThan(1.45);
 			const wanted = (place.height * picture.width) / picture.height;
@@ -92,6 +98,7 @@ describe("the six round a picture", () => {
 					expect(later, at).toHaveLength(earlier.length);
 					expect(inHand.width / six[0].width, at).toBeGreaterThan(1.45);
 					const pictures = [inHand, ...six];
+
 					for (const run of [...earlier, ...later]) {
 						const bare = { ...run, height: run.height - CAPTION_HEIGHT };
 						expect(

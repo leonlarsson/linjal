@@ -14,6 +14,7 @@ const polygonPath = (points: number[][]): TPath => [
 const pathOf = (d: string): TPath =>
 	[...d.matchAll(/([MLCZ])([^MLCZ]*)/g)].map(([, letter, numbers]): TSegment => {
 		const [a, b, c, e, f, g] = numbers.split(" ").map((one) => Number(one) / BAKED_EM);
+
 		return letter === "Z"
 			? ["Z"]
 			: letter === "C"
@@ -40,6 +41,7 @@ const shadeOf = (isInked: (column: number, row: number) => boolean) =>
 	Array.from({ length: 60 }, (_, i) => {
 		const [column, row] = [i % 6, Math.floor(i / 6)];
 		const [x, y] = [column * 0.1 - HALF, row * 0.1 - TALL];
+
 		return isInked(column, row) ? boxOf(x, y, x + 0.1, y + 0.1) : [];
 	}).flat();
 
@@ -48,6 +50,7 @@ const starOf = (points: number, far: number, near: number) =>
 		Array.from({ length: points * 2 }, (_, i) => {
 			const angle = (Math.PI * i) / points - Math.PI / 2;
 			const out = i % 2 === 0 ? far : near;
+
 			return [Math.cos(angle) * out, Math.sin(angle) * out];
 		}),
 	);
@@ -63,6 +66,7 @@ const arrowOf = (turn: number): TPath => {
 		[0.05, 0.2],
 	];
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+
 	return polygonPath(outline.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos]));
 };
 
@@ -180,9 +184,11 @@ export const letterWidth = (character: string, face?: TLetterFace) =>
 /** A character's outline round the middle of its cell, 1 tall, by the name of its mark. */
 export const characterPath = (mark: string): TPath => {
 	const known = read.get(mark);
+
 	if (known) {
 		return known;
 	}
+
 	const [weight, character] = [mark[5], mark.slice(6)];
 	const baked = CHARACTER_OUTLINES[weight === BOLD ? "bold" : "regular"];
 	const face = FACES[weight];
@@ -194,5 +200,6 @@ export const characterPath = (mark: string): TPath => {
 				? pathOf(baked[character].d)
 				: MISSING;
 	read.set(mark, path);
+
 	return path;
 };

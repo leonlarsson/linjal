@@ -24,7 +24,9 @@ export const linesPicture = ({ lines, colors, size, side, ratio }: ILinesRequest
 	doc.shapes = lines.map((line) => {
 		const shape = shapeOfLine(line, colors, size);
 		const [x, y] = [(side - size.width) / 2, (side - size.height) / 2];
+
 		return { ...shape, transform: { ...shape.transform, x, y } };
 	});
+
 	return renderToCanvas(buildDisplayList(doc, 0), ratio);
 };

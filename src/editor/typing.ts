@@ -6,9 +6,11 @@ export const isTyping = (target: EventTarget | null) => {
 	if (!(target instanceof HTMLElement)) {
 		return false;
 	}
+
 	if (target instanceof HTMLInputElement) {
 		return !NOT_TYPED_IN.has(target.type);
 	}
+
 	return target.matches("textarea, select") || target.isContentEditable;
 };
 
@@ -43,6 +45,7 @@ export const hotkeyWhen = (
 		if (!isMeant(event.target)) {
 			return;
 		}
+
 		event.preventDefault();
 		event.stopPropagation();
 		callback(event);

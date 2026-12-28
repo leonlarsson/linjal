@@ -20,9 +20,11 @@ const AWAY = 96;
 
 export const coneHandlesOf = (posed: IPosedShape, zoom: number): IConeHandles | null => {
 	const cone = lightConeOf(posed);
+
 	if (!cone) {
 		return null;
 	}
+
 	const from = applyMatrix(posed.matrix, cone.from);
 	const ahead = applyMatrix(posed.matrix, [
 		cone.from[0] + cone.towards[0],
@@ -34,6 +36,7 @@ export const coneHandlesOf = (posed: IPosedShape, zoom: number): IConeHandles | 
 		from[0] + Math.cos(angle) * away,
 		from[1] + Math.sin(angle) * away,
 	];
+
 	return {
 		from,
 		turn,

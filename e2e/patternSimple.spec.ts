@@ -87,6 +87,7 @@ for (const [width, height] of [
 					.map((one) => {
 						const box = one.getBoundingClientRect();
 						const text = one.querySelector("span:last-of-type");
+
 						return {
 							words: one.textContent,
 							// A low one is pressed from a little over and under it too.
@@ -100,11 +101,13 @@ for (const [width, height] of [
 						};
 					}),
 			);
+
 			for (const size of sizes) {
 				expect(size.height, size.words).toBeGreaterThanOrEqual(least);
 				expect(size.isIn, size.words).toBe(true);
 				expect(size.isWhole, size.words).toBe(true);
 			}
+
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 			// The picture keeps a fair share of the window.
 			const picture = await page.locator("main canvas").first().boundingBox();
@@ -113,6 +116,7 @@ for (const [width, height] of [
 		await fits();
 		await bar.locator('button[data-tour="kinds"]').click();
 		await expect(bar.getByRole("button", { name: "Weave", exact: true })).toBeAttached();
+
 		if (width === 390) {
 			await fits();
 		}

@@ -27,7 +27,9 @@ export const startingLandformsOf = (variant: string): TLandform[] => {
 	if (!isPlain(variant)) {
 		return [];
 	}
+
 	const crater = { shape: "crater", width: 0.588 };
+
 	return [RidgelinesLandformSchema.parse({ id: "p1", ...(variant === "crater" && crater) })];
 };
 
@@ -49,6 +51,7 @@ export const withLandStyle = <T extends TSettings>(settings: T, variant: string)
 					shape: variant === "crater" ? ("crater" as const) : ("mountain" as const),
 				}))
 			: landforms;
+
 	return {
 		...settings,
 		variant,
@@ -71,6 +74,7 @@ export const landViewOf = ({
 	const far = 4 ** land.depth;
 	const distanceAt = (along: number) => far - (far - 1) * along;
 	const middleDistance = distanceAt(0.55);
+
 	return {
 		width,
 		height,
@@ -108,6 +112,7 @@ interface IOwnShape {
 const ownShapeOf = (seed: number, id: string): IOwnShape => {
 	const number = Number(/\d+$/.exec(id)?.[0] ?? (seedOfText(id) ?? 1) % 1000);
 	const random = seededRandom((seed + (number - 1) * 131) * 7919 + 5);
+
 	return {
 		summits: Array.from({ length: 4 }, () => ({
 			turn: random() * TAU,
@@ -121,6 +126,7 @@ const ownShapeOf = (seed: number, id: string): IOwnShape => {
 
 const smoothly = (from: number, to: number, value: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -131,11 +137,13 @@ const FOOT = 0.004;
 const mountainAt = (x: number, y: number, { summits }: IOwnShape) => {
 	const out = Math.sqrt(x * x + y * y * 0.8 + 0.03) - 0.17;
 	let low = 1 - Math.exp(-2.1 * out);
+
 	for (const summit of summits) {
 		const sx = (x - Math.cos(summit.turn) * summit.out) / summit.wide;
 		const sy = (y - Math.sin(summit.turn) * summit.out) / (summit.wide * 1.4);
 		low *= 1 - summit.high * Math.exp(-(sx * sx + sy * sy));
 	}
+
 	return 1 - low;
 };
 
@@ -144,12 +152,14 @@ const craterAt = (x: number, y: number) => {
 	const out = Math.hypot(x, y);
 	const rim = Math.exp(-(((out - 0.8) / (out > 0.8 ? 0.5 : 0.22)) ** 2));
 	const middle = 0.4 * Math.exp(-((out / 0.16) ** 2));
+
 	return rim * lerp(1, 0.55, smoothly(-0.4, 0.8, y)) + middle;
 };
 
 /** How deep a valley is at a place, 1 at its bottom: steep sides round a floor that's nearly flat. */
 const valleyAt = (x: number, y: number) => {
 	const out = Math.hypot(x, y);
+
 	return (1 - smoothly(0.2, 1.05, out)) * (1 - 0.12 * Math.min(out, 1));
 };
 
@@ -232,25 +242,31 @@ export const landformsOf = (
 			const between = (view.far / view.distanceAt(along) ** 2) * gap;
 			const reach = Math.hypot(reachDownOf(form.shape, form.width), between * 2.2);
 			const half = (form.width * (right - left)) / 2;
+
 			if (stands || moved === 0) {
 				return [{ form, own, x, down, half, reach, risen: 1 }];
 			}
+
 			// It comes up at the horizon, and is let go of once it's under the front; at rest it's whole
 			// wherever it stands, with nothing of it left at the other end.
 			const [rises, risesTo] = [Math.min(0, along - 0.15), Math.min(0.15, along)];
 			const goes = Math.max(1, along);
 			const goesTo = Math.min(goes + 0.3, along + round);
 			const now = mod(along + moved * gap, round);
+
 			return [now - round, now, now + round].flatMap((at) => {
 				const risen =
 					(at >= risesTo ? 1 : smoothly(rises, risesTo, at)) *
 					(at <= goes ? 1 : 1 - smoothly(goes, goesTo, at));
+
 				if (risen === 0) {
 					return [];
 				}
+
 				const nearest = Math.min(at, 1.25);
 				const there = Math.max(view.distanceAt(nearest), 0.4);
 				const grown = view.distanceAt(along) / there;
+
 				return [
 					{
 						form,
@@ -264,59 +280,76 @@ export const landformsOf = (
 				];
 			});
 		});
+
 	return (heights: Float64Array, line: IAskedLine) => {
 		const { xs, down, apart, finest, wind, swells, roughAt } = line;
+
 		if (standing.length === 0) {
 			return;
 		}
+
 		// The horizon stays level over a valley: a flight's next line comes in flat there, and would
 		// close it at once.
 		const sinks = many === 1 ? 1 : smoothly(gap, gap * 2 + 0.12, view.alongAt(down));
 		const ups = new Float64Array(xs.length);
 		const downs = new Float64Array(xs.length);
+
 		for (const { form, own, x, down: middleDown, half: wide, reach, risen } of standing) {
 			const y = ((down - middleDown) * 2) / reach;
 			const isValley = form.height < 0;
 			const isCrater = form.shape === "crater" && !isValley;
+
 			// Past here it's flat, whatever is across.
 			if (Math.abs(y) > 3.4 || (isValley && Math.abs(y) > 1.05)) {
 				continue;
 			}
+
 			const high = ((form.height * risen) / tallest) * (isValley ? sinks : 1);
+
 			for (let i = 0; i < xs.length; i++) {
 				const across = (xs[i] - x) / wide;
+
 				if (Math.abs(across) > 3) {
 					continue;
 				}
+
 				const share = isValley
 					? valleyAt(across, y)
 					: (isCrater ? craterAt(across, y) : mountainAt(across, y, own)) - FOOT;
+
 				if (share <= 0) {
 					continue;
 				}
+
 				// Low on its foot, what's fine about it is too small to see, and most of it is foot.
 				const seen = Math.min(Math.abs(high) * share * 9, 1);
 				const rough = roughAt((xs[i] - x) / apart + wind + own.apart, (apart / finest) * seen);
+
 				if (isValley) {
 					let deep = -high * share * (0.8 + 0.3 * rough);
+
 					if (swells) {
 						// The waves run on through it, or lie down in it.
 						deep *= 1 - form.waveShare * clamp(swells[i], 0, 1) * WAVES_IN_VALLEY;
 						heights[i] *= 1 - (1 - form.waveShare) * Math.min(share * 2, 1);
 					}
+
 					downs[i] = met(downs[i], deep);
 					continue;
 				}
+
 				if (isCrater) {
 					// What's inside its ring isn't the land's any more.
 					const inside = 1 - smoothly(0.45, 0.85, Math.hypot(across, y));
 					heights[i] *= 1 - inside * Math.min((form.height * risen) / LEAST_TALL, 1);
 				}
+
 				const steepness = isCrater ? 0.35 + 0.65 * rough : 0.25 + 0.95 * rough;
 				const waved = swells ? lerp(1, swells[i], form.waveShare) : 1;
 				ups[i] = met(ups[i], high * share * steepness * waved);
 			}
 		}
+
 		for (let i = 0; i < xs.length; i++) {
 			const own = heights[i];
 			heights[i] = met(ups[i], Math.max(own, 0)) + Math.min(own, 0) - downs[i];
@@ -344,6 +377,7 @@ export const boxOf = ({ width, height }: TPictureSize) => ({
 /** How far a landform as high as can be reaches up the picture where it stands, as a share of it. */
 export const reachUpOf = (land: TLand, down: number, size: TPictureSize) => {
 	const view = landViewOf({ box: boxOf(size), ridgelines: land });
+
 	return (0.7 * view.shorter * view.scaleAt(view.alongAt(down))) / view.height;
 };
 
@@ -358,6 +392,7 @@ export const standOf = (form: TLandform, land: TLand, size: TPictureSize): IStan
 	const y =
 		(view.top + down * (view.bottom - view.top)) / view.height +
 		land.horizonCurve * off * off * 0.25;
+
 	return { x: form.x, y, tip: y - form.height * SHOWN * reachUpOf(land, down, size) };
 };
 
@@ -365,6 +400,7 @@ export const standOf = (form: TLandform, land: TLand, size: TPictureSize): IStan
 export const withStandAt = (form: TLandform, land: TLand, [x, y]: TVec): TLandform => {
 	const off = 2 * x - 1;
 	const lowest = Math.min(1, 1 - land.roomBelow);
+
 	return {
 		...form,
 		x: kept(clamp(x, 0, 1)),
@@ -385,6 +421,7 @@ export const withTipAt = (
 	const { y } = standOf(form, land, size);
 	const view = landViewOf({ box: boxOf(size), ridgelines: land });
 	const high = (y - tip) / (SHOWN * reachUpOf(land, standsAt(form, view, 0), size));
+
 	return { ...form, height: Math.round(clamp(high, -1, 1) * 100) / 100, isPlaced: true };
 };
 
@@ -413,12 +450,15 @@ export const newLandform = (
 		height: isValley ? -kept(NEXT_HEIGHTS[place] * 0.8) : NEXT_HEIGHTS[place],
 		width: NEXT_WIDTHS[place],
 	});
+
 	if (at) {
 		return withStandAt(made, land, [at.x, at.y]);
 	}
+
 	const bottom = Math.min(1, 1 - land.roomBelow);
 	const [left, right] = [land.roomBeside, 1 - land.roomBeside];
 	let best = { x: 0.5, y: 0.5, room: Number.NEGATIVE_INFINITY };
+
 	for (let i = 2; i <= 14; i++) {
 		// Behind the nearest lines and in front of the horizon: a peak too near has its foot cut off.
 		for (const down of [0.2, 0.28, 0.36, 0.44]) {
@@ -436,6 +476,7 @@ export const newLandform = (
 			best = room > best.room ? { x, y, room } : best;
 		}
 	}
+
 	return withStandAt(made, land, [best.x, best.y]);
 };
 
@@ -446,6 +487,7 @@ export const newLandform = (
 export const withLandformsStanding = <T extends TSettings>(before: TSettings, settings: T): T => {
 	const { ridgelines: land } = settings;
 	const { ridgelines: was } = before;
+
 	if (
 		before.kind !== settings.kind ||
 		settings.kind !== "ridgelines" ||
@@ -453,6 +495,7 @@ export const withLandformsStanding = <T extends TSettings>(before: TSettings, se
 	) {
 		return settings;
 	}
+
 	const size = { width: 1, height: 1 };
 	const [then, now] = [was, land].map((one) => landViewOf({ box: boxOf(size), ridgelines: one }));
 	const landforms = land.landforms.map((form) => {
@@ -460,7 +503,9 @@ export const withLandformsStanding = <T extends TSettings>(before: TSettings, se
 		// As near, not as far down: the same place on a land seen from higher up.
 		const down = Math.min(now.downAt(then.alongAt(standsAt(stood, then, 0))), 0.75);
 		const y = kept(clamp(lerp(now.top, now.bottom, down), 0, 1));
+
 		return { ...form, y: Math.abs(y - form.y) < 0.002 ? form.y : y };
 	});
+
 	return { ...settings, ridgelines: { ...land, landforms } };
 };

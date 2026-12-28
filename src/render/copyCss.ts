@@ -10,6 +10,7 @@ const LARGE_BYTES = 32 * 1024;
 
 const sizeInWords = (bytes: number) => {
 	const kilobytes = bytes / 1024;
+
 	return `${kilobytes < 10 ? kilobytes.toFixed(1) : Math.round(kilobytes)} KB`;
 };
 
@@ -20,8 +21,10 @@ const sizeInWords = (bytes: number) => {
 const copyText = async (text: Promise<string>) => {
 	if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) {
 		await navigator.clipboard.writeText(await text);
+
 		return;
 	}
+
 	const blob = text.then((made) => new Blob([made], { type: "text/plain" }));
 	// Told by whoever asked: a browser that turns the copy down may never look at it.
 	blob.catch(() => {});
@@ -32,6 +35,7 @@ const copyText = async (text: Promise<string>) => {
 const saveInstead = async (made: IPatternCss, name: string) => {
 	const file = `${fileNameOf(name)}.svg`;
 	downloadBlob(new Blob([made.svg], { type: "image/svg+xml" }), file);
+
 	try {
 		await copyText(Promise.resolve(made.cssFor(file)));
 		notify("Saved as SVG", `The rule that points to ${file} is copied.`, "success");
@@ -54,14 +58,18 @@ export const copyAsCss = async (
 		patternCss(picture, time, glassAsImage),
 	);
 	making.catch(() => {});
+
 	try {
 		await copyText(making.then(({ css }) => css));
 	} catch {
 		notify("Couldn't copy the CSS", "This browser didn't allow it. Export an SVG.", "error");
+
 		return false;
 	}
+
 	const made = await making;
 	const size = sizeInWords(made.bytes);
+
 	if (made.bytes > LARGE_BYTES) {
 		notify("Copied as CSS", `It's ${size}, which is a lot for a stylesheet.`, "success", {
 			label: "Save as SVG instead",
@@ -70,5 +78,6 @@ export const copyAsCss = async (
 	} else {
 		notify("Copied as CSS", `A background of ${size}, ready to paste into a rule`, "success");
 	}
+
 	return true;
 };

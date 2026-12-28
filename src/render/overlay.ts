@@ -73,17 +73,22 @@ const traceEdges = (
 		ctx.moveTo(from[0], from[1]);
 		ctx.bezierCurveTo(one[0], one[1], two[0], two[1], to[0], to[1]);
 	};
+
 	for (const edge of shape.edges) {
 		if (edgeIds && !edgeIds.has(edge.id)) {
 			continue;
 		}
+
 		const a = index.pointById.get(edge.a);
 		const b = index.pointById.get(edge.b);
+
 		if (!a || !b) {
 			continue;
 		}
+
 		trace(corners?.curveByEdge.get(edge.id) ?? curveOfEdge(edge, [a.x, a.y], [b.x, b.y]));
 	}
+
 	for (const corner of corners?.cornerByPoint.values() ?? []) {
 		trace(corner.curve);
 	}
@@ -107,9 +112,11 @@ const MAX_OUTLINED_STAMPS = 400;
 const outlinePath = (ctx: TContext, state: TState, scene: IScene, posed: IPosedShape) => {
 	edgePath(ctx, state, posed, undefined, true);
 	const stamped = stampsOf(scene, posed);
+
 	if (!stamped || stamped.placements.length > MAX_OUTLINED_STAMPS) {
 		return;
 	}
+
 	for (const placement of stamped.placements) {
 		for (const member of stamped.members) {
 			for (const copy of member.copies) {
@@ -139,10 +146,12 @@ const outlineShapes = (
 	ctx.strokeStyle = withAlpha(canvasTokens().accent, alpha);
 	ctx.lineWidth = width;
 	const rows = shapes.filter(isRows);
+
 	for (const posed of rows.length > 0 ? shapes.filter((one) => !isRows(one)) : shapes) {
 		outlinePath(ctx, state, scene, posed);
 		ctx.stroke();
 	}
+
 	if (rows.length > 0) {
 		const { minX, minY, maxX, maxY } = boundsOfShapes(rows);
 		const [left, top] = toScreen(state.view, [minX, minY]);
@@ -157,12 +166,15 @@ const POINTED = { alpha: 0.6, width: 1.5 };
 const surfacePath = (ctx: TContext, state: TState, posed: IPosedShape, key: string) => {
 	const surface = posed.topology.surfaces.find((candidate) => candidate.key === key);
 	ctx.beginPath();
+
 	if (!surface) {
 		return;
 	}
+
 	for (const polygon of polygonsOfSurface(surface, posed.index)) {
 		polygon.forEach((p, i) => {
 			const [x, y] = toScreen(state.view, applyMatrix(posed.matrix, p));
+
 			if (i === 0) {
 				ctx.moveTo(x, y);
 			} else {
@@ -184,22 +196,27 @@ const drawArtboard = (ctx: TContext, state: TState) => {
 	const [x, y] = toScreen(view, [0, 0]);
 	const width = doc.width * view.zoom;
 	const height = doc.height * view.zoom;
+
 	if (preferences.showsGrid && preferences.gridSize * view.zoom >= 5) {
 		ctx.beginPath();
+
 		for (let gx = 0; gx <= doc.width + 1e-6; gx += preferences.gridSize) {
 			const sx = Math.round(x + gx * view.zoom) + 0.5;
 			ctx.moveTo(sx, y);
 			ctx.lineTo(sx, y + height);
 		}
+
 		for (let gy = 0; gy <= doc.height + 1e-6; gy += preferences.gridSize) {
 			const sy = Math.round(y + gy * view.zoom) + 0.5;
 			ctx.moveTo(x, sy);
 			ctx.lineTo(x + width, sy);
 		}
+
 		ctx.strokeStyle = withAlpha(tokens.text, 0.05);
 		ctx.lineWidth = 1;
 		ctx.stroke();
 	}
+
 	ctx.strokeStyle = withAlpha(tokens.text, 0.16);
 	ctx.lineWidth = 1;
 	ctx.strokeRect(
@@ -220,6 +237,7 @@ const drawOrigin = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	const box = localBoundsOf(posed.shape);
 	const past = 24 / state.view.zoom;
 	ctx.setLineDash([5, 4]);
+
 	for (const axis of isEmptyBounds(box) ? [] : mirrorAxesOf(posed.shape.symmetry.kind)) {
 		const ends: TVec[] =
 			axis === 0
@@ -237,6 +255,7 @@ const drawOrigin = (ctx: TContext, state: TState, posed: IPosedShape) => {
 		ctx.lineTo(to[0], to[1]);
 		ctx.stroke();
 	}
+
 	ctx.setLineDash([]);
 	ctx.beginPath();
 	ctx.arc(x, y, 3.5, 0, TAU);
@@ -250,9 +269,11 @@ const drawOrigin = (ctx: TContext, state: TState, posed: IPosedShape) => {
 /** A spotlight's cone: its two edges and an arc between them, as far as its light reaches. */
 const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	const cone = coneHandlesOf(posed, state.view.zoom);
+
 	if (!cone) {
 		return;
 	}
+
 	const from = toScreen(state.view, cone.from);
 	const { turn } = cone;
 	const length = lightReachOf(state.doc, posed.shape) * state.view.zoom;
@@ -260,6 +281,7 @@ const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	ctx.lineWidth = 1;
 	ctx.setLineDash([5, 4]);
 	ctx.beginPath();
+
 	if (cone.halfWidth < Math.PI) {
 		ctx.moveTo(from[0], from[1]);
 		ctx.lineTo(
@@ -267,10 +289,13 @@ const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 			from[1] + Math.sin(turn - cone.halfWidth) * length,
 		);
 	}
+
 	ctx.arc(from[0], from[1], length, turn - cone.halfWidth, turn + cone.halfWidth);
+
 	if (cone.halfWidth < Math.PI) {
 		ctx.lineTo(from[0], from[1]);
 	}
+
 	ctx.stroke();
 	ctx.setLineDash([]);
 	// Its handles: a ring on the middle line that aims it, a dot on each edge that opens it.
@@ -289,12 +314,14 @@ const drawLightCone = (ctx: TContext, state: TState, posed: IPosedShape) => {
 	ctx.fill();
 	ctx.stroke();
 	ctx.fillStyle = tokens.accent;
+
 	for (const edge of cone.edges) {
 		const at = toScreen(state.view, edge);
 		ctx.beginPath();
 		ctx.arc(at[0], at[1], 3.5, 0, TAU);
 		ctx.fill();
 	}
+
 	ctx.lineWidth = 1;
 };
 
@@ -306,15 +333,19 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	const own = gizmoOf(state);
 	// Blocks picked in a picture have handles of their own in place of the picture's.
 	const gizmo = own ?? blockGizmoOf(state);
+
 	if (!gizmo) {
 		return;
 	}
+
 	const [x1, y1] = toScreen(state.view, [gizmo.bounds.minX, gizmo.bounds.minY]);
 	const [x2, y2] = toScreen(state.view, [gizmo.bounds.maxX, gizmo.bounds.maxY]);
+
 	// Scaled down to nothing: there's no box to draw handles on.
 	if (Math.abs(x2 - x1) < 0.5 && Math.abs(y2 - y1) < 0.5) {
 		return;
 	}
+
 	ctx.strokeStyle = withAlpha(tokens.accent, 0.55);
 	ctx.setLineDash([4, 3]);
 	ctx.strokeRect(
@@ -324,9 +355,11 @@ const drawSelection = (ctx: TContext, state: TState) => {
 		Math.round(y2 - y1) + 1,
 	);
 	ctx.setLineDash([]);
+
 	if (state.tool !== "select") {
 		return;
 	}
+
 	const turn = toScreen(state.view, gizmo.turnAt);
 	const top = toScreen(state.view, [gizmo.center[0], gizmo.bounds.minY]);
 	ctx.beginPath();
@@ -339,19 +372,24 @@ const drawSelection = (ctx: TContext, state: TState) => {
 	ctx.arc(turn[0], turn[1], 4.5, 0, TAU);
 	ctx.fill();
 	ctx.stroke();
+
 	for (const handle of gizmo.handles) {
 		square(ctx, toScreen(state.view, handle.at), 7);
 		ctx.fill();
 		ctx.stroke();
 	}
+
 	if (!own) {
 		return;
 	}
+
 	if (selected.length === 1) {
 		drawOrigin(ctx, state, selected[0]);
 		drawLightCone(ctx, state, selected[0]);
 	}
+
 	const textBox = textBoxHandleOf(state);
+
 	if (textBox) {
 		// Where the text wraps, and the bar that moves it: solid once the text has a box.
 		const from = toScreen(state.view, textBox.line[0]);
@@ -360,6 +398,7 @@ const drawSelection = (ctx: TContext, state: TState) => {
 		const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
 		const along: TVec = [(to[0] - from[0]) / length, (to[1] - from[1]) / length];
 		ctx.strokeStyle = tokens.accent;
+
 		if (textBox.isWrapped) {
 			ctx.lineWidth = 1;
 			ctx.beginPath();
@@ -367,6 +406,7 @@ const drawSelection = (ctx: TContext, state: TState) => {
 			ctx.lineTo(to[0], to[1]);
 			ctx.stroke();
 		}
+
 		ctx.lineCap = "round";
 		ctx.lineWidth = 6;
 		ctx.strokeStyle = tokens.accent;
@@ -374,11 +414,13 @@ const drawSelection = (ctx: TContext, state: TState) => {
 		ctx.moveTo(x - along[0] * 7, y - along[1] * 7);
 		ctx.lineTo(x + along[0] * 7, y + along[1] * 7);
 		ctx.stroke();
+
 		if (!textBox.isWrapped) {
 			ctx.lineWidth = 3;
 			ctx.strokeStyle = tokens.bg;
 			ctx.stroke();
 		}
+
 		ctx.lineCap = "butt";
 		ctx.lineWidth = 1;
 	}
@@ -388,9 +430,11 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	const tokens = canvasTokens();
 	const { selection } = state;
 	const posed = sceneOf(state.doc, state.time).byId.get(selection.editingId ?? "");
+
 	if (!posed) {
 		return;
 	}
+
 	const { shape, index, matrix } = posed;
 	const onScreen = (p: TVec) => toScreen(state.view, applyMatrix(matrix, p));
 
@@ -400,7 +444,9 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 		ctx.fillStyle = withAlpha(tokens.accent, 0.22);
 		ctx.fill("evenodd");
 	}
+
 	const hover = overlay.hover && overlay.hover.shapeId === shape.id ? overlay.hover : null;
+
 	if (hover?.surfaceKey !== undefined && !selection.surfaceKeys.includes(hover.surfaceKey)) {
 		surfacePath(ctx, state, posed, hover.surfaceKey);
 		ctx.fillStyle = withAlpha(tokens.accent, 0.1);
@@ -412,12 +458,14 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	ctx.strokeStyle = withAlpha(tokens.accent, 0.55);
 	ctx.lineWidth = 1;
 	ctx.stroke();
+
 	if (hover?.edgeId !== undefined) {
 		edgePath(ctx, state, posed, new Set([hover.edgeId]));
 		ctx.strokeStyle = withAlpha(tokens.text, 0.9);
 		ctx.lineWidth = 2;
 		ctx.stroke();
 	}
+
 	if (selection.edgeIds.length > 0) {
 		edgePath(ctx, state, posed, new Set(selection.edgeIds));
 		ctx.strokeStyle = tokens.amber;
@@ -428,14 +476,17 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	// Curve handles of whatever is selected.
 	const taken = pointsOfSelection(shape, selection);
 	ctx.lineWidth = 1;
+
 	for (const edge of shape.edges) {
 		for (const end of ["a", "b"] as const) {
 			const pointId = end === "a" ? edge.a : edge.b;
 			const point = index.pointById.get(pointId);
 			const spot = taken.has(pointId) ? handlePosition(posed, edge.id, end) : null;
+
 			if (!point || !spot) {
 				continue;
 			}
+
 			const from = onScreen([point.x, point.y]);
 			const to = onScreen(spot);
 			ctx.strokeStyle = withAlpha(tokens.amber, 0.8);
@@ -454,6 +505,7 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 	// Points: hollow squares, filled when selected. Too many to tell apart are left out.
 	if (shape.points.length <= 4000) {
 		const picked = new Set(selection.pointIds);
+
 		for (const point of shape.points) {
 			const at = onScreen([point.x, point.y]);
 			const isPicked = picked.has(point.id);
@@ -465,8 +517,10 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 			ctx.stroke();
 		}
 	}
+
 	// A ring inside each selected corner, to drag its round larger or smaller.
 	ctx.lineWidth = 1.5;
+
 	for (const handle of cornerHandlesOf(posed, selection.pointIds, state.view.zoom)) {
 		const at = toScreen(state.view, handle.at);
 		ctx.fillStyle = handle.radius > 0 ? tokens.accent : tokens.bg;
@@ -476,7 +530,9 @@ const drawEditing = (ctx: TContext, state: TState, overlay: IToolOverlay) => {
 		ctx.fill();
 		ctx.stroke();
 	}
+
 	ctx.lineWidth = 1;
+
 	if (shape.symmetry.kind !== "none") {
 		drawOrigin(ctx, state, posed);
 	}
@@ -492,20 +548,25 @@ const drawCopies = (
 	ctx.strokeStyle = withAlpha(canvasTokens().accent, 0.55);
 	ctx.lineWidth = 1;
 	ctx.beginPath();
+
 	for (const copy of copies) {
 		const onScreen = (p: TVec) => toScreen(state.view, applyMatrix(copy, p));
+
 		for (const [from, to] of lines) {
 			ctx.moveTo(...onScreen(from));
 			ctx.lineTo(...onScreen(to));
 		}
+
 		for (const [a, b, c, d] of curves) {
 			ctx.moveTo(...onScreen(a));
 			ctx.bezierCurveTo(...onScreen(b), ...onScreen(c), ...onScreen(d));
 		}
+
 		trail.forEach((p, i) => {
 			ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
 		});
 	}
+
 	ctx.stroke();
 	ctx.restore();
 };
@@ -516,6 +577,7 @@ const pictureOfTip = ({ size, inked }: { size: number; inked: Uint8Array }, colo
 	picture.width = size;
 	picture.height = size;
 	const ctx = picture.getContext("2d");
+
 	if (ctx) {
 		const image = ctx.createImageData(size, size);
 		inked.forEach((one, i) => {
@@ -526,6 +588,7 @@ const pictureOfTip = ({ size, inked }: { size: number; inked: Uint8Array }, colo
 		ctx.fillStyle = color;
 		ctx.fillRect(0, 0, size, size);
 	}
+
 	return picture;
 };
 
@@ -538,6 +601,7 @@ const drawBrush = (
 	const tokens = canvasTokens();
 	const onScreen = (p: TVec) => toScreen(state.view, p);
 	ctx.save();
+
 	if (resizing) {
 		if ("tip" in resizing) {
 			const { size, place } = resizing.tip;
@@ -550,16 +614,20 @@ const drawBrush = (
 		} else {
 			ctx.fillStyle = withAlpha(tokens.hot, 0.65);
 			ctx.beginPath();
+
 			for (const cell of resizing.cells) {
 				cell.forEach((p, i) => {
 					ctx[i === 0 ? "moveTo" : "lineTo"](...onScreen(p));
 				});
 				ctx.closePath();
 			}
+
 			ctx.fill();
 		}
 	}
+
 	ctx.lineCap = "square";
+
 	for (const [color, width] of [
 		[withAlpha(tokens.bg, 0.8), 3],
 		[tokens.text, 1],
@@ -567,12 +635,15 @@ const drawBrush = (
 		ctx.strokeStyle = color;
 		ctx.lineWidth = width;
 		ctx.beginPath();
+
 		for (const [from, to] of outline) {
 			ctx.moveTo(...onScreen(from));
 			ctx.lineTo(...onScreen(to));
 		}
+
 		ctx.stroke();
 	}
+
 	if (resizing) {
 		const ends = outline.map(([from]) => onScreen(from));
 		const right = Math.max(...ends.map(([x]) => x));
@@ -594,6 +665,7 @@ const drawBrush = (
 			ctx.fillText(one, left + 8, top + 12 + i * 16 + 0.5);
 		});
 	}
+
 	ctx.restore();
 };
 
@@ -603,20 +675,24 @@ const ghosts = new Map<string, { of: IPixelPicture; under: IPixelPicture; ghost:
 /** A picture in one color, where another has nothing: it never covers what's being drawn. */
 const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: string) => {
 	const known = ghosts.get(key);
+
 	if (known?.of === of && known.under === under) {
 		return known.ghost;
 	}
+
 	const { width, height } = of;
 	const isSameSize = known?.ghost.at.length === of.at.length && known.ghost.width === width;
 	const at = isSameSize ? known.ghost.at : new Uint16Array(width * height);
 	const whole = { left: 0, top: 0, right: width, bottom: height };
 	// At a stroke's every move, only the little that it changed.
 	const box = (isSameSize && known.of === of && changedSince(under, known.under)) || whole;
+
 	for (let y = box.top; y < box.bottom; y++) {
 		for (let i = y * width + box.left; i < y * width + box.right; i++) {
 			at[i] = under.at[i] === NOTHING && of.at[i] !== NOTHING ? 0 : NOTHING;
 		}
 	}
+
 	const { r, g, b } = parseColor(color);
 	const ghost: IPixelPicture = {
 		width,
@@ -626,6 +702,7 @@ const ghostOf = (key: string, of: IPixelPicture, under: IPixelPicture, color: st
 		since: isSameSize ? { picture: known.ghost, box } : undefined,
 	};
 	ghosts.set(key, { of, under, ghost });
+
 	return ghost;
 };
 
@@ -654,20 +731,25 @@ const putOver = (
 const drawOnionSkin = (ctx: TContext, state: TState) => {
 	const { showsBefore, showsAfter } = useOnionSkin.getState();
 	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
+
 	if (!inHand || inHand.pixels.frames.length < 2 || (!showsBefore && !showsAfter)) {
 		return;
 	}
+
 	const posed = sceneShown(state).byId.get(inHand.id);
 	const pixels = posed?.shape.pixels;
 	// As the document has them: the picture that's shown is another one at every move of a stroke.
 	const kept = pictureInHand(editor())?.pixels;
+
 	if (!posed || !pixels || !kept) {
 		return;
 	}
+
 	const { frames } = kept;
 	const at = frames.findIndex(({ id }) => id === posed.pixelFrameId);
 	const tokens = canvasTokens();
 	const under = pictureOf(pixels, posed.pixelFrameId);
+
 	for (const [key, frame, color] of [
 		["before", showsBefore ? frames[at - 1] : undefined, tokens.hot],
 		["after", showsAfter ? frames[at + 1] : undefined, tokens.accent],
@@ -688,9 +770,11 @@ const drawPixelEdges = (ctx: TContext, state: TState) => {
 	const inHand = state.isInPixels && state.tool === "pixels" ? pictureInHand(editor()) : null;
 	const tool = pixelToolOf(options);
 	const posed = inHand && sceneShown(state).byId.get(inHand.id);
+
 	if (!inHand || !posed || !tool?.worksAt || !options.showsEdges) {
 		return;
 	}
+
 	// As the document has it: a stroke goes by what was there when it began.
 	const edges = edgesFor(inHand.pixels, {
 		tool,
@@ -699,11 +783,13 @@ const drawPixelEdges = (ctx: TContext, state: TState) => {
 		layerId: options.layerId,
 	});
 	let picture = edgePictures.get(edges);
+
 	if (!picture) {
 		const { r, g, b } = parseColor(canvasTokens().hot);
 		picture = { ...edges, table: Uint8Array.from([r, g, b]) };
 		edgePictures.set(edges, picture);
 	}
+
 	putOver(ctx, state, posed, picture, 0.85);
 };
 
@@ -714,19 +800,23 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	ctx.strokeStyle = tokens.accent;
 	ctx.lineJoin = "round";
 	ctx.beginPath();
+
 	for (const [from, to] of overlay.lines) {
 		const a = onScreen(from);
 		const b = onScreen(to);
 		ctx.moveTo(a[0], a[1]);
 		ctx.lineTo(b[0], b[1]);
 	}
+
 	for (const curve of overlay.curves) {
 		const [a, b, c, d] = curve.map(onScreen);
 		ctx.moveTo(a[0], a[1]);
 		ctx.bezierCurveTo(b[0], b[1], c[0], c[1], d[0], d[1]);
 	}
+
 	overlay.trail.forEach((p, i) => {
 		const [x, y] = onScreen(p);
+
 		if (i === 0) {
 			ctx.moveTo(x, y);
 		} else {
@@ -734,6 +824,7 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		}
 	});
 	ctx.stroke();
+
 	if (overlay.copies.length > 0) {
 		drawCopies(ctx, state, overlay);
 	}
@@ -741,13 +832,16 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	drawOnionSkin(ctx, state);
 
 	const selected = selectedOutline(state);
+
 	if (selected.length > 0) {
 		ctx.save();
 		ctx.beginPath();
+
 		for (const [from, to] of selected) {
 			ctx.moveTo(...onScreen(from));
 			ctx.lineTo(...onScreen(to));
 		}
+
 		// Dark and light dashes: seen on any color, and it holds still.
 		ctx.lineWidth = 1;
 		ctx.strokeStyle = tokens.bg;
@@ -760,6 +854,7 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 
 	// With a brush in hand it's the block its stroke stays with; one that's picked shows fainter then.
 	const onBlock = overlay.brush?.onBlock;
+
 	for (const [outline, color] of [
 		[pickedOutline(state), onBlock ? withAlpha(tokens.accent, 0.35) : tokens.accent],
 		[onBlock ?? [], tokens.accent],
@@ -767,15 +862,18 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		if (outline.length === 0) {
 			continue;
 		}
+
 		ctx.save();
 		ctx.strokeStyle = color;
 		ctx.lineWidth = 2;
 		ctx.lineCap = "square";
 		ctx.beginPath();
+
 		for (const [from, to] of outline) {
 			ctx.moveTo(...onScreen(from));
 			ctx.lineTo(...onScreen(to));
 		}
+
 		ctx.stroke();
 		ctx.restore();
 	}
@@ -791,11 +889,13 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 	if (overlay.dots.length > 0) {
 		ctx.fillStyle = tokens.accent;
 		ctx.beginPath();
+
 		for (const dot of overlay.dots) {
 			const [x, y] = onScreen(dot);
 			ctx.moveTo(x + 2, y);
 			ctx.arc(x, y, 2, 0, Math.PI * 2);
 		}
+
 		ctx.fill();
 	}
 
@@ -820,11 +920,13 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		const [x2, y2] = onScreen([overlay.box.maxX, overlay.box.maxY]);
 		ctx.lineWidth = 1;
 		ctx.strokeStyle = tokens.accent;
+
 		if (overlay.isSelectionBox) {
 			ctx.fillStyle = withAlpha(tokens.accent, 0.08);
 			ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
 			ctx.setLineDash([4, 3]);
 		}
+
 		ctx.strokeRect(
 			Math.round(x1) + 0.5,
 			Math.round(y1) + 0.5,
@@ -840,6 +942,7 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 		ctx.strokeStyle = tokens.amber;
 		ctx.lineWidth = 1.5;
 		ctx.beginPath();
+
 		if (overlay.snap.kind === "point") {
 			ctx.arc(x, y, 7, 0, TAU);
 		} else if (overlay.snap.kind === "edge") {
@@ -854,6 +957,7 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
 			ctx.moveTo(x, y - 5);
 			ctx.lineTo(x, y + 5);
 		}
+
 		ctx.stroke();
 	}
 };
@@ -864,12 +968,15 @@ const drawToolOverlay = (ctx: TContext, state: TState, overlay: IToolOverlay) =>
  */
 const drawGradient = (ctx: TContext, state: IEditorState) => {
 	const geometry = gradientGeometryOf(state);
+
 	if (!geometry) {
 		return;
 	}
+
 	const tokens = canvasTokens();
 	const a = toScreen(state.view, geometry.start);
 	const b = toScreen(state.view, geometry.end);
+
 	// Dark under light, so the line reads on any colour.
 	for (const [color, width] of [
 		[tokens.bg, 3.5],
@@ -882,6 +989,7 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 		ctx.lineTo(b[0], b[1]);
 		ctx.stroke();
 	}
+
 	if (geometry.paint.kind === "radial" || geometry.paint.kind === "conic") {
 		// How far a radial gradient reaches, on the page.
 		const { box, posed, paint } = geometry;
@@ -892,6 +1000,7 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 		];
 		const radius = Math.max(longer * paint.gradientRadius, 0.01);
 		ctx.beginPath();
+
 		for (let i = 0; i <= 64; i++) {
 			const angle = (i / 64) * TAU;
 			const [x, y] = toScreen(
@@ -901,18 +1010,21 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 					middle[1] + Math.sin(angle) * radius,
 				]),
 			);
+
 			if (i === 0) {
 				ctx.moveTo(x, y);
 			} else {
 				ctx.lineTo(x, y);
 			}
 		}
+
 		ctx.setLineDash([4, 3]);
 		ctx.strokeStyle = withAlpha(tokens.text, 0.7);
 		ctx.lineWidth = 1;
 		ctx.stroke();
 		ctx.setLineDash([]);
 	}
+
 	ctx.lineWidth = 1.5;
 	ctx.strokeStyle = tokens.text;
 	ctx.fillStyle = tokens.bg;
@@ -925,6 +1037,7 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 	ctx.fill();
 	ctx.stroke();
 	const picked = Math.min(state.pickedStop, geometry.stops.length - 1);
+
 	for (const stop of geometry.stops) {
 		const [x, y] = toScreen(state.view, stop.at);
 		const isPicked = stop.index === picked;
@@ -945,18 +1058,22 @@ const drawGradient = (ctx: TContext, state: IEditorState) => {
 /** The guides, each a hairline across the whole canvas; the one in hand is solid. */
 const drawGuides = (ctx: TContext, state: TState) => {
 	const guides = shownGuides();
+
 	if (guides.length === 0) {
 		return;
 	}
+
 	const tokens = canvasTokens();
 	const { width, height } = state.viewportSize;
 	const inHand = guideDrag();
 	const hovered = hoveredGuide()?.id;
 	ctx.lineWidth = 1;
+
 	for (const guide of guides) {
 		const isHeld = inHand !== null && (inHand.id ?? "new") === guide.id;
 		ctx.strokeStyle = withAlpha(tokens.guide, isHeld || guide.id === hovered ? 1 : 0.7);
 		ctx.beginPath();
+
 		if (guide.axis === "vertical") {
 			const x = Math.round(toScreen(state.view, [guide.position, 0])[0]) + 0.5;
 			ctx.moveTo(x, 0);
@@ -966,6 +1083,7 @@ const drawGuides = (ctx: TContext, state: TState) => {
 			ctx.moveTo(0, y);
 			ctx.lineTo(width, y);
 		}
+
 		ctx.stroke();
 	}
 };
@@ -996,6 +1114,7 @@ const drawSample = (
 	ctx.fillRect(left, top, size, size);
 	ctx.fillStyle = sample.fill ?? tokens.bg;
 	ctx.fillRect(left + edge, top + edge, size - edge * 2, size - edge * 2);
+
 	if (!sample.fill) {
 		ctx.strokeStyle = tokens.text;
 		ctx.lineWidth = 1;
@@ -1004,6 +1123,7 @@ const drawSample = (
 		ctx.lineTo(left + size - edge, top + edge);
 		ctx.stroke();
 	}
+
 	ctx.restore();
 };
 
@@ -1024,6 +1144,7 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 	const [x2, y2] = toScreen(view, [box.maxX, box.maxY]);
 	const width = x2 - x1;
 	const height = y2 - y1;
+
 	if (dragged) {
 		ctx.beginPath();
 		ctx.rect(0, 0, viewportSize.width, viewportSize.height);
@@ -1031,20 +1152,24 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 		ctx.fillStyle = withAlpha(tokens.bg, 0.6);
 		ctx.fill("evenodd");
 		ctx.beginPath();
+
 		if (dragged.snappedX !== null) {
 			const x = Math.round(toScreen(view, [dragged.snappedX, 0])[0]) + 0.5;
 			ctx.moveTo(x, 0);
 			ctx.lineTo(x, viewportSize.height);
 		}
+
 		if (dragged.snappedY !== null) {
 			const y = Math.round(toScreen(view, [0, dragged.snappedY])[1]) + 0.5;
 			ctx.moveTo(0, y);
 			ctx.lineTo(viewportSize.width, y);
 		}
+
 		ctx.strokeStyle = tokens.guide;
 		ctx.lineWidth = 1;
 		ctx.stroke();
 	}
+
 	ctx.strokeStyle = tokens.accent;
 	ctx.lineWidth = 1;
 	ctx.strokeRect(
@@ -1061,17 +1186,21 @@ const drawArtboardFrame = (ctx: TContext, state: TState) => {
 		[x2, y2],
 		[x1, y2],
 	];
+
 	if (width >= ROOM_FOR_MIDDLE) {
 		handles.push([middle[0], y1], [middle[0], y2]);
 	}
+
 	if (height >= ROOM_FOR_MIDDLE) {
 		handles.push([x1, middle[1]], [x2, middle[1]]);
 	}
+
 	for (const at of handles) {
 		square(ctx, at, 7);
 		ctx.fill();
 		ctx.stroke();
 	}
+
 	if (dragged) {
 		const label = `${box.maxX - box.minX} × ${box.maxY - box.minY}`;
 		ctx.font = chromeFont(11);
@@ -1101,6 +1230,7 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	// What the pointer is over, when it's a whole shape or another shape's surface.
 	const hover = overlay.hover;
 	const hovered = hover ? scene.byId.get(hover.shapeId) : undefined;
+
 	if (hover && hovered && hover.shapeId !== state.selection.editingId) {
 		if (hover.surfaceKey !== undefined) {
 			surfacePath(ctx, state, hovered, hover.surfaceKey);
@@ -1127,6 +1257,7 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 
 	// The line a selected text is set along, so what the text follows shows.
 	const linesShown = new Set<string>();
+
 	for (const id of state.selection.editingId ? [] : state.selection.shapeIds) {
 		const base = scene.byId.get(id)?.base;
 		// Its own line, or the line a group it's in rides.
@@ -1135,6 +1266,7 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 			base?.follow?.lineId ??
 			pathOfGroup(state.doc, base?.groupId ?? null).find((group) => group.follow)?.follow?.lineId;
 		const line = lineId && !linesShown.has(lineId) ? scene.byId.get(lineId) : undefined;
+
 		if (line && !line.base.isHidden && !state.selection.shapeIds.includes(line.base.id)) {
 			linesShown.add(line.base.id);
 			edgePath(ctx, state, line, undefined, true);
@@ -1157,12 +1289,15 @@ export const drawOverlay = (ctx: TContext, state: IEditorState, overlay: IToolOv
 	} else {
 		drawSelection(ctx, state);
 	}
+
 	if (state.tool === "gradient") {
 		drawGradient(ctx, state);
 	}
+
 	if (state.tool === "artboard") {
 		drawArtboardFrame(ctx, state);
 	}
+
 	drawPixelEdges(ctx, state);
 	drawPixelGrid(ctx, state);
 	drawPixelLights(ctx, state);

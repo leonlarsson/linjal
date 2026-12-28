@@ -25,6 +25,7 @@ export const HomeBar = ({ kept }: IHomeBarProps) => {
 	const isNarrow = useNarrowLayout();
 	const isTiny = useTinyLayout();
 	const hasNoRoom = useMediaQuery(NO_ROOM_FOR_MENU);
+
 	return (
 		<TopBar
 			keepsName={!isTiny}

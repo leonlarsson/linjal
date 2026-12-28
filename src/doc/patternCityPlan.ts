@@ -64,9 +64,11 @@ export const cityViewOf = ({ box, size, city }: Pick<TPatternOptions, "box" | "s
 		planAt: (x, y) => {
 			const across = (x - middle[0]) / halfWidth;
 			const down = (y - middle[1]) / halfHeight;
+
 			return [(across + down) / 2, (down - across) / 2];
 		},
 	};
+
 	return view;
 };
 
@@ -104,6 +106,7 @@ export const cityHeightsOf = (
 	);
 	const lowered = Math.min(1, (picture.height * 0.72) / rise / highest);
 	const tallest = Math.max(wanted * lowered, 1);
+
 	return {
 		rise,
 		tallest,
@@ -123,6 +126,7 @@ export const ownRandom = (seed: number, a: number, b: number, salt: number) => {
 	let hash = Math.imul(seed + 1, 0x9e3779b1) ^ Math.imul(a + 0x7f4a, 0x85ebca6b);
 	hash = Math.imul(hash ^ (hash >>> 15), 0xc2b2ae35) ^ Math.imul(b + 0x3c6e, 0x27d4eb2f);
 	hash = Math.imul(hash ^ (hash >>> 13), 0x165667b1) ^ Math.imul(salt + 17, 0x9e3779b1);
+
 	return seededRandom((hash ^ (hash >>> 16)) >>> 0);
 };
 
@@ -138,12 +142,14 @@ export const tracksOf = (
 ): ITrack[] => {
 	const plotsOf = (index: number) => {
 		const random = ownRandom(seed, index, way, 1);
+
 		return Math.max(Math.round(city.blockSize * (0.7 + random() * 0.6)), 2);
 	};
 	const isAvenueAfter = (index: number) => (index + way + 300) % AVENUE_EVERY === 0;
 	const streetAfter = (index: number) => city.streetWidth * (isAvenueAfter(index) ? 1.15 : 0.5);
 	const pairAt = (index: number, at: number): ITrack[] => {
 		const end = at + plotsOf(index);
+
 		return [
 			{ from: at, to: end, index, isStreet: false, isAvenue: false },
 			{
@@ -158,15 +164,18 @@ export const tracksOf = (
 	const tracks: ITrack[] = [];
 	// The middle block starts a little off the middle, so no city has a crossing in its very center.
 	const start = -plotsOf(0) * (0.25 + ownRandom(seed, 0, way, 2)() * 0.5);
+
 	for (let index = 0, at = start; at < to; index++) {
 		const pair = pairAt(index, at);
 		tracks.push(...pair);
 		at = pair[1].to;
 	}
+
 	for (let index = -1, at = start; at > from; index--) {
 		at -= plotsOf(index) + streetAfter(index);
 		tracks.unshift(...pairAt(index, at));
 	}
+
 	return tracks.filter((track) => track.to > from && track.from < to);
 };
 
@@ -176,10 +185,13 @@ const quartersOf = (seed: number, salt: number) => {
 	const waves = Array.from({ length: 5 }, (_, k) => {
 		const angle = random() * TAU;
 		const pace = (0.12 + k * 0.07) * (0.8 + random() * 0.4);
+
 		return { x: Math.cos(angle) * pace, y: Math.sin(angle) * pace, start: random() * TAU };
 	});
+
 	return (i: number, j: number) => {
 		const sum = waves.reduce((all, { x, y, start }) => all + Math.sin(i * x + j * y + start), 0);
+
 		return clamp(0.5 + sum * 0.19, 0, 1);
 	};
 };
@@ -223,6 +235,7 @@ const blockAt = (tracks: ITrack[], at: number) =>
 		.filter((track) => !track.isStreet)
 		.reduce<{ index: number; off: number } | null>((best, { from, to, index }) => {
 			const off = Math.max(from - at, at - to, 0);
+
 			return !best || off < best.off ? { index, off } : best;
 		}, null)?.index ?? 0;
 
@@ -235,6 +248,7 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 			box.minX + (box.maxX - box.minX) * place.x,
 			box.minY + (box.maxY - box.minY) * place.y,
 		);
+
 		return {
 			...place,
 			i,
@@ -270,6 +284,7 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 	const offOf = (place: ILaidPlace, { i0, i1, j0, j1 }: IPlot) =>
 		Math.hypot(Math.max(i0 - place.i, place.i - i1, 0), Math.max(j0 - place.j, place.j - j1, 0)) /
 		Math.max(place.plots, 0.5);
+
 	return {
 		view,
 		places,
@@ -281,10 +296,12 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 				)
 				.filter(({ off }) => off < OWN_REACH)
 				.sort((one, other) => one.off - other.off);
+
 			return own[0]?.style ?? null;
 		},
 		centersOf: (across, down) => {
 			const plot = { i0: across.from, i1: across.to, j0: down.from, j1: down.to };
+
 			return centers.filter((place) => offOf(place, plot) < OWN_REACH);
 		},
 		alongI,
@@ -292,6 +309,7 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 		quarterAt: quartersOf(seed, 2),
 		growthAt: (i, j) => {
 			let left = 1 - 0.3 * lowAt(i, j);
+
 			for (const center of centers) {
 				const off = Math.hypot(center.i - i, center.j - j) / Math.max(center.plots, 0.5);
 				const near = Math.exp(-off * off * 2.2);
@@ -300,20 +318,24 @@ export const cityPlanOf = (options: TPatternOptions, tallest: number): ICityPlan
 						? left * (1 - center.height * near)
 						: left + (1 - left) * smoothly(0, 0.8, near) * -center.height;
 			}
+
 			return 1 - left;
 		},
 		greenOf: (across, down) => {
 			const [ci, cj] = [(across.from + across.to) / 2, (down.from + down.to) / 2];
 			let best: { place: ILaidPlace; off: number } | null = null;
+
 			for (const { place, i, j } of homes) {
 				// The block it's put on, and those whose middle it reaches.
 				const isHome = across.index === i && down.index === j;
 				const far = Math.max(Math.abs(place.i - ci), Math.abs(place.j - cj)) / place.plots;
 				const off = isHome ? far * 0.01 : far;
+
 				if ((isHome || off < 1) && (!best || off < best.off)) {
 					best = { place, off };
 				}
 			}
+
 			return best?.place ?? null;
 		},
 	};

@@ -111,12 +111,14 @@ const tileRoomOf = (picture: IPatternPicture) => {
 	const tileWidth = (width - gap * (columns + 1)) / columns;
 	const tileHeight = (height - gap * (rows + 1)) / rows;
 	const scale = Math.min(Math.max(Math.min(tileWidth, tileHeight) / FULL_SIDE, 0.2), 1);
+
 	return { gap, width: tileWidth, height: tileHeight, scale };
 };
 
 /** The picture a tile's settings are for, before they're sized down to it. */
 export const fullTileOf = (picture: IPatternPicture) => {
 	const { width, height, scale } = tileRoomOf(picture);
+
 	return { width: width / scale, height: height / scale };
 };
 
@@ -144,6 +146,7 @@ export const remixedGrid = (picture: IPatternPicture, seed: number): TPatternGri
 /** Shuffle all: another throw of every tile's settings, as Shuffle is of one pattern's. */
 export const shuffledGrid = (picture: IPatternPicture): TPatternGrid => {
 	const size = fullTileOf(picture);
+
 	return withEveryTile(picture.grid, (tile) => shuffled(tile, tile.seed + 1, size));
 };
 
@@ -165,6 +168,7 @@ export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 	const { columns, rows } = grid;
 	const { gap, width: tileWidth, height: tileHeight, scale } = tileRoomOf(picture);
 	const made: TPatternOptions[] = [];
+
 	for (let index = 0; index < columns * rows; index++) {
 		const minX = gap + (index % columns) * (tileWidth + gap);
 		const minY = gap + Math.floor(index / columns) * (tileHeight + gap);
@@ -176,6 +180,7 @@ export const gridTilesOf = (picture: IPatternPicture): TPatternOptions[] => {
 			box: { minX, minY, maxX: minX + tileWidth, maxY: minY + tileHeight },
 		});
 	}
+
 	return made;
 };
 
@@ -197,6 +202,7 @@ export const tileAloneOf = (picture: IPatternPicture, index: number): TPatternSe
 		picture.width / (tile.maxX - tile.minX),
 		picture.height / (tile.maxY - tile.minY),
 	);
+
 	return {
 		...grownBy(settings, growth),
 		// They're of the whole picture, whatever is on it.
@@ -209,10 +215,13 @@ export const finishSheetOfPicture = (picture: IPatternPicture): TShape | null =>
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
 	const box = { minX: 0, minY: 0, maxX: width, maxY: height };
+
 	if (!grid.enabled) {
 		return finishSheetOf({ ...settings, box }, { id: "finish" });
 	}
+
 	const colors = [grid.backgroundColor, ...gridTilesOf(picture).flatMap((tile) => tile.colors)];
+
 	return settings.finishes.length > 0
 		? finishSheetOver(box, settings.finishes, colors, { id: newId() })
 		: null;
@@ -222,9 +231,11 @@ export const finishSheetOfPicture = (picture: IPatternPicture): TShape | null =>
 export const docOfPicture = (picture: IPatternPicture) => {
 	const { settings, grid } = picture;
 	const { width, height } = wholeSizeOf(picture);
+
 	if (grid.enabled) {
 		const tiles = gridTilesOf(picture).map((tile) => makePattern({ ...tile, finishes: [] }));
 		const sheet = finishSheetOfPicture(picture);
+
 		return newDocOf({
 			name: "Patterns",
 			width,
@@ -234,6 +245,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 			groups: tiles.flatMap((tile) => tile.groups),
 		});
 	}
+
 	const name = PATTERN_KINDS.find((kind) => kind.id === settings.kind)?.name ?? "Pattern";
 	const { shapes, groups } = makePattern({
 		...settings,
@@ -248,6 +260,7 @@ export const docOfPicture = (picture: IPatternPicture) => {
 				tracks: tracksOfMotion(motion, groups[0].id),
 			}
 		: undefined;
+
 	// The shapes as they were made: a frame of a loop then holds the very outlines the last one had
 	// wherever nothing moved, and what's kept of them is found again.
 	return newDocOf({ name, width, height, shapes, groups, ...(animation && { animation }) });
@@ -263,6 +276,7 @@ const sizeOf = (held: Record<string, unknown>, fallback: { width: number; height
 	const width = sideOf(held.width, fallback.width);
 	const height = sideOf(held.height, fallback.height);
 	const fits = Math.min(MOST_PICTURE_SIDE / Math.max(width, height, 1), 1);
+
 	return {
 		width: Math.max(Math.round(width * fits), 16),
 		height: Math.max(Math.round(height * fits), 16),
@@ -278,6 +292,7 @@ const LEFT_OUT_UNCHANGED = [...OWN_KEYS, "repeats", "repeatLayout", "finishes", 
 /** A weave's settings but for its other finishes while it has none, so its link is as it always was. */
 const withoutNoFinishes = (weave: TPatternSettings["weave"]): object => {
 	const { finishes, ...rest } = weave;
+
 	return JSON.stringify(finishes) === JSON.stringify(DEFAULT_PATTERN.weave.finishes) ? rest : weave;
 };
 
@@ -298,6 +313,7 @@ export const settingsToHeld = (settings: TPatternSettings): object => {
 					JSON.stringify(DEFAULT_PATTERN[key as (typeof LEFT_OUT_UNCHANGED)[number]]),
 		),
 	);
+
 	return used.weave ? { ...used, weave: withoutNoFinishes(settings.weave) } : used;
 };
 
@@ -305,6 +321,7 @@ export const settingsToHeld = (settings: TPatternSettings): object => {
 export const heldToLink = (held: object) => {
 	const bytes = new TextEncoder().encode(JSON.stringify(held));
 	const text = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+
 	return text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 
@@ -313,6 +330,7 @@ export const heldOfLink = (link: string): unknown => {
 	try {
 		const text = link.replace(/^#/, "").replace(/-/g, "+").replace(/_/g, "/");
 		const bytes = Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0));
+
 		return JSON.parse(new TextDecoder().decode(bytes));
 	} catch {
 		return null;
@@ -329,6 +347,7 @@ export const patternToLink = ({ settings, grid, width, height, motion }: IPatter
 	const ownTiles = Object.fromEntries(
 		Object.entries(grid.ownTiles).map(([at, tile]) => [at, settingsToHeld(tile)]),
 	);
+
 	return heldToLink({
 		v: PATTERN_LINK_VERSION,
 		pattern: settingsToHeld(settings),
@@ -350,6 +369,7 @@ const versionOf = (held: Record<string, unknown>, pattern: object) =>
  */
 const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const isNewStyle = ["up", "down", "classic"].includes(String(pattern.variant));
+
 	return pattern.kind === "chevrons" && !isNewStyle ? { ...pattern, variant: "classic" } : pattern;
 };
 
@@ -362,15 +382,19 @@ const version0To1 = (pattern: Record<string, unknown>): Record<string, unknown> 
  */
 const version1To2 = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const { kind, variant, hasLines } = { ...DEFAULT_PATTERN, ...pattern };
+
 	if (kind === "contours" && variant === "map" && !hasLines) {
 		return { ...pattern, variant: "bands", hasLines: true, lineColor: null };
 	}
+
 	if (kind === "contours" && variant === "bands" && hasLines) {
 		return { ...pattern, variant: "outlined" };
 	}
+
 	if (drawsLines({ kind, variant })) {
 		return { ...pattern, lineColor: null };
 	}
+
 	return pattern;
 };
 
@@ -415,6 +439,7 @@ const version13To14 = (pattern: Record<string, unknown>): Record<string, unknown
 	const land = pattern.ridgelines as { waves?: unknown } | undefined;
 	const waves = z.array(RidgelinesWaveSchema).safeParse(land?.waves);
 	const whole = waves.data?.reduce((sum, { height }) => sum + height, 0) ?? 0;
+
 	return waves.success && whole > 0
 		? {
 				...pattern,
@@ -477,6 +502,7 @@ const version28To29 = (pattern: Record<string, unknown>) => pattern;
 /** A land whose link says nothing of its peaks and valleys has those its style starts with. */
 const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const land = (pattern.ridgelines ?? {}) as Record<string, unknown>;
+
 	return pattern.kind !== "ridgelines" || typeof land !== "object" || land.landforms
 		? pattern
 		: {
@@ -489,6 +515,7 @@ const withLandformsSaid = (pattern: Record<string, unknown>): Record<string, unk
 const withPartsSaid = (pattern: Record<string, unknown>): Record<string, unknown> => {
 	const guilloche = (pattern.guilloche ?? {}) as Record<string, unknown>;
 	const isSaid = ["fields", "ribbons", "rosettes", "borders"].some((list) => guilloche[list]);
+
 	return pattern.kind !== "guilloche" || typeof guilloche !== "object" || isSaid
 		? pattern
 		: { ...pattern, guilloche: { ...guilloche, ...partsOfStyle(String(pattern.variant ?? "")) } };
@@ -499,8 +526,10 @@ const withFormsSaid = (pattern: Record<string, unknown>): Record<string, unknown
 	if (pattern.kind !== "engraving" || typeof (pattern.engraving ?? {}) !== "object") {
 		return pattern;
 	}
+
 	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
 	const start = startingCompositionOf(variantOf({ kind: "engraving", variant: String(variant) }));
+
 	return { ...pattern, engraving: { ...start, ...(pattern.engraving as object | undefined) } };
 };
 
@@ -509,8 +538,10 @@ const withRoomSaid = (pattern: Record<string, unknown>): Record<string, unknown>
 	if (pattern.kind !== "spectrogram" || typeof (pattern.spectrogram ?? {}) !== "object") {
 		return pattern;
 	}
+
 	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
 	const room = roomOfStyle(variantOf({ kind: "spectrogram", variant: String(variant) }));
+
 	return { ...pattern, spectrogram: { ...room, ...(pattern.spectrogram as object | undefined) } };
 };
 
@@ -519,8 +550,10 @@ const withScreenSaid = (pattern: Record<string, unknown>): Record<string, unknow
 	if (pattern.kind !== "scanlines" || typeof (pattern.scanlines ?? {}) !== "object") {
 		return pattern;
 	}
+
 	const { variant } = { ...DEFAULT_PATTERN, ...pattern };
 	const screen = roomOfScanlines(variantOf({ kind: "scanlines", variant: String(variant) }));
+
 	return { ...pattern, scanlines: { ...screen, ...(pattern.scanlines as object | undefined) } };
 };
 
@@ -588,11 +621,14 @@ export const withStoredColors = (held: unknown, name = ""): unknown => {
 	if (typeof held === "string") {
 		// A keyframe's `value` is text only when it's a color.
 		const isColor = /colors?$|^value$/i.test(name) && !COLOR_CHOICES.has(name);
+
 		return isColor ? storedColorOf(held) : held;
 	}
+
 	if (Array.isArray(held)) {
 		return held.map((one) => withStoredColors(one, name));
 	}
+
 	return typeof held === "object" && held
 		? Object.fromEntries(
 				Object.entries(held).map(([key, one]) => [key, withStoredColors(one, key)]),
@@ -606,6 +642,7 @@ export const withStoredColors = (held: unknown, name = ""): unknown => {
  */
 export const settingsOfHeld = (version: number, held: object): TPatternSettings | null => {
 	const settings = SettingsSchema.safeParse({ ...DEFAULT_PATTERN, ...olderToNow(version, held) });
+
 	return settings.success ? settings.data : null;
 };
 
@@ -625,6 +662,7 @@ export const pictureOfHeld = (
 		if (typeof parsed !== "object" || !parsed) {
 			return null;
 		}
+
 		const held = withStoredColors(parsed) as Record<string, unknown>;
 		// A pattern has a height of its own (how far its layers rise), so it's kept apart from the picture's.
 		const version =
@@ -633,9 +671,11 @@ export const pictureOfHeld = (
 			typeof held.pattern === "object" && held.pattern
 				? settingsOfHeld(version, held.pattern)
 				: null;
+
 		if (!settings) {
 			return null;
 		}
+
 		// A grid's own tiles are settings too, made for the same version; grids came after version
 		// 0, whose step their tiles were never given, so they take the steps from version 1 on.
 		const heldGrid = held.grid as { ownTiles?: Record<string, object> } | undefined;
@@ -656,6 +696,7 @@ export const pictureOfHeld = (
 		// Motion came after version 2 without changing what anything draws, so it needs no version:
 		// a link without it, or with one that can't be read, is still.
 		const motion = PatternMotionSchema.safeParse(held.motion);
+
 		return {
 			settings,
 			grid: grid.success ? grid.data : DEFAULT_GRID,

@@ -30,6 +30,7 @@ const Shown = ({ set, picture }: { set: IColorSet; picture?: ImageBitmap | strin
 	if (typeof picture === "string") {
 		return <img className={styles.picture} src={picture} alt="" draggable={false} />;
 	}
+
 	return picture ? (
 		<ImageCanvas image={picture} className={styles.picture} />
 	) : (

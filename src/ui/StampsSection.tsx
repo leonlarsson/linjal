@@ -49,6 +49,7 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 			const isFirst = !isInDoc(useEditor.getState().doc, look.stamps.sourceId);
 			look.stamps.sourceId = sourceId;
 			look.stamps.enabled = true;
+
 			if (isFirst) {
 				look.stroke.enabled = false;
 			}
@@ -62,6 +63,7 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 		.reverse();
 	const change = (recipe: (stamps: ILookTarget["look"]["stamps"]) => void, coalesce: string) =>
 		target.change((look) => recipe(look.stamps), `stamps-${coalesce}`);
+
 	return (
 		<Section
 			title="Stamps"
@@ -71,6 +73,7 @@ export const StampsSection = ({ target }: { target: ILookTarget }) => {
 				onChange: (enabled) =>
 					target.change((look) => {
 						look.stamps.enabled = enabled;
+
 						if (enabled && isInDoc(useEditor.getState().doc, look.stamps.sourceId)) {
 							look.stroke.enabled = false;
 						} else if (!enabled) {

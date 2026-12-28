@@ -71,12 +71,14 @@ export const Tooltip = ({
 		"--tooltip-text": colors.text,
 		"--text-muted-lit": colors.quiet,
 	};
+
 	return (
 		<BaseTooltip.Root
 			disableHoverablePopup
 			open={isPointedAt || isShown}
 			onOpenChange={(open, { reason }) => {
 				setIsPointedAt(open);
+
 				if (reason === "escape-key") {
 					onDismiss?.();
 				}

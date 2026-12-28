@@ -25,6 +25,7 @@ export interface IScatterOptions {
 export const scatterTarget = (): TShape | null => {
 	const state = editor();
 	const [shape, ...more] = selectedShapes(state);
+
 	return shape && more.length === 0 && shape.edges.length > 0 ? shape : null;
 };
 
@@ -36,26 +37,35 @@ export const canScatterInside = (shape: TShape) =>
 export const scatterSpots = (options: IScatterOptions): TVec[] => {
 	const target = scatterTarget();
 	const posed = target ? sceneNow().byId.get(target.id) : undefined;
+
 	if (!posed || options.dotCount < 1) {
 		return [];
 	}
+
 	if (options.place === "inside") {
 		const box = boundsOfShape(posed);
+
 		if (isEmptyBounds(box)) {
 			return [];
 		}
+
 		const isInside = (spot: TVec) =>
 			hitInShape(posed, spot, 0, { points: false, edges: false, surfaces: "all" })?.kind ===
 			"surface";
+
 		return scatterInside(box, isInside, options.dotCount, options.seed);
 	}
+
 	const chain = lineOfShape(posed.shape);
+
 	if (!chain) {
 		return [];
 	}
+
 	const path = measurePath(chain);
 	// Measured in the shape's own space, thrown there, then put on the page.
 	const size = Math.hypot(posed.matrix[0], posed.matrix[1]) || 1;
+
 	return scatterAlong(
 		path.total,
 		path.at,
@@ -69,19 +79,24 @@ export const scatterSpots = (options: IScatterOptions): TVec[] => {
 export const scatterDots = (options: IScatterOptions) => {
 	const state = editor();
 	const spots = scatterSpots(options);
+
 	if (spots.length === 0) {
 		return;
 	}
+
 	const sizeCount = Math.max(1, Math.min(Math.round(options.sizeCount), 4));
 	const sizes = sizesOfSpots(spots.length, sizeCount, options.seed);
 	const base = state.brush.dots.size;
 	const group = sizeCount > 1 ? makeGroup("Scatter") : null;
 	const made: TShape[] = [];
+
 	for (let i = 0; i < sizeCount; i++) {
 		const own = spots.filter((_, at) => sizes[at] === i);
+
 		if (own.length === 0) {
 			continue;
 		}
+
 		const xs = own.map((spot) => spot[0]);
 		const ys = own.map((spot) => spot[1]);
 		const shape = newShape({
@@ -101,10 +116,12 @@ export const scatterDots = (options: IScatterOptions) => {
 		});
 		made.push(shape);
 	}
+
 	state.commit((doc) => {
 		if (group) {
 			doc.groups.push(group);
 		}
+
 		doc.shapes.push(...made);
 	});
 	state.select({ ...NO_SELECTION, shapeIds: made.map((shape) => shape.id) });

@@ -42,53 +42,69 @@ export const SNAP_REACH = 9;
 export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 	const { view, preferences } = editor();
 	const reach = (SNAP_REACH * reachScale()) / view.zoom;
+
 	if (options.isOff) {
 		return { at, kind: null };
 	}
+
 	const posed = options.shape;
+
 	if (posed && preferences.snapsToPoints) {
 		let best: { id: string; at: TVec; distance: number } | null = null;
+
 		for (const point of posed.shape.points) {
 			if (options.exclude?.has(point.id)) {
 				continue;
 			}
+
 			const spot = applyMatrix(posed.matrix, [point.x, point.y]);
 			const away = distance(spot, at);
+
 			if (away <= reach && (!best || away < best.distance)) {
 				best = { id: point.id, at: spot, distance: away };
 			}
 		}
+
 		if (best) {
 			return { at: best.at, kind: "point", pointId: best.id };
 		}
 	}
+
 	if (options.symmetry && preferences.snapsToPoints) {
 		const { frame, start } = options.symmetry;
 		const spot = symmetrySpotNear(frame, at, reach, start);
+
 		if (spot) {
 			return { at: spot.at, kind: spot.kind === "mirror" ? "edge" : "point", symmetry: spot };
 		}
 	}
+
 	if (posed && preferences.snapsToPoints) {
 		if (options.toEdges) {
 			const local = applyMatrix(posed.inverse, at);
 			let bestEdge: { edgeId: string; t: number; at: TVec; distance: number } | null = null;
+
 			for (const edge of posed.shape.edges) {
 				if (options.exclude?.has(edge.a) || options.exclude?.has(edge.b)) {
 					continue;
 				}
+
 				const a = posed.index.pointById.get(edge.a);
 				const b = posed.index.pointById.get(edge.b);
+
 				if (!a || !b) {
 					continue;
 				}
+
 				const found = nearestOnCurve(curveOfEdge(edge, [a.x, a.y], [b.x, b.y]), local);
 				const spot = applyMatrix(posed.matrix, found.point);
 				const away = distance(spot, at);
+
 				if (away <= reach * 0.8 && (!bestEdge || away < bestEdge.distance)) {
 					bestEdge = { edgeId: edge.id, t: found.t, at: spot, distance: away };
 				}
 			}
+
 			if (bestEdge && bestEdge.t > 0.02 && bestEdge.t < 0.98) {
 				return {
 					at: bestEdge.at,
@@ -98,10 +114,12 @@ export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 			}
 		}
 	}
+
 	// Guides next, each way by itself: the way no guide takes goes to the grid.
 	const guided = snapPointToGuides(at);
 	const onGrid = (value: number) =>
 		preferences.snapsToGrid ? snapTo(value, preferences.gridSize) : value;
+
 	if (guided.isAcross || guided.isDown) {
 		return {
 			at: [
@@ -111,9 +129,11 @@ export const snap = (at: TVec, options: ISnapOptions = {}): ISnap => {
 			kind: "guide",
 		};
 	}
+
 	if (preferences.snapsToGrid) {
 		return { at: [onGrid(at[0]), onGrid(at[1])], kind: "grid" };
 	}
+
 	return { at, kind: null };
 };
 
@@ -124,5 +144,6 @@ export const constrainAngle = (from: TVec, to: TVec): TVec => {
 	const step = Math.PI / 4;
 	const angle = Math.round(Math.atan2(dy, dx) / step) * step;
 	const size = Math.hypot(dx, dy);
+
 	return [from[0] + Math.cos(angle) * size, from[1] + Math.sin(angle) * size];
 };

@@ -39,6 +39,7 @@ describe("where the copies lie", () => {
 			const count = { radial: symmetry.copyCount, mirrorBoth: 4 }[symmetry.kind as "radial"] ?? 2;
 			expect(copies).toHaveLength(count);
 			expectNear(applyMatrix(copies[0], [500, 300]), [500, 300]);
+
 			for (const copy of copies) {
 				expect(distance(applyMatrix(copy, [500, 300]), CENTER)).toBeCloseTo(
 					distance([500, 300], CENTER),
@@ -61,12 +62,14 @@ describe("where the copies lie", () => {
 			expect(mirrors).toHaveLength(count / 2);
 			expect(mirrors.some(([x]) => Math.abs(x) < 1e-9)).toBe(true);
 		}
+
 		expect(uprightTurnOf(symmetryOf("radial", 6, true))).toBe(0);
 		expect(uprightTurnOf(symmetryOf("radial", 8, false))).toBe(0);
 	});
 
 	it("leaves every mirror line where it is in the copy mirrored across it", () => {
 		const frame = symmetryFrameAt(symmetryOf("radial", 10, true), CENTER, 4);
+
 		for (const [x, y] of frame.mirrors) {
 			const on: TVec = [CENTER[0] + x * 120, CENTER[1] + y * 120];
 			const spot = symmetrySpotNear(frame, on, 1);
@@ -84,9 +87,11 @@ describe("where the copies lie", () => {
 			transform: { x: 40, y: -10, rotation: 31, scaleX: 1.5, scaleY: 1.5 },
 		});
 		const posed = sceneOf(newDoc({ shapes: [shape] }), 0).byId.get(shape.id);
+
 		if (!posed) {
 			throw new Error("the shape isn't in the scene");
 		}
+
 		const read = symmetryFrameOf(symmetry, shape.origin, posed.matrix);
 		const again = symmetryFrameAt(symmetry, read.center, turnOfFrame(read));
 		expectNear(read.center, [490, 440]);
@@ -114,9 +119,11 @@ describe("how far it turns before it looks the same", () => {
 						CENTER[0] + 90 * Math.cos(angle) - 40 * Math.sin(angle),
 						CENTER[1] + 90 * Math.sin(angle) + 40 * Math.cos(angle),
 					];
+
 					return applyMatrix(copy, drawn);
 				});
 			const [before, after] = [spots(0), spots(step)];
+
 			for (const at of after) {
 				expect(Math.min(...before.map((was) => distance(was, at)))).toBeLessThan(1e-6);
 			}

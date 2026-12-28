@@ -21,6 +21,7 @@ export const keepTrail = ({ steps, at }: ITrail) => {
 		...step,
 		held: heldOf(picture),
 	}));
+
 	try {
 		window.sessionStorage.setItem(TRAIL_KEY, JSON.stringify({ steps: kept, at }));
 	} catch {
@@ -34,13 +35,16 @@ export const keptTrail = (key: string, first: IExploreStep): ITrail | null => {
 		const kept = Object(JSON.parse(window.sessionStorage.getItem(TRAIL_KEY) ?? "null"));
 		const steps = (kept.steps as TKeptStep[]).map(({ held, ...step }): IExploreStep => {
 			const picture = pictureOfHeld(held, first.picture);
+
 			if (!picture || typeof step.id !== "string") {
 				throw new Error("Not a trail.");
 			}
+
 			return { ...step, picture };
 		});
 		const at = steps.findIndex((step) => wallKeyOf(step) === key);
 		const [{ id, turn, differsIn }, ...rest] = steps;
+
 		return at < 0 || id !== first.id || turn !== first.turn
 			? null
 			: { steps: [{ ...first, differsIn }, ...rest], at };
@@ -52,6 +56,7 @@ export const keptTrail = (key: string, first: IExploreStep): ITrail | null => {
 /** The trail someone was on, at the wall that's where the browser is in its history. */
 export const trailWhereLeft = (first: IExploreStep): ITrail | null => {
 	const key = window.history.state?.exploreAt;
+
 	return typeof key === "string" ? keptTrail(key, first) : null;
 };
 
@@ -62,6 +67,7 @@ export const startOver = () => {
 	} catch {
 		// A browser that keeps nothing starts over by itself.
 	}
+
 	patternBrought.picture = null;
 	forgetHash();
 };

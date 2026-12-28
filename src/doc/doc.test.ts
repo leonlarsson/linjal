@@ -56,9 +56,11 @@ describe("surfaces", () => {
 		carryOverSurfaces(before, shape);
 		const surfaces = freshTopologyOf(shape).surfaces;
 		expect(surfaces).toHaveLength(2);
+
 		for (const half of surfaces) {
 			expect(shape.surfaces[half.key]).toEqual({ kind: "solid", color: "#ff0000" });
 		}
+
 		expect(Object.keys(shape.surfaces)).toHaveLength(2);
 	});
 
@@ -151,6 +153,7 @@ describe("starters", () => {
 			// Effects only: keyframes are free to end somewhere else.
 			const doc = { ...starter.create() };
 			doc.animation = { ...doc.animation, tracks: [] };
+
 			for (const shape of doc.shapes) {
 				const start = poseShape(doc, { ...shape }, 0);
 				const end = poseShape(doc, { ...shape }, doc.animation.duration);
@@ -190,9 +193,11 @@ describe("keyframes", () => {
 		const shape = doc.shapes.find((candidate) =>
 			candidate.effects.some((effect) => effect.enabled),
 		);
+
 		if (!shape) {
 			throw new Error("the starter has no effects");
 		}
+
 		const time = doc.animation.duration * 0.37;
 		expect({ ...poseShape(doc, shape, time, false), effects: [] }).toEqual(
 			poseShape(doc, { ...shape, effects: [] }, time),
@@ -215,6 +220,7 @@ describe("smoothing a point", () => {
 		// Two curves that meet at a right angle in the middle.
 		const [first, second] = shape.edges.map((candidate) => candidate.id);
 		const edge = (id: string) => shape.edges.find((candidate) => candidate.id === id);
+
 		for (const candidate of shape.edges) {
 			if (candidate.b === middle) {
 				candidate.handleB = [0, 40];
@@ -222,8 +228,10 @@ describe("smoothing a point", () => {
 				candidate.handleA = [60, 0];
 			}
 		}
+
 		const into = (candidate: ReturnType<typeof edge>) =>
 			candidate?.b === middle ? candidate.handleB : candidate?.handleA;
+
 		return { shape, middle, first: () => into(edge(first)), second: () => into(edge(second)) };
 	};
 
@@ -281,6 +289,7 @@ describe("the document's own keyframes", () => {
 				{ id: "b", time: 2, value: 40, ease: "linear" },
 			],
 		});
+
 		return doc;
 	};
 

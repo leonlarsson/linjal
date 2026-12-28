@@ -20,18 +20,23 @@ const rowsByPicture = new WeakMap<IPixelPicture, IRowsOfColor[]>();
 /** The rows each color of a picture fills. */
 export const rowsOfPicture = (picture: IPixelPicture): IRowsOfColor[] => {
 	const known = rowsByPicture.get(picture);
+
 	if (known) {
 		return known;
 	}
+
 	const { width, height, at, table } = picture;
 	const byColor = new Map<string, number[]>();
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; ) {
 			const value = at[y * width + x];
 			const from = x;
+
 			while (x < width && at[y * width + x] === value) {
 				x++;
 			}
+
 			if (value !== NOTHING) {
 				const color = hexOf(table, value);
 				const rows = byColor.get(color) ?? [];
@@ -40,8 +45,10 @@ export const rowsOfPicture = (picture: IPixelPicture): IRowsOfColor[] => {
 			}
 		}
 	}
+
 	const made = [...byColor].map(([color, rows]) => ({ color, rows: Float32Array.from(rows) }));
 	rowsByPicture.set(picture, made);
+
 	return made;
 };
 
@@ -53,6 +60,7 @@ const pathsOf = ({ picture, x, y, width, height }: IPixelsPaint) => {
 	placed.set(picture, byPlace);
 	const key = [x, y, width, height].join();
 	let paths = byPlace.get(key);
+
 	if (!paths) {
 		const [across, down] = [width / picture.width, height / picture.height];
 		paths = rowsOfPicture(picture).map(({ color, rows }) => ({
@@ -63,6 +71,7 @@ const pathsOf = ({ picture, x, y, width, height }: IPixelsPaint) => {
 		}));
 		byPlace.set(key, paths);
 	}
+
 	return paths;
 };
 

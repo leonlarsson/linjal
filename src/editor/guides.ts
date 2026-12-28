@@ -38,14 +38,19 @@ export const guideDrag = () => held.drag;
 /** The guides to draw: the document's, with the one being dragged where the pointer has it. */
 export const shownGuides = (): TGuide[] => {
 	const { doc, preferences } = editor();
+
 	if (!preferences.showsGuides || !preferences.showsExtras) {
 		return [];
 	}
+
 	const drag = held.drag;
+
 	if (!drag) {
 		return doc.guides;
 	}
+
 	const others = doc.guides.filter((guide) => guide.id !== drag.id);
+
 	return drag.isOnCanvas
 		? [...others, { id: drag.id ?? "new", axis: drag.axis, position: drag.position }]
 		: others;
@@ -54,17 +59,22 @@ export const shownGuides = (): TGuide[] => {
 /** The guide a press at a place on the page would take hold of. */
 export const guideAt = (at: TVec): TGuide | null => {
 	const { doc, preferences, view } = editor();
+
 	if (!preferences.showsGuides || !preferences.showsExtras || preferences.locksGuides) {
 		return null;
 	}
+
 	const reach = (GRAB_REACH * reachScale()) / view.zoom;
 	let best: { guide: TGuide; away: number } | null = null;
+
 	for (const guide of doc.guides) {
 		const away = Math.abs((guide.axis === "vertical" ? at[0] : at[1]) - guide.position);
+
 		if (away <= reach && (!best || away < best.away)) {
 			best = { guide, away };
 		}
 	}
+
 	return best?.guide ?? null;
 };
 
@@ -77,6 +87,7 @@ export const hoveredGuide = () =>
 /** Notes which guide the pointer is over. */
 export const hoverGuide = (guide: TGuide | null) => {
 	const id = guide?.id ?? null;
+
 	if (id !== held.hoveredId) {
 		held.hoveredId = id;
 		requestRedraw();
@@ -136,17 +147,21 @@ export const startGuideDrag = (
 	const drop = () => {
 		const drag = held.drag;
 		stop();
+
 		if (!drag) {
 			return;
 		}
+
 		if (existing && drag.isOnCanvas && drag.position === existing.position) {
 			return;
 		}
+
 		editor().commit((doc) => {
 			if (!drag.isOnCanvas) {
 				doc.guides = doc.guides.filter((guide) => guide.id !== drag.id);
 			} else if (existing) {
 				const guide = doc.guides.find((one) => one.id === existing.id);
+
 				if (guide) {
 					guide.position = drag.position;
 				}
@@ -170,6 +185,7 @@ export const setGuidePosition = (guideId: string, position: number) =>
 	editor().commit(
 		(doc) => {
 			const guide = doc.guides.find((one) => one.id === guideId);
+
 			if (guide) {
 				guide.position = position;
 			}
@@ -189,6 +205,7 @@ export const clearGuides = () => {
 /** How near a guide something must come to snap to it, in the page's own px: 0 while none is snapped to. */
 export const guideSnapReach = () => {
 	const { preferences, view } = editor();
+
 	return preferences.showsGuides && preferences.showsExtras && preferences.snapsToGuides
 		? (SNAP_REACH * reachScale()) / view.zoom
 		: 0;
@@ -197,17 +214,21 @@ export const guideSnapReach = () => {
 /** How far to move so that one of some positions lands on the nearest guide of an axis in reach. */
 const pullOf = (guides: TGuide[], axis: TGuide["axis"], positions: number[], reach: number) => {
 	let best: number | null = null;
+
 	for (const guide of guides) {
 		if (guide.axis !== axis) {
 			continue;
 		}
+
 		for (const position of positions) {
 			const pull = guide.position - position;
+
 			if (Math.abs(pull) <= reach && (best === null || Math.abs(pull) < Math.abs(best))) {
 				best = pull;
 			}
 		}
 	}
+
 	return best;
 };
 
@@ -218,6 +239,7 @@ const pullOf = (guides: TGuide[], axis: TGuide["axis"], positions: number[], rea
 export const snapToGuides = (at: TVec, guides: TGuide[], reach: number) => {
 	const dx = reach > 0 ? pullOf(guides, "vertical", [at[0]], reach) : null;
 	const dy = reach > 0 ? pullOf(guides, "horizontal", [at[1]], reach) : null;
+
 	return {
 		at: [at[0] + (dx ?? 0), at[1] + (dy ?? 0)] as TVec,
 		isAcross: dx !== null,
@@ -242,8 +264,10 @@ export const snapMoveToGuides = (
 	if (reach <= 0) {
 		return move;
 	}
+
 	const across = [box.minX, (box.minX + box.maxX) / 2, box.maxX].map((x) => x + move[0]);
 	const down = [box.minY, (box.minY + box.maxY) / 2, box.maxY].map((y) => y + move[1]);
+
 	return [
 		move[0] + (pullOf(guides, "vertical", across, reach) ?? 0),
 		move[1] + (pullOf(guides, "horizontal", down, reach) ?? 0),
@@ -280,15 +304,19 @@ const stepOnto = (side: IFollowingSide, from: TVec, position: number) => {
 	];
 	let before = { step: 0, off: side.at(from) - position };
 	let step = -before.off / side.span;
+
 	for (let tries = 0; tries < 8 && Number.isFinite(step); tries++) {
 		const off = side.at(factorsAt(step)) - position;
+
 		if (Math.abs(off) <= ON_GUIDE) {
 			return factorsAt(step);
 		}
+
 		const slope = (off - before.off) / (step - before.step);
 		before = { step, off };
 		step -= off / slope;
 	}
+
 	return null;
 };
 
@@ -306,28 +334,34 @@ export const snapSizeToGuides = (
 	if (reach <= 0) {
 		return factors;
 	}
+
 	const pulled = sides
 		.flatMap((side) => {
 			if (!guides.some((guide) => guide.axis === side.axis)) {
 				return [];
 			}
+
 			const at = side.at(factors);
 			const pull = pullOf(guides, side.axis, [at], reach);
+
 			return pull === null ? [] : [{ side, pull, position: at + pull }];
 		})
 		.sort((a, b) => Math.abs(a.pull) - Math.abs(b.pull));
 	const areHeldTogether = sides.some((side) => side.along[0] !== 0 && side.along[1] !== 0);
 	const taken = areHeldTogether ? pulled.slice(0, 1) : pulled;
 	let snapped = factors;
+
 	// Making a shape at an angle taller widens it too, so the two sides take turns until both are there.
 	for (let round = 0; round < 6; round++) {
 		for (const { side, position } of taken) {
 			snapped = stepOnto(side, snapped, position) ?? snapped;
 		}
+
 		if (taken.every(({ side, position }) => Math.abs(side.at(snapped) - position) <= ON_GUIDE)) {
 			break;
 		}
 	}
+
 	return snapped;
 };
 

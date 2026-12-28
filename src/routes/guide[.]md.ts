@@ -9,6 +9,7 @@ export const Route = createFileRoute("/guide.md")({
 		handlers: {
 			GET: async ({ request }) => {
 				const { agentGuide } = await import("#/lib/agentGuide");
+
 				return textAnswer(agentGuide(new URL(request.url).origin), "text/markdown");
 			},
 		},

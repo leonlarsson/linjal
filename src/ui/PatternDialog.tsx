@@ -41,8 +41,10 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	const startsFrom = (): TPatternSettings => {
 		if (kept) {
 			const { box: _box, ...own } = kept;
+
 			return { ...DEFAULT_PATTERN, ...own };
 		}
+
 		return startingPatternSettings();
 	};
 	// How its settings are keyframed: the group's own, changed here and written back on Update.
@@ -66,6 +68,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 	// Ctrl+Z is for the pattern in hand while this is open, not for the drawing behind it.
 	useEffect(() => {
 		setDialogUndo({ undo, redo });
+
 		return () => setDialogUndo(null);
 	}, []);
 	const time = useEditor(panelTimeOf);
@@ -88,8 +91,10 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 		setPreview(
 			patternPreview(settings, { target, isBehind, groupId: isChanging ? groupId : null }, loop),
 		);
+
 		return () => setPreview(null);
 	}, [settings, motion, duration, target, isBehind, groupId, isChanging, setPreview]);
+
 	return (
 		<Dialog
 			open
@@ -145,6 +150,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 											: one.value === "outline" && !hasOutline
 												? "Select one closed shape on the canvas first."
 												: undefined;
+
 								return { ...one, disabled: !!disabledReason, disabledReason };
 							})}
 							onChange={setTarget}
@@ -168,6 +174,7 @@ const PatternForm = ({ onClose }: { onClose: () => void }) => {
 /** Object → Generate pattern: a mesh, layers or strewn shapes from settings, shown on the artwork first. */
 export const PatternDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "pattern");
+
 	// Mounted only while open, so it starts from the same values every time.
 	return isOpen ? (
 		<PatternForm onClose={() => useEditor.setState({ dialog: null, patternGroupId: null })} />

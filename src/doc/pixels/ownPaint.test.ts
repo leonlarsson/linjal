@@ -15,11 +15,13 @@ const paintedAt = (block: TPlacedBlock, x: number, y: number) => {
 	const paint = ownPaintIn(PICTURE, block);
 	paint.of[y * paint.width + x] = 2;
 	paint.isFixed[y * paint.width + x] = 1;
+
 	return withOwnPaintFrom(PICTURE, block, paint);
 };
 
 const placesOf = (block: TPlacedBlock) => {
 	const { of, width } = ownPaintIn(PICTURE, block);
+
 	return [...of].flatMap((one, i) => (one >= 0 ? [[i % width, Math.floor(i / width)]] : []));
 };
 

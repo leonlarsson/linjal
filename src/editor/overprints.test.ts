@@ -63,6 +63,7 @@ describe("a random print", () => {
 			const read = OverprintSchema.safeParse(print);
 			expect(read.success, `${seed}: ${JSON.stringify(read.error?.issues)}`).toBe(true);
 			expect(print.inks.length).toBeGreaterThan(1);
+
 			for (const { x, y } of print.inks) {
 				expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(FARTHEST);
 			}
@@ -72,6 +73,7 @@ describe("a random print", () => {
 	test("leaves the inks that are held as they are, on a paper like the one they're on", () => {
 		const [{ print: before }] = OFFERED_PRINTS;
 		const [, held] = before.inks;
+
 		for (let seed = 0; seed < 40; seed++) {
 			const next = randomOverprint(seed, { before, heldIds: [held.id] });
 			expect(next.inks).toContainEqual(held);
@@ -98,6 +100,7 @@ describe("a random print", () => {
 	test("has only quiet ones round a loud one that's held, someone's own among them", () => {
 		const [poppy, , , signal] = OFFERED_PRINTS;
 		const own = printAround({ ...DEFAULT_PATTERN, kind: "guilloche" }, 3);
+
 		for (const [before, held] of [
 			[poppy.print, "ink-3"],
 			[signal.print, "ink-2"],
@@ -126,6 +129,7 @@ describe("a random print", () => {
 const coverOf = (plate: ReturnType<typeof plateAlone>) => {
 	const { groups } = buildDisplayList(docOfPlate(plate), 0);
 	const bounds = { minX: 0, minY: 0, maxX: plate.width, maxY: plate.height };
+
 	return colorsSeen(groups, bounds).colors.reduce(
 		(sum, { color, share }) => sum + share * (1 - lightnessOf(color)),
 		0,
@@ -137,6 +141,7 @@ test.each(PLATE_PATTERNS)(
 	{ timeout: 30_000 },
 	({ settings }) => {
 		const [{ print }] = OFFERED_PRINTS;
+
 		for (let i = 0; i < 15; i++) {
 			const sheet = turnedSheet(print, i % 3 === 2 ? "landscape" : "portrait");
 			const pattern = { ...settings, seed: i * 41_233 + 13 };
@@ -174,6 +179,7 @@ test.each(OFFERED_PRINTS)(
 		isPrintable(print);
 		isPrintable({ ...print, inks: [...print.inks, inkToAdd(print)] });
 		isPrintable(turnedSheet(print, "landscape"));
+
 		for (const set of INK_SETS) {
 			const inSet = inColorsOf(print, set);
 			expect(inSet.paper.color).toBe(set.paperColor);
@@ -186,6 +192,7 @@ test.each(OFFERED_PRINTS)(
 
 test("a pattern of any kind the generator has makes a print", () => {
 	const [{ print: before }] = OFFERED_PRINTS;
+
 	for (const { id } of PATTERN_KINDS) {
 		const picture = {
 			settings: { ...randomPattern(3, id), lineWidth: 40 },
@@ -204,6 +211,7 @@ test("a pattern brought in is printed as it's cropped, and one that repeats whol
 	const cropped = { ...randomPattern(3, "triangles"), crop };
 	const inkOfOne = (settings: typeof cropped) => {
 		const picture = { settings, grid: DEFAULT_GRID, width: 800, height: 450 };
+
 		return printAround(patternForPlate(picture, before), 5, before).inks[2];
 	};
 	const ink = inkOfOne(cropped);
@@ -231,6 +239,7 @@ test("inks are called by their colors, and told apart where two are of one", () 
 	expect(namesOfInks({ inks: [blue, yellow, blue] })).toEqual(["Blue 1", "Yellow", "Blue 2"]);
 	expect(inksSaidOf({ ...print, inks: [blue, blue] })).toBe("Blue on cream paper");
 	expect(inksSaidOf({ ...print, inks: [] })).toBe("Cream paper");
+
 	for (const set of INK_SETS) {
 		expect(PAPERS.map(({ color }) => color)).toContain(set.paperColor);
 	}
@@ -239,6 +248,7 @@ test("inks are called by their colors, and told apart where two are of one", () 
 test("an ink stays on the sheet, however far it's sent and however small it is", () => {
 	const [{ print }] = OFFERED_PRINTS;
 	const [ink] = print.inks;
+
 	for (const scale of [INK_SCALES.min, 1, INK_SCALES.max]) {
 		const { x, y } = heldOnSheet({ ...ink, x: 5, y: -5, scale });
 		// The disc's own edge, a quarter of the sheet's diagonal from its middle at full size.
@@ -246,6 +256,7 @@ test("an ink stays on the sheet, however far it's sent and however small it is",
 		expect((x - 0.5) * print.width).toBeLessThan(reach);
 		expect((-0.5 - y) * print.height).toBeLessThan(reach);
 	}
+
 	expect(heldOnSheet(ink)).toEqual(ink);
 });
 
@@ -283,6 +294,7 @@ describe("a margin", () => {
 		const stripes = { ...flower, pattern: { ...DEFAULT_PATTERN, kind: "stripes" as const } };
 		const reach = (on: TOverprint) => {
 			const { shapes } = docOfPlate(plateAlone(stripes, on));
+
 			return Math.min(...shapes.flatMap(({ points }) => points.map(({ x }) => x)));
 		};
 		expect(reach(loose)).toBeLessThan(reach(print));

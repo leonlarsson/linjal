@@ -14,10 +14,12 @@ test("a stroke takes a width profile by name and by dragging its stops", async (
 	const start = await onCanvas(page, [60, 250]);
 	await page.mouse.move(start.x, start.y);
 	await page.mouse.down();
+
 	for (let step = 1; step <= 20; step += 1) {
 		const at = await onCanvas(page, [60 + step * 18, 250 + Math.sin(step / 3) * 60]);
 		await page.mouse.move(at.x, at.y);
 	}
+
 	await page.mouse.up();
 	await page.keyboard.press("v");
 	await page.keyboard.press("Control+a");
@@ -48,9 +50,11 @@ test("a stroke takes a width profile by name and by dragging its stops", async (
 	const before = await steps();
 	const first = await stops.first().boundingBox();
 	const last = await stops.last().boundingBox();
+
 	if (!first || !last) {
 		throw new Error("The profile's handles aren't on screen.");
 	}
+
 	const middleY = last.y + last.height / 2 + 18;
 	await page.mouse.move(first.x + 4, first.y + 4);
 	await page.mouse.down();

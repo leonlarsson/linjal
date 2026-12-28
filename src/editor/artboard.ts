@@ -38,21 +38,26 @@ const warningOf = (doc: TDoc, limited: Set<string>, keptPatternIds: string[]) =>
 	const settings = [...limited].map((path) =>
 		labelOfProperty(path.replace(/^(shapes|groups)\.\*\./, "").replaceAll(".*", "")),
 	);
+
 	if (settings.length > 0) {
 		const shown = [...new Set(settings)];
 		const more = shown.length > 4 ? [...shown.slice(0, 3), `${shown.length - 3} more`] : shown;
+
 		return {
 			title: "Some of the artwork couldn't scale all the way",
 			about: `At the end of its range: ${names(more)}.`,
 		};
 	}
+
 	const patterns = doc.groups.filter((group) => keptPatternIds.includes(group.id));
+
 	if (patterns.length > 0) {
 		return {
 			title: `${names(patterns.map((group) => group.name))} kept its size`,
 			about: "It no longer matches its settings, so filling the artboard would undo changes to it.",
 		};
 	}
+
 	return null;
 };
 
@@ -73,6 +78,7 @@ export const setArtboard = (
 	const from = isRun ? sizeRunFrom() : state.doc;
 	const { doc: next, limited, keptPatternIds } = withArtboard(from, box, { scalesArtwork, anchor });
 	const isUndone = next === state.doc;
+
 	if (!isUndone) {
 		const [x, y] = cornerOf(from);
 		state.commit(
@@ -94,20 +100,24 @@ export const setArtboard = (
 			},
 		);
 	}
+
 	const isContinued = isRun && run.from === from;
 	run.from = isRun ? from : null;
 	run.last = isRun ? editor().doc : null;
 	const warning = warningOf(next, limited, keptPatternIds);
 	const told = warning ? `${warning.title} ${warning.about}` : "";
+
 	if (warning && !(isContinued && run.told === told)) {
 		notify(warning.title, warning.about);
 	}
+
 	run.told = told;
 };
 
 /** The document a run of size changes began with, or the one open when none is going on. */
 const sizeRunFrom = (): TDoc => {
 	const { doc, coalesceKey } = editor();
+
 	return coalesceKey === SIZE_KEY && run.from && run.last === doc ? run.from : doc;
 };
 
@@ -141,9 +151,11 @@ export const setArtboardOptions = (
 	>,
 ) => {
 	const state = editor();
+
 	if (state.coalesceKey === SIZE_KEY) {
 		state.endCoalescing();
 	}
+
 	state.setToolOptions(options);
 };
 
@@ -157,12 +169,16 @@ export const setScalesArtwork = (artboardScalesArtwork: boolean) =>
 /** Puts the artboard round a box, or says why it stays as it is. */
 const fitTo = (box: IBounds | null, nothing: { title: string; about: string }) => {
 	const { doc } = editor();
+
 	if (!box) {
 		notify(nothing.title, nothing.about);
+
 		return;
 	}
+
 	const width = box.maxX - box.minX;
 	const height = box.maxY - box.minY;
+
 	if (width > LARGEST_SIDE || height > LARGEST_SIDE) {
 		// The middle of it, as much as an artboard can be.
 		const held = boxAtSize({ width, height }, { width, height }, [0.5, 0.5]);
@@ -173,12 +189,16 @@ const fitTo = (box: IBounds | null, nothing: { title: string; about: string }) =
 			maxY: box.minY + held.maxY,
 		});
 		notify("Not all of it fits", `An artboard is at most ${LARGEST_SIDE} px a side.`);
+
 		return;
 	}
+
 	if (box.minX === 0 && box.minY === 0 && width === doc.width && height === doc.height) {
 		notify("The artboard already fits");
+
 		return;
 	}
+
 	setArtboard(box);
 };
 

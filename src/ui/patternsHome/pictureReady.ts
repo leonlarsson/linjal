@@ -6,6 +6,7 @@ export const pictureReady = async (
 	of: Partial<Pick<HTMLImageElement, "src" | "srcset" | "sizes">>,
 ) => {
 	const image = Object.assign(new Image(), of);
+
 	try {
 		await image.decode();
 	} catch {

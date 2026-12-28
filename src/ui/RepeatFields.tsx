@@ -24,6 +24,7 @@ const LAYOUTS: { value: TPatternSettings["repeatLayout"]; label: string; about: 
 
 const pxOf = ([across, down]: TVec) => {
 	const [wide, tall] = [round(across, 1), round(down, 1)];
+
 	return wide === tall ? `${wide} px` : `${wide} × ${tall} px`;
 };
 
@@ -36,6 +37,7 @@ const drawnAt = (settings: TPatternSettings, tile: { width: number; height: numb
 	});
 	const isResized = fit?.size?.some((side) => Math.abs(side - settings.size) >= 0.05);
 	const isTurned = fit?.angle !== undefined && offLine(settings.angle, fit.angle) >= 0.5;
+
 	return [
 		...(fit?.size && isResized ? [pxOf(fit.size)] : []),
 		...(fit?.count && fit.count !== Math.round(settings.count) ? [`count ${fit.count}`] : []),
@@ -59,9 +61,11 @@ export const RepeatFields = ({ settings, tile, onChange }: IRepeatFieldsProps) =
 	if (whyNoRepeat({ kind: settings.kind })) {
 		return null;
 	}
+
 	const whyNot = whyNoRepeat({ kind: settings.kind, variant: variantOf(settings) });
 	const isOn = isRepeating({ ...settings, variant: variantOf(settings) });
 	const drawn = isOn && tile ? drawnAt(settings, tile) : "";
+
 	return (
 		<OwnedFields
 			name="Repeats"

@@ -41,6 +41,7 @@ export const Field = ({
 	hugsControl,
 }: IFieldProps) => {
 	const filter = useFieldFilter(label);
+
 	return (
 		<div
 			className={styles.field}

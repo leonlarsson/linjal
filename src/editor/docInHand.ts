@@ -21,6 +21,7 @@ export const hasOpenDoc = () => {
 	if (inHand.isOpen !== null) {
 		return inHand.isOpen;
 	}
+
 	try {
 		return window.localStorage.getItem(OPEN_DOC_KEY) !== null;
 	} catch {

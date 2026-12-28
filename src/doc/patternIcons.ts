@@ -74,6 +74,7 @@ export const cutBoxLoop = (
 			[x, y + height],
 		],
 	];
+
 	return loopOf(
 		corners.flatMap(([from, to, corner], i) => (which[i] && c > 0 ? [from, to] : [corner])),
 		isHole,
@@ -88,9 +89,11 @@ const arcNodes = ([x, y]: TVec, radius: number, from: number, to: number): INode
 	const steps = Math.max(Math.ceil(Math.abs(to - from) / (Math.PI / 2) - 1e-6), 1);
 	const sweep = (to - from) / steps;
 	const reach = handleOf(sweep) * radius;
+
 	return Array.from({ length: steps + 1 }, (_, i) => {
 		const angle = from + sweep * i;
 		const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+
 		return {
 			at: [x + cos * radius, y + sin * radius],
 			...(i < steps && { out: [-sin * reach, cos * reach] as TVec }),
@@ -103,6 +106,7 @@ export const circleLoop = (at: TVec, radius: number, isHole = false): ILoop => {
 	const nodes = arcNodes(at, radius, 0, TAU);
 	const last = nodes.pop();
 	nodes[0].into = last?.into;
+
 	return { nodes, isHole };
 };
 
@@ -137,9 +141,11 @@ export const roundBoxLoop = (
 	isHole = false,
 ): ILoop => {
 	const r = Math.min(radius, width / 2, height / 2);
+
 	if (r <= 0) {
 		return boxLoop(x, y, width, height, isHole);
 	}
+
 	const quarter = TAU / 4;
 	const nodes = [
 		arcNodes([x + r, y + r], r, 2 * quarter, 3 * quarter),
@@ -149,19 +155,24 @@ export const roundBoxLoop = (
 	].flat();
 	// Where a side has no length its two corners are one.
 	const kept: INode[] = [];
+
 	for (const node of nodes) {
 		const last = kept.at(-1);
+
 		if (last && Math.hypot(last.at[0] - node.at[0], last.at[1] - node.at[1]) < 1e-9) {
 			last.out = node.out;
 		} else {
 			kept.push(node);
 		}
 	}
+
 	const [first, last] = [kept[0], kept[kept.length - 1]];
+
 	if (Math.hypot(first.at[0] - last.at[0], first.at[1] - last.at[1]) < 1e-9) {
 		first.into = last.into;
 		kept.pop();
 	}
+
 	return { nodes: kept, isHole };
 };
 
@@ -180,12 +191,15 @@ export const placed = (loops: ILoop[], { x, y, scale, turn = 0 }: IPlace): ILoop
 	const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 	const turned = ([u, v]: TVec): TVec => {
 		const [a, b] = [u * sx, v * sy];
+
 		return [a * cos - b * sin, a * sin + b * cos];
 	};
+
 	return loops.map(({ nodes, isHole }) => ({
 		isHole,
 		nodes: nodes.map(({ at, out, into }) => {
 			const [a, b] = turned(at);
+
 			return {
 				at: [x + a, y + b] as TVec,
 				...(out && { out: turned(out) }),
@@ -218,48 +232,61 @@ export const cellLoops = (
 		const key = `${a[0]},${a[1]}`;
 		from.set(key, [...(from.get(key) ?? []), b]);
 	};
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			if (!at(column, row)) {
 				continue;
 			}
+
 			if (!at(column, row - 1)) {
 				add([column, row], [column + 1, row]);
 			}
+
 			if (!at(column + 1, row)) {
 				add([column + 1, row], [column + 1, row + 1]);
 			}
+
 			if (!at(column, row + 1)) {
 				add([column + 1, row + 1], [column, row + 1]);
 			}
+
 			if (!at(column - 1, row)) {
 				add([column, row + 1], [column, row]);
 			}
 		}
 	}
+
 	const loops: ILoop[] = [];
+
 	for (const [key, ends] of from) {
 		while (ends.length > 0) {
 			const start = key.split(",").map(Number) as TVec;
 			const corners: TVec[] = [start];
 			let here = ends.pop() as TVec;
 			let way: TVec = [here[0] - start[0], here[1] - start[1]];
+
 			while (here[0] !== start[0] || here[1] !== start[1]) {
 				const list = from.get(`${here[0]},${here[1]}`) ?? [];
 				// Where two cells only meet at a corner, keep to this one: turn right.
 				const spot = here;
 				const right = list.findIndex(([a, b]) => a - spot[0] === -way[1] && b - spot[1] === way[0]);
 				const [next] = list.splice(Math.max(right, 0), 1);
+
 				if (!next) {
 					break;
 				}
+
 				const nextWay: TVec = [next[0] - here[0], next[1] - here[1]];
+
 				if (nextWay[0] !== way[0] || nextWay[1] !== way[1]) {
 					corners.push(here);
 				}
+
 				here = next;
 				way = nextWay;
 			}
+
 			// The first corner is one only if the way turns there.
 			const [second, last] = [corners[1], corners.at(-1)];
 			const isStraight =
@@ -270,6 +297,7 @@ export const cellLoops = (
 			const kept = isStraight ? corners.slice(1) : corners;
 			const area = kept.reduce((sum, [ax, ay], i) => {
 				const [bx, by] = kept[(i + 1) % kept.length];
+
 				return sum + ax * by - bx * ay;
 			}, 0);
 			loops.push(
@@ -280,6 +308,7 @@ export const cellLoops = (
 			);
 		}
 	}
+
 	return loops;
 };
 
@@ -318,14 +347,17 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const isRound = random() < 0.5 || blades === 4;
 		const loops = Array.from({ length: blades }, (_, i) => {
 			const angle = step * i - TAU / 4;
+
 			if (isRound) {
 				return bandLoop([0, 0], 0.98, 0.4, angle - (step * wide) / 2, angle + (step * wide) / 2);
 			}
+
 			const spot = (radius: number, off: number): TVec => [
 				Math.cos(angle + off) * radius,
 				Math.sin(angle + off) * radius,
 			];
 			const half = (step * wide) / 2;
+
 			return loopOf([
 				spot(0.38, -half * 0.8),
 				spot(0.98, -half + lean),
@@ -334,12 +366,14 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			]);
 		});
 		const hub = random() < 0.5 ? [circleLoop([0, 0], 0.24)] : ringLoops([0, 0], 0.27, 0.12);
+
 		return turnedBy([...loops, ...hub], flow * TAU);
 	},
 	/** Rings round a dot, broken here and there. */
 	target: (random, flow) => {
 		const rings = pick(random, [1, 2, 2]);
 		const loops: ILoop[] = [circleLoop([0, 0], rings === 1 ? 0.38 : 0.2)];
+
 		for (let i = 0; i < rings; i++) {
 			const outer = 0.98 - i * 0.38;
 			const gaps = pick(random, [1, 2, 3, 4]);
@@ -360,16 +394,20 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				),
 			);
 		}
+
 		return loops;
 	},
 	/** An arrow, sometimes with its shaft cut off or a bar it comes to. */
 	arrow: (random) => {
 		const [width, head] = [0.24 + random() * 0.12, 0.75 + random() * 0.25];
 		const turn = pick(random, [0, 1, 2, 3, 4, 5, 6, 7]) * (TAU / 8);
+
 		if (random() < 0.4) {
 			return turnedBy([arrowLoop(width, head)], turn);
 		}
+
 		const tip = -0.95 + head;
+
 		return turnedBy(
 			[
 				loopOf([
@@ -397,6 +435,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			cells[isMirroredDown ? Math.min(row, side - 1 - row) : row][
 				Math.min(column, side - 1 - column)
 			];
+
 		return cellLoops(isFilled, side, side, -0.95, -0.95, 1.9 / side);
 	},
 	/** Slabs with slanted ends, mirrored: an insignia, or a hull seen from the front. */
@@ -406,6 +445,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const whole = talls.reduce((sum, one) => sum + one, 0);
 		const room = 1.9 - CUT * (rows - 1);
 		let y = -0.95;
+
 		return talls.flatMap((share) => {
 			const tall = (share / whole) * room;
 			const [wide, inner] = [0.5 + random() * 0.46, pick(random, [0, 0, CUT / 2, 0.24, 0.36])];
@@ -417,6 +457,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			y = bottom + CUT;
 			// How far out each corner is; a slab that reaches the middle is one with its mirror.
 			const [a, b] = [wide + Math.min(out, 0), wide - Math.max(out, 0)];
+
 			if (inner === 0) {
 				return [
 					loopOf([
@@ -427,7 +468,9 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 					]),
 				];
 			}
+
 			const [c, d] = [Math.max(inner + into, CUT / 2), Math.max(inner - into, CUT / 2)];
+
 			return [1, -1].map((side) =>
 				loopOf([
 					[side * Math.min(c, a - 0.1), top],
@@ -446,11 +489,14 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const isRound = random() < 0.4;
 		const loops = Array.from({ length: count }, (_, i): ILoop => {
 			const [outer, inner] = [step * (i + 1), step * (i + 1) - step * 0.55];
+
 			if (isRound) {
 				return bandLoop([-0.95, -0.95], outer, inner, 0, TAU / 4);
 			}
+
 			const slant = Math.min(inner, step) * 0.8;
 			const at = (value: number) => value - 0.95;
+
 			return loopOf([
 				[at(outer), -0.95],
 				[at(outer), at(outer - slant)],
@@ -462,6 +508,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				[at(inner), -0.95],
 			]);
 		});
+
 		return turnedBy(loops, turn);
 	},
 	/** Quarter circles, halves and squares in a small grid. */
@@ -469,6 +516,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const side = pick(random, [2, 2, 3]);
 		const room = 1.96 / side;
 		const cell = room - CUT * 0.55;
+
 		return Array.from({ length: side * side }, (_, i): ILoop[] => {
 			const [x, y] = [
 				-0.98 + (i % side) * room + (CUT * 0.55) / 2,
@@ -476,8 +524,10 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			];
 			const what = random();
 			const turn = Math.floor(random() * 4);
+
 			if (what < 0.55) {
 				const corner: TVec = [turn === 0 || turn === 3 ? x : x + cell, turn < 2 ? y : y + cell];
+
 				return [
 					bandLoop(
 						corner,
@@ -488,9 +538,11 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 					),
 				];
 			}
+
 			if (what < 0.7) {
 				return [circleLoop([x + cell / 2, y + cell / 2], cell / 2)];
 			}
+
 			return what < 0.88 ? [boxLoop(x, y, cell, cell)] : [];
 		}).flat();
 	},
@@ -507,6 +559,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				[deep, 0.32],
 			].map(([radius, off]): TVec => {
 				const angle = step * (i + off);
+
 				return [Math.cos(angle) * radius, Math.sin(angle) * radius];
 			}),
 		).flat();
@@ -514,12 +567,14 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			random() < 0.5
 				? [circleLoop([0, 0], 0.36, true)]
 				: [circleLoop([0, 0], 0.48, true), circleLoop([0, 0], 0.24)];
+
 		return turnedBy([loopOf(corners), ...middle], flow * TAU);
 	},
 	/** A hexagonal nut or a bolt's head with its slot. */
 	nut: (random, flow) => {
 		const six = Array.from({ length: 6 }, (_, i): TVec => {
 			const angle = (TAU * i) / 6;
+
 			return [Math.cos(angle) * 0.98, Math.sin(angle) * 0.98];
 		});
 		const what = random();
@@ -534,6 +589,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 								true,
 							),
 						];
+
 		return turnedBy([loopOf(six), ...middle], flow * TAU);
 	},
 	/** A sensor: a lens with its pupil. */
@@ -557,6 +613,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 					? boxLoop(-0.09, -0.3, 0.18, 0.6)
 					: boxLoop(-0.18, -0.18, 0.36, 0.36),
 		);
+
 		return loops;
 	},
 	/** A sign with three corners and what it warns of. */
@@ -588,6 +645,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 							),
 						]
 					: [circleLoop([0, 0.32], 0.34, true), circleLoop([0, 0.32], 0.17)];
+
 		return [loopOf(outer), ...inside];
 	},
 	/** A drop, whole or half full. */
@@ -610,6 +668,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			],
 		});
 		const slot = 0.2 + random() * 0.25;
+
 		return random() < 0.5
 			? [
 					drop(1),
@@ -623,6 +682,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const bars = 4;
 		const full = Math.round(random() * (bars - 1)) + 1;
 		const lit = ((full - 1 + Math.floor(flow * bars * 2)) % bars) + 1;
+
 		return [
 			boxLoop(-0.28, -0.98, 0.56, 0.14),
 			cutBoxLoop(-0.62, -0.75, 1.24, 1.7, 0.16),
@@ -633,6 +693,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 	/** A lock, open or shut. */
 	lock: (random) => {
 		const lift = random() < 0.4 ? 0.2 : 0;
+
 		return [
 			cutBoxLoop(-0.75, -0.08, 1.5, 1.03, 0.16),
 			...(random() < 0.5
@@ -657,6 +718,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const lit = ((waves - 1 + Math.floor(flow * waves * 2)) % waves) + 1;
 		const [corner, wide] = random() < 0.5 ? [-TAU / 4, TAU / 4] : [-TAU / 4 - TAU / 8, TAU / 4];
 		const at: TVec = corner === -TAU / 4 ? [-0.8, 0.8] : [0, 0.75];
+
 		return [
 			circleLoop(at, 0.2),
 			...Array.from({ length: lit }, (_, i) =>
@@ -672,6 +734,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			cutBoxLoop(-0.65, -0.65, 1.3, 1.3, 0.2, [true, false, false, false]),
 			random() < 0.5 ? boxLoop(-0.34, -0.34, 0.68, 0.68, true) : circleLoop([0, 0], 0.32, true),
 		];
+
 		for (let i = 0; i < legs; i++) {
 			const at = -0.65 + step * (i + 0.5) - 0.08;
 			loops.push(
@@ -681,6 +744,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				boxLoop(0.78, at, 0.2, 0.16),
 			);
 		}
+
 		return loops;
 	},
 	/** The front of a machine's head: a visor, vents. */
@@ -694,13 +758,17 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			boxLoop(-0.98, -0.3, 0.26 - CUT, 0.7),
 			boxLoop(0.72 + CUT, -0.3, 0.26 - CUT, 0.7),
 		];
+
 		if (random() < 0.6) {
 			loops.push(boxLoop(0.1, -0.25, 0.2, 0.16));
 		}
+
 		const vents = pick(random, [2, 3]);
+
 		for (let i = 0; i < vents; i++) {
 			loops.push(boxLoop(-0.26, 0.24 + i * 0.2, 0.52, 0.1, true));
 		}
+
 		return loops;
 	},
 	/** A cross, whole, hollow or in four arms. */
@@ -721,9 +789,11 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			[-0.95, -w],
 			[-w, -w],
 		]);
+
 		if (what < 0.35) {
 			return [whole, boxLoop(-w * 0.55, -w * 0.55, w * 1.1, w * 1.1, true)];
 		}
+
 		const arm = loopOf([
 			[-w, -0.95],
 			[w, -0.95],
@@ -732,6 +802,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 			[-w, -w - 0.02],
 		]);
 		const arms = [0, 1, 2, 3].flatMap((i) => turnedBy([arm], (TAU / 4) * i));
+
 		return what < 0.7 ? arms : turnedBy(arms, TAU / 8);
 	},
 	/** Bars of different heights. */
@@ -739,11 +810,13 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const bars = pick(random, [3, 4, 5]);
 		const step = 1.9 / bars;
 		const isMiddle = random() < 0.4;
+
 		return Array.from({ length: bars }, (_, i) => {
 			const [low, high] = [random(), random()];
 			const wave = Math.sin(TAU * (flow + low)) - Math.sin(TAU * low);
 			const tall = Math.min(Math.max(0.35 + high * 1.5 + wave * 0.35, 0.2), 1.9);
 			const y = isMiddle ? -tall / 2 : 0.95 - tall;
+
 			return boxLoop(-0.95 + i * step, y, step - CUT, tall);
 		});
 	},
@@ -752,6 +825,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 		const slide = 0.14 + random() * 0.2;
 		const [inner, turn] = [random() < 0.6 ? 0.36 : 0, pick(random, [0, 1, 2, 3]) * (TAU / 8)];
 		const half = CUT / 2;
+
 		return turnedBy(
 			[
 				bandLoop([-slide, -half], 0.8, inner, TAU / 2, TAU),
@@ -771,6 +845,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				[-0.95, -0.45],
 			]),
 		];
+
 		for (let i = 0; i < count; i++) {
 			const y = -0.45 + 0.2 + i * 0.36;
 			loops.push(
@@ -784,6 +859,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				]),
 			);
 		}
+
 		return loops;
 	},
 	/** Someone at work here. */
@@ -805,6 +881,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				{ at: [-r, -CUT / 2 - (half - r)] },
 			],
 		});
+
 		return turnedBy(
 			[end(half, false), end(half - 0.16, true), ...turnedBy([end(half, false)], TAU / 2)],
 			turn,
@@ -839,6 +916,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				Math.cos(angle) * radius,
 				Math.sin(angle) * radius,
 			];
+
 			return {
 				isHole: false,
 				nodes: [
@@ -850,6 +928,7 @@ const FAMILIES: Record<string, (random: TRandom, flow: number) => ILoop[]> = {
 				],
 			};
 		});
+
 		return turnedBy(loops, flow * TAU);
 	},
 };
@@ -889,9 +968,11 @@ export const iconOf = (seed: number, flow = 0, set: TIconSet = "all"): ILoop[] =
 	const family =
 		families.find((_, i) => {
 			left -= weights[i];
+
 			return left < 0;
 		}) ?? families[0];
 	const loops = FAMILIES[family](random, flow);
+
 	// A punched mark can come out all but empty; then it's a wheel.
 	return loops.length > 0 ? loops : FAMILIES.gear(random, flow);
 };
@@ -901,6 +982,7 @@ export type TLetteringFont = keyof typeof LETTERING;
 const areaOfNodes = (nodes: INode[]) =>
 	nodes.reduce((sum, { at: [ax, ay] }, i) => {
 		const [bx, by] = nodes[(i + 1) % nodes.length].at;
+
 		return sum + ax * by - bx * ay;
 	}, 0) / 2;
 
@@ -910,28 +992,37 @@ const glyphs = new Map<string, ILoop[]>();
 const glyphOf = (font: TLetteringFont, letter: string): ILoop[] => {
 	const key = `${font}${letter}`;
 	const known = glyphs.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const { capHeight, glyphs: baked } = LETTERING[font];
 	const outlines = parsePathData(baked[letter]?.d ?? "").map(({ start, pieces }) => {
 		const nodes: INode[] = [{ at: start }];
+
 		for (const { to, c1, c2 } of pieces) {
 			const last = nodes[nodes.length - 1];
+
 			if (Math.hypot(to[0] - last.at[0], to[1] - last.at[1]) < 0.05) {
 				continue;
 			}
+
 			if (c1) {
 				last.out = [c1[0] - last.at[0], c1[1] - last.at[1]];
 			}
+
 			nodes.push({ at: to, ...(c2 && { into: [c2[0] - to[0], c2[1] - to[1]] as TVec }) });
 		}
+
 		// The way back to the start is the first corner's own.
 		const [first, last] = [nodes[0], nodes[nodes.length - 1]];
+
 		if (Math.hypot(first.at[0] - last.at[0], first.at[1] - last.at[1]) < 0.05) {
 			first.into = last.into;
 			nodes.pop();
 		}
+
 		return { nodes, area: areaOfNodes(nodes) };
 	});
 	// A letter's largest outline is its outside; those that run the other way are its holes.
@@ -944,6 +1035,7 @@ const glyphOf = (font: TLetteringFont, letter: string): ILoop[] => {
 		{ x: 0, y: 0, scale: 1 / capHeight },
 	);
 	glyphs.set(key, loops);
+
 	return loops;
 };
 
@@ -952,9 +1044,11 @@ export const lettersOf = (text: string, font: TLetteringFont, spacing = 0) => {
 	const { capHeight, glyphs: baked } = LETTERING[font];
 	let x = 0;
 	const loops: ILoop[] = [];
+
 	for (const letter of text) {
 		loops.push(...placed(glyphOf(font, letter), { x, y: 0, scale: 1 }));
 		x += (baked[letter]?.advance ?? baked["0"].advance) / capHeight + spacing;
 	}
+
 	return { loops, width: Math.max(x - spacing, 0) };
 };

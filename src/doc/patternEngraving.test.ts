@@ -56,15 +56,20 @@ const pointsIn = (settings: TSettings, box = BOX) =>
 /** How much ink there is in each square of 10 px of a pattern. */
 const inkIn = (settings: TSettings) => {
 	const cells = new Map<string, number>();
+
 	for (const { points, edges, stroke } of makePattern({ ...settings, box: BOX }).shapes) {
 		const byId = new Map(points.map((point) => [point.id, point]));
+
 		for (const { a: from, b: to, handleA, handleB } of edges) {
 			const [a, b] = [byId.get(from), byId.get(to)];
+
 			if (!a || !b || !handleA || !handleB) {
 				continue;
 			}
+
 			const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5) + 1;
 			let [lastX, lastY] = [a.x, a.y];
+
 			for (let i = 1; i <= steps; i++) {
 				const t = i / steps;
 				const u = 1 - t;
@@ -79,6 +84,7 @@ const inkIn = (settings: TSettings) => {
 			}
 		}
 	}
+
 	return cells;
 };
 
@@ -88,6 +94,7 @@ describe("an engraved line", () => {
 	const printed = (line: ILine, stops: IStops, longest: number) => {
 		const ink = newInk();
 		cutAlong(line, (cut) => printCut(ink, cut, stops, { spacing: 8, longest }));
+
 		return Array.from({ length: ink.lines }, (_, i) =>
 			Array.from(ink.knots.slice(ink.ends[i - 1] ?? 0, ink.ends[i])),
 		);
@@ -96,12 +103,15 @@ describe("an engraved line", () => {
 	it("gives its ink to its neighbors as lines crowd, so nothing jumps", () => {
 		const inkAt = (apart: number) => {
 			let ink = 0;
+
 			for (let line = 1; line <= 256; line++) {
 				ink += widthAt(hatch, line, apart, 0.8);
 			}
+
 			return ink / (256 * apart);
 		};
 		let last = widthAt(hatch, 2, 8, 0.8);
+
 		for (let apart = 8; apart > 1; apart -= 0.05) {
 			// As dark all the way, however many of them are left.
 			expect(inkAt(apart)).toBeGreaterThan(0.3);
@@ -135,13 +145,16 @@ describe("an engraved line", () => {
 	it("keeps to its course however wide it is, so none shifts under a light that moves", () => {
 		const heightAt = (x: number) => 9 * Math.sin(x / 23) + 3 * Math.sin(x / 9);
 		const xs = Array.from({ length: 121 }, (_, i) => i * 3);
+
 		for (const seed of [0, 1, 2, 3]) {
 			const widths = xs.map((x) => 2.5 + 1.5 * Math.sin(x / 31 + seed * 1.7));
 			const cut = { xs: [...xs], ys: xs.map(heightAt), widths };
 			const [run] = printed(cut, {}, 96);
+
 			for (let k = PER_KNOT; k < run.length; k += PER_KNOT) {
 				const [ax, ay, hx, hy] = run.slice(k - PER_KNOT, k);
 				const [bx, by, , , gx, gy] = run.slice(k, k + PER_KNOT);
+
 				for (const t of [0.2, 0.4, 0.6, 0.8]) {
 					const u = 1 - t;
 					const [p, q, r, s] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
@@ -179,10 +192,12 @@ describe("Engraving", () => {
 		expect(drawn({ ...settings, flowShift: 1 })).toBe(drawn(settings));
 		const [before, after] = [inkIn(settings), inkIn({ ...settings, flowShift: 0.9999 })];
 		let [all, off] = [0, 0];
+
 		for (const cell of new Set([...before.keys(), ...after.keys()])) {
 			all += before.get(cell) ?? 0;
 			off += Math.abs((before.get(cell) ?? 0) - (after.get(cell) ?? 0));
 		}
+
 		expect(off / all).toBeLessThan(0.02);
 	});
 
@@ -192,6 +207,7 @@ describe("Engraving", () => {
 			const settings = inStyle(variant);
 			const fine = pointsIn({ ...settings, size: 1 }, { minX: 0, minY: 0, maxX: 1920, maxY: 1080 });
 			expect(fine.length).toBeLessThan(90_000);
+
 			for (const [maxX, maxY] of [
 				[16, 16],
 				[900, 60],
@@ -207,10 +223,12 @@ describe("Engraving", () => {
 
 	it("keeps inside its box, with things over the edge and a plate laid off its place", () => {
 		const box = { minX: 100, minY: 50, maxX: 500, maxY: 290 };
+
 		for (const variant of STYLES) {
 			const { engraving, ...rest } = inStyle(variant);
 			const forms = [...engraving.forms, newForm(inStyle(variant), "o9", "ball", [0, 1])];
 			const hatches = engraving.hatches.map((one) => ({ ...one, shiftX: 2, shiftY: -2 }));
+
 			for (const { x, y } of pointsIn(
 				{ ...rest, engraving: { ...engraving, forms, hatches, handStrength: 1 } },
 				box,
@@ -234,6 +252,7 @@ describe("Engraving", () => {
 		const isEachItsOwn = (all: TSettings[]) => new Set(all.map(drawn)).size === all.length;
 		const endsOf = (one: TOwnSetting<never>) => {
 			const { min, max, by = 1 } = one as IOwnNumber;
+
 			return one.type === "choice"
 				? one.options.map(({ value }) => value)
 				: [min / by, (min + (max - min) * 0.6) / by];
@@ -290,6 +309,7 @@ describe("Engraving", () => {
 
 	it.each(STYLES)("shows one more of each thing that can be put in it: %s", (variant) => {
 		const settings = inStyle(variant);
+
 		for (const list of placedListsOf(settings)) {
 			const { patch, id } = list.withAdded();
 			const next = { ...settings, ...patch };
@@ -309,6 +329,7 @@ describe("Engraving", () => {
 			const ring = tubeForm(
 				(share) => {
 					const [x, y] = [Math.cos(TAU * share), Math.sin(TAU * share)];
+
 					return { at: [x * 90, y * 90 * c, y * 90 * s], radius: 30, out: [x, y * c, y * s] };
 				},
 				{ count: 96, isClosed: true, isMirrored: true },
@@ -322,6 +343,7 @@ describe("Engraving", () => {
 					lines++;
 				},
 			);
+
 			return lines;
 		};
 		const turned = Array.from({ length: 40 }, (_, i) => cutAt(0.4 + i * 0.013));
@@ -343,11 +365,13 @@ describe("Engraving", () => {
 		const at = (variant: string, flowShift: number) => drawn({ ...inStyle(variant), flowShift });
 		// So many pictures in turn that nothing kept of one is still there when it comes round.
 		const alone = new Map<string, string>();
+
 		for (const moment of moments) {
 			for (const style of STYLES) {
 				alone.set(`${style} ${moment}`, at(style, moment));
 			}
 		}
+
 		for (const style of STYLES) {
 			for (const moment of [0, 0.3, 0.31, 0.31, 0.8, 0, 0.8, 0.31]) {
 				expect(at(style, moment) === alone.get(`${style} ${moment}`), `${style} ${moment}`).toBe(

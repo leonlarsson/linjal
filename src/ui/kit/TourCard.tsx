@@ -79,9 +79,11 @@ export const TourCard = ({
 	// What it's about is outlined: marked anew each time, since what's done may change what's there.
 	useEffect(() => {
 		const pointed = outlines();
+
 		for (const one of pointed) {
 			one.dataset.isPointedAt = "";
 		}
+
 		return () => {
 			for (const one of pointed) {
 				delete one.dataset.isPointedAt;
@@ -99,14 +101,17 @@ export const TourCard = ({
 	// Toasts rise over it where it's a strip along the bottom.
 	useLayoutEffect(() => {
 		const own = card.current;
+
 		if (!own || side !== "bottom") {
 			return;
 		}
+
 		const root = document.documentElement.style;
 		const sizes = new ResizeObserver(() =>
 			root.setProperty("--strip-height", `${own.offsetHeight}px`),
 		);
 		sizes.observe(own);
+
 		return () => {
 			sizes.disconnect();
 			root.removeProperty("--strip-height");
@@ -117,16 +122,22 @@ export const TourCard = ({
 			const [first] = pointsAt();
 			const at = first?.getBoundingClientRect();
 			const own = card.current;
+
 			if (!at || !own || side === "bottom") {
 				setPlace(null);
+
 				return;
 			}
+
 			const { offsetWidth: width, offsetHeight: height } = own;
+
 			if (side === "under") {
 				const left = clamp(at.right - width, EDGE, window.innerWidth - width - EDGE);
 				setPlace({ left, top: at.bottom + GAP, arrow: (at.left + at.right) / 2 - left });
+
 				return;
 			}
+
 			const panel = first.closest("aside")?.getBoundingClientRect() ?? at;
 			const middle = clamp(
 				Math.min((at.top + at.bottom) / 2, at.top + 60),
@@ -143,19 +154,23 @@ export const TourCard = ({
 		follow();
 		const sizes = new ResizeObserver(follow);
 		const [pointed] = pointsAt();
+
 		for (const one of [document.body, card.current, pointed, pointed?.closest("aside")]) {
 			if (one) {
 				sizes.observe(one);
 			}
 		}
+
 		window.addEventListener("scroll", follow, { capture: true, passive: true });
 		window.addEventListener("resize", follow);
+
 		return () => {
 			sizes.disconnect();
 			window.removeEventListener("scroll", follow, { capture: true });
 			window.removeEventListener("resize", follow);
 		};
 	}, [pointsAt, side, title]);
+
 	return (
 		<section
 			ref={card}

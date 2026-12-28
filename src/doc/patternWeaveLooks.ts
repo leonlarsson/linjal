@@ -114,6 +114,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			[3, 3],
 			[1, 2],
 		] as const);
+
 		return {
 			settings: { variant: "twill", size: between(16, 60), cellGap: share(0.04, 0.16) },
 			weave: {
@@ -131,6 +132,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	// Houndstooth, and its larger and smaller kin: nothing but a twill and two colors by turns.
 	({ between, pick, chance, share }) => {
 		const count = pick([2, 2, 2, 3, 4]);
+
 		return {
 			sets: ["Newsprint", "Newsprint", "Denim", "Highland", "Petticoat", "Meadow"],
 			settings: { variant: "twill", size: between(12, 34), cellGap: 0, stray: 0 },
@@ -213,6 +215,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	({ between, share, pick }) => {
 		const count = pick([1, 2, 2, 3]);
 		const weftOrder = pick(["same", "same", "turns", "fade"] as const);
+
 		return {
 			hasFigure: weftOrder === "same",
 			settings: { variant: "diamond", size: between(10, 26), cellGap: share(0, 0.12) },
@@ -255,6 +258,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 			[4, 4],
 			[4, 2],
 		] as const);
+
 		return {
 			sets: ["Rattan", "Linen", "Loom", "Meadow", "Petticoat", "Market day"],
 			settings: {
@@ -348,6 +352,7 @@ const LOOKS: ((thrown: IThrow) => ILook)[] = [
 	// which only suits colors with no gray between them.
 	({ between, share, pick, chance }) => {
 		const isFade = chance(0.5);
+
 		return {
 			sets: isFade
 				? ["Loom", "Market day", "Denim", "Highland", "Lagoon", "Newsprint"]
@@ -423,6 +428,7 @@ const twoApart = (marks: string[], share: number) => {
 	const first = marks[Math.floor(share * marks.length)];
 	const apartFrom = (color: string) => Math.abs(lightnessOf(color) - lightnessOf(first));
 	const second = marks.reduce((best, one) => (apartFrom(one) > apartFrom(best) ? one : best));
+
 	return [first, second];
 };
 
@@ -453,6 +459,7 @@ export const withWeaveLook = <T extends TPatternLike>(
 	// The colors go to other strands now and then: the ground stays what shows between them.
 	const isTurned = turned < 0.35 && marks.length > 1 && !look.keepsOrder;
 	const [shine] = thrown.weave.shines;
+
 	return {
 		...thrown,
 		stray: share(0, 0.25),

@@ -39,6 +39,7 @@ const unsaidIn = (kind: TPatternSettings["kind"]) => {
 			]),
 		);
 	unsaidOf.set(kind, unsaid);
+
 	return unsaid;
 };
 
@@ -48,6 +49,7 @@ const unsaidIn = (kind: TPatternSettings["kind"]) => {
  */
 const shortened = (pattern: TPatternSettings) => {
 	const unsaid = unsaidIn(pattern.kind);
+
 	return Object.fromEntries(
 		Object.entries(settingsToHeld(pattern)).filter(
 			([key, value]) => key === "kind" || JSON.stringify(value) !== unsaid[key],
@@ -92,14 +94,19 @@ const HeldPieceSchema = SlicePieceSchema.omit({ pattern: true }).extend({
 /** A piece a link holds, or null when it can't be read. */
 const pieceOfHeld = (held: unknown): TSlicePiece | null => {
 	const piece = HeldPieceSchema.safeParse(held);
+
 	if (!piece.success) {
 		return null;
 	}
+
 	const { patternV, pattern, ...rest } = piece.data;
+
 	if (!pattern) {
 		return { ...rest, pattern: null };
 	}
+
 	const settings = settingsOfHeld(patternV, pattern);
+
 	return settings && { ...rest, pattern: settings };
 };
 
@@ -113,14 +120,18 @@ export const sliceOfHeld = (parsed: unknown): TSlice | null => {
 	) {
 		return null;
 	}
+
 	const held = withStoredColors(parsed) as Record<string, unknown> & { pieces: unknown[] };
 	// With one of its pieces gone it isn't the picture that was sent: the schema turns it away.
 	const slice = SliceSchema.safeParse({ ...held, pieces: held.pieces.map(pieceOfHeld) });
+
 	if (!slice.success) {
 		return null;
 	}
+
 	const { width, height, pieces } = slice.data;
 	const saysSize = (at: number) => "patternSize" in (held.pieces[at] as object);
+
 	return {
 		...slice.data,
 		pieces: pieces.map((piece, at) =>

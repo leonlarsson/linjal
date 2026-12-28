@@ -113,11 +113,13 @@ const newSeed = (random: () => number) => 1 + Math.floor(random() * 9998);
 const strongestFirst = (colors: string[]) => {
 	const worth = (color: string) => {
 		const [L, a, b] = labOf(color);
+
 		return Math.hypot(a, b) - Math.abs(L - 0.65) * 0.6;
 	};
 	const [first] = [...colors].sort((one, other) => worth(other) - worth(one));
 	const rest = [...colors];
 	rest.splice(colors.indexOf(first), 1);
+
 	return [first, ...rest];
 };
 
@@ -127,6 +129,7 @@ const inColorsThatSuit = (settings: TSettings, random: () => number): TSettings 
 	const isSuited =
 		!suitsOwnColorsAlone ||
 		colorSets.some(({ colors }) => colors.join() === settings.colors.join());
+
 	return isSuited
 		? settings
 		: { ...settings, ...colorSetPatch(settings, pickFrom(colorSets, random)) };
@@ -158,22 +161,29 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			const open = ids.filter(
 				(id) => !held[moodOfId(id).changes] && !whyMoodIsOff(settings, id, picture),
 			);
+
 			if (open.length === 0) {
 				return null;
 			}
+
 			const mood = given?.mood ?? pickFrom(open, random);
+
 			if (!open.includes(mood)) {
 				return null;
 			}
+
 			const now = moodOf(settings, mood, picture);
 			const wantsMore = isSparse && mood !== "light";
 			const isUp = given?.isUp ?? (wantsMore || random() < 1 - now);
 			const room = isUp ? 1 - now : now;
+
 			if (room < 0.12) {
 				return null;
 			}
+
 			const amount = Math.min(by * (0.85 + random() * 0.4), room);
 			const { less, more } = moodOfId(mood);
+
 			return {
 				settings: withSkyKeptInSight(
 					settings,
@@ -199,6 +209,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			if (held.colors) {
 				return null;
 			}
+
 			const sets = [
 				...(kind.colorSets ?? []),
 				...(kind.colorSets ?? []),
@@ -219,6 +230,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 							colors: colorsFor(kind.id, randomColors(Math.floor(random() * 1e6))),
 						}
 					: pickFrom(sets, random);
+
 			return {
 				settings: { ...settings, ...colorSetPatch(settings, set), lineColor: null },
 				change: set.name ? `${set.name} colors` : "Other colors",
@@ -229,12 +241,15 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 	const otherHues: TStep = (random) => {
 		const labs = settings.colors.map(labOf);
 		const strongest = Math.max(...labs.map(([, a, b]) => Math.hypot(a, b)));
+
 		if (held.colors || kind.suitsOwnColorsAlone || strongest < 0.06) {
 			return null;
 		}
+
 		const turn = (Math.PI / 180) * (60 + random() * 240);
 		const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 		const colors = labs.map(([L, a, b]) => colorOfLab([L, a * cos - b * sin, a * sin + b * cos]));
+
 		return { settings: { ...settings, colors, lineColor: null }, change: "Other hues" };
 	};
 
@@ -252,6 +267,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		if (held.kind) {
 			return null;
 		}
+
 		const now = variantOf(settings);
 		const styles = (kind.variants ?? []).filter(
 			(one) =>
@@ -262,6 +278,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		);
 		const marks = (kind.markShapes ?? []).filter((one) => one !== settings.markShape);
 		const style = styles.length > 0 && (marks.length === 0 || random() < 0.65);
+
 		if (style) {
 			const { value, label } = pickFrom(styles, random);
 			// Some styles bring colors, a size and lines of their own, unless those are held.
@@ -274,15 +291,19 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 					lineWidth: settings.lineWidth,
 				}),
 			};
+
 			return {
 				settings: withSkyPlacedAnew(styled, picture),
 				change: label,
 			};
 		}
+
 		if (marks.length === 0) {
 			return null;
 		}
+
 		const markShape = pickFrom(marks, random);
+
 		return {
 			settings: { ...settings, markShape },
 			change: `${MARK_SHAPE_NAMES[markShape]} marks`,
@@ -294,6 +315,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		if (held.colors || !kind.uses.includes("coloring")) {
 			return null;
 		}
+
 		const ways = [
 			{ coloring: "gradient", gradientShape: "linear", change: "Gradient" },
 			{ coloring: "gradient", gradientShape: "radial", change: "Radial gradient" },
@@ -314,6 +336,7 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		// Light on facets falls on the first color alone: the strongest shows it best, and the usual
 		// first one, the darkest, would leave next to nothing to see.
 		const colors = way.coloring === "facets" ? strongestFirst(settings.colors) : settings.colors;
+
 		return { settings: { ...settings, ...way, colors }, change };
 	};
 
@@ -342,11 +365,15 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 			if (held.kind) {
 				return null;
 			}
+
 			let thrown = randomPatternFor(settings, Math.floor(random() * 1e9));
+
 			for (let tries = 0; thrown.kind === settings.kind && tries < 20; tries++) {
 				thrown = randomPatternFor(settings, Math.floor(random() * 1e9));
 			}
+
 			const kept = withHeld(settings, thrown, { ...held, colors: held.colors || keepsColors });
+
 			return {
 				settings: withFrameOf(settings, held.colors ? kept : inColorsThatSuit(kept, random)),
 				change: patternKindOf(thrown.kind).name,
@@ -379,12 +406,15 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		(...steps: TStep[]): TStep =>
 		(random) => {
 			const start = Math.floor(random() * steps.length);
+
 			for (let i = 0; i < steps.length; i++) {
 				const made = steps[(start + i) % steps.length](random);
+
 				if (made) {
 					return made;
 				}
 			}
+
 			return null;
 		};
 	const goingOn = last ? [moodStep([last.mood], 0.3, last)] : [];
@@ -450,12 +480,14 @@ const stepsFor = (settings: TSettings, options: IVariationOptions) => {
 		mood: MOOD_STEPS.map((step) => moodStep([step.mood], 0.42, step)),
 		kind: [otherKind(true)],
 	};
+
 	return {
 		// Each place begins further down the same list, so they're unlike each other from the first try.
 		places: differsIn
 			? places.map((_, place) => {
 					const steps = ways[differsIn];
 					const from = place % steps.length;
+
 					return [...steps.slice(from), ...steps.slice(0, from)];
 				})
 			: places,
@@ -483,14 +515,17 @@ export const variationAt = (
 		),
 	);
 	const steps = places[place];
+
 	// A step that can't be taken gives its turn to the next, so no try is wasted; with
 	// everything held, what's left is another throw of the seed.
 	for (let i = 0; i < steps.length; i++) {
 		const made = steps[(attempt + i) % steps.length](random);
+
 		if (made) {
 			return made;
 		}
 	}
+
 	return shuffle(random);
 };
 
@@ -520,6 +555,7 @@ interface ITried {
 /** Whether a step of a mood shows as one: called lighter, a picture that got darker is a mistake. */
 const isWhatItSays = ({ variation: { step }, look }: ITried, inHand: IPictureLook) => {
 	const way = step?.isUp ? 1 : -1;
+
 	return step?.mood === "light"
 		? (look.light - inHand.light) * way > 0.02
 		: step?.mood === "loud"
@@ -605,25 +641,30 @@ export const pickVariations = async (
 			.filter((other) => other.apart > SAME_LOOK && !isTaken(other) && isWorthGoing(other))
 			.sort((a, b) => worthOf(b, place) - worthOf(a, place))[0] ?? null;
 	const mostTries = options.hasNoShuffle ? MOST_TRIES + ELSEWHERE_TRIES : MOST_TRIES;
+
 	for (let attempt = 0; attempt < mostTries && !taken.every(Boolean); attempt++) {
 		if (attempt === SHUFFLE_TRIES && !taken[0] && !differsIn) {
 			const shuffled = bestSpareFor(
 				0,
 				spare.filter((one) => one.place === 0),
 			);
+
 			if (shuffled) {
 				take(0, shuffled);
 			}
 		}
+
 		// Where they all differ in one thing, a smaller step in that comes before one in anything else.
 		if (differsIn && attempt === MOST_TRIES) {
 			for (const [place, one] of taken.entries()) {
 				const best = one ? null : bestSpareFor(place, spare);
+
 				if (best) {
 					take(place, best);
 				}
 			}
 		}
+
 		const open = taken.flatMap((one, place) => (one ? [] : [place]));
 		const tried = open.map((place) => {
 			// Where nothing near is worth going to, another kind is.
@@ -644,11 +685,14 @@ export const pickVariations = async (
 			const looked = lookAt(variation.settings);
 			// Left unread when one before it can't be made; that one's failure is told already.
 			looked.catch(() => {});
+
 			return { place, variation, looked };
 		});
+
 		for (const { place, variation, looked } of tried) {
 			const look = await looked;
 			const made = { place, variation, look, apart: apartFrom(look), rich: richnessOf(look) };
+
 			if (isGood(made, place, attempt)) {
 				take(place, made);
 			} else {
@@ -656,6 +700,7 @@ export const pickVariations = async (
 			}
 		}
 	}
+
 	// What's still open takes the best that came up anywhere, if that's anything but the same again.
 	for (const [place, one] of taken.entries()) {
 		if (!one) {
@@ -663,5 +708,6 @@ export const pickVariations = async (
 			take(place, best);
 		}
 	}
+
 	return taken.map((one) => one?.variation ?? null);
 };

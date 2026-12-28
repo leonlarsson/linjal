@@ -33,6 +33,7 @@ export const changeGroup = (
 	editor().commit(
 		(doc) => {
 			const group = doc.groups.find((candidate) => candidate.id === groupId);
+
 			if (group) {
 				recipe(group);
 			}

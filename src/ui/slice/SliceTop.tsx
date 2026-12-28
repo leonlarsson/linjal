@@ -34,6 +34,7 @@ export const SliceTop = ({
 	isEarly = false,
 }: ISliceTopProps) => {
 	const { copyAddress, isCopied } = useCopiedAddress();
+
 	return (
 		<PatternBar
 			at="/patterns/slice"

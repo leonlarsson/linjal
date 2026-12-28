@@ -189,6 +189,7 @@ const PatternInside = () => {
 			Fill with pattern…
 		</Button>
 	);
+
 	return (
 		<Actions>
 			{/* It lies on the shape rather than being its paint, so it says so. */}
@@ -219,6 +220,7 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 	const commit = useEditor((s) => s.commit);
 	const [pickedIndex, setPickedIndex] = useState<number | null>(null);
 	const picked = pickedIndex !== null && pickedIndex < palette.length ? pickedIndex : null;
+
 	return (
 		<Section title="Palette" icon="palette" id="doc-palette" isWholeTab>
 			<div className={styles.palette}>
@@ -255,6 +257,7 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 					if (picked === null) {
 						return;
 					}
+
 					commit(
 						(draft) => {
 							draft.palette[picked] = color;
@@ -272,6 +275,7 @@ const PaletteSection = ({ palette }: { palette: string[] }) => {
 							if (picked === null) {
 								return;
 							}
+
 							commit((draft) => {
 								draft.palette.splice(picked, 1);
 							});
@@ -299,6 +303,7 @@ const BackgroundSection = ({ doc }: { doc: TDoc }) => {
 	const time = useEditor((s) => s.time);
 	// As its keyframes have it at the playhead.
 	const background = poseBackground(doc, time);
+
 	return (
 		<>
 			<Section title="Background" icon="layers" id="doc-background" isWholeTab>
@@ -437,9 +442,11 @@ const LinkSection = ({ shapes }: { shapes: TShape[] }) => {
 	const linkedCount = all.filter(
 		(shape) => shape.linkId !== null && links.has(shape.linkId),
 	).length;
+
 	if (linkedCount < 2) {
 		return null;
 	}
+
 	return (
 		<Section title="Linked copies" id="links">
 			<Field
@@ -492,6 +499,7 @@ const useRiders = () => {
 			? poseShape(doc, first, time, false).follow
 			: null;
 	const ids = riders.group ? [riders.group.id] : riders.shapes.map((shape) => shape.id);
+
 	return { doc, selection, follow, ids };
 };
 
@@ -500,6 +508,7 @@ const TrailSection = ({ follow, ids }: { follow: TFollow; ids: string[] }) => {
 	const palette = useEditor((s) => s.doc.palette);
 	const { trail } = follow;
 	const change = changeTrail;
+
 	return (
 		<Section
 			title="Trail"
@@ -525,6 +534,7 @@ const TrailSection = ({ follow, ids }: { follow: TFollow; ids: string[] }) => {
 					if (length !== trail.length) {
 						changeAnimated(ids, "follow.trail.length", Math.max(length, 1));
 					}
+
 					if (width !== trail.width) {
 						changeAnimated(ids, "follow.trail.width", width);
 					}
@@ -599,6 +609,7 @@ const ReadyMotionsSection = () => {
 	const { motions } = motionsOn({ doc, selection }, startingTarget({ doc, selection }));
 	const names = motions.map(({ motionId }) => readyMotionOf(motionId)?.name ?? motionId);
 	const whyNot = whyNoReadyMotions(doc);
+
 	return (
 		<Section title="Ready-made motion" id="ready-motions" keywords="animate preset logo loop">
 			<Hint>
@@ -652,6 +663,7 @@ const FollowSection = () => {
 			}
 		/>
 	);
+
 	if (!follow) {
 		return (
 			<Section title="Motion path" id="follow">
@@ -659,6 +671,7 @@ const FollowSection = () => {
 			</Section>
 		);
 	}
+
 	return (
 		<Section title="Motion path" id="follow">
 			{path}
@@ -757,6 +770,7 @@ const FollowSection = () => {
 /** The trail of whatever selected rides a line; nothing when nothing does. */
 const TrailSectionOfSelection = () => {
 	const { follow, ids } = useRiders();
+
 	// Without a path there's nothing to leave a trail along: shown, greyed, saying why.
 	return follow ? (
 		<TrailSection follow={follow} ids={ids} />
@@ -834,10 +848,13 @@ const TextSection = ({ shape, shown }: { shape: TShape; shown: TShape }) => {
 			void loadFont(fontId).catch(() => undefined);
 		}
 	}, [fontId]);
+
 	if (!text) {
 		return null;
 	}
+
 	const change = (changes: Partial<TText>) => changeText(shape.id, changes);
+
 	return (
 		<Section title="Text" id="shape-text">
 			<TextAreaField
@@ -977,12 +994,14 @@ const PixelsSection = ({ shape }: { shape: TShape }) => {
 const useGroupNow = (group: TGroup) => {
 	const animation = useEditor((s) => s.doc.animation);
 	const time = useEditor((s) => s.time);
+
 	return poseGroup({ animation }, group, time);
 };
 
 /** How a group shows as one thing: how much of it, and how it blends. */
 const GroupLookSection = ({ group }: { group: TGroup }) => {
 	const { opacity } = useGroupNow(group);
+
 	return (
 		<Section title="Appearance" id="group-look">
 			<SliderField
@@ -1053,6 +1072,7 @@ const PatternSection = ({ group }: { group: TGroup }) => (
 const GroupSection = ({ group }: { group: TGroup }) => {
 	const scaleLink = useScaleLink();
 	const { x, y, rotation, scaleX, scaleY } = useGroupNow(group).transform;
+
 	return (
 		<Section title="Transform" id="group-transform">
 			<VectorField
@@ -1071,6 +1091,7 @@ const GroupSection = ({ group }: { group: TGroup }) => {
 					if (nextX !== x) {
 						changeAnimated([group.id], "transform.x", nextX);
 					}
+
 					if (nextY !== y) {
 						changeAnimated([group.id], "transform.y", nextY);
 					}
@@ -1112,6 +1133,7 @@ const GroupSection = ({ group }: { group: TGroup }) => {
 					if (nextX / 100 !== scaleX) {
 						changeAnimated([group.id], "transform.scaleX", nextX / 100);
 					}
+
 					if (nextY / 100 !== scaleY) {
 						changeAnimated([group.id], "transform.scaleY", nextY / 100);
 					}
@@ -1125,6 +1147,7 @@ const GroupSection = ({ group }: { group: TGroup }) => {
 const useScaleLink = () => {
 	const isLinked = useEditor((s) => s.preferences.scaleKeepsProportion);
 	const setPreferences = useEditor((s) => s.setPreferences);
+
 	return {
 		isLinked,
 		onChange: (scaleKeepsProportion: boolean) => setPreferences({ scaleKeepsProportion }),
@@ -1136,6 +1159,7 @@ const useScaleLink = () => {
 const TransformSection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 	const { transform } = shown;
 	const scaleLink = useScaleLink();
+
 	return (
 		<Section title="Transform" id="shape-transform">
 			<VectorField
@@ -1153,6 +1177,7 @@ const TransformSection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 					if (x !== transform.x) {
 						changeAnimated(shapeIds, "transform.x", x);
 					}
+
 					if (y !== transform.y) {
 						changeAnimated(shapeIds, "transform.y", y);
 					}
@@ -1186,6 +1211,7 @@ const TransformSection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 					if (x / 100 !== transform.scaleX) {
 						changeAnimated(shapeIds, "transform.scaleX", x / 100);
 					}
+
 					if (y / 100 !== transform.scaleY) {
 						changeAnimated(shapeIds, "transform.scaleY", y / 100);
 					}
@@ -1306,6 +1332,7 @@ const AppearanceSection = ({ shown, shapeIds }: IShapeSectionsProps) => (
 
 const SymmetrySection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 	const { symmetry } = shown;
+
 	return (
 		<Section
 			title="Symmetry"
@@ -1332,6 +1359,7 @@ const SymmetrySection = ({ shown, shapeIds }: IShapeSectionsProps) => {
 								setMirrorSide(draft, axis, likelyMirrorSide(draft, axis));
 							}
 						}
+
 						draft.symmetry.kind = kind;
 					})
 				}
@@ -1420,10 +1448,13 @@ const setShines = (shapeIds: string[], isOn: boolean) =>
 /** How a shape shines, shown once another shape's facets take it as a light. */
 const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 	const lit = doc.shapes.filter((shape) => shape.facets.lightIds.includes(shown.id));
+
 	if (lit.length === 0) {
 		return null;
 	}
+
 	const { light } = shown;
+
 	return (
 		<Section title="Light" id="shape-light">
 			{lit.map((shape) => (
@@ -1455,6 +1486,7 @@ const LightSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 						onChange={(source) =>
 							changeShapes(shapeIds, (draft) => {
 								draft.light.source = source as TLightSource;
+
 								if (
 									source === "point" &&
 									!draft.points.some((point) => point.id === draft.light.pointId)
@@ -1623,6 +1655,7 @@ const FacetsSection = ({ shown, shapeIds, doc }: IShapeSectionsProps) => {
 		.reverse();
 	const surfaceCount = topologyOf(shown).surfaces.length;
 	const ownFills = Object.values(shown.surfaces).filter((paint) => paint !== null).length;
+
 	return (
 		<Section
 			title="Facets"
@@ -1856,6 +1889,7 @@ const SelectionSection = ({ shape, shown, selection, doc }: ISelectionSectionPro
 			},
 			{ coalesce: `edges-${control}` },
 		);
+
 	return (
 		<Section title="Selection" icon="edit" id="edit-selection">
 			{nothing && <Hint>Nothing selected. Click a point, edge or surface.</Hint>}
@@ -2179,9 +2213,11 @@ export const Inspector = () => {
 	// Points being edited are in Shape, until another tab is picked.
 	const moment = editing ? "editing" : "";
 	const [passed, setPassed] = useState("");
+
 	if (passed !== "" && passed !== moment) {
 		setPassed("");
 	}
+
 	// A different thing to show starts at its top, not where the last one was scrolled to.
 	const scroller = useRef<HTMLDivElement>(null);
 	const shownKey = `${editing ? "editing" : "shapes"}:${shapes.map((shape) => shape.id).join()}`;
@@ -2265,6 +2301,7 @@ export const Inspector = () => {
 			<DotsSection target={brushTarget} />
 		</>
 	);
+
 	if (first) {
 		const shapeIds = shapes.map((shape) => shape.id);
 		const shown = poseShape(doc, first, time, false);
@@ -2310,6 +2347,7 @@ export const Inspector = () => {
 				if (name.trim() === "") {
 					return;
 				}
+
 				if (group) {
 					renameGroup(group.id, name);
 				} else {
@@ -2373,6 +2411,7 @@ export const Inspector = () => {
 				)}
 			</>
 		);
+
 		if (editing) {
 			off.motion = "Leave point editing first";
 		} else {
@@ -2386,6 +2425,7 @@ export const Inspector = () => {
 				</>
 			);
 		}
+
 		content.effects = (
 			<>
 				{group ? (
@@ -2419,6 +2459,7 @@ export const Inspector = () => {
 				)}
 			</>
 		);
+
 		if (!editing && motionsOn({ doc, selection }, "selection").motions.length > 0) {
 			marks.motion = "Has a ready-made motion";
 		} else if (
@@ -2428,12 +2469,14 @@ export const Inspector = () => {
 		) {
 			marks.motion = "On a motion path";
 		}
+
 		if (
 			group ? group.effects.length > 0 : first.effects.length > 0 || first.symmetry.kind !== "none"
 		) {
 			marks.effects = "Has effects";
 		}
 	}
+
 	const wanted = moment !== "" && passed !== moment ? "shape" : remembered;
 	const open: TTab = off[wanted] ? "shape" : wanted;
 	useEffect(() => {
@@ -2443,6 +2486,7 @@ export const Inspector = () => {
 		}
 	}, [scopeKey, wantedScope, open, lastTabs]);
 	const isSearched = query.trim() !== "";
+
 	if (isInPixels) {
 		thing = blocksShown
 			? {
@@ -2459,6 +2503,7 @@ export const Inspector = () => {
 					}
 				: null;
 	}
+
 	const shines = blockKit !== null && blocksShown !== null && canShine(blockKit, blocksShown.looks);
 	// The whole of it, what's drawn next, and what's selected: whose a setting is, is which group its tab is in.
 	const groups: IScopeTabs[] = [
@@ -2509,6 +2554,7 @@ export const Inspector = () => {
 			],
 		},
 	];
+
 	if (thing) {
 		const tabs: IPanelTab[] = !isInPixels
 			? TAB_ORDER.map((value) => ({
@@ -2557,11 +2603,14 @@ export const Inspector = () => {
 					];
 		groups.push({ id: "selection", owner: thing, tabs });
 	}
+
 	const shownGroup =
 		groups.find(({ id }) => id === wantedScope) ?? groups.find(({ id }) => id === "whole");
+
 	if (!shownGroup) {
 		return null;
 	}
+
 	const wantedTab =
 		shownGroup.id === "selection" && !isInPixels
 			? open
@@ -2574,11 +2623,14 @@ export const Inspector = () => {
 		shownGroup.tabs[0];
 	const openTab = (value: string) => {
 		const to = groups.find(({ tabs }) => tabs.some((tab) => tab.value === value));
+
 		if (!to) {
 			return;
 		}
+
 		setPickedScope({ key: scopeKey, scope: to.id });
 		setQuery("");
+
 		if (isShapeTab(value)) {
 			setPreferences({ inspectorTab: value });
 			setPassed(moment);
@@ -2586,6 +2638,7 @@ export const Inspector = () => {
 			setLastTabs({ ...lastTabs, [to.id]: value });
 		}
 	};
+
 	return (
 		<section
 			className={styles.inspector}

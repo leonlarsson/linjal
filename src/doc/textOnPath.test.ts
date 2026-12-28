@@ -68,6 +68,7 @@ const lineAndText = () => {
 		},
 	});
 	text.id = "text";
+
 	return newDoc({ shapes: [line, text] });
 };
 
@@ -158,10 +159,12 @@ it("a template's text on a line is a text that rides it, made without a font", (
 	expect(onPath?.letters.length).toBe(10);
 	const line = doc.shapes.find((shape) => shape.id === onPath?.lineId);
 	expect(line).toBeDefined();
+
 	// Put a wave in the line, and it carries the letters: they aren't where they were before.
 	if (line) {
 		line.effects = [{ ...newEffect("wave"), amount: 8, waveLength: 60, cycleCount: 4 }];
 	}
+
 	const at = (time: number) =>
 		sceneOf(structuredClone(doc), time).shapes.find((posed) => posed.base.name === "KUIPER BELT")
 			?.shape.points[0];

@@ -11,18 +11,23 @@ const areaOf = (result: ICombined | null) => {
 	if (!result) {
 		return 0;
 	}
+
 	const index = indexShape(result);
 	let area = 0;
+
 	for (const surface of freshTopologyOf(result).surfaces) {
 		if (!result.filledKeys.includes(surface.key)) {
 			continue;
 		}
+
 		const [outline, ...holes] = polygonsOfSurface(surface, index);
 		area += Math.abs(signedArea(outline));
+
 		for (const hole of holes) {
 			area -= Math.abs(signedArea(hole));
 		}
 	}
+
 	return area;
 };
 

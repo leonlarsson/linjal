@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/starters/$id")({
 			GET: async ({ params }) => {
 				const { STARTERS } = await import("#/doc/starters");
 				const starter = STARTERS.find((one) => one.id === params.id);
+
 				return starter
 					? jsonAnswer(starter.create())
 					: jsonAnswer({ error: "No template has that id." }, 404);

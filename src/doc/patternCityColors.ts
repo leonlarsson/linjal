@@ -46,11 +46,14 @@ export const cityColorsOf = (
 	const mix = (from: string, to: string, share: number) => {
 		const key = `${from}${to}${share.toFixed(3)}`;
 		const known = mixed.get(key);
+
 		if (known) {
 			return known;
 		}
+
 		const made = mixColors(from, to, clamp(share, 0, 1));
 		mixed.set(key, made);
+
 		return made;
 	};
 	const [ground] = colors;
@@ -75,10 +78,12 @@ export const cityColorsOf = (
 	/** A color with so much of its light left, leaning so far to the hue of what's darkest. */
 	const dimmed = (color: string, left: number, lean: number) => {
 		const [L, A, B] = labOf(color);
+
 		return colorOfLab([L * left, lerp(A, darkLab[1], lean), lerp(B, darkLab[2], lean)]);
 	};
 	const raised = (color: string, by: number) => {
 		const [L, A, B] = labOf(color);
+
 		return colorOfLab([L + (Math.max(0.97, L) - L) * by, A * (1 - by * 0.5), B * (1 - by * 0.5)]);
 	};
 
@@ -88,6 +93,7 @@ export const cityColorsOf = (
 		const own = strong < 0.02 ? BLUE : [darkLab[1] / strong, darkLab[2] / strong];
 		const mixed = [0, 1].map((k) => own[k] * 0.45 + BLUE[k] * 0.55);
 		const length = Math.hypot(...mixed) || 1;
+
 		return mixed.map((part) => part / length);
 	})();
 	const paleness = smoothly(0.5, 0.9, labOf(ground)[0]);
@@ -102,9 +108,11 @@ export const cityColorsOf = (
 		const goal = duskHue + AFTERGLOW * afterglow;
 		const straight = [lerp(A, Math.cos(goal) * depth, lean), lerp(B, Math.sin(goal) * depth, lean)];
 		const round = smoothly(0.025, 0.075, strong);
+
 		if (round === 0) {
 			return straight;
 		}
+
 		const hue = Math.atan2(B, A);
 		const full = Math.PI * 2;
 		const back = (((hue - duskHue) % full) + full) % full;
@@ -112,6 +120,7 @@ export const cityColorsOf = (
 		const turn = back < TURNING ? -back : full - back;
 		const at = hue + turn * lean;
 		const chroma = lerp(strong, depth, lean);
+
 		return [
 			lerp(straight[0], Math.cos(at) * chroma, round),
 			lerp(straight[1], Math.sin(at) * chroma, round),
@@ -146,6 +155,7 @@ export const cityColorsOf = (
 			depth,
 			plain * Math.max(sunlit * 2 - 1, 0),
 		);
+
 		return colorOfLab([
 			(L + (Math.max(L, 0.9) - L) * lit * 0.2) * (1 - dimness) * (1 - cool * 0.12),
 			a,
@@ -161,12 +171,14 @@ export const cityColorsOf = (
 		const steps = ramps[set] ?? ramp;
 		const at = clamp(share, 0, 1) * (steps.length - 1);
 		const from = Math.min(Math.floor(at), steps.length - 2);
+
 		return mix(steps[from], steps[from + 1], clamp((at - from - 0.5) * 2.4 + 0.5, 0, 1));
 	};
 	const by = city.contrast;
 	/** A face the light is on by so much: its own color in full light, and darker towards the hue of shade. */
 	const turnedTo = (base: string, share: number, most: number) => {
 		const off = 1 - share;
+
 		return dimmed(base, 1 - 0.3 * most * off * by, 0.3 * most * off * by);
 	};
 	/** What the left and the right side have of the light. */
@@ -193,6 +205,7 @@ export const cityColorsOf = (
 		const key = `${share}${facing}${set}`;
 		const known = faces.get(key) ?? atHour(TONES[facing](baseOf(share, set)), SUNLIT[facing]);
 		faces.set(key, known);
+
 		return known;
 	};
 	const lamp = mix(mix(ramp[ramp.length - 1], light, 0.55), "#ff8a24", 0.8);
@@ -216,6 +229,7 @@ export const cityColorsOf = (
 	const water = isDark ? mix(ground, nature, 0.3) : mix(mix(ground, nature, 0.62), "#5f9fc4", 0.18);
 	const waterNow = atHour(isDark ? raised(water, 0.1) : raised(water, 0.3));
 	const sunlight = (isThere: number) => withAlpha(SUN_ON_WATER, 0.8 * gold * isThere);
+
 	return {
 		faceOf,
 		/** A building in the water before it: most of its light and its color are the water's. */
@@ -227,11 +241,14 @@ export const cityColorsOf = (
 		/** The same face, a little darker or lighter: a recess, a band of windows. */
 		inset: (share: number, facing: TFacing, amount: number, set = 0) => {
 			const face = faceOf(share, facing, set);
+
 			if (amount < -0.15) {
 				// Glass: with the sun low before it, it's the sun it shows.
 				const shine = gold * (1 - night) * SUNLIT[facing] * 0.75;
+
 				return mix(mix(face, dark, -amount), GLINT, shine);
 			}
+
 			return amount < 0 ? mix(face, dark, -amount) : mix(face, light, amount);
 		},
 		ground: atHour(ground),
@@ -268,6 +285,7 @@ export const cityColorsOf = (
 		shadow: (() => {
 			const { r, g, b } = parseColor(mix(dark, "#000000", 0.35));
 			const a = Math.round(city.shadowStrength * shadowShare * 0.8 * 100) / 100;
+
 			return toHex({ r, g, b, a });
 		})(),
 	};

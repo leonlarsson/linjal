@@ -82,8 +82,10 @@ export const exampleOf = (id: string, file: IPatternExampleFile): IPatternExampl
 				motion: picture?.motion ?? STILL,
 			};
 		}
+
 		return read;
 	};
+
 	return {
 		id,
 		name,
@@ -127,6 +129,7 @@ export const rowOfExamples = (
 ): IPatternExample[] => {
 	const row = spreadTogether(groupedBy(examples, (one) => one.seconds > 0));
 	const shown = row.slice(0, EXAMPLES_IN_ROW);
+
 	return inHand && row.includes(inHand) && !shown.includes(inHand)
 		? [...shown.slice(0, -1), inHand]
 		: shown;
@@ -142,6 +145,7 @@ export const exampleInHand = (
 	motion?: TPatternMotion,
 ): IPatternExample | null => {
 	const held = JSON.stringify(settings);
+
 	return (
 		examples.find(
 			(one) =>

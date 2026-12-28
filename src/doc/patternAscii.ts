@@ -83,6 +83,7 @@ export const whyNoAccent = (
 const isLastApart = (colors: string[]) => {
 	const marks = markColorsOf(colors);
 	const standsOut = (color: string) => Math.abs(lightnessOf(color) - lightnessOf(colors[0]));
+
 	return (
 		marks.length > 2 && standsOut(marks[marks.length - 1]) < standsOut(marks[marks.length - 2])
 	);
@@ -104,12 +105,14 @@ export const asciiScenesIn = ({
 	if (!ascii.dealsScenes) {
 		return ascii.scenes;
 	}
+
 	const scene = ASCII_SCENES.find((one) => one === variant) ?? "planet";
 	const random = seededRandom(seed * 389 + 21);
 	const [size, across] = [random(), random()];
 	const isThing = ["planet", "donut", "links", "cube", "gem", "heart", "eye", "galaxy"].includes(
 		scene,
 	);
+
 	return [
 		AsciiSceneSchema.parse({
 			id: "s1",
@@ -156,6 +159,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 		const isDealt = own.dealsScenes;
 		const turn = degToRad(angle + one.angle);
 		const [cos, sin, half] = [Math.cos(turn), Math.sin(turn), (shorter / 2) * one.size];
+
 		return {
 			one,
 			see: sceneOf(
@@ -179,8 +183,10 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 	const isMirrored = own.mirrorCount > 1;
 	const throws = seededRandom(seed * 1201 + 3);
 	const pushes: number[] = [];
+
 	while (pushes.length < rows) {
 		const [long, off] = [1 + Math.floor(throws() ** 2 * 7), throws() < 0.5 ? throws() - 0.5 : 0];
+
 		for (let i = 0; i < long; i++) {
 			pushes.push(off);
 		}
@@ -197,33 +203,41 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 		let px = box.minX + atColumn * cellWide + push * shorter;
 		let py = box.minY + atRow * cellTall;
 		const [cx, cy] = [box.minX + center[0] * width, box.minY + center[1] * height];
+
 		if (own.twist !== 0 || isMirrored) {
 			let way = Math.atan2(py - cy, px - cx);
 			const far = Math.hypot(px - cx, py - cy);
 			way += own.twist * Math.PI * Math.exp(-far / (shorter * 0.35));
+
 			if (isMirrored) {
 				const part = TAU / own.mirrorCount;
 				way = Math.abs(mod(way + Math.PI / 2 + part / 2, part) - part / 2) - Math.PI / 2;
 			}
+
 			[px, py] = [cx + Math.cos(way) * far, cy + Math.sin(way) * far];
 		}
+
 		let best = 0;
 		let isSecond = false;
+
 		for (const { one, see, x, y, half, cos, sin, grid } of scenes) {
 			const [dx, dy] = [(px - x) / half, (py - y) / half];
 			const seen = see(dx * cos + dy * sin, dy * cos - dx * sin, grid);
 			const tone = isShaded(one.scene) && seen.tone > 0 ? 1.04 - seen.tone * 0.98 : seen.tone;
 			// A thing hides what's behind it; light, rain and the like are seen through.
 			const isSolid = LIT_THINGS.includes(one.scene) && seen.tone > 0;
+
 			if (isSolid || tone * one.strength > best) {
 				[best, isSecond] = [tone * one.strength, seen.isSecond];
 			}
 		}
+
 		return [best, isSecond];
 	};
 
 	const tones = new Float32Array(columns * rows);
 	const seconds = new Uint8Array(columns * rows);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const [tone, isSecond] = lookAt(column, row);
@@ -244,6 +258,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 	const rampAt = (share: number) => {
 		const along = share * (ramp.length - 1);
 		const at = Math.min(Math.floor(along), Math.max(ramp.length - 2, 0));
+
 		return ramp.length === 1 ? ramp[0] : mixColors(ramp[at], ramp[at + 1], along - at);
 	};
 	/** A step's color, sunk into the ground by as much as it's dim. */
@@ -252,6 +267,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 		const color = isSecond ? marks[marks.length - 1] : rampAt(share);
 		// Where the colors go by something else, brightness is told by the characters alone.
 		const sunk = own.colorBy === "brightness" || isSecond ? own.fade * (1 - share) ** 1.4 : 0;
+
 		return mixColors(color, colors[0], sunk * 0.85);
 	};
 
@@ -272,31 +288,39 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 	 * now, so a picture that moves is the same shapes all the way through.
 	 */
 	const everUsed = new Set<number>();
+
 	for (let i = 4; i <= 100; i++) {
 		const tone = i / 100;
 		const swell = Math.min(Math.floor(tone * swells), swells - 1);
 		const least = own.pickedBy === "chance" ? 0 : Math.floor(tone * set.length - strays);
 		const most = own.pickedBy === "chance" ? set.length : Math.floor(tone * set.length + strays);
+
 		for (let glyph = 0; glyph < all.length; glyph++) {
 			const isLean = glyph >= set.length;
+
 			if (
 				isLean ? tone < 0.6 : glyph < Math.max(Math.min(least, set.length - 1), 0) || glyph > most
 			) {
 				continue;
 			}
+
 			for (let step = 0; step < COLOR_STEPS; step++) {
 				const isOwnStep = step === Math.round(tone * (COLOR_STEPS - 1));
+
 				if (own.colorBy !== "brightness" || isOwnStep) {
 					everUsed.add(lookOf(step, glyph, swell));
 				}
+
 				if (hasSecond && isOwnStep) {
 					everUsed.add(lookOf(COLOR_STEPS + step, glyph, swell));
 				}
 			}
 		}
 	}
+
 	const beat = beats > 0 ? Math.round(flow * beats) : 0;
 	const middle = middleOf(box);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const i = row * columns + column;
@@ -312,18 +336,22 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 			const restless = restlessAt(picked, often, beat, beats);
 			let tone = tones[i];
 			const isDust = tone < 0.035 && dusty < own.dust;
+
 			if (isDust) {
 				tone = 0.05 + dust ** 3 * 0.4;
 			}
+
 			if (tone < 0.035 || lost < own.loss) {
 				continue;
 			}
+
 			const count = set.length;
 			const strayed = (restless - 0.5) * own.unrest * 2.4;
 			let glyph =
 				own.pickedBy === "chance"
 					? Math.floor(restless * count)
 					: clamp(Math.floor(tone * count + strayed), 0, count - 1);
+
 			if (
 				own.edgeStrength > 0 &&
 				!isDust &&
@@ -334,11 +362,13 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 			) {
 				const gx = tones[i + 1] - tones[i - 1];
 				const gy = (tones[i + columns] - tones[i - columns]) * (cellWide / cellTall);
+
 				if (Math.hypot(gx, gy) > lerp(0.75, 0.14, own.edgeStrength)) {
 					glyph = count + leanOf(gx, gy);
 					tone = Math.max(tone, 0.6);
 				}
 			}
+
 			const isSecond = hasSecond && seconds[i] === 1 && !isDust;
 			const share =
 				own.colorBy === "brightness" || isSecond
@@ -360,16 +390,20 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 			const swell = Math.min(Math.floor(tone * swells), swells - 1);
 			let x = box.minX + (column + 0.5) * cellWide;
 			let y = box.minY + (row + 0.5) * cellTall;
+
 			if (own.bulge !== 0) {
 				const [u, v] = [(x - middle[0]) / (width / 2), (y - middle[1]) / (height / 2)];
 				const by = 1 - own.bulge * 0.16 * (u * u + v * v - (own.bulge > 0 ? 0 : 2));
 				[x, y] = [middle[0] + (x - middle[0]) * by, middle[1] + (y - middle[1]) * by];
 			}
+
 			const inColor = (isSecond ? COLOR_STEPS : 0) + step;
 			const place = { x: rounded(x), y: rounded(y), isDot: false, cornerRadius: null };
+
 			if (own.backlight > 0 && !isDust) {
 				cells[inColor].push({ id: `b${i}`, ...place });
 			}
+
 			looks[lookOf(inColor, glyph, swell)].push({ id: `c${i}`, ...place });
 		}
 	}
@@ -406,12 +440,14 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 		if (points.length === 0 && !everUsed.has(look)) {
 			return [];
 		}
+
 		const swell = look % swells;
 		const glyph = Math.floor(look / swells) % all.length;
 		const colored = Math.floor(look / (swells * all.length));
 		const step = colored % COLOR_STEPS;
 		const grown =
 			swells > 1 ? lerp(1 - own.swell * 0.35, 1 + own.swell * 0.6, swell / (swells - 1)) : 1;
+
 		return [
 			newShapeOf({
 				name: `Characters ${all[glyph]}`,
@@ -440,6 +476,7 @@ export const ascii = (options: TPatternOptions): IPatternMade => {
 			} as unknown as Partial<TShape>),
 		];
 	});
+
 	return { shapes: [backdropOf(options, group.id), ...behind, ...shapes], groups: [group] };
 };
 
@@ -497,6 +534,7 @@ export const asciiLook = <T extends Omit<TPatternOptions, "box">>(
 	];
 	const fitting = wanted && other < 0.7 ? sets.filter(({ name }) => wanted.includes(name)) : sets;
 	const from = fitting.length > 0 ? fitting : sets;
+
 	return {
 		...thrown,
 		variant,

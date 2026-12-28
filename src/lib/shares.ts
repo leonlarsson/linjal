@@ -110,5 +110,6 @@ export const sharedLinkHead = (kind: TShareKind, id: string) => {
 		image: words.image,
 		path: `/${SHARE_KINDS[kind].address}/${id}`,
 	});
+
 	return { ...head, meta: [...head.meta, { name: "robots", content: "noindex, nofollow" }] };
 };

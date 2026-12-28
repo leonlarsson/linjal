@@ -60,9 +60,11 @@ const unpacked = new WeakMap<TOwnBrush, IStampPixel[]>();
 /** A brush's pixels, round its middle. */
 export const pixelsOfBrush = (brush: TOwnBrush): IStampPixel[] => {
 	const known = unpacked.get(brush);
+
 	if (known) {
 		return known;
 	}
+
 	const { width, height, paint: boxes } = brush;
 	const ids = [...new Set(boxes.flatMap(({ colors }) => colors))];
 	const paint = unpackedPaint(boxes, width, height, ids);
@@ -81,6 +83,7 @@ export const pixelsOfBrush = (brush: TOwnBrush): IStampPixel[] => {
 		}
 	});
 	unpacked.set(brush, pixels);
+
 	return pixels;
 };
 
@@ -101,27 +104,35 @@ const trimmed = (paint: IPaint): IPaint | null => {
 			bottom = Math.max(bottom, y + 1);
 		}
 	});
+
 	if (right <= left) {
 		return null;
 	}
+
 	const made = newPaint(right - left, bottom - top);
+
 	for (let y = 0; y < made.height; y++) {
 		const from = (y + top) * width + left;
+
 		for (const channel of ["of", "shade", "nx", "ny", "isFixed"] as const) {
 			made[channel].set(paint[channel].subarray(from, from + made.width), y * made.width);
 		}
 	}
+
 	return made;
 };
 
 /** A brush of what was taken from a picture: null where that's empty, or too large for one. */
 export const brushOfPiece = (piece: IPiece, name: string): TOwnBrush | null => {
 	const paint = trimmed(piece.paint);
+
 	if (!paint || paint.width > MOST_BRUSH || paint.height > MOST_BRUSH) {
 		return null;
 	}
+
 	const boxes = packedPaint(paint, piece.colorIds);
 	const used = new Set(boxes.flatMap(({ colors }) => colors));
+
 	return {
 		id: newId(),
 		name,

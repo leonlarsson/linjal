@@ -42,6 +42,7 @@ const paintOfKind = (kind: TPaintKind, from: TPaint | null, fallback: string): T
 	const span = from && "span" in from ? from.span : "surface";
 	// One gradient changed for another stays flat on each surface if it was.
 	const perSurface = isGradient(from) ? from.perSurface : undefined;
+
 	switch (kind) {
 		case "solid":
 			return { kind, color };
@@ -511,6 +512,7 @@ export const PaintField = ({
 			)}
 		</>
 	);
+
 	return isSectionsOwn ? (
 		<>
 			{kindField}

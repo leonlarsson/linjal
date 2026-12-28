@@ -2,6 +2,7 @@ import type { TEase, TEaseCurve } from "./schema";
 
 const backOut = (t: number) => {
 	const overshoot = 1.70158;
+
 	return 1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2;
 };
 
@@ -11,15 +12,19 @@ const elasticOut = (t: number) =>
 const bounceOut = (t: number) => {
 	const n = 7.5625;
 	const d = 2.75;
+
 	if (t < 1 / d) {
 		return n * t * t;
 	}
+
 	if (t < 2 / d) {
 		return n * (t - 1.5 / d) ** 2 + 0.75;
 	}
+
 	if (t < 2.5 / d) {
 		return n * (t - 2.25 / d) ** 2 + 0.9375;
 	}
+
 	return n * (t - 2.625 / d) ** 2 + 0.984375;
 };
 
@@ -31,19 +36,23 @@ export const easeAlongCurve = ([x1, y1, x2, y2]: TEaseCurve, t: number) => {
 	if (t <= 0 || t >= 1) {
 		return Math.min(Math.max(t, 0), 1);
 	}
+
 	const at = (a: number, b: number, s: number) =>
 		3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
 	// The curve's own parameter where it's at time t: x only grows, so halving finds it.
 	let low = 0;
 	let high = 1;
+
 	for (let i = 0; i < 24; i++) {
 		const middle = (low + high) / 2;
+
 		if (at(x1, x2, middle) < t) {
 			low = middle;
 		} else {
 			high = middle;
 		}
 	}
+
 	return at(y1, y2, (low + high) / 2);
 };
 

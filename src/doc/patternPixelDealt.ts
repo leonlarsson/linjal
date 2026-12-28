@@ -18,9 +18,11 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 	const { horizon, hour, growth } = pixelLand;
 	const style = landStyleOf(variant);
 	const at = (n: number, k = 0) => chanceOf(seed + 101, n, k);
+
 	if (style === "alpine" || style === "shore") {
 		return thingsInView(settings, style);
 	}
+
 	const things: TPixelThing[] = [];
 	const isMoon = isMoonUp(hour);
 	// The light off the middle, to one side or the other.
@@ -37,6 +39,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 		}),
 	);
 	const clouds = 2 + Math.floor(at(5) * 4);
+
 	for (let i = 0; i < clouds; i++) {
 		// Each has a stretch of the sky to itself, the large ones higher up.
 		const y = 0.18 + at(i, 11) * 0.5;
@@ -50,6 +53,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}),
 		);
 	}
+
 	if (style === "lake") {
 		// One mountain that it's about, across from the light, and a lower one beside it.
 		const x = 0.5 - side * (0.1 + at(20) * 0.16);
@@ -73,8 +77,10 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}),
 		);
 	}
+
 	if (style === "islands") {
 		const many = 2 + Math.floor(at(30) * 2);
+
 		for (let i = 0; i < many; i++) {
 			const y = horizon + (i === 0 ? 0.13 + at(31) * 0.06 : 0.02 + at(i, 32) * 0.06);
 			things.push(
@@ -92,8 +98,10 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			);
 		}
 	}
+
 	if (style === "desert") {
 		const many = 2 + Math.floor(at(40) * 2);
+
 		for (let i = 0; i < many; i++) {
 			things.push(
 				newThing({
@@ -108,6 +116,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 				}),
 			);
 		}
+
 		const down = (share: number) => sharesOf(horizon + (1 - horizon) * share);
 		// Boulders that came down long ago: some lie far out, and a few large ones by the way.
 		things.push(
@@ -130,6 +139,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 				count: 2 + Math.floor(at(49) * 2),
 			}),
 		);
+
 		if (growth > 0) {
 			// One great cactus close by, and the rest smaller the farther out they stand.
 			for (let i = 0; i < Math.ceil(growth * 6); i++) {
@@ -144,6 +154,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 					}),
 				);
 			}
+
 			for (let i = 0; i < Math.round(growth * 4); i++) {
 				const y = 0.3 + (i / 4) * 0.62;
 				things.push(
@@ -159,6 +170,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}
 		}
 	}
+
 	if (style === "forest" && at(50) < 0.75) {
 		const y = horizon + (1 - horizon) * 0.42;
 		things.push(
@@ -171,6 +183,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}),
 		);
 	}
+
 	if (hasWater(style) && at(62) < 0.7) {
 		const y = horizon + (1 - horizon) * (0.18 + at(63) * 0.35);
 		things.push(
@@ -184,6 +197,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}),
 		);
 	}
+
 	if (at(70) < 0.45 && !isMoon) {
 		things.push(
 			newThing({
@@ -196,6 +210,7 @@ export const dealtThings = (settings: TLandSettings): TPixelThing[] => {
 			}),
 		);
 	}
+
 	return things;
 };
 
@@ -207,6 +222,7 @@ export const thingsIn = (settings: TLandSettings): TPixelThing[] =>
 export const hasLife = (settings: TLandSettings) => {
 	const { falls, hour, mist, starAmount } = settings.pixelLand;
 	const style = landStyleOf(settings.variant);
+
 	return (
 		hasWater(style) ||
 		(style === "forest" && mist > 0) ||

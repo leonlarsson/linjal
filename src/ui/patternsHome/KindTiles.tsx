@@ -41,6 +41,7 @@ export const KindTiles = () => {
 		setShowsAll(next);
 		search("");
 	};
+
 	return (
 		<section className={shelf.section} aria-labelledby="kinds">
 			<div className={shelf.head}>

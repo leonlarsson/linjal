@@ -60,9 +60,11 @@ export const bareCopyOf = (shape: TShape): TShape => ({
 /** A paint with every colour in it as see-through as `share` says: 0 is nothing, 1 as it was. */
 export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 	const faded = (color: string) => withAlpha(color, splitAlpha(color).alpha * share);
+
 	if (hasStops(paint)) {
 		return { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: faded(stop.color) })) };
 	}
+
 	if ("backgroundColor" in paint) {
 		return {
 			...paint,
@@ -70,12 +72,14 @@ export const fadedPaint = (paint: TPaint, share: number): TPaint => {
 			backgroundColor: paint.backgroundColor && faded(paint.backgroundColor),
 		};
 	}
+
 	return { ...paint, color: faded(paint.color) } as TPaint;
 };
 
 /** A colour with so much white light on it. */
 export const litColor = (color: string, by: number) => {
 	const { alpha } = splitAlpha(color);
+
 	return withAlpha(mixColors(withAlpha(color, 1), "#ffffff", Math.min(by, 0.95)), alpha);
 };
 
@@ -99,6 +103,7 @@ export const frontOver = (box: IBounds, angle: number, band: number): IFront => 
 		[box.maxX, box.maxY],
 		[box.minX, box.maxY],
 	].map(([x, y]) => x * way[0] + y * way[1]);
+
 	return { way, band, from: Math.min(...reaches) - band, to: Math.max(...reaches) };
 };
 
@@ -106,6 +111,7 @@ export const frontOver = (box: IBounds, angle: number, band: number): IFront => 
 export const frontAcross = (shapes: TShape[], angle: number, band: number): IFront => {
 	const front = frontOver({ minX: 0, minY: 0, maxX: 0, maxY: 0 }, angle, band);
 	const all = shapes.map((shape) => stretchOf(shape, front.way));
+
 	return all.length === 0
 		? front
 		: {
@@ -126,11 +132,13 @@ const paintAlong = (
 	const back = invert(placeOnPage(shape));
 	const shareAt = (along: number): TVec => {
 		const [x, y] = applyMatrix(back, [front.way[0] * along, front.way[1] * along]);
+
 		return [
 			(x - box.minX) / (box.maxX - box.minX || 1),
 			(y - box.minY) / (box.maxY - box.minY || 1),
 		];
 	};
+
 	return {
 		kind: "linear",
 		stops,
@@ -146,6 +154,7 @@ export const passingOf = (shape: TShape, front: IFront): [number, number] => {
 	const [near, far] = stretchOf(shape, front.way);
 	const share = (along: number) =>
 		Math.min(Math.max((along - front.from) / (front.to - front.from), 0), 1);
+
 	return [share(near - front.band), share(far)];
 };
 
@@ -163,17 +172,22 @@ const stretchOf = (shape: TShape, way: TVec): [number, number] => {
 		}
 	};
 	const points = new Map(shape.points.map((point) => [point.id, point]));
+
 	for (const edge of shape.edges) {
 		const [a, b] = [points.get(edge.a), points.get(edge.b)];
+
 		if (!a || !b) {
 			continue;
 		}
+
 		const curve = curveOfEdge(edge, [a.x, a.y], [b.x, b.y]);
 		const steps = edge.handleA || edge.handleB ? 6 : 1;
+
 		for (let i = 0; i <= steps; i++) {
 			take(pointOnCurve(curve, i / steps));
 		}
 	}
+
 	if (near > far) {
 		const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 		take([minX, minY]);
@@ -181,10 +195,12 @@ const stretchOf = (shape: TShape, way: TVec): [number, number] => {
 		take([maxX, maxY]);
 		take([minX, maxY]);
 	}
+
 	const line =
 		shape.stroke.enabled && !shape.dots.enabled
 			? (shape.stroke.width / 2) * scaleOf(placeOnPage(shape))
 			: 0;
+
 	return [near - line, far + line];
 };
 
@@ -219,12 +235,15 @@ export const wipedPaint = (
 				];
 		const first = { at, value: paintAlong(shape, front, front.from, stops), ease };
 		const last = { at: at + span, value: paintAlong(shape, front, front.to, stops) };
+
 		return goesOut
 			? [{ at, value: paint, ease: "hold" }, { ...first, at: at + 0.001 }, last]
 			: [first, { ...last, ease: "hold" }, { at: at + span + 0.001, value: paint }];
 	}
+
 	const [from, to] = passingOf(shape, front).map((share) => at + span * lerp(0.1, 0.9, share));
 	const [before, after] = goesOut ? [1, 0] : [0, 1];
+
 	return [
 		{ at: from, value: before ? paint : fadedPaint(paint, 0), ease: "easeInOut" },
 		{ at: to, value: after ? paint : fadedPaint(paint, 0) },
@@ -280,6 +299,7 @@ export const glintedPaint = (
 	const stops = GLINT.map(({ offset, light, shade: dim }) => {
 		const lit = Math.min(light * strength, 0.95);
 		const dimmed = isPale ? Math.min(dim * 0.62 * strength, 0.9) : 0;
+
 		return {
 			offset,
 			color: overlay
@@ -293,6 +313,7 @@ export const glintedPaint = (
 	});
 	const first = { value: paintAlong(shape, front, front.from, stops), ease: GLINT_EASE };
 	const last = { at: at + span, value: paintAlong(shape, front, front.to, stops) };
+
 	return overlay
 		? [{ at, ...first }, last]
 		: [

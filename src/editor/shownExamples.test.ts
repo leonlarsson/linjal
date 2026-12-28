@@ -19,8 +19,10 @@ const LISTED = listedFrom(listExamples());
 /** Numbers that look random and are the same each time. */
 const dealtFrom = (seed: number) => {
 	let at = seed;
+
 	return () => {
 		at = (at * 16807) % 2147483647;
+
 		return at / 2147483647;
 	};
 };
@@ -37,6 +39,7 @@ describe("the examples on the patterns' start page", () => {
 		const seen = new Set<string>();
 		// One run of numbers for all of them: runs from seeds close together begin alike.
 		const random = dealtFrom(20261224);
+
 		for (let visit = 0; visit < 2000; visit++) {
 			const picked = pickExamples(LISTED, random);
 			expect(picked).toHaveLength(EXAMPLES_SHOWN);
@@ -45,10 +48,12 @@ describe("the examples on the patterns' start page", () => {
 				EXAMPLES_SHOWN,
 			);
 			expect(picked.filter(({ moves }) => moves).length).toBeLessThanOrEqual(2);
+
 			for (const { id } of picked) {
 				seen.add(id);
 			}
 		}
+
 		// Every one has its turn.
 		expect(seen.size).toBe(LISTED.length);
 	});
@@ -57,14 +62,17 @@ describe("the examples on the patterns' start page", () => {
 		const random = dealtFrom(4);
 		const at = new Map<string, number>();
 		let before: IListedExample[] = [];
+
 		for (let press = 0; press < 120; press++) {
 			const { picked, shownNow } = nextExamples(LISTED, before, random);
 			before = shownNow;
 			expect(new Set(picked).size).toBe(EXAMPLES_SHOWN);
+
 			for (const { id } of picked) {
 				expect(press - (at.get(id) ?? Number.NEGATIVE_INFINITY)).toBeGreaterThan(5);
 				at.set(id, press);
 			}
+
 			if (press === Math.ceil(LISTED.length / EXAMPLES_SHOWN) - 1) {
 				expect(at.size).toBe(LISTED.length);
 			}

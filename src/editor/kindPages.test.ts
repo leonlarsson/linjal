@@ -16,6 +16,7 @@ const PAGES = PATTERN_KINDS.map(({ id }) => ({ kind: id, ...PATTERN_KIND_PAGES[i
 describe("the page of each kind", () => {
 	it("has an address of its own, in plain words", () => {
 		expect(new Set(PAGES.map(({ slug }) => slug)).size).toBe(PAGES.length);
+
 		for (const { slug, kind } of PAGES) {
 			expect(slug).toMatch(/^[a-z]+(-[a-z]+)*$/);
 			expect(kindOfSlug(slug)).toBe(kind);
@@ -38,6 +39,7 @@ describe("the page of each kind", () => {
 	it("says something of its own, no longer than a search result shows", () => {
 		const all = PAGES.flatMap(({ paragraphs }) => paragraphs);
 		expect(new Set(all).size).toBe(all.length);
+
 		for (const {
 			paragraphs: [description],
 		} of PAGES) {
@@ -56,6 +58,7 @@ describe("the page of each kind", () => {
 		// Told apart by who can't see them too.
 		const names = shown.map(({ name }) => name);
 		expect([...new Set(names)]).toEqual(names);
+
 		// What's set by hand is something the kind can be: a link leaves none of it out.
 		for (const { picture } of shown) {
 			const link = patternToLink(picture);
@@ -72,15 +75,18 @@ describe("the page of each kind", () => {
 					expect(share, slug).toBeLessThanOrEqual(1);
 				}
 			}
+
 			const { example, opensAt = 0 } = openingOfKind(kind);
 			expect(opensAt === 0 || example.seconds > 0, slug).toBe(true);
 			// One laid across its side of the preview, right of the words, leaves none of it bare.
 			const preview = ownPreviewOfKind(kind);
+
 			if (preview?.scale) {
 				const { scale, focus } = preview;
 				const [x, y] = [(1200 - ART_LEFT) / (1920 * scale), 630 / (1080 * scale)].map(
 					(share) => share / 2,
 				);
+
 				for (const [at, reach] of [
 					[focus[0], x],
 					[focus[1], y],
@@ -107,6 +113,7 @@ describe("the page of each kind", () => {
 		expect(readdirSync("public/og-patterns").sort()).toEqual(
 			PAGES.map(({ slug }) => `${slug}.jpg`).sort(),
 		);
+
 		// What a chat app still shows: WhatsApp leaves out a larger one.
 		for (const { kind } of PAGES) {
 			expect(statSync(fileOf(kind)).size, fileOf(kind)).toBeLessThan(600_000);

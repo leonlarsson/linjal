@@ -32,13 +32,16 @@ export const PixelIcon = ({ drawings, size }: IPixelIconProps) => {
 	const scale = Math.max(1, Math.floor(size / side));
 	const drawn = side * scale;
 	let path = paths.get(rows);
+
 	if (path === undefined) {
 		path = pathOfRows(rows, side);
 		paths.set(rows, path);
 	}
+
 	// The room of the size asked for, the drawing in its middle on a whole pixel.
 	const inset = Math.max(0, Math.floor((size - drawn) / 2));
 	const room = Math.max(size, drawn);
+
 	return (
 		<svg
 			width={room}

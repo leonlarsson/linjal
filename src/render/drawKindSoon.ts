@@ -22,15 +22,18 @@ const poolNow = () => {
 		workOf: (shown) => {
 			kept.waiting.delete(shown);
 			const work = kept.wanted.get(shown);
+
 			if (!work) {
 				throw new NotWantedError();
 			}
+
 			return { kind: "swatch", ...work };
 		},
 		makeHere: makeSwatch,
 		// They're small: a second worker would take longer to start than it saves.
 		workers: 1,
 	});
+
 	return kept.pool;
 };
 
@@ -38,8 +41,10 @@ const draw = async (shown: HTMLCanvasElement) => {
 	kept.waiting.add(shown);
 	kept.asked += 1;
 	const turn = kept.asked;
+
 	try {
 		const picture = await poolNow().ask(shown);
+
 		// Workers may finish out of turn: a newer one stays.
 		if (turn > (kept.shownBy.get(shown) ?? 0)) {
 			kept.shownBy.set(shown, turn);
@@ -47,6 +52,7 @@ const draw = async (shown: HTMLCanvasElement) => {
 			shown.height = picture.height;
 			shown.getContext("2d")?.drawImage(picture, 0, 0);
 		}
+
 		picture.close();
 	} catch (error) {
 		if (!(error instanceof NotWantedError)) {
@@ -63,15 +69,18 @@ const draw = async (shown: HTMLCanvasElement) => {
  */
 export const drawKindSoon = (shown: HTMLCanvasElement, work: Omit<ISwatchWork, "kind">) => {
 	kept.wanted.set(shown, work);
+
 	if (!kept.waiting.has(shown)) {
 		void draw(shown);
 	}
+
 	return () => {
 		kept.wanted.delete(shown);
 		queueMicrotask(() => {
 			if (!kept.wanted.has(shown) && kept.waiting.delete(shown)) {
 				kept.pool?.letGo((job) => job === shown);
 			}
+
 			// The worker stays while any kind's picture is there, since starting one takes longer
 			// than drawing them: another family's are then there at once.
 			if (kept.wanted.size === 0) {

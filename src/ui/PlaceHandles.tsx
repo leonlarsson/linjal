@@ -70,6 +70,7 @@ export const PlacingBar = ({ placing }: IPlacingBarProps) => {
 		: list.withTip
 			? `Drag one to move it, or the diamond to change its ${list.tipName?.toLowerCase()}.`
 			: "Drag one to move it.";
+
 	return (
 		<div className={styles.bar}>
 			<span className={styles.words}>
@@ -150,6 +151,7 @@ export const shareInPicture = (
 		(y - box.minY) / (box.maxY - box.minY),
 	];
 	const inside = { width: box.maxX - box.minX, height: box.maxY - box.minY };
+
 	return share.every((one) => one >= 0 && one <= 1) ? placeSeenAt(crop, inside, share) : null;
 };
 
@@ -157,6 +159,7 @@ export const shareInPicture = (
 export const calledOf = (list: IPlacedList, item: IPlacedItem) => {
 	const name = item.name ?? list.name;
 	const isAlone = list.items.filter((one) => (one.name ?? list.name) === name).length === 1;
+
 	return isAlone ? name : `${name} ${list.items.indexOf(item) + 1}`;
 };
 
@@ -191,6 +194,7 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const movedOn = (place: TVec, [dx, dy]: TVec): TVec => {
 		const [x, y] = seen(place);
 		const [nextX, nextY] = placeSeenAt(crop, size, [x + dx, y + dy]);
+
 		return [clamp(nextX, 0, 1), clamp(nextY, 0, 1)];
 	};
 	const isOnShow = (item: IPlacedItem) =>
@@ -214,20 +218,24 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	/** Its name is over it, unless there's no room or its tip is there. */
 	const isNamedUnder = (item: IPlacedItem) => {
 		const [, stand] = seen(placeOf(item));
+
 		return stand < 0.1 || (stand < 0.93 && item === picked && !!tip && armY < 0);
 	};
 	/** The handles a press reaches, the nearest first. */
 	const reachedBy = (event: PointerEvent<HTMLButtonElement>) => {
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
+
 		if (!room) {
 			return [];
 		}
+
 		return list.items
 			.filter((item) => !item.isEverywhere && isOnShow(item))
 			.map((item) => {
 				const [across, down] = seen(placeOf(item));
 				const x = room.left + across * room.width - event.clientX;
 				const y = room.top + down * room.height - event.clientY;
+
 				return { item, away: Math.hypot(x, y) };
 			})
 			.filter(({ away }) => away <= HANDLE_REACH)
@@ -252,27 +260,36 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	const move = (event: PointerEvent<HTMLButtonElement>, isTip = false) => {
 		const grabbed = drag.current;
 		const room = event.currentTarget.parentElement?.getBoundingClientRect();
+
 		if (!grabbed || !room) {
 			setPointedId(isTip ? null : (reachedBy(event)[0]?.id ?? null));
+
 			return;
 		}
+
 		const { id, at } = grabbed;
 		const by: TVec = [event.clientX - grabbed.from[0], event.clientY - grabbed.from[1]];
+
 		if (!grabbed.moved && Math.hypot(...by) < DRAG_START) {
 			return;
 		}
+
 		grabbed.moved = true;
 		const share: TVec = [by[0] / room.width, by[1] / room.height];
+
 		if (isTip && !list.withEndAt) {
 			const [x, y] = seen(at);
 			placing.onTip(id, size, placeSeenAt(crop, size, [x + share[0], y + share[1]])[1]);
+
 			return;
 		}
+
 		(isTip ? placing.onEnd : onMove)(id, ...movedOn(at, share));
 	};
 	const drop = () => {
 		const dropped = drag.current;
 		drag.current = null;
+
 		if (dropped?.under && !dropped.moved) {
 			onPick(dropped.under);
 		}
@@ -287,15 +304,19 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 			if (!picked) {
 				return;
 			}
+
 			const by: TVec = [dx * KEY_STEP, dy * KEY_STEP];
+
 			if (tip && (event.target as Element).matches("[data-tip]")) {
 				if (list.withEndAt) {
 					placing.onEnd(picked.id, ...movedOn([tip[0], tip[1]], by));
 				} else {
 					placing.onTip(picked.id, size, tip[1] + dy * KEY_STEP);
 				}
+
 				return;
 			}
+
 			onMove(picked.id, ...movedOn([picked.x, pickedStand], by));
 		},
 	});
@@ -303,12 +324,14 @@ export const PlaceHandles = ({ placing, width, height }: IPlaceHandlesProps) => 
 	// Done from the keyboard, it goes back to the button that began it.
 	useEffect(() => {
 		const opener = document.activeElement;
+
 		return () => {
 			if (opener instanceof HTMLElement && document.activeElement === document.body) {
 				opener.focus();
 			}
 		};
 	}, []);
+
 	return (
 		<div
 			ref={handles}

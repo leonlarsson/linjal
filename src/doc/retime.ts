@@ -14,6 +14,7 @@ export const retimeDoc = (doc: TDoc, factor: number): TDoc => {
 	if (factor === 1 || !(factor > 0)) {
 		return doc;
 	}
+
 	return {
 		...doc,
 		shapes: doc.shapes.map((shape) =>

@@ -29,6 +29,7 @@ const throwsOf = (seed: number) => {
 	const whole = (from: number, to: number) => Math.floor(from + random() * (to - from + 1));
 	const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
 	const chance = (share: number) => random() < share;
+
 	return { between, whole, pick, chance };
 };
 
@@ -52,11 +53,13 @@ const ACCENT = [3];
 const lightsOver = (one: string, other: string) => {
 	const [a, b] = [parseColor(one), parseColor(other)];
 	const both = (x: number, y: number) => Math.min(x + y, 255);
+
 	return toHex({ r: both(a.r, b.r), g: both(a.g, b.g), b: both(a.b, b.b), a: 1 });
 };
 
 const lumaOf = (color: string) => {
 	const { r, g, b } = parseColor(color);
+
 	return r * 0.3 + g * 0.59 + b * 0.11;
 };
 
@@ -69,6 +72,7 @@ export const lightsFrom = ([ground, ...rest]: string[]): string[] => {
 	const outOf = (color: string) => Math.abs(lumaOf(color) - lumaOf(ground));
 	const byLight = [...rest].sort((one, other) => outOf(other) - outOf(one));
 	const [first, last] = [byLight[0], byLight.length > 2 ? byLight.at(-1) : undefined];
+
 	return [
 		ground,
 		...byLight.slice(0, 1),
@@ -86,6 +90,7 @@ export const lightColorOf = (
 	const isOver = scanlines.strokeLayout === "over";
 	const lit = inks.flatMap((ink) => own[ink - 1] ?? []);
 	const lights = lit.length > 0 ? (isOver ? lit.slice(-1) : lit) : isOver ? own.slice(0, 1) : own;
+
 	return color ?? (lights.length > 0 ? lights.reduce(lightsOver) : colors[0]);
 };
 
@@ -151,6 +156,7 @@ const largeOne: TDeals = ({ between, whole, pick, chance }) => {
 					},
 				]
 			: [];
+
 	return [...behind, { ...large, ...at }];
 };
 
@@ -166,6 +172,7 @@ const dotted: TDeals = (throws) => {
 		x: between(0.3, 0.7),
 		y: between(0.35, 0.6),
 	};
+
 	return pick<() => TWanted[]>([
 		// A planet, and a small one that passes it.
 		() => [
@@ -407,11 +414,14 @@ const mixed: TDeals = ({ between, whole, pick, chance }) => {
 			],
 		])();
 	}
+
 	const what = pick(["ball", "ring", "polygon", "ball"] as const);
 	const turned = whole(0, 119);
 	const apart = between(0.19, 0.25);
+
 	return [1, 2, 3].map((ink, i): TWanted => {
 		const angle = ((turned + i * 120) / 180) * Math.PI;
+
 		return {
 			picture: what === "ball" ? "polygon" : what,
 			// Of so many corners it's round.
@@ -431,6 +441,7 @@ const mixed: TDeals = ({ between, whole, pick, chance }) => {
 const rolled: TDeals = (throws) => {
 	const { between, whole, pick, chance } = throws;
 	const inks = chance(0.4) ? pick(TWO_INKS) : [];
+
 	return pick<() => TWanted[]>([
 		() => [
 			{
@@ -473,6 +484,7 @@ const rolled: TDeals = (throws) => {
 /** A picture that doesn't quite come through. */
 const torn: TDeals = ({ between, whole, chance, pick }) => {
 	const inks = chance(0.4) ? pick(TWO_INKS) : [];
+
 	return pick<() => TWanted[]>([
 		() => [
 			{ picture: "bars", size: 1.05, stretch: 3, count: 8, strength: 0.95 },
@@ -635,12 +647,15 @@ type TThrown = Omit<TPatternOptions, "box">;
 export const withScanlinesStyle = <T extends TThrown>(settings: T, variant: string): T => {
 	const [last, next] = [screenOfStyle(settings.variant), screenOfStyle(variant)];
 	const own = { ...settings.scanlines };
+
 	for (const key of Object.keys(PLAIN) as (keyof TScanlines)[]) {
 		if (isAlike(own[key], last[key])) {
 			Object.assign(own, { [key]: next[key] });
 		}
 	}
+
 	const [before, after] = [styleOf(settings.variant), styleOf(variant)];
+
 	return {
 		...settings,
 		variant,
@@ -681,9 +696,11 @@ export const strokesIn = ({
 	if (strokes.length > 0) {
 		return strokes;
 	}
+
 	const own = Math.max(colors.length - 1, 1);
 	const isBeside = strokeLayout === "beside";
 	const count = Math.min(own, isBeside ? MOST_SCANLINES_STROKES : 2);
+
 	return Array.from({ length: count }, (_, i) => ({
 		id: `s${i + 1}`,
 		color: null,
@@ -756,6 +773,7 @@ const NEW_PICTURES: Partial<Record<TScanlinesPicture["picture"], TWanted>> = {
 export const newPicture = (settings: TDealtBy, id: string, what?: string): TScanlinesPicture => {
 	const picture = SCANLINES_PICTURES.find((one) => one === what) ?? "ring";
 	const count = picturesIn(settings).length;
+
 	return ScanlinesPictureSchema.parse({
 		size: 0.5,
 		...NEW_PICTURES[picture],
@@ -796,6 +814,7 @@ export const scanlinesLook = <T extends TThrown>(
 		brought.strokeLayout === "over" ? sets.filter(({ colors }) => !isAlike(colors, TUBE)) : sets;
 	const screen = screenOfStyle(variant);
 	const colors = chance(0.42) || suited.length === 0 ? own : pick(suited).colors;
+
 	return {
 		...thrown,
 		variant,

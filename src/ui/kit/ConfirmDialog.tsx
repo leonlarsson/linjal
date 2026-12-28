@@ -49,13 +49,17 @@ export const ConfirmDialog = ({
 	// The count starts over each time a question is asked: the title tells one from the next.
 	useEffect(() => {
 		setSecondsLeft(open ? confirmDelaySeconds : 0);
+
 		if (!open || confirmDelaySeconds <= 0) {
 			return;
 		}
+
 		const timer = window.setInterval(() => setSecondsLeft((left) => Math.max(left - 1, 0)), 1000);
+
 		return () => window.clearInterval(timer);
 	}, [open, title, confirmDelaySeconds]);
 	const isWaiting = open && secondsLeft > 0;
+
 	return (
 		<AlertDialog.Root
 			open={open}

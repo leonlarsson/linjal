@@ -32,11 +32,13 @@ export const createLightShowDoc = (): TDoc => {
 	const random = seededRandom(11);
 	const points = new Map<string, TPoint>();
 	const keyOf = (q: number, r: number) => `${q},${r}`;
+
 	for (let q = -RINGS; q <= RINGS; q++) {
 		for (let r = -RINGS; r <= RINGS; r++) {
 			if (Math.abs(q + r) > RINGS) {
 				continue;
 			}
+
 			// Those inside stray a little, so no two facets are alike; the rim stays a clean hexagon.
 			const isOnRim = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === RINGS;
 			const stray = isOnRim ? 0 : SIDE * 0.22;
@@ -49,9 +51,12 @@ export const createLightShowDoc = (): TDoc => {
 			);
 		}
 	}
+
 	const edges: TEdge[] = [];
+
 	for (const [key, point] of points) {
 		const [q, r] = key.split(",").map(Number);
+
 		// Each point to the three beside it one way round: every side once.
 		for (const [dq, dr] of [
 			[1, 0],
@@ -59,6 +64,7 @@ export const createLightShowDoc = (): TDoc => {
 			[1, -1],
 		]) {
 			const other = points.get(keyOf(q + dq, r + dr));
+
 			if (other) {
 				edges.push(makeEdge(point.id, other.id));
 			}

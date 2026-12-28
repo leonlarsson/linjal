@@ -22,9 +22,11 @@ let resizing: { from: IPointer; tool: IPixelTool; tip: IBrushTip; perPixel: numb
 export const beginResizing = (from: IPointer) => {
 	const state = editor();
 	const tool = pixelToolOf(pixelOptions());
+
 	if (!tool?.takes.includes("size")) {
 		return;
 	}
+
 	const shape = pictureInHand(state) ?? newPicture(state.doc);
 	const [a, b, c, d] = placeOf(shape);
 	const { minX, maxX } = localBoundsOf(shape);
@@ -43,6 +45,7 @@ export const goOnResizing = ({ screen }: IPointer) => {
 	if (!resizing) {
 		return;
 	}
+
 	const { from, tool, tip, perPixel } = resizing;
 	const across = screen[0] - from.screen[0];
 	const down = screen[1] - from.screen[1];
@@ -66,7 +69,9 @@ export const dropResizing = () => {
 	if (!resizing) {
 		return false;
 	}
+
 	setTip(resizing.tool, resizing.tip);
 	endResizing();
+
 	return true;
 };

@@ -12,17 +12,21 @@ import type { IPointer, ITool } from "./types";
 /** The topmost surface under the pointer, in any shape that can be picked, filled or not. */
 const surfaceUnder = (pointer: IPointer) => {
 	const scene = sceneNow();
+
 	for (let i = scene.shapes.length - 1; i >= 0; i--) {
 		const posed = scene.shapes[i];
+
 		if (posed.base.isHidden || posed.base.isLocked) {
 			continue;
 		}
+
 		for (const copy of copiesOfPosed(posed)) {
 			const hit = hitInShape(copy, pointer.doc, 0, {
 				surfaces: "all",
 				points: false,
 				edges: false,
 			});
+
 			if (hit?.kind === "surface") {
 				return {
 					shapeId: posed.base.id,
@@ -32,12 +36,14 @@ const surfaceUnder = (pointer: IPointer) => {
 			}
 		}
 	}
+
 	return null;
 };
 
 /** What the bucket pours: the brush's fill, or its stroke colour when it has none. */
 const bucketPaint = (): TPaint => {
 	const { brush } = editor();
+
 	return brush.fill ?? { kind: "solid", color: mainColorOf(brush.stroke.paint) };
 };
 
@@ -46,22 +52,29 @@ let gestureCount = 0;
 
 const paintAt = (pointer: IPointer) => {
 	const found = surfaceUnder(pointer);
+
 	if (!found || !pour) {
 		return;
 	}
+
 	const id = `${found.shapeId}/${found.key}`;
+
 	if (pour.done.has(id)) {
 		return;
 	}
+
 	pour.done.add(id);
 	const state = editor();
+
 	if (pointer.alt) {
 		// Alt picks the surface's fill up instead of pouring.
 		if (found.paint) {
 			state.setBrush({ fill: found.paint });
 		}
+
 		return;
 	}
+
 	const paint = bucketPaint();
 	editShape(
 		found.shapeId,
@@ -93,10 +106,13 @@ export const bucketTool: ITool = {
 	onMove: (pointer, isDown) => {
 		if (isDown && pour) {
 			paintAt(pointer);
+
 			return;
 		}
+
 		const found = surfaceUnder(pointer);
 		const next = found ? { shapeId: found.shapeId, surfaceKey: found.key } : null;
+
 		if (JSON.stringify(next) !== JSON.stringify(toolOverlay().hover)) {
 			setOverlay({ hover: next });
 		}
@@ -110,10 +126,13 @@ export const bucketTool: ITool = {
 /** The shape under the pointer and the fill a click there takes: the surface's own, or the shape's. */
 const styleUnder = (pointer: IPointer) => {
 	const posed = shapeAt(sceneNow(), pointer.doc, pickReach());
+
 	if (!posed) {
 		return null;
 	}
+
 	const surface = surfaceUnder(pointer);
+
 	return {
 		posed,
 		fill: surface?.shapeId === posed.base.id && surface.paint ? surface.paint : posed.base.fill,
@@ -127,6 +146,7 @@ const sampleOf = (
 	isTaken: boolean,
 ) => {
 	const { stroke } = found.posed.base;
+
 	return {
 		at: pointer.doc,
 		fill: found.fill ? mainColorOf(found.fill) : null,
@@ -139,10 +159,13 @@ const sampleOf = (
 const backgroundUnder = (pointer: IPointer) => {
 	const { doc, time } = editor();
 	const [x, y] = pointer.doc;
+
 	if (x < 0 || y < 0 || x > doc.width || y > doc.height) {
 		return null;
 	}
+
 	const background = poseBackground(doc, time);
+
 	return background.isTransparent ? null : background.color;
 };
 
@@ -156,10 +179,13 @@ const backgroundSample = (pointer: IPointer, color: string, isTaken: boolean) =>
 /** What's shown by the pointer: a shape's colors, or the background's. */
 const sampleUnder = (pointer: IPointer, isTaken: boolean) => {
 	const found = styleUnder(pointer);
+
 	if (found) {
 		return sampleOf(pointer, found, isTaken);
 	}
+
 	const background = backgroundUnder(pointer);
+
 	return background ? backgroundSample(pointer, background, isTaken) : null;
 };
 
@@ -172,16 +198,20 @@ export const eyedropperTool: ITool = {
 	onDown: (pointer) => {
 		const state = editor();
 		const found = styleUnder(pointer);
+
 		if (!found) {
 			// On the artboard's background: its color, as a fill for new shapes.
 			const background = backgroundUnder(pointer);
+
 			if (background) {
 				state.setBrush({ fill: { kind: "solid", color: background } });
 				state.setStatus("Copied the background color");
 				setOverlay({ sample: backgroundSample(pointer, background, true) });
 			}
+
 			return;
 		}
+
 		const { stroke, glow, dots, stamps } = found.posed.base;
 		state.setBrush({ stroke, glow, dots, stamps, fill: found.fill });
 		state.setStatus(`Copied style from ${found.posed.base.name}`);

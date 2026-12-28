@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_editor/template/$id")({
 		// Asked for here, or the pattern generator's page would fetch every starter too.
 		const { STARTERS } = await import("#/doc/starters");
 		const starter = STARTERS.find((one) => one.id === params.id);
+
 		return starter
 			? pageHead({
 					title: `${starter.name} template`,

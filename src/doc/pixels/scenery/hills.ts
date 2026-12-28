@@ -23,6 +23,7 @@ export const hillArea = ({ width, height, seed, top, hump }: IHill): IArea =>
 		const t = (x / width - top) / 0.24;
 		const rise = Math.exp(-t * t) * hump;
 		const rolling = layeredNoise(x / (width * 0.3), 0, seed, 2);
+
 		return height * (1 - clamp(rise + (1 - hump) * (0.45 + rolling * 0.5), 0.05, 1));
 	});
 
@@ -59,10 +60,12 @@ export const wood = (made: IWood): IBlockImage => {
 	const contrast = 1.5 * (1 - haze * 0.6);
 	const isGround = roughened(area, seed + 50, 3);
 	const inset = overhang > 0 ? trees * 0.25 : 0;
+
 	// The ground first, dark between the trunks.
 	for (let j = 0; j < up; j++) {
 		for (let i = 0; i < across; i++) {
 			const [x, y] = [i / scale - overhang, j / scale - room];
+
 			// Not quite out to its edges, where it would show between the trees.
 			if (
 				isGround(x, y) &&
@@ -74,10 +77,12 @@ export const wood = (made: IWood): IBlockImage => {
 			}
 		}
 	}
+
 	// Each tree has a place of its own in a grid over the picture, so painting more ground moves none.
 	const step = trees * 0.24;
 	const between = trees * 0.4;
 	const lastRow = Math.ceil((top + height + trees * (overhang > 0 ? 0 : 1)) / step);
+
 	for (let row = Math.floor(top / step); row <= lastRow; row++) {
 		for (let k = Math.floor(left / between) - 1; k <= Math.ceil((left + width) / between); k++) {
 			const [a, b, c] = [
@@ -93,9 +98,11 @@ export const wood = (made: IWood): IBlockImage => {
 				overhang > 0
 					? isInArea(area, u, v)
 					: isInArea(area, clamp(u, 0, width - 1), clamp(v, 0, height - 1));
+
 			if (!isOn) {
 				continue;
 			}
+
 			const near = clamp(v / height, 0, 1);
 			// Whole parts of a wood are lighter: where the land turns to the sun.
 			const patch = layeredNoise(x / 70, y / 34, seed + 9, 3) - 0.5;
@@ -111,6 +118,7 @@ export const wood = (made: IWood): IBlockImage => {
 			});
 		}
 	}
+
 	return sheet.image;
 };
 
@@ -131,6 +139,7 @@ export const standOfFirs = (stand: IStand): IBlockImage => {
 	const room = tall * 0.28;
 	const [across, up] = [Math.round((width + room * 2) * scale), Math.round(tall * 1.04 * scale)];
 	const sheet = newSheet(across, up);
+
 	for (let i = 0; i < count; i++) {
 		const near = count === 1 ? 1 : i / (count - 1);
 		const x = (((i * 0.618 + hashAt(seed, 4)) % 1) * 0.9 + 0.05) * width;
@@ -146,6 +155,7 @@ export const standOfFirs = (stand: IStand): IBlockImage => {
 			contrast: 1.7,
 		});
 	}
+
 	return sheet.image;
 };
 
@@ -176,16 +186,21 @@ export const meadow = (made: IMeadow): IBlockImage => {
 	const pathAt = (t: number) => {
 		const straight = pathFrom + (pathTo - pathFrom) * t ** 1.5;
 		const bend = Math.sin(t * Math.PI * 2.1 + 0.3) * 0.075 * (1 - t * 0.35) * (t < 0.02 ? 0 : 1);
+
 		return { middle: (straight + bend) * width, half: 2.2 + t ** 1.5 * 17 };
 	};
+
 	for (let i = 0; i < across; i++) {
 		const x = i / scale;
 		const top = topAt(x);
+
 		for (let j = 0; j < up; j++) {
 			const y = j / scale;
+
 			if (!isGrass(x, y)) {
 				continue;
 			}
+
 			const t = clamp((y - top) / (height - top), 0, 1);
 			// Seen along the ground, so what's far is flat: long soft waves of light over the grass.
 			const far = 1 / (0.16 + t);
@@ -200,10 +215,12 @@ export const meadow = (made: IMeadow): IBlockImage => {
 			);
 			own += tuft > 0.93 - t * 0.05 ? 0.8 : tuft < 0.06 ? -0.8 : 0;
 			let made: TMaterial = of;
+
 			if (hasPath) {
 				const { middle, half } = pathAt(t);
 				const wobble = (layeredNoise(x * 0.2, y * 0.35, seed + 6, 2) - 0.5) * half * 0.5;
 				const off = Math.abs(x - middle + wobble) / half;
+
 				if (off < 1) {
 					made = "earth";
 					const pebble = hashAt(i, j, seed + 4);
@@ -213,32 +230,41 @@ export const meadow = (made: IMeadow): IBlockImage => {
 					own -= 0.9;
 				}
 			}
+
 			sheet.put(i, j, made, own);
 		}
 	}
+
 	const blossoms = Math.round((flowers * across * up) / 90);
 	const colors: readonly TMaterial[] = ["bloom", "light", "metal", "cloth"];
+
 	for (let k = 0; k < blossoms; k++) {
 		const [a, b] = [hashAt(k, seed, 21), Math.sqrt(hashAt(k, seed, 22))];
 		const [x, y] = [Math.floor(a * across), Math.floor(b * up)];
 		const patch = layeredNoise(a * 9, b * 5, seed + 30, 2);
+
 		if (patch < 0.5 || !sheet.isFilled(x, y - 3) || !sheet.isFilled(x, y)) {
 			continue;
 		}
+
 		if (hasPath) {
 			const top = topAt(x / scale);
 			const { middle, half } = pathAt(clamp((y / scale - top) / (height - top), 0, 1));
+
 			if (Math.abs(x / scale - middle) < half * 1.4) {
 				continue;
 			}
 		}
+
 		const color =
 			colors[Math.floor(layeredNoise(a * 14, b * 7, seed + 31, 1) * 4.4) % 4] ?? "bloom";
 		sheet.put(x, y, color, color === "cloth" ? 6 : 6.6, { isExact: true });
+
 		if (b > 0.6) {
 			sheet.put(x + 1, y, color, 5.2, { isExact: true });
 			sheet.put(x, y + 1, of, 1.8, { isExact: true });
 		}
 	}
+
 	return sheet.image;
 };

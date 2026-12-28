@@ -133,6 +133,7 @@ const write = (storage: () => Storage, key: string, kept: ILookOfPattern | ILook
 /** What's kept of a pattern, by its link, or null for nothing. */
 export const readLookOfPattern = (link: string): IKeptLook | null => {
 	const kept = read(() => localStorage, OF_PATTERN_KEY) as ILookOfPattern | null;
+
 	return kept?.of === link ? kept.look : null;
 };
 

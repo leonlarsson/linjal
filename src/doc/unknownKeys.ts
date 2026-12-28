@@ -17,8 +17,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 /** How many letters must be put in, taken out or changed to make one word the other. */
 const distanceBetween = (one: string, other: string) => {
 	let row = Array.from({ length: other.length + 1 }, (_, i) => i);
+
 	for (let i = 1; i <= one.length; i++) {
 		const next = [i];
+
 		for (let k = 1; k <= other.length; k++) {
 			next[k] = Math.min(
 				(row[k] ?? 0) + 1,
@@ -26,8 +28,10 @@ const distanceBetween = (one: string, other: string) => {
 				(row[k - 1] ?? 0) + (one[i - 1] === other[k - 1] ? 0 : 1),
 			);
 		}
+
 		row = next;
 	}
+
 	return row[other.length] ?? 0;
 };
 
@@ -36,6 +40,7 @@ export const nearestName = (name: string, names: readonly string[]) => {
 	const near = names
 		.map((one) => ({ one, far: distanceBetween(name.toLowerCase(), one.toLowerCase()) }))
 		.sort((a, b) => a.far - b.far)[0];
+
 	return near && near.far <= Math.max(1, Math.floor(name.length / 3)) ? near.one : undefined;
 };
 
@@ -54,24 +59,32 @@ export const unknownKeysIn = (schema: z.ZodType, value: unknown, path = ""): IUn
 	const def = schema._zod.def as unknown as IDef;
 	const inside = (inner: z.ZodType | undefined, held: unknown, name: string | number) =>
 		inner ? unknownKeysIn(inner, held, path === "" ? `${name}` : `${path}.${name}`) : [];
+
 	if (def.options) {
 		const fits = def.options.filter((option) => option.safeParse(value).success);
 		const found = fits.map((option) => unknownKeysIn(option, value, path));
+
 		return found.reduce((best, one) => (one.length < best.length ? one : best), found[0] ?? []);
 	}
+
 	if (def.innerType || def.in) {
 		return unknownKeysIn((def.innerType ?? def.in) as z.ZodType, value, path);
 	}
+
 	if (def.element && Array.isArray(value)) {
 		return value.flatMap((item, i) => inside(def.element, item, i));
 	}
+
 	if (def.valueType && isRecord(value)) {
 		return Object.entries(value).flatMap(([name, held]) => inside(def.valueType, held, name));
 	}
+
 	if (def.shape && isRecord(value)) {
 		const names = Object.keys(def.shape);
+
 		return Object.entries(value).flatMap(([name, held]) => {
 			const known = def.shape?.[name];
+
 			return known
 				? inside(known, held, name)
 				: [
@@ -85,5 +98,6 @@ export const unknownKeysIn = (schema: z.ZodType, value: unknown, path = ""): IUn
 					];
 		});
 	}
+
 	return [];
 };

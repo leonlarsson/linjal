@@ -12,6 +12,7 @@ import type { TPixelThing } from "./patternPixelThings";
 /** How far into its turn a setting is, from 0 to just under 1. */
 export const turnOf = (shift: number) => {
 	const turn = mod(shift, 1);
+
 	return turn > 1 - 1e-7 || turn < 1e-7 ? 0 : turn;
 };
 
@@ -29,7 +30,9 @@ export const stirred = (flow: number, rounds: number, at: (again: number) => num
 	if (flow === 0) {
 		return at(0);
 	}
+
 	const angle = (TAU * rounds * Math.floor(flow * WATER_STEPS)) / WATER_STEPS;
+
 	return 0.5 + (at(0) - 0.5) * Math.cos(angle) + (at(7919) - 0.5) * Math.sin(angle);
 };
 
@@ -41,7 +44,9 @@ export const drifting = (flow: number, way: number, at: (shift: number) => numbe
 	if (flow === 0) {
 		return at(0);
 	}
+
 	const [now, next] = [at(Math.round(flow * way)), at(Math.round((flow - 1) * way))];
+
 	return 0.5 + ((now - 0.5) * (1 - flow) + (next - 0.5) * flow) / Math.hypot(1 - flow, flow);
 };
 
@@ -55,6 +60,7 @@ export const swaying = (flow: number, rounds: number, luck = 0) =>
 /** Whether something is in a short spell of its own, `share` of each of its rounds; never at rest. */
 export const spellOf = (flow: number, rounds: number, luck: number, share: number) => {
 	const at = mod(flow * rounds + share + luck * (1 - share), 1);
+
 	return flow > 0 && at < share ? at / share : null;
 };
 
@@ -73,6 +79,7 @@ const heightAt = (sort: TLightSort, hour: number) => {
 	const since = mod(hour - UP_FROM[sort], 24);
 	const up = UP_FOR[sort];
 	const turn = since < up ? (0.5 * since) / up : 0.5 + (0.5 * (since - up)) / (24 - up);
+
 	return { up: Math.sin(TAU * turn), across: -Math.cos(TAU * turn) };
 };
 
@@ -100,9 +107,11 @@ const ACROSS = 0.36;
 export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => {
 	const { rows, horizon, unit, hour, day } = sky;
 	const lights = things.filter(isLight);
+
 	if (day === 0 || lights.length === 0) {
 		return things;
 	}
+
 	const [first] = lights;
 	// It sets on the side it's on, late in the day, so it comes back over the picture.
 	const wayOf = ({ sort, x }: (typeof lights)[number]) =>
@@ -111,6 +120,7 @@ export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => 
 		if (!isLight(one)) {
 			return one;
 		}
+
 		const [rest, now] = [heightAt(one.sort, hour), heightAt(one.sort, hour + day * 24)];
 		const r = (one.size * unit) / 2;
 		const y = one.y * rows;
@@ -118,6 +128,7 @@ export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => 
 		// Near the picture's top at its highest, and right out of sight soon after it's down.
 		const climb = Math.max(y - Math.max(r * 1.5, horizon * 0.2), 0) / Math.max(1 - rest.up, 0.25);
 		const fall = Math.max(horizon + r * 2.2 - y, 0) / Math.max(rest.up + OUT_OF_SIGHT, 0.15);
+
 		return {
 			...one,
 			x: one.x + (now.across - rest.across) * ACROSS * wayOf(one),
@@ -127,6 +138,7 @@ export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => 
 	const missing = (["sun", "moon"] as const).filter((sort) =>
 		lights.every((one) => one.sort !== sort),
 	);
+
 	return [
 		...moved,
 		...missing.map((sort): TPixelThing => {
@@ -136,6 +148,7 @@ export const thingsAtDay = (things: TPixelThing[], sky: ISky): TPixelThing[] => 
 			const up = now.up - Math.max(rest.up + OUT_OF_SIGHT, 0);
 			const r = (size * unit) / 2;
 			const low = horizon + Math.min(-up / OUT_OF_SIGHT, 1) * r * 2.2;
+
 			return {
 				...first,
 				id: `day-${sort}`,
@@ -158,6 +171,7 @@ export const shareFromRight = (rest: number, now: number) => {
 	const HALF = 0.06;
 	// As if it stood clear of it at rest, however near it is.
 	const clear = rest > 0 ? Math.max(HALF - rest, 0) : Math.min(-HALF - rest, 0);
+
 	return clamp(
 		(now + clear * Math.max(1 - Math.abs(now - rest) / 0.2, 0)) / (HALF * 2) + 0.5,
 		0,
@@ -174,8 +188,10 @@ export const lightColumn = (lights: { x: number; y: number }[], reach: number) =
 	if (lights.length === 0) {
 		return null;
 	}
+
 	const highest = Math.min(...lights.map((one) => one.y));
 	const weights = lights.map((one) => clamp(1 - (one.y - highest) / reach, 0, 1));
 	const sum = weights.reduce((all, one) => all + one, 0);
+
 	return lights.reduce((x, one, i) => x + (one.x * weights[i]) / sum, 0);
 };

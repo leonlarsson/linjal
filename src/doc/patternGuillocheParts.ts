@@ -57,6 +57,7 @@ const ENOUGH_ROOM = 0.3;
 const roomiest = (there: IPlace[]) => {
 	const roomAt = ([x, y]: [number, number]) =>
 		Math.min(...there.map((one) => Math.hypot(one.x - x, one.y - y)), ENOUGH_ROOM);
+
 	return NEXT_PLACES.reduce((best, place) => (roomAt(place) > roomAt(best) + 0.05 ? place : best));
 };
 
@@ -101,6 +102,7 @@ const isListed = (designs: { value: string }[], design?: string) =>
 /** What the next one added goes by: its own throws, by its id, so each is another. */
 const throwsFor = (id: string, seed: number) => {
 	const random = seededRandom(throwOfId(id) * 977 + seed * 31 + 11);
+
 	return {
 		between: (low: number, high: number) => hundredths(low + random() * (high - low)),
 		oneOf: <T>(items: readonly T[]) => items[Math.floor(random() * items.length)],
@@ -118,8 +120,10 @@ const designFor = <T extends string>(
 	if (isListed(designs, asked)) {
 		return asked as T;
 	}
+
 	const countOf = (value: string) => there.filter(({ design }) => design === value).length;
 	const fewest = Math.min(...designs.map(({ value }) => countOf(value)));
+
 	return oneOf(designs.filter(({ value }) => countOf(value) === fewest)).value as T;
 };
 
@@ -135,6 +139,7 @@ const INK_ORDERS = [
 /** Inks for one more part: not those of the last one, nor what a part has that says none. */
 const inksFor = (there: { inks: { tone: number }[] }[], { oneOf }: TThrows) => {
 	const taken = there.slice(-2).map(({ inks }) => inks[0]?.tone ?? 0);
+
 	return oneOf(INK_ORDERS.filter(([first]) => !taken.includes(first)));
 };
 
@@ -145,6 +150,7 @@ const apart = (one: IPlace, other: IPlace) =>
 /** How large another rosette is where it's put: as large as there's room for beside the others, or a boss on the one it's put on. */
 const roomFor = (rosettes: TRosette[], at: IPlace, usual: number) => {
 	const room = Math.min(...rosettes.map((one) => (apart(one, at) - one.size / 2) * 2), 2);
+
 	return room > 0.16 ? clamp(room * 1.05, 0.2, usual) : Math.min(usual, 0.34);
 };
 
@@ -161,6 +167,7 @@ export const newRosette = (
 	const design = designFor<TRosette["design"]>(ROSETTE_DESIGNS, rosettes, asked, throws);
 	const [x, y] = at ? [at.x, at.y] : roomiest(rosettes);
 	const counts = new Set(rosettes.map(({ petalCount }) => petalCount));
+
 	return rosette({
 		id,
 		design,
@@ -199,6 +206,7 @@ export const newRibbon = (
 		kept(y - between(0.03, 0.07) * by),
 	];
 	const middle: [number, number][] = isEarly ? [[near, y], lowest] : [lowest, [near, y]];
+
 	return ribbon({
 		id,
 		design: designFor<TRibbon["design"]>(BAND_DESIGNS, ribbons, asked, throws),
@@ -220,6 +228,7 @@ export const newBorder = (
 ): TBorder => {
 	const throws = throwsFor(id, seed);
 	const innermost = Math.max(0, ...borders.map(({ inset, width }) => inset + width));
+
 	return border({
 		id,
 		design: designFor<TBorder["design"]>(BAND_DESIGNS, borders, asked, throws),
@@ -241,6 +250,7 @@ export const newField = (
 	asked?: string,
 ): TField => {
 	const last = fields.at(-1);
+
 	return field({
 		id,
 		design: designFor<TField["design"]>(FIELD_DESIGNS, fields, asked, throwsFor(id, seed)),
@@ -268,6 +278,7 @@ const shareDown = ({ variant, size: { width, height } }: IPictureOf) =>
 export const rosetteTipIn = (one: TRosette, picture: IPictureOf) => {
 	const { y } = placeIn(picture.variant, one, picture.size);
 	const off = (HANDLE_AT * one.size) / 2 / shareDown(picture);
+
 	return clamp(y < 0.5 ? y + off : y - off, 0.02, 0.98);
 };
 
@@ -275,6 +286,7 @@ export const rosetteTipIn = (one: TRosette, picture: IPictureOf) => {
 export const withRosetteTip = (one: TRosette, picture: IPictureOf, tip: number): TRosette => {
 	const { y } = placeIn(picture.variant, one, picture.size);
 	const size = ((Math.abs(tip - y) * shareDown(picture)) / HANDLE_AT) * 2;
+
 	return { ...one, size: clamp(hundredths(size), 0.05, 4), isPlaced: true };
 };
 
@@ -285,6 +297,7 @@ const OFF_EDGE = 0.05;
 /** A ribbon's place as its handle shows it: one off the picture is on its edge. */
 export const ribbonHandleAt = (place: IPlace, { variant, size }: IPictureOf) => {
 	const { x, y } = placeIn(variant, place, size);
+
 	return { x: clamp(x, 0, 1), y: clamp(y, 0, 1) };
 };
 
@@ -300,15 +313,18 @@ export const withRibbonPlaceAdded = (
 	const lengthOf = (i: number) =>
 		Math.hypot(points[i].x - points[i + 1].x, points[i].y - points[i + 1].y);
 	let after = 0;
+
 	for (let i = 1; i < points.length - 1; i++) {
 		if (at ? gapAt(i, at.x, at.y) < gapAt(after, at.x, at.y) : lengthOf(i) > lengthOf(after)) {
 			after = i;
 		}
 	}
+
 	const [from, to] = [points[after], points[after + 1]];
 	// Put nowhere, it goes a little aside of the middle, so the ribbon is seen to bend there.
 	const x = at?.x ?? (from.x + to.x) / 2;
 	const y = at?.y ?? clamp((from.y + to.y) / 2 + ((from.y + to.y) / 2 < 0.5 ? 0.15 : -0.15), 0, 1);
+
 	return {
 		...one,
 		points: [
@@ -330,6 +346,7 @@ export const withRibbonPlace = (
 	const past = (value: number) =>
 		value <= AT_EDGE ? -OFF_EDGE : value >= 1 - AT_EDGE ? 1 + OFF_EDGE : value;
 	const { x, y } = placeFrom(variant, { x: past(at.x), y: past(at.y) }, size);
+
 	return {
 		...one,
 		points: one.points.map((point) =>
@@ -342,6 +359,7 @@ export const withRibbonPlace = (
 /** Where a ribbon's handle for its width is, over or under one of its places. */
 export const ribbonTipIn = (one: TRibbon, y: number, picture: IPictureOf) => {
 	const off = one.width / 2 / shareDown(picture);
+
 	return clamp(y < 0.5 ? y + off : y - off, 0.02, 0.98);
 };
 

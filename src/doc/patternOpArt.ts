@@ -67,6 +67,7 @@ const TWIST_SIZE = 2;
 /** What bends the page: the warps, and round each tunnel the twirl that winds it. */
 const warpsOf = ({ variant, opArt }: TPatternOptions): TWarp[] => {
 	const { warps, tunnels } = opArt;
+
 	return variant === "tunnel"
 		? [
 				...warps,
@@ -88,10 +89,12 @@ const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 	const asked = warpsOf(options).flatMap((warp, i) => {
 		const { kind, rim } = warp;
 		const strength = warp.strength * opArt.overallStrength;
+
 		// A tunnel is there without a twist too, and so is the color round it.
 		if (Math.abs(strength) < 1e-4 && i < opArt.warps.length) {
 			return [];
 		}
+
 		const swells = kind === "bulge" || kind === "roll";
 		const bend: IBend = {
 			kind,
@@ -104,8 +107,10 @@ const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 			waves: warp.waveCount,
 			run: warp.waveShift,
 		};
+
 		return [{ bend, warp }];
 	});
+
 	return asked.map(({ bend, warp }) => {
 		const { kind, strength, reach } = bend;
 		const isSwell = kind === "bulge" || kind === "roll";
@@ -115,6 +120,7 @@ const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 			const isAlike = isSwell
 				? other.kind === "bulge" || other.kind === "roll"
 				: other.kind === kind;
+
 			return isAlike ? sum + other.strength * holdOf(other, bend.at) : sum;
 		}, 0);
 		const total = Math.max(Math.abs(there), Math.abs(strength), 1e-9);
@@ -131,6 +137,7 @@ const bendsOf = (options: TPatternOptions): { bend: IBend; warp: TWarp }[] => {
 				: SWING_LIMIT;
 		const kept = (strength * held(total, limit)) / total;
 		const swing = (MOST_SWING * reach * 2) / warp.waveCount;
+
 		return { bend: { ...bend, strength: kind === "wave" ? kept * swing : kept }, warp };
 	});
 };
@@ -143,6 +150,7 @@ const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) =>
 	const idOf = numberedIds("o");
 	const points: TShape["points"] = [];
 	const edges: TShape["edges"] = [];
+
 	for (const { start, pieces } of loops) {
 		const first = { ...makePoint(roundedVec(start)), id: idOf() };
 		points.push(first);
@@ -150,9 +158,11 @@ const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) =>
 		pieces.forEach(({ to, handles }, i) => {
 			const isLast = i === pieces.length - 1;
 			const next = isLast ? first : { ...makePoint(roundedVec(to)), id: idOf() };
+
 			if (!isLast) {
 				points.push(next);
 			}
+
 			edges.push({
 				...makeEdge(
 					from.id,
@@ -165,6 +175,7 @@ const inkedShape = (name: string, loops: ILoop[], fill: TPaint, box: IBounds) =>
 			from = next;
 		});
 	}
+
 	return newShapeOf({
 		name,
 		points,
@@ -220,6 +231,7 @@ export const opArtIn = (options: TPatternOptions): IPatternMade => {
 	const inked = inkedIn(options, sheet, inks.length);
 	const accents = all.flatMap(({ bend, warp }) => {
 		const color = rampOf(marks, warp.tone);
+
 		return warp.accentStrength > 0 && marks.length > 1
 			? [{ bend, color, strength: warp.accentStrength }]
 			: [];
@@ -230,30 +242,37 @@ export const opArtIn = (options: TPatternOptions): IPatternMade => {
 	inks.forEach((ink, turn) => {
 		const own = inked.filter((one) => one.turn === turn);
 		const name = inks.length > 1 ? `Ink ${turn + 1}` : "Ink";
+
 		if (!isInCells) {
 			shapes.push(inkedShape(name, loopsOf(own), { kind: "solid", color: ink }, box));
+
 			return;
 		}
+
 		/** Its cells by which accent they lean to and how far, each color one shape. */
 		const byStep = new Map<number, IInked[]>();
+
 		for (const one of own) {
 			const { middle } = one;
 			let [best, step] = [0, 0];
 			accents.forEach(({ bend, strength }, i) => {
 				const near = clamp(1 - (1 - nearnessTo(bend, middle)) / ACCENT_REACH, 0, 1);
 				const steps = Math.round(smooth(near) ** 0.8 * strength * ACCENT_STEPS);
+
 				if (steps > step) {
 					[best, step] = [i, steps];
 				}
 			});
 			const key = step === 0 ? 0 : best * ACCENT_STEPS + step;
 			const alike = byStep.get(key);
+
 			if (alike) {
 				alike.push(one);
 			} else {
 				byStep.set(key, [one]);
 			}
 		}
+
 		for (let key = 0; key <= accents.length * ACCENT_STEPS; key++) {
 			const step = key === 0 ? 0 : ((key - 1) % ACCENT_STEPS) + 1;
 			const accent = accents[Math.floor((key - 1) / ACCENT_STEPS)];
@@ -262,6 +281,7 @@ export const opArtIn = (options: TPatternOptions): IPatternMade => {
 			const called = step === 0 ? name : `${name} accent ${key}`;
 			const fill: TPaint = { kind: "solid", color };
 			shapes.push(inkedShape(called, loopsOf(cells), fill, box));
+
 			if (over) {
 				const paint: TPaint =
 					over === "own" ? fill : { ...fill, color: mixColors(ground, color, opArt.inkShare) };
@@ -270,17 +290,20 @@ export const opArtIn = (options: TPatternOptions): IPatternMade => {
 			}
 		}
 	});
+
 	if (!isInCells) {
 		accents.forEach(({ bend, color, strength }, i) => {
 			const loops = loopsOf(inked);
 			shapes.push(accentOver(loops, bend, color, strength, `Accent ${i + 1}`, box));
 		});
 	}
+
 	const edge = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
 		name: "Edge",
 		fill: null,
 		stroke: { ...NO_STROKE },
 	} as Partial<TShape>);
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),
@@ -350,6 +373,7 @@ const accentOver = (
 					gradientRadius: clamp(reach / Math.max(width, height), 0.01, 4),
 					span: "shape",
 				};
+
 	return { ...shape, fill };
 };
 
@@ -379,11 +403,13 @@ const shadesOf = (
 		lightnessOf(other) < lightnessOf(one) ? other : one,
 	);
 	const dark = mixColors(darkest, "#000000", 0.6);
+
 	return opArt.lights.flatMap(({ angle, strength }) =>
 		all.flatMap(({ bend, warp }) => {
 			if (strength === 0 || bend.kind === "twirl" || bend.kind === "wave") {
 				return [];
 			}
+
 			const isHollow = bend.strength < 0;
 			// Towards the light; a hollow is dark on that side, and dark down in its middle.
 			const way = wayOf(angle - 90 + (isHollow ? 180 : 0));
@@ -399,6 +425,7 @@ const shadesOf = (
 					? stopsOf([0, 0.06, 0.25, 0.6, 0.9, 0.7, 0.3, 0.08, 0])
 					: stopsOf([0, 0.03, 0.12, 0.3, 0.55, 0.85]);
 			const rest = { name: "Shade", stroke: NO_STROKE } as Partial<TShape>;
+
 			if (bend.kind === "bulge" && isHollow) {
 				return [
 					ellipseShape(at[0], at[1], reach, reach, {
@@ -413,8 +440,10 @@ const shadesOf = (
 					}),
 				];
 			}
+
 			if (bend.kind === "bulge") {
 				const lit = 0.42;
+
 				return [
 					ellipseShape(at[0], at[1], reach, reach, {
 						...rest,
@@ -428,6 +457,7 @@ const shadesOf = (
 					}),
 				];
 			}
+
 			// A strip across the whole picture, dark on one side.
 			const long = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) * 2;
 			const [ax, ay] = bend.along;
@@ -447,6 +477,7 @@ const shadesOf = (
 				(at[0] + ax * off * reach - reached.minX) / (reached.maxX - reached.minX),
 				(at[1] + ay * off * reach - reached.minY) / (reached.maxY - reached.minY),
 			];
+
 			return [
 				{
 					...strip,

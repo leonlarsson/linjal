@@ -81,6 +81,7 @@ const drawnOf = (list: IDisplayList) =>
 const drawn = (finishes: TFinish[]) => {
 	const { settings } = pictureOf(finishes);
 	const isSoft = finishes.some(({ kind }) => kind === "pixels");
+
 	return drawnOf(
 		listOfPicture(
 			pictureOf(finishes, {
@@ -276,6 +277,7 @@ describe("finishes", () => {
 		const kept = finishes.slice(0, MOST_FINISHES);
 		const picture = pictureOf(kept);
 		expect(patternFromLink(patternToLink(picture), pictureOf([]))?.settings.finishes).toEqual(kept);
+
 		for (const keepsKind of [true, false]) {
 			const held = { kind: false, colors: false, layout: false };
 			expect(thrownFrom(picture.settings, 5, held, keepsKind).finishes).toEqual(kept);
@@ -316,6 +318,7 @@ describe("finishes", () => {
 								(((setting.max - setting.min) / 3 / (setting.by ?? 1)) * 0.31 + 1e-3) *
 									((now as number) * (setting.by ?? 1) >= setting.max ? -1 : 1)
 							: !now;
+
 				return [
 					setting.path,
 					["columns", "rows"].includes(setting.path) ? 3 : setting.path === "copies" ? 5 : next,
@@ -323,6 +326,7 @@ describe("finishes", () => {
 			}),
 			...colors.map(({ path }) => [path, "#3366cc"]),
 		];
+
 		for (const [path, value] of others(
 			finishSettingsOf(start, true).filter(
 				(one) => !one.isLeftOut?.(start),
@@ -334,10 +338,12 @@ describe("finishes", () => {
 				before,
 			);
 		}
+
 		if (start.kind === "light") {
 			const [lamp] = start.lamps;
 			const band = { ...start, texture: "smooth", lamps: [{ ...lamp, shape: "sheen" }] };
 			const lit = drawn([finishOf(kind, band)]);
+
 			for (const [path, value] of others(
 				LAMP_SETTINGS as unknown as TOwnSetting<never>[],
 				LAMP_COLORS,
@@ -359,6 +365,7 @@ describe("finishes", () => {
 			}),
 		];
 		expect(drawn([{ ...grain, isHidden: true }, light])).toBe(drawn([light]));
+
 		if (light.kind === "light") {
 			const [a, b] = light.lamps;
 			expect(drawn([{ ...light, lamps: [a, { ...b, isHidden: true }] }])).toBe(
@@ -377,6 +384,7 @@ describe("finishes", () => {
 				const prints = listOfPicture(pictureOf([finish]))
 					.groups.flatMap(({ layers = [] }) => layers)
 					.find((layer) => layer.prints)?.prints;
+
 				for (const channel of [0, 1, 2]) {
 					const all = prints?.reduce((sum, { curves }) => sum + (curves[channel].at(-1) ?? 0), 0);
 					expect(all).toBeCloseTo(1, 9);
@@ -395,12 +403,14 @@ describe("finishes", () => {
 				(number) => `${Math.round(Number(number) * 100) / 100 || 0}`,
 			),
 		);
+
 		// The list only names a tile of specks, so its specks are looked at too.
 		for (const fill of list.groups.flatMap(({ items }) => items.map((item) => item.fill))) {
 			if (fill?.paint.kind === "specks") {
 				hash.update(speckPixels(fill.paint, 1));
 			}
 		}
+
 		expect(hash.digest("hex").slice(0, 16)).toBe(fingerprint);
 	});
 
@@ -420,11 +430,13 @@ describe("finishes", () => {
 		const plates = [...new Set(groups.map((group) => group.layers?.at(0)))].flatMap((layer) => {
 			// The first of a plate is what's under its ink all over.
 			const printed = channelsIn(groups.filter((group) => group.layers?.at(0) === layer).slice(1));
+
 			return (layer?.prints ?? [null]).map((print) =>
 				printed.map((color) =>
 					color.map((value, i) => {
 						const at = value * ((print?.curves[i].length ?? 1) - 1);
 						const [from, to] = [Math.floor(at), Math.ceil(at)].map((k) => print?.curves[i][k] ?? 0);
+
 						return print ? from + (to - from) * (at % 1) : value;
 					}),
 				),
@@ -457,12 +469,14 @@ describe("finishes", () => {
 				const plates = new Map(
 					groups.flatMap(({ layers = [] }) => layers.map((one) => [one.id, one])),
 				);
+
 				return JSON.stringify([
 					channelsIn(groups.slice(0, 1)),
 					[...plates.values()].map(({ blend, prints }) => ({ blend, prints })),
 				]);
 			};
 			const atRest = pressAt(0);
+
 			for (const turned of [0.07, 0.21, 0.5, 0.83]) {
 				expect(pressAt(turned)).toBe(atRest);
 			}
@@ -481,10 +495,13 @@ describe("finishes", () => {
 			const one = [newFinish([], kind)];
 			expect(drawn([...one, newFinish(one, kind)]), kind).not.toBe(drawn(one));
 		}
+
 		let finishes: TFinish[] = [];
+
 		for (let i = 0; i < MOST_FINISHES; i++) {
 			finishes = finishListOf({ finishes }).withAdded(undefined, "grain").patch.finishes ?? [];
 		}
+
 		expect(FinishesSchema.safeParse(finishes).success).toBe(true);
 		expect(FinishesSchema.safeParse([...finishes, { id: "one", kind: "grain" }]).success).toBe(
 			false,
@@ -496,6 +513,7 @@ describe("finishes", () => {
 		const [one, four] = [{}, { enabled: true, columns: 2, rows: 2 }].map((grid) =>
 			GridSchema.parse(grid),
 		);
+
 		for (const [id, grid] of [
 			["zine", one],
 			["window", one],
@@ -515,6 +533,7 @@ describe("finishes", () => {
 			const finishes = [newFinish([], "misprint")];
 			const { groups } = listOfPicture(pictureOf([], { settings: { ...settings, finishes } }));
 			const paint = groups[0].items[0].fill?.paint;
+
 			return paint?.kind === "solid" ? lightnessOf(paint.color) : Number.NaN;
 		};
 		// Clouds in a pale sky: ink only darkens.
@@ -524,6 +543,7 @@ describe("finishes", () => {
 			...under.flatMap(({ items }) =>
 				items.map(({ fill, stroke }) => {
 					const paint = fill?.paint ?? stroke?.paint;
+
 					return paint?.kind === "solid" ? lightnessOf(paint.color) : 0;
 				}),
 			),
@@ -563,19 +583,23 @@ describe("finishes", () => {
 			newFinish([], "glass"),
 		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
+
 		for (const id of ["grain", "light", "shimmer", "typing", "glass"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
+
 			if (preset) {
 				motion = withPreset(motion, settings, preset, { speed: 1, amount: 30 });
 				expect(presetsOn(settings, motion).get(preset.id)?.speed).toBe(1);
 			}
 		}
+
 		expect(motion.tracks).toHaveLength(5);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];
 			const next = { ...settings, finishes };
+
 			return [...presetsOn(next, motionAfterThrow(motion, settings, next, true)).keys()];
 		};
 		expect(moving("night")).toEqual(["grain", "light"]);
@@ -613,11 +637,13 @@ describe("finishes", () => {
 		const meanOf = (from: number, to: number) =>
 			[0, 1, 2].map((k) => {
 				let sum = 0;
+
 				for (let y = 4; y < 23; y++) {
 					for (let x = from; x < to; x++) {
 						sum += light[(y * 48 + x) * 4 + k];
 					}
 				}
+
 				return sum / 19 / (to - from);
 			});
 		const [left, right] = [meanOf(4, 20), meanOf(28, 44)];
@@ -656,17 +682,21 @@ describe("finishes", () => {
 				mark[0] === "D" ? Array.from(mark[3]).filter((_, i) => i % 2 === 1) : [],
 			);
 			const rows = [...new Set(ys)].sort((a, b) => a - b);
+
 			return (rows[rows.length - 1] - rows[0]) / (rows.length - 1);
 		};
 		const unit = rowOf(40) / 40;
+
 		for (const more of [{}, { tube: "mono", cellWidth: 0.2 }]) {
 			const finish = finishOf("screen", more) as Extract<TFinish, { kind: "screen" }>;
 			const finest = finestScreenSize(finish, { width: 1920, height: 1080 });
 			expect(finest).toBeLessThan(13);
 			const rows = [finest, finest + 1, 15, 17, 18, 24].map((size) => rowOf(size, more) / unit);
+
 			for (const [i, size] of [finest, finest + 1, 15, 17, 18, 24].entries()) {
 				expect(rows[i]).toBeCloseTo(size, 1);
 			}
+
 			expect(rowOf(finest - 3, more) / unit).toBeGreaterThan(finest - 1.01);
 		}
 	});
@@ -690,11 +720,13 @@ describe("finishes", () => {
 			const matrix: TMatrix = [2, 0, 0, 2, -90, -55];
 			const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });
 			const sum = [0, 0, 0];
+
 			for (let i = 0; i < seen.length; i += 4) {
 				for (let k = 0; k < 3; k++) {
 					sum[k] += (seen[i + k] * 255) / (width * height);
 				}
 			}
+
 			return toHex({ r: sum[0], g: sum[1], b: sum[2], a: 1 });
 		};
 		const own = [
@@ -702,6 +734,7 @@ describe("finishes", () => {
 			{ id: "s2", color: "#30e040", x: 0.5, width: 0.25, drop: 0.2 },
 			{ id: "s3", color: "#3050ff", x: 0.8, width: 0.35, drop: 0.1 },
 		];
+
 		for (const more of [
 			{},
 			{ cellWidth: 0.7 },
@@ -750,16 +783,20 @@ describe("finishes", () => {
 		const seen = lightOfPicture(made, { width, height, matrix, ground: "#000000" });
 		const tones = Array.from({ length: height - 2 }, (_, row) => {
 			const sum = [0, 0, 0];
+
 			for (let x = 0; x < width; x++) {
 				for (let k = 0; k < 3; k++) {
 					sum[k] += (seen[((row + 1) * width + x) * 4 + k] * 255) / width;
 				}
 			}
+
 			return labOf(toHex({ r: sum[0], g: sum[1], b: sum[2], a: 1 }));
 		});
+
 		for (const [, a, b] of tones) {
 			expect(Math.hypot(a, b)).toBeLessThan(0.015);
 		}
+
 		const lights = tones.map(([light]) => light);
 		expect(Math.max(...lights) - Math.min(...lights)).toBeLessThan(0.12);
 	});

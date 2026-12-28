@@ -32,6 +32,7 @@ const distanceTo = (at: TVec, { from, to }: IPiece) => {
 		whole === 0
 			? 0
 			: Math.min(Math.max(((at[0] - from[0]) * dx + (at[1] - from[1]) * dy) / whole, 0), 1);
+
 	return Math.hypot(at[0] - from[0] - dx * along, at[1] - from[1] - dy * along);
 };
 
@@ -44,14 +45,17 @@ const meetingsOf = (one: IPiece, other: IPiece): TVec[] => {
 	const [ax, ay] = [one.to[0] - one.from[0], one.to[1] - one.from[1]];
 	const [bx, by] = [other.to[0] - other.from[0], other.to[1] - other.from[1]];
 	const turn = ax * by - ay * bx;
+
 	if (turn !== 0) {
 		const [cx, cy] = [other.from[0] - one.from[0], other.from[1] - one.from[1]];
 		const t = (cx * by - cy * bx) / turn;
 		const u = (cx * ay - cy * ax) / turn;
+
 		if (t > 0 && t < 1 && u > 0 && u < 1) {
 			meetings.push([one.from[0] + ax * t, one.from[1] + ay * t]);
 		}
 	}
+
 	return meetings;
 };
 
@@ -61,10 +65,13 @@ export const hasCrossings = (points: TPoint[], edges: TEdge[]): boolean => {
 	const pieces = edges.flatMap((edge): IPiece[] => {
 		const a = pointById.get(edge.a);
 		const b = pointById.get(edge.b);
+
 		if (!a || !b) {
 			return [];
 		}
+
 		const flat = flattenCurve(curveOfEdge(edge, [a.x, a.y], [b.x, b.y]));
+
 		return flat.slice(1).map((to, i) => ({
 			edge,
 			from: flat[i],
@@ -77,22 +84,28 @@ export const hasCrossings = (points: TPoint[], edges: TEdge[]): boolean => {
 	});
 	// From left to right, so each is only asked about those it starts before the end of.
 	pieces.sort((one, other) => one.minX - other.minX);
+
 	for (let i = 0; i < pieces.length; i++) {
 		const one = pieces[i];
+
 		for (let j = i + 1; j < pieces.length && pieces[j].minX <= one.maxX; j++) {
 			const other = pieces[j];
+
 			if (one.edge === other.edge || one.minY > other.maxY || other.minY > one.maxY) {
 				continue;
 			}
+
 			const shared = [one.edge.a, one.edge.b]
 				.filter((id) => id === other.edge.a || id === other.edge.b)
 				.flatMap((id) => pointById.get(id) ?? []);
 			const isApart = (at: TVec) =>
 				shared.every((point) => Math.hypot(at[0] - point.x, at[1] - point.y) > AT_SHARED_POINT);
+
 			if (meetingsOf(one, other).some(isApart)) {
 				return true;
 			}
 		}
 	}
+
 	return false;
 };

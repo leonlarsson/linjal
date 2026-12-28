@@ -12,6 +12,7 @@ describe("the templates", () => {
 		const shown = TEMPLATES.map(({ id }) => id).sort();
 		const drawings = STARTERS.map(({ id }) => id).filter((id) => !EMPTY.includes(id));
 		expect(shown).toEqual(drawings.sort());
+
 		for (const { id, width, height, picture, loop, create } of TEMPLATES) {
 			const doc = create();
 			expect([id, width, height]).toEqual([id, doc.width, doc.height]);

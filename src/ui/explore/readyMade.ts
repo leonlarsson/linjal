@@ -50,6 +50,7 @@ const WIDTHS = [640, 1120, 1600, 2400];
 export const wallPictureOf = ({ id }: IExploreStep) => {
 	const name = ON_WALL.exec(id)?.[1];
 	const files = WIDTHS.map((width) => fileOf(`wall/${name}-${width}`));
+
 	return files[0]
 		? {
 				small: files[0],
@@ -63,6 +64,7 @@ const sixOf = async (from: IExploreStep, name: string): Promise<TSix> => {
 	const { default: relatives } = await import("#/editor/exploreRelatives.json");
 	const six: { change: string; mood?: object; held: unknown }[] =
 		relatives[name as keyof typeof relatives];
+
 	return six.map(({ change, mood, held }, place) => ({
 		...stepOf(idAt(from, place), pictureOf(held)),
 		change,
@@ -74,6 +76,7 @@ export const READY_MADE: IReadyMade = {
 	sixes: new Map([[wallKeyOf(FIRST), round]]),
 	addressOf: (step, size) => {
 		const [, name, place] = ROUND_ONE.exec(step.id) ?? [];
+
 		return name
 			? size === "small"
 				? fileOf(`relatives/${name}-${place}`)
@@ -82,6 +85,7 @@ export const READY_MADE: IReadyMade = {
 	},
 	sixOf: (step) => {
 		const name = ON_WALL.exec(step.id)?.[1];
+
 		return name && step.turn === 1 && !step.differsIn ? sixOf(step, name) : null;
 	},
 };

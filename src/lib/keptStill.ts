@@ -18,6 +18,7 @@ interface IKeptStillOptions {
 export const keptStill = ({ name, stillId, style = "" }: IKeptStillOptions) => {
 	const key = `${APP_NAME.toLowerCase()}:${name}`;
 	const pictureKey = `${key}Picture`;
+
 	return {
 		/** Where what's in hand itself is kept. */
 		key,

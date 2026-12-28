@@ -74,13 +74,16 @@ const lengthOfSide = ({ from, to, handleA, handleB }: ILineSide) => {
 	if (!handleA && !handleB) {
 		return Math.hypot(to[0] - from[0], to[1] - from[1]);
 	}
+
 	const legs = [0, 1].map((axis) => {
 		const [out, back] = [from[axis] + (handleA?.[axis] ?? 0), to[axis] + (handleB?.[axis] ?? 0)];
+
 		return [out - from[axis], back - out, to[axis] - back];
 	});
 	const speedAt = (t: number) =>
 		3 * Math.hypot(...legs.map(([a, b, c]) => a * (1 - t) ** 2 + 2 * b * t * (1 - t) + c * t ** 2));
 	const pieces = 4;
+
 	return Array.from({ length: pieces }, (_, piece) =>
 		LOOKS.reduce((sum, [at, weight]) => sum + speedAt((piece + at) / pieces) * weight, 0),
 	).reduce((sum, own) => sum + own / pieces, 0);
@@ -92,6 +95,7 @@ export const lengthOfLine = ({ sides }: Pick<ILineAcross, "sides">) =>
 /** How long some edges are, one after another. */
 export const lengthOfEdges = ({ points, edges }: { points: TPoint[]; edges: TEdge[] }) => {
 	const byId = new Map(points.map(({ id, x, y }) => [id, [x, y] as TVec]));
+
 	return lengthOfLine({
 		sides: edges.map(({ a, b, handleA, handleB }) => ({
 			from: byId.get(a) as TVec,
@@ -108,6 +112,7 @@ export const smoothAcross = (spots: TVec[], way: TVec): ILineAcross => {
 	const spotAt = (at: number): TVec => {
 		const turns = Math.floor(at / count);
 		const [x, y] = spots[at - turns * count];
+
 		return [x + way[0] * turns, y + way[1] * turns];
 	};
 	const lengthOf = (a: TVec, b: TVec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -115,14 +120,17 @@ export const smoothAcross = (spots: TVec[], way: TVec): ILineAcross => {
 	const along = (at: number): TVec => {
 		const [before, after] = [spotAt(at - 1), spotAt(at + 1)];
 		const length = lengthOf(before, after) || 1;
+
 		return [(after[0] - before[0]) / length, (after[1] - before[1]) / length];
 	};
+
 	return {
 		way,
 		sides: spots.map((from, i) => {
 			const to = spotAt(i + 1);
 			const reach = lengthOf(from, to) / 3;
 			const [out, into] = [along(i), along(i + 1)];
+
 			return {
 				from,
 				to,
@@ -136,12 +144,15 @@ export const smoothAcross = (spots: TVec[], way: TVec): ILineAcross => {
 /** One copy of a line as points and edges, from its own start. */
 const partsOfLine = (sides: ILineSide[], isClosed: boolean) => {
 	const points = sides.map(({ from }) => makePoint(from));
+
 	if (!isClosed) {
 		points.push(makePoint(sides[sides.length - 1].to));
 	}
+
 	const edges = sides.map(({ handleA, handleB }, i) =>
 		makeEdge(points[i].id, points[(i + 1) % points.length].id, handleA, handleB),
 	);
+
 	return { points, edges };
 };
 
@@ -170,28 +181,34 @@ export const linesShown = (
 		]),
 	);
 	const ways = waysToShown(wrap, bounds, pad);
+
 	if (way === null || isLoop(line)) {
 		return ways.map((by) => partsOfLine(moved(by), way !== null));
 	}
+
 	// Ways that differ by whole turns of the line are the same line, further on.
 	const squared = dot(way, way);
 	const abreast = new Map<string, { aside: TVec; turns: number[] }>();
+
 	for (const by of ways) {
 		const turn = Math.floor(dot(by, way) / squared + 1e-6);
 		const aside: TVec = [by[0] - way[0] * turn, by[1] - way[1] * turn];
 		const key = aside.map((value) => Math.round(value * 100)).join();
 		const known = abreast.get(key);
+
 		if (known) {
 			known.turns.push(turn);
 		} else {
 			abreast.set(key, { aside, turns: [turn] });
 		}
 	}
+
 	return [...abreast.values()].map(({ aside, turns }) => {
 		const [first, last] = [Math.min(...turns), Math.max(...turns)];
 		const all = Array.from({ length: last - first + 1 }, (_, i) =>
 			moved([aside[0] + way[0] * (first + i), aside[1] + way[1] * (first + i)]),
 		);
+
 		return partsOfLine(all.flat(), false);
 	});
 };
@@ -228,24 +245,29 @@ export const linesOverCells = (
 	);
 	const done = new Set<number>();
 	const lines: { steps: ICellStep[]; way: TVec }[] = [];
+
 	for (let i = 0; i < pairs.length; i++) {
 		for (let which = 0; which < pairs[i].length; which++) {
 			// Two lines through one cell at the most.
 			if (done.has(i * 2 + which)) {
 				continue;
 			}
+
 			let [column, row] = [i % columns, Math.floor(i / columns)];
 			let [enter] = pairs[i][which];
 			const steps: ICellStep[] = [];
 			let way: TVec = [0, 0];
+
 			for (;;) {
 				const own = gridCell(wrap, columns, rows, column, row);
 				const at = own.row * columns + own.column;
 				const through = pairs[at].findIndex((pair) => pair.includes(enter));
+
 				if (steps.length > 0 && at === i && through === which) {
 					way = own.by;
 					break;
 				}
+
 				const [a, b] = pairs[at][through];
 				const leave = a === enter ? b : a;
 				done.add(at * 2 + through);
@@ -255,9 +277,11 @@ export const linesOverCells = (
 				row += next.row;
 				enter = next.side;
 			}
+
 			lines.push({ steps, way: [way[0] + 0, way[1] + 0] });
 		}
 	}
+
 	return lines;
 };
 
@@ -271,6 +295,7 @@ export const paintAcross = (
 	if (colors.length === 1) {
 		return { kind: "solid", color: colors[0] };
 	}
+
 	const wave = nearestWave(wrap, angle);
 	const corners: TVec[] = [
 		[bounds.minX, bounds.minY],
@@ -288,6 +313,7 @@ export const paintAcross = (
 	];
 	const steps = (colors.length - 1) * 2;
 	const all = (last - first) * steps;
+
 	return {
 		kind: "linear",
 		stops: Array.from({ length: all + 1 }, (_, i) => ({
@@ -304,6 +330,7 @@ export const paintAcross = (
 export const shareInTurn = (at: number, count: number) => {
 	const own = ((at % count) + count) % count;
 	const peak = Math.max(Math.floor(count / 2), 1);
+
 	return own <= peak ? own / peak : (count - own) / (count - peak);
 };
 
@@ -326,6 +353,7 @@ export const bendsAcross = (options: TPatternOptions, wrap: IWrap): IFittedGrid 
 	const [width, height] = [widthOf(wrap.tile), heightOf(wrap.tile)];
 	const [fewest, most] = variant === "lines" ? [1, 60] : [2, 24];
 	const wanted = Math.min(Math.max(Math.round(count), fewest), most);
+
 	return looseGrid(wrap, [Math.min(Math.max(size, 4, width / 200), width / 2), height / wanted]);
 };
 
@@ -348,10 +376,12 @@ export const layersAcross = (options: TPatternOptions, wrap: IWrap): ILayerAcros
 	const bendAt = (column: number, row: number): TVec => {
 		const own = gridCell(wrap, columns, rows, column, row);
 		const { up, aside } = bends[own.row * columns + own.column];
+
 		return [tile.minX + column * cell[0] + aside, tile.minY + (row + 0.5) * cell[1] + up];
 	};
 	const lineOf = (row: number, from: number, to: number): TVec[] => {
 		const spots = Array.from({ length: to - from + 1 }, (_, i) => bendAt(from + i, row));
+
 		return kind === "steps"
 			? spots.slice(0, -1).flatMap(([x, y], i): TVec[] => [
 					[x, y],
@@ -364,21 +394,27 @@ export const layersAcross = (options: TPatternOptions, wrap: IWrap): ILayerAcros
 	const goesOn = Math.round((wrap.steps[0][1] / heightOf(tile)) * rows);
 	const inTurn = goesOn || rows;
 	const { fromColumn, toColumn, fromRow, toRow } = gridShown(wrap, columns, rows, 3);
+
 	return Array.from({ length: toRow - fromRow + 1 }, (_, i) => {
 		const row = fromRow + i;
 		// Begun where the line does, so its dashes lie the same in every copy.
 		let from = fromColumn;
+
 		for (;;) {
 			const own = gridCell(wrap, columns, rows, from, row);
+
 			if (own.column === 0 && own.row < inTurn) {
 				break;
 			}
+
 			from--;
 		}
+
 		// And a whole turn of it at least, which its dashes are measured by, with a step's last
 		// upright, which belongs to the bend after it.
 		const inOneTurn = columns * (goesOn ? 2 : 1);
 		const to = Math.max(toColumn, from + inOneTurn + (kind === "steps" ? 1 : 0));
+
 		return {
 			line: lineOf(row, from, to),
 			before: bendAt(from - 1, row),
@@ -410,6 +446,7 @@ export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcro
 	const reach = 0.12 + stray * 0.42;
 	const apart = Math.min(...cell) * 0.5;
 	const spots: TVec[] = [];
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const thrown = (): TVec => [
@@ -421,18 +458,22 @@ export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcro
 				[-2, -1, 0, 1, 2].flatMap((across) => {
 					const own = gridCell(wrap, columns, rows, column + across, row + down);
 					const spot = spots[own.row * columns + own.column];
+
 					return spot ? [spot] : [];
 				}),
 			);
 			const isClear = (at: TVec) =>
 				near.every((other) => Math.hypot(...nearestWay(wrap, at, other)) >= apart);
 			let spot = thrown();
+
 			for (let tries = 0; tries < 16 && !isClear(spot); tries++) {
 				spot = thrown();
 			}
+
 			spots.push(spot);
 		}
 	}
+
 	const home: IWrap = { ...wrap, shown: tile };
 	const pad = Math.max(...cell) * 3;
 	const joinedNow = () => {
@@ -444,33 +485,43 @@ export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcro
 		// Leant over by a hair: points in even rows lie four to a circle, which can be joined two
 		// ways, and leaning makes it the same one everywhere.
 		const leant = new Map<TVec, { at: TVec; spot: number }>();
+
 		for (const one of sheet) {
 			leant.set([one.at[0] + one.at[1] * 0.0017, one.at[1]], one);
 		}
+
 		return joined([...leant.keys()]).flatMap((triangle) => {
 			const corners = triangle.map((corner) => leant.get(corner) as { at: TVec; spot: number });
 			const [x, y] = [0, 1].map((axis) => corners.reduce((sum, { at }) => sum + at[axis] / 3, 0));
 			const [dx, dy] = wayIntoTile(home, [x, y]);
+
 			return dx === 0 && dy === 0 ? [corners] : [];
 		});
 	};
 	let triangles = joinedNow();
+
 	for (let pass = 0; pass < 4; pass++) {
 		let moved = false;
+
 		for (const corners of triangles) {
 			const push = movedOffSide(corners.map(({ at }) => at));
+
 			if (push) {
 				const { spot } = corners[push.tip];
 				spots[spot] = [spots[spot][0] + push.by[0], spots[spot][1] + push.by[1]];
 				moved = true;
 			}
 		}
+
 		if (!moved) {
 			break;
 		}
+
 		triangles = joinedNow();
 	}
+
 	const own = triangles.map((corners) => corners.map(({ at }) => at));
+
 	return {
 		own,
 		around: own.flatMap((shard, number) =>
@@ -489,6 +540,7 @@ export const shardsAcross = (options: TPatternOptions, wrap: IWrap): IShardsAcro
  */
 export const gridSideAt = (side: number, columns: number) => {
 	const sample = Math.floor(side / 2);
+
 	return {
 		column: sample % (columns + 1),
 		row: Math.floor(sample / (columns + 1)),
@@ -511,6 +563,7 @@ export const crossingsOf = (
 		(bottomLeft >= level ? 1 : 0);
 	// Where four corners disagree two ways, the middle decides.
 	const isMiddleHigh = (topLeft + topRight + bottomRight + bottomLeft) / 4 >= level;
+
 	switch (index) {
 		case 1:
 		case 14:
@@ -580,6 +633,7 @@ export const landAcross = (
 	const { tile } = wrap;
 	const heightAt = (column: number, row: number) => {
 		const own = gridCell(wrap, columns, rows, column, row);
+
 		return heights[own.row * columns + own.column];
 	};
 	const placeOf = (column: number, row: number): TVec => [
@@ -594,6 +648,7 @@ export const landAcross = (
 	});
 	const nameOf = (isAcross: boolean, column: number, row: number) => {
 		const own = gridCell(wrap, columns, rows, column, row);
+
 		return `${isAcross ? "h" : "v"}${own.column},${own.row}`;
 	};
 	const tracedAt = (level: number) => {
@@ -618,6 +673,7 @@ export const landAcross = (
 				const [x, y] = placeOf(side.column, side.row);
 				const spot: TVec = side.isAcross ? [x + cell[0] * share, y] : [x, y + cell[1] * share];
 				names.set(spot, nameOf(side.isAcross, side.column, side.row));
+
 				return spot;
 			});
 			const isRound = way[0] === 0 && way[1] === 0;
@@ -629,22 +685,28 @@ export const landAcross = (
 							-1,
 						)
 			).filter((spot, i, all) => i === 0 || isApart(spot, all[i - 1]));
+
 			if (isRound && (few.length < 3 || areaOf(few) <= leastArea)) {
 				return [];
 			}
+
 			for (const spot of few) {
 				kept.add(names.get(spot) as string);
 			}
+
 			return [smoothAcross(few, way)];
 		});
+
 		return { lines, kept };
 	};
 	const traced = new Map<number, ReturnType<typeof tracedAt>>();
 	const linesOf = (level: number) => {
 		const known = traced.get(level) ?? tracedAt(level);
 		traced.set(level, known);
+
 		return known;
 	};
+
 	return {
 		linesAt: (level) => linesOf(level).lines,
 		outlinesAt: (level) => {
@@ -666,6 +728,7 @@ export const landAcross = (
 			const fromRim = (column: number, row: number) =>
 				Math.min(column, row, wide - column, long - row);
 			const values = new Float64Array((wide + 1) * (long + 1));
+
 			for (let row = 0; row <= long; row++) {
 				for (let column = 0; column <= wide; column++) {
 					const inside = fromRim(column, row);
@@ -673,12 +736,14 @@ export const landAcross = (
 						inside > 1 ? heightAt(fromColumn + column, fromRow + row) : inside === 1 ? 2 : -1;
 				}
 			}
+
 			const grid = {
 				columns: wide,
 				rows: long,
 				values,
 				at: (column: number, row: number) => placeOf(fromColumn + column, fromRow + row),
 			};
+
 			return contourLines(grid, level).flatMap(({ spots, sides }) => {
 				const few = spots.flatMap((spot, i) => {
 					const { column, row, isAcross } = gridSideAt(sides[i], wide);
@@ -687,6 +752,7 @@ export const landAcross = (
 							fromRim(column, row),
 							fromRim(column + (isAcross ? 1 : 0), row + (isAcross ? 0 : 1)),
 						) <= 1;
+
 					return isAtRim || kept.has(nameOf(isAcross, fromColumn + column, fromRow + row))
 						? [{ spot, isAtRim }]
 						: [];
@@ -694,12 +760,14 @@ export const landAcross = (
 				// Nothing is left out along the rim, so two there can all but coincide.
 				const apart = few.filter(({ spot, isAtRim }, i) => {
 					const before = few[(i || few.length) - 1];
+
 					return (
 						!isAtRim ||
 						(isApart(spot, few[(i + 1) % few.length].spot) &&
 							(before.isAtRim || isApart(spot, before.spot)))
 					);
 				});
+
 				return apart.length >= 3 ? [apart.map(({ spot }) => spot)] : [];
 			});
 		},

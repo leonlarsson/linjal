@@ -42,6 +42,7 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 				from.markShape,
 			]);
 		}
+
 		const palettes = throws.map((seed) =>
 			thrownFrom(from, seed, { ...NOTHING_HELD, kind: true }).colors.join(),
 		);
@@ -50,6 +51,7 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 
 	it("keeps its colors, and how they're laid where that's its own to say", () => {
 		const laysColors = patternKindOf(id).uses.includes("coloring");
+
 		for (const seed of throws) {
 			const thrown = thrownFrom(from, seed, { ...NOTHING_HELD, colors: true });
 			expect([thrown.colors, thrown.colorShares, thrown.lineColor]).toEqual([
@@ -57,6 +59,7 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 				from.colorShares,
 				from.lineColor,
 			]);
+
 			if (laysColors) {
 				expect([thrown.coloring, thrown.gradientShape]).toEqual([
 					from.coloring,
@@ -122,6 +125,7 @@ describe.each(KINDS)("%s held", (id: TPatternKind) => {
 				expect({ ...thrown, seed: from.seed }).toEqual(from);
 			}
 		}
+
 		const seeds = throws.map((seed) => thrownFrom(from, seed, EVERYTHING_HELD).seed);
 		expect(new Set(seeds).size).toBe(throws.length);
 	});
@@ -194,10 +198,12 @@ describe("throws with holds", () => {
 			oneLine: { ...runs.oneLine, coloring: "bands" as const, colorRuns: 7 },
 		};
 		const byShape = { ...runs, oneLine: { ...runs.oneLine, coloring: "focus" as const } };
+
 		for (let seed = 1; seed < 30; seed++) {
 			const held = { ...NOTHING_HELD, colors: true };
 			const { coloring, colorRuns } = thrownFrom(bands, seed, held, true).oneLine;
 			expect([coloring, colorRuns]).toEqual(["bands", 7]);
+
 			for (const thrown of [
 				thrownFrom(byShape, seed, held, true),
 				thrownFrom(bands, seed, { ...NOTHING_HELD, layout: true }, true),
@@ -221,6 +227,7 @@ describe("throws with holds", () => {
 		};
 		// Seeds whose throw changes nothing more (`patternExtraThrows.ts`).
 		const seeds = [1, 2, 3, 4, 5, 6, 7, 8].filter((seed) => withExtraThrow(cloth, seed) === cloth);
+
 		for (const seed of seeds) {
 			const own = randomPattern(seed, "sashiko").sashiko;
 			expect(thrownFrom(sewn, seed, { ...NOTHING_HELD, colors: true }, true).sashiko).toEqual({
@@ -248,6 +255,7 @@ describe("throws with holds", () => {
 			...land,
 			ridgelines: { ...land.ridgelines, colorsBy: "peaks" as const, peakLine: 0.42, peakBands },
 		};
+
 		for (const seed of [1, 2, 3, 4]) {
 			const { ridgelines } = thrownFrom(byPeaks, seed, { ...NOTHING_HELD, colors: true }, true);
 			expect([ridgelines.colorsBy, ridgelines.peakLine]).toEqual(["peaks", 0.42]);
@@ -258,6 +266,7 @@ describe("throws with holds", () => {
 	it("give a land its own settings when the layout of another kind is held", () => {
 		for (let seed = 1, seen = 0; seen < 3; seed++) {
 			const thrown = thrownFrom(randomPattern(4, "waves"), seed, { ...NOTHING_HELD, layout: true });
+
 			if (thrown.kind === "ridgelines") {
 				seen++;
 				expect(thrown.ridgelines).toEqual(randomPattern(seed).ridgelines);
@@ -274,6 +283,7 @@ describe("throws with holds", () => {
 		const own = { mirrorsWarpStripes: true, weftOrder: "same", splitsColors: false } as const;
 		const listed = { ...plain, weave: { ...plain.weave, ...own, warpStripes, areas } };
 		const drawn = { ...plain, variant: "own", weave: { ...plain.weave, ownDraft: ["110", "011"] } };
+
 		for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
 			const laid = thrownFrom(listed, seed, { ...NOTHING_HELD, layout: true }, true).weave;
 			expect(laid).toMatchObject({ warpStripes, areas });
@@ -288,6 +298,7 @@ describe("throws with holds", () => {
 	it("show no hooked cross in a weave, whatever is held of one thrown and joined to another", () => {
 		for (let seed = 1; seed <= 60; seed++) {
 			const from = randomPattern(seed, "weave");
+
 			for (const hold of PATTERN_HOLDS) {
 				const { variant, weave } = thrownFrom(
 					from,
@@ -295,6 +306,7 @@ describe("throws with holds", () => {
 					{ ...NOTHING_HELD, [hold]: true },
 					true,
 				);
+
 				if (hasDraft(variant)) {
 					expect(showsHookedCross(draftOf(variant, weave)), `${seed} ${hold}`).toBe(false);
 				}
@@ -305,14 +317,17 @@ describe("throws with holds", () => {
 	it("put out a glow thrown for a dark ground when the held colors are on paper", () => {
 		const paper = { ...randomPattern(3, "heatmap"), colors: ["#fbf7ef", "#d0482f", "#1f3a5f"] };
 		let putOut = 0;
+
 		for (let seed = 1; seed < 30; seed++) {
 			const thrown = thrownFrom(paper, seed, { ...NOTHING_HELD, colors: true }, true);
 			const own = randomPattern(seed, "heatmap");
+
 			if (own.colors[0] < "#404040" && own.heat.glowStrength > 0) {
 				putOut++;
 				expect(thrown.heat.glowStrength).toBe(0);
 			}
 		}
+
 		expect(putOut).toBeGreaterThan(0);
 	});
 

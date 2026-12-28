@@ -1031,6 +1031,7 @@ export const GuideDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "guide");
 	const setDialog = useEditor((s) => s.setDialog);
 	const [chapter, setChapter] = useState<TChapter>("start");
+
 	return (
 		<Dialog
 			open={isOpen}

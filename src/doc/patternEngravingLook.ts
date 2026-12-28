@@ -33,9 +33,11 @@ export const movesOf = (variant: string): "sky" | "forms" | "cloth" | "light" =>
 	if (hasSky(variant)) {
 		return "sky";
 	}
+
 	if (variant === "knots" || variant === "rings") {
 		return "forms";
 	}
+
 	return variant === "drapery" ? "cloth" : "light";
 };
 
@@ -225,6 +227,7 @@ const compositionOf = (variant: string, place: number, random: (() => number) | 
 			{ angle: lean * (44 + by(12)), size: swell * 0.24, depth: 0.24, wander: 0.6 },
 		],
 	}[variant] ?? [{ angle: 12 + by(30), size: 0.5, depth: 0.25 }];
+
 	return {
 		forms,
 		lights: [EngravingLightSchema.parse({ id: "l1", ...light })],
@@ -249,6 +252,7 @@ const turnOf = (kind: TEngravingForm["kind"], by: (most: number) => number) => {
 		knot: { turn: 12 + by(50), tilt: 18 },
 		cloud: { turn: 0, tilt: 0 },
 	}[kind];
+
 	return { turn: Math.round(turned.turn), tilt: turned.tilt };
 };
 
@@ -279,6 +283,7 @@ export const startingCompositionOf = (variant: string): TComposition =>
 export const withEngravingDealt = <T extends TThrown>(settings: T): T => {
 	const random = seededRandom(settings.seed * 7919 + 29);
 	const place = Math.floor(random() * 60);
+
 	return {
 		...settings,
 		engraving: withComposition(settings.engraving, compositionOf(settings.variant, place, random)),
@@ -312,6 +317,7 @@ export const newForm = (
 		Math.min(...forms.map((one) => Math.hypot((one.x - x) * 1.6, one.y - y) - one.size / 2), 0.5);
 	const [x, y] =
 		at ?? NEXT_PLACES.reduce((best, place) => (roomAt(place) > roomAt(best) + 0.04 ? place : best));
+
 	return EngravingFormSchema.parse({
 		id,
 		kind,
@@ -328,6 +334,7 @@ export const newLight = (lights: TEngravingLight[], id: string, at?: TVec): TEng
 	const first = lights[0];
 	const [x, y] =
 		at ?? (first ? [clamp(1 - first.x, 0.1, 0.9), clamp(0.9 - first.y, 0.1, 0.9)] : [0.2, 0.1]);
+
 	return EngravingLightSchema.parse({
 		id,
 		x: thousandths(x),
@@ -345,6 +352,7 @@ const NEXT_ANGLES = [0, 58, -52, 24, -24, 82];
 export const newHatch = (hatches: TEngravingHatch[], id: string): TEngravingHatch => {
 	const angle =
 		NEXT_ANGLES.find((one) => hatches.every((other) => Math.abs(other.angle - one) > 8)) ?? 40;
+
 	return EngravingHatchSchema.parse({
 		id,
 		angle,
@@ -358,6 +366,7 @@ export const newHatch = (hatches: TEngravingHatch[], id: string): TEngravingHatc
 /** Folds across those there are, about half as wide. */
 export const newFold = (folds: TEngravingFold[], id: string): TEngravingFold => {
 	const last = folds.at(-1);
+
 	return EngravingFoldSchema.parse({
 		id,
 		angle: last ? (last.angle > 0 ? last.angle - 64 : last.angle + 64) : 12,
@@ -381,6 +390,7 @@ export const lightTipIn = (
 	{ width, height: tall }: IPictureSize,
 ) => {
 	const off = (LIGHT_HANDLE * height * Math.min(width, tall)) / tall;
+
 	return y < 0.5 ? y + off : y - off;
 };
 
@@ -419,5 +429,6 @@ export const engravingLook = <T extends TThrown>(
 ): T => {
 	const pick = <TItem>(items: readonly TItem[]) => items[Math.floor(random() * items.length)];
 	const colors = random() < 0.92 && sets.length > 0 ? pick(sets).colors : thrown.colors;
+
 	return withEngravingDealt({ ...thrown, variant: pick(THROWN_STYLES), colors });
 };

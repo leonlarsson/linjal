@@ -18,11 +18,14 @@ export const useDone = () => {
 	useEffect(() => () => clearTimeout(timer.current), []);
 	const markDone = (key = "", says?: string) => {
 		setDoneKey(key);
+
 		if (says) {
 			announce(says);
 		}
+
 		clearTimeout(timer.current);
 		timer.current = setTimeout(() => setDoneKey(null), DONE_MS);
 	};
+
 	return { isDone: (key = "") => doneKey === key, markDone };
 };

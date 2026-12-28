@@ -14,6 +14,7 @@ import styles from "./ExploreStage.module.css";
 /** What a pattern is, in words: its kind, and how it came from the one it was round. */
 export const nameOfStep = ({ picture, change }: IExploreStep) => {
 	const kind = patternKindOf(picture.settings.kind).name;
+
 	return change && change !== kind ? `${kind}, ${change.toLowerCase()}` : kind;
 };
 
@@ -35,6 +36,7 @@ export const ExploreTile = memo(
 		const { id } = step;
 		useLayoutEffect(() => {
 			view.register(id, button.current);
+
 			return () => view.register(id, null);
 		}, [view, id]);
 		// The page is sent with these: the browser takes the width that fits, and keeps to it.
@@ -46,10 +48,13 @@ export const ExploreTile = memo(
 		);
 		// The fine picture takes a moment to lay down, so it waits for the view to rest.
 		const fine = useRef<ImageBitmap>(undefined);
+
 		if (isResting && large && spot === "middle") {
 			fine.current = large;
 		}
+
 		const isMiddle = spot === "middle" && on === "here";
+
 		return (
 			// Its place is one element's and its moving another's, so a frame works out no places.
 			<div className={styles.place} data-spot={spot} style={{ "--shape": shape } as CSSProperties}>

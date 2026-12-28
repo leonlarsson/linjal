@@ -174,34 +174,44 @@ const newBench = (canvas: HTMLCanvasElement): IBench | null => {
 		depth: false,
 		premultipliedAlpha: true,
 	});
+
 	if (!gl) {
 		return null;
 	}
+
 	const programOf = (fragment: string): IProgram | null => {
 		const program = gl.createProgram();
+
 		for (const [kind, text] of [
 			[gl.VERTEX_SHADER, WHOLE],
 			[gl.FRAGMENT_SHADER, fragment],
 		] as const) {
 			const shader = gl.createShader(kind);
+
 			if (!shader) {
 				return null;
 			}
+
 			gl.shaderSource(shader, text);
 			gl.compileShader(shader);
 			gl.attachShader(program, shader);
 		}
+
 		gl.linkProgram(program);
+
 		if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
 			return null;
 		}
+
 		const known = new Map<string, WebGLUniformLocation | null>();
+
 		return {
 			program,
 			at: (name) => {
 				if (!known.has(name)) {
 					known.set(name, gl.getUniformLocation(program, name));
 				}
+
 				return known.get(name) ?? null;
 			},
 		};
@@ -213,13 +223,17 @@ const newBench = (canvas: HTMLCanvasElement): IBench | null => {
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
 		return texture;
 	};
 	const [glass, blur] = [programOf(GLASS), programOf(BLUR)];
+
 	if (!glass || !blur) {
 		return null;
 	}
+
 	gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+
 	return {
 		canvas,
 		gl,
@@ -243,9 +257,11 @@ const benchNow = (canvasOf: () => HTMLCanvasElement) => {
 		chances -= 1;
 		bench = undefined;
 	}
+
 	if (bench === undefined) {
 		bench = chances > 0 ? newBench(canvasOf()) : null;
 	}
+
 	return bench;
 };
 
@@ -274,13 +290,17 @@ export const drawByShader = (
 	const [left, top] = [Math.max(rect.x, 0), Math.max(rect.y, 0)];
 	const width = Math.ceil(Math.min(rect.x + rect.width, ctx.canvas.width) - left);
 	const height = Math.ceil(Math.min(rect.y + rect.height, ctx.canvas.height) - top);
+
 	if (width <= 0 || height <= 0) {
 		return true;
 	}
+
 	const has = benchNow(canvasOf);
+
 	if (!has || Math.max(width, height, source.width, source.height) > has.largest) {
 		return false;
 	}
+
 	const { canvas, gl, glass, blur, textures, frame } = has;
 	const spread = ((pane.blur / 2) * scaleOf(view)) / drawnSmaller;
 	const isBlurred = spread > 0.1;
@@ -300,18 +320,22 @@ export const drawByShader = (
 	};
 	gl.activeTexture(gl.TEXTURE0);
 	gl.disable(gl.BLEND);
+
 	if (!isHeld) {
 		if (isSharpToo) {
 			send(textures.sharp, source);
 		}
+
 		if (isBlurred) {
 			const small = smallOf();
 			small.width = Math.ceil(source.width / shrink);
 			small.height = Math.ceil(source.height / shrink);
 			const onSmall = small.getContext("2d");
+
 			if (!onSmall) {
 				return false;
 			}
+
 			onSmall.imageSmoothingQuality = shrink > 2 ? "medium" : "low";
 			onSmall.drawImage(source, 0, 0, source.width / shrink, source.height / shrink);
 			send(textures.small, small);
@@ -320,6 +344,7 @@ export const drawByShader = (
 			gl.uniform1f(blur.at("spread"), spread / shrink);
 			gl.viewport(0, 0, small.width, small.height);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
+
 			for (const [from, to, across, down] of [
 				[textures.small, textures.half, 1, 0],
 				[textures.half, textures.seen, 0, 1],
@@ -341,14 +366,18 @@ export const drawByShader = (
 				gl.uniform2f(blur.at("way"), across, down);
 				gl.drawArrays(gl.TRIANGLES, 0, 3);
 			}
+
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		}
+
 		has.held = { source, blur: spread, isSharpToo };
 	}
+
 	if (canvas.width !== width || canvas.height !== height) {
 		canvas.width = width;
 		canvas.height = height;
 	}
+
 	const { box, boxMatrix, matrix, edges, shape, bends } = pane;
 	// Counted from the middle of the picture, so the shader's numbers are small and exact.
 	const middle = (pane.start + pane.end) / 2;
@@ -368,9 +397,11 @@ export const drawByShader = (
 		["toSharp", toTexture],
 		["toSeen", toTexture],
 	];
+
 	for (const [name, one] of matrices) {
 		gl.uniformMatrix3fv(glass.at(name), false, asMat3(one));
 	}
+
 	gl.uniform2f(glass.at("size"), width, height);
 	gl.uniform2f(glass.at("pane"), pane.start - middle, pane.end - middle);
 	gl.uniform3f(glass.at("bends"), ...bends);
@@ -412,9 +443,12 @@ export const drawByShader = (
 	gl.bindTexture(gl.TEXTURE_2D, textures.sharp);
 	gl.viewport(0, 0, width, height);
 	gl.drawArrays(gl.TRIANGLES, 0, 3);
+
 	if (gl.isContextLost()) {
 		return false;
 	}
+
 	ctx.drawImage(canvas, 0, 0, width, height, left, top, width, height);
+
 	return true;
 };

@@ -53,14 +53,17 @@ export const WidthProfileField = ({
 
 	const spotOf = (event: { clientX: number; clientY: number }): TWidthStop => {
 		const frame = box.current?.getBoundingClientRect();
+
 		if (!frame) {
 			return [0, 1];
 		}
+
 		const along = clamp((event.clientX - frame.left) / Math.max(frame.width, 1), 0, 1);
 		// From the middle line out to the edge is the whole width.
 		const out = Math.abs(event.clientY - (frame.top + frame.height / 2)) / (frame.height / 2);
 		// Nearly nothing is nothing and nearly all is all: a point and the full width are easy to hit.
 		const share = out < 0.06 ? 0 : out > 0.94 ? 1 : clamp(out, 0, 1);
+
 		return [round(along), round(share)];
 	};
 
@@ -81,6 +84,7 @@ export const WidthProfileField = ({
 		if (disabled || event.button !== 0) {
 			return;
 		}
+
 		event.preventDefault();
 		event.stopPropagation();
 		onGrab?.();
@@ -107,6 +111,7 @@ export const WidthProfileField = ({
 		) {
 			return;
 		}
+
 		// The new stop takes the width the line already has there, so nothing jumps.
 		onGrab?.();
 		const added: TWidthStop = [along, round(widthShareAt(stops, along))];
@@ -118,6 +123,7 @@ export const WidthProfileField = ({
 		if (disabled || index <= 0 || index === stops.length - 1) {
 			return;
 		}
+
 		onGrab?.();
 		onChange(stops.filter((_, at) => at !== index));
 	};
@@ -131,9 +137,11 @@ export const WidthProfileField = ({
 		isMeant: (focused) => stopWith(focused) >= 0,
 		onMove: (dx, dy, event) => {
 			const index = stopWith(event.target);
+
 			if (!event.repeat) {
 				onGrab?.();
 			}
+
 			moveStop(index, stops[index][0] + dx / 100, stops[index][1] - dy / 100);
 		},
 	});
@@ -191,6 +199,7 @@ export const WidthProfileField = ({
 								const { currentTarget } = event;
 								requestAnimationFrame(() => {
 									const { nextElementSibling } = currentTarget;
+
 									if (nextElementSibling instanceof HTMLElement) {
 										nextElementSibling.focus();
 									}

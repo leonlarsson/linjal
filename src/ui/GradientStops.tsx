@@ -49,11 +49,14 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	const [trackWidth, setTrackWidth] = useState(0);
 	useEffect(() => {
 		const element = track.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(() => setTrackWidth(element.clientWidth));
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, []);
 	const strip = useRef<HTMLDivElement>(null);
@@ -77,6 +80,7 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	const pickedOffset = stop?.offset ?? 0;
 	useEffect(() => {
 		const margin = span * 0.04;
+
 		if (pickedOffset < start + margin || pickedOffset > start + span - margin) {
 			setViewStart(clamp(pickedOffset - span / 2, 0, 1 - span));
 		}
@@ -88,13 +92,16 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	wheelState.current = { zoom, start };
 	useEffect(() => {
 		const element = strip.current?.parentElement;
+
 		if (!element) {
 			return;
 		}
+
 		const onWheel = (event: WheelEvent) => {
 			const rect = (track.current ?? element).getBoundingClientRect();
 			const { zoom: was, start: from } = wheelState.current;
 			const wasSpan = 1 / was;
+
 			if (event.ctrlKey || event.metaKey) {
 				event.preventDefault();
 				const share = clamp((event.clientX - rect.left) / rect.width, 0, 1);
@@ -102,20 +109,25 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 				const next = clamp(was * Math.exp(-event.deltaY * 0.01), 1, MAX_ZOOM);
 				setZoom(next);
 				setViewStart(clamp(at - share / next, 0, 1 - 1 / next));
+
 				return;
 			}
+
 			const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+
 			if (sideways !== 0 && was > 1) {
 				event.preventDefault();
 				setViewStart(clamp(from + (sideways / rect.width) * wasSpan, 0, 1 - wasSpan));
 			}
 		};
 		element.addEventListener("wheel", onWheel, { passive: false });
+
 		return () => element.removeEventListener("wheel", onWheel);
 	}, []);
 
 	const offsetAt = (clientX: number) => {
 		const rect = track.current?.getBoundingClientRect();
+
 		return rect ? clamp(start + ((clientX - rect.left) / rect.width) * span, 0, 1) : 0;
 	};
 
@@ -123,21 +135,26 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	const pickNearest = (event: PointerEvent<HTMLDivElement>) => {
 		const at = offsetAt(event.clientX);
 		let nearest = index;
+
 		for (const i of order) {
 			if (Math.abs(stops[i].offset - at) < Math.abs(stops[nearest].offset - at)) {
 				nearest = i;
 			}
 		}
+
 		setPicked(nearest);
 	};
 	const addInWidestGap = () => {
 		let widest = 0;
+
 		for (let i = 1; i < order.length - 1; i++) {
 			const gap = stops[order[i + 1]].offset - stops[order[i]].offset;
+
 			if (gap > stops[order[widest + 1]].offset - stops[order[widest]].offset) {
 				widest = i;
 			}
 		}
+
 		const before = stops[order[widest]];
 		const after = stops[order[widest + 1]] ?? before;
 		const at = (before.offset + after.offset) / 2;
@@ -151,6 +168,7 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 		if (event.button !== 0) {
 			return;
 		}
+
 		setPicked(i);
 		drag.current = { id: event.pointerId, x: event.clientX, from: stops[i].offset, moved: false };
 		event.currentTarget.setPointerCapture(event.pointerId);
@@ -158,13 +176,17 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	const moveThumb = (i: number, event: PointerEvent<HTMLSpanElement>) => {
 		const held = drag.current;
 		const width = track.current?.getBoundingClientRect().width ?? 0;
+
 		if (!held || held.id !== event.pointerId || width === 0) {
 			return;
 		}
+
 		const dx = event.clientX - held.x;
+
 		if (!held.moved && Math.abs(dx) < 2) {
 			return;
 		}
+
 		held.moved = true;
 		const offset = Math.round(clamp(held.from + (dx / width) * span, 0, 1) * 1000) / 1000;
 		onChange(stops.map((other, j) => (j === i ? { ...other, offset } : other)));
@@ -176,14 +198,17 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 	// A stop too close to a neighbour for a whole swatch is a slim tick, so every stop shows and
 	// can be grabbed; the picked one is always a swatch.
 	const crowded = new Set<number>();
+
 	for (let r = 0; r < order.length; r++) {
 		const at = stops[order[r]].offset;
 		const before = r > 0 ? stops[order[r - 1]].offset : Number.NEGATIVE_INFINITY;
 		const after = r < order.length - 1 ? stops[order[r + 1]].offset : Number.POSITIVE_INFINITY;
+
 		if (Math.min(at - before, after - at) * zoom * trackWidth < 15) {
 			crowded.add(order[r]);
 		}
 	}
+
 	const visible = stops
 		.map((one, i) => ({ one, i, share: shareOf(one.offset) }))
 		// The picked thumb sits over its neighbours by its stacking, not its order: moving it in
@@ -192,6 +217,7 @@ export const GradientStops = ({ stops, onChange, swatches }: IGradientStopsProps
 
 	// Searched, the strip shows only when the stops are what's looked for, as a field would.
 	const filter = useFieldFilter("Gradient stops");
+
 	return (
 		<>
 			<OwnedFields

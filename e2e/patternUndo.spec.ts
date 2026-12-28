@@ -6,6 +6,7 @@ import { act, expect, goToPage, openEditor, read, test } from "./editor";
 const kept = (page: Page) =>
 	page.evaluate(() => {
 		const key = Object.keys(localStorage).find((one) => /pattern/i.test(one) && /page/i.test(one));
+
 		return key ? localStorage.getItem(key) : null;
 	});
 
@@ -52,15 +53,19 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	const before = await kept(page);
 	const slider = page.getByRole("slider", { name: "Size", exact: true });
 	const box = await slider.locator("xpath=..").boundingBox();
+
 	if (!box) {
 		throw new Error("no Size slider");
 	}
+
 	const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
 	await page.mouse.move(x, y);
 	await page.mouse.down();
+
 	for (const by of [10, 20, 30, 40]) {
 		await page.mouse.move(x + by, y);
 	}
+
 	await page.mouse.up();
 	await expect.poll(() => kept(page)).not.toBe(before);
 	const dragged = await kept(page);
@@ -101,10 +106,12 @@ test("on a phone Undo and Redo are beside the throws, and nothing in the bars is
 		await page.goto("/patterns/editor");
 		await page.getByRole("button", { name: /^Random(ize)?$/ }).click();
 		await expect(undo(page)).toBeEnabled();
+
 		for (const name of ["Undo", "Redo", "Search every setting"]) {
 			const box = await page.getByRole("button", { name, exact: true }).boundingBox();
 			expect(box && box.x >= 0 && box.x + box.width <= width, `${name} at ${width}`).toBe(true);
 		}
+
 		await undo(page).click();
 		await expect(redo(page)).toBeEnabled();
 	}

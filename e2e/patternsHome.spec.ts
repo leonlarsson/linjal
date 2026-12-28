@@ -15,6 +15,7 @@ const linkTo = (kind: string) =>
 const kept = (page: Page) =>
 	page.evaluate(() => {
 		const link = Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1];
+
 		return link
 			? JSON.parse(atob(link.replace(/-/g, "+").replace(/_/g, "/"))).pattern
 			: (null as { kind: string; colors: string[] } | null);
@@ -82,6 +83,7 @@ test("the signs lead to the pages there are to play with patterns on", async ({ 
 	await page.goto("/patterns");
 	await isReady(page);
 	await expect(page.getByText("Coming soon")).toHaveCount(0);
+
 	for (const name of ["Overprint", "Explore", "Slice"]) {
 		await page.getByRole("link", { name: new RegExp(`^${name}:`) }).click();
 		await isAt(page, `/patterns/${name.toLowerCase()}`);
@@ -98,6 +100,7 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	const print = page.locator("main a:has(canvas)");
 	const boxOf = async () => {
 		const { width, height } = (await print.boundingBox()) ?? { width: 0, height: 0 };
+
 		return [Math.round(width), Math.round(height)];
 	};
 	const [wide, tall] = await boxOf();
@@ -149,10 +152,12 @@ test("the print is stretched by its side, stays so, and opens in that shape", as
 	const still = await around();
 	await page.mouse.move(x + width / 2 + 300, y);
 	await page.mouse.down();
+
 	for (let down = 20; down <= 200; down += 20) {
 		await page.mouse.move(x + width / 2 + 300, y + down);
 		expect(await around()).toEqual(still);
 	}
+
 	await page.mouse.up();
 	expect(await boxOf()).toEqual([before, tall - 200]);
 	expect(await around()).toEqual(still);
@@ -183,6 +188,7 @@ test("the light over one's own print is the keyboard's to move, and a mouse on i
 	/** Where the light is in what's kept, which says nothing of it while it's as it was thrown. */
 	const lightKept = async () => {
 		const pattern = (await kept(page)) as { engraving?: { lights: { x: number }[] } } | null;
+
 		return pattern?.engraving?.lights[0].x;
 	};
 	await page.goto(`/patterns/editor#${linkTo("engraving")}`);
@@ -217,10 +223,13 @@ test("a pattern after the start page's address opens in the generator, however i
 	await page.addInitScript(() => {
 		const look = () => {
 			const title = document.querySelector("h1");
+
 			if (title && getComputedStyle(title).visibility === "visible") {
 				(window as unknown as { saysShown: (path: string) => void }).saysShown(location.pathname);
+
 				return;
 			}
+
 			requestAnimationFrame(look);
 		};
 		requestAnimationFrame(look);
@@ -413,9 +422,11 @@ const watchPaint = (page: Page) =>
 					...[...one.children].map((band) => getComputedStyle(band).backgroundColor),
 				]),
 			]);
+
 			if (painted.at(-1) !== now) {
 				painted.push(now);
 			}
+
 			requestAnimationFrame(look);
 		};
 		requestAnimationFrame(look);
@@ -423,6 +434,7 @@ const watchPaint = (page: Page) =>
 
 const paintedOf = async (page: Page) => {
 	await isReady(page);
+
 	return page.evaluate(() => (window as unknown as { painted: string[] }).painted);
 };
 
@@ -439,6 +451,7 @@ test("loaded again further down, it's painted whole and there, with one's own pa
 					const of = (name: string) =>
 						Object.entries(localStorage).find(([key]) => key.endsWith(name))?.[1];
 					const look = JSON.parse(of(":patternLook") ?? "null");
+
 					return look?.of === of(":patternPage") && look.look.copy.slice(0, 15);
 				}),
 			{ timeout: 30_000 },
@@ -449,6 +462,7 @@ test("loaded again further down, it's painted whole and there, with one's own pa
 	const place = await page.evaluate(
 		() => `${Math.round(scrollY)} of ${document.documentElement.scrollHeight}`,
 	);
+
 	for (let time = 0; time < 4; time++) {
 		await page.reload();
 		const painted = await paintedOf(page);
@@ -467,6 +481,7 @@ test("a visit keeps its print, however often it's loaded again, from the first p
 	const [first, ...changes] = await paintedOf(page);
 	expect(changes).toEqual([]);
 	expect(first).toContain("1440w");
+
 	for (let time = 0; time < 4; time++) {
 		await page.reload();
 		expect(await paintedOf(page)).toEqual([first]);
@@ -491,11 +506,13 @@ test("the sets of colors keep their places, whichever is pressed", async ({ page
 	const names = () => sets.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label")));
 	const before = await names();
 	expect(before[0]).toBe("Its own colors");
+
 	for (const place of [2, 5, 0, 7]) {
 		await sets.nth(place).click();
 		await expect(sets.nth(place)).toHaveAttribute("aria-pressed", "true");
 		expect(await names()).toEqual(before);
 	}
+
 	await page.reload();
 	await isReady(page);
 	expect(await names()).toEqual(before);

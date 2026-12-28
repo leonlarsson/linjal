@@ -5,6 +5,7 @@ import { PATTERN_FAMILIES, patternKindOf, type TPatternKind } from "#/doc/patter
 const wordsOf = (kind: TPatternKind) => {
 	const { name, family, variants = [] } = patternKindOf(kind);
 	const { slug, word, paragraphs } = PATTERN_KIND_PAGES[kind];
+
 	return {
 		name: name.toLowerCase(),
 		said: [
@@ -27,22 +28,28 @@ const wordsOf = (kind: TPatternKind) => {
  */
 export const kindsFound = (kinds: TPatternKind[], query: string): TPatternKind[] => {
 	const wanted = query.trim().toLowerCase();
+
 	if (wanted === "") {
 		return kinds;
 	}
+
 	const typed = wanted.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 	const placeOf = (kind: TPatternKind) => {
 		const { name, said } = wordsOf(kind);
+
 		if (name.startsWith(wanted)) {
 			return 0;
 		}
+
 		if (name.includes(wanted)) {
 			return 1;
 		}
+
 		return typed.length > 0 && typed.every((word) => said.some((one) => one.startsWith(word)))
 			? 2
 			: 3;
 	};
+
 	return kinds
 		.map((kind) => ({ kind, place: placeOf(kind) }))
 		.filter(({ place }) => place < 3)

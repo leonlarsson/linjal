@@ -50,6 +50,7 @@ const longOf = ({ width, height }: ISize) => Math.max(width, height) / Math.min(
 /** How large what's placed is drawn in a picture of a size, beside what it's set to. */
 export const fitOf = (variant: string, size: ISize) => {
 	const { least, fillsUp } = fittingOf(variant);
+
 	return fillsUp
 		? longOf(size) / COMPOSED_FOR
 		: lerp(least, 1, clamp((longOf(size) - 1) / (COMPOSED_FOR - 1), 0, 1));
@@ -59,13 +60,17 @@ export const fitOf = (variant: string, size: ISize) => {
 export const alongOf = (variant: string, x: number, size: ISize) => {
 	const long = longOf(size);
 	const wanted = x * COMPOSED_FOR;
+
 	if (fittingOf(variant).isSpread) {
 		return x * long;
 	}
+
 	const end = COMPOSED_FOR - HELD_AT_ENDS;
+
 	if (wanted <= HELD_AT_ENDS) {
 		return wanted;
 	}
+
 	return wanted >= end
 		? long - (COMPOSED_FOR - wanted)
 		: HELD_AT_ENDS + ((wanted - HELD_AT_ENDS) * (long - 2 * HELD_AT_ENDS)) / (end - HELD_AT_ENDS);
@@ -74,9 +79,11 @@ export const alongOf = (variant: string, x: number, size: ISize) => {
 /** The other way round: what share is so far along it. */
 const shareAlong = (variant: string, along: number, size: ISize) => {
 	const long = longOf(size);
+
 	if (fittingOf(variant).isSpread) {
 		return along / long;
 	}
+
 	const end = COMPOSED_FOR - HELD_AT_ENDS;
 	const wanted =
 		along <= HELD_AT_ENDS
@@ -85,6 +92,7 @@ const shareAlong = (variant: string, along: number, size: ISize) => {
 				? COMPOSED_FOR - (long - along)
 				: HELD_AT_ENDS +
 					((along - HELD_AT_ENDS) * (end - HELD_AT_ENDS)) / (long - 2 * HELD_AT_ENDS);
+
 	return wanted / COMPOSED_FOR;
 };
 
@@ -96,12 +104,14 @@ export const acrossOf = (variant: string, y: number, size: ISize) =>
 export const placeIn = (variant: string, { x, y }: IPlace, size: ISize): IPlace => {
 	const along = alongOf(variant, x, size) / longOf(size);
 	const across = acrossOf(variant, y, size);
+
 	return isTall(size) ? { x: across, y: along } : { x: along, y: across };
 };
 
 /** The place a part is given to be there. */
 export const placeFrom = (variant: string, { x, y }: IPlace, size: ISize): IPlace => {
 	const [along, across] = isTall(size) ? [y, x] : [x, y];
+
 	return {
 		x: shareAlong(variant, along * longOf(size), size),
 		y: fittingOf(variant).isFlattened ? 0.5 + (across - 0.5) / fitOf(variant, size) : across,

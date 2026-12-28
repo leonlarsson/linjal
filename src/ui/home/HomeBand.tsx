@@ -57,10 +57,12 @@ export const DrawBand = ({ lines, back }: IDrawBandProps) => {
 			] as const
 		).map(([hotkey, name, isOn, act]) => {
 			const key = unlessTyping(() => isOn && act());
+
 			return { hotkey, ...key, options: { ...key.options, meta: { name } } };
 		}),
 		{ enabled: !useDialogInFront() },
 	);
+
 	return (
 		<HomeBand
 			kind="draw"

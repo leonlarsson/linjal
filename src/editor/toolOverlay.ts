@@ -55,6 +55,7 @@ export const clearOverlay = () => {
 
 export const onRedrawRequest = (listener: () => void) => {
 	shared.listeners.add(listener);
+
 	return () => {
 		shared.listeners.delete(listener);
 	};

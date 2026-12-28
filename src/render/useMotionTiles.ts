@@ -19,12 +19,14 @@ const openPlayer = (onReply: (reply: TTilesReply) => void): IPlayer => {
 			type: "module",
 		});
 		worker.onmessage = ({ data }: MessageEvent<TTilesReply>) => onReply(data);
+
 		return {
 			send: (request) => worker.postMessage(request),
 			close: () => worker.terminate(),
 		};
 	} catch {
 		const player = createTilePlayer(onReply);
+
 		return { send: player.handle, close: player.stop };
 	}
 };
@@ -45,24 +47,31 @@ export const useMotionTiles = (job: ITilesJob | null, shownIds: string[]) => {
 						? known
 						: { ...known, [reply.motionId]: reply.whyOff },
 				);
+
 				return;
 			}
+
 			for (const { motionId, image } of reply.frames) {
 				const canvas = canvases.current.get(motionId);
+
 				if (canvas) {
 					if (canvas.width !== image.width || canvas.height !== image.height) {
 						canvas.width = image.width;
 						canvas.height = image.height;
 					}
+
 					const ctx = canvas.getContext("2d");
 					ctx?.clearRect(0, 0, canvas.width, canvas.height);
 					ctx?.drawImage(image, 0, 0);
 				}
+
 				image.close();
 			}
+
 			requestAnimationFrame(() => opened.send({ kind: "shown" }));
 		});
 		player.current = opened;
+
 		return () => {
 			player.current = null;
 			opened.close();
@@ -84,5 +93,6 @@ export const useMotionTiles = (job: ITilesJob | null, shownIds: string[]) => {
 			canvases.current.delete(motionId);
 		}
 	};
+
 	return { canvasOf, whyOff };
 };

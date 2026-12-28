@@ -16,6 +16,7 @@ const drawn = (
 	rest: Partial<TPatternOptions> = {},
 ) => {
 	const start = startingSettingsOf("ascii");
+
 	return makePattern({
 		...start,
 		box: BOX,
@@ -61,10 +62,12 @@ describe("ascii", () => {
 
 	it("has one character to a place, all of them outlines it knows", () => {
 		const missing = characterPath(characterMark("missing"));
+
 		for (const characters of ["classic", "code", "blocks", "cards", "arrows", "stars"] as const) {
 			const shapes = typed(drawn({ characters, edgeStrength: 0.5 }));
 			const places = shapes.flatMap(({ points }) => points.map(({ id }) => id));
 			expect(new Set(places).size).toBe(places.length);
+
 			for (const { dots } of shapes) {
 				expect(characterPath(characterMark(dots.character ?? "", dots.isBold))).not.toBe(missing);
 				expect(characterPath(characterMark(dots.character ?? ""))).not.toEqual(missing);

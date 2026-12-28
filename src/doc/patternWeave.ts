@@ -77,14 +77,18 @@ const madeShades = new Map<string, string>();
 const shadeOf = (color: string, amount: number) => {
 	const key = `${color}${amount.toFixed(4)}`;
 	const known = madeShades.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	if (madeShades.size > 6000) {
 		madeShades.clear();
 	}
+
 	const made = shade(color, amount);
 	madeShades.set(key, made);
+
 	return made;
 };
 
@@ -117,6 +121,7 @@ interface IShade {
 /** How many shades a lay's floats take, and how many of light on top of them: as many as show at its size. */
 const shadeCountsOf = (weave: TWeave, lay: ILay) => {
 	const step = lay.step / lay.desktopPx;
+
 	return {
 		darks:
 			weave.depth <= 0
@@ -149,6 +154,7 @@ const shadesOf = (
 	});
 	const shades = Array.from({ length: darks }, (_, k) => {
 		const middle = k / darks;
+
 		return shadeAt(
 			reach * (1 - Math.sqrt(1 - middle)),
 			lerp(1, Math.sqrt(1 - middle ** 2), weave.depth > 0 ? roundness : 0),
@@ -156,6 +162,7 @@ const shadesOf = (
 			(k + 1) / darks,
 		);
 	});
+
 	for (let k = 1; k <= lights; k++) {
 		// A ribbon is lit right across where it lies highest, a cord in a line along its middle.
 		const share = k / (lights + 0.5);
@@ -168,6 +175,7 @@ const shadesOf = (
 			),
 		);
 	}
+
 	return shades;
 };
 
@@ -183,29 +191,36 @@ const repeated = ({ from, length, period, count }: IRun, lo: number, hi: number)
 	const gap = period - length;
 	const lines: TRepeated[] = [];
 	const isShort = length <= LONGEST_DASH && gap <= LONGEST_DASH;
+
 	if (Number.isFinite(count)) {
 		return count > 2 && isShort
 			? [{ from, to: from + (count - 1) * period + length, dash: [length, gap] } as TRepeated]
 			: Array.from({ length: count }, (_, n): TRepeated => {
 					const at = n === 0 ? from : from + n * period;
+
 					return { from: at, to: at + length, dash: null };
 				});
 	}
+
 	const hasDashes = (hi - lo) / period > 2.5 && isShort;
+
 	for (
 		let n = Math.floor((lo - from) / period);
 		from + n * period < hi - Math.min(0.01, length / 2);
 		n++
 	) {
 		const at = from + n * period;
+
 		if (at >= lo && hasDashes) {
 			lines.push({ from: at, to: hi, dash: [length, gap] });
 			break;
 		}
+
 		if (at + length > lo + Math.min(0.01, length / 2)) {
 			lines.push({ from: Math.max(at, lo), to: Math.min(at + length, hi), dash: null });
 		}
 	}
+
 	return lines;
 };
 
@@ -220,6 +235,7 @@ interface IPiece extends IRun {
 
 const placeOn = (lay: ILay, middle: TVec, along: number, across: number): TVec => {
 	const [x, y] = add(middle, add(scale(lay.along, along), scale(lay.across, across)));
+
 	return [kept(x), kept(y)];
 };
 
@@ -232,6 +248,7 @@ const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
 		// A dash of no length still shows its round ends.
 		const long = Math.max(length - inset * 2, 0.01);
 		const runs = repeated({ ...piece, from: from + inset, length: long }, lay.from, lay.to);
+
 		return runs.map(
 			(run): ILine => ({
 				a: placeOn(lay, middle, run.from, offset + aside),
@@ -245,11 +262,14 @@ const linesOfPiece = (lay: ILay, middle: TVec, piece: IPiece): ILine[] => {
 	};
 	const radius = looksSquare(lay, piece) ? 0 : Math.min(piece.radius, WIDEST_LINE / 2);
 	const body = width - radius * 2;
+
 	if (radius > 0 && body < 0.05) {
 		return line(0, radius, width, true);
 	}
+
 	const lanes = Math.ceil(body / WIDEST_LINE);
 	const wide = lanes === 1 ? body : body / lanes + 1;
+
 	return [
 		...Array.from({ length: lanes }, (_, lane) =>
 			line(lanes === 1 ? 0 : (lane / (lanes - 1) - 0.5) * (body - wide), 0, wide, false),
@@ -272,6 +292,7 @@ const partsOfLines = (
 			([x, y]): TPoint => ({ id: idOf(), x, y, isDot: false, cornerRadius: null }),
 		);
 		points.push(from, to);
+
 		return {
 			id: idOf(),
 			a: from.id,
@@ -283,6 +304,7 @@ const partsOfLines = (
 			isHidden: false,
 		};
 	});
+
 	return { points, edges };
 };
 
@@ -295,6 +317,7 @@ let plainShape: TShape | null = null;
  */
 const plainShapeOf = () => {
 	plainShape ??= newShape({ fill: null });
+
 	return plainShape;
 };
 
@@ -326,6 +349,7 @@ interface IPlace {
 /** Whether anything of a line can be seen in the box: strands on the slant run on well past its corners. */
 const isSeen = ({ a, b, width }: ILine, { minX, minY, maxX, maxY }: IBounds) => {
 	const out = width / 2;
+
 	return (
 		Math.max(a[0], b[0]) + out > minX &&
 		Math.min(a[0], b[0]) - out < maxX &&
@@ -343,21 +367,25 @@ const shapesOfLines = (
 ): TShape[] => {
 	const desktopPx = desktopPxOf(at.box);
 	const byLook = new Map<string, ILine[]>();
+
 	for (const line of lines) {
 		if (!isSeen(line, at.box)) {
 			continue;
 		}
+
 		// Dashes a hundredth of a px longer look alike, but how far apart they come adds up along a strand.
 		const [dash, gap] = (line.dash ?? [0, 0]).map((n) => n / desktopPx);
 		const dashes = line.dash ? `${dash.toFixed(2)} of ${(dash + gap).toFixed(4)}` : "";
 		const key = `${dashes}|${line.isRound}|${paintFor ? line.color : ""}`;
 		const known = byLook.get(key);
+
 		if (known) {
 			known.push(line);
 		} else {
 			byLook.set(key, [line]);
 		}
 	}
+
 	return [...byLook.values()].map((alike) => {
 		const [first] = alike;
 		const parts = partsOfLines(
@@ -367,6 +395,7 @@ const shapesOfLines = (
 				width: line.width === first.width ? null : line.width,
 			})),
 		);
+
 		return lineShape(name, parts, at, {
 			paint: paintFor
 				? paintFor(first.color, boundsOf(parts.points.map(({ x, y }): TVec => [x, y])))
@@ -394,18 +423,23 @@ const gradientBetween = (
 		if (width < 1e-3) {
 			const across = (bounds.minX - from[0]) * way[0];
 			const y = Math.abs(way[1]) < 1e-6 ? 0 : (t * dot(way, way) - across) / way[1];
+
 			return [0, (from[1] + y - bounds.minY) / Math.max(height, 1e-3)];
 		}
+
 		if (height < 1e-3) {
 			const across = (bounds.minY - from[1]) * way[1];
 			const x = Math.abs(way[0]) < 1e-6 ? 0 : (t * dot(way, way) - across) / way[0];
+
 			return [(from[0] + x - bounds.minX) / width, 0];
 		}
+
 		return [
 			(from[0] + way[0] * t - bounds.minX) / width,
 			(from[1] + way[1] * t - bounds.minY) / height,
 		];
 	};
+
 	return {
 		kind: "linear",
 		stops,
@@ -452,12 +486,14 @@ const sheenOf = (
 			(_, k) => middle + lap + (k / SHEEN_STEPS / 2 - 0.5) * width,
 		),
 	);
+
 	return {
 		along,
 		reach: alongReach,
 		turns,
 		strengthAt: (share) => {
 			const away = Math.abs(mod(share - middle + round / 2, round) - round / 2) / (width / 2);
+
 			return away < 1 ? strength * (0.5 + 0.5 * Math.cos(away * Math.PI)) : 0;
 		},
 	};
@@ -472,6 +508,7 @@ const litOf = (color: string) => {
 	const { h, s, v } = rgbToHsv({ ...rgb, a });
 	const bright = Math.min(v + LIT_BY, 1);
 	const paler = 0.12 + 0.4 * ((v + LIT_BY - bright) / LIT_BY);
+
 	return toHex(hsvToRgb({ h, s: s * (1 - paler), v: bright }, a));
 };
 
@@ -481,6 +518,7 @@ const litOf = (color: string) => {
  */
 const inHalfLight = (colors: string[], shines: TWeave["shines"]) => {
 	const strength = Math.max(0, ...shines.map((one) => one.strength));
+
 	return colors.map((color, i) =>
 		i === 0 && colors.length > 1 ? color : deepened(color, strength * 0.18),
 	);
@@ -491,19 +529,25 @@ const madeLit = new Map<string, string>();
 /** A color with so much light on it, to the nearest hundredth. */
 const litBy = (color: string, strength: number) => {
 	const share = Math.round(strength * 100);
+
 	if (share === 0) {
 		return color;
 	}
+
 	const key = `${color}${share}`;
 	const known = madeLit.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	if (madeLit.size > 6000) {
 		madeLit.clear();
 	}
+
 	const made = mixColors(color, litOf(color), share / 100);
 	madeLit.set(key, made);
+
 	return made;
 };
 
@@ -517,6 +561,7 @@ const strengthOfLevels = (strength: number, levels: number, all: number) =>
  */
 const sheenShadesOf = (darks: number) => {
 	const goes = Math.min(darks, 6);
+
 	return Array.from({ length: goes }, (_, n) => Math.floor((n * darks) / goes));
 };
 
@@ -524,6 +569,7 @@ const paintOfSheen =
 	(sheen: ISheen, middle: TVec, goes: number): TPaintFor =>
 	(color, bounds) => {
 		const offsets = [0, ...sheen.turns.filter((at) => at > 0 && at < 1).sort((a, b) => a - b), 1];
+
 		return gradientBetween(
 			add(middle, scale(sheen.along, -sheen.reach)),
 			add(middle, scale(sheen.along, sheen.reach)),
@@ -554,6 +600,7 @@ const streakColorOf = (
 	const next = marks[(marks.indexOf(color) + 1) % marks.length];
 	const last = marks[marks.length - 1];
 	const other = choice === "light" ? color : choice === "last" && last !== color ? last : next;
+
 	return other === color ? shade(color, lightnessOf(color) > 0.86 ? -0.14 : 0.16) : other;
 };
 
@@ -563,16 +610,20 @@ const offEnds = ({ lap }: ILay, { floats }: IStrand, at: number) => {
 		// Into the last of them that starts before it, where they aren't without end.
 		const last = count > 1 ? clamp(Math.floor((at - from) / period), 0, count - 1) * period : 0;
 		const into = Number.isFinite(count) ? at - from - last : mod(at - from, period);
+
 		if (into < 0) {
 			continue;
 		}
+
 		if (into < lap + 0.1) {
 			return at - into;
 		}
+
 		if (into <= length && into > length - lap - 0.1) {
 			return at + length - into;
 		}
 	}
+
 	return at;
 };
 
@@ -599,9 +650,11 @@ const colorsAlong = (
 	const streaks = weave.streaks.flatMap((one) => {
 		const salt = (throwOfId(one.id) * 16 + layIndex) * 100;
 		const isOn = one.strands === "both" || one.strands === (lay.sort === 0 ? "warp" : "weft");
+
 		if (!isOn || ofStrand(seed, SALT.streak + salt, strand.index) >= one.share) {
 			return [];
 		}
+
 		const places = one.length + one.spacing;
 		const period = places * lay.unit;
 		// At rest it starts as a strand it crosses does, and a whole turn takes it a whole number
@@ -612,24 +665,32 @@ const colorsAlong = (
 		const middle = (thrown - 0.5) * lay.unit + half + gone;
 		const fade = one.softness * half;
 		const first = middle - Math.ceil((middle + half - lay.from) / period) * period;
+
 		for (let at = first; at - half < lay.to; at += period) {
 			for (const step of fade > 0 ? FADE_STEPS : [0]) {
 				turns.push(at - half + step * fade, at + half - step * fade);
 			}
 		}
+
 		const coverAt = (along: number) => {
 			const away = Math.abs(mod(along - middle + period / 2, period) - period / 2);
+
 			return away >= half ? 0 : fade > 0 ? eased(clamp((half - away) / fade, 0, 1)) : 1;
 		};
+
 		return [{ colorFrom: one.colorFrom, coverAt }];
 	});
+
 	if (!next && streaks.length === 0) {
 		return null;
 	}
+
 	const colorAlong = (along: number) => {
 		const own = next && along > next.from && along < next.to ? next.color : strand.color;
+
 		return streaks.reduce((color, one) => {
 			const cover = one.coverAt(along);
+
 			return cover === 0
 				? color
 				: mixColors(color, streakColorOf(own, one.colorFrom, marks), cover);
@@ -639,9 +700,11 @@ const colorsAlong = (
 		const slant = dot(lay.along, sheen.along);
 		const aside = dot(lay.across, sheen.along) * strand.offset;
 		const shareAt = (along: number) => (along * slant + aside) / sheen.reach / 2 + 0.5;
+
 		if (Math.abs(slant) > 1e-3) {
 			turns.push(...sheen.turns.map((share) => ((share - 0.5) * 2 * sheen.reach - aside) / slant));
 		}
+
 		return (along: number) => sheen.strengthAt(shareAt(along));
 	});
 	const ends = turns
@@ -656,10 +719,13 @@ const colorsAlong = (
 	// Both sides of each place it changes at, so a hard end is hard.
 	const stops = ends.slice(0, -1).flatMap((at, i) => {
 		const inside = Math.min((ends[i + 1] - at) / 2, 0.01);
+
 		return [stopAt(at, inside), stopAt(ends[i + 1], -inside)];
 	});
+
 	return stops.filter((stop, i) => {
 		const before = stops[i - 1];
+
 		return !before || stop.offset !== before.offset || stop.color !== before.color;
 	});
 };
@@ -669,6 +735,7 @@ const colorsAlong = (
 /** How much of a fiber's end a round corner takes, `aside` px from the middle of the strand. */
 const cornerCut = (width: number, radius: number, aside: number) => {
 	const into = Math.abs(aside) - (width / 2 - radius);
+
 	return into <= 0 ? 0 : radius - Math.sqrt(Math.max(radius ** 2 - into ** 2, 0));
 };
 
@@ -685,6 +752,7 @@ const fibersOf = (
 ) => {
 	// No finer than can be told apart.
 	const count = Math.min(weave.fiberCount, Math.floor(strand.width / (2.2 * lay.desktopPx)));
+
 	return Array.from({ length: count }, (_, n): IPiece => {
 		const thrown = (what: number) =>
 			ofStrand(seed, SALT.fiber + layIndex * 8 + what, strand.index * 64 + n);
@@ -693,6 +761,7 @@ const fibersOf = (
 		const placed = clamp(aside, (width - strand.width) / 2, (strand.width - width) / 2);
 		const cut = cornerCut(strand.width, piece.radius, Math.abs(placed) + width / 2);
 		const color = n % 2 === 0 ? deepened(strand.color, 0.9) : shade(strand.color, 0.12);
+
 		return {
 			...piece,
 			offset: strand.offset + placed,
@@ -714,23 +783,28 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 	const idOf = numberedIds("w");
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
+
 	for (const { offset, from, length, width, radius } of pieces) {
 		const [side, end, bend] = [width / 2, length / 2, radius * QUARTER];
 		const pointAt = (along: number, across: number) => {
 			const [x, y] = placeOn(lay, middle, from + end + along, offset + across);
 			const id = idOf();
 			points.push({ id, x, y, isDot: false, cornerRadius: null });
+
 			return id;
 		};
 		const handle = (along: number, across: number): TVec => {
 			const [x, y] = add(scale(lay.along, along), scale(lay.across, across));
+
 			return [kept(x), kept(y)];
 		};
 		const edgeTo = (a: string, b: string, handleA: TVec | null, handleB: TVec | null) => {
 			edges.push({ id: idOf(), a, b, handleA, handleB, color: null, width: null, isHidden: false });
+
 			return b;
 		};
 		let last = pointAt(0, -side);
+
 		for (const [s, t] of [
 			[1, -1],
 			[1, 1],
@@ -743,6 +817,7 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 				? [s * (end - radius), t * side]
 				: [s * end, t * (side - radius)];
 			last = edgeTo(last, pointAt(...before), null, null);
+
 			if (radius > 0) {
 				const after: TVec = isAlong
 					? [s * end, t * (side - radius)]
@@ -751,8 +826,10 @@ const partsOfLoops = (lay: ILay, middle: TVec, pieces: IPiece[]) => {
 				last = edgeTo(last, pointAt(...after), isAlong ? out : back, isAlong ? back : out);
 			}
 		}
+
 		edgeTo(last, pointAt(0, -side), null, null);
 	}
+
 	return { points, edges };
 };
 
@@ -762,6 +839,7 @@ const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {
 	const isEndless = !Number.isFinite(piece.count);
 	const first = isEndless ? Math.floor((lay.from - from) / period) : 0;
 	const count = isEndless ? Math.ceil((lay.to - lay.from) / period) + 1 : piece.count;
+
 	return Array.from({ length: count }, (_, n) => ({
 		...piece,
 		from: first + n === 0 ? from : from + (first + n) * period,
@@ -773,6 +851,7 @@ const eachOf = (lay: ILay, piece: IPiece): IPiece[] => {
 const edgeStrokeOf = (options: TPatternOptions, pieces: IPiece[]): TStroke => {
 	const auto = { kind: "solid", color: mixColors(options.colors[0], "#000000", 0.55) } as const;
 	const width = pieces.reduce((least, one) => Math.min(least, one.width * 0.45), options.lineWidth);
+
 	return patternStrokeOf({ ...options, lineWidth: width }, ownLinePaint(options, auto));
 };
 
@@ -787,6 +866,7 @@ const edgeLinesOf = (
 	const stroke = edgeStrokeOf(options, pieces);
 	const { width, paint } = stroke;
 	const inside = pieces.map((piece) => ({ ...piece, width: piece.width - width }));
+
 	if (areClosed) {
 		const loops = inside
 			.flatMap((piece) => eachOf(lay, piece))
@@ -797,8 +877,10 @@ const edgeLinesOf = (
 				radius: Math.max(piece.radius - width / 2, 0),
 			}))
 			.filter((piece) => piece.length > 0);
+
 		return [lineShape(`${lay.name} lines`, partsOfLoops(lay, at.middle, loops), at, stroke)];
 	}
+
 	const sides = inside.flatMap((piece) =>
 		[-1, 1].map((side) => ({
 			...piece,
@@ -807,16 +889,19 @@ const edgeLinesOf = (
 			radius: 0,
 		})),
 	);
+
 	if (options.lineStyle === "solid" && paint.kind === "solid") {
 		const lines = sides.flatMap((side) =>
 			linesOfPiece(lay, at.middle, { ...side, color: paint.color }),
 		);
+
 		return shapesOfLines(
 			`${lay.name} lines`,
 			lines.map((line) => ({ ...line, isRound: options.lineEnds === "round" })),
 			at,
 		);
 	}
+
 	// Dashes of its own: each stretch is a line by itself, since a stroke has one set of them.
 	const lines = sides
 		.flatMap((side) => eachOf(lay, side))
@@ -824,6 +909,7 @@ const edgeLinesOf = (
 			a: placeOn(lay, at.middle, side.from, side.offset),
 			b: placeOn(lay, at.middle, side.from + side.length, side.offset),
 		}));
+
 	return [lineShape(`${lay.name} lines`, partsOfLines(lines), at, stroke)];
 };
 
@@ -868,6 +954,7 @@ const drawingOf = (options: TPatternOptions, colored: IColoredLay, at: IPlace) =
 			.filter((_, i) => !colors[i])
 			.flatMap(piecesOf)
 			.flatMap((piece) => linesOfPiece(lay, middle, { ...piece, color: colorFor(piece.color) }));
+
 	return {
 		/** The strands' pieces at one tone, with so many of all the goes of the light on those painted along. */
 		level: (from: ILay, tone: number, lit: [number, number], piecesOf: TPiecesOf): TShape[] => [
@@ -881,10 +968,13 @@ const drawingOf = (options: TPatternOptions, colored: IColoredLay, at: IPlace) =
 					offset,
 					color: litBy(colorAt(color, tone, weave.depth), strengthOfLevels(light, ...lit)),
 				}));
+
 				if (!stops) {
 					return [];
 				}
+
 				const [start, end] = [lay.from, lay.to].map((s) => placeOn(lay, middle, s, strand.offset));
+
 				return shapesOfLines(
 					`${lay.name}, colored along`,
 					piecesOf(strand).flatMap((piece) => linesOfPiece(lay, middle, piece)),
@@ -929,13 +1019,17 @@ const drawingOf = (options: TPatternOptions, colored: IColoredLay, at: IPlace) =
  */
 const inOneLine = (lay: ILay, piece: IPiece): IPiece => {
 	const most = Math.min(piece.width, piece.length) / 2;
+
 	if (looksSquare(lay, piece)) {
 		return piece;
 	}
+
 	if (piece.radius >= most / 2) {
 		return { ...piece, radius: most };
 	}
+
 	const by = piece.radius * 0.6;
+
 	return { ...piece, radius: 0, from: piece.from + by, length: piece.length - by * 2 };
 };
 
@@ -963,11 +1057,14 @@ const floatsAt =
 			const { start, end, widthShare, aside, corner } = shadesFor(float.length)[k];
 			const width = strand.width * widthShare;
 			const offset = strand.offset + aside * strand.width;
+
 			if (runsOn(float)) {
 				// It never goes under, so it never dips.
 				return { ...wholeOf(lay)(strand)[0], offset, width };
 			}
+
 			const length = Math.max(float.length - start - end, 0.01);
+
 			return {
 				offset,
 				from: float.from + start,
@@ -990,6 +1087,7 @@ const floatsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace)
 	const shadesFor = (length: number) => {
 		const shades = made.get(length) ?? shadesOf(weave, counts, length, lay);
 		made.set(length, shades);
+
 		return shades;
 	};
 	const outer = floatsAt(lay, 0, shadesFor);
@@ -1004,8 +1102,10 @@ const floatsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace)
 	const lights = sheenShadesOf(counts.darks);
 	const lined = (color: string) => {
 		const { a, ...rgb } = parseColor(lineColor ?? color);
+
 		return a < 1 ? mixColors(color, toHex({ ...rgb, a: 1 }), a) : toHex({ ...rgb, a });
 	};
+
 	return [
 		...(lineColor
 			? shapesOfLines(
@@ -1039,6 +1139,7 @@ const strandsDrawn = (options: TPatternOptions, colored: IColoredLay, at: IPlace
 	const { lay } = colored;
 	const drawing = drawingOf(options, colored, at);
 	const whole = wholeOf(lay);
+
 	return [
 		...drawing.level(lay, UNDER_TONE, [0, 1], whole),
 		...drawing.fibers(lay, whole),
@@ -1051,9 +1152,11 @@ const byFinish = (options: TPatternOptions, colored: IColoredLay) => {
 	const { strands } = colored.lay;
 	const kindOf = ({ finish }: IStrand) => (finish ? Object.values(finish).join() : "");
 	const kinds = strands.map(kindOf);
+
 	return [...new Set(kinds)].map((kind) => {
 		const isOfIt = (_: unknown, i: number) => kinds[i] === kind;
 		const { finish } = strands[kinds.indexOf(kind)];
+
 		return {
 			options: finish ? { ...options, weave: { ...options.weave, ...finish } } : options,
 			colored: {
@@ -1081,6 +1184,7 @@ export const weaveIn = (asked: TPatternOptions): IPatternMade => {
 			const colors = lay.strands.map((strand) =>
 				colorsAlong(options, lay, layIndex, strand, sheens),
 			);
+
 			return [lay, { lay, layIndex, sheens, colors }];
 		}),
 	);
@@ -1092,10 +1196,12 @@ export const weaveIn = (asked: TPatternOptions): IPatternMade => {
 			if (isFloats) {
 				return floatsDrawn(one.options, one.colored, at);
 			}
+
 			return areLaidWhole ? strandsDrawn(one.options, one.colored, at) : [];
 		}),
 	);
 	const edge = { ...backdropOf(asked, inside.id), name: "Edge", fill: null };
+
 	return {
 		shapes: [backdropOf(asked, group.id), edge, ...strands],
 		groups: [group, inside],

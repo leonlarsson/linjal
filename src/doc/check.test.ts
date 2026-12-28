@@ -132,10 +132,12 @@ describe("checking a document", () => {
 			.join("\n");
 		const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1]);
 		expect(blocks.length).toBeGreaterThan(0);
+
 		for (const block of blocks) {
 			const result = checkDoc(JSON.parse(block));
 			expect(result).toMatchObject({ opens: true, warnings: [], notes: [] });
 		}
+
 		expect(checkDoc(plain(buildExample()))).toMatchObject({ opens: true, warnings: [], notes: [] });
 	});
 });

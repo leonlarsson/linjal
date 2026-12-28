@@ -16,6 +16,7 @@ export const createLitGemDoc = (): TDoc => {
 	const ringOf = (count: number, radius: number, turn = 0) =>
 		Array.from({ length: count }, (_, i) => {
 			const angle = (i / count + turn) * TAU;
+
 			return makePoint([
 				middle[0] + Math.cos(angle) * radius,
 				middle[1] + Math.sin(angle) * radius,

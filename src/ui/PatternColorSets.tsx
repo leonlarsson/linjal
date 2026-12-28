@@ -40,6 +40,7 @@ export const PatternColorSets = ({
 		PICTURE,
 		useIsNear(element),
 	);
+
 	return (
 		<div ref={element} className={styles.sets}>
 			<span className={styles.name}>

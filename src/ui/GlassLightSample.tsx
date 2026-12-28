@@ -19,8 +19,10 @@ const pathOf = (shape: TGlassShape, turn: number, radius: number) => {
 		const way = (i / POINTS) * TAU;
 		const out = outAt(way) * radius;
 		const at = way + (turn / 360) * TAU;
+
 		return `${(Math.cos(at) * out).toFixed(3)} ${(Math.sin(at) * out).toFixed(3)}`;
 	});
+
 	return `M${points.join("L")}Z`;
 };
 
@@ -28,6 +30,7 @@ const pathOf = (shape: TGlassShape, turn: number, radius: number) => {
 export const GlassLightSample = ({ piece, shape, colors }: IGlassLightSampleProps) => {
 	const radius = 0.16 + 0.3 * Math.min(piece.size, 1);
 	const lights = colors.length > 1 ? colors.slice(1) : colors;
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: colors[0] }}>
 			<svg className={styles.orbSample} viewBox="-1.05 -0.6 2.1 1.2" aria-hidden="true">

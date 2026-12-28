@@ -28,18 +28,23 @@ const copy = (value: unknown, depth: number): unknown => {
 			`It's nested more than ${MOST_DEPTH} levels deep, which no document is.`,
 		);
 	}
+
 	if (Array.isArray(value)) {
 		return value.map((item) => copy(item, depth + 1));
 	}
+
 	if (typeof value === "object" && value !== null) {
 		const result: Record<string, unknown> = {};
+
 		for (const [key, field] of Object.entries(value)) {
 			if (!UNSAFE_KEYS.has(key)) {
 				result[key] = copy(field, depth + 1);
 			}
 		}
+
 		return result;
 	}
+
 	return value;
 };
 

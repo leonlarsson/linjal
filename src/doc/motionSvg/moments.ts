@@ -22,6 +22,7 @@ const JUST_BEFORE = 1e-6;
 /** Every time in the loop something that goes round `cycles` times is `phase` of the way round. */
 const eachCycle = (phase: number, cycles: number, offset: number, duration: number) => {
 	const count = Math.max(Math.round(cycles), 1);
+
 	return Array.from(
 		{ length: count },
 		(_, i) => (mod(phase - offset + i, count) / count) * duration,
@@ -32,6 +33,7 @@ const turnsOfEffect = (effect: TEffect, duration: number): ITurn[] => {
 	const { amount } = effect;
 	const at = (phase: number, jumps = false) =>
 		eachCycle(phase, effect.cycleCount, effect.phase, duration).map((time) => ({ time, jumps }));
+
 	switch (effect.kind) {
 		case "pulse":
 			// Up to its peak, then down again.
@@ -40,10 +42,12 @@ const turnsOfEffect = (effect: TEffect, duration: number): ITurn[] => {
 			return [...at(0, true), ...at(Math.min(Math.max(amount, 0), 1), true)];
 		case "draw": {
 			const hold = Math.min(Math.max(amount, 0), 0.9);
+
 			return [...at(0, true), ...at((1 - hold) / 2), ...at((1 + hold) / 2)];
 		}
 		case "travel": {
 			const stretch = Math.min(Math.max(amount, 0.01), 1);
+
 			return [...at(0, true), ...at(1 / (1 + stretch)), ...at(stretch / (1 + stretch))];
 		}
 		default:
@@ -54,9 +58,11 @@ const turnsOfEffect = (effect: TEffect, duration: number): ITurn[] => {
 const turnsOfFollow = (follow: TFollow, duration: number): ITurn[] => {
 	const at = (lap: number) =>
 		eachCycle(lap, follow.lapCount, 0, duration).map((time) => ({ time, jumps: true }));
+
 	if (follow.goesBackAndForth) {
 		return [...at(0), ...at(0.5)];
 	}
+
 	// Where it comes to the end of its line and starts over.
 	return at(mod(follow.isReversed ? follow.startShare : -follow.startShare, 1));
 };
@@ -65,6 +71,7 @@ const turnsOfFollow = (follow: TFollow, duration: number): ITurn[] => {
 const turnsOf = (doc: TDoc): ITurn[] => {
 	const { duration, tracks } = doc.animation;
 	const turns: ITurn[] = [];
+
 	for (const { keys } of tracks) {
 		keys.forEach((key, i) => {
 			// A value that's held, and one that can't blend, changes over in no time.
@@ -75,16 +82,19 @@ const turnsOf = (doc: TDoc): ITurn[] => {
 			});
 		});
 	}
+
 	for (const owner of [...doc.shapes, ...doc.groups]) {
 		for (const effect of owner.effects) {
 			if (effect.enabled) {
 				turns.push(...turnsOfEffect(effect, duration));
 			}
 		}
+
 		if (owner.follow) {
 			turns.push(...turnsOfFollow(owner.follow, duration));
 		}
 	}
+
 	return turns;
 };
 
@@ -109,11 +119,14 @@ export const momentsOf = (
 		isFrame: true,
 	}));
 	moments.push({ time: end - JUST_BEFORE, share: 1, isFrame: false });
+
 	if (staysAtEnd) {
 		moments.push({ time: end, share: 1, isFrame: true });
 	}
+
 	// Turns near each other are one, and a jump there makes it a jump.
 	const known = new Map<number, ITurn>();
+
 	for (const turn of turnsOf(doc)) {
 		if (turn.time > start + JUST_BEFORE * 2 && turn.time < end - JUST_BEFORE * 2) {
 			const key = Math.round(turn.time * 1e4);
@@ -121,18 +134,23 @@ export const momentsOf = (
 			known.set(key, { time: turn.time, jumps: turn.jumps || (same?.jumps ?? false) });
 		}
 	}
+
 	// A few of them are worth a look each; hundreds would be more frames.
 	const turns = [...known.values()].sort((a, b) => Number(b.jumps) - Number(a.jumps));
+
 	for (const { time, jumps } of turns.slice(0, Math.max(frameCount, 60))) {
 		const share = (time - start) / length;
 		const nearest = Math.round(share * frameCount);
 		const isOnFrame = Math.abs(start + nearest * frame - time) < 1e-5;
+
 		if (jumps) {
 			moments.push({ time: time - JUST_BEFORE, share, isFrame: false });
 		}
+
 		if (!isOnFrame) {
 			moments.push({ time, share, isFrame: false });
 		}
 	}
+
 	return moments.sort((a, b) => a.time - b.time);
 };

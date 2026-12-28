@@ -54,6 +54,7 @@ export const SymmetryOptions = () => {
 	const nameOfChoice = CHOICES.find(({ value }) => value === choice)?.label ?? "";
 	const isTurned = symmetry.kind === "radial";
 	const moves = linesMove(symmetry);
+
 	return (
 		<>
 			<Tooltip

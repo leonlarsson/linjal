@@ -3,6 +3,7 @@ import type { TVec } from "#/lib/math";
 /** Two fingers: how far apart they are (never less than a pixel) and the place between them. */
 export const spanOf = (fingers: Map<number, TVec>): { span: number; middle: TVec } => {
 	const [a, b] = [...fingers.values()];
+
 	return {
 		span: Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), 1),
 		middle: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
@@ -32,6 +33,7 @@ export const pinchedTo = (
 	const { span, middle } = spanOf(fingers);
 	const zoom = Math.min(Math.max((start.zoom * span) / start.span, range.min), range.max);
 	const ratio = zoom / start.zoom;
+
 	return {
 		zoom,
 		offset: [

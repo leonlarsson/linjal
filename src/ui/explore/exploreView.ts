@@ -130,6 +130,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	const sixHere = (): TSix => studio.sixOf(here());
 	const isThere = (place: number) => {
 		const step = sixHere()[place];
+
 		return !!step && since.has(step.id);
 	};
 	const nextStep = () => (aim && aim.kind !== "fill" ? toward : null);
@@ -153,6 +154,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				: []),
 			...(next ? roundOf(next, "next") : []),
 		];
+
 		// Once each, wherever it turns up first.
 		return tiles.filter(
 			({ step }, index) => tiles.findIndex((other) => other.step.id === step.id) === index,
@@ -192,35 +194,45 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		const wishes: TExploreWish[] = [];
 		const next = nextStep();
 		const pointed = sixHere().find((one) => one?.id === pointedId);
+
 		// Nothing is worked out on the first wall until someone moves.
 		if (!pointed && !aim && trail.steps.length === 1 && !here().differsIn) {
 			studio.want([]);
+
 			return;
 		}
+
 		const roundOf = (step: IExploreStep) => {
 			wishes.push({ what: "six", step });
+
 			for (const one of studio.sixOf(step)) {
 				if (one) {
 					wishes.push({ what: "small", step: one });
 				}
 			}
 		};
+
 		if (next) {
 			wishes.push({ what: "small", step: next });
 			roundOf(next);
 			wishes.push({ what: "large", step: next });
 		}
+
 		wishes.push({ what: "small", step: here() }, { what: "large", step: here() });
 		roundOf(here());
+
 		if (pointed && pointed !== next) {
 			roundOf(pointed);
 			wishes.push({ what: "large", step: pointed });
 		}
+
 		const before = trail.steps[trail.at - 1];
+
 		if (before) {
 			wishes.push({ what: "small", step: before });
 			roundOf(before);
 		}
+
 		wishes.push(
 			...trail.steps
 				.slice(Math.max(trail.at - SHOWN_BEHIND, 0), trail.at)
@@ -233,16 +245,21 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		const shape = shapeOf(step.picture);
 		const key = shape.toFixed(4);
 		const known = measured.get(key);
+
 		if (known || !stage) {
 			return known ?? null;
 		}
+
 		const wall = stage.querySelector<HTMLElement>(`[data-places="${key}"]`);
+
 		if (!wall || stage.clientWidth === 0) {
 			return null;
 		}
+
 		const room = stage.getBoundingClientRect();
 		const [middle, ...six] = [...wall.children].map((child): IPlace => {
 			const { left, top, width, height } = child.getBoundingClientRect();
+
 			return { x: left + width / 2 - room.left, y: top + height / 2 - room.top, width };
 		});
 		const places = {
@@ -261,6 +278,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			),
 			large: Math.min(Math.round(fillOf(places).width * pixels), 2560),
 		});
+
 		return places;
 	};
 
@@ -269,10 +287,13 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		const places = placesOf(here());
 		const next = nextStep();
 		const other = aim?.kind === "swap" && next ? placesOf(next) : places;
+
 		if (!places || !other) {
 			return null;
 		}
+
 		const poses = posesAt(places, aim, t, other);
+
 		return tilesNow().map(({ step, spot, on }) => {
 			const wall = on === "here" ? places : other;
 			const laid = spot === "middle" ? wall.middle : wall.six[spot];
@@ -285,6 +306,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 							aim?.kind === "swap" && next?.id === step.id
 							? { ...poses.middle, opacity: 1 }
 							: poses.middle;
+
 			return { step, laid, pose, on, spot };
 		});
 	};
@@ -293,38 +315,50 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	const write = (now: number, passed: number) => {
 		const places = placesOf(here());
 		const poses = posesNow();
+
 		if (!places || !poses) {
 			return false;
 		}
+
 		let isEasing = false;
 		const left = Math.exp(-passed / EASES);
 		const written = new Set<string>();
+
 		for (const { step, laid, pose, on, spot } of poses) {
 			const element = elements.get(step.id);
+
 			if (!element) {
 				continue;
 			}
+
 			if (!pose) {
 				element.style.visibility = "hidden";
 				continue;
 			}
+
 			written.add(step.id);
 			const isMade = spot === "middle" || element.dataset.made !== undefined;
+
 			if (isMade && !since.has(step.id)) {
 				// What's there from the start doesn't come up, and nor does what no one is near enough to see.
 				since.set(step.id, spot === "middle" || isCalm() ? now - COMES_UP : now);
 			}
+
 			const seenFor = isMade ? (now - (since.get(step.id) ?? now)) / COMES_UP : 0;
 			const up = 1 - (1 - Math.min(Math.max(seenFor, 0), 1)) ** 3;
+
 			if (isMade && up < 1) {
 				isEasing = true;
 			}
+
 			const offset = offsets.get(step.id);
 			let { x, y, width } = pose;
+
 			if (offset) {
 				offset.x *= left;
 				offset.y *= left;
 				offset.zoom *= left;
+
 				if (Math.abs(offset.x) + Math.abs(offset.y) + Math.abs(offset.zoom) * width < 0.25) {
 					offsets.delete(step.id);
 				} else {
@@ -334,6 +368,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 					isEasing = true;
 				}
 			}
+
 			const opacity = pose.opacity * up;
 			// Coming up, it's a little smaller than it'll be.
 			const scale = (width / laid.width) * (0.94 + 0.06 * up);
@@ -341,6 +376,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			const { style } = element;
 			const isSeen = opacity > 0.004;
 			style.visibility = isSeen ? "visible" : "hidden";
+
 			if (isSeen) {
 				style.opacity = opacity > 0.996 ? "1" : opacity.toFixed(3);
 				const [moveX, moveY] = [x - laid.x, y - laid.y];
@@ -349,22 +385,26 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 					? "none"
 					: `translate(${moveX.toFixed(2)}px, ${moveY.toFixed(2)}px) scale(${scale.toFixed(5)})`;
 			}
+
 			// What's gone into is over everything, and its own six come out from behind it.
 			const isGoneTo = aim?.kind === "six" ? spot === aim.place && on === "here" : on === "swapped";
 			style.zIndex = isGoneTo ? "4" : on === "next" ? "3" : spot === "middle" ? "2" : "1";
 			// The large picture, made much smaller, would shimmer: from there on it's the small one.
 			const fine = element.querySelector<HTMLElement>("[data-fine]");
+
 			if (fine) {
 				const share = (width / places.middle.width - 0.45) / 0.3;
 				fine.style.opacity = Math.min(Math.max(share, 0), 1).toFixed(2);
 			}
 		}
+
 		for (const id of lastPoses.keys()) {
 			if (!written.has(id)) {
 				lastPoses.delete(id);
 				offsets.delete(id);
 			}
 		}
+
 		return isEasing;
 	};
 
@@ -375,12 +415,16 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	const eased = (change: () => void) => {
 		const before = new Map(lastPoses);
 		change();
+
 		if (isCalm()) {
 			offsets.clear();
+
 			return;
 		}
+
 		for (const { step, pose } of posesNow() ?? []) {
 			const was = before.get(step.id);
+
 			if (was && pose) {
 				offsets.set(step.id, {
 					x: was.x - pose.x,
@@ -394,9 +438,11 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	/** Makes the wall it's coming to the one it's at. */
 	const land = () => {
 		const next = nextStep();
+
 		if (!next) {
 			return;
 		}
+
 		eased(() => {
 			trail = trailTo(trail, next);
 			aim = null;
@@ -430,6 +476,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		frame = 0;
 		const passed = Math.min(now - lastFrame, 50);
 		lastFrame = now;
+
 		if (t !== goal || velocity !== 0) {
 			if (isCalm()) {
 				// Nothing on the way is shown: only where it ends.
@@ -443,13 +490,16 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				const fall = Math.exp(-speed * seconds);
 				t = goal + (off + pull * seconds) * fall;
 				velocity = (velocity - pull * speed * seconds) * fall;
+
 				if (Math.abs(t - goal) < 0.0006 && Math.abs(velocity) < 0.01) {
 					t = goal;
 					velocity = 0;
 				}
 			}
+
 			if (nextStep() && goal >= 1 && t >= ARRIVED) {
 				land();
+
 				if (isCalm()) {
 					stage?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
 				}
@@ -463,8 +513,10 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				tell();
 			}
 		}
+
 		tellOfRest();
 		const isEasing = write(now, passed);
+
 		if (isEasing || t !== goal || velocity !== 0) {
 			wake();
 		}
@@ -476,6 +528,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			if (performance.now() - lastFrame > 60) {
 				lastFrame = performance.now();
 			}
+
 			frame = requestAnimationFrame(tick);
 		}
 	};
@@ -492,9 +545,11 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (aim && t > MOSTLY_THERE && nextStep() && goal > 0) {
 			land();
 		}
+
 		const isSame =
 			aim?.kind === next.kind &&
 			(aim.kind !== "six" || (next.kind === "six" && aim.place === next.place));
+
 		if (!isSame) {
 			eased(() => {
 				aim = next;
@@ -504,6 +559,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				velocity = 0;
 			});
 		}
+
 		ask();
 		tell();
 	};
@@ -512,19 +568,24 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	const repoint = () => {
 		const places = placesOf(here());
 		let found: string | null = null;
+
 		if (pointer && places && !aim) {
 			const at = nearestTo(places, pointer[0], pointer[1], isThere);
 			found = at.kind === "six" ? (sixHere()[at.place]?.id ?? null) : here().id;
 		}
+
 		if (found !== pointedId) {
 			pointedId = found;
+
 			return true;
 		}
+
 		return false;
 	};
 
 	const aimAtPointer = () => {
 		const places = placesOf(here());
+
 		if (places) {
 			const { room } = places;
 			const [x, y] = pointer ?? [room.width / 2, room.height / 2];
@@ -537,6 +598,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (at < 0) {
 			return false;
 		}
+
 		const from = here();
 		eased(() => {
 			trail = trailAt(trail, at);
@@ -549,6 +611,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		});
 		ask();
 		tell();
+
 		return true;
 	};
 
@@ -562,15 +625,18 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	/** How much of the way to where it's going one zoom is: this many times as large. */
 	const shareOf = (zoomBy: number) => {
 		const places = placesOf(here());
+
 		if (!places) {
 			return 0;
 		}
+
 		const whole =
 			aim?.kind === "fill"
 				? fillOf(places).width / places.middle.width
 				: aim?.kind === "six"
 					? places.middle.width / places.six[aim.place].width
 					: 2.5;
+
 		// One nearly as large as the middle one takes as much of a scroll to go into as a small one.
 		return Math.log(zoomBy) / Math.log(Math.max(whole, aim?.kind === "six" ? 2.8 : 1.3));
 	};
@@ -586,15 +652,19 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				goal = Math.max(goal + shareOf(zoomBy), -GIVE);
 				speed = by;
 				wake();
+
 				return;
 			}
 		}
+
 		if (aim?.kind === "fill" && t === 1 && goal === 1 && zoomBy > 1) {
 			turn();
 			turns.pause(performance.now() + PAUSE_AT_WALL * 2);
 			goTo(0, SPEED.settle);
+
 			return;
 		}
+
 		const least = aim?.kind === "fill" && trail.at === 0 ? -GIVE : 0;
 		goal = Math.min(Math.max(goal + shareOf(zoomBy), least), 1);
 		speed = by;
@@ -605,12 +675,15 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (!turns.isAsked(Math.abs(Math.log(zoomBy)), performance.now())) {
 			return;
 		}
+
 		const wasFilled = isFilled();
 		zoom(zoomBy, SPEED.wheel);
 		clearTimeout(settling);
+
 		if (wasFilled && zoomBy > 1) {
 			return;
 		}
+
 		settling = setTimeout(() => {
 			if (aim) {
 				const isOut = goal < 0 || (zoomBy < 1 && goal < 1 - LEAST_BEGUN);
@@ -628,18 +701,26 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				aimAt({ kind: "fill" });
 				goTo(1, SPEED.click);
 			}
+
 			tell();
+
 			return;
 		}
+
 		if (nextStep()?.id === id) {
 			goTo(1, SPEED.click);
+
 			return;
 		}
+
 		const isOnNext = tilesNow().some(({ step: one, on }) => one.id === id && on === "next");
+
 		if (isOnNext) {
 			land();
 		}
+
 		const place = sixHere().findIndex((one) => one?.id === id);
+
 		if (place >= 0) {
 			aimAt({ kind: "six", place });
 			goTo(1, SPEED.click);
@@ -650,9 +731,11 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 	const besideOf = (id: string | null, way: "left" | "right" | "up" | "down") => {
 		const places = placesOf(here());
 		const steps = [here(), ...sixHere()];
+
 		if (!places || aim) {
 			return null;
 		}
+
 		const to = nextThatWay(
 			[places.middle, ...places.six],
 			Math.max(
@@ -662,6 +745,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			way,
 			(index) => index === 0 || isThere(index - 1),
 		);
+
 		return to === null ? null : (steps[to]?.id ?? null);
 	};
 
@@ -670,7 +754,9 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		if (aim && aim.kind !== "fill" && goal > 0 && t > MOSTLY_THERE) {
 			land();
 		}
+
 		const id = besideOf(null, way);
+
 		if (id) {
 			press(id);
 		}
@@ -694,31 +780,42 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			if (aim.kind === "fill" || t < MOSTLY_THERE) {
 				goTo(0, SPEED.click);
 				tell();
+
 				return true;
 			}
+
 			land();
 		}
+
 		// Halfway out already: that wall is taken as reached, and it goes on from there.
 		letGoOfAim();
+
 		if (!startOut()) {
 			return false;
 		}
+
 		goTo(0, SPEED.click);
+
 		return true;
 	};
 
 	/** To any place on the trail: back out, or in again the way it was gone. */
 	const travel = (at: number) => {
 		const wanted = trail.steps[at];
+
 		if (!wanted || at === trail.at) {
 			return;
 		}
+
 		letGoOfAim();
+
 		if (at < trail.at) {
 			startOut(at);
 			goTo(0, SPEED.click);
+
 			return;
 		}
+
 		// From the wall before it, whichever wall that's seen from.
 		eased(() => {
 			trail = trailAt(trail, at - 1);
@@ -737,18 +834,23 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				letGoOfAim();
 			}
 		}
+
 		const step = { ...here(), differsIn: way };
+
 		if (wallKeyOf(step) === wallKeyOf(here())) {
 			return;
 		}
+
 		if (isFilled()) {
 			// The six are out of sight, so they're simply others once it's back.
 			trail = trailTo(trail, step);
 			ask();
 			tell();
 			goTo(0, SPEED.click);
+
 			return;
 		}
+
 		letGoOfAim();
 		aimAt({ kind: "swap" }, step);
 		goTo(1, SPEED.click);
@@ -756,19 +858,25 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 
 	const drag = (dx: number, dy: number) => {
 		const places = placesOf(here());
+
 		if (!places || isFilled()) {
 			return;
 		}
+
 		const to = draggedTo(places, dx, dy, isThere);
+
 		if (!to) {
 			if (aim) {
 				goTo(0, SPEED.hand);
 			}
+
 			return;
 		}
+
 		if (aim?.kind !== "six" || aim.place !== to.place) {
 			aimAt({ kind: "six", place: to.place });
 		}
+
 		goTo(Math.min(to.share, 0.97), SPEED.hand);
 	};
 
@@ -778,6 +886,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			since.set(step.id, Number.NEGATIVE_INFINITY);
 		}
 	}
+
 	tell();
 
 	return {
@@ -787,6 +896,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		/** The room everything's in, once the page has it. */
 		openIn: (element: HTMLElement | null) => {
 			stage = element;
+
 			if (element) {
 				ask();
 				wake();
@@ -830,6 +940,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 				made.what === "six"
 					? walls.includes(made.wall)
 					: made.what === "small" && shown.tiles.some(({ step }) => step.id === made.id);
+
 			if (!aim || isShown) {
 				tell();
 				wake();
@@ -837,6 +948,7 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 		},
 		point: (at: TVec | null) => {
 			pointer = at;
+
 			if (!aim && repoint()) {
 				ask();
 				tell();
@@ -870,11 +982,13 @@ export const openExploreView = ({ studio, opening, isCalm, onChange }: IViewOpti
 			const by = span / spanOf(before).span;
 			pointer = middle;
 			zoom(by, SPEED.hand);
+
 			// Which way they last went, once it's more than a finger's tremble.
 			return Math.abs(by - 1) < 0.002 ? undefined : by > 1;
 		},
 		pinched: (wasIn: boolean) => {
 			pointer = null;
+
 			if (aim) {
 				goTo(goal > (wasIn ? LEAST_DRAGGED : 1 - LEAST_DRAGGED) ? 1 : 0, SPEED.settle);
 			}

@@ -112,6 +112,7 @@ const withoutKeys = (): ICommand[] => [
 /** Every word typed is somewhere in the text. */
 const matches = (text: string, words: string[]) => {
 	const lowered = text.toLowerCase();
+
 	return words.every((word) => lowered.includes(word));
 };
 
@@ -134,19 +135,24 @@ export const paletteCommands = (
 			if (names.has(command.name)) {
 				return false;
 			}
+
 			names.add(command.name);
+
 			return matches(`${command.name} ${command.alsoCalled ?? ""} ${command.group}`, words);
 		})
 		.map((command) => ({ ...command, id: `command:${command.name}` }));
+
 	if (words.length > 0) {
 		// A name that starts with what's typed is likelier meant than one that only holds it.
 		const first = words[0];
 		const rank = (name: string) => (name.toLowerCase().startsWith(first) ? 0 : 1);
 		commands.sort((a, b) => rank(a.name) - rank(b.name));
 	}
+
 	if (words.length === 0) {
 		return commands;
 	}
+
 	const { doc } = editor();
 	// The groups come before the shapes: one stands for everything in it.
 	const layers: (ICommand & { id: string })[] = [
@@ -176,14 +182,17 @@ export const paletteCommands = (
 		group: "Setting",
 		run: () => {
 			const { preferences, setPreferences, setInspectorQuery } = editor();
+
 			if (!preferences.showsInspector) {
 				setPreferences({ showsInspector: true });
 			}
+
 			setInspectorQuery(typed);
 		},
 	};
 	// After the commands and the first few layers of that name, which are likelier meant when
 	// they match; a word too short to search for finds no settings.
 	const shown = typed.length >= 2 ? [settings] : [];
+
 	return [...commands, ...layers.slice(0, 3), ...shown, ...layers.slice(3)];
 };

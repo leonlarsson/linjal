@@ -71,6 +71,7 @@ export const SKY_GLOW = 0.4;
 export const steppedSky = ({ screen }: IScene, tone: number) => {
 	const level = clamp(tone, 0, 1) * screen.steps[SKY];
 	const under = Math.floor(level);
+
 	return under + clamp((level - under - 0.5) / DITHER_REACH + 0.5, 0, 1);
 };
 
@@ -81,10 +82,13 @@ export const steppedSky = ({ screen }: IScene, tone: number) => {
  */
 export const settled = ({ day }: Pick<IScene, "day">, level: number) => {
 	const soft = 0.4 * Math.min(Math.min(day, 1 - day) / 0.01, 1);
+
 	if (soft === 0) {
 		return Math.round(level);
 	}
+
 	const under = Math.floor(level);
+
 	return under + clamp((level - under - 0.5) / soft + 0.5, 0, 1);
 };
 
@@ -106,6 +110,7 @@ const plainInksAt = (scene: IScene, depth: number): Record<TInk, TTone> => {
 	const pale = lerp(0.6, 1, clamp((hour.bright - 0.42) / 0.12, 0, 1));
 	const paleLevel = settle(lerp(pale, hour.low, air), skySteps);
 	const dimLevel = settle(lerp(pale - 0.3, hour.low, air), skySteps);
+
 	return {
 		base: [LAND, base],
 		lit: [LAND, lit],
@@ -125,6 +130,7 @@ const plainInksAt = (scene: IScene, depth: number): Record<TInk, TTone> => {
 export const inksAt = (scene: IScene, depth: number, paint: TLandPaint): Record<TInk, TTone> => {
 	const inks = plainInksAt(scene, depth);
 	const ramp = scene.palette.rampOf(paint, hazeOf(depth));
+
 	return ramp === null ? inks : { ...inks, base: [ramp, 2], lit: [ramp, 4], dark: [ramp, 1] };
 };
 
@@ -139,6 +145,7 @@ export const tonesAt = (scene: IScene, depth: number, paint: TLandPaint) => {
 			: [ramp, clamp(tone, 0, TONES - 1)];
 	// Asked for every pixel, so the whole tones are made once.
 	const whole = Array.from({ length: TONES }, (_, tone) => toneOf(tone));
+
 	return (tone: number): TTone => whole[tone] ?? toneOf(tone);
 };
 
@@ -148,12 +155,15 @@ export type TPen = (x: number, y: number, tone: TTone) => void;
 /** A brush for things at a depth that puts its pixels down with a pen. */
 export const brushOf = (scene: IScene, depth: number, pen: TPen): TBrush => {
 	const tones = new Map<TLandPaint, (tone: number) => TTone>();
+
 	return (x, y, paint, tone) => {
 		let of = tones.get(paint);
+
 		if (!of) {
 			of = tonesAt(scene, depth, paint);
 			tones.set(paint, of);
 		}
+
 		pen(x, y, of(Math.round(tone)));
 	};
 };
@@ -161,6 +171,7 @@ export const brushOf = (scene: IScene, depth: number, pen: TPen): TBrush => {
 /** A brush for things at a depth: their pixels, in tones of what they're made of. */
 export const brushAt = (scene: IScene, depth: number): TBrush => {
 	const { set } = scene.screen;
+
 	return brushOf(scene, depth, (x, y, tone) => set(x, y, tone[0], tone[1]));
 };
 
@@ -178,14 +189,18 @@ export const mistOver = (scene: IScene, depth: number, inks: Record<TInk, TTone>
 		of,
 		Math.min((day > 0 ? base : Math.floor(base)) + 1, of === LAND ? landSteps : TONES - 1),
 	];
+
 	return (x: number, y: number, veil: number): TTone | null => {
 		if (veil <= 0) {
 			return null;
 		}
+
 		const threshold = screen.threshold(x, y);
+
 		if (depth < 0.35 && veil * 2 - 1 > threshold) {
 			return sky;
 		}
+
 		return veil * (depth < 0.35 ? 2 : 1) > threshold ? pale : null;
 	};
 };

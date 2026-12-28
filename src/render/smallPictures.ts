@@ -113,15 +113,19 @@ export const makeFile = async ({ picture, width }: IFileWork): Promise<Blob> => 
 	const list = buildDisplayList(docOfPicture(picture), 0);
 	// In a worker the canvas is an OffscreenCanvas (`spareCanvas()`).
 	const drawn = renderToCanvas(list, width / list.width);
+
 	if ("convertToBlob" in drawn) {
 		return (drawn as unknown as OffscreenCanvas).convertToBlob(FILE);
 	}
+
 	const blob = await new Promise<Blob | null>((resolve) => {
 		drawn.toBlob(resolve, FILE.type, FILE.quality);
 	});
+
 	if (!blob) {
 		throw new Error("The picture couldn't be written.");
 	}
+
 	return blob;
 };
 
@@ -135,17 +139,20 @@ export const makeWidths = ({
 		isSeeThrough ? { ...doc, background: { ...doc.background, isTransparent: true } } : doc,
 		0,
 	);
+
 	return Promise.all(widths.map((width) => bitmapFrom(renderToCanvas(list, width / list.width))));
 };
 
 export const makeWhole = async ({ width, ...work }: IWholeWork): Promise<ImageBitmap> => {
 	const [image] = await makeWidths({ ...work, widths: [width] });
+
 	return image;
 };
 
 export const makeSwatch = ({ options, scale }: ISwatchWork): Promise<ImageBitmap> => {
 	const { maxX: width, maxY: height } = options.box;
 	const list = buildDisplayList(newDocOf({ width, height, ...makePattern(options) }), 0);
+
 	return bitmapFrom(renderToCanvas(list, scale));
 };
 
@@ -163,44 +170,54 @@ const made = async (work: TPictureWork): Promise<[TMadePicture, Transferable[]]>
 	switch (work.kind) {
 		case "variation": {
 			const variation = await makeVariation(work);
+
 			return [variation, [variation.image]];
 		}
 		case "file":
 			return [await makeFile(work), []];
 		case "whole": {
 			const image = await makeWhole(work);
+
 			return [image, [image]];
 		}
 		case "widths": {
 			const images = await makeWidths(work);
+
 			return [images, images];
 		}
 		case "swatch": {
 			const image = await makeSwatch(work);
+
 			return [image, [image]];
 		}
 		case "plate": {
 			const image = await makePlate(work.plate, work.width);
+
 			return [image, [image]];
 		}
 		case "printWindow": {
 			const image = await makePrintWindow(work.print, work.window);
+
 			return [image, [image]];
 		}
 		case "sliceWindow": {
 			const image = await makeSliceWindow(work.slice, work.window);
+
 			return [image, [image]];
 		}
 		case "frame": {
 			const frame = await makeFrame(work);
+
 			return [frame, [frame.image]];
 		}
 		case "piece": {
 			const piece = await makePiece(work);
+
 			return [piece, [piece.image]];
 		}
 		case "track": {
 			const track = await makeTrack(work);
+
 			return [track, track.image ? [track.image] : []];
 		}
 	}

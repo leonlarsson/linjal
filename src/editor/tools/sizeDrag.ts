@@ -96,18 +96,22 @@ const sizeNow = ({ of }: ISizeDrag) =>
 
 const setSize = ({ of, startsAnew }: ISizeDrag, size: number) => {
 	const shape = shapeDrawnInto();
+
 	if (shape && startsAnew) {
 		// What's drawn next goes on looking as it did, but for its size.
 		const { stroke, fill, glow, dots } = posedNow(shape.id)?.shape ?? shape;
 		editor().setBrush({ stroke, fill, glow, ...(of === "dots" && { dots }) });
 		editor().select(NO_SELECTION);
 	}
+
 	const { brush, setBrush } = editor();
+
 	if (of === "dots") {
 		setBrush({ dots: { ...brush.dots, size } });
 	} else {
 		setBrush({ stroke: { ...brush.stroke, width: size } });
 	}
+
 	if (shape && !startsAnew) {
 		changeAnimated([shape.id], of === "dots" ? "dots.size" : "stroke.width", size);
 	}
@@ -118,6 +122,7 @@ const SIDES = 72;
 const circle = ([x, y]: TVec, size: number): TVec[] =>
 	Array.from({ length: SIDES }, (_, i) => {
 		const turn = (i / SIDES) * Math.PI * 2;
+
 		return [x + (Math.cos(turn) * size) / 2, y + (Math.sin(turn) * size) / 2];
 	});
 
@@ -161,9 +166,11 @@ const show = ({ drag, from }: ISizing) => {
 
 const begin = (tool: ITool, from: IPointer) => {
 	const drag = DRAGS[tool.id];
+
 	if (!drag) {
 		return;
 	}
+
 	sizing = {
 		drag,
 		from,
@@ -184,9 +191,11 @@ const goOn = (now: ISizing, { screen }: IPointer) => {
 	const up = from.screen[1] - screen[1];
 	const past = Math.sign(up) * Math.max(Math.abs(up) - SLACK, 0);
 	const size = clamp(Math.round((now.size + across) * 2) / 2, 0.5, MOST_SIZE);
+
 	if (size !== sizeNow(drag) && across !== 0) {
 		setSize(drag, size);
 	}
+
 	const { second } = drag;
 	second?.write(
 		past === 0
@@ -212,6 +221,7 @@ const drop = (now: ISizing) => {
 			setSize(now.drag, now.size);
 		}
 	}
+
 	now.drag.second?.write(now.second);
 	end();
 };
@@ -230,14 +240,17 @@ export const withSizeDrag = (tool: ITool): ITool =>
 				onCancel: () => {
 					if (sizing) {
 						drop(sizing);
+
 						return true;
 					}
+
 					return tool.onCancel?.() ?? false;
 				},
 				onLeave: () => {
 					if (sizing) {
 						end();
 					}
+
 					(tool.onLeave ?? tool.onCancel)?.();
 				},
 			}

@@ -36,6 +36,7 @@ describe("the library", () => {
 				version,
 				...drawBlock(block, { version }, blockOf),
 			}));
+
 			return [
 				...problemsOf(block),
 				...drawn
@@ -50,6 +51,7 @@ describe("the library", () => {
 describe("versions and settings", () => {
 	const drawn = (block: string, options: IDrawOptions = {}) => {
 		const recipe = blockOf(block);
+
 		return recipe ? Array.from(drawBlock(recipe, options, blockOf).of).join() : "";
 	};
 	const settingOf = (block: string, version: string, id: string) =>
@@ -60,6 +62,7 @@ describe("versions and settings", () => {
 		const lines = BLOCKS.flatMap(({ id, versions = [] }) =>
 			["plain", ...versions.map((version) => version.id)].map((version) => {
 				const prints = [1, 7].map((seed) => stirred(1, drawn(id, { seed, version })).toString(36));
+
 				return `${nameOfVersion(id, version)} ${prints.join(" ")}`;
 			}),
 		);
@@ -78,6 +81,7 @@ describe("versions and settings", () => {
 		expect(colors.some((color) => color.includes("."))).toBe(true);
 		const wrong = colors.filter((color) => {
 			const { of, tone } = colorOfText(color);
+
 			return !MATERIALS.includes(of) || !Number.isInteger(shadeOfTone(tone));
 		});
 		expect(wrong).toEqual([]);
@@ -119,6 +123,7 @@ describe("versions and settings", () => {
 				const name = nameOfVersion(block.id, version);
 				const card = cardOf(name);
 				const read = versionOfName(name);
+
 				return !(
 					card?.id === name &&
 					card.about.endsWith(".") &&
@@ -153,6 +158,7 @@ describe("the checker", () => {
 			],
 			versions: [{ id: "50s", name: "Fifties", parts: { door: null }, sets: { lid: "red" } }],
 		}).join("\n");
+
 		for (const said of ['"wide"', '"lids"', '"pan"', '"door"', "true or false"]) {
 			expect(wrong).toContain(said);
 		}
@@ -180,6 +186,7 @@ describe("blocks in a picture", () => {
 		const layer = { ...newBlockLayer("Blocks"), blocks };
 		const doc = newDocOf({ width: 320, height: 240 });
 		const box = { minX: 0, minY: 0, maxX: 320, maxY: 240 };
+
 		return repairDoc({
 			...doc,
 			shapes: [pixelShape({ ...pixels, layers: [...pixels.layers, layer] } as TPixels, box)],

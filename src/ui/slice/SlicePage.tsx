@@ -75,14 +75,17 @@ const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 	canvas.width = width;
 	canvas.height = Math.round(slice.height * scale);
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		return "";
 	}
+
 	drawSlice(context, slice, { x: 0, y: 0, scale });
 	// Made beside the page's own work: the hand may be on to the next cut.
 	const made = await new Promise<Blob | null>((done) => {
 		canvas.toBlob(done, "image/webp", 0.85);
 	});
+
 	return made ? readAsAddress(made) : "";
 };
 
@@ -93,15 +96,18 @@ const pictureToKeep = async (slice: TSlice, shownWide: number) => {
 const openingIn = (size: TSliceSize): TSliceInHand & { isUnreadable: boolean } => {
 	const { inHand, isUnreadable } = openingSlice(window.location.hash);
 	const { picture } = patternBrought;
+
 	if (picture && !picture.grid.enabled) {
 		const { width, height, settings } = picture;
 		const brought = uncut(settings, { width, height });
+
 		return {
 			linked: null,
 			isUnreadable: false,
 			history: inHand ? arrivedAt(inHand.history, brought) : startHistory(brought),
 		};
 	}
+
 	return {
 		...(inHand ?? { history: startHistory(composedSlice(0, size)), linked: null }),
 		isUnreadable,
@@ -138,6 +144,7 @@ const useNextBoard = ({
 	const boardNow = () => {
 		const again = seenAgain([...past.slice(-SEEN_LATELY), slice]);
 		const { current } = waiting;
+
 		if (
 			current?.board.width === width &&
 			current.board.height === height &&
@@ -145,11 +152,13 @@ const useNextBoard = ({
 		) {
 			return { ...current, board: { ...current.board, gap: slice.gap } };
 		}
+
 		const board = randomSlice(newSeed(), {
 			size: { width, height },
 			gap: slice.gap,
 			lately: [...past.slice(-SEEN_LATELY), slice],
 		});
+
 		return { board, again: again(board) };
 	};
 	useEffect(() => {
@@ -164,9 +173,11 @@ const useNextBoard = ({
 			);
 		}, BOARD_AFTER);
 	}, [slice, past, width, height, shownScale]);
+
 	return () => {
 		const { board } = boardNow();
 		waiting.current = null;
+
 		return board;
 	};
 };
@@ -180,6 +191,7 @@ export const SlicePage = ({ onShown }: ISlicePageProps) => {
 		const { clientWidth, clientHeight } = main.current ?? { clientWidth: 1600, clientHeight: 1000 };
 		setOpening((now) => now ?? openingIn(sizeFor(clientWidth, clientHeight)));
 	}, []);
+
 	return opening ? (
 		<SliceInHand opening={opening} onShown={onShown} />
 	) : (
@@ -236,10 +248,13 @@ const SliceInHand = ({
 		drawsPinch: (place) => drawsPinch.current(place),
 		fitIn: (room) => {
 			const [across, down] = [room.width / slice.width, room.height / slice.height];
+
 			if (isShapedAs(slice, { width: room.width || 1, height: room.height || 1 })) {
 				return Math.max(across, down);
 			}
+
 			const round = (room.width < 540 ? ROUND_PICTURE_NARROW : ROUND_PICTURE) * 2;
+
 			return Math.max(
 				Math.min((room.width - round) / slice.width, (room.height - round) / slice.height),
 				0.02,
@@ -277,6 +292,7 @@ const SliceInHand = ({
 		}, KEEP_PICTURE_AFTER);
 		// Leaving before then keeps it too.
 		window.addEventListener("pagehide", keep);
+
 		return () => {
 			dropSteps();
 			dropPicture();
@@ -302,7 +318,9 @@ const SliceInHand = ({
 			if (window.location.hash.length < 2) {
 				return;
 			}
+
 			const arrived = sliceFromLink(window.location.hash);
+
 			if (arrived) {
 				setPicture(arrived);
 				setLinked(arrived);
@@ -310,9 +328,11 @@ const SliceInHand = ({
 			} else {
 				notifyUnreadableLink("picture");
 			}
+
 			forgetHash();
 		};
 		window.addEventListener("hashchange", arrive);
+
 		return () => window.removeEventListener("hashchange", arrive);
 	}, [setPicture]);
 

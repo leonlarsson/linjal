@@ -60,12 +60,14 @@ export const BigButton = ({
 				if (!isBusy) {
 					onClick();
 				}
+
 				releaseFocusAfterPointerClick(event);
 			}}
 		>
 			{children}
 		</BaseButton>
 	);
+
 	// A disabled button takes no pointer, so what's round it tells why.
 	return disabled && disabledReason ? (
 		<Tooltip label={disabledReason}>

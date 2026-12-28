@@ -12,6 +12,7 @@ export const ReadoutCardSample = ({ card, colors }: { card: TReadoutCard; colors
 	const ground = { paper, ink, accent }[card.ground];
 	const over = card.ground === "ink" ? paper : ink;
 	const round = Math.min(wide, tall) * 0.55;
+
 	return (
 		<span className={styles.hotspotChip} style={{ background: paper }}>
 			<svg className={styles.orbSample} viewBox="-1.05 -0.6 2.1 1.2" aria-hidden="true">

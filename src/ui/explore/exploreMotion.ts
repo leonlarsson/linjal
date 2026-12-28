@@ -48,6 +48,7 @@ const clamp = (value: number) => Math.min(Math.max(value, 0), 1);
 /** From 0 to 1 between two moments, slow at both. */
 const between = (t: number, from: number, to: number) => {
 	const share = clamp((t - from) / (to - from));
+
 	return share * share * (3 - 2 * share);
 };
 
@@ -63,6 +64,7 @@ export const zoomedBetween = (from: IPlace, to: IPlace, t: number): IPlace => {
 	const whole = to.width / from.width;
 	const scale = whole ** t;
 	const share = Math.abs(whole - 1) < 1e-6 ? t : (scale - 1) / (whole - 1);
+
 	return {
 		x: from.x + (to.x - from.x) * share,
 		y: from.y + (to.y - from.y) * share,
@@ -97,6 +99,7 @@ export const posesAt = (
 ): IWallPoses => {
 	const { middle, six } = places;
 	const here: IPose = { ...middle, opacity: 1 };
+
 	if (!aim) {
 		return {
 			middle: here,
@@ -105,6 +108,7 @@ export const posesAt = (
 			swapped: null,
 		};
 	}
+
 	const from = aim.kind === "six" ? six[aim.place] : middle;
 	const to =
 		aim.kind === "fill"
@@ -135,6 +139,7 @@ export const posesAt = (
 	const start =
 		STARTS_OUT.small + (STARTS_OUT.large - STARTS_OUT.small) * largenessOf(isSwap ? other : places);
 	const out = start + (1 - start) * between(t, 0.35, 1);
+
 	return {
 		// The very picture that's going into stays whole all the way.
 		middle: isFilling
@@ -171,13 +176,16 @@ export const nearestTo = (
 		);
 	let nearest: TAim = { kind: "fill" };
 	let least = awayFrom(middle);
+
 	for (const [place, one] of six.entries()) {
 		const away = awayFrom(one);
+
 		if (away < least && isThere(place)) {
 			nearest = { kind: "six", place };
 			least = away;
 		}
 	}
+
 	return nearest;
 };
 
@@ -197,15 +205,18 @@ export const draggedTo = (
 	const length = Math.hypot(dx, dy);
 	let best: { place: number; share: number } | null = null;
 	let closest = SAME_WAY;
+
 	for (const [place, one] of six.entries()) {
 		const [x, y] = [one.x - middle.x, one.y - middle.y];
 		const away = Math.hypot(x, y);
 		const along = -(dx * x + dy * y) / Math.max(away * length, 1e-6);
+
 		if (isThere(place) && along > closest) {
 			closest = along;
 			best = { place, share: Math.min((along * length) / away, 1) };
 		}
 	}
+
 	return best;
 };
 
@@ -219,18 +230,22 @@ export const nextThatWay = (
 	const [wayX, wayY] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[way];
 	let best: number | null = null;
 	let least = Number.POSITIVE_INFINITY;
+
 	for (const [index, one] of places.entries()) {
 		const [x, y] = [one.x - places[from].x, one.y - places[from].y];
 		const along = x * wayX + y * wayY;
 		const aside = Math.abs(x * wayY) + Math.abs(y * wayX);
+
 		// Further aside than along is another way's.
 		if (index !== from && isThere(index) && along > 1 && aside <= along * 1.6) {
 			const away = along + aside * 2;
+
 			if (away < least) {
 				least = away;
 				best = index;
 			}
 		}
 	}
+
 	return best;
 };

@@ -54,10 +54,12 @@ const NEAR_PULL = 0.25;
 /** How far a list of values spreads: its variance. */
 const spreadOf = (values: ArrayLike<number>) => {
 	let [sum, squares] = [0, 0];
+
 	for (let i = 0; i < values.length; i++) {
 		sum += values[i];
 		squares += values[i] ** 2;
 	}
+
 	return squares / values.length - (sum / values.length) ** 2;
 };
 
@@ -65,8 +67,10 @@ const spreadOf = (values: ArrayLike<number>) => {
 const sumsOf = ({ data, width, height }: IPixels, channel: number) => {
 	const sums = new Float64Array((width + 1) * (height + 1));
 	const values = new Uint8Array(width * height);
+
 	for (let y = 0; y < height; y++) {
 		let row = 0;
+
 		for (let x = 0; x < width; x++) {
 			const value = data[(y * width + x) * 4 + channel];
 			values[y * width + x] = value;
@@ -74,6 +78,7 @@ const sumsOf = ({ data, width, height }: IPixels, channel: number) => {
 			sums[(y + 1) * (width + 1) + x + 1] = sums[y * (width + 1) + x + 1] + row;
 		}
 	}
+
 	return { sums, spread: spreadOf(values) };
 };
 
@@ -95,6 +100,7 @@ const colorsOf = ({ data, width, height }: IPixels) => {
 	const drop = 8 - BITS;
 	const bins = new Uint16Array(across * down);
 	const shares = new Float64Array(1 << (BITS * 3));
+
 	for (let y = 0; y < down; y++) {
 		for (let x = 0; x < across; x++) {
 			const at = (y * step * width + x * step) * 4;
@@ -104,6 +110,7 @@ const colorsOf = ({ data, width, height }: IPixels) => {
 			shares[bin] += 1 / bins.length;
 		}
 	}
+
 	return { bins, across, down, shares, colors: [...shares.keys()].filter((bin) => shares[bin]) };
 };
 
@@ -118,15 +125,20 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 
 	const keptWhenSmaller = (times: number) => {
 		const [columns, rows] = [Math.floor(width / times), Math.floor(height / times)];
+
 		if (times <= 1 || whole < 1 || columns < 1 || rows < 1) {
 			return 1;
 		}
+
 		let kept = 0;
+
 		for (const { sums } of channels) {
 			const at = (x: number, y: number) => sums[y * (width + 1) + x];
 			const cells = new Float64Array(columns * rows);
+
 			for (let y = 0; y < rows; y++) {
 				const [top, bottom] = [Math.round(y * times), Math.round((y + 1) * times)];
+
 				for (let x = 0; x < columns; x++) {
 					const [left, right] = [Math.round(x * times), Math.round((x + 1) * times)];
 					cells[y * columns + x] =
@@ -134,8 +146,10 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 						((right - left) * (bottom - top));
 				}
 			}
+
 			kept += spreadOf(cells);
 		}
+
 		return kept / whole;
 	};
 
@@ -147,37 +161,46 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 		const [insetX, insetY] = isFullest ? [wide * INSET, high * INSET] : [0, 0];
 		const found = new Uint32Array(shares.length);
 		let best: { score: number; covered: number; at: TVec } = { score: -1, covered: 0, at: [0, 0] };
+
 		for (let row = 0; row < PLACES; row++) {
 			for (let column = 0; column < PLACES; column++) {
 				const [atX, atY] = [column / (PLACES - 1), row / (PLACES - 1)];
 				const [left, top] = [Math.round((across - wide) * atX), Math.round((down - high) * atY)];
 				found.fill(0);
 				let [inside, marked] = [0, 0];
+
 				for (let y = 0; y < high; y++) {
 					for (let x = 0; x < wide; x++) {
 						const bin = bins[(top + y) * across + left + x];
 						found[bin]++;
+
 						if (x >= insetX && x < wide - insetX && y >= insetY && y < high - insetY) {
 							inside++;
 							marked += bin === ground ? 0 : 1;
 						}
 					}
 				}
+
 				const covered = marked / Math.max(inside, 1);
 				let score = 0;
+
 				for (const bin of colors) {
 					const times = found[bin] / (wide * high) / shares[bin];
 					const like = isFullest || times <= 1 ? Math.min(times, 1) : 1 / times;
 					score += (Math.sqrt(shares[bin]) / most) * like;
 				}
+
 				score *= isFullest ? 0.4 + 0.6 * Math.min(covered / FULL, 1) : 1;
 				score -= pull * Math.hypot(atX - nearX, atY - nearY);
+
 				if (score > best.score) {
 					best = { score, covered, at: [atX, atY] };
 				}
 			}
 		}
+
 		const [x, y] = [(1 - window.width) * best.at[0], (1 - window.height) * best.at[1]];
+
 		return { part: { x, y, ...window }, ...best };
 	};
 
@@ -187,16 +210,21 @@ export const readPicture = (pixels: IPixels): IPictureReader => {
 /** How far a picture's pixels are from its own average color, all in all: how much there is in it. */
 const strengthOf = ({ data }: IPixels) => {
 	let away = 0;
+
 	for (const channel of CHANNELS) {
 		let whole = 0;
+
 		for (let at = channel; at < data.length; at += 4) {
 			whole += data[at];
 		}
+
 		const average = (whole * 4) / data.length;
+
 		for (let at = channel; at < data.length; at += 4) {
 			away += Math.abs(data[at] - average);
 		}
 	}
+
 	return away / data.length;
 };
 
@@ -209,13 +237,17 @@ const LEAST_STRENGTH = 0.4;
  */
 export const changeBetween = (one: IPixels, other: IPixels) => {
 	const strength = Math.max(strengthOf(one), strengthOf(other));
+
 	if (strength < LEAST_STRENGTH) {
 		return 0;
 	}
+
 	let change = 0;
+
 	for (let at = 0; at < one.data.length; at++) {
 		change += at % 4 === 3 ? 0 : Math.abs(one.data[at] - other.data[at]);
 	}
+
 	return change / one.data.length / strength;
 };
 
@@ -244,12 +276,15 @@ const coveredIn = (seen: IPixels[]) => {
 		),
 	);
 	const shares = new Uint32Array(1 << (BITS * 3));
+
 	for (const all of bins) {
 		for (const bin of all) {
 			shares[bin]++;
 		}
 	}
+
 	const ground = shares.indexOf(Math.max(...shares));
+
 	return bins.map((all) => all.filter((bin) => bin !== ground).length / all.length);
 };
 
@@ -259,6 +294,7 @@ const ANOTHER_COLOR = 96;
 /** How much of a picture is another color in the other one, as large: 0 for none of it. */
 export const changedShareOf = (one: IPixels, other: IPixels) => {
 	let changed = 0;
+
 	for (let at = 0; at < one.data.length; at += 4) {
 		const away = CHANNELS.reduce(
 			(sum, channel) => sum + Math.abs(one.data[at + channel] - other.data[at + channel]),
@@ -266,6 +302,7 @@ export const changedShareOf = (one: IPixels, other: IPixels) => {
 		);
 		changed += away >= ANOTHER_COLOR ? 1 : 0;
 	}
+
 	return (changed * 4) / one.data.length;
 };
 
@@ -279,6 +316,7 @@ const lightIn = ({ data }: IPixels) => {
 		(_, i) => 0.3 * data[i * 4] + 0.59 * data[i * 4 + 1] + 0.11 * data[i * 4 + 2],
 	);
 	const mean = light.reduce((sum, one) => sum + one, 0) / light.length;
+
 	return light.map((one) => one - mean);
 };
 
@@ -292,6 +330,7 @@ export const isLaidAlike = (one: IPixels, other: IPixels) => {
 	const together = (a: number[], b: number[]) =>
 		a.reduce((sum, value, i) => sum + value * b[i], 0) / a.length;
 	const [spreadHere, spreadThere] = [here, there].map((all) => Math.sqrt(together(all, all)));
+
 	return (
 		Math.min(spreadHere, spreadThere) > 1.5 &&
 		Math.abs(together(here, there)) / (spreadHere * spreadThere) > LAID_ALIKE
@@ -302,17 +341,21 @@ export const isLaidAlike = (one: IPixels, other: IPixels) => {
 export const areAllFilled = (pieces: IPixels[]) => {
 	const spreads = pieces.map((piece) => {
 		const light = lightIn(piece);
+
 		return Math.sqrt(light.reduce((sum, one) => sum + one * one, 0) / light.length);
 	});
+
 	return Math.min(...spreads) >= 0.45 * Math.max(...spreads);
 };
 
 /** How much a pixel differs from the next one, across and down, on the average. */
 export const edgesIn = ({ data, width, height }: IPixels) => {
 	let sum = 0;
+
 	for (let y = 1; y < height; y++) {
 		for (let x = 1; x < width; x++) {
 			const at = (y * width + x) * 4;
+
 			for (const channel of CHANNELS) {
 				const here = data[at + channel];
 				sum += Math.abs(here - data[at + channel - 4]);
@@ -320,6 +363,7 @@ export const edgesIn = ({ data, width, height }: IPixels) => {
 			}
 		}
 	}
+
 	return sum / data.length;
 };
 
@@ -336,6 +380,7 @@ export const looksLikeMore = (seen: IPixels[], of: "size" | "count") => {
 	const edges = seen.map(edgesIn);
 	// Marks as strong with fewer edges to them are larger ones.
 	const sizes = seen.map((one, i) => strengthOf(one) / Math.max(edges[i], 0.1));
+
 	return (
 		neverFalls(coveredIn(seen)) ||
 		(of === "size"
@@ -352,7 +397,9 @@ export const isOnlyNudged = (before: unknown, after: unknown): boolean => {
 	if (typeof before !== "object" || typeof after !== "object" || !before || !after) {
 		return before === after || (typeof before === "number" && typeof after === "number");
 	}
+
 	const [was, is] = [Object.entries(before), new Map(Object.entries(after))];
+
 	return (
 		was.length === is.size &&
 		was.every(([name, value]) =>

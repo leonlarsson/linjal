@@ -34,6 +34,7 @@ export const Route = createFileRoute("/api/check")({
 				// At most so many checks a minute from one sender, where the binding is there.
 				if (env.DOC_CHECKS) {
 					const key = rateLimitKeyOf(request.headers.get("cf-connecting-ip"));
+
 					if (!(await env.DOC_CHECKS.limit({ key })).success) {
 						return jsonAnswer(
 							{ error: "Too many checks from here just now: try again in a minute." },
@@ -41,21 +42,27 @@ export const Route = createFileRoute("/api/check")({
 						);
 					}
 				}
+
 				const text = await textUpTo(request, MOST_BYTES);
+
 				if (text === null) {
 					return jsonAnswer({ error: "The document is too large to check here." }, 413);
 				}
+
 				let input: unknown;
+
 				try {
 					input = safeJson(JSON.parse(text));
 				} catch {
 					return jsonAnswer({ error: "The body isn't JSON." }, 400);
 				}
+
 				const [{ checkDoc }, { blocksForUnknown }] = await Promise.all([
 					import("#/doc/check"),
 					import("#/doc/pixels/blockLoader"),
 				]);
 				await blocksForUnknown(input);
+
 				return jsonAnswer(checkDoc(input));
 			},
 		},

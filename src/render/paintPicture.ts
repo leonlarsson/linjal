@@ -55,27 +55,34 @@ const paint = async (
 ) => {
 	const list = listOfPicture(wanted);
 	canvas ??= spareCanvas();
+
 	if (canvas.width !== width || canvas.height !== height) {
 		canvas.width = width;
 		canvas.height = height;
 	}
+
 	const ctx = canvas.getContext("2d");
+
 	if (!ctx) {
 		throw new Error("No canvas to draw on");
 	}
+
 	const heavy = isHeavy(list);
 	const handOver = () => {
 		const image = (ctx.canvas as unknown as OffscreenCanvas).transferToImageBitmap();
 		reply({ id, image, isHeavy: heavy }, [image]);
 	};
+
 	if (took > SLOW_MS && !isMostlyKept(steady, canvas, list, placing)) {
 		drawCoarse(ctx, list, placing);
 		handOver();
 		await turn();
+
 		if (latest) {
 			return;
 		}
 	}
+
 	const from = performance.now();
 	drawSteady(ctx, list, placing, steady);
 	handOver();
@@ -86,19 +93,25 @@ const paint = async (
 export const paintAsked = async (request: IPaintRequest, reply: TReply) => {
 	picture = request.picture ?? picture;
 	latest = request;
+
 	if (isPainting) {
 		return;
 	}
+
 	isPainting = true;
+
 	while (latest && picture) {
 		const asked: IPaintRequest = latest;
 		latest = null;
+
 		try {
 			await paint(asked, picture, reply);
 		} catch {
 			reply({ id: asked.id, image: null, isHeavy: false });
 		}
+
 		await turn();
 	}
+
 	isPainting = false;
 };

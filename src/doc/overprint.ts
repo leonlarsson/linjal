@@ -42,6 +42,7 @@ const PAST_EDGE = 0.2;
 /** An ink no further out than where some of it is still on the paper: a small one, less far. */
 export const heldOnSheet = <T extends { x: number; y: number; scale: number }>(ink: T): T => {
 	const far = Math.min(0.5 + ink.scale * PAST_EDGE, FARTHEST);
+
 	return { ...ink, x: clamp(ink.x, -far, far), y: clamp(ink.y, -far, far) };
 };
 
@@ -138,6 +139,7 @@ export const placeOfInk = (
 ) => {
 	const matrix = multiply(rotation(degToRad(turn)), scaling(scale, scale));
 	const [cx, cy] = applyToDirection(matrix, [width / 2, height / 2]);
+
 	return {
 		matrix,
 		by: [width / 2 + x * width - cx, height / 2 + y * height - cy] as [number, number],
@@ -159,9 +161,11 @@ export const framesRound = ({
 }: Pick<TOverprint, "frames" | "width" | "height">) => {
 	const room = Math.floor((LARGEST_SIDE - Math.max(width, height)) / 2);
 	let to = 0;
+
 	return frames.map(({ id, color, width: share }) => {
 		const from = to;
 		to = Math.min(from + Math.max(Math.round(share * Math.min(width, height)), 1), room);
+
 		return { id, color, from, to };
 	});
 };
@@ -169,6 +173,7 @@ export const framesRound = ({
 /** How large it's saved: the sheet, and what's round it. */
 export const savedSizeOf = (print: Pick<TOverprint, "frames" | "width" | "height">) => {
 	const out = framesRound(print).at(-1)?.to ?? 0;
+
 	return { width: print.width + out * 2, height: print.height + out * 2 };
 };
 
@@ -206,6 +211,7 @@ export const plateOf = (
 	const margin = marginOf({ width, height, margin: marginOfPlate(ink, print) });
 	// A pattern is only cut off at a margin, so one without has it just outside the sheet.
 	const past = margin > 0 ? 0 : 1;
+
 	return {
 		...ink.pattern,
 		repeats: false,
@@ -251,6 +257,7 @@ const inkOnSheet = (ink: TOverprintInk, print: TOverprint, sheetAt: number) => {
 	);
 	// The same pattern may be on two plates, and its shapes are named by its settings alone.
 	const own = (id: string) => `${ink.id}-${id}`;
+
 	return {
 		shapes: made.shapes.map(
 			(shape): TShape => ({
@@ -280,6 +287,7 @@ export const plateAlone = (
 ): TPlate => {
 	const { id, pattern, prints } = ink;
 	const { width, height, texture } = print;
+
 	return { id, pattern, prints, margin: marginOfPlate(ink, print), width, height, texture };
 };
 
@@ -287,6 +295,7 @@ export const plateAlone = (
 export const docOfPlate = ({ id, pattern, prints, ...sheet }: TPlate): TDoc => {
 	const paper = { color: "#ffffff" };
 	const ink = OverprintInkSchema.parse({ id, pattern, prints, color: "#000000" });
+
 	return newDocOf({
 		width: sheet.width,
 		height: sheet.height,
@@ -308,6 +317,7 @@ const frameShape = (
 		name: "Frame",
 		fill: null,
 	});
+
 	return {
 		...line,
 		stroke: { ...line.stroke, paint: { kind: "solid", color }, width: to - from, join: "miter" },
@@ -330,6 +340,7 @@ export const docOfOverprint = (print: TOverprint, { framed = false } = {}): TDoc
 		isLocked: true,
 	});
 	const inks = print.inks.map((ink) => inkOnSheet(ink, print, sheetAt));
+
 	return newDocOf({
 		name: "Overprint",
 		width: width + sheetAt * 2,

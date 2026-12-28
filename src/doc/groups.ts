@@ -24,11 +24,14 @@ const groupById = (groups: TGroup[], id: string): TGroup | undefined => {
 	if (!Object.isFrozen(groups)) {
 		return groups.find((group) => group.id === id);
 	}
+
 	let index = groupIndexes.get(groups);
+
 	if (!index) {
 		index = new Map(groups.map((group) => [group.id, group]));
 		groupIndexes.set(groups, index);
 	}
+
 	return index.get(id);
 };
 
@@ -40,14 +43,18 @@ export const groupOf = (doc: TGrouped, shape: Pick<TShape, "groupId">) =>
 export const pathOfGroup = (doc: TGrouped, groupId: string | null): TGroup[] => {
 	const path: TGroup[] = [];
 	let id = groupId;
+
 	while (id !== null && path.length <= doc.groups.length) {
 		const group = groupById(doc.groups, id);
+
 		if (!group) {
 			break;
 		}
+
 		path.unshift(group);
 		id = group.parentId;
 	}
+
 	return path;
 };
 
@@ -60,8 +67,10 @@ export const groupIdsUnder = (doc: TGrouped, groupId: string) => {
 	const ids = new Set([groupId]);
 	// Children can come before their parents in the list: go round until nothing is added.
 	let grew = true;
+
 	while (grew) {
 		grew = false;
+
 		for (const group of doc.groups) {
 			if (group.parentId !== null && ids.has(group.parentId) && !ids.has(group.id)) {
 				ids.add(group.id);
@@ -69,12 +78,14 @@ export const groupIdsUnder = (doc: TGrouped, groupId: string) => {
 			}
 		}
 	}
+
 	return ids;
 };
 
 /** Everything in a group, however deep, bottom first. */
 export const membersOf = (doc: Pick<TDoc, "shapes" | "groups">, groupId: string) => {
 	const ids = groupIdsUnder(doc, groupId);
+
 	return doc.shapes.filter((shape) => shape.groupId !== null && ids.has(shape.groupId));
 };
 
@@ -86,17 +97,22 @@ export const masksOf = (doc: Pick<TDoc, "shapes" | "groups">, shape: TShape): TS
 	if (shape.groupId === null || !doc.groups.some((group) => group.isClipped)) {
 		return [];
 	}
+
 	const masks: TShape[] = [];
+
 	for (const group of pathOfGroup(doc, shape.groupId)) {
 		if (!group.isClipped) {
 			continue;
 		}
+
 		const ids = groupIdsUnder(doc, group.id);
 		const mask = doc.shapes.find((other) => other.groupId !== null && ids.has(other.groupId));
+
 		if (mask && mask.id !== shape.id && !mask.isHidden) {
 			masks.push(mask);
 		}
 	}
+
 	return masks;
 };
 
@@ -110,9 +126,11 @@ export const isMask = (doc: Pick<TDoc, "shapes" | "groups">, shape: TShape) =>
 export const nextGroupName = (doc: TGrouped) => {
 	const taken = new Set(doc.groups.map((group) => group.name));
 	let number = doc.groups.length + 1;
+
 	while (taken.has(`Group ${number}`)) {
 		number += 1;
 	}
+
 	return `Group ${number}`;
 };
 
@@ -142,71 +160,92 @@ export const tidyGroups = (doc: TDoc) => {
 				shape.groupId = null;
 			}
 		}
+
 		return;
 	}
+
 	const byId = new Map(doc.groups.map((group) => [group.id, group]));
+
 	for (const group of doc.groups) {
 		if (group.parentId === null) {
 			continue;
 		}
+
 		// A group in one that's gone, or in itself by way of others, is in none.
 		let id: string | null = group.parentId;
 		let steps = 0;
+
 		while (id !== null && id !== group.id && steps <= doc.groups.length) {
 			const parent = byId.get(id);
+
 			if (!parent) {
 				break;
 			}
+
 			id = parent.parentId;
 			steps += 1;
 		}
+
 		if (id !== null) {
 			group.parentId = null;
 		}
 	}
+
 	const paths = new Map<string, string[]>();
 	const pathOf = (groupId: string): string[] => {
 		let path = paths.get(groupId);
+
 		if (!path) {
 			const parentId = byId.get(groupId)?.parentId ?? null;
 			path = [...(parentId === null ? [] : pathOf(parentId)), groupId];
 			paths.set(groupId, path);
 		}
+
 		return path;
 	};
 	// The shapes as a tree, each group where its lowest shape is.
 	const root = newNode();
 	const used = new Set<string>();
+
 	for (const shape of doc.shapes) {
 		if (shape.groupId !== null && !byId.has(shape.groupId)) {
 			shape.groupId = null;
 		}
+
 		let node = root;
+
 		for (const groupId of shape.groupId === null ? [] : pathOf(shape.groupId)) {
 			let child = node.byGroup.get(groupId);
+
 			if (!child) {
 				child = newNode({ groupId });
 				node.byGroup.set(groupId, child);
 				node.children.push(child);
 				used.add(groupId);
 			}
+
 			node = child;
 		}
+
 		node.children.push(newNode({ shape }));
 	}
+
 	if (used.size !== doc.groups.length) {
 		doc.groups = doc.groups.filter((group) => used.has(group.id));
 	}
+
 	const order: TShape[] = [];
 	const flatten = (node: INode) => {
 		if (node.shape) {
 			order.push(node.shape);
 		}
+
 		for (const child of node.children) {
 			flatten(child);
 		}
 	};
 	flatten(root);
+
 	if (order.some((shape, at) => shape !== doc.shapes[at])) {
 		doc.shapes = order;
 	}
@@ -221,28 +260,36 @@ export const tidyGroups = (doc: TDoc) => {
 export const groupsForCopies = (doc: TDoc, originals: TShape[], copies: TShape[]): TGroup[] => {
 	const copied = new Set(originals.map((shape) => shape.id));
 	const isWhole = new Map<string, boolean>();
+
 	for (const group of doc.groups) {
 		const members = membersOf(doc, group.id);
 		isWhole.set(group.id, members.length > 0 && members.every((shape) => copied.has(shape.id)));
 	}
+
 	const made: TGroup[] = [];
 	const renamed = new Map<string, string>();
 	const stamp = copies[0]?.id ?? "copy";
+
 	for (const group of doc.groups) {
 		const isTop =
 			isWhole.get(group.id) && !(group.parentId !== null && isWhole.get(group.parentId));
+
 		if (!isTop) {
 			continue;
 		}
+
 		for (const id of groupIdsUnder(doc, group.id)) {
 			renamed.set(id, `${id}-${stamp}`);
 		}
 	}
+
 	for (const group of doc.groups) {
 		const id = renamed.get(group.id);
+
 		if (!id) {
 			continue;
 		}
+
 		const parentId = group.parentId === null ? null : (renamed.get(group.parentId) ?? null);
 		made.push({
 			...group,
@@ -252,12 +299,14 @@ export const groupsForCopies = (doc: TDoc, originals: TShape[], copies: TShape[]
 			parentId: parentId ?? group.parentId,
 		});
 	}
+
 	for (const shape of copies) {
 		if (shape.groupId !== null) {
 			const known = doc.groups.some((group) => group.id === shape.groupId);
 			shape.groupId = renamed.get(shape.groupId) ?? (known ? shape.groupId : null);
 		}
 	}
+
 	return made;
 };
 
@@ -273,10 +322,13 @@ export const unitOf = (
 ): { groupId: string | null; shapeIds: string[] } | null => {
 	const path = pathOfGroup(doc, shape.groupId);
 	const at = insideId === null ? -1 : path.findIndex((group) => group.id === insideId);
+
 	if (insideId !== null && at < 0) {
 		return null;
 	}
+
 	const next = path[at + 1];
+
 	return next
 		? { groupId: next.id, shapeIds: membersOf(doc, next.id).map((member) => member.id) }
 		: { groupId: null, shapeIds: [shape.id] };
@@ -289,12 +341,15 @@ export const deepestGroupHolding = (
 	shapes: Pick<TShape, "groupId">[],
 ) => {
 	const path = pathOfGroup(doc, groupId);
+
 	for (let i = path.length - 1; i >= 0; i--) {
 		const id = path[i].id;
+
 		if (shapes.every((shape) => pathOfGroup(doc, shape.groupId).some((group) => group.id === id))) {
 			return id;
 		}
 	}
+
 	return null;
 };
 
@@ -318,8 +373,10 @@ export const tracksForCopiedGroups = (
 	made: TGroup[],
 ): TTrack[] => {
 	const ending = `-${copies[0]?.id ?? "copy"}`;
+
 	return made.flatMap((group) => {
 		const fromId = group.id.endsWith(ending) ? group.id.slice(0, -ending.length) : null;
+
 		return tracks
 			.filter((track) => track.shapeId === fromId)
 			.map((track) => ({
@@ -334,8 +391,10 @@ export const tracksForCopiedGroups = (
 /** The group a set of shapes is, when it's every shape of exactly one (the outermost such). */
 export const wholeGroupOf = (doc: Pick<TDoc, "shapes" | "groups">, shapes: TShape[]) => {
 	const ids = new Set(shapes.map((shape) => shape.id));
+
 	return pathOfGroup(doc, shapes[0]?.groupId ?? null).find((group) => {
 		const members = membersOf(doc, group.id);
+
 		return members.length === ids.size && members.every((member) => ids.has(member.id));
 	});
 };

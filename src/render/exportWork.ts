@@ -77,9 +77,11 @@ type TListOf = () => IDisplayList;
 const pixelsOf = (listOf: TListOf, scale: number): ImageData => {
 	const canvas = renderToCanvas(listOf(), scale);
 	const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height);
+
 	if (!pixels) {
 		throw new Error("no canvas");
 	}
+
 	return pixels;
 };
 
@@ -103,6 +105,7 @@ const gifFrameOf = (listOf: TListOf, { look, pixels, isFirst, scale }: IGifFrame
 		// A see-through frame must be wiped before the next, or frames pile up.
 		dispose: clearIndex >= 0 ? 2 : 0,
 	});
+
 	return gif.bytes() as Uint8Array<ArrayBuffer>;
 };
 
@@ -167,32 +170,41 @@ export const newExportAnswerer = ({ exporting: doc, workerId, card }: IExportSta
 	const send = newListSender();
 	const made = ({ thing, work }: TExportJob): [TExportSent, Transferable[]] => {
 		let listOf = () => buildDisplayList(doc, work.time);
+
 		if (thing !== "gifFrame" || !hasPixels(work.pixels)) {
 			const list = listOf();
+
 			if (thing === "list" || !isDrawnAlike(list, work.scale)) {
 				const sent = send(list);
+
 				return [{ workerId, list: sent }, [sent.numbers.buffer]];
 			}
+
 			listOf = () => list;
 		}
+
 		switch (thing) {
 			case "picture": {
 				const canvas = makeFromList(listOf, thing, work) as unknown as OffscreenCanvas;
 				const picture = canvas.transferToImageBitmap();
+
 				return [picture, [picture]];
 			}
 			case "pixels": {
 				const { data, width, height } = makeFromList(listOf, thing, work);
+
 				return [{ data, width, height }, [data.buffer]];
 			}
 			case "gifFrame": {
 				const bytes = makeFromList(listOf, thing, work);
+
 				return [bytes, [bytes.buffer]];
 			}
 			default:
 				throw new Error("A list is sent as it is.");
 		}
 	};
+
 	return (
 		{ id, work }: IPoolRequest<TExportJob>,
 		reply: (answer: IPoolReply<TExportSent>, handedOver?: Transferable[]) => void,

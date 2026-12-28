@@ -20,6 +20,7 @@ export const Overprint = () => {
 				!window.location.hash &&
 				!patternBrought.picture),
 	);
+
 	return (
 		<>
 			{isInBrowser && <OverprintPage onShown={() => setIsShown(true)} />}

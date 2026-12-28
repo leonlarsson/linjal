@@ -19,6 +19,7 @@ const SHOWN = ["afterglow", "sun-and-moon", "jukebox", "trellis", "downtown", "m
 const OwnPicture = ({ picture }: { picture: IPatternPicture }) => {
 	const [still] = useState(() => ({ ...picture, motion: undefined }));
 	const address = usePatternPicture(`welcome ${patternToLink(still)}`, () => still);
+
 	return (
 		<div className={styles.own} style={{ background: still.settings.colors[0] }}>
 			{address && <img src={address} alt="Your pattern" />}

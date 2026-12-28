@@ -43,9 +43,11 @@ const middleOf = (image: CanvasImageSource & { width: number; height: number }, 
 	const canvas = Object.assign(document.createElement("canvas"), size);
 	const context = canvas.getContext("2d", { willReadFrequently: true });
 	const squares = new Float32Array(LOOK_SQUARES * LOOK_SQUARES * 3);
+
 	if (!context) {
 		return squares;
 	}
+
 	const wide = Math.min(image.width, image.height * shape);
 	context.imageSmoothingQuality = "high";
 	context.drawImage(
@@ -56,13 +58,16 @@ const middleOf = (image: CanvasImageSource & { width: number; height: number }, 
 	);
 	const { data } = context.getImageData(0, 0, LOOK_PIXELS, LOOK_PIXELS);
 	const side = LOOK_PIXELS / LOOK_SQUARES;
+
 	for (let at = 0; at < data.length; at += 4) {
 		const [x, y] = [(at / 4) % LOOK_PIXELS, Math.floor(at / 4 / LOOK_PIXELS)];
 		const square = (Math.floor(y / side) * LOOK_SQUARES + Math.floor(x / side)) * 3;
+
 		for (let channel = 0; channel < 3; channel++) {
 			squares[square + channel] += data[at + channel] / side ** 2;
 		}
 	}
+
 	return squares;
 };
 
@@ -76,6 +81,7 @@ const isAnother = (before: HTMLCanvasElement, after: ImageBitmap) => {
 		apart += Math.abs(value - other[at]);
 		own += Math.abs(value - mean);
 	});
+
 	return apart / own > 0.17;
 };
 
@@ -154,6 +160,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	const settingsAt = ({ x, y }: IPlace) => {
 		const { picture, axes: by } = run.current;
 		const across = writeAt(picture.settings, by.across.path, valueOn(by.across, x));
+
 		return writeAt(across, by.down.path, valueOn(by.down, y));
 	};
 
@@ -161,13 +168,16 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		const { current } = run;
 		const element = canvas.current;
 		const context = element?.getContext("2d");
+
 		if (!element || !context) {
 			return;
 		}
+
 		cancelAnimationFrame(current.fade);
 		const now = performance.now();
 		const since = now - current.shownAt;
 		current.shownAt = now;
+
 		if (element.width !== image.width || element.height !== image.height) {
 			// What's there stays under it while it's fitted to the new size.
 			const before = document.createElement("canvas");
@@ -180,11 +190,13 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			const isAlike =
 				Math.abs(before.width * image.height - before.height * image.width) <
 				0.02 * before.width * image.height;
+
 			if (isStretching && current.laidOutTimes !== null) {
 				// The first is another shape than the sheet it hung on, which says nothing yet.
 				current.isRestless ||= current.laidOutTimes > 0 && isAnother(before, image);
 				current.laidOutTimes += 1;
 			}
+
 			if (isAlike || current.isRestless) {
 				// As it was seen there till now: it covers its place.
 				const scale = Math.max(image.width / before.width, image.height / before.height);
@@ -192,11 +204,13 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 				context.drawImage(before, (image.width - wide) / 2, (image.height - tall) / 2, wide, tall);
 			}
 		}
+
 		if (current.isHidden) {
 			// What was there before it was put away isn't what it comes in over.
 			current.isHidden = false;
 			context.clearRect(0, 0, element.width, element.height);
 		}
+
 		setDrawn(true);
 		const isStill = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 		const isSwap = !current.played && since > PLAYED_MS;
@@ -218,6 +232,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			context.drawImage(image, 0, 0);
 			context.globalAlpha = 1;
 			last = share;
+
 			if (gone < 1) {
 				current.fade = requestAnimationFrame(step);
 			}
@@ -244,6 +259,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 					current.shown = at;
 					onShow(image, { ...picture, settings: wanted });
 					show(image, isStretching);
+
 					if (wanted === picture.settings) {
 						setDrawnPicture({ of: picture, image });
 					}
@@ -258,6 +274,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 				current.inWork -= 1;
 				// A hand may have moved on since.
 				tick();
+
 				if (!current.isRestless) {
 					layOutNext();
 				}
@@ -268,6 +285,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		// It covers its place, which is a little narrower or lower than the sheet.
 		const { clientWidth = 1440, clientHeight = 0 } = canvas.current?.parentElement ?? {};
 		const wide = Math.max(clientWidth, clientHeight * shape) * window.devicePixelRatio;
+
 		return Math.min(Math.round(wide), WIDEST);
 	};
 
@@ -276,6 +294,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		const { current } = run;
 		current.played = null;
 		window.clearTimeout(current.settle);
+
 		if (isReady) {
 			setDrawn(false);
 			current.isHidden = true;
@@ -286,21 +305,27 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 
 	const tick = () => {
 		const { current } = run;
+
 		if (current.inWork > 1) {
 			return;
 		}
+
 		const time = performance.now();
 		const near = 1 - Math.exp(-Math.min(time - current.time, 400) / LAG);
 		current.time = time;
 		const { now, target: to } = current;
 		const left = Math.hypot(to.x - now.x, to.y - now.y);
+
 		if (left < 0.0005) {
 			current.now = to;
+
 			if (current.isLeft && current.played) {
 				letGo();
 			}
+
 			return;
 		}
+
 		current.now =
 			left < 0.006 ? to : { x: now.x + (to.x - now.x) * near, y: now.y + (to.y - now.y) * near };
 		current.played = settingsAt(current.now);
@@ -315,14 +340,18 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 
 	const moveTo = (to: IPlace, isByKeys = false) => {
 		const { current } = run;
+
 		if (!isHeldByHand || (current.isByKeys && !isByKeys)) {
 			return;
 		}
+
 		current.isByKeys = isByKeys;
 		current.isLeft = false;
+
 		if (current.time === 0 || performance.now() - current.time > 400) {
 			current.time = performance.now() - 30;
 		}
+
 		current.target = to;
 		setTarget(to);
 		tick();
@@ -331,9 +360,11 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	const layOutNext = () => {
 		const { current } = run;
 		const { laidOut } = current;
+
 		if (!laidOut || current.inWork > 0) {
 			return;
 		}
+
 		current.laidOut = null;
 		current.picture = laidOut;
 		const shape = laidOut.width / laidOut.height;
@@ -344,6 +375,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	const seen = (): IPatternPicture => {
 		const { current } = run;
 		const isPlayed = current.played && !current.isLeft && !hand.isFromBefore;
+
 		return isPlayed
 			? { ...current.picture, settings: settingsAt(current.target) }
 			: current.picture;
@@ -355,9 +387,11 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		Object.assign(current, { played: null, now: current.target, laidOut: picture });
 		window.clearTimeout(current.settle);
 		window.clearTimeout(current.rest);
+
 		if (current.laidOutTimes === null) {
 			Object.assign(current, { laidOutTimes: 0, isRestless: false });
 		}
+
 		if (current.isRestless) {
 			current.rest = window.setTimeout(layOutNext, REST_MS);
 		} else {
@@ -378,6 +412,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	/** The hand is off it. Someone's own pattern goes back to how they had it; a print stays as it was left. */
 	const leave = () => {
 		const { current } = run;
+
 		if (current.played && hand.isFromBefore && !current.isByKeys) {
 			current.isLeft = true;
 			current.target = start;
@@ -393,6 +428,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 	const keep = () => {
 		const { current } = run;
 		const isPlayed = current.played || current.now !== current.target;
+
 		if (isPlayed && !current.isLeft && (current.isByKeys || !hand.isFromBefore)) {
 			current.now = current.target;
 			current.isByKeys = false;
@@ -408,12 +444,15 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 
 	useEffect(() => {
 		const { current } = run;
+
 		if (current.isKept && current.picture === hand.picture) {
 			current.isKept = false;
 			Object.assign(current, { axes, now: start, target: start });
 			setTarget(start);
+
 			return;
 		}
+
 		// Whatever's still being drawn is of another picture: it's never shown, nor begun on.
 		window.clearTimeout(current.settle);
 		current.shown = current.asked;
@@ -429,6 +468,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 			isKept: false,
 		});
 		setTarget(start);
+
 		if (isReady) {
 			setDrawn(false);
 			current.isHidden = true;
@@ -445,6 +485,7 @@ export const usePlayed = (hand: TInHand, { shape, isReady, isComing, onShow }: I
 		},
 		[],
 	);
+
 	return {
 		canvas,
 		axes,

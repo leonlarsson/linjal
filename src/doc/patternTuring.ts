@@ -123,6 +123,7 @@ const wantsOf = (options: TTuringOptions) => {
 		const reach = place.size * unit * 0.5;
 		const far = Math.hypot(at[0] - box.minX - place.x * width, at[1] - box.minY - place.y * height);
 		const share = clamp(1 - far / Math.max(reach, 1), 0, 1);
+
 		return share * share * (3 - 2 * share) * place.strength;
 	};
 	const placesOf = (...kinds: TTuringPlace["kind"][]) =>
@@ -171,6 +172,7 @@ const wantsOf = (options: TTuringOptions) => {
 	const [bow, bend] = [0.5 + random() * 0.5, random() * TAU];
 	const wayAt = (at: TVec) => {
 		const lost = (stray(at[0], at[1]) - 0.5) * 2 * own.wander;
+
 		switch (course) {
 			case "print":
 				return printWayAt(at, cores, deltas, turn) + lost * 0.6;
@@ -194,6 +196,7 @@ const wantsOf = (options: TTuringOptions) => {
 					// Ways are the same turned by half, so they're added up at twice their angle.
 					const way = wayAt(at) * 2;
 					let [x, y] = [Math.cos(way) * along, Math.sin(way) * along];
+
 					for (const one of whorls) {
 						const by = falloff(at, one);
 						const round =
@@ -208,6 +211,7 @@ const wantsOf = (options: TTuringOptions) => {
 						x = x * kept + Math.cos(round) * pull;
 						y = y * kept + Math.sin(round) * pull;
 					}
+
 					return { angle: Math.atan2(y, x) / 2, along: Math.min(Math.hypot(x, y), 2) };
 				};
 	const startAt = {
@@ -221,9 +225,11 @@ const wantsOf = (options: TTuringOptions) => {
 		star: (at: TVec) => {
 			const far = Math.hypot(at[0] - middle[0], at[1] - middle[1]);
 			const round = Math.atan2(at[1] - middle[1], at[0] - middle[0]) - turn;
+
 			return Math.cos((far / wave) * TAU + Math.cos(round * 6) * 2.2);
 		},
 	}[own.startsFrom];
+
 	return {
 		wave,
 		unit,
@@ -262,6 +268,7 @@ const islandsOf = (
 	const count = columns * rows;
 	const islands = new Int32Array(count).fill(-1);
 	const isInked = new Uint8Array(count);
+
 	for (let i = 0; i < count; i++) {
 		const at: TVec = [
 			minX + ((i % columns) + 0.5) * stepX,
@@ -269,15 +276,20 @@ const islandsOf = (
 		];
 		isInked[i] = values[i] > levelFor(inkAt(at)) ? 1 : 0;
 	}
+
 	const next: number[] = [];
+
 	for (let first = 0; first < count; first++) {
 		if (isInked[first] === 0 || islands[first] !== -1) {
 			continue;
 		}
+
 		islands[first] = first;
 		next.push(first);
+
 		for (let i = next.pop(); i !== undefined; i = next.pop()) {
 			const c = i % columns;
+
 			for (const [other, isThere] of [
 				[i - 1, c > 0],
 				[i + 1, c < columns - 1],
@@ -291,6 +303,7 @@ const islandsOf = (
 			}
 		}
 	}
+
 	return islands;
 };
 
@@ -324,13 +337,16 @@ const grownFor = (options: TTuringOptions, wants: TWants): IGrown => {
 	const { box, size, angle, seed, variant } = options;
 	const key = JSON.stringify([box, size, angle, seed, variant, own]);
 	const known = grown.find((one) => one.key === key);
+
 	if (known) {
 		return known;
 	}
+
 	const field = turingField(wants.field);
 	const made = { key, field, islands: islandsOf(field, box, wants.inkAt) };
 	grown.unshift(made);
 	grown.length = Math.min(grown.length, MOST_KEPT);
+
 	return made;
 };
 
@@ -344,15 +360,18 @@ interface ILoop {
 
 const isIn = (outline: TVec[], [x, y]: TVec) => {
 	let inside = false;
+
 	for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
 		const xi = outline[i][0];
 		const yi = outline[i][1];
 		const xj = outline[j][0];
 		const yj = outline[j][1];
+
 		if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
 			inside = !inside;
 		}
 	}
+
 	return inside;
 };
 
@@ -361,20 +380,24 @@ const nested = (outlines: TVec[][]): ILoop[] => {
 	const loops = outlines
 		.map((spots) => {
 			const box = { minX: 1e9, minY: 1e9, maxX: -1e9, maxY: -1e9 };
+
 			for (const [x, y] of spots) {
 				box.minX = Math.min(box.minX, x);
 				box.maxX = Math.max(box.maxX, x);
 				box.minY = Math.min(box.minY, y);
 				box.maxY = Math.max(box.maxY, y);
 			}
+
 			return { spots, box, depth: 0, parent: -1, area: areaOf(spots) };
 		})
 		.sort((a, b) => b.area - a.area);
 	loops.forEach((one, i) => {
 		const [x, y] = one.spots[0];
+
 		// The smallest round it, which is the last: they're in order.
 		for (let j = i - 1; j >= 0; j--) {
 			const { box } = loops[j];
+
 			if (
 				x > box.minX &&
 				x < box.maxX &&
@@ -388,21 +411,26 @@ const nested = (outlines: TVec[][]): ILoop[] => {
 			}
 		}
 	});
+
 	return loops;
 };
 
 /** An outline with the grid's small steps taken out of it; what's held stays where it is. */
 const evened = (spots: TVec[], isHeld: (at: TVec) => boolean): TVec[] => {
 	let now = spots;
+
 	for (let pass = 0; pass < 4; pass++) {
 		now = now.map((at, i) => {
 			if (isHeld(at)) {
 				return at;
 			}
+
 			const [before, after] = [now[(i + now.length - 1) % now.length], now[(i + 1) % now.length]];
+
 			return [(before[0] + 2 * at[0] + after[0]) / 4, (before[1] + 2 * at[1] + after[1]) / 4];
 		});
 	}
+
 	return now;
 };
 
@@ -439,16 +467,19 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 	const swayedBy = ([x, y]: TVec, way: number, share: number): TVec => {
 		const angle = (way * 3 + time) * TAU;
 		const far = swayed * share;
+
 		return [x + Math.cos(angle) * far, y + Math.sin(angle) * far];
 	};
 	const readAt = (spot: TVec) => {
 		const from = mirrored(spot);
+
 		return swayedBy(from, whereTo(from[0], from[1]), howFar(from[0], from[1]));
 	};
 	const inkNow = (at: TVec) => {
 		const run = isRound ? Math.hypot(at[0] - middle[0], at[1] - middle[1]) : shareAlong(at) * long;
 		const wash = Math.sin((run / swellWave - time) * TAU) * own.swell * 0.24;
 		const worn = wear === 0 ? 0 : Math.max(torn(at[0], at[1]) - 0.62 + wear * 0.12, 0) * wear * 3.2;
+
 		return clamp(inkAt(at) + bleed + wash - worn, 0, 1);
 	};
 
@@ -465,8 +496,10 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 	const count = wide * (rows + 3);
 	const [heights, inks] = [new Float64Array(count), new Float64Array(count)];
 	const swayKey = [columns, rows, own.mirror].join();
+
 	if (known.swaying?.key !== swayKey) {
 		const [ways, fars] = [new Float64Array(count), new Float64Array(count)];
+
 		for (let r = 1; r <= rows + 1; r++) {
 			for (let c = 1; c <= columns + 1; c++) {
 				const [x, y] = mirrored(at(c, r));
@@ -474,9 +507,12 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 				fars[r * wide + c] = howFar(x, y);
 			}
 		}
+
 		known.swaying = { key: swayKey, ways, fars };
 	}
+
 	const { ways, fars } = known.swaying;
+
 	for (let r = 1; r <= rows + 1; r++) {
 		for (let c = 1; c <= columns + 1; c++) {
 			const i = r * wide + c;
@@ -485,10 +521,12 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 			inks[r * wide + c] = inkNow(spot);
 		}
 	}
+
 	const isAtSide = ([x, y]: TVec) =>
 		x === box.minX || x === box.maxX || y === box.minY || y === box.maxY;
 	const outlinesAt = (share: number) => {
 		const values = new Float64Array(count).fill(-1);
+
 		for (let r = 1; r <= rows + 1; r++) {
 			for (let c = 1; c <= columns + 1; c++) {
 				const i = r * wide + c;
@@ -498,7 +536,9 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 				values[i] = heights[i] - (level + (1 - level) * (1 - share));
 			}
 		}
+
 		const grid: IContourGrid = { columns: columns + 2, rows: rows + 2, values, at };
+
 		return nested(
 			contourLines(grid, 0)
 				.filter(({ isClosed, spots }) => isClosed && areaOf(spots) > step * step * 1.5)
@@ -512,10 +552,12 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 	const colorOfIsland = (spots: TVec[]) => {
 		// A place just inside, as it lay before anything moved.
 		const { columns: across, rows: down, stepX, stepY } = field;
+
 		for (const spot of spots) {
 			const [x, y] = readAt(spot);
 			const c = clamp(Math.floor((x - box.minX) / stepX), 0, across - 1);
 			const r = clamp(Math.floor((y - box.minY) / stepY), 0, down - 1);
+
 			for (const [dx, dy] of [
 				[0, 0],
 				[1, 0],
@@ -525,19 +567,24 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 			]) {
 				const [nc, nr] = [clamp(c + dx, 0, across - 1), clamp(r + dy, 0, down - 1)];
 				const island = islands[nr * across + nc];
+
 				if (island === -1) {
 					continue;
 				}
+
 				if (own.inkColoring === "islands") {
 					return Math.floor(
 						throwAt(island % across, Math.floor(island / across), seed) * marks.length,
 					);
 				}
+
 				const [ix, iy] = [(island % across) * stepX, Math.floor(island / across) * stepY];
 				const near = noiseField(seed + 17, unit * 0.45, 0.1)(ix, iy);
+
 				return clamp(Math.floor((near - 0.22) * 1.8 * marks.length), 0, marks.length - 1);
 			}
 		}
+
 		return 0;
 	};
 	const across: TInkPaint =
@@ -561,11 +608,14 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 		const surfaces: Record<string, TPaint | null> = {};
 		// Numbered, so that a surface is called the same each time the same pattern is made.
 		const [pointId, edgeId] = [numberedIds("p"), numberedIds("e")];
+
 		for (const { spots, depth } of loops) {
 			const part = smoothLineParts(spots, true);
+
 			for (const point of part.points) {
 				point.id = pointId();
 			}
+
 			part.edges.forEach((edge, i) => {
 				edge.id = edgeId();
 				edge.a = part.points[i].id;
@@ -578,10 +628,12 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 			});
 			points.push(...part.points);
 			edges.push(...part.edges);
+
 			if (depth % 2 === 1) {
 				surfaces[surfaceKeyOf(part.edges.map(({ id }) => id))] = null;
 			}
 		}
+
 		shapes.push(
 			newShape({
 				name,
@@ -614,11 +666,13 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 		const [acrossMost, downMost] = [Math.ceil(reach / gap), Math.ceil(reach / (gap * ROW))];
 		const tones = own.inkColoring === "layers" || own.inkColoring === "across" ? 6 : marks.length;
 		const spots: TVec[][] = Array.from({ length: tones * DOT_SIZES }, () => []);
+
 		for (let r = -downMost; r <= downMost; r++) {
 			for (let c = -acrossMost; c <= acrossMost; c++) {
 				const [u, v] = [(c + (r % 2 === 0 ? 0 : 0.5)) * gap, r * gap * ROW];
 				const spot: TVec = [middle[0] + u * cos - v * sin, middle[1] + u * sin + v * cos];
 				const past = gap * 0.5;
+
 				if (
 					spot[0] < box.minX - past ||
 					spot[0] > box.maxX + past ||
@@ -627,13 +681,16 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 				) {
 					continue;
 				}
+
 				const read = readAt(spot);
 				const ink = inkNow(read);
 				const depth = depthIn(field.at(read[0], read[1]), ink);
 				const size = Math.ceil(clamp(depth * 1.5, 0, 1) * DOT_SIZES) - 1;
+
 				if (size < 0) {
 					continue;
 				}
+
 				const tone =
 					own.inkColoring === "across"
 						? Math.floor(clamp(shareAlong(spot), 0, 0.999) * tones)
@@ -643,12 +700,14 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 				spots[tone * DOT_SIZES + size].push(spot);
 			}
 		}
+
 		return spots.map((at, i) => {
 			const [tone, size] = [Math.floor(i / DOT_SIZES), (i % DOT_SIZES) + 1];
 			const color =
 				tones === marks.length && own.inkColoring !== "across" && own.inkColoring !== "layers"
 					? marks[tone]
 					: rampOf(marks, tone / (tones - 1));
+
 			return newShape({
 				name: `Dots ${i + 1}`,
 				groupId: group.id,
@@ -671,6 +730,7 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 	const layers = own.layerCount || style.layers || 1;
 	const hollow = own.hollow || style.hollow || 0;
 	const isLine = own.drawnAs === "lines";
+
 	if (own.drawnAs === "dots") {
 		shapes.push(...dotsOf());
 	} else {
@@ -678,6 +738,7 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 			const loops = outlinesAt(1 - k / layers);
 			const isGround = !isLine && own.inkColoring !== "layers" && k % 2 === 1;
 			const name = layers === 1 ? "Ink" : `Layer ${k + 1}`;
+
 			if (isGround) {
 				add(name, loops, { kind: "solid", color: colors[0] }, false, false);
 			} else if (own.inkColoring === "layers" || own.inkColoring === "across") {
@@ -698,10 +759,12 @@ const grownPattern = (options: TPatternOptions): IPatternMade => {
 				});
 			}
 		}
+
 		if (hollow > 0) {
 			add("Middles", outlinesAt(hollow), { kind: "solid", color: colors[0] }, isLine, false);
 		}
 	}
+
 	return { shapes: [backdropOf(options, group.id), ...shapes], groups: [group] };
 };
 
@@ -750,6 +813,7 @@ export const turingLook = <T extends Omit<TPatternOptions, "box">>(
 		{ course: "print" },
 		{ bleed: rounded(much < 0.5 ? -0.45 + much * 0.3 : much * 0.55) },
 	];
+
 	return {
 		...thrown,
 		variant,

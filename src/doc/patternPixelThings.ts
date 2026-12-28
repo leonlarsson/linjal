@@ -115,6 +115,7 @@ export const pixelThingNameOf = ({
 }: Pick<TPixelThing, "sort" | "look" | "count">) => {
 	const isSeveral = count > 1 && (sort === "tree" || sort === "boat");
 	const own = LOOK_NAMES[look];
+
 	return own ? own[isSeveral ? 1 : 0] : `${SORT_NAMES[sort]}${isSeveral ? "s" : ""}`;
 };
 
@@ -250,6 +251,7 @@ export const newPixelThing = (
 		Math.min(1, ...things.map((one) => Math.hypot(one.x - x, (one.y - down) * 0.7)));
 	const places = Array.from({ length: 9 }, (_, i) => 0.1 + i * 0.1);
 	const x = at?.x ?? places.reduce((best, one) => (roomAt(one) > roomAt(best) ? one : best));
+
 	return newThing({
 		id,
 		sort,
@@ -278,5 +280,6 @@ export const sizeForTip = (
 	tip: number,
 ) => {
 	const size = ((stand - tip) * height) / unitOf(width, height) / reachOf(sort);
+
 	return sharesOf(Math.min(Math.max(size, 0.02), 1.5));
 };

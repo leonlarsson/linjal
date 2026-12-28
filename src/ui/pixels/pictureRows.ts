@@ -59,6 +59,7 @@ export const pictureRowsOf = (
 ): TPictureRow[] => {
 	const has = (name: string) => words.every((word) => name.toLowerCase().includes(word));
 	const isSearch = words.length > 0;
+
 	return [...shape.pixels.layers].reverse().flatMap((layer) => {
 		const isFound = has(shape.name) || has(layer.name);
 		const isOpen = isLayerOpen(shape.pixels, layer, unfolded);
@@ -76,9 +77,11 @@ export const pictureRowsOf = (
 						}))
 						.filter(({ name }) => isFound || has(name))
 				: [];
+
 		if (!isFound && inside.length === 0) {
 			return [];
 		}
+
 		return [
 			{ kind: "pixels", shape, layer, depth, isOpen: isOpen === null ? null : isOpen || isSearch },
 			...inside,

@@ -74,6 +74,7 @@ export const patternAlone = (
 	made: Pick<TDoc, "shapes" | "groups">,
 ): { list: IDisplayList; bounds: IBounds } => {
 	const doc = newDocOf(made);
+
 	// Nothing behind it: the page's own background is there already.
 	return { list: { ...buildDisplayList(doc, 0), backdrop: [] }, bounds: boundsOfShapesIn(made) };
 };
@@ -82,10 +83,12 @@ const overlapOf = (one: IRect, other: IRect | null): IRect | null => {
 	if (!other) {
 		return one;
 	}
+
 	const x = Math.max(one.x, other.x);
 	const y = Math.max(one.y, other.y);
 	const width = Math.min(one.x + one.width, other.x + other.width) - x;
 	const height = Math.min(one.y + one.height, other.y + other.height) - y;
+
 	return width > 0 && height > 0 ? { x, y, width, height } : null;
 };
 
@@ -104,12 +107,15 @@ export const drawFrame = <TCanvas extends HTMLCanvasElement | OffscreenCanvas>(
 	const ctx = canvas.getContext("2d", { willReadFrequently: true }) as
 		| CanvasRenderingContext2D
 		| undefined;
+
 	if (!ctx) {
 		throw new Error("A canvas couldn't be drawn on.");
 	}
+
 	drawDisplayList(ctx, list, [scale, 0, 0, scale, phase[0] - rect.x, phase[1] - rect.y], {
 		clipsToArtboard: false,
 	});
+
 	return {
 		canvas,
 		area: {
@@ -131,15 +137,19 @@ const solidPartOf = (canvas: OffscreenCanvas, area: IRect, scale: number, box: I
 	const right = Math.min(Math.floor((box.maxX - area.x) * scale + HAIR), canvas.width);
 	const bottom = Math.min(Math.floor((box.maxY - area.y) * scale + HAIR), canvas.height);
 	const part: IRect = { x, y, width: right - x, height: bottom - y };
+
 	if (part.width <= 0 || part.height <= 0) {
 		return null;
 	}
+
 	const pixels = canvas.getContext("2d")?.getImageData(x, y, part.width, part.height).data;
+
 	for (let at = 3; pixels && at < pixels.length; at += 4) {
 		if (pixels[at] !== 255) {
 			return null;
 		}
 	}
+
 	return pixels ? part : null;
 };
 
@@ -148,6 +158,7 @@ const copyOf = (canvas: OffscreenCanvas, { x, y, width, height }: IRect) => {
 	const copy = new OffscreenCanvas(width, height);
 	const ctx = copy.getContext("2d", { willReadFrequently: true });
 	ctx?.drawImage(canvas, -x, -y);
+
 	return { copy, ctx };
 };
 
@@ -159,10 +170,13 @@ const packSmall = async (
 ): Promise<IPackedFrame> => {
 	const { width, height } = canvas;
 	const part = solidPartOf(canvas, area, scale, box);
+
 	if (!part) {
 		const whole = await canvas.convertToBlob(SMALL);
+
 		return { size: whole.size, whole, solid: null };
 	}
+
 	const solid = copyOf(canvas, part);
 	const rim = copyOf(canvas, { x: 0, y: 0, width, height });
 	rim.ctx?.clearRect(part.x, part.y, part.width, part.height);
@@ -170,11 +184,13 @@ const packSmall = async (
 		solid.copy.convertToBlob(SMALL_SOLID),
 		rim.copy.convertToBlob(EXACT),
 	]);
+
 	return { size: file.size + whole.size, whole, solid: { file, x: part.x, y: part.y } };
 };
 
 const packExactly = async (canvas: OffscreenCanvas): Promise<IPackedFrame> => {
 	const whole = await canvas.convertToBlob(EXACT);
+
 	return { size: whole.size, whole, solid: null };
 };
 
@@ -183,6 +199,7 @@ export const openFrame = async ({ whole, solid }: IPackedFrame): Promise<ImageBi
 	if (!solid) {
 		return createImageBitmap(whole);
 	}
+
 	const [rim, middle] = await Promise.all([
 		createImageBitmap(whole),
 		createImageBitmap(solid.file),
@@ -193,6 +210,7 @@ export const openFrame = async ({ whole, solid }: IPackedFrame): Promise<ImageBi
 	ctx?.drawImage(middle, solid.x, solid.y);
 	rim.close();
 	middle.close();
+
 	return canvas.transferToImageBitmap();
 };
 
@@ -202,6 +220,7 @@ export const openFrame = async ({ whole, solid }: IPackedFrame): Promise<ImageBi
  */
 const madeAlone = (pattern: TPattern) => {
 	const { shapes, groups } = makePattern(pattern);
+
 	return {
 		shapes: shapes.map((shape) => (shape.finish ? { ...shape, id: "finish" } : shape)),
 		groups,
@@ -221,12 +240,15 @@ export const makeFrame = async ({ pattern, place, packing }: IFrameWork): Promis
 	canvas.getContext("2d")?.getImageData(0, 0, 1, 1);
 	const took = performance.now() - started;
 	let file: IPackedFrame | null = null;
+
 	// Before the picture is handed over, which leaves the canvas empty.
 	if (packing) {
 		file = await (packing === "exact"
 			? packExactly(canvas)
 			: packSmall(canvas, area, place.scale, pattern.box));
 	}
+
 	const packed = performance.now() - started - took;
+
 	return { image: canvas.transferToImageBitmap(), file, area, bounds, took, packed };
 };

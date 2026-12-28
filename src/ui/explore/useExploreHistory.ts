@@ -33,9 +33,11 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 		// Asked of the view, not of what was drawn: a page that opens on another trail than the first
 		// wall's (a link, a reload) is on it before this runs, but was drawn with the first wall.
 		const { trail: now, isResting: isThere } = view.shown;
+
 		if (!isThere) {
 			return;
 		}
+
 		keepTrail(now);
 		const { pathname, state } = history.location;
 		const from = known.current;
@@ -45,16 +47,20 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 			history.flush();
 		};
 		const here = keyOfTrail(now);
+
 		if (!hasStarted.current || !state.exploreAt) {
 			// Just opened, or on a place of its own that a pasted link made.
 			hasStarted.current = true;
 			from.at = now.at;
 			from.base = state.exploreAt === here ? (state.exploreFrom ?? now.at) : now.at;
 		}
+
 		if (here === state.exploreAt) {
 			from.at = now.at;
+
 			return;
 		}
+
 		if (now.at === from.at) {
 			write("replace", here);
 		} else if (now.at > from.at) {
@@ -67,6 +73,7 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 			// Opened further in than this: its first place in the history becomes this wall's.
 			const places = from.at - from.base;
 			from.base = now.at;
+
 			if (places > 0) {
 				afterwards.current = () => write("replace", here);
 				history.go(-places);
@@ -74,21 +81,28 @@ export const useExploreHistory = (view: TExploreView, { trail, isResting }: IExp
 				write("replace", here);
 			}
 		}
+
 		from.at = now.at;
 	}, [history, view, trail, isResting]);
 
 	useEffect(() => {
 		const then = afterwards.current;
+
 		if (then) {
 			afterwards.current = null;
 			then();
+
 			return;
 		}
+
 		const { trail: now } = view.shown;
+
 		if (!key || key === keyOfTrail(now)) {
 			return;
 		}
+
 		const at = now.steps.findIndex((step) => wallKeyOf(step) === key);
+
 		if (at >= 0) {
 			known.current.at = at;
 			view.travel(at);

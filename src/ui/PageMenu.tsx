@@ -50,6 +50,7 @@ export const PatternPageItems = ({ at, onGoTo }: IPatternPageItemsProps) => {
 			onClick={() => address !== at && onGoTo(address)}
 		/>
 	);
+
 	return (
 		<>
 			{MAKING_PAGES.map(itemOf)}
@@ -90,6 +91,7 @@ export const PageMenu = ({
 	}, [work, at]);
 	const goTo = (address: TPatternsAddress) => {
 		const play = PLAY_PAGES.find((page) => page.address === address);
+
 		if (onPlay && play) {
 			onPlay(play.address);
 		} else if (onGoToPatterns) {
@@ -100,6 +102,7 @@ export const PageMenu = ({
 	};
 	const goToEditor = () => {
 		const address = editorAddress();
+
 		if (at === "/" && address === "/") {
 			onStartDrawing?.();
 		} else if (at !== "document") {
@@ -107,6 +110,7 @@ export const PageMenu = ({
 		}
 	};
 	const names = { "/": "Start page", document: "Editor", "/patterns": "Patterns", kind: kindName };
+
 	return (
 		<nav className={styles.menu} aria-label="Pages" data-gives-way={at === "kind" || undefined}>
 			<Menu>

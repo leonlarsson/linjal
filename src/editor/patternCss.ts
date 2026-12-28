@@ -36,6 +36,7 @@ export const straightTileOf = (picture: IPatternPicture, time: number) => {
 		maxX: settings.repeatLayout === "halfDrop" ? width * 2 : width,
 		maxY: settings.repeatLayout === "brick" ? height * 2 : height,
 	};
+
 	return newDoc({
 		width: shown.maxX,
 		height: shown.maxY,
@@ -63,8 +64,10 @@ export const patternCss = (
 			if (!(error instanceof NotCompactError)) {
 				throw error;
 			}
+
 			// A glow, a blend or a conic gradient: written as an SVG file has it.
 			const svg = displayListToSvg(list, { drawGlass }).replace(/>\s+</g, "><").trim();
+
 			return { svg, backgroundColor: null, width: list.width, height: list.height };
 		}
 	})();
@@ -80,5 +83,6 @@ export const patternCss = (
 				`$1<path fill='${backgroundColor}' d='m0 0h${width}v${height}H0z'/>`,
 			)
 		: svg;
+
 	return { css, bytes: css.length, svg: wholeSvg, cssFor, width, height };
 };

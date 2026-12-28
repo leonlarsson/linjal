@@ -45,6 +45,7 @@ export const lightToScreen = (shape: TPixelShape, [x, y]: TVec): TVec => {
 		minX + ((x + 0.5) / shape.pixels.width) * (maxX - minX),
 		minY + ((y + 0.5) / shape.pixels.height) * (maxY - minY),
 	]);
+
 	return [px * view.zoom + view.x, py * view.zoom + view.y];
 };
 
@@ -52,6 +53,7 @@ export const lightToScreen = (shape: TPixelShape, [x, y]: TVec): TVec => {
 const placeUnder = (shape: TPixelShape, at: TVec): TVec => {
 	const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 	const [x, y] = applyMatrix(invert(placeOf(shape)), at);
+
 	return [
 		Math.round(((x - minX) / (maxX - minX)) * shape.pixels.width - 0.5),
 		Math.round(((y - minY) / (maxY - minY)) * shape.pixels.height - 0.5),
@@ -71,14 +73,18 @@ export const gripUnder = (shape: TPixelShape, screen: TVec): TGrip | null => {
 	const near = NEAR * reachScale();
 	const isNear = (place: TVec) => {
 		const [x, y] = lightToScreen(shape, place);
+
 		return Math.hypot(x - screen[0], y - screen[1]) <= near;
 	};
 	// The last drawn first, which is the one on top.
 	const light = [...shape.pixels.lights].reverse().find(({ x, y }) => isNear([x, y]));
+
 	if (light) {
 		return { id: light.id, part: "place" };
 	}
+
 	const picked = shape.pixels.lights.find(({ id }) => id === pickedLightId);
+
 	return picked?.kind === "lamp" && isNear(reachHandleOf(picked))
 		? { id: picked.id, part: "reach" }
 		: null;
@@ -95,6 +101,7 @@ export const changeLight = (
 		shape.id,
 		({ lights }) => {
 			const light = lights.find((one) => one.id === id);
+
 			if (light) {
 				Object.assign(light, changes);
 			}
@@ -106,8 +113,10 @@ export const changeLight = (
 const newLamp = ({ pixels: { width, height, lights } }: TPixelShape, [x, y]: TVec) => {
 	if (lights.length >= MOST_LIGHTS) {
 		notify("No more lights", `A picture has at most ${MOST_LIGHTS}.`);
+
 		return null;
 	}
+
 	return PixelLightSchema.parse({
 		kind: "lamp",
 		reach: Math.max(Math.round(Math.max(width, height) / 4), 4),
@@ -123,6 +132,7 @@ const newLamp = ({ pixels: { width, height, lights } }: TPixelShape, [x, y]: TVe
 export const addLight = (shape: TPixelShape) => {
 	const { width, height } = shape.pixels;
 	const light = newLamp(shape, [Math.round(width / 2), Math.round(height / 2)]);
+
 	if (light) {
 		changePixels(shape.id, ({ lights }) => {
 			lights.push(light);
@@ -135,6 +145,7 @@ export const removeLight = (shape: TPixelShape, id: string) => {
 	changePixels(shape.id, (pixels) => {
 		pixels.lights = pixels.lights.filter((light) => light.id !== id);
 	});
+
 	if (pixelOptions().pickedLightId === id) {
 		pickLight(null);
 	}
@@ -146,23 +157,28 @@ const lightInHand = () => {
 	const options = pixelOptions();
 	const shape = isPixelToolInHand(state, options, LIGHTS_ID) ? pictureInHand(state) : null;
 	const light = shape?.pixels.lights.find(({ id }) => id === options.pickedLightId);
+
 	return shape && light ? { shape, light } : null;
 };
 
 export const removePickedLight = () => {
 	const inHand = lightInHand();
+
 	if (inHand) {
 		removeLight(inHand.shape, inHand.light.id);
 	}
+
 	return inHand !== null;
 };
 
 export const nudgeLight = (dx: number, dy: number) => {
 	const inHand = lightInHand();
+
 	if (inHand) {
 		const { x, y, id } = inHand.light;
 		changeLight(inHand.shape, id, { x: x + dx, y: y + dy }, "nudge");
 	}
+
 	return inHand !== null;
 };
 
@@ -210,25 +226,33 @@ export const lightsShown = ({ pixels }: TPixelShape) =>
 /** Takes a light or its reach; where there's none, puts a lamp there and takes that. */
 export const beginLight = (at: TVec, screen: TVec) => {
 	const shape = pictureInHand(editor());
+
 	if (!shape) {
 		notify("Nothing to light yet", "Draw something first, then put lights in the picture.");
+
 		return;
 	}
+
 	if (shape.isLocked || shape.isHidden) {
 		notify(
 			shape.isLocked ? "The picture is locked" : "The picture is hidden",
 			"Change that in the layers list to light it.",
 		);
+
 		return;
 	}
+
 	const grip = gripUnder(shape, screen);
 	const from = shape.pixels.lights.find(({ id }) => id === grip?.id) ?? null;
 	const light = from ?? newLamp(shape, placeUnder(shape, at));
+
 	if (!light) {
 		return;
 	}
+
 	dragged = { shape, part: grip?.part ?? "place", from, light };
 	pickLight(light.id);
+
 	if (!from) {
 		showLight(dragged);
 	}
@@ -238,10 +262,12 @@ export const goOnLight = (at: TVec) => {
 	if (!dragged) {
 		return;
 	}
+
 	const { shape, part, light } = dragged;
 	const [x, y] = placeUnder(shape, at);
 	const reach = Math.min(Math.max(Math.round(Math.hypot(x - light.x, y - light.y)), 1), 1024);
 	const next = part === "place" ? { ...light, x, y } : { ...light, reach };
+
 	if (next.x !== light.x || next.y !== light.y || next.reach !== light.reach) {
 		dragged.light = next;
 		showLight(dragged);
@@ -252,6 +278,7 @@ export const goOnLight = (at: TVec) => {
 export const endLight = () => {
 	const now = dragged;
 	dragged = null;
+
 	if (now && now.light !== now.from) {
 		const { shape, light } = now;
 		commitPixels({ shape, isNew: false }, withLight(shape.pixels, light), { isAsShown: true });
@@ -263,9 +290,11 @@ export const dropLight = () => {
 	if (!dragged) {
 		return false;
 	}
+
 	pickLight(dragged.from?.id ?? null);
 	dragged = null;
 	hideLive();
+
 	return true;
 };
 
@@ -273,6 +302,7 @@ export const dropLight = () => {
 export const unpickLight = () => {
 	const had = pixelOptions().pickedLightId !== null;
 	pickLight(null);
+
 	return had;
 };
 
@@ -297,15 +327,18 @@ export const shiningBlocks = (
 			: [...blocksInFrame(layer.blocks, frames, frameId)].reverse().flatMap((placed) => {
 					const recipe = kit?.blockOf(placed.block);
 					const found = recipe && blockAt(placed);
+
 					if (!kit || !recipe || !found) {
 						return [];
 					}
+
 					const { image, left, top } = found;
 					const lamps = image.lamps.map((lamp) => ({
 						x: left + lamp.x,
 						y: top + lamp.y,
 						reach: lamp.reach * lightOf(placed).reach,
 					}));
+
 					return lamps.length > 0 || kit.lightSwitchOf(recipe, placed.version)
 						? [{ layerId: layer.id, placed, isOn: kit.isLightOn(recipe, placed), lamps }]
 						: [];
@@ -321,6 +354,7 @@ export const turnBlockLight = (
 ) =>
 	changeOneBlock(shape, blockId, (placed) => {
 		const recipe = kit.blockOf(placed.block);
+
 		return recipe ? kit.lightTurned(recipe, placed, isOn) : {};
 	});
 

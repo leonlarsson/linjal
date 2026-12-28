@@ -79,6 +79,7 @@ interface ITrimFieldProps extends ILookSectionProps {
  */
 export const TrimField = ({ target, hint, disabled }: ITrimFieldProps) => {
 	const { stroke } = target.look;
+
 	return (
 		<VectorField
 			label="Trim"
@@ -95,6 +96,7 @@ export const TrimField = ({ target, hint, disabled }: ITrimFieldProps) => {
 				if (start / 100 !== stroke.trimStart) {
 					target.set("stroke.trimStart", start / 100);
 				}
+
 				if (end / 100 !== stroke.trimEnd) {
 					target.set("stroke.trimEnd", end / 100);
 				}
@@ -105,6 +107,7 @@ export const TrimField = ({ target, hint, disabled }: ITrimFieldProps) => {
 
 export const StrokeSection = ({ target }: ILookSectionProps) => {
 	const { stroke } = target.look;
+
 	return (
 		<Section
 			title="Stroke"
@@ -132,6 +135,7 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 					) {
 						return;
 					}
+
 					target.set("stroke.paint", paint);
 				}}
 			/>
@@ -163,6 +167,7 @@ export const StrokeSection = ({ target }: ILookSectionProps) => {
 						]}
 						onChange={(id) => {
 							const picked = WIDTH_PROFILES.find((profile) => profile.id === id);
+
 							if (id === "custom") {
 								// Starts from one width, with its two ends to drag.
 								if (stroke.widthProfile.length === 0) {
@@ -294,6 +299,7 @@ interface IFillSectionProps extends ILookSectionProps {
 
 export const FillSection = ({ target, after }: IFillSectionProps) => {
 	const { fill } = target.look;
+
 	return (
 		<Section title="Fill" icon="surface" id={`${target.idPrefix}-fill`}>
 			<PaintField
@@ -305,8 +311,10 @@ export const FillSection = ({ target, after }: IFillSectionProps) => {
 				onChange={(paint) => {
 					if (paint) {
 						target.set("fill", paint);
+
 						return;
 					}
+
 					// No fill has nothing to animate: its keyframes go with it.
 					target.change((look) => {
 						look.fill = null;
@@ -322,6 +330,7 @@ export const FillSection = ({ target, after }: IFillSectionProps) => {
 
 export const GlowSection = ({ target }: ILookSectionProps) => {
 	const { glow } = target.look;
+
 	return (
 		<Section
 			title="Glow"
@@ -381,6 +390,7 @@ export const GlowSection = ({ target }: ILookSectionProps) => {
 
 export const DotsSection = ({ target }: ILookSectionProps) => {
 	const { dots } = target.look;
+
 	return (
 		<Section
 			title="Dots"
@@ -426,6 +436,7 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				onChange={(shape) =>
 					target.change((look) => {
 						look.dots.shape = shape;
+
 						if (shape === "pill") {
 							look.dots.stretch ??= PILL_STRETCH;
 						} else {
@@ -446,6 +457,7 @@ export const DotsSection = ({ target }: ILookSectionProps) => {
 				disabled={!dots.enabled || dots.shape !== "character"}
 				parse={(text) => {
 					const [first] = text.trim();
+
 					return first !== undefined && hasOutline(first) ? first : null;
 				}}
 				onChange={(character) =>

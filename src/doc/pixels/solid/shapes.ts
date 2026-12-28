@@ -65,7 +65,9 @@ const waysOn = (n: T3): { along: T3; up: T3 } => {
 	if (Math.abs(n[2]) > 0.999) {
 		return { along: [1, 0, 0], up: [0, 1, 0] };
 	}
+
 	const along = unit(cross([0, 0, 1], n));
+
 	return { along, up: cross(n, along) };
 };
 
@@ -97,30 +99,38 @@ export const loft = (
 	const face = (corners: readonly T3[], finish: IFinish, isSide: boolean) => {
 		// The two longest sides from one corner say how it lies, whichever have run together in a point.
 		let across: T3 = [0, 0, 0];
+
 		for (let i = 0; i < corners.length; i++) {
 			const [a, b, c] = [0, 1, 2].map((k) => corners[(i + k) % corners.length] as T3);
 			const one = cross(add(b, a, -1), add(c, b, -1));
+
 			if (Math.hypot(...one) > Math.hypot(...across)) {
 				across = one;
 			}
 		}
+
 		if (Math.hypot(...across) < 1e-9) {
 			return;
 		}
+
 		let n = unit(across);
 		const from = corners[0] as T3;
+
 		if (dot(n, add(from, middle, -1)) < 0) {
 			n = [-n[0], -n[1], -n[2]];
 		}
+
 		const start = corners.reduce((least, one) => (one[2] < least[2] ? one : least), from);
 		planes.push({ ...planeOf(n, start, finish), ...(isSide && round && { round }) });
 	};
 	face(bottom, ends, false);
 	face(top, ends, false);
+
 	for (let i = 0; i < bottom.length; i++) {
 		const j = (i + 1) % bottom.length;
 		face([bottom[i], bottom[j], top[j], top[i]] as T3[], sides, true);
 	}
+
 	return { kind: "loft", planes, points };
 };
 

@@ -18,6 +18,7 @@ export const zoomAt = (around: TVec, factor: number) => {
 
 const viewportCenter = (): TVec => {
 	const { viewportSize } = editor();
+
 	return [viewportSize.width / 2, viewportSize.height / 2];
 };
 
@@ -28,9 +29,11 @@ export const zoomOut = () => zoomAt(viewportCenter(), 1 / 1.5);
 /** Shows the whole artboard with some room around it. */
 export const fitArtboard = () => {
 	const { doc, viewportSize, setView } = editor();
+
 	if (viewportSize.width === 0 || viewportSize.height === 0) {
 		return;
 	}
+
 	const margin = 48;
 	const zoom = Math.min(
 		(viewportSize.width - margin * 2) / doc.width,
@@ -69,9 +72,11 @@ export const fitArtboardInto = (room: IRoom): (() => void) => {
 		before.y >= room.y &&
 		before.x + doc.width * before.zoom <= room.x + room.width &&
 		before.y + doc.height * before.zoom <= room.y + room.height;
+
 	if (isInside || room.width < LEAST_ROOM || room.height < LEAST_ROOM) {
 		return () => {};
 	}
+
 	const margin = Math.min(32, Math.min(room.width, room.height) * 0.08);
 	const zoom = Math.max(
 		Math.min(
@@ -87,6 +92,7 @@ export const fitArtboardInto = (room: IRoom): (() => void) => {
 		y: room.y + (room.height - doc.height * zoom) / 2,
 	});
 	const moved = editor().view;
+
 	return () => {
 		if (editor().view === moved) {
 			setView(before);
@@ -112,6 +118,7 @@ export const fitArtboardIfLost = () => {
 		(doc.width * view.zoom) / viewportSize.width,
 		(doc.height * view.zoom) / viewportSize.height,
 	);
+
 	if (isCut || share < SMALLEST_SHARE) {
 		fitArtboard();
 	}
@@ -126,19 +133,24 @@ const CLOSEST_ON_SELECTION = 8;
  */
 export const zoomToSelection = () => {
 	const { doc, time, selection, viewportSize, setView } = editor();
+
 	if (viewportSize.width === 0 || viewportSize.height === 0) {
 		return;
 	}
+
 	const scene = sceneOf(doc, time);
 	const box = selection.shapeIds
 		.flatMap((id) => {
 			const posed = scene.byId.get(id);
+
 			return posed ? [drawnBoundsOf(scene, posed)] : [];
 		})
 		.reduce(unionBounds, EMPTY_BOUNDS);
+
 	if (isEmptyBounds(box)) {
 		return;
 	}
+
 	const margin = 64;
 	const zoom = Math.min(
 		(viewportSize.width - margin * 2) / Math.max(box.maxX - box.minX, 1),

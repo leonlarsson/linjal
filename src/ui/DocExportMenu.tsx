@@ -42,6 +42,7 @@ export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMe
 	usePrintKey(useDialogInFront() === null ? () => setIsPrinting(true) : null);
 	const save = async (format: "png" | "svg", scale = 1) => {
 		setIsMaking(true);
+
 		try {
 			const doc = docNow();
 			downloadBlob(
@@ -52,15 +53,19 @@ export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMe
 		} catch {
 			notify(`Couldn't make the ${format.toUpperCase()}`, "Try a smaller size.", "error");
 		}
+
 		setIsMaking(false);
 	};
 	const copy = async () => {
 		setIsMaking(true);
+
 		if (await copyAsPng(docNow(), { time: 0 })) {
 			markDone("export");
 		}
+
 		setIsMaking(false);
 	};
+
 	return (
 		<>
 			<Menu>
@@ -80,6 +85,7 @@ export const DocExportMenu = ({ docNow, size, isCompact, variant }: IDocExportMe
 					{PNG_SCALES.map((scale) => {
 						const [width, height] = [size.width * scale, size.height * scale];
 						const isPossible = fitsInCanvas(width, height);
+
 						return (
 							<MenuItem
 								key={scale}

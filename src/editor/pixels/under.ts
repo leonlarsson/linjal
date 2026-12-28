@@ -13,11 +13,13 @@ import { layerInHand } from "./pictures";
 
 const countIn = ({ at, width }: IDrawnPixels, { left, top, right, bottom }: IPixelBox) => {
 	let count = 0;
+
 	for (let y = top; y < bottom; y++) {
 		for (let x = left; x < right; x++) {
 			count += at[y * width + x] === NOTHING ? 0 : 1;
 		}
 	}
+
 	return count;
 };
 
@@ -29,6 +31,7 @@ const boxRound = ({ width, height }: TPixels, [x, y]: TSpot, size: number): IPix
 		right: Math.min(x + half + 1, width),
 		bottom: Math.min(y + half + 1, height),
 	};
+
 	return box.left < box.right && box.top < box.bottom ? box : null;
 };
 
@@ -46,17 +49,21 @@ export interface IPress {
 export const layerSeenIn = (pixels: TPixels, { spot, size, frameId }: IPress) => {
 	const wide = boxRound(pixels, spot, size);
 	const near = boxRound(pixels, spot, 1);
+
 	if (!wide || !near) {
 		return null;
 	}
+
 	const into = newDrawnPixels(pixels.width, pixels.height);
 	const shown = pixels.layers.filter(({ isHidden }) => !isHidden).reverse();
 	const frontIn = (box: IPixelBox, least: number) =>
 		shown.find(({ id }) => {
 			drawPixels(pixels, { layerId: id, frameId, box, into });
+
 			return countIn(into, box) >= least;
 		});
 	const third = ((wide.right - wide.left) * (wide.bottom - wide.top)) / 3;
+
 	return frontIn(near, 1) ?? frontIn(wide, third) ?? null;
 };
 
@@ -68,15 +75,18 @@ export const layerToWorkOn = (
 ) => {
 	const inHand = layerInHand(pixels, layerId);
 	const box = boxRound(pixels, spot, size);
+
 	if (box && inHand) {
 		const own = isPaintLayer(inHand)
 			? countIn(drawPixels(pixels, { layerId: inHand.id, frameId, box }), box)
 			: 0;
 		const seen = own === 0 ? layerSeenIn(pixels, { spot, size, frameId }) : null;
+
 		if (seen && isBlockLayer(seen)) {
 			return seen;
 		}
 	}
+
 	return inHand;
 };
 
@@ -84,15 +94,18 @@ export const layerToWorkOn = (
 export const seenUnder = (pixels: TPixels, layer: TPixelLayer, frameId: string): IDrawnPixels => {
 	const own = drawPixels(pixels, { layerId: layer.id, frameId });
 	const below = pixels.layers[pixels.layers.findIndex(({ id }) => id === layer.id) - 1];
+
 	if (!below || below.isHidden || !isBlockLayer(below)) {
 		return own;
 	}
+
 	const both = drawPixels(pixels, { layerId: below.id, frameId });
 	own.at.forEach((value, i) => {
 		if (value !== NOTHING) {
 			both.at[i] = value;
 		}
 	});
+
 	return both;
 };
 
@@ -105,7 +118,9 @@ export const whyNothingAt = (
 	if (tool.foundNothing) {
 		return tool.foundNothing;
 	}
+
 	const seen = layerSeenIn(pixels, { spot, size, frameId });
+
 	if (seen && isBlockLayer(seen)) {
 		return tool.id === "eraser"
 			? [
@@ -114,6 +129,7 @@ export const whyNothingAt = (
 				]
 			: [`${tool.name} changed nothing there`, "Try it somewhere else on the block."];
 	}
+
 	return seen && seen.id !== layer.id
 		? [
 				`Nothing on ${layer.name || "this layer"} there`,

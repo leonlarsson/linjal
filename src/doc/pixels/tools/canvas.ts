@@ -98,10 +98,13 @@ export const newCanvas = (
 	const touch = (i: number) => {
 		const x = i % width;
 		const y = (i - x) / width;
+
 		if (!changed) {
 			changed = { left: x, top: y, right: x + 1, bottom: y + 1 };
+
 			return;
 		}
+
 		changed.left = Math.min(changed.left, x);
 		changed.top = Math.min(changed.top, y);
 		changed.right = Math.max(changed.right, x + 1);
@@ -114,15 +117,18 @@ export const newCanvas = (
 		const one = (a: number, b: number, fx: number, fy: number) => {
 			const u = options.wraps ? ((a % width) + width) % width : a;
 			const v = options.wraps ? ((b % height) + height) % height : b;
+
 			if (u >= 0 && v >= 0 && u < width && v < height && (!mask || isInMask(mask, u, v))) {
 				touch(v * width + u);
 				visit(v * width + u, fx, fy);
 			}
 		};
 		one(X, Y, 1, 1);
+
 		if (options.mirror !== "none") {
 			one(width - 1 - X, Y, -1, 1);
 		}
+
 		if (options.mirror === "both") {
 			one(X, height - 1 - Y, 1, -1);
 			one(width - 1 - X, height - 1 - Y, -1, -1);
@@ -139,6 +145,7 @@ export const newCanvas = (
 			paint.isFixed[i] = isFixed ? 1 : 0;
 		});
 	};
+
 	return {
 		options,
 		width,
@@ -150,15 +157,18 @@ export const newCanvas = (
 			const Y = Math.round(y);
 			const i = Y * width + X;
 			const isInside = X >= 0 && Y >= 0 && X < width && Y < height;
+
 			if (remembersInk && (!isInside || inked[i])) {
 				return;
 			}
+
 			if (texture) {
 				const texel = texelAt(texture, X + 512, Y + 512);
 				put(X, Y, texel.of, 4 + texel.shade, texel.nx * 0.7, texel.ny * 0.7 - 0.1, texel.glows);
 			} else {
 				put(X, Y, options.of, options.shade, 0, 0, !options.isLit);
 			}
+
 			if (isInside) {
 				inked[i] = 1;
 			}
@@ -168,7 +178,9 @@ export const newCanvas = (
 				if (seen[i]) {
 					return;
 				}
+
 				const value = before.at[i] ?? NOTHING;
+
 				if ((paint.of[i] ?? -1) < 0 && value !== NOTHING) {
 					// Seen but not painted, as a block is: it's painted here first, just as it looks.
 					const { color, shade } = colorOfPlace(value, colorIds.length);
@@ -178,6 +190,7 @@ export const newCanvas = (
 					paint.ny[i] = 0;
 					paint.isFixed[i] = 1;
 				}
+
 				if ((paint.of[i] ?? -1) >= 0) {
 					seen[i] = 1;
 					const [least, most] = paint.isFixed[i] ? [0, (SHADES - 1) * SHADE_PARTS] : [-128, 127];
@@ -193,15 +206,19 @@ export const newCanvas = (
 		colorAt: (value) => colorIds[colorOfPlace(value, colorIds.length).color] ?? "",
 		isFirst: (x, y) => {
 			const i = y * width + x;
+
 			if (x < 0 || y < 0 || x >= width || y >= height || seen[i]) {
 				return false;
 			}
+
 			seen[i] = 1;
+
 			return true;
 		},
 		takeChanged: () => {
 			const box = changed;
 			changed = null;
+
 			return box;
 		},
 		touch: (box) => {
@@ -214,9 +231,11 @@ export const newCanvas = (
 			if (x < 0 || y < 0 || x >= width || y >= height) {
 				return () => {};
 			}
+
 			const i = y * width + x;
 			const { of, shade, nx, ny, isFixed } = paint;
 			const was = [of[i], shade[i], nx[i], ny[i], isFixed[i]];
+
 			return () => {
 				touch(i);
 				inked[i] = 0;

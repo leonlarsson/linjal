@@ -57,6 +57,7 @@ export const ColorField = ({
 			onClick={onAuto}
 		/>
 	);
+
 	return (
 		<Field
 			label={label}

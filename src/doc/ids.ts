@@ -10,9 +10,12 @@ export const newId = () => {
 		pool.bytes = crypto.getRandomValues(new Uint8Array(8192));
 		pool.at = 0;
 	}
+
 	let id = "";
+
 	for (let i = 0; i < 8; i++) {
 		id += LETTERS[pool.bytes[pool.at++] & 63];
 	}
+
 	return id;
 };

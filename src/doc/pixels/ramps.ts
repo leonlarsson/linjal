@@ -30,6 +30,7 @@ export type TRamps = readonly (readonly TColor[])[];
 const colorOf = (lightness: number, vividness: number, hue: number): TColor => {
 	const across = Math.cos((hue * Math.PI) / 180);
 	const down = Math.sin((hue * Math.PI) / 180);
+
 	for (let c = vividness; ; c -= 0.005) {
 		const a = across * c;
 		const b = down * c;
@@ -41,11 +42,14 @@ const colorOf = (lightness: number, vividness: number, hue: number): TColor => {
 			-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
 			-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
 		];
+
 		if (c <= 0 || linear.every((v) => v > -0.002 && v < 1.002)) {
 			const [red = 0, green = 0, blue = 0] = linear.map((v) => {
 				const x = clamp(v, 0, 1);
+
 				return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
 			});
+
 			return [red, green, blue];
 		}
 	}
@@ -55,6 +59,7 @@ const colorOf = (lightness: number, vividness: number, hue: number): TColor => {
 const lchOf = (color: TColor): [lightness: number, vividness: number, hue: number] => {
 	const [r = 0, g = 0, b = 0] = color.map((v) => {
 		const x = v / 255;
+
 		return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 	});
 	const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -62,6 +67,7 @@ const lchOf = (color: TColor): [lightness: number, vividness: number, hue: numbe
 	const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
 	const across = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
 	const down = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+
 	return [
 		0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
 		Math.hypot(across, down),
@@ -86,6 +92,7 @@ export type TRampRecipe = readonly [
 export const rampOf = ([from, to, darkest, lightest, vividness, late = 1]: TRampRecipe): TColor[] =>
 	Array.from({ length: SHADES }, (_, i) => {
 		const t = i / (SHADES - 1);
+
 		return colorOf(
 			darkest + (lightest - darkest) * t ** 0.95,
 			vividness * (0.55 + 0.45 * Math.sin(Math.PI * (0.12 + 0.76 * t))),
@@ -286,6 +293,7 @@ const colorOfHex = (hex: string): TColor => [
 /** A handful of colors, from dark to light, shared out over a ramp's shades. */
 export const rampOfHexes = (hexes: readonly string[]): TColor[] => {
 	const colors = hexes.map(colorOfHex);
+
 	return Array.from(
 		{ length: SHADES },
 		(_, i) => colors[Math.floor((i * colors.length) / SHADES)] ?? ([0, 0, 0] as TColor),
@@ -301,10 +309,12 @@ export const OWN_SHADE = 4;
  */
 export const rampRound = (hex: string): string[] => {
 	const [lightness, vividness, hue] = lchOf(colorOfHex(hex));
+
 	return Array.from({ length: SHADES }, (_, i) => {
 		if (i === OWN_SHADE) {
 			return hex.toLowerCase();
 		}
+
 		const t =
 			i < OWN_SHADE ? (OWN_SHADE - i) / OWN_SHADE : (i - OWN_SHADE) / (SHADES - 1 - OWN_SHADE);
 		// Towards blue in the dark and yellow in the light, the shorter way round.
@@ -317,6 +327,7 @@ export const rampRound = (hex: string): string[] => {
 			vividness * (1 - t * 0.45),
 			hue + clamp(turn, -40, 40) * t,
 		);
+
 		return `#${color.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 	});
 };
@@ -325,7 +336,9 @@ export const rampRound = (hex: string): string[] => {
 export const rampsOf = ({ ramps }: IPixelPalette): TRamps => {
 	if (Array.isArray(ramps)) {
 		const ramp = rampOfHexes(ramps);
+
 		return MATERIALS.map(() => ramp);
 	}
+
 	return MATERIALS.map((material) => rampOf((ramps as Record<TMaterial, TRampRecipe>)[material]));
 };

@@ -180,8 +180,10 @@ const outlineOf = (kind: TStart, arms = 5): TVec[][] => {
 	const circle = (radius: number) =>
 		round(96, (share) => {
 			const [cos, sin] = turnOf(share);
+
 			return [cos * radius, sin * radius];
 		});
+
 	switch (kind) {
 		case "ring":
 			return [circle(0.5), circle(0.36)];
@@ -207,6 +209,7 @@ const outlineOf = (kind: TStart, arms = 5): TVec[][] => {
 				round(arms * 2, (share, i) => {
 					const [cos, sin] = turnOf(share - 0.25);
 					const far = i % 2 === 0 ? 0.55 : 0.24;
+
 					return [cos * far, sin * far];
 				}),
 			];
@@ -217,6 +220,7 @@ const outlineOf = (kind: TStart, arms = 5): TVec[][] => {
 					const [, twice] = [0, 2 * cos * cos - 1];
 					const thrice = 4 * cos * cos * cos - 3 * cos;
 					const four = 2 * twice * twice - 1;
+
 					return [
 						(16 * sin * sin * sin) / 33,
 						-(13 * cos - 5 * twice - 2 * thrice - four) / 33 - 0.07,
@@ -252,6 +256,7 @@ const colorsApart = (middles: TVec[], count: number): number[] => {
 		);
 		picked.push(nearest.indexOf(Math.max(...nearest)));
 	});
+
 	return picked;
 };
 
@@ -281,6 +286,7 @@ const finestApart = ({ minX, minY, maxX, maxY }: IBounds, reach: number) =>
 /** The narrowest its folds get in a box: below this size it draws the same. */
 export const finestCoral = ({ box, coral: own, variant }: TPatternOptions) => {
 	const style = styleOfCoral(variant);
+
 	return finestApart(box, reachOf(own.reach, style)) / APART / (style.fold ?? 1);
 };
 
@@ -325,9 +331,11 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 				(at[0] - other.at[0]) ** 2 + (at[1] - other.at[1]) ** 2 >
 				(radius + other.radius + apart) ** 2,
 		);
+
 		if (!isClear && !isKept) {
 			return false;
 		}
+
 		taken.push({ at, radius });
 		addOutlines(
 			outlineOf(kind, symmetry > 2 ? symmetry : 5).map((outline) =>
@@ -341,12 +349,14 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 			at,
 			(i) => i === 1,
 		);
+
 		return true;
 	};
 
 	// What's put there by hand comes first, so the style's own keep clear of it.
 	for (const { kind, x, y, size, turn } of own.pieces) {
 		const at: TVec = [box.minX + x * width, box.minY + y * height];
+
 		if (kind === "stone") {
 			stones.push({ at, radius: (size * unit) / 2 });
 			taken.push({ at, radius: (size * unit) / 2 });
@@ -354,10 +364,12 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 			add(kind, at, Math.max(size * unit, apart * 1.2), turnOf(turn / 360), true);
 		}
 	}
+
 	const start: ICoralLook["start"] =
 		own.startsFrom === "auto" || style.start === "frame" ? style.start : own.startsFrom;
 	const large = Math.max(style.size * own.startSize * unit, apart * 1.2);
 	const random = seededRandom(seed * 61 + 5);
+
 	if (start === "frame") {
 		// Only the opening grows: what's round it is the picture's own edge.
 		const [w, h] = [wide, tall].map(
@@ -376,11 +388,13 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 		// Each as far from the others as the best of a few throws gets it.
 		const room = Math.sqrt((wide * tall * Math.min(reach, 1)) / options.count / Math.PI) * 0.7;
 		const by = Math.min(room, wide * 0.3, tall * 0.3);
+
 		for (let i = 0; i < options.count; i++) {
 			const size = large * lerp(0.6, 1.5, random() ** 2);
 			const turn = turnOf(options.angle / 360 + random());
 			let best: TVec = middle;
 			let most = -1;
+
 			for (let k = 0; k < 12; k++) {
 				const at: TVec = [
 					lerp(walls.minX + by, walls.maxX - by, random()),
@@ -394,15 +408,18 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 						),
 					unit * 9,
 				);
+
 				if (far > most) {
 					[best, most] = [at, far];
 				}
 			}
+
 			add(start, best, size, start === "circle" ? turned : turn);
 		}
 	} else if (style.layout === "floor") {
 		// Low ones side by side on the ground, which rise.
 		const each = wide / options.count;
+
 		for (let i = 0; i < options.count; i++) {
 			const [w, h] = [
 				Math.max(each * lerp(0.35, 0.7, random()), apart * 1.5) * Math.min(own.startSize, 1.6),
@@ -430,6 +447,7 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 			Math.min((tall / count) * 0.24, unit * 0.05) * own.startSize,
 			apart * 0.8,
 		);
+
 		for (let i = 0; i < count; i++) {
 			const y = lerp(walls.minY, walls.maxY, (i + 0.5) / count);
 			const ends = [walls.minX + apart * 0.3, walls.maxX - apart * 0.3];
@@ -437,6 +455,7 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 			const sides = 48;
 			const top = Array.from({ length: sides + 1 }, (_, k): TVec => {
 				const wave = turnOf((k / sides) * 1.5 + i * 0.37)[1];
+
 				return [lerp(ends[0], ends[1], k / sides), y - thick / 2 + wave * thick * 0.6];
 			});
 			const under = top.map(([x, up]): TVec => [x, up + thick]).reverse();
@@ -447,6 +466,7 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 	// A stone that a coral started round is a hole in it.
 	for (const { at, radius } of stones) {
 		const around = loops.find((loop) => !loop.isHole && isInsidePolygons([loop.spots], at));
+
 		if (around) {
 			const hole = outlineOf("circle")[0].map(
 				([x, y]): TVec => [
@@ -511,6 +531,7 @@ const bedOf = (options: TPatternOptions): ICoralBed => {
 		middle: middles[0] ?? middle,
 		seed,
 	});
+
 	return {
 		life,
 		loops,
@@ -537,12 +558,15 @@ const bedFor = (options: TPatternOptions): ICoralBed => {
 		...[own.symmetry, own.inset, own.pieces],
 	]);
 	const known = grown.find((one) => one.key === key);
+
 	if (known) {
 		return known.bed;
 	}
+
 	const bed = bedOf(options);
 	grown.unshift({ key, bed });
 	grown.length = Math.min(grown.length, MOST_KEPT);
+
 	return bed;
 };
 
@@ -571,11 +595,14 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 			const normals: TVec[] = [];
 			// Which way is out depends on which way it goes round.
 			let area = 0;
+
 			for (let k = 0; k < count; k++) {
 				const [i, j] = [first + k, first + ((k + 1) % count)];
 				area += stage.xs[i] * stage.ys[j] - stage.xs[j] * stage.ys[i];
 			}
+
 			const side = (area > 0 ? 1 : -1) * (isHole ? -1 : 1);
+
 			for (let k = 0; k < count; k++) {
 				const [x, y] = [stage.xs[first + k], stage.ys[first + k]];
 				const [i, j] = [first + ((k + count - 1) % count), first + ((k + 1) % count)];
@@ -593,6 +620,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 				]);
 				normals.push(out);
 			}
+
 			return { spots, normals, owner, isHole };
 		});
 	type TLine = ReturnType<typeof linesAt>[number];
@@ -615,6 +643,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 			flipY ? box.minY + box.maxY - y : y,
 		];
 		let into = group.id;
+
 		if (isClipped) {
 			const inside = makeGroup(panes.length > 1 ? `Part ${pane + 1}` : "Inside", {
 				parentId: group.id,
@@ -629,11 +658,13 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 			shapes.push({ ...mask, fill: null, stroke: { ...mask.stroke, enabled: false } });
 			into = inside.id;
 		}
+
 		const add = (name: string, lines: TLine[], paint: TPaint, isInk = true, shift = 0) => {
 			const points: TShape["points"] = [];
 			const edges: TShape["edges"] = [];
 			const surfaces: Record<string, TPaint | null> = {};
 			const [pointId, edgeId] = [numberedIds("p"), numberedIds("e")];
+
 			if (isOpening) {
 				const corners: TVec[] = [
 					[box.minX, box.minY],
@@ -651,14 +682,17 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 					});
 				});
 			}
+
 			for (const { spots, isHole } of lines) {
 				const part = smoothLineParts(
 					spots.map(([x, y]) => shown([x + shift * 0.7, y + shift])),
 					true,
 				);
+
 				for (const point of part.points) {
 					point.id = pointId();
 				}
+
 				part.edges.forEach((edge, i) => {
 					edge.id = edgeId();
 					edge.a = part.points[i].id;
@@ -666,10 +700,12 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 				});
 				points.push(...part.points);
 				edges.push(...part.edges);
+
 				if (isHole) {
 					surfaces[surfaceKeyOf(part.edges.map(({ id }) => id))] = null;
 				}
 			}
+
 			const isStroked = isLine && isInk;
 			shapes.push(
 				newShape({
@@ -725,43 +761,52 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 				Math.floor((x - box.minX) / apart + 500) * 10_000 +
 				Math.floor((y - box.minY) / apart + 500);
 			const [allX, allY, wheres]: [number[], number[], number[]] = [[], [], []];
+
 			for (const [line, { spots }] of lines.entries()) {
 				for (const [i, [x, y]] of spots.entries()) {
 					const cell = cellAt(x, y);
 					const inIt = cells.get(cell);
+
 					if (inIt) {
 						inIt.push(allX.length);
 					} else {
 						cells.set(cell, [allX.length]);
 					}
+
 					allX.push(x);
 					allY.push(y);
 					wheres.push(line * 100_000 + i);
 				}
 			}
+
 			const isFree = (x: number, y: number, where: number) => {
 				for (const dx of [-1, 0, 1]) {
 					for (const dy of [-1, 0, 1]) {
 						for (const j of cells.get(cellAt(x + dx * apart, y + dy * apart)) ?? []) {
 							const gap = (allX[j] - x) ** 2 + (allY[j] - y) ** 2;
+
 							if (gap < apart * apart * 0.05 && Math.abs(wheres[j] - where) > 2) {
 								return false;
 							}
 						}
 					}
 				}
+
 				return true;
 			};
+
 			for (const [line, { spots, normals }] of lines.entries()) {
 				spots.forEach((spot, i) => {
 					if (i % Math.round(own.bristleSpacing) !== 0) {
 						return;
 					}
+
 					const lean = Math.sin((whereTo(spot[0], spot[1]) * 2 - time) * TAU) * 0.3;
 					const [cos, sin] = [Math.cos(lean), Math.sin(lean)];
 					const [nx, ny] = normals[i];
 					const way: TVec = [nx * cos - ny * sin, nx * sin + ny * cos];
 					let reached = 0;
+
 					while (
 						reached < 6 &&
 						isFree(
@@ -772,6 +817,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 					) {
 						reached++;
 					}
+
 					// Never none at all, so the same hairs are there all through a loop.
 					const far = Math.max(reached / 6, 0.04) * long;
 					const tip: TVec = [spot[0] + way[0] * far, spot[1] + way[1] * far];
@@ -780,6 +826,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 					edges.push(makeEdge(a.id, b.id));
 				});
 			}
+
 			shapes.push(
 				newShape({
 					name: "Bristles",
@@ -800,16 +847,20 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 
 		const layers = own.layerCount || style.layers || 1;
 		const coloring = own.coloring === "auto" ? (style.coloring ?? "across") : own.coloring;
+
 		for (let k = 0; k < layers; k++) {
 			const age = own.grown * (1 - k * Math.min(own.layerGap, 0.95 / layers));
 			const lines = linesAt(life.at(age));
 			const name = layers === 1 ? "Coral" : `Age ${layers - k}`;
+
 			if (own.relief > 0 && !isLine && !isBeads) {
 				const under = k === 0 ? colors[0] : rampOf(marks, (k - 1) / layers);
 				const shadow = mixColors(mixColors(under, marks[0], 0.35), "#000000", 0.4);
 				add("Shadow", lines, { kind: "solid", color: shadow }, false, own.relief * apart * 0.5);
 			}
+
 			const tint = rampOf(marks, layers === 1 ? 0 : k / (layers - 1));
+
 			if (isBeads) {
 				marks.forEach((color, m) => {
 					beads(
@@ -831,11 +882,13 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 			} else {
 				add(name, lines, paintOf(coloring, options));
 			}
+
 			if ((own.bristleLength || style.bristles) && k === 0) {
 				bristles(lines, marks[marks.length - 1]);
 			}
 		}
 	});
+
 	return { shapes: [backdropOf(options, group.id), ...shapes], groups };
 };
 
@@ -843,6 +896,7 @@ const coralDrawn = (options: TPatternOptions): IPatternMade => {
 const paintOf = (coloring: string, { box, colors, angle }: TPatternOptions): TPaint => {
 	const marks = markColorsOf(colors);
 	const stops = marks.map((color, i) => ({ offset: i / (marks.length - 1), color }));
+
 	if (coloring === "outward") {
 		return {
 			kind: "radial",
@@ -852,6 +906,7 @@ const paintOf = (coloring: string, { box, colors, angle }: TPatternOptions): TPa
 			gradientRadius: 0.5,
 		};
 	}
+
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const way = (angle / 360) * TAU;
 	const [cos, sin] = [Math.cos(way), Math.sin(way)];
@@ -861,6 +916,7 @@ const paintOf = (coloring: string, { box, colors, angle }: TPatternOptions): TPa
 		Math.round((0.5 + (cos * by * long) / width) * 1e6) / 1e6,
 		Math.round((0.5 + (sin * by * long) / height) * 1e6) / 1e6,
 	];
+
 	return {
 		kind: "linear",
 		span: "shape",
@@ -895,6 +951,7 @@ export const whyNoCoralAngle = ({
 	coral: own,
 }: Pick<TPatternOptions, "variant" | "coral">): string | null => {
 	const { layout } = styleOfCoral(variant);
+
 	return layout === "rows" && own.coloring !== "across" && own.growsAt !== "along"
 		? "Its bars always go from side to side."
 		: null;
@@ -931,6 +988,7 @@ export const coralLook = <T extends Omit<TPatternOptions, "box">>(
 		{ grown: rounded(0.35 + much * 0.35) },
 		{ bristleLength: rounded(0.5 + much), bristleSpacing: 1 },
 	];
+
 	return {
 		...thrown,
 		variant,

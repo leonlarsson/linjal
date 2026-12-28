@@ -38,11 +38,14 @@ export const fitMetadata = <T extends object, K extends keyof T>(metadata: T, fi
 		.replace(CONTROL, " ")
 		.trim();
 	let characters = [...text].slice(0, MOST_METADATA_TITLE);
+
 	for (;;) {
 		const fitted = { ...metadata, [field]: characters.join("") };
+
 		if (metadataBytes(fitted) <= MOST_METADATA_BYTES || characters.length === 0) {
 			return fitted;
 		}
+
 		characters = characters.slice(0, -1);
 	}
 };

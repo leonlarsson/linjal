@@ -15,6 +15,7 @@ const GuidePositionForm = ({ guide, onClose }: { guide: TGuide; onClose: () => v
 		ignoreInputs: false,
 		meta: { name: "Close the guide's position" },
 	});
+
 	return (
 		<Dialog
 			open
@@ -48,5 +49,6 @@ export const GuidePositionDialog = () => {
 		useEditor.getState().endCoalescing();
 		useEditor.setState({ dialog: null, typedGuideId: null });
 	};
+
 	return isOpen && guide ? <GuidePositionForm guide={guide} onClose={onClose} /> : null;
 };

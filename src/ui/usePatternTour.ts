@@ -12,6 +12,7 @@ const WAITING = "waiting";
 const wasToured = (isNewcomer: boolean) => {
 	try {
 		const kept = window.localStorage.getItem(TOURED_KEY);
+
 		return kept === null ? !isNewcomer : kept !== WAITING;
 	} catch {
 		// A browser that keeps nothing would be offered it at every visit.
@@ -40,11 +41,14 @@ interface ITourPlace {
 const keptPlace = (): ITourPlace | null => {
 	try {
 		const kept: unknown = JSON.parse(window.sessionStorage.getItem(TOUR_KEY) ?? "null");
+
 		if (typeof kept !== "object" || kept === null || !("at" in kept)) {
 			return null;
 		}
+
 		const { at } = kept;
 		const isStep = Number.isInteger(at) && Number(at) >= 0 && Number(at) < ORDER.length;
+
 		return at === null || isStep
 			? { at: isStep ? Number(at) : null, hasBrought: "hasBrought" in kept && !!kept.hasBrought }
 			: null;
@@ -150,6 +154,7 @@ const STEPS: Record<TTourStepId, ITourStep> = {
 		id: "change",
 		pointsAt: () => {
 			const slider = firstSlider();
+
 			return [...(slider ? [slider] : []), ...marked("colors")];
 		},
 		takesIn: () => marked("settings"),
@@ -231,6 +236,7 @@ export const usePatternTour = ({
 	useEffect(() => {
 		if (isGenerator) {
 			setCameThrough(true);
+
 			if (isOffered && !isAnswered) {
 				rememberToured(WAITING);
 			}
@@ -245,6 +251,7 @@ export const usePatternTour = ({
 		if (isOn || isWelcomed) {
 			rememberToured();
 		}
+
 		keepPlace(isOn || isWelcomed ? { at, hasBrought: order === ORDER_FOR_ONE_BROUGHT } : null);
 	}, [isOn, isWelcomed, at, order]);
 	const [randomizeName, setRandomizeName] = useState("Randomize");
@@ -252,10 +259,12 @@ export const usePatternTour = ({
 		if (!isOn) {
 			return;
 		}
+
 		// biome-ignore lint/performance/useDomNodeTextContent: it holds both words, and only what's shown counts.
 		const read = () => setRandomizeName(marked("randomize")[0]?.innerText.trim() || "Randomize");
 		read();
 		window.addEventListener("resize", read);
+
 		return () => window.removeEventListener("resize", read);
 	}, [isOn]);
 	// What was last pressed or stepped into, of what the step is about.
@@ -264,6 +273,7 @@ export const usePatternTour = ({
 		if (!step) {
 			return;
 		}
+
 		heldMark.current = null;
 		const note = ({ target }: Event) => {
 			const within = step.takesIn ?? step.pointsAt;
@@ -272,6 +282,7 @@ export const usePatternTour = ({
 		};
 		window.addEventListener("pointerdown", note, { capture: true });
 		window.addEventListener("focusin", note, { capture: true });
+
 		return () => {
 			window.removeEventListener("pointerdown", note, { capture: true });
 			window.removeEventListener("focusin", note, { capture: true });
@@ -281,6 +292,7 @@ export const usePatternTour = ({
 	useEffect(() => {
 		if (last.current !== settings) {
 			last.current = settings;
+
 			if (heldMark.current) {
 				setDoneWith(heldMark.current);
 			}
@@ -291,15 +303,18 @@ export const usePatternTour = ({
 		setAt(next);
 	};
 	const kindName = patternKindOf(settings.kind).name;
+
 	return {
 		/** What greets a newcomer: the tour starts, or doesn't, from there. */
 		welcome: isWelcomed && {
 			stepCount: order.length,
 			onStart: () => {
 				setIsAnswered(true);
+
 				if (cameThrough) {
 					setOrder(ORDER_FOR_ONE_BROUGHT);
 				}
+
 				goTo(0);
 			},
 			onSkip: () => setIsAnswered(true),

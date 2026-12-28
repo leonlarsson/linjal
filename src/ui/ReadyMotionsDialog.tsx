@@ -88,6 +88,7 @@ const Tile = ({ info, isPicked, whyOff, scroller, canvas, onNear, onPick }: ITil
 	useEffect(() => {
 		onNear(info.id, isNear);
 	}, [isNear]);
+
 	return (
 		<button
 			ref={tile}
@@ -134,6 +135,7 @@ const Wall = ({ job, pickedId, onPick }: IWall) => {
 					READY_MOTIONS.map(({ id }) => id).filter((id) => id === motionId || known.includes(id))
 				: known.filter((id) => id !== motionId),
 		);
+
 	return (
 		<div ref={scroller} className={styles.scroller}>
 			{FAMILIES.map(({ id, name }) => (
@@ -167,6 +169,7 @@ interface IMotionFieldsProps {
 const MotionFields = ({ motion, onChange }: IMotionFieldsProps) => {
 	const info = readyMotionOf(motion.motionId);
 	const isIn = info?.family === "in";
+
 	return (
 		<>
 			<SliderField
@@ -244,12 +247,15 @@ const MotionFields = ({ motion, onChange }: IMotionFieldsProps) => {
 const showArtworkBeside = (inside: HTMLDivElement | null) => {
 	const dialog = inside?.closest("[role=dialog]")?.getBoundingClientRect();
 	const canvas = document.querySelector("canvas")?.getBoundingClientRect();
+
 	if (!dialog || !canvas) {
 		return undefined;
 	}
+
 	const { width, height } = canvas;
 	const beside = dialog.right - canvas.left;
 	const above = dialog.top - canvas.top;
+
 	// On a phone the dialog lies under the artwork rather than beside it.
 	return fitArtboardInto(
 		(width - beside) * height > above * width
@@ -294,6 +300,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 		editor().setTime(0);
 		editor().setPlaying(!isCalm);
 		const { doc: before } = editor();
+
 		return () => {
 			setPreview(null);
 			editor().setPlaying(wasPlaying);
@@ -306,6 +313,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 		setMotions(motions.map((motion) => (motion === picked ? { ...motion, ...change } : motion)));
 	const pick = (motionId: string) => {
 		const length = readyMotionOf(motionId)?.length;
+
 		if (picked) {
 			patch({ motionId, length });
 		} else {
@@ -313,6 +321,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 			setMotions([made]);
 			setPickedId(made.id);
 		}
+
 		editor().setTime(0);
 	};
 	/** One more, of the kind there's none of yet: what comes in is joined by what stays alive. */
@@ -336,6 +345,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 				// Small, there's less to look at while it rests: it goes sooner than on the canvas.
 				const rest = info.family === "in" ? 0.8 : 0;
 				const suited = suitedLoop(doc, { motions: [motion], inPlaceOf: readyMotionsOf(doc) });
+
 				return { motion, loopLength: suited - rest };
 			}),
 			width: Math.round(TILE_WIDTH * ratio),
@@ -346,6 +356,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 		[doc, found, order, partsBy, amount, ratio, isCalm, isPlaying],
 	);
 	const isChanging = inPlaceOf.length > 0;
+
 	return (
 		<Dialog
 			open
@@ -408,6 +419,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 						{motions.map((motion) => {
 							const info = readyMotionOf(motion.motionId);
 							const name = info?.name ?? "Motion";
+
 							return (
 								<OwnedFields
 									key={motion.id}
@@ -458,6 +470,7 @@ const ReadyMotionsForm = ({ onClose }: { onClose: () => void }) => {
 export const ReadyMotionsDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "readyMotions");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from what's there every time.
 	return isOpen ? <ReadyMotionsForm onClose={() => setDialog(null)} /> : null;
 };

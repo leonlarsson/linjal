@@ -43,9 +43,11 @@ describe("a shape of points and edges made for it", () => {
 			// A color as it isn't kept.
 			{ edges: [{ ...edges[0], color: "#FF7A00" }] },
 		];
+
 		for (const other of others) {
 			expect(newShapeOf(of(other)), JSON.stringify(other)).toEqual(newShape(of(other)));
 		}
+
 		const refused = [
 			{ points: [{ ...a, x: Number.NaN }], edges: [] },
 			{ points: [{ ...a, cornerRadius: -1 }], edges: [] },
@@ -53,6 +55,7 @@ describe("a shape of points and edges made for it", () => {
 			{ edges: [{ ...edges[0], width: -4 }] },
 			{ edges: [{ ...edges[0], handleB: [1] }] },
 		];
+
 		for (const other of refused) {
 			expect(() => newShape(of(other)), JSON.stringify(other)).toThrow();
 			expect(() => newShapeOf(of(other)), JSON.stringify(other)).toThrow();

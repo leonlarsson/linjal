@@ -32,23 +32,29 @@ const lampsNear = <TLamp extends { x: number; y: number; reach: number }>(
 	const squares = new Map<number, readonly TLamp[]>();
 	let last = Number.NaN;
 	let found: readonly TLamp[] = [];
+
 	return (x: number, y: number) => {
 		const [column, row] = [Math.floor(x / NEAR), Math.floor(y / NEAR)];
 		const square = row * 4096 + column;
+
 		if (square !== last) {
 			last = square;
 			let near = squares.get(square);
+
 			if (!near) {
 				const [left, top] = [column * NEAR, row * NEAR];
 				near = lamps.filter((lamp) => {
 					const dx = lamp.x - clamp(lamp.x, left, left + NEAR);
 					const dy = lamp.y - clamp(lamp.y, top, top + NEAR);
+
 					return dx * dx + dy * dy < lamp.reach * lamp.reach;
 				});
 				squares.set(square, near);
 			}
+
 			found = near;
 		}
+
 		return found;
 	};
 };
@@ -69,6 +75,7 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 	const allRound = daylight * 1.5 - 1.25 - Math.max(1 - daylight / EVENING, 0) * NIGHT;
 	const dark = darknessOf(daylight);
 	const faint = daylight * FAINT;
+
 	return (
 		x: number,
 		y: number,
@@ -81,6 +88,7 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 		own = 0,
 	) => {
 		let value = shade + allRound;
+
 		for (const sun of suns) {
 			const dx = sun.x - x;
 			const dy = sun.y - y;
@@ -89,12 +97,15 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 				(1.1 + daylight * 1.2) *
 				sun.strength;
 		}
+
 		let warmth = own * dark;
 		value += warmth;
+
 		for (const lamp of lampsAt(x, y)) {
 			const dx = lamp.x - x;
 			const dy = lamp.y - y;
 			const far = Math.sqrt(dx * dx + dy * dy * 1.21);
+
 			if (far < lamp.reach && (!lamp.of || lamp.of !== built)) {
 				const near = 1 - far / lamp.reach;
 				const given = near * dark * (3.6 + ((nx * dx + ny * dy) / (far + 4)) * 2.2) * lamp.strength;
@@ -102,7 +113,9 @@ export const lightingOf = ({ lights, daylight }: ILighting, colorCount: number) 
 				warmth += Math.max(given, 0);
 			}
 		}
+
 		const place = of * SHADES + clamp(Math.round(value), 0, SHADES - 1);
+
 		return warmth > 0 && warmth / ALL_WARM - faint > ditherAt(x + 1, y + 2) ? warm + place : place;
 	};
 };

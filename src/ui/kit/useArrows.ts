@@ -37,6 +37,7 @@ export const useArrows = (
 			(focused) => focused instanceof HTMLElement && isMeant(focused),
 			(event) => onMove(key.way[0] * times, key.way[1] * times, event),
 		);
+
 		return {
 			hotkey: times === 1 ? key.key : (`Shift+${key.key}` as const),
 			callback,

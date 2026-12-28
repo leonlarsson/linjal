@@ -84,6 +84,7 @@ const wallOf = (lookedFor: ILookedFor, first: string[]) => {
 	const found = examplesFound(LISTED_EXAMPLES, lookedFor);
 	const isAll = found.length === LISTED_EXAMPLES.length && lookedFor.family === "all";
 	const stay = isAll ? first.flatMap((id) => found.filter((one) => one.id === id)) : [];
+
 	return [...stay, ...found.filter((one) => !stay.includes(one))];
 };
 
@@ -133,6 +134,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 		setSaid(`${count} of ${LISTED_EXAMPLES.length} examples`);
 		look(patch);
 	};
+
 	return (
 		<section className={shelf.section} aria-labelledby="examples">
 			<div className={shelf.head}>

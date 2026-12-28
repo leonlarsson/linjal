@@ -82,9 +82,11 @@ const lists = new WeakMap<TBlockKit, IListedGroup[]>();
 
 const listOf = (kit: TBlockKit): IListedGroup[] => {
 	const known = lists.get(kit);
+
 	if (known) {
 		return known;
 	}
+
 	const list = kit.BLOCK_GROUPS.map(({ id, name, blocks }) => {
 		const plain = blocks.map(
 			(recipe): IListed => ({
@@ -97,6 +99,7 @@ const listOf = (kit: TBlockKit): IListedGroup[] => {
 				versionCount: kit.versionsOf(recipe).length,
 			}),
 		);
+
 		return {
 			id,
 			name,
@@ -120,6 +123,7 @@ const listOf = (kit: TBlockKit): IListedGroup[] => {
 		};
 	});
 	lists.set(kit, list);
+
 	return list;
 };
 
@@ -157,6 +161,7 @@ const BlockTile = ({ one, pixels }: { one: IListed; pixels: TPixels }) => {
 			<BlockPicture look={look} pixels={pixels} />
 		</PictureTile>
 	);
+
 	return (
 		<div
 			className={styles.block}
@@ -222,6 +227,7 @@ type TScenes = typeof import("#/doc/pixels/scenes");
 let scenes: Promise<TScenes> | null = null;
 const loadScenes = () => {
 	scenes ??= import("#/doc/pixels/scenes");
+
 	return scenes;
 };
 
@@ -229,11 +235,13 @@ const loadScenes = () => {
 const scenePictures = new Map<string, Promise<string>>();
 const pictureOfScene = ({ id, make }: IPixelScene) => {
 	let picture = scenePictures.get(id);
+
 	if (!picture) {
 		const pixels = make();
 		picture = blocksFor({ shapes: [{ pixels }] }).then(() => pictureUrl(pictureOf(pixels)));
 		scenePictures.set(id, picture);
 	}
+
 	return picture;
 };
 
@@ -242,10 +250,12 @@ const ScenePicture = ({ scene }: { scene: IPixelScene }) => {
 	useEffect(() => {
 		let isShown = true;
 		void pictureOfScene(scene).then((made) => isShown && setUrl(made));
+
 		return () => {
 			isShown = false;
 		};
 	}, [scene]);
+
 	return url ? (
 		<img className={styles.scene} src={url} alt="" />
 	) : (
@@ -259,6 +269,7 @@ const Scenes = ({ query }: { query: string }) => {
 	useEffect(() => {
 		let isShown = true;
 		void loadScenes().then((made) => isShown && setLoaded(made));
+
 		return () => {
 			isShown = false;
 		};
@@ -276,6 +287,7 @@ const Scenes = ({ query }: { query: string }) => {
 					isPicked={false}
 					onPick={() => {
 						const doc = loaded?.docOfScene(scene);
+
 						if (doc) {
 							void startDoc(doc, { isFresh: true, then: () => enterPixels() });
 							closeBrowserIfNarrow();
@@ -287,6 +299,7 @@ const Scenes = ({ query }: { query: string }) => {
 			))}
 		</div>
 	);
+
 	if (query) {
 		return found.length > 0 ? (
 			<Found name="Scenes" count={found.length}>
@@ -294,6 +307,7 @@ const Scenes = ({ query }: { query: string }) => {
 			</Found>
 		) : null;
 	}
+
 	return (
 		<Section
 			title="Scenes"
@@ -312,6 +326,7 @@ const MOST_FOUND = 90;
 const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const kit = useBlocks();
 	const { favorites, recent } = usePixelBrowser();
+
 	if (!kit) {
 		return (
 			<div className={styles.note}>
@@ -319,7 +334,9 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 			</div>
 		);
 	}
+
 	const groups = listOf(kit);
+
 	if (query) {
 		// Names that hold the words come before those found by a tag.
 		const found = groups.flatMap(({ all }) =>
@@ -327,6 +344,7 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 		);
 		const byName = found.filter(({ label }) => matchesFilter(label, query));
 		const sorted = [...byName, ...found.filter((one) => !byName.includes(one))];
+
 		return (
 			<>
 				<Scenes query={query} />
@@ -343,10 +361,12 @@ const Blocks = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 			</>
 		);
 	}
+
 	const known = new Map(groups.flatMap(({ all }) => all.map((one) => [one.name, one] as const)));
 	const named = (names: string[]) => names.flatMap((name) => known.get(name) ?? []);
 	const built = groups.flatMap(({ blocks }) => blocks.filter(({ is3d }) => is3d));
 	const [starred, used] = [named(favorites), named(recent)];
+
 	return (
 		<>
 			{starred.length > 0 && (
@@ -444,18 +464,21 @@ const Things = <TThing extends IThing>({
 			))}
 		</div>
 	);
+
 	if (query) {
 		const found = groups.flatMap((group) =>
 			group.things.filter((thing) =>
 				matchesFilter(`${thing.name} ${group.name} ${thing.tags ?? ""}`, query),
 			),
 		);
+
 		return found.length > 0 ? (
 			<Found name={name} count={found.length}>
 				{tilesOf(found)}
 			</Found>
 		) : null;
 	}
+
 	return groups.map((group) => (
 		<Section key={group.id} title={group.name} id={`pixel-browser.${group.id}`}>
 			{tilesOf(group.things)}
@@ -490,6 +513,7 @@ const FoundTools = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const own = useOwnBrushes((s) => s.brushes).filter(({ name }) =>
 		matchesFilter(`${name} your own`, query),
 	);
+
 	return (
 		<>
 			<Things<IPixelTool>
@@ -512,6 +536,7 @@ const FoundTools = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 
 const Textures = ({ query, pixels }: { query: string; pixels: TPixels }) => {
 	const texture = usePixelOptions(textureInUse);
+
 	return (
 		<>
 			{!query && <Hint>What your brush paints with. Click it again for a plain color.</Hint>}
@@ -554,6 +579,7 @@ export const PixelBrowser = () => {
 	const { pixels } = usePicture();
 	const words = query.trim().toLowerCase();
 	const shown = words ? TABS.map(({ value }) => value) : [tab];
+
 	return (
 		<aside className={styles.browser} aria-label="Browser" data-part="" style={{ width }}>
 			<header className={styles.head}>
@@ -590,6 +616,7 @@ export const PixelBrowser = () => {
 
 				{shown.map((value) => {
 					const Shown = SHOWN[value];
+
 					return <Shown key={value} query={words} pixels={pixels} />;
 				})}
 

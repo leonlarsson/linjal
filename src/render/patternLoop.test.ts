@@ -23,15 +23,19 @@ const madeInTurn = (
 	{ now = 0, lag = 2, stride = 1, most = 1000 },
 ) => {
 	const made: number[] = [];
+
 	for (let i = 0; i < most; i++) {
 		const next = frames.next({ now, lag, stride, inHand: NONE });
+
 		if (next === null) {
 			return made;
 		}
+
 		const { place } = next;
 		frames.keep(place, place, 10, now);
 		made.push(place);
 	}
+
 	return made;
 };
 

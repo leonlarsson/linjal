@@ -59,17 +59,22 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 	/** Told each picture as it's shown. */
 	const onShow = (image: ImageBitmap, shown: IPatternPicture) => {
 		const of = wallKeyOf(shown);
+
 		if (worked?.key === of) {
 			return;
 		}
+
 		if (before && of === key) {
 			setWorked({ key: of, paint: before });
+
 			return;
 		}
+
 		// A grid is in the colors of all its tiles, which nothing but its picture says.
 		const colors = shown.grid.enabled ? colorsIn(image) : shown.settings.colors;
 		// A print that's been played with or stretched stays on its own.
 		const wall = printFrom(shown)?.wall ?? wallBehind(image, colors);
+
 		if (wall) {
 			setWorked({ key: of, paint: paintOf(wall, colors) });
 		}
@@ -80,6 +85,7 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 	useEffect(() => {
 		if (isHeld) {
 			const wait = window.setTimeout(() => setLate(true), LONGEST_HELD);
+
 			return () => window.clearTimeout(wait);
 		}
 	}, [isHeld]);
@@ -88,9 +94,11 @@ export const useWall = (hand: TInHand, hung: IHung | null, before: TPaint | unde
 	// Past the page's ends too, where a browser lets it be pulled.
 	useLayoutEffect(() => {
 		document.body.style.background = isHeld ? "" : wall;
+
 		return () => {
 			document.body.style.background = "";
 		};
 	}, [wall, isHeld]);
+
 	return { paint: shown, isHeld, onShow };
 };

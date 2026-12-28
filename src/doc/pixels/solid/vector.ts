@@ -14,5 +14,6 @@ export const cross = (a: T3, b: T3): T3 => [
 ];
 export const unit = (a: T3): T3 => {
 	const length = Math.hypot(...a) || 1;
+
 	return [a[0] / length, a[1] / length, a[2] / length];
 };

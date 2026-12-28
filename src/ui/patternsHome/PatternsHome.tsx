@@ -74,12 +74,14 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 	useEffect(() => {
 		if (!isHeld) {
 			const frame = requestAnimationFrame(() => setSettled(true));
+
 			return () => cancelAnimationFrame(frame);
 		}
 	}, [isHeld]);
 	// One made here knows what's in hand. The page as sent has a script that puts it there.
 	const [isSent] = useState(!useHydrated());
 	const [comesToExamples] = useState(lookedFor !== undefined);
+
 	return (
 		<TooltipColors value={tooltips}>
 			<div
@@ -131,6 +133,7 @@ const Walls = ({ print: sent, examples, lookedFor }: IPatternsHomeProps) => {
 export const PatternsHome = (props: IPatternsHomeProps) => {
 	const [isAboutOpen, setAboutOpen] = useState(false);
 	usePatternInAddress();
+
 	return (
 		<TooltipProvider>
 			<div className={styles.bar}>

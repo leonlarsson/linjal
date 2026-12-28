@@ -37,12 +37,15 @@ const SmallPicture = ({ image, isMoving }: { image: ImageBitmap; isMoving: boole
 	const canvas = useRef<HTMLCanvasElement>(null);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
+
 		if (!shown || image.width === 0) {
 			return;
 		}
+
 		shown.width = image.width;
 		shown.height = image.height;
 		shown.getContext("2d")?.drawImage(image, 0, 0);
+
 		if (isMoving) {
 			shown.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1 }], {
 				duration: ARRIVAL_MS,
@@ -50,6 +53,7 @@ const SmallPicture = ({ image, isMoving }: { image: ImageBitmap; isMoving: boole
 			});
 		}
 	}, [image]);
+
 	return <canvas ref={canvas} className={styles.canvas} />;
 };
 
@@ -64,15 +68,19 @@ const Flight = ({ flight, onLanded }: { flight: IFlight; onLanded: () => void })
 	const canvas = useRef<HTMLCanvasElement>(null);
 	useLayoutEffect(() => {
 		const shown = canvas.current;
+
 		if (!shown) {
 			return;
 		}
+
 		const { image, from, to } = flight;
+
 		if (image.width > 0) {
 			shown.width = image.width;
 			shown.height = image.height;
 			shown.getContext("2d")?.drawImage(image, 0, 0);
 		}
+
 		const moving = shown.animate(
 			[
 				{
@@ -83,8 +91,10 @@ const Flight = ({ flight, onLanded }: { flight: IFlight; onLanded: () => void })
 			{ duration: FLIGHT_MS, easing: EASE_OUT },
 		);
 		moving.onfinish = onLanded;
+
 		return () => moving.cancel();
 	}, [flight]);
+
 	return <canvas ref={canvas} className={styles.flight} style={boxStyle(flight.to)} />;
 };
 
@@ -103,7 +113,9 @@ const Run = ({ name, steps, places, images, isMoving, onStep }: IRunProps) => {
 	if (steps.length === 0 || places.length === 0) {
 		return null;
 	}
+
 	const [{ left, top, width }] = places;
+
 	return (
 		<fieldset className={styles.together} aria-label={name}>
 			<span
@@ -118,6 +130,7 @@ const Run = ({ name, steps, places, images, isMoving, onStep }: IRunProps) => {
 				const count = Math.abs(by);
 				const { name: kindName } = patternKindOf(picture.settings.kind);
 				const image = images[index];
+
 				return (
 					<Tooltip key={by} label={`${does} to here`}>
 						<button
@@ -179,13 +192,16 @@ export const PatternVariations = ({
 	const [said, setSaid] = useState("");
 	useLayoutEffect(() => {
 		const element = stage.current;
+
 		if (!element) {
 			return;
 		}
+
 		const measure = () => setRoom({ width: element.clientWidth, height: element.clientHeight });
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
 		measure();
+
 		return () => observer.disconnect();
 	}, []);
 	const layout = variationLayout(room, picture);
@@ -206,9 +222,11 @@ export const PatternVariations = ({
 	useLayoutEffect(() => {
 		const shown = inHand.current;
 		const ctx = shown?.getContext("2d");
+
 		if (!shown || !ctx || !list || room.width < 1) {
 			return;
 		}
+
 		shown.width = Math.max(Math.round(layout.inHand.width * sharpness), 1);
 		shown.height = Math.max(Math.round(layout.inHand.height * sharpness), 1);
 		const scale = shown.width / list.width;
@@ -230,7 +248,9 @@ export const PatternVariations = ({
 		if (!flight) {
 			return;
 		}
+
 		const timer = setTimeout(() => setFlight(null), LONGEST_FLIGHT_MS);
+
 		return () => clearTimeout(timer);
 	}, [flight]);
 
@@ -249,13 +269,16 @@ export const PatternVariations = ({
 	const kindName = patternKindOf(settings.kind).name;
 	const takeFrom = (place: number) => {
 		const { variation, isStale } = places[place];
+
 		if (!variation || isStale) {
 			return;
 		}
+
 		// A slider dragged last still has the keyboard: let go, so this is a step of its own to undo.
 		if (document.activeElement instanceof HTMLInputElement) {
 			document.activeElement.blur();
 		}
+
 		flyFrom(layout.six[place], variation.image);
 		setSaid(`${nameOf(variation)} is in hand`);
 		take(place, variation);
@@ -267,12 +290,14 @@ export const PatternVariations = ({
 	};
 	const nameOf = ({ change, settings: { kind } }: IShownVariation) => {
 		const { name } = patternKindOf(kind);
+
 		return change === name ? `${name}, another kind` : `${name}, ${change.toLowerCase()}`;
 	};
 	useHotkeys(
 		[
 			...places.map((_, place) => {
 				const key = unlessTyping(() => takeFrom(place));
+
 				return {
 					hotkey: String(place + 1) as "1",
 					...key,
@@ -281,6 +306,7 @@ export const PatternVariations = ({
 			}),
 			(() => {
 				const key = unlessTyping(throwSix);
+
 				return {
 					hotkey: "M" as const,
 					...key,
@@ -294,6 +320,7 @@ export const PatternVariations = ({
 	const likely = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 	const lookAtSoon = (variation: IShownVariation | null) => {
 		clearTimeout(likely.current);
+
 		if (variation) {
 			likely.current = setTimeout(() => prepare(variation), LIKELY_MS);
 		}
@@ -301,6 +328,7 @@ export const PatternVariations = ({
 	useEffect(() => () => clearTimeout(likely.current), []);
 
 	const hasNothing = isSettled && places.every(({ variation }) => !variation);
+
 	return (
 		<div className={styles.variations}>
 			<div ref={stage} className={styles.stage}>
@@ -333,6 +361,7 @@ export const PatternVariations = ({
 				<fieldset className={styles.together} aria-label="Variations" aria-busy={!isSettled}>
 					{places.map(({ variation, isStale }, place) => {
 						const at = layout.six[place];
+
 						return (
 							<Tooltip
 								// biome-ignore lint/suspicious/noArrayIndexKey: a place is what stays as its variation changes, and keeps the focus

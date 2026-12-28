@@ -26,6 +26,7 @@ export const rememberPattern = (link: string) => {
 export const lastPatternLink = () => {
 	try {
 		const link = window.localStorage.getItem(PATTERN_IN_HAND_KEY) ?? "";
+
 		return /^[\w-]+$/.test(link) ? link : "";
 	} catch {
 		return "";
@@ -37,10 +38,14 @@ export const patternInHand = (fallback: IPatternPicture): ITabSteps | null => {
 	if (pageHistory.history) {
 		return { history: pageHistory.history, linked: pageHistory.linked };
 	}
+
 	const inTab = readTabSteps(fallback);
+
 	if (inTab) {
 		return inTab;
 	}
+
 	const last = patternFromLink(lastPatternLink(), fallback);
+
 	return last && { history: startHistory(last), linked: null };
 };

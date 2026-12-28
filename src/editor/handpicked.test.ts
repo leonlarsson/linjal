@@ -13,6 +13,7 @@ it("gives ten prints picked by eye first, each once, then throws, no kind and no
 	const kinds = [picture.settings.kind];
 	const sets = [lookOfColors(picture.settings.colors)];
 	const prints: (string | undefined)[] = [];
+
 	for (let press = 0; press < 200; press++) {
 		picture = pressed(picture, "wide");
 		prints.push(printOf(picture, "wide")?.id);
@@ -23,6 +24,7 @@ it("gives ten prints picked by eye first, each once, then throws, no kind and no
 		expect(sets.slice(-PRESSES_APART)).not.toContain(set);
 		sets.push(set);
 	}
+
 	const first = prints.slice(0, HANDPICKED_PRESSES);
 	expect(first).not.toContain(undefined);
 	expect(new Set(first).size).toBe(HANDPICKED_PRESSES);

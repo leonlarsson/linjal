@@ -9,15 +9,19 @@ const placesOf = (count: number): TCircle[] => {
 	if (count < 2) {
 		return [[50, 50, 32]];
 	}
+
 	if (count === 2) {
 		return [
 			[35, 50, 29],
 			[65, 50, 29],
 		];
 	}
+
 	const [r, far, from] = count === 3 ? [26, 16, -150] : [24, 19, -135];
+
 	return Array.from({ length: count }, (_, at) => {
 		const angle = ((from + (at * 360) / count) * Math.PI) / 180;
+
 		return [50 + Math.cos(angle) * far, 50 + Math.sin(angle) * far, r];
 	});
 };
@@ -34,6 +38,7 @@ export const InkCircles = ({
 	downCount = inks.length,
 }: IInkCirclesProps) => {
 	const places = placesOf(inks.length);
+
 	return (
 		<svg
 			className={styles.circles}

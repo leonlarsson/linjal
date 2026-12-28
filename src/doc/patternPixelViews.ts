@@ -50,6 +50,7 @@ const viewOf = ({ seed, height, count, pixelLand }: TViewSettings): IView => {
 	// Lower at night, so there's a sky for the moon.
 	const isNight = isMoonUp(hour);
 	const high = (0.62 + height * 0.76) * (isNight ? 0.72 : 1);
+
 	return {
 		at,
 		between: (n, low, high) => lerp(low, high, at(n)),
@@ -77,6 +78,7 @@ const hillsBefore = (view: IView, places: [x: number, size: number][]) =>
 	Array.from({ length: view.count }, (_, i) => {
 		const near = (i + 1) / view.count;
 		const [x, size] = places[i % places.length];
+
 		return view.put(`n${i + 1}`, "hills", {
 			x: view.across(x + (view.at(40 + i) - 0.5) * 0.12),
 			y: view.up(0.028 * (1 - near)),
@@ -88,6 +90,7 @@ const hillsBefore = (view: IView, places: [x: number, size: number][]) =>
 const ridgeBehind = (view: IView, size: number, cloudy = 0.7) => {
 	const { at, between, across, up, put, risen, isNight } = view;
 	const tall = risen(size * between(7, 0.78, 1.06));
+
 	return [
 		put("r1", "range", {
 			look: "even",
@@ -113,6 +116,7 @@ const summitBehind = (view: IView, x: number, size: number) => {
 	const { at, between, across, up, put, risen, isNight } = view;
 	const tall = risen(size * 1.12);
 	const isFlipped = at(8) < 0.5;
+
 	return [
 		...(at(66) < 0.6
 			? [
@@ -151,8 +155,10 @@ const inTheSky = (
 			.map(across)
 			.reduce((best, one) => (clearOf(one) > clearOf(best) + 0.02 ? one : best));
 		const y = sharesOf(Math.max((horizon - risen(0.4)) * 0.6, 0.11));
+
 		return [put("s1", "moon", { x, y, size: sharesOf(between(61, 0.08, 0.13)) })];
 	}
+
 	return at(62) < 0.3
 		? [
 				put("f1", "birds", {
@@ -202,6 +208,7 @@ const bay: TView = (view) => {
 		y: down(0.08),
 		size: 0.32,
 	});
+
 	return [
 		...ridgeBehind(view, 0.37),
 		...hillsBefore(view, [
@@ -250,6 +257,7 @@ const bay: TView = (view) => {
 /** Wide water under a long ridge, seen from beneath a pine that stands at the picture's edge. */
 const calm: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...ridgeBehind(view, 0.42, 0.85),
 		...hillsBefore(view, [
@@ -284,6 +292,7 @@ const calm: TView = (view) => {
 /** One great mountain and its picture in the water, and young spruces on the stones close by. */
 const summit: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...summitBehind(view, between(10, 0.58, 0.68), 0.62),
 		...hillsBefore(view, [
@@ -313,6 +322,7 @@ const summit: TView = (view) => {
 /** Two wooded slopes that come in from either side, and the light on the water between them. */
 const narrows: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...(at(9) < 0.5 ? summitBehind(view, 0.52, 0.5) : ridgeBehind(view, 0.32)),
 		...hillsBefore(view, [
@@ -344,6 +354,7 @@ const narrows: TView = (view) => {
 /** An island with its pines, alone in the middle of the water. */
 const island: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...(at(9) < 0.35 ? summitBehind(view, 0.7, 0.55) : ridgeBehind(view, 0.36)),
 		...hillsBefore(view, [
@@ -374,6 +385,7 @@ const island: TView = (view) => {
 /** From in under the trees: a spruce to one side, a beech and a mossy trunk to the other. */
 const clearing: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...(at(9) < 0.6 ? summitBehind(view, 0.85, 0.5) : ridgeBehind(view, 0.38)),
 		...hillsBefore(view, [
@@ -417,6 +429,7 @@ const clearing: TView = (view) => {
 /** Between two trunks, with leaves overhead: the lake is a bright window. */
 const windowed: TView = (view) => {
 	const { at, between, across, down, put, hasTrees, isTurned } = view;
+
 	return [
 		...ridgeBehind(view, 0.36),
 		...hillsBefore(view, [
@@ -453,6 +466,7 @@ const windowed: TView = (view) => {
 /** An old spruce by itself where the wood ends, and the whole lake beyond it. */
 const outlook: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
+
 	return [
 		...(at(9) < 0.5 ? summitBehind(view, 0.68, 0.55) : ridgeBehind(view, 0.4)),
 		...hillsBefore(view, [
@@ -488,6 +502,7 @@ const outlook: TView = (view) => {
 const beach: TView = (view) => {
 	const { at, between, across, down, put, hasTrees } = view;
 	const shore = put("w1", "shore", { x: across(0.8), y: down(0.07), size: 0.26 });
+
 	return [
 		...ridgeBehind(view, 0.4),
 		...hillsBefore(view, [
@@ -526,5 +541,6 @@ export const thingsInView = (settings: TViewSettings, style: keyof typeof VIEWS)
 	const view = viewOf(settings);
 	const views = VIEWS[style];
 	const things = views[Math.floor(view.at(0) * views.length)](view);
+
 	return [...inTheSky(view, settings.pixelLand, things), ...things];
 };

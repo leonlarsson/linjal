@@ -51,6 +51,7 @@ const areasOf = (slice: TSlice) =>
 
 const cutOf = (slice: TSlice, from: [number, number], to: [number, number]) => {
 	const plan = planCut(slice, from, to);
+
 	return plan && cutThrough(slice, plan, 3);
 };
 
@@ -109,6 +110,7 @@ describe("a picture that's cut", () => {
 			expect(patterns.every(({ isClipped }) => isClipped)).toBe(true);
 			// Whole, or each shape's own cut would show the one behind it as a hairline along the line.
 			const cuts = new Set(patterns.map(({ id }) => `${id}:cut`));
+
 			for (const { clips = [], layers = [] } of buildDisplayList(doc, 0).groups) {
 				const [cut, ...others] = layers.filter(({ id }) => cuts.has(id));
 				expect(others).toEqual([]);
@@ -139,9 +141,11 @@ it("throws pictures in one set of colors, without a sliver, in a few pieces, no 
 it("opens another world, whatever's cut, and the one that's asked for", () => {
 	const slice = composedSlice(0, SIZE);
 	const [first] = slice.pieces;
+
 	for (let seed = 0; seed < 60; seed++) {
 		expect(nextIn(slice, first.id, seed).pattern?.colors[0]).not.toBe(first.pattern?.colors[0]);
 	}
+
 	const shell = SLICE_WORLDS.find(({ id }) => id === "shell") ?? null;
 	expect(worldIn(nextIn(slice, first.id, 1, shell).pattern)).toBe(shell);
 });
@@ -149,9 +153,11 @@ it("opens another world, whatever's cut, and the one that's asked for", () => {
 it("has no pattern in a picture that any of the last five had, nor two together that lately were", () => {
 	for (const size of [SIZE, { width: 1000, height: 1580 }]) {
 		const thrown: TSlice[] = [];
+
 		for (let seed = 0; seed < 60; seed++) {
 			thrown.push(randomSlice(seed, { size, lately: thrown.slice(-12) }));
 		}
+
 		const names = thrown.map((slice) => slice.pieces.map(nameOfPiece));
 		names.forEach((now, at) => {
 			const lately = names.slice(Math.max(at - RESTS, 0), at).flat();
@@ -159,6 +165,7 @@ it("has no pattern in a picture that any of the last five had, nor two together 
 				now.filter((name) => lately.includes(name)),
 				`${at}`,
 			).toEqual([]);
+
 			for (const before of names.slice(Math.max(at - 12, 0), at)) {
 				expect(now.filter((name) => before.includes(name)).length, `${at}`).toBeLessThan(2);
 			}
@@ -178,12 +185,14 @@ const cutUp = (seed: number, count: number, hasWindow: boolean) => {
 		? planCut(whole, [560, 500], [1040, 500], { shape: { kind: "round" } })
 		: null;
 	let slice = first ? cutThrough(whole, first, seed) : whole;
+
 	for (let tried = 0; tried < 30 && slice.pieces.length < count; tried++) {
 		const shape: TCutShape =
 			random() < 0.5 ? { kind: "straight" } : { kind: "bent", bulge: random() - 0.5 };
 		const plan = planCut(slice, onEdge(), onEdge(), { shape });
 		slice = plan ? cutThrough(slice, plan, tried) : slice;
 	}
+
 	return slice;
 };
 
@@ -196,9 +205,11 @@ it("is placed the same going on from what was known as from the start", () => {
 			{ ...slice, cuts: [...slice.cuts] },
 			{ ...slice, cuts: [first, ...rest].map((cut, at) => (at === 1 ? { ...cut } : cut)) },
 		];
+
 		for (const one of pictures) {
 			expect(placedTight(one)).toEqual(placedSlice(one, () => 0));
 		}
+
 		expect(placedOnce({ ...slice, gap: 0.03 })).toEqual(placedSlice({ ...slice, gap: 0.03 }));
 	}
 });
@@ -213,12 +224,14 @@ it("keeps every piece in a picture of another shape, however it's cut", () => {
 	const deep = bows.reduce<TSlice>(
 		(slice, [from, to, bulge], at) => {
 			const plan = planCut(slice, from, to, { shape: { kind: "bent", bulge } });
+
 			return plan ? cutThrough(slice, plan, at) : slice;
 		},
 		composedSlice(0, wide),
 	);
 	expect(deep.pieces).toHaveLength(7);
 	const pictures = [deep, ...[1, 2, 3, 4, 5, 6].map((seed) => cutUp(seed, 6, seed % 2 === 0))];
+
 	for (const [at, slice] of pictures.entries()) {
 		for (const size of [
 			{ width: 1000, height: 1000 },
@@ -238,15 +251,19 @@ it("keeps every piece in a picture of another shape, however it's cut", () => {
 it("looks for where a line goes no longer than a hand can wait, in a picture that's full", () => {
 	// Counted and not timed, since the computer that runs this may be busy.
 	let most = 0;
+
 	for (const seed of [1, 2, 3, 4]) {
 		const slice = cutUp(seed, 8, true);
 		const planning = planningCut(slice, [100, 480], [1500, 530]);
 		let steps = 1;
+
 		while (!planning.next().done) {
 			steps++;
 		}
+
 		most = Math.max(most, steps);
 	}
+
 	expect(most).toBeLessThan(500);
 });
 
@@ -290,6 +307,7 @@ describe("a stroke", () => {
 		Array.from({ length: 60 }, (_, index) => {
 			// A hand shakes.
 			const [x, y] = at(index / 59);
+
 			return [x + Math.sin(index * 2.3) * 4, y + Math.cos(index * 3.1) * 4] as TVec;
 		});
 
@@ -311,6 +329,7 @@ describe("a stroke", () => {
 
 	it("that's bent or round cuts a picture that's still all there, with nothing hidden", () => {
 		const slice = composedSlice(0, SIZE);
+
 		for (const bulge of [-0.35, -0.12, 0.08, 0.3]) {
 			for (const y of [150, 420, 800]) {
 				const plan = planCut(slice, [0, y], [1600, 1000 - y], { shape: { kind: "bent", bulge } });
@@ -321,6 +340,7 @@ describe("a stroke", () => {
 				expect(sliceFromLink(sliceToLink(cut))).toEqual(cut);
 			}
 		}
+
 		const plan = planCut(slice, [600, 500], [1100, 500], { shape: { kind: "round" } });
 		const cut = cutThrough(slice, plan as ICutPlan, 3);
 		const placed = placedSlice(cut);
@@ -336,6 +356,7 @@ describe("a stroke", () => {
 			{ length: 1600 },
 			(_, at) => pieceAt(twice, [(at % 40) * 40 + 20, Math.floor(at / 40) * 25 + 12])?.id,
 		);
+
 		for (const { piece } of twice.pieces) {
 			expect(seen.filter((id) => id === piece.id).length).toBeGreaterThan(30);
 		}

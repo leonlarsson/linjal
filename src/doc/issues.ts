@@ -15,15 +15,19 @@ export const plainIssues = (
 ): { path: PropertyKey[]; message: string }[] =>
 	issues.flatMap((issue) => {
 		const path = [...above, ...issue.path];
+
 		if (issue.code === "invalid_union" && issue.errors.length > 0) {
 			const tried = issue.errors.map((errors) => plainIssues(errors, path));
 			const closest = tried.reduce((best, one) => {
 				const [a, b] = [deepestOf(one), deepestOf(best)];
+
 				return a > b || (a === b && one.length < best.length) ? one : best;
 			});
+
 			return closest.some((one) => one.path.length > path.length)
 				? closest
 				: [{ path, message: issue.message }];
 		}
+
 		return [{ path, message: issue.message }];
 	});

@@ -14,9 +14,11 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 	const { pickedLightId, pointedLights } = pixelOptions();
 	const areInHand = isPixelToolInHand(state, pixelOptions(), LIGHTS_ID);
 	const shape = areInHand || pointedLights.length > 0 ? pictureInHand(state) : null;
+
 	if (!shape) {
 		return;
 	}
+
 	const tokens = canvasTokens();
 	/** Drawn twice, wide and dark under thin and light, so it shows on any picture. */
 	const line = (path: Path2D, color: string, dash: number[] = []) => {
@@ -46,22 +48,27 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 			0,
 			Math.PI * 2,
 		);
+
 		return path;
 	};
+
 	for (const light of pointedLights) {
 		const [x, y] = lightToScreen(shape, [light.x, light.y]);
 		const dot = new Path2D();
 		dot.arc(x, y, 5, 0, Math.PI * 2);
 		line(dot, tokens.accent);
+
 		if (light.reach > 0) {
 			line(reachOf(light), tokens.accent, [4, 4]);
 		}
 	}
+
 	for (const light of areInHand ? lightsShown(shape) : []) {
 		const [x, y] = lightToScreen(shape, [light.x, light.y]);
 		const isPicked = light.id === pickedLightId;
 		const color = isPicked ? tokens.accent : tokens.text;
 		ctx.globalAlpha = light.isHidden ? 0.45 : 1;
+
 		if (isPicked && light.kind === "lamp") {
 			const [rx, ry] = lightToScreen(shape, reachHandleOf(light));
 			line(reachOf(light), color, [4, 4]);
@@ -73,8 +80,10 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 			ctx.strokeStyle = tokens.accent;
 			ctx.stroke(grip);
 		}
+
 		const ring = new Path2D();
 		ring.arc(x, y, light.kind === "lamp" ? 8 : 6, 0, Math.PI * 2);
+
 		if (light.kind !== "lamp") {
 			for (let i = 0; i < RAYS; i++) {
 				const [cos, sin] = [Math.cos((i * 2 * Math.PI) / RAYS), Math.sin((i * 2 * Math.PI) / RAYS)];
@@ -82,11 +91,13 @@ export const drawPixelLights = (ctx: TContext, state: IEditorState) => {
 				ring.lineTo(x + cos * 13, y + sin * 13);
 			}
 		}
+
 		line(ring, color);
 		ctx.beginPath();
 		ctx.arc(x, y, 3, 0, Math.PI * 2);
 		ctx.fillStyle = color;
 		ctx.fill();
 	}
+
 	ctx.restore();
 };

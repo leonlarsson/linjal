@@ -113,6 +113,7 @@ describe("isOnlyNudged", () => {
 	it("tells a dragged amount from another pattern", () => {
 		expect(isOnlyNudged(settings, { ...settings, size: 80 })).toBe(true);
 		expect(isOnlyNudged(settings, { ...settings, suns: [{ id: "a", x: 0.7 }] })).toBe(true);
+
 		for (const other of [
 			{ seed: 4 },
 			{ kind: "dots" },

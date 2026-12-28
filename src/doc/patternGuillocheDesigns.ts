@@ -56,6 +56,7 @@ const ringsOf = (
 				"w",
 			),
 		});
+
 		return GuillocheRingSchema.parse({
 			...rest,
 			inner: edgeOf(inner),
@@ -75,6 +76,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 	if (rosette.rings.length > 0) {
 		return rosette.rings;
 	}
+
 	const { design, petalCount: petals, petalDepth: deep, hole } = rosette;
 	const random = seededRandom(seed * 7121 + throwOfId(rosette.id) * 131 + 5);
 	const throws = [random(), random(), random(), random()];
@@ -87,6 +89,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 	/** A petal's depth where it's a share of the room round the hole, and of the whole. */
 	const cut = (share: number) => share * room * deep;
 	const rim = (share: number) => share * deep;
+
 	switch (design) {
 		case "lace": {
 			const hem = pick(2, [
@@ -94,6 +97,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 				{ depth: 0.04, count: n * 4, tip: -0.7, waves: n * 4 },
 				{ depth: 0.05, count: n * 2, tip: -0.5, waves: n * 4 },
 			]);
+
 			return ringsOf([
 				{
 					inner: [out(0.06), { count: n, depth: cut(0.05), shift: 0.5 }],
@@ -124,6 +128,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 		}
 		case "petals": {
 			const deepest = pick(0, [0.2, 0.17, 0.14]);
+
 			return ringsOf([
 				{
 					inner: [out(0.04)],
@@ -223,6 +228,7 @@ export const ringsOfRosette = (rosette: TRosette, seed: number): TRing[] => {
 				{ depth: 0.6, step: 0.5, run: 4 },
 				{ depth: 1.4, step: 0.06, run: 1 },
 			]);
+
 			return ringsOf([
 				{
 					inner: [out(0)],
@@ -254,6 +260,7 @@ export const stripsOfBand = (band: TBorder | TRibbon, waves: number): TRing[] =>
 	if (band.rings.length > 0) {
 		return band.rings;
 	}
+
 	switch (band.design) {
 		case "braid":
 			return ringsOf([
@@ -338,10 +345,12 @@ export const stripsOfField = (field: TField, waves: number, courses: number): TR
 	if (field.rings.length > 0) {
 		return field.rings;
 	}
+
 	const { design, depth } = field;
 	const n = Math.max(Math.round(waves), 1);
 	const weave = (rest: TWeaveInput) =>
 		ringsOf([{ inner: [0], outer: [1], weaves: [{ kind: "courses", waveCount: n, ...rest }] }]);
+
 	switch (design) {
 		case "silk":
 			return ringsOf([

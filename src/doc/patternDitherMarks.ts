@@ -71,6 +71,7 @@ const shapeOf = (
 /** Many marks of one outline as points drawn as dots, a shape to each size and color. */
 const dotShapes = (picture: IDitherPicture, shape: TDotShape) => {
 	const lots = new Map<string, { level: number; size: number; points: TPoint[] }>();
+
 	return {
 		add: (level: number, size: number, at: TVec) => {
 			const key = `${level} ${size.toFixed(2)}`;
@@ -108,6 +109,7 @@ const gridOf = (
 	const grown = Math.max(Math.sqrt((width * height) / most / (wide * tall)), 1);
 	const columns = Math.max(Math.round(width / (wide * grown)), 1);
 	const rows = Math.max(Math.round(height / ((width / columns) * (tall / wide))), 1);
+
 	return { columns, rows, wide: width / columns, tall: height / rows };
 };
 
@@ -128,30 +130,37 @@ const dashesIn = (picture: IDitherPicture): TShape[] => {
 	}));
 	const specks = dotShapes(picture, "circle");
 	const longest = Math.max(wide - thick * 0.18, thick);
+
 	for (let row = 0; row < rows; row++) {
 		// Every other row lies over the last one's gaps, as bricks do; one more reaches in from the side.
 		const isAside = row % 2 === 1;
+
 		for (let column = isAside ? -1 : 0; column < columns; column++) {
 			const across = (column + (isAside ? 1 : 0.5)) / columns;
 			const down = (row + 0.5) / rows;
 			const tone = toneAt(across, down, pushes[row] * (box.maxX - box.minX));
 			const long = longest * tone;
+
 			if (long < thick * 0.16) {
 				continue;
 			}
+
 			const level = flatLevel(tone, marks.length);
 			const [x, y] = [box.minX + across * (box.maxX - box.minX), box.minY + (row + 0.5) * tall];
+
 			if (long <= thick) {
 				// Smaller than its line is wide it's a dot, in few sizes.
 				specks.add(level, (thick * Math.ceil((long / thick) * 6)) / 6, [x, y]);
 				continue;
 			}
+
 			const half = (long - thick) / 2;
 			const ends = [pointAt(idOf(), [x - half, y]), pointAt(idOf(), [x + half, y])];
 			lines[level - 1].points.push(...ends);
 			lines[level - 1].edges.push({ ...makeEdge(ends[0].id, ends[1].id), id: idOf() });
 		}
 	}
+
 	return [
 		...specks.made(),
 		...lines.flatMap(({ points, edges }, i) =>
@@ -189,11 +198,13 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 	const { box, size, cellGap, dither, seed } = options;
 	const { columns, rows, wide, tall } = gridOf(picture, size, size, MOST_SMALL);
 	const tones = new Float64Array(columns * rows);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			tones[row * columns + column] = toneAt((column + 0.5) / columns, (row + 0.5) / rows);
 		}
 	}
+
 	const random = seededRandom(seed * 577 + 3);
 	// Drawn once for every place, so a square that comes back has the chance it had before.
 	const chances = Float64Array.from({ length: columns * rows }, () => random());
@@ -203,9 +214,11 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 		if (left >= columns || top >= rows) {
 			return;
 		}
+
 		const chance = chances[top * columns + left];
 		let [low, high, sum] = [1, 0, 0];
 		const isWhole = left + side <= columns && top + side <= rows;
+
 		if (isWhole) {
 			for (let row = top; row < top + side; row++) {
 				for (let column = left; column < left + side; column++) {
@@ -216,11 +229,14 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 				}
 			}
 		}
+
 		// Where two colors meet it goes on splitting, as far from there as they're strewn among each other.
 		const isMixed =
 			Math.round(low * marks.length - strewn) !== Math.round(high * marks.length + strewn);
+
 		if (!isWhole || (side > 1 && isMixed && chance > 0.1)) {
 			const half = side / 2;
+
 			for (const [across, down] of [
 				[0, 0],
 				[half, 0],
@@ -229,15 +245,19 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 			]) {
 				lay(left + across, top + down, half);
 			}
+
 			return;
 		}
+
 		const tone = sum / side ** 2;
 		// Fine ones are strewn between two colors, as specks are; a large one takes the nearer.
 		const stray = (dither.strength * (chance - 0.5) * 0.9) / side;
 		const level = tone <= 0 ? 0 : Math.round(tone * marks.length + stray);
+
 		if (level <= 0) {
 			return;
 		}
+
 		const taken = Math.min(level, marks.length);
 		// There's always a hairline between them, or nobody would see how they split.
 		const across = Math.max(wide, tall) * (side - Math.max(cellGap, HAIRLINE));
@@ -246,11 +266,13 @@ const splitIn = (picture: IDitherPicture): TShape[] => {
 			box.minY + (top + side / 2) * tall,
 		]);
 	};
+
 	for (let top = 0; top < rows; top += LARGEST_SQUARE) {
 		for (let left = 0; left < columns; left += LARGEST_SQUARE) {
 			lay(left, top, LARGEST_SQUARE);
 		}
 	}
+
 	return squares.made();
 };
 
@@ -264,9 +286,11 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 	const falls = Array.from({ length: columns * rows }, () => random() < 0.5);
 	// The halves of a row one after the other: the left one, then the right.
 	const tones = new Float64Array(columns * 2 * rows);
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const isFalling = falls[row * columns + column];
+
 			for (const half of [0, 1]) {
 				const across = (column + (half === 0 ? 1 / 3 : 2 / 3)) / columns;
 				const down = (row + (isFalling === (half === 0) ? 2 / 3 : 1 / 3)) / rows;
@@ -278,10 +302,12 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 			}
 		}
 	}
+
 	const levels = picture.levelsOn(columns * 2, rows, tones);
 	const squares = dotShapes(picture, "square");
 	const halves: TVec[][][] = marks.map(() => []);
 	const isTight = cellGap === 0 && dither.shrink === 0;
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const at = (row * columns + column) * 2;
@@ -290,6 +316,7 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 			const [x, y] = [box.minX + (column + 0.5) * wide, box.minY + (row + 0.5) * tall];
 			// The whole square in the lower color, and the half of the higher one on it: no seam between.
 			const lower = Math.min(left, right);
+
 			if (lower > 0) {
 				squares.add(
 					lower,
@@ -297,9 +324,11 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 					[x, y],
 				);
 			}
+
 			if (left === right) {
 				continue;
 			}
+
 			// A hair past its square, so nothing shows between halves of one color.
 			const lap = isTight ? Math.min(wide * 0.02, 0.5) : 0;
 			const [dx, dy] = [(wide * share) / 2 + lap, (tall * share) / 2 + lap];
@@ -319,14 +348,17 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 			halves[Math.max(left, right) - 1].push([top, bottom, own] as TVec[]);
 		}
 	}
+
 	return [
 		...squares.made(),
 		...halves.flatMap((outlines, i) => {
 			if (outlines.length === 0) {
 				return [];
 			}
+
 			// Halves in one color that meet along a side stay apart, or a gap between them would be filled.
 			const { points, edges } = apart(outlines, idOf);
+
 			return [
 				shapeOf(picture, `Halves ${i + 1}`, i + 1, {
 					points,
@@ -341,6 +373,7 @@ const halvesIn = (picture: IDitherPicture): TShape[] => {
 /** Outlines as one shape's points and edges, none shared. */
 const apart = (outlines: TVec[][], idOf: () => string): ILot => {
 	const lots = outlines.map((outline) => outlinesParts([outline], idOf));
+
 	return {
 		points: lots.flatMap(({ points }) => points),
 		edges: lots.flatMap(({ edges }) => edges),

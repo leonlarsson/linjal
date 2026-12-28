@@ -8,6 +8,7 @@ import { contrastOf, labOf, lightnessOf, mixColors } from "#/lib/color";
 
 const chromaOf = (color: string) => {
 	const [, a, b] = labOf(color);
+
 	return Math.hypot(a, b);
 };
 
@@ -20,10 +21,12 @@ const readableOn = (
 ) => {
 	for (let share = 0; share <= 1; share += 0.06) {
 		const pushed = mixColors(color, towards, share);
+
 		if (contrastOf(ground, pushed) >= least) {
 			return pushed;
 		}
 	}
+
 	return towards;
 };
 
@@ -32,6 +35,7 @@ export const inkOn = (ground: string, colors: string[], least: number) => {
 	const sorted = [...colors].sort((one, other) => lightnessOf(one) - lightnessOf(other));
 	const dark = readableOn(ground, sorted[0], "#000000", least);
 	const light = readableOn(ground, sorted[sorted.length - 1], "#ffffff", least);
+
 	return contrastOf(ground, dark) >= contrastOf(ground, light) ? dark : light;
 };
 
@@ -63,6 +67,7 @@ export const tonesOf = (given: string[]): ITones => {
 		(color, index, all) => color !== ground && all.indexOf(color) === index,
 	);
 	const three = [0, 1, 2].map((index) => rest[index % Math.max(rest.length, 1)] ?? dark);
+
 	return {
 		ground,
 		blocks: three as ITones["blocks"],
@@ -73,6 +78,7 @@ export const tonesOf = (given: string[]): ITones => {
 
 export const distanceOf = (one: string, other: string) => {
 	const to = labOf(other);
+
 	return Math.hypot(...labOf(one).map((share, at) => share - to[at]));
 };
 
@@ -93,5 +99,6 @@ export const bandsOf = (given: string[]): [string, string] => {
 	const [furthest] = colors.sort(
 		(one, other) => distanceOf(other, ground) - distanceOf(one, ground),
 	);
+
 	return [ground, beside ?? furthest ?? ground];
 };

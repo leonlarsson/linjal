@@ -9,6 +9,7 @@ export const Route = createFileRoute("/api/pixel-examples/$")({
 			GET: ({ params, request }) =>
 				keptAnswer(request, [], async () => {
 					const { answerExample } = await import("#/server/answers/pixelExamples");
+
 					return answerExample(params._splat ?? "");
 				}),
 		},

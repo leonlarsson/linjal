@@ -31,6 +31,7 @@ const WHITE = "#ffffff";
 /** A spot this far from the middle, at an angle in degrees: 0 is straight up. */
 const at = (reach: number, degrees = 0): TVec => {
 	const angle = (degrees * TAU) / 360;
+
 	return [MIDDLE + Math.sin(angle) * reach + 0, MIDDLE - Math.cos(angle) * reach + 0];
 };
 
@@ -53,6 +54,7 @@ const petal = (name: string, from: number, to: number, belly: number, look: Part
 	const root = makePoint(at(from));
 	const tip = makePoint(at(to));
 	const length = to - from;
+
 	return newShape({
 		name,
 		points: [root, tip],
@@ -148,6 +150,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		["Small shard", [at(150, 1), at(210, 5), at(184, 15)], PINK, AMBER, 0.66],
 	];
 	shapes.push(glassHub);
+
 	for (const [name, outline, from, to, phase] of shards) {
 		shapes.push(
 			patch(name, outline, along([0.5, 1], [0.5, 0], `${from}22`, `${to}b0`), {
@@ -159,6 +162,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			}),
 		);
 	}
+
 	turning(glass, 6, 60, glassHub);
 
 	// The flower: long petals with an outline that swells and thins, shorter ones between
@@ -181,6 +185,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		transform: { x: 0, y: 0, rotation: 15, scaleX: 1, scaleY: 1 },
 	});
 	shapes.push(flowerHub, long, short);
+
 	for (const property of ["transform.scaleX", "transform.scaleY"]) {
 		tracks.push({
 			...track(flowerHub, property, [
@@ -193,13 +198,16 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			shapeId: flower.id,
 		});
 	}
+
 	turning(flower, 4, 15, flowerHub);
 
 	// Lines that wave their way out, each a streak of light running along its path.
 	const spots: TVec[] = [];
+
 	for (let i = 0; i <= 10; i++) {
 		spots.push([MIDDLE + Math.sin(i * 1.3) * 11 + 0, MIDDLE - 52 - i * 15.5]);
 	}
+
 	shapes.push(
 		curves("Rays", [spots], {
 			origin: CENTER,

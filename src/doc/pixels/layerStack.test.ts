@@ -11,12 +11,14 @@ const FRAMES = ["f1", "f2", "f3"].map((id) => ({ id, seconds: 0.1 }));
 /** A box painted from `left` to `right` across the whole height, in one material. */
 const boxes = (pixels: TPixels, left: number, right: number, of: number) => {
 	const paint = newPaint(WIDTH, HEIGHT);
+
 	for (let i = 0; i < WIDTH * HEIGHT; i++) {
 		if (i % WIDTH >= left && i % WIDTH < right) {
 			paint.of[i] = of;
 			paint.shade[i] = 24;
 		}
 	}
+
 	return packedPaint(paint, colorIdsOf(pixels));
 };
 
@@ -25,6 +27,7 @@ const layered = (change: Partial<TPaintLayer>): TPixels => {
 	const pixels = { ...newPixels(WIDTH, HEIGHT), frames: FRAMES };
 	const under = newPaintLayer("Shape", "f1");
 	const over = newPaintLayer("Shade", "f1");
+
 	return {
 		...pixels,
 		layers: [

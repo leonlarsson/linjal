@@ -10,6 +10,7 @@ import { DocSchema, type TDoc } from "./schema";
 
 const withClips = (clips: TDoc["animation"]["clips"], shapes: TDoc["shapes"] = []): TDoc => {
 	const doc = newDoc();
+
 	return { ...doc, shapes, animation: { ...doc.animation, duration: 4, clips } };
 };
 const walk = { id: "walk", name: "Walk", start: 1, end: 3 };

@@ -24,9 +24,11 @@ export const PrintPicture = ({ print, isNear = true }: IPrintPictureProps) => {
 	const drawn = useRef<TOverprint | null>(null);
 	useLayoutEffect(() => {
 		const context = canvas.current?.getContext("2d");
+
 		if (!canvas.current || !context || !shown || drawn.current === shown) {
 			return;
 		}
+
 		drawn.current = shown;
 		const scale = DRAWN / shown.width;
 		canvas.current.width = DRAWN;
@@ -35,6 +37,7 @@ export const PrintPicture = ({ print, isNear = true }: IPrintPictureProps) => {
 		drawPaper(context, shown, place);
 		drawInks(context, shown, shown.inks, place, "small");
 	});
+
 	return (
 		<canvas
 			ref={canvas}

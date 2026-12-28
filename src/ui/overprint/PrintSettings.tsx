@@ -71,8 +71,10 @@ const OfferedPrints = ({
 			...(linked ? [{ id: "linked", name: "Your link", print: linked }] : []),
 			...(own ? [{ id: "own", name: "Yours", print: printAround(own, own.seed) }] : []),
 		];
+
 		return [...first, ...OFFERED_PRINTS].slice(0, OFFERED_PRINTS.length);
 	});
+
 	return (
 		<fieldset className={styles.prints}>
 			<legend>Prints to start from</legend>
@@ -97,6 +99,7 @@ const SheetFields = ({ print, onChange }: TPrintFieldsProps) => {
 	);
 	const isCutAtMargin =
 		print.inks.length === 0 || print.inks.some((ink) => ink.clipsToMargin ?? print.clipsToMargin);
+
 	return (
 		<>
 			<SegmentedField
@@ -171,6 +174,7 @@ const FrameFields = ({ print, onChange }: TPrintFieldsProps) => {
 			onChange={(checked) => onChange(framedPrint(print, checked))}
 		/>
 	);
+
 	return (
 		<OwnedFields name="Frame" owner={isFramed} namePrefix="Frame">
 			{frame && (

@@ -56,6 +56,7 @@ export const figureCardsIn = ({
 	if (!own.dealsCards) {
 		return own.cards;
 	}
+
 	const aspect = (box.maxX - box.minX) / Math.max(box.maxY - box.minY, 1);
 	const chosen = isFigure(variant) ? variant : FIGURES[0];
 	// Every other figure comes up once before one comes up twice.
@@ -63,9 +64,11 @@ export const figureCardsIn = ({
 		.map((figure, i) => ({ figure, by: seededRandom(seed * 59 + i * 983 + 7)() }))
 		.sort((a, b) => a.by - b.by);
 	const accents = Math.max(colors.length - 2, 1);
+
 	return placesOf(own.layout, Math.max(Math.round(count), 1), aspect, seed).map((place, i) => {
 		const random = seededRandom(seed * 7873 + i * 619 + 41);
 		const [turnedOver, sort, reading, color, isOther] = Array.from({ length: 5 }, random);
+
 		return FigureCardSchema.parse({
 			id: `c${i + 1}`,
 			figure: isOther < own.mixedFigures ? deck[i % deck.length].figure : chosen,
@@ -89,12 +92,16 @@ export const figureCardsToEdit = (
 	picture: { width: number; height: number },
 ): TFigureCard[] => {
 	const { figures: own, seed } = settings;
+
 	if (!own.dealsCards) {
 		return own.cards;
 	}
+
 	const box = { minX: 0, minY: 0, maxX: picture.width, maxY: picture.height };
+
 	return heldCards(figureCardsIn({ ...settings, box }), picture, own.gap).map((card, i) => {
 		const { words } = FIGURE_SHAPES[card.figure];
+
 		return own.word === "auto" ? { ...card, word: words[mod(seed + i, words.length)] } : card;
 	});
 };
@@ -109,6 +116,7 @@ export const withFigureCards = (
 	const isTallAlone =
 		own.dealsCards && own.wordPlace === "auto" && cards.length === 1 && own.word !== "none";
 	const aspect = (cards[0]?.width * picture.width) / (cards[0]?.height * picture.height);
+
 	return {
 		...own,
 		...(isTallAlone && aspect < 0.7 && { wordPlace: "centered" }),
@@ -128,15 +136,19 @@ const outlinesRead = new Map<string, TVec[][]>();
 const outlinesOf = (font: TFigures["wordFont"], letter: string) => {
 	const key = `${font} ${letter}`;
 	const known = outlinesRead.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	const made = parsePathData(FONTS[font].glyphs[letter]?.d ?? "").map((subpath) => {
 		const spots = flattenSubpath(subpath, 9);
 		const [first, last] = [spots[0], spots[spots.length - 1]];
+
 		return Math.hypot(first[0] - last[0], first[1] - last[1]) < 0.01 ? spots.slice(0, -1) : spots;
 	});
 	outlinesRead.set(key, made);
+
 	return made;
 };
 
@@ -147,6 +159,7 @@ const wordOf = (word: string, font: TFigures["wordFont"], spacing: number) => {
 	const letters = [...word].map((letter) => {
 		const at = x;
 		x += (glyphs[letter]?.advance ?? 0) * spacing;
+
 		return outlinesOf(font, letter).map((outline) =>
 			outline.map(([px, py]): TVec => [(at + px) / capHeight, py / capHeight]),
 		);
@@ -162,6 +175,7 @@ const wordOf = (word: string, font: TFigures["wordFont"], spacing: number) => {
 		([least, most], [px]) => [Math.min(least, px), Math.max(most, px)],
 		[Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY],
 	);
+
 	return {
 		width: right - left,
 		letters: letters.map((outlines) =>
@@ -206,7 +220,9 @@ const placeFor = (
 	if (own.wordPlace !== "auto" || !hasWord) {
 		return own.wordPlace === "auto" ? "below" : own.wordPlace;
 	}
+
 	const aspect = width / Math.max(height, 1);
+
 	return aspect > 1.15 ? "stacked" : isAlone && aspect < 0.7 ? "centered" : "below";
 };
 
@@ -234,9 +250,11 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 	cards.forEach((card, i) => {
 		const inks = inksOf(colors, card);
 		const outer = cardRectOf(whole, card, own.gap * shorter, own.dealsCards);
+
 		if (outer.width < 8 || outer.height < 8) {
 			return;
 		}
+
 		const rect = ({ x, y, width: wide, height: tall }: IRect): TVec[] => [
 			[x, y],
 			[x + wide, y],
@@ -246,9 +264,11 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 		// A figure too large for its card is cut by the card, or by the next one where it has no edge.
 		const isOpen = card.ground === "paper" && own.frame === "none";
 		const window = isOpen ? cardRectOf(whole, card, 0, own.dealsCards) : outer;
+
 		if (card.ground !== "paper") {
 			pen.area([rect(outer)], inks.ground, "Card");
 		}
+
 		const hasFrame = own.frame !== "none";
 		const inset = card.ground !== "paper" && hasFrame ? pad * 0.5 : 0;
 		const framed: IRect = {
@@ -266,9 +286,11 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 			width: framed.width - within * 2,
 			height: framed.height - within * 2,
 		};
+
 		if (inner.width < 6 || inner.height < 6) {
 			return;
 		}
+
 		const [right, bottom] = [inner.x + inner.width, inner.y + inner.height];
 		const { label, words, draw } = FIGURE_SHAPES[card.figure] ?? FIGURE_SHAPES.rosette;
 		const cardSeed = card.reading * 919 + throwOfId(card.id) * 11 + 17;
@@ -297,6 +319,7 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 		const upright = place === "beside";
 		// Facts stand at the foot: beside the word, or under it in the middle.
 		const foot = hasFacts ? (isCentered ? line * 1.5 : place === "behind" ? line * 1.6 : 0) : 0;
+
 		if (place === "below" || isCentered) {
 			const free =
 				hasFacts && !isCentered ? inner.width - type * CHARACTER_WIDTH * 15 : inner.width;
@@ -343,6 +366,7 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 			if (!set || cap <= 0) {
 				return;
 			}
+
 			const color = place === "behind" ? mixColors(inks.ground, inks.ink, 0.16) : inks.ink;
 			const spots = (outline: TVec[]) =>
 				outline.map(
@@ -352,6 +376,7 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 							: [start[0] + x * cap, start[1] + y * cap],
 				);
 			pen.through(window, own.bendsWord ? bend : null);
+
 			// Letters set apart are one area; those that touch are each their own.
 			if (own.letterSpacing >= 0.94) {
 				const all = set.letters.flat();
@@ -361,8 +386,10 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 					pen.area(outlines.map(spots), color, "Letter", set.holesIn(outlines));
 				}
 			}
+
 			pen.through(null);
 		};
+
 		if (place === "behind") {
 			setWord();
 		}
@@ -395,21 +422,27 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 			seen: fadedInks(inks, 0.72 * (1 - k / (own.copyCount + 1)) + 0.1),
 		}));
 		const isInside = own.copyScale < 1;
+
 		if (!isInside) {
 			for (const copy of [...copies].reverse()) {
 				draw(roomOf(copy.scale, copy.turn, copy.seen));
 			}
 		}
+
 		const facts = draw(roomOf(size, turn, inks));
+
 		if (isInside) {
 			for (const copy of copies) {
 				draw(roomOf(copy.scale, copy.turn, copy.seen));
 			}
 		}
+
 		pen.through(null);
+
 		if (place !== "behind") {
 			setWord();
 		}
+
 		if (!hasNames) {
 			return;
 		}
@@ -434,16 +467,21 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 			.replace(/[^A-Z ]/g, "");
 		const small_ = { color: inks.ink, size: type };
 		pen.text(title, [inner.x, headY], small_);
+
 		if (letters(half - inner.x) >= title.length + number.length + 3) {
 			pen.text(number, [half, headY], { ...small_, align: "right" });
 		}
+
 		rule(headY + line * 0.72, inner.x, half);
+
 		if (!hasFacts) {
 			return;
 		}
+
 		const said = ({ label: what, value }: IFact) =>
 			`${value} ${value === "1" ? what.replace(/S$/, "") : what}`;
 		const [first, second] = facts;
+
 		if (isCentered) {
 			const both = `${said(first)}   ${said(second)}`;
 			const fits = letters(inner.width) >= both.length;
@@ -452,15 +490,19 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 				align: "center",
 				isLive: fits && second.isLive,
 			});
+
 			return;
 		}
+
 		if (place === "below" && set) {
 			// Beside the word, one over the other, on its foot.
 			const free = inner.width - set.width * cap - type * 1.5;
 			rule(bottom - Math.max(cap, line * 1.1 + type) - line * 0.95);
+
 			if (letters(free) >= said(first).length) {
 				pen.text(said(first), [right, bottom - type * 0.42], { ...small_, align: "right" });
 			}
+
 			if (letters(free) >= said(second).length) {
 				pen.text(said(second), [right, bottom - type * 0.42 - line], {
 					...small_,
@@ -468,16 +510,21 @@ export const figures = (options: TPatternOptions): IPatternMade => {
 					isLive: second.isLive,
 				});
 			}
+
 			return;
 		}
+
 		if (place === "stacked") {
 			rule(bottom - line * 2.7, inner.x, half);
 			pen.text(said(first), [inner.x, bottom - type * 0.42 - line], small_);
 			pen.text(said(second), [inner.x, bottom - type * 0.42], { ...small_, isLive: second.isLive });
+
 			return;
 		}
+
 		rule(bottom - line * 1.25);
 		pen.text(said(first), [inner.x, bottom - type * 0.42], small_);
+
 		if (letters(inner.width) >= said(first).length + said(second).length + 3) {
 			pen.text(said(second), [right, bottom - type * 0.42], {
 				...small_,
@@ -521,6 +568,7 @@ export const figuresLook = <T extends Omit<TPatternOptions, "box">>(
 		"crosses",
 		"ruler",
 	];
+
 	return {
 		...thrown,
 		variant: FIGURES[Math.floor(kind * FIGURES.length)],

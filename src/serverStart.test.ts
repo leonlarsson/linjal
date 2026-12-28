@@ -8,10 +8,12 @@ const madeAtImport = vi.hoisted(() => {
 			.split("\n")
 			.filter((line) => /\/src\/(?!serverStart\.test|doc\/ids)/.test(line))
 			.map((line) => line.replace(/^.*\/(src\/[^)]*)\)?$/, "$1"));
+
 		if (lines.length > 0) {
 			made.add([what, ...lines.slice(0, 8)].join(" < "));
 		}
 	};
+
 	return { made, note };
 });
 
@@ -19,10 +21,12 @@ const madeAtImport = vi.hoisted(() => {
 // the first of them would show in the bytes.
 vi.mock("#/doc/ids", () => {
 	let count = 0;
+
 	return {
 		newId: () => {
 			madeAtImport.note("an id");
 			count += 1;
+
 			return `id${count}`;
 		},
 	};
@@ -39,6 +43,7 @@ test("no page makes an id or a random number, or asks the time, as its modules a
 		const real = owner[name] as (...args: unknown[]) => unknown;
 		const noted = (...args: unknown[]) => {
 			note(name);
+
 			return real.apply(owner, args);
 		};
 		vi.spyOn(owner, name as never).mockImplementation(noted as never);
@@ -56,9 +61,11 @@ test("no page makes an id or a random number, or asks the time, as its modules a
 		"./{doc,editor,ui}/**/*.{ts,tsx}",
 		"!./**/*.test.ts",
 	]);
+
 	for (const load of Object.values(modules)) {
 		await load();
 	}
+
 	vi.restoreAllMocks();
 	expect([...made]).toEqual([]);
 }, 60_000);

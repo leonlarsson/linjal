@@ -26,6 +26,7 @@ describe("a seed from what's typed", () => {
 			expect(seed).toBeLessThanOrEqual(1_000_000);
 			expect(Number.isInteger(seed)).toBe(true);
 		}
+
 		expect(seedOfText("99999999999")).toBeLessThanOrEqual(MOST_SEED);
 	});
 

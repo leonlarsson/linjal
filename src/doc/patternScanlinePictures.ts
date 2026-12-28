@@ -51,6 +51,7 @@ interface IPlaced {
 const circle = (count = 72): TVec[] =>
 	Array.from({ length: count }, (_, i) => {
 		const angle = (i / count) * TAU;
+
 		return [Math.cos(angle) / 2, Math.sin(angle) / 2];
 	});
 
@@ -58,9 +59,11 @@ const circle = (count = 72): TVec[] =>
 const cornered = (count: number, inner: number): TVec[] => {
 	const isStar = inner < 1;
 	const corners = isStar ? count * 2 : count;
+
 	return Array.from({ length: corners }, (_, i) => {
 		const angle = (i / corners) * TAU - TAU / 4;
 		const reach = (isStar && i % 2 === 1 ? inner : 1) / 2;
+
 		return [Math.cos(angle) * reach, Math.sin(angle) * reach];
 	});
 };
@@ -70,11 +73,13 @@ const heart = (): TVec[] =>
 		const t = (i / 72) * TAU;
 		const s = Math.sin(t);
 		const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+
 		return [(16 * s * s * s) / 33, -(y + 2.5) / 30];
 	});
 
 const crossed = (thickness: number): TVec[] => {
 	const arm = lerp(0.05, 0.3, thickness) / 2;
+
 	return [
 		[-arm, -0.5],
 		[arm, -0.5],
@@ -95,6 +100,7 @@ const crossed = (thickness: number): TVec[] => {
 const lettered = (letter: string): TVec[][] => {
 	const { capHeight, glyphs } = LETTERING.poster;
 	const glyph = glyphs[letter] ?? glyphs.A;
+
 	return parsePathData(glyph.d).map((subpath) =>
 		flattenSubpath(subpath, 5).map(
 			([x, y]): TVec => [(x - glyph.advance / 2) / capHeight, y / capHeight + 0.5],
@@ -105,6 +111,7 @@ const lettered = (letter: string): TVec[][] => {
 /** What's seen of a flat thing that turns about its upright middle: how wide it still is. */
 const facingOf = (turn: number) => {
 	const facing = Math.cos(turn * TAU);
+
 	return Math.abs(facing) < 0.03 ? 0.03 : facing;
 };
 
@@ -154,9 +161,11 @@ const sideOfTown = (count: number) => Math.ceil(Math.sqrt(count)) * 1.42;
 const townOf = (count: number, thickness: number, seed: number): IBox[] => {
 	const random = seededRandom(seed);
 	const across = Math.ceil(Math.sqrt(count));
+
 	return Array.from({ length: across * across }, (_, i) => {
 		const [x, z] = [(i % across) - (across - 1) / 2, Math.floor(i / across) - (across - 1) / 2];
 		const out = Math.hypot(x, z) / Math.max(across * 0.7, 1);
+
 		return {
 			x,
 			z,
@@ -172,6 +181,7 @@ const townOf = (count: number, thickness: number, seed: number): IBox[] => {
 
 const smoothStep = (value: number, from: number, to: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -183,11 +193,14 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const [, v] = placed.from(x, y);
 			// The bars start under its middle, close and thin, and come wider apart and thicker.
 			const down = (v + 0.06) / 0.56;
+
 			if (down <= 0) {
 				return 1;
 			}
+
 			const along = count * down ** 0.8 - turn;
 			const gap = lerp(0.12, 0.72, down) * thickness * 1.6;
+
 			return mod(along, 1) < gap ? 0 : 1;
 		});
 	},
@@ -199,14 +212,17 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const side = mod(phase, 1) < 0.5 ? 1 : -1;
 		const steps = 48;
 		const spots: TVec[] = [];
+
 		for (let i = 0; i <= steps; i++) {
 			const angle = (i / steps - 0.5) * (TAU / 2);
 			spots.push([(side * Math.cos(angle)) / 2, Math.sin(angle) / 2]);
 		}
+
 		for (let i = steps; i >= 0; i--) {
 			const angle = (i / steps - 0.5) * (TAU / 2);
 			spots.push([(side * inner * Math.cos(angle)) / 2, Math.sin(angle) / 2]);
 		}
+
 		placed.hide([circle().map(([u, v]) => placed.at(u, v))]);
 		placed.area([spots.map(([u, v]) => placed.at(u, v))]);
 	},
@@ -221,6 +237,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const lit = u * 2 * light[0] + v * 2 * light[1] + depth * front;
 			// A thin edge of light on the far side, so it stands off the dark.
 			const rim = (1 - depth) ** 4 * 0.35;
+
 			return Math.max(dim + (1 - dim) * Math.max(lit, 0) ** 1.4, rim);
 		});
 	},
@@ -239,6 +256,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				Math.cos(latitude) * Math.cos(longitude),
 			];
 			const y = -Math.sin(latitude);
+
 			return [
 				placed.at(x / 2, (y * Math.cos(tilt) + z * Math.sin(tilt)) / 2),
 				z * Math.cos(tilt) - y * Math.sin(tilt),
@@ -247,20 +265,24 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const run = (spots: [TVec, number][]) => {
 			for (let i = 1; i < spots.length; i++) {
 				const depth = Math.min(spots[i - 1][1], spots[i][1]);
+
 				if (depth > 0) {
 					placed.line(spots[i - 1][0], spots[i][0], lerp(0.55, 1, depth));
 				}
 			}
 		};
 		const lines = Math.max(picture.count, 2);
+
 		for (let i = 0; i < lines * 2; i++) {
 			const longitude = (i / (lines * 2) + turn) * TAU;
 			run(Array.from({ length: 25 }, (_, j) => seen(longitude, (j / 24 - 0.5) * (TAU / 2))));
 		}
+
 		for (let i = 1; i < lines; i++) {
 			const latitude = (i / lines - 0.5) * (TAU / 2);
 			run(Array.from({ length: 49 }, (_, j) => seen((j / 48) * TAU, latitude)));
 		}
+
 		outlined(
 			placed,
 			rim.map(([u, v]) => placed.at(u, v)),
@@ -292,6 +314,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const wound = (Math.atan2(v, u) / TAU) * arms - Math.sqrt(out) * 4 + turn * arms;
 			const wave = 0.5 + 0.5 * Math.cos(wound * TAU);
 			const half = 1 - picture.thickness;
+
 			return smoothStep(wave, half - 0.16, half + 0.16) * (1 - out ** 6);
 		});
 	},
@@ -299,6 +322,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { picture, turn } = placed;
 		const frames = clamp(picture.count, 2, 24);
 		const twist = degToRad((picture.thickness - 0.5) * 60);
+
 		for (let i = 0; i < frames; i++) {
 			const near = (i + mod(turn, 1)) / frames;
 			const reach = near ** 2.2;
@@ -312,6 +336,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			];
 			// Far off they come out of the dark, and at the front they go by.
 			const light = smoothStep(near, 0, 0.3) * (1 - smoothStep(near, 0.9, 1));
+
 			if (reach * placed.tall > 1.5) {
 				outlined(
 					placed,
@@ -337,10 +362,12 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const seen = boxes
 			.map((box) => ({ ...box, depth: box.x * s + box.z * c }))
 			.sort((one, other) => one.depth - other.depth);
+
 		for (const { x, z, half, height, isFull } of seen) {
 			const up = isAlone ? placed.tall * 0.46 : placed.tall * 0.72 * height;
 			const corner = (i: number, rise: number): TVec => {
 				const [cx, cz] = [x + CORNERS[i][0] * half, z + CORNERS[i][1] * half];
+
 				return [
 					placed.middle[0] + (cx * c - cz * s) * side,
 					footOf + (cx * s + cz * c) * side * deep - rise * up,
@@ -357,6 +384,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				[[top[left], top[nearest], foot[nearest], foot[left]], 0.62],
 				[[top[right], top[nearest], foot[nearest], foot[right]], 0.34],
 			];
+
 			for (const [face, light] of faces) {
 				if (isFull) {
 					placed.area([face], () => light);
@@ -364,11 +392,14 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 					placed.hide([face]);
 				}
 			}
+
 			if (!isFull) {
 				outlined(placed, top, true);
+
 				for (const i of [left, nearest, right]) {
 					placed.line(top[i], foot[i]);
 				}
+
 				placed.line(foot[left], foot[nearest]);
 				placed.line(foot[nearest], foot[right]);
 			}
@@ -382,6 +413,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const out = (i - 1.5) * DIGIT_WIDE + (i < 2 ? -0.1 : 0.1);
 			placed.area(lettered(digit).map((loop) => loop.map(([u, v]) => placed.at(u + out, v))));
 		});
+
 		// Its colon goes on and off as time passes.
 		if (mod(turn * COLON_BLINKS, 1) < 0.5) {
 			for (const down of [-0.17, 0.17]) {
@@ -400,12 +432,15 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { picture, turn } = placed;
 		const lines = Math.max(picture.count, 1);
 		const wide = Math.max(Math.round(lines * picture.stretch), 1);
+
 		for (let i = 0; i <= wide; i++) {
 			const u = (i + mod(turn, 1)) / wide - 0.5;
+
 			if (u <= 0.5) {
 				placed.line(placed.at(u, -0.5), placed.at(u, 0.5));
 			}
 		}
+
 		for (let i = 0; i <= lines; i++) {
 			const v = i / lines - 0.5;
 			placed.line(placed.at(-0.5, v), placed.at(0.5, v));
@@ -415,9 +450,11 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { view, picture, turn, middle } = placed;
 		const [x, horizon] = middle;
 		const deep = view.rows - horizon;
+
 		if (deep < 1) {
 			return;
 		}
+
 		const lines = Math.max(picture.count, 2);
 		// What has sunk below the horizon is behind it.
 		placed.hide([
@@ -429,14 +466,17 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			],
 		]);
 		placed.line([0, horizon], [view.width, horizon]);
+
 		for (let i = 0; i < lines; i++) {
 			// Evenly far apart on the ground, so closer and closer towards the horizon.
 			const near = (i + mod(turn, 1) + 0.02) / lines;
 			const y = horizon + deep * 1.02 * (0.16 / (1.16 - near) - 0.16 / 1.16) * 1.16;
 			placed.line([0, y], [view.width, y], lerp(0.4, 1, near));
 		}
+
 		const reach = Math.ceil(lines * 0.9);
 		const spread = (placed.wide / lines) * 2;
+
 		for (let i = -reach; i <= reach; i++) {
 			const out = i * spread;
 			placed.line([x + out * 0.13, horizon], [x + out * 1.6, view.rows]);
@@ -446,6 +486,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { view, picture, turn, seed, middle, tall } = placed;
 		const random = seededRandom(seed);
 		const ranges = clamp(picture.count, 1, 8);
+
 		for (let range = 0; range < ranges; range++) {
 			const near = ranges === 1 ? 1 : range / (ranges - 1);
 			const waves = Array.from({ length: 6 }, (_, i) => ({
@@ -468,6 +509,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 							wave.height,
 					0,
 				);
+
 				return [x, base - (height * 0.16 + 0.12) * tall * lerp(1.1, 0.8, near)];
 			});
 			const loop: TVec[] = [...ridge, [view.width, view.rows + 1], [0, view.rows + 1]];
@@ -489,11 +531,13 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const wave =
 				Math.sin((u * waves - turn) * TAU) * 0.7 +
 				Math.sin((u * waves * 2.17 + turn * 2) * TAU + 1) * 0.3;
+
 			return middle[1] - (wave * swell * tall) / 2;
 		};
 		const steps = Math.min(Math.max(view.pixels, 60), 900);
 		const spots = Array.from({ length: steps + 1 }, (_, i): TVec => {
 			const x = (i / steps) * view.width;
+
 			return [x, heightAt(x)];
 		});
 		outlined(placed, spots, false);
@@ -510,6 +554,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				0.1 * Math.sin(u * 9.7 - phase + 1.7) +
 				0.05 * Math.sin(u * 17.3 + phase * 2 + 4.1);
 			const wave = 0.5 + 0.5 * Math.sin((v + bent) * count * TAU * 0.5 + phase);
+
 			return wave ** edge;
 		});
 	},
@@ -519,12 +564,14 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const power = lerp(3, 0.5, picture.thickness);
 		placed.field((x, y) => {
 			const [, v] = placed.from(x, y);
+
 			return (0.5 - 0.5 * Math.cos((v + 0.5) * turned - turn * TAU)) ** power;
 		});
 	},
 	bars: (placed) => {
 		const { picture, turn } = placed;
 		const count = clamp(picture.count, 1, 16);
+
 		for (let i = 0; i < count; i++) {
 			const from = mod(i / count + turn, 1) - 0.5;
 			// White first and dark last, as they stand on a screen that's being set up.
@@ -538,6 +585,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 				[from, Math.min(from + Math.min(wide, 1) / count, 0.5)],
 				[-0.5, from + Math.min(wide, 1) / count - 1],
 			];
+
 			for (const [a, b] of pieces) {
 				if (b > a) {
 					placed.area(
@@ -558,9 +606,11 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		placed.bands(
 			(y) => {
 				const from = middle[0] - wide / 2 + (middle[1] - y) * lean;
+
 				return Array.from({ length: count + 1 }, (_, i): TVec => {
 					const at = from + (i - 1 + mod(turn, 1)) * step;
 					const [a, b] = [at, at + step * lerp(0.06, 0.94, picture.thickness)];
+
 					return [Math.max(a, from), Math.min(b, from + wide)];
 				});
 			},
@@ -572,6 +622,7 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 		const { view, picture, turn, seed, middle, wide, tall } = placed;
 		const random = seededRandom(seed);
 		const count = picture.count * 12;
+
 		for (let i = 0; i < count; i++) {
 			const angle = random() * TAU;
 			const start = random();
@@ -580,9 +631,11 @@ const PICTURES: Record<TScanlinesPicture["picture"], (placed: IPlaced) => void> 
 			const far = out ** 1.8 * 0.72;
 			const [dx, dy] = [Math.cos(angle) * wide, Math.sin(angle) * tall];
 			const at: TVec = [middle[0] + dx * far, middle[1] + dy * far];
+
 			if (at[0] < 0 || at[0] > view.width || at[1] < 0 || at[1] >= view.rows) {
 				continue;
 			}
+
 			const tail = Math.max(out - lerp(0.005, 0.09, picture.thickness), 0) ** 1.8 * 0.72;
 			placed.line(
 				[middle[0] + dx * tail, middle[1] + dy * tail],
@@ -637,10 +690,12 @@ export const layPicture = (
 	const [c, s] = [Math.cos(leans), Math.sin(leans)];
 	const at = (u: number, v: number): TVec => {
 		const [x, y] = [u * wide, v * tall];
+
 		return [middle[0] + x * c - y * s, middle[1] + x * s + y * c];
 	};
 	const from = (x: number, y: number): TVec => {
 		const [dx, dy] = [x - middle[0], y - middle[1]];
+
 		return [(dx * c + dy * s) / wide, (dy * c - dx * s) / tall];
 	};
 	const isOver = isSolid(picture.picture) && !picture.addsLight;
@@ -648,6 +703,7 @@ export const layPicture = (
 	/** How much light is left at a height in it, for one that fades. */
 	const fadeAt = (y: number) => {
 		const down = clamp((y - middle[1]) / tall + 0.5, 0, 1);
+
 		return picture.fade >= 0 ? 1 - picture.fade * down : 1 + picture.fade * (1 - down);
 	};
 	const faded = (own?: ILightLayer["lightAt"]): ILightLayer["lightAt"] =>

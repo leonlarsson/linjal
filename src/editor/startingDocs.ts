@@ -48,6 +48,7 @@ const PIXELS_ARTBOARD = { width: 1280, height: 720 };
 /** A blank document with the pixel tools in hand: taken first, since the address follows them. */
 export const startPixels = () => {
 	enterPixels();
+
 	return startDoc(newDoc({ name: "Untitled", ...PIXELS_ARTBOARD }), {
 		isFresh: true,
 		then: () => enterPixels(),

@@ -42,6 +42,7 @@ export const stampNoise = (seed: number, slot: number, salt: number) => {
 	hash ^= hash >>> 15;
 	hash = Math.imul(hash, 0x846ca68b);
 	hash ^= hash >>> 16;
+
 	return (hash >>> 0) / 4294967296;
 };
 
@@ -83,13 +84,17 @@ export const stampSpots = (
 		const { total } = path;
 		const before = travelled;
 		travelled += total;
+
 		if (!(total > 0)) {
 			return;
 		}
+
 		let step: number;
 		let start = 0;
+
 		if (stamps.spread === "byCount") {
 			const count = stamps.count;
+
 			if (chain.isClosed) {
 				step = total / count;
 			} else if (count === 1) {
@@ -105,6 +110,7 @@ export const stampSpots = (
 			step = stamps.spacing;
 			start = (total % step) / 2;
 		}
+
 		// How many places make the whole line: once round a closed one, end to end on an open one.
 		const places = Math.max(1, Math.round(total / step));
 		const shift = start + stamps.flowLaps * places * step * phase;
@@ -114,16 +120,20 @@ export const stampSpots = (
 		const last = chain.isClosed
 			? Math.ceil((total - shift - margin) / step) - 1
 			: Math.floor((total - shift + margin) / step);
+
 		for (let k = first; k <= last && spots.length < MAX_STAMPS; k++) {
 			const along = Math.min(Math.max(shift + k * step, 0), total);
+
 			if (isTrimmed && (before + along < keptFrom || before + along > keptTo)) {
 				continue;
 			}
+
 			const { spot, angle } = path.at(along);
 			const slot = stamps.flowLaps === 0 ? k : ((k % places) + places) % places;
 			spots.push({ spot, angle, slot: chainIndex * SLOTS_PER_LINE + slot });
 		}
 	});
+
 	return spots;
 };
 
@@ -154,6 +164,7 @@ export const stampMatrix = (
 	// To the right of the line's direction is positive (the page's y points down).
 	const x = spot[0] - Math.sin(angle) * side;
 	const y = spot[1] + Math.cos(angle) * side;
+
 	return multiply(
 		translation(x, y),
 		multiply(rotation((stamps.turnsWithLine ? angle : 0) + turn), scaling(size, size)),

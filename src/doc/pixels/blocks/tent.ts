@@ -29,6 +29,7 @@ const stripes = (
 		const left = -half + (half * 2 * i) / count;
 		const right = -half + (half * 2 * (i + 1)) / count;
 		const middle = (left + right) / 2 / half;
+
 		return {
 			part: "shape",
 			of: i % 2 === 0 ? of : "$second",

@@ -36,19 +36,23 @@ const copyOf = async (image: ImageBitmap): Promise<string> => {
 		canvas.width = Math.min(width, image.width);
 		canvas.height = Math.round((canvas.width / image.width) * image.height);
 		const context = canvas.getContext("2d");
+
 		if (!context) {
 			return "";
 		}
+
 		context.imageSmoothingQuality = "high";
 		context.drawImage(image, 0, 0, canvas.width, canvas.height);
 		const blob = await new Promise<Blob | null>((resolve) => {
 			canvas.toBlob(resolve, "image/webp", quality);
 		});
+
 		// A browser that can't write that gives a PNG, which is many times the size.
 		if (blob?.type === "image/webp" && blob.size * 1.4 < MOST_LETTERS) {
 			return readAsAddress(blob);
 		}
 	}
+
 	return "";
 };
 
@@ -70,6 +74,7 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 	// Cleaned up after before the next one is, as effects are in their order.
 	useEffect(() => {
 		isLeaving.current = false;
+
 		return () => {
 			isLeaving.current = true;
 		};
@@ -78,7 +83,9 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 		if (!isKnown || (!sheets && !drawn)) {
 			return;
 		}
+
 		const isGrid = picture.grid.enabled;
+
 		if (!isKept) {
 			if (hung) {
 				keepLookOfVisit({
@@ -86,8 +93,10 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 					look: { sheets, copy: "", paint, stretch: null, isGrid, sets },
 				});
 			}
+
 			return;
 		}
+
 		let isDropped = false;
 		let isBegun = false;
 		const keep = async () => {
@@ -95,6 +104,7 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 			const of = patternToLink(picture);
 			const before = readLookOfPattern(of);
 			const copy = sheets || !drawn ? "" : before?.copy || (await copyOf(drawn));
+
 			if (!isDropped) {
 				const { settings } = picture;
 				const stretched = stretchOf(picture);
@@ -107,8 +117,10 @@ export const useLookKept = (hand: TInHand, { hung, drawn, wall, paint, sets }: I
 			}
 		};
 		const timer = window.setTimeout(() => void keep(), REST_MS);
+
 		return () => {
 			window.clearTimeout(timer);
+
 			// Left before it was written, it's written now: the way back is likely the next thing.
 			if (!isLeaving.current) {
 				isDropped = true;

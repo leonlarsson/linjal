@@ -17,12 +17,15 @@ const FINER = 2;
 const frameAfter = (frames: readonly TPixelFrame[], seconds: number) => {
 	const total = frames.reduce((sum, frame) => sum + frame.seconds, 0);
 	let left = total > 0 ? seconds % total : 0;
+
 	for (const { id, seconds: long } of frames) {
 		if (left < long) {
 			return id;
 		}
+
 		left -= long;
 	}
+
 	return frames[0].id;
 };
 
@@ -54,9 +57,11 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 	const shownStill = isPlaying ? null : shown;
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx) {
 			return;
 		}
+
 		const draw = (of: TPixels, frameId: string) => {
 			ctx.clearRect(0, 0, wide * FINER, tall * FINER);
 			ctx.imageSmoothingEnabled = width > wide * FINER;
@@ -64,10 +69,13 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 			const picture = pixelCanvasOf(pictureOf(of, frameId));
 			ctx.drawImage(picture, 0, 0, wide * FINER, tall * FINER);
 		};
+
 		if (still && shownStill) {
 			draw(still, shownStill);
+
 			return;
 		}
+
 		const began = performance.now();
 		let last = "";
 		let lastOf: TPixels | null = null;
@@ -77,16 +85,20 @@ export const FramePreview = ({ pixels, shown, clipId }: IFramePreviewProps) => {
 			const clip = clips.find((one) => one.id === clipId);
 			const played = clip ? framesOfClip(latest.current, clip) : frames;
 			const id = frameAfter(played, (performance.now() - began) / 1000);
+
 			if (id !== last || lastOf !== latest.current) {
 				draw(latest.current, id);
 				last = id;
 				lastOf = latest.current;
 			}
+
 			request = requestAnimationFrame(step);
 		};
 		step();
+
 		return () => cancelAnimationFrame(request);
 	}, [isPlaying, still, shownStill, clipId, width, wide, tall]);
+
 	return (
 		<div className={styles.preview}>
 			<div className={styles.previewPicture}>

@@ -51,6 +51,7 @@ export const NumberField = ({
 }: INumberFieldProps) => {
 	const id = useId();
 	const filter = useFieldFilter(label);
+
 	return (
 		<BaseNumberField.Root
 			id={id}

@@ -59,14 +59,18 @@ export const PatternMoods = ({
 	/** What a mood is worked from: the pattern as this slider found it, or as it is. */
 	const startOf = ({ id, changes }: IPatternMood) => {
 		const last = moved.current.get(id);
+
 		if (last?.to === settings) {
 			return last;
 		}
+
 		// Only its layout was changed since, so its colors are still on their way from where they were.
 		if (last && changes === "colors" && isSameColors(last.to, settings)) {
 			const { colors, lineColor } = last.from;
+
 			return { ...last, from: { ...settings, colors, lineColor }, motion };
 		}
+
 		return null;
 	};
 	/** A pattern with a mood of it moved, and what's held as it was. */
@@ -79,6 +83,7 @@ export const PatternMoods = ({
 		const why = isHeld
 			? `${mood.changes === "colors" ? "Colors are" : "Layout is"} held: release it to move this.`
 			: whyMoodIsOff(start?.from ?? settings, mood.id, picture);
+
 		return (
 			<BetweenField
 				key={mood.id}

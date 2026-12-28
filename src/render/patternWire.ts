@@ -68,6 +68,7 @@ type TSwap = (path: TPath) => TPath;
 const swapInItems = (items: IDrawItem[], swap: TSwap): IDrawItem[] =>
 	items.map((item) => {
 		const path = swap(item.path);
+
 		return item.clip ? { ...item, path, clip: swap(item.clip) } : { ...item, path };
 	});
 
@@ -118,6 +119,7 @@ const readPath = (numbers: TFlatPath): TPath => {
 	const path: TPath = [];
 	let at = 0;
 	const next = () => numbers[at++];
+
 	while (at < numbers.length) {
 		switch (next()) {
 			case MOVES:
@@ -136,6 +138,7 @@ const readPath = (numbers: TFlatPath): TPath => {
 				path.push(["O", next(), next(), next()]);
 		}
 	}
+
 	return path;
 };
 
@@ -143,16 +146,19 @@ const readPath = (numbers: TFlatPath): TPath => {
 export const newListSender = () => {
 	let before = new Map<TPath, number>();
 	let groupsBefore = new Map<IDrawGroup, number>();
+
 	return ({ backdrop, groups, ...rest }: IDisplayList, isFrame = false): ISentList => {
 		const now = new Map<TPath, number>();
 		const places: number[] = [];
 		const placeOf = (path: TPath) => {
 			const place = now.get(path) ?? now.size;
 			now.set(path, place);
+
 			return place;
 		};
 		const leftOut = (path: TPath) => {
 			places.push(placeOf(path));
+
 			return NO_PATH;
 		};
 		const list = {
@@ -160,14 +166,18 @@ export const newListSender = () => {
 			backdrop: swapInItems(backdrop, leftOut),
 			groups: groups.map((group) => {
 				const known = groupsBefore.get(group);
+
 				if (known === undefined) {
 					return swapInGroup(group, leftOut);
 				}
+
 				// Its outlines are named all the same: the next list may have them in another group.
 				swapInGroup(group, (path) => {
 					placeOf(path);
+
 					return path;
 				});
+
 				return known;
 			}),
 		};
@@ -175,17 +185,21 @@ export const newListSender = () => {
 		const lengths: number[] = [];
 		const paths = [...now.keys()].map((path) => {
 			const known = before.get(path);
+
 			if (known !== undefined || path.some(([kind]) => kind === "D" || kind === "R")) {
 				return known ?? path;
 			}
+
 			const from = numbers.length;
 			writePath(path, numbers);
 			lengths.push(numbers.length - from);
+
 			return null;
 		});
 		before = now;
 		groupsBefore = new Map(groups.map((group, at) => [group, at]));
 		const sent = isFrame ? Float32Array.from(numbers) : Float64Array.from(numbers);
+
 		return { list, paths, numbers: sent, lengths, places };
 	};
 };
@@ -202,6 +216,7 @@ const seenAgain = (path: TKeptPath) => {
 	if (isFlat(path) && !still.has(path)) {
 		still.set(path, { path: null });
 	}
+
 	return path;
 };
 
@@ -217,6 +232,7 @@ const isSameRun = (one: TFlatPath, other: TFlatPath) => {
 			return false;
 		}
 	}
+
 	return one.length === other.length;
 };
 
@@ -240,15 +256,20 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 	const middle = path.length >> 1;
 	const key = [path.length, ...path.subarray(0, 6), ...path.subarray(middle, middle + 6)].join();
 	const known = pool.get(key);
+
 	if (known && isSameRun(known, path)) {
 		seenAgain(known);
+
 		return known;
 	}
+
 	pool.delete(key);
 	pool.set(key, path);
+
 	if (pool.size > MOST_COMPARED) {
 		pool.delete(pool.keys().next().value as string);
 	}
+
 	return path;
 };
 
@@ -260,6 +281,7 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 	let before: TKeptPath[] = [];
 	let groupsBefore: TKeptGroup[] = [];
+
 	return ({ list, paths, numbers, lengths, places }: ISentList): IKeptList => {
 		let from = 0;
 		let count = 0;
@@ -268,15 +290,19 @@ export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 			if (typeof path === "number") {
 				return seenAgain(before[path]);
 			}
+
 			if (path) {
 				bytes += bytesOf(path) + BYTES_OF_ONE;
+
 				return path;
 			}
+
 			const end = from + lengths[count++];
 			const flat = numbers.subarray(from, end);
 			from = end;
 			const kept = pool ? pooled(pool, flat) : flat;
 			bytes += kept === flat ? flat.byteLength + BYTES_OF_ONE : 0;
+
 			return kept;
 		});
 		let at = 0;
@@ -285,8 +311,10 @@ export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 			const own: TKeptPath[] = [];
 			swap(of, (path) => {
 				own.push(now[places[at++]]);
+
 				return path;
 			});
+
 			return { of, paths: own };
 		};
 		const { backdrop, groups, ...rest } = list;
@@ -297,17 +325,22 @@ export const newListReceiver = (pool: TOutlinePool | null = new Map()) => {
 			groups: groups.map((group): TKeptGroup => {
 				if (typeof group !== "number") {
 					bytes += BYTES_OF_ONE;
+
 					return withPaths(group, swapInGroup);
 				}
+
 				const known = groupsBefore[group];
+
 				if (!stillGroups.has(known)) {
 					stillGroups.set(known, { group: null });
 				}
+
 				return known;
 			}),
 		};
 		before = now;
 		groupsBefore = kept.groups;
+
 		return { ...kept, bytes };
 	};
 };
@@ -316,11 +349,15 @@ const openedPath = (path: TKeptPath): TPath => {
 	if (!isFlat(path)) {
 		return path;
 	}
+
 	const known = still.get(path);
+
 	if (!known) {
 		return readPath(path);
 	}
+
 	known.path ??= readPath(path);
+
 	return known.path;
 };
 
@@ -330,22 +367,28 @@ export const openedList = ({ list, backdrop, groups }: IKeptList): IDisplayList 
 	const openedNow = new Map<TKeptPath, TPath>();
 	const opened = <T>({ of, paths }: IKept<T>, swap: (of: T, swap: TSwap) => T): T => {
 		let at = 0;
+
 		return swap(of, () => {
 			const path = paths[at++];
 			const known = openedNow.get(path) ?? openedPath(path);
 			openedNow.set(path, known);
+
 			return known;
 		});
 	};
+
 	return {
 		...list,
 		backdrop: opened(backdrop, swapInItems),
 		groups: groups.map((kept) => {
 			const known = stillGroups.get(kept);
+
 			if (!known) {
 				return opened(kept, swapInGroup);
 			}
+
 			known.group ??= opened(kept, swapInGroup);
+
 			return known.group;
 		}),
 	};

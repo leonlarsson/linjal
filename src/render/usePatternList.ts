@@ -25,6 +25,7 @@ export const pictureOfList = (list: IDisplayList) => madeFrom.get(list);
 const listFrom = (picture: IPatternPicture, made?: IKeptList | null) => {
 	const list = made ? openedList(made) : listOfPicture(picture);
 	madeFrom.set(list, picture);
+
 	return list;
 };
 
@@ -95,9 +96,11 @@ export const usePatternList = (
 	// A grid under finishes is drawn as one picture, as they lie over all of it.
 	const isGrid = picture.grid.enabled && picture.settings.finishes.length === 0;
 	const isWaiting = useRef(waits || isIdle);
+
 	if (isIdle || isGrid) {
 		isWaiting.current = isIdle;
 	}
+
 	const [list, setList] = useState<IDisplayList | null>(() =>
 		isGrid || isWaiting.current ? null : listFrom(picture),
 	);
@@ -130,8 +133,10 @@ export const usePatternList = (
 		if (!playing.current) {
 			return;
 		}
+
 		const { loop: played, frames } = playing.current;
 		const nearest = frames.nearest(frameNowOf(played), STAND_IN_FRAMES);
+
 		if (nearest && nearest.place !== shownPlace.current) {
 			shownPlace.current = nearest.place;
 			shown.current = nextId.current++;
@@ -146,9 +151,11 @@ export const usePatternList = (
 		const free = workers.current
 			.slice(0, played ? FRAME_WORKERS : 1)
 			.filter((one) => !busy.current.has(one));
+
 		for (const made of free) {
 			const since = performance.now();
 			const wanted = latest.current;
+
 			if (wanted) {
 				latest.current = null;
 				asked.current.set(wanted.id, wanted.picture);
@@ -156,16 +163,20 @@ export const usePatternList = (
 				made.postMessage({ id: wanted.id, picture: wanted.picture } satisfies IPatternRequest);
 				continue;
 			}
+
 			if (!played) {
 				return;
 			}
+
 			const { loop: from, frames } = played;
 			const runs = from.clock.isRunning() && !isResting.current;
 			const isChanging = !from.clock.isRunning() && since - played.since < LOOP_REST_MS;
 			const firsts = [...making.current.values()].filter((one) => one.isFirst);
+
 			if (isChanging && firsts.length >= HELD_WORKERS) {
 				return;
 			}
+
 			// A tenth is left over for what else the computer does.
 			const stride = strideFor((workers.current.length * 900) / frameTime.current);
 			const next = frames.next({
@@ -182,9 +193,11 @@ export const usePatternList = (
 			// computer is for showing what's there.
 			const enough =
 				stride > 1 ? 1 : Math.ceil((frameTime.current / 1000) * PLAYED_FRAME_RATE * 1.1);
+
 			if (!next || (next.canWait && making.current.size >= enough)) {
 				return;
 			}
+
 			const { place, isFirst } = next;
 			const id = nextId.current++;
 			making.current.set(id, { place, frames, isFirst });
@@ -199,9 +212,11 @@ export const usePatternList = (
 
 	useEffect(() => {
 		const first = workerOf();
+
 		if (!first) {
 			return;
 		}
+
 		// The rest are started when a pattern first moves.
 		workers.current = [first];
 		const pool: TOutlinePool = new Map();
@@ -214,9 +229,11 @@ export const usePatternList = (
 		addWorkers.current = () => {
 			while (workers.current.length < FRAME_WORKERS) {
 				const more = workerOf();
+
 				if (!more) {
 					return;
 				}
+
 				listen(more);
 				workers.current.push(more);
 			}
@@ -225,9 +242,11 @@ export const usePatternList = (
 			const took = performance.now() - (busy.current.get(made)?.since ?? performance.now());
 			busy.current.delete(made);
 			const frame = making.current.get(id);
+
 			if (frame) {
 				making.current.delete(id);
 				frameTime.current += (took - frameTime.current) * 0.2;
+
 				if (list && playing.current?.frames === frame.frames) {
 					frame.frames.keep(frame.place, list, list.bytes, frameNowOf(playing.current.loop));
 					showNearest();
@@ -242,17 +261,21 @@ export const usePatternList = (
 			} else {
 				const picture = asked.current.get(id);
 				asked.current.delete(id);
+
 				if (picture && id > shown.current) {
 					shown.current = id;
 					setList(list ? listFrom(picture, list) : () => listFrom(picture));
 				}
 			}
+
 			pump();
 		};
+
 		return () => {
 			for (const made of workers.current) {
 				made.terminate();
 			}
+
 			workers.current = [];
 			busy.current.clear();
 			making.current.clear();
@@ -263,32 +286,42 @@ export const usePatternList = (
 	useEffect(() => {
 		if (isFirst.current) {
 			isFirst.current = false;
+
 			return;
 		}
+
 		if (isGrid || isIdle) {
 			shown.current = nextId.current++;
 			latest.current = null;
 			setList(null);
+
 			return;
 		}
+
 		if (madeNow) {
 			shown.current = nextId.current++;
 			latest.current = null;
 			setList(madeNow);
+
 			return;
 		}
+
 		// What a loop shows is its own frames.
 		if (loop) {
 			return;
 		}
+
 		const id = nextId.current++;
 		latest.current = { id, picture };
+
 		if (workers.current.length === 0) {
 			shown.current = id;
 			latest.current = null;
 			setList(() => listFrom(picture));
+
 			return;
 		}
+
 		pump();
 	}, [picture, isGrid, isIdle]);
 	const isPlayed = !isGrid && !isIdle;
@@ -296,6 +329,7 @@ export const usePatternList = (
 		if (!loop || !isPlayed) {
 			return;
 		}
+
 		// Another loop (a setting changed): what was made of the last one is no use.
 		playing.current = {
 			loop,
@@ -308,8 +342,10 @@ export const usePatternList = (
 			if (workers.current.length === 0) {
 				const now = loop.pictureAt(frameNowOf(loop));
 				setList(() => listOfPicture(now));
+
 				return;
 			}
+
 			showNearest();
 			pump();
 		};
@@ -317,6 +353,7 @@ export const usePatternList = (
 		const stop = loop.clock.listen(follow);
 		// The rest of it, once it has stayed the same for that long.
 		const rest = window.setTimeout(pump, LOOP_REST_MS + 10);
+
 		return () => {
 			window.clearTimeout(rest);
 			stop();

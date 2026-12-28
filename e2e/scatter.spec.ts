@@ -81,6 +81,7 @@ test("dots are scattered inside a shape and along a line, shown before they're m
 		const off = shape.points.map((point) =>
 			Math.abs(Math.hypot((point.x - 256) / 150, (point.y - 256) / 100) - 1),
 		);
+
 		return { count: shape.points.length, worst: Math.max(...off) };
 	});
 	expect(ring.count).toBe(60);

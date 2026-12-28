@@ -12,13 +12,16 @@ const dragOnPage = async (
 	const start = await onCanvas(page, from);
 	const end = await onCanvas(page, to);
 	await page.mouse.move(start.x, start.y);
+
 	for (const key of keys) {
 		await page.keyboard.down(key);
 	}
+
 	await page.mouse.down();
 	await page.mouse.move((start.x + end.x) / 2, (start.y + end.y) / 2);
 	await page.mouse.move(end.x, end.y);
 	await page.mouse.up();
+
 	for (const key of keys) {
 		await page.keyboard.up(key);
 	}
@@ -30,6 +33,7 @@ const sizeOf = (page: Page) => read(page, (s) => [s.doc.width, s.doc.height]);
 const firstShapeOnScreen = (page: Page) =>
 	read(page, (s) => {
 		const { transform, points } = s.doc.shapes[0];
+
 		return [
 			(points[0].x + transform.x) * s.view.zoom + s.view.x,
 			(points[0].y + transform.y) * s.view.zoom + s.view.y,
@@ -201,25 +205,31 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 			const canvas = new OffscreenCanvas(picture.width, picture.height);
 			const ctx = canvas.getContext("2d", { willReadFrequently: true });
 			ctx?.drawImage(picture, 0, 0);
+
 			return ctx?.getImageData(0, 0, picture.width, picture.height) as ImageData;
 		};
 		/** The share of pixels that differ to the eye, and by how much all of them do on average. */
 		const compare = (a: ImageData, b: ImageData, left = 0, top = 0) => {
 			let off = 0;
 			let sum = 0;
+
 			for (let y = 0; y < a.height; y++) {
 				for (let x = 0; x < a.width; x++) {
 					const i = (y * a.width + x) * 4;
 					const j = ((y + top) * b.width + x + left) * 4;
 					let most = 0;
+
 					for (let c = 0; c < 4; c++) {
 						most = Math.max(most, Math.abs(a.data[i + c] - b.data[j + c]));
 					}
+
 					sum += most;
 					off += most > 24 ? 1 : 0;
 				}
 			}
+
 			const count = a.width * a.height;
+
 			return { off: off / count, mean: sum / count };
 		};
 		const docs = [
@@ -231,6 +241,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 		];
 		const found: { name: string; how: string; off: number; mean: number; isSameSize: boolean }[] =
 			[];
+
 		for (const { name, doc } of docs) {
 			const time = Math.round(doc.animation.duration * 0.37 * 24) / 24;
 			// No larger than a screen, so a template 1920 wide doesn't take a minute.
@@ -254,6 +265,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 				...compare(await pixelsOf(plain, 1, time), grown, 48, 32),
 			});
 		}
+
 		return found;
 	});
 	expect(results.filter((one) => !one.isSameSize)).toEqual([]);

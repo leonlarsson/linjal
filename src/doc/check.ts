@@ -46,12 +46,15 @@ const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(
 const repeated = (ids: string[]) => {
 	const seen = new Set<string>();
 	const twice = new Set<string>();
+
 	for (const id of ids) {
 		if (seen.has(id)) {
 			twice.add(id);
 		}
+
 		seen.add(id);
 	}
+
 	return [...twice];
 };
 
@@ -65,19 +68,25 @@ const draws = (shape: TShape) =>
 
 const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: string[]) => {
 	const say = (text: string) => warnings.push(`Shape "${shape.name}" (${shape.id}): ${text}`);
+
 	for (const id of repeated(shape.points.map((point) => point.id))) {
 		say(`point id "${id}" is used more than once; edges can't tell them apart.`);
 	}
+
 	for (const id of repeated(shape.edges.map((edge) => edge.id))) {
 		say(`edge id "${id}" is used more than once; surfaces are named by edge ids.`);
 	}
+
 	const { enabled, shape: dotShape, character = "" } = shape.dots;
+
 	if (enabled && dotShape === "character" && !hasOutline(character)) {
 		say(
 			`its dots are the character "${character}", which there's no outline of: an empty box is drawn.`,
 		);
 	}
+
 	const pointIds = new Set(shape.points.map((point) => point.id));
+
 	for (const edge of shape.edges) {
 		if (!pointIds.has(edge.a) || !pointIds.has(edge.b)) {
 			say(`edge "${edge.id}" joins a point that isn't in this shape; it's dropped on opening.`);
@@ -85,6 +94,7 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			say(`edge "${edge.id}" joins a point to itself; it's dropped on opening.`);
 		}
 	}
+
 	const sound = {
 		crossing: shape.crossing,
 		points: shape.points,
@@ -93,6 +103,7 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 		),
 	};
 	const surfaceKeys = new Set(freshTopologyOf(sound).surfaces.map((surface) => surface.key));
+
 	for (const key of Object.keys(shape.surfaces)) {
 		if (!surfaceKeys.has(key)) {
 			say(
@@ -100,39 +111,48 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			);
 		}
 	}
+
 	if (shape.fill !== null && surfaceKeys.size === 0 && !shape.text && shape.edges.length > 0) {
 		say(
 			"it has a fill, but its lines close no loop, so nothing is filled. Join the last point back to the first.",
 		);
 	}
+
 	if (shape.pixels) {
 		for (const problem of problemsInPixels(shape.pixels)) {
 			say(problem);
 		}
+
 		if (surfaceKeys.size === 0) {
 			say("it has pixels, but its lines close no loop, so none are drawn. Give it a rectangle's.");
 		}
 	}
+
 	if (shape.groupId !== null && !doc.groups.some((group) => group.id === shape.groupId)) {
 		say(`its group "${shape.groupId}" isn't in "groups"; it's left ungrouped.`);
 	}
+
 	if (shape.follow && !doc.shapes.some((other) => other.id === shape.follow?.lineId)) {
 		say(`it follows the line "${shape.follow.lineId}", which isn't a shape here; it stays put.`);
 	}
+
 	if (shape.stamps.enabled) {
 		const { sourceId } = shape.stamps;
 		const isThere =
 			doc.shapes.some((other) => other.id === sourceId) ||
 			doc.groups.some((group) => group.id === sourceId);
+
 		if (!isThere) {
 			say(
 				`its stamps name "${sourceId}", which is no shape or group here; its stroke is drawn instead.`,
 			);
 		}
 	}
+
 	if (shape.stroke.dashLength === 0 && shape.effects.some((effect) => effect.kind === "flow")) {
 		say('the "flow" effect moves dashes, and its stroke has none (dashLength is 0).');
 	}
+
 	for (const lightId of shape.facets.lightIds) {
 		if (!doc.shapes.some((other) => other.id === lightId && other.id !== shape.id)) {
 			say(
@@ -140,25 +160,31 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			);
 		}
 	}
+
 	const { source, pointId } = shape.light;
+
 	if (source === "point" && !shape.points.some((point) => point.id === pointId)) {
 		say(
 			`its light shines from the point "${pointId}", which it doesn't have, so it shines from its middle.`,
 		);
 	}
+
 	if (shape.facets.enabled && shape.fill?.kind !== "solid") {
 		say(
 			'its facets shade a plain color, and its fill isn\'t one (fill must be { "kind": "solid" }).',
 		);
 	}
+
 	// A pattern that moves keeps a shape for what comes up later on, empty until then.
 	const isForLater =
 		shape.points.length === 0 && pathOfGroup(doc, shape.groupId).some(({ pattern }) => pattern);
+
 	if (!shape.isHidden && !isForLater && !draws(shape) && !shape.finish && !usedIds.has(shape.id)) {
 		say(
 			"it draws nothing: no stroke, no fill, no dots, no stamps, and nothing rides or is masked by it.",
 		);
 	}
+
 	if (!shape.isHidden && draws(shape) && shape.points.length > 0 && !shape.follow) {
 		const matrix = matrixOfShape(shape);
 		const reach = shape.stroke.enabled ? shape.stroke.width : 0;
@@ -169,6 +195,7 @@ const checkShape = (doc: TDoc, shape: TShape, usedIds: Set<string>, warnings: st
 			spots.every(([, y]) => y < -reach) ||
 			spots.every(([, y]) => y > doc.height + reach);
 		const isMoved = doc.animation.tracks.some((track) => track.shapeId === shape.id);
+
 		if (isOutside && !isMoved && shape.groupId === null && shape.effects.length === 0) {
 			say(
 				`every point is outside the artboard (${doc.width} × ${doc.height}), so exports don't show it. Points are in the shape's own space; its transform moves them onto the page.`,
@@ -181,6 +208,7 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 	const seams: string[] = [];
 	const { duration, tracks, clips = [] } = doc.animation;
 	const held = new Set(clipTimesOf({ shapes: [], animation: doc.animation }).map(({ id }) => id));
+
 	for (const { id, name, start, end } of clips) {
 		if (!held.has(id)) {
 			warnings.push(
@@ -188,8 +216,10 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 			);
 		}
 	}
+
 	const shapes = new Map(doc.shapes.map((shape) => [shape.id, shape]));
 	const groups = new Set(doc.groups.map((group) => group.id));
+
 	for (const track of tracks) {
 		const shape = shapes.get(track.shapeId);
 		const group = doc.groups.find((each) => each.id === track.shapeId);
@@ -202,14 +232,17 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 					? `group "${group.name}"`
 					: `"${track.shapeId}"`;
 		const say = (text: string) => warnings.push(`Track "${track.property}" of ${owner}: ${text}`);
+
 		if (!shape && !groups.has(track.shapeId) && !isOfDoc) {
 			say("no shape or group has that id; the track is dropped on opening.");
 			continue;
 		}
+
 		if (track.keys.length === 0) {
 			say("it has no keyframes.");
 			continue;
 		}
+
 		const { property } = track;
 		const values = track.keys.map((key) => key.value);
 		const pointId = shape ? pointOfProperty(property) : null;
@@ -228,6 +261,7 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 							? Array.isArray(value)
 							: typeof value === "object" && !Array.isArray(value),
 			);
+
 		if (pointId !== null) {
 			if (!shape?.points.some((point) => point.id === pointId)) {
 				say("the shape has no point with that id.");
@@ -250,10 +284,13 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 					: `its keyframes hold a ${setting.type}, and one of these isn't one.`,
 			);
 		}
+
 		const times = track.keys.map((key) => key.time);
+
 		if (times.some((time) => time > duration + 1e-6)) {
 			say(`a keyframe is after the loop's end (${duration} s) and never plays.`);
 		}
+
 		const first = values[0];
 		const last = values[values.length - 1];
 		// A whole number of turns ends where it began.
@@ -262,10 +299,12 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 			typeof first === "number" &&
 			typeof last === "number" &&
 			Math.abs((last - first) / 360 - Math.round((last - first) / 360)) < 1e-6;
+
 		if (track.keys.length > 1 && !isSame(first, last) && !isWholeTurns) {
 			seams.push(`"${property}" of ${owner}`);
 		}
 	}
+
 	if (seams.length > 0) {
 		const named = seams.slice(0, 6).join(", ");
 		notes.push(
@@ -277,6 +316,7 @@ const checkTracks = (doc: TDoc, warnings: string[], notes: string[]) => {
 const summaryOf = (doc: TDoc) => {
 	const sum = (pick: (shape: TShape) => number) =>
 		doc.shapes.reduce((total, shape) => total + pick(shape), 0);
+
 	return {
 		shapes: doc.shapes.length,
 		groups: doc.groups.length,
@@ -304,30 +344,39 @@ export const checkDoc = (input: unknown): IDocCheck => {
 			summary: null,
 		};
 	}
+
 	const parsed = DocSchema.safeParse(input);
+
 	if (!parsed.success) {
 		const issues = plainIssues(parsed.error.issues);
 		const errors = issues
 			.slice(0, MAX_LISTED)
 			.map((issue) => `${issue.path.join(".") || "(the document)"}: ${issue.message}`);
+
 		if (issues.length > MAX_LISTED) {
 			errors.push(`… and ${issues.length - MAX_LISTED} more.`);
 		}
+
 		// The one mistake that isn't a mistake: the editor gives a document without an id one.
 		const onlyId = parsed.error.issues.every((issue) => issue.path.join(".") === "id");
+
 		if (!onlyId || "id" in input) {
 			return { opens: false, errors, warnings: [], notes: [], summary: null };
 		}
+
 		return checkDoc({ ...input, id: "unnamed" });
 	}
+
 	const doc = parsed.data;
 	const warnings: string[] = [];
 	const notes: string[] = [];
+
 	for (const { path, meant } of unknownKeysIn(DocSchema, input)) {
 		warnings.push(
 			`${path}: there's no setting with that name here, so it does nothing.${meant ? ` "${meant}" was meant?` : ""}`,
 		);
 	}
+
 	for (const id of repeated([
 		...doc.shapes.map((shape) => shape.id),
 		...doc.groups.map((group) => group.id),
@@ -336,12 +385,14 @@ export const checkDoc = (input: unknown): IDocCheck => {
 			`The id "${id}" is used by more than one shape or group; tracks, groups and riders can't tell them apart.`,
 		);
 	}
+
 	for (const group of doc.groups) {
 		if (group.parentId !== null && !doc.groups.some((other) => other.id === group.parentId)) {
 			warnings.push(
 				`Group "${group.name}" (${group.id}): its parent "${group.parentId}" isn't in "groups".`,
 			);
 		}
+
 		if (
 			!doc.shapes.some((shape) => shape.groupId === group.id) &&
 			!doc.groups.some((other) => other.parentId === group.id)
@@ -350,21 +401,25 @@ export const checkDoc = (input: unknown): IDocCheck => {
 				`Group "${group.name}" (${group.id}): nothing is in it; it's dropped on opening.`,
 			);
 		}
+
 		if (group.follow && !doc.shapes.some((shape) => shape.id === group.follow?.lineId)) {
 			warnings.push(
 				`Group "${group.name}" (${group.id}): it follows a line that isn't a shape here.`,
 			);
 		}
 	}
+
 	// What a group holds lies together in the order of the shapes: opening moves it together,
 	// which changes what's drawn over what.
 	for (const group of doc.groups) {
 		// Something in a group inside this one is in this one too.
 		const isInside = (shape: TShape) => {
 			let parentId = shape.groupId;
+
 			while (parentId !== null && parentId !== group.id) {
 				parentId = doc.groups.find((other) => other.id === parentId)?.parentId ?? null;
 			}
+
 			return parentId === group.id;
 		};
 		const spots = doc.shapes.flatMap((shape, spot) => (isInside(shape) ? [spot] : []));
@@ -374,14 +429,17 @@ export const checkDoc = (input: unknown): IDocCheck => {
 						.slice(spots[0], spots[spots.length - 1] + 1)
 						.filter((shape) => !isInside(shape))
 				: [];
+
 		if (between.length > 0) {
 			warnings.push(
 				`Group "${group.name}" (${group.id}): "${between[0].name}" lies between its shapes in "shapes" without being in it. A group's shapes are moved together on opening, which changes the draw order; put them next to each other, or split the group.`,
 			);
 		}
 	}
+
 	// Shapes that are there for others: a line something rides, a text's line, a stamp's source, a mask.
 	const usedIds = new Set<string>();
+
 	for (const shape of doc.shapes) {
 		for (const id of [shape.follow?.lineId, shape.text?.onPath?.lineId, shape.stamps.sourceId]) {
 			if (id) {
@@ -389,31 +447,39 @@ export const checkDoc = (input: unknown): IDocCheck => {
 			}
 		}
 	}
+
 	for (const group of doc.groups) {
 		if (group.follow) {
 			usedIds.add(group.follow.lineId);
 		}
+
 		if (group.isClipped) {
 			const mask = doc.shapes.find((shape) => shape.groupId === group.id);
+
 			if (mask) {
 				usedIds.add(mask.id);
 			}
 		}
 	}
+
 	for (const shape of doc.shapes) {
 		checkShape(doc, shape, usedIds, warnings);
 	}
+
 	checkTracks(doc, warnings, notes);
 	const glowing = doc.shapes.filter((shape) => shape.glow.enabled && !shape.isHidden).length;
+
 	if (glowing > 80) {
 		notes.push(
 			`${glowing} shapes glow. Each is drawn on a canvas of its own first, so this many play slowly: put what glows alike into one shape (several lines that don't touch can be one shape).`,
 		);
 	}
+
 	const listed = (all: string[]) =>
 		all.length > MAX_LISTED
 			? [...all.slice(0, MAX_LISTED), `… and ${all.length - MAX_LISTED} more.`]
 			: all;
+
 	return {
 		opens: true,
 		errors: [],

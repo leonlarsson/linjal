@@ -35,6 +35,7 @@ const linkOf = <TPicture extends object>(
 ) => {
 	const link = links.get(picture) ?? toLink(picture);
 	links.set(picture, link);
+
 	return link;
 };
 
@@ -57,14 +58,17 @@ const textOfSteps = <TPicture extends object>(
 	const takes = (step: TPicture | undefined, steps: string[]) => {
 		const text = step && linkOf(step, toLink);
 		left -= text?.length ?? 0;
+
 		if (text && left >= 0) {
 			steps.push(text);
 		}
 	};
+
 	for (let at = 0; at < Math.max(back.length, on.length) && left >= 0; at++) {
 		takes(back[at], past);
 		takes(on[at], future);
 	}
+
 	return JSON.stringify({ picture, past: past.reverse(), future, linked: link });
 };
 
@@ -77,18 +81,22 @@ const stepsOfText = <TPicture>(
 	fromLink: (link: string) => TPicture | null,
 ): ITabSteps<TPicture> | null => {
 	let kept: Record<string, unknown>;
+
 	try {
 		kept = Object(JSON.parse(text));
 	} catch {
 		return null;
 	}
+
 	const read = (link: unknown) => (typeof link === "string" ? fromLink(link) : null);
 	const readAll = (steps: unknown) =>
 		(Array.isArray(steps) ? steps : []).map(read).filter((step) => step !== null);
 	const picture = read(kept.picture);
+
 	if (!picture) {
 		return null;
 	}
+
 	return {
 		history: {
 			past: readAll(kept.past).slice(-MOST_STEPS),
@@ -107,6 +115,7 @@ export const readStepsIn = <TPicture>(
 ): ITabSteps<TPicture> | null => {
 	try {
 		const text = window.sessionStorage.getItem(key);
+
 		return text ? stepsOfText(text, fromLink) : null;
 	} catch {
 		return null;
@@ -122,11 +131,13 @@ export const keepStepsIn = <TPicture extends object>(
 	for (const most of [MOST_KEPT_LETTERS, MOST_KEPT_LETTERS / 10, 0]) {
 		try {
 			window.sessionStorage.setItem(key, textOfSteps(steps, toLink, most));
+
 			return;
 		} catch {
 			// Full, or refused: tried again with less.
 		}
 	}
+
 	try {
 		// Steps from before are worse than none: they'd bring back what's no longer in hand.
 		window.sessionStorage.removeItem(key);
@@ -147,6 +158,7 @@ export const readTabSteps = (fallback: IPatternPicture): ITabSteps | null =>
 
 export const keepTabSteps = () => {
 	const { history, linked } = pageHistory;
+
 	if (history) {
 		keepStepsIn(TAB_STEPS_KEY, { history, linked }, patternToLink);
 	}
@@ -169,6 +181,7 @@ export const tabStepsKeeper = () => {
 		if (timer) {
 			clearTimeout(timer);
 		}
+
 		timer = setTimeout(now, REST_MS);
 	};
 	const onHide = () => {
@@ -186,6 +199,7 @@ export const tabStepsKeeper = () => {
 	document.addEventListener("visibilitychange", onHide);
 	window.addEventListener("pagehide", now);
 	window.addEventListener("pageshow", onShow);
+
 	return {
 		soon,
 		stop: () => {

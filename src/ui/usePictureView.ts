@@ -97,11 +97,14 @@ export const usePictureView = (
 	/** The view with some of the picture kept in the room. */
 	const held = (next: IPictureView): IPictureView => {
 		const at = next.zoom ?? fitted;
+
 		if (keepsIn) {
 			return keepsIn(next, at);
 		}
+
 		const farX = Math.max((size.width * at + room.width) / 2 - KEPT_IN_VIEW, 0);
 		const farY = Math.max((size.height * at + room.height) / 2 - KEPT_IN_VIEW, 0);
+
 		return { zoom: next.zoom, x: clamp(next.x, -farX, farX), y: clamp(next.y, -farY, farY) };
 	};
 	/** Zooms to `level`, or by how it's now, a place of the room staying put: its middle, unless given. */
@@ -113,6 +116,7 @@ export const usePictureView = (
 			const from = now.zoom ?? fitted;
 			const next = clamp(typeof level === "number" ? level : level(from), range.min, range.max);
 			const [dx, dy] = [at[0] - room.width / 2, at[1] - room.height / 2];
+
 			return held({
 				zoom: next,
 				x: dx - ((dx - now.x) * next) / from,
@@ -126,6 +130,7 @@ export const usePictureView = (
 	/** Where in the room the pointer is. */
 	const placeOf = ({ clientX, clientY }: { clientX: number; clientY: number }): TVec => {
 		const box = stage.current?.getBoundingClientRect();
+
 		return [clientX - (box?.left ?? 0), clientY - (box?.top ?? 0)];
 	};
 
@@ -133,10 +138,13 @@ export const usePictureView = (
 	const onWheel = useRef<(event: WheelEvent) => void>(() => {});
 	onWheel.current = (event) => {
 		event.preventDefault();
+
 		if (isStill || isBusy?.() || takesWheel?.(event)) {
 			return;
 		}
+
 		const { factor, by } = zoomOfWheel(event);
+
 		if (factor === null) {
 			setView((now) => held({ zoom: now.zoom, x: now.x - by[0], y: now.y - by[1] }));
 		} else {
@@ -146,19 +154,23 @@ export const usePictureView = (
 	// Measured before the page is first painted, so the picture is there from its first frame.
 	useLayoutEffect(() => {
 		const element = stage.current;
+
 		if (!element) {
 			return;
 		}
+
 		const measure = () => setRoom({ width: element.clientWidth, height: element.clientHeight });
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
 		measure();
+
 		return () => observer.disconnect();
 	}, []);
 	useEffect(() => {
 		const element = stage.current;
 		const listen = (event: WheelEvent) => onWheel.current(event);
 		element?.addEventListener("wheel", listen, { passive: false });
+
 		return () => element?.removeEventListener("wheel", listen);
 	}, []);
 
@@ -171,6 +183,7 @@ export const usePictureView = (
 	useHotkeys(
 		keys.map(({ hotkey, meta, run }) => {
 			const { callback, options } = unlessTyping(run);
+
 			return { hotkey, callback, options: { ...options, meta: { name: meta } } };
 		}),
 		{ enabled: useDialogInFront() === null && !isStill },
@@ -185,7 +198,9 @@ export const usePictureView = (
 		if (event.pointerType !== "touch" || isStill) {
 			return false;
 		}
+
 		fingers.current.set(event.pointerId, placeOf(event));
+
 		if (fingers.current.size === 2) {
 			pinch.current = {
 				...spanOf(fingers.current),
@@ -193,11 +208,13 @@ export const usePictureView = (
 				offset: [room.width / 2 + view.x, room.height / 2 + view.y],
 			};
 		}
+
 		return pinch.current !== null;
 	};
 	/** Where the picture's corner is in a view of it. */
 	const placeIn = ({ zoom: near, x, y }: IPictureView): IPicturePlace => {
 		const at = near ?? fitted;
+
 		return {
 			left: room.width / 2 + x - (size.width * at) / 2,
 			top: room.height / 2 + y - (size.height * at) / 2,
@@ -234,6 +251,7 @@ export const usePictureView = (
 		if (fingers.current.has(event.pointerId)) {
 			fingers.current.set(event.pointerId, placeOf(event));
 		}
+
 		if (pinch.current && fingers.current.size >= 2) {
 			// Placed by the picture's middle, which is what the view's x and y move.
 			const { zoom: next, offset } = pinchedTo(pinch.current, fingers.current, range);
@@ -246,20 +264,24 @@ export const usePictureView = (
 			cancelAnimationFrame(pinchFrame.current);
 			pinchFrame.current = requestAnimationFrame(() => drawPinch.current());
 		}
+
 		return pinch.current !== null;
 	};
 	/** Hears of a finger lifting: true for one of a pinch, which lasts until every finger is off. */
 	const lifted = (event: ReactPointerEvent) => {
 		fingers.current.delete(event.pointerId);
 		const wasPinch = pinch.current !== null;
+
 		if (fingers.current.size === 0) {
 			pinch.current = null;
 			cancelAnimationFrame(pinchFrame.current);
+
 			if (pinchedNow.current) {
 				setView(pinchedNow.current);
 				pinchedNow.current = null;
 			}
 		}
+
 		return wasPinch;
 	};
 

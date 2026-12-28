@@ -43,9 +43,11 @@ export const GRAIN_THROWS = 12;
 
 const grainOver: TOverlay<"grain"> = (finish, sheet) => {
 	const { strength, size, balance, seed, shift } = finish;
+
 	if (strength === 0) {
 		return [];
 	}
+
 	const { box, unit } = sheet;
 	const place = Math.max(size * unit, 0.75) / SPECK_ACROSS;
 	const side = place * SPECK_TILE;
@@ -53,6 +55,7 @@ const grainOver: TOverlay<"grain"> = (finish, sheet) => {
 	const grainOf = (color: string, share: number, own: number): IDrawItem => {
 		// Each throw is the same tile somewhere else, so grain that lives costs nothing more.
 		const random = seededRandom(seed * 131 + now * 17 + own);
+
 		return filled(boxPath(box), {
 			kind: "specks",
 			tile: "fine",
@@ -67,6 +70,7 @@ const grainOver: TOverlay<"grain"> = (finish, sheet) => {
 	};
 	const lightShare = clamp((1 - balance) * 2, 0, 1);
 	const darkShare = clamp(balance * 2, 0, 1);
+
 	return [
 		laid(sheet, `${finish.id}-dark`, [grainOf("#1d1626", darkShare, 1)], { blend: "multiply" }),
 		laid(sheet, `${finish.id}-light`, [grainOf("#fff4e2", lightShare * 0.8, 2)], {
@@ -87,11 +91,13 @@ const glowOver = (
 	if (finish.strength === 0) {
 		return [];
 	}
+
 	const shineAt = (color: string) =>
 		smoothstep(finish.from - 0.22, finish.from + 0.18, lightnessOf(color));
 	const shineOf = (color: string) => {
 		const { r, g, b, a } = parseColor(color);
 		const by = shineAt(color);
+
 		return toHex({ r: r * by, g: g * by, b: b * by, a });
 	};
 	// Light is seen where there's dark round it: the more of a picture shines, the less it glows.
@@ -101,9 +107,11 @@ const glowOver = (
 	}));
 	const shining = seen + bare * (sheet.ground ? shineAt(sheet.ground) : 0);
 	const strength = finish.strength * (1 - shining) ** 1.6;
+
 	if (strength < 0.01) {
 		return [];
 	}
+
 	const depth = sheet.layers.length;
 	const lit = recolored(picture, shineOf);
 	const shines = [
@@ -114,6 +122,7 @@ const glowOver = (
 			blur: finish.reach * sheet.unit,
 		})),
 	];
+
 	return shines.flatMap(({ name, opacity, blur }) => {
 		const layer: IDrawLayer = {
 			id: `${sheet.id}:${finish.id}:${name}`,
@@ -122,6 +131,7 @@ const glowOver = (
 			...(blur > 0 && { blur }),
 			clips: sheetCut(sheet),
 		};
+
 		return lit.map((group) => ({
 			...group,
 			shapeId: `${group.shapeId}:${finish.id}`,
@@ -142,9 +152,11 @@ const BARE = "-bare";
 
 const wearOver: TOverlay<"wear"> = (finish, sheet) => {
 	const { amount, size, patchiness, edges, color, seed } = finish;
+
 	if (amount === 0) {
 		return [];
 	}
+
 	const { box, unit } = sheet;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const wide = noiseField(seed + 77, 340 * unit, 0.9);
@@ -155,6 +167,7 @@ const wearOver: TOverlay<"wear"> = (finish, sheet) => {
 		const patch = wide(x, y) * 0.65 + near(x, y) * 0.35;
 		const gathered = clamp((patch - 0.4) * 3.2, 0, 1) ** 1.6;
 		const edge = Math.max(1 - Math.max(toEdge, 0) / 0.14, 0) ** 2 * edges * (0.35 + patch * 1.1);
+
 		return clamp(
 			amount * (0.42 * (patchiness * gathered + (1 - patchiness) * 0.4) + edge * 0.55),
 			0,
@@ -170,14 +183,17 @@ const wearOver: TOverlay<"wear"> = (finish, sheet) => {
 		depths: 14,
 		coverAt,
 	});
+
 	return items.length > 0 ? [laid(sheet, `${finish.id}${BARE}`, items)] : [];
 };
 
 const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 	const { strength, columns, rows, wear, color, seed, creases } = finish;
+
 	if (strength === 0) {
 		return [];
 	}
+
 	const { box, unit } = sheet;
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const random = seededRandom(seed * 15485863 + 3);
@@ -189,6 +205,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 	].map((line, i) => {
 		// Nobody folds quite straight.
 		const way = degToRad(line.turn + (random() - 0.5) * 0.5);
+
 		return {
 			at: [box.minX + width * line.x, box.minY + height * line.y] as TVec,
 			across: [-Math.sin(way), Math.cos(way)] as TVec,
@@ -206,6 +223,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 		spans.map(([far, alpha]): IDrawItem => {
 			const [x1, y1] = line.at;
 			const reach = far * unit * side;
+
 			return filled(all, {
 				kind: "linear",
 				x1,
@@ -247,22 +265,28 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 			{ blend: "screen" },
 		),
 	];
+
 	if (wear === 0) {
 		return made;
 	}
+
 	// The ink cracks off along each ridge, here and there, and most where two of them cross.
 	const land = noiseField(seed * 13 + 5, 70 * unit, 0.9);
 	const coverAt = (x: number, y: number) => {
 		let [on, crossed] = [0, 0];
+
 		for (const { at, across, deep } of lines) {
 			const off = Math.abs((x - at[0]) * across[0] + (y - at[1]) * across[1]) / unit;
 			on = Math.max(on, Math.max(1 - off / 7, 0) * Math.min(deep * 1.6, 1));
 			crossed += Math.max(1 - off / 26, 0);
 		}
+
 		if (on === 0 && crossed < 1.05) {
 			return 0;
 		}
+
 		const patch = clamp((land(x, y) - 0.38) * 3.5, 0.12, 1);
+
 		return clamp((on * patch * 0.85 + Math.max(crossed - 1, 0) * 0.8) * wear * 1.3, 0, 0.95);
 	};
 	const cracks = strewn(sheet, {
@@ -274,6 +298,7 @@ const foldsOver: TOverlay<"folds"> = (finish, sheet) => {
 		depths: 6,
 		coverAt,
 	});
+
 	return cracks.length > 0 ? [...made, laid(sheet, `${finish.id}${BARE}`, cracks)] : made;
 };
 
@@ -302,15 +327,19 @@ const overlayOf = (
 ): IDrawGroup[] => {
 	const key = JSON.stringify([finish, { ...sheet, colors: [], ground: null }]);
 	let made = laidLast.get(key);
+
 	if (!made) {
 		made = (OVERLAYS[finish.kind] as TOverlay<TFinishKind>)(finish, sheet);
+
 		if (laidLast.size >= MOST_LAID) {
 			laidLast.delete(laidLast.keys().next().value as string);
 		}
 	}
+
 	// Those used last are kept longest.
 	laidLast.delete(key);
 	laidLast.set(key, made);
+
 	return made;
 };
 
@@ -330,6 +359,7 @@ const madeOnce = <T>(goesBy: unknown[], groups: IDrawGroup[], make: () => T): T 
 	const [kept] = at < 0 ? [{ key, of: groups, made: make() }] : madeLast.splice(at, 1);
 	madeLast.push(kept);
 	madeLast.splice(0, madeLast.length - MOST_MADE);
+
 	return kept.made as T;
 };
 
@@ -340,6 +370,7 @@ const readingOf = (groups: IDrawGroup[], sheet: IFinishSheet) =>
 			value: lightnessOf(color),
 			alpha: parseColor(color).a,
 		}));
+
 		return { light: seen + bare * (sheet.ground ? lightnessOf(sheet.ground) : 1), bare };
 	});
 
@@ -395,16 +426,20 @@ const shownOf = (finishes: TFinish[]) => {
 	) {
 		return finishes;
 	}
+
 	const known = shownFinishes.get(finishes);
+
 	if (known) {
 		return known;
 	}
+
 	const shown = finishes
 		.filter((one) => !one.isHidden)
 		.map((one) =>
 			one.kind === "light" ? { ...one, lamps: one.lamps.filter((lamp) => !lamp.isHidden) } : one,
 		);
 	shownFinishes.set(finishes, shown);
+
 	return shown;
 };
 
@@ -443,6 +478,7 @@ export const withFinishes = (
 						);
 						const shadesNow = () =>
 							madeOnce(["shades", sheet], drawn, () => shadesIn(drawn, sheet));
+
 						return inPixels(seen, grid, finish, sheet, shadesNow, printedIn(finishes));
 					})
 				: drawn,
@@ -457,6 +493,7 @@ export const withFinishes = (
 						const seen = madeOnce(["typing", grid, sheet], drawn, () =>
 							readForTyping(drawn, grid, sheet),
 						);
+
 						return typed(seen, grid, finish, sheet, paperOf(finishes));
 					})
 				: drawn,
@@ -477,6 +514,7 @@ export const withFinishes = (
 		shown,
 	);
 	const picture = seen === split ? groups : seen;
+
 	return finishes.reduce((drawn, finish) => {
 		switch (finish.kind) {
 			case "ink":
@@ -495,6 +533,7 @@ export const withFinishes = (
 			case "wear":
 			case "folds": {
 				const opacity = paperShown(finish.color, readingOf(picture, sheet).light);
+
 				return [
 					...drawn,
 					...overlayOf(finish, sheet).map((group) =>

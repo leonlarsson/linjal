@@ -35,11 +35,13 @@ const database = () => {
 	opening.catch(() => {
 		opening = null;
 	});
+
 	return opening;
 };
 
 const run = async <T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>) => {
 	const db = await database();
+
 	return new Promise<T>((resolve, reject) => {
 		const transaction = db.transaction(STORE, mode);
 		const request = work(transaction.objectStore(STORE));
@@ -66,6 +68,7 @@ const CARDS_KEY = `${DATABASE}:cards`;
 const cardOf = ({ id, changedAt, doc }: IStoredDoc): IDocCard => {
 	const { name, width, height, background } = Object(doc) as Partial<TDoc>;
 	const [across, down] = [Number(width), Number(height)];
+
 	return {
 		...{ id, changedAt, name: String(name ?? "").trim() || "Untitled" },
 		...{ width: across > 0 ? across : 1, height: down > 0 ? down : 1 },
@@ -75,6 +78,7 @@ const cardOf = ({ id, changedAt, doc }: IStoredDoc): IDocCard => {
 
 const isCard = (value: unknown): value is IDocCard => {
 	const { id, name, width, height, changedAt } = Object(value) as Partial<IDocCard>;
+
 	return (
 		typeof id === "string" &&
 		typeof name === "string" &&
@@ -86,6 +90,7 @@ const isCard = (value: unknown): value is IDocCard => {
 export const cardsKept = (): IDocCard[] => {
 	try {
 		const all: unknown = JSON.parse(localStorage.getItem(CARDS_KEY) ?? "[]");
+
 		return Array.isArray(all) ? all.filter(isCard).sort((a, b) => b.changedAt - a.changedAt) : [];
 	} catch {
 		return [];
@@ -99,6 +104,7 @@ export const cardsKept = (): IDocCard[] => {
 export const isKnownEmpty = (): boolean => {
 	try {
 		const cards = localStorage.getItem(CARDS_KEY);
+
 		return cards === null
 			? !Object.keys(localStorage).some((key) => key.startsWith(`${DATABASE}:`))
 			: cards === "[]";
@@ -132,14 +138,18 @@ export const readCards = async (): Promise<IDocCard[]> => {
 	const ids = new Set(await run("readonly", (store) => store.getAllKeys()));
 	const known = cardsKept();
 	const here = known.filter(({ id }) => ids.has(id));
+
 	if (here.length === ids.size) {
 		if (here.length < known.length || ids.size === 0) {
 			keepCards(here);
 		}
+
 		return here;
 	}
+
 	const all = await run<IStoredDoc[]>("readonly", (store) => store.getAll());
 	keepCards(all.map(cardOf));
+
 	return all.map(cardOf).sort((a, b) => b.changedAt - a.changedAt);
 };
 

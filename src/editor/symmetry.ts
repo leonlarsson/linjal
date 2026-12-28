@@ -71,6 +71,7 @@ export const symmetryCenterOf = ({
 }: Pick<IEditorState, "doc" | "time" | "toolOptions">): TVec => {
 	const { center, centerShapeId } = toolOptions.symmetry;
 	const shape = centerShapeId ? sceneShown({ doc, time }).byId.get(centerShapeId) : null;
+
 	return shape
 		? applyMatrix(shape.matrix, shape.shape.origin)
 		: (center ?? [doc.width / 2, doc.height / 2]);
@@ -108,10 +109,13 @@ export const symmetryInHand = (state: IEditorState = editor()): ISymmetryInHand 
 	const { editingId } = state.selection;
 	const editing = editingId ? sceneShown(state).byId.get(editingId) : null;
 	const frame = editing?.base.isLocked ? null : frameOfShape(editing);
+
 	if (editing && frame) {
 		return { frame, into: editing };
 	}
+
 	const { symmetry } = state.toolOptions;
+
 	return symmetry.enabled
 		? {
 				frame: symmetryFrameAt(symmetryOf(symmetry), symmetryCenterOf(state), symmetry.turn),
@@ -142,6 +146,7 @@ export const repeatedShape = (frame: ISymmetryFrame, look: Partial<TShape>): TSh
 export const networkThrough = (shape: Pick<TShape, "points" | "edges">, matrix: TMatrix) => ({
 	points: shape.points.map((point) => {
 		const [x, y] = applyMatrix(matrix, [point.x, point.y]);
+
 		return { ...point, x, y };
 	}),
 	edges: shape.edges.map((edge) => ({
@@ -162,6 +167,7 @@ const LONGEST_LOOP = 12;
  */
 export const spinFor = (symmetry: TSymmetry, duration: number) => {
 	const step = turnStepOf(symmetry);
+
 	return step * Math.max(Math.round((SPIN_SPEED * duration) / 360 / step), 1);
 };
 
@@ -181,6 +187,7 @@ export const linesMove = (options: ISymmetryOptions) =>
 const loopFor = (doc: TDoc, symmetry: TSymmetry) => {
 	const { duration } = doc.animation;
 	const isUsual = duration === AnimationSchema.parse({}).duration;
+
 	return isUsual && !docMoves(doc)
 		? clamp((turnStepOf(symmetry) * 360) / SPIN_SPEED, duration, LONGEST_LOOP)
 		: duration;
@@ -190,10 +197,12 @@ const loopFor = (doc: TDoc, symmetry: TSymmetry) => {
 const spinDirection = (doc: TDoc) => {
 	for (let i = doc.shapes.length - 1; i >= 0; i--) {
 		const spin = doc.shapes[i].effects.find((effect) => effect.kind === "spin" && effect.enabled);
+
 		if (spin) {
 			return spin.amount > 0 ? -1 : 1;
 		}
 	}
+
 	return null;
 };
 
@@ -211,12 +220,14 @@ const effectsNow = (
 		id: newId(),
 		phase: mod(effect.phase - (effect.cycleCount * time) / duration, 1),
 	}));
+
 	if (options.spins && canSpin(options)) {
 		const given = lineEffects.find(({ kind }) => kind === "spin");
 		const spin = given ?? { ...newEffect("spin"), amount: spinFor(symmetry, duration) };
 		const direction = spinDirection(doc) ?? Math.sign(spin.amount);
 		effects.unshift({ ...spin, id: newId(), amount: Math.abs(spin.amount) * direction });
 	}
+
 	return effects;
 };
 
@@ -225,6 +236,7 @@ const moving = (shape: TShape, doc: TDoc, duration: number, time: number): TShap
 	const animation = { ...doc.animation, duration, tracks: [] };
 	const turned =
 		poseShape({ animation }, shape, time).transform.rotation - shape.transform.rotation;
+
 	return {
 		...shape,
 		transform: { ...shape.transform, rotation: shape.transform.rotation - turned },
@@ -238,19 +250,25 @@ const moving = (shape: TShape, doc: TDoc, duration: number, time: number): TShap
  */
 const inEnteredGroup = (state: IEditorState, shape: TShape): TShape => {
 	const groupId = enteredGroupOf(state);
+
 	if (groupId === null) {
 		return shape;
 	}
+
 	const trial = { ...state.doc, shapes: [...state.doc.shapes, { ...shape, groupId }] };
 	const posed = sceneOf(trial, state.time).byId.get(shape.id);
+
 	if (!posed) {
 		return shape;
 	}
+
 	const own = matrixOfShape(posed.shape);
 	const group = multiply(posed.matrix, invert(own));
+
 	if (group.every((value, i) => Math.abs(value - (i === 0 || i === 3 ? 1 : 0)) < 1e-9)) {
 		return shape;
 	}
+
 	const back = invert(group);
 	const turned = radToDeg(Math.atan2(group[1], group[0]));
 	const isFlipped = group[0] * group[3] - group[1] * group[2] < 0;
@@ -265,6 +283,7 @@ const inEnteredGroup = (state: IEditorState, shape: TShape): TShape => {
 		origin: settled.origin,
 		transform: { ...settled.transform, rotation: settled.transform.rotation + spin },
 	});
+
 	return {
 		...settled,
 		...networkThrough(shape, multiply(invert(there), multiply(back, own))),
@@ -289,6 +308,7 @@ export const addRepeated = (drawn: TShape, coalesce?: string) => {
 		{ coalesce },
 	);
 	changeSymmetry({ centerShapeId: shape.id });
+
 	return shape.id;
 };
 
@@ -326,6 +346,7 @@ export const playOn = () => {
 /** The button is let go. The pen's line isn't done by that: it plays on once the line ends. */
 export const playOnAfterPress = () => {
 	const { tool, selection } = editor();
+
 	if (tool !== "pen" || selection.editingId === null) {
 		playOn();
 	}
@@ -341,6 +362,7 @@ export const nextLineColor = (colors: string[], current: string | null, backgrou
 	const ground = lightnessOf(background);
 	const shown = colors.filter((color) => Math.abs(lightnessOf(color) - ground) >= LEAST_CONTRAST);
 	const usable = shown.length > 0 ? shown : colors;
+
 	return usable.length === 0 ? null : usable[(usable.indexOf(current ?? "") + 1) % usable.length];
 };
 
@@ -351,6 +373,7 @@ const takeNextColor = () => {
 		mainColorOf(brush.stroke.paint),
 		doc.background.color,
 	);
+
 	if (color) {
 		setBrush({ stroke: { ...brush.stroke, paint: { kind: "solid", color } } });
 	}
@@ -363,9 +386,11 @@ const settingsAfter = (state: IEditorState): Partial<ISymmetryOptions> => {
 	const { editingId, shapeIds } = state.selection;
 	const id = editingId ?? (shapeIds.length === 1 ? shapeIds[0] : null);
 	const frame = frameOfShape(id ? sceneOf(state.doc, state.time).byId.get(id) : null);
+
 	if (!frame || frame.symmetry.kind === "none") {
 		return {};
 	}
+
 	return {
 		kind: frame.symmetry.kind,
 		copyCount: frame.symmetry.copyCount,
@@ -388,18 +413,23 @@ export const changeSymmetry = (change: Partial<ISymmetryOptions>) => {
 		...(change.enabled && !before.enabled ? settingsAfter(state) : {}),
 		...change,
 	};
+
 	if (change.spins === false) {
 		// Off means still: whatever else lines were given to move by goes too.
 		next.lineEffects = [];
 	}
+
 	if (next.kind === "radial" && next.isMirrored) {
 		// Copies come in pairs, a turn and its mirror image, or two of the same meet somewhere.
 		next.copyCount = clamp(Math.ceil(next.copyCount / 2) * 2, 2, 64);
 	}
+
 	state.setToolOptions({ symmetry: next });
+
 	if (change.lineColors && change.lineColors.length > 0) {
 		takeNextColor();
 	}
+
 	if (next.enabled && linesMove(next) && !(before.enabled && linesMove(before))) {
 		// It plays from now on, so a line starts turning the moment it's drawn.
 		state.setPlaying(true);
@@ -413,6 +443,7 @@ export const moveSymmetryCenter = (at: TVec | null) =>
 /** The last shape in the document that repeats, and how its copies lie while nothing moves it. */
 const lastRepeated = (doc: TDoc) => {
 	const shape = [...doc.shapes].reverse().find(({ symmetry }) => symmetry.kind !== "none");
+
 	return shape
 		? { shape, frame: symmetryFrameOf(shape.symmetry, shape.origin, matrixOfShape(shape)) }
 		: null;
@@ -475,6 +506,7 @@ export const drawWithSymmetry = (line: INextLine = {}) => {
 /** On with the drawing tool in hand, or the Pencil when there's none; off again after that. */
 export const toggleSymmetry = () => {
 	const { setTool, tool, toolOptions } = editor();
+
 	if (!canRepeat(tool)) {
 		// First, while what's selected still is: the mode takes after it.
 		changeSymmetry({ enabled: true });

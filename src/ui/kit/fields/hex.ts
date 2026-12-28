@@ -7,6 +7,7 @@ import { isColor, parseColor, toHex } from "#/lib/color";
 export const readHex = (text: string) => {
 	const trimmed = text.trim();
 	const withHash = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
+
 	return isColor(withHash) ? toHex(parseColor(withHash)) : null;
 };
 

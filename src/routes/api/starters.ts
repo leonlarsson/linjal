@@ -8,6 +8,7 @@ export const Route = createFileRoute("/api/starters")({
 		handlers: {
 			GET: async () => {
 				const { STARTERS } = await import("#/doc/starters");
+
 				return jsonAnswer(
 					STARTERS.map(({ id, name, description }) => ({
 						id,

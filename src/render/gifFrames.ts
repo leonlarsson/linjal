@@ -15,9 +15,11 @@ export const differentFramesOf = (count: number, isBackAndForth: boolean) =>
 /** The frames to hold on to: all of them, or as many as there's room for, spread over the loop. */
 export const framesToHold = (count: number, frameBytes: number) => {
 	const room = Math.max(Math.floor(MOST_HELD_BYTES / frameBytes), 1);
+
 	if (room >= count) {
 		return new Set(Array.from({ length: count }, (_, i) => i));
 	}
+
 	return new Set(
 		Array.from({ length: room }, (_, i) =>
 			room === 1 ? 0 : Math.round((i * (count - 1)) / (room - 1)),
@@ -41,10 +43,12 @@ const placesAround = (place: number) => {
 	if (place === CLEAR) {
 		return [CLEAR];
 	}
+
 	const channels = [place >> 8, (place >> 4) % LEVELS, place % LEVELS];
 	const [reds, greens, blues] = channels.map((level) =>
 		[level - 1, level, level + 1].filter((near) => near >= 0 && near < LEVELS),
 	);
+
 	return reds.flatMap((r) =>
 		greens.flatMap((g) => blues.map((b) => (r * LEVELS + g) * LEVELS + b)),
 	);
@@ -59,39 +63,48 @@ export const gatherColors = () => {
 	const parts: Uint8ClampedArray[] = [];
 	const known = new Uint8Array(CLEAR + 1);
 	const near = new Uint8Array(CLEAR + 1);
+
 	return {
 		addFrame: (data: Uint8ClampedArray, every: number) => {
 			const part = new Uint8ClampedArray(Math.ceil(data.length / 4 / every) * 4);
+
 			for (let to = 0; to < part.length; to += 4) {
 				const from = to * every;
 				part.set(data.subarray(from, from + 4), to);
 				const place = placeOf(data, from);
+
 				if (!known[place]) {
 					known[place] = 1;
+
 					for (const around of placesAround(place)) {
 						near[around] = 1;
 					}
 				}
 			}
+
 			parts.push(part);
 		},
 		/** To be called once every frame at full size is in. */
 		addCopy: (data: Uint8ClampedArray, every: number) => {
 			const news: number[] = [];
+
 			for (let at = 0; at < data.length; at += every * 4) {
 				if (!near[placeOf(data, at)]) {
 					news.push(data[at], data[at + 1], data[at + 2], data[at + 3]);
 				}
 			}
+
 			parts.push(new Uint8ClampedArray(news));
 		},
 		pixels: () => {
 			const all = new Uint8ClampedArray(parts.reduce((size, part) => size + part.length, 0));
 			let to = 0;
+
 			for (const part of parts) {
 				all.set(part, to);
 				to += part.length;
 			}
+
 			return all;
 		},
 	};

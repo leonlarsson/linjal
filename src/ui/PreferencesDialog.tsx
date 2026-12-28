@@ -401,6 +401,7 @@ export const PreferencesDialog = () => {
 	];
 
 	const all = [...START, ...CANVAS, ...PLAYBACK, ...PANELS];
+
 	return (
 		<SettingsDialog
 			open={isOpen}

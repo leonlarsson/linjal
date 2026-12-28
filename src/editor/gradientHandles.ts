@@ -41,6 +41,7 @@ export const takeInHand = (shapeId: string, surfaceKey: string | null) => {
 /** The shape as the panels have it: keyframes applied, effects left out. */
 const shownOf = (state: TState, shapeId: string) => {
 	const shape = shapeById(state.doc, shapeId);
+
 	return shape ? poseShape(state.doc, shape, state.time, false) : null;
 };
 
@@ -49,22 +50,27 @@ export const gradientTargetOf = (state: TState): IGradientTarget | null => {
 	const { editingId, shapeIds, surfaceKeys } = state.selection;
 	const shapeId = editingId ?? (shapeIds.length === 1 ? shapeIds[0] : null);
 	const shown = shapeId ? shownOf(state, shapeId) : null;
+
 	if (!shapeId || !shown || shown.isLocked) {
 		return null;
 	}
+
 	const hasOwn = (key: string | null) => key !== null && (shown.surfaces[key] ?? null) !== null;
 	// A surface selected while editing comes first, then the one last clicked with the tool.
 	const picked = editingId && surfaceKeys.length === 1 ? surfaceKeys[0] : null;
 	const remembered = hand.shapeId === shapeId ? hand.surfaceKey : null;
 	const surfaceKey = hasOwn(picked) ? picked : hasOwn(remembered) ? remembered : null;
+
 	return { shapeId, surfaceKey };
 };
 
 export const paintOfTarget = (state: TState, target: IGradientTarget): TPaint | null => {
 	const shown = shownOf(state, target.shapeId);
+
 	if (!shown) {
 		return null;
 	}
+
 	return target.surfaceKey === null ? shown.fill : (shown.surfaces[target.surfaceKey] ?? null);
 };
 
@@ -100,9 +106,11 @@ export interface IGradientGeometry {
 export const boxOfTarget = (state: TState, target: IGradientTarget) => {
 	const posed = sceneShown(state).byId.get(target.shapeId);
 	const shown = shownOf(state, target.shapeId);
+
 	if (!posed || !shown) {
 		return null;
 	}
+
 	// The box of the shape as shown, with whatever paint is there (any paint spans the same box).
 	const paint = paintOfTarget(state, target);
 	const withPaint: TShape =
@@ -110,12 +118,14 @@ export const boxOfTarget = (state: TState, target: IGradientTarget) => {
 			? { ...posed.shape, fill: paint ?? { kind: "solid", color: "#000000" } }
 			: posed.shape;
 	const box = paintBoxOf({ ...posed, shape: withPaint }, target.surfaceKey);
+
 	return box ? { posed, box } : null;
 };
 
 /** A spot on the page as a share of the box: [0, 0] its top left corner, [1, 1] its bottom right. */
 export const shareOfSpot = (posed: IPosedShape, box: IBounds, at: TVec): TVec => {
 	const [x, y] = applyMatrix(posed.inverse, at);
+
 	return [
 		(x - box.minX) / Math.max(box.maxX - box.minX, 1e-6),
 		(y - box.minY) / Math.max(box.maxY - box.minY, 1e-6),
@@ -129,17 +139,22 @@ export const localOfSpot = (posed: IPosedShape, at: TVec): TVec => applyMatrix(p
 export const gradientGeometryOf = (state: TState): IGradientGeometry | null => {
 	const target = gradientTargetOf(state);
 	const paint = target ? paintOfTarget(state, target) : null;
+
 	if (!target || !isGradient(paint)) {
 		return null;
 	}
+
 	const placed = boxOfTarget(state, target);
+
 	if (!placed) {
 		return null;
 	}
+
 	const { posed, box } = placed;
 	const [from, to] = gradientAxisOf(paint, box);
 	const start = applyMatrix(posed.matrix, from);
 	const end = applyMatrix(posed.matrix, to);
+
 	return {
 		target,
 		paint,

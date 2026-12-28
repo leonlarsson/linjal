@@ -155,6 +155,7 @@ export const colorsOfSlice = ({ pieces }: Pick<TSlice, "pieces">) => [
 /** The set a picture's colors are all of, or none. */
 export const colorSetIn = (slice: Pick<TSlice, "pieces">) => {
 	const colors = colorsOfSlice(slice);
+
 	return SLICE_COLORS.find((set) =>
 		colors.every((color) => (set.colors as string[]).includes(color)),
 	);
@@ -164,9 +165,11 @@ export const colorSetIn = (slice: Pick<TSlice, "pieces">) => {
 export const nameOfColors = (colors: string[]) => {
 	const said = colors.map((color) => {
 		const set = SLICE_COLORS.find((one) => one.colors.includes(color));
+
 		return set?.called[set.colors.indexOf(color)] ?? color;
 	});
 	const words = said.length < 2 ? said[0] : `${said.slice(0, -1).join(", ")} and ${said.at(-1)}`;
+
 	return `${words[0].toUpperCase()}${words.slice(1)}`;
 };
 
@@ -177,11 +180,14 @@ const LIGHTEST = 0.85;
 /** What a picture's colors are picked from: its set, or four from dark to light made of its own. */
 const paletteOf = (slice: Pick<TSlice, "pieces">): string[] => {
 	const set = colorSetIn(slice);
+
 	if (set) {
 		return set.colors;
 	}
+
 	const own = colorsOfSlice(slice).sort((one, other) => lightnessOf(one) - lightnessOf(other));
 	const [first, last] = [own[0], own[own.length - 1]];
+
 	return [
 		lightnessOf(first) > DARKEST ? mixColors(first, "#0e1020", 0.75) : first,
 		own[Math.floor((own.length - 1) * 0.34)],
@@ -193,6 +199,7 @@ const paletteOf = (slice: Pick<TSlice, "pieces">): string[] => {
 /** A pattern with colors in the places of others. */
 const recolored = (pattern: TPatternSettings, from: string[], to: string[]): TPatternSettings => {
 	const inPlace = (color: string) => to[from.indexOf(color)] ?? color;
+
 	return {
 		...pattern,
 		colors: pattern.colors.map(inPlace),
@@ -235,9 +242,11 @@ export const worldIn = (pattern: TPatternSettings | null): ISliceWorld | null =>
 	if (!pattern) {
 		return null;
 	}
+
 	const like = SLICE_WORLDS.filter((one) => isLike(settingsOfWorld(one), pattern));
 	// Several of the examples are one seed with other settings.
 	const own = like.length > 1 ? shapeOf(pattern) : "";
+
 	return like.find((one) => like.length === 1 || shapeOf(settingsOfWorld(one)) === own) ?? null;
 };
 
@@ -310,6 +319,7 @@ export const withGround = (slice: TSlice): TSlice => ({
 /** A picture in another set, each color of it in the same one's place. */
 export const inColorSet = (slice: TSlice, { colors }: ISliceColors): TSlice => {
 	const from = paletteOf(slice);
+
 	return withGround({
 		...slice,
 		pieces: slice.pieces.map((piece) => ({
@@ -324,6 +334,7 @@ const throwerOf = (seed: number) => {
 	const random = seededRandom(seed * 2654435761 + 41);
 	// The first numbers of seeds beside each other are much alike.
 	random();
+
 	return {
 		random,
 		pick: <T>(from: readonly T[]) => from[Math.floor(random() * from.length)],
@@ -335,6 +346,7 @@ type TThrower = ReturnType<typeof throwerOf>;
 /** Those of some worlds that weren't seen lately, or where that's none, all of them. */
 const orAll = (worlds: ISliceWorld[], seen: Set<ISliceWorld>) => {
 	const others = worlds.filter((one) => !seen.has(one));
+
 	return others.length > 0 ? others : worlds;
 };
 
@@ -345,8 +357,10 @@ const pickWorld = ({ random, pick }: TThrower, from: ISliceWorld[]): ISliceWorld
 	const texture =
 		textures.find((one) => {
 			left -= WEIGHTS[one];
+
 			return left < 0;
 		}) ?? textures[0];
+
 	return pick(from.filter((one) => one.texture === texture));
 };
 
@@ -357,6 +371,7 @@ const MOST_SIDES = 32;
 const farFromSide = (at: TVec, from: TVec, to: TVec) => {
 	const way = sub(to, from);
 	const share = clamp(dot(sub(at, from), way) / Math.max(dot(way, way), 1e-6), 0, 1);
+
 	return distance(at, [from[0] + way[0] * share, from[1] + way[1] * share]);
 };
 
@@ -373,10 +388,12 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 	const sides = spots.map(([ax, ay], index) => {
 		const [bx, by] = spots[(index + 1) % spots.length];
 		const [wayX, wayY] = [bx - ax, by - ay];
+
 		return { ax, ay, wayX, wayY, long: Math.max(wayX * wayX + wayY * wayY, 1e-6) };
 	});
 	let best = { at: [left + wide / 2, top + high / 2] as TVec, room: 0 };
 	let mostSum = 0;
+
 	for (let index = 0; index < LOOKED * LOOKED; index++) {
 		const x = left + (((index % LOOKED) + 0.5) / LOOKED) * wide;
 		const y = top + ((Math.floor(index / LOOKED) + 0.5) / LOOKED) * high;
@@ -385,32 +402,40 @@ const roomiestIn = (outline: TVec[]): { at: TVec; room: number } => {
 		let second = Number.POSITIVE_INFINITY;
 		let third = Number.POSITIVE_INFINITY;
 		let sum = Number.POSITIVE_INFINITY;
+
 		for (const { ax, ay, wayX, wayY, long } of sides) {
 			const share = Math.min(Math.max(((x - ax) * wayX + (y - ay) * wayY) / long, 0), 1);
 			const offX = x - (ax + wayX * share);
 			const offY = y - (ay + wayY * share);
 			const far = Math.sqrt(offX * offX + offY * offY);
+
 			if (far >= third) {
 				continue;
 			}
+
 			third = Math.max(far, second);
+
 			if (far < first) {
 				second = first;
 				first = far;
 			} else if (far < second) {
 				second = far;
 			}
+
 			// Along a band it's as roomy anywhere: the middle of it is where every side is far.
 			sum = first * 3 + second + third * 0.5;
+
 			if (sum <= mostSum) {
 				break;
 			}
 		}
+
 		if (sum > mostSum && isInOutline(spots, [x, y])) {
 			mostSum = sum;
 			best = { at: [x, y], room: first };
 		}
 	}
+
 	return best;
 };
 
@@ -429,9 +454,11 @@ export const framedIn = (
 	by = 1,
 ): TSliceFrame | null => {
 	const world = worldIn(piece.pattern);
+
 	if (!world || outline.length < 3) {
 		return null;
 	}
+
 	const { width, height } = piece.patternSize;
 	const unit = Math.min(size.width, size.height) / FRAME_SIDE;
 	const { at, room } = roomiestIn(outline);
@@ -451,6 +478,7 @@ export const framedIn = (
 		const off = subject
 			? distance([laid.x + x * width * laid.scale, laid.y + y * height * laid.scale], at)
 			: 0;
+
 		return { laid, off };
 	};
 	// Where the pattern ends too near its subject a little larger brings that into the piece.
@@ -459,6 +487,7 @@ export const framedIn = (
 	const best =
 		tried.find(({ off }) => off < room * 0.35) ??
 		tried.reduce((one, other) => (other.off < one.off - room * 0.1 ? other : one));
+
 	return frameOfLaid(best.laid, piece, size);
 };
 
@@ -471,6 +500,7 @@ export const pieceWith = (
 	ground: TSliceGround,
 ): Omit<TSlicePiece, "id"> => {
 	const pattern = dressed(world, palette, ground);
+
 	return { ...PIECE, color: pattern.colors[0], pattern };
 };
 
@@ -486,14 +516,18 @@ export const pieceIn = (
 	const palette = paletteOf(slice);
 	const key = [world.id, ground, ...palette].join();
 	const known = piecesIn.get(key);
+
 	if (known) {
 		return known;
 	}
+
 	if (piecesIn.size >= MOST_PIECES_IN) {
 		piecesIn.clear();
 	}
+
 	const piece = pieceWith(world, palette, ground);
 	piecesIn.set(key, piece);
+
 	return piece;
 };
 
@@ -504,6 +538,7 @@ const neighborsOf = ({ pieces, cuts }: IPlacedSlice, pieceId: string) => {
 		.filter(({ cut }) => cut.shape.kind === "round")
 		.flatMap(({ cut }) => cut.parts)
 		.flatMap(({ of, into }) => (of === pieceId ? [into] : into === pieceId ? [of] : []));
+
 	return pieces.filter(
 		(other) =>
 			windows.includes(other.piece.id) ||
@@ -556,6 +591,7 @@ const worldBeside = (
 		const goesWith = (some: TSliceTexture[]) =>
 			free.filter((one) => some.every((texture) => GOES_WITH[texture].includes(one.texture)));
 		const withAll = goesWith(textures);
+
 		return withAll.length > 0 ? withAll : goesWith(textures.slice(0, 1));
 	};
 	const unseen = fitsIn(all.filter((one) => !seen.has(one)));
@@ -563,6 +599,7 @@ const worldBeside = (
 	const fits = unseen.length > 0 ? unseen : fitsIn(all);
 	const best = fits.filter((one) => one.isHero === wantsHero);
 	const from = [best, fits, all, SLICE_WORLDS].find((ones) => ones.length > 0) ?? SLICE_WORLDS;
+
 	return pickWorld(thrower, from);
 };
 
@@ -577,6 +614,7 @@ const sameAcross = (slice: TSlice, piece: TSlicePiece): Omit<TSlicePiece, "id"> 
 	const pattern = world
 		? dressed(world, paletteOf(slice), across(groundOf(piece)))
 		: piece.pattern && recolored(piece.pattern, from, [...from].reverse());
+
 	return { ...piece, pattern };
 };
 
@@ -595,12 +633,15 @@ export const nextIn = (
 	const thrower = throwerOf(seed);
 	const chance = thrower.random();
 	const piece = slice.pieces.find(({ id }) => id === pieceId) ?? slice.pieces[0];
+
 	if (!chosen && piece.pattern && chance < SAME_SHARE && BOLD.has(textureOf(piece))) {
 		return sameAcross(slice, piece);
 	}
+
 	if (chosen && chosen === worldIn(piece.pattern)) {
 		return sameAcross(slice, piece);
 	}
+
 	const ground = across(groundOf(piece));
 	const others = slice.pieces.filter(({ id }) => id !== piece.id);
 	const beside = [piece, ...others.slice(-1)];
@@ -612,6 +653,7 @@ export const nextIn = (
 			...(isCrowded && { wantsHero: false }),
 			seen,
 		});
+
 	return pieceWith(world, paletteOf(slice), ground);
 };
 
@@ -638,6 +680,7 @@ export const cutThrough = (
 	);
 	// What goes on over the cut lies as it did.
 	const frame = next.frame ?? framedIn(largest.piece, largest.outline, slice);
+
 	return withGround({
 		...cut,
 		pieces: cut.pieces.map((piece) => (made.has(piece.id) ? { ...piece, frame } : piece)),
@@ -658,6 +701,7 @@ const LAYOUTS: {
 		share: 0.5,
 		linesOf: ({ between }) => {
 			const [middle, lean] = [between(0.44, 0.58), between(0.1, 0.19)];
+
 			return [
 				[
 					[middle + lean, 0],
@@ -672,6 +716,7 @@ const LAYOUTS: {
 		isForWide: true,
 		linesOf: ({ between }) => {
 			const [middle, lean] = [between(0.46, 0.56), between(0.1, 0.18)];
+
 			return [
 				[
 					[0, middle + lean],
@@ -686,6 +731,7 @@ const LAYOUTS: {
 		linesOf: ({ between }) => {
 			const [top, foot] = [between(0.55, 0.66), between(0.38, 0.48)];
 			const at = between(0.42, 0.58);
+
 			return [
 				[
 					[top, 0],
@@ -704,6 +750,7 @@ const LAYOUTS: {
 		linesOf: ({ between, random }) => {
 			const [middle, lean] = [between(0.44, 0.56), between(0.02, 0.16)];
 			const bulge = between(0.12, 0.24) * (random() < 0.5 ? -1 : 1);
+
 			return [
 				[
 					[middle + lean - bulge * 0.35, 0],
@@ -719,6 +766,7 @@ const LAYOUTS: {
 		hasWindow: true,
 		linesOf: ({ between }) => {
 			const [x, y, radius] = [between(0.42, 0.62), between(0.47, 0.53), between(0.3, 0.4)];
+
 			return [[[x, y], [x, y - radius], { kind: "round" }]];
 		},
 	},
@@ -728,6 +776,7 @@ const LAYOUTS: {
 		linesOf: ({ between }) => {
 			const lean = between(0.07, 0.13);
 			const [left, right] = [between(0.31, 0.37), between(0.65, 0.71)];
+
 			return [
 				[
 					[left + lean, 0],
@@ -747,6 +796,7 @@ const placeIn =
 	({ width, height }: TSliceSize, [flipsX, flipsY] = [false, false]) =>
 	([x, y]: TVec): TVec => {
 		const [along, down]: TVec = [flipsX ? 1 - x : x, flipsY ? 1 - y : y];
+
 		return height > width ? [down * width, along * height] : [along * width, down * height];
 	};
 
@@ -758,6 +808,7 @@ const framedAll = (slice: TSlice): TSlice => {
 	const outlines = new Map(
 		placedTight(slice).pieces.map(({ piece, outline }) => [piece.id, outline]),
 	);
+
 	return {
 		...slice,
 		pieces: slice.pieces.map((piece) => ({
@@ -781,6 +832,7 @@ const inWindow = (slice: TSlice, seed: number, lately: Set<ISliceWorld>) => {
 			one[ground] &&
 			GOES_WITH[textureOf(round)].includes(one.texture),
 	);
+
 	return pieceWith(pickWorld(throwerOf(seed), orAll(seen, lately)), paletteOf(slice), ground);
 };
 
@@ -798,6 +850,7 @@ const thrownSlice = (
 	const layout =
 		layouts.find(({ share }) => {
 			left -= share;
+
 			return left < 0;
 		}) ?? layouts[0];
 	const heroes = SLICE_WORLDS.filter(
@@ -815,20 +868,24 @@ const thrownSlice = (
 		pieces: [{ ...pieceWith(hero, set.colors, ground), id: "piece-1" }],
 	};
 	const placeOf = placeIn(size, [random() < 0.5, random() < 0.5]);
+
 	for (const [one, other, shape] of layout.linesOf(thrower)) {
 		const [from, to] = [placeOf(one), placeOf(other)];
 		// A window is given by its middle and how far it reaches.
 		const start = shape?.kind === "round" ? sub(scale(from, 2), to) : from;
 		const plan = planCut(slice, start, to, { isStrict: true, shape });
 		const seed = Math.floor(random() * 1e6);
+
 		if (!plan) {
 			return null;
 		}
+
 		const next = layout.hasWindow
 			? inWindow(slice, seed, seen)
 			: nextIn(slice, plan.of[0], seed, null, seen);
 		slice = cutThrough(slice, plan, seed, { idOf: idFrom(slice), next });
 	}
+
 	return framedAll(slice);
 };
 
@@ -838,6 +895,7 @@ const MOST_THROWS = 60;
 /** Each two worlds that are in a picture together. */
 const pairsIn = ({ pieces }: TSlice) => {
 	const ids = pieces.map(({ pattern }) => worldIn(pattern)?.id ?? "").sort();
+
 	return ids.flatMap((one, at) => ids.slice(at + 1).map((other) => `${one}+${other}`));
 };
 
@@ -860,11 +918,14 @@ const seenIn = (lately: TSlice[]) =>
 export const seenAgain = (lately: TSlice[]) => {
 	const pairs = new Set(lately.flatMap(pairsIn));
 	const seen = seenIn(lately);
+
 	return (slice: TSlice) => {
 		const again = placedTight(slice).pieces.reduce((sum, { piece, outline }) => {
 			const world = worldIn(piece.pattern);
+
 			return world && seen.has(world) ? sum + areaOf(outline) : sum;
 		}, 0);
+
 		return (
 			again / (slice.width * slice.height) +
 			pairsIn(slice).filter((one) => pairs.has(one)).length * 0.01
@@ -891,6 +952,7 @@ export const randomSlice = (
 	const seen = seenIn(lately);
 	const isComposed = random() < COMPOSED_SHARE;
 	let best: { slice: TSlice; again: number } | null = null;
+
 	for (let at = 0; at < MOST_THROWS; at++) {
 		const thrown =
 			isComposed && at < COMPOSED.length
@@ -899,17 +961,22 @@ export const randomSlice = (
 						flips: [random() < 0.5, random() < 0.5],
 					})
 				: thrownSlice(thrower, size, gap, seen);
+
 		if (!thrown) {
 			continue;
 		}
+
 		const share = again(thrown);
+
 		if (share === 0) {
 			return thrown;
 		}
+
 		if (!best || share < best.again) {
 			best = { slice: thrown, again: share };
 		}
 	}
+
 	return best?.slice ?? composedSlice(0, size, { gap });
 };
 
@@ -1101,6 +1168,7 @@ export const composedSlice = (
 	const { colors } = SLICE_COLORS.find(({ id }) => id === set) ?? SLICE_COLORS[0];
 	const placeOf = placeIn(size, flips);
 	const isTurned = size.height > size.width !== (flips[0] !== flips[1]);
+
 	return framedAll({
 		width: size.width,
 		height: size.height,
@@ -1114,6 +1182,7 @@ export const composedSlice = (
 			const line = [placeOf([a, b]), placeOf([c, d])];
 			// Lying down or in a mirror, a line's right is its left.
 			const [from, to] = isTurned ? [line[1], line[0]] : line;
+
 			return {
 				id: `cut-${at + 1}`,
 				shape,
@@ -1140,9 +1209,11 @@ const cutInSize = (
 ): TSliceCut => {
 	const [from, to] = [onPicture(cut.from, before), onPicture(cut.to, before)];
 	const middle = onPicture(lerpVec(cut.from, cut.to, 0.5), size);
+
 	if (cut.shape.kind === "straight") {
 		return cut;
 	}
+
 	if (cut.shape.kind === "bent") {
 		const top = courseOf([from, to], cut.shape.bulge).at(distance(from, to) / 2);
 		const [start, end] = [onPicture(cut.from, size), onPicture(cut.to, size)];
@@ -1150,6 +1221,7 @@ const cutInSize = (
 		const high = cross(way, sub(onPicture(asShares(top, before), size), start)) / dot(way, way);
 		const kept = clamp(high * by, -MOST_BULGE, MOST_BULGE);
 		const shift = scale([-way[1], way[0]], (high - kept) * along);
+
 		return {
 			...cut,
 			from: asShares(add(start, shift), size),
@@ -1157,6 +1229,7 @@ const cutInSize = (
 			shape: shapeOfBulge(kept),
 		};
 	}
+
 	const short = Math.min(size.width, size.height);
 	const radius = ((distance(from, to) / 2) * short * by) / Math.min(before.width, before.height);
 	const [x, y] = add(middle, scale(aside, short));
@@ -1164,6 +1237,7 @@ const cutInSize = (
 		clamp(x, radius, size.width - radius),
 		clamp(y, radius, size.height - radius),
 	];
+
 	return {
 		...cut,
 		from: asShares([atX - radius, atY], size),
@@ -1180,6 +1254,7 @@ const WINDOWS = [1, 0.8, 0.6, 0.45];
 const ASIDE: TVec[] = [0.08, 0.16, 0.26].flatMap((far) =>
 	Array.from({ length: 8 }, (_, at): TVec => {
 		const angle = (at * Math.PI) / 4;
+
 		return [Math.cos(angle) * far, Math.sin(angle) * far];
 	}),
 );
@@ -1202,21 +1277,26 @@ const cutsInSize = (slice: TSlice, size: TSliceSize): TSliceCut[] => {
 		? [0.8, 0.45].flatMap((wide) => ASIDE.map((aside) => ({ bow: 1, along: 1, wide, aside })))
 		: [];
 	let best = { least: -1, cuts: slice.cuts };
+
 	for (const [at, { bow, along, wide, aside }] of [...ways, ...others].entries()) {
 		if (at >= ways.length && best.least > GONE) {
 			break;
 		}
+
 		const cuts = slice.cuts.map((cut) =>
 			cutInSize(cut, slice, size, cut.shape.kind === "round" ? wide : bow, aside, along),
 		);
 		const least = leastOf({ ...slice, ...size, cuts });
+
 		if (least > best.least) {
 			best = { least, cuts };
 		}
+
 		if (least >= enough) {
 			break;
 		}
 	}
+
 	return best.cuts;
 };
 
@@ -1230,6 +1310,7 @@ export const inSize = (slice: TSlice, { width, height }: TSliceSize): TSlice => 
 		cuts: cutsInSize(slice, { width, height }),
 	};
 	const framed = framedAll(sized);
+
 	return {
 		...sized,
 		pieces: slice.pieces.map((piece, at) =>
@@ -1245,6 +1326,7 @@ const MOST_LONG = 3;
 /** The size of a picture that fills a room of this shape. */
 export const sizeFor = (width: number, height: number): TSliceSize => {
 	const ratio = clamp(width / Math.max(height, 1), 1 / MOST_LONG, MOST_LONG);
+
 	return ratio >= 1
 		? { width: Math.round(LOOK_SIDE * ratio), height: LOOK_SIDE }
 		: { width: LOOK_SIDE, height: Math.round(LOOK_SIDE / ratio) };
@@ -1271,12 +1353,15 @@ const ORDERS = [
 /** The colors a piece can take: its own pattern's looks first, then others of the picture's set. */
 export const colorChoicesOf = (slice: TSlice, piece: TSlicePiece): string[][] => {
 	const palette = paletteOf(slice);
+
 	if (!piece.pattern) {
 		return palette.map((color) => [color]);
 	}
+
 	const world = worldIn(piece.pattern);
 	const orders = [world?.dark, world?.light, ...ORDERS].filter((order) => order !== undefined);
 	const chosen = new Map(orders.map((order) => [order.join(), order.map((at) => palette[at])]));
+
 	return [...chosen.values()];
 };
 
@@ -1309,7 +1394,9 @@ export const withWorld = (
 	if (!world) {
 		return { ...piece, pattern: null, color: colorsOfPiece(piece)[0], frame: null };
 	}
+
 	const next = { ...pieceWith(world, paletteOf(slice), ground), id: piece.id };
+
 	return { ...next, frame: framedIn(next, outlineOf(slice, piece.id), slice) };
 };
 
@@ -1319,6 +1406,7 @@ export const matchedPiece = (slice: TSlice, piece: TSlicePiece): TSlicePiece | n
 	const beside = neighborsOf(placed, piece.id).find(
 		(one) => one.piece.id !== piece.id && one.piece.pattern,
 	);
+
 	return beside ? { ...sameAcross(slice, beside.piece), id: piece.id } : null;
 };
 
@@ -1330,6 +1418,7 @@ export const anotherPiece = (slice: TSlice, piece: TSlicePiece, seed: number): T
 		.sort((one, other) => areaOf(other.outline) - areaOf(one.outline))
 		.map((one) => one.piece);
 	const ground = round.length > 0 ? across(groundOf(round[0])) : groundOf(piece);
+
 	return withWorld(slice, piece, worldBeside(thrower, slice, round, ground), ground);
 };
 
@@ -1355,5 +1444,6 @@ export const uncut = (pattern: TPatternSettings, size: TSliceSize): TSlice =>
 
 export const nameOfSlice = ({ pieces }: Pick<TSlice, "pieces">) => {
 	const names = [...new Set(pieces.map(nameOfPiece))];
+
 	return names.length === 1 ? `${names[0]}, cut` : names.slice(0, 3).join(" and ");
 };

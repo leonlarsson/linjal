@@ -17,6 +17,7 @@ test("a busy pattern plays by pictures, and is its own shapes again once it's pr
 			if (args[0] instanceof ImageBitmap) {
 				counted.picturesDrawn += 1;
 			}
+
 			return Reflect.apply(drawImage, this, args);
 		};
 	});

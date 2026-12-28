@@ -49,6 +49,7 @@ export const PrintLabel = ({
 	}, [isOnWall]);
 	const { width, height } = savedSizeOf(print);
 	const scale = fitsInCanvas(width * 2, height * 2) ? 2 : 1;
+
 	return (
 		<section
 			className={styles.label}

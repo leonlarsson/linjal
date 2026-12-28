@@ -13,6 +13,7 @@ const INCH_REGIONS = ["US", "CA", "MX", "PH", "CL", "CO"];
 /** The paper most printers near whoever is reading this hold. */
 const usualSettings = (): TPrintSettings => {
 	const region = navigator.language.split("-")[1]?.toUpperCase();
+
 	return PrintSettingsSchema.parse(
 		region && INCH_REGIONS.includes(region)
 			? { paper: "letter", unit: "in", poster: { margin: 6.35, overlap: 12.7 } }
@@ -23,6 +24,7 @@ const usualSettings = (): TPrintSettings => {
 const keptSettings = () => {
 	try {
 		const kept = PrintSettingsSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? "null"));
+
 		return kept.success ? kept.data : usualSettings();
 	} catch {
 		return usualSettings();
@@ -44,6 +46,7 @@ export const startingPrintSettings = (doc: TDoc): TPrintSettings => {
 	};
 	const repeated: TPrintSettings = { ...kept, placement: "repeat" };
 	const holdsTile = layOutPrint(doc, repeated, true).tiles?.every((count) => count >= 1);
+
 	return holdsTile && isRepeatingDoc(doc) ? repeated : kept;
 };
 

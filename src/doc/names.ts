@@ -19,21 +19,28 @@ const DRAWN_NAMES = new Set([
  */
 export const numberDrawnNames = (shapes: TShape[], isNew: (shape: TShape) => boolean) => {
 	const fresh = shapes.filter((shape) => isNew(shape) && DRAWN_NAMES.has(shape.name));
+
 	if (fresh.length === 0) {
 		return;
 	}
+
 	const taken = new Set(
 		shapes.filter((shape) => !fresh.includes(shape)).map((shape) => shape.name),
 	);
+
 	for (const shape of fresh) {
 		const base = shape.name;
+
 		if (taken.has(base)) {
 			let count = 2;
+
 			while (taken.has(`${base} ${count}`)) {
 				count++;
 			}
+
 			shape.name = `${base} ${count}`;
 		}
+
 		taken.add(shape.name);
 	}
 };

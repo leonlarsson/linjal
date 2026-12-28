@@ -66,9 +66,11 @@ type TStretch = [number, number];
 /** How much of the line is there: from where to where, as shares of its length. */
 export const drawnPartOf = ({ drawnShare, drawShift }: TOneLine): TStretch => {
 	const turn = mod(drawShift, 1);
+
 	if (turn < 1e-6 || turn > 1 - 1e-6) {
 		return [0, drawnShare];
 	}
+
 	// Never quite nothing: at its shortest it's a dot, where the pen would rest.
 	return turn < 0.5
 		? [drawnShare * Math.min(turn * 2, 1 - A_HAIR), drawnShare]
@@ -95,9 +97,11 @@ const dashesIn = (
 	room: number,
 ): { stretches: TStretch[]; isDotted: boolean } => {
 	const { lineStyle, lineEnds, lineDashScale, lineGapScale, lineDashOffset } = options;
+
 	if (lineStyle === "solid") {
 		return { stretches: [[from, to]], isDotted: false };
 	}
+
 	const isDotted = lineStyle === "dotted";
 	const beside = Math.max(room - width, 0) * (isDotted ? DOT_GAP_SHARE : DASH_GAP_SHARE);
 	// Round and square ends reach half the line's width into the gap from either side.
@@ -113,12 +117,15 @@ const dashesIn = (
 	const long = isDotted ? 0.01 : Math.max(step - gap, (step * dash) / (dash + gap) / 2);
 	const start = mod(lineDashOffset, 1) * step;
 	const stretches: TStretch[] = [];
+
 	for (let i = -1; i <= count; i++) {
 		const [a, b] = [Math.max(start + i * step, from), Math.min(start + i * step + long, to)];
+
 		if (b - a > (isDotted ? 0.005 : 0.05)) {
 			stretches.push([a, b]);
 		}
 	}
+
 	return { stretches, isDotted };
 };
 
@@ -134,6 +141,7 @@ const pulseAt = (
 	// Its head is round, about as long as the line has room, and never blinks in at once.
 	const head = Math.min((line.square * 1.2 * count) / line.length, 0.25);
 	const ahead = 1 - behind;
+
 	return ahead < head
 		? smoothStep(1 - ahead / head)
 		: Math.max(Math.exp((-3.4 * behind) / length) - Math.exp(-3.4 / length), 0);
@@ -186,9 +194,11 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 	const colorAt = (step: number, pulse: number) => {
 		const key = `${step}|${pulse}`;
 		const held = known.get(key);
+
 		if (held) {
 			return held;
 		}
+
 		const at = mod(step / COLOR_STEPS, around);
 		const index = Math.floor(at);
 		const own =
@@ -203,6 +213,7 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 				? mixColors(mixColors(own, ground, pulseStrength * MOST_DIMMED), own, share / 0.75)
 				: mixColors(own, contrastOn(ground), ((share - 0.75) / 0.25) * pulseStrength * 0.6);
 		known.set(key, color);
+
 		return color;
 	};
 	const base = line.square;
@@ -213,6 +224,7 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 		oblong * thickness * room ** (1 - evenWidth) * (base * line.finest) ** evenWidth;
 	const at: TLookAt = (share, place, room, way) => {
 		let round = 0;
+
 		if (count > 1) {
 			if (coloring === "length" || coloring === "bands") {
 				round = share * reach;
@@ -223,24 +235,29 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 				const much = Math.max(0, ...focuses.map(({ amountAt }) => amountAt(place)));
 				round = much * ((colorRuns * (count - 1)) / around);
 			}
+
 			round += colorOffset;
 		}
+
 		const raw = mod(round, 1) * around * COLOR_STEPS;
 		const step = isBanded
 			? Math.floor(raw / COLOR_STEPS + A_HAIR) * COLOR_STEPS
 			: Math.round(raw + A_HAIR);
 		const pulse = hasPulses ? brightestAt(share) : 0;
 		let much = 1;
+
 		for (const { focus, amountAt } of swelling) {
 			much *=
 				focus.swell > 0
 					? 1 + focus.swell * 2 * amountAt(place)
 					: 1 + focus.swell * 0.94 * amountAt(place);
 		}
+
 		for (const { strength, waves, shift } of swells) {
 			const wave = 0.5 + 0.5 * Math.cos(TAU * (share * waves - shift));
 			much *= 1 - strength * 0.92 * (1 - wave);
 		}
+
 		if (nib > 0) {
 			// The width of a flat pen's stroke: its whole edge across the way it's held, a corner along it.
 			const [onto, by] = [
@@ -249,12 +266,14 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 			];
 			much *= Math.hypot(by, onto * (1 - nib * 0.92));
 		}
+
 		const plain = plainWidth(room) * much;
 		// A little wider at a pulse, and a little thinner between them.
 		const wide = hasPulses
 			? plain * (1 + pulseStrength * PULSE_SWELL * (1.5 * pulse - 0.5))
 			: plain;
 		const pulseStep = Math.round(pulse * PULSE_STEPS);
+
 		return {
 			color: colorAt(step % (around * COLOR_STEPS), pulseStep),
 			pulse: pulseStep,
@@ -279,6 +298,7 @@ const lookOf = (options: TPatternOptions, line: IOneLine) => {
 	const isManyColored =
 		hasPulses ||
 		(count > 1 && coloring !== "single" && (coloring !== "focus" || focuses.length > 0));
+
 	return { at, step, plainWidth, isManyColored };
 };
 
@@ -323,20 +343,27 @@ const runsOf = (
 		const long = (b - a) * piece.length;
 		const off = Math.abs(own.width - (atA.width + atB.width) / 2);
 		const isJump = Math.abs(atA.pulse - atB.pulse) > 2 && long > SHORTEST_STEP;
+
 		if (isJump || (off > widthSlack(own.width) && long > THINNEST_RUN)) {
 			lay(a, middle, atA, own);
 			lay(middle, b, own, atB);
+
 			return;
 		}
+
 		const last = runs[runs.length - 1];
+
 		if (last?.color === own.color) {
 			const straight = lerp(last.widths[0], atB.width, (last.to - last.from) / (b - last.from));
+
 			if (Math.abs(straight - atA.width) < widthSlack(straight) / 4) {
 				last.to = b;
 				last.widths[1] = atB.width;
+
 				return;
 			}
 		}
+
 		runs.push({ piece, from: a, to: b, color: own.color, widths: [atA.width, atB.width] });
 	};
 	const parts = Math.max(
@@ -344,12 +371,14 @@ const runsOf = (
 		piece.startsSharp ? 2 : 1,
 	);
 	let atStart = lookIn(start);
+
 	for (let part = 0; part < parts; part++) {
 		const b = lerp(start, end, (part + 1) / parts);
 		const atEnd = lookIn(b);
 		lay(lerp(start, end, part / parts), b, atStart, atEnd);
 		atStart = atEnd;
 	}
+
 	return runs;
 };
 
@@ -361,6 +390,7 @@ const turnSharply = (before: IRun, runs: IRun[]) => {
 	const [first] = runs;
 	const [wide, own] = [before.widths[1], first.widths[0]];
 	first.color = before.color;
+
 	if (Math.abs(own - wide) > widthSlack(wide)) {
 		const share = Math.min(wide / 2 / ((first.to - first.from) * first.piece.length), 0.5);
 		const cut = lerp(first.from, first.to, share);
@@ -388,39 +418,50 @@ const laidIn = (
 		while (index > 0 && pieces[index].from > from) {
 			index--;
 		}
+
 		while (index < pieces.length - 1 && pieces[index].from + pieces[index].length <= from) {
 			index++;
 		}
+
 		const laid: IRun[] = [];
+
 		for (let i = index; i < pieces.length && pieces[i].from < to; i++) {
 			const piece = pieces[i];
 			const [start, end] = [
 				clamp((from - piece.from) / piece.length, 0, 1),
 				clamp((to - piece.from) / piece.length, 0, 1),
 			];
+
 			if (end - start <= 1e-9) {
 				continue;
 			}
+
 			const runs = runsOf(piece, [start, end], line, lookAt, step);
+
 			if (laid.length > 0 && piece.startsSharp) {
 				turnSharply(laid[laid.length - 1], runs);
 			}
+
 			laid.push(...runs);
 		}
+
 		if (laid.length > 0 && laid[0].piece.startsSharp && isWholeRing(line, laid)) {
 			const color = laid[0].color;
 			const closing = laid.splice(0, 1);
 			turnSharply(laid[laid.length - 1], closing);
 			laid.unshift(...closing.map((run) => ({ ...run, color })));
 		}
+
 		return isDashed ? laid.map((run) => ({ ...run, color: laid[0].color })) : laid;
 	});
+
 	return found.filter((laid) => laid.length > 0);
 };
 
 /** Whether runs are all of a closed line: it has no ends then, and comes back to its first point. */
 const isWholeRing = ({ isClosed, length }: IOneLine, runs: IRun[]) => {
 	const [first, last] = [runs[0], runs[runs.length - 1]];
+
 	return (
 		isClosed &&
 		first.piece.from + first.from * first.piece.length <= 0 &&
@@ -435,16 +476,20 @@ const isWholeRing = ({ isClosed, length }: IOneLine, runs: IRun[]) => {
  */
 const underRuns = (laid: IRun[], isRing: boolean): IRun[] => {
 	const colors: IRun[][] = [];
+
 	for (const run of laid) {
 		const last = colors[colors.length - 1];
+
 		if (last && last[0].color === run.color) {
 			last.push(run);
 		} else {
 			colors.push([run]);
 		}
 	}
+
 	const longOf = ({ piece, from, to }: IRun) => (to - from) * piece.length;
 	const inside = (width: number) => width - Math.min(1, width * 0.1);
+
 	return colors.flatMap((runs, index) => {
 		const cut = runs.reduce((best, run) => (longOf(run) > longOf(best) + A_HAIR ? run : best));
 		// Every other color reaches out to the middle of the two beside it, and a ring's last one
@@ -452,18 +497,23 @@ const underRuns = (laid: IRun[], isRing: boolean): IRun[] => {
 		const beside = isRing && index === 0 ? colors[colors.length - 1] : colors[index - 1];
 		const [before, after] = [beside, colors[index + 1]].map((one) => one?.[0].color);
 		let isPast = false;
+
 		return runs.flatMap((run) => {
 			const laidAs = (from: number, to: number, isAfter: boolean): IRun => {
 				const widthAt = (t: number) =>
 					inside(lerp(run.widths[0], run.widths[1], (t - run.from) / (run.to - run.from)));
 				const own = index % 2 === 1 ? run.color : isAfter ? after : before;
+
 				return { ...run, from, to, color: own ?? run.color, widths: [widthAt(from), widthAt(to)] };
 			};
+
 			if (run !== cut || index % 2 === 1) {
 				return [laidAs(run.from, run.to, isPast)];
 			}
+
 			isPast = true;
 			const middle = (run.from + run.to) / 2;
+
 			return [laidAs(run.from, middle, false), laidAs(middle, run.to, true)];
 		});
 	});
@@ -477,9 +527,11 @@ const drawnParts = (line: IOneLine, stretches: IRun[][]) => {
 	const pointAt = ([x, y]: TVec, width: number) => {
 		const id = idOf();
 		points.push({ id, x: x + 0, y: y + 0, isDot: false, cornerRadius: null, width });
+
 		return id;
 	};
 	const handle = (from: TVec, to: TVec): TVec => [to[0] - from[0] + 0, to[1] - from[1] + 0];
+
 	for (const runs of stretches) {
 		const [first, isRing] = [runs[0], isWholeRing(line, runs)];
 		const partOf = ({ piece, from, to }: IRun) =>
@@ -504,6 +556,7 @@ const drawnParts = (line: IOneLine, stretches: IRun[][]) => {
 			here = next;
 		});
 	}
+
 	return { points, edges };
 };
 
@@ -513,6 +566,7 @@ type TLookAt = (share: number, place: TVec, room: number, way: TVec) => ILook;
 
 const straightPart = (curve: TCurve, from: number, to: number): TCurve => {
 	const [a, b] = [lerpVec(curve[0], curve[3], from), lerpVec(curve[0], curve[3], to)];
+
 	return [a, a, b, b];
 };
 
@@ -531,6 +585,7 @@ const lineShape = (
 	const widest = points.reduce((most, point) => Math.max(most, point.width), 0) || 1;
 	const width = Math.round(widest * 1e4) / 1e4;
 	const isEven = points.every((point) => width - point.width < 0.02);
+
 	return newShapeOf({
 		name,
 		points: points.map(({ width: own, ...point }) => ({
@@ -578,8 +633,10 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 		if (opacity === 1 || shapes.length === 1) {
 			return shapes.map((shape) => ({ ...shape, opacity }));
 		}
+
 		const inner = makeGroup(name, { parentId: group.id, opacity });
 		groups.push(inner);
+
 		return shapes.map((shape) => ({ ...shape, groupId: inner.id }));
 	};
 	/** A line and what's at its two ends: the cap asked for, where it's cut flat, or a dot. */
@@ -592,17 +649,21 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 	): TShape[] => {
 		const isRing = line.isClosed && start <= 0 && end >= line.length;
 		const isCut = cap !== shape.stroke.cap;
+
 		if (isRing || !shape.stroke.enabled) {
 			return [shape];
 		}
+
 		const ends = [start, end].flatMap((far, index) => {
 			const own = index === 0 ? "start" : "end";
 			const dotSize = dots
 				.filter(({ at }) => at === "both" || at === own)
 				.reduce((most, { size }) => Math.max(most, size), 0);
+
 			if (!isCut && dotSize === 0) {
 				return [];
 			}
+
 			const { at, out, room, place, share } = spotAlong(line, far);
 			const { color, width } = lookAt(share, place, room, out);
 			const [middle, half]: [TVec, number] = [[at[0] + by, at[1] + by], width / 2];
@@ -614,6 +675,7 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 				middle[0] + fx * on - fy * side,
 				middle[1] + fy * on + fx * side,
 			];
+
 			return newShapeOf({
 				name: index === 0 ? "Start" : "End",
 				...(isSquare
@@ -628,6 +690,7 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 				stroke: NO_STROKE,
 			} as Partial<TShape>);
 		});
+
 		return [shape, ...ends];
 	};
 
@@ -687,18 +750,21 @@ export const oneLineIn = (options: TPatternOptions): IPatternMade => {
 		if (strength === 0) {
 			return [];
 		}
+
 		const { name, colorOf } = COMPANIONS[style];
 		const color = colorOf(colors, mark);
 		const lookAt: TLookAt = (share, place, room, way) => {
 			const own = look.at(share, place, room, way).width;
 			const wide =
 				style === "casing" ? own + (room - own) * width : style === "shadow" ? own : own * width;
+
 			return { color, width: Math.max(wide, 0.1), pulse: 0 };
 		};
 		const stretch: TStretch = style === "track" ? [0, line.length] : [from, to];
 		const by = style === "shadow" ? line.square * width * 0.5 : 0;
 		const parts = drawnParts(line, laidIn(line, [stretch], lookAt, look.step, false));
 		const shape = lineShape(options, name, "round", parts, by);
+
 		return fadedAsOne(name, withEnds(shape, "round", stretch, lookAt, { by }), strength);
 	};
 	const under = oneLine.companions.filter(({ style }) => style !== "inline").flatMap(companionOf);

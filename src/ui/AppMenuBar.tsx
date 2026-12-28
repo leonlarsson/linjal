@@ -97,6 +97,7 @@ const keys = (hotkey: Parameters<typeof formatForDisplay>[0]) => formatForDispla
 
 const FileMenu = () => {
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<MenuBarMenu label="File">
 			<MenuItem label="New…" onClick={() => setDialog("new")} />
@@ -133,6 +134,7 @@ const EditMenu = () => {
 	const undo = useEditor((s) => s.undo);
 	const redo = useEditor((s) => s.redo);
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<MenuBarMenu label="Edit">
 			<MenuItem label="Undo" shortcut={keys("Mod+Z")} disabled={!canUndo} onClick={undo} />
@@ -199,6 +201,7 @@ const SelectMenu = () => {
 	const hasShapes = useEditor((s) => s.doc.shapes.length > 0);
 	const count = useEditor((s) => s.selection.shapeIds.length);
 	const isEditing = useEditor((s) => s.selection.editingId !== null);
+
 	return (
 		<MenuBarMenu label="Select">
 			<MenuItem
@@ -279,6 +282,7 @@ const ObjectMenu = () => {
 	const inside = useEditor((s) => enteredGroupOf(s));
 	const toEnter = groupToEnter({ doc, selection, enteredGroupId: inside });
 	const drawsWithSymmetry = useEditor((s) => s.toolOptions.symmetry.enabled && canRepeat(s.tool));
+
 	return (
 		<MenuBarMenu label="Object">
 			<MenuItem label="Group" shortcut={keys("Mod+G")} disabled={none} onClick={groupSelection} />
@@ -596,6 +600,7 @@ const PointsMenu = () => {
 	const surfaceCount = useEditor((s) => s.selection.surfaceKeys.length);
 	const hasShapes = useEditor((s) => s.selection.shapeIds.length > 0);
 	const some = isEditing && pointCount + edgeCount > 0;
+
 	return (
 		<MenuBarMenu label="Points">
 			<MenuItem
@@ -664,6 +669,7 @@ const ViewMenu = () => {
 	const hasGuides = useEditor((s) => s.doc.guides.length > 0);
 	const preferences = useEditor((s) => s.preferences);
 	const set = useEditor((s) => s.setPreferences);
+
 	return (
 		<MenuBarMenu label="View">
 			<MenuItem label="Zoom in" shortcut={keys("Mod+=")} onClick={zoomIn} />
@@ -820,6 +826,7 @@ const AnimationMenu = () => {
 	);
 	const motionCommand = useReadyMotionsCommandName();
 	const hasNothing = useEditor((s) => whyNoReadyMotions(s.doc) !== null);
+
 	return (
 		<MenuBarMenu label="Animation">
 			<MenuItem label={isPlaying ? "Pause" : "Play"} shortcut="Space" onClick={togglePlaying} />
@@ -901,6 +908,7 @@ const AnimationMenu = () => {
 
 const HelpMenu = () => {
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<MenuBarMenu label="Help">
 			<MenuItem label="Guide" shortcut="F1" onClick={() => setDialog("guide")} />

@@ -10,5 +10,6 @@ export const useBlocks = (): TBlockKit | null => {
 		// Without a connection it stays as it is, and the next to show them asks again.
 		loadBlocks().catch(() => {});
 	}, []);
+
 	return useSyncExternalStore(onBlocks, blocksHere, none);
 };

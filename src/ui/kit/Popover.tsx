@@ -45,6 +45,7 @@ export const Popover = ({
 	focusesPanel = false,
 }: IPopoverProps) => {
 	const popup = useRef<HTMLDivElement>(null);
+
 	return (
 		<BasePopover.Root
 			open={open}
@@ -52,6 +53,7 @@ export const Popover = ({
 				if (!next) {
 					noteClosedPopover(event);
 				}
+
 				onOpenChange?.(next);
 			}}
 		>

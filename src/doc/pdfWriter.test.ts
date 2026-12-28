@@ -36,9 +36,11 @@ const written = async (
 ) => {
 	const doc = newDoc({ name: "Leaf (café)", width: 200, height: 100, ...partial });
 	const list = buildDisplayList(doc, 0);
+
 	if (withLayer) {
 		list.groups = list.groups.map((group) => ({ ...group, layers: [withLayer] }));
 	}
+
 	const soft = {
 		box: { minX: 10, minY: 20, maxX: 50, maxY: 60 },
 		pixels: {
@@ -68,6 +70,7 @@ const written = async (
 	});
 	const bytes = Buffer.concat(parts);
 	const texts: string[] = [];
+
 	for (
 		let at = bytes.indexOf(">>\nstream\n");
 		at >= 0;
@@ -75,7 +78,9 @@ const written = async (
 	) {
 		texts.push(inflateSync(bytes.subarray(at + 10)).toString("latin1"));
 	}
+
 	const inside = `${bytes.toString("latin1")}\n${texts.join("\n")}`;
+
 	return { bytes, inside, pictureCount, expected: picturesIn(list) };
 };
 
@@ -194,9 +199,11 @@ describe("writePdf", () => {
 				false,
 			],
 		];
+
 		for (const [partial, isScreen] of cases) {
 			const list = buildDisplayList(newDoc({ width: 200, height: 100, ...partial }), 0);
 			expect(drawsAddAsScreen(list)).toBe(isScreen);
+
 			if (isScreen) {
 				expect((await written(partial)).inside).toContain("/BM/Screen");
 			}
@@ -248,6 +255,7 @@ describe("writePdf", () => {
 				blend,
 			});
 			const { inside } = await written({ shapes: [dots] });
+
 			return timesIn(inside, "f*") + timesIn(inside, "f Q") + timesIn(inside, "f\n");
 		};
 		expect(await fillsOf("normal")).toBeGreaterThan(100);

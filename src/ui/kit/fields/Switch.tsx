@@ -19,6 +19,7 @@ interface ISwitchProps {
 /** A bare small switch, e.g. a feature's on/off in its section's header. In a row, use SwitchField. */
 export const Switch = ({ checked, onChange, label, disabled, id, description }: ISwitchProps) => {
 	const hint = useDescription();
+
 	return (
 		<BaseSwitch.Root
 			id={id}

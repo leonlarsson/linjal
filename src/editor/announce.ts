@@ -13,6 +13,7 @@ const said = keepOnHotReload("announcer", () => ({
 export const announce = (text: string) => {
 	// A region that's given the words it already holds says nothing: a space it doesn't show parts them.
 	said.text = text === said.text ? `${text}\u00a0` : text;
+
 	for (const listener of said.listeners) {
 		listener();
 	}
@@ -20,6 +21,7 @@ export const announce = (text: string) => {
 
 export const watchAnnounced = (listener: () => void) => {
 	said.listeners.add(listener);
+
 	return () => {
 		said.listeners.delete(listener);
 	};

@@ -68,13 +68,16 @@ const coarseOf = (field: IField, by: number, ask: (x: number, y: number) => numb
 	const asked = Array.from({ length: wide * tall }, (_, k) =>
 		ask(minX + (k % wide) * by * step, minY + Math.floor(k / wide) * by * step),
 	);
+
 	return asked[0].map((_, one) => {
 		const known = Float32Array.from(asked, (values) => values[one]);
 		const all = new Float32Array(columns * rows);
+
 		for (let row = 0; row < rows; row++) {
 			const j = Math.min(Math.floor(row / by), Math.max(tall - 2, 0));
 			const ty = row / by - j;
 			const down = tall > 1 ? wide : 0;
+
 			for (let column = 0; column < columns; column++) {
 				const i = Math.min(Math.floor(column / by), Math.max(wide - 2, 0));
 				const tx = column / by - i;
@@ -85,6 +88,7 @@ const coarseOf = (field: IField, by: number, ask: (x: number, y: number) => numb
 				all[row * columns + column] = top + (low - top) * ty;
 			}
 		}
+
 		return all;
 	});
 };
@@ -92,6 +96,7 @@ const coarseOf = (field: IField, by: number, ask: (x: number, y: number) => numb
 /** How a drift goes round and comes back after a whole turn: nothing at 0. */
 const driftOf = (shift: number, start: number, pace = 1): [number, number] => {
 	const angle = TAU * shift * pace + start;
+
 	return [Math.cos(angle) - Math.cos(start), Math.sin(angle) - Math.sin(start)];
 };
 
@@ -124,13 +129,16 @@ const dentIn = (
 	const nearest = new Float64Array(columns * rows).fill(DENT_REACH);
 	const [firstRow, lastRow] = cornersIn(minY, step, rows, within.minY, within.maxY);
 	const [firstColumn, lastColumn] = cornersIn(minX, step, columns, within.minX, within.maxX);
+
 	for (let i = 0; i < balls.length; i += 4) {
 		const [x, y, , r] = balls.subarray(i, i + 4);
 		const far = r * Math.sqrt(DENT_REACH);
 		const [top, bottom] = cornersIn(minY, step, rows, y - far, y + far);
 		const [left, right] = cornersIn(minX, step, columns, x - far, x + far);
+
 		for (let row = Math.max(top, firstRow); row <= Math.min(bottom, lastRow); row++) {
 			const dy = minY + row * step - y;
+
 			for (
 				let column = Math.max(left, firstColumn);
 				column <= Math.min(right, lastColumn);
@@ -138,14 +146,17 @@ const dentIn = (
 			) {
 				const dx = minX + column * step - x;
 				const away = (dx * dx + dy * dy) / (r * r);
+
 				if (away < nearest[row * columns + column]) {
 					nearest[row * columns + column] = away;
 				}
 			}
 		}
+
 		if (i + 4 < balls.length && balls[i + 7] === r) {
 			continue;
 		}
+
 		for (let k = 0; k < nearest.length; k++) {
 			if (nearest[k] < DENT_REACH) {
 				deepest[k] = Math.max(deepest[k], r * 0.32 * Math.exp(-nearest[k] * 0.75));
@@ -153,6 +164,7 @@ const dentIn = (
 			}
 		}
 	}
+
 	return deepest;
 };
 
@@ -172,10 +184,12 @@ const freshFoldsOf = (
 	const heights = new Float32Array(count);
 	const open = new Float32Array(count).fill(1);
 	const [mx, my] = middleOf(box);
+
 	for (const { id, angle, size: apart, depth, wander } of engraving.folds) {
 		if (depth === 0) {
 			continue;
 		}
+
 		const fold = apart * unit;
 		const own = seed * 17 + throwOfId(id) * 101;
 		const [n1, n2, n3, n4] = [1, 2, 3, 4].map((k) => softNoise(own + k));
@@ -192,6 +206,7 @@ const freshFoldsOf = (
 				(n1(p * 0.35 + ax * 0.12, q * 0.22 + ay * 0.12) * 1.5 +
 					n2(p * 0.9 + 7 + bx * 0.1, q * 0.4 + by * 0.1) * 0.42) *
 				loose;
+
 			return [
 				p + drift,
 				0.62 + 0.38 * n3(p * 0.45 + bx * 0.1, q * 0.3 + 5 + by * 0.1),
@@ -203,6 +218,7 @@ const freshFoldsOf = (
 		});
 		const [mains, deeps, lessers, somes, lifts] = slow;
 		const tall = fold * 0.55 * depth;
+
 		for (let k = 0; k < count; k++) {
 			const main = Math.cos(Math.PI * mains[k]);
 			const ridge = Math.sqrt(main * main + 0.012);
@@ -211,6 +227,7 @@ const freshFoldsOf = (
 			open[k] *= 1 + (Math.min(0.35 + ridge * 0.9, 1) - 1) * shut;
 		}
 	}
+
 	return { heights, open };
 };
 
@@ -238,6 +255,7 @@ const freshGroundOf = (
 ) => {
 	const { step, columns, rows } = field;
 	const heights = Float32Array.from(folds.heights);
+
 	// It gives a little under what lies on it.
 	for (const { shades, reach } of forms) {
 		const spare = (reach.maxY - reach.minY) * 0.8;
@@ -247,14 +265,17 @@ const freshGroundOf = (
 			maxX: reach.maxX + spare,
 			maxY: reach.maxY + spare,
 		});
+
 		for (let k = 0; k < heights.length; k++) {
 			heights[k] -= dent[k];
 		}
 	}
+
 	const freshLaid = (angle: number, spacing: number) => {
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
 		const us = new Float32Array(heights.length);
 		const alongs = new Float32Array(heights.length);
+
 		for (let row = 0; row < rows; row++) {
 			for (let column = 0; column < columns; column++) {
 				const k = row * columns + column;
@@ -264,9 +285,11 @@ const freshGroundOf = (
 				alongs[k] = x * c + y * s;
 			}
 		}
+
 		return { us, slopes: slopesOf(field, us), alongs };
 	};
 	const keptLaid = keptByKey<ReturnType<typeof freshLaid>>(MOST_LAID);
+
 	return {
 		slopes: slopesOf(field, heights),
 		/** How open each place is under what lies on it. */
@@ -313,8 +336,10 @@ export const clothOf = (
 			: null;
 	const darks = new Float32Array(count);
 	const toned = tonedBy(engraving);
+
 	for (let row = 0; row < rows; row++) {
 		const y = box.minY + row * step;
+
 		for (let column = 0; column < columns; column++) {
 			const k = row * columns + column;
 			const [sx, sy] = [across[k], down[k]];
@@ -322,13 +347,16 @@ export const clothOf = (
 			const x = box.minX + column * step;
 			const left = open[k] * (under ? under[k] : 1);
 			let bright = AMBIENT * left;
+
 			for (let i = 0; i < lights.length; i++) {
 				const seen = kept ? kept[i][k] : 1;
 				bright += givenBy(lights[i], unit, x, y, 0, -sx * nz, -sy * nz, nz, left, seen, 0);
 			}
+
 			darks[k] = toned(darkOf(bright));
 		}
 	}
+
 	return { field, darks, laid };
 };
 
@@ -345,28 +373,35 @@ export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
 			start: own * (k + 1) * 1.3 + TAU * flowShift * (k % 2 === 0 ? 1 : -1),
 			high: [0.4, 0.3, 0.22, 0.16][k],
 		}));
+
 		return { ...lights[i], rayStrength, waves };
 	});
 	// Asked for all along a ray at a time, the first light's is the same all the way.
 	let last = Number.NaN;
 	let held = 0;
+
 	return (x: number, y: number, ray: number) => {
 		let left = 1;
+
 		for (const { x: lx, y: ly, strength, rayStrength, waves } of beams) {
 			const [dx, dy] = [x - lx, y - ly];
 			const far = Math.sqrt(dx * dx + dy * dy) / unit;
 			const isOwn = lx === beams[0].x && ly === beams[0].y;
 			let beam = held;
+
 			if (!isOwn || ray !== last) {
 				const angle = isOwn ? ray : Math.atan2(dy, dx);
 				beam = 0.5;
+
 				for (const { count, start, high } of waves) {
 					beam += high * Math.sin(angle * count + start);
 				}
+
 				if (isOwn) {
 					[last, held] = [ray, beam];
 				}
 			}
+
 			const lit = Math.exp(-far * 1.7) * 1.35 + 0.14;
 			const beamed = lerp(
 				1,
@@ -375,6 +410,7 @@ export const skyOf = (options: TPatternOptions, lights: ILit[]) => {
 			);
 			left *= Math.exp(-1.15 * strength * lit * beamed);
 		}
+
 		return toned(clamp(left * 0.86, 0, 1));
 	};
 };
@@ -398,6 +434,7 @@ export const cutRays = (
 	// As many whatever the light's place, so none come and go while it moves.
 	const count = 2 ** Math.ceil(Math.log2((TAU * Math.hypot(width, height)) / hatch.spacing));
 	const step = 14;
+
 	for (let line = 0; line < count; line++) {
 		const angle = (TAU * line) / count;
 		const [c, s] = [Math.cos(angle), Math.sin(angle)];
@@ -416,12 +453,15 @@ export const cutRays = (
 			[light.y, s, box.minY, bottom],
 		]);
 		const from = Math.max(DISK * unit, open, into);
+
 		for (let far = from; far < to - HAIR; far += step) {
 			add(far);
 		}
+
 		if (to > from) {
 			add(to);
 		}
+
 		onCut(rayCut);
 	}
 };

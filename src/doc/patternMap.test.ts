@@ -72,6 +72,7 @@ describe("Map", () => {
 				const sheet = makeSheet(options, MAP_LOOKS.military.look, "a");
 				const levels = sheet.contours("#000000").map(({ level }) => level);
 				expect(levels.length).toBeGreaterThan(0);
+
 				for (const { at, height } of sheet.land.tops) {
 					for (const level of levels) {
 						expect(sheet.metersAt(at) >= sheet.metersOf(level)).toBe(height >= level);

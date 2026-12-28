@@ -17,21 +17,27 @@ export const isPlainLines = ({ points, edges }: Pick<TShape, "points" | "edges">
 	if (edges.length === 0) {
 		return false;
 	}
+
 	for (let i = 1; i < points.length; i++) {
 		if (!comesAfter(points[i].id, points[i - 1].id)) {
 			return false;
 		}
 	}
+
 	let at = -1;
+
 	for (const { a, b } of edges) {
 		if (at < 0 || points[at].id !== a) {
 			at++;
 		}
+
 		if (points[at]?.id !== a || points[at + 1]?.id !== b) {
 			return false;
 		}
+
 		at++;
 	}
+
 	return true;
 };
 
@@ -51,6 +57,7 @@ export const walkPlainLines = (
 	];
 	const [p0, p1, p2, p3] = spots;
 	let from = 0;
+
 	for (let i = 0; i < edges.length; i++) {
 		const { a, handleA, handleB } = edges[i];
 		const isFirst = i === 0 || edges[i - 1].b !== a;

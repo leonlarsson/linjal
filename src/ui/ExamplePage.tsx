@@ -53,12 +53,14 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 		// Come from there, it's gone back to as it was left, as far down and with what was looked for.
 		const isPlain = !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;
 		const isBehind = openedFrom === "all" || openedFrom === example.kind;
+
 		if (isBehind && isPlain && router.history.canGoBack()) {
 			event.preventDefault();
 			router.history.back();
 		}
 	};
 	const { opensAt = 0 } = shownFromOf(example);
+
 	return (
 		<PatternView
 			picture={picture}
@@ -108,5 +110,6 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 /** The page of an example (`/patterns/<its kind>/<id>`), another's drawn afresh. */
 export const ExamplePage = ({ id }: { id: string }) => {
 	const example = exampleOfAddress(id);
+
 	return example && <ExampleView key={example.id} example={example} />;
 };

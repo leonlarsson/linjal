@@ -30,6 +30,7 @@ const ALL_SETS = [
 export const lookOfColors = (colors: string[]) => {
 	const sources = ALL_SETS.filter((set) => colors.every((color) => set.includes(color)));
 	const source = sources.sort((one, other) => one.length - other.length)[0] ?? colors;
+
 	return [...source].sort().join();
 };
 
@@ -54,6 +55,7 @@ const readShown = (): IShown[] => {
 			shownLast = [];
 		}
 	}
+
 	return shownLast;
 };
 
@@ -71,6 +73,7 @@ export const noteShown = (inHand: TPatternSettings, given: TPatternSettings) => 
 	shownLast = [...readShown(), shownAt(press, inHand), shownAt(press + 1, given)].filter(
 		(one) => one.press > press + 1 - PRESSES_APART,
 	);
+
 	try {
 		sessionStorage.setItem(SHOWN_KEY, JSON.stringify(shownLast));
 	} catch {
@@ -85,6 +88,7 @@ export const isApartFromLast = (
 	held: ReturnType<typeof heldNow>,
 ) => {
 	const { kind, colors } = shownAt(0, one);
+
 	return [...readShown(), shownAt(0, inHand)].every(
 		(shown) => (held.kind || shown.kind !== kind) && (held.colors || shown.colors !== colors),
 	);
@@ -98,9 +102,12 @@ export const thrownApart = <T extends TPatternSettings>(
 	const held = heldNow();
 	const throwOne = () => thrownFrom(settings, newThrow(), held, false, picture);
 	let thrown = throwOne();
+
 	for (let tries = 1; tries < MOST_TRIES && !isApartFromLast(thrown, settings, held); tries++) {
 		thrown = throwOne();
 	}
+
 	noteShown(settings, thrown);
+
 	return thrown;
 };

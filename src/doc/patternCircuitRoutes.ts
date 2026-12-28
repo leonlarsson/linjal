@@ -93,11 +93,13 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	const wayAt = new Int8Array(columns * rows).fill(-1);
 	/** Which slants cross the square down and right of a place: 1 falling, 2 rising. */
 	const slants = new Uint8Array(columns * rows);
+
 	for (let r = 0; r < rows; r++) {
 		for (let c = 0; c < columns; c++) {
 			isTaken[r * columns + c] = wants.isFree(c, r) ? 0 : 1;
 		}
 	}
+
 	const isOpen = (c: number, r: number) =>
 		c >= 0 && r >= 0 && c < columns && r < rows && isTaken[r * columns + c] === 0;
 	const isEighths = ways === 8;
@@ -116,9 +118,11 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	/** The square a slanting step crosses, and which of its two slants it is; null for others. */
 	const slantOf = (c: number, r: number, way: number) => {
 		const [dx, dy] = steps[way];
+
 		if (!isEighths || dx === 0 || dy === 0) {
 			return null;
 		}
+
 		return {
 			at: Math.min(r, r + dy) * columns + Math.min(c, c + dx),
 			kind: dx === dy ? 1 : 2,
@@ -126,10 +130,13 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	};
 	const canGo = (c: number, r: number, way: number) => {
 		const [dx, dy] = steps[way];
+
 		if (!isOpen(c + dx, r + dy)) {
 			return false;
 		}
+
 		const slant = slantOf(c, r, way);
+
 		return !slant || (slants[slant.at] & (3 - slant.kind)) === 0;
 	};
 	const quarter = Math.round(ways / 4);
@@ -138,9 +145,11 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	const grow = (start: IStart, index: number, isFromChip: boolean, least: number) => {
 		const random = seededRandom(seed * 131 + index * 17 + 3);
 		const share = random();
+
 		if (!isOpen(start.column, start.row)) {
 			return false;
 		}
+
 		let [c, r] = [start.column, start.row];
 		let way = mod(start.heading, ways);
 		const places: TVec[] = [[c, r]];
@@ -155,10 +164,12 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 		let wound = 0;
 		const go = (next: number) => {
 			const slant = slantOf(c, r, next);
+
 			if (slant) {
 				slants[slant.at] |= slant.kind;
 				slanted.push(slant);
 			}
+
 			sinceTurn = next === way ? sinceTurn + 1 : 0;
 			way = next;
 			c += steps[way][0];
@@ -169,6 +180,7 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 			isTaken[at] = 1;
 			wayAt[at] = way;
 		};
+
 		while (places.length < longest) {
 			if (isWinding && places.length > 3 && quarter * 4 === ways) {
 				// One bend of a winding: out to the side, along, and back.
@@ -185,67 +197,89 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 				straight(turned, wound === 0 ? Math.ceil(reach / 2) : reach);
 				straight(ahead, tight);
 				wound++;
+
 				if (gone < 2) {
 					break;
 				}
+
 				continue;
 			}
+
 			const pull = pullAt?.(c, r) ?? null;
 			let best = -1;
 			let most = Number.NEGATIVE_INFINITY;
+
 			// Two turns at once would be a hook, so there's a step between them.
 			for (const by of sinceTurn > 0 ? [0, 1, -1] : [0]) {
 				const next = mod(way + by, ways);
+
 				if (!canGo(c, r, next)) {
 					continue;
 				}
+
 				const [nc, nr] = [c + steps[next][0], r + steps[next][1]];
 				let score = by === 0 ? 0.2 + straightness * 2.2 : random() * 1.6;
+
 				if (!canGo(nc, nr, next)) {
 					score -= 0.9;
 				}
+
 				for (const side of [quarter, -quarter]) {
 					const [sx, sy] = steps[mod(next + side, ways)];
 					const [bc, br] = [nc + sx, nr + sy];
+
 					if (bc < 0 || br < 0 || bc >= columns || br >= rows) {
 						continue;
 					}
+
 					const beside = wayAt[br * columns + bc];
+
 					if (beside !== -1 && mod(beside - next, ways / 2) === 0) {
 						score += togetherness * 1.6;
 					}
 				}
+
 				if (pull) {
 					score += (headings[next][0] * pull[0] + headings[next][1] * pull[1]) * 2.4;
 				}
+
 				if (score > most) {
 					[best, most] = [next, score];
 				}
 			}
+
 			if (best === -1) {
 				// Nowhere on: round a corner if that's all there is, once.
 				const other = [2, -2]
 					.map((by) => mod(way + by, ways))
 					.find((next) => isEighths && sinceTurn > 1 && canGo(c, r, next));
+
 				if (other === undefined) {
 					break;
 				}
+
 				best = other;
 			}
+
 			go(best);
 		}
+
 		if (places.length < least) {
 			// Too short to be a trace: as if it was never there.
 			for (const at of taken) {
 				isTaken[at] = 0;
 				wayAt[at] = -1;
 			}
+
 			for (const { at, kind } of slanted) {
 				slants[at] &= 3 - kind;
 			}
+
 			return false;
 		}
+
 		routes.push({ places, owner: start.owner, share, isFromChip });
+
 		return true;
 	};
 
@@ -255,10 +289,12 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	// The rest of the board, from places in a dealt order, each trace with a few beside it.
 	const random = seededRandom(seed * 977 + 5);
 	const order = Array.from({ length: columns * rows }, (_, i) => i);
+
 	for (let i = order.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[order[i], order[j]] = [order[j], order[i]];
 	}
+
 	const free = order.reduce((sum, at) => sum + 1 - isTaken[at], 0);
 	const wanted = Math.round(free * clamp(wants.fullness, 0, 1));
 	let covered = 0;
@@ -266,9 +302,11 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 	order.forEach((at, i) => {
 		const heading = Math.floor(random() * ways);
 		const beside = Math.floor(random() ** 1.5 * 9 * togetherness);
+
 		if (covered >= wanted || isTaken[at] === 1) {
 			return;
 		}
+
 		const [c, r] = [at % columns, Math.floor(at / columns)];
 		const pull = pullAt?.(c, r);
 		const way = pull
@@ -282,15 +320,19 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 			: heading;
 		owner++;
 		const [sx, sy] = steps[mod(way + quarter, ways)];
+
 		for (let k = 0; k <= beside; k++) {
 			const before = routes.length;
 			const start = { column: c + sx * k, row: r + sy * k, heading: way, owner };
+
 			if (!grow(start, 5000 + i * 11 + k, false, 4)) {
 				break;
 			}
+
 			covered += routes[before].places.length;
 		}
 	});
+
 	return { routes, isTaken };
 };
 
@@ -298,6 +340,7 @@ export const routesOf = (wants: IRouteWants): { routes: IRoute[]; isTaken: Uint8
 export const cornersOfRoute = (places: TVec[]) =>
 	places.filter((at, i) => {
 		const [before, after] = [places[i - 1], places[i + 1]];
+
 		return (
 			!before ||
 			!after ||
@@ -312,10 +355,12 @@ export const stepTowards = ({ steps, across, down }: ILattice, [x, y]: TVec) => 
 	steps.forEach(([a, b], i) => {
 		const to: TVec = [a * across[0] + b * down[0], a * across[1] + b * down[1]];
 		const alike = (to[0] * x + to[1] * y) / Math.hypot(...to);
+
 		if (alike > most + 1e-9) {
 			[best, most] = [i, alike];
 		}
 	});
+
 	return best;
 };
 
@@ -325,18 +370,23 @@ export const roundedLine = (spots: TVec[], reach: number, pieces = 5): TVec[] =>
 		? spots
 		: spots.flatMap((at, i) => {
 				const [before, after] = [spots[i - 1], spots[i + 1]];
+
 				if (!before || !after) {
 					return [at];
 				}
+
 				const cut = (to: TVec): TVec => {
 					const far = Math.hypot(to[0] - at[0], to[1] - at[1]) || 1;
 					const by = Math.min(reach, far / 2) / far;
+
 					return [at[0] + (to[0] - at[0]) * by, at[1] + (to[1] - at[1]) * by];
 				};
 				const [from, to] = [cut(before), cut(after)];
+
 				return Array.from({ length: pieces + 1 }, (_, k): TVec => {
 					const t = k / pieces;
 					const [a, b, c] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
+
 					return [from[0] * a + at[0] * b + to[0] * c, from[1] * a + at[1] * b + to[1] * c];
 				});
 			});
@@ -345,22 +395,28 @@ export const roundedLine = (spots: TVec[], reach: number, pieces = 5): TVec[] =>
 export const partOfLine = (spots: TVec[], from: number, to: number): TVec[] => {
 	const part: TVec[] = [];
 	let gone = 0;
+
 	for (let i = 1; i < spots.length; i++) {
 		const [a, b] = [spots[i - 1], spots[i]];
 		const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
 		const [start, end] = [Math.max(from - gone, 0), Math.min(to - gone, length)];
+
 		if (end > start && length > 0) {
 			const at = (far: number): TVec => [
 				a[0] + ((b[0] - a[0]) * far) / length,
 				a[1] + ((b[1] - a[1]) * far) / length,
 			];
+
 			if (part.length === 0) {
 				part.push(at(start));
 			}
+
 			part.push(at(end));
 		}
+
 		gone += length;
 	}
+
 	return part;
 };
 

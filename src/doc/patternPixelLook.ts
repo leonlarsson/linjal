@@ -309,11 +309,14 @@ export const pixelLandLook = <T extends TThrown>(thrown: T, random: () => number
 			ditherGrid: pick(["fine", "fine", "fine", "fine", "smooth", "checks", "lines"] as const),
 		},
 	};
+
 	if (look.variant !== "alpine" && look.variant !== "shore") {
 		return look;
 	}
+
 	// Mountains far off over a wide water, as often as not under cloud, and mirrored in it when it's still.
 	const isShore = look.variant === "shore";
+
 	return {
 		...look,
 		size: pick([3, 4, 4, 4, 5]),

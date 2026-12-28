@@ -29,6 +29,7 @@ export const shifted = (list: IDisplayList, [dx, dy]: TVec): IDisplayList => ({
 		}),
 		items: group.items.map((item) => {
 			const [a, b, c, d, e, f] = item.matrix;
+
 			return { ...item, matrix: [a, b, c, d, e + dx, f + dy] };
 		}),
 	})),
@@ -41,13 +42,16 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 			if (segment[0] === "D") {
 				const [, outline, size, spots, height] = segment;
 				const places = spots.map((value) => value * by);
+
 				return height === undefined
 					? ["D", outline, size * by, places]
 					: ["D", outline, size * by, places, height * by];
 			}
+
 			if (segment[0] === "R") {
 				return ["R", segment[1].map((value) => value * by), segment[2]];
 			}
+
 			return segment.map((value) =>
 				typeof value === "number" ? value * by : value,
 			) as unknown as TSegment;
@@ -83,6 +87,7 @@ export const enlarged = (list: IDisplayList, by: number): IDisplayList => {
 		...(one.clips && { clips: one.clips.map(path) }),
 		items: one.items.map(item),
 	});
+
 	return {
 		width: list.width * by,
 		height: list.height * by,
@@ -102,6 +107,7 @@ const isSameColor = (a: unknown, b: unknown) => {
 			? (value.slice(1).match(/../g) ?? []).map((pair) => Number.parseInt(pair, 16))
 			: [];
 	const [ours, theirs] = [channelsOf(a), channelsOf(b)];
+
 	return (
 		ours.length > 0 &&
 		ours.length === theirs.length &&
@@ -121,16 +127,20 @@ export const difference = (
 	if (typeof a === "number" && typeof b === "number") {
 		return Math.abs(a - b) <= within + Math.abs(a) * 1e-5 ? null : `${at}: ${a} is not ${b}`;
 	}
+
 	if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
 		return a === b || isSameColor(a, b) ? null : `${at}: ${String(a)} is not ${String(b)}`;
 	}
+
 	const keys = Object.keys(a);
+
 	if (keys.length !== Object.keys(b).length) {
 		// A curve is cut into more pieces the longer it is: the outline is the same, not its parts.
 		return Array.isArray(a) && Array.isArray(b) && isPath(a) && isPath(b)
 			? strayOf(a, b, at, seen)
 			: `${at}: ${keys.length} parts, not ${Object.keys(b).length}`;
 	}
+
 	for (const key of keys) {
 		const found = difference(
 			(a as Record<string, unknown>)[key],
@@ -139,10 +149,12 @@ export const difference = (
 			`${at}.${key}`,
 			seen,
 		);
+
 		if (found) {
 			return found;
 		}
 	}
+
 	return null;
 };
 
@@ -157,6 +169,7 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 		pieces.push([from, next]);
 		from = next;
 	};
+
 	for (const segment of path) {
 		if (segment[0] === "M") {
 			from = [segment[1], segment[2]];
@@ -165,6 +178,7 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 			to([segment[1], segment[2]]);
 		} else if (segment[0] === "C") {
 			const [, x1, y1, x2, y2, x, y] = segment;
+
 			for (const spot of flattenCurve([from, [x1, y1], [x2, y2], [x, y]], 12).slice(1)) {
 				to(spot);
 			}
@@ -172,6 +186,7 @@ const piecesOf = (path: TPath): [TVec, TVec][] => {
 			to(start);
 		}
 	}
+
 	return pieces;
 };
 
@@ -184,15 +199,18 @@ const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
 	// of lines has outlines of many thousand pieces.
 	const side = 8;
 	const near = new Map<string, [TVec, TVec][]>();
+
 	for (const piece of pieces) {
 		const { minX, minY, maxX, maxY } = boundsOf(piece);
 		const [right, bottom] = [maxX + MOST_STRAY, maxY + MOST_STRAY].map((end) =>
 			Math.floor(end / side),
 		);
+
 		for (let i = Math.floor((minX - MOST_STRAY) / side); i <= right; i++) {
 			for (let j = Math.floor((minY - MOST_STRAY) / side); j <= bottom; j++) {
 				const key = `${i},${j}`;
 				const known = near.get(key);
+
 				if (known) {
 					known.push(piece);
 				} else {
@@ -201,14 +219,17 @@ const farthestFrom = (pieces: [TVec, TVec][], spots: TVec[]) => {
 			}
 		}
 	}
+
 	const awayFrom = (some: [TVec, TVec][], spot: TVec) =>
 		some.reduce(
 			(least, [p, q]) => Math.min(least, distance(nearestOnSegment(p, q, spot).point, spot)),
 			Number.POSITIVE_INFINITY,
 		);
+
 	return spots.reduce((most, spot) => {
 		const here = near.get(`${Math.floor(spot[0] / side)},${Math.floor(spot[1] / side)}`) ?? [];
 		const away = awayFrom(here, spot);
+
 		// None in its square is close enough: how far it is, is asked of them all.
 		return Math.max(most, away < MOST_STRAY ? away : awayFrom(pieces, spot));
 	}, 0);
@@ -223,6 +244,7 @@ const strayOf = (a: TPath, b: TPath, at: string, seen: IBounds | null): string |
 		farthestFrom(theirs, ours.map(([spot]) => spot).filter(isSeen)),
 		farthestFrom(ours, theirs.map(([spot]) => spot).filter(isSeen)),
 	);
+
 	return stray < MOST_STRAY ? null : `${at}: the outlines are ${stray.toFixed(2)} apart`;
 };
 
@@ -243,6 +265,7 @@ export const boxOf = (group: IDrawGroup): number[] => {
 		),
 	);
 	const { minX, minY, maxX, maxY } = boundsOf(spots);
+
 	return spots.length > 0 ? [minX, minY, maxX, maxY] : [];
 };
 
@@ -251,6 +274,7 @@ const seenOf = ({ clips }: IDrawGroup): IBounds | null => {
 	const [first, ...rest] = (clips ?? []).map((clip) =>
 		boundsOf(piecesOf(clip).map(([spot]) => spot)),
 	);
+
 	return first
 		? rest.reduce(
 				(box, next) => ({
@@ -276,9 +300,11 @@ export const pictureDifference = (
 	if (Math.abs(a.width - b.width) > 0.5 || Math.abs(a.height - b.height) > 0.5) {
 		return `${at}: ${b.width} × ${b.height}`;
 	}
+
 	if (a.groups.length !== b.groups.length) {
 		return `${at}: ${b.groups.length} groups, not ${a.groups.length}`;
 	}
+
 	for (const [i, group] of a.groups.entries()) {
 		const where = `${at}, group ${i} (${group.shapeId})`;
 		const found =
@@ -286,10 +312,12 @@ export const pictureDifference = (
 			(isDrawnInPieces(group)
 				? difference(boxOf(group), boxOf(b.groups[i]), piecesWithin, where)
 				: difference(group, b.groups[i], within, where, seenOf(group)));
+
 		if (found) {
 			return found;
 		}
 	}
+
 	return difference(a.backdrop.slice(1), b.backdrop.slice(1), within, `${at}, the background`);
 };
 
@@ -430,6 +458,7 @@ export const everything = (): TDoc => {
 			id: `painted-${fill.kind}`,
 		};
 		shape.fill = fill;
+
 		return shape;
 	});
 	const group = makeGroup("Pair", { id: "pair" });
@@ -465,5 +494,6 @@ export const everything = (): TDoc => {
 		track("pair", "transform.y", 7, 60),
 		track(DOCUMENT_ID, "background.patternSize", 33, 60),
 	];
+
 	return repairDoc(doc) as TDoc;
 };

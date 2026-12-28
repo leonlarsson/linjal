@@ -56,11 +56,13 @@ const patterned = (settings: Partial<TPatternOptions> = {}, shapes: TShape[] = [
 		{ ...DEFAULT_PATTERN, ...settings, box: whole },
 		true,
 	);
+
 	return repairDoc({ ...doc, shapes: all, groups }) as TDoc;
 };
 
 const expectDrawnMoved = (doc: TDoc, by: TVec, within = 0.02) => {
 	const next = withArtboard(doc, box(-by[0], -by[1], doc.width - by[0], doc.height - by[1])).doc;
+
 	for (const share of [0, 0.21, 0.5, 0.83]) {
 		const time = doc.animation.duration * share;
 		expect(
@@ -164,6 +166,7 @@ describe("scaling the artwork with the artboard", () => {
 		const doc = newDoc({ width: 100, height: 100, shapes: [filled(rectShape(0, 0, 100, 100))] });
 		const wide = (anchor: TVec) =>
 			withArtboard(doc, box(0, 0, 400, 200), { scalesArtwork: true, anchor }).doc;
+
 		for (const [anchor, x] of [
 			[[0, 0], 0],
 			[[0.5, 0.5], 100],
@@ -177,6 +180,7 @@ describe("scaling the artwork with the artboard", () => {
 
 	it("leaves no hairline when the sides don't come out in whole pixels", () => {
 		const doc = newDoc({ width: 333, height: 777, shapes: [filled(rectShape(0, 0, 333, 777))] });
+
 		for (const width of [10, 77, 100, 500, 1001]) {
 			const size = sizeInProportion(doc, { width });
 			const next = withArtboard(doc, boxAtSize(doc, size, [0.5, 0.5]), { scalesArtwork: true }).doc;
@@ -249,10 +253,12 @@ describe("a pattern that fills the artboard", () => {
 			// Its rings run off the page, and which piece is the last on it is decided by a hair.
 			"glassLights",
 		];
+
 		for (const { id } of PATTERN_KINDS) {
 			const doc = patterned(randomPattern(7, id));
 			const next = withArtboard(doc, box(0, 0, 800, 600), { scalesArtwork: true }).doc;
 			const [was, is] = [enlarged(buildDisplayList(doc, 0), 2), buildDisplayList(next, 0)];
+
 			if (finer.includes(id)) {
 				expect(is.groups.length, id).toBe(was.groups.length);
 			} else {
@@ -289,6 +295,7 @@ describe("a pattern that fills the artboard", () => {
 				doc.animation.tracks.push(track(doc.shapes[0].id, "opacity", 1, 0.2));
 			},
 		];
+
 		for (const change of changes) {
 			const doc = patterned(settings);
 			change(doc);
@@ -304,9 +311,11 @@ describe("a pattern that fills the artboard", () => {
 
 	it("isn't one that lies elsewhere, or that's been moved away", () => {
 		const doc = patterned(settings);
+
 		for (const shape of doc.shapes) {
 			shape.transform.x += 30;
 		}
+
 		expect(patternsFillingArtboard(doc).remadeIds).toEqual([]);
 		const small = newDoc({ width: 900, height: 900 });
 		const made = makePattern({ ...DEFAULT_PATTERN, box: box(0, 0, 200, 200) });
@@ -348,11 +357,13 @@ describe("fitting the artboard to what's drawn", () => {
 		doc.shapes[0].effects = [{ ...newEffect("float"), amount: 50, angle: 0, cycleCount: 7 }];
 		const fit = artworkBox(doc) as IBounds;
 		let [least, most] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
 		for (let frame = 0; frame < 240; frame++) {
 			const [group] = buildDisplayList(doc, frame / 60).groups;
 			least = Math.min(least, group.items[0].matrix[4]);
 			most = Math.max(most, group.items[0].matrix[4]);
 		}
+
 		expect(Math.abs(fit.minX - (90 + least))).toBeLessThanOrEqual(1);
 		expect(Math.abs(fit.maxX - (110 + most))).toBeLessThanOrEqual(1);
 	});

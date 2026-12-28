@@ -26,6 +26,7 @@ const DocumentTile = ({ kept, onChange }: IDocumentTileProps) => {
 	const { id, name, ground, changedAt } = kept;
 	const changed = timeSince(changedAt);
 	const shape = Math.min(Math.max(kept.width / kept.height, NARROWEST), WIDEST);
+
 	return (
 		<li className={styles.item} style={{ "--shape": shape } as CSSProperties}>
 			<button type="button" className={styles.tile} onClick={() => void openKeptDoc(id)}>
@@ -60,9 +61,11 @@ export const OtherDocuments = ({ last, others, onChange }: IOtherDocumentsProps)
 	const words = query.trim();
 	const found = words ? [last, ...others].filter(({ name }) => matchesFilter(name, words)) : others;
 	const isLong = others.length > AT_A_GLANCE;
+
 	if (others.length === 0) {
 		return null;
 	}
+
 	return (
 		<section className={styles.documents} aria-label="Other documents">
 			<div className={styles.head}>
@@ -99,6 +102,7 @@ export const OtherDocuments = ({ last, others, onChange }: IOtherDocumentsProps)
 				onFocus={({ target, currentTarget }) => {
 					const tile = target.closest("li");
 					const first = currentTarget.firstElementChild;
+
 					if (tile instanceof HTMLElement && first instanceof HTMLElement) {
 						if (tile.offsetTop > first.offsetTop) {
 							setShowsAll(true);

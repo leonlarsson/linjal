@@ -23,13 +23,16 @@ const labOfColor = ([r, g, b]: TColor): TLab => labOfRgb({ r, g, b, a: 1 } satis
 const nearestTo = (lab: TLab, labs: readonly TLab[]) => {
 	let best = 0;
 	let least = Number.POSITIVE_INFINITY;
+
 	for (let i = 0; i < labs.length; i++) {
 		const gap = gapOf(lab, labs[i]);
+
 		if (gap < least) {
 			least = gap;
 			best = i;
 		}
 	}
+
 	return best;
 };
 
@@ -37,13 +40,16 @@ const nearestTo = (lab: TLab, labs: readonly TLab[]) => {
 export const matcherOf = (colors: readonly TColor[]) => {
 	const labs = colors.map(labOfColor);
 	const known = new Int16Array(1 << 18).fill(-1);
+
 	return {
 		labs,
 		indexOf: (r: number, g: number, b: number) => {
 			const key = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+
 			if (known[key] < 0) {
 				known[key] = nearestTo(labOfColor([r, g, b]), labs);
 			}
+
 			return known[key];
 		},
 	};
@@ -68,10 +74,12 @@ export const paintFromPicture = (
 	const count = new Uint16Array(matcher.labs.length);
 	const found: number[] = [];
 	const inPixel = new Int16Array(LOOKS_IN_PIXEL ** 2);
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			let solid = 0;
 			found.length = 0;
+
 			for (let i = 0; i < inPixel.length; i++) {
 				const at =
 					((y * LOOKS_IN_PIXEL + Math.floor(i / LOOKS_IN_PIXEL)) * across +
@@ -79,29 +87,38 @@ export const paintFromPicture = (
 						(i % LOOKS_IN_PIXEL)) *
 					4;
 				inPixel[i] = -1;
+
 				if (data[at + 3] >= 128) {
 					solid += 1;
 					const color = matcher.indexOf(data[at], data[at + 1], data[at + 2]);
 					inPixel[i] = color;
+
 					if (count[color] === 0) {
 						found.push(color);
 					}
+
 					count[color] += 1;
 				}
 			}
+
 			let color = -1;
+
 			for (const one of found) {
 				color = color < 0 || count[one] > count[color] ? one : color;
 			}
+
 			for (const one of found) {
 				count[one] = 0;
 			}
+
 			if (solid * 2 < inPixel.length || color < 0) {
 				continue;
 			}
+
 			if (dither > 0) {
 				// What the ones that won really are, on average, and from there up or down by the grid.
 				let [r, g, b, alike] = [0, 0, 0, 0];
+
 				for (let i = 0; i < inPixel.length; i++) {
 					if (inPixel[i] === color) {
 						const at =
@@ -115,42 +132,51 @@ export const paintFromPicture = (
 						alike += 1;
 					}
 				}
+
 				const [l, a, u] = labOfColor([r / alike, g / alike, b / alike]);
 				const moved = l + (ditherAt(x, y) - 0.5) * DITHER_REACH * dither;
+
 				// One that's there to the digit is meant: a flat color stays flat.
 				if (gapOf([l, a, u], matcher.labs[color]) > 0.00002) {
 					color = nearestTo([moved, a, u], matcher.labs);
 				}
 			}
+
 			const at = y * width + x;
 			paint.of[at] = from + Math.floor(color / SHADES);
 			paint.shade[at] = (color % SHADES) * 8;
 			paint.isFixed[at] = 1;
 		}
 	}
+
 	return paint;
 };
 
 /** How much of each color there is in some pictures, rounded a little so nearly the same count as one. */
 export const countColors = (pictures: readonly Uint8ClampedArray[]) => {
 	const counts = new Map<number, { sum: [number, number, number]; count: number }>();
+
 	for (const data of pictures) {
 		for (let at = 0; at < data.length; at += 4) {
 			if (data[at + 3] < 128) {
 				continue;
 			}
+
 			const key = ((data[at] >> 3) << 10) | ((data[at + 1] >> 3) << 5) | (data[at + 2] >> 3);
 			let one = counts.get(key);
+
 			if (!one) {
 				one = { sum: [0, 0, 0], count: 0 };
 				counts.set(key, one);
 			}
+
 			one.sum[0] += data[at];
 			one.sum[1] += data[at + 1];
 			one.sum[2] += data[at + 2];
 			one.count += 1;
 		}
 	}
+
 	return [...counts.values()].map(({ sum, count }) => ({
 		color: sum.map((all) => Math.round(all / count)) as unknown as TColor,
 		count,
@@ -164,41 +190,52 @@ export const countColors = (pictures: readonly Uint8ClampedArray[]) => {
  */
 export const mainColors = (counted: ReturnType<typeof countColors>, most: number): TColor[] => {
 	const all = counted.map(({ color, count }) => ({ color, count, lab: labOfColor(color) }));
+
 	if (all.length <= most) {
 		return all.map(({ color }) => color);
 	}
+
 	const weightOf = (count: number) => Math.sqrt(count);
 	const first = all.reduce((best, one) => (one.count > best.count ? one : best));
 	const middles: TLab[] = [first.lab];
 	const gaps = all.map(({ lab }) => gapOf(lab, first.lab));
+
 	while (middles.length < most) {
 		let next = 0;
+
 		for (let i = 1; i < all.length; i++) {
 			if (gaps[i] * weightOf(all[i].count) > gaps[next] * weightOf(all[next].count)) {
 				next = i;
 			}
 		}
+
 		middles.push(all[next].lab);
 		all.forEach(({ lab }, i) => {
 			gaps[i] = Math.min(gaps[i], gapOf(lab, all[next].lab));
 		});
 	}
+
 	let colors: TColor[] = [];
+
 	for (let round = 0; round < 8; round++) {
 		const sums = middles.map(() => ({ lab: [0, 0, 0], color: [0, 0, 0], weight: 0, most: 0 }));
+
 		for (const { lab, color, count } of all) {
 			const sum = sums[nearestTo(lab, middles)];
 			const weight = weightOf(count);
 			sum.weight += weight;
+
 			for (let i = 0; i < 3; i++) {
 				sum.lab[i] += lab[i] * weight;
 			}
+
 			// The color itself is one that's there, so a flat one comes out to the digit.
 			if (count > sum.most) {
 				sum.most = count;
 				sum.color = [...color];
 			}
 		}
+
 		sums.forEach(({ lab, weight }, i) => {
 			if (weight > 0) {
 				middles[i] = [lab[0] / weight, lab[1] / weight, lab[2] / weight];
@@ -206,6 +243,7 @@ export const mainColors = (counted: ReturnType<typeof countColors>, most: number
 		});
 		colors = sums.filter(({ weight }) => weight > 0).map(({ color }) => color as unknown as TColor);
 	}
+
 	return colors;
 };
 
@@ -217,12 +255,14 @@ export const ownColorsOf = (colors: readonly TColor[], idOf: () => string): TOwn
 	const placed = colors
 		.map((color) => {
 			const [light, a, b] = labOfColor(color);
+
 			return { color, light, hue: Math.hypot(a, b) < 0.03 ? -10 : Math.atan2(b, a) };
 		})
 		.sort((one, other) => one.hue - other.hue || one.light - other.light);
 	const rows = Array.from({ length: Math.ceil(placed.length / SHADES) }, (_, i) =>
 		placed.slice(i * SHADES, (i + 1) * SHADES).sort((one, other) => one.light - other.light),
 	);
+
 	return rows.map((row, i) => ({
 		id: idOf(),
 		name: `Color ${i + 1}`,

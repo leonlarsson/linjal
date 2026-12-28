@@ -76,9 +76,11 @@ const copyLink = async (link: ISharedLink) => {
 	try {
 		await navigator.clipboard.writeText(link.url);
 		notify("Link copied", link.url);
+
 		return true;
 	} catch {
 		notify("The link couldn't be copied", link.url, "error");
+
 		return false;
 	}
 };
@@ -164,10 +166,13 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 	const share = async () => {
 		const ask = asking.current;
 		setIsSharing(true);
+
 		try {
 			const link = await shareIt(kind, request(), seconds);
+
 			if (asking.current === ask) {
 				setMade(link);
+
 				// On the clipboard at once, so there's nothing more to do. A browser that only lets a
 				// click copy (the share took a moment) says no quietly: Copy link is right there.
 				try {
@@ -181,8 +186,10 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 		} catch (error) {
 			if (error instanceof ShareError && error.isPaused) {
 				setPaused(error.message);
+
 				return;
 			}
+
 			notify(
 				"It couldn't be shared",
 				error instanceof ShareError ? error.message : "Try again in a moment.",
@@ -196,9 +203,11 @@ export const ShareDialog = ({ kind, open, onClose, name, of, request }: IShareDi
 	const stop = async (link: ISharedLink) => {
 		try {
 			await stopSharing(link);
+
 			if (made?.id === link.id) {
 				setMade(null);
 			}
+
 			notify("Stopped sharing", `The link to “${link.title}” stops working within a minute.`);
 		} catch (error) {
 			notify(
@@ -330,6 +339,7 @@ export const DocumentShareDialog = () => {
 	const name = useEditor((s) => s.doc.name);
 	const docId = useEditor((s) => s.doc.id);
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return (
 		<ShareDialog
 			kind="document"

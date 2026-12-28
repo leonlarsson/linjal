@@ -130,6 +130,7 @@ export const SliceBar = (props: ISliceBarProps) => {
 		now.current.onChange(change(now.current.slice));
 	});
 	const shelved = { slice: useDeferredValue(slice), piece: useDeferredValue(piece) };
+
 	return (
 		<div ref={bar} className={styles.bar}>
 			<div className={styles.words} role="status">
@@ -208,33 +209,43 @@ const wordsOf = (
 	if (note === "full") {
 		return ["Remove a cut to make another", `${PIECES_OFFERED} pieces, no more`];
 	}
+
 	if (note === "keyboard") {
 		return ["Shift turns it, B bends it, Enter cuts", "Arrows move it"];
 	}
+
 	if (note === "window") {
 		return ["Plus and minus size it, Enter cuts", "Arrows move it"];
 	}
+
 	if (note === "drawing") {
 		return [chosen ? chosen.name : "Something else shows", "Let go to cut"];
 	}
+
 	if (note === "moving") {
 		return ["This cut", "Let go to keep it"];
 	}
+
 	if (piece) {
 		const how = isTouch
 			? "Drag to slide it, pinch to size it"
 			: "Drag to slide it, scroll to size it";
+
 		return [piece.pattern ? how : "This piece", nameOfPiece(piece)];
 	}
+
 	if (picked) {
 		const isWindow = slice.cuts.find(({ id }) => id === picked.id)?.shape.kind === "round";
+
 		return isWindow
 			? ["Drag a dot to size it", "This window"]
 			: ["Drag an end to turn it, its middle to bend it", "This cut"];
 	}
+
 	if (chosen) {
 		return ["The next cut opens", chosen.name];
 	}
+
 	return AT_REST;
 };
 
@@ -254,6 +265,7 @@ const WholeActions = ({
 		? "window"
 		: (SHAPES.find((one) => isShapedAs(slice, one))?.value ?? "");
 	const set = colorSetIn(slice);
+
 	return (
 		<>
 			{onFit && <IconButton icon="fit" label="Fit picture" onClick={onFit} />}
@@ -276,6 +288,7 @@ const WholeActions = ({
 						label="Colors"
 						onPick={(_, to) => {
 							const taken = SLICE_COLORS.find(({ name }) => name === to?.name);
+
 							if (taken) {
 								onChange(inColorSet(slice, taken));
 							}
@@ -325,6 +338,7 @@ const WholeActions = ({
 								value={gapIn(slice)}
 								onValueChange={(value) => {
 									const taken = GAPS.find((one) => one.value === value);
+
 									if (taken) {
 										onChange({ ...slice, gap: SLICE_GAPS[taken.value] });
 									}
@@ -360,6 +374,7 @@ const PieceActions = ({
 	onLetGo,
 }: ISliceBarProps & { piece: TSlicePiece; onLetGo: () => void }) => {
 	const now = colorsOfPiece(piece).join();
+
 	return (
 		<>
 			<Tooltip label="Another pattern that goes with the rest">
@@ -382,6 +397,7 @@ const PieceActions = ({
 				<div className={styles.choices}>
 					{colorChoicesOf(slice, piece).map((colors) => {
 						const next = inColors(piece, colors);
+
 						return (
 							<PieceTile
 								key={colors.join()}

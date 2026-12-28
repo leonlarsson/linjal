@@ -14,6 +14,7 @@ import { FIRST_TRAIL } from "./readyMade";
 const addressInHand = () => {
 	const trail = trailWhereLeft(FIRST_TRAIL.steps[0]);
 	const link = trail && trail.at > 0 ? linkIfAny(hereOf(trail).picture, patternToLink) : null;
+
 	return link && `/patterns/explore#${link}`;
 };
 

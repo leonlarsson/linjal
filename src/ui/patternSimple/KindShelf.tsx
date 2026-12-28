@@ -37,6 +37,7 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 	// Opened, it shows the one in hand, wherever in the row of them that is.
 	useEffect(() => {
 		const [box, tile] = [shelf.current, inHand.current];
+
 		if (box && tile) {
 			box.scrollTo({
 				left: tile.offsetLeft - (box.clientWidth - tile.offsetWidth) / 2,
@@ -44,6 +45,7 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 			});
 		}
 	}, []);
+
 	return (
 		<div id={id} className={shelves.shelf}>
 			<div className={shelves.search}>

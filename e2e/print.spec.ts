@@ -10,6 +10,7 @@ const makeSquare = async (page: Page, left: number) => {
 		// Not a path the type checker can follow: the page's own module, from the dev server.
 		const makers = "/src/doc/makers.ts";
 		const { rectShape } = await import(/* @vite-ignore */ makers);
+
 		return rectShape(x, 50, 100, 100, {
 			fill: { kind: "solid", color: "#0000ff" },
 		});
@@ -37,14 +38,17 @@ const textOf = (file: Buffer) => {
 		.filter(({ index }) => text.slice(index - 3, index) !== "end")
 		.map(({ index, 0: word }) => {
 			const start = index + word.length;
+
 			return inflateSync(file.subarray(start, text.indexOf("endstream", start))).toString("latin1");
 		});
+
 	return [text, ...packed].join("\n");
 };
 
 /** A box of the first page, in millimetres. */
 const boxOf = (pdf: string, name: string) => {
 	const [, numbers = ""] = pdf.match(new RegExp(`/${name} ?\\[([^\\]]+)\\]`)) ?? [];
+
 	return numbers
 		.trim()
 		.split(/\s+/)

@@ -96,6 +96,7 @@ const keys = new WeakMap<TPatternSettings, string>();
 const keyOf = ({ pattern, patternSize: { width, height } }: TPatterned) => {
 	const key = keys.get(pattern) ?? JSON.stringify(pattern);
 	keys.set(pattern, key);
+
 	return `${width} ${height} ${key}`;
 };
 
@@ -114,6 +115,7 @@ const tell = (listeners: Set<(key: string) => void>, key: string) => {
 /** Has a listener told when a pattern has a new picture, until what this gives back is called. */
 export const hearPictures = (listener: (key: string) => void) => {
 	kept.listeners.add(listener);
+
 	return () => {
 		kept.listeners.delete(listener);
 	};
@@ -126,7 +128,9 @@ const fineFor = (wanted: number) => {
 	if (coarseWidth() >= wanted * 0.9) {
 		return 0;
 	}
+
 	const finest = isSmallDevice() ? FINEST_ON_SMALL : (FINE.at(-1) as number);
+
 	return Math.min(FINE.find((width) => width >= wanted * 0.9) ?? finest, finest);
 };
 
@@ -135,6 +139,7 @@ const wishesNow = () => {
 	const wishes = new Map<string, IWish & { source: TSource }>();
 	const isSmall = isSmallDevice();
 	let left = isSmall ? MOST_PIXELS_ON_SMALL : MOST_PIXELS;
+
 	for (const source of SOURCES) {
 		for (const [at, wish] of (kept.wishes.get(source) ?? []).entries()) {
 			const { width, height } = wish.piece.patternSize;
@@ -142,14 +147,18 @@ const wishesNow = () => {
 			const pixels = (wish.fine * wish.fine * height) / width;
 			const coarse = known ? 0 : (coarseWidth() ** 2 * height) / width;
 			const isExtra = isSmall && at >= ALWAYS_ON_SMALL;
+
 			if (isExtra && source !== "shown" && coarse > left) {
 				continue;
 			}
+
 			const fine = (source === "shown" && !isExtra) || pixels <= left ? wish.fine : 0;
 			left -= coarse;
+
 			if (fine > (known?.fine ?? 0)) {
 				left -= pixels;
 			}
+
 			wishes.set(wish.key, {
 				...wish,
 				source: known?.source ?? source,
@@ -157,6 +166,7 @@ const wishesNow = () => {
 			});
 		}
 	}
+
 	return wishes;
 };
 
@@ -166,21 +176,27 @@ const sizeOf = (one?: ImageBitmap) => (one ? one.width * one.height : 0);
 const tidy = (wishes: ReturnType<typeof wishesNow>) => {
 	const most = isSmallDevice() ? MOST_PIXELS_ON_SMALL : MOST_PIXELS;
 	let sum = 0;
+
 	for (const { coarse, fine } of kept.pictures.values()) {
 		sum += sizeOf(coarse) + sizeOf(fine);
 	}
+
 	for (const level of ["fine", "coarse"] as const) {
 		for (const [key, pictures] of [...kept.pictures]) {
 			if (sum <= most) {
 				return;
 			}
+
 			const wish = wishes.get(key);
+
 			if (wish && (level === "coarse" || wish.fine > 0)) {
 				continue;
 			}
+
 			sum -= sizeOf(pictures[level]);
 			pictures[level]?.close();
 			pictures[level] = undefined;
+
 			if (!pictures.coarse && !pictures.fine) {
 				kept.pictures.delete(key);
 			}
@@ -198,6 +214,7 @@ const workOf = ({ pattern, patternSize }: TPatterned, widths: number[]): IWidths
 /** Which widths of a pattern that's asked for aren't there yet. */
 const missingOf = ({ key, fine }: IWish) => {
 	const there = kept.pictures.get(key);
+
 	return [
 		...(there?.coarse ? [] : [coarseWidth()]),
 		...(fine > (there?.fine?.width ?? 0) ? [fine] : []),
@@ -206,14 +223,17 @@ const missingOf = ({ key, fine }: IWish) => {
 
 const make = async ({ key, piece }: IWish, widths: number[]) => {
 	kept.making.add(key);
+
 	try {
 		const made = await pool.ask(workOf(piece, widths));
 		const there = kept.pictures.get(key) ?? {};
+
 		for (const picture of made) {
 			const level = picture.width === coarseWidth() ? "coarse" : "fine";
 			there[level]?.close();
 			there[level] = picture;
 		}
+
 		kept.pictures.set(key, there);
 		tidy(wishesNow());
 	} catch {
@@ -221,22 +241,27 @@ const make = async ({ key, piece }: IWish, widths: number[]) => {
 	} finally {
 		kept.making.delete(key);
 	}
+
 	tell(kept.listeners, key);
 	pump();
 };
 
 const makeThumb = async ({ key, piece }: { key: string; piece: TPatterned }) => {
 	kept.isMakingThumb = true;
+
 	try {
 		const width = isSmallDevice() ? THUMB_WIDTH_ON_SMALL : THUMB_WIDTH;
 		const [thumb] = await pool.ask(workOf(piece, [width]));
 		kept.thumbs.set(key, thumb);
 		const most = isSmallDevice() ? MOST_THUMBS_ON_SMALL : MOST_THUMBS;
+
 		for (const [oldest, one] of [...kept.thumbs].slice(0, Math.max(kept.thumbs.size - most, 0))) {
 			kept.thumbs.delete(oldest);
 			one.close();
 		}
+
 		tell(kept.thumbListeners, key);
+
 		if (!kept.pictures.has(key)) {
 			// Better than none, until there's one.
 			tell(kept.listeners, key);
@@ -246,6 +271,7 @@ const makeThumb = async ({ key, piece }: { key: string; piece: TPatterned }) => 
 	} finally {
 		kept.isMakingThumb = false;
 	}
+
 	pump();
 };
 
@@ -262,16 +288,21 @@ const pump = () => {
 	];
 	const soon = jobs.filter(({ source }) => source === "shown" || source === "next");
 	const free = () => mostWorkers - kept.making.size - (kept.isMakingThumb ? 1 : 0);
+
 	for (const job of soon.slice(0, Math.max(free(), 0))) {
 		void make(job, missingOf(job));
 	}
+
 	while (free() > 0 && !kept.isMakingThumb && kept.waiting.length > 0) {
 		const next = kept.waiting.shift();
+
 		if (next && !kept.thumbs.has(next.key)) {
 			void makeThumb(next);
 		}
 	}
+
 	const later = jobs.filter((job) => !soon.includes(job));
+
 	for (const job of later.slice(0, Math.max(free(), 0))) {
 		void make(job, missingOf(job));
 	}
@@ -289,29 +320,36 @@ export const wantPictures = (
 		source,
 		pieces.flatMap(({ piece: { pattern, patternSize }, scale = 0 }) => {
 			const piece = pattern && { pattern, patternSize };
+
 			return piece ? [{ key: keyOf(piece), piece, fine: fineFor(patternSize.width * scale) }] : [];
 		}),
 	);
+
 	for (const { key } of kept.wishes.get(source) ?? []) {
 		const there = kept.pictures.get(key);
+
 		if (there) {
 			// Used last, so let go of last.
 			kept.pictures.delete(key);
 			kept.pictures.set(key, there);
 		}
 	}
+
 	pump();
 };
 
 /** Whether all that's seen of a picture is there, as fine as it was asked for. */
 export const isShownFine = (slice: TSlice) => {
 	const wishes = wishesNow();
+
 	return placedOnce(slice).pieces.every(({ piece: { pattern, patternSize }, outline }) => {
 		if (!pattern || outline.length < 3) {
 			return true;
 		}
+
 		const key = keyOf({ pattern, patternSize });
 		const wish = wishes.get(key);
+
 		return !!wish && (missingOf(wish).length === 0 || kept.failed.has(key));
 	});
 };
@@ -320,20 +358,24 @@ export const isShownFine = (slice: TSlice) => {
 export const onceShownFine = (slice: TSlice, then: () => void) => {
 	if (isShownFine(slice)) {
 		then();
+
 		return () => {};
 	}
+
 	const stop = hearPictures(() => {
 		if (isShownFine(slice)) {
 			stop();
 			then();
 		}
 	});
+
 	return stop;
 };
 
 /** Whether a picture is looked at from so close, so many pixels to one of its px, that no fine one does. */
 export const isPastFine = (slice: TSlice, scale: number) => {
 	const finest = isSmallDevice() ? FINEST_ON_SMALL : (FINE.at(-1) as number);
+
 	return placedOnce(slice).pieces.some(
 		({ piece: { pattern, patternSize }, laid }) =>
 			pattern && patternSize.width * laid.scale * scale > finest * 1.15,
@@ -344,6 +386,7 @@ export const isPastFine = (slice: TSlice, scale: number) => {
 const pictureFor = (piece: TPatterned, shownWide: number): ImageBitmap | undefined => {
 	const key = keyOf(piece);
 	const { coarse, fine } = kept.pictures.get(key) ?? {};
+
 	return coarse && (!fine || coarse.width >= shownWide * 0.9)
 		? coarse
 		: (fine ?? kept.thumbs.get(key));
@@ -351,6 +394,7 @@ const pictureFor = (piece: TPatterned, shownWide: number): ImageBitmap | undefin
 
 const hearThumbs = (listener: () => void) => {
 	kept.thumbListeners.add(listener);
+
 	return () => {
 		kept.thumbListeners.delete(listener);
 	};
@@ -370,6 +414,7 @@ export const useThumb = ({ pattern, patternSize }: Omit<TSlicePiece, "id">, isNe
 			pump();
 		}
 	}, [key, thumb, isNear]);
+
 	return thumb;
 };
 
@@ -393,9 +438,11 @@ export const traceOutline = (
 ) => {
 	context.setTransform(scale, 0, 0, scale, x, y);
 	context.beginPath();
+
 	for (const [across, down] of outline) {
 		context.lineTo(across, down);
 	}
+
 	context.closePath();
 };
 
@@ -426,6 +473,7 @@ const layPicture = (
 ) => {
 	const [wide, high] = [patternSize.width * laid.scale, patternSize.height * laid.scale];
 	const picture = pattern && pictureFor({ pattern, patternSize }, wide * scale);
+
 	if (picture) {
 		context.imageSmoothingQuality = isMoving ? "low" : "high";
 		context.drawImage(picture, laid.x, laid.y, wide, high);
@@ -439,12 +487,15 @@ const drawPiece = (
 	look: ILook,
 ) => {
 	const outline = drawnOutline(one, look.hasGap);
+
 	if (outline.length < 3) {
 		return;
 	}
+
 	if (one.ring && look.hasGap) {
 		fillOutline(context, one.ring, place, look.ground);
 	}
+
 	context.save();
 	traceOutline(context, outline, place);
 	// The pattern is one picture, so what's cut is all of it at once, with no hairline of what's under.
@@ -483,9 +534,11 @@ export const drawLine = (
 	context.rect(x, y, size.width * scale, size.height * scale);
 	context.clip();
 	context.beginPath();
+
 	for (const spot of spots) {
 		context.lineTo(x + spot[0] * scale, y + spot[1] * scale);
 	}
+
 	context.globalAlpha = strength;
 	context.strokeStyle = color;
 	context.lineWidth = width;
@@ -514,9 +567,11 @@ export const washPiece = (
 	{ veil, strength, round, hasGap }: IWashLook,
 ) => {
 	const outline = drawnOutline(one, hasGap);
+
 	if (outline.length < 3) {
 		return;
 	}
+
 	context.save();
 	clipRound(context, round, place, size);
 	traceOutline(context, outline, place);
@@ -556,6 +611,7 @@ export const drawSlice = (
 	context.beginPath();
 	context.rect(0, 0, width, height);
 	context.clip();
+
 	if (only) {
 		for (const { piece, seated } of placed.pieces) {
 			if (only.has(piece.id) && seated.length > 2) {
@@ -566,11 +622,13 @@ export const drawSlice = (
 		context.fillStyle = look.ground;
 		context.fillRect(0, 0, width, height);
 	}
+
 	for (const one of placed.pieces) {
 		// A window lies over what's drawn again.
 		if (!only || only.has(one.piece.id) || one.ring) {
 			drawPiece(context, one, place, look);
 		}
 	}
+
 	context.restore();
 };

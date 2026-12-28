@@ -24,6 +24,7 @@ const NOTHING_MOVES = "still";
 /** A pattern as a motion alone has it, so far into the loop. */
 const movedBy = (settings: TPatternSettings, preset: IPatternMotionPreset, share: number) => {
 	const motion = withPreset(STILL, settings, preset, startingTune(preset, settings));
+
 	return settingsAt(settings, motion, share * motion.duration);
 };
 
@@ -72,10 +73,13 @@ export const useMotionPictures = (
 		if (!playedId || !isNextReady) {
 			return;
 		}
+
 		const timer = window.setTimeout(() => setAt((at + 1) % FRAMES), FRAME_MS);
+
 		return () => window.clearTimeout(timer);
 	}, [playedId, at, isNextReady]);
 	const isPlaying = film.has(`${playedId} ${at}`) && (at > 0 || isNextReady);
+
 	return {
 		of: (preset) =>
 			(preset && preset.id === playedId && film.get(`${playedId} ${at}`)) ||

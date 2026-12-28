@@ -51,6 +51,7 @@ export const CropFields = ({ settings, pictureSize, keyOf, onChange }: ICropFiel
 			onChange={(value) => change({ ...crop, [axis]: value / 100 })}
 		/>
 	);
+
 	return (
 		<>
 			<SliderField

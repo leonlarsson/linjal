@@ -22,19 +22,25 @@ export const colorWordOf = (color: string): string => {
 	const stored = storedColorOf(color);
 	const { h, s, v } = rgbToHsv(parseColor(stored));
 	const light = lightnessOf(stored);
+
 	if (light < 0.24) {
 		return "black";
 	}
+
 	if (s < LEAST_SATURATION) {
 		return light > 0.9 ? "white" : "gray";
 	}
+
 	const hue = HUES.find(([end]) => h < end)?.[1] ?? "red";
+
 	if ((hue === "orange" || hue === "yellow") && s < 0.35 && v > 0.8) {
 		return "cream";
 	}
+
 	if ((hue === "red" || hue === "orange") && light < 0.55) {
 		return "brown";
 	}
+
 	return hue;
 };
 
@@ -46,5 +52,6 @@ export const toneWordOf = (colors: string[]): string | null => {
 	const light =
 		colors.reduce((sum, color) => sum + lightnessOf(storedColorOf(color)), 0) /
 		Math.max(colors.length, 1);
+
 	return light < 0.35 ? "dark" : light > 0.8 ? "light" : null;
 };

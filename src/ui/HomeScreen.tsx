@@ -45,12 +45,14 @@ const STILL_A_PRESS = 10;
 /** Someone who tries to draw on the tiles isn't taken away to another page. */
 const usePressesOnly = () => {
 	const pressedAt = useRef({ x: 0, y: 0 });
+
 	return {
 		onPointerDownCapture: ({ clientX, clientY }: PointerEvent) => {
 			pressedAt.current = { x: clientX, y: clientY };
 		},
 		onClickCapture: (event: MouseEvent) => {
 			const { x, y } = pressedAt.current;
+
 			if (event.detail > 0 && Math.hypot(event.clientX - x, event.clientY - y) > STILL_A_PRESS) {
 				event.stopPropagation();
 				event.preventDefault();
@@ -84,6 +86,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 		if (hasSwapped.current) {
 			swap.current?.focus({ preventScroll: true });
 		}
+
 		hasSwapped.current = false;
 	}, [isEaselOut]);
 	const setEasel = (isOut: boolean) => {
@@ -92,6 +95,7 @@ const FirstScreen = ({ kept, read, isReturning }: IFirstScreenProps) => {
 	};
 	const pressesOnly = usePressesOnly();
 	const openLast = () => last && void openKeptDoc(last.id);
+
 	return (
 		<div className={styles.stage}>
 			<section
@@ -195,6 +199,7 @@ export const HomeScreen = () => {
 			}
 		}, QUESTION_GONE_MS);
 	};
+
 	return (
 		<>
 			<HomeBar kept={kept} />

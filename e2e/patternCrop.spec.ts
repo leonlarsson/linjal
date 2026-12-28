@@ -12,18 +12,22 @@ const zoom = (page: Page) => page.getByRole("slider", { name: "Zoom of the patte
 
 const middleOf = async (page: Page, selector: string) => {
 	const box = await page.locator(selector).boundingBox();
+
 	if (!box) {
 		throw new Error(`no ${selector}`);
 	}
+
 	return [box.x + box.width / 2, box.y + box.height / 2];
 };
 
 const drag = async (page: Page, [x, y]: number[], [dx, dy]: number[]) => {
 	await page.mouse.move(x, y);
 	await page.mouse.down();
+
 	for (const share of [0.3, 0.6, 1]) {
 		await page.mouse.move(x + dx * share, y + dy * share);
 	}
+
 	await page.mouse.up();
 };
 

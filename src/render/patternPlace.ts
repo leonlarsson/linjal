@@ -53,6 +53,7 @@ export const seenOf = (
 	if (isEmptyBounds(bounds)) {
 		return null;
 	}
+
 	const back = invert(matrix);
 	const corners: TVec[] = [
 		[0, 0],
@@ -68,6 +69,7 @@ export const seenOf = (
 	const y = Math.max(window.minY, reach.y);
 	const right = Math.min(window.maxX, reach.x + reach.width);
 	const bottom = Math.min(window.maxY, reach.y + reach.height);
+
 	return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 };
 
@@ -76,10 +78,12 @@ export const holdsPlace = ({ scale, phase, within }: IFramePlace, seen: IRect) =
 	if (!within) {
 		return true;
 	}
+
 	const x = (within.x - phase[0]) / scale;
 	const y = (within.y - phase[1]) / scale;
 	// What's cut to whole pixels may be a hair short.
 	const hair = 1 / scale;
+
 	return (
 		seen.x >= x - hair &&
 		seen.y >= y - hair &&
@@ -91,6 +95,7 @@ export const holdsPlace = ({ scale, phase, within }: IFramePlace, seen: IRect) =
 /** Whether a matrix only moves and resizes, by as much both ways. */
 const isUpright = ([a, b, c, d]: TMatrix) => {
 	const hair = Math.abs(a) * 1e-6;
+
 	return a > 0 && Math.abs(a - d) <= hair && Math.abs(b) <= hair && Math.abs(c) <= hair;
 };
 
@@ -100,6 +105,7 @@ const partOfPixel = (at: number) => at - Math.floor(at);
 export const wholeAt = (view: TMatrix, bounds: IBounds): IFramePlace => {
 	const { width, height } = rectOf(bounds);
 	const most = Math.sqrt(MOST_PIXELS / Math.max(width * height, 1));
+
 	return {
 		scale: Math.min(scaleOf(view), most),
 		phase: [partOfPixel(view[4]), partOfPixel(view[5])],
@@ -124,15 +130,18 @@ export const placeFor = (
 	const pixelsOf = ({ width, height }: IRect) => width * height * scale * scale;
 	const whole = pixelsOf(rectOf(bounds));
 	const inView = pixelsOf(seen);
+
 	if (whole <= MOST_PIXELS && whole <= inView * 2) {
 		return { scale, phase, within: null };
 	}
+
 	const round = SHARES_ROUND.map((share) => grown(seen, seen.width * share, seen.height * share));
 	const rect = round.find((one) => pixelsOf(one) <= MOST_PIXELS) ?? seen;
 	const fitting = Math.min(Math.sqrt(MOST_PIXELS / pixelsOf(rect)), 1);
 	const drawn = scale * fitting;
 	const left = Math.floor(rect.x * drawn + phase[0]);
 	const top = Math.floor(rect.y * drawn + phase[1]);
+
 	return {
 		scale: drawn,
 		phase,

@@ -13,9 +13,11 @@ const watches = new WeakMap<Element | Document, IWatch>();
 
 const watchOf = (scroller: Element | null): IWatch => {
 	const known = watches.get(scroller ?? document);
+
 	if (known) {
 		return known;
 	}
+
 	const tell: IWatch["tell"] = new Map();
 	const observer = new IntersectionObserver(
 		(entries) => {
@@ -27,6 +29,7 @@ const watchOf = (scroller: Element | null): IWatch => {
 	);
 	const watch = { observer, tell };
 	watches.set(scroller ?? document, watch);
+
 	return watch;
 };
 
@@ -41,17 +44,21 @@ export const useIsNear = (
 	const [isNear, setIsNear] = useState(false);
 	useEffect(() => {
 		const watched = element.current;
+
 		if (!watched) {
 			return;
 		}
+
 		const { observer, tell } = watchOf(scroller?.current ?? null);
 		tell.set(watched, setIsNear);
 		observer.observe(watched);
+
 		return () => {
 			tell.delete(watched);
 			observer.unobserve(watched);
 		};
 	}, []);
+
 	return isNear;
 };
 
@@ -63,15 +70,19 @@ export const useIsSeen = (element: RefObject<Element | null>): boolean => {
 	const [isSeen, setIsSeen] = useState(false);
 	useEffect(() => {
 		const watched = element.current;
+
 		if (!watched) {
 			return;
 		}
+
 		const observer = new IntersectionObserver(
 			(entries) => setIsSeen((entries.at(-1)?.intersectionRatio ?? 0) >= LEAST_SEEN),
 			{ threshold: LEAST_SEEN },
 		);
 		observer.observe(watched);
+
 		return () => observer.disconnect();
 	}, []);
+
 	return isSeen;
 };

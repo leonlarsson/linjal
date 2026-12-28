@@ -72,6 +72,7 @@ const step = (dx: number, dy: number) => () => {
 	if (editor().isInPixels && (nudgeLight(dx, dy) || nudgePixels(dx, dy) || nudgeBlocks(dx, dy))) {
 		return;
 	}
+
 	const { preferences } = editor();
 	const size = preferences.snapsToGrid ? preferences.gridSize : 1;
 	nudge(dx * size, dy * size);
@@ -148,6 +149,7 @@ const shortcuts = (): IShortcut[] => {
 		const key = String(shortcut.hotkey);
 		taken.add(key);
 		const pixelKey = IN_PIXELS.get(key);
+
 		return pixelKey
 			? {
 					...shortcut,
@@ -156,6 +158,7 @@ const shortcuts = (): IShortcut[] => {
 				}
 			: shortcut;
 	});
+
 	return [
 		...all,
 		...[...IN_PIXELS]
@@ -176,6 +179,7 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 			if (editor().isInPixels && !isForBothModes(tool.id)) {
 				return;
 			}
+
 			// The tool put down tidies up after itself (see `tools/index.ts`).
 			editor().setTool(tool.id as TToolId);
 		},
@@ -325,7 +329,9 @@ const EDITOR_SHORTCUTS: IShortcut[] = [
 			if (isForPopover(event)) {
 				return;
 			}
+
 			const state = editor();
+
 			if (state.isPlaying) {
 				state.setPlaying(false);
 			} else if (!toolOf(state.tool).onCancel?.()) {
@@ -660,8 +666,10 @@ export interface ICommand {
 /** The shortcuts as commands, for the command palette: one of each name, with its first key. */
 export const shortcutCommands = (): ICommand[] => {
 	const commands = new Map<string, ICommand>();
+
 	for (const shortcut of shortcuts()) {
 		const { name, group } = shortcut.options.meta;
+
 		if (!commands.has(name)) {
 			commands.set(name, {
 				name: shortcut.nameNow?.() ?? name,
@@ -672,6 +680,7 @@ export const shortcutCommands = (): ICommand[] => {
 			});
 		}
 	}
+
 	return [...commands.values()];
 };
 
@@ -696,6 +705,7 @@ export const useShortcuts = (dialog: "over" | "beside" | null) => {
 				: String(hotkey).startsWith("Mod+")
 					? unlessTyping(callback)
 					: null;
+
 			return {
 				hotkey,
 				callback: typed?.callback ?? callback,

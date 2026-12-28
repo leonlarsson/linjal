@@ -41,6 +41,7 @@ const hairline = (stage: TStage) => Math.min(Math.max(stage.size * 0.011, 1.4), 
 /** Each shape of a part, one a little after the other within the part's turn. */
 const withinTurn = (part: IPart, { at, span }: ITurn, i: number, share = 0.65): ITurn => {
 	const count = part.shapes.length;
+
 	return count < 2
 		? { at, span }
 		: { at: at + (i / (count - 1)) * (1 - share) * span, span: span * share };
@@ -56,6 +57,7 @@ const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 		{ at, value: trimStart, ease: EASE.draw },
 		{ at: at + span * drawn, value: trimEnd },
 	]);
+
 	if (!hasLine && fills.length > 0) {
 		const width = hairline(stage) / sizeOnPage(shape);
 		stage.change(shape, "stroke.enabled", true);
@@ -69,6 +71,7 @@ const drawIn = (stage: TStage, shape: TShape, turn: ITurn) => {
 			{ at: at + span, value: 0 },
 		]);
 	}
+
 	for (const { property, paint } of fills) {
 		stage.setting(
 			shape.id,
@@ -89,6 +92,7 @@ const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 	const hasLine = shape.stroke.enabled && shape.stroke.width > 0;
 	const { trimStart, trimEnd } = shape.stroke;
 	const from = fills.length > 0 ? 0.3 : 0;
+
 	if (!hasLine && fills.length > 0) {
 		const width = hairline(stage) / sizeOnPage(shape);
 		stage.setting(shape.id, "stroke.width", [
@@ -96,6 +100,7 @@ const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 			{ at: at + span * 0.25, value: width },
 		]);
 	}
+
 	for (const { property, paint } of fills) {
 		stage.setting(
 			shape.id,
@@ -108,6 +113,7 @@ const drawOut = (stage: TStage, shape: TShape, turn: ITurn) => {
 			}),
 		);
 	}
+
 	stage.setting(shape.id, "stroke.trimStart", [
 		{ at: at + span * from, value: trimStart, ease: EASE.glide },
 		{ at: at + span, value: trimEnd },
@@ -123,12 +129,15 @@ const lineOf = (paint: TPaint): TPaint =>
 /** The colour each line of a mesh has a surface of beside it. */
 const colorsBeside = (shape: TShape) => {
 	const colors = new Map<string, string>();
+
 	for (const { key, boundary } of topologyOf(shape).surfaces) {
 		const paint = paintOfSurface(shape, key);
+
 		for (const { edgeId } of paint ? boundary : []) {
 			colors.set(edgeId, mainColorOf(paint as TPaint));
 		}
 	}
+
 	return colors;
 };
 
@@ -187,6 +196,7 @@ const drawMesh = (stage: TStage, shape: TShape, comes: ITurn, goes: ITurn | null
 				]
 			: []),
 	]);
+
 	if (goes) {
 		stage.setting(lines.id, "stroke.trimStart", [
 			{ at: goes.at + goes.span * 0.28, value: from, ease: EASE.glide },
@@ -205,11 +215,13 @@ const cornersOf = ({ minX, minY, maxX, maxY }: IBounds): TVec[] => [
 /** Parts of about one height side by side, as a line of letters: they share the line they stand on. */
 const rowsOf = (parts: IPart[]): { parts: IPart[]; box: IBounds }[] => {
 	const rows: { parts: IPart[]; box: IBounds }[] = [];
+
 	for (const part of [...parts].sort((a, b) => b.height - a.height)) {
 		const row = rows.find((row) => {
 			const { box } = row;
 			const height = box.maxY - box.minY;
 			const shared = Math.min(box.maxY, part.box.maxY) - Math.max(box.minY, part.box.minY);
+
 			return (
 				shared > 0.6 * part.height &&
 				height < 3 * part.height &&
@@ -220,6 +232,7 @@ const rowsOf = (parts: IPart[]): { parts: IPart[]; box: IBounds }[] => {
 				)
 			);
 		});
+
 		if (row) {
 			row.parts.push(part);
 			row.box = unionBounds(row.box, part.box);
@@ -227,6 +240,7 @@ const rowsOf = (parts: IPart[]): { parts: IPart[]; box: IBounds }[] => {
 			rows.push({ parts: [part], box: part.box });
 		}
 	}
+
 	return rows;
 };
 
@@ -246,11 +260,15 @@ export const COMING_IN: IReadyMotion[] = [
 				part.shapes.forEach((shape, i) => {
 					const comes = withinTurn(part, stage.comesIn(part), i);
 					const goes = stage.goesOut ? withinTurn(part, stage.goesOutAt(part), i) : null;
+
 					if (isMesh(shape)) {
 						drawMesh(stage, shape, comes, goes);
+
 						return;
 					}
+
 					drawIn(stage, shape, comes);
+
 					if (goes) {
 						drawOut(stage, shape, goes);
 					}
@@ -289,6 +307,7 @@ export const COMING_IN: IReadyMotion[] = [
 					},
 					{ at: at + span, scale: 1, rotation: 0 },
 				]);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(part, [
@@ -322,6 +341,7 @@ export const COMING_IN: IReadyMotion[] = [
 					{ at, scale: 0, ease: EASE.arrive },
 					{ at: at + span, scale: 1 },
 				]);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(part, [
@@ -330,6 +350,7 @@ export const COMING_IN: IReadyMotion[] = [
 					]);
 				}
 			}
+
 			for (const { parts, box } of rowsOf(stage.parts.filter((part) => !stage.rides(part)))) {
 				const height = box.maxY - box.minY;
 				// What also floats or waves needs room at the window's edge, or it's cut there.
@@ -351,6 +372,7 @@ export const COMING_IN: IReadyMotion[] = [
 				const inPlace = stage.start + stage.inLength;
 				const rests = stage.goesOut ? stage.outStart - inPlace : Number.POSITIVE_INFINITY;
 				const slide = 0.3;
+
 				for (const { id } of masks) {
 					stage.setting(id, "transform.y", [
 						{ at: inPlace, value: 0, ease: EASE.swing },
@@ -363,6 +385,7 @@ export const COMING_IN: IReadyMotion[] = [
 						...(stage.goesOut ? [{ at: stage.outStart, value: open }] : []),
 					]);
 				}
+
 				for (const part of parts) {
 					const lean = 9 * leaning(part) * stage.amount;
 					// A long thing that leans has an end that sticks up: it starts that much lower.
@@ -379,6 +402,7 @@ export const COMING_IN: IReadyMotion[] = [
 						],
 						part.middle,
 					);
+
 					if (stage.goesOut) {
 						const out = stage.goesOutAt(part);
 						stage.pose(
@@ -447,6 +471,7 @@ export const COMING_IN: IReadyMotion[] = [
 					],
 					standing,
 				);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(
@@ -521,6 +546,7 @@ export const COMING_IN: IReadyMotion[] = [
 					],
 					standing,
 				);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(
@@ -588,6 +614,7 @@ export const COMING_IN: IReadyMotion[] = [
 					{ at, opacity: 0, ease: "easeOut" },
 					{ at: at + span * 0.26, opacity: 1 },
 				]);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					const { at: from, span: long } = out;
@@ -644,6 +671,7 @@ export const COMING_IN: IReadyMotion[] = [
 					],
 					stage.middle,
 				);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(
@@ -691,12 +719,14 @@ export const COMING_IN: IReadyMotion[] = [
 				(shape) =>
 					isAllPaint(shape) && paintsOf(shape).every(({ paint }) => paint.kind === "solid"),
 			);
+
 			if (isPlain) {
 				const front = frontAcross(
 					shapes,
 					angle,
 					Math.max(stage.width, stage.height) * 0.32 * lerp(0.3, 1, Math.min(stage.amount, 1.5)),
 				);
+
 				for (const shape of shapes) {
 					for (const { property, paint } of paintsOf(shape)) {
 						for (const pass of passes) {
@@ -704,8 +734,10 @@ export const COMING_IN: IReadyMotion[] = [
 						}
 					}
 				}
+
 				return;
 			}
+
 			// A soft edge can't cross a gradient, so everything's seen through a window with a clean
 			// one, which slides over the drawing and on.
 			const [cos, sin] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
@@ -721,6 +753,7 @@ export const COMING_IN: IReadyMotion[] = [
 				[at(-reach, -across), at(reach, -across), at(reach, across), at(-reach, across)],
 				"Wipe",
 			);
+
 			for (const mask of masks) {
 				for (const [path, way] of [
 					["transform.x", cos],
@@ -758,6 +791,7 @@ export const COMING_IN: IReadyMotion[] = [
 		cutsWords: true,
 		make: (stage) => {
 			const far = stage.size * 0.07 * stage.amount;
+
 			for (const part of stage.parts) {
 				const { at, span } = stage.comesIn(part);
 				stage.pose(part, [
@@ -768,6 +802,7 @@ export const COMING_IN: IReadyMotion[] = [
 					{ at, opacity: 0, ease: "easeOut" },
 					{ at: at + span * 0.55, opacity: 1 },
 				]);
+
 				if (stage.goesOut) {
 					const out = stage.goesOutAt(part);
 					stage.pose(part, [
@@ -793,6 +828,7 @@ export const COMING_IN: IReadyMotion[] = [
 		cutsWords: true,
 		make: (stage) => {
 			const glows = stage.parts.reduce((sum, part) => sum + part.shapes.length, 0) <= MOST_GLOWING;
+
 			for (const part of stage.parts) {
 				const { at, span } = stage.comesIn(part);
 				const out = stage.goesOutAt(part);
@@ -829,19 +865,23 @@ export const COMING_IN: IReadyMotion[] = [
 						ease: key.ease,
 					})),
 				);
+
 				if (stage.goesOut) {
 					stage.pose(
 						part,
 						lit(stops, out).map((key) => ({ at: key.at, opacity: key.value, ease: key.ease })),
 					);
 				}
+
 				if (!glows) {
 					continue;
 				}
+
 				for (const shape of part.shapes) {
 					if (shape.glow.enabled) {
 						continue;
 					}
+
 					stage.change(shape, "glow.enabled", true);
 					stage.change(shape, "glow.strength", 0);
 					stage.change(shape, "glow.radius", glowReach(stage) / sizeOnPage(shape));
@@ -895,6 +935,7 @@ export const COMING_IN: IReadyMotion[] = [
 				(_, i) =>
 					stage.outStart + stage.outLength * (0.1 + 0.75 * ((order.length - i) / order.length)),
 			);
+
 			for (const part of stage.parts) {
 				const i = order.indexOf(hostOf(part));
 				stage.pose(part, [
@@ -903,6 +944,7 @@ export const COMING_IN: IReadyMotion[] = [
 					...(stage.goesOut ? [{ at: goes[i], opacity: 0, ease: "hold" as const }] : []),
 				]);
 			}
+
 			const last = stage.parts[stage.parts.length - 1];
 			const cursor = stage.addShape(
 				polylineShape(
@@ -939,9 +981,11 @@ export const COMING_IN: IReadyMotion[] = [
 			const blink = 0.5;
 			const until = stage.goesOut ? stage.outStart : typedBy + blink * 4;
 			const blinks: number[] = [];
+
 			for (let at = typedBy + blink; at < until - 0.1; at += blink) {
 				blinks.push(at);
 			}
+
 			stage.setting(cursor.id, "opacity", [
 				{ at: stage.start, value: 1, ease: "hold" },
 				...blinks.map((at, i) => ({ at, value: i % 2 === 0 ? 0 : 1, ease: "hold" as const })),
@@ -984,9 +1028,11 @@ export const COMING_IN: IReadyMotion[] = [
 				const { at, span } = stage.comesIn(part);
 				const out = stage.goesOutAt(part);
 				const [slot] = paintsOf(shape);
+
 				if (points.length === 0 || !slot) {
 					return;
 				}
+
 				const swirl = `${stage.nextId()}s`;
 				const far = (stage.size * 0.34 * stage.amount) / scale;
 				const dots = stage.addShape(
@@ -1070,6 +1116,7 @@ const glowReach = (stage: TStage) => Math.min(Math.max(stage.size * 0.035, 4), 4
 
 const colorOfPart = (part: IPart) => {
 	const slot = part.shapes.flatMap(paintsOf)[0];
+
 	return slot ? mainColorOf(slot.paint) : "#ffffff";
 };
 
@@ -1081,6 +1128,7 @@ const spotsOn = (
 	const filled = topologyOf(shape).surfaces.filter((surface) => paintOfSurface(shape, surface.key));
 	const areas = filled.map((surface) => polygonsOfSurface(surface, index));
 	const scale = sizeOnPage(shape) ** 2;
+
 	if (areas.length > 0) {
 		const { minX, minY, maxX, maxY } = localBoundsOf(shape);
 		const area = areas.reduce(
@@ -1090,35 +1138,44 @@ const spotsOn = (
 				holes.reduce((all, hole) => all + Math.abs(signedArea(hole)), 0),
 			0,
 		);
+
 		return {
 			area: Math.max(area, 0) * scale,
 			lie: (apart) => {
 				const spots: TVec[] = [];
 				const [across, down] = [apart * 1.075, apart * 0.93];
+
 				for (let row = 0; minY + (row + 0.5) * down < maxY; row++) {
 					for (let x = minX + across * (row % 2 === 0 ? 0.25 : 0.75); x < maxX; x += across) {
 						const spot: TVec = [x, minY + (row + 0.5) * down];
+
 						if (areas.some((polygons) => isInsidePolygons(polygons, spot))) {
 							spots.push(spot);
 						}
 					}
 				}
+
 				return spots;
 			},
 		};
 	}
+
 	const curves = shape.edges.flatMap((edge) => {
 		const [a, b] = [index.pointById.get(edge.a), index.pointById.get(edge.b)];
+
 		return a && b ? [curveOfEdge(edge, [a.x, a.y], [b.x, b.y])] : [];
 	});
 	const total = curves.reduce((sum, curve) => sum + curveLength(curve), 0);
+
 	return {
 		area: total * shape.stroke.width * scale,
 		width: shape.stroke.width,
 		lie: (_, most) => {
 			const step = Math.max(shape.stroke.width * 1.15, total / most);
+
 			return curves.flatMap((curve) => {
 				const count = Math.max(Math.round(curveLength(curve) / step), 1);
+
 				return Array.from({ length: count }, (_, i) => pointOnCurve(curve, (i + 0.5) / count));
 			});
 		},

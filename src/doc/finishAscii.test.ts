@@ -29,6 +29,7 @@ const typedFrom = (
 	printedOn: string | null = null,
 ) => {
 	const grid = typingGrid(finish, on);
+
 	return typed(readForTyping(groups, grid, on), grid, finish, on, printedOn);
 };
 
@@ -46,8 +47,10 @@ const charactersOf = (groups: IDrawGroup[]) =>
 			if (segment[0] !== "D" || fill?.paint.kind !== "solid") {
 				return [];
 			}
+
 			const [, outline, size, places] = segment;
 			const { color } = fill.paint;
+
 			return Array.from({ length: places.length / 2 }, (_, i) => ({
 				outline,
 				size,
@@ -62,6 +65,7 @@ describe("typed in characters", () => {
 	test("what stands out is typed in its own color, and the ground is left empty", () => {
 		const all = charactersOf(typedFrom(pictureOf("#ff8a3d"), finishOf({ unrest: 0 })));
 		expect(all.length).toBeGreaterThan(500);
+
 		for (const { x, y, color } of all) {
 			expect(x).toBeGreaterThan(232);
 			expect(x).toBeLessThan(728);
@@ -84,6 +88,7 @@ describe("typed in characters", () => {
 	test("the smallest characters on a very large picture are still few enough to draw", () => {
 		const large = { width: 8192, height: 8192 };
 		const box = { minX: 0, minY: 0, maxX: large.width, maxY: large.height };
+
 		for (const more of [{}, { letterSpacing: 0.5, lineSpacing: 0.4 }]) {
 			const finish = finishOf({ size: 5, ...more });
 			const groups = typedFrom(

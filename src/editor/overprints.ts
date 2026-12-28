@@ -306,6 +306,7 @@ export const nameOfPattern = (pattern: TPatternSettings) =>
 export const nameOfOverprint = ({ inks }: Pick<TOverprint, "inks">) => {
 	const names = [...new Set(inks.map(({ pattern }) => nameOfPattern(pattern)))];
 	const [first = "Blank paper", ...rest] = names;
+
 	return listed([first, ...rest.map((name) => name.toLowerCase())]);
 };
 
@@ -404,6 +405,7 @@ export const newInk = (
 /** One of the patterns put forward, as an ink: it's drawn in black for what prints. */
 export const inkOf = (id: string, color: string, rest: Partial<TOverprintInk> = {}) => {
 	const { settings } = platePatternOf(id);
+
 	return newInk(settings, color, {
 		// Those in the two plain colors say themselves what prints; a flower has colors of its own.
 		prints: settings.colors[0] === FULL[0] && settings.kind !== "botanical" ? "dark" : "auto",
@@ -544,10 +546,12 @@ const OFFERED: IOffered[] = [
 
 const printOf = ({ set, inks }: IOffered): TOverprint => {
 	const { paperColor, inkColors } = inkSetOf(set);
+
 	return OverprintSchema.parse({
 		paper: { color: paperColor },
 		inks: inks.map(([id, color, { seed, ...placed } = {}], at) => {
 			const ink = inkOf(id, inkColors[color], { id: `ink-${at + 1}`, ...placed });
+
 			return { ...ink, pattern: { ...ink.pattern, seed: seed ?? ink.pattern.seed } };
 		}),
 	});
@@ -588,14 +592,17 @@ const partsRound = (held: TOverprintInk[], parts: TPlatePart[]): TPlatePart[] =>
 	const heldParts = held.map(partOf);
 	const isLoudHeld = heldParts.some((part) => !CALM.has(part));
 	const left = isLoudHeld ? parts.filter((part) => CALM.has(part)) : [...parts];
+
 	// Those held are the recipe's own: in its quiet places first, whichever they'd fill best.
 	for (const part of heldParts.filter((one) => CALM.has(one))) {
 		const same = left.indexOf(part);
 		const at = same < 0 ? left.findIndex((one) => CALM.has(one)) : same;
+
 		if (at >= 0) {
 			left.splice(at, 1);
 		}
 	}
+
 	return left.length > 0 ? left : ["plain"];
 };
 
@@ -627,6 +634,7 @@ export const randomOverprint = (
 	let left = random();
 	const recipe = RECIPES.find(({ share }) => {
 		left -= share;
+
 		return left < 0;
 	});
 
@@ -636,6 +644,7 @@ export const randomOverprint = (
 		const fresh = of.filter(({ settings }) => !taken.has(settings.kind));
 		const picked = pick(fresh.length > 0 ? fresh : of);
 		taken.add(picked.settings.kind);
+
 		return picked;
 	};
 
@@ -646,12 +655,14 @@ export const randomOverprint = (
 			: { x: between(-0.004, 0.004), y: between(-0.003, 0.003) };
 
 	const inks: TOverprintInk[] = [];
+
 	if (!recipe && held.length === 0) {
 		const echoed = pick(PLATE_PATTERNS.filter(({ hasEcho }) => hasEcho));
 		const thrown = Math.floor(random() * 1e6);
 		const from = random() * TAU;
 		const far = echoed.isLoose ? between(0.1, 0.17) : between(0.02, 0.06);
 		const scale = echoed.isLoose ? between(0.5, 0.7) : 1;
+
 		for (const at of [0, 1, 2]) {
 			const angle = from + (at * TAU) / 3;
 			const ink = inkOf(echoed.id, colors[at], {
@@ -673,6 +684,7 @@ export const randomOverprint = (
 			? rest.slice(-Math.max(2 - calmHeld, 1))
 			: rest;
 		const from = Math.floor(random() * under.length);
+
 		for (const [at, part] of wanted.entries()) {
 			const picked = patternFor(part);
 			const color = isDrawn(part) ? boldest : under[(from + at) % under.length];
@@ -685,15 +697,19 @@ export const randomOverprint = (
 	}
 
 	const base = before ?? OverprintSchema.parse({});
+
 	if (held.length === 0 || !before) {
 		return { ...base, paper: { ...base.paper, color: set.paperColor }, inks };
 	}
+
 	// What's held stays where it is in the order; the rest go in the places round it.
 	const thrown = [...inks];
 	const kept = before.inks.flatMap((ink) => {
 		const next = heldIds.includes(ink.id) ? ink : thrown.shift();
+
 		return next ? [next] : [];
 	});
+
 	return { ...before, inks: [...kept, ...thrown].slice(0, Math.max(INKS_OFFERED, held.length)) };
 };
 
@@ -703,6 +719,7 @@ export const printAround = (pattern: TPatternSettings, seed: number, before?: TO
 	const set = light[seed % light.length];
 	const [dark] = boldestFirst(set.inkColors, false);
 	const [first, second] = set.inkColors.filter((color) => color !== dark);
+
 	return OverprintSchema.parse({
 		...before,
 		paper: { ...before?.paper, color: set.paperColor },
@@ -724,6 +741,7 @@ export const nextInkColor = ({ paper, inks }: TOverprint) => {
 			other.inkColors.filter((color) => taken.has(color)).length -
 			one.inkColors.filter((color) => taken.has(color)).length,
 	);
+
 	return (
 		inUse.flatMap(({ inkColors }) => inkColors).find((color) => !taken.has(color)) ?? "#33343a"
 	);
@@ -736,6 +754,7 @@ export const inkToAdd = (print: TOverprint): TOverprintInk => {
 		PLATE_PATTERNS.find(
 			({ part, settings }) => CALM.has(part) && !kinds.has(JSON.stringify(settings)),
 		) ?? PLATE_PATTERNS[0];
+
 	return inkOf(next.id, nextInkColor(print), next.isLoose ? { scale: 0.6, x: 0.1, y: 0.06 } : {});
 };
 
@@ -752,6 +771,7 @@ export const turnedSheet = (
 	shape: (typeof SHEETS)[number]["value"],
 ): TOverprint => {
 	const { width, height } = SHEETS.find(({ value }) => value === shape) ?? SHEETS[0];
+
 	return { ...print, width, height };
 };
 
@@ -760,6 +780,7 @@ export const inkSetIn = ({ paper, inks }: TOverprint) => {
 	const sets = INK_SETS.filter(({ inkColors }) =>
 		inks.every(({ color }) => inkColors.includes(color)),
 	);
+
 	return sets.find(({ paperColor }) => paperColor === paper.color) ?? sets.at(0);
 };
 
@@ -795,8 +816,10 @@ const inkWordOf = (color: string) =>
 /** What each ink is called: its color, and which of them where two are of a color. */
 export const namesOfInks = ({ inks }: Pick<TOverprint, "inks">) => {
 	const words = inks.map(({ color }) => withCapital(inkWordOf(color)));
+
 	return words.map((word, at) => {
 		const alike = words.filter((other) => other === word).length;
+
 		return alike < 2
 			? word
 			: `${word} ${words.slice(0, at + 1).filter((other) => other === word).length}`;
@@ -821,6 +844,7 @@ export const inksSaidOf = ({ inks, paper }: Pick<TOverprint, "inks" | "paper">) 
  */
 export const inColorsOf = (print: TOverprint, { paperColor, inkColors }: IInkSet): TOverprint => {
 	const from = inkSetIn(print)?.inkColors;
+
 	return {
 		...print,
 		paper: { ...print.paper, color: paperColor },
@@ -842,6 +866,7 @@ export const patternForPlate = (
 	const growth = Math.sqrt((print.width * print.height) / (picture.width * picture.height));
 	const { settings } = picture;
 	const scaled = withOwnScaled(settings, growth);
+
 	return {
 		...scaled,
 		size: Math.max(Math.round(settings.size * growth), 1),

@@ -58,6 +58,7 @@ const SizeForm = ({ shape, onClose }: { shape: TPixelShape; onClose: () => void 
 			}),
 			shapeCount: 1,
 		});
+
 		return () => setPreview(null);
 	}, [resized, shape, setPreview]);
 
@@ -129,14 +130,17 @@ const SizeForm = ({ shape, onClose }: { shape: TPixelShape; onClose: () => void 
 					setFitted(null);
 					const sideOf = (value: number) =>
 						Math.min(Math.max(Math.round(value), 1), MOST_PIXELS_ACROSS);
+
 					if (way === "scale" && isLinked) {
 						setSize(
 							changed === 0
 								? [sideOf(across), sideOf((across * hadHeight) / hadWidth)]
 								: [sideOf((down * hadWidth) / hadHeight), sideOf(down)],
 						);
+
 						return;
 					}
+
 					setSize([sideOf(across), sideOf(down)]);
 				}}
 			/>
@@ -176,6 +180,7 @@ const SizeForm = ({ shape, onClose }: { shape: TPixelShape; onClose: () => void 
 							const [across, down] = [hadWidth * times, hadHeight * times];
 							const fits =
 								Math.max(across, down) <= MOST_PIXELS_ACROSS && across % 1 === 0 && down % 1 === 0;
+
 							return (
 								<Button
 									key={times}
@@ -213,6 +218,7 @@ export const PixelSizeDialog = () => {
 	const selection = useEditor((s) => s.selection);
 	const setDialog = useEditor((s) => s.setDialog);
 	const shape = pictureInHand({ doc, selection });
+
 	return isOpen && shape ? (
 		<SizeForm key={shape.id} shape={shape} onClose={() => setDialog(null)} />
 	) : null;

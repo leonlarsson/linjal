@@ -47,20 +47,25 @@ type TStep = [x: number, y: number, toX: number, toY: number];
 /** A shape's lines as short straight steps. */
 const walked = ({ points, edges }: TShape): TStep[] => {
 	const byId = new Map(points.map((one) => [one.id, one]));
+
 	return edges.flatMap(({ a, b, handleA, handleB }) => {
 		const [from, to] = [byId.get(a), byId.get(b)];
+
 		if (!from || !to) {
 			return [];
 		}
+
 		const at = (t: number): [number, number] => {
 			const s = 1 - t;
 			const through = (p: number, h: number, k: number, q: number) =>
 				s * s * s * p + 3 * s * s * t * (p + h) + 3 * s * t * t * (q + k) + t * t * t * q;
+
 			return [
 				through(from.x, handleA?.[0] ?? 0, handleB?.[0] ?? 0, to.x),
 				through(from.y, handleA?.[1] ?? 0, handleB?.[1] ?? 0, to.y),
 			];
 		};
+
 		return Array.from({ length: 8 }, (_, i): TStep => [...at(i / 8), ...at((i + 1) / 8)]);
 	});
 };
@@ -70,12 +75,14 @@ const farFrom = (steps: TStep[], x: number, y: number) =>
 	steps.reduce((least, [ax, ay, bx, by]) => {
 		const [dx, dy] = [bx - ax, by - ay];
 		const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+
 		return Math.min(least, Math.hypot(ax + dx * t - x, ay + dy * t - y));
 	}, Number.POSITIVE_INFINITY);
 
 /** Settings with one part more, added as the panel adds it. */
 const withOneMore = (settings: TSettings, list: "rosettes" | "ribbons", what?: string) => {
 	const placed = placedListsOf(settings).find(({ id }) => id === list);
+
 	return { ...settings, ...placed?.withAdded(undefined, what).patch };
 };
 
@@ -95,6 +102,7 @@ describe("Guilloche", () => {
 			const after = madeAt(0).map(walked);
 			madeAt(0.99999).forEach(({ points }, i) => {
 				const seen = points.filter(({ x, y }) => x > 20 && x < 460 && y > 20 && y < 280);
+
 				for (const { x, y } of seen.filter((_, place) => place % 97 === 0)) {
 					expect(farFrom(after[i], x, y), `${variant}, shape ${i}`).toBeLessThan(0.3);
 				}
@@ -104,9 +112,11 @@ describe("Guilloche", () => {
 
 	it("never draws more points than its limit allows, however fine it is asked to be", () => {
 		let crowded: TSettings = { ...withVariant(START, "dial"), size: 6 };
+
 		for (let i = 0; i < 14; i++) {
 			crowded = withOneMore(crowded, "rosettes", "wheel");
 		}
+
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
 		const points = makePattern({ ...crowded, box }).shapes.reduce(
 			(sum, shape) => sum + shape.points.length,
@@ -142,10 +152,12 @@ describe("Guilloche", () => {
 			(from: TSettings) => withOneMore(from, "rosettes"),
 			(from: TSettings) => withOneMore(from, "rosettes"),
 		];
+
 		for (const step of steps) {
 			settings = { ...settings, ...step(settings) };
 			seen.add(drawn(settings));
 		}
+
 		expect(seen.size).toBe(steps.length + 1);
 	});
 
@@ -211,18 +223,22 @@ describe("Guilloche", () => {
 			["borders", BORDER_SETTINGS, "banknote"],
 			["fields", FIELD_SETTINGS, "banknote"],
 		] as const;
+
 		for (const [list, settings, variant] of LISTS) {
 			const start = withVariant({ ...START, size: 10 }, variant);
 			const designs = settings[0].type === "choice" ? settings[0].options : [];
+
 			for (const { value: chosen } of designs) {
 				it(`${list}: ${chosen}`, { timeout: 30_000 }, () => {
 					for (const one of settings as unknown as TOwnSetting<{ design: string }>[]) {
 						// The first part, a border wide enough for more lines or fewer to tell.
 						const [first] = start.guilloche[list];
 						const part = { ...first, design: chosen, ...(list === "borders" && { width: 0.2 }) };
+
 						if (one.isLeftOut?.(part) || one.whyOff?.(part, start)) {
 							continue;
 						}
+
 						const values = valuesOf(one).filter(
 							(value) => one.type !== "choice" || !one.isOptionLeftOut?.(part, value as string),
 						);

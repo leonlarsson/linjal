@@ -108,11 +108,13 @@ export const createPrismDoc = (): TDoc => {
 
 	// A line that keeps drawing itself under the gem.
 	const wave: TVec[] = [];
+
 	for (let i = 0; i <= 24; i++) {
 		const x = 56 + (400 * i) / 24;
 		const swell = Math.sin((i / 24) * Math.PI);
 		wave.push([x, 420 + Math.sin((i / 24) * TAU * 3) * 22 * swell]);
 	}
+
 	const signal = polylineShape(wave, false, {
 		name: "Signal",
 		stroke: {
@@ -140,14 +142,17 @@ export const createPrismDoc = (): TDoc => {
 		dots: { enabled: true, placement: "lineEnds", shape: "circle", size: 7, color: AMBER },
 		effects: [{ ...newEffect("travel"), amount: 0.45 }],
 	});
+
 	for (const point of signal.points) {
 		// Smooth corners, the quick way: handles along the line through each point's neighbours.
 		const i = signal.points.indexOf(point);
 		const before = signal.points[i - 1];
 		const after = signal.points[i + 1];
+
 		if (!before || !after) {
 			continue;
 		}
+
 		const along: TVec = [(after.x - before.x) / 6, (after.y - before.y) / 6];
 		signal.edges[i - 1].handleB = [-along[0], -along[1]];
 		signal.edges[i].handleA = along;
@@ -174,6 +179,7 @@ export const createPrismDoc = (): TDoc => {
 				glow: { enabled: true, color: AMBER, radius: 10, strength: 1.6 },
 			},
 		);
+
 		for (const property of ["transform.scaleX", "transform.scaleY"]) {
 			tracks.push({
 				id: newId(),
@@ -186,6 +192,7 @@ export const createPrismDoc = (): TDoc => {
 				],
 			});
 		}
+
 		tracks.push({
 			id: newId(),
 			shapeId: spark.id,
@@ -195,6 +202,7 @@ export const createPrismDoc = (): TDoc => {
 				{ id: newId(), time: moment + 0.5, value: 45, ease: "linear" },
 			],
 		});
+
 		return spark;
 	});
 

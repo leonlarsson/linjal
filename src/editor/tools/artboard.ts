@@ -54,15 +54,18 @@ const letGo = () => {
 	setDraggedFrame(null);
 	setOverlay({ cursor: null });
 	editor().setStatus(null);
+
 	return had;
 };
 
 const onDown = (pointer: IPointer) => {
 	const { doc } = editor();
 	const part = artboardPartAt(pointer.doc);
+
 	if (part === null) {
 		return;
 	}
+
 	const side = part === "inside" ? null : part;
 	const [x, y] = pointer.doc;
 	drag = {
@@ -92,6 +95,7 @@ const resized = ({ side, off, places }: IDrag & { side: TSide }, pointer: IPoint
 	// A side held to a proportion may have landed elsewhere than where it would have snapped.
 	const isThere = (edge: number, place: number | null) =>
 		place !== null && Math.abs(edge - place) < 1 ? place : null;
+
 	return {
 		box,
 		snappedX: side[0] === 0 ? null : isThere(side[0] > 0 ? box.maxX : box.minX, across.place),
@@ -104,6 +108,7 @@ const moved = ({ from, places }: IDrag, pointer: IPointer) => {
 	const { doc } = editor();
 	let dx = pointer.doc[0] - from[0];
 	let dy = pointer.doc[1] - from[1];
+
 	if (pointer.shift) {
 		if (Math.abs(dx) > Math.abs(dy)) {
 			dy = 0;
@@ -111,11 +116,13 @@ const moved = ({ from, places }: IDrag, pointer: IPointer) => {
 			dx = 0;
 		}
 	}
+
 	const sidesOf = (by: number, size: number) => [by, by + size / 2, by + size];
 	const across = snapValues(sidesOf(dx, doc.width), "x", places, pointer.mod);
 	const down = snapValues(sidesOf(dy, doc.height), "y", places, pointer.mod);
 	const minX = Math.round(dx + across.by) + 0;
 	const minY = Math.round(dy + down.by) + 0;
+
 	return {
 		box: { minX, minY, maxX: minX + doc.width, maxY: minY + doc.height },
 		snappedX: across.place,
@@ -132,15 +139,20 @@ const onMove = (pointer: IPointer, isDown: boolean) => {
 	if (drag && drag.doc !== editor().doc) {
 		letGo();
 	}
+
 	if (!isDown || !drag) {
 		setOverlay({ cursor: isDown ? null : cursorFor(artboardPartAt(pointer.doc)) });
+
 		return;
 	}
+
 	const { view, setStatus } = editor();
 	const away = Math.hypot(pointer.doc[0] - drag.from[0], pointer.doc[1] - drag.from[1]);
+
 	if (!drag.hasMoved && away * view.zoom < DRAG_AFTER) {
 		return;
 	}
+
 	drag.hasMoved = true;
 	drag.isFromCenter = pointer.alt;
 	const { side } = drag;
@@ -154,9 +166,11 @@ const onUp = () => {
 	const frame = draggedFrame();
 	const done = drag;
 	letGo();
+
 	if (!done?.hasMoved || !frame || done.doc !== editor().doc) {
 		return;
 	}
+
 	setArtboard(frame.box, {
 		scalesArtwork: done.side !== null && editor().toolOptions.artboardScalesArtwork,
 		anchor: done.side ? anchorOfSide(done.side, done.isFromCenter) : undefined,

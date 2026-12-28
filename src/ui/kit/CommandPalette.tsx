@@ -71,6 +71,7 @@ export const CommandPalette = ({
 				hotkey: "Enter",
 				callback: () => {
 					const item = items[index];
+
 					if (item) {
 						onPick(item);
 					}
@@ -79,6 +80,7 @@ export const CommandPalette = ({
 		],
 		{ target: input, ignoreInputs: false },
 	);
+
 	return (
 		<BaseDialog.Root
 			open={open}

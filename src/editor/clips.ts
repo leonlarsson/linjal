@@ -19,6 +19,7 @@ const onFrame = (time: number) =>
 /** When the animation in hand plays; null for the whole loop. */
 export const clipTimesInHand = () => {
 	const { clipId } = useClipInHand.getState();
+
 	return clipId === null
 		? null
 		: (clipTimesOf(useEditor.getState().doc).find(({ id }) => id === clipId) ?? null);
@@ -29,6 +30,7 @@ export const pickClip = (clipId: string | null) => {
 	useClipInHand.setState({ clipId });
 	const clip = clipTimesInHand();
 	const { time, setTime } = useEditor.getState();
+
 	if (clip && (time < clip.start || time >= clip.end)) {
 		setTime(clip.start);
 	}
@@ -41,6 +43,7 @@ const spanOfSelectedKeys = () => {
 		keys.flatMap(({ id, time }) => (picked.has(id) ? [time] : [])),
 	);
 	const [start, end] = [Math.min(...times), Math.max(...times)];
+
 	return end - start >= oneFrame() - 1e-6 ? { start, end } : null;
 };
 
@@ -87,11 +90,14 @@ export const setClipTimes = (
 ) => {
 	const { duration, clips = [] } = animation();
 	const clip = clips.find(({ id }) => id === clipId);
+
 	if (!clip) {
 		return;
 	}
+
 	const least = oneFrame();
 	let { start, end } = { ...clip, ...times };
+
 	if (times.start !== undefined && times.end !== undefined) {
 		// Moved as it is, it keeps its length at either end of the loop.
 		const length = Math.min(end - start, duration);
@@ -102,6 +108,7 @@ export const setClipTimes = (
 	} else {
 		end = onFrame(Math.min(Math.max(end, start + least), duration));
 	}
+
 	if (start !== clip.start || end !== clip.end) {
 		useEditor.getState().commit(
 			(doc) => {

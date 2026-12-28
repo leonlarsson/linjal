@@ -62,6 +62,7 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 	const { selectKind, selectsAnywhere, set } = usePixelOptions();
 	const isNone = usePixelMask((s) => s.mask === null || s.shapeId !== shape?.id);
 	const about = isNone ? NONE_SELECTED : undefined;
+
 	return (
 		<>
 			<Segmented
@@ -138,6 +139,7 @@ const SelectOptions = ({ shape }: { shape: TPixelShape | null }) => {
 /** What the Land tool paints, and whether it adds or takes away. */
 const LandOptions = () => {
 	const { land, carvesLand, set } = usePixelOptions();
+
 	return (
 		<>
 			<Menu>
@@ -303,6 +305,7 @@ export const PixelOptions = () => {
 			)}
 		</>
 	);
+
 	return (
 		<>
 			{isLand && <LandOptions />}

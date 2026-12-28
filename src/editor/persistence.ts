@@ -64,6 +64,7 @@ const write = (key: string, value: string | null) => {
 		} else {
 			localStorage.setItem(key, value);
 		}
+
 		return true;
 	} catch {
 		return false;
@@ -93,25 +94,32 @@ const saveNow = async () => {
 		clearTimeout(saving.timer);
 		saving.timer = null;
 	}
+
 	if (saving.isOff) {
 		return;
 	}
+
 	const { doc, preferences } = editor();
 	write(PREFERENCES_KEY, JSON.stringify(preferences));
+
 	if (doc === fresh.doc) {
 		return;
 	}
+
 	fresh.doc = null;
 	let isKept = true;
+
 	try {
 		await writeStored(doc);
 		write(OPEN_DOC_KEY, doc.id);
 	} catch {
 		isKept = false;
 	}
+
 	if (isKept !== editor().isKeptInBrowser) {
 		editor().setSaved({ isKeptInBrowser: isKept });
 	}
+
 	if (!isKept && !saving.hasWarned) {
 		saving.hasWarned = true;
 		notify(
@@ -135,22 +143,27 @@ interface IStartOptions {
 export const startDoc = async (doc: TDoc, { isFresh = false, then }: IStartOptions = {}) => {
 	await saveNow();
 	let opened = doc;
+
 	if (!isFresh) {
 		if (await isStored(doc.id).catch(() => false)) {
 			opened = { ...doc, id: newId() };
 		}
 	}
+
 	fresh.doc = isFresh ? opened : null;
 	setDocOpen(true);
 	editor().openDoc(opened);
 	editor().setSaved({ docOnFile: opened });
 	fitArtboard();
+
 	if (isFresh) {
 		write(OPEN_DOC_KEY, null);
 	} else {
 		await saveNow();
 	}
+
 	then?.();
+
 	return opened.id;
 };
 
@@ -191,6 +204,7 @@ export const leaveOutUnreadable = (id: string) => unreadable.add(id);
 
 const listed = (cards: IDocCard[]): IKeptDoc[] => {
 	const openId = editor().doc.id;
+
 	return cards
 		.filter(({ id }) => !unreadable.has(id))
 		.map((card) => ({ ...card, isOpen: card.id === openId }));
@@ -199,12 +213,14 @@ const listed = (cards: IDocCard[]): IKeptDoc[] => {
 /** The documents kept in this browser, the latest changed first. */
 export const keptDocs = async (): Promise<IKeptDoc[]> => {
 	await saveNow();
+
 	return listed(await readCards().catch(() => []));
 };
 
 /** The same as far as it's known this moment, so a list needn't begin empty; null when it isn't. */
 export const keptDocsNow = (): IKeptDoc[] | null => {
 	const known = listed(cardsKept());
+
 	return known.length > 0 || isKnownEmpty() ? known : null;
 };
 
@@ -214,16 +230,22 @@ export const hasKeptDocs = async () => (await countKeptDocs()) > 0;
 /** Opens a document kept in this browser, or goes on with it where it's the one open already. */
 export const openKeptDoc = async (id: string) => {
 	await saveNow();
+
 	if (hasOpenDoc() && editor().doc.id === id && editor().viewing === null) {
 		// Behind the start page, with its undo steps and its view.
 		editor().setHome(false);
+
 		return;
 	}
+
 	const doc = await readDoc(id).catch(() => null);
+
 	if (!doc) {
 		notify("Couldn't open that document", "It's still saved in this browser.", "error");
+
 		return;
 	}
+
 	fresh.doc = null;
 	setDocOpen(true);
 	editor().openDoc(doc);
@@ -238,10 +260,13 @@ export const openKeptDoc = async (id: string) => {
 export const duplicateKeptDoc = async ({ id }: IDocCard) => {
 	try {
 		const doc = await readDoc(id);
+
 		if (!doc) {
 			notify("Couldn't duplicate the document", "It can't be read.", "error");
+
 			return;
 		}
+
 		await writeStored({ ...doc, id: newId(), name: `${doc.name} copy` });
 	} catch {
 		notify("Couldn't duplicate the document", "Browser storage is full or disabled.", "error");
@@ -260,10 +285,12 @@ export const deleteKeptDoc = (doc: IDocCard, then: () => void) => {
 		isDangerous: true,
 		onConfirm: async () => {
 			const wasOpen = editor().doc.id === doc.id;
+
 			if (wasOpen) {
 				// Before it's gone from storage, so the autosave can't put it back.
 				await goHome();
 			}
+
 			await deleteStored(doc.id).catch(() => {
 				notify(`Couldn't delete ${doc.name}`, "Nothing was changed.", "error");
 			});
@@ -331,19 +358,23 @@ const beforeViewing: { id: string | null } = { id: null };
 const openArrived = async (doc: TDoc, viewing: IViewing | null, isStarting: boolean) => {
 	const { options } = arrival;
 	beforeViewing.id = read(OPEN_DOC_KEY);
+
 	if (isStarting) {
 		// A link to a starter opens it without asking: whoever follows one wants what it shows.
 		fresh.doc = options.isFresh ? doc : null;
 		setDocOpen(true);
 		editor().openDoc(doc);
 		editor().setSaved({ docOnFile: doc });
+
 		if (!options.isFresh) {
 			await saveNow();
 		}
+
 		options.then?.();
 	} else {
 		await startDoc(doc, options);
 	}
+
 	if (viewing) {
 		// Still, whether or not it moves: nothing plays until someone presses Play.
 		editor().setViewing(viewing);
@@ -355,6 +386,7 @@ export const editViewedDoc = async () => {
 	if (!editor().viewing) {
 		return;
 	}
+
 	editor().setPlaying(false);
 	editor().setViewing(null);
 	editor().setTool("select");
@@ -371,6 +403,7 @@ export const closeViewedDoc = async () => {
 	const back = id && (await isStored(id).catch(() => false)) ? id : null;
 	beforeViewing.id = null;
 	leaveLinkAddress(back ? "/editor" : "/");
+
 	if (back) {
 		await openKeptDoc(back);
 	} else {
@@ -385,6 +418,7 @@ export const closeViewedDoc = async () => {
 export const singleKeysWork = () => {
 	try {
 		const kept = JSON.parse(read(PREFERENCES_KEY) ?? "null") as Partial<IPreferences> | null;
+
 		return kept?.usesSingleKeys !== false;
 	} catch {
 		return true;
@@ -394,14 +428,17 @@ export const singleKeysWork = () => {
 const readPreferences = () => {
 	try {
 		const preferences = JSON.parse(read(PREFERENCES_KEY) ?? "null") as Partial<IPreferences> | null;
+
 		if (preferences && typeof preferences === "object") {
 			const known = editor().preferences;
 			const kept: Partial<IPreferences> = {};
+
 			for (const key of Object.keys(known) as (keyof IPreferences)[]) {
 				if (typeof preferences[key] === typeof known[key]) {
 					Object.assign(kept, { [key]: preferences[key] });
 				}
 			}
+
 			editor().setPreferences(kept);
 		}
 	} catch {
@@ -415,21 +452,27 @@ const readPreferences = () => {
  */
 const moveOldDoc = async () => {
 	const old = read(OLD_DOC_KEY);
+
 	if (old === null) {
 		return;
 	}
+
 	let doc: TDoc | null = null;
+
 	try {
 		doc = repairDoc(JSON.parse(old));
 	} catch {
 		doc = null;
 	}
+
 	if (!doc) {
 		notify("Couldn't open your last document", "A backup is saved in this browser.", "error");
 		write(`${PREFIX}:backup:${Date.now()}`, old);
 		write(OLD_DOC_KEY, null);
+
 		return;
 	}
+
 	try {
 		await writeStored(doc);
 		write(OPEN_DOC_KEY, doc.id);
@@ -450,11 +493,15 @@ export const openStored = () => {
 			if (startsAtHome) {
 				editor().setHome(true);
 			}
+
 			hasOpened = true;
+
 			return startsAtHome;
 		});
+
 		return opening;
 	}
+
 	// The editor mounting again in the same visit (back from the patterns page, say): what's
 	// kept was read the first time and isn't read over what's open now. A document that asked
 	// to be opened on the way here still is; otherwise things are as they were left.
@@ -464,11 +511,14 @@ export const openStored = () => {
 		const { viewing } = arrival;
 		arrival.doc = null;
 		arrival.viewing = null;
+
 		if (asked) {
 			await openArrived(asked, viewing, false);
 		}
+
 		return !hasOpenDoc();
 	});
+
 	return opening;
 };
 
@@ -493,40 +543,54 @@ const readStoredOnce = async () => {
 	fresh.doc = editor().doc;
 	editor().setSaved({ docOnFile: editor().doc });
 	await moveOldDoc();
+
 	if (!arrival.doc) {
 		// The page's address is a link (a template's, a shared document's): that, to be looked at.
 		const linked = await docOfLinkInAddress();
+
 		if (linked) {
 			openOnArrival(linked.doc, linked.viewing);
 		}
 	}
+
 	const asked = arrival.doc;
 	const { viewing } = arrival;
 	arrival.doc = null;
 	arrival.viewing = null;
+
 	if (asked) {
 		await openArrived(asked, viewing, true);
+
 		return false;
 	}
+
 	const openId = read(OPEN_DOC_KEY);
+
 	if (openId === null) {
 		setDocOpen(false);
+
 		return true;
 	}
+
 	const doc = await readDoc(openId).catch(() => null);
+
 	if (!doc) {
 		if (await isStored(openId).catch(() => false)) {
 			// Never thrown away: it stays in its slot, and the user is told.
 			notify("Couldn't open your last document", "It's still saved in this browser.", "error");
 		}
+
 		setDocOpen(false);
+
 		return true;
 	}
+
 	fresh.doc = null;
 	setDocOpen(true);
 	editor().openDoc(doc);
 	editor().setSaved({ docOnFile: null });
 	void showFileOf(doc.id);
+
 	return false;
 };
 
@@ -541,24 +605,30 @@ export const countKeptDocs = () => countStored().catch(() => 0);
  */
 export const deleteEverything = async () => {
 	saving.isOff = true;
+
 	if (saving.timer) {
 		clearTimeout(saving.timer);
 		saving.timer = null;
 	}
+
 	try {
 		await Promise.all([clearStored(), clearHandles()]);
+
 		// Every key of the app's own, whichever part of it wrote it.
 		for (const storage of [localStorage, sessionStorage]) {
 			const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index));
+
 			for (const key of keys) {
 				if (key?.startsWith(`${PREFIX}:`)) {
 					storage.removeItem(key);
 				}
 			}
 		}
+
 		return true;
 	} catch {
 		saving.isOff = false;
+
 		return false;
 	}
 };
@@ -570,10 +640,12 @@ export const startAutosave = () => {
 			// Which file Save writes to, or none now that it downloads.
 			void showFileOf(state.doc.id);
 		}
+
 		if (state.doc !== before.doc || state.preferences !== before.preferences) {
 			if (saving.timer) {
 				clearTimeout(saving.timer);
 			}
+
 			saving.timer = setTimeout(() => void saveNow(), 400);
 		}
 	});
@@ -584,9 +656,11 @@ export const startAutosave = () => {
 		}
 	};
 	document.addEventListener("visibilitychange", onHide);
+
 	return () => {
 		unsubscribe();
 		document.removeEventListener("visibilitychange", onHide);
+
 		if (saving.timer) {
 			void saveNow();
 		}
@@ -606,6 +680,7 @@ const textOf = (doc: TDoc) => JSON.stringify(doc, null, "\t");
 /** Shows which file Save writes to for the document in hand, if this browser knows one. */
 const showFileOf = async (docId: string) => {
 	const handle = editor().preferences.savesToSameFile ? await keptHandle(docId) : null;
+
 	if (editor().doc.id === docId) {
 		editor().setSaved({ fileName: handle?.name ?? null });
 	}
@@ -618,17 +693,20 @@ const showFileOf = async (docId: string) => {
 export const saveDocToFile = async () => {
 	const { doc, preferences } = editor();
 	const handle = preferences.savesToSameFile ? await keptHandle(doc.id) : null;
+
 	if (handle) {
 		try {
 			if (await writeToHandle(handle, textOf(doc))) {
 				editor().setSaved({ docOnFile: doc, fileName: handle.name });
 				notify(`Saved to ${handle.name}`);
+
 				return;
 			}
 		} catch {
 			// The file is gone or can't be written: ask where to save instead.
 		}
 	}
+
 	await saveDocAs();
 };
 
@@ -637,26 +715,33 @@ export const saveDocAs = async () => {
 	const { doc } = editor();
 	const suggestedName = `${fileNameOf(doc.name)}${FILE_ENDING}`;
 	const pick = pickers().showSaveFilePicker;
+
 	if (!pick) {
 		editor().setSaved({ docOnFile: doc });
 		downloadBlob(new Blob([textOf(doc)], { type: "application/json" }), suggestedName);
+
 		return;
 	}
+
 	let handle: IFileHandle;
+
 	try {
 		handle = await pick({ suggestedName, types: FILE_TYPES });
 	} catch {
 		// Closed without choosing.
 		return;
 	}
+
 	try {
 		if (!(await writeToHandle(handle, textOf(doc)))) {
 			return;
 		}
 	} catch {
 		notify(`Couldn't save to ${handle.name}`, "Nothing was changed.", "error");
+
 		return;
 	}
+
 	keepHandle(doc.id, handle);
 	editor().setSaved({ docOnFile: doc, fileName: handle.name });
 	notify(`Saved to ${handle.name}`);
@@ -665,17 +750,22 @@ export const saveDocAs = async () => {
 /** Reads a document file and opens it, beside whatever else is kept here. */
 export const openDocFile = async (file: File, handle: IFileHandle | null = null) => {
 	let doc: TDoc | null = null;
+
 	try {
 		doc = repairDoc(JSON.parse(await file.text()));
 	} catch {
 		doc = null;
 	}
+
 	if (!doc) {
 		notify(`${file.name} isn't a ${APP_NAME} document`, "Nothing was changed.", "error");
+
 		return;
 	}
+
 	const opened = doc;
 	const id = await startDoc(opened, { then: () => notify(`Opened ${opened.name}`) });
+
 	if (handle) {
 		// Save goes back to this file.
 		keepHandle(id, handle);
@@ -686,22 +776,27 @@ export const openDocFile = async (file: File, handle: IFileHandle | null = null)
 /** Asks for a document file and opens it. */
 export const openDocFromFile = async () => {
 	const pick = pickers().showOpenFilePicker;
+
 	if (pick) {
 		try {
 			const [handle] = await pick({ types: FILE_TYPES });
+
 			if (handle) {
 				await openDocFile(await handle.getFile(), handle);
 			}
 		} catch {
 			// Closed without choosing.
 		}
+
 		return;
 	}
+
 	const input = document.createElement("input");
 	input.type = "file";
 	input.accept = ".json,application/json";
 	input.addEventListener("change", () => {
 		const file = input.files?.[0];
+
 		if (file) {
 			void openDocFile(file);
 		}

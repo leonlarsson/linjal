@@ -24,12 +24,15 @@ export const blockAt = (
 	ids?: readonly string[],
 ): (IPixelBox & { image: IBlockImage }) | null => {
 	const bare = blocksHere()?.imageToShow(placed, placed.isStill ? 0 : time);
+
 	if (!bare) {
 		return null;
 	}
+
 	const image = withOwnPaint(bare, placed, ids);
 	const left = Math.round(placed.x) - image.footX;
 	const top = Math.round(placed.y) - image.footY;
+
 	return { image, left, top, right: left + image.width, bottom: top + image.height };
 };
 
@@ -45,6 +48,7 @@ export const bodyOf = ({ of, width, height }: IBlockImage): IPixelBox => {
 			box.bottom = Math.max(box.bottom, y + 1);
 		}
 	});
+
 	return box;
 };
 
@@ -62,24 +66,31 @@ const drawBlockInto = (
 	ids: readonly string[],
 ) => {
 	const found = blockAt(placed, time, ids);
+
 	if (!found) {
 		return;
 	}
+
 	const { image, left, top, right, bottom } = found;
 	const own = ownLightOf(placed);
+
 	for (let y = Math.max(top, box.top); y < Math.min(bottom, box.bottom); y++) {
 		for (let x = Math.max(left, box.left); x < Math.min(right, box.right); x++) {
 			const i = (y - top) * image.width + x - left;
 			const to = y * into.width + x;
 			const of = image.of[i];
+
 			if (of < 0) {
 				const darker = image.darkens?.[i] ?? 0;
+
 				if (darker > 0 && into.at[to] !== NOTHING) {
 					// Down its own ramp, in dots where the shadow is soft.
 					into.at[to] -= Math.min(Math.round(darker + ditherAt(x, y) - 0.5), into.at[to] % SHADES);
 				}
+
 				continue;
 			}
+
 			const shade = image.shade[i];
 			into.at[to] = image.glows[i]
 				? of * SHADES + clamp(Math.round(shade), 0, SHADES - 1)
@@ -96,22 +107,29 @@ export const paintBlocksInto = (
 ) => {
 	const dark = darknessOf(daylight);
 	const { width, height } = paint;
+
 	for (const placed of blocks) {
 		const found = blockAt(placed, time, ids);
+
 		if (!found) {
 			continue;
 		}
+
 		const { image, left, top } = found;
 		const own = ownLightOf(placed) * dark;
+
 		for (let i = 0; i < image.of.length; i++) {
 			const x = left + (i % image.width);
 			const y = top + Math.floor(i / image.width);
 			const to = y * width + x;
+
 			if (x < 0 || y < 0 || x >= width || y >= height) {
 				continue;
 			}
+
 			if (image.of[i] < 0) {
 				const darker = Math.round((image.darkens?.[i] ?? 0) * SHADE_PARTS);
+
 				if (darker > 0 && paint.of[to] >= 0) {
 					paint.shade[to] = Math.max(paint.shade[to] - darker, -128);
 				}
@@ -156,6 +174,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	problemsIn: (pixels, { blocks }) => {
 		const ids = colorIdsOf({ ...pixels, layers: [] });
 		const frameIds = new Set(pixels.frames.map(({ id }) => id));
+
 		return blocks.flatMap(({ id, block, version, sets, paints = [], inFrames = [] }) => [
 			...(blocksHere()?.problemsOfUse({ block, version, sets: sets as TSets }) ?? []).map(
 				(problem) => `its block "${id}": ${problem}`,
@@ -174,9 +193,11 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 			blocksInFrame(blocks, pixels.frames, frameId).map((placed) => {
 				const { id, light } = placed;
 				const found = blockAt(placed, time, colorIdsOf(pixels));
+
 				if (!found) {
 					return { id, look: null, box: { left: 0, top: 0, right: 0, bottom: 0 }, lit: [] };
 				}
+
 				const { image, left, top, right, bottom } = found;
 				const lit = lampsOfBlock(placed, image).map(({ x, y, reach }) => ({
 					left: Math.floor(left + x - reach),
@@ -184,6 +205,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 					right: Math.ceil(left + x + reach) + 1,
 					bottom: Math.ceil(top + y + reach) + 1,
 				}));
+
 				return { id, look: image, light, box: { left, top, right, bottom }, lit };
 			}),
 	},
@@ -192,6 +214,7 @@ export const BLOCK_LAYER: ILayerKind<TBlockLayer> = {
 	lampsOf: ({ blocks }, { frames }, frameId) =>
 		blocksInFrame(blocks, frames, frameId).flatMap((placed) => {
 			const found = blockAt(placed);
+
 			return (found ? lampsOfBlock(placed, found.image) : []).map(({ x, y, reach, strength }) => ({
 				kind: "lamp",
 				x: (found?.left ?? 0) + x,

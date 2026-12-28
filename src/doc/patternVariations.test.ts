@@ -43,6 +43,7 @@ const lookAt = async (settings: TSettings): Promise<IPictureLook> => {
 	const slant =
 		(kindAt % 7) * 0.3 + (variant?.length ?? 0) * 0.13 + (markShape?.length ?? 0) * 0.07;
 	const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4);
+
 	for (let y = 0; y < HEIGHT; y++) {
 		for (let x = 0; x < WIDTH; x++) {
 			const wave = Math.sin(y * 0.4 + seed) * stray * 6 + height * 3 + coloring.length;
@@ -52,6 +53,7 @@ const lookAt = async (settings: TSettings): Promise<IPictureLook> => {
 			pixels.set([...channels, 255], (y * WIDTH + x) * 4);
 		}
 	}
+
 	return lookOfPixels(pixels, WIDTH, HEIGHT);
 };
 
@@ -74,11 +76,13 @@ describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 			[settings, ...six.flatMap((one) => (one ? [one.settings] : []))].map(lookAt),
 		);
 		expect(looks).toHaveLength(VARIATION_COUNT + 1);
+
 		for (const [index, one] of looks.entries()) {
 			for (const other of looks.slice(0, index)) {
 				expect(lookDistance(one, other)).toBeGreaterThan(0.03);
 			}
 		}
+
 		expect(new Set(six.map((one) => one?.change)).size).toBeGreaterThanOrEqual(5);
 	});
 
@@ -88,9 +92,11 @@ describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 				if (!one) {
 					continue;
 				}
+
 				const held = { ...NOTHING_HELD, [hold]: true };
 				// Thrown over the variation with everything but the hold open, what's held comes back.
 				const back = thrownFrom(settings, one.settings.seed, held, true);
+
 				if (hold === "kind") {
 					expect([one.settings.kind, one.settings.variant, one.settings.markShape]).toEqual([
 						back.kind,
@@ -102,6 +108,7 @@ describe.each(SORTS)("the six of %s", (kind: TPatternKind) => {
 						back.colors,
 						back.colorShares,
 					]);
+
 					if (one.settings.kind === settings.kind) {
 						expect(one.settings.coloring).toBe(settings.coloring);
 					}
@@ -141,14 +148,17 @@ describe("the six", () => {
 		const settings = randomPattern(6, "bricks");
 		const turned = offered(settings, 3, "Other hues");
 		expect(turned.length).toBeGreaterThan(3);
+
 		for (const { settings: next } of turned) {
 			expect(next.colors).toHaveLength(settings.colors.length);
+
 			for (const [index, color] of next.colors.entries()) {
 				expect(Math.abs(lightnessOf(color) - lightnessOf(settings.colors[index]))).toBeLessThan(
 					0.02,
 				);
 			}
 		}
+
 		// Black and white have no hue to turn.
 		expect(offered({ ...settings, colors: ["#000000", "#ffffff"] }, 3, "Other hues")).toEqual([]);
 	});
@@ -161,6 +171,7 @@ describe("the six", () => {
 		};
 		const facets = offered(settings, 4, "Facets");
 		expect(facets.length).toBeGreaterThan(3);
+
 		for (const { settings: next } of facets) {
 			expect(next.colors).toEqual(["#ffd23f", "#0a0a14", "#f4f4f4"]);
 		}
@@ -180,11 +191,14 @@ describe("the six", () => {
 		const fromAnother = throws
 			.map((seed) => variationAt({ ...land, kind: "triangles" }, { seed, differsIn: "kind" }, 0, 0))
 			.filter(({ settings }) => settings.kind === "pixelLand");
+
 		for (const { settings } of [...recolored, ...fromAnother]) {
 			expect(own).toContain(`${settings.colors}`);
 		}
+
 		// Held, they go along all the same.
 		const held = { ...NOTHING_HELD, colors: true };
+
 		for (const seed of throws) {
 			expect(variationAt(land, { seed, held }, 5, 0).settings.colors).toEqual(land.colors);
 		}
@@ -194,9 +208,11 @@ describe("the six", () => {
 		const cloth = randomPattern(6, "sashiko");
 		const motifs = [{ id: "m1", motif: "waves" as const, share: 0.5, scale: 1.5, turn: 0 }];
 		const chosen = { ...cloth, sashiko: { ...cloth.sashiko, motifs } };
+
 		for (let place = 0; place < VARIATION_COUNT; place++) {
 			for (let seed = 0; seed < 30; seed++) {
 				const { settings, change } = variationAt(chosen, { seed }, place, seed % 5);
+
 				if (settings.kind === "sashiko") {
 					const isAnew =
 						settings.variant !== chosen.variant || ["Remixed", "Another layout"].includes(change);
@@ -210,9 +226,11 @@ describe("the six", () => {
 		for (const seed of [4, 9, 23, 31]) {
 			const settings = randomPattern(seed);
 			const six = await sixOf(settings);
+
 			for (const near of six.slice(0, NEAR_COUNT - 1)) {
 				expect(near?.settings.kind).toBe(settings.kind);
 			}
+
 			expect(six.at(-1)?.settings.kind).not.toBe(settings.kind);
 		}
 	});
@@ -231,6 +249,7 @@ describe("the six", () => {
 	it("begin with a small step when no seed changes the pattern", async () => {
 		const settings = { ...DEFAULT_PATTERN, kind: "hexagons" as const };
 		const seedless = (one: TSettings) => lookAt({ ...one, seed: 1 });
+
 		for (let seed = 1; seed <= 12; seed++) {
 			const [first] = await pickVariations(settings, { seed }, seedless);
 			expect(first).not.toBeNull();
@@ -252,6 +271,7 @@ describe("the six", () => {
 		// Every flow is one dark color but for a thread, as thin lines on black are from afar.
 		const dimly = async (one: TSettings) => {
 			const look = await lookAt(one);
+
 			return one.kind === "flow" && one.seed % 3 > 0
 				? { ...look, contrast: 0.02, blocks: look.blocks.map((value) => value * 0.02) }
 				: look;
@@ -259,6 +279,7 @@ describe("the six", () => {
 		const six = await pickVariations(settings, { seed: 4, hasNoShuffle: true }, dimly);
 		const looks = await Promise.all(six.flatMap((one) => (one ? [dimly(one.settings)] : [])));
 		expect(looks).toHaveLength(VARIATION_COUNT);
+
 		for (const [index, look] of looks.entries()) {
 			expect(isNearlyBlank(look)).toBe(false);
 			expect(looks.slice(0, index).some((other) => isNearlySame(look, other))).toBe(false);
@@ -269,23 +290,28 @@ describe("the six", () => {
 		const settings = randomPattern(15, "ridgelines");
 		const ask = (differsIn: TVariationWay) =>
 			pickVariations(settings, { seed: 1, hasNoShuffle: true, differsIn }, lookAt);
+
 		for (const one of await ask("colors")) {
 			const { colors, colorShares, lineColor } = settings;
 			expect(one?.settings.colors).not.toEqual(colors);
 			expect({ ...one?.settings, colors, colorShares, lineColor }).toEqual(settings);
 		}
+
 		for (const one of await ask("layout")) {
 			expect(one?.settings).toMatchObject({ kind: settings.kind, colors: settings.colors });
 		}
+
 		for (const one of await ask("mood")) {
 			expect(one?.step).toBeDefined();
 		}
+
 		const kinds = (await ask("kind")).map((one) => one?.settings.kind);
 		expect(new Set([settings.kind, ...kinds]).size).toBe(VARIATION_COUNT + 1);
 	});
 
 	it("keep the frame round the pattern", async () => {
 		const framed = { ...randomPattern(8), margin: 60, marginPaint: null };
+
 		for (const one of await sixOf(framed)) {
 			expect(one?.settings.margin).toBe(60);
 		}
@@ -294,6 +320,7 @@ describe("the six", () => {
 	it("with everything held, are other throws of the seed and nothing else", async () => {
 		const settings = randomPattern(12, "confetti");
 		const six = await sixOf(settings, 1, { kind: true, colors: true, layout: true });
+
 		for (const one of six) {
 			expect(one?.change).toBe("Shuffled");
 			expect({ ...one?.settings, seed: settings.seed }).toEqual(settings);
@@ -308,6 +335,7 @@ describe("the six", () => {
 
 	it("go on the way the last one taken went", () => {
 		const settings = { ...DEFAULT_PATTERN, kind: "hexagons" as const, size: 90 };
+
 		for (const isUp of [true, false]) {
 			const { change, step } = variationAt(
 				settings,
@@ -328,6 +356,7 @@ describe("the six", () => {
 			calls++;
 			// Every other render is done last.
 			await new Promise((resolve) => setTimeout(resolve, calls % 2 === 0 ? 0 : 5));
+
 			return lookAt(one);
 		};
 		const six = await pickVariations(settings, { seed: 6 }, slowly, (place, one) =>
@@ -342,6 +371,7 @@ describe("the six", () => {
 it("a tile that repeats has six that repeat, laid as it is", async () => {
 	for (const kind of KINDS.filter((id) => whyNoRepeat({ kind: id }) === null)) {
 		const settings = randomPatternFor({ repeats: true, repeatLayout: "brick" }, 12, kind);
+
 		for (const one of await sixOf(settings)) {
 			if (one) {
 				expect(isRepeating(one.settings), `${kind}: ${one.change}`).toBe(true);

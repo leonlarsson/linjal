@@ -35,6 +35,7 @@ export const ColorShares = ({
 	onEven,
 }: IColorSharesProps) => {
 	const isDisabled = whyNot !== null;
+
 	return (
 		<Field
 			label="Shares"
@@ -154,9 +155,11 @@ const Divider = ({ index, shares, isDisabled, onChange }: IDividerProps) => {
 	);
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		const strip = line.current?.parentElement;
+
 		if (isDisabled || !strip) {
 			return;
 		}
+
 		event.preventDefault();
 		line.current?.focus();
 		const box = strip.getBoundingClientRect();
@@ -170,6 +173,7 @@ const Divider = ({ index, shares, isDisabled, onChange }: IDividerProps) => {
 		window.addEventListener("pointerup", stop);
 		window.addEventListener("pointercancel", stop);
 	};
+
 	return (
 		<div
 			ref={line}

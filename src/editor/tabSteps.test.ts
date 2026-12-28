@@ -68,6 +68,7 @@ describe("the patterns page's steps, kept for the tab", () => {
 		expect(seedsOf(read?.history.past ?? [])).toEqual(seedsOf([pictureOf(0), pictureOf(2)]));
 		expect(read?.history.future).toEqual([]);
 		expect(read?.linked).toBeNull();
+
 		for (const text of [JSON.stringify({ ...kept, picture: "x" }), "null", "[]", "{", "7"]) {
 			expect(stepsFromText(text, FALLBACK)).toBeNull();
 		}
@@ -87,6 +88,7 @@ describe("keeping them in the browser", () => {
 					if (value.length > room) {
 						throw new Error("QuotaExceededError");
 					}
+
 					kept.set(key, value);
 				},
 				removeItem: (key: string) => kept.delete(key),

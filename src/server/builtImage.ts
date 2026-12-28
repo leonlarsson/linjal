@@ -22,6 +22,7 @@ export const bytesOfBuilt = (image: IBlockImage): Uint8Array<ArrayBuffer> => {
 	const { width, height, footX, footY, lamps } = image;
 	const lists = LISTS.flatMap((name) => {
 		const list = image[name];
+
 		return list ? [{ name, list }] : [];
 	});
 	const head: IHead = {
@@ -40,10 +41,12 @@ export const bytesOfBuilt = (image: IBlockImage): Uint8Array<ArrayBuffer> => {
 	new DataView(bytes.buffer).setUint32(0, words.length);
 	bytes.set(words, STEP);
 	let at = start;
+
 	for (const { list } of lists) {
 		bytes.set(new Uint8Array(list.buffer, list.byteOffset, list.byteLength), at);
 		at += stepped(list.byteLength);
 	}
+
 	return bytes;
 };
 
@@ -56,7 +59,9 @@ export const builtOfBytes = (buffer: ArrayBuffer): IBlockImage => {
 	const read = lists.map(({ name, kind, length }) => {
 		const list = new KINDS[kind](buffer, at, length);
 		at += stepped(list.byteLength);
+
 		return [name, list];
 	});
+
 	return { ...about, ...Object.fromEntries(read) };
 };

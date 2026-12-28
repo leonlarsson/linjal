@@ -46,20 +46,26 @@ export const KeysDialog = () => {
 	const registrations = useHotkeyRegistrations();
 
 	const groups = new Map<string, Map<string, string[]>>();
+
 	for (const registration of registrations) {
 		const { name, group } = registration.options.meta ?? {};
+
 		if (!name || !group) {
 			continue;
 		}
+
 		const names = groups.get(group) ?? new Map<string, string[]>();
 		const keys = names.get(name) ?? [];
 		const shown = formatForDisplay(registration.hotkey);
+
 		if (!keys.includes(shown)) {
 			keys.push(shown);
 		}
+
 		names.set(name, keys);
 		groups.set(group, names);
 	}
+
 	const ordered = [...groups.keys()].sort(
 		(a, b) => (GROUPS.indexOf(a) + 1 || 99) - (GROUPS.indexOf(b) + 1 || 99),
 	);

@@ -213,10 +213,12 @@ export const penTip = (
 	if (pressure === undefined) {
 		return undefined;
 	}
+
 	const share = (changes: IPenChange["changes"]) =>
 		penChanges
 			.filter((one) => one.enabled && one.changes === changes)
 			.reduce((all, { least }) => all * (least + (1 - least) * Math.min(pressure * 1.1, 1)), 1);
+
 	return {
 		size: Math.max(1, Math.round(size * share("size"))),
 		hardness: hardness * share("hardness"),
@@ -259,11 +261,15 @@ export const steppedSize = (size: number, by: 1 | -1) =>
 /** One step larger or smaller, by more the larger it is. */
 export const stepSize = (by: 1 | -1) => {
 	const { toolId, block, set } = pixelOptions();
+
 	if (toolId === PLACE_ID && block) {
 		set({ block: { ...block, size: steppedSize(block.size, by) } });
+
 		return;
 	}
+
 	const tool = pixelToolOf(pixelOptions());
+
 	if (tool?.takes.includes("size")) {
 		const { size } = tipOf(pixelOptions(), tool);
 		setTip(tool, { size: size + by * Math.max(1, Math.floor(size / 8)) });
@@ -280,6 +286,7 @@ export const pickTool = (id: string) => {
 /** Whether the tool in hand draws with the color or texture in hand, and not with something of its own. */
 export const takesInk = (options: Pick<IPixelOptions, "toolId" | "stamp">) => {
 	const takes = pixelToolOf(options)?.takes ?? [];
+
 	return takes.includes("ink") && (!takes.includes("stamp") || options.stamp.takesInk);
 };
 

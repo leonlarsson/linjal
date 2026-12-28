@@ -85,17 +85,22 @@ const drawn = (settings: TSettings) =>
 /** Another value than the one it has, that its field could give it. */
 const otherValue = (settings: TSettings, one: TOwnSetting) => {
 	const now = ownValueOf(settings, one.path);
+
 	if (one.type === "switch") {
 		return !now;
 	}
+
 	if (one.type === "choice") {
 		return one.options.find((option) => option.value !== now)?.value;
 	}
+
 	if (one.type === "color") {
 		return "#c04030";
 	}
+
 	const by = one.by ?? 1;
 	const middle = one.min + Math.round((one.max - one.min) / 2 / one.step) * one.step;
+
 	return (middle === (now as number) * by ? one.max : middle) / by;
 };
 
@@ -221,8 +226,10 @@ describe("the settings only one kind goes by", () => {
 			)
 			.sort();
 		expect(listed).toEqual(held);
+
 		for (const kind of KINDS) {
 			const start = startingSettingsOf(kind);
+
 			for (const one of ownSettingsOf(kind)) {
 				const ends =
 					one.type === "number"
@@ -232,10 +239,12 @@ describe("the settings only one kind goes by", () => {
 							: one.type === "color"
 								? [null, one.autoColor]
 								: [true, false];
+
 				for (const value of ends) {
 					const settings = { ...start, ...ownPatch(start, one.path, value), box: BOX };
 					expect(PatternSchema.safeParse(settings).success, `${one.path} ${value}`).toBe(true);
 				}
+
 				expect(isKeyframable(start, ownPathIn(start, one.path)), one.path).toBe(
 					one.type === "color" || (one.type === "number" && !NEVER_MOVING.includes(one.path)),
 				);
@@ -272,6 +281,7 @@ describe("the settings only one kind goes by", () => {
 			const bad: string[] = [];
 			const base = { ...plain, nuIndustrial: { ...start.nuIndustrial, ...states[index] } };
 			const now = drawn(base);
+
 			for (const one of ownSettingsOf("nuIndustrial")) {
 				// A share can be too close to what it was to tell in one throw, so its ends are tried too.
 				const values =
@@ -282,10 +292,12 @@ describe("the settings only one kind goes by", () => {
 					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
 				);
 				const whyOff = one.whyOff?.(base) ?? null;
+
 				if (changes === (whyOff !== null)) {
 					bad.push(`${one.path}: ${whyOff}`);
 				}
 			}
+
 			expect(bad).toEqual([]);
 		},
 	);
@@ -337,6 +349,7 @@ describe("the settings only one kind goes by", () => {
 			};
 			const now = drawn(base);
 			const bad: string[] = [];
+
 			for (const one of ownSettingsOf("sashiko")) {
 				const values =
 					one.type === "number"
@@ -350,10 +363,12 @@ describe("the settings only one kind goes by", () => {
 				const whyOff = one.whyOff?.(base) ?? null;
 				// This one is what Flow goes by, so at rest there's nothing for it to do.
 				const isAtRest = one.path === "sashiko.unpickedShare" && base.flowShift === 0;
+
 				if (changes === (whyOff !== null || isAtRest)) {
 					bad.push(`${one.path}: ${whyOff}`);
 				}
 			}
+
 			expect(bad).toEqual([]);
 		},
 	);
@@ -415,6 +430,7 @@ describe("the settings only one kind goes by", () => {
 			const base = { ...plain, ...states[index] };
 			const now = drawn(base);
 			const bad: string[] = [];
+
 			for (const one of ownSettingsOf("weave")) {
 				// Counts of strands come round again, so one more is tried as well as the ends.
 				const more = one.type === "number" ? (ownValueOf(base, one.path) as number) + 1 : 0;
@@ -433,10 +449,12 @@ describe("the settings only one kind goes by", () => {
 					(value) => drawn({ ...base, ...ownPatch(base, one.path, value) }) !== now,
 				);
 				const whyOff = one.whyOff?.(base) ?? null;
+
 				if (changes === (whyOff !== null)) {
 					bad.push(`${one.path}: ${whyOff}`);
 				}
 			}
+
 			expect(bad).toEqual([]);
 		},
 	);
@@ -459,11 +477,13 @@ describe("the settings only one kind goes by", () => {
 				size: 12,
 			};
 			const now = drawn(full);
+
 			for (const one of ownSettingsOf(kind)) {
 				expect(one.whyOff?.(full) ?? null, one.path).toBeNull();
 				const changed = { ...full, ...ownPatch(full, one.path, otherValue(full, one)) };
 				expect(drawn(changed) !== now, one.path).toBe(true);
 			}
+
 			// Greyed, a setting truly does nothing.
 			const bare: TSettings = {
 				...full,
@@ -473,6 +493,7 @@ describe("the settings only one kind goes by", () => {
 			};
 			const off = ownSettingsOf(kind).filter((one) => one.whyOff?.(bare));
 			expect(off.length).toBeGreaterThan(0);
+
 			for (const one of off) {
 				const changed = { ...bare, ...ownPatch(bare, one.path, otherValue(bare, one)) };
 				const lit = (settings: TSettings) => drawn(settings).replace(/"radius":[\d.]+/g, "");
@@ -483,6 +504,7 @@ describe("the settings only one kind goes by", () => {
 
 	it("say of every Sashiko style whether its stitches have a length of their own", () => {
 		const length = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.stitchLength");
+
 		for (const variant of variantsOf("sashiko")) {
 			const settings = { ...startingSettingsOf("sashiko"), variant };
 			const { isOneStitch = false } = motifOf(variant as TMotifId, 1);
@@ -536,12 +558,14 @@ describe("motifs chosen for a Sashiko", () => {
 		const count = ownSettingsOf("sashiko").find((one) => one.path === "sashiko.motifCount");
 		expect(withVariant(settings, "rice").sashiko.motifs).toEqual([]);
 		expect(count?.whyOff?.(settings)).toBeTruthy();
+
 		// Colored by motif, its threads go by the list too.
 		for (const threadColoring of ["patch", "motif"] as const) {
 			const own = { ...settings, sashiko: { ...settings.sashiko, threadColoring } };
 			expect(drawn({ ...own, variant: "rice" })).toBe(drawn(own));
 			expect(drawn({ ...own, sashiko: { ...own.sashiko, motifCount: 2 } })).toBe(drawn(own));
 		}
+
 		expect(changedUnderAll(settings, chosen())).toEqual(["Chosen motifs"]);
 	});
 
@@ -620,6 +644,7 @@ describe("hotspots placed by hand", () => {
 	const shareNear = (settings: TSettings, x: number, y: number) => {
 		const points = pathsOf(settings);
 		const near = points.filter((p) => Math.hypot(p.x - x * 480, p.y - y * 300) < 45);
+
 		return near.length / points.length;
 	};
 
@@ -652,11 +677,13 @@ describe("hotspots placed by hand", () => {
 			// How far the hot part of the picture moves from step to step.
 			const middle = (t: number) => {
 				const points = pathsOf({ ...at(t), heat: { ...at(t).heat, grounds: [] } });
+
 				return [
 					points.reduce((sum, p) => sum + p.x, 0) / points.length,
 					points.reduce((sum, p) => sum + p.y, 0) / points.length,
 				];
 			};
+
 			for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) {
 				const [a, b] = [middle(t), middle(t + 0.002)];
 				expect(Math.hypot(a[0] - b[0], a[1] - b[1]), `at ${t}`).toBeLessThan(1);
@@ -714,6 +741,7 @@ describe("lines drawn between placed hotspots", () => {
 		expect(straight[0]).toMatchObject({ x: 96, y: 150 });
 		expect(straight.at(-1)?.x).toBeCloseTo(384);
 		expect(straight.every((p) => Math.abs(p.y - 150) < 1e-6)).toBe(true);
+
 		for (const route of ["curved", "wavy", "wandering"] as const) {
 			const [there, back] = [0.5, -0.5].map((bend) => pointsOf(joined({ ...one, route, bend })));
 			expect(there.at(-1)?.y, route).toBeCloseTo(150);
@@ -744,6 +772,7 @@ describe("lines drawn between placed hotspots", () => {
 				const base = joined({ route, pulseStrength });
 				const flowing = { ...base, flowShift: 0.3 };
 				const [connection] = base.heat.connections;
+
 				for (const one of CONNECTION_SETTINGS) {
 					const now = connection[one.path as keyof TConnection];
 					const value =
@@ -812,6 +841,7 @@ describe("the kinds with settings of their own", () => {
 					({ x, y }) => x < -20 || y < -20 || x > BOX.maxX + 20 || y > BOX.maxY + 20,
 				);
 				expect(past, `${kind} ${seed}`).toEqual([]);
+
 				if (seed <= 4) {
 					const doc = newDoc({ width: 480, height: 300, ...made });
 					expect(checkDoc(JSON.parse(JSON.stringify(doc))).opens).toBe(true);
@@ -848,6 +878,7 @@ describe("the kinds with settings of their own", () => {
 			expect(motions).toHaveLength(2);
 			const settings: TSettings = { ...startingSettingsOf(kind), variant, size: 14 };
 			const still = drawn(settings);
+
 			for (const preset of motions) {
 				const at = (turn: number) => drawn({ ...settings, [preset.property]: turn });
 				const name = `${kind} ${variant} ${preset.id}`;
@@ -861,9 +892,11 @@ describe("the kinds with settings of their own", () => {
 	it("put more specks where a dither is lighter, whatever its method", () => {
 		const start = startingSettingsOf("dither");
 		const [method] = ownSettingsOf("dither").filter((one) => one.path === "dither.method");
+
 		if (method?.type !== "choice") {
 			throw new Error("a dither has no methods");
 		}
+
 		for (const { value } of method.options) {
 			const count = (brightness: number) =>
 				makePattern({
@@ -887,6 +920,7 @@ describe("the kinds with settings of their own", () => {
 describe("a dither", () => {
 	it("covers its whole box, whatever size its specks are", () => {
 		const start = startingSettingsOf("dither");
+
 		for (const size of [6, 11, 15, 23, 40]) {
 			const dither = { ...start.dither, brightness: 1, shrink: 0 };
 			const { shapes } = makePattern({ ...start, size, cellGap: 0, dither, box: BOX });
@@ -984,6 +1018,7 @@ describe("placed hotspots", () => {
 			const round = shapes
 				.flatMap((shape) => shape.points)
 				.filter((point) => Math.hypot(point.x - at[0], point.y - at[1]) < wide);
+
 			return round.reduce((sum, point) => sum + point.x - at[0], 0) / round.length;
 		};
 		// Paths setting out for the other lean that way a little; drawn over to it, it was 4.5%.
@@ -1072,8 +1107,10 @@ describe("what a seed deals to a picture", () => {
 		const broken = PATTERN_KINDS.flatMap(({ id: kind, variants }) =>
 			(variants ?? [{ value: "" }]).flatMap(({ value: variant }) => {
 				const seeds = kind === "pixelLand" ? 30 : 6;
+
 				return Array.from({ length: seeds }, (_, seed) => {
 					const settings = { ...randomPattern(seed * 7 + 7, kind), variant };
+
 					// Moving one makes all of them somebody's own, so all of them are kept from then on.
 					return placedListsOf(settings).flatMap(({ items: [first], withMoved }) =>
 						first &&

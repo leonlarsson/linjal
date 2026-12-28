@@ -28,6 +28,7 @@ export const RealSizeFields = ({ size, drawing, hasPixels, onChange }: IRealSize
 	const isReal = unit !== "px";
 	const most = mostDotsPerInchOf(drawing, inches);
 	const isUsual = USUAL_DOTS_PER_INCH.includes(dotsPerInch);
+
 	return (
 		<OwnedFields
 			name="Unit"

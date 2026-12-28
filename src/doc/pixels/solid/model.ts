@@ -45,6 +45,7 @@ export interface IModelLamp {
 
 const finishOf = ({ of, shade = 4, texture, look, glows, isBare }: IMade): IFinish => {
 	const laid = typeof texture === "string" ? textureOf(texture) : texture;
+
 	return { of: of ?? laid?.of ?? "stone", shade, texture: laid, look, glows, isBare };
 };
 
@@ -55,16 +56,20 @@ export const archOf = (width: number, height: number, isPointed = true): TOutlin
 	const rise = isPointed ? Math.min(width * 0.87, height) : Math.min(half, height);
 	const right = Array.from({ length: steps }, (_, i): readonly [number, number] => {
 		const t = i / (isPointed ? steps : steps - 0.5);
+
 		if (isPointed) {
 			// Each side is part of a circle round the foot of the other.
 			const angle = (t * Math.PI) / 3;
+
 			return [
 				-half + width * Math.cos(angle),
 				height - rise + (rise * Math.sin(angle)) / Math.sin(Math.PI / 3),
 			];
 		}
+
 		return [half * Math.cos((t * Math.PI) / 2), height - rise + rise * Math.sin((t * Math.PI) / 2)];
 	});
+
 	return [
 		[-half, 0],
 		[half, 0],
@@ -96,6 +101,7 @@ export class Model {
 
 	private put = ([x, y, z]: T3): T3 => {
 		const [c, s] = [Math.cos((this.angle * Math.PI) / 180), Math.sin((this.angle * Math.PI) / 180)];
+
 		return add(this.from, [x * c - y * s, x * s + y * c, z]);
 	};
 
@@ -107,6 +113,7 @@ export class Model {
 		const made = build();
 		this.from = from;
 		this.angle = angle;
+
 		return made;
 	};
 
@@ -121,6 +128,7 @@ export class Model {
 	hole = (build: () => void): TSolid[] => {
 		const count = this.solids.length;
 		build();
+
 		return this.solids.splice(count);
 	};
 
@@ -169,6 +177,7 @@ export class Model {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
 				// Its flat sides are as far out as asked, whatever their number.
 				const out = r / Math.cos(Math.PI / sides);
+
 				return [Math.cos(angle) * out, Math.sin(angle) * out, z];
 			});
 		this.stand(rest, at(0, radius), at(height, top), sides >= 12);
@@ -192,10 +201,12 @@ export class Model {
 			const [a, b] = [Math.cos(angle), Math.sin(angle)];
 			// Fuller than an ellipse, so what stands on it has room in its corners.
 			const out = (a ** 4 + b ** 4) ** -0.25 * this.between(0.97, 1.02);
+
 			return [(a * out * x) / 2, (b * out * y) / 2];
 		});
 		const at = ([share, up]: readonly [number, number]) =>
 			outline.map(([a, b]): T3 => [a * share, b * share, up]);
+
 		for (let i = 1; i < steps.length; i++) {
 			this.stand(rest, at(steps[i - 1]), at(steps[i]));
 		}
@@ -236,6 +247,7 @@ export class Model {
 			Array.from({ length: sides }, (_, i): T3 => {
 				const angle = ((i + 0.5) / sides) * Math.PI * 2;
 				const out = size / 2 / Math.cos(Math.PI / sides);
+
 				return add(add(middle, across, Math.cos(angle) * out), up, Math.sin(angle) * out);
 			});
 		this.stand(rest, at(from, thick), at(to, thin), sides >= 6);
@@ -262,6 +274,7 @@ export class Model {
 			const out = Math.sqrt(Math.max(1 - rise * rise, 0));
 			const n = unit([Math.cos(angle) * out, Math.sin(angle) * out, rise]);
 			const reach = Math.hypot(n[0] * x * 0.5, n[1] * y * 0.5, n[2] * z * 0.65);
+
 			return planeOf(n, add(middle, n, reach * this.between(0.78, 1)), finish);
 		});
 		const points = [-1, 1].flatMap((a) =>

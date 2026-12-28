@@ -10,6 +10,7 @@ import { FinishesSchema, type TShape } from "./schema";
 const shapesOf = (...kinds: string[]) =>
 	kinds.map((kind) => {
 		const [name, color] = kind.split(" ");
+
 		return newShape({ name, fill: { kind: "solid", color } } as Parameters<typeof newShape>[0]);
 	});
 
@@ -46,6 +47,7 @@ describe("which shape is which when a pattern is made again", () => {
 		const dotsOf = (...sizes: number[]) =>
 			sizes.map((size) => {
 				const shape = newShape({ name: "Dots", fill: null });
+
 				return { ...shape, dots: { ...shape.dots, enabled: true, size } };
 			});
 		const before = dotsOf(2, 4, 6, 10, 12);
@@ -59,6 +61,7 @@ describe("which shape is which when a pattern is made again", () => {
 	it("knows a pattern's shapes by their outlines, whatever they're called and wherever they are", () => {
 		const outlined = (width: number) => {
 			const points = [0, width, width * 2].map((x, i) => ({ id: `p${i}`, x, y: i * 3 }));
+
 			return newShape({ name: "Leaf", points: points as TShape["points"] });
 		};
 		const made = [10, 20, 30, 40].map(outlined);
@@ -89,6 +92,7 @@ describe("which shape is which when a pattern is made again", () => {
 
 	it("keeps the threads the threads as their colors turn, though they're called by them", () => {
 		const box = { minX: 0, minY: 0, maxX: 640, maxY: 360 };
+
 		for (const seed of [6, 7, 8]) {
 			const settings = { ...randomPattern(seed, "sashiko"), box };
 			const made = makePattern(settings);
@@ -103,6 +107,7 @@ describe("which shape is which when a pattern is made again", () => {
 	it("gives new ones the same ids every time, and none that's taken", () => {
 		const idsOf = () => {
 			const idOf = newIdsIn("g", ["a", "g-line-3"]);
+
 			return [idOf("Line", "a"), idOf("Line", null), idOf("Line", null), idOf("Dot 1", null)];
 		};
 		expect(idsOf()).toEqual(["a", "g-line-2", "g-line-3-2", "g-dot-1-1"]);

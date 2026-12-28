@@ -36,9 +36,11 @@ export interface IShownExample extends Omit<IPageExample, "id"> {
 
 const exampleNamed = (id: string, kind: TPatternKind): IPatternExample => {
 	const example = PATTERN_EXAMPLES.find((one) => one.id === id && one.kind === kind);
+
 	if (!example) {
 		throw new Error(`No example named ${id} for ${kind}`);
 	}
+
 	return example;
 };
 
@@ -55,6 +57,7 @@ export const openingOfKind = (kind: TPatternKind): IShownExample => namedExample
 /** What a kind's tile shows: an example of its own, else what the page opens with. */
 export const tileOfKind = (kind: TPatternKind): IShownExample => {
 	const { tile } = PATTERN_KIND_PAGES[kind];
+
 	return tile ? { ...tile, example: exampleNamed(tile.id, kind) } : openingOfKind(kind);
 };
 
@@ -63,10 +66,13 @@ export const ownPreviewOfKind = (
 	kind: TPatternKind,
 ): (Omit<IPagePreview, "id"> & { example: IPatternExample }) | null => {
 	const { preview } = PATTERN_KIND_PAGES[kind];
+
 	if (!preview) {
 		return null;
 	}
+
 	const { id, ...shown } = preview;
+
 	return { example: exampleNamed(id, kind), ...shown };
 };
 
@@ -94,6 +100,7 @@ const throwOf = (
 	const { variants, markShapes } = patternKindOf(kind);
 	const style = variants?.find((one) => one.value === variantOf(settings))?.label;
 	const marks = markShapes && MARK_SHAPE_NAMES[markShapeOf(settings)];
+
 	return {
 		id: `throw ${kind} ${at}`,
 		name: [style, marks, ...colorWordsOf(settings.colors)].filter(Boolean).join(", "),
@@ -108,6 +115,7 @@ export const examplesOfKind = (kind: TPatternKind): IShownExample[] => {
 	const rest = PATTERN_EXAMPLES.filter(
 		(one) => one.kind === kind && !named.some(({ example }) => example === one),
 	);
+
 	return [...named, ...rest.map((example) => ({ example }))];
 };
 
@@ -131,6 +139,7 @@ export const showcaseOfKind = (kind: TPatternKind): IShownPattern[] => {
 	}));
 	const missing = Math.max(0, LEAST_SHOWN - examples.length);
 	const throws = PATTERN_KIND_PAGES[kind].throws.slice(0, missing);
+
 	return [...examples, ...throws.map((one, at) => throwOf(kind, one, at))];
 };
 
@@ -143,6 +152,7 @@ export const otherKindsOf = (kind: TPatternKind) => {
 	const at = KIND_PAGE_LINKS.findIndex((one) => one.kind === kind);
 	const apart = STEPS_APART.map((step) => KIND_PAGE_LINKS[(at + step) % KIND_PAGE_LINKS.length]);
 	const others = apart.filter((one) => !related.includes(one.kind));
+
 	return [
 		...related.flatMap((id) => KIND_PAGE_LINKS.filter((one) => one.kind === id)),
 		...others.slice(0, Math.max(0, STEPS_APART.length - related.length)),

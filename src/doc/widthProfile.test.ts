@@ -36,6 +36,7 @@ describe("a stroke's width profile", () => {
 		for (const profile of WIDTH_PROFILES) {
 			expect(profileIdOf(profile.stops)).toBe(profile.id);
 		}
+
 		expect(profileIdOf([[0.3, 0.3]])).toBe("custom");
 	});
 
@@ -169,6 +170,7 @@ describe("a line whose points say how wide it is", () => {
 		});
 		shape.stroke.cap = "butt";
 		shape.stroke.width = 20;
+
 		return shape;
 	};
 	const itemsOf = (shape: ReturnType<typeof tapering>) =>
@@ -182,6 +184,7 @@ describe("a line whose points say how wide it is", () => {
 					: [],
 			),
 		);
+
 		return Math.max(...ys);
 	};
 
@@ -264,6 +267,7 @@ describe("a line whose points say how wide it is", () => {
 					handleB: [b[1] * by, -b[0] * by],
 				},
 			];
+
 			return itemsOf(shape).flatMap(({ path }) =>
 				path.flatMap((step) =>
 					step[0] === "M" || step[0] === "L"
@@ -272,15 +276,18 @@ describe("a line whose points say how wide it is", () => {
 				),
 			);
 		};
+
 		for (const off of bent(Math.PI / 2)) {
 			expect(Math.abs(off - 5)).toBeLessThan(0.15);
 		}
+
 		expect(bent(0.02).length).toBeLessThan(8);
 	});
 
 	it("has one outline, whichever of the two ways it's asked for", () => {
 		const random = seededRandom(7);
 		const at = (): TVec => [random() * 200, random() * 200];
+
 		for (const cap of ["butt", "round", "square"] as const) {
 			for (const join of ["miter", "round", "bevel"] as const) {
 				const chains = Array.from({ length: 40 }, (_, k) => {
@@ -288,6 +295,7 @@ describe("a line whose points say how wide it is", () => {
 					const ends = Array.from({ length: 2 + (k % 5) }, at);
 					const curves = ends.slice(1).map((to, i): [TVec, TVec, TVec, TVec] => {
 						const from = ends[i];
+
 						return (k + i) % 4 === 0
 							? [from, from, to, to]
 							: (k + i) % 7 === 0
@@ -295,6 +303,7 @@ describe("a line whose points say how wide it is", () => {
 								: [from, at(), at(), to];
 					});
 					const shares = ends.map(() => (random() < 0.2 ? 0 : random()));
+
 					return { curves, shares, isClosed: false };
 				});
 				const stroke = { width: 9, stops: [], cap, join };

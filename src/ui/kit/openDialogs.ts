@@ -21,6 +21,7 @@ const tell = () => {
 
 const subscribe = (listener: () => void) => {
 	open.listeners.add(listener);
+
 	return () => {
 		open.listeners.delete(listener);
 	};
@@ -29,6 +30,7 @@ const subscribe = (listener: () => void) => {
 /** The open dialogs' place, `over` if any of them is, or null with none open. */
 export const dialogInFront = (): TDialogPlace | null => {
 	const places = [...open.places.values()];
+
 	return places.includes("over") ? "over" : (places[0] ?? null);
 };
 
@@ -41,9 +43,11 @@ export const useCountsAsOpen = (isOpen: boolean, place: TDialogPlace = "over") =
 		if (!isOpen) {
 			return;
 		}
+
 		const id = Symbol(place);
 		open.places.set(id, place);
 		tell();
+
 		return () => {
 			// Once the key that closed it is done with: the Escape that closes a dialog isn't also
 			// the page's.

@@ -31,6 +31,7 @@ export const loadBlocks = (): Promise<TBlockKit> => {
 		(loaded) => {
 			kit = loaded;
 			tellAll();
+
 			return loaded;
 		},
 		(error: unknown) => {
@@ -39,12 +40,14 @@ export const loadBlocks = (): Promise<TBlockKit> => {
 			throw error;
 		},
 	);
+
 	return coming;
 };
 
 /** Tells once they're here, and each time some that a picture was drawn without are built; gives back how to stop that. */
 export const onBlocks = (tell: () => void) => {
 	waiting.add(tell);
+
 	return () => {
 		waiting.delete(tell);
 	};
@@ -85,6 +88,7 @@ export const blocksForUnknown = async (input: unknown) => {
 				Array.isArray(shape?.pixels?.layers) &&
 				shape.pixels.layers.some((layer: { kind?: unknown } | null) => layer?.kind === "blocks"),
 		);
+
 	if (needs) {
 		await loadBlocks();
 	}
@@ -101,6 +105,7 @@ export const blocksFor = async ({
 			isBlockLayer(layer) ? layer.blocks.flatMap(looksOfBlock) : [],
 		),
 	);
+
 	if (placed.length > 0) {
 		const { whenBuilt } = await loadBlocks();
 		await Promise.all(placed.map(whenBuilt));

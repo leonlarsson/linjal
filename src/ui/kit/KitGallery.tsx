@@ -128,6 +128,7 @@ const ButtonsBlock = () => {
 	const [picked, setPicked] = useState("A button");
 	const { isDone, markDone } = useDone();
 	const [isMaking, setIsMaking] = useState(false);
+
 	return (
 		<Block title="Buttons">
 			<Row caption="Button, md">
@@ -364,6 +365,7 @@ const MenusBlock = () => {
 	const [showsRulers, setShowsRulers] = useState(false);
 	const [snap, setSnap] = useState<TSnap>("grid");
 	const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null);
+
 	return (
 		<Block title="Menus">
 			<Row caption="MenuBar">
@@ -581,6 +583,7 @@ const OverlaysBlock = () => {
 	const [scale, setScale] = useState(2);
 	const [popoverColor, setPopoverColor] = useState("#2ff0b4");
 	const [isOn, setIsOn] = useState(true);
+
 	return (
 		<Block title="Dialogs, popovers, toasts">
 			<Row caption="Dialog">
@@ -720,6 +723,7 @@ const InspectorBlock = () => {
 	const [isLocked, setIsLocked] = useState(false);
 	const [hasWidthKey, setHasWidthKey] = useState(true);
 	const [hasRotationKey, setHasRotationKey] = useState(false);
+
 	return (
 		<Block title="Inspector (320px): Tabs, Section and every field">
 			<div className={styles.columns}>
@@ -1077,6 +1081,7 @@ const IconsBlock = () => {
  */
 const RailTabsBlock = () => {
 	const [tab, setTab] = useState("size");
+
 	return (
 		<Block title="RailTabs: a tab for each thing in groups of whose it is">
 			<div style={{ width: 320, height: 200 }}>

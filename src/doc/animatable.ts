@@ -155,25 +155,31 @@ const isLeftOut = (path: string) =>
 
 const settingOf = (schema: z.ZodType): ISetting | null => {
 	const def = defOf(schema);
+
 	if (schema === PaintSchema || schema === StrokePaintSchema) {
 		return { type: "paint", isForStroke: schema === StrokePaintSchema };
 	}
+
 	if (schema === ColorSchema || schema === PatternColorSchema) {
 		return { type: "color" };
 	}
+
 	if (def.type === "number") {
 		const { minValue, maxValue, format } = schema as z.ZodNumber;
 		const isWhole = format === "safeint";
 		// A whole number's own limits are the largest it can be, which is no limit.
 		const within = (value: number | null) =>
 			value !== null && Math.abs(value) < 1e15 ? value : undefined;
+
 		return { type: "number", min: within(minValue), max: within(maxValue), isWhole };
 	}
+
 	if (def.type === "tuple" && def.items?.length === 2) {
 		return def.items.every((item) => defOf(innerOf(item)).type === "number")
 			? { type: "position" }
 			: null;
 	}
+
 	return null;
 };
 
@@ -200,13 +206,18 @@ const settingsUnder = (root: z.ZodType) => {
 		if (isLeftOut(path)) {
 			return;
 		}
+
 		const own = innerOf(schema);
 		const setting = settingOf(own);
+
 		if (setting) {
 			found.set(path, widest(found.get(path), setting));
+
 			return;
 		}
+
 		const def = defOf(own);
+
 		if (def.type === "object" && def.shape) {
 			for (const [key, field] of Object.entries(def.shape)) {
 				walk(field, path ? `${path}.${key}` : key);
@@ -221,6 +232,7 @@ const settingsUnder = (root: z.ZodType) => {
 			// its place.
 			const item = defOf(innerOf(def.element));
 			const [first] = item.type === "union" ? (item.options ?? []).map(defOf) : [item];
+
 			if (
 				(first?.type === "object" && first.shape && "id" in first.shape) ||
 				settingOf(innerOf(def.element))
@@ -230,6 +242,7 @@ const settingsUnder = (root: z.ZodType) => {
 		}
 	};
 	walk(root, "");
+
 	return found;
 };
 
@@ -258,23 +271,29 @@ const DOC_SETTINGS = new Map(
 export const settingPathOf = (owner: unknown, property: string) => {
 	const pattern: string[] = [];
 	let at: unknown = owner;
+
 	for (const segment of property.split(".")) {
 		if (at === undefined || at === null) {
 			return null;
 		}
+
 		pattern.push(Array.isArray(at) ? "*" : segment);
 		at = stepInto(at, segment);
 	}
+
 	return pattern.join(".");
 };
 
 /** Where a step lands in a list: the item with that id, or, in a list of plain values, that place. */
 const placeIn = (list: unknown[], segment: string) => {
 	const byId = list.findIndex((item) => (item as { id?: string } | null)?.id === segment);
+
 	if (byId !== -1) {
 		return byId;
 	}
+
 	const place = /^\d+$/.test(segment) ? Number(segment) : -1;
+
 	return place < list.length && typeof list[place] !== "object" ? place : -1;
 };
 
@@ -282,11 +301,14 @@ const placeIn = (list: unknown[], segment: string) => {
 const stepInto = (at: unknown, segment: string): unknown => {
 	if (Array.isArray(at)) {
 		const place = placeIn(at, segment);
+
 		return place === -1 ? undefined : at[place];
 	}
+
 	if (typeof at === "object" && at !== null) {
 		return (at as Record<string, unknown>)[segment];
 	}
+
 	return undefined;
 };
 
@@ -307,12 +329,15 @@ export const DOC_PROPERTIES = [...DOC_SETTINGS.keys()];
 /** Reads the value at a path, or null when there's none now (no glow colour set, nothing to follow). */
 export const readPath = (owner: unknown, property: string): TKeyValue | null => {
 	let at: unknown = owner;
+
 	for (const segment of property.split(".")) {
 		at = stepInto(at, segment);
+
 		if (at === undefined || at === null) {
 			return null;
 		}
 	}
+
 	return at as TKeyValue;
 };
 
@@ -322,7 +347,9 @@ const fitted = (setting: ISetting, value: TKeyValue): TKeyValue | undefined => {
 			if (typeof value !== "number") {
 				return undefined;
 			}
+
 			const whole = setting.isWhole ? Math.round(value) : value;
+
 			return clamp(
 				whole,
 				setting.min ?? Number.NEGATIVE_INFINITY,
@@ -337,6 +364,7 @@ const fitted = (setting: ISetting, value: TKeyValue): TKeyValue | undefined => {
 			if (!isPaint(value)) {
 				return undefined;
 			}
+
 			return setting.isForStroke && !["solid", "linear", "radial"].includes(value.kind)
 				? undefined
 				: value;
@@ -351,28 +379,38 @@ export const writePath = (owner: unknown, property: string, value: TKeyValue, ow
 	const segments = property.split(".");
 	const setting = settingOfProperty(owner, property);
 	const fits = setting && fitted(setting, value);
+
 	if (fits === undefined) {
 		return;
 	}
+
 	let at = owner as Record<string, unknown> | unknown[];
+
 	for (const [i, segment] of segments.entries()) {
 		const isLast = i === segments.length - 1;
 		const key = Array.isArray(at) ? placeIn(at, segment) : segment;
 		const holder = at as Record<string | number, unknown>;
+
 		if (key === -1) {
 			return;
 		}
+
 		if (isLast) {
 			holder[key] = fits;
+
 			return;
 		}
+
 		const next = holder[key];
+
 		if (typeof next !== "object" || next === null) {
 			return;
 		}
+
 		if (own) {
 			holder[key] = Array.isArray(next) ? [...next] : { ...next };
 		}
+
 		at = holder[key] as Record<string, unknown> | unknown[];
 	}
 };
@@ -405,6 +443,7 @@ const pathLabel = (owner: unknown, property: string) => {
 	const segments = property.split(".");
 	const words: string[] = [];
 	let at: unknown = owner;
+
 	for (const segment of segments) {
 		if (Array.isArray(at)) {
 			// A list's item goes by what it is: an effect by its kind's name.
@@ -415,9 +454,12 @@ const pathLabel = (owner: unknown, property: string) => {
 		} else {
 			words.push(spaced(segment));
 		}
+
 		at = stepInto(at, segment);
 	}
+
 	const text = words.join(" ");
+
 	return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
@@ -451,16 +493,22 @@ export const readProperty = (owner: TOwner, property: string): TKeyValue | null 
 	if (isPlainOwner(owner)) {
 		return settingOfProperty(owner, property) ? readPath(owner, property) : null;
 	}
+
 	const shape = owner;
 	const pointId = pointOfProperty(property);
+
 	if (pointId !== null) {
 		const point = shape.points.find((candidate) => candidate.id === pointId);
+
 		return point ? [point.x, point.y] : null;
 	}
+
 	const surfaceKey = surfaceOfProperty(property);
+
 	if (surfaceKey !== null) {
 		return paintOfSurface(shape, surfaceKey);
 	}
+
 	return settingOfProperty(shape, property) ? readPath(shape, property) : null;
 };
 
@@ -471,25 +519,34 @@ export const readProperty = (owner: TOwner, property: string): TKeyValue | null 
 export const writeProperty = (owner: TOwner, property: string, value: TKeyValue, own = false) => {
 	if (isPlainOwner(owner)) {
 		writePath(owner, property, value, own);
+
 		return;
 	}
+
 	const shape = owner;
 	const pointId = pointOfProperty(property);
+
 	if (pointId !== null) {
 		const point = shape.points.find((candidate) => candidate.id === pointId);
+
 		if (point && Array.isArray(value)) {
 			point.x = value[0];
 			point.y = value[1];
 		}
+
 		return;
 	}
+
 	const surfaceKey = surfaceOfProperty(property);
+
 	if (surfaceKey !== null) {
 		if (isPaint(value)) {
 			shape.surfaces[surfaceKey] = value;
 		}
+
 		return;
 	}
+
 	writePath(shape, property, value, own);
 };
 
@@ -498,13 +555,17 @@ export const labelOfProperty = (property: string, owner?: unknown) => {
 	if (pointOfProperty(property) !== null) {
 		return "Point";
 	}
+
 	if (surfaceOfProperty(property) !== null) {
 		return "Surface fill";
 	}
+
 	const pattern = (owner as Partial<TGroup> | undefined)?.pattern;
+
 	if (pattern && property.startsWith("pattern.")) {
 		return patternSettingName(pattern, property.slice("pattern.".length));
 	}
+
 	return LABELS[property] ?? pathLabel(owner, property);
 };
 
@@ -525,22 +586,28 @@ export const surfaceTrackRenames = (
 	surfaceKeysOf: (shape: TShape) => string[],
 ) => {
 	const renames = new Map<string, string>();
+
 	for (const track of tracks) {
 		const key = surfaceOfProperty(track.property);
 		const was = before.get(track.shapeId);
 		const now = after.get(track.shapeId);
+
 		if (key === null || !was || !now || was.edges === now.edges) {
 			continue;
 		}
+
 		const keys = surfaceKeysOf(now);
+
 		if (keys.includes(key)) {
 			continue;
 		}
+
 		const taken = new Set(
 			tracks.filter((other) => other.shapeId === track.shapeId).map((other) => other.property),
 		);
 		const mine = new Set(key.split("+"));
 		let best: { key: string; share: number } | null = null;
+
 		for (const candidate of keys) {
 			if (
 				taken.has(surfaceProperty(candidate)) ||
@@ -548,17 +615,21 @@ export const surfaceTrackRenames = (
 			) {
 				continue;
 			}
+
 			const theirs = candidate.split("+");
 			const shared = theirs.filter((id) => mine.has(id)).length;
 			const share = shared / (mine.size + theirs.length - shared);
+
 			if (share >= 0.5 && (!best || share > best.share)) {
 				best = { key: candidate, share };
 			}
 		}
+
 		if (best) {
 			renames.set(track.id, surfaceProperty(best.key));
 		}
 	}
+
 	return renames;
 };
 

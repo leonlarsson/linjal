@@ -33,12 +33,15 @@ const outlinesOf = (settings: TSettings) =>
 		const loops: { words: string; xs: number[]; ys: number[] }[] = [];
 		let first = "";
 		let loop: { x: number; y: number }[] = [];
+
 		for (const { a, b } of edges) {
 			first ||= a;
 			const point = byId.get(a);
+
 			if (point) {
 				loop.push(point);
 			}
+
 			if (b === first) {
 				const color = fill?.kind === "solid" ? fill.color : "";
 				loops.push({
@@ -50,6 +53,7 @@ const outlinesOf = (settings: TSettings) =>
 				loop = [];
 			}
 		}
+
 		return loops;
 	});
 
@@ -69,10 +73,12 @@ const STYLES = (patternKindOf("isometricCity").variants ?? []).map(({ value }) =
 describe("an isometric city", () => {
 	it.each(STYLES)("changes by every setting along all of its way, as %s", (variant) => {
 		const settings = { ...start(), size: 64, variant };
+
 		for (const one of ownSettingsOf("isometricCity")) {
 			if (one.whyOff?.(settings)) {
 				continue;
 			}
+
 			const pictures = valuesOf(one).map((value) =>
 				pictureOf({ ...settings, ...ownPatch(settings, one.path, value) }),
 			);
@@ -82,12 +88,15 @@ describe("an isometric city", () => {
 
 	it("changes by every setting of what's put in it", () => {
 		const settings = { ...start(), size: 64 };
+
 		for (const kind of ["center", "tower", "park", "lake"]) {
 			const place = newCityPlace(settings.city, "n1", kind, { x: 0.5, y: 0.7 });
+
 			for (const one of CITY_PLACE_SETTINGS) {
 				if (one.isLeftOut?.(place)) {
 					continue;
 				}
+
 				const pictures = valuesOf(one).map((value) =>
 					pictureOf({
 						...settings,
@@ -110,12 +119,15 @@ describe("an isometric city", () => {
 				city: { ...settings.city, hour: 21, blockSize: 2.5 },
 			};
 			const { items, without } = cityListOf(list, night);
+
 			for (const { id } of items) {
 				expect(pictureOf({ ...night, ...without(id) }), id).not.toBe(pictureOf(night));
 			}
+
 			const bare = { ...night, city: { ...night.city, [list]: [] } };
 			const sorts = CITY_LISTS[list].sorts.map(({ value }) => value);
 			const settingsOfIt = CITY_THING_SETTINGS[list] as unknown as TOwnSetting<object>[];
+
 			for (const sort of sorts.length > 0 ? sorts : [undefined]) {
 				const added = { ...bare, ...cityListOf(list, bare).withAdded(undefined, sort).patch };
 				expect(pictureOf(added), sort).not.toBe(pictureOf(bare));
@@ -125,6 +137,7 @@ describe("an isometric city", () => {
 					? { ...added, ...cityListOf(list, added).withAdded(undefined, other).patch }
 					: added;
 				const [first, ...rest] = all.city[list] as object[];
+
 				for (const one of sort === sorts[0] ? settingsOfIt : []) {
 					const pictures = valuesOf(one).map((value) =>
 						pictureOf({
@@ -145,6 +158,7 @@ describe("an isometric city", () => {
 		const colorSets = [CityColorSetSchema.parse(own)];
 		const isGreen = ({ words }: { words: string }) => {
 			const { r, g, b } = parseColor(words.split(" ")[0]);
+
 			return g > 150 && r < 90 && b < 90;
 		};
 		const greenIn = (places: TSettings["city"]["places"]) =>
@@ -172,9 +186,11 @@ describe("an isometric city", () => {
 		const settings = start();
 		const whole = pictureOf(settings);
 		const [list] = placedListsOf(settings);
+
 		for (const { id } of list.items) {
 			expect(pictureOf({ ...settings, ...list.without(id) }), id).not.toBe(whole);
 		}
+
 		const bare = { ...settings, city: { ...settings.city, places: [] } };
 		expect(outlinesOf(bare).length).toBeGreaterThan(300);
 	});
@@ -202,6 +218,7 @@ describe("an isometric city", () => {
 		for (const size of [6, 50, 300]) {
 			const outlines = outlinesOf({ ...start(), size });
 			expect(outlines.length).toBeLessThan(16000);
+
 			for (const { xs, ys } of outlines) {
 				expect(Math.min(...xs)).toBeGreaterThanOrEqual(-0.01);
 				expect(Math.max(...xs)).toBeLessThanOrEqual(SIZE.width + 0.01);
@@ -213,6 +230,7 @@ describe("an isometric city", () => {
 
 	it("has the second handle of each place follow the pointer", () => {
 		const settings = start();
+
 		for (const place of settings.city.places) {
 			const tip = place.y - 0.2;
 			const next = withCityTip(settings, place, SIZE, tip);
@@ -240,6 +258,7 @@ describe("an isometric city", () => {
 			expect(pictureOf(at(1, 33)) === rest).toBe(true);
 			const namesAt = (flowShift: number, hour: number) =>
 				makePattern({ ...at(flowShift, hour), box: BOX }).shapes.map(({ name }) => name);
+
 			for (const [flowShift, hour] of [
 				[0.13, 9],
 				[0.4, 18],
@@ -254,6 +273,7 @@ describe("an isometric city", () => {
 	it("goes from day to night and back with no color jumping", () => {
 		const settings = start();
 		let before: number[][] = [];
+
 		for (let hour = 0; hour <= 24; hour += 0.1) {
 			const colors = cityColorsOf(settings, cityLightAt(hour));
 			const now = Object.values(PART)
@@ -264,6 +284,7 @@ describe("an isometric city", () => {
 				)
 				.map((part) => {
 					const { r, g, b, a } = parseColor(part.colorIn(colors));
+
 					return [r * a, g * a, b * a];
 				});
 			before.forEach((color, k) => {

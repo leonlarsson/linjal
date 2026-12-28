@@ -55,6 +55,7 @@ export const stepped = ({ steps: [a, b] }: Pick<IWrap, "steps">, i: number, j: n
 /** The two steps' inverse: how many of each step a way is. */
 const inSteps = ({ steps: [a, b] }: Pick<IWrap, "steps">, [x, y]: TVec): TVec => {
 	const turn = a[0] * b[1] - a[1] * b[0];
+
 	return [(x * b[1] - y * b[0]) / turn, (y * a[0] - x * a[1]) / turn];
 };
 
@@ -67,14 +68,18 @@ export const wayIntoTile = (wrap: IWrap, [x, y]: TVec): TVec => {
 	const [width, height] = [widthOf(tile), heightOf(tile)];
 	const across = -Math.floor((x - tile.minX) / width + HAIR);
 	const down = -Math.floor((y - tile.minY) / height + HAIR);
+
 	// Whichever step moves both ways is taken first, and the other puts right what it moved.
 	if (steps[1][0] === 0) {
 		const by: TVec = [steps[0][0] * across, steps[0][1] * across];
 		const then = -Math.floor((y + by[1] - tile.minY) / height + HAIR);
+
 		return [by[0], by[1] + steps[1][1] * then];
 	}
+
 	const by: TVec = [steps[1][0] * down, steps[1][1] * down];
 	const then = -Math.floor((x + by[0] - tile.minX) / width + HAIR);
+
 	return [by[0] + steps[0][0] * then, by[1]];
 };
 
@@ -91,15 +96,18 @@ export const waysToShown = (wrap: IWrap, bounds: IBounds, pad = 0): TVec[] => {
 	];
 	const reach = boundsOf(corners);
 	const ways: TVec[] = [];
+
 	for (let j = Math.floor(reach.minY); j <= Math.ceil(reach.maxY); j++) {
 		for (let i = Math.floor(reach.minX); i <= Math.ceil(reach.maxX); i++) {
 			const [x, y] = stepped(wrap, i, j);
+
 			if (x >= left && x <= right && y >= top && y <= bottom) {
 				// Never -0, which a document read back from JSON loses.
 				ways.push([x + 0, y + 0]);
 			}
 		}
 	}
+
 	return ways;
 };
 
@@ -111,6 +119,7 @@ export const nearestWay = ({ steps: [a, b] }: Pick<IWrap, "steps">, from: TVec, 
 	const first = Math.floor(isAcross ? dx / a[0] : dy / b[1]);
 	let best: TVec = [dx, dy];
 	let least = Number.POSITIVE_INFINITY;
+
 	for (let i = first; i <= first + 1; i++) {
 		const x = isAcross ? dx - a[0] * i : dx - b[0] * i;
 		const y = isAcross ? dy - a[1] * i : dy - b[1] * i;
@@ -118,11 +127,13 @@ export const nearestWay = ({ steps: [a, b] }: Pick<IWrap, "steps">, from: TVec, 
 			? [x, y - b[1] * Math.round(y / b[1])]
 			: [x - a[0] * Math.round(x / a[0]), y];
 		const far = way[0] * way[0] + way[1] * way[1];
+
 		if (far < least) {
 			least = far;
 			best = way;
 		}
 	}
+
 	return best;
 };
 
@@ -169,6 +180,7 @@ export const roundsShown = <T extends { at: TVec }>(
 		(one) => {
 			const reach = reachOf(one);
 			const [x, y] = one.at;
+
 			return { minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach };
 		},
 		pad,
@@ -198,19 +210,23 @@ export const gridCell = (
 	// How many rows a step across moves on, and how many columns a step down does.
 	const rowsAcross = Math.round((steps[0][1] / heightOf(tile)) * rows);
 	const columnsDown = Math.round((steps[1][0] / widthOf(tile)) * columns);
+
 	if (columnsDown === 0) {
 		const i = Math.floor(column / columns);
 		const left = row - i * rowsAcross;
 		const j = Math.floor(left / rows);
+
 		return {
 			column: column - i * columns,
 			row: left - j * rows,
 			by: stepped({ steps }, i, j),
 		};
 	}
+
 	const j = Math.floor(row / rows);
 	const left = column - j * columnsDown;
 	const i = Math.floor(left / columns);
+
 	return { column: left - i * columns, row: row - j * rows, by: stepped({ steps }, i, j) };
 };
 
@@ -218,6 +234,7 @@ export const gridCell = (
 export const gridShown = (wrap: IWrap, columns: number, rows: number, more = 1) => {
 	const { tile, shown } = wrap;
 	const [across, down] = [widthOf(tile) / columns, heightOf(tile) / rows];
+
 	return {
 		fromColumn: Math.floor((shown.minX - tile.minX) / across + HAIR) - more,
 		toColumn: Math.ceil((shown.maxX - tile.minX) / across - HAIR) + more,
@@ -241,6 +258,7 @@ const isWholeNumber = (value: number) => Math.abs(value - Math.round(value)) < 1
 /** Whether a way along a grid is so many whole times two others, in the grid's columns and rows. */
 const isReached = ([a, b]: [TVec, TVec], at: TVec) => {
 	const turn = cross(a, b);
+
 	return isWholeNumber(cross(at, b) / turn) && isWholeNumber(cross(a, at) / turn);
 };
 
@@ -253,8 +271,10 @@ export const plainStepsOf = (again: [TVec, TVec]): TVec => {
 				return i;
 			}
 		}
+
 		return Math.max(whole, 1);
 	};
+
 	return [first([1, 0]), first([0, 1])];
 };
 
@@ -267,6 +287,7 @@ export const strainOf = ([a, b, c, d]: TMatrix) => {
 	// How much longer a line of one px comes out one way than another, as a logarithm.
 	const spread = Math.max((a * a + b * b + c * c + d * d) / 2 / size ** 2, 1);
 	const stretch = Math.log(spread + Math.sqrt(spread * spread - 1));
+
 	return stretch * 3 + Math.abs(Math.log(size)) + Math.abs(Math.atan2(b - c, a + d)) * 2;
 };
 
@@ -296,6 +317,7 @@ export const fittedGrid = (
 	const countsNear = (wanted: number, by: number) => {
 		const from = Math.max(Math.floor(Math.min(wanted * 0.8, wanted - by)), 1);
 		const to = Math.ceil(Math.max(wanted * 1.25, wanted + by, by * 2));
+
 		return Array.from({ length: to - from + 1 }, (_, i) => from + i);
 	};
 	const gridOf = (columns: number, rows: number): IFittedGrid => ({
@@ -306,22 +328,27 @@ export const fittedGrid = (
 	// Twice the plain steps meets every layout, so there's always one.
 	let best = gridOf(plain[0] * 2, plain[1] * 2);
 	let least = Number.POSITIVE_INFINITY;
+
 	for (const columns of countsNear(width / across, plain[0])) {
 		for (const rows of countsNear(height / down, plain[1])) {
 			const meets = steps.every(([x, y]) =>
 				isReached(again, [(x / width) * columns, (y / height) * rows]),
 			);
+
 			if (!meets) {
 				continue;
 			}
+
 			const grid = gridOf(columns, rows);
 			const strain = strainOf([grid.cell[0] / across, 0, 0, grid.cell[1] / down, 0, 0]);
+
 			if (strain < least - 1e-9) {
 				least = strain;
 				best = grid;
 			}
 		}
 	}
+
 	return best;
 };
 
@@ -336,6 +363,7 @@ export const looseGrid = (
 	const [width, height] = [widthOf(tile), heightOf(tile)];
 	const columns = nearestMultiple(width / across, steps[1][0] === 0 ? 1 : 2);
 	const rows = nearestMultiple(height / down, steps[0][1] === 0 ? 1 : 2);
+
 	return { columns, rows, cell: [width / columns, height / rows] };
 };
 
@@ -357,6 +385,7 @@ export interface IWave {
 
 const waveOf = ({ steps: [a, b] }: Pick<IWrap, "steps">, m: number, n: number): { way: TVec } => {
 	const turn = a[0] * b[1] - a[1] * b[0];
+
 	return { way: [(m * b[1] - n * a[1]) / turn + 0, (n * a[0] - m * b[0]) / turn + 0] };
 };
 
@@ -376,25 +405,32 @@ export const nearestWave = (
 	const wanted = (angle * Math.PI) / 180;
 	const towards: TVec = [Math.cos(wanted), Math.sin(wanted)];
 	const found: { wave: IWave; off: number }[] = [];
+
 	for (let m = -most; m <= most; m++) {
 		for (let n = -most; n <= most; n++) {
 			// Twice another wave is that one with more of the same.
 			if (commonDivisor(m, n) !== 1) {
 				continue;
 			}
+
 			const { way } = waveOf(wrap, m, n);
+
 			// Run the way that's asked, not its opposite.
 			if (dot(way, towards) < -1e-12) {
 				continue;
 			}
+
 			const steepness = Math.max(Math.abs(m), Math.abs(n)) - 1;
+
 			if (steepness > 0 && !isLongEnough(1 / Math.hypot(...way))) {
 				continue;
 			}
+
 			const wave = { way, angle: (Math.atan2(way[1], way[0]) * 180) / Math.PI };
 			found.push({ wave, off: offLine(wave.angle, angle) + steepness * calm });
 		}
 	}
+
 	return found.reduce((best, one) => (one.off < best.off - 1e-9 ? one : best)).wave;
 };
 
@@ -416,6 +452,7 @@ export const shareFromMiddle = (wrap: IWrap, middle: TVec, at: TVec) => {
 		.slice(0, 2);
 	const off: TVec = [at[0] - middle[0], at[1] - middle[1]];
 	const sum = waves.reduce((all, { way }) => all + Math.sin(Math.PI * dot(way, off)) ** 2, 0);
+
 	return Math.sqrt(sum / 2);
 };
 
@@ -423,17 +460,22 @@ export const shareFromMiddle = (wrap: IWrap, middle: TVec, at: TVec) => {
 export const spotNames = () => {
 	const known = new Map<string, number>();
 	let count = 0;
+
 	return ([x, y]: TVec) => {
 		const [gx, gy] = [Math.round(x * 50), Math.round(y * 50)];
+
 		for (let i = -1; i <= 1; i++) {
 			for (let j = -1; j <= 1; j++) {
 				const found = known.get(`${gx + i},${gy + j}`);
+
 				if (found !== undefined) {
 					return found;
 				}
 			}
 		}
+
 		known.set(`${gx},${gy}`, count);
+
 		return count++;
 	};
 };

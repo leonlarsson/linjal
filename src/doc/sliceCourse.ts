@@ -45,10 +45,12 @@ export const courseOf = (
 	const rise = Math.min(Math.abs(bulge), MOST_BULGE) * half * 2;
 	const placeOf = (at: TVec): [number, number] => {
 		const by = sub(at, from);
+
 		return [dot(way, by), cross(way, by) * bow];
 	};
 	const spot = (along: number, height: number) =>
 		add(from, add(scale(way, along), scale(right, height)));
+
 	if (rise === 0) {
 		return {
 			bow,
@@ -61,6 +63,7 @@ export const courseOf = (
 			between: () => [],
 		};
 	}
+
 	const radius = (half * half + rise * rise) / (2 * rise);
 	/** How far its middle is on the other side of the line between its ends. */
 	const drop = radius - rise;
@@ -70,12 +73,14 @@ export const courseOf = (
 		const by = radiusAt(shift);
 		const reach = (half * by) / radius;
 		const x = Math.abs(along - half);
+
 		return x <= reach
 			? Math.sqrt(by * by - x * x) - drop
 			: (drop * by) / radius - drop - (x - reach) * slope;
 	};
 	const turn = Math.asin(half / radius);
 	const steps = Math.max(4, Math.ceil(turn / Math.sqrt((2 * off) / radius)));
+
 	return {
 		bow,
 		placeOf,
@@ -89,6 +94,7 @@ export const courseOf = (
 		wayAt: (along) => {
 			const x = clamp(along - half, -half, half);
 			const fall = -x / Math.sqrt(radius * radius - x * x);
+
 			return normalize(add(way, scale(right, fall)));
 		},
 		between: (a, b, shift = 0) => {
@@ -96,10 +102,12 @@ export const courseOf = (
 			const [low, high] = [Math.min(a, b) + 1e-6, Math.max(a, b) - 1e-6];
 			const spots = Array.from({ length: steps + 1 }, (_, index) => {
 				const angle = turn * ((2 * index) / steps - 1);
+
 				return [half + by * Math.sin(angle), by * Math.cos(angle) - drop];
 			})
 				.filter(([along]) => along > low && along < high)
 				.map(([along, height]) => spot(along, height));
+
 			return a > b ? spots.reverse() : spots;
 		},
 	};
@@ -108,14 +116,17 @@ export const courseOf = (
 /** Where between two places `isPast` turns from false to true, as a share of the way. */
 const turnOf = (isPast: (share: number) => boolean, from: number, to: number) => {
 	let [low, high] = [from, to];
+
 	for (let step = 0; step < 40; step++) {
 		const middle = (low + high) / 2;
+
 		if (isPast(middle)) {
 			high = middle;
 		} else {
 			low = middle;
 		}
 	}
+
 	return (low + high) / 2;
 };
 
@@ -139,6 +150,7 @@ interface IOnCourse {
 const onCourse = (outline: TVec[], course: ICourse, shift: number): IOnCourse[] =>
 	outline.map((at) => {
 		const [along, height] = course.placeOf(at);
+
 		return { at, along, height, over: height - course.heightAt(along, shift) };
 	});
 
@@ -147,6 +159,7 @@ const NONE: ICrossing[] = [];
 /** Where one side of an outline crosses a course that's moved aside by `shift`, in order. */
 const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number): ICrossing[] => {
 	const [isOver, isOverNext] = [a.over >= 0, b.over >= 0];
+
 	// Under it is all one bow, so a side with both ends there stays there; one over it may dip in.
 	if (
 		isOver === isOverNext &&
@@ -154,6 +167,7 @@ const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number)
 	) {
 		return NONE;
 	}
+
 	const [far, up] = [b.along - a.along, b.height - a.height];
 	const over = (share: number) =>
 		a.height + up * share - course.heightAt(a.along + far * share, shift);
@@ -162,6 +176,7 @@ const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number)
 		along: a.along + far * share,
 		isUp,
 	});
+
 	if (isOver !== isOverNext) {
 		return [
 			crossing(
@@ -172,9 +187,11 @@ const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number)
 			),
 		];
 	}
+
 	// It's nearest to the course, or deepest under it, where that runs the same way.
 	const along = Math.abs(far) < 1e-9 ? null : course.alongAsSteep(up / far, shift);
 	const deepest = along === null ? 0 : (along - a.along) / far;
+
 	return deepest <= 0 || deepest >= 1 || over(deepest) >= 0
 		? NONE
 		: [
@@ -192,6 +209,7 @@ const crossingsOn = (course: ICourse, a: IOnCourse, b: IOnCourse, shift: number)
 /** How far along a course each place is where an outline crosses it. */
 export const crossingsOf = (outline: TVec[], course: ICourse) => {
 	const placed = onCourse(outline, course, 0);
+
 	return placed.flatMap((one, index) =>
 		crossingsOn(course, one, placed[(index + 1) % placed.length], 0).map(({ along }) => along),
 	);
@@ -203,19 +221,24 @@ export const sideOf = (outline: TVec[], course: ICourse, side: 1 | -1, inset = 0
 	const shift = isHigher ? inset : -inset;
 	const placed = onCourse(outline, course, shift);
 	const kept: (TVec | ICrossing)[] = [];
+
 	for (const [index, one] of placed.entries()) {
 		// On the line itself is on both sides.
 		if (isHigher ? one.over >= 0 : one.over <= 0) {
 			kept.push(one.at);
 		}
+
 		kept.push(...crossingsOn(course, one, placed[(index + 1) % placed.length], shift));
 	}
+
 	// Where it leaves the side it comes back at the next crossing, along the course.
 	return kept.flatMap((one, index) => {
 		if (Array.isArray(one)) {
 			return [one];
 		}
+
 		const next = kept[(index + 1) % kept.length];
+
 		return one.isUp === isHigher || Array.isArray(next)
 			? [one.at]
 			: [one.at, ...course.between(one.along, next.along, shift)];
@@ -234,14 +257,17 @@ export const stretchOf = (
 		.between(from, to)
 		.reduce((most, at) => Math.max(most, Math.abs(cross(way, sub(at, ends[0])))), 0);
 	const bulge = Math.min(far / Math.max(distance(...ends), 1), MOST_BULGE);
+
 	return { ends, bulge: bulge < LEAST_BULGE ? 0 : bulge * course.bow };
 };
 
 /** A circle as an outline. */
 export const circleOf = ([x, y]: TVec, radius: number, off = OFF_ARC): TVec[] => {
 	const count = Math.max(24, Math.ceil(Math.PI / Math.sqrt((2 * off) / Math.max(radius, 1))));
+
 	return Array.from({ length: count }, (_, index) => {
 		const turn = (index / count) * Math.PI * 2;
+
 		return [x + radius * Math.cos(turn), y + radius * Math.sin(turn)];
 	});
 };

@@ -23,6 +23,7 @@ const valueTextWith = (suffix: string | undefined) =>
 const Thumb = (props: ComponentProps<typeof Slider.Thumb>) => {
 	const id = useId();
 	const description = useDescription();
+
 	return (
 		<>
 			<Slider.Thumb
@@ -73,6 +74,7 @@ export const SliderField = ({
 	const id = useId();
 	const filter = useFieldFilter(label);
 	const name = useFieldName(label);
+
 	return (
 		<BaseNumberField.Root
 			id={id}
@@ -172,6 +174,7 @@ export const BetweenField = ({
 	const name = `${from} to ${to.toLowerCase()}`;
 	const filter = useFieldFilter(name);
 	const percent = Math.round(clamp(value, 0, 1) * 100);
+
 	return (
 		<div className={styles.field} {...filter} data-disabled={disabled || undefined}>
 			<FieldLayout

@@ -90,6 +90,7 @@ export const ResizeHandle = ({
 				if (event.button !== 0) {
 					return;
 				}
+
 				event.preventDefault();
 				event.currentTarget.setPointerCapture(event.pointerId);
 				drag.current = { from: isUpright ? event.clientX : event.clientY, value };

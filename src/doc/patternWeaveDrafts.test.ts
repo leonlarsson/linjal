@@ -38,6 +38,7 @@ const longest = ({ columns, rows, isWarpOver }: IDraft) => {
 		[isOver, (n: number) => !isOver(n)].flatMap((is) =>
 			floatsOf(repeat, is).map(({ length }) => length),
 		);
+
 	return Math.max(
 		...Array.from({ length: columns }, (_, i) => along(rows, (j) => isWarpOver(i, j))).flat(),
 		...Array.from({ length: rows }, (_, j) => along(columns, (i) => isWarpOver(i, j))).flat(),
@@ -94,13 +95,16 @@ describe("woven structures", () => {
 		]) {
 			const most = Math.max(overCount, underCount);
 			expect(longest(draftOf("twill", settings({ overCount, underCount })))).toBe(most);
+
 			for (const turnEvery of [3, 4, 7, 8]) {
 				const turning = draftOf("herringbone", settings({ overCount, underCount, turnEvery }));
+
 				if (overCount === underCount) {
 					expect(longest(turning), `${overCount} turning every ${turnEvery}`).toBe(most);
 				}
 			}
 		}
+
 		for (const overCount of [4, 6, 7, 11]) {
 			const satin = draftOf("satin", settings({ overCount, underCount: 1 }));
 			expect(longest(satin)).toBe(overCount);
@@ -116,6 +120,7 @@ describe("woven structures", () => {
 				);
 				const column = (i: number) =>
 					Array.from({ length: draft.rows }, (_, j) => draft.isWarpOver(mod(i, draft.columns), j));
+
 				for (const turn of [turnEvery, draft.columns]) {
 					expect(column(turn)).toEqual(column(turn - 1).map((isOver) => !isOver));
 				}
@@ -125,6 +130,7 @@ describe("woven structures", () => {
 
 	it("mirror a diamond both ways", () => {
 		const draft = draftOf("diamond", settings({ turnEvery: 6 }));
+
 		for (let i = 0; i < draft.columns; i++) {
 			for (let j = 0; j < draft.rows; j++) {
 				const isOver = draft.isWarpOver(i, j);
@@ -138,14 +144,17 @@ describe("woven structures", () => {
 		for (let repeat = 5; repeat <= 24; repeat++) {
 			const ties = satinTies(repeat);
 			expect([...ties].sort((a, b) => a - b)).toEqual(ties.map((_, i) => i));
+
 			for (const [i, tie] of ties.entries()) {
 				const apart = mod(ties[(i + 1) % repeat] - tie, repeat);
+
 				// No satin of six has them all apart, which is why weavers order that one by hand.
 				if (repeat !== 6) {
 					expect(Math.min(apart, repeat - apart), `${repeat} at ${i}`).toBeGreaterThan(1);
 				}
 			}
 		}
+
 		// The two everyone weaves.
 		expect(satinTies(5)).toEqual([0, 2, 4, 1, 3]);
 		expect(satinTies(8)).toEqual([0, 3, 6, 1, 4, 7, 2, 5]);
@@ -158,6 +167,7 @@ describe("floats", () => {
 		expect(floatsOf(3, () => true)).toEqual([{ from: 0, length: 3 }]);
 		expect(floatsOf(3, () => false)).toEqual([]);
 		const random = seededRandom(3);
+
 		for (let n = 0; n < 200; n++) {
 			const over = Array.from({ length: 1 + Math.floor(random() * 12) }, () => random() < 0.5);
 			const found = floatsOf(over.length, (at) => over[at]).flatMap(({ from, length }) =>
@@ -184,6 +194,7 @@ describe("a draft of one's own", () => {
 			expect(rows.length % draft.rows).toBe(0);
 			expect(rows.length).toBeLessThanOrEqual(MOST_OWN_STRANDS);
 			const own = readOwnDraft(rows) as IDraft;
+
 			for (let i = 0; i < own.columns * 2; i++) {
 				for (let j = 0; j < own.rows * 2; j++) {
 					expect(own.isWarpOver(i % own.columns, j % own.rows)).toBe(
@@ -191,8 +202,10 @@ describe("a draft of one's own", () => {
 					);
 				}
 			}
+
 			expect(WeaveSchema.parse({ ownDraft: rows }).ownDraft).toEqual(rows);
 		}
+
 		// One too large for it is cut off, but still opens.
 		const large = rowsOfDraft(draftOf("herringbone", settings({ turnEvery: 40 })));
 		expect(WeaveSchema.parse({ ownDraft: large }).ownDraft).toEqual(large);
@@ -207,6 +220,7 @@ describe("a draft of one's own", () => {
 
 	it("can be one of a few known ones, each different, and cloth", () => {
 		expect(new Set(OWN_DRAFTS.map(({ rows }) => rows.join())).size).toBe(OWN_DRAFTS.length);
+
 		for (const { name, rows } of OWN_DRAFTS) {
 			expect(WeaveSchema.parse({ ownDraft: rows }).ownDraft).toEqual(rows);
 			const draft = readOwnDraft(rows) as IDraft;
@@ -220,6 +234,7 @@ describe("a draft of one's own", () => {
 describe("a random draft", () => {
 	it("is cloth nobody could take for a mark, the same for the same seed", () => {
 		const drafts = Array.from({ length: 300 }, (_, seed) => randomDraft(seededRandom(seed)));
+
 		for (const [seed, draft] of drafts.entries()) {
 			expect(holdsTogether(draft), `seed ${seed}`).toBe(true);
 			expect(longest(draft), `seed ${seed}`).toBeLessThanOrEqual(5);
@@ -231,6 +246,7 @@ describe("a random draft", () => {
 				3,
 			);
 		}
+
 		// Hardly two alike.
 		expect(new Set(drafts.map((draft) => drawn(draft).join())).size).toBeGreaterThan(200);
 	});
@@ -239,6 +255,7 @@ describe("a random draft", () => {
 		const cross = ["1011100", "1010000", "1111100", "0010100", "1110100", "0000000", "0000000"];
 		const mirrored = cross.map((row) => [...row].reverse().join(""));
 		const inverse = cross.map((row) => [...row].map((mark) => (mark === "1" ? "0" : "1")).join(""));
+
 		for (const rows of [cross, mirrored, inverse]) {
 			expect(showsHookedCross(readOwnDraft(rows) as IDraft)).toBe(true);
 		}

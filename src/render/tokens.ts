@@ -22,10 +22,13 @@ useLook.subscribe(() => {
 /** A color as hex: with the system's own colors in use, a token is the name of one of those. */
 const hexOf = (color: string) => {
 	const ctx = color.startsWith("#") ? null : document.createElement("canvas").getContext("2d");
+
 	if (!ctx) {
 		return color;
 	}
+
 	ctx.fillStyle = color;
+
 	return ctx.fillStyle;
 };
 
@@ -33,6 +36,7 @@ export const canvasTokens = (): ICanvasTokens => {
 	if (known) {
 		return known;
 	}
+
 	const style = getComputedStyle(document.documentElement);
 	const read = (name: string, fallback: string) =>
 		hexOf(style.getPropertyValue(name).trim() || fallback);
@@ -46,5 +50,6 @@ export const canvasTokens = (): ICanvasTokens => {
 		surface: read("--surface", "#212123"),
 		guide: read("--guide", "#2fd3e0"),
 	};
+
 	return known;
 };

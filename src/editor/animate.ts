@@ -30,6 +30,7 @@ export const valueAt = (
 ): TKeyValue | null => {
 	const track = trackOf(doc, owner.id, property);
 	const sampled = track ? sampleTrack(track, time) : undefined;
+
 	return sampled ?? readProperty(owner, property);
 };
 
@@ -66,15 +67,20 @@ export const setKey = (
 	let track = doc.animation.tracks.find(
 		(candidate) => candidate.shapeId === shapeId && candidate.property === property,
 	);
+
 	if (!track) {
 		doc.animation.tracks.push({ id: newId(), shapeId, property, keys: [] });
 		track = doc.animation.tracks[doc.animation.tracks.length - 1];
 	}
+
 	const existing = track.keys.find((key) => Math.abs(key.time - time) < SAME_TIME);
+
 	if (existing) {
 		existing.value = value;
+
 		return;
 	}
+
 	track.keys.push({ id: newId(), time, value, ease });
 	track.keys.sort((a, b) => a.time - b.time);
 };
@@ -84,10 +90,13 @@ export const removeKeyAt = (doc: Draft<TDoc>, shapeId: string, property: string,
 	const track = doc.animation.tracks.find(
 		(candidate) => candidate.shapeId === shapeId && candidate.property === property,
 	);
+
 	if (!track) {
 		return;
 	}
+
 	track.keys = track.keys.filter((key) => Math.abs(key.time - time) >= SAME_TIME);
+
 	if (track.keys.length === 0) {
 		doc.animation.tracks = doc.animation.tracks.filter((candidate) => candidate !== track);
 	}
@@ -107,19 +116,24 @@ export const writeAnimated = (
 ) => {
 	const { time, autoKey } = editor();
 	const owner = ownerOf(doc, shapeId);
+
 	// Not what this one doesn't have: an effect of another shape in the selection.
 	if (!owner || !isAnimatable(owner, property)) {
 		return;
 	}
+
 	const hasKeys = doc.animation.tracks.some(
 		(track) => track.shapeId === shapeId && track.property === property && track.keys.length > 0,
 	);
+
 	if (hasKeys || autoKey) {
 		setKey(doc, shapeId, property, time, value);
+
 		if (hasKeys) {
 			return;
 		}
 	}
+
 	writeProperty(owner, property, value);
 };
 
@@ -133,8 +147,10 @@ export const keyStateOf = (
 	time: number,
 ): TKeyState => {
 	const track = trackOf(doc, shapeId, property);
+
 	if (!track || track.keys.length === 0) {
 		return "none";
 	}
+
 	return track.keys.some((key) => Math.abs(key.time - time) < SAME_TIME) ? "onKey" : "animated";
 };

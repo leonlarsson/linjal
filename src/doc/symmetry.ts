@@ -50,6 +50,7 @@ export const turnStepOf = ({ kind, copyCount, isMirrored }: TSymmetry) => {
 	if (kind === "radial") {
 		return isMirrored ? 2 / copyCount : 1 / copyCount;
 	}
+
 	return kind === "mirrorBoth" ? 1 / 2 : 1;
 };
 
@@ -69,10 +70,12 @@ const mirrorsOf = ({ kind, copyCount, isMirrored }: TSymmetry): TVec[] => {
 			];
 		case "radial": {
 			const lines: TVec[] = [];
+
 			for (let i = 1; isMirrored && i < copyCount; i += 2) {
 				const angle = (i * Math.PI) / copyCount;
 				lines.push([Math.cos(angle), Math.sin(angle)]);
 			}
+
 			return lines;
 		}
 	}
@@ -87,6 +90,7 @@ export const symmetryFrameOf = (
 	const back = invert(matrix);
 	const onPage = (direction: TVec) => normalize(applyToDirection(matrix, direction));
 	const count = symmetry.kind === "radial" && !symmetry.isMirrored ? symmetry.copyCount : 0;
+
 	return {
 		symmetry,
 		center: applyMatrix(matrix, origin),
@@ -97,6 +101,7 @@ export const symmetryFrameOf = (
 		mirrors: mirrorsOf(symmetry).map(onPage),
 		rays: Array.from({ length: count }, (_, i) => {
 			const angle = (i / count) * Math.PI * 2;
+
 			return onPage([Math.sin(angle), -Math.cos(angle)]);
 		}),
 	};
@@ -106,6 +111,7 @@ export const symmetryFrameOf = (
 export const symmetryFrameAt = (symmetry: TSymmetry, center: TVec, turn = 0): ISymmetryFrame => {
 	const rotation = uprightTurnOf(symmetry) + turn;
 	const transform = { x: 0, y: 0, rotation, scaleX: 1, scaleY: 1 };
+
 	return {
 		...symmetryFrameOf(symmetry, center, matrixOfShape({ transform, origin: center })),
 		center,
@@ -119,6 +125,7 @@ export const turnOfFrame = ({ symmetry, rotation }: ISymmetryFrame) => {
 	const turn = mod(rotation - uprightTurnOf(symmetry), step);
 	// Whichever way is the shorter; a hair either side of none is none.
 	const least = turn > step / 2 ? turn - step : turn;
+
 	return Math.abs(least) < 1e-6 ? 0 : least;
 };
 
@@ -147,19 +154,24 @@ export const symmetrySpotNear = (
 	const { center, copies, mirrors, symmetry } = frame;
 	// With one mirror line, everywhere along it is alike: nothing stands out at the middle.
 	const hasCenter = symmetry.kind === "radial" || symmetry.kind === "mirrorBoth";
+
 	if (hasCenter && distance(center, at) <= reach) {
 		return { at: center, kind: "center", copy: null };
 	}
+
 	const nearestOf = (spots: ISymmetrySpot[]) => {
 		let nearest: ISymmetrySpot | null = null;
 		let least = reach;
+
 		for (const spot of spots) {
 			const away = distance(spot.at, at);
+
 			if (away <= least) {
 				nearest = spot;
 				least = away;
 			}
 		}
+
 		return nearest;
 	};
 	// A copy of the start is somewhere in particular: it wins over a line it may lie near.
@@ -168,13 +180,16 @@ export const symmetrySpotNear = (
 				copies.slice(1).map((copy) => ({ at: applyMatrix(copy, start), kind: "start", copy })),
 			)
 		: null;
+
 	if (onStart) {
 		return onStart;
 	}
+
 	return nearestOf(
 		mirrors.map((mirror) => {
 			const along = dot(sub(at, center), mirror);
 			const ahead: TVec = [center[0] + mirror[0], center[1] + mirror[1]];
+
 			return {
 				at: [center[0] + mirror[0] * along, center[1] + mirror[1] * along],
 				kind: "mirror",

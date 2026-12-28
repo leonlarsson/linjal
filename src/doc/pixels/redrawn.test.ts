@@ -52,6 +52,7 @@ it("draws only the box round what changed, and gets the picture it would draw wh
 		],
 	];
 	let last = pictureOf(withBlocks(pixels, steps[0]));
+
 	for (const step of steps.slice(1)) {
 		const next = withBlocks(pixels, step);
 		const picture = pictureOf(next);
@@ -78,6 +79,7 @@ it("keeps what lies under a block that changes, until that changes too", async (
 			{ ...near, x: 75 },
 		],
 	].map(([behind, before]) => withBlocks(pixels, [behind], [before], [placedAs("top", "oak", 90)]));
+
 	for (const step of steps) {
 		expect(pictureOf(step).at).toEqual(drawPixels(step).at);
 	}
@@ -104,6 +106,7 @@ it("never turns a block back to an angle asked for before the one it shows", asy
 		const made = image();
 		asked[place].done(made);
 		await new Promise((resolve) => setTimeout(resolve, 0));
+
 		return made;
 	};
 	imageToShow(at(0));
@@ -128,15 +131,18 @@ it("a block's light is turned off by one switch, its own where it has one, and n
 	const night = { ...newPixels(160, 100), daylight: 0.1, lights: [] };
 	const drawn = (placed: TPlacedBlock) =>
 		[...drawPixels(withBlocks(night, [placedAs("wall", "crate", 40)], [placed])).at].join();
+
 	for (const [block, own] of [
 		["floor-lamp", "lit"],
 		["fireplace", undefined],
 	] as const) {
 		const recipe = kit.blockOf(block);
 		const on = placedAs("one", block, 60);
+
 		if (!recipe) {
 			throw new Error(block);
 		}
+
 		expect(kit.lightSwitchOf(recipe, on.version)?.id, block).toBe(own);
 		const off = { ...on, ...kit.lightTurned(recipe, on, false) };
 		expect(kit.isLightOn(recipe, off), block).toBe(false);

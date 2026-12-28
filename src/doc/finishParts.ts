@@ -107,6 +107,7 @@ export const laid = (
 	{ blend = "normal", opacity = 1, layers = [] }: ILaid = {},
 ): IDrawGroup => {
 	const all = [...sheet.layers, ...layers];
+
 	return {
 		shapeId: `${sheet.id}:${name}`,
 		drawnWithId: sheet.id,
@@ -122,6 +123,7 @@ export const laid = (
 /** From 0 below `from` to 1 above `to`, soft at both ends. */
 export const smoothstep = (from: number, to: number, value: number) => {
 	const t = clamp((value - from) / (to - from), 0, 1);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -158,11 +160,13 @@ export const strewn = (
 	const wander = noiseField(seed + 901, wanders ?? 0, 0.9);
 	const field = fieldOver(grownBox(box, step), step, (x, y) => {
 		const cover = coverAt(x, y);
+
 		return wanders && cover > 0
 			? shareOf(Math.max(cover ** (1 / 1.6) * depths + (wander(x, y) - 0.5) * 3, 0))
 			: cover;
 	});
 	const cut = boxPath(box);
+
 	return Array.from({ length: depths }, (_, i): IDrawItem => {
 		return {
 			...filled(areaOver(field, shareOf(i + 0.4)), {

@@ -43,11 +43,13 @@ describe("the traces of a circuit board", () => {
 		});
 		const taken = new Set<string>();
 		const slants = new Map<string, number>();
+
 		for (const { places } of routes) {
 			places.forEach(([c, r], i) => {
 				expect(taken.has(`${c} ${r}`)).toBe(false);
 				taken.add(`${c} ${r}`);
 				const before = places[i - 1];
+
 				if (name === "eighths" && before && before[0] !== c && before[1] !== r) {
 					// Two slants across one square would cross.
 					const square = `${Math.min(before[0], c)} ${Math.min(before[1], r)}`;
@@ -57,6 +59,7 @@ describe("the traces of a circuit board", () => {
 				}
 			});
 		}
+
 		expect(taken.size).toBeGreaterThan(900);
 	});
 
@@ -90,6 +93,7 @@ describe("Circuit board", () => {
 		(own) => {
 			const names = (flowShift: number) =>
 				looksOf(optionsOf({ lightShare: 0.6, ...own }, { flowShift })).map(({ name }) => name);
+
 			for (const flowShift of [0.2, 0.5, 0.9]) {
 				expect(names(flowShift)).toEqual(names(0));
 			}
@@ -101,6 +105,7 @@ describe("Circuit board", () => {
 		const lines = looksOf(
 			optionsOf({ parts: [part], lightShare: 0, partShare: 0 }, { variant: "traces" }),
 		).filter(({ name }) => name === "Lines");
+
 		for (const { at } of lines) {
 			for (const [x, y] of at) {
 				expect(Math.hypot(x - 240, y - 150)).toBeGreaterThan(59);

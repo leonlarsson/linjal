@@ -26,6 +26,7 @@ const OTHERS = ARTBOARD_SIZES.filter(({ isUsual }) => !isUsual);
 export const NewRow = ({ className = "" }: { className?: string }) => {
 	const isNarrow = !useMediaQuery(ROOM_FOR_SIZES);
 	const isTiny = useTinyLayout();
+
 	return (
 		<section className={`${styles.row} ${className}`} aria-label="New and open">
 			<Tooltip label={`Blank artboard, ${sizeWords(FIRST_SIZE)}`}>

@@ -8,12 +8,14 @@ import { createServer } from "vite";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const file = process.argv[2];
+
 if (!file) {
 	console.error("Usage: pnpm doc:check <file.json>");
 	process.exit(2);
 }
 
 let input;
+
 try {
 	input = JSON.parse(readFileSync(resolve(file), "utf8"));
 } catch (error) {
@@ -31,6 +33,7 @@ const server = await createServer({
 	optimizeDeps: { noDiscovery: true },
 	resolve: { alias: { "#": resolve(root, "src") } },
 });
+
 try {
 	const { checkDoc } = await server.ssrLoadModule("/src/doc/check.ts");
 	const { blocksForUnknown } = await server.ssrLoadModule("/src/doc/pixels/blockLoader.ts");
@@ -39,6 +42,7 @@ try {
 	const list = (title, lines) => {
 		if (lines.length > 0) {
 			console.log(`\n${title}`);
+
 			for (const line of lines) {
 				console.log(`  - ${line}`);
 			}
@@ -48,6 +52,7 @@ try {
 	list("Errors (why it won't open):", result.errors);
 	list("Warnings (dropped, ignored or never drawn):", result.warnings);
 	list("Notes (worth a look):", result.notes);
+
 	if (result.summary) {
 		console.log(
 			`\nHolds: ${Object.entries(result.summary)
@@ -55,6 +60,7 @@ try {
 				.join(", ")}`,
 		);
 	}
+
 	process.exitCode = result.opens ? 0 : 1;
 } finally {
 	await server.close();

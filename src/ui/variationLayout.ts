@@ -79,12 +79,15 @@ const runsBeside = (
 	const isLargeEnough = (count: number) => heightOf(count) * Math.max(shape, 1) >= RUN_SIDES.least;
 	// As many as can be made out, in a low window.
 	let count = room.width < LEAST_FOR_RUNS ? 0 : MOST_IN_RUN;
+
 	while (count > 0 && !isLargeEnough(count)) {
 		count -= 1;
 	}
+
 	if (count === 0) {
 		return { earlier: [], later: [] };
 	}
+
 	const height = heightOf(count);
 	const size = { width: Math.floor(height * shape), height: Math.floor(height) };
 	const whole = count * (size.height + RUN_GAP) - RUN_GAP;
@@ -97,6 +100,7 @@ const runsBeside = (
 			left: Math.round(left),
 			top: top + index * (size.height + RUN_GAP),
 		}));
+
 	return {
 		earlier: runAt(edge - gap * 1.5 - size.width),
 		later: runAt(room.width - edge + gap * 1.5),
@@ -145,6 +149,7 @@ export const variationLayout = (room: ISize, picture: ISize): IVariationLayout =
 	const sizesIn = (plan: IPlan) => {
 		const small = Math.max(smallIn(plan, LEAST_LARGER * 1.15), 1);
 		const large = Math.max(Math.min(largeIn(plan, small), small * MOST_LARGER), small);
+
 		return { plan, small, large };
 	};
 	const [{ plan, small, large }] = PLANS.map(sizesIn).sort(
@@ -166,6 +171,7 @@ export const variationLayout = (room: ISize, picture: ISize): IVariationLayout =
 			top: Math.round(top + (whole - tall(inHandSize)) / 2),
 		};
 		const columns = [inHand.left - gap - size.width, inHand.left + inHandSize.width + gap];
+
 		return {
 			inHand,
 			...runsBeside(room, inHand, {
@@ -194,6 +200,7 @@ export const variationLayout = (room: ISize, picture: ISize): IVariationLayout =
 		left: Math.round(middle - inHandSize.width / 2),
 		top: Math.round(inHandTop),
 	};
+
 	return {
 		inHand,
 		// A run no taller than the one in hand keeps off the rows over and under it.

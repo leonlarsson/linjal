@@ -16,6 +16,7 @@ export const lightOf = ({ light }: TLit) => ({ shines: true, strength: 1, reach:
 /** What it lights and from where, in pixels of its image; nothing while it's off. */
 export const lampsOfBlock = (placed: TLit, { lamps }: Pick<IBlockImage, "lamps">) => {
 	const { shines, strength, reach } = lightOf(placed);
+
 	return shines && strength > 0
 		? lamps.map((lamp) => ({ ...lamp, reach: lamp.reach * reach, strength }))
 		: [];
@@ -24,6 +25,7 @@ export const lampsOfBlock = (placed: TLit, { lamps }: Pick<IBlockImage, "lamps">
 /** How much of the light its image has worked out on itself is there: only what's built has any. */
 export const ownLightOf = (placed: TLit) => {
 	const { shines, strength } = lightOf(placed);
+
 	return shines ? strength : 0;
 };
 
@@ -38,6 +40,7 @@ export const lightSwitchOf = (recipe: IBlockRecipe, version?: string) => {
 	const lamps = [inVersion(recipe, version).recipe.lamp ?? []].flat();
 	const names = lamps.length > 0 ? lamps.map(({ when }) => when) : recipe.solid ? ["lit"] : [];
 	const [name] = names;
+
 	return name !== undefined && SWITCHES.includes(name) && names.every((one) => one === name)
 		? (settingsOf(recipe, version).find(({ id, kind }) => id === name && kind === "switch") ?? null)
 		: null;
@@ -49,6 +52,7 @@ export const isLightOn = (
 	placed: Pick<TPlacedBlock, "version" | "seed" | "sets"> & TLit,
 ) => {
 	const own = lightSwitchOf(recipe, placed.version);
+
 	return (
 		lightOf(placed).shines &&
 		(!own || valuesOfPlaced(recipe, { ...placed, sets: placed.sets as TSets })[own.id] === true)
@@ -62,6 +66,7 @@ export const lightTurned = (
 	isOn: boolean,
 ): Pick<TPlacedBlock, "sets"> & TLit => {
 	const own = lightSwitchOf(recipe, version);
+
 	return own
 		? {
 				sets: { ...sets, [own.id]: isOn },

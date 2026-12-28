@@ -7,11 +7,13 @@ import { editor, NO_SELECTION, selectedShapes } from "./store";
 /** How many shapes share a link, by its id. */
 export const linkCounts = (shapes: { linkId: string | null }[]) => {
 	const counts = new Map<string, number>();
+
 	for (const shape of shapes) {
 		if (shape.linkId !== null) {
 			counts.set(shape.linkId, (counts.get(shape.linkId) ?? 0) + 1);
 		}
 	}
+
 	return counts;
 };
 
@@ -22,9 +24,11 @@ export const linkCounts = (shapes: { linkId: string | null }[]) => {
 export const duplicateLinked = () => {
 	const state = editor();
 	const shapes = selectedShapes(state);
+
 	if (state.selection.editingId || shapes.length === 0) {
 		return;
 	}
+
 	const { copies, copiedTracks } = copiesWithTracks(shapes, state.doc.animation.tracks, 12);
 	// A shape that's linked to nothing yet starts a link of its own.
 	const links = new Map(shapes.map((shape) => [shape.id, shape.linkId ?? newId()]));
@@ -37,10 +41,12 @@ export const duplicateLinked = () => {
 	state.commit((doc) => {
 		for (const shape of doc.shapes) {
 			const link = links.get(shape.id);
+
 			if (link !== undefined) {
 				shape.linkId = link;
 			}
 		}
+
 		doc.groups.push(...groups);
 		doc.shapes.push(...copies);
 		doc.animation.tracks.push(...copiedTracks, ...groupTracks);
@@ -67,9 +73,11 @@ export const selectLinked = () => {
 	const links = new Set(
 		selectedShapes(state).flatMap((shape) => (shape.linkId === null ? [] : [shape.linkId])),
 	);
+
 	if (links.size === 0) {
 		return;
 	}
+
 	state.select({
 		...NO_SELECTION,
 		shapeIds: state.doc.shapes

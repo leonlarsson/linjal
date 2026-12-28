@@ -19,6 +19,7 @@ const lines = (
 	const edges: TEdge[] = [];
 	const handle = (): TVec | null =>
 		random() < 0.3 ? null : [random() * 20 - 10, random() * 20 - 10];
+
 	for (let line = 0; line < count; line++) {
 		for (let i = 0; i < 2 + (line % 5); i++) {
 			const point = {
@@ -27,13 +28,17 @@ const lines = (
 				widthShare: isWideAt(random()),
 			};
 			const before = points.at(-1);
+
 			if (i > 0 && before) {
 				edges.push({ ...makeEdge(before.id, point.id, handle(), handle()), id: nextId() });
 			}
+
 			points.push(point);
 		}
 	}
+
 	const shape = newShape({ points, edges });
+
 	return { ...shape, stroke: { ...shape.stroke, enabled: true, width: 6 } };
 };
 
@@ -80,6 +85,7 @@ describe("plain lines", () => {
 			lines(40, (share) => (share < 0.2 ? undefined : share)),
 			lines(40, () => 0),
 		];
+
 		for (const shape of some) {
 			for (const cap of ["butt", "round", "square"] as const) {
 				for (const join of ["miter", "round", "bevel"] as const) {
@@ -87,6 +93,7 @@ describe("plain lines", () => {
 					expect(itemsOf(own)).toEqual(itemsOf(shuffled(own)));
 				}
 			}
+
 			expect(localBoundsOf(shape, true)).toEqual(localBoundsOf(shape));
 		}
 	});

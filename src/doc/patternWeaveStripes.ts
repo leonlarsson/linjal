@@ -39,6 +39,7 @@ const settOf = (seed: number, colorCount: number, run: number) => {
 	const thin = () => Math.max(Math.round(run * (0.15 + random() * 0.5)), 1);
 	const half: { color: number; count: number }[] = [{ color: 0, count: wide() }];
 	const bands = 1 + Math.floor(random() * 2) + Math.min(colorCount, 3);
+
 	for (let band = 1; band < bands; band++) {
 		const color = colorCount > 1 ? 1 + ((band - 1) % (colorCount - 1)) : 0;
 		half.push(
@@ -46,16 +47,20 @@ const settOf = (seed: number, colorCount: number, run: number) => {
 			{ color: 0, count: band === bands - 1 ? wide() * 2 : thin() },
 		);
 	}
+
 	return half;
 };
 
 /** Which strand of `count` comes at a place, when they run to the last and back, neither end twice over. */
 const mirrored = (index: number, count: number) => {
 	const repeat = count * 2 - 2;
+
 	if (repeat <= 0) {
 		return 0;
 	}
+
 	const at = mod(index, repeat);
+
 	return at < count ? at : repeat - at;
 };
 
@@ -73,6 +78,7 @@ export const colorOrderOf = (
 		case "tartan": {
 			const half = settOf(seed, colorCount, run);
 			const strands = half.flatMap(({ color, count }) => Array<number>(count).fill(color));
+
 			return (index) => strands[mirrored(index, strands.length)];
 		}
 		case "cabin":
@@ -99,10 +105,13 @@ export const dealOf = ({ weftOrder, weftRun, warpOrder, warpRun }: TWeave, sort:
  */
 export const marksDealt = (splitsColors: boolean, count: number, sort: number, sorts: number) => {
 	const all = Array.from({ length: count }, (_, i) => i);
+
 	if (!splitsColors) {
 		return all;
 	}
+
 	const share = all.filter((i) => Math.floor((i * sorts) / count) === sort);
+
 	return share.length > 0 ? share : [sort % count];
 };
 
@@ -119,6 +128,7 @@ export const stripesFor = (weave: TWeave, sort: number) => {
 				: weftOrder === "same" && !splitsColors
 					? [warpStripes, weave.mirrorsWarpStripes]
 					: [[], false];
+
 	return stripes.length === 0 ? null : { stripes, isMirrored };
 };
 
@@ -148,9 +158,11 @@ export const settOfStripes = ({
 	);
 	// From the middle of the first strand to that of each other, and to that of the next repeat's first.
 	const places = [0];
+
 	for (let n = 1; n <= repeat; n++) {
 		places.push(places[n - 1] + (strands[n - 1].widthScale + strands[n % repeat].widthScale) / 2);
 	}
+
 	return {
 		stripeOf: (index) => strands[mod(index, repeat)],
 		placeOf: (index) => Math.floor(index / repeat) * places[repeat] + places[mod(index, repeat)],
@@ -179,25 +191,31 @@ export const dealtStripes = (
 	sort: 0 | 1,
 ): IDealt | string => {
 	const taken = stripesFor(weave, sort);
+
 	if (taken) {
 		return { ...taken, stripes: taken.stripes.map((one) => ({ ...one })) };
 	}
+
 	const { order, run, isWarps } = dealOf(weave, sort);
+
 	if (order === "blend" || order === "fade") {
 		return "Blend and Fade run once across the whole cloth: pick another order to list it.";
 	}
+
 	const count = Math.max(colors.length - 1, 1);
 	const sorts = weaveStyleOf(variant) === "hexagonal" ? 3 : 2;
 	const own = marksDealt(weave.splitsColors, count, sort, sorts);
 	const runs: { color: number; count: number }[] = [];
 	const put = (color: number, strands: number) => {
 		const last = runs.at(-1);
+
 		if (last?.color === color) {
 			last.count += strands;
 		} else {
 			runs.push({ color, count: strands });
 		}
 	};
+
 	if (order === "tartan") {
 		for (const band of settOf(seed, own.length, run)) {
 			put(band.color, band.count);
@@ -210,13 +228,16 @@ export const dealtStripes = (
 			cabin: own.length > 1 ? run * 4 : run,
 			mixed: run * MIXED_LISTED,
 		}[order];
+
 		for (let index = 0; index < strands; index++) {
 			put(orderOf(index), 1);
 		}
 	}
+
 	if (runs.length > MOST_LISTED) {
 		return "There are too many to list: turn the run down first.";
 	}
+
 	// A stripe holds so many strands, and one longer than that is two alike.
 	const most = 64;
 	const stripes = runs.flatMap((one) =>
@@ -225,6 +246,7 @@ export const dealtStripes = (
 			strandCount: Math.min(one.count - n * most, most),
 		})),
 	);
+
 	return {
 		stripes: stripes.map((one, n) => WeaveStripeSchema.parse({ id: `t${n + 1}`, ...one })),
 		isMirrored: order === "tartan",
@@ -237,6 +259,7 @@ export const newStripe = (stripes: TWeaveStripe[], id: string, colorCount: numbe
 	const marks = Math.max(colorCount - 1, 1);
 	const colorNumber =
 		colorCount === 1 ? 1 : last ? 2 + mod(Math.max(last.colorNumber - 1, 0), marks) : 2;
+
 	return WeaveStripeSchema.parse({
 		id,
 		strandCount: last?.strandCount,
@@ -255,6 +278,7 @@ export const withStripeColors = (
 ): TWeave => {
 	const moved = (stripes: TWeaveStripe[]) =>
 		stripes.map((one) => ({ ...one, colorNumber: movedTo(one.colorNumber) }));
+
 	return {
 		...weave,
 		warpStripes: moved(weave.warpStripes),

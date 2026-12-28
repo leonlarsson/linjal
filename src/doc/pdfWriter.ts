@@ -76,6 +76,7 @@ const addPage = async (
 	const content = new PdfContent(3);
 	// Down the page from its top, as everything in it is told.
 	content.concat([1, 0, 0, -1, 0, height]);
+
 	for (const { matrix, clip } of artworks) {
 		content.save();
 		content.write(
@@ -85,23 +86,29 @@ const addPage = async (
 		content.write(`${content.nameOf("XObject", artwork.ref)} Do`);
 		content.restore();
 	}
+
 	if (marks.length > 0) {
 		content.write("/Marks CS /Marks cs");
+
 		for (const { path, lineWidth, isWhite } of marks) {
 			// None of any ink leaves the paper as it is, whatever is under it.
 			content.set("ink", isWhite ? "0 SCN 0 scn" : "1 SCN 1 scn");
+
 			if (lineWidth !== null) {
 				content.set("w", `${n(lineWidth)} w`);
 			}
+
 			content.path(path);
 			content.write(lineWidth === null ? "f" : "S");
 		}
 	}
+
 	const contents = await file.addStream("", content.text);
 	const resources = content.resources(
 		colorSpace,
 		marks.length > 0 ? `/Marks ${refText(allInks(file))}` : "",
 	);
+
 	return file.add(
 		`<</Type/Page/Parent ${refText(pagesRef)}/MediaBox[0 0 ${n(width)} ${n(height)}]/BleedBox${boxText(bleed, height)}/TrimBox${boxText(trim, height)}/Contents ${refText(contents)}/Resources ${resources}${artwork.isSeeThrough ? "/Group<</S/Transparency/CS/DeviceRGB/I true>>" : ""}>>`,
 	);
@@ -115,10 +122,12 @@ export const writePdf = async (list: IDisplayList, options: IPdfOptions): Promis
 	const artwork = await addArtwork(file, colorSpace, list, options);
 	const pagesRef = file.reserve();
 	const pageRefs: TPdfRef[] = [];
+
 	for (const page of options.pages) {
 		pageRefs.push(await addPage(file, page, pagesRef, colorSpace, artwork));
 		await options.breathe();
 	}
+
 	file.put(
 		pagesRef,
 		`<</Type/Pages/Kids[${pageRefs.map(refText).join(" ")}]/Count ${pageRefs.length}>>`,
@@ -135,5 +144,6 @@ export const writePdf = async (list: IDisplayList, options: IPdfOptions): Promis
 		creator: APP_NAME,
 		madeAt: options.madeAt,
 	});
+
 	return { parts, pictureCount: artwork.pictureCount };
 };

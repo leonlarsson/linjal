@@ -22,5 +22,6 @@ export const useKeptDocs = (isShown = true) => {
 			void read();
 		}
 	}, [isShown]);
+
 	return { kept, hasAny, read };
 };

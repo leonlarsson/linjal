@@ -35,16 +35,19 @@ const NONE: TReadyMotion[] = [];
 export const calmOf = (doc: TDoc, others: TReadyMotion[]): [number, number] => {
 	const { duration } = doc.animation;
 	let calm: [number, number] = [0, duration];
+
 	for (const motion of others) {
 		if (readyMotionOf(motion.motionId)?.family !== "in") {
 			continue;
 		}
+
 		const { start, inLength, outStart } = timesOf(duration, motion);
 		calm = [
 			Math.max(calm[0], start + inLength),
 			motion.goesOut ? Math.min(calm[1], outStart) : calm[1],
 		];
 	}
+
 	return calm[1] - calm[0] > 0.2 ? calm : [0, duration];
 };
 
@@ -55,6 +58,7 @@ const stageFor = (
 	isJoined: boolean,
 ): TStage | null => {
 	const info = readyMotionOf(motion.motionId);
+
 	return info
 		? makeStage(doc, {
 				motion,
@@ -74,6 +78,7 @@ const stageFor = (
 /** Whether something was made by a motion: its id begins with the motion's. */
 export const isMadeBy = (motionIds: string[]) => {
 	const prefixes = motionIds.map((id) => `${id}:`);
+
 	return (id: string) => prefixes.some((prefix) => id.startsWith(prefix));
 };
 
@@ -88,36 +93,43 @@ export const withoutReadyMotions = (
 	if (motions.length === 0) {
 		return doc;
 	}
+
 	const isOurs = isMadeBy(motions.map((motion) => motion.id));
 	const made = new Set(motions.flatMap((motion) => motion.madeIds));
 	const parents = new Map(doc.groups.map((group) => [group.id, group.parentId]));
 	/** The nearest group round something that stays. */
 	const staying = (id: string | null): string | null => {
 		let at = id;
+
 		while (at !== null && made.has(at)) {
 			at = parents.get(at) ?? null;
 		}
+
 		return at;
 	};
 	const changes = motions.flatMap((motion) => motion.changes);
 	const undone = <T extends TShape | TGroup>(owner: T): T => {
 		let next = owner;
+
 		for (const change of changes.filter((one) => one.ownerId === owner.id).reverse()) {
 			const steps = change.path.split(".");
 			const now = steps.reduce<unknown>(
 				(at, step) => (at as Record<string, unknown> | null)?.[step],
 				next,
 			);
+
 			// What was changed by hand since is left as it is.
 			if (JSON.stringify(now ?? null) === JSON.stringify(change.after)) {
 				next = withPath(next, steps, change.before);
 			}
 		}
+
 		return next.effects.some((effect) => isOurs(effect.id))
 			? { ...next, effects: next.effects.filter((effect) => !isOurs(effect.id)) }
 			: next;
 	};
 	const left = doc.animation.readyMotions?.filter((one) => !motions.some((m) => m.id === one.id));
+
 	return {
 		...doc,
 		shapes: doc.shapes
@@ -125,6 +137,7 @@ export const withoutReadyMotions = (
 			.map(undone)
 			.map((shape) => {
 				const groupId = staying(shape.groupId);
+
 				return groupId === shape.groupId ? shape : { ...shape, groupId };
 			}),
 		groups: doc.groups
@@ -132,12 +145,14 @@ export const withoutReadyMotions = (
 			.map(undone)
 			.map((group) => {
 				const parentId = staying(group.parentId);
+
 				return parentId === group.parentId ? group : { ...group, parentId };
 			}),
 		animation: {
 			...doc.animation,
 			tracks: doc.animation.tracks.flatMap((track) => {
 				const keys = track.keys.filter((key) => !isOurs(key.id));
+
 				return made.has(track.shapeId) || keys.length === 0
 					? []
 					: [keys.length === track.keys.length ? track : { ...track, keys }];
@@ -166,6 +181,7 @@ const fingerprintOf = (doc: TDoc, motionId: string): string => {
 			.map(({ shapeId, property, keys }) => {
 				const [first, last] = [keys[0], keys[keys.length - 1]];
 				const reach = last.time - first.time || 1;
+
 				return [
 					shapeId,
 					property,
@@ -189,6 +205,7 @@ const fingerprintOf = (doc: TDoc, motionId: string): string => {
 				),
 		),
 	];
+
 	return (seedOfText(told.sort().join("|")) ?? 0).toString(36);
 };
 
@@ -212,6 +229,7 @@ export const isChangedByHand = (doc: TDoc, motion: TReadyMotion) =>
 /** A document whose lengths were all scaled at once: what motions made there is still as they made it. */
 export const withMotionsScaled = (before: TDoc, after: TDoc): TDoc => {
 	const untouched = readyMotionsOf(before).filter((motion) => !isChangedByHand(before, motion));
+
 	return untouched.length > 0
 		? withFingerprints(
 				after,
@@ -239,21 +257,26 @@ export const withReadyMotions = (
 	const known = new Set(readyMotionsOf(given).map((motion) => motion.id));
 	const isIn = (motion: TReadyMotion) => readyMotionOf(motion.motionId)?.family === "in";
 	const wanted = [...remade, ...motions];
+
 	for (const motion of [...wanted.filter(isIn), ...wanted.filter((one) => !isIn(one))]) {
 		const stage = stageFor(doc, motion, done, left.length + wanted.length > 1);
 		const info = readyMotionOf(motion.motionId);
+
 		if (!stage || !info || stage.parts.length === 0 || info.whyOff?.(stage)) {
 			// One that was there waits for a drawing it suits: a name being typed is one letter first.
 			if (known.has(motion.id)) {
 				done.push({ ...motion, madeIds: [], changes: [] });
 			}
+
 			continue;
 		}
+
 		info.make(stage);
 		const { doc: next, madeIds, changes } = stage.finish();
 		doc = next;
 		done.push({ ...motion, madeIds, changes });
 	}
+
 	return withFingerprints(
 		{
 			...doc,
@@ -266,6 +289,7 @@ export const withReadyMotions = (
 /** Why a motion can't be put on a drawing, or null when it can. */
 export const whyMotionIsOff = (doc: TDoc, motion: TReadyMotion): string | null => {
 	const stage = stageFor(doc, motion, [], false);
+
 	return !stage || stage.parts.length === 0
 		? "There's nothing here to move."
 		: (readyMotionOf(motion.motionId)?.whyOff?.(stage) ?? null);
@@ -281,6 +305,7 @@ export const boxOfOwners = (doc: TDoc, ownerIds: string[]): IBounds => {
 		maxX: Math.min(box.maxX, doc.width),
 		maxY: Math.min(box.maxY, doc.height),
 	};
+
 	return seen.maxX > seen.minX && seen.maxY > seen.minY ? seen : box;
 };
 
@@ -291,11 +316,13 @@ export const boxOfOwners = (doc: TDoc, ownerIds: string[]): IBounds => {
 export const loopFor = (motions: TReadyMotion[]): number => {
 	const lengths = motions.map((motion) => {
 		const isIn = readyMotionOf(motion.motionId)?.family === "in";
+
 		return !isIn
 			? motion.length >= 2.5
 				? motion.length
 				: motion.length * Math.ceil(2.5 / motion.length)
 			: motion.startTime + (motion.goesOut ? motion.length * 1.7 + 1.5 : motion.length + 0.6);
 	});
+
 	return Math.min(Math.max(Math.round(Math.max(...lengths, 1) * 10) / 10, 0.5), 60);
 };

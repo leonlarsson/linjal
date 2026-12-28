@@ -22,6 +22,7 @@ interface ILetters {
 const lettersIn = (doc: Pick<TDoc, "animation">): ILetters[] =>
 	readyMotionsOf(doc).flatMap((motion) => {
 		const prefix = `${motion.id}:letters-`;
+
 		return motion.madeIds
 			.filter((id) => id.startsWith(prefix))
 			.map((groupId) => ({ motion, groupId, wordId: groupId.slice(prefix.length) }));
@@ -36,6 +37,7 @@ export const wordOfLetters = (
 		shapes.every((shape) => shape.groupId === groupId),
 	);
 	const word = found && doc.shapes.find((shape) => shape.id === found.wordId);
+
 	return found && word && shapes.length > 0 ? { word, groupId: found.groupId } : null;
 };
 
@@ -47,6 +49,7 @@ const isOn = (doc: TDoc, { ownerIds }: TReadyMotion, shape: TShape) =>
 /** What a shape is, but for how it's kept in the layer list. */
 const isSameDrawing = (a: TShape, b: TShape) => {
 	const told = ({ isHidden, isLocked, name, groupId, ...rest }: TShape) => JSON.stringify(rest);
+
 	return a === b || told(a) === told(b);
 };
 
@@ -56,6 +59,7 @@ const LOOK = ["fill", "stroke", "glow", "dots", "facets", "opacity", "blend", "c
 const lookOf = (shape: TShape): [string, unknown][] =>
 	LOOK.flatMap((key): [string, unknown][] => {
 		const value = shape[key as keyof TShape];
+
 		return key !== "fill" && typeof value === "object" && value !== null
 			? Object.entries(value).map(([name, own]) => [`${key}.${name}`, own])
 			: [[key, value]];
@@ -65,29 +69,36 @@ const lookOf = (shape: TShape): [string, unknown][] =>
 const withLooksOfLetters = (before: TDoc, next: TDoc, letters: ILetters[]): TDoc => {
 	const old = new Map(before.shapes.map((shape) => [shape.id, shape]));
 	const words = new Map<string, TShape>();
+
 	for (const { groupId, wordId } of letters) {
 		const own = next.shapes.filter((shape) => shape.groupId === groupId);
 		const word = next.shapes.find((shape) => shape.id === wordId);
+
 		if (!word || own.length === 0 || own.some((shape) => old.get(shape.id) === shape)) {
 			continue;
 		}
+
 		const were = own.map((shape) => new Map(lookOf(old.get(shape.id) ?? shape)));
 		const are = own.map((shape) => new Map(lookOf(shape)));
 		let changed = word;
+
 		for (const [path, value] of are[0]) {
 			const now = JSON.stringify(value);
 			const isChangedInAll = are.every(
 				(look, i) =>
 					JSON.stringify(look.get(path)) === now && JSON.stringify(were[i].get(path)) !== now,
 			);
+
 			if (isChangedInAll) {
 				changed = withPath(changed, path.split("."), value);
 			}
 		}
+
 		if (changed !== word) {
 			words.set(word.id, changed);
 		}
 	}
+
 	return words.size === 0
 		? next
 		: { ...next, shapes: next.shapes.map((shape) => words.get(shape.id) ?? shape) };
@@ -119,12 +130,15 @@ const withHandChanges = (
 	const isThere = (id: string) =>
 		newShapes.has(id) || remade.groups.some((group) => group.id === id);
 	const changed = new Map<string, TTrack | null>();
+
 	for (const key of new Set([...was.keys(), ...made.keys()])) {
 		const [own, first] = [was.get(key), made.get(key)];
 		const track = own ?? first;
+
 		if (!track || !isThere(track.shapeId) || JSON.stringify(own) === JSON.stringify(first)) {
 			continue;
 		}
+
 		const [from, to] = [oldShapes.get(track.shapeId), newShapes.get(track.shapeId)];
 		const rests = [from, to].map((shape) => shape && readProperty(shape, track.property));
 		const further =
@@ -147,18 +161,23 @@ const withHandChanges = (
 				: null,
 		);
 	}
+
 	const effectsOf = (shape: TShape | undefined): TEffect[] => shape?.effects ?? [];
 	const shapes = remade.shapes.map((shape) => {
 		const own = effectsOf(oldShapes.get(shape.id));
+
 		return JSON.stringify(own) === JSON.stringify(effectsOf(freshShapes.get(shape.id))) ||
 			!oldShapes.has(shape.id)
 			? shape
 			: { ...shape, effects: own };
 	});
+
 	if (changed.size === 0) {
 		return { ...remade, shapes };
 	}
+
 	const known = new Set(remade.animation.tracks.map(trackKey));
+
 	return {
 		...remade,
 		shapes,
@@ -167,6 +186,7 @@ const withHandChanges = (
 			tracks: [
 				...remade.animation.tracks.flatMap((track) => {
 					const own = changed.get(trackKey(track));
+
 					return own === undefined ? [track] : own === null ? [] : [own];
 				}),
 				...[...changed].flatMap(([key, track]) => (track && !known.has(key) ? [track] : [])),
@@ -188,22 +208,27 @@ export const withWordsInStep = (before: TDoc, next: TDoc): TDoc => {
 	) {
 		return next;
 	}
+
 	const letters = lettersIn(next);
 	const cut = new Set(letters.map(({ wordId }) => wordId));
 	const old = new Map(before.shapes.map((shape) => [shape.id, shape]));
 	const rewritten = next.shapes.filter((shape) => {
 		const was = shape.text || cut.has(shape.id) ? old.get(shape.id) : undefined;
+
 		return was && was !== shape && !isSameDrawing(was, shape);
 	});
 	const synced = withLooksOfLetters(before, next, letters);
 	const moving = readyMotionsOf(next).filter((motion) =>
 		rewritten.some((word) => isOn(next, motion, word)),
 	);
+
 	if (moving.length === 0) {
 		return synced;
 	}
+
 	const touched = moving.filter((motion) => isChangedByHand(before, motion));
 	const remade = withReadyMotions(synced, touched, touched);
+
 	return touched.length === 0
 		? remade
 		: withHandChanges(before, withReadyMotions(before, touched, touched), remade, touched);

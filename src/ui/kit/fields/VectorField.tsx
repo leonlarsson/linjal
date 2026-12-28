@@ -124,6 +124,7 @@ export const VectorField = ({
 }: IVectorFieldProps) => {
 	const id = useId();
 	const isLinked = link?.isLinked === true;
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<div className={styles.vector}>
@@ -189,6 +190,7 @@ interface INumbersFieldProps {
  */
 export const NumbersField = ({ label, numbers, disabled, hint }: INumbersFieldProps) => {
 	const id = useId();
+
 	return (
 		<Field label={label} htmlFor={id} hint={hint} disabled={disabled}>
 			<div className={styles.vector}>

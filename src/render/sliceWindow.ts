@@ -11,6 +11,7 @@ const seenOf = (slice: TSlice, { x, y, scale, width, height }: IPrintWindow): TS
 			.pieces.filter(({ outline }) => {
 				const across = outline.map((place) => place[0] * scale + x);
 				const down = outline.map((place) => place[1] * scale + y);
+
 				return (
 					Math.max(...across) > 0 &&
 					Math.min(...across) < width &&
@@ -20,6 +21,7 @@ const seenOf = (slice: TSlice, { x, y, scale, width, height }: IPrintWindow): TS
 			})
 			.map(({ piece }) => piece.id),
 	);
+
 	return {
 		...slice,
 		pieces: slice.pieces.map((piece) => (seen.has(piece.id) ? piece : { ...piece, pattern: null })),
@@ -36,14 +38,17 @@ export const makeSliceWindow = (slice: TSlice, window: IPrintWindow): Promise<Im
 	canvas.width = width;
 	canvas.height = height;
 	const context = canvas.getContext("2d");
+
 	if (!context) {
 		throw new Error("There's no canvas to draw it on.");
 	}
+
 	const seen = seenOf(slice, window);
 	const of = JSON.stringify(seen);
 	const list = last.of === of && last.list ? last.list : buildDisplayList(docOfSlice(seen), 0);
 	last.of = of;
 	last.list = list;
 	drawDisplayList(context, list, [scale, 0, 0, scale, x, y], { clipsToArtboard: true });
+
 	return createImageBitmap(canvas);
 };

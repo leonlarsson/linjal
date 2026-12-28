@@ -135,6 +135,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 			inDisc(c.options.size, (u, v) => {
 				const X = x + u;
 				const Y = y + v;
+
 				if (isRim(c, X, Y, c.options.sets)) {
 					c.shift(X, Y, by);
 				}
@@ -167,6 +168,7 @@ export const LIGHT_TOOLS: readonly IPixelTool[] = [
 				},
 				(u, v) => c.isThing(u, v),
 			);
+
 			for (const [u, v, value] of edge.values()) {
 				c.put(u, v, c.colorAt(value), amount(c, OUTLINE_SHADE), 0, 0, true);
 			}

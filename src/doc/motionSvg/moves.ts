@@ -22,6 +22,7 @@ export const mostScaleOf = (matrix: ArrayLike<number>) => {
 	// The larger of its two stretches.
 	const sum = a * a + b * b + c * c + d * d;
 	const turned = a * d - b * c;
+
 	return Math.sqrt((sum + Math.sqrt(Math.max(sum * sum - 4 * turned * turned, 0))) / 2);
 };
 
@@ -29,26 +30,35 @@ export const mostScaleOf = (matrix: ArrayLike<number>) => {
 const pointsOf = (make: string, row: ArrayLike<number>) => {
 	const points: number[] = [];
 	const sizes: number[] = [];
+
 	if (make.startsWith("D")) {
 		sizes.push(row[0]);
+
 		for (let i = 1; i < row.length; i++) {
 			points.push(row[i]);
 		}
+
 		return { points, sizes };
 	}
+
 	if (!make.includes("O")) {
 		return { points: row, sizes };
 	}
+
 	let at = 0;
+
 	for (const letter of make) {
 		const count = letter === "C" ? 6 : letter === "Z" ? 0 : 2;
+
 		for (let i = 0; i < count; i++) {
 			points.push(row[at++]);
 		}
+
 		if (letter === "O") {
 			sizes.push(row[at++]);
 		}
 	}
+
 	return { points, sizes };
 };
 
@@ -64,55 +74,74 @@ export const moveOfPath = (
 ): Rows | null => {
 	const first = pointsOf(make, rows.row(0));
 	const count = first.points.length / 2;
+
 	if (count < 2) {
 		return null;
 	}
+
 	let [middleX, middleY] = [0, 0];
+
 	for (let i = 0; i < count; i++) {
 		middleX += first.points[i * 2] / count;
 		middleY += first.points[i * 2 + 1] / count;
 	}
+
 	let spread = 0;
+
 	for (let i = 0; i < count; i++) {
 		spread += (first.points[i * 2] - middleX) ** 2 + (first.points[i * 2 + 1] - middleY) ** 2;
 	}
+
 	if (spread < 1e-9) {
 		return null;
 	}
+
 	const matrices = new Rows(6);
 	matrices.push([1, 0, 0, 1, 0, 0]);
+
 	for (let at = 1; at < rows.stored; at++) {
 		if (isUnseen(at)) {
 			matrices.holdTo(at + 1);
 			continue;
 		}
+
 		const now = pointsOf(make, rows.row(at));
 		let [toX, toY] = [0, 0];
+
 		for (let i = 0; i < count; i++) {
 			toX += now.points[i * 2] / count;
 			toY += now.points[i * 2 + 1] / count;
 		}
+
 		// The turn and size that bring the first points nearest to these.
 		let [along, across] = [0, 0];
+
 		for (let i = 0; i < count; i++) {
 			const [x, y] = [first.points[i * 2] - middleX, first.points[i * 2 + 1] - middleY];
 			const [u, v] = [now.points[i * 2] - toX, now.points[i * 2 + 1] - toY];
 			along += x * u + y * v;
 			across += x * v - y * u;
 		}
+
 		let [a, b] = [along / spread, across / spread];
+
 		if (keepsSize) {
 			const size = Math.hypot(a, b) || 1;
 			[a, b] = [a / size, b / size];
 		}
+
 		const size = Math.hypot(a, b);
+
 		if (now.sizes.some((one, i) => Math.abs(one - first.sizes[i] * size) > tolerance)) {
 			return null;
 		}
+
 		const e = toX - a * middleX + b * middleY;
 		const f = toY - b * middleX - a * middleY;
+
 		for (let i = 0; i < count; i++) {
 			const [x, y] = [first.points[i * 2], first.points[i * 2 + 1]];
+
 			if (
 				Math.abs(a * x - b * y + e - now.points[i * 2]) > tolerance ||
 				Math.abs(b * x + a * y + f - now.points[i * 2 + 1]) > tolerance
@@ -120,9 +149,12 @@ export const moveOfPath = (
 				return null;
 			}
 		}
+
 		matrices.push([a, b, -b, a, e, f]);
 	}
+
 	matrices.holdTo(rows.count);
+
 	return matrices;
 };
 
@@ -131,17 +163,22 @@ export const bothMoves = (then: Rows, first: Rows | null): Rows => {
 	if (!first) {
 		return then;
 	}
+
 	const longer = then.stored > first.stored ? then : first;
+
 	return eachRow(longer, 6, (_, at) => multiply(matrixAt(then, at), matrixAt(first, at)));
 };
 
 /** The moves as seen from where the thing is at its first moment; null when it has no size then. */
 export const fromFirst = (matrices: Rows): Rows | null => {
 	const first = matrixAt(matrices, 0);
+
 	if (Math.abs(first[0] * first[3] - first[1] * first[2]) < 1e-6) {
 		return null;
 	}
+
 	const back = invert(first);
+
 	return eachRow(matrices, 6, (_, at) =>
 		at === 0 ? [1, 0, 0, 1, 0, 0] : multiply(matrixAt(matrices, at), back),
 	);
@@ -158,22 +195,28 @@ export const isSameMove = (
 	if (one === other) {
 		return true;
 	}
+
 	if (one.count !== other.count) {
 		return false;
 	}
+
 	for (let at = Math.max(one.stored, other.stored) - 1; at >= 0; at--) {
 		if (isUnseen(at)) {
 			continue;
 		}
+
 		const [a, b] = [matrixAt(one, at), matrixAt(other, at)];
+
 		for (const place of places) {
 			const [x1, y1] = applyMatrix(a, place);
 			const [x2, y2] = applyMatrix(b, place);
+
 			if (Math.abs(x1 - x2) > tolerance || Math.abs(y1 - y2) > tolerance) {
 				return false;
 			}
 		}
 	}
+
 	return true;
 };
 
@@ -194,10 +237,12 @@ export interface ITurn {
  */
 const pivotOf = (matrices: Rows, isUnseen: (at: number) => boolean): TVec => {
 	let [xx, xy, yy, x, y] = [0, 0, 0, 0, 0];
+
 	for (let at = 1; at < matrices.stored; at++) {
 		if (isUnseen(at) || isUnseen(at - 1)) {
 			continue;
 		}
+
 		const now = matrixAt(matrices, at);
 		const before = matrixAt(matrices, at - 1);
 		const [a, b, c, d, e, f] = now.map((value, i) => value - before[i]);
@@ -207,15 +252,19 @@ const pivotOf = (matrices: Rows, isUnseen: (at: number) => boolean): TVec => {
 		x -= a * e + b * f;
 		y -= c * e + d * f;
 	}
+
 	const whole = xx * yy - xy * xy;
 	const most = Math.max(xx, yy);
+
 	if (most < 1e-9) {
 		return [0, 0];
 	}
+
 	// Grown one way alone, there's a line of such points: the nearest to the corner will do.
 	if (whole < most * most * 1e-6) {
 		return xx >= yy ? [x / xx, 0] : [0, y / yy];
 	}
+
 	return [(x * yy - y * xy) / whole, (y * xx - x * xy) / whole];
 };
 
@@ -237,6 +286,7 @@ export const takenApart = (
 	let last = 0;
 	let widest = 0;
 	let lastAcross = 0;
+
 	for (let at = 0; at < matrices.stored; at++) {
 		const matrix = matrixAt(matrices, at);
 		const [a, b, c, d] = matrix;
@@ -269,8 +319,10 @@ export const takenApart = (
 		leansEver ||= Math.abs(lean) > 1e-5;
 		leans.push([radToDeg(Math.atan(lean))]);
 	}
+
 	for (const rows of [places, angles, sizes, leans]) {
 		rows.holdTo(matrices.count);
 	}
+
 	return { pivot, places, angles, sizes, leans: leansEver ? leans : null };
 };

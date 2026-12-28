@@ -22,6 +22,7 @@ export const heldWords = (held: THeld) => {
 	const words = PATTERN_HOLDS.filter((one) => held[one]).map((one) =>
 		HOLDS[one].name.toLowerCase(),
 	);
+
 	return words.length === 0
 		? null
 		: words.length === 1
@@ -42,6 +43,7 @@ interface IHoldButtonsProps {
 export const HoldButtons = ({ settings }: IHoldButtonsProps) => {
 	const held = useHeld();
 	const isAll = PATTERN_HOLDS.every((one) => held[one]);
+
 	return (
 		<>
 			<fieldset className={styles.holds} aria-label="Hold through throws">
@@ -66,6 +68,7 @@ export const HoldButtons = ({ settings }: IHoldButtonsProps) => {
 							{name}
 						</Button>
 					);
+
 					return settings ? (
 						<Tooltip
 							key={one}
@@ -88,6 +91,7 @@ export const HoldButtons = ({ settings }: IHoldButtonsProps) => {
 /** With everything held, what a throw still changes, if anything. */
 const AllHeld = ({ settings }: { settings: TPatternSettings }) => {
 	const isArranged = useMemo(() => seedMatters(settings), [settings]);
+
 	return (
 		<p className={styles.all} role="status">
 			{isArranged
@@ -100,10 +104,13 @@ const AllHeld = ({ settings }: { settings: TPatternSettings }) => {
 /** Beside what's held, that it is: a lock, a word, and the way out. Nothing while it isn't. */
 export const HeldNote = ({ of }: { of: TPatternHold }) => {
 	const held = useHeld();
+
 	if (!held[of]) {
 		return null;
 	}
+
 	const { name } = HOLDS[of];
+
 	return (
 		<div className={styles.note}>
 			<Icon name="lock" size={12} />

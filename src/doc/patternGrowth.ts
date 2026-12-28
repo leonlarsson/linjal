@@ -65,6 +65,7 @@ export const roomIn = (
 		box.minX + ((i % columns) + 0.5) * across,
 		box.minY + (Math.floor(i / columns) + 0.5) * down,
 	];
+
 	for (let i = 0; i < bare.length; i++) {
 		bare[i] = Math.min(allowed(middleOf(i)), most);
 	}
@@ -75,8 +76,10 @@ export const roomIn = (
 		const toColumn = Math.min(Math.ceil((x + reach - box.minX) / across), columns - 1);
 		const fromRow = Math.max(Math.floor((y - reach - box.minY) / down), 0);
 		const toRow = Math.min(Math.ceil((y + reach - box.minY) / down), rows - 1);
+
 		for (let row = fromRow; row <= toRow; row++) {
 			const dy = box.minY + (row + 0.5) * down - y;
+
 			for (let column = fromColumn; column <= toColumn; column++) {
 				const dx = box.minX + (column + 0.5) * across - x;
 				see(row * columns + column, dx * dx + dy * dy);
@@ -87,6 +90,7 @@ export const roomIn = (
 		squaresIn(at, r + most, (i, squared) => {
 			// Asked without a root, since hardly any of them comes nearer than what's there.
 			const least = bare[i] + r;
+
 			if (least > 0 && squared < least * least) {
 				bare[i] = Math.sqrt(squared) - r;
 			}
@@ -94,6 +98,7 @@ export const roomIn = (
 	const squaresOf = ([x, y]: TVec, reach: number, see: (key: number) => void) => {
 		const [fromI, toI] = [Math.floor((x - reach) / bucket), Math.floor((x + reach) / bucket)];
 		const [fromJ, toJ] = [Math.floor((y - reach) / bucket), Math.floor((y + reach) / bucket)];
+
 		for (let i = fromI; i <= toI; i++) {
 			for (let j = fromJ; j <= toJ; j++) {
 				see(keyOf(i, j));
@@ -103,9 +108,11 @@ export const roomIn = (
 
 	const copiesOf = (one: IRound): TVec[] => {
 		const [x, y] = one.at;
+
 		if (!wrap) {
 			return [[0, 0]];
 		}
+
 		return waysToShown(
 			{ ...wrap, shown: box },
 			{ minX: x - one.r, minY: y - one.r, maxX: x + one.r, maxY: y + one.r },
@@ -128,6 +135,7 @@ export const roomIn = (
 					// In every square it reaches into, so whoever asks looks no further than their own reach.
 					squaresOf(at, stood.cover, (key) => {
 						const there = buckets.get(key);
+
 						if (there) {
 							there.push(stood);
 						} else {
@@ -149,11 +157,13 @@ export const roomIn = (
 		},
 		barest: () => {
 			let best = 0;
+
 			for (let i = 1; i < bare.length; i++) {
 				if (bare[i] > bare[best] + 1e-6) {
 					best = i;
 				}
 			}
+
 			return { at: middleOf(best), reach: bare[best] };
 		},
 		close: (at, reach) => {
@@ -182,8 +192,10 @@ export const archedTo = (
 		from[1] + Math.sin(heading) * far * pull,
 	];
 	const count = clamp(Math.ceil((far * 1.1) / step), 4, 60);
+
 	return Array.from({ length: count + 1 }, (_, i): TVec => {
 		const t = i / count;
+
 		return [
 			lerp(lerp(from[0], bow[0], t), lerp(bow[0], to[0], t), t),
 			lerp(lerp(from[1], bow[1], t), lerp(bow[1], to[1], t), t),
@@ -206,6 +218,7 @@ export const voluteFrom = (
 	const long = (radius * turn * (1 + left)) / 2;
 	const count = clamp(Math.ceil(long / step), 6, 90);
 	let way = heading;
+
 	for (let i = 0; i < count; i++) {
 		const by = long / count / (radius * lerp(1, left, (i + 0.5) / count));
 		const [x, y] = spots[i];
@@ -213,19 +226,23 @@ export const voluteFrom = (
 		spots.push([x + Math.cos(on) * (long / count), y + Math.sin(on) * (long / count)]);
 		way += side * by;
 	}
+
 	return spots;
 };
 
 /** Which way a line of spots runs at one of them, in radians. */
 export const wayAlong = (spots: TVec[], i: number) => {
 	const [a, b] = [spots[Math.max(i - 1, 0)], spots[Math.min(i + 1, spots.length - 1)]];
+
 	return Math.atan2(b[1] - a[1], b[0] - a[0]);
 };
 
 export const lengthOfSpots = (spots: TVec[]) => {
 	let sum = 0;
+
 	for (let i = 1; i < spots.length; i++) {
 		sum += Math.hypot(spots[i][0] - spots[i - 1][0], spots[i][1] - spots[i - 1][1]);
 	}
+
 	return sum;
 };

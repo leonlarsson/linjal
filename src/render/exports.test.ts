@@ -9,6 +9,7 @@ describe("the export formats", () => {
 		const [, saving = ""] = agentIndex("https://example.com", [], []).split(
 			"## What it can be saved as",
 		);
+
 		for (const { label } of EXPORT_FORMATS) {
 			expect(saving.split("\n## ")[0]).toContain(label);
 		}

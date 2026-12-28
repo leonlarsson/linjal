@@ -29,8 +29,10 @@ const readIsOpen = (id: string | undefined) => {
 	if (!id) {
 		return null;
 	}
+
 	try {
 		const stored = localStorage.getItem(storageKeyOf(id));
+
 		return stored === null ? null : stored === "1";
 	} catch {
 		return null;
@@ -68,10 +70,12 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 			asked,
 			tell: (id: string, isOpen: boolean) => {
 				setOpen((all) => new Map(all).set(id, isOpen));
+
 				return () =>
 					setOpen((all) => {
 						const rest = new Map(all);
 						rest.delete(id);
+
 						return rest;
 					});
 			},
@@ -87,6 +91,7 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 		}),
 		[areMostOpen],
 	);
+
 	return (
 		<SectionFoldsContext value={folds}>
 			<AreMostOpenContext value={all}>{children}</AreMostOpenContext>
@@ -97,6 +102,7 @@ export const SectionFolds = ({ children }: { children: ReactNode }) => {
 /** Folds every section round it, or opens them all when most are folded. */
 export const FoldAllButton = () => {
 	const all = useContext(AreMostOpenContext);
+
 	return (
 		all && (
 			<Button size="sm" variant="ghost" onClick={() => all.foldAll(!all.areMostOpen)}>
@@ -199,12 +205,14 @@ export const Section = ({
 		askedCount,
 	}));
 	let isOpen = fold.isOpen;
+
 	if (fold.id !== id) {
 		isOpen = readIsOpen(id) ?? defaultOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
 	} else if (folds && fold.askedCount !== askedCount) {
 		isOpen = folds.asked.isOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id) {
 			rememberIsOpen(id, isOpen);
 		}
@@ -212,20 +220,24 @@ export const Section = ({
 		// Just switched on, or given its first item: it opens, whatever its fold was.
 		isOpen = fold.wasHeaderOnly ? true : isOpen;
 		setFold({ id, isOpen, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id && fold.wasHeaderOnly) {
 			rememberIsOpen(id, true);
 		}
 	}
+
 	const tell = folds?.tell;
 	useEffect(() => tell?.(switchId, isOpen), [tell, switchId, isOpen]);
 	const foldTo = (next: boolean) => {
 		setFold({ id, isOpen: next, wasHeaderOnly: isHeaderOnly, askedCount });
+
 		if (id) {
 			rememberIsOpen(id, next);
 		}
 	};
 	// While its panel is searched, a section is open whatever its fold, and the fold is left alone.
 	const query = usePanelFilter();
+
 	if (isWholeTab && query === "") {
 		return (
 			<section className={styles.section} aria-label={title}>
@@ -233,7 +245,9 @@ export const Section = ({
 			</section>
 		);
 	}
+
 	const isTitleFound = query !== "" && matchesFilter(`${title} ${keywords ?? ""}`, query);
+
 	return (
 		<Collapsible.Root
 			render={<section />}
@@ -246,6 +260,7 @@ export const Section = ({
 				if (query !== "" || isHeaderOnly) {
 					return;
 				}
+
 				foldTo(next);
 			}}
 		>
@@ -332,11 +347,14 @@ interface IMoreProps {
 export const More = ({ id, children }: IMoreProps) => {
 	const [fold, setFold] = useState(() => ({ id, isOpen: readIsOpen(id) ?? false }));
 	let isOpen = fold.isOpen;
+
 	if (fold.id !== id) {
 		isOpen = readIsOpen(id) ?? false;
 		setFold({ id, isOpen });
 	}
+
 	const query = usePanelFilter();
+
 	return (
 		<Collapsible.Root
 			className={styles.more}
@@ -346,6 +364,7 @@ export const More = ({ id, children }: IMoreProps) => {
 				if (query !== "") {
 					return;
 				}
+
 				setFold({ id, isOpen: next });
 				rememberIsOpen(id, next);
 			}}

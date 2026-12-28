@@ -1246,6 +1246,7 @@ const LENGTH_PATHS = new Set([
 const LEADS = new Set(
 	[...LENGTH_PATHS, ...DOC_NUMBERS.rootsAt.keys()].flatMap((path) => {
 		const segments = path.split(".");
+
 		return segments.map((_, i) => segments.slice(0, i + 1).join("."));
 	}),
 );
@@ -1276,9 +1277,11 @@ const scaledLength = (value: number, path: string, isInUse: boolean, pass: IPass
 		max: Number.POSITIVE_INFINITY,
 	};
 	const fits = clamp(wanted, min, max);
+
 	if (isInUse && fits !== wanted) {
 		pass.limited.add(path);
 	}
+
 	return fits;
 };
 
@@ -1290,17 +1293,22 @@ const isOff = (value: object) =>
 /** A value of the document with every length in it scaled; the very same one when it holds none. */
 const scaled = <T>(value: T, given: string, isInUse: boolean, pass: IPass): T => {
 	const path = DOC_NUMBERS.rootsAt.get(given) ?? given;
+
 	if (typeof value === "number") {
 		return LENGTH_PATHS.has(path) ? (scaledLength(value, path, isInUse, pass) as T) : value;
 	}
+
 	if (typeof value !== "object" || value === null || (path !== PAINT && !LEADS.has(path))) {
 		return value;
 	}
+
 	if (Array.isArray(value)) {
 		return value.map((item) => scaled(item, `${path}.*`, isInUse, pass)) as T;
 	}
+
 	const isShown = isInUse && !isOff(value);
 	const next: Record<string, unknown> = {};
+
 	for (const [key, one] of Object.entries(value)) {
 		const at = `${path}.${key}`;
 		next[key] =
@@ -1308,6 +1316,7 @@ const scaled = <T>(value: T, given: string, isInUse: boolean, pass: IPass): T =>
 				? one
 				: scaled(one, at, isShown, pass);
 	}
+
 	return next as T;
 };
 
@@ -1323,28 +1332,37 @@ const scaledTrack = (doc: TDoc, track: TTrack, pass: IPass): TTrack => {
 				: scaled(key.value, path, true, pass),
 		})),
 	});
+
 	if (pointOfProperty(property) !== null) {
 		return asLengthOf("shapes.*.points.*.x");
 	}
+
 	if (surfaceOfProperty(property) !== null) {
 		return asLengthOf(PAINT);
 	}
+
 	if (shapeId === DOCUMENT_ID) {
 		return asLengthOf(property);
 	}
+
 	const shape = doc.shapes.find((one) => one.id === shapeId);
 	const owner = shape ?? doc.groups.find((one) => one.id === shapeId);
 	const setting = owner && settingPathOf(owner, property);
+
 	if (!owner || !setting) {
 		return track;
 	}
+
 	if (EFFECT_AMOUNT.test(setting)) {
 		const effect = owner.effects.find((one) => property === `effects.${one.id}.amount`);
+
 		if (!effect || !PX_EFFECTS.has(effect.kind)) {
 			return track;
 		}
 	}
+
 	const path = `${shape ? PART_PATHS.shape : PART_PATHS.group}.${setting}`;
+
 	// A position is a pair of the lengths its path holds.
 	return asLengthOf(LENGTH_PATHS.has(`${path}.*`) ? `${path}.*` : path);
 };
@@ -1355,9 +1373,11 @@ const scaledTrack = (doc: TDoc, track: TTrack, pass: IPass): TTrack => {
  */
 export const scaleDoc = (doc: TDoc, by: number): IScaledDoc => {
 	const pass: IPass = { by, limited: new Set() };
+
 	if (by === 1 || !(by > 0) || !Number.isFinite(by)) {
 		return { doc, limited: pass.limited };
 	}
+
 	const next: TDoc = {
 		...doc,
 		width: Math.max(Math.round(doc.width * by), 1),
@@ -1371,5 +1391,6 @@ export const scaleDoc = (doc: TDoc, by: number): IScaledDoc => {
 			tracks: doc.animation.tracks.map((track) => scaledTrack(doc, track, pass)),
 		},
 	};
+
 	return { doc: next, limited: pass.limited };
 };

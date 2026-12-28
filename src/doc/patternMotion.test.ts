@@ -47,6 +47,7 @@ const docWith = (patch: Partial<TPattern>) => {
 	const added = withPatternAdded(newDoc(), options, false);
 	const doc = newDoc({ shapes: added.shapes, groups: added.groups });
 	const groupId = added.groups.find((group) => group.pattern)?.id as string;
+
 	return { doc, groupId };
 };
 
@@ -84,6 +85,7 @@ describe("patterns that move", () => {
 			);
 			moved.shapes = moved.shapes.map((shape) => {
 				const at = applyMatrix(matrix, shape.origin);
+
 				return {
 					...shape,
 					transform: {
@@ -95,9 +97,11 @@ describe("patterns that move", () => {
 					},
 				};
 			});
+
 			for (const time of [0, 0.7, 2]) {
 				const [was, is] = [still, moved].map((one) => withPatternsAt(one, time).shapes);
 				expect(is).toHaveLength(was.length);
+
 				for (const [i, shape] of is.entries()) {
 					const point = shape.points[0];
 					const before = applyMatrix(matrix, [was[i].points[0].x, was[i].points[0].y]);
@@ -117,6 +121,7 @@ describe("patterns that move", () => {
 		const pattern = doc.groups[0].pattern as TPattern;
 		const once = withPatternRemade({ ...doc, shapes }, groupId, { ...pattern, size: 90 });
 		const twice = withPatternRemade(once, groupId, { ...pattern, size: 33 });
+
 		for (const one of [once, twice]) {
 			expect(one.shapes[0].transform).toMatchObject({ x: 70, y: 20, rotation: 0, scaleX: 1 });
 		}
@@ -136,6 +141,7 @@ describe("patterns that move", () => {
 		const city = docWith({ kind: "isometricCity" });
 		const settings = city.doc.groups[0].pattern as TPattern;
 		expect(city.doc.shapes.some((shape) => shape.isHidden)).toBe(true);
+
 		for (const colorOffset of [0.3, 0.6]) {
 			const next = { ...settings, size: settings.size * 1.4, colorOffset };
 			const is = withPatternRemade(city.doc, city.groupId, next).shapes;
@@ -160,6 +166,7 @@ describe("patterns that move", () => {
 			...doc,
 			shapes: doc.shapes.map((shape) => (shape === sheet ? { ...shape, ...rest } : shape)),
 		});
+
 		for (const settings of next) {
 			const remade = (one: TDoc) => withPatternRemade(one, groupId, settings);
 			expect(sheetOf(remade(doc))).toMatchObject({ isHidden: false, isLocked: true });
@@ -175,6 +182,7 @@ describe("patterns that move", () => {
 			});
 			expect(whole.shapes.every((shape) => shape.isHidden)).toBe(true);
 		}
+
 		// One put on together with other changes is locked, as one put on by itself is.
 		const plain = docWith({ kind: "squares" });
 		const settings = { ...(plain.doc.groups[0].pattern as TPattern), size: 90, finishes: [grain] };
@@ -195,9 +203,11 @@ describe("patterns that move", () => {
 		const moving = keyed(doc, groupId, "pattern.angle", [0, 90]);
 		const first = withPatternsAt(moving, 0.01).shapes;
 		const perFrame = first.reduce((sum, shape) => sum + shape.points.length, 0);
+
 		for (let made = 0; made < 400_000 / perFrame; made++) {
 			withPatternsAt(moving, 0.02 + made * 0.01);
 		}
+
 		expect(withPatternsAt(moving, 0.01).shapes).not.toBe(first);
 	});
 
@@ -207,9 +217,11 @@ describe("patterns that move", () => {
 		const moving = keyed(doc, groupId, "pattern.flowShift", [0, 1]);
 		const first = withPatternsAt(moving, 0.01).shapes;
 		const points = first.reduce((sum, shape) => sum + shape.points.length, 0);
+
 		for (let made = 0; made < 24; made++) {
 			withPatternsAt(moving, 0.02 + made * 0.01);
 		}
+
 		expect(points * 25).toBeLessThan(400_000);
 		expect(withPatternsAt(moving, 0.01).shapes).not.toBe(first);
 	});
@@ -314,6 +326,7 @@ describe("patterns that move", () => {
 			makePattern({ ...DEFAULT_PATTERN, box: BOX, kind, seed: 7, fieldShift } as TPattern)
 				.shapes.flatMap((shape) => shape.points.map((point) => [point.x, point.y]))
 				.flat();
+
 		for (const kind of ["contours", "flow"]) {
 			const still = pointsOf(kind, 0);
 			expect(pointsOf(kind, 0.25)).not.toEqual(still);
@@ -346,11 +359,14 @@ describe("patterns that move", () => {
 
 	it("takes a city through a day and its traffic round, each back where it was", () => {
 		const city = startingSettingsOf("isometricCity");
+
 		for (const id of ["day", "flow"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
+
 			if (!preset) {
 				throw new Error(`No preset ${id}`);
 			}
+
 			expect(preset.whyOff(city), id).toBeNull();
 			const tune = { ...startingTune(preset, city), speed: 2 };
 			const motion = withPreset({ duration: 20, tracks: [] }, city, preset, tune);
@@ -371,8 +387,10 @@ describe("patterns that move", () => {
 			hasLines: true,
 			lineStyle: "dashed",
 		} as TPattern;
+
 		for (const preset of PATTERN_MOTIONS) {
 			const reason = preset.whyOff(settings);
+
 			if (
 				["turn", "breathe", "flow", "draw", "day", "grow", "roll", "fault", "flicker"].includes(
 					preset.id,
@@ -380,11 +398,13 @@ describe("patterns that move", () => {
 			) {
 				continue;
 			}
+
 			// These move finishes, which this has none of (`render/finishes.test.ts` has them loop).
 			if (["grain", "light", "orbit", "shimmer", "typing", "glass"].includes(preset.id)) {
 				expect(reason, preset.id).toMatch(/under Finish/);
 				continue;
 			}
+
 			expect(reason, preset.id).toBeNull();
 			const tune = startingTune(preset, settings);
 			const motion = withPreset({ duration: 4, tracks: [] }, settings, preset, tune);
@@ -397,12 +417,14 @@ describe("patterns that move", () => {
 						// Dashes that have marched on by whole ones look as they did.
 						const marched = Math.round((dashOffset % (dashLength + dashGap)) * 1000) + 0;
 						const places = points.map(({ x, y }) => [Math.round(x * 100), Math.round(y * 100)]);
+
 						return JSON.stringify([places, fill, line, marched]);
 					},
 				);
 			expect(drawnAt(4), preset.id).toEqual(drawnAt(0));
 			expect(drawnAt(1.1), preset.id).not.toEqual(drawnAt(0));
 		}
+
 		const march = PATTERN_MOTIONS.find((one) => one.id === "march");
 		expect(march?.whyOff({ ...settings, lineStyle: "solid" })).toMatch(/dashed/);
 		// Cells that always fill the picture can only jump from one count to the next.
@@ -437,9 +459,11 @@ describe("patterns that move", () => {
 		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
 		expect(turn?.lengthFor?.(weave)).toBe(30);
 		expect(turn?.lengthFor?.(settings)).toBeNull();
+
 		if (!march) {
 			throw new Error("No March");
 		}
+
 		const longer = withDuration(withPreset(STILL, settings, march, { speed: 1, amount: 0 }), 8);
 		expect(longer.tracks[0].keys.at(-1)?.time).toBe(8);
 		// A longer loop keeps it the same preset, still on.
@@ -449,9 +473,11 @@ describe("patterns that move", () => {
 	it("turn whatever the angle turns: a tiling's gradient too, but not its mixed or radial colors", () => {
 		const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
 		const cubes = { ...DEFAULT_PATTERN, kind: "cubes", coloring: "gradient" } as TPattern;
+
 		for (const gradientShape of ["linear", "conic", "spiral"] as const) {
 			expect(turn?.whyOff({ ...cubes, gradientShape }), gradientShape).toBeNull();
 		}
+
 		expect(turn?.whyOff({ ...cubes, gradientShape: "radial" })).toMatch(/radial/);
 		expect(turn?.whyOff({ ...cubes, coloring: "palette" })).toMatch(/Coloring/);
 		expect(turn?.whyOff({ ...cubes, kind: "contours" })).toMatch(/no angle/);
@@ -464,11 +490,14 @@ describe("patterns that move", () => {
 		"turn %s only where it changes something",
 		(_, kind) => {
 			const turn = PATTERN_MOTIONS.find((one) => one.id === "turn");
+
 			if (kind.growsAnew) {
 				// Every angle is another picture there, so a turn would flicker: it's off, and says so.
 				expect(turn?.whyOff(startingSettingsOf(kind.id))).toMatch(/another way/);
+
 				return;
 			}
+
 			const changes: Partial<TPattern>[] = [
 				{},
 				{ colors: ["#000000", "#ffffff"] },
@@ -477,6 +506,7 @@ describe("patterns that move", () => {
 				{ gradientShape: "radial" },
 			];
 			const [first, ...others] = kind.variants?.map((one) => one.value) ?? [undefined];
+
 			// How it's colored tells a kind's styles apart nowhere, so one of them is asked it all.
 			for (const [variant, asked] of [
 				[first, changes] as const,
@@ -525,9 +555,11 @@ describe("patterns that move", () => {
 		} as TPattern;
 		const byId = (id: string) => {
 			const found = PATTERN_MOTIONS.find((one) => one.id === id);
+
 			if (!found) {
 				throw new Error(id);
 			}
+
 			return found;
 		};
 		let motion = withPreset(STILL, settings, byId("march"), { speed: 3, amount: 0 });

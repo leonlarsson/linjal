@@ -77,6 +77,7 @@ const withOwnColorsOf = (from: TSettings, to: TSettings): TSettings =>
 		? to
 		: OWN_COLOR_SETTINGS.reduce<TSettings>((next, path) => {
 				const value = ownValueOf(from, path);
+
 				return value === undefined ? next : { ...next, ...ownPatch(next, path, value) };
 			}, to);
 
@@ -96,6 +97,7 @@ export const withFrameOf = (from: TSettings, to: TSettings): TSettings => ({
 const samePlaceIn = (value: number, [low, high]: [number, number], [to, end]: [number, number]) => {
 	// A kind thrown at one size alone has no place in its range: it goes to the other's middle.
 	const place = high > low && low > 0 ? Math.log(value / low) / Math.log(high / low) : 0.5;
+
 	return Math.round(to * (end / to) ** Math.min(Math.max(place, -0.3), 1.3));
 };
 
@@ -107,11 +109,14 @@ const samePlaceIn = (value: number, [low, high]: [number, number], [to, end]: [n
 const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 	const kept = { ...from, ...picked(to, KIND_SETTINGS), ...picked(to, COLOR_SETTINGS) };
 	const next = { ...kept, seed: to.seed };
+
 	if (from.kind === to.kind) {
 		// Whether a weft takes its warp's stripes is the stripes' own to say, and they stay.
 		const isListed = from.weave.warpStripes.length > 0;
+
 		return withOwnColorsOf(isListed ? from : to, withOwnDraftOf(to, next));
 	}
+
 	const {
 		heat,
 		dither,
@@ -140,6 +145,7 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 		circuitBoard,
 		turing,
 	} = to;
+
 	return {
 		...next,
 		heat,
@@ -181,12 +187,15 @@ const withLayoutOf = (from: TSettings, to: TSettings): TSettings => {
 const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 	const isLight = lightnessOf(to.colors[0]) > 0.62;
 	const wasLight = lightnessOf(from.colors[0]) > 0.62;
+
 	if (!isLight || wasLight) {
 		return to;
 	}
+
 	const { heat, ridgelines, oneLine } = to;
 	// Of One line's glows the first is the one that's thrown.
 	const [glow, ...added] = oneLine.glows;
+
 	return {
 		...to,
 		heat: { ...heat, glowStrength: 0 },
@@ -208,6 +217,7 @@ const withGlowFor = (from: TSettings, to: TSettings): TSettings => {
 const colorsOf = (from: TSettings, to: TSettings) => {
 	const kept = picked(from, COLOR_SETTINGS);
 	const isLaid = patternKindOf(from.kind).uses.includes("coloring");
+
 	return isLaid || from.kind === to.kind
 		? kept
 		: {
@@ -220,15 +230,19 @@ const colorsOf = (from: TSettings, to: TSettings) => {
 /** Settings thrown over others, with what's held as it was. */
 export const withHeld = (from: TSettings, thrown: TSettings, held: THeld): TSettings => {
 	let next = thrown;
+
 	if (held.kind) {
 		next = withOwnDraftOf(from, { ...next, ...picked(from, KIND_SETTINGS) });
 	}
+
 	if (held.colors) {
 		next = withGlowFor(thrown, withOwnColorsOf(from, { ...next, ...colorsOf(from, next) }));
 	}
+
 	if (held.layout) {
 		next = withLayoutOf(from, next);
 	}
+
 	return next;
 };
 
@@ -248,9 +262,11 @@ export const randomPatternFor = (
 ) => {
 	const couldRepeat = !kind || whyNoRepeat({ kind }) === null;
 	let thrown = randomPattern(seed, kind);
+
 	for (let next = seed + 1; repeats && couldRepeat && whyNoRepeat(thrown); next++) {
 		thrown = randomPattern(next, kind);
 	}
+
 	return { ...thrown, repeats, repeatLayout, finishes };
 };
 
@@ -283,6 +299,7 @@ export const thrownFrom = <T extends TSettings>(
 	}
 
 	const extra = withExtraThrow(all, seed, held.colors);
+
 	// A pattern that repeats has to stay one that can.
 	return settings.repeats && whyNoRepeat(extra) ? all : extra;
 };
@@ -294,6 +311,7 @@ const drawnSmall = (settings: TSettings) => {
 		count: Math.min(settings.count, 60),
 		box: { minX: 0, minY: 0, maxX: 480, maxY: 270 },
 	});
+
 	return JSON.stringify(
 		shapes.map(({ points, fill, surfaces, transform }) => [
 			points.map((point) => [Math.round(point.x), Math.round(point.y)]),

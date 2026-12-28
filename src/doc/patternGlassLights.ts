@@ -39,11 +39,14 @@ const hexOf = (light: TLight) =>
 /** Light as a color and how strong it is: more than there's room for burns towards white. */
 const paintOfLight = (light: TLight, isLight: boolean): [color: string, strength: number] => {
 	const most = Math.max(...light);
+
 	if (most <= 0.002) {
 		return ["#000000", 0];
 	}
+
 	const over = Math.max(most - 1, 0) * (isLight ? 0.3 : 0.12);
 	const color = light.map((n) => n / most + over) as TLight;
+
 	return [hexOf(color), Math.min(most, 1)];
 };
 
@@ -65,6 +68,7 @@ const reachOf = (own: TOwn, outAt: (way: number) => number, way: number) => {
 	const slice = TAU / own.cornerCount;
 	const from = (((way % slice) + slice) % slice) - slice / 2;
 	const flat = (Math.cos(slice / 2) / Math.cos(from)) * (1 + 0.32 / (own.cornerCount - 1.4));
+
 	return (
 		lerp(outAt(way), flat, own.angularity) *
 		(1 + own.wobbleDepth * Math.sin(way * own.wobbleCount + 0.6))
@@ -80,6 +84,7 @@ const waysOf = (shape: TGlassShape, count: number) => {
 	const key = `${shape} ${count}`;
 	const ways = keptWays.get(key) ?? pointWaysOf(shape, count);
 	keptWays.set(key, ways);
+
 	return ways;
 };
 
@@ -101,6 +106,7 @@ const isRound = ({ own, shape }: Pick<IOutline, "own" | "shape">) =>
 const bentBy = ({ own, turn }: IOutline) => {
 	const [across, down] = [Math.exp(own.squash * 0.55), Math.exp(-own.squash * 0.55)];
 	const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+
 	// Never -0, which a file gives back as 0.
 	return (x: number, y: number): TVec => [
 		x * across * cos - y * down * sin + 0,
@@ -133,13 +139,16 @@ const roundRing = (outline: IOutline, radius: number) => {
 	const bent = bentBy(outline);
 	const k = radius * QUARTER;
 	const ways = evenly(4);
+
 	return {
 		points: ways.map((way, i) => {
 			const [px, py] = bent(Math.cos(way) * radius, Math.sin(way) * radius);
+
 			return pointAt(i, x + px, y + py);
 		}),
 		edges: ways.map((way, i) => {
 			const next = way + TAU / 4;
+
 			return edgeAfter(i, 4, [
 				bent(-Math.sin(way) * k, Math.cos(way) * k),
 				bent(Math.sin(next) * k, -Math.cos(next) * k),
@@ -165,6 +174,7 @@ const bandRing = (outline: IOutline, inner: number, outer: number) => {
 			: waysOf(shape, pointCount);
 	const reaches = ways.map((way) => {
 		const out = reachOf(own, outAt, way);
+
 		return bent(Math.cos(way) * out, Math.sin(way) * out);
 	});
 	const loop = [...reaches, reaches[0]];
@@ -175,6 +185,7 @@ const bandRing = (outline: IOutline, inner: number, outer: number) => {
 					...[...loop].reverse().map(([px, py]) => [px * inner, py * inner]),
 				]
 			: reaches.map(([px, py]) => [px * outer, py * outer]);
+
 	return {
 		points: places.map(([px, py], i) => pointAt(i, x + px, y + py)),
 		edges: places.map((_, i) => edgeAfter(i, places.length)),
@@ -186,6 +197,7 @@ const roundPaint = (points: TPoint[], [x, y]: TVec, stops: TGradientStop[]) => {
 	const xs = points.map((p) => p.x);
 	const ys = points.map((p) => p.y);
 	const [left, top] = [Math.min(...xs), Math.min(...ys)];
+
 	return {
 		kind: "conic" as const,
 		stops,
@@ -206,6 +218,7 @@ const unevenly = (random: () => number, waves: number) => {
 		much: (0.4 + random()) / (i + 1.5) ** 0.45,
 	}));
 	const all = Math.sqrt(parts.reduce((sum, { much }) => sum + (much * much) / 2, 0));
+
 	return (way: number) =>
 		0.5 +
 		parts.reduce((sum, { often, at, much }) => sum + much * Math.cos(way * often + at), 0) /
@@ -232,9 +245,11 @@ const PLACES = 360;
 /** What goes round a piece, worked out once and then looked up, since every ring asks for it. */
 const lookedUp = (at: (way: number) => number) => {
 	const kept = Float64Array.from({ length: PLACES + 1 }, (_, i) => at((i / PLACES) * TAU));
+
 	return (way: number) => {
 		const place = mod(way / TAU, 1) * PLACES;
 		const before = Math.floor(place);
+
 		return kept[before] + (kept[before + 1] - kept[before]) * (place - before);
 	};
 };
@@ -279,6 +294,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 		const alpha = Math.round(strength * 255)
 			.toString(16)
 			.padStart(2, "0");
+
 		return { offset: Math.round(clamp(offset, 0, 1) * 1e5) / 1e5, color: `${color}${alpha}` };
 	};
 	const stopsBy = (lightAt: (t: number) => TLight, count = STOPS): TGradientStop[] =>
@@ -316,10 +332,12 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 			uneven[i % uneven.length](way - flow * (i % 3 === 1 ? 1 : -2 + (i % 2) * 3));
 		const glint = (i: number, sharp: number) => {
 			const at = spun(i);
+
 			return (way: number) => clamp(at(way) * 1.35, 0, 1.4) ** sharp;
 		};
 		const tintOf = (i: number) => {
 			const at = spun(i + 5);
+
 			return (way: number) => one.colorShift + rolls[i] + own.filmBands * (at(way) - 0.5);
 		};
 		const [first, second, third] = [glint(0, 2.4), glint(1, 3), glint(2, 2)];
@@ -355,6 +373,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 			...Array.from({ length: own.echoCount }, (_, e): IGleam => {
 				const shine = glint(3 + e, 2.2);
 				const towards = from + (rolls[4 + e] - 0.5) * 2.2 + (e % 2) * Math.PI;
+
 				return {
 					deep: (0.12 + ((e * 0.618 + rolls[3] * 0.5) % 1) * 0.42) * (0.4 + rim * 1.1),
 					leans: own.lopsided * (0.7 + rolls[12 + e] * 0.25),
@@ -373,6 +392,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 						// Finer on a large one, whose own light is large enough.
 						const fine = Math.min(1, 0.4 / (one.size * own.scale)) ** 0.7;
 						const shine = glint(11 + k, 13 - own.sparkAmount * 8);
+
 						return {
 							deep: -(0.045 + k * 0.09 + rolls[28 + k] * 0.06) * fine,
 							leans: 0.5 * (rolls[32 + k] - 0.5),
@@ -399,6 +419,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 			(film > 0 && out < 1) ||
 			gleams.some((one) => {
 				const strays = Math.abs(one.deep * one.leans);
+
 				return Math.abs(out - 1 + one.deep) < reachOf(one) + strays;
 			});
 
@@ -420,16 +441,22 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 				sum[1] += light[1] * own;
 				sum[2] += light[2] * own;
 			};
+
 			for (const gleam of seen) {
 				const there = gleam.much(way);
+
 				if (there < 0.004) {
 					continue;
 				}
+
 				const at = 1 - gleam.deep * (1 + gleam.leans * Math.cos(way - gleam.towards));
+
 				if (Math.abs(out - at) > gleam.reach) {
 					continue;
 				}
+
 				const tint = gleam.tint(way);
+
 				for (let k = 0; k < n; k++) {
 					// Each color bends by another amount, so a line of light opens into its colors.
 					const aside = n < 2 ? 0 : (k / (n - 1) - 0.5) * own.split * (0.035 + gleam.wide * 1.6);
@@ -439,12 +466,15 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 					add(tint, there * falls, k);
 				}
 			}
+
 			if (own.glow > 0) {
 				const spread = Math.exp(-Math.abs(out - 1) / 0.11) * own.glow * 0.34 * (litAt(way) + 0.08);
+
 				for (let k = 0; k < n; k++) {
 					add(one.colorShift + 0.2, spread, k);
 				}
 			}
+
 			if (film > 0 && out < 1) {
 				// A film seen edge on is thicker, so it glows most at the rim.
 				const edge = 0.32 + 0.68 * out ** 5;
@@ -458,6 +488,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 						) **
 							1.7;
 				const towards = 0.35 + 0.65 * ((1 + out * Math.cos(way - from)) / 2) ** 1.4;
+
 				for (let k = 0; k < n; k++) {
 					add(
 						one.colorShift +
@@ -468,6 +499,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 					);
 				}
 			}
+
 			return sum;
 		};
 
@@ -482,13 +514,17 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 				);
 			const pointCount = Math.round(clamp(4 * Math.sqrt(size), 36, 120));
 			const inmost = film > 0 ? 0.02 : 0.25;
+
 			for (let out = 1 - next(0); out > inmost; out -= next(1 - out)) {
 				places.unshift(out);
 			}
+
 			const outmost = own.glow > 0 ? 1.5 : own.sparkAmount > 0 ? 1.32 : 1.03;
+
 			for (let out = 1 + next(0); out < outmost; out += next(out - 1)) {
 				places.push(out);
 			}
+
 			const isFilled = film > 0;
 			const ringAt = (out: number, before: number, after: number) => {
 				const lights = Array.from(
@@ -502,6 +538,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 				const outline = { own, shape, middle: at, turn: bent, pointCount };
 				const thick = fixed(clamp((after - before) * size, 0.4, 200));
 				const along = (size * (before + after)) / 2;
+
 				if (isRound(outline)) {
 					const ring = roundRing(outline, along);
 					push(`${index + 1}: light`, ring, {
@@ -512,11 +549,13 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 					push(`${index + 1}: light`, ring, { fill: roundPaint(ring.points, at, stops) });
 				}
 			};
+
 			// Each reaches from the one before it to the one after, so that they run together: every
 			// place is under two of them, the very middle too.
 			if (isFilled) {
 				ringAt(places[0], 0, places[0]);
 			}
+
 			places.forEach((out, i) => {
 				if (isReached(out)) {
 					const inner = isFilled ? 0 : out - next(1 - out);
@@ -526,6 +565,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 		};
 
 		const back = from + Math.PI;
+
 		for (let k = own.trailCount; k >= 1; k--) {
 			const step = own.trailStep * radius * k;
 			drawn(
@@ -535,11 +575,13 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 				2.4,
 			);
 		}
+
 		drawn(middle, radius, one.strength, 1);
 	};
 
 	if (own.hazeStrength > 0) {
 		const random = seededRandom(seed * 311 + 7);
+
 		for (let k = 0; k < 3; k++) {
 			const [x, y, size, tint] = Array.from({ length: 4 }, random);
 			const color = lights[Math.floor(tint * lights.length) % lights.length];
@@ -567,6 +609,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 			);
 		}
 	}
+
 	glassLightsIn(options).forEach(piece);
 
 	const grain = (name: string, color: string, much: number, k: number, mixed: string) =>
@@ -590,6 +633,7 @@ export const glassLights = (options: TPatternOptions): IPatternMade => {
 		fill: null,
 		stroke: NO_STROKE,
 	} as unknown as Partial<TShape>);
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),

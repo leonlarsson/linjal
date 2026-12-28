@@ -15,6 +15,7 @@ export const listExamples = () =>
 		.map((file) => {
 			const id = file.replace(".json", "");
 			const { name, pattern, motion } = JSON.parse(readFileSync(new URL(file, FOLDER), "utf8"));
+
 			return {
 				id,
 				name: nameOfExample(id, name),

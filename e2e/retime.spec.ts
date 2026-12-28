@@ -43,9 +43,11 @@ test("the export preview keeps playing at another speed", async ({ page }) => {
 			const canvas = document.querySelector<HTMLCanvasElement>("[role=dialog] canvas");
 			const data = canvas?.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 			let sum = 0;
+
 			for (let i = 0; data && i < data.length; i += 4) {
 				sum = (sum + data[i] * (i % 997)) % 1_000_000_007;
 			}
+
 			return sum;
 		});
 	await page.waitForTimeout(600);
@@ -54,6 +56,7 @@ test("the export preview keeps playing at another speed", async ({ page }) => {
 	await expect
 		.poll(async () => {
 			await page.waitForTimeout(700);
+
 			return picture();
 		})
 		.not.toBe(first);
@@ -138,9 +141,11 @@ test("selected keyframes repeat to the loop's end, and stretch with Alt", async 
 	const marks = page.locator("[data-key-ids]");
 	const first = await marks.first().boundingBox();
 	const last = await marks.nth(3).boundingBox();
+
 	if (!first || !last) {
 		throw new Error("no keyframes in the timeline");
 	}
+
 	const y = last.y + last.height / 2;
 	const startX = last.x + last.width / 2;
 	const middleX = (first.x + first.width / 2 + startX) / 2;

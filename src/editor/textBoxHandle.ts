@@ -29,18 +29,24 @@ export const textBoxHandleOf = (
 	state: Pick<IEditorState, "doc" | "time" | "selection" | "view">,
 ): ITextBoxHandle | null => {
 	const { selection } = state;
+
 	if (selection.editingId !== null || selection.shapeIds.length !== 1) {
 		return null;
 	}
+
 	const posed = sceneShown(state).byId.get(selection.shapeIds[0]);
 	const text = posed?.base.text;
+
 	if (!posed || !text || text.onPath || posed.base.isLocked) {
 		return null;
 	}
+
 	const bounds = localBoundsOf(posed.shape);
+
 	if (isEmptyBounds(bounds)) {
 		return null;
 	}
+
 	const side = text.align === "right" ? -1 : 1;
 	const width = text.boxWidth;
 	const edgeX =
@@ -58,6 +64,7 @@ export const textBoxHandleOf = (
 	const out = applyMatrix(posed.matrix, [edgeX + side, (bounds.minY + bounds.maxY) / 2]);
 	const length = Math.hypot(out[0] - middle[0], out[1] - middle[1]) || 1;
 	const gap = GAP / state.view.zoom;
+
 	return {
 		shapeId: posed.base.id,
 		side,
@@ -80,11 +87,14 @@ export const boxWidthAt = (
 	const handle = textBoxHandleOf(state);
 	const posed = handle ? sceneShown(state).byId.get(handle.shapeId) : null;
 	const text = posed?.base.text;
+
 	if (!handle || !posed || !text) {
 		return null;
 	}
+
 	const x = applyMatrix(posed.inverse, at)[0] - grabOffset;
 	const width = text.align === "center" ? Math.abs(x) * 2 : handle.side * x;
+
 	// Never narrower than a letter or so.
 	return Math.max(Math.round(width), Math.round(text.size / 2));
 };

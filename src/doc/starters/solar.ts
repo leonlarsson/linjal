@@ -68,6 +68,7 @@ interface IMade {
 /** Numbers from 0 to 1 that look scattered and are the same every time. */
 const scatter = (i: number, salt: number) => {
 	const value = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+
 	return value - Math.floor(value);
 };
 
@@ -82,12 +83,14 @@ const bands = (
 ) =>
 	rows.map(({ y, width, color }, i) => {
 		const spots: TVec[] = [];
+
 		for (let step = 0; step <= 6; step++) {
 			const x = -1.4 + (2.8 * step) / 6;
 			// Bowed like a line of latitude, with a little weather in it.
 			const bow = 0.14 * (1 - (x / 1.4) ** 2) + Math.sin(step * 1.7 + i) * 0.03;
 			spots.push([center[0] + x * radius, center[1] + (y + bow) * radius]);
 		}
+
 		return curves(`Band ${i + 1}`, [spots], {
 			stroke: stroke(color, width * radius, {
 				cap: "round",
@@ -149,6 +152,7 @@ const moonsOf = (
 			},
 		),
 	);
+
 	return {
 		groups: [group],
 		shapes: [path, ...shapes],
@@ -200,6 +204,7 @@ const caption = (
 		look: { groupId, ...look },
 	});
 	text.name = words;
+
 	return [line, text];
 };
 
@@ -568,9 +573,11 @@ const WORLDS: IWorld[] = [
 				[{ angle: 3.3, radius: 2.8, color: "#d8c8c0" }],
 				5,
 			);
+
 			for (const key of made.tracks?.[0].keys ?? []) {
 				key.value = tidy(-(key.value as number));
 			}
+
 			return made;
 		},
 	},
@@ -628,10 +635,12 @@ const alongOrbit = (
 	const box = boundsOf(
 		members.flatMap((shape) => {
 			const matrix = matrixOfShape(shape);
+
 			return shape.points.map((point) => applyMatrix(matrix, [point.x, point.y]));
 		}),
 	);
 	const turns = start / TAU;
+
 	return FollowSchema.parse({
 		lineId: "",
 		lapCount: turnCount,
@@ -655,6 +664,7 @@ const rideOrbits = (made: IMade) => {
 			group.follow = path ? { ...group.follow, lineId: path.id } : null;
 		}
 	}
+
 	// And each shape that rides by itself: "Comet's dust" rides "Comet's orbit".
 	for (const shape of made.shapes) {
 		if (shape.follow && shape.follow.lineId === "") {
@@ -663,6 +673,7 @@ const rideOrbits = (made: IMade) => {
 			shape.follow = path ? { ...shape.follow, lineId: path.id } : null;
 		}
 	}
+
 	return made;
 };
 
@@ -678,6 +689,7 @@ const worldOf = (world: IWorld): IMade => {
 			shape.groupId ??= group.id;
 			shapes.push(shape);
 		}
+
 		groups.push(...(made?.groups ?? []));
 		tracks.push(...(made?.tracks ?? []));
 	};
@@ -707,9 +719,11 @@ const worldOf = (world: IWorld): IMade => {
 	night.origin = center;
 	tracks.push(turnedFromSun(night, world.orbit, world.start, world.turnCount).track);
 	const surface = world.surface?.(center, world.radius) ?? [];
+
 	for (const shape of surface) {
 		shape.groupId = globe.id;
 	}
+
 	shapes.push(disc, ...surface, night);
 	take(world.inFront?.(center, group));
 
@@ -721,6 +735,7 @@ const worldOf = (world: IWorld): IMade => {
 		...caption(group.id, [center[0], top + (isSmall ? 13 : 15)], world.note, 9, `${INK}88`),
 	);
 	group.follow = alongOrbit(world.orbit, world.start, world.turnCount, center, shapes);
+
 	return { shapes, groups, tracks };
 };
 
@@ -788,16 +803,19 @@ const sky = (): IMade => {
 		}),
 	);
 	const dust: TVec[] = [];
+
 	for (let i = 0; i < 260; i++) {
 		// Thick near the band's middle line, thinning to its edges.
 		const far = (scatter(i, 1) - 0.5) * 2300;
 		const off = (scatter(i, 2) + scatter(i, 3) + scatter(i, 4) - 1.5) * 150;
 		const x = WIDTH / 2 + far * Math.cos(lean) - off * Math.sin(lean);
 		const y = HEIGHT / 2 + far * Math.sin(lean) + off * Math.cos(lean);
+
 		if (x > 4 && x < WIDTH - 4 && y > 4 && y < HEIGHT - 4) {
 			dust.push([x, y]);
 		}
 	}
+
 	shapes.push(
 		newShape({
 			name: "Star dust",
@@ -842,6 +860,7 @@ const sky = (): IMade => {
 			}),
 		);
 	});
+
 	for (let cluster = 0; cluster < 16; cluster++) {
 		const x = 90 + scatter(cluster, 40) * (WIDTH - 180);
 		const y = 70 + scatter(cluster, 41) * (HEIGHT - 140);
@@ -874,6 +893,7 @@ const sky = (): IMade => {
 			}),
 		);
 	}
+
 	// A few bright ones with points of light.
 	const bright: [x: number, y: number, size: number, color: string][] = [
 		[168, 232, 11, CREAM],
@@ -953,6 +973,7 @@ const sky = (): IMade => {
 			}),
 		);
 	});
+
 	return { shapes, groups };
 };
 
@@ -981,6 +1002,7 @@ const plane = (): IMade => {
 		effects: [{ ...newEffect("spin"), amount: -1 }],
 	});
 	groups.push(flat, sweep);
+
 	// A group turns around the middle of what's in it, so every beam has one as long straight
 	// across from it: that keeps the middle on the sun.
 	for (let i = 0; i < 10; i++) {
@@ -1019,6 +1041,7 @@ const plane = (): IMade => {
 	// The paths the planets keep to: fainter at the back, brighter in front.
 	const paths = makeGroup("Orbits");
 	groups.push(paths);
+
 	for (const { name, orbit } of WORLDS) {
 		shapes.push(
 			orbitPath(`${name}'s orbit`, orbit, {
@@ -1030,6 +1053,7 @@ const plane = (): IMade => {
 			}),
 		);
 	}
+
 	shapes.push(
 		// Ceres keeps to the belt, which is drawn as rocks: its own path is there but not shown.
 		orbitPath("Ceres's orbit", DWARFS[0].orbit, {
@@ -1105,11 +1129,14 @@ const plane = (): IMade => {
 		["ASTEROID BELT", 450, belt],
 		["KUIPER BELT", 992, far],
 	];
+
 	for (const [words, reach, group] of arcs) {
 		const spots: TVec[] = [];
+
 		for (let step = 0; step <= 12; step++) {
 			spots.push(onOrbit({ reach }, ((246 + (48 * step) / 12) * TAU) / 360));
 		}
+
 		const arc = curves(`${words}: line`, [spots], {
 			groupId: group.id,
 			stroke: stroke(`${INK}1f`, 1, { cap: "round", widthProfile: profile("taperBoth") }),
@@ -1125,7 +1152,9 @@ const plane = (): IMade => {
 		text.name = words;
 		inBelt.get(group)?.push(arc, text);
 	}
+
 	shapes.push(...(inBelt.get(belt) ?? []), ...(inBelt.get(far) ?? []));
+
 	return { shapes, groups, tracks };
 };
 
@@ -1146,6 +1175,7 @@ const sun = (): IMade => {
 		const to: TVec = [CX + Math.cos(angle) * length, CY + Math.sin(angle) * length];
 		const a = makePoint(from);
 		const b = makePoint(to);
+
 		return newShape({
 			name: `Ray ${i + 1}`,
 			groupId: corona.id,
@@ -1159,6 +1189,7 @@ const sun = (): IMade => {
 		});
 	});
 	shapes.push(...rays);
+
 	for (const property of ["transform.scaleX", "transform.scaleY"]) {
 		tracks.push({
 			...track(
@@ -1253,6 +1284,7 @@ const sun = (): IMade => {
 			ease: "easeInOut" as const,
 		})),
 	});
+
 	return { shapes, groups, tracks };
 };
 
@@ -1309,6 +1341,7 @@ const comet = (): IMade => {
 		}),
 		speck("Comet's gas tail", CYAN, { length: 160, width: 5, color: "#c8f8ffee", glowRadius: 8 }),
 	];
+
 	return { shapes: [...specks, ...shapes], groups: [group], tracks };
 };
 
@@ -1334,6 +1367,7 @@ const meteors = (): IMade => {
 	const shapes = streaks.map(([from, bend, to, width, colors, phase, turns], i) => {
 		const a = makePoint(from);
 		const b = makePoint(to);
+
 		return newShape({
 			name: `Shooting star ${i + 1}`,
 			groupId: group.id,
@@ -1355,6 +1389,7 @@ const meteors = (): IMade => {
 			effects: [{ ...newEffect("travel"), amount: 0.3, phase, cycleCount: turns }],
 		});
 	});
+
 	return { shapes, groups: [group] };
 };
 
@@ -1377,6 +1412,7 @@ export const createSolarDoc = (): TDoc => {
 			meteors(),
 		),
 	);
+
 	return newDoc({
 		name: "Solar System",
 		width: WIDTH,

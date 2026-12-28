@@ -105,6 +105,7 @@ export const SimpleBar = ({
 	const takeKind = (kind: TPatternKind) => onChange(withKind(settings, kind));
 	const takeColors = (set: Pick<IColorSet, "colors" | "landColors">) =>
 		onChange({ ...settings, ...colorSetPatch(settings, set) });
+
 	return (
 		<section className={styles.bar} aria-label="Pattern" data-is-picking={isPicking || undefined}>
 			{shelf === "kinds" && <KindShelf id={SHELF_ID} kind={settings.kind} onPick={takeKind} />}

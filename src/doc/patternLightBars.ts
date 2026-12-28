@@ -48,6 +48,7 @@ interface ICopy {
 
 const smooth = (t: number) => {
 	const at = clamp(t, 0, 1);
+
 	return at * at * (3 - 2 * at);
 };
 
@@ -73,6 +74,7 @@ const copiesIn = (
 		middle[0] + x * Math.cos(lean) - y * Math.sin(lean),
 		middle[1] + x * Math.sin(lean) + y * Math.cos(lean),
 	];
+
 	return Array.from({ length: copies }, (_, i): ICopy => {
 		const along = copies === 1 ? 0.5 : i / lerp(copies - 1, copies, closed);
 		const away = along - 0.5;
@@ -84,6 +86,7 @@ const copiesIn = (
 		let [x, y, turn] = [0, 0, 0];
 		let overlap = 1;
 		const out = row.inset * shorter + long / 2;
+
 		switch (row.layout) {
 			case "fan":
 			case "bloom": {
@@ -117,12 +120,14 @@ const copiesIn = (
 				overlap = wide / Math.max((spread * shorter) / Math.max(copies - 1, 1), 1);
 			}
 		}
+
 		const push = (own.climb * away + own.stagger * (i % 2 ? 0.5 : -0.5)) * long;
 		x += Math.sin(turn) * push;
 		y -= Math.cos(turn) * push;
 		const pointing = lean + turn + (own.twist / 360) * TAU * away;
 		const [px, py] = placed(x, y);
 		const fades = row.layout === "nested" || row.layout === "spiral" ? 0 : 1 - closed;
+
 		return {
 			foot: [px - (Math.sin(pointing) * long) / 2, py + (Math.cos(pointing) * long) / 2],
 			turn: pointing,
@@ -144,6 +149,7 @@ const copiesIn = (
 /** From a copy's own room, its foot at 0 and up being -1, to the page. */
 const placerOf = ({ foot, turn }: ICopy) => {
 	const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+
 	return ([x, y]: TVec): TVec => [foot[0] + x * cos - y * sin, foot[1] + x * sin + y * cos];
 };
 
@@ -153,6 +159,7 @@ const STOPS = 18;
 /** How far into its turn something is, a whole turn being none, whatever its last digits. */
 const turnShareOf = (turns: number) => {
 	const at = Math.round((turns - Math.floor(turns)) * 1e6) / 1e6;
+
 	return at === 1 ? 0 : at;
 };
 
@@ -172,8 +179,10 @@ export const sketchOfRow = (row: TLightRow): string[] => {
 	const own = LightBarsSchema.parse({});
 	const y = row.layout === "fan" ? 0.95 : 0.5;
 	const alone = { ...row, x: 0.5, y, countScale: 1 };
+
 	return copiesIn(alone, { box, count: 7, angle: 0, flowShift: 0, lightBars: own }).map((copy) => {
 		const placed = placerOf(copy);
+
 		return outlinesOfLight(row.shape, copy.wide, copy.long)
 			.map(
 				(loop) =>
@@ -201,16 +210,20 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 		const dark = own.darkShare;
 		const from = dark / 2;
 		const lit = clamp((at - from) / (1 - dark), 0, 1);
+
 		if (dark < 0.02) {
 			// No dark between them: the last goes over to the first.
 			return [rampOf([...lights, lights[0]], at), 1];
 		}
+
 		const edge = Math.min(0.2, dark + 0.05);
 		const much = smooth(Math.min(at - from * 0.4, 1 - from * 0.4 - at) / edge);
+
 		return [rampOf(lights, lit), much];
 	};
 	const shapes = lightRowsIn(options).flatMap((row, k): TShape[] => {
 		const copies = copiesIn(row, options);
+
 		return copies.flatMap((copy, i): TShape[] => {
 			const placed = placerOf(copy);
 			const outlines = outlinesOfLight(row.shape, copy.wide, copy.long).map((loop) =>
@@ -218,8 +231,10 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 			);
 			const points: TPoint[] = [];
 			const edges: TEdge[] = [];
+
 			for (const loop of outlines) {
 				const first = points.length;
+
 				for (const [x, y] of loop) {
 					points.push({
 						id: `p${points.length}`,
@@ -229,6 +244,7 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 						cornerRadius: null,
 					});
 				}
+
 				for (let n = 0; n < loop.length; n++) {
 					edges.push({
 						id: `e${edges.length}`,
@@ -242,6 +258,7 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 					});
 				}
 			}
+
 			const slid = own.slide * copy.slid + row.colorShift + flowShift * row.pace;
 			// So that a few that overlap come to full light, and many don't come to white.
 			const each =
@@ -252,8 +269,10 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 				if (own.cutShare === 0) {
 					return 1;
 				}
+
 				const at = offset * own.cutCount + own.cutStep * copy.along - flowShift * row.pace;
 				const from = Math.abs(turnShareOf(at) - 0.5) * 2;
+
 				return clamp((1 - own.cutShare - from) * 7 + 0.5, 0, 1);
 			};
 			const stopsOf = (colorOf: (color: string) => string, strength: number): TGradientStop[] =>
@@ -262,6 +281,7 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 					const [color, much] = lightAt(0.5 + (offset - 0.5) / own.colorSpan - slid);
 					const near = Math.min(offset, 1 - offset) * 2;
 					const ends = lerp(1, smooth(near / 0.9 + 0.02), own.endFade);
+
 					return {
 						offset,
 						color: withAlpha(colorOf(color), clamp(much * ends * uncut(offset) * strength, 0, 1)),
@@ -284,6 +304,7 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 				blend: isLight ? ("add" as const) : ("multiply" as const),
 			};
 			const name = `${k + 1}: ${i + 1}`;
+
 			return [
 				{
 					...newShape({
@@ -342,6 +363,7 @@ export const lightBars = (options: TPatternOptions): IPatternMade => {
 		stroke: NO_STROKE,
 		blend: isLight ? "add" : "multiply",
 	} as unknown as Partial<TShape>);
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),

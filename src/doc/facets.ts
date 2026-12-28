@@ -36,20 +36,27 @@ export interface IFacetLightSpot {
 const shareInCone = ([x, y]: TVec, cone: NonNullable<IFacetLightSpot["cone"]>) => {
 	const [dx, dy] = [x - cone.from[0], y - cone.from[1]];
 	const length = Math.hypot(dx, dy);
+
 	if (length < 1e-6) {
 		return 1;
 	}
+
 	const cos = (dx * cone.towards[0] + dy * cone.towards[1]) / length;
 	const off = Math.acos(Math.min(Math.max(cos, -1), 1));
+
 	if (off >= cone.halfWidth) {
 		return 0;
 	}
+
 	const fadeFrom = cone.halfWidth * (1 - cone.softness);
+
 	if (off <= fadeFrom) {
 		return 1;
 	}
+
 	// Smooth from full to nothing across the soft edge.
 	const t = (cone.halfWidth - off) / (cone.halfWidth - fadeFrom);
+
 	return t * t * (3 - 2 * t);
 };
 
@@ -70,13 +77,16 @@ export const lightAt = (
 
 const isInside = ([x, y]: TVec, polygon: TVec[]) => {
 	let inside = false;
+
 	for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
 		const [ax, ay] = polygon[i];
 		const [bx, by] = polygon[j];
+
 		if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) {
 			inside = !inside;
 		}
 	}
+
 	return inside;
 };
 
@@ -89,15 +99,19 @@ const distanceToLight = (at: TVec, spot: IFacetLightSpot) => {
 		Math.max(box.minX - x, 0, x - box.maxX),
 		Math.max(box.minY - y, 0, y - box.maxY),
 	);
+
 	if (outside >= reach) {
 		return reach;
 	}
+
 	for (const [outline, ...holes] of spot.areas) {
 		if (isInside(at, outline) && !holes.some((hole) => isInside(at, hole))) {
 			return 0;
 		}
 	}
+
 	let nearest = reach * reach;
+
 	for (const [[ax, ay], [bx, by]] of spot.lines) {
 		const [dx, dy] = [bx - ax, by - ay];
 		const length = dx * dx + dy * dy;
@@ -106,6 +120,7 @@ const distanceToLight = (at: TVec, spot: IFacetLightSpot) => {
 		const [px, py] = [ax + dx * along - x, ay + dy * along - y];
 		nearest = Math.min(nearest, px * px + py * py);
 	}
+
 	return Math.sqrt(nearest);
 };
 
@@ -128,13 +143,16 @@ const shaderOf = (color: string, box: IBounds, light: TFacetLight, spots: IFacet
 	// Focus bends the grade from dark to light, so less of the shape is on its light side.
 	const bend = 1 + (light.focus ?? 0) * 7;
 	const tint = light.lightTint ?? 0;
+
 	return (polygon: TVec[], key: string) => {
 		let x = 0;
 		let y = 0;
+
 		for (const point of polygon) {
 			x += point[0] / polygon.length;
 			y += point[1] / polygon.length;
 		}
+
 		// A cone's edge cuts across surfaces, so its share is taken at several places on the
 		// piece (its middle and halfway to each corner): one on the edge is partly lit, and
 		// the cone keeps a clean edge on a coarse mesh.
@@ -149,6 +167,7 @@ const shaderOf = (color: string, box: IBounds, light: TFacetLight, spots: IFacet
 		// How lit it is by each light, from 0 (the darkest) to 1.
 		const byLight = spots.map((spot) => {
 			const share = (spot.strength ?? 1) * (spot.cone ? coneShare(spot.cone) : 1);
+
 			// Outside its cone there's no need to measure how far off it is.
 			return share <= 0
 				? 0
@@ -169,6 +188,7 @@ const shaderOf = (color: string, box: IBounds, light: TFacetLight, spots: IFacet
 				shaded = mixColors(shaded, spot.color, byLight[i] * tint);
 			}
 		});
+
 		return shaded;
 	};
 };
@@ -184,9 +204,11 @@ export const facetColorsOf = (
 ) => {
 	const shadeOf = shaderOf(color, box, light, spots);
 	const colors = new Map<string, string>();
+
 	for (const surface of surfaces) {
 		colors.set(surface.key, shadeOf(polygonsOfSurface(surface, index)[0] ?? [], surface.key));
 	}
+
 	return colors;
 };
 
@@ -203,24 +225,31 @@ const trianglesOf = (outline: TVec[]): TVec[][] => {
 	if (outline.length < 3) {
 		return [];
 	}
+
 	if (outline.length === 3) {
 		return [outline];
 	}
+
 	let area = 0;
+
 	for (let i = 0; i < outline.length; i++) {
 		const [a, b] = [outline[i], outline[(i + 1) % outline.length]];
 		area += a[0] * b[1] - b[0] * a[1];
 	}
+
 	const way = Math.sign(area) || 1;
 	const left = [...outline];
 	const triangles: TVec[][] = [];
+
 	while (left.length > 3) {
 		const corner = left.findIndex((b, i) => {
 			const a = left[(i + left.length - 1) % left.length];
 			const c = left[(i + 1) % left.length];
+
 			if (turnOf(a, b, c) * way <= 0) {
 				return false;
 			}
+
 			// No other corner inside the triangle that would be cut off.
 			return !left.some(
 				(other) =>
@@ -241,7 +270,9 @@ const trianglesOf = (outline: TVec[]): TVec[][] => {
 		]);
 		left.splice(at, 1);
 	}
+
 	triangles.push(left);
+
 	return triangles;
 };
 
@@ -250,6 +281,7 @@ const quartersOf = ([a, b, c]: TVec[]): TVec[][] => {
 	const ab: TVec = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 	const bc: TVec = [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2];
 	const ca: TVec = [(c[0] + a[0]) / 2, (c[1] + a[1]) / 2];
+
 	return [
 		[a, ab, ca],
 		[ab, b, bc],
@@ -266,19 +298,25 @@ const canLight = (spot: IFacetLightSpot, middle: TVec, radius: number) => {
 	const { box, reach, cone } = spot;
 	const dx = Math.max(box.minX - middle[0], 0, middle[0] - box.maxX);
 	const dy = Math.max(box.minY - middle[1], 0, middle[1] - box.maxY);
+
 	if (Math.hypot(dx, dy) > reach + radius) {
 		return false;
 	}
+
 	if (!cone) {
 		return true;
 	}
+
 	const [cx, cy] = [middle[0] - cone.from[0], middle[1] - cone.from[1]];
 	const far = Math.hypot(cx, cy);
+
 	if (far <= radius) {
 		return true;
 	}
+
 	const cos = (cx * cone.towards[0] + cy * cone.towards[1]) / far;
 	const off = Math.acos(Math.min(Math.max(cos, -1), 1));
+
 	return off < cone.halfWidth + Math.asin(radius / far);
 };
 
@@ -302,34 +340,44 @@ export const facetPiecesOf = (
 ) => {
 	const shadeOf = shaderOf(color, box, light, spots);
 	const pieces = new Map<string, { outline: TVec[]; color: string }[]>();
+
 	for (const surface of surfaces) {
 		const [outline, ...holes] = polygonsOfSurface(surface, index);
+
 		if (!outline || holes.length > 0 || outline.length > MOST_CORNERS) {
 			continue;
 		}
+
 		// A surface no light can reach is one colour all over: it stays one piece, which is
 		// most of a large mesh under a few lights, and what keeps detail from costing too much.
 		if (spots.length > 0) {
 			const middle: TVec = [0, 0];
+
 			for (const corner of outline) {
 				middle[0] += corner[0] / outline.length;
 				middle[1] += corner[1] / outline.length;
 			}
+
 			const radius = Math.max(
 				...outline.map((corner) => Math.hypot(corner[0] - middle[0], corner[1] - middle[1])),
 			);
+
 			if (!spots.some((spot) => canLight(spot, middle, radius))) {
 				continue;
 			}
 		}
+
 		let triangles = trianglesOf(outline);
+
 		for (let step = 0; step < detail; step++) {
 			triangles = triangles.flatMap(quartersOf);
 		}
+
 		pieces.set(
 			surface.key,
 			triangles.map((triangle) => ({ outline: triangle, color: shadeOf(triangle, surface.key) })),
 		);
 	}
+
 	return pieces;
 };

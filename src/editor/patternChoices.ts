@@ -16,6 +16,7 @@ const HANDLES_KEY = `${APP_NAME.toLowerCase()}:pattern-handles`;
 const keptHeld = (): THeld => {
 	try {
 		const kept = (localStorage.getItem(HELD_KEY) ?? "").split(",");
+
 		return Object.fromEntries(PATTERN_HOLDS.map((hold) => [hold, kept.includes(hold)])) as THeld;
 	} catch {
 		return NOTHING_HELD;
@@ -34,16 +35,19 @@ export const newThrow = () => Math.floor(Math.random() * 1e9);
 /** What throws leave alone now, nothing at first. */
 export const heldNow = (): THeld => {
 	shared.held ??= keptHeld();
+
 	return shared.held;
 };
 
 const setHeld = (held: THeld) => {
 	shared.held = held;
+
 	try {
 		localStorage.setItem(HELD_KEY, PATTERN_HOLDS.filter((one) => held[one]).join());
 	} catch {
 		// Kept for this visit only.
 	}
+
 	for (const tell of shared.listeners) {
 		tell();
 	}
@@ -57,6 +61,7 @@ export const holdNothing = () => setHeld(NOTHING_HELD);
 
 export const onHeldChange = (listener: () => void) => {
 	shared.listeners.add(listener);
+
 	return () => {
 		shared.listeners.delete(listener);
 	};

@@ -12,8 +12,10 @@ describe("the start page's patterns", () => {
 		for (const { id } of LARGE_PIECES) {
 			expect(has(`large/${id}.webp`), id).toBe(true);
 		}
+
 		for (const { id, throws = [] } of STILL_PIECES) {
 			expect(throws.length, id).toBeGreaterThan(1);
+
 			for (const { seed } of throws) {
 				expect(has(`still/${id}-${seed}.webp`), `${id} ${seed}`).toBe(true);
 			}
@@ -26,6 +28,7 @@ describe("the start page's patterns", () => {
 			startPatternOf(LARGE_PIECES[0]).picture(),
 			startPatternOf(piece, piece.throws?.[0]).picture(),
 		];
+
 		for (const picture of pictures) {
 			const opened = patternFromLink(patternToLink(picture), pictures[1]);
 			expect(opened?.settings.kind).toBe(picture.settings.kind);

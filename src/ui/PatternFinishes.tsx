@@ -53,6 +53,7 @@ export const FinishLooks = ({
 			: []),
 		...FINISH_LOOKS,
 	];
+
 	return (
 		<fieldset className={styles.looks} aria-label="Looks">
 			{all.map(({ id, name, hint, finishes }) => (
@@ -111,6 +112,7 @@ export const FinishColors = <T extends object>({
 }: IFinishColorsProps<T>) =>
 	colors.map(({ path, name, hint, auto, autoColor }) => {
 		const color = item[path as keyof T] as string | null;
+
 		return (
 			<ColorField
 				key={path}

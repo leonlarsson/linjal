@@ -37,14 +37,17 @@ export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 	const [size, setSize] = useState({ width: 0, height: 0 });
 	useEffect(() => {
 		const element = room.current;
+
 		if (!element) {
 			return;
 		}
+
 		const observer = new ResizeObserver(([entry]) => {
 			const { width, height } = entry.contentRect;
 			setSize({ width, height });
 		});
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, []);
 	const scale = floor
@@ -58,14 +61,17 @@ export const PrintPreview = ({ printable, name }: IPrintPreviewProps) => {
 		: 0;
 	useEffect(() => {
 		const ctx = canvas.current?.getContext("2d");
+
 		if (!ctx || !printable || !floor || scale === 0) {
 			return;
 		}
+
 		const ratio = window.devicePixelRatio || 1;
 		ctx.canvas.width = Math.max(Math.round(floor.width * scale * ratio), 1);
 		ctx.canvas.height = Math.max(Math.round(floor.height * scale * ratio), 1);
 		drawPrintPages(ctx, printable, scale * ratio);
 	}, [printable, floor, scale]);
+
 	return (
 		<div ref={room} className={styles.room}>
 			{page && floor && (
@@ -94,8 +100,11 @@ export const usePrintable = (doc: TDoc, time: number, settings: TPrintSettings |
 		if (!settings) {
 			return;
 		}
+
 		const request = requestAnimationFrame(() => setPrintable(printableOf(doc, time, settings)));
+
 		return () => cancelAnimationFrame(request);
 	}, [doc, time, settings]);
+
 	return settings ? printable : null;
 };

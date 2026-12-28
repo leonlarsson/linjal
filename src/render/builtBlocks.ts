@@ -15,6 +15,7 @@ export const buildBlocksAway = () => {
 		restMs: 20_000,
 	});
 	buildBlocksWith(pool.ask);
+
 	return () => {
 		buildBlocksWith(null);
 		pool.close();

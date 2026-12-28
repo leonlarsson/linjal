@@ -32,20 +32,24 @@ test("a part of the loop is named, plays alone, is dragged longer and is exporte
 
 	// Round and round in its own second, never outside it.
 	await act(page, (s) => s.setPlaying(true));
+
 	for (let i = 0; i < 8; i++) {
 		await page.waitForTimeout(200);
 		const time = await read(page, (s) => s.time);
 		expect(time).toBeGreaterThanOrEqual(1);
 		expect(time).toBeLessThan(2);
 	}
+
 	await act(page, (s) => s.setPlaying(false));
 
 	// The bar is dragged as it is, and by its end, each as one step.
 	const bar = page.getByRole("button", { name: "Walk", exact: true }).last();
 	const box = await bar.boundingBox();
+
 	if (!box) {
 		throw new Error("no bar");
 	}
+
 	const y = box.y + box.height / 2;
 	await page.mouse.move(box.x + box.width / 2, y);
 	await page.mouse.down();

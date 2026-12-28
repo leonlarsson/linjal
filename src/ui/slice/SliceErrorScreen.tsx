@@ -8,6 +8,7 @@ import { StartAnewScreen } from "../StartAnewScreen";
 
 const addressInHand = () => {
 	const link = sliceLinkInHand();
+
 	return link && `/patterns/slice#${link}`;
 };
 

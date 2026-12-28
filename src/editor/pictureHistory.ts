@@ -65,19 +65,23 @@ export const withStep = <TPicture>(
 	changedOf: (from: TPicture, to: TPicture) => string[],
 ): IPictureHistory<TPicture> => {
 	const changed = changedOf(history.picture, picture);
+
 	if (changed.length === 0) {
 		return { ...history, picture };
 	}
+
 	const { step } = history;
 	const goesOn =
 		step?.press === press &&
 		((isDown && isOneStep) ||
 			((isDown || isInField) && changed.some((name) => step.changed.includes(name))));
 	const before = history.past.at(-1);
+
 	if (goesOn && before && changedOf(before, picture).length === 0) {
 		// Back where it began (a field's own Ctrl+Z, a slider put back): there's no step to undo.
 		return { past: history.past.slice(0, -1), picture, future: [], step: null };
 	}
+
 	return {
 		past: goesOn ? history.past : [...history.past, history.picture].slice(-MOST_STEPS),
 		picture,
@@ -106,12 +110,16 @@ export const croppedSince = (
 	if (history.picture === from) {
 		return history;
 	}
+
 	const at = history.past.lastIndexOf(from);
 	const changed = changedBetween(from, history.picture);
+
 	if (at < 0 || changed.some((name) => !CROP_CHANGES.includes(name))) {
 		return null;
 	}
+
 	const isStep = isKept && changed.length > 0;
+
 	return {
 		past: history.past.slice(0, isStep ? at + 1 : at),
 		picture: isStep ? history.picture : from,
@@ -123,6 +131,7 @@ export const croppedSince = (
 /** One step back, or the same where there's none. */
 export const undone = <TPicture>(history: IPictureHistory<TPicture>): IPictureHistory<TPicture> => {
 	const last = history.past.at(-1);
+
 	return last
 		? {
 				past: history.past.slice(0, -1),
@@ -136,6 +145,7 @@ export const undone = <TPicture>(history: IPictureHistory<TPicture>): IPictureHi
 /** One step forward again, or the same where there's none. */
 export const redone = <TPicture>(history: IPictureHistory<TPicture>): IPictureHistory<TPicture> => {
 	const [next, ...later] = history.future;
+
 	return next
 		? { past: [...history.past, history.picture], picture: next, future: later, step: null }
 		: history;
@@ -147,9 +157,11 @@ export const stepped = <TPicture>(
 	by: number,
 ): IPictureHistory<TPicture> => {
 	let now = history;
+
 	for (let left = Math.abs(by); left > 0; left--) {
 		now = by < 0 ? undone(now) : redone(now);
 	}
+
 	return now;
 };
 
@@ -174,18 +186,23 @@ export const nearStepsOf = (
 	const nearestOf = (pictures: IPatternPicture[], way: 1 | -1) => {
 		const found: INearStep[] = [];
 		let last = lookOf(picture);
+
 		for (const [index, one] of pictures.entries()) {
 			if (found.length === most || one.grid.enabled) {
 				break;
 			}
+
 			const look = lookOf(one);
+
 			if (look !== last) {
 				found.push({ picture: one, by: way * (index + 1) });
 				last = look;
 			}
 		}
+
 		return found;
 	};
+
 	return { earlier: nearestOf([...past].reverse(), -1), later: nearestOf(future, 1) };
 };
 
@@ -221,6 +238,7 @@ export const historyFor = (
 	if (!history) {
 		return startHistory(picture);
 	}
+
 	return patternToLink(history.picture) === patternToLink(picture)
 		? history
 		: arrivedAt(history, picture);

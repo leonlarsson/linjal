@@ -7,6 +7,7 @@ import { withPixelsPerInch } from "./pngSize";
 const chunksOf = (png: Uint8Array) => {
 	const view = new DataView(png.buffer, png.byteOffset);
 	const chunks: { type: string; data: Uint8Array; whole: Uint8Array }[] = [];
+
 	for (let at = 8; at < png.length; ) {
 		const length = view.getUint32(at);
 		chunks.push({
@@ -16,6 +17,7 @@ const chunksOf = (png: Uint8Array) => {
 		});
 		at += 12 + length;
 	}
+
 	return chunks;
 };
 

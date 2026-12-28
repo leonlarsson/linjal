@@ -34,6 +34,7 @@ export const useFileDrop = (bringIn: TBringIn) => {
 				.map((item) => {
 					const get = (item as { getAsFileSystemHandle?: () => Promise<unknown> })
 						.getAsFileSystemHandle;
+
 					return get ? get.call(item).catch(() => null) : null;
 				});
 			void Promise.all(asked).then((handles) =>
@@ -48,5 +49,6 @@ export const useFileDrop = (bringIn: TBringIn) => {
 			);
 		},
 	};
+
 	return { isDropping, dropHandlers };
 };

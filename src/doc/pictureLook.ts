@@ -27,6 +27,7 @@ export interface IPictureLook {
 
 const toLinear = Float32Array.from({ length: 256 }, (_, i) => {
 	const channel = i / 255;
+
 	return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 });
 
@@ -44,6 +45,7 @@ export const lookOfPixels = (
 	const count = width * height;
 	const labs = new Float32Array(count * 3);
 	const palette = new Float32Array(STEPS);
+
 	for (let i = 0; i < count; i++) {
 		const r = toLinear[pixels[i * 4]];
 		const g = toLinear[pixels[i * 4 + 1]];
@@ -60,6 +62,7 @@ export const lookOfPixels = (
 		const hue = Math.hypot(A, B) < 0.035 ? 0 : 1 + Math.min(Math.floor(turn * HUES), HUES - 1);
 		palette[hue * LIGHTS + light] += 1 / count;
 	}
+
 	const apart = (one: number, other: number) =>
 		Math.hypot(
 			labs[one * 3] - labs[other * 3],
@@ -69,6 +72,7 @@ export const lookOfPixels = (
 	const energyAt = (step: number) => {
 		let sum = 0;
 		let pairs = 0;
+
 		for (let y = 0; y + step < height; y++) {
 			for (let x = 0; x + step < width; x++) {
 				const at = y * width + x;
@@ -76,46 +80,57 @@ export const lookOfPixels = (
 				pairs += 2;
 			}
 		}
+
 		return pairs === 0 ? 0 : sum / pairs;
 	};
 	// The commonest color, found by the pixels most others are close to, from a few of them.
 	let commonest = 0;
 	let closest = -1;
 	const stride = Math.max(Math.floor(count / 97), 1);
+
 	for (let one = Math.floor(stride / 2); one < count; one += stride) {
 		let close = 0;
+
 		for (let other = 0; other < count; other += stride) {
 			close += apart(one, other) < 0.04 ? 1 : 0;
 		}
+
 		if (close > closest) {
 			[commonest, closest] = [one, close];
 		}
 	}
+
 	let covered = 0;
 	let spread = 0;
 	let light = 0;
+
 	for (let i = 0; i < count; i++) {
 		const off = apart(i, commonest);
 		covered += off < 0.04 ? 0 : 1 / count;
 		spread += off / count;
 		light += labs[i * 3] / count;
 	}
+
 	const across = Math.min(BLOCKS_ACROSS, width);
 	const down = Math.max(Math.round((across * height) / width), 1);
 	const blocks = new Float32Array(across * down * 3);
 	const sizes = new Float32Array(across * down);
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const block = Math.floor((y * down) / height) * across + Math.floor((x * across) / width);
 			sizes[block]++;
+
 			for (let axis = 0; axis < 3; axis++) {
 				blocks[block * 3 + axis] += labs[(y * width + x) * 3 + axis];
 			}
 		}
 	}
+
 	for (let i = 0; i < blocks.length; i++) {
 		blocks[i] /= Math.max(sizes[Math.floor(i / 3)], 1);
 	}
+
 	return {
 		blocks,
 		palette,
@@ -135,6 +150,7 @@ const timesApart = (one: number, other: number) =>
 const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 	const count = Math.min(one.blocks.length, other.blocks.length) / 3;
 	let layout = 0;
+
 	for (let i = 0; i < count; i++) {
 		layout +=
 			Math.hypot(
@@ -143,6 +159,7 @@ const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 				(one.blocks[i * 3 + 2] - other.blocks[i * 3 + 2]) * 1.5,
 			) / count;
 	}
+
 	return layout;
 };
 
@@ -156,12 +173,15 @@ const layoutApart = (one: IPictureLook, other: IPictureLook) => {
 export const lookDistance = (one: IPictureLook, other: IPictureLook) => {
 	const layout = layoutApart(one, other);
 	let palette = 0;
+
 	for (let i = 0; i < STEPS; i++) {
 		palette += Math.abs(one.palette[i] - other.palette[i]) / 2;
 	}
+
 	const strength = (one.contrast + other.contrast) / 2;
 	const texture =
 		timesApart(one.fine, other.fine) * 0.5 + timesApart(one.coarse, other.coarse) * 0.5;
+
 	return (
 		layout * 1.5 +
 		(layout / (strength + 0.03)) * 0.2 +

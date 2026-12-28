@@ -54,6 +54,7 @@ export const EffectsSection = ({
 		onChange((list) => {
 			const index = effects.findIndex((effect) => effect.id === effectId);
 			const effect = list[index];
+
 			if (effect && effect.kind === effects[index]?.kind) {
 				recipe(effect);
 			}
@@ -65,6 +66,7 @@ export const EffectsSection = ({
 			name={`${effectInfo(effect.kind).label.toLowerCase()} ${name}`}
 		/>
 	);
+
 	return (
 		<Section
 			title={title}
@@ -100,6 +102,7 @@ export const EffectsSection = ({
 
 			{effects.map((effect, index) => {
 				const info = effectInfo(effect.kind);
+
 				return (
 					<div key={effect.id} className={styles.effect} data-off={!effect.enabled || undefined}>
 						<div className={styles.header}>

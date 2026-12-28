@@ -9,6 +9,7 @@ import { Dialog, Hint, TextAreaField } from "./kit";
 const PasteSvgForm = ({ onClose }: { onClose: () => void }) => {
 	const [code, setCode] = useState("");
 	const isSvg = svgInText(code) !== null;
+
 	return (
 		<Dialog
 			open
@@ -46,6 +47,7 @@ const PasteSvgForm = ({ onClose }: { onClose: () => void }) => {
 export const PasteSvgDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "pasteSvg");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts empty every time.
 	return isOpen ? <PasteSvgForm onClose={() => setDialog(null)} /> : null;
 };

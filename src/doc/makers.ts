@@ -58,9 +58,11 @@ const isNoneOrWithin = (amount: number | null, most: number) =>
 /** Whether a point is all the schema wants of it, as `makePoint()` makes one, and nothing more. */
 const isWholePoint = (point: TPoint) => {
 	let keys = 0;
+
 	for (const _ in point) {
 		keys += 1;
 	}
+
 	return (
 		keys === (point.widthShare === undefined ? 5 : 6) &&
 		typeof point.id === "string" &&
@@ -84,17 +86,21 @@ const isWholeColor = (color: string) => {
 		if (!ColorSchema.safeParse(color).success) {
 			return false;
 		}
+
 		lastWholeColor = color;
 	}
+
 	return true;
 };
 
 /** Whether an edge is, as `makeEdge()` makes one. */
 const isWholeEdge = (edge: TEdge) => {
 	let keys = 0;
+
 	for (const _ in edge) {
 		keys += 1;
 	}
+
 	return (
 		keys === 8 &&
 		typeof edge.id === "string" &&
@@ -151,18 +157,22 @@ export const makeEdge = (
 export const polylineParts = (spots: TVec[], isClosed: boolean) => {
 	const points = spots.map((spot) => makePoint(spot));
 	const edges: TEdge[] = [];
+
 	for (let i = 1; i < points.length; i++) {
 		edges.push(makeEdge(points[i - 1].id, points[i].id));
 	}
+
 	if (isClosed && points.length > 2) {
 		edges.push(makeEdge(points[points.length - 1].id, points[0].id));
 	}
+
 	return { points, edges };
 };
 
 const centerOfSpots = (spots: TVec[]): TVec => {
 	const xs = spots.map((spot) => spot[0]);
 	const ys = spots.map((spot) => spot[1]);
+
 	return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 };
 
@@ -216,6 +226,7 @@ export const ellipseShape = (
 		makeEdge(points[2].id, points[3].id, [0, -ky], [-kx, 0]),
 		makeEdge(points[3].id, points[0].id, [kx, 0], [0, -ky]),
 	];
+
 	return newShape({ name: "Ellipse", points, edges, origin: [cx, cy], ...rest });
 };
 
@@ -239,17 +250,21 @@ export const polygonShape = (
 ) => {
 	const count = innerRadiusShare === null ? cornerCount : cornerCount * 2;
 	const spots: TVec[] = [];
+
 	for (let i = 0; i < count; i++) {
 		const angle = -Math.PI / 2 + turn + (i * TAU) / count;
 		const reach = innerRadiusShare !== null && i % 2 === 1 ? innerRadiusShare : 1;
 		spots.push([cx + Math.cos(angle) * radiusX * reach, cy + Math.sin(angle) * radiusY * reach]);
 	}
+
 	const { points, edges } = polylineParts(spots, true);
+
 	if (hasSpokes) {
 		const middle = makePoint([cx, cy]);
 		edges.push(...points.map((point) => makeEdge(middle.id, point.id)));
 		points.push(middle);
 	}
+
 	return newShape({
 		name: innerRadiusShare === null ? "Polygon" : "Star",
 		points,
@@ -271,23 +286,29 @@ export const gridShape = (
 	rest: TShapeInput = {},
 ) => {
 	const points: TPoint[][] = [];
+
 	for (let row = 0; row <= rowCount; row++) {
 		points.push([]);
+
 		for (let column = 0; column <= columnCount; column++) {
 			points[row].push(
 				makePoint([x + (width * column) / columnCount, y + (height * row) / rowCount]),
 			);
 		}
 	}
+
 	const edges: TEdge[] = [];
+
 	for (let row = 0; row <= rowCount; row++) {
 		for (let column = 0; column <= columnCount; column++) {
 			if (column < columnCount) {
 				edges.push(makeEdge(points[row][column].id, points[row][column + 1].id));
 			}
+
 			if (row < rowCount) {
 				edges.push(makeEdge(points[row][column].id, points[row + 1][column].id));
 			}
+
 			if (hasDiagonals && row < rowCount && column < columnCount) {
 				// Alternating, so the triangles make diamonds rather than all leaning one way.
 				edges.push(
@@ -298,6 +319,7 @@ export const gridShape = (
 			}
 		}
 	}
+
 	return newShape({
 		name: "Grid",
 		points: points.flat(),

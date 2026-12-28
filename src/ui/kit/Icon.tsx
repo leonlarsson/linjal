@@ -326,9 +326,11 @@ export const Icon = ({ name, size = 16 }: IIconProps) => {
 	const shownSize = name === "record" ? Math.round(size * 0.65) : size;
 	const pixelIcons = useLook((state) => (state.look === "pixels" ? state.pixelIcons : null));
 	const drawings = pixelIcons?.[name];
+
 	if (drawings) {
 		return <PixelIcon drawings={drawings} size={shownSize} />;
 	}
+
 	return (
 		<Glyph
 			size={shownSize}

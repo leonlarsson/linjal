@@ -84,13 +84,16 @@ export const GrowingPatternTile = ({
 		if (hasStage.current || !stage.current) {
 			return hasStage.current;
 		}
+
 		const canvas = document.createElement("canvas");
+
 		// An older browser has nothing to hand over: the line stays a line there.
 		if ("transferControlToOffscreen" in canvas) {
 			stage.current.replaceChildren(canvas);
 			stageHands().growing.ask({ kind: "canvas", canvas: canvas.transferControlToOffscreen() });
 			hasStage.current = true;
 		}
+
 		return hasStage.current;
 	};
 	useEffect(
@@ -133,16 +136,19 @@ export const GrowingPatternTile = ({
 		if (!awaitsLines) {
 			return;
 		}
+
 		// A small one nobody sees: whoever makes them has the code ready when the first line comes.
 		const timer = window.setTimeout(() => {
 			const small = { width: 90, height: 90 };
 			const across = Array.from({ length: 12 }, (_, i): TVec => [i * 8, 45]);
 			const made = pictureAcross(heatOfLines([across], small, look, colors), small);
 			const { growing, pictures } = stageHands();
+
 			for (const hand of new Set([growing, pictures])) {
 				hand.ask({ kind: "still", token: nextToken(), picture: made, width: 90 });
 			}
 		}, GETS_READY_AFTER);
+
 		return () => window.clearTimeout(timer);
 	}, [awaitsLines]);
 
@@ -154,14 +160,18 @@ export const GrowingPatternTile = ({
 		if (!size || !picture || !settings) {
 			grownFrom.current = -1;
 			setGrown(false);
+
 			if (hasStage.current) {
 				stageHands().growing.ask({ kind: "clear", token: nextToken() });
 			}
+
 			return;
 		}
+
 		if (!handOverStage()) {
 			return;
 		}
+
 		const { growing, pictures } = stageHands();
 		const newest = lines[lines.length - 1];
 		const isNew = newest.id > grownFrom.current;
@@ -193,6 +203,7 @@ export const GrowingPatternTile = ({
 			},
 		);
 		const wholeToken = nextToken();
+
 		if (quick) {
 			// The whole of it, made meanwhile by the other hand.
 			const askWhole = () =>
@@ -202,6 +213,7 @@ export const GrowingPatternTile = ({
 						if (reply.kind !== "done" || !reply.bitmap) {
 							return;
 						}
+
 						if (isStale) {
 							reply.bitmap.close();
 						} else {
@@ -212,6 +224,7 @@ export const GrowingPatternTile = ({
 			window.clearTimeout(whole.current);
 			whole.current = window.setTimeout(askWhole, pictures.isPage() ? WAITS_FOR_QUIET : 0);
 		}
+
 		return () => {
 			isStale = true;
 			window.clearTimeout(whole.current);
@@ -221,6 +234,7 @@ export const GrowingPatternTile = ({
 
 	const isOwn = isDrawing || hasLines;
 	const { ground, ink: nameInk } = isOwn ? tileColorsOf(colors) : piece;
+
 	return (
 		<PatternTile
 			placeRef={place}

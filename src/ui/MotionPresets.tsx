@@ -45,8 +45,10 @@ export const motionSummaryOf = ({ motion, base }: IPatternMoves) => {
 	if (motion.tracks.length === 0) {
 		return "Still";
 	}
+
 	const on = presetsOn(base, motion);
 	const names = PATTERN_MOTIONS.filter((preset) => on.has(preset.id)).map((one) => one.name);
+
 	return (hasOwnKeys(base, motion) ? [...names, "Keyframes"] : names).join(", ");
 };
 
@@ -55,6 +57,7 @@ export const presetSetter = (moves: IPatternMoves) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
 	const isStill = motion.tracks.length === 0;
+
 	return (preset: IPatternMotionPreset, tune: IPresetTune | null) => {
 		// The first to be switched on gives the loop the length it needs, unless one was picked.
 		const isLengthOpen = isStill && !moves.loopLengthOff && motion.duration === STILL.duration;
@@ -85,6 +88,7 @@ interface IMotionPresetsProps {
 /** Those that can move a pattern, or already do. */
 export const presetsMoving = ({ motion, base }: IPatternMoves) => {
 	const on = presetsOn(base, motion);
+
 	return PATTERN_MOTIONS.filter((one) => on.has(one.id) || one.whyOff(base) === null);
 };
 
@@ -119,6 +123,7 @@ export const MotionPresets = ({ moves, pictures }: IMotionPresetsProps) => {
 	const on = presetsOn(base, motion);
 	const setPreset = presetSetter(moves);
 	const listed = pictures ? presetsMoving(moves) : PATTERN_MOTIONS;
+
 	return (
 		<>
 			{/* Still stops everything; the rest are switches, so several can move it at once. */}
@@ -139,6 +144,7 @@ export const MotionPresets = ({ moves, pictures }: IMotionPresetsProps) => {
 				{listed.map((preset) => {
 					const off = preset.whyOff(base);
 					const isOn = on.has(preset.id);
+
 					return (
 						<Tooltip key={preset.id} label={off ?? preset.hintOf?.(base) ?? preset.hint}>
 							<button

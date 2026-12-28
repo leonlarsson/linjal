@@ -9,6 +9,7 @@ export const Route = createFileRoute("/schema.json")({
 		handlers: {
 			GET: async () => {
 				const [{ z }, { DocSchema }] = await Promise.all([import("zod"), import("#/doc/schema")]);
+
 				return jsonAnswer(z.toJSONSchema(DocSchema, { io: "input", unrepresentable: "any" }));
 			},
 		},

@@ -38,20 +38,25 @@ export const setDraggedFrame = (frame: IArtboardFrame | null) => {
 export const artboardPartAt = ([x, y]: TVec): TSide | "inside" | null => {
 	const { doc, view } = editor();
 	const reach = (GRAB_REACH * reachScale()) / view.zoom;
+
 	if (x < -reach || y < -reach || x > doc.width + reach || y > doc.height + reach) {
 		return null;
 	}
+
 	const sideOf = (at: number, size: number): -1 | 0 | 1 => {
 		// On a small artboard both sides are in reach: the nearer one is meant, and a third of it
 		// in the middle is still neither, so it can be moved.
 		const near = Math.min(reach, size / 3);
+
 		if (at > size / 2) {
 			return at >= size - near ? 1 : 0;
 		}
+
 		return at <= near ? -1 : 0;
 	};
 	const across = sideOf(x, doc.width);
 	const down = sideOf(y, doc.height);
+
 	return across === 0 && down === 0 ? "inside" : [across, down];
 };
 
@@ -75,14 +80,17 @@ const artworkPlaces = (doc: TDoc, time: number): ISnapPlaces => {
 	};
 	const scene = sceneOf(doc, time);
 	const shown = scene.shapes.filter((posed) => !posed.shape.isHidden);
+
 	if (shown.length <= MOST_SNAPPED) {
 		for (const posed of shown) {
 			const box = drawnBoundsOf(scene, posed);
+
 			if (!isEmptyBounds(box)) {
 				add(box);
 			}
 		}
 	}
+
 	return places;
 };
 
@@ -92,6 +100,7 @@ export const snapPlacesNow = (): { artwork: ISnapPlaces; guides: ISnapPlaces } =
 	const none: ISnapPlaces = { x: [], y: [] };
 	const positions = (axis: "vertical" | "horizontal") =>
 		doc.guides.filter((guide) => guide.axis === axis).map((guide) => guide.position);
+
 	return {
 		artwork: preferences.snapsToPoints ? artworkPlaces(doc, time) : none,
 		guides: { x: positions("vertical"), y: positions("horizontal") },
@@ -101,14 +110,17 @@ export const snapPlacesNow = (): { artwork: ISnapPlaces; guides: ISnapPlaces } =
 /** How far to move so that one of `values` lands on the nearest of some places in reach. */
 const pullTo = (values: number[], places: number[], reach: number) => {
 	let best: { by: number; place: number } | null = null;
+
 	for (const place of places) {
 		for (const value of values) {
 			const by = place - value;
+
 			if (Math.abs(by) <= reach && (!best || Math.abs(by) < Math.abs(best.by))) {
 				best = { by, place };
 			}
 		}
 	}
+
 	return best;
 };
 
@@ -126,15 +138,19 @@ export const snapValues = (
 	const { preferences, view } = editor();
 	const [first] = values;
 	const toPixel = { by: Math.round(first) - first, place: null };
+
 	if (isOff) {
 		return toPixel;
 	}
+
 	const pull =
 		pullTo(values, places.guides[way], guideSnapReach()) ??
 		pullTo(values, places.artwork[way], (SNAP_REACH * reachScale()) / view.zoom);
+
 	if (pull) {
 		return pull;
 	}
+
 	return preferences.snapsToGrid
 		? { by: snapTo(first, preferences.gridSize) - first, place: null }
 		: toPixel;

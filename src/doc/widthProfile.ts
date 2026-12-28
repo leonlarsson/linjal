@@ -99,18 +99,24 @@ export const widthShareAt = (stops: TWidthStop[], share: number) => {
 	if (stops.length === 0) {
 		return 1;
 	}
+
 	const ordered = sorted(stops);
+
 	if (share <= ordered[0][0]) {
 		return ordered[0][1];
 	}
+
 	for (let i = 1; i < ordered.length; i++) {
 		const [at, value] = ordered[i];
+
 		if (share <= at) {
 			const [before, valueBefore] = ordered[i - 1];
 			const span = at - before;
+
 			return span < 1e-9 ? value : valueBefore + ((value - valueBefore) * (share - before)) / span;
 		}
 	}
+
 	return ordered[ordered.length - 1][1];
 };
 
@@ -120,6 +126,7 @@ export const sharesOfEdge = (
 	points: Pick<Map<string, TPoint>, "get">,
 ): [number, number] | null => {
 	const [a = 1, b = 1] = [points.get(edge.a)?.widthShare, points.get(edge.b)?.widthShare];
+
 	return a === 1 && b === 1 ? null : [a, b];
 };
 
@@ -139,12 +146,15 @@ interface ISpot {
 /** Which way a curve sets off, as a length of 1. */
 const headingAtStart = (curve: TCurve): TVec => {
 	const [x, y] = curve[0];
+
 	for (let i = 1; i < 4; i++) {
 		const long = Math.hypot(curve[i][0] - x, curve[i][1] - y);
+
 		if (long > 1e-6) {
 			return [(curve[i][0] - x) / long, (curve[i][1] - y) / long];
 		}
 	}
+
 	return [0, 0];
 };
 
@@ -159,11 +169,13 @@ const piecesByTurn = (curve: TCurve, half: number) => {
 	let hasRun = false;
 	let bx = 0;
 	let by = 0;
+
 	for (let i = 0; i < 3; i++) {
 		const x = curve[i + 1][0] - curve[i][0];
 		const y = curve[i + 1][1] - curve[i][1];
 		const length = Math.hypot(x, y);
 		long += length;
+
 		if (length > 1e-6) {
 			turn += hasRun ? Math.abs(Math.atan2(bx * y - by * x, bx * x + by * y)) : 0;
 			hasRun = true;
@@ -171,6 +183,7 @@ const piecesByTurn = (curve: TCurve, half: number) => {
 			by = y;
 		}
 	}
+
 	return Math.min(
 		Math.max(Math.ceil(Math.sqrt(((long + half * turn) * turn) / (8 * OUTLINE_SLACK))), 1),
 		60,
@@ -187,22 +200,28 @@ const spotsOf = (chain: IChain, half: number): ISpot[] => {
 		flat.forEach((at, i) => {
 			const share = from + ((to - from) * i) / (flat.length - 1);
 			const last = spots[spots.length - 1];
+
 			if (!last) {
 				spots.push({ at, share, along: 0 });
+
 				return;
 			}
+
 			const step = Math.hypot(at[0] - last.at[0], at[1] - last.at[1]);
+
 			if (step > 1e-6) {
 				along += step;
 				spots.push({ at, share, along });
 			}
 		});
 	});
+
 	if (chain.shares && !chain.isClosed && spots.length > 1) {
 		const [x, y] = headingAtStart(reverseCurve(chain.curves[chain.curves.length - 1]));
 		spots[0].heading = headingAtStart(chain.curves[0]);
 		spots[spots.length - 1].heading = [-x, -y];
 	}
+
 	return spots;
 };
 
@@ -211,23 +230,29 @@ const between = (spots: ISpot[], from: number, to: number): ISpot[] => {
 	const part: ISpot[] = [];
 	const spotAt = (along: number, a: ISpot, b: ISpot): ISpot => {
 		const share = (along - a.along) / Math.max(b.along - a.along, 1e-9);
+
 		return {
 			at: [a.at[0] + (b.at[0] - a.at[0]) * share, a.at[1] + (b.at[1] - a.at[1]) * share],
 			share: a.share + (b.share - a.share) * share,
 			along,
 		};
 	};
+
 	for (let i = 1; i < spots.length; i++) {
 		const a = spots[i - 1];
 		const b = spots[i];
+
 		if (b.along <= from || a.along >= to) {
 			continue;
 		}
+
 		if (part.length === 0) {
 			part.push(a.along < from ? spotAt(from, a, b) : a);
 		}
+
 		part.push(b.along > to ? spotAt(to, a, b) : b);
 	}
+
 	return part;
 };
 
@@ -240,10 +265,12 @@ const STILL_STRAIGHT = Math.cos(0.35);
 const arc = (middle: TVec, radius: number, from: number, sweep: number): TVec[] => {
 	const count = Math.max(Math.ceil(Math.abs(sweep) / ARC_STEP), 1);
 	const points: TVec[] = [];
+
 	for (let i = 1; i < count; i++) {
 		const angle = from + (sweep * i) / count;
 		points.push([middle[0] + Math.cos(angle) * radius, middle[1] + Math.sin(angle) * radius]);
 	}
+
 	return points;
 };
 
@@ -259,21 +286,27 @@ const cornerOf = (at: TVec, half: number, last: TVec, normal: TVec, join: string
 	const start = Math.atan2(last[1] - at[1], last[0] - at[0]);
 	const end = Math.atan2(normal[1], normal[0]);
 	let sweep = end - start;
+
 	while (sweep > Math.PI) {
 		sweep -= Math.PI * 2;
 	}
+
 	while (sweep < -Math.PI) {
 		sweep += Math.PI * 2;
 	}
+
 	if (join === "round") {
 		return arc(at, half, start, sweep);
 	}
+
 	if (join === "miter" && Math.abs(sweep) < Math.PI * 0.84) {
 		// A point where the two sides would meet, unless that's too far out.
 		const reach = half / Math.cos(sweep / 2);
 		const angle = start + sweep / 2;
+
 		return [[at[0] + Math.cos(angle) * reach, at[1] + Math.sin(angle) * reach]];
 	}
+
 	return [];
 };
 
@@ -290,6 +323,7 @@ const sideOf = (
 	smoothFrom = Number.POSITIVE_INFINITY,
 ) => {
 	const points: TVec[] = [];
+
 	for (let i = 0; i + 1 < spots.length; i++) {
 		const a = spots[i];
 		const b = spots[i + 1];
@@ -306,10 +340,12 @@ const sideOf = (
 		const to = across(b, i + 2 === spots.length);
 		const last = points[points.length - 1];
 		let isJoined = false;
+
 		if (last && ha > 1e-6 && i >= smoothFrom && i < spots.length - smoothFrom) {
 			const [x, y] = [(last[0] - a.at[0]) / ha, (last[1] - a.at[1]) / ha];
 			const straight = x * normal[0] + y * normal[1];
 			isJoined = straight > STILL_STRAIGHT;
+
 			if (isJoined) {
 				// Where the two pieces' sides cross, on the line halfway between them.
 				const by = ha / (1 + straight);
@@ -317,6 +353,7 @@ const sideOf = (
 				last[1] = a.at[1] + (y + normal[1]) * by;
 			}
 		}
+
 		if (i > 0 && !isJoined) {
 			// The corner before this piece: on the outside of a turn the gap is filled.
 			const before = spots[i - 1];
@@ -324,15 +361,19 @@ const sideOf = (
 				(a.at[0] - before.at[0]) * (b.at[1] - a.at[1]) -
 				(a.at[1] - before.at[1]) * (b.at[0] - a.at[0]);
 			const isOuter = cross * side < 0;
+
 			if (isOuter && ha > 1e-6 && last) {
 				points.push(...cornerOf(a.at, ha, last, normal, join));
 			}
 		}
+
 		if (!isJoined) {
 			points.push([a.at[0] + from[0] * ha, a.at[1] + from[1] * ha]);
 		}
+
 		points.push([b.at[0] + to[0] * hb, b.at[1] + to[1] * hb]);
 	}
+
 	return points;
 };
 
@@ -341,14 +382,17 @@ const capOf = (end: TVec, heading: number, half: number, cap: string): TVec[] =>
 	if (half <= 1e-6 || cap === "butt") {
 		return [];
 	}
+
 	if (cap === "square") {
 		const forward: TVec = [Math.cos(heading) * half, Math.sin(heading) * half];
 		const left: TVec = [Math.sin(heading) * half, -Math.cos(heading) * half];
+
 		return [
 			[end[0] - left[0] + forward[0], end[1] - left[1] + forward[1]],
 			[end[0] + left[0] + forward[0], end[1] + left[1] + forward[1]],
 		];
 	}
+
 	return arc(end, half, heading + Math.PI / 2, -Math.PI);
 };
 
@@ -386,10 +430,12 @@ const addPlaces = (count: number, curve: TCurve, from: number, to: number, half:
 	roomForPlaces(count + pieces + 1);
 	const { xs, ys, halves, steps } = places;
 	let at = count;
+
 	for (let i = 0; i <= pieces; i++) {
 		const t = i / pieces;
 		let x: number;
 		let y: number;
+
 		if (isStraight) {
 			x = p0[0] + (p3[0] - p0[0]) * t;
 			y = p0[1] + (p3[1] - p0[1]) * t;
@@ -402,19 +448,24 @@ const addPlaces = (count: number, curve: TCurve, from: number, to: number, half:
 			x = a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0];
 			y = a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1];
 		}
+
 		let step = 0;
+
 		if (at > 0) {
 			step = Math.hypot(x - xs[at - 1], y - ys[at - 1]);
+
 			if (step <= 1e-6) {
 				continue;
 			}
 		}
+
 		xs[at] = x;
 		ys[at] = y;
 		halves[at] = half * (from + ((to - from) * i) / pieces);
 		steps[at] = step;
 		at++;
 	}
+
 	return at;
 };
 
@@ -422,6 +473,7 @@ const addPlaces = (count: number, curve: TCurve, from: number, to: number, half:
 const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: string) => {
 	const { xs, ys, halves, steps } = places;
 	const points: number[] = [];
+
 	for (let i = 0; i + 1 < count; i++) {
 		const ax = xs[i];
 		const ay = ys[i];
@@ -434,25 +486,30 @@ const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: 
 		const normalY = ((bx - ax) / length) * side;
 		const last = points.length - 2;
 		let isJoined = false;
+
 		if (i > 0 && ha > 1e-6) {
 			const x = (points[last] - ax) / ha;
 			const y = (points[last + 1] - ay) / ha;
 			const straight = x * normalX + y * normalY;
 			isJoined = straight > STILL_STRAIGHT;
+
 			if (isJoined) {
 				const reach = ha / (1 + straight);
 				points[last] = ax + (x + normalX) * reach;
 				points[last + 1] = ay + (y + normalY) * reach;
 			} else {
 				const cross = (ax - xs[i - 1]) * (by - ay) - (ay - ys[i - 1]) * (bx - ax);
+
 				if (cross * side < 0) {
 					const at: TVec = [points[last], points[last + 1]];
+
 					for (const [cornerX, cornerY] of cornerOf([ax, ay], ha, at, [normalX, normalY], join)) {
 						points.push(cornerX, cornerY);
 					}
 				}
 			}
 		}
+
 		if (!isJoined) {
 			const isStart = i === 0;
 			points.push(
@@ -460,12 +517,14 @@ const taperedSide = (count: number, headings: [TVec, TVec], side: 1 | -1, join: 
 				ay + (isStart ? headings[0][0] * side : normalY) * ha,
 			);
 		}
+
 		const isEnd = i + 2 === count;
 		points.push(
 			bx + (isEnd ? -headings[1][1] * side : normalX) * hb,
 			by + (isEnd ? headings[1][0] * side : normalY) * hb,
 		);
 	}
+
 	return points;
 };
 
@@ -483,32 +542,40 @@ const addTapered = (
 	if (count < 2) {
 		return;
 	}
+
 	const { xs, ys, halves } = places;
 	const left = taperedSide(count, headings, 1, join);
 	const right = taperedSide(count, headings, -1, join);
 	const capAt = (at: number, from: number) => {
 		const end: TVec = [xs[at], ys[at]];
+
 		return capOf(end, headingOf([xs[from], ys[from]], end), halves[at], cap);
 	};
 	path.push(["M", left[0], left[1]]);
+
 	for (let i = 2; i < left.length; i += 2) {
 		path.push(["L", left[i], left[i + 1]]);
 	}
+
 	for (const [x, y] of cap === "butt" ? [] : capAt(count - 1, count - 2)) {
 		path.push(["L", x, y]);
 	}
+
 	for (let i = right.length - 2; i >= 0; i -= 2) {
 		path.push(["L", right[i], right[i + 1]]);
 	}
+
 	for (const [x, y] of cap === "butt" ? [] : capAt(0, 1)) {
 		path.push(["L", x, y]);
 	}
+
 	path.push(["Z"]);
 };
 
 /** Which way a line runs where its last curve ends. */
 const headingAtEnd = (curve: TCurve): TVec => {
 	const [x, y] = headingAtStart(reverseCurve(curve));
+
 	return [-x, -y];
 };
 
@@ -530,22 +597,28 @@ export const plainLinesOutline = (
 	walkPlainLines(shape, (curve, _edge, from, isFirst, isLast) => {
 		const a = points[from].widthShare;
 		const b = points[from + 1].widthShare;
+
 		if (a === undefined || b === undefined) {
 			isTapered = false;
+
 			return;
 		}
+
 		if (isFirst) {
 			count = 0;
 			isEven = true;
 			start = headingAtStart(curve);
 		}
+
 		isEven &&= a === 1 && b === 1;
 		count = addPlaces(count, curve, a, b, half);
+
 		if (isLast) {
 			isTapered &&= !isEven;
 			addTapered(path, count, [start, headingAtEnd(curve)], stroke);
 		}
 	});
+
 	return isTapered ? path : null;
 };
 
@@ -561,24 +634,30 @@ export const profiledOutline = (
 ): TPath => {
 	const path: TPath = [];
 	const isWhole = stroke.stops.length === 0 && !(dash && dash.length > 0);
+
 	for (const chain of chains) {
 		if (isWhole && chain.shares && !chain.isClosed) {
 			const { curves, shares } = chain;
 			let count = 0;
+
 			for (let i = 0; i < curves.length; i++) {
 				count = addPlaces(count, curves[i], shares[i], shares[i + 1], stroke.width / 2);
 			}
+
 			const end = headingAtEnd(curves[curves.length - 1]);
 			addTapered(path, count, [headingAtStart(curves[0]), end], stroke);
 			continue;
 		}
+
 		for (const points of profiledPolygons([chain], stroke, dash)) {
 			for (let i = 0; i < points.length; i++) {
 				path.push([i === 0 ? "M" : "L", points[i][0], points[i][1]]);
 			}
+
 			path.push(["Z"]);
 		}
 	}
+
 	return path;
 };
 
@@ -590,18 +669,22 @@ export const profiledPolygons = (
 ): TVec[][] => {
 	const path: TVec[][] = [];
 	const polygon = (points: TVec[]): TVec[][] => (points.length < 3 ? [] : [points]);
+
 	for (const chain of chains) {
 		const spots = spotsOf(chain, stroke.width / 2);
 		const total = spots[spots.length - 1]?.along ?? 0;
+
 		if (spots.length < 2 || total <= 0) {
 			continue;
 		}
+
 		const halfAt = (spot: ISpot) =>
 			(stroke.width / 2) * spot.share * Math.max(widthShareAt(stroke.stops, spot.along / total), 0);
 		const outline = (part: ISpot[], isLoop: boolean) => {
 			if (part.length < 2) {
 				return;
 			}
+
 			if (isLoop) {
 				// Round and round: the corner where it meets itself is joined like any other.
 				const [before, last] = part.slice(-2);
@@ -612,8 +695,10 @@ export const profiledPolygons = (
 						? sideOf(lead, halfAt, side, stroke.join, 2).slice(2, -1)
 						: sideOf(lead, halfAt, side, stroke.join).slice(2);
 				path.push(...polygon(roundOf(1)), ...polygon(roundOf(-1).reverse()));
+
 				return;
 			}
+
 			const first = part[0];
 			const last = part[part.length - 1];
 			const left = sideOf(part, halfAt, 1, stroke.join, chain.shares && 1);
@@ -627,20 +712,25 @@ export const profiledPolygons = (
 				]),
 			);
 		};
+
 		if (!dash || dash.length <= 0) {
 			outline(spots, chain.isClosed);
 			continue;
 		}
+
 		const period = dash.length + Math.max(dash.gap, 0.01);
 		// Where the first dash starts: slid by the offset, and never past the line's start.
 		let start = -((((dash.offset % period) + period) % period) as number);
+
 		for (; start < total; start += period) {
 			const from = Math.max(start, 0);
 			const to = Math.min(start + dash.length, total);
+
 			if (to > from) {
 				outline(between(spots, from, to), false);
 			}
 		}
 	}
+
 	return path;
 };

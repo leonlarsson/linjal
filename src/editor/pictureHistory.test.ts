@@ -170,9 +170,11 @@ describe("undo on the patterns page", () => {
 			[START.settings.seed, -2],
 		]);
 		expect(near.later.map(({ picture, by }) => [picture.settings.seed, by])).toEqual([[9, 1]]);
+
 		for (const { picture, by } of [...near.earlier, ...near.later]) {
 			expect(stepped(back, by).picture).toBe(picture);
 		}
+
 		expect(nearStepsOf(history, 2).earlier).toHaveLength(2);
 		// Started moving: it looks the same at rest, so there's nothing new to go back to.
 		const moving = withPicture(

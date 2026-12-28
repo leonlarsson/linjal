@@ -33,9 +33,11 @@ describe("what of a pattern is taken hold of", () => {
 			const { pull, turn, center } = patternGripsOf(settings, PICTURE);
 			expect(pull !== null, id).toBe(uses.includes("size") || uses.includes("count"));
 			expect(center !== null, id).toBe(uses.includes("center"));
+
 			if (whyNoAngle(settings) === null) {
 				expect(turn, id).toEqual({ whyOff: null });
 			}
+
 			if (turn === null) {
 				expect(whyNoAngle(settings), id).not.toBeNull();
 			}
@@ -60,8 +62,10 @@ const drawnAt = (settings: ReturnType<typeof startingSettingsOf>, size: number) 
 		if (typeof value === "number") {
 			numbers.push(value);
 		}
+
 		return value;
 	});
+
 	return numbers.join();
 };
 
@@ -82,6 +86,7 @@ describe("where a size starts", () => {
 			expect(drawnAt(settings, least + sizeStep) === atLeast).toBe(false);
 			const [usual] = sizeRange ?? SIZE_LIMITS;
 			const under = Math.ceil(finestSizeIn(settings, PICTURE) / sizeStep - 1e-6) * sizeStep;
+
 			if (under - sizeStep > usual) {
 				// Under it there's nothing more to have.
 				expect(drawnAt(settings, under - sizeStep) === drawnAt(settings, usual)).toBe(true);
@@ -92,9 +97,11 @@ describe("where a size starts", () => {
 
 	it("and where it ends, every kind can be drawn, however near it's shown", () => {
 		const box = { minX: 0, minY: 0, maxX: PICTURE.width, maxY: PICTURE.height };
+
 		for (const { id } of sized) {
 			const settings = startingSettingsOf(id);
 			const [, size] = sizeRangeIn(settings, PICTURE);
+
 			for (const zoom of [1, MOST_CROP_ZOOM]) {
 				const crop = { ...settings.crop, zoom };
 				const { shapes } = makePattern({ ...settings, size, crop, box });
@@ -159,24 +166,30 @@ describe("how far it's dragged", () => {
 describe("a copy of what's placed on a picture", () => {
 	it("is one more in the same place, in every way like it, for every kind of thing", () => {
 		const seen = new Set<string>();
+
 		for (const { id } of PATTERN_KINDS) {
 			let settings = startingSettingsOf(id);
+
 			for (const { id: listId, adds } of allPlacedOf(settings, PICTURE)) {
 				const list = allPlacedOf(settings, PICTURE).find((one) => one.id === listId);
 				const what = adds?.find((one) => !one.isEverywhere)?.value;
 				const added = list?.withAdded({ x: 0.3, y: 0.4 }, what);
+
 				if (!added) {
 					continue;
 				}
+
 				settings = { ...settings, ...added.patch };
 				const itemsNow = (all: typeof settings) =>
 					allPlacedOf(all, PICTURE).find((one) => one.id === listId)?.items ?? [];
 				const before = itemsNow(settings);
 				const of = before.find((one) => one.id === added.id);
 				const copied = withPlaceCopied(settings, PICTURE, { listId, id: added.id });
+
 				if (!of || !copied) {
 					continue;
 				}
+
 				seen.add(listId);
 				const after = itemsNow(copied.settings);
 				expect(after.length, `${id} ${listId}`).toBe(before.length + 1);
@@ -186,6 +199,7 @@ describe("a copy of what's placed on a picture", () => {
 				expect(copied.settings.seed).toBe(settings.seed);
 			}
 		}
+
 		// The rest are only there in a style of their own, or are parts of a larger thing.
 		expect([...seen]).toEqual(
 			expect.arrayContaining([

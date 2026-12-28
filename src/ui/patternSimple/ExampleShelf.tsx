@@ -37,6 +37,7 @@ export const ExampleShelf = ({ kind, inHand, onPick }: IExampleShelfProps) => {
 		setQuery(value);
 		list.current?.scrollTo({ left: 0, top: 0 });
 	};
+
 	return (
 		<div id={SHELF_ID} className={styles.shelf}>
 			<div className={styles.search}>

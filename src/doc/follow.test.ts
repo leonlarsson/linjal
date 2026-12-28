@@ -47,6 +47,7 @@ describe("following a line", () => {
 		const placeAt = (time: number) => {
 			const posed = sceneOf(structuredClone(doc), time).byId.get(dot.id);
 			const m = posed?.matrix ?? [1, 0, 0, 1, 0, 0];
+
 			return [Math.round(m[0] * 5 + m[2] * 5 + m[4]), Math.round(m[1] * 5 + m[3] * 5 + m[5])];
 		};
 		expect(placeAt(0)).toEqual([100, 100]);
@@ -84,6 +85,7 @@ describe("following a line", () => {
 		doc.animation.duration = 4;
 		const middleAt = (time: number) => {
 			const m = sceneOf(structuredClone(doc), time).byId.get(a.id)?.matrix ?? [1, 0, 0, 1, 0, 0];
+
 			return [Math.round(m[4] + 10), Math.round(m[5] + 10)];
 		};
 		expect(middleAt(0)).toEqual([0, 0]);
@@ -221,12 +223,14 @@ describe("following a line", () => {
 		// Back and forth from part way along: it turns round in the middle of the line too, and the
 		// trail folds there instead of jumping to the other side of it.
 		const there = follow({ trail, goesBackAndForth: true, startShare: 0.3 });
+
 		for (const time of [1.99, 2.01, 3.99, 0.01]) {
 			const runs = trailRuns(there, path, time, 4, 1);
 			expect(runs[runs.length - 1].to).toBeCloseTo(headOf(there, time));
 			const covered = runs.reduce((sum, run) => sum + Math.abs(run.to - run.from), 0);
 			expect(covered).toBeCloseTo(100, 0);
 		}
+
 		// An ease that bounces back: while it's going backwards the trail is ahead of it on the
 		// line, where it has just been.
 		const bouncy = follow({ trail, ease: "bounceOut" });
@@ -247,6 +251,7 @@ describe("following a line", () => {
 
 	it("slides a back and forth rider without flipping the way it's heading", () => {
 		let rider = follow({ goesBackAndForth: true, startShare: 0.2 });
+
 		for (let wanted = 0.55; wanted < 0.95; wanted += 0.002) {
 			const start = startFor(rider, wanted, 3.3, 4, false);
 			expect(Math.abs(start - rider.startShare)).toBeLessThan(0.02);

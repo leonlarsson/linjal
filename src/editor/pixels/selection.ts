@@ -78,9 +78,11 @@ const shapeHere = () => pictureInHand(editor());
 const taken = (shape: TPixelShape, isCopy = false): (IHeld & { layer: TPaintLayer }) | null => {
 	const mask = selectedMask(shape);
 	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
+
 	if (!mask || !layer || !canChange(shape, layer)) {
 		return null;
 	}
+
 	const frameId = frameInHand(pixels);
 	const otherIds = otherFramesOf(pixels, layer.id);
 	const isHeld =
@@ -88,18 +90,23 @@ const taken = (shape: TPixelShape, isCopy = false): (IHeld & { layer: TPaintLaye
 		held.layerId === layer.id &&
 		held.frameId === frameId &&
 		held.others.map((one) => one.frameId).join() === otherIds.join();
+
 	if (held && isHeld && !isCopy) {
 		return { ...held, layer };
 	}
+
 	const lifted = (id: string): IHeldInFrame => {
 		const paint = paintOf(pixels, layer, id);
 		const under = copyOfPaint(paint);
+
 		if (!isCopy) {
 			wipe(under, mask);
 		}
+
 		return { frameId: id, under, piece: pieceOf(paint, mask, colorIdsOf(pixels), pixels.colors) };
 	};
 	const here = lifted(frameId);
+
 	return {
 		shapeId: shape.id,
 		layerId: layer.id,
@@ -146,20 +153,26 @@ const putDown = (
 	const { next: here, isSame: isSameHere } = withPaint(shape.pixels, layer, paint, changed);
 	const next = withOthersPainted(here, layer.id, (other, frameId) => {
 		const one = others.find((held) => held.frameId === frameId);
+
 		if (!one || !changed) {
 			return null;
 		}
+
 		restorePaint(other, one.under, changed);
 		putPiece(other, one.piece, at, colorIdsOf(shape.pixels));
+
 		return changed;
 	});
 	const isSame = isSameHere && next === here;
 	const mask = maskOfPiece(width, height, piece, at);
+
 	if (isSame && !isNew) {
 		hideLive();
 		selectMask(shape, mask);
+
 		return;
 	}
+
 	rememberMask(shape.pixels, selectedMask(shape));
 	rememberMask(next, mask);
 	commitPixels({ shape, isNew }, next, { isAsShown: true });
@@ -203,6 +216,7 @@ const spotOn = (shape: TPixelShape, at: TVec) =>
 export const isOnSelected = (at: TVec) => {
 	const shape = shapeHere();
 	const mask = shape && selectedMask(shape);
+
 	return !!mask && isInMask(mask, ...spotOn(shape, at));
 };
 
@@ -212,17 +226,21 @@ const maskDrawn = (
 ) => {
 	const { width, height } = pixels;
 	const { selectKind, selectsAnywhere } = pixelOptions();
+
 	if (selectKind === "color") {
 		return maskOfColor(pictureOf(pixels, frameInHand(pixels)), from, selectsAnywhere);
 	}
+
 	if (selectKind === "lasso") {
 		return maskInside(width, height, line);
 	}
+
 	const [across, down] = [to[0] - from[0], to[1] - from[1]];
 	const side = Math.max(Math.abs(across), Math.abs(down));
 	const end: TSpot = isEven
 		? [from[0] + (across < 0 ? -side : side), from[1] + (down < 0 ? -side : side)]
 		: to;
+
 	return maskBetween(width, height, from, end, selectKind === "ellipse");
 };
 
@@ -234,21 +252,26 @@ export const beginSelecting = (
 	{ shift, alt, mod }: { shift: boolean; alt: boolean; mod: boolean },
 ) => {
 	const shape = shapeHere();
+
 	if (!shape) {
 		return;
 	}
+
 	const from = spotOn(shape, at);
 	const before = selectedMask(shape);
 	const isCopy = alt && mod;
+
 	if (before && isInMask(before, ...from) && !shift && (isCopy || !alt)) {
 		const up = taken(shape, isCopy);
 		const isBare = !up || isEmptyPiece(up.piece);
+
 		if (up && isBare && seenIn(shape.pixels, before).some((value) => value !== NOTHING)) {
 			notifyOfStroke(
 				"This layer has nothing there",
 				"Pick the layer it's on in Layers. Blocks are moved with the Select tool.",
 			);
 		}
+
 		drag = {
 			kind: "move",
 			shape,
@@ -259,10 +282,13 @@ export const beginSelecting = (
 			paint: isBare ? null : copyOfPaint(up.under),
 			shown: null,
 		};
+
 		return;
 	}
+
 	const how = shift ? "added" : alt ? "taken" : "alone";
 	drag = { kind: "select", shape, from, to: from, line: [from], how, before };
+
 	if (pixelOptions().selectKind === "color" || how !== "alone") {
 		showSelecting(drag, false);
 	} else {
@@ -273,53 +299,70 @@ export const beginSelecting = (
 
 const movedMask = ({ width, height, at, box }: IMask, [dx, dy]: TSpot): IMask => {
 	const moved = new Uint8Array(width * height);
+
 	for (let y = Math.max(box.top, -dy); y < Math.min(box.bottom, height - dy); y++) {
 		for (let x = Math.max(box.left, -dx); x < Math.min(box.right, width - dx); x++) {
 			moved[(y + dy) * width + x + dx] = at[y * width + x];
 		}
 	}
+
 	const inside = boxInside(
 		{ left: box.left + dx, top: box.top + dy, right: box.right + dx, bottom: box.bottom + dy },
 		{ width, height },
 	);
+
 	return { width, height, at: moved, box: inside ?? { left: 0, top: 0, right: 0, bottom: 0 } };
 };
 
 export const goOnSelecting = (at: TVec, isEven: boolean) => {
 	const now = drag;
+
 	if (!now) {
 		return;
 	}
+
 	const spot = spotOn(now.shape, at);
+
 	if (now.kind === "select") {
 		const last = now.line.at(-1);
+
 		if (last?.[0] !== spot[0] || last[1] !== spot[1]) {
 			now.line.push(spot);
 		}
+
 		now.to = spot;
+
 		if (pixelOptions().selectKind !== "color") {
 			showSelecting(now, isEven && now.how === "alone");
 		}
+
 		return;
 	}
+
 	const [dx, dy] = [spot[0] - now.from[0], spot[1] - now.from[1]];
 	// With Shift: only across or only down.
 	const isAcross = Math.abs(dx) >= Math.abs(dy);
 	const by: TSpot = isEven ? (isAcross ? [dx, 0] : [0, dy]) : [dx, dy];
+
 	if (by[0] === now.by[0] && by[1] === now.by[1]) {
 		return;
 	}
+
 	now.by = by;
 	selectMask(now.shape, movedMask(now.mask, by));
 	const { up, paint, shape } = now;
+
 	if (!up || !paint) {
 		return;
 	}
+
 	const { pixels } = shape;
 	const last = boxInside(now.shown, pixels);
+
 	if (last) {
 		restorePaint(paint, up.under, last);
 	}
+
 	const to: TSpot = [up.at[0] + by[0], up.at[1] + by[1]];
 	now.shown = putPiece(paint, up.piece, to, colorIdsOf(pixels));
 	showLive(
@@ -333,14 +376,18 @@ export const goOnSelecting = (at: TVec, isEven: boolean) => {
 export const endSelecting = () => {
 	const now = drag;
 	drag = null;
+
 	if (now?.kind !== "move" || !now.up) {
 		return;
 	}
+
 	if (now.by[0] === 0 && now.by[1] === 0) {
 		// Back where it was.
 		hideLive();
+
 		return;
 	}
+
 	const { up, by, shape, mask } = now;
 	// Undoing goes back to what was selected before it moved.
 	selectMask(shape, mask);
@@ -352,9 +399,11 @@ export const dropSelecting = () => {
 	if (!drag) {
 		return false;
 	}
+
 	selectMask(drag.shape, drag.kind === "move" ? drag.mask : drag.before);
 	drag = null;
 	hideLive();
+
 	return true;
 };
 
@@ -365,63 +414,79 @@ const selectedHere = () => {
 	const state = editor();
 	const shape = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
 	const mask = shape && selectedMask(shape);
+
 	return mask ? { shape, mask } : null;
 };
 
 export const deselectPixels = () => {
 	const found = selectedHere();
+
 	if (found) {
 		selectMask(found.shape, null);
 	}
+
 	return found !== null;
 };
 
 export const selectAllPixels = () => {
 	const state = editor();
 	const shape = state.isInPixels && state.tool === "pixels" ? pictureInHand(state) : null;
+
 	if (shape) {
 		selectMask(shape, wholeMask(shape.pixels.width, shape.pixels.height));
 	}
+
 	return shape !== null;
 };
 
 export const invertPixels = () => {
 	const found = selectedHere();
+
 	if (found) {
 		selectMask(found.shape, invertedMask(found.mask));
 	}
+
 	return found !== null;
 };
 
 export const removePixels = () => {
 	const found = selectedHere();
+
 	if (!found) {
 		return false;
 	}
+
 	const { shape, mask } = found;
 	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
+
 	if (!layer || !canChange(shape, layer)) {
 		return true;
 	}
+
 	const paint = copyOfPaint(paintOf(pixels, layer, frameInHand(pixels)));
 	wipe(paint, mask);
 	const { next: here, isSame } = withPaint(pixels, layer, paint, mask.box);
 	const next = withOthersPainted(here, layer.id, (other) => {
 		wipe(other, mask);
+
 		return mask.box;
 	});
+
 	if (!isSame || next !== here) {
 		commitPixels({ shape, isNew: false }, next);
 	}
+
 	return true;
 };
 
 export const nudgePixels = (dx: number, dy: number) => {
 	const found = selectedHere();
 	const up = found && taken(found.shape);
+
 	if (up) {
 		putDown(found.shape, up.layer, up, [up.at[0] + dx, up.at[1] + dy]);
 	}
+
 	return found !== null;
 };
 
@@ -429,6 +494,7 @@ export const nudgePixels = (dx: number, dy: number) => {
 export const turnPixels = (how: TPieceTurn) => {
 	const found = selectedHere();
 	const up = found && taken(found.shape);
+
 	if (up) {
 		const piece = turnedPiece(up.piece, how);
 		const { width, height } = up.piece.paint;
@@ -438,6 +504,7 @@ export const turnPixels = (how: TPieceTurn) => {
 		];
 		putDown(found.shape, up.layer, up, to, { changed: (one) => turnedPiece(one, how) });
 	}
+
 	return found !== null;
 };
 
@@ -447,19 +514,24 @@ let copied: { piece: IPiece; at: TSpot } | null = null;
 /** Copies what's selected; gives it as an SVG that any other app can paste, or null when nothing is. */
 export const copyPixels = () => {
 	const found = selectedHere();
+
 	if (!found) {
 		return null;
 	}
+
 	const { shape, mask } = found;
 	const { pixels, layer } = paintLayerFor(shape.pixels, pixelOptions().layerId);
+
 	if (!layer) {
 		return null;
 	}
+
 	const ids = colorIdsOf(pixels);
 	const piece = pieceOf(paintOf(pixels, layer, frameInHand(pixels)), mask, ids, pixels.colors);
 	copied = { piece, at: [mask.box.left, mask.box.top] };
 	const { width, height } = piece.paint;
 	const picture = { width, height, at: seenIn(pixels, mask), table: tableOf(pixels) };
+
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><image width="${width}" height="${height}" style="image-rendering:pixelated" href="${pictureUrl(picture)}"/></svg>`;
 };
 
@@ -468,6 +540,7 @@ const seenIn = (pixels: TPixels, mask: IMask) => {
 	const { at, width } = pictureOf(pixels, frameInHand(pixels));
 	const { left, top, right, bottom } = mask.box;
 	const seen = new Uint16Array((right - left) * (bottom - top)).fill(NOTHING);
+
 	for (let y = top; y < bottom; y++) {
 		for (let x = left; x < right; x++) {
 			if (isInMask(mask, x, y)) {
@@ -475,6 +548,7 @@ const seenIn = (pixels: TPixels, mask: IMask) => {
 			}
 		}
 	}
+
 	return seen;
 };
 
@@ -487,15 +561,19 @@ export const pastePixels = () => {
 	if (!copied) {
 		return false;
 	}
+
 	if (!editor().isInPixels) {
 		enterPixels();
 	}
+
 	const inHand = shapeHere();
 	const found = inHand ?? newPicture(editor().doc);
 	const { pixels: layered, layer } = paintLayerFor(found.pixels, pixelOptions().layerId);
+
 	if (!layer || !canChange(found, layer)) {
 		return true;
 	}
+
 	const { piece, at } = copied;
 	const known = new Set(colorIdsOf(layered));
 	const used = new Set(Array.from(piece.paint.of, (of) => piece.colorIds[of]));
@@ -527,18 +605,22 @@ export const pastePixels = () => {
 	};
 	pickTool(SELECT_ID);
 	putDown(shape, layer, up, to, { isNew: inHand === null });
+
 	if (!inHand) {
 		editor().select({ ...NO_SELECTION, shapeIds: [shape.id] });
 	}
+
 	return true;
 };
 
 export const duplicatePixels = () => {
 	const found = selectedHere();
 	const up = found && taken(found.shape, true);
+
 	if (up) {
 		putDown(found.shape, up.layer, up, [up.at[0] + 4, up.at[1] + 4]);
 	}
+
 	return found !== null;
 };
 
@@ -550,12 +632,15 @@ export const selectedOutline = (
 ): [TVec, TVec][] => {
 	const { shapeId, mask } = usePixelMask.getState();
 	const shape = state.isInPixels && mask ? pictureInHand(state) : null;
+
 	if (!shape || !mask || shape.id !== shapeId || !selectedMask(shape)) {
 		return [];
 	}
+
 	if (sides?.mask !== mask) {
 		sides = { mask, sides: sidesOfMask(mask) };
 	}
+
 	const matrix = placeOf(shape);
 	const box = localBoundsOf(shape);
 	const corner = (x: number, y: number): TVec =>
@@ -563,5 +648,6 @@ export const selectedOutline = (
 			box.minX + ((box.maxX - box.minX) * x) / mask.width,
 			box.minY + ((box.maxY - box.minY) * y) / mask.height,
 		]);
+
 	return sides.sides.map(([ax, ay, bx, by]) => [corner(ax, ay), corner(bx, by)]);
 };

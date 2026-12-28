@@ -7,6 +7,7 @@ test("a selection is repeated round a point and in a row, with its group", async
 	);
 	// A beam of two parts above the middle of the artboard, grouped.
 	await page.keyboard.press("r");
+
 	for (const [from, to] of [
 		[
 			[246, 60],
@@ -24,6 +25,7 @@ test("a selection is repeated round a point and in a row, with its group", async
 		await page.mouse.move(b.x, b.y, { steps: 4 });
 		await page.mouse.up();
 	}
+
 	await page.keyboard.press("v");
 	await page.keyboard.press("Control+a");
 	await page.keyboard.press("Control+g");
@@ -112,6 +114,7 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	const made = await read(page, (s) => {
 		const bar = s.doc.shapes[0];
 		const ring = s.doc.shapes.find((shape) => shape.name === "Repeat");
+
 		return {
 			count: s.doc.shapes.length,
 			isBarHidden: bar.isHidden,
@@ -141,8 +144,10 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 		await act(page, (s) => s.select({ ...s.selection, shapeIds: [] }));
 		const spot = await onCanvas(page, at);
 		await page.mouse.click(spot.x, spot.y);
+
 		return read(page, (s) => s.selection.shapeIds);
 	};
+
 	for (const at of [
 		[256, 70],
 		[445, 256],
@@ -151,5 +156,6 @@ test("a repeat that stays live is stamps along a circle, the count a setting", a
 	] as [number, number][]) {
 		expect(await selectsAt(at)).toEqual([made.ringId]);
 	}
+
 	expect(await selectsAt([445, 222])).toEqual([]);
 });

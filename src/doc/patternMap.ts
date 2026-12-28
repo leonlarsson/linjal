@@ -26,6 +26,7 @@ export const mapStyleOf = (variant: string): TMapStyle =>
 /** What a style starts with, besides its inks. */
 const startOf = (style: TMapStyle) => {
 	const { count, lineWidth, heavyLineEvery, hasLines = true } = MAP_LOOKS[style];
+
 	return { count, lineWidth, heavyLineEvery, hasLines };
 };
 export const MAP_START = {
@@ -61,6 +62,7 @@ export const withMapStyle = <T extends Partial<TThrown> & Pick<TThrown, "variant
 	);
 	const own = settings.map as TMap | undefined;
 	const climbs = MAP_LOOKS[last].climb ?? 0;
+
 	return {
 		...settings,
 		...kept,
@@ -95,6 +97,7 @@ export const whyNoMapFlow = ({
 		(hasLines || style === "geology" || style === "relief" || style === "cutPaper");
 	const sweeps =
 		style === "weather" || style === "laserScan" || (style === "recon" && own.overprint > 0);
+
 	return travels || climbs || sweeps || own.clouds > 0
 		? null
 		: "Turn up Climb, Travelers or Clouds first: they're under All, in Life.";
@@ -144,6 +147,7 @@ export const mapLook = <T extends TThrown>(thrown: T, random: () => number): T =
 		{ climb: 1 + Math.floor(much * 2) },
 	];
 	const lands = ["hills", "mountains", "islands", "coast", "canyon", "volcano"] as const;
+
 	return {
 		...thrown,
 		...startOf(style),
@@ -178,12 +182,14 @@ export const map = (options: TPatternOptions): IPatternMade => {
 	look.draw(sheet);
 	drawPieces(sheet);
 	drawClouds(sheet, (shift) => noiseField(seed + 88, 210, 0.55, shift, 0.35));
+
 	if (sheet.own.hasFrame) {
 		const paper = sheet.inks.paper;
 		const isDeep = style === "relief" || style === "cutPaper" || style === "laserScan";
 		const ink = isDeep ? sheet.inks.all[sheet.inks.all.length - 1] : sheet.inks.ink;
 		drawFrame(sheet, paper, ink);
 	}
+
 	drawFolds(sheet);
 	const origin: TVec = sheet.origin;
 	const mask = rectShape(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY, {
@@ -191,6 +197,7 @@ export const map = (options: TPatternOptions): IPatternMade => {
 		groupId: inside.id,
 		fill: null,
 	});
+
 	return {
 		shapes: [
 			backdropOf(options, group.id),

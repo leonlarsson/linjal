@@ -65,6 +65,7 @@ const GradientSettings = () => {
 			setPaintOfTarget(target, next, coalesce);
 		}
 	};
+
 	return (
 		<>
 			<LabeledSwitch
@@ -75,6 +76,7 @@ const GradientSettings = () => {
 					if (!gradient) {
 						return;
 					}
+
 					const { stops, span } = gradient;
 					set(
 						isRadial
@@ -140,6 +142,7 @@ const SelectOptions = () => {
 	const insideName = groups.find((group) => group.id === inside)?.name;
 	const selectsOnClick = useEditor((s) => s.preferences.selectsOnClick);
 	const setPreferences = useEditor((s) => s.setPreferences);
+
 	return (
 		<>
 			<Tooltip
@@ -315,11 +318,13 @@ const EditOptions = () => {
 	const pointCount = useEditor((s) => s.selection.pointIds.length);
 	const edgeCount = useEditor((s) => s.selection.edgeIds.length);
 	const some = pointCount + edgeCount > 0;
+
 	if (!isEditing) {
 		return (
 			<span className={styles.hint}>Click a shape to edit its points, edges and surfaces.</span>
 		);
 	}
+
 	return (
 		<>
 			<IconButtonGroup>
@@ -408,6 +413,7 @@ const EditOptions = () => {
 const ToolSettings = ({ tool }: { tool: TToolId }) => {
 	const options = useEditor((s) => s.toolOptions);
 	const set = useEditor((s) => s.setToolOptions);
+
 	switch (tool) {
 		case "select":
 			return <SelectOptions />;
@@ -558,6 +564,7 @@ const ViewNotes = () => {
 	const showsExtras = useEditor((s) => s.preferences.showsExtras);
 	const setSolo = useEditor((s) => s.setSolo);
 	const setPreferences = useEditor((s) => s.setPreferences);
+
 	return (
 		<>
 			{isSolo && (
@@ -615,6 +622,7 @@ export const OptionsBar = () => {
 	const isInPixels = useEditor((s) => s.isInPixels);
 	const pixelName = usePixelOptions((s) => pixelToolInfo(s).name);
 	const info = toolOf(tool);
+
 	return (
 		<section
 			className={styles.bar}

@@ -359,6 +359,7 @@ export const thrown = (value: TThrown | undefined, random: () => number, otherwi
 
 export const oneOf = (value: TOneOf, random: () => number): string => {
 	const all = value.split("|");
+
 	return all.length === 1 ? value : (all[Math.floor(random() * all.length)] ?? value);
 };
 
@@ -389,6 +390,7 @@ export const drawParts = (
 	const shown = inVersion(recipe, version);
 	const values = valuesOf(shown, sets, from.random, from.salt);
 	const pen: IPen = { ...from, values };
+
 	for (const [i, { part: written, isOff, own }] of shown.parts.entries()) {
 		const isCounted = typeof written.repeat?.times === "string";
 		const part = filledPart(written, values);
@@ -397,25 +399,32 @@ export const drawParts = (
 		const random =
 			alone || isCounted ? seededRandom(stirred(from.salt, alone ?? `part ${i}`)) : pen.random;
 		const isThere = !isOff && holds(part.when, values);
+
 		if (part.chance !== undefined && random() >= part.chance) {
 			continue;
 		}
+
 		const times = Math.max(isCounted ? 0 : 1, Math.round(thrown(part.repeat?.times, random, 1)));
+
 		for (let k = 0; k < times; k++) {
 			const by = part.repeat?.by;
 			const dx = by ? thrown(by[0], random) * k : 0;
 			const dy = by ? thrown(by[1], random) * k : 0;
 			// The other side of the middle is the same throw, turned round.
 			const seed = Math.floor(random() * 2 ** 31);
+
 			if (!isThere) {
 				continue;
 			}
+
 			drawPart(part, { ...pen, random: seededRandom(seed), salt: seed }, dx, dy, false);
+
 			if (part.isMirrored) {
 				drawPart(part, { ...pen, random: seededRandom(seed), salt: seed }, dx, dy, true);
 			}
 		}
 	}
+
 	if (isLit) {
 		lightLamps(shown.recipe, from, values, from.random);
 	}
@@ -456,6 +465,7 @@ const flipped = (image: IBlockImage): IBlockImage => {
 		lit: image.lit?.slice(),
 		lamps: image.lamps.map((lamp) => ({ ...lamp, x: width - 1 - lamp.x })),
 	};
+
 	for (const channel of [
 		made.of,
 		made.shade,
@@ -469,9 +479,11 @@ const flipped = (image: IBlockImage): IBlockImage => {
 			channel?.subarray(y * width, (y + 1) * width).reverse();
 		}
 	}
+
 	for (let i = 0; i < made.nx.length; i++) {
 		made.nx[i] = -(made.nx[i] ?? 0);
 	}
+
 	return made;
 };
 
@@ -485,11 +497,13 @@ const builtOf = (recipe: IBlockRecipe, { seed = 1, version, sets = {} }: IDrawOp
 	const { turn, tilt, ...own } = values;
 	const key = `${recipe.id} ${seed} ${JSON.stringify(own)}`;
 	let model = models.get(key);
+
 	if (!model) {
 		model = new Model(stirred(seed));
 		recipe.solid?.(model, own);
 		models.set(key, model, model.solids.length);
 	}
+
 	return { model, camera: recipe.camera, tilt: Number(tilt), turn: Number(turn) };
 };
 
@@ -499,6 +513,7 @@ const drawScenery = (
 ): IBlockImage | null => {
 	const values = valuesOf(inVersion(recipe, version), sets, seededRandom(stirred(seed)), seed);
 	const image = recipe.scenery?.(values, { seed: stirred(seed), scale });
+
 	return image ? (isFlipped ? flipped(image) : image) : null;
 };
 
@@ -507,6 +522,7 @@ const drawBuilt = (recipe: IBlockRecipe, options: IDrawOptions): IBlockImage => 
 	const { floats = false } = inVersion(recipe, version).recipe;
 	const { model, ...view } = builtOf(recipe, options);
 	const image = photograph(model, { scale, floats, isQuick, ...view });
+
 	return isFlipped ? flipped(image) : image;
 };
 
@@ -519,10 +535,13 @@ export const drawBlock = (
 	if (recipe.solid) {
 		return drawBuilt(recipe, { seed, scale, isFlipped, version, sets, isQuick });
 	}
+
 	const scenery = drawScenery(recipe, { seed, scale, isFlipped, version, sets });
+
 	if (scenery) {
 		return scenery;
 	}
+
 	const sheet = spare;
 	sheet.of.fill(-1);
 	sheet.box = { left: SHEET, top: SHEET, right: -1, bottom: -1 };
@@ -563,19 +582,24 @@ export const drawBlock = (
 	image.footY += lift;
 	const isThere = (x: number, y: number) =>
 		x >= 0 && y >= 0 && x < SHEET && y < SHEET && (sheet.of[y * SHEET + x] ?? -1) >= 0;
+
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			const Y = top + y;
 			const X = left + x - room - leanAt(y);
+
 			if (X < 0 || X >= SHEET) {
 				continue;
 			}
+
 			const from = Y * SHEET + X;
 			const to = y * width + x;
 			const of = sheet.of[from] ?? -1;
+
 			if (of < 0) {
 				continue;
 			}
+
 			image.of[to] = of;
 			image.nx[to] = sheet.nx[from] ?? 0;
 			image.ny[to] = sheet.ny[from] ?? 0;
@@ -587,6 +611,7 @@ export const drawBlock = (
 			image.shade[to] = (sheet.shade[from] ?? 0) - (isEdge ? (look.outline ?? 0) : 0);
 		}
 	}
+
 	return image;
 };
 
@@ -623,8 +648,11 @@ export const sizeOfBlock = (
 ): Pick<IBlockImage, "width" | "height"> => {
 	if (recipe.solid) {
 		const { model, ...view } = builtOf(recipe, options);
+
 		return sizeOfPhotograph(model, { scale: options.scale, ...view });
 	}
+
 	const { width, height } = drawBlock(recipe, options, recipeOf);
+
 	return { width, height };
 };

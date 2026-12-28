@@ -27,9 +27,11 @@ export const RailFrame = ({ slotCount, dividerCount, children }: IRailFrameProps
 	const isNarrow = useNarrowLayout();
 	useEffect(() => {
 		const element = rail.current;
+
 		if (!element) {
 			return;
 		}
+
 		// With room between everything, by its stylesheet: the padding, a button and its gap for
 		// every slot but the last, the dividers and the colors.
 		const roomyHeight = 12 + (slotCount - 1) * 30 + dividerCount * 9 + 34;
@@ -42,8 +44,10 @@ export const RailFrame = ({ slotCount, dividerCount, children }: IRailFrameProps
 			setRowCount(Math.ceil(slotCount / Math.ceil(slotCount / fits)));
 		});
 		observer.observe(element);
+
 		return () => observer.disconnect();
 	}, [slotCount, dividerCount]);
+
 	return (
 		<nav
 			ref={rail}

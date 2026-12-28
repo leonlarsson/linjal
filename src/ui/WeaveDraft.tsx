@@ -56,6 +56,7 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 		if ((latest.current[j]?.[i] === "1") === isWarpOver) {
 			return;
 		}
+
 		latest.current = withCrossing(latest.current, i, j, isWarpOver);
 		onChange(latest.current);
 	};
@@ -63,6 +64,7 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 		const box = event.currentTarget.getBoundingClientRect();
 		const i = Math.floor(((event.clientX - box.left) / box.width) * columns);
 		const j = Math.floor(((event.clientY - box.top) / box.height) * rows.length);
+
 		return i >= 0 && j >= 0 && i < columns && j < rows.length ? { i, j } : null;
 	};
 	const move = (across: number, down: number) => {
@@ -100,22 +102,28 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 	const known = OWN_DRAFTS.find((one) => one.rows.join() === rows.join());
 	/** The draft last drawn by hand, for Custom to go back to after a look at the others. */
 	const drawn = useRef<string[] | null>(null);
+
 	if (isOwn && !known) {
 		drawn.current = rows;
 	}
+
 	/** The rows Custom was picked on before any was drawn: they're where drawing starts from. */
 	const [startsFrom, setStartsFrom] = useState<string | null>(null);
 	const isUntouched = isOwn && known !== undefined && startsFrom === rows.join();
 	const goToCustom = () => {
 		if (drawn.current) {
 			onChange(drawn.current);
+
 			return;
 		}
+
 		setStartsFrom(rows.join());
+
 		if (!isOwn) {
 			onChange(rows);
 		}
 	};
+
 	return (
 		<div className={styles.draft}>
 			<SelectField
@@ -136,11 +144,15 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 				]}
 				onChange={(name) => {
 					setStartsFrom(null);
+
 					if (name === CUSTOM) {
 						goToCustom();
+
 						return;
 					}
+
 					const picked = OWN_DRAFTS.find((one) => one.name === name);
+
 					if (picked) {
 						onChange(picked.rows);
 					}
@@ -177,9 +189,11 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 					disabled={isDisabled}
 					onPointerDown={(event) => {
 						const under = crossingUnder(event);
+
 						if (isDisabled || !under || event.button !== 0) {
 							return;
 						}
+
 						event.currentTarget.setPointerCapture(event.pointerId);
 						paints.current = latest.current[under.j][under.i] !== "1";
 						setCurrent(under);
@@ -187,6 +201,7 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 					}}
 					onPointerMove={(event) => {
 						const under = paints.current === null ? null : crossingUnder(event);
+
 						if (under && paints.current !== null) {
 							setCurrent(under);
 							put(under.i, under.j, paints.current);
@@ -199,6 +214,7 @@ export const WeaveDraft = ({ style, settings, disabledReason, onChange }: IWeave
 					{rows.flatMap((_, j) =>
 						Array.from({ length: columns }, (_, i) => {
 							const isWarp = rows[j][i] === "1";
+
 							return (
 								<button
 									// biome-ignore lint/suspicious/noArrayIndexKey: a crossing is known by its place

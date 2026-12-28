@@ -32,6 +32,7 @@ const settingsOf = (
 	weave: Partial<TSettings["weave"]> = {},
 ): TSettings => {
 	const start = startingSettingsOf("weave");
+
 	return { ...start, ...patch, weave: { ...start.weave, ...weave } };
 };
 
@@ -65,16 +66,20 @@ const floatsAt = ({ floats }: IStrand, at: number) =>
  */
 const topIn = (passes: IPass[], place: TVec, among?: string[]) => {
 	let top: { lay: ILay; strand: IStrand } | null = null;
+
 	for (const { lay, isFloats } of passes) {
 		if (among && !among.includes(lay.name)) {
 			continue;
 		}
+
 		const [along, across] = [dot(place, lay.along), dot(place, lay.across)];
 		const strand = lay.strands.find((one) => Math.abs(across - one.offset) < one.width / 2);
+
 		if (strand && (!isFloats || floatsAt(strand, along))) {
 			top = { lay, strand };
 		}
 	}
+
 	return top;
 };
 
@@ -85,6 +90,7 @@ const topAt = (options: TPatternOptions, place: TVec, among?: string[]) =>
 const crossingOf = (a: ILay, one: IStrand, b: ILay, other: IStrand): TVec => {
 	const slant = dot(a.along, b.across);
 	const at = (other.offset - one.offset * dot(a.across, b.across)) / slant;
+
 	return add(scale(a.along, at), scale(a.across, one.offset));
 };
 
@@ -102,6 +108,7 @@ describe("Weave", () => {
 					const options = { ...settings, box: BOX };
 					const draft = draftOf(variant, settings.weave);
 					const [warp, weft] = passesOf(options).map(({ lay }) => lay);
+
 					for (const down of middleOnes(warp)) {
 						for (const across of middleOnes(weft)) {
 							const isWarpOver = draft.isWarpOver(
@@ -123,6 +130,7 @@ describe("Weave", () => {
 		const options = { ...settingsOf({ variant: "hexagonal", size: 20 }), box: BOX };
 		const lays = [...new Set(passesOf(options).map(({ lay }) => lay))];
 		expect(lays.length).toBe(3);
+
 		for (const lay of lays) {
 			for (const strand of middleOnes(lay, 3)) {
 				const crossings = lays
@@ -135,6 +143,7 @@ describe("Weave", () => {
 					}))
 					.sort((a, b) => a.at - b.at);
 				expect(crossings.length).toBeGreaterThan(4);
+
 				for (const [i, { isOn }] of crossings.slice(1).entries()) {
 					expect(isOn).toBe(!crossings[i].isOn);
 				}
@@ -147,11 +156,13 @@ describe("Weave", () => {
 		const lays = [...new Set(passesOf(options).map(({ lay }) => lay))];
 		const layCalled = (name: string) => lays.find((one) => one.name === name) as ILay;
 		const [down, across] = [layCalled("Down"), layCalled("Across")];
+
 		for (const [name, over, under] of [
 			["Falling", down, across],
 			["Rising", across, down],
 		] as const) {
 			const aslant = layCalled(name);
+
 			for (const strand of middleOnes(aslant, 3)) {
 				for (const [other, wanted] of [
 					[over, name],
@@ -164,6 +175,7 @@ describe("Weave", () => {
 				}
 			}
 		}
+
 		// The pairs themselves are plain cloth.
 		for (const one of middleOnes(down, 5)) {
 			for (const other of middleOnes(across, 5)) {
@@ -188,6 +200,7 @@ describe("Weave", () => {
 		const cloth = Array.from({ length: 8 }, (_, j) =>
 			Array.from({ length: 8 }, (_, i) => {
 				const place = crossingOf(warp, strandAt(warp, i), weft, strandAt(weft, j));
+
 				return topAt(options, place)?.strand.color === "#000000" ? "#" : ".";
 			}).join(""),
 		);
@@ -213,9 +226,11 @@ describe("Weave", () => {
 				{ streaks: [{ ...streaks[0], share: 0.6, softness: 0.4, speed: -2 }] },
 			);
 			const now = drawn(still);
+
 			for (const turn of [{ flowShift: 1 }, { colorOffset: 1 }]) {
 				expect(drawn({ ...still, ...turn }) === now, JSON.stringify(turn)).toBe(true);
 			}
+
 			for (const turn of [{ flowShift: 0.4 }, { colorOffset: 0.1 }]) {
 				expect(drawn({ ...still, ...turn }) === now, JSON.stringify(turn)).toBe(false);
 			}
@@ -239,11 +254,13 @@ describe("Weave", () => {
 			const both = glossOf(finishes);
 			const second = glossOf(finishes.slice(1));
 			expect(new Set(both.map((one) => one.gloss))).toEqual(new Set([undefined, 0.1, 0.9]));
+
 			for (const [i, { sort, gloss }] of both.entries()) {
 				// The last lies over the ones before, on the strands it's on without them.
 				const under = sort === 0 ? undefined : 0.1;
 				expect(gloss).toBe(second[i].gloss ?? under);
 			}
+
 			// A stripe with a finish of its own keeps it.
 			const { warpStripes } = WeaveSchema.parse({
 				warpStripes: [{ id: "t1", finish: { enabled: true, gloss: 0.4 } }],
@@ -263,8 +280,10 @@ describe("Weave", () => {
 			{ colors: ["#000000", "#ff0000", "#00ff00", "#0000ff"], size: 40 },
 			{ warpOrder: "turns", splitsColors: false },
 		);
+
 		for (let step = 0; step <= 30; step++) {
 			const options = { ...settings, colorOffset: step / 30, box: BOX };
+
 			for (const { lay } of passesOf(options)) {
 				for (const { color, next } of lay.strands) {
 					expect(settings.colors.slice(1)).toContain(color);
@@ -272,11 +291,13 @@ describe("Weave", () => {
 				}
 			}
 		}
+
 		// A step on, every strand is in its next color and none is on its way.
 		const strandsAt = (colorOffset: number) =>
 			passesOf({ ...settings, colorOffset, box: BOX })[0].lay.strands;
 		const [before, after] = [strandsAt(0), strandsAt(1 / 3)];
 		const marks = settings.colors.slice(1);
+
 		for (const [i, strand] of after.entries()) {
 			expect(strand.next).toBeNull();
 			expect(strand.color).toBe(marks[(marks.indexOf(before[i].color) + 1) % marks.length]);
@@ -298,6 +319,7 @@ describe("Weave", () => {
 
 	it("gathers thousands of crossings into few shapes, however fine it's asked for", () => {
 		const box = { minX: 0, minY: 0, maxX: 1920, maxY: 1080 };
+
 		for (const variant of STYLES) {
 			for (const size of [2, 12, 60]) {
 				const shapes = shapesOf(
@@ -344,6 +366,7 @@ describe("Weave", () => {
 				{ ...settings, size: size * by, lineWidth: lineWidth * by, margin: margin * by },
 				{ minX: 0, minY: 0, maxX: BOX.maxX * by, maxY: BOX.maxY * by },
 			);
+
 			return [
 				...new Set(
 					shapes.flatMap(({ name, stroke, edges }) => [
@@ -353,6 +376,7 @@ describe("Weave", () => {
 				),
 			].sort();
 		};
+
 		for (let seed = 0; seed < 15; seed++) {
 			expect([seed, shadesAt(seed, 2)]).toEqual([seed, shadesAt(seed, 0.5)]);
 		}
@@ -361,6 +385,7 @@ describe("Weave", () => {
 	it("grows smoothly with its size, so it can breathe", () => {
 		const at = (size: number) => passesOf({ ...settingsOf({ size }), box: BOX })[0].lay;
 		const [small, large] = [at(40), at(40.4)];
+
 		for (const strand of middleOnes(small)) {
 			const same = large.strands.find((one) => one.index === strand.index);
 			expect(same?.color).toBe(strand.color);
@@ -371,6 +396,7 @@ describe("Weave", () => {
 	it("keeps its strands' own numbers as others come and go", () => {
 		const wide = passesOf({ ...settingsOf({ stray: 1 }), box: { ...BOX, maxX: 1920 } })[0].lay;
 		const narrow = passesOf({ ...settingsOf({ stray: 1 }), box: BOX })[0].lay;
+
 		for (const strand of narrow.strands) {
 			expect(wide.strands.find((one) => one.index === strand.index)?.width).toBe(strand.width);
 		}
@@ -404,6 +430,7 @@ describe("a Weave's stripes and areas", () => {
 	const warpTops = (settings: TSettings, isSeen: (strand: IStrand, half: number) => boolean) => {
 		const passes = passesFor(settings);
 		const [warp, weft] = passes.map(({ lay }) => lay);
+
 		return warp.strands
 			.filter((strand) => isSeen(strand, (BOX.maxX - BOX.minX) / 2))
 			.flatMap((down) =>
@@ -428,6 +455,7 @@ describe("a Weave's stripes and areas", () => {
 		expect(shown.map(({ width }) => Math.round(width * 10) / 10)).toEqual([
 			9, 9, 9, 19, 19, 4.7, 9, 9,
 		]);
+
 		for (const [i, { offset, width }] of shown.slice(1).entries()) {
 			expect(offset - width / 2).toBeGreaterThan(shown[i].offset + shown[i].width / 2);
 		}
@@ -443,9 +471,11 @@ describe("a Weave's stripes and areas", () => {
 						{ warpOrder, warpRun: 3, splitsColors },
 					);
 					const [warp, weft] = ([0, 1] as const).map((sort) => dealtStripes(settings, sort));
+
 					if (typeof warp === "string" || typeof weft === "string") {
 						throw new Error("not listed");
 					}
+
 					const listed = {
 						...settings.weave,
 						warpStripes: warp.stripes,
@@ -453,6 +483,7 @@ describe("a Weave's stripes and areas", () => {
 					};
 					const withWarp = { ...settings, weave: listed };
 					expect(drawn(withWarp)).toBe(drawn(settings));
+
 					// Three ways split their colors three ways, which one list for two of them can't say.
 					if (variant === "twill" || !splitsColors) {
 						const both = {
@@ -484,6 +515,7 @@ describe("a Weave's stripes and areas", () => {
 		expect(namesOf(warpStripes)).not.toContain("Warp fibers");
 		expect(namesOf(finished)).toContain("Warp fibers");
 		const [warp] = laysOf(settingsOf({ size: 40 }, { warpStripes: finished }));
+
 		for (const { index, finish } of warp.strands) {
 			expect(finish !== null).toBe(mod(index, 4) >= 2);
 		}
@@ -495,6 +527,7 @@ describe("a Weave's stripes and areas", () => {
 			{ shape: "border", strandCount: 4, style: "plain" },
 		);
 		const size = 20;
+
 		for (const uneven of [false, true]) {
 			const settings = settingsOf(
 				{ variant: "twill", size, stray: 0 },
@@ -503,6 +536,7 @@ describe("a Weave's stripes and areas", () => {
 			const isInBand = (n: number) => mod(n + 2, 10) < 5;
 			const over = (style: string, a: number, b: number) => {
 				const draft = draftOf(style, style === "twill" ? settings.weave : list[0]);
+
 				return draft.isWarpOver(mod(a, draft.columns), mod(b, draft.rows));
 			};
 			const wrong = warpTops(settings, ({ offset }, half) => Math.abs(offset) < half).filter(
@@ -512,6 +546,7 @@ describe("a Weave's stripes and areas", () => {
 						(BOX.maxX - BOX.minX) / 2 - Math.abs(down.offset),
 						(BOX.maxY - BOX.minY) / 2 - Math.abs(across.offset),
 					);
+
 					return (
 						isWarp !==
 						(toEdge < size * 4
@@ -546,6 +581,7 @@ describe("a random Weave", () => {
 
 	it("comes in every style, with a woven structure and no mark anyone could mistake", () => {
 		expect(new Set(throws.map(({ variant }) => variant))).toEqual(new Set(STYLES));
+
 		for (const { variant, weave } of throws) {
 			expect(showsHookedCross(draftOf(variant, weave)), variant).toBe(false);
 			expect(readOwnDraft(weave.ownDraft)).toBeTruthy();

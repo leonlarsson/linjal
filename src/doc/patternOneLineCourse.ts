@@ -43,6 +43,7 @@ const MOST_STOPS = 12000;
 /** How far a place is outside a shape's edge (below 0, inside), the shape about 1 from its middle. */
 const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 	const far = Math.hypot(x, y);
+
 	switch (shape) {
 		case "ring":
 			return Math.abs(far - 0.76) - 0.24;
@@ -55,11 +56,14 @@ const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 			// Its cleft goes deep: drawn by a line and not an edge, a shallow one is lost.
 			const cleft = 0.13 * Math.max(1 - px / 0.26, 0) ** 2;
 			const py = 0.56 - y * 0.62 + cleft * clamp(0.5 - y, 0, 1);
+
 			if (py + px > 1) {
 				return (Math.hypot(px - 0.25, py - 0.75) - Math.SQRT2 / 4) / 0.62;
 			}
+
 			const low = 0.5 * Math.max(px + py, 0);
 			const near = Math.min(Math.hypot(px, py - 1), Math.hypot(px - low, py - low));
+
 			return (near * Math.sign(px - py)) / 0.62;
 		}
 		case "star": {
@@ -73,6 +77,7 @@ const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 			const [ex, ey] = [dent[0] - tip[0], dent[1] - tip[1]];
 			const along = clamp(((px - tip[0]) * ex + (py - tip[1]) * ey) / (ex * ex + ey * ey), 0, 1);
 			const off = Math.hypot(px - tip[0] - ex * along, py - tip[1] - ey * along);
+
 			return ex * (py - tip[1]) - ey * (px - tip[0]) > 0 ? off : -off;
 		}
 		default:
@@ -82,6 +87,7 @@ const outsideOf = (shape: TFocus["shape"], x: number, y: number): number => {
 
 export const smoothStep = (t: number) => {
 	const held = clamp(t, 0, 1);
+
 	return held * held * (3 - 2 * held);
 };
 
@@ -97,13 +103,17 @@ export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: stri
 	const [cos, sin] = [Math.cos(degToRad(-focus.turn)), Math.sin(degToRad(-focus.turn))];
 	const placeOf = ([x, y]: TVec): TVec => {
 		const [dx, dy] = [(x - middle[0]) / reach, (y - middle[1]) / reach];
+
 		return [dx * cos - dy * sin, dx * sin + dy * cos];
 	};
+
 	if (focus.shape === "hills") {
 		const land = noiseField(seed + 211 + throwOfId(focus.id) * 1013, reach * 1.1, 0);
 		const edge = 0.02 + focus.softness * 0.3;
+
 		return ([x, y]: TVec) => smoothStep((land(x - middle[0], y - middle[1]) - 0.52) / edge + 0.5);
 	}
+
 	if (focus.shape === "ball") {
 		return (at: TVec) => {
 			const [x, y] = placeOf(at);
@@ -114,12 +124,16 @@ export const amountIn = (focus: TFocus, box: IBounds, seed: number, ground: stri
 			const back = Math.max(x * 0.62 + y * 0.66 - up * 0.2, 0) ** 3 * 0.55;
 			const edge = Math.max(focus.softness * 0.9, 1e-6);
 			const much = isNight ? lit * 1.05 + back : 1 - lit * 0.8 - back;
+
 			return clamp(much, 0.3, 1) * smoothStep((1 - far) / edge + (far <= 1 ? 0.5 : 0));
 		};
 	}
+
 	const edge = Math.max(focus.softness * 1.4, 1e-6);
+
 	return (at: TVec) => {
 		const [x, y] = placeOf(at);
+
 		return smoothStep(0.5 - outsideOf(focus.shape, x, y) / edge);
 	};
 };
@@ -146,6 +160,7 @@ const straightOf = (a: TVec, b: TVec): TCurve => [a, lerpVec(a, b, 1 / 3), lerpV
 /** Every other row shifted a quarter of a square each way, and whatever lies between by as much. */
 const shiftedRow = (y: number, zigzag: number) => {
 	const up = mod(y - 0.5, 2);
+
 	return (up < 1 ? up * 2 - 1 : 3 - up * 2) * 0.25 * zigzag;
 };
 
@@ -158,17 +173,21 @@ const roundsOf = (corners: ICorner[], isClosed: boolean, roundness: number): num
 	const count = corners.length;
 	const keyOf = (x: number, y: number) => Math.round(x * 64) * 65536 + Math.round(y * 64);
 	const byPlace = new Map<number, number>();
+
 	if (roundness > 1) {
 		corners.forEach(({ at }, i) => {
 			byPlace.set(keyOf(...at), i);
 		});
 	}
+
 	const ways = corners.map(({ at }, i): [TVec, TVec, number] | null => {
 		if (!isClosed && (i === 0 || i === count - 1)) {
 			return null;
 		}
+
 		const [before, after] = [corners[mod(i - 1, count)].at, corners[(i + 1) % count].at];
 		const [back, on] = [distance(at, before), distance(at, after)];
+
 		return [
 			[(before[0] - at[0]) / back, (before[1] - at[1]) / back],
 			[(after[0] - at[0]) / on, (after[1] - at[1]) / on],
@@ -180,14 +199,17 @@ const roundsOf = (corners: ICorner[], isClosed: boolean, roundness: number): num
 	const innerOf = (i: number): number => {
 		const way = ways[i];
 		const { at, size } = corners[i];
+
 		if (!way) {
 			return -1;
 		}
+
 		const [back, on] = way;
 		const inner = byPlace.get(
 			keyOf(at[0] + (back[0] + on[0]) * size, at[1] + (back[1] + on[1]) * size),
 		);
 		const other = inner === undefined ? null : ways[inner];
+
 		return inner !== undefined &&
 			other &&
 			corners[inner].size === size &&
@@ -199,22 +221,28 @@ const roundsOf = (corners: ICorner[], isClosed: boolean, roundness: number): num
 	const roundAt = (first: number): number => {
 		// From the outermost corner in, then back out: a spiral nests them as deep as it's wide.
 		const chain: number[] = [];
+
 		for (let i = first; i >= 0 && found[i] < 0; i = roundness > 1 ? innerOf(i) : -1) {
 			chain.push(i);
 			found[i] = 0;
 		}
+
 		for (const i of chain.reverse()) {
 			const way = ways[i];
+
 			if (!way) {
 				continue;
 			}
+
 			const { size } = corners[i];
 			const inner = roundness > 1 ? innerOf(i) : -1;
 			const most = roundness > 1 ? (inner >= 0 ? found[inner] + size : size) : size / 2;
 			found[i] = Math.min((roundness * size) / 2, way[2], most);
 		}
+
 		return found[first];
 	};
+
 	return corners.map((_, i) => (found[i] >= 0 ? found[i] : roundAt(i)));
 };
 
@@ -238,11 +266,13 @@ const bendsOf = (
 		if (!isClosed && (i === 0 || i === count - 1)) {
 			return false;
 		}
+
 		const [a, b, c] = [spots[mod(i - 1, count)], spots[i], spots[(i + 1) % count]];
 		const turn = cross(
 			[b.at[0] - a.at[0], b.at[1] - a.at[1]],
 			[c.at[0] - b.at[0], c.at[1] - b.at[1]],
 		);
+
 		return Math.abs(turn) < 1e-9 && a.size === b.size && b.size === c.size;
 	};
 	const corners: ICorner[] = spots.filter((_, i) => !isPassed(i));
@@ -251,15 +281,18 @@ const bendsOf = (
 	const bends: IBend[] = [];
 	let isSharp = false;
 	const lines = isClosed ? many : many - 1;
+
 	for (let i = 0; i < lines; i++) {
 		const [from, to] = [corners[i], corners[(i + 1) % many]];
 		const [leave, arrive] = [rounds[i], rounds[(i + 1) % many]];
 		const long = distance(from.at, to.at);
 		const along = (far: number) => lerpVec(from.at, to.at, far / long);
 		const sizeAt = (far: number) => lerp(from.size, to.size, far / long);
+
 		if (i === 0) {
 			isSharp = isClosed && leave === 0;
 		}
+
 		if (long - leave - arrive > 1e-6) {
 			bends.push({
 				curve: straightOf(along(leave), along(long - arrive)),
@@ -268,6 +301,7 @@ const bendsOf = (
 				startsSharp: isSharp,
 			});
 		}
+
 		if (arrive > 0) {
 			const next = corners[(i + 2) % many];
 			const on = distance(to.at, next.at);
@@ -293,8 +327,10 @@ const bendsOf = (
 				startsSharp: false,
 			});
 		}
+
 		isSharp = arrive === 0;
 	}
+
 	return bends;
 };
 
@@ -325,9 +361,11 @@ const carriedBy = (
 ): ((x: number, y: number) => ICarried) | null => {
 	const sways = options.oneLine.sways.filter(({ strength }) => strength > 0);
 	const pulling = pulls.filter(({ pull }) => pull !== 0);
+
 	if (pulling.length === 0 && sways.length === 0) {
 		return null;
 	}
+
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
 	const drift = options.fieldShift - Math.round(options.fieldShift);
 	// Several together bend it no further than one at its strongest does.
@@ -338,6 +376,7 @@ const carriedBy = (
 	const lands = sways.map(({ id, strength, scale }) => {
 		const hill = Math.max(width, height) * scale;
 		const seed = options.seed + 97 + throwOfId(id) * 1009;
+
 		return {
 			hill,
 			force: (strength * hill * 0.55) / share,
@@ -346,6 +385,7 @@ const carriedBy = (
 	});
 	const wells = pulling.map((focus) => {
 		const turn = degToRad(focus.turn);
+
 		return {
 			x: box.minX + focus.x * width,
 			y: box.minY + focus.y * height,
@@ -356,8 +396,10 @@ const carriedBy = (
 	});
 	const streamAt = (x: number, y: number): TVec => {
 		let [vx, vy] = [0, 0];
+
 		for (const { x: cx, y: cy, reach, strength, across } of wells) {
 			const [dx, dy] = [(x - cx) / reach, (y - cy) / reach];
+
 			if (across) {
 				const off = dx * across[0] + dy * across[1];
 				const much = -strength * off * Math.exp((-off * off) / 2) * reach;
@@ -369,23 +411,29 @@ const carriedBy = (
 				vy += dy * much;
 			}
 		}
+
 		const [px, py] = [x - box.minX, y - box.minY];
+
 		for (const { hill, force, land } of lands) {
 			vx += (land(px, py) - 0.5) * force;
 			vy += (land(px + hill * 9.3, py + hill * 5.1) - 0.5) * force;
 		}
+
 		// Still at the box's edge, and full strength a little way in.
 		const [u, v] = [(2 * (x - box.minX)) / width - 1, (2 * (y - box.minY)) / height - 1];
+
 		return [vx * Math.max(1 - u ** 4, 0), vy * Math.max(1 - v ** 4, 0)];
 	};
 	const carry = (x: number, y: number): TVec => {
 		let at: TVec = [x, y];
+
 		for (let step = 0; step < CARRY_STEPS; step++) {
 			const [ax, ay] = streamAt(at[0], at[1]);
 			const half = 0.5 / CARRY_STEPS;
 			const [bx, by] = streamAt(at[0] + ax * half, at[1] + ay * half);
 			at = [at[0] + bx / CARRY_STEPS, at[1] + by / CARRY_STEPS];
 		}
+
 		return at;
 	};
 	const cell = Math.max(width, height) / TABLE_SIDE;
@@ -403,6 +451,7 @@ const carriedBy = (
 		table[((r + 1) * line + c + 1) * 2],
 		table[((r + 1) * line + c + 1) * 2 + 1],
 	];
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			const [x, y] = [box.minX + (c * width) / columns, box.minY + (r * height) / rows];
@@ -410,21 +459,26 @@ const carriedBy = (
 			set(c, r, [cx - x, cy - y]);
 		}
 	}
+
 	// One more row and column all round, straight on from the two inside them.
 	const beyond = (inner: TVec, next: TVec): TVec => [
 		inner[0] * 2 - next[0],
 		inner[1] * 2 - next[1],
 	];
+
 	for (let r = 0; r <= rows; r++) {
 		set(-1, r, beyond(get(0, r), get(1, r)));
 		set(columns + 1, r, beyond(get(columns, r), get(columns - 1, r)));
 	}
+
 	for (let c = -1; c <= columns + 1; c++) {
 		set(c, -1, beyond(get(c, 0), get(c, 1)));
 		set(c, rows + 1, beyond(get(c, rows), get(c, rows - 1)));
 	}
+
 	const weights = (t: number) => {
 		const [t2, t3] = [t * t, t * t * t];
+
 		return [
 			(-t3 + 2 * t2 - t) / 2,
 			(3 * t3 - 5 * t2 + 2) / 2,
@@ -435,6 +489,7 @@ const carriedBy = (
 	/** How fast each of those changes with it. */
 	const slopes = (t: number) => {
 		const t2 = t * t;
+
 		return [
 			(-3 * t2 + 4 * t - 1) / 2,
 			(9 * t2 - 10 * t) / 2,
@@ -442,6 +497,7 @@ const carriedBy = (
 			(3 * t2 - 2 * t) / 2,
 		];
 	};
+
 	return (x, y) => {
 		const [gx, gy] = [
 			clamp(((x - box.minX) / width) * columns, 0, columns),
@@ -454,9 +510,11 @@ const carriedBy = (
 		const at: TVec = [x, y];
 		const across: TVec = [1, 0];
 		const down: TVec = [0, 1];
+
 		for (let j = 0; j < 4; j++) {
 			for (let i = 0; i < 4; i++) {
 				const place = ((r + j) * line + c + i) * 2;
+
 				for (const way of [0, 1] as const) {
 					const off = table[place + way];
 					at[way] += off * wx[i] * wy[j];
@@ -465,6 +523,7 @@ const carriedBy = (
 				}
 			}
 		}
+
 		return { at, across, down };
 	};
 };
@@ -478,9 +537,11 @@ const carriedBy = (
 export const amountsOf = (options: TPatternOptions, box: IBounds) => {
 	const { focuses } = options.oneLine;
 	const carry = focuses.length > 0 ? carriedBy({ ...options, fieldShift: 0 }, box, focuses) : null;
+
 	return focuses.map((focus) => {
 		// Its place is one in the whole picture, so a bare edge round the line doesn't move it.
 		const amountAt = amountIn(focus, options.box, options.seed, options.colors[0]);
+
 		return { focus, amountAt: carry ? ([x, y]: TVec) => amountAt(carry(x, y).at) : amountAt };
 	});
 };
@@ -518,6 +579,7 @@ export interface IOneLine {
 /** The box the line fills: the picture's, less the ground left bare round it. */
 export const boxOfLine = ({ box, oneLine }: TPatternOptions): IBounds => {
 	const room = oneLine.inset * Math.min(box.maxX - box.minX, box.maxY - box.minY);
+
 	return {
 		minX: box.minX + room,
 		minY: box.minY + room,
@@ -569,30 +631,36 @@ export const wayOf = (options: TPatternOptions) => {
 						x + ((i % places) / (places - 1) - 0.5) * reach * side,
 						y + (Math.floor(i / places) / (places - 1) - 0.5) * reach * side,
 					];
+
 					if (amountAt([box.minX + sx * w, box.minY + sy * h]) * detail >= wanted - 0.5) {
 						return true;
 					}
 				}
+
 				return false;
 			});
+
 		// A square beside one that's made finer twice over is made finer once, so it goes by steps.
 		return asks(0.86, 3, level) || asks(2.6, 5, level + 1);
 	};
 	// Where that comes to more than it can hold, the shapes added last give way, so one put there
 	// first looks the same whatever is added after it.
 	let [fine, held] = [route, finer];
+
 	for (let deep = 1; deep <= depth; deep++) {
 		for (let whole = held.length; whole >= 0; whole--) {
 			const shapes = held.map((one, i) =>
 				i < whole ? one : { ...one, detail: Math.min(one.detail, deep - 1) },
 			);
 			const next = refinedRoute(route, deep, finerBy(shapes), seed);
+
 			if (next.stops.length <= MOST_STOPS || whole === 0) {
 				[fine, held] = [next.stops.length <= MOST_STOPS ? next : fine, shapes];
 				break;
 			}
 		}
 	}
+
 	return { route: fine, columns, rows, box };
 };
 
@@ -612,6 +680,7 @@ const roundnessAt = ({ curve: [p0, p1, p2, p3], isStraight }: IPiece, t: number)
 	if (isStraight) {
 		return Number.POSITIVE_INFINITY;
 	}
+
 	const u = 1 - t;
 	const slopeOf = (axis: 0 | 1) =>
 		3 *
@@ -621,6 +690,7 @@ const roundnessAt = ({ curve: [p0, p1, p2, p3], isStraight }: IPiece, t: number)
 	const turnOf = (axis: 0 | 1) =>
 		6 * (u * (p2[axis] - 2 * p1[axis] + p0[axis]) + t * (p3[axis] - 2 * p2[axis] + p1[axis]));
 	const [vx, vy] = [slopeOf(0), slopeOf(1)];
+
 	return Math.hypot(vx, vy) ** 3 / Math.max(Math.abs(vx * turnOf(1) - vy * turnOf(0)), 1e-9);
 };
 
@@ -674,6 +744,7 @@ const measureRooms = (
 		/** How wide a circle that touches the line here and goes through a place is. */
 		const through = (dx: number, dy: number) => {
 			const far = dx * dx + dy * dy;
+
 			return isEnd ? Math.sqrt(far) : far / Math.max(Math.abs(dx * nx + dy * ny), 1e-9);
 		};
 		const edge = 2 * Math.min(x - box.minX, box.maxX - x, y - box.minY, box.maxY - y);
@@ -681,12 +752,15 @@ const measureRooms = (
 		let nearest = -1;
 		const [left, right] = [columnOf(x - most), columnOf(x + most)];
 		const [top, bottom] = [rowOf(y - most), rowOf(y + most)];
+
 		for (let row = top; row <= bottom; row++) {
 			for (let column = left; column <= right; column++) {
 				for (let i = firsts[row * columns + column]; i >= 0; i = nexts[i]) {
 					const wide = through(xs[i] - x, ys[i] - y);
+
 					if (wide < least) {
 						const apart = Math.abs(fars[i] - own);
+
 						// What's next to it along the line is the line itself going on.
 						if ((isClosed ? Math.min(apart, length - apart) : apart) > most * 0.8) {
 							least = wide;
@@ -696,27 +770,33 @@ const measureRooms = (
 				}
 			}
 		}
+
 		if (nearest >= 0) {
 			// Between the places looked at it may come a little nearer: closed in on from both sides.
 			const wideAt = (off: number) => {
 				const beside = clamp(nearest + Math.sign(off), 0, count - 1);
 				const share = Math.abs(off);
+
 				return through(
 					lerp(xs[nearest], xs[beside], share) - x,
 					lerp(ys[nearest], ys[beside], share) - y,
 				);
 			};
 			let [low, high] = [-1, 1];
+
 			for (let round = 0; round < 9; round++) {
 				const third = (high - low) / 3;
+
 				if (wideAt(low + third) < wideAt(high - third)) {
 					high -= third;
 				} else {
 					low += third;
 				}
 			}
+
 			least = Math.min(least, wideAt((low + high) / 2));
 		}
+
 		return least;
 	};
 	// Three to a piece, its last the next one's first.
@@ -733,18 +813,22 @@ const measureRooms = (
 	});
 	// It comes to a narrow place little by little, from either side.
 	const last = found.length - 1;
+
 	for (let round = 0; round < (isClosed ? 2 : 1); round++) {
 		if (isClosed) {
 			found[0] = Math.min(found[0], found[last]);
 			found[last] = found[0];
 		}
+
 		for (let i = 1; i <= last; i++) {
 			found[i] = Math.min(found[i], found[i - 1] + (spots[i] - spots[i - 1]) * steepest);
 		}
+
 		for (let i = last - 1; i >= 0; i--) {
 			found[i] = Math.min(found[i], found[i + 1] + (spots[i + 1] - spots[i]) * steepest);
 		}
 	}
+
 	for (let round = 0; round < CREST_ROUNDS; round++) {
 		for (let i = 1; i < last; i++) {
 			const span = spots[i + 1] - spots[i - 1];
@@ -752,6 +836,7 @@ const measureRooms = (
 			found[i] = Math.min(found[i], lerp(found[i], level, Math.min(found[i] / span, 1)));
 		}
 	}
+
 	pieces.forEach((piece, index) => {
 		piece.rooms = [found[index * 2], found[index * 2 + 1], found[index * 2 + 2]];
 	});
@@ -771,6 +856,7 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 	];
 	const carriedTo = (at: TVec): ICarried => {
 		const [x, y] = placeOf(at);
+
 		return carry ? carry(x, y) : { at: [x, y], across: [1, 0], down: [0, 1] };
 	};
 	const side = Math.sqrt(w * h);
@@ -791,6 +877,7 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 			// The room beside it: a square's own, by how much of what's there lies across the line.
 			const far = Math.hypot(way[0], way[1]) / (Math.hypot(page[0], page[1]) || 1);
 			const size = lerp(...bend.sizes, share) * side;
+
 			return { spot, way, room: (Math.abs(cross(across, down)) / (far || 1)) * size };
 		};
 		const [p0, p1, p2, p3] = curve;
@@ -813,9 +900,11 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 					b.spot,
 				];
 		const long = curveLength(drawn);
+
 		if (long < 1e-6) {
 			return;
 		}
+
 		pieces.push({
 			curve: drawn,
 			isStraight,
@@ -827,6 +916,7 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 		});
 		length += long;
 	};
+
 	for (const bend of bendsOf(route, oneLine)) {
 		// A long run is laid in pieces: of about a square where it's bent, each following the bend, and
 		// of a few where what's beside it can be finer.
@@ -836,14 +926,18 @@ export const lineOf = (options: TPatternOptions): IOneLine => {
 			carry || (finest < 1 && bend.isStraight)
 				? Math.max(Math.ceil(distance(start, end) / own - 1e-6), 1)
 				: 1;
+
 		for (let part = 0; part < parts; part++) {
 			add(bend, part / parts, (part + 1) / parts);
 		}
 	}
+
 	const isMeasured = carry !== null || finest < 1;
+
 	if (isMeasured) {
 		measureRooms(pieces, box, { length, isClosed: route.isClosed, isBent: carry !== null });
 	}
+
 	return {
 		pieces,
 		length,
@@ -865,6 +959,7 @@ export const wayAt = ({ curve, isStraight }: IPiece, t: number): TVec => {
 		? [curve[0], curve[3]]
 		: [Math.max(t - 0.01, 0), Math.min(t + 0.01, 1)].map((share) => pointOnCurve(curve, share));
 	const long = distance(a, b) || 1;
+
 	return [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
 };
 
@@ -874,6 +969,7 @@ export const spotAlong = ({ pieces }: IOneLine, far: number) => {
 		pieces.find(({ from, length }) => far <= from + length + 1e-6) ?? pieces[pieces.length - 1];
 	const t = clamp((far - piece.from) / piece.length, 0, 1);
 	const share = far / (pieces[pieces.length - 1].from + pieces[pieces.length - 1].length);
+
 	return {
 		at: pointOnCurve(piece.curve, t),
 		out: wayAt(piece, t),

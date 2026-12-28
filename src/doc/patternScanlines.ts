@@ -58,9 +58,11 @@ const cellStrokesOf = (
 		drop: stroke.drop,
 		strength: stroke.strength,
 	}));
+
 	if (scanlines.strokeLayout === "beside") {
 		return { strokes: all, channels: all.length };
 	}
+
 	// The first on top, the rest hanging out under it: the last is the lowest, so it's drawn first.
 	const hung = [null, ...accents].flatMap((accent, channel) =>
 		all
@@ -77,11 +79,13 @@ const cellStrokesOf = (
 			}))
 			.reverse(),
 	);
+
 	return { strokes: hung, channels: accents.length + 1 };
 };
 
 const toLight = (color: string) => {
 	const { r, g, b } = parseColor(color);
+
 	// Near enough to light, and the same in every browser.
 	return [r, g, b].map((one) => (one / 255) * (one / 255));
 };
@@ -92,6 +96,7 @@ export const sharesOfColor = (color: string, strokes: string[]) => {
 	const parts = strokes.map(toLight);
 	const shares = parts.map(() => 0);
 	const dot = (a: number[], b: number[]) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 	for (let round = 0; round < 40; round++) {
 		for (let i = 0; i < parts.length; i++) {
 			const rest = wanted.map(
@@ -101,11 +106,13 @@ export const sharesOfColor = (color: string, strokes: string[]) => {
 			shares[i] = Math.max(dot(rest, parts[i]) / Math.max(dot(parts[i], parts[i]), 1e-6), 0);
 		}
 	}
+
 	const most = Math.max(...shares);
 	const parted = shares.map((share) => (most > 0 ? share / most : 1));
 	// How bright the strokes are in those shares, all lit, and how much of that the color is.
 	const full = [0, 1, 2].map((k) => parts.reduce((sum, part, i) => sum + part[k] * parted[i], 0));
 	const level = Math.min(Math.max(...wanted) / Math.max(...full, 1e-6), 1);
+
 	return parted.map((share) => Math.round(Math.sqrt(share * level) * 100) / 100);
 };
 
@@ -124,10 +131,12 @@ const rowWayOf = (
 	const tall = frame.maxY - frame.minY;
 	const wide = frame.maxX - frame.minX;
 	const frameOfFlicker = Math.floor(mod(flickerShift, 1) * FLICKER_STEPS + 1e-6);
+
 	return (row) => {
 		const at = (row + 0.5 - frame.minY) / tall;
 		let [gain, lift, slide] = [1, 0, 0];
 		const lost = new Set<number>();
+
 		for (const { y, height, strength, pace } of bands) {
 			const above = passing(y, height, rollShift * pace) - at;
 			// A sharp lower edge with a long tail above it.
@@ -136,23 +145,29 @@ const rowWayOf = (
 			gain *= 1 + much * (much > 0 ? 0.9 : 1);
 			lift += Math.max(much, 0) * 0.2;
 		}
+
 		for (const fault of faults) {
 			const { height, tear, lostStroke } = fault;
 			const middle = passing(fault.y + height / 2, height, faultShift * fault.pace) - height / 2;
 			const off = Math.abs((at - middle) / (height / 2));
+
 			if (off >= 1) {
 				continue;
 			}
+
 			const own = hashToUnit(`${fault.id}:${row - Math.round(middle * tall)}:${seed}`) * 2 - 1;
 			const lean = (1 - off * off) * (1 - off * off);
 			slide += fault.slide * wide * lerp(lean, own * Math.sqrt(1 - off), tear);
+
 			if (lostStroke > 0) {
 				lost.add(lostStroke - 1);
 			}
 		}
+
 		if (flickerStrength > 0) {
 			gain *= 1 - flickerStrength * 0.7 * hashToUnit(`${row}:${frameOfFlicker}:${seed}`);
 		}
+
 		return {
 			gains: Array.from({ length: strokeCount }, (_, i) => (lost.has(i) ? 0 : gain)),
 			lift,
@@ -165,12 +180,15 @@ const rowWayOf = (
 const ditherLight = (light: TScreenLight, { pixels, rows }: IScreenView, strength: number) => {
 	const side = 4;
 	const grid = bayerOf(side);
+
 	for (const values of light) {
 		for (let row = 0; row < rows; row++) {
 			const line = grid[row % side];
+
 			for (let i = 0; i < pixels; i++) {
 				const at = row * pixels + i;
 				const value = values[at];
+
 				if (value > 0 && value < 1) {
 					const isLit = value > (line[i % side] + 0.5) / side ** 2;
 					values[at] = lerp(value, isLit ? 1 : 0, strength);
@@ -204,6 +222,7 @@ const screenOf = (options: TPatternOptions, strokeCount: number, coarser = 1) =>
 		minY: (box.minY - y) / row,
 		maxY: (box.maxY - y) / row,
 	};
+
 	return {
 		row,
 		cell,
@@ -221,6 +240,7 @@ const LESS_LIGHT = 0.65;
 /** The color a picture is in on a screen whose strokes hang under one, where it isn't the main one. */
 const accentOf = ({ color, inks }: TScanlinesPicture, colors: string[]) => {
 	const ink = inks.at(-1) ?? 1;
+
 	return color ?? (ink > 1 ? (colors[ink] ?? null) : null);
 };
 
@@ -243,18 +263,22 @@ const channelsLitBy = (
 	const most = isBeside ? channels : colors.length - 1;
 	/** Of one that isn't there every stroke gives a little less, so it's still told apart. */
 	const leftOf = (ink: number) => (ink > most ? LESS_LIGHT ** (ink - most) : 1);
+
 	if (!isBeside) {
 		const accent = accentOf(picture, colors);
 		const own = accent ? accents.indexOf(accent) + 1 : 0;
 		const left = color ? 1 : leftOf(inks.at(-1) ?? 1);
+
 		return all.map((_, i) => (i === own ? left : 0));
 	}
+
 	if (color) {
 		return sharesOfColor(
 			color,
 			strokes.map((stroke) => stroke.color),
 		);
 	}
+
 	return inks.length === 0
 		? all
 		: all.map((_, i) =>
@@ -284,22 +308,27 @@ const lightOf = (
 				offset,
 			});
 		});
+
 		return light;
 	};
 	const light = lay(flowShift, [0, 0]);
 	const most = ghostsShownWith(pictures.length);
+
 	for (const ghost of scanlines.ghosts.slice(0, most)) {
 		const earlier = lay(flowShift - ghost.lag, [ghost.x, ghost.y]);
 		light.forEach((values, channel) => {
 			const left = earlier[channel];
+
 			for (let i = 0; i < values.length; i++) {
 				values[i] = Math.max(values[i], left[i] * ghost.strength);
 			}
 		});
 	}
+
 	if (!view.isFine && scanlines.ditherStrength > 0) {
 		ditherLight(light, view, scanlines.ditherStrength);
 	}
+
 	return light;
 };
 
@@ -313,25 +342,32 @@ const cellWayOf = (
 	if (noiseStrength === 0 && edgeFade === 0) {
 		return undefined;
 	}
+
 	const frameOfNoise = Math.floor(mod(flickerShift, 1) * FLICKER_STEPS + 1e-6);
 	const random = seededRandom(seed * 977 + frameOfNoise * 131 + 7);
 	const noise =
 		noiseStrength > 0 ? Float32Array.from({ length: rows * cells }, () => random()) : null;
 	const across = Array.from({ length: cells }, (_, i) => {
 		const u = ((((i + 0.5) / cells) * width - frame.minX) / (frame.maxX - frame.minX)) * 2 - 1;
+
 		return Math.min(u * u, 1);
 	});
 	const down = Array.from({ length: rows }, (_, i) => {
 		const v = ((i + 0.5 - frame.minY) / (frame.maxY - frame.minY)) * 2 - 1;
+
 		return Math.min(v * v, 1);
 	});
+
 	return (light: number, cell: number, row: number) => {
 		let lit = light;
+
 		if (noise) {
 			const own = noise[row * cells + cell];
 			lit += (own * own - lit * 0.6) * noiseStrength;
 		}
+
 		const out = 1 - (1 - across[cell] ** 2) * (1 - down[row] ** 2);
+
 		return lit * (1 - edgeFade * out);
 	};
 };
@@ -353,6 +389,7 @@ const areCrowded = (strokes: ICellStroke[], layout: TPatternOptions["scanlines"]
 	strokes.some((one, i) =>
 		strokes.some((other, j) => {
 			const apart = Math.abs(one.x - other.x);
+
 			return j > i && Math.min(apart, 1 - apart) < ((one.width + other.width) / 2) * 0.9;
 		}),
 	);
@@ -389,22 +426,27 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 	});
 	// Pictures in colors of their own, one over another, are more strokes than were counted on.
 	const count = made.reduce((sum, { spots }) => sum + spots.length / 2, 0);
+
 	if (count > MOST_SCREEN_STROKES * 1.05) {
 		return screenMarks(options, coarser * Math.max(Math.sqrt(count / MOST_SCREEN_STROKES), 1.1));
 	}
+
 	const [midX, midY] = middleOf(box);
 	const [halfX, halfY] = [(box.maxX - box.minX) / 2, (box.maxY - box.minY) / 2];
 	const placed = made.map(({ spots, stroke, step }) => {
 		const { width, length } = sizeOfStep(look, strokes[stroke], step);
 		const [reachX, reachY] = [width * row, length * row];
 		const kept: number[] = [];
+
 		for (let i = 0; i < spots.length; i += 2) {
 			let [px, py] = [x + spots[i] * row, y + spots[i + 1] * row];
+
 			if (bulge > 0) {
 				const [u, v] = [(px - midX) / halfX, (py - midY) / halfY];
 				px = midX + (px - midX) * (1 - bulge * 0.1 * v * v);
 				py = midY + (py - midY) * (1 - bulge * 0.1 * u * u);
 			}
+
 			if (
 				px > box.minX - reachX &&
 				px < box.maxX + reachX &&
@@ -414,8 +456,10 @@ export const screenMarks = (options: TPatternOptions, coarser = 1): IScreenMarks
 				kept.push(thousandths(px), thousandths(py));
 			}
 		}
+
 		return kept;
 	});
+
 	return strokeMarks(made, placed, {
 		strokes,
 		look,
@@ -439,6 +483,7 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 	const pointsOf = new Map<number[], TShape["points"]>();
 	const shapes = screenMarks(options).map(({ name, color, isMixed, width, length, spots }) => {
 		let points = pointsOf.get(spots);
+
 		if (!points) {
 			const idOf = numberedIds("p");
 			points = Array.from({ length: spots.length / 2 }, (_, i) => ({
@@ -450,6 +495,7 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 			}));
 			pointsOf.set(spots, points);
 		}
+
 		return newShapeOf({
 			name,
 			groupId: inside.id,
@@ -476,6 +522,7 @@ export const scanlines = (options: TPatternOptions): IPatternMade => {
 		fill: null,
 		stroke: NO_STROKE,
 	} as unknown as Partial<TShape>);
+
 	return {
 		shapes: [backdropOf(options, group.id), edge, ...shapes],
 		groups: [group, inside],

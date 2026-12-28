@@ -26,6 +26,7 @@ export const printPdf = (file: Blob) =>
 			} catch {
 				window.open(address, "_blank");
 			}
+
 			resolve();
 		};
 		document.body.append(frame);

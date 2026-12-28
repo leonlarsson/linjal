@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/pixel-palettes/")({
 		handlers: {
 			GET: async () => {
 				const { listPalettes } = await import("#/server/answers/pixelPalettes");
+
 				return listPalettes();
 			},
 		},

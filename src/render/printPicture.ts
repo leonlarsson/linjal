@@ -8,26 +8,32 @@ const tinted = new WeakMap<ImageBitmap, { color: string; canvas: HTMLCanvasEleme
 
 const inColor = (plate: ImageBitmap, color: string) => {
 	const known = tinted.get(plate);
+
 	if (known?.color === color) {
 		return known.canvas;
 	}
+
 	const canvas = known?.canvas ?? document.createElement("canvas");
 	canvas.width = plate.width;
 	canvas.height = plate.height;
 	const context = canvas.getContext("2d");
+
 	if (context) {
 		context.drawImage(plate, 0, 0);
 		context.globalCompositeOperation = "source-in";
 		context.fillStyle = color;
 		context.fillRect(0, 0, canvas.width, canvas.height);
 	}
+
 	tinted.set(plate, { color, canvas });
+
 	return canvas;
 };
 
 /** Where an ink's plate is, from its own sheet to the print's. */
 export const matrixOfInk = (ink: TOverprintInk, print: TOverprint): TMatrix => {
 	const { matrix, by } = placeOfInk(ink, print);
+
 	return [matrix[0], matrix[1], matrix[2], matrix[3], by[0], by[1]];
 };
 
@@ -68,14 +74,17 @@ export const drawInks = (
 	context.clip();
 	context.globalCompositeOperation = pressOf(print.paper.color).blend;
 	context.imageSmoothingQuality = "high";
+
 	for (const ink of inks) {
 		const plate = plateNow(ink, print, size);
+
 		if (plate) {
 			context.globalAlpha = ink.strength;
 			context.setTransform(...multiply(onCanvas, matrixOfInk(ink, print)));
 			context.drawImage(inColor(plate, ink.color), 0, 0, width, height);
 		}
 	}
+
 	context.restore();
 };
 
@@ -86,13 +95,16 @@ const coverAt = (ink: TOverprintInk, print: TOverprint, [x, y]: TVec) => {
 	const plate = plateNow(ink, print, "small");
 	spot.canvas ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
 	const context = spot.canvas.getContext("2d", { willReadFrequently: true });
+
 	if (!plate || !context) {
 		return 0;
 	}
+
 	context.setTransform(1, 0, 0, 1, 0, 0);
 	context.clearRect(0, 0, 1, 1);
 	context.setTransform(...multiply([1, 0, 0, 1, -x, -y], matrixOfInk(ink, print)));
 	context.drawImage(plate, 0, 0, print.width, print.height);
+
 	return context.getImageData(0, 0, 1, 1).data[3] / 255;
 };
 
@@ -115,6 +127,7 @@ export const inkAt = (print: TOverprint, at: TVec, reach: number): TOverprintInk
 	];
 	const upwards = [...print.inks].reverse();
 	const straight = upwards.find((ink) => coverAt(ink, print, at) > POINTED_COVER);
+
 	return (
 		straight ??
 		upwards.find((ink) => places.some((place) => coverAt(ink, print, place) > POINTED_COVER)) ??

@@ -28,6 +28,7 @@ const settingsOf = (
 	own: Partial<TSettings["sashiko"]> = {},
 ): TSettings => {
 	const start = startingSettingsOf("sashiko");
+
 	return { ...start, ...patch, sashiko: { ...start.sashiko, ...own } };
 };
 
@@ -38,6 +39,7 @@ const listsOf = (
 	},
 ): Partial<TSettings["sashiko"]> => {
 	const made = SashikoSchema.parse(lists);
+
 	return Object.fromEntries(Object.keys(lists).map((name) => [name, made[name as "motifs"]]));
 };
 const mendsOf = (count: number, more: object = {}) =>
@@ -52,8 +54,10 @@ const shapesOf = (settings: TSettings) => makePattern({ ...settings, box: BOX })
 
 const endsOf = ({ points, edges }: TShape): [TVec, TVec][] => {
 	const byId = new Map(points.map((point) => [point.id, point]));
+
 	return edges.map(({ a, b }) => {
 		const [from, to] = [byId.get(a), byId.get(b)];
+
 		return [
 			[from?.x ?? Number.NaN, from?.y ?? Number.NaN],
 			[to?.x ?? Number.NaN, to?.y ?? Number.NaN],
@@ -87,6 +91,7 @@ const drawn = (settings: TSettings) =>
 const placesAlong = (lines: IMotifLine[], [u, v]: IMotif["repeat"], reach: number) => {
 	const places: TVec[] = [];
 	const step = 0.02;
+
 	for (let i = -reach; i <= reach; i++) {
 		for (let j = -reach; j <= reach; j++) {
 			for (const { spots } of lines) {
@@ -96,6 +101,7 @@ const placesAlong = (lines: IMotifLine[], [u, v]: IMotif["repeat"], reach: numbe
 						Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / step),
 						1,
 					);
+
 					for (let piece = 0; piece <= pieces; piece++) {
 						const at = piece / pieces;
 						places.push([
@@ -107,6 +113,7 @@ const placesAlong = (lines: IMotifLine[], [u, v]: IMotif["repeat"], reach: numbe
 			}
 		}
 	}
+
 	return places;
 };
 
@@ -115,25 +122,31 @@ const asksWhere = (places: TVec[]) => {
 	const cell = 0.025;
 	const found = new Map<number, TVec[]>();
 	const keyOf = (cx: number, cy: number) => cx * 100_003 + cy;
+
 	for (const at of places) {
 		const key = keyOf(Math.floor(at[0] / cell), Math.floor(at[1] / cell));
 		const here = found.get(key);
+
 		if (here) {
 			here.push(at);
 		} else {
 			found.set(key, [at]);
 		}
 	}
+
 	return ([x, y]: TVec) => {
 		const [cx, cy] = [Math.floor(x / cell), Math.floor(y / cell)];
+
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
 				const here = found.get(keyOf(cx + dx, cy + dy));
+
 				if (here?.some((at) => Math.hypot(at[0] - x, at[1] - y) < 0.022)) {
 					return true;
 				}
 			}
 		}
+
 		return false;
 	};
 };
@@ -141,12 +154,14 @@ const asksWhere = (places: TVec[]) => {
 /** Hands out the places within `reach` of one, as they lie from it, without going through them all. */
 const asksNear = (places: TVec[], reach: number) => {
 	const found = new Map<string, TVec[]>();
+
 	for (const at of places) {
 		const key = at.map((one) => Math.floor(one / reach)).join();
 		const here = found.get(key) ?? [];
 		here.push(at);
 		found.set(key, here);
 	}
+
 	return ([x, y]: TVec) =>
 		[-1, 0, 1].flatMap((dx) =>
 			[-1, 0, 1].flatMap((dy) =>
@@ -164,16 +179,20 @@ const asksNear = (places: TVec[], reach: number) => {
 const isHookedAt = (middle: TVec, near: TVec[], radius: number, isThere: (at: TVec) => boolean) => {
 	const inside = near.filter(([x, y]) => Math.hypot(x, y) < radius);
 	const isAt = ([x, y]: TVec) => isThere([x + middle[0], y + middle[1]]);
+
 	if (inside.length < 12 || !inside.every(([x, y]) => isAt([-y, x]))) {
 		return false;
 	}
+
 	for (let degrees = 0; degrees < 90; degrees++) {
 		const twice = (degrees * Math.PI) / 90;
 		const [cos, sin] = [Math.cos(twice), Math.sin(twice)];
+
 		if (inside.every(([x, y]) => isAt([x * cos + y * sin, x * sin - y * cos]))) {
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -181,17 +200,20 @@ const isHookedAt = (middle: TVec, near: TVec[], radius: number, isThere: (at: TV
 const middlesOf = ({ lines, repeat: [u, v] }: IMotif) => {
 	const middles = new Map<string, TVec>();
 	const add = (at: TVec) => middles.set(at.map((one) => one.toFixed(3)).join(","), at);
+
 	for (const { spots } of lines) {
 		add(spots[0]);
 		add(spots[spots.length - 1]);
 		const [a, b] = [spots[0], spots[spots.length - 1]];
 		add([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
 	}
+
 	for (let i = 0; i < 8; i++) {
 		for (let j = 0; j < 8; j++) {
 			add([(u[0] * i + v[0] * j) / 8, (u[1] * i + v[1] * j) / 8]);
 		}
 	}
+
 	return [...middles.values()];
 };
 
@@ -209,12 +231,15 @@ const hooksIn = (motif: IMotif) => {
 	];
 	const middles = middlesOf(motif);
 	const furthest = radii[radii.length - 1];
+
 	return sets.flatMap((lines) => {
 		const places = placesAlong(lines, motif.repeat, reach);
 		const isThere = asksWhere(places);
 		const nearTo = asksNear(places, furthest);
+
 		return middles.filter((middle) => {
 			const near = nearTo(middle);
+
 			return radii.some((radius) => isHookedAt(middle, near, radius, isThere));
 		});
 	});
@@ -232,6 +257,7 @@ describe("Sashiko's motifs", () => {
 				[0.3, 0],
 				[0.3, 0.3],
 			].map(([x, y]): TVec => [x * cos - y * sin, x * sin + y * cos]);
+
 			return { spots, part: 0 };
 		});
 		const fret: IMotif = {
@@ -242,6 +268,7 @@ describe("Sashiko's motifs", () => {
 			lines: arms,
 		};
 		expect(hooksIn(fret).length).toBeGreaterThan(0);
+
 		for (const id of MOTIF_IDS) {
 			// The steps are thrown from the seed, so many of them are asked.
 			for (const seed of id === "steps" ? [1, 2, 3, 4, 5] : [1]) {
@@ -265,8 +292,10 @@ describe("Sashiko's stitches", () => {
 			const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
 			const along = ((at[0] - a[0]) * dx + (at[1] - a[1]) * dy) / Math.max(dx * dx + dy * dy, 1e-9);
 			const t = Math.min(Math.max(along, 0), 1);
+
 			return Math.hypot(at[0] - a[0] - dx * t, at[1] - a[1] - dy * t);
 		};
+
 		return Math.min(
 			toLine(one[0], other),
 			toLine(one[1], other),
@@ -350,6 +379,7 @@ describe("Sashiko that moves", () => {
 	it.each(STYLES)("comes back to where it started: %s", { timeout: 30_000 }, (variant) => {
 		const settings = moving(variant);
 		const still = drawn(settings);
+
 		for (const property of ["flowShift", "lineDashOffset", "colorOffset"] as const) {
 			expect(drawn({ ...settings, [property]: 1 }), property).toBe(still);
 			expect(drawn({ ...settings, [property]: 0.4 }), property).not.toBe(still);
@@ -364,9 +394,11 @@ describe("Sashiko that moves", () => {
 				const settings = moving(variant);
 				const sewnAt = (t: number) => {
 					const lengths = stitchesOf({ ...settings, [property]: t }).map(lengthOf);
+
 					return lengths.reduce((sum, length) => sum + length, 0);
 				};
 				const all = sewnAt(0);
+
 				for (let t = 0; t < 1; t += 0.0625) {
 					const change = Math.abs(sewnAt(t + 0.002) - sewnAt(t)) / all;
 					expect(change, `${variant} at ${t}`).toBeLessThan(0.02);
@@ -408,6 +440,7 @@ describe("Sashiko's cloth", () => {
 	it("is only cut further by more patches", () => {
 		const keyOf = (outline: TVec[]) =>
 			outline.map((at) => at.map((one) => one.toFixed(2)).join(",")).join(" ");
+
 		for (let patchCount = 1; patchCount < 24; patchCount++) {
 			const [before, after] = [patchCount, patchCount + 1].map(
 				(count) => new Set(piecesFor({ patchCount: count }).map((piece) => keyOf(piece.outline))),
@@ -424,9 +457,11 @@ describe("Sashiko's cloth", () => {
 		const [few, many] = [mends(mendsOf(4)), mends(mendsOf(9))];
 		expect(few).toHaveLength(4);
 		expect(many).toHaveLength(9);
+
 		for (const mend of few) {
 			expect(many).toContainEqual(mend);
 		}
+
 		const grown = mends(mendsOf(4, { size: 0.4 }));
 		expect(grown.map((one) => [one.motif, one.clothColor])).toEqual(
 			few.map((one) => [one.motif, one.clothColor]),
@@ -438,6 +473,7 @@ describe("Sashiko's cloth", () => {
 			{ colors: ["#1d2d52", "#f5eddd"] },
 			{ patchCount: 24, accentShare: 0.4 },
 		);
+
 		for (let seed = 1; seed <= 20; seed++) {
 			const cloths = shapesOf({ ...settings, seed }).filter((shape) => shape.name === "Cloth");
 			const { pieces } = piecesOf({ ...settings, seed, box: BOX });
@@ -580,6 +616,7 @@ describe("Sashiko's lists", () => {
 		const longest = (scale: number) => {
 			const motifs = [item("m1", { motif: "tortoiseshell", scale })];
 			const lengths = stitchesOf(settingsOf({}, { ...EVEN, ...listsOf({ motifs }) })).map(lengthOf);
+
 			return lengths.sort((a, b) => b - a)[Math.floor(lengths.length * 0.1)];
 		};
 		expect(longest(3) / longest(1)).toBeGreaterThan(0.75);

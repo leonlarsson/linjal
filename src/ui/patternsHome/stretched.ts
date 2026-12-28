@@ -31,6 +31,7 @@ const keptNow = (): IKeptStretch[] => {
 			kept = [];
 		}
 	}
+
 	return kept;
 };
 
@@ -42,6 +43,7 @@ export const keepStretch = (picture: IPatternPicture, stretch: Omit<IKeptStretch
 	const size = sizeOf(picture);
 	const others = keptNow().filter((one) => one.size !== size);
 	kept = [{ size, ...stretch }, ...others].slice(0, MOST_KEPT);
+
 	try {
 		localStorage.setItem(KEY, JSON.stringify(kept));
 	} catch {

@@ -38,6 +38,7 @@ export const gizmoAround = (bounds: IBounds, zoom: number): IGizmo => {
 		{ id: "sw", at: [minX, maxY] },
 		{ id: "w", at: [minX, cy] },
 	];
+
 	return {
 		bounds,
 		center: [cx, cy],
@@ -56,15 +57,19 @@ export const gizmoOf = (
 	const { selection } = state;
 	// Blocks picked in a picture are what's in hand, not the picture they're in.
 	const hasBlocksPicked = state.isInPixels && pixelOptions().pickedBlockIds.length > 0;
+
 	if (selection.editingId !== null || selection.shapeIds.length === 0 || hasBlocksPicked) {
 		return null;
 	}
+
 	const scene = sceneShown(state);
 	const posed = selection.shapeIds.flatMap((id) => scene.byId.get(id) ?? []);
 	const bounds = boundsOfShapes(posed);
+
 	if (isEmptyBounds(bounds)) {
 		return null;
 	}
+
 	return gizmoAround(bounds, state.view.zoom);
 };
 
@@ -98,9 +103,11 @@ export const gizmoHandleAt = (
 	zoom: number,
 ): TGizmoHandle | "turn" | null => {
 	const reach = (7 * reachScale()) / zoom;
+
 	if (distance(turnAt, at) <= reach * 1.2) {
 		return "turn";
 	}
+
 	return handles.find((handle) => distance(handle.at, at) <= reach)?.id ?? null;
 };
 

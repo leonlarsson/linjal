@@ -74,19 +74,23 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 	const points: TPoint[] = [];
 	const pointIn = pairTable();
 	const numberOf = new Map<string, number>();
+
 	for (const part of parts) {
 		for (const point of part.points) {
 			const x = Math.round(point.x * 100);
 			const y = Math.round(point.y * 100);
 			let number = pointIn.get(x, y);
+
 			if (number === -1) {
 				number = points.length;
 				pointIn.set(x, y, number);
 				points.push(point);
 			}
+
 			numberOf.set(point.id, number);
 		}
 	}
+
 	const edges: TEdge[] = [];
 	// With `joinsShared`, a straight side two pieces both have lies inside them once joined:
 	// it's left out, so they're one outline and draw as one, with no seam between them.
@@ -102,7 +106,9 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 		if (isStraight) {
 			return a < b ? straightOf.get(a, b) : straightOf.get(b, a);
 		}
+
 		let known = curvedOf.get(a, b);
+
 		while (
 			known !== -1 &&
 			!(
@@ -112,22 +118,29 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 		) {
 			known = nextOf[known];
 		}
+
 		return known;
 	};
+
 	for (const part of parts) {
 		for (const edge of part.edges) {
 			const a = numberOf.get(edge.a);
 			const b = numberOf.get(edge.b);
+
 			if (a === undefined || b === undefined || a === b) {
 				continue;
 			}
+
 			const isStraight = !edge.handleA && !edge.handleB;
 			const known = knownOf(edge, a, b, isStraight);
+
 			if (known !== -1) {
 				isShared[known] ||= isStraight && joinsShared;
 				continue;
 			}
+
 			const number = edges.length;
+
 			if (isStraight) {
 				straightOf.set(Math.min(a, b), Math.max(a, b), number);
 				nextOf.push(-1);
@@ -135,19 +148,24 @@ const gathered = (parts: { points: TPoint[]; edges: TEdge[] }[], joinsShared = f
 				nextOf.push(curvedOf.get(a, b));
 				curvedOf.set(a, b, number);
 			}
+
 			isShared.push(false);
 			const [from, to] = [points[a].id, points[b].id];
 			edges.push(edge.a === from && edge.b === to ? edge : { ...edge, a: from, b: to });
 		}
 	}
+
 	const kept = edges.filter((edge, i) => {
 		if (isShared[i]) {
 			return false;
 		}
+
 		isUsed[numberOf.get(edge.a) ?? 0] = 1;
 		isUsed[numberOf.get(edge.b) ?? 0] = 1;
+
 		return true;
 	});
+
 	return { points: points.filter((_, i) => isUsed[i] === 1), edges: kept };
 };
 
@@ -176,10 +194,13 @@ const fadedPaint = (paint: TStroke["paint"], opacity: number): TStroke["paint"] 
 	if (opacity >= 1) {
 		return paint;
 	}
+
 	const faded = (color: string) => {
 		const rgba = parseColor(color);
+
 		return toHex({ ...rgba, a: rgba.a * Math.max(opacity, 0) });
 	};
+
 	return paint.kind === "solid"
 		? { ...paint, color: faded(paint.color) }
 		: { ...paint, stops: paint.stops.map((stop) => ({ ...stop, color: faded(stop.color) })) };
@@ -209,9 +230,11 @@ export const patternStrokeOf = (
 	}[options.lineStyle] as Pick<TStroke, "cap" | "dashLength" | "dashGap">;
 	// Ends chosen apply to lines and dashes; a dot is a round end, so dots keep it.
 	const ends = options.lineEnds ?? "auto";
+
 	if (ends !== "auto" && options.lineStyle !== "dotted") {
 		dashes.cap = ends === "flat" ? "butt" : ends;
 	}
+
 	return {
 		enabled: true,
 		paint: fadedPaint(paint, options.lineOpacity ?? 1),
@@ -249,10 +272,13 @@ export const placedLine = (
 	if (position === "center") {
 		return { under: [], over: [line], groups: [] };
 	}
+
 	const wide = { ...line, stroke: { ...line.stroke, width: line.stroke.width * 2 } };
+
 	if (position === "outside") {
 		return { under: [wide], over: [], groups: [] };
 	}
+
 	const group = makeGroup(`${line.name} inside`, { parentId: line.groupId, isClipped: true });
 	const mask: TShape = {
 		...area,
@@ -264,6 +290,7 @@ export const placedLine = (
 		glow: { ...area.glow, enabled: false },
 		effects: [],
 	};
+
 	return { under: [], over: [mask, { ...wide, groupId: group.id }], groups: [group] };
 };
 
@@ -311,6 +338,7 @@ const linesAcross = (
 		together(some.flatMap((line) => linesShown(wrap, line, stroke.width * 2)));
 	const hasOwn = (line: ILineAcross) => stroke.dashLength > 0 && line.way !== null && !isLoop(line);
 	const rest = lines.filter((line) => !hasOwn(line));
+
 	return [
 		...(rest.length > 0 ? [linesShape(name, groupId, shownOf(rest), stroke, options)] : []),
 		...lines
@@ -331,6 +359,7 @@ const linesAcross = (
 const wholeTurnsRound = (wrap: IWrap, [across, down]: TVec): IBounds => {
 	const { tile } = wrap;
 	const room = roomShown(wrap, 8);
+
 	return {
 		minX: tile.minX + Math.floor((room.minX - tile.minX) / across) * across,
 		minY: tile.minY + Math.floor((room.minY - tile.minY) / down) * down,
@@ -362,6 +391,7 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 						stripe,
 						{ width: unit * (0.3 + random() * 0.9), color: -1 },
 					]);
+
 					return [...gaps, ...[...gaps].reverse()];
 				})()
 			: [
@@ -375,15 +405,19 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 	// On a tile that repeats, whole repeats go into it each way, and the stripes run past it.
 	const periods = wrap && plainPeriods(wrap);
 	const room = wrap ? wholeTurnsRound(wrap, periods as TVec) : box;
+
 	for (const isAcross of [true, false]) {
 		const [from, to] = isAcross ? [room.minY, room.maxY] : [room.minX, room.maxX];
 		const period = periods?.[isAcross ? 1 : 0];
 		const grown = period ? period / repeat / Math.max(Math.round(period / repeat), 1) : 1;
 		const byColor = new Map<number, TVec[][]>();
+
 		for (let start = from; start < to - 1e-6; start += repeat * grown) {
 			let at = start;
+
 			for (const stripe of sett) {
 				const end = Math.min(at + stripe.width * grown, to);
+
 				if (stripe.color >= 0 && end - at > 0.2) {
 					const outline: TVec[] = isAcross
 						? [
@@ -400,12 +434,15 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 							];
 					byColor.set(stripe.color, [...(byColor.get(stripe.color) ?? []), outline]);
 				}
+
 				at += stripe.width * grown;
+
 				if (at >= to) {
 					break;
 				}
 			}
 		}
+
 		for (const [color, outlines] of byColor) {
 			const { points, edges } = outlinesParts(outlines);
 			const shape = newShapeOf({
@@ -419,11 +456,13 @@ export const plaidIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =>
 				opacity,
 			} as Partial<TShape>);
 			shapes.push(shape);
+
 			if (periods) {
 				lineLengths.set(shape.id, periods[isAcross ? 0 : 1]);
 			}
 		}
 	}
+
 	return { shapes, groups: [group], lineLengths };
 };
 
@@ -453,9 +492,11 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 	const second: number[] = [];
 	const crossingOn = (side: number, c: number, r: number) => {
 		const known = crossingAt[side];
+
 		if (known > 0) {
 			return known - 1;
 		}
+
 		const [c2, r2] = side % 2 === 0 ? [c + 1, r] : [c, r + 1];
 		const [v1, v2] = [values[r * wide + c], values[r2 * wide + c2]];
 		const t = Math.min(Math.max((level - v1) / (v2 - v1 || 1e-9), 0), 1);
@@ -465,6 +506,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 		first.push(-1);
 		second.push(-1);
 		crossingAt[side] = sides.length;
+
 		return sides.length - 1;
 	};
 	const crossingBy = (side: TCellSide, c: number, r: number) => {
@@ -486,6 +528,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 			second[from] = to;
 		}
 	};
+
 	for (let r = 0; r < rows; r++) {
 		for (let c = 0; c < columns; c++) {
 			const at = r * wide + c;
@@ -493,6 +536,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 			const [bottomLeft, bottomRight] = [values[at + wide], values[at + wide + 1]];
 			// Most cells are all higher or all lower.
 			const isHigh = topLeft >= level;
+
 			if (
 				topRight >= level === isHigh &&
 				bottomLeft >= level === isHigh &&
@@ -500,6 +544,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 			) {
 				continue;
 			}
+
 			for (const [from, to] of crossingsOf(topLeft, topRight, bottomRight, bottomLeft, level)) {
 				const a = crossingBy(from, c, r);
 				const b = crossingBy(to, c, r);
@@ -508,6 +553,7 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 			}
 		}
 	}
+
 	// Walked from the ends of open lines first, then round what's left, which is loops.
 	const isDone = new Uint8Array(sides.length);
 	const lines: { spots: TVec[]; sides: number[]; isClosed: boolean }[] = [];
@@ -515,42 +561,52 @@ export const contourLines = (grid: IContourGrid, level: number) => {
 		const line = { spots: [spots[start]], sides: [sides[start]], isClosed: false };
 		isDone[start] = 1;
 		let at = start;
+
 		for (;;) {
 			const next = [first[at], second[at]].find((one) => one !== -1 && isDone[one] === 0);
+
 			if (next === undefined) {
 				break;
 			}
+
 			isDone[next] = 1;
 			line.spots.push(spots[next]);
 			line.sides.push(sides[next]);
 			at = next;
 		}
+
 		line.isClosed = line.spots.length > 2 && (first[at] === start || second[at] === start);
 		lines.push(line);
 	};
+
 	for (let i = 0; i < sides.length; i++) {
 		if (second[i] === -1 && isDone[i] === 0) {
 			walk(i);
 		}
 	}
+
 	for (let i = 0; i < sides.length; i++) {
 		if (isDone[i] === 0) {
 			walk(i);
 		}
 	}
+
 	return lines;
 };
 
 /** Whether a place is inside an outline of corners. */
 export const isInsideOutline = (outline: TVec[], [x, y]: TVec) => {
 	let inside = false;
+
 	for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
 		const [xi, yi] = outline[i];
 		const [xj, yj] = outline[j];
+
 		if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
 			inside = !inside;
 		}
 	}
+
 	return inside;
 };
 
@@ -597,23 +653,27 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 	];
 	const values = new Float64Array((columns + 1) * (rows + 1));
 	let [low, high] = [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
 	for (let r = 0; r <= rows; r++) {
 		for (let c = 0; c <= columns; c++) {
 			const isOutside = c < pad || r < pad || c > columns - pad || r > rows - pad;
 			const value = isOutside ? Number.NaN : field(...placeOf(c, r));
 			values[r * (columns + 1) + c] = value;
+
 			if (!isOutside) {
 				low = Math.min(low, value);
 				high = Math.max(high, value);
 			}
 		}
 	}
+
 	// The heights are spread over what the field reaches here, so every level shows.
 	for (let i = 0; i < values.length; i++) {
 		values[i] = Number.isNaN(values[i])
 			? -1
 			: Math.max(((values[i] - low) / (high - low || 1)) ** relief - lowland, 0) / (1 - lowland);
 	}
+
 	const clamped = ([x, y]: TVec): TVec => [
 		Math.min(Math.max(x, box.minX), box.maxX),
 		Math.min(Math.max(y, box.minY), box.maxY),
@@ -639,6 +699,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 	/** The contour lines at a height, one shape of them, or on a tile a shape for each length of dash. */
 	const contoursAt = (level: number, stroke: TStroke, drawn: () => ILines): TShape[] => {
 		const name = `Contour ${level + 1}`;
+
 		return wrap && land
 			? linesAcross(wrap, name, group.id, land.linesAt((level + 1) / (levels + 1)), stroke, options)
 			: [linesShape(name, group.id, drawn(), stroke, options)];
@@ -654,6 +715,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 		every > 0 && (level + 1) % every === 0 && levels >= every
 			? options.lineWidth * 2.2
 			: options.lineWidth;
+
 	for (let level = 0; level < levels; level++) {
 		const height01 = (level + 1) / (levels + 1);
 		// Lines alone are followed as they are; only bands are closed round what shows.
@@ -666,30 +728,39 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 					}))
 					.filter(({ spots, isClosed }) => spots.length >= (isClosed ? 3 : 2))
 					.filter(({ spots, isClosed }) => !isClosed || areaOf(spots) > step * step * 4);
+
 		if (lines.length === 0 && !(land && !isBands)) {
 			continue;
 		}
+
 		const partsOf = () =>
 			lines.map(({ spots, isClosed }) => {
 				const made = smoothLineParts(spots, isClosed);
+
 				if (wrap) {
 					return made;
 				}
+
 				const byId = new Map(made.points.map((point) => [point.id, point]));
+
 				// Along the box's edge a line stays straight, so nothing bulges past it.
 				for (const edge of made.edges) {
 					const a = byId.get(edge.a) as TPoint;
 					const b = byId.get(edge.b) as TPoint;
+
 					if (isOnEdge([a.x, a.y])) {
 						edge.handleA = null;
 					}
+
 					if (isOnEdge([b.x, b.y])) {
 						edge.handleB = null;
 					}
 				}
+
 				return made;
 			});
 		const parts = partsOf();
+
 		if (!isBands) {
 			shapes.push(
 				...contoursAt(
@@ -706,12 +777,14 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			);
 			continue;
 		}
+
 		// What's inside an even number of loops is a hollow in the land at this height: kept empty.
 		const surfaces: Record<string, TPaint | null> = {};
 		lines.forEach(({ spots }, i) => {
 			const around = lines.filter(
 				(other, j) => j !== i && isInsideOutline(other.spots, spots[0]),
 			).length;
+
 			if (around % 2 === 1) {
 				surfaces[surfaceKeyOf(parts[i].edges.map((edge) => edge.id))] = null;
 			}
@@ -728,6 +801,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 		} as Partial<TShape>);
 		const bandAt = shapes.length;
 		shapes.push(band);
+
 		if (hasContourLines) {
 			// The same lines again, a darker shade of the band; not along the box's edge,
 			// where the band is closed round.
@@ -736,10 +810,12 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 				const places = new Map(
 					outline.points.map((point) => [point.id, [point.x, point.y] as TVec]),
 				);
+
 				for (const edge of outline.edges) {
 					const [a, b] = [places.get(edge.a), places.get(edge.b)];
 					edge.isHidden = Boolean(a && b && isOnEdge(a) && isOnEdge(b));
 				}
+
 				return outline;
 			};
 			const isIndex = widthOf(level) !== options.lineWidth;
@@ -750,6 +826,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 					{ kind: "solid", color: mixColors(color, "#000000", isIndex ? 0.5 : 0.32) },
 				),
 			);
+
 			for (const line of contoursAt(level, stroke, outlineOf)) {
 				// Centred, they all go over every band; to a side, each goes by its own band, uphill
 				// (inside) or downhill (outside). An old Map keeps its lines centred.
@@ -764,6 +841,7 @@ export const contoursIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			}
 		}
 	}
+
 	return { shapes: [...shapes, ...mapLines], groups: [group, ...placedGroups] };
 };
 
@@ -779,6 +857,7 @@ const quarterArc = (middle: TVec, rx: number, ry: number, from: number) => {
 		Math.cos(angle) * ry * QUARTER,
 	];
 	const [out, into] = [leanAt(from), leanAt(to)];
+
 	return {
 		from: placeAt(from),
 		to: placeAt(to),
@@ -799,18 +878,23 @@ const cellsShown = <T>(
 ): Record<"own" | "cells", { column: number; row: number; thrown: T }[]> => {
 	const own = Array.from({ length: columns * rows }, (_, i) => {
 		const [column, row] = [i % columns, Math.floor(i / columns)];
+
 		return { column, row, thrown: throwFor(column, row) };
 	});
+
 	if (!wrap) {
 		return { own, cells: own };
 	}
+
 	const { fromColumn, toColumn, fromRow, toRow } = gridShown(wrap, columns, rows, 2);
 	const wide = toColumn - fromColumn;
 	const cells = Array.from({ length: wide * (toRow - fromRow) }, (_, i) => {
 		const [column, row] = [fromColumn + (i % wide), fromRow + Math.floor(i / wide)];
 		const cell = gridCell(wrap, columns, rows, column, row);
+
 		return { column, row, thrown: own[cell.row * columns + cell.column].thrown };
 	});
+
 	return { own, cells };
 };
 
@@ -856,13 +940,16 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 		turnOf: random() < stray ? Math.floor(random() * 4) : (row + column) % 4,
 		first: Math.floor(random() * marks.length),
 	}));
+
 	for (const { column, row, thrown } of cells) {
 		const [x0, y0] = [box.minX + column * across, box.minY + row * down];
 		const { turnOf, first } = thrown;
+
 		for (let band = 0; band < bands; band++) {
 			const share = reach * (1 - band / bands);
 			const color = marks[(first + band) % marks.length];
 			let made: { points: TPoint[]; edges: TEdge[] };
+
 			if (variant === "rings") {
 				made = circlesOf([
 					{
@@ -907,7 +994,9 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 					],
 				};
 			}
+
 			const known = byBand[band].get(color);
+
 			if (known) {
 				known.push(made);
 			} else {
@@ -915,12 +1004,14 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 			}
 		}
 	}
+
 	const shapes: TShape[] = [backdropOf(options, group.id, wrap)];
 	byBand.forEach((byColor, band) => {
 		for (const [color, parts] of byColor) {
 			if (parts.length === 0) {
 				continue;
 			}
+
 			const outline = gathered(parts, true);
 			shapes.push(
 				newShapeOf({
@@ -934,6 +1025,7 @@ export const archesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 			);
 		}
 	});
+
 	return { shapes, groups: [group], startsDashesAtCorners: true };
 };
 
@@ -950,6 +1042,7 @@ const scalesShape = (
 		variant === "flat"
 			? colors[(((row % inTurn) + inTurn) % inTurn) + (colors.length > 1 ? 1 : 0)]
 			: colors[(ring + 1) % colors.length];
+
 	return newShapeOf({
 		name: `Scales ${row + 1}`,
 		groupId,
@@ -974,16 +1067,19 @@ const scalesAcross = (
 	const [rx, ry] = [cell[0], cell[1] * 2];
 	const { fromColumn, toColumn, fromRow, toRow } = gridShown(wrap, columns, rows, 3);
 	const rowsShown = Array.from({ length: toRow - fromRow + 1 }, (_, i) => fromRow + i);
+
 	return rowsShown.flatMap((row) =>
 		Array.from({ length: rings }, (_, ring) => {
 			const share = (1 - ring / rings) * (rings === 1 ? 0.96 : 1);
 			const curved: { at: TVec; radius: number; radiusY: number }[] = [];
+
 			for (let column = fromColumn; column <= toColumn; column++) {
 				if ((((column + row) % 2) + 2) % 2 === 0) {
 					const at: TVec = [box.minX + column * cell[0], box.minY + row * cell[1]];
 					curved.push({ at, radius: rx * share, radiusY: ry * share });
 				}
 			}
+
 			return scalesShape(options, groupId, row, ring, gathered([circlesOf(curved)]));
 		}),
 	);
@@ -1004,39 +1100,48 @@ export const scalesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 	const radius = Math.max(size, Math.sqrt((width * height) / MOST_SCALES), 3);
 	const rings = variant === "flat" ? 1 : Math.min(Math.max(Math.round(options.count), 1), 8);
 	const shapes: TShape[] = [backdropOf(options, group.id, wrap)];
+
 	if (wrap) {
 		return {
 			shapes: [...shapes, ...scalesAcross(options, wrap, group.id, radius, rings)],
 			groups: [group],
 		};
 	}
+
 	const isWhole = ([x, y]: TVec, reach: number) =>
 		x - reach >= box.minX &&
 		x + reach <= box.maxX &&
 		y - reach >= box.minY &&
 		y + reach <= box.maxY;
+
 	for (let row = 0; box.minY + (row - 1) * (radius / 2) < box.maxY; row++) {
 		const y = box.minY + row * (radius / 2);
 		const shift = row % 2 === 0 ? 0 : radius;
+
 		for (let ring = 0; ring < rings; ring++) {
 			const reach = radius * (1 - ring / rings) * (rings === 1 ? 0.96 : 1);
 			const curved: { at: TVec; radius: number }[] = [];
 			const cut: TVec[][] = [];
+
 			for (let x = box.minX - radius * 2 + shift; x < box.maxX + radius; x += radius * 2) {
 				const at: TVec = [x, y];
+
 				if (isWhole(at, reach)) {
 					curved.push({ at, radius: reach });
 				} else {
 					// Cut by the box: drawn of short straight sides instead of curves.
 					const kept = withinBox(regularOutline(at, reach, 40, 0), box);
+
 					if (kept.length >= 3 && areaOf(kept) > 0.5) {
 						cut.push(kept);
 					}
 				}
 			}
+
 			if (curved.length + cut.length === 0) {
 				continue;
 			}
+
 			shapes.push(
 				scalesShape(
 					options,
@@ -1048,6 +1153,7 @@ export const scalesIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade =
 			);
 		}
 	}
+
 	return { shapes, groups: [group] };
 };
 
@@ -1061,6 +1167,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 	const placed: { at: TVec; radius: number; turn: number; pick: number; color: number }[] = [];
 	// On a tile that repeats, none so large that it touches its own copy.
 	const largest = wrap ? nearestCopy(wrap) / 2.6 : Number.POSITIVE_INFINITY;
+
 	for (let tries = 0; placed.length < wanted && tries < wanted * 30; tries++) {
 		const radius = Math.min(
 			Math.max((size / 2) * (1 + (random() - 0.5) * 1.2 * stray), 1),
@@ -1072,6 +1179,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			box.minY + inset + random() * Math.max(box.maxY - box.minY - inset * 2, 0),
 		];
 		const [turn, pick, color] = [random() * TAU, random(), Math.floor(random() * marks.length)];
+
 		if (
 			placed.every(
 				(other) =>
@@ -1084,6 +1192,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			placed.push({ at, radius, turn, pick, color });
 		}
 	}
+
 	const shapes = marks.flatMap((color, which) => {
 		const own = placed.filter((mark) => mark.color === which);
 		const mine = wrap
@@ -1091,17 +1200,21 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			: own;
 		const circles: { at: TVec; radius: number }[] = [];
 		const outlines: TVec[][] = [];
+
 		for (const { at, radius, turn, pick } of mine) {
 			const outline = markOutline(markShape, at, radius, turn, pick);
+
 			if (outline) {
 				outlines.push(outline);
 			} else {
 				circles.push({ at, radius });
 			}
 		}
+
 		if (circles.length + outlines.length === 0) {
 			return [];
 		}
+
 		return [
 			newShapeOf({
 				name: `Confetti ${which + 1}`,
@@ -1113,6 +1226,7 @@ export const confettiIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade
 			} as Partial<TShape>),
 		];
 	});
+
 	return { shapes: [backdropOf(options, group.id, wrap), ...shapes], groups: [group] };
 };
 
@@ -1142,6 +1256,7 @@ const truchetAcross = (
 					["bottom", "right"],
 				],
 	);
+
 	return lines.map(({ steps, way }) => ({
 		way,
 		sides: steps.map(({ column, row, enter, leave }) => {
@@ -1149,6 +1264,7 @@ const truchetAcross = (
 				minX + column * across + sides[side].at[0],
 				minY + row * down + sides[side].at[1],
 			];
+
 			return {
 				from: middleOfSide(enter),
 				to: middleOfSide(leave),
@@ -1162,12 +1278,15 @@ const truchetAcross = (
 /** Lines whose sides each have ends of their own, so dashes start over at every corner. */
 export const withOwnEnds = ({ points, edges }: ILines): ILines => {
 	const byId = new Map(points.map((point) => [point.id, point]));
+
 	return together(
 		edges.map((edge) => {
 			const [a, b] = [edge.a, edge.b].map((id) => {
 				const { x, y } = byId.get(id) as TPoint;
+
 				return makePoint([x, y]);
 			});
+
 			return { points: [a, b], edges: [makeEdge(a.id, b.id, edge.handleA, edge.handleB)] };
 		}),
 	);
@@ -1218,14 +1337,17 @@ const swollenArcs = (
 	const halfAt = (x: number, y: number) => {
 		const share = Math.min(Math.max((land(x - box.minX, y - box.minY) - 0.5) * 2.4 + 0.5, 0), 1);
 		const swollen = lerp(FINEST_ARC / side, FATTEST_ARC, share);
+
 		return lerp(Math.min(lineWidth / side, 0.98), swollen, truchet.swell) / 2;
 	};
 	// Arcs that lap each other, across a tile or a hair past its side, are kept in shapes apart;
 	// see-through ones don't lap, or it would show.
 	const lap = lineOpacity < 1 ? 0 : 0.5 / side;
 	const lots = Array.from({ length: 4 }, () => ({ points: [] as TPoint[], edges: [] as TEdge[] }));
+
 	for (const { column, row, thrown } of cells) {
 		const isFalling = thrown.turn % 2 === 0;
+
 		for (const which of [0, 1]) {
 			const [right, low] = isFalling ? [which, which] : [1 - which, which];
 			const [toX, toY] = [right === 0 ? wide : -wide, low === 0 ? tall : -tall];
@@ -1253,6 +1375,7 @@ const swollenArcs = (
 			);
 		}
 	}
+
 	const { paint } = patternStrokeOf(
 		options,
 		ownLinePaint(options, strokePaintOf(markColorsOf(colors), angle)),
@@ -1261,6 +1384,7 @@ const swollenArcs = (
 		[box.minX, box.minY],
 		[box.maxX, box.maxY],
 	];
+
 	return lots
 		.filter(({ edges }) => edges.length > 0)
 		.map(({ points, edges }) =>
@@ -1298,10 +1422,12 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 	const pointAt = (at: TVec) => {
 		const key = `${Math.round(at[0] * 100)},${Math.round(at[1] * 100)}`;
 		let known = points.get(key);
+
 		if (!known) {
 			known = makePoint(at);
 			points.set(key, known);
 		}
+
 		return known;
 	};
 	const edges: TEdge[] = [];
@@ -1317,14 +1443,17 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 		const [x0, y0] = [box.minX + column * across, box.minY + row * down];
 		const [x1, y1] = [x0 + across, y0 + down];
 		const [rx, ry] = [across / 2, down / 2];
+
 		return turn % 2 === 1
 			? [quarterArc([x1, y0], rx, ry, Math.PI / 2), quarterArc([x0, y1], rx, ry, Math.PI * 1.5)]
 			: [quarterArc([x0, y0], rx, ry, 0), quarterArc([x1, y1], rx, ry, Math.PI)];
 	};
+
 	for (const { column, row, thrown } of cells) {
 		const [x0, y0] = [box.minX + column * across, box.minY + row * down];
 		const [x1, y1] = [x0 + across, y0 + down];
 		const { turn, color } = thrown;
+
 		if (variant === "triangles") {
 			const corners: TVec[] = [
 				[x0, y0],
@@ -1335,6 +1464,7 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 			halves[color].push([0, 1, 2].map((k) => corners[(turn + k) % 4]));
 			continue;
 		}
+
 		if (variant === "lines") {
 			const [from, to] =
 				turn % 2 === 1
@@ -1343,13 +1473,16 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 			edges.push(makeEdge(from.id, to.id));
 			continue;
 		}
+
 		if (!wrap) {
 			for (const arc of arcsOf(column, row, turn)) {
 				edges.push(makeEdge(pointAt(arc.from).id, pointAt(arc.to).id, arc.handleA, arc.handleB));
 			}
 		}
 	}
+
 	const shapes: TShape[] = [backdropOf(options, group.id, wrap)];
+
 	if (variant === "triangles") {
 		halves.forEach((outlines, which) => {
 			if (outlines.length > 0) {
@@ -1366,20 +1499,26 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 				shapes.push(withGapsEmpty(shape, edgesOfCells));
 			}
 		});
+
 		return { shapes, groups: [group], startsDashesAtCorners: true };
 	}
+
 	if (options.truchet.swell > 0 && whyNoSwell(options) === null) {
 		return {
 			shapes: [...shapes, ...swollenArcs(options, group.id, cells, [across, down], wrap)],
 			groups: [group],
 		};
 	}
+
 	const drawn = { points: [...points.values()], edges };
+
 	if (!wrap) {
 		const paint = ownLinePaint(options, strokePaintOf(marks, angle));
 		shapes.push(linesShape("Truchet", group.id, drawn, patternStrokeOf(options, paint), options));
+
 		return { shapes, groups: [group] };
 	}
+
 	// On a tile that repeats, arcs that wind on over its edges are each followed all the way, a
 	// whole number of dashes to an arc; diagonals each start their dashes at their own top.
 	const isArcs = variant !== "lines";
@@ -1396,12 +1535,14 @@ export const truchetIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade 
 		isArcs ? lengthOfLine({ sides: winding[0].sides.slice(0, 1) }) : Math.hypot(across, down),
 	);
 	shapes.push(linesShape("Truchet", group.id, lines, stroke, options));
+
 	return { shapes, groups: [group] };
 };
 
 /** A place on a tile that repeats and its copies past the edges, as far as `reach` from them. */
 const copiesNear = (wrap: IWrap, at: TVec, reach: number): TVec[] => {
 	const home = { ...wrap, shown: wrap.tile };
+
 	return waysToShown(home, { minX: at[0], minY: at[1], maxX: at[0], maxY: at[1] }, reach).map(
 		([dx, dy]): TVec => [at[0] + dx, at[1] + dy],
 	);
@@ -1411,6 +1552,7 @@ const copiesNear = (wrap: IWrap, at: TVec, reach: number): TVec[] => {
 const isNearCopy = (wrap: IWrap, of: TVec, at: TVec, reach: number) => {
 	const straight = Math.hypot(at[0] - of[0], at[1] - of[1]);
 	const across = distanceAcross(wrap, of, at);
+
 	return across < reach && across < straight - 1e-6;
 };
 
@@ -1449,6 +1591,7 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 	// is kept by the far ones too.
 	const keep = (at: TVec, line: number) => {
 		const spots = wrap ? copiesNear(wrap, at, apart * 2) : [at];
+
 		for (const spot of spots) {
 			const key = cellOf(...spot);
 			taken.set(key, [...(taken.get(key) ?? []), { at: spot, line }]);
@@ -1456,6 +1599,7 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 	};
 	const isClear = ([x, y]: TVec, line: number, closest: number) => {
 		const [cx, cy] = [Math.floor(x / apart), Math.floor(y / apart)];
+
 		for (let dx = -1; dx <= 1; dx++) {
 			for (let dy = -1; dy <= 1; dy++) {
 				for (const other of taken.get(`${cx + dx},${cy + dy}`) ?? []) {
@@ -1465,12 +1609,14 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 				}
 			}
 		}
+
 		return true;
 	};
 	const isInside = ([x, y]: TVec) =>
 		wrap !== undefined || (x >= box.minX && x <= box.maxX && y >= box.minY && y <= box.maxY);
 	const onTile = (at: TVec): TVec => {
 		const [dx, dy] = wrap ? wayIntoTile(wrap, at) : [0, 0];
+
 		return [at[0] + dx, at[1] + dy];
 	};
 	const most = Math.ceil((Math.max(width, height) * 2) / step);
@@ -1482,16 +1628,20 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 			at[1] + Math.sin(turn) * step * 0.5 * way,
 		];
 		const turnThere = turnOf(...half);
+
 		return [at[0] + Math.cos(turnThere) * step * way, at[1] + Math.sin(turnThere) * step * way];
 	};
 	const trace = (from: TVec, line: number, way: 1 | -1, before: TVec[] = []) => {
 		const spots: TVec[] = [];
 		let at = from;
+
 		for (let i = 0; i < most; i++) {
 			const next = stepFrom(at, way, turnAt);
+
 			if (!isInside(next) || !isClear(onTile(next), line, apart * 0.5)) {
 				break;
 			}
+
 			// A line that curls back onto itself stops before it crosses. Over the edges of a tile
 			// that repeats, it can also come round to where it went the other way.
 			const isOwnNear = wrap
@@ -1501,12 +1651,15 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 				: spots
 						.slice(0, -4)
 						.some((spot) => Math.hypot(spot[0] - next[0], spot[1] - next[1]) < apart * 0.5);
+
 			if (isOwnNear) {
 				break;
 			}
+
 			spots.push(next);
 			at = next;
 		}
+
 		return spots;
 	};
 	const lines: TVec[][] = [];
@@ -1514,32 +1667,40 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 	const laid: { start: TVec; back: number; on: number }[] = [];
 	// Starts on a shuffled grid, each only where no line passes near.
 	const starts: TVec[] = [];
+
 	for (let y = box.minY + apart / 2; y < box.maxY; y += apart) {
 		for (let x = box.minX + apart / 2; x < box.maxX; x += apart) {
 			starts.push([x + (random() - 0.5) * apart * 0.8, y + (random() - 0.5) * apart * 0.8]);
 		}
 	}
+
 	for (let i = starts.length - 1; i > 0; i--) {
 		const j = Math.floor(random() * (i + 1));
 		[starts[i], starts[j]] = [starts[j], starts[i]];
 	}
+
 	for (const start of starts) {
 		if (!isInside(start) || !isClear(onTile(start), -1, apart * 0.9)) {
 			continue;
 		}
+
 		const line = lines.length;
 		const back = trace(start, line, -1);
 		const on = trace(start, line, 1, back);
 		const spots = [...back.reverse(), start, ...on];
+
 		if (spots.length < 5) {
 			continue;
 		}
+
 		lines.push(spots);
 		laid.push({ start, back: back.length, on: on.length });
+
 		for (const at of spots) {
 			keep(at, line);
 		}
 	}
+
 	const marks = markColorsOf(colors);
 	const byColor = marks.map(() => [] as { points: TPoint[]; edges: TEdge[] }[]);
 	// Drifting, each line is traced again from where it starts, as many steps each way, through
@@ -1552,14 +1713,18 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 	) => {
 		const spots: TVec[] = [];
 		let at = from;
+
 		for (let i = 0; i < count; i++) {
 			const next = stepFrom(at, way, turnOf);
+
 			if (!isInside(next)) {
 				break;
 			}
+
 			spots.push(next);
 			at = next;
 		}
+
 		return spots;
 	};
 	const shown = driftedTurnAt
@@ -1569,10 +1734,12 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 				...retrace(start, on, 1, driftedTurnAt),
 			])
 		: lines;
+
 	for (const spots of shown) {
 		// Each line takes its color in turn even when drifting has left it too short to draw, so
 		// the others keep theirs.
 		const which = Math.floor(random() * marks.length);
+
 		if (spots.length > 1) {
 			const few = simplified(spots, step * 0.08);
 			const copies = wrap
@@ -1583,6 +1750,7 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 			byColor[which].push(...copies.map((copy) => smoothLineParts(copy, false)));
 		}
 	}
+
 	const taper: TStroke["widthProfile"] =
 		variant === "tapered"
 			? [
@@ -1609,5 +1777,6 @@ export const flowIn = (options: TPatternOptions, wrap?: IWrap): IPatternMade => 
 			);
 		}
 	});
+
 	return { shapes, groups: [group] };
 };

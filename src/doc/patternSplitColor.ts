@@ -66,13 +66,16 @@ const layingOf = (options: TPatternOptions) => {
 	const { lineAngle, lineBend } = options.split;
 	const [c, s] = [Math.cos((lineAngle / 360) * TAU), Math.sin((lineAngle / 360) * TAU)];
 	const bend = lineBend * 1.6;
+
 	return {
 		laid: ([x, y]: TVec): TVec => {
 			const across = x * c + y * s;
+
 			return [across, y * c - x * s + bend * across * across];
 		},
 		back: ([across, down]: TVec): TVec => {
 			const y = down - bend * across * across;
+
 			return [across * c - y * s, across * s + y * c];
 		},
 	};
@@ -85,27 +88,33 @@ const FINEST_STEP = 0.012;
 const stripsOf = (loops: TVec[][], spacing: number): IStrip[] => {
 	let top = Number.POSITIVE_INFINITY;
 	let foot = Number.NEGATIVE_INFINITY;
+
 	for (const loop of loops) {
 		for (const [, y] of loop) {
 			top = Math.min(top, y);
 			foot = Math.max(foot, y);
 		}
 	}
+
 	const step = clamp(spacing / STEPS_A_ROW, FINEST_STEP / 2, FINEST_STEP);
 	const count = Math.max(4, Math.ceil((foot - top) / step));
 	const done: IStrip[] = [];
 	let open: IStrip[] = [];
+
 	for (let i = 0; i <= count; i++) {
 		const y = lerp(top + 1e-6, foot - 1e-6, i / count);
 		const crossed: number[] = [];
+
 		for (const loop of loops) {
 			for (let k = 0; k < loop.length; k++) {
 				const [a, b] = [loop[k], loop[(k + 1) % loop.length]];
+
 				if (a[1] > y !== b[1] > y) {
 					crossed.push(a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
 				}
 			}
 		}
+
 		crossed.sort((a, b) => a - b);
 		const spans = crossed.flatMap((x, k): TVec[] =>
 			k % 2 === 0 && k + 1 < crossed.length ? [[x, crossed[k + 1]]] : [],
@@ -116,9 +125,11 @@ const stripsOf = (loops: TVec[][], spacing: number): IStrip[] => {
 			const before = open.filter((strip) => touches(strip, span));
 			const goesOn =
 				before.length === 1 && spans.filter((other) => touches(before[0], other)).length === 1;
+
 			if (goesOn) {
 				return before[0];
 			}
+
 			return { from: y, to: y, left: [], right: [] };
 		});
 		done.push(...open.filter((strip) => !next.includes(strip)));
@@ -129,18 +140,21 @@ const stripsOf = (loops: TVec[][], spacing: number): IStrip[] => {
 		});
 		open = next;
 	}
+
 	return [...done, ...open].filter((strip) => strip.left.length > 1);
 };
 
 const acrossAt = ({ from, to, left, right }: IStrip, y: number): TVec => {
 	const at = clamp((y - from) / (to - from), 0, 1) * (left.length - 1);
 	const i = Math.min(Math.floor(at), left.length - 2);
+
 	return [lerp(left[i], left[i + 1], at - i), lerp(right[i], right[i + 1], at - i)];
 };
 
 /** How far down each row is when lines crowd towards one end, from 0 to 1, and back again. */
 const crowdingOf = (crowding: number) => {
 	const power = 1 + Math.abs(crowding) * 1.8;
+
 	return {
 		downAt: (row: number) =>
 			crowding < 0 ? clamp(row, 0, 1) ** power : 1 - (1 - clamp(row, 0, 1)) ** power,
@@ -166,6 +180,7 @@ const linesAcross = (
 		loop.flatMap((from, i) => {
 			const to = loop[(i + 1) % loop.length];
 			const count = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.04));
+
 			return Array.from({ length: count }, (_, k) =>
 				laid([lerp(from[0], to[0], k / count), lerp(from[1], to[1], k / count)]),
 			);
@@ -177,11 +192,14 @@ const linesAcross = (
 	const rows = tall / spacing;
 	const { downAt, rowAt } = crowdingOf(split.crowding);
 	const placeAt = (x: number, y: number) => side.placeOf(back([x, y]));
+
 	return stripsOf(loops, spacing).flatMap((strip, which): ILine[] => {
 		const first = rowAt((strip.from - top) / tall) * rows;
 		const last = rowAt((strip.to - top) / tall) * rows;
+
 		if (variant === "hatching") {
 			const from = Math.ceil(first - 0.5);
+
 			return Array.from({ length: Math.max(0, Math.ceil(last - 0.5) - from) }, (_, i) => {
 				const y = top + downAt((from + i + 0.5) / rows) * tall;
 				const [left, right] = acrossAt(strip, y);
@@ -190,6 +208,7 @@ const linesAcross = (
 				const start = left - throwAt(from + i, which * 2, seed) * stray;
 				const end = right + throwAt(from + i, which * 2 + 1, seed) * stray;
 				const count = Math.max(1, Math.ceil((end - start) / PIECE));
+
 				return {
 					places: Array.from({ length: count + 1 }, (_, k) =>
 						placeAt(lerp(start, end, k / count), y),
@@ -199,8 +218,10 @@ const linesAcross = (
 				};
 			});
 		}
+
 		const isSharp = variant === "zigzag";
 		const count = Math.max(2, Math.ceil((last - first) * TO_A_TURN));
+
 		return [
 			{
 				places: Array.from({ length: count + 1 }, (_, i) => {
@@ -214,6 +235,7 @@ const linesAcross = (
 							: 2 - gone
 						: 0.5 - 0.5 * Math.cos(row * Math.PI);
 					const loop = variant === "loops" ? Math.sin(row * Math.PI) * spacing * 1.5 : 0;
+
 					return placeAt(lerp(left, right, share), y + loop);
 				}),
 				perTurn: isSharp ? undefined : (count / (last - first)) * 2,
@@ -230,14 +252,17 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPatternOptions["s
 				if (!line.perTurn) {
 					return line;
 				}
+
 				const { places } = line;
 				const last = places.length - 1;
 				const step = line.perTurn / cornerCount;
 				const at = (i: number): TPlace => {
 					const from = Math.min(Math.floor(i), last);
 					const to = Math.min(from + 1, last);
+
 					return mixed(places[from], places[to], i - from);
 				};
+
 				return {
 					...line,
 					onFigure: places,
@@ -245,6 +270,7 @@ const angular = (lines: ILine[], { angularity, cornerCount }: TPatternOptions["s
 						const from = Math.floor(i / step + 1e-9) * step;
 						const to = Math.min(from + step, last);
 						const straight = to > from ? mixed(at(from), at(to), (i - from) / (to - from)) : place;
+
 						return mixed(place, straight, angularity);
 					}),
 				};
@@ -264,6 +290,7 @@ const meshOf = ({ loops, placeOf }: ISide, options: TPatternOptions, spacing: nu
 			(within, loop) =>
 				loop.reduce((is, a, k) => {
 					const b = loop[(k + 1) % loop.length];
+
 					return a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0])
 						? !is
 						: is;
@@ -271,18 +298,21 @@ const meshOf = ({ loops, placeOf }: ISide, options: TPatternOptions, spacing: nu
 			false,
 		);
 	const cells: ILine[] = [];
+
 	for (let row = 0; row < rows; row++) {
 		for (let column = 0; column < columns; column++) {
 			const at = (u: number, v: number): TVec => [
 				left + ((column + u) / columns) * wide,
 				top + ((row + v) / rows) * tall,
 			];
+
 			if (isOn(at(0.5, 0.5))) {
 				const corners = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
 				cells.push({ places: corners.map((corner) => placeOf(back(corner))), isCell: true });
 			}
 		}
 	}
+
 	return cells;
 };
 
@@ -308,23 +338,29 @@ const linesRound = (
 		isRing
 			? placeOf(along + Math.sin(round * TAU) * lean * 0.2, round)
 			: at(along + Math.sin(round * TAU) * lean * 0.3 * Math.sin(along * Math.PI), round);
+
 	if (variant === "mesh") {
 		const long = Math.max(3, Math.round(rows * 0.55));
 		const wide = Math.max(4, Math.round(long / slenderness));
+
 		return Array.from({ length: long * wide }, (_, i) => {
 			const [row, column] = [Math.floor(i / wide), i % wide];
 			const corner = (u: number, v: number) =>
 				leaning(downAt((row + u) / long), (column + v) / wide);
+
 			return { places: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)], isCell: true };
 		});
 	}
+
 	if (variant === "hatching") {
 		const fine = isOpen ? TO_A_CROSSING : TO_A_ROUND;
+
 		return Array.from({ length: Math.floor(rows) }, (_, row) => {
 			const along = downAt((row + 0.5) / rows);
 			const [one, other] = [throwAt(row, 1, seed), throwAt(row, 2, seed)];
 			const from = isOpen ? -one * split.raggedness * 0.2 : one;
 			const to = isOpen ? 1 + other * split.raggedness * 0.2 : one + 1 - other * split.raggedness;
+
 			return {
 				places: Array.from({ length: fine + 1 }, (_, i) =>
 					leaning(along, lerp(from, to, i / fine)),
@@ -333,20 +369,26 @@ const linesRound = (
 			};
 		});
 	}
+
 	const each = isOpen ? TO_A_CROSSING : TO_A_ROUND;
 	const count = Math.ceil(rows * each);
+
 	return [
 		{
 			places: Array.from({ length: count + 1 }, (_, i) => {
 				const row = (i / count) * rows;
 				const along = downAt(row / rows);
+
 				if (isOpen) {
 					const gone = row % 2;
 					const there = gone < 1 ? gone : 2 - gone;
+
 					return at(along, variant === "zigzag" ? there : 0.5 - 0.5 * Math.cos(row * Math.PI));
 				}
+
 				// A zigzag goes round in straight lines, and loops hurry and wait on their way.
 				const round = variant === "loops" ? row + 0.13 * Math.sin(row * TAU * 3) : row;
+
 				return leaning(along, round);
 			}).filter((_, i) => variant !== "zigzag" || isOpen || i % 8 === 0),
 			perTurn: variant === "zigzag" ? undefined : isOpen ? each * 2 : each,
@@ -392,16 +434,19 @@ const viewOf = (
 		if (split.wring === 0 && split.rippleDepth === 0) {
 			return place;
 		}
+
 		const [x, y, z] = place;
 		const wave = Math.sin((y * split.rippleCount - flow) * TAU);
 		const swell = (1 + split.rippleDepth * 0.45 * wave) / (1 + split.rippleDepth * 0.2);
 		const wrung = split.wring * Math.PI * y;
 		const [c, s] = [Math.cos(wrung) * swell, Math.sin(wrung) * swell];
+
 		return [x * c + z * s, y, z * c - x * s];
 	};
 	const turnedTo = ([x, y, z]: TPlace): TPlace => {
 		const [x1, z1] = [x * ct + z * st, z * ct - x * st];
 		const [y2, z2] = [y * cl - z1 * sl, y * sl + z1 * cl];
+
 		return [x1 * ca - y2 * sa, x1 * sa + y2 * ca, z2];
 	};
 	const FAR = 3.6;
@@ -409,8 +454,10 @@ const viewOf = (
 	const seenAt = (place: TPlace): TPlace => {
 		const [x, y, z] = turnedTo(warped(place));
 		const near = (FAR / (FAR - z)) * size;
+
 		return [middle[0] + x * near, middle[1] + y * near, z];
 	};
+
 	return {
 		size,
 		middle,
@@ -418,6 +465,7 @@ const viewOf = (
 		seenAt,
 		onPage: (place: TPlace): TVec => {
 			const [x, y] = seenAt(place);
+
 			return [x, y];
 		},
 		isSeen: ({ facing, placeOf }: ISide) => {
@@ -425,7 +473,9 @@ const viewOf = (
 			if (!facing || Math.abs(split.wring) > 0.25) {
 				return true;
 			}
+
 			const [n, at] = [turnedTo(facing), turnedTo(placeOf([0, 0]))];
+
 			return n[0] * -at[0] + n[1] * -at[1] + n[2] * (FAR - at[2]) > 0;
 		},
 	};
@@ -457,12 +507,14 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 	);
 	let [left, top] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
 	let [right, foot] = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
+
 	for (const [x, y] of spots) {
 		left = Math.min(left, x);
 		right = Math.max(right, x);
 		top = Math.min(top, y);
 		foot = Math.max(foot, y);
 	}
+
 	const step = Math.max(right - left, foot - top, 1e-6) / NEARNESS_SIDE;
 	const wide = Math.ceil((right - left) / step) + 2;
 	const tall = Math.ceil((foot - top) / step) + 2;
@@ -473,15 +525,19 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 			(y - top) / step,
 		]);
 		const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+
 		if (Math.abs(area) < 1e-9) {
 			return;
 		}
+
 		const lastX = Math.floor(Math.max(ax, bx, cx));
 		const lastY = Math.floor(Math.max(ay, by, cy));
+
 		for (let y = Math.ceil(Math.min(ay, by, cy)); y <= lastY; y++) {
 			for (let x = Math.ceil(Math.min(ax, bx, cx)); x <= lastX; x++) {
 				const ofB = ((x - ax) * (cy - ay) - (cx - ax) * (y - ay)) / area;
 				const ofC = ((bx - ax) * (y - ay) - (x - ax) * (by - ay)) / area;
+
 				if (ofB >= -1e-6 && ofC >= -1e-6 && ofB + ofC <= 1 + 1e-6) {
 					const near = a[2] + (b[2] - a[2]) * ofB + (c[2] - a[2]) * ofC;
 					const at = y * wide + x;
@@ -490,6 +546,7 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 			}
 		}
 	};
+
 	for (let row = 0; row < along; row++) {
 		for (let column = 0; column < PATCHES_ROUND; column++) {
 			const at = row * (PATCHES_ROUND + 1) + column;
@@ -500,6 +557,7 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 			lay(b, d, c);
 		}
 	}
+
 	return (place) => {
 		const [x, y, near] = seenAt(place);
 		const [u, v] = [(x - left) / step, (y - top) / step];
@@ -512,12 +570,14 @@ const sightOf = (wound: IWound, { seenAt }: TView): ((place: TPlace) => number) 
 			nearest[at + wide],
 			nearest[at + wide + 1],
 		);
+
 		return Math.min(near + SKIN - front, 1);
 	};
 };
 
 const smooth = (t: number) => {
 	const at = clamp(t, 0, 1);
+
 	return at * at * (3 - 2 * at);
 };
 
@@ -537,25 +597,31 @@ const seenOf = (lines: IDrawn[]): IDrawn[] =>
 		if (!sight) {
 			return [{ spots, isClosed }];
 		}
+
 		if (isClosed) {
 			// Half of it in sight is enough, or a figure in few cells would have holes at its edge.
 			return sight.filter((one) => one > 0).length * 2 >= sight.length ? [{ spots, isClosed }] : [];
 		}
+
 		const runs: TVec[][] = [[]];
 		spots.forEach((spot, i) => {
 			const [before, here] = [sight[i - 1], sight[i]];
+
 			if (i > 0 && here > 0 !== before > 0) {
 				const share = before / (before - here);
 				const [from, to] = [spots[i - 1], spot];
 				runs[runs.length - 1].push([lerp(from[0], to[0], share), lerp(from[1], to[1], share)]);
+
 				if (here <= 0) {
 					runs.push([]);
 				}
 			}
+
 			if (here > 0) {
 				runs[runs.length - 1].push(spot);
 			}
 		});
+
 		return runs.filter((run) => run.length > 1).map((run) => ({ spots: run, isClosed: false }));
 	});
 
@@ -578,9 +644,11 @@ const loosened = (
 		isClosed: Boolean(isCell),
 		sight,
 	});
+
 	if (split.looseShare === 0) {
 		return lines.map(whole);
 	}
+
 	const way = (split.looseAngle / 360) * TAU;
 	const [dx, dy] = [Math.cos(way), Math.sin(way)];
 	// All of it is loose at 1, and at the least there is only its farthest edge.
@@ -597,9 +665,11 @@ const loosened = (
 		const [one, two, three] = [0, 1, 2].map((k) => throwAt(piece, line * 3 + k, seed));
 		// The last to be lost shrink away rather than blink out.
 		const kept = clamp((three - loose * loose * split.pieceLoss) * 6, 0, 1);
+
 		if (kept === 0) {
 			return null;
 		}
+
 		const [u, v] = [(about[0] - middle[0]) / size, (about[1] - middle[1]) / size];
 		const near = Math.sin(u * 7.3 + 1.3) * Math.cos(v * 6.1 + 0.7) + 0.5 * Math.sin((u + v) * 11);
 		const drift = loose * loose;
@@ -615,8 +685,10 @@ const loosened = (
 		const spin = drift * split.pieceSpin * (near + (one - 0.5) * 3.4 + bob * 2);
 		const [c, s] = [Math.cos(spin), Math.sin(spin)];
 		const length = kept * (isWhole ? 1 : 1 - 0.4 * loose);
+
 		return spots.map(([x, y]): TVec => {
 			const [px, py] = [(x - about[0]) * length, (y - about[1]) * length];
+
 			return [
 				about[0] + px * c - py * s + dx * out - dy * aside,
 				about[1] + px * s + py * c + dy * out + dx * aside,
@@ -624,14 +696,17 @@ const loosened = (
 		});
 	};
 	const long = split.pieceLength * spacing;
+
 	return lines.flatMap((line, which): IDrawn[] => {
 		if (line.isCell) {
 			const spots = line.places.map(onPage);
 			const [a, , b] = spots;
 			const loose = looseAt([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
 			const moved = loose > 0 ? gone(spots, loose, which, 0, true) : spots;
+
 			return moved ? [{ spots: moved, isClosed: true, sight: line.sight }] : [];
 		}
+
 		const drawn: IDrawn[] = [];
 		const { sight } = line;
 		let run: TVec[] = [];
@@ -640,6 +715,7 @@ const loosened = (
 			if (run.length > 1) {
 				drawn.push({ spots: run, isClosed: false, sight: sight && runSight });
 			}
+
 			run = [];
 			runSight = [];
 		};
@@ -651,26 +727,33 @@ const loosened = (
 			if (piece.length < 2) {
 				return;
 			}
+
 			const loose = looseAt(piece[Math.floor(piece.length / 2)]);
 			number++;
+
 			if (loose <= 0) {
 				const from = run.length > 0 ? 1 : 0;
 				run.push(...piece.slice(from));
 				runSight.push(...pieceSight.slice(from));
+
 				return;
 			}
+
 			endRun();
 			const spots = gone(piece, loose, which, number, false);
+
 			if (spots) {
 				drawn.push({ spots, isClosed: false, sight: sight && pieceSight });
 			}
 		};
+
 		for (let i = 1; i < line.places.length; i++) {
 			let at = line.places[i - 1];
 			let seen = sight?.[i - 1] ?? 1;
 			const to = line.places[i];
 			const seenNext = sight?.[i] ?? 1;
 			let left = Math.hypot(to[0] - at[0], to[1] - at[1], to[2] - at[2]);
+
 			while (covered + left >= long) {
 				const share = (long - covered) / left;
 				at = [lerp(at[0], to[0], share), lerp(at[1], to[1], share), lerp(at[2], to[2], share)];
@@ -684,12 +767,15 @@ const loosened = (
 				left -= long - covered;
 				covered = 0;
 			}
+
 			covered += left;
 			piece.push(onPage(to));
 			pieceSight.push(seenNext);
 		}
+
 		endPiece();
 		endRun();
+
 		return drawn;
 	});
 };
@@ -704,22 +790,28 @@ const slid = (
 	if (slipDistance === 0) {
 		return lines;
 	}
+
 	const tall = size / slipCount;
 	const sliceAt = (y: number) => Math.floor((y - middle[1]) / tall + slipCount / 2);
 	const movedAt = (slice: number) => (throwAt(slice, 9, seed) - 0.5) * slipDistance * size * 1.2;
 	const moved = ([x, y]: TVec, slice: number): TVec => [x + movedAt(slice), y];
+
 	return lines.flatMap(({ spots, isClosed }): IDrawn[] => {
 		if (isClosed) {
 			// A cell goes whole with the slice its middle is in.
 			const slice = sliceAt((spots[0][1] + spots[2][1]) / 2);
+
 			return [{ spots: spots.map((spot) => moved(spot, slice)), isClosed }];
 		}
+
 		const runs: TVec[][] = [];
 		let slice = sliceAt(spots[0][1]);
 		let run = [moved(spots[0], slice)];
+
 		for (let i = 1; i < spots.length; i++) {
 			const [from, to] = [spots[i - 1], spots[i]];
 			const next = sliceAt(to[1]);
+
 			while (slice !== next) {
 				const way = Math.sign(next - slice);
 				const cutY = middle[1] + (slice + (way > 0 ? 1 : 0) - slipCount / 2) * tall;
@@ -730,9 +822,12 @@ const slid = (
 				slice += way;
 				run = [moved(cut, slice)];
 			}
+
 			run.push(moved(to, slice));
 		}
+
 		runs.push(run);
+
 		return runs.map((one) => ({ spots: one, isClosed: false }));
 	});
 };
@@ -754,6 +849,7 @@ export const finestSplitSize = (options: TPatternOptions) =>
 /** Every figure's lines, with where its middle is and how large it is. */
 const drawnFigures = (options: TPatternOptions, lag = 0) => {
 	const { seed, size, split, variant } = options;
+
 	return figuresIn(options).map((figure) => {
 		const view = viewOf(figure, options, lag);
 		const own = Math.imul(seed + 7, 0x9e3779b1) ^ Math.floor(throwOfId(figure.id) * 0x7fffffff);
@@ -777,6 +873,7 @@ const drawnFigures = (options: TPatternOptions, lag = 0) => {
 			? angled.map((line) => ({ ...line, sight: (line.onFigure ?? line.places).map(sight) }))
 			: angled;
 		const drawn = seenOf(loosened(sighted, view, options, spacing, own));
+
 		return { view, lines: slid(drawn, view, options, own) };
 	});
 };
@@ -814,10 +911,13 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 		const [stepX, stepY] = [Math.cos(way) * between * off, Math.sin(way) * between * off];
 		const points: TPoint[] = [];
 		const edges: TEdge[] = [];
+
 		for (const { view, lines } of figures) {
 			const [mx, my] = view.middle;
+
 			for (const { spots, isClosed } of lines) {
 				const first = points.length;
+
 				for (const [x, y] of spots) {
 					const [px, py] = [x - mx, y - my];
 					// With a fan they lie together at one side and part towards the other.
@@ -831,7 +931,9 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 						cornerRadius: null,
 					});
 				}
+
 				const count = spots.length;
+
 				for (let i = 0; i < (isClosed ? count : count - 1); i++) {
 					edges.push({
 						id: `e${edges.length.toString(36)}`,
@@ -842,6 +944,7 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 				}
 			}
 		}
+
 		return {
 			...newShape({
 				name: `Color ${k + 1}`,
@@ -860,6 +963,7 @@ export const splitColor = (options: TPatternOptions): IPatternMade => {
 		fill: null,
 		stroke: { enabled: false },
 	} as unknown as Partial<TShape>);
+
 	return { shapes: [backdropOf(options, group.id), edge, ...shapes], groups: [group, inside] };
 };
 
@@ -884,6 +988,7 @@ export const sketchOfFigure = (options: TPatternOptions, figure: TSplitKind) => 
 			slipDistance: 0,
 		},
 	};
+
 	return drawnFigures(small)
 		.flatMap(({ lines }) => lines)
 		.map(

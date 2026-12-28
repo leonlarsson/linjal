@@ -90,6 +90,7 @@ const SEEN: Record<TGlass["shape"], (u: number) => number> = {
 /** Into how many strips a rib is cut: as many as its curve needs, and flat glass has no curve. */
 const stripsIn = ({ shape, edges, blur }: IGlassPane) => {
 	const width = (edges[edges.length - 1] - edges[0]) / (edges.length - 1);
+
 	return shape === "flat" ? 1 : clamp(Math.ceil(width / Math.max(blur, 4)), 5, 14);
 };
 
@@ -100,9 +101,11 @@ const edgesOf = ({ size, unevenness, shift, seed }: TGlass, unit: number, bounds
 	const mean = dealt.reduce((sum, one) => sum + one, 0) / UNEVEN_RIBS;
 	const width = size * unit;
 	const places = [0];
+
 	for (const own of dealt) {
 		places.push(places[places.length - 1] + (1 + own - mean) * width);
 	}
+
 	const around = places[UNEVEN_RIBS];
 	const placeOf = (rib: number) =>
 		places[mod(rib, UNEVEN_RIBS)] + Math.floor(rib / UNEVEN_RIBS) * around;
@@ -111,16 +114,21 @@ const edgesOf = ({ size, unevenness, shift, seed }: TGlass, unit: number, bounds
 	const middle = (bounds.minX + bounds.maxX) / 2 - width / 2;
 	const edgeOf = (rib: number) => middle + lerp(placeOf(rib), placeOf(rib + 1), part);
 	let first = 0;
+
 	while (edgeOf(first) > bounds.minX) {
 		first -= 1;
 	}
+
 	while (edgeOf(first + 1) <= bounds.minX) {
 		first += 1;
 	}
+
 	const edges = [edgeOf(first)];
+
 	for (let rib = first + 1; edges[edges.length - 1] < bounds.maxX; rib++) {
 		edges.push(edgeOf(rib));
 	}
+
 	return edges;
 };
 
@@ -128,11 +136,14 @@ const edgesOf = ({ size, unevenness, shift, seed }: TGlass, unit: number, bounds
 const within = (strips: IGlassStrip[], start: number, end: number) =>
 	strips.flatMap((strip): IGlassStrip[] => {
 		const [from, to] = [Math.max(strip.start, start), Math.min(strip.end, end)];
+
 		if (to <= from) {
 			return [];
 		}
+
 		const seenAt = (x: number) =>
 			lerp(strip.seenStart, strip.seenEnd, (x - strip.start) / (strip.end - strip.start));
+
 		return [{ start: from, end: to, seenStart: seenAt(from), seenEnd: seenAt(to) }];
 	});
 
@@ -145,6 +156,7 @@ const boundsIn = ({ minX, minY, maxX, maxY }: IBounds, matrix: TMatrix) => {
 		[maxX, maxY],
 		[minX, maxY],
 	];
+
 	return boundsOf(corners.map((corner) => applyMatrix(into, corner)));
 };
 
@@ -168,6 +180,7 @@ export const glassPasses = (pane: IGlassPane): { light: TGlassLight; strips: IGl
 					at: center + (u * width) / 2,
 					seen: center + lerp(u / 2, seenAt[i], bend) * width,
 				}));
+
 				return spots.slice(1).map((spot, i) => ({
 					start: spots[i].at,
 					end: spot.at,
@@ -179,6 +192,7 @@ export const glassPasses = (pane: IGlassPane): { light: TGlassLight; strips: IGl
 			end,
 		);
 	const [red, green, blue] = pane.bends;
+
 	return isParted(pane)
 		? [
 				{ light: "red", strips: stripsAt(red) },
@@ -210,6 +224,7 @@ export const mirrorsOf = ({ box, boxMatrix }: IGlassPane): TMatrix[] => {
 		[1, 0, 0, -1, 0, box.minY * 2],
 		[1, 0, 0, -1, 0, box.maxY * 2],
 	];
+
 	return across
 		.flatMap((one) => down.map((other) => multiply(one, other)))
 		.slice(1)
@@ -252,12 +267,15 @@ export const lightOnGlass = ({
 			offset: (u + 1) / 2,
 			color: withAlpha(tone, clamp(alphaAt(u), 0, 1)),
 		}));
+
 		return edges.slice(1).flatMap((to, i): IDrawGroup[] => {
 			const from = edges[i];
 			const [minX, maxX] = [Math.max(from, start), Math.min(to, end)];
+
 			if (maxX <= minX) {
 				return [];
 			}
+
 			const paint = {
 				kind: "linear" as const,
 				x1: from,
@@ -266,6 +284,7 @@ export const lightOnGlass = ({
 				y2: 0,
 				stops: alphas,
 			};
+
 			return [
 				{
 					shapeId: `${blend}-${i}`,
@@ -278,6 +297,7 @@ export const lightOnGlass = ({
 			];
 		});
 	};
+
 	return [
 		...(shade > 0 ? drawn("multiply", SHADE_COLOR, SHADE_STOPS, (u) => shadeAt(u) * shade) : []),
 		...(shine > 0 ? drawn("overlay", "#ffffff", SHINE_STOPS, (u) => shineAt(u) * shine) : []),
@@ -298,9 +318,11 @@ export const behindGlass = (
 	const [start, end] = [paneStart, paneEnd]
 		.sort((one, other) => one - other)
 		.map((share) => lerp(bounds.minX, bounds.maxX, share));
+
 	if (end - start < 1e-6) {
 		return groups;
 	}
+
 	const edges = edgesOf(finish, unit, bounds);
 	const widest = edges.slice(1).reduce((most, to, i) => Math.max(most, to - edges[i]), 0);
 	const parted = parting * MOST_PARTED;
@@ -336,6 +358,7 @@ export const behindGlass = (
 				}),
 			]
 		: [];
+
 	return [
 		...ground,
 		...groups.map((group) => ({

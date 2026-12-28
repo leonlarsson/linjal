@@ -28,6 +28,7 @@ export const stirred = (seed: number, word = "") =>
 /** A color as a material and how many shades lighter or darker: "leaf", "leaf+2", "metal-3". */
 export const colorOfText = (text: string): { of: TMaterial; tone: number } => {
 	const at = text.search(/[+-]/);
+
 	return at < 0
 		? { of: text as TMaterial, tone: 0 }
 		: { of: text.slice(0, at) as TMaterial, tone: Number(text.slice(at)) || 0 };
@@ -49,14 +50,18 @@ export const isSum = (text: string) => SUM.test(text);
 export const amountOf = (text: string, values: TValues): TSettingValue | undefined => {
 	const [, minus, name = "", steps = ""] = SUM.exec(text) ?? [];
 	const value = values[name];
+
 	if (!minus && !steps) {
 		return value;
 	}
+
 	let sum = Number(value ?? 0) * (minus ? -1 : 1);
+
 	for (const [, sign, amount = ""] of steps.matchAll(/([-+*/])(\$?[\w.]+)/g)) {
 		const by = Number(amount.startsWith("$") ? (values[amount.slice(1)] ?? 0) : amount);
 		sum = sign === "+" ? sum + by : sign === "-" ? sum - by : sign === "*" ? sum * by : sum / by;
 	}
+
 	return Number.isFinite(sum) ? sum : 0;
 };
 
@@ -71,9 +76,11 @@ const fill = (value: unknown, values: TValues): unknown => {
 	if (typeof value === "string") {
 		return value.includes("$") ? amountOf(value, values) : value;
 	}
+
 	if (Array.isArray(value)) {
 		return value.map((one) => fill(one, values));
 	}
+
 	return typeof value === "object" && value !== null
 		? Object.fromEntries(
 				Object.entries(value).map(([key, one]) => [key, key === "rows" ? one : fill(one, values)]),
@@ -84,6 +91,7 @@ const named = new WeakMap<TPart, boolean>();
 export const filledPart = (part: TPart, values: TValues): TFilled<TPart> => {
 	const isNamed = named.get(part) ?? JSON.stringify(part).includes("$");
 	named.set(part, isNamed);
+
 	return (isNamed ? fill(part, values) : part) as TFilled<TPart>;
 };
 
@@ -94,6 +102,7 @@ const CLAUSE = /^(!?)\s*(\w+)\s*(?:([=<>])\s*(.+))?$/;
 /** The settings a condition asks about; null when it can't be read. */
 export const namesInWhen = (when: string): string[] | null => {
 	const names = when.split("&").map((clause) => CLAUSE.exec(clause.trim())?.[2]);
+
 	return names.every((name) => name !== undefined) ? (names as string[]) : null;
 };
 /** Whether a part's condition holds: "pan", "!pan", "taps=two", "bowls=1|2", "width>20", several with &. */
@@ -109,6 +118,7 @@ export const holds = (when: string | undefined, values: TValues) =>
 				: sign === "<"
 					? Number(value) < Number(than)
 					: Number(value) > Number(than);
+
 		return isSo !== (not === "!");
 	});
 
@@ -158,11 +168,14 @@ const valueFrom = (setting: TSetting, from: unknown, random: () => number): TSet
 	if (setting.kind === "number") {
 		const { least, most, step = 1 } = setting;
 		const amount = thrown(from as Parameters<typeof thrown>[0], random);
+
 		return clamp(Math.round((amount - least) / step) * step + least, least, most);
 	}
+
 	if (setting.kind === "switch") {
 		return typeof from === "number" ? random() < from : from === true;
 	}
+
 	return typeof from === "string" ? oneOf(from, random) : (from as TSettingValue);
 };
 
@@ -185,11 +198,13 @@ export interface IVersionOfBlock {
 const linesOf = ({ versions = [] }: IBlockRecipe, id: string): readonly IVersion[] => {
 	const line: IVersion[] = [];
 	let next = versions.find((version) => version.id === id);
+
 	while (next && !line.includes(next)) {
 		line.unshift(next);
 		const { from } = next;
 		next = versions.find((version) => version.id === from);
 	}
+
 	return line;
 };
 
@@ -199,6 +214,7 @@ const withoutNulls = (from: object) =>
 /** A part as a version changes it. One made another kind of part keeps what that kind has too. */
 const changed = (part: TPart, change: object): TPart => {
 	const kept = "part" in change && change.part !== part.part && keptAs(String(change.part));
+
 	return withoutNulls({
 		...(kept
 			? Object.fromEntries(Object.entries(part).filter(([field]) => kept.includes(field)))
@@ -213,12 +229,15 @@ export const inVersion = (recipe: IBlockRecipe, id: string = PLAIN): IVersionOfB
 	const all = known.get(recipe) ?? new Map<string, IVersionOfBlock>();
 	known.set(recipe, all);
 	const had = all.get(id);
+
 	if (had) {
 		return had;
 	}
+
 	let look: IBlockRecipe = recipe;
 	let sets: TSets = {};
 	let parts: IListedPart[] = recipe.parts.map((part) => ({ part }));
+
 	for (const version of linesOf(recipe, id)) {
 		const { id: _id, name: _name, tags: _tags, about: _about, from: _from, ...changes } = version;
 		const { sets: more = {}, parts: others = {}, adds = [], ...looks } = changes;
@@ -226,6 +245,7 @@ export const inVersion = (recipe: IBlockRecipe, id: string = PLAIN): IVersionOfB
 		sets = { ...sets, ...more };
 		parts = parts.map((listed) => {
 			const change = listed.part.id === undefined ? undefined : others[listed.part.id];
+
 			return change === undefined
 				? listed
 				: change === null
@@ -240,14 +260,17 @@ export const inVersion = (recipe: IBlockRecipe, id: string = PLAIN): IVersionOfB
 			});
 		});
 	}
+
 	const made = { recipe: look, parts, sets };
 	all.set(id, made);
+
 	return made;
 };
 
 /** "lowScoop" as a person would say it. */
 const wordsOf = (id: string) => {
 	const words = id.replace(/([A-Z])/g, " $1").toLowerCase();
+
 	return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
@@ -272,6 +295,7 @@ interface IBrought {
 }
 const broughtWith = (brought: IBrought, setting: TSetting, value: unknown, starts: TSets) => {
 	const sets = choiceSets(setting, value);
+
 	return value === (starts[setting.id] ?? setting.starts)
 		? { ...brought, asBefore: { ...brought.asBefore, ...sets } }
 		: { ...brought, changed: { ...brought.changed, ...sets } };
@@ -308,9 +332,11 @@ const listed = new WeakMap<IBlockRecipe, readonly TSetting[]>();
 /** Everything that can be set about a recipe. Its picks are settings too, called by their own names. */
 export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
 	const had = listed.get(recipe);
+
 	if (had) {
 		return had;
 	}
+
 	const { picks = {}, settings = [], parts, versions } = recipe;
 	const text = JSON.stringify([parts, versions]);
 	const made = [
@@ -319,6 +345,7 @@ export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
 			.filter(([id]) => !settings.some((setting) => setting.id === id))
 			.map(([id, starts]): TSetting => {
 				const common = { id, name: wordsOf(id), starts };
+
 				return text.includes(`"block":"$${id}"`)
 					? { ...common, kind: "block" }
 					: text.includes(`"texture":"$${id}"`) || !starts.split("|").every(isColor)
@@ -328,6 +355,7 @@ export const allSettingsOf = (recipe: IBlockRecipe): readonly TSetting[] => {
 		...settings,
 	];
 	listed.set(recipe, made);
+
 	return made;
 };
 
@@ -353,6 +381,7 @@ export const settingsOf = (
 		setting.kind === "choice" &&
 		setting.choices.some(({ sets = {} }) => Object.keys(sets).some((id) => names.has(id)));
 	let brought: IBrought = { changed: {}, asBefore: {} };
+
 	return (
 		allSettingsOf(recipe)
 			// What's built is made by code, which goes by all it lists.
@@ -360,6 +389,7 @@ export const settingsOf = (
 			.map((setting) => {
 				const from = givenOf(setting, {}, starts, brought) ?? setting.starts;
 				brought = broughtWith(brought, setting, set[setting.id] ?? from, starts);
+
 				return from === setting.starts ? setting : ({ ...setting, starts: from } as TSetting);
 			})
 	);
@@ -386,13 +416,17 @@ export const valuesOf = (
 	salt: number,
 ): TValues => {
 	const values: Record<string, TSettingValue> = {};
+
 	for (const [id, from] of Object.entries(recipe.picks ?? {})) {
 		values[id] = oneOf(from, random);
 	}
+
 	let brought: IBrought = { changed: {}, asBefore: {} };
+
 	for (const setting of allSettingsOf(recipe)) {
 		const { id } = setting;
 		const given = givenOf(setting, sets, starts, brought);
+
 		if (given !== undefined || !(id in values)) {
 			values[id] = valueFrom(
 				setting,
@@ -400,8 +434,10 @@ export const valuesOf = (
 				seededRandom(stirred(salt, id)),
 			);
 		}
+
 		brought = broughtWith(brought, setting, values[id], starts);
 	}
+
 	return values;
 };
 
@@ -414,6 +450,7 @@ export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSe
 			),
 		);
 	}
+
 	const made = inVersion(recipe, version);
 	const values = valuesOf(made, sets, seededRandom(stirred(1)), 1);
 	const busy = new Set<string>();
@@ -421,6 +458,7 @@ export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSe
 		...made.parts.filter(({ isOff }) => !isOff).map(({ part }) => part),
 		...[made.recipe.lamp ?? []].flat(),
 	];
+
 	for (const { when, ...rest } of users) {
 		const clauses = when?.split("&") ?? [];
 		clauses.forEach((clause, i) => {
@@ -430,24 +468,30 @@ export const idleSettingsOf = (recipe: IBlockRecipe, version?: string, sets: TSe
 				}
 			}
 		});
+
 		if (holds(when, values)) {
 			for (const [, name = ""] of JSON.stringify(rest).matchAll(/\$(\w+)/g)) {
 				busy.add(name);
 			}
+
 			if ("setting" in rest) {
 				busy.add(String(rest.setting));
 			}
 		}
 	}
+
 	const settings = settingsOf(recipe, version);
+
 	for (const { id, ...setting } of settings) {
 		if (setting.kind === "choice") {
 			const brings = setting.choices.flatMap(({ sets: one = {} }) => Object.keys(one));
+
 			if (brings.some((one) => busy.has(one))) {
 				busy.add(id);
 			}
 		}
 	}
+
 	return new Set(settings.map(({ id }) => id).filter((id) => !busy.has(id)));
 };
 

@@ -12,7 +12,9 @@ export const panelTimeOf = ({ time, isPlaying, doc }: IEditorState): number => {
 	if (!isPlaying) {
 		return time;
 	}
+
 	const { framesPerSecond } = doc.animation;
 	const step = Math.max(Math.round(framesPerSecond / FOLLOWS_PER_SECOND), 1);
+
 	return (Math.floor((time * framesPerSecond) / step + 1e-6) * step) / framesPerSecond;
 };

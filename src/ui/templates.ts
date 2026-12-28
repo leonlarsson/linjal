@@ -50,6 +50,7 @@ export const TEMPLATES: ITemplate[] = FACTS.flatMap((facts) => {
 	const starter = STARTERS.find((one) => one.id === facts.id);
 	const { name, description, create } = starter ?? {};
 	const file = `./home/pictures/templates/${facts.id}`;
+
 	return name && description && create
 		? [
 				{

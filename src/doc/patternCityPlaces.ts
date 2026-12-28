@@ -43,6 +43,7 @@ export const newCityPlace = (
 		Math.min(2, ...places.map((one) => Math.hypot((one.x - x) * 1.6, one.y - y)));
 	const spot = at ?? SPOTS.reduce((best, one) => (roomAt(one) > roomAt(best) ? one : best));
 	const towers = places.filter((one) => one.kind === "tower").length;
+
 	return CityPlaceSchema.parse({
 		id,
 		kind,
@@ -64,6 +65,7 @@ const riseOf = (place: TCityPlace, heights: ICityHeights, size: ICitySize, tilt:
 		// The far corner of the ground it reaches.
 		return place.reach * Math.min(size.width, size.height) * Math.SQRT2 * tilt;
 	}
+
 	return place.kind === "tower"
 		? heights.towerHeight(place) * heights.rise
 		: Math.sign(place.height) * heights.usualHeight(Math.abs(place.height)) * heights.rise;
@@ -89,18 +91,22 @@ export const withCityTip = (
 	const tipWith = (value: number) => {
 		const next = madeWith(value);
 		const places = city.places.map((one) => (one.id === place.id ? next : one));
+
 		return cityTipOf({ ...settings, city: { ...city, places } }, next, size);
 	};
 	// The higher it's dragged the taller it is, which is all that has to be known of it.
 	let [low, high] = isGreen ? [0.02, 2] : [place.kind === "tower" ? 0 : -1, 1];
+
 	for (let step = 0; step < 22; step++) {
 		const middle = (low + high) / 2;
+
 		if (tipWith(middle) > tip) {
 			low = middle;
 		} else {
 			high = middle;
 		}
 	}
+
 	return { ...madeWith(Math.round(((low + high) / 2) * 100) / 100), isPlaced: true };
 };
 
@@ -141,6 +147,7 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			style: "city",
 			...more,
 		});
+
 	switch (plan) {
 		case "water":
 			put("center", within(0.56, 0.7), within(0.48, 0.62), {
@@ -170,7 +177,9 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			});
 			put("tower", within(0.2, 0.32), within(0.48, 0.62), { height: within(0.6, 0.9) });
 	}
+
 	const isCalm = random() < 0.15;
+
 	// An old quarter somewhere among the towers, in some of them.
 	if (thrown.variant !== "oldTown" && random() < 0.35) {
 		put("center", within(0.24, 0.42), within(0.76, 0.9), {
@@ -179,7 +188,9 @@ export const cityLook = <T extends TPatternOptions | Omit<TPatternOptions, "box"
 			style: "oldTown",
 		});
 	}
+
 	const hasClouds = random() < 0.3;
+
 	return {
 		...thrown,
 		colors,

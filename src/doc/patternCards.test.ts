@@ -27,6 +27,7 @@ describe("Cards that were dealt", () => {
 		),
 	)("stay as they were when one of $count is taken in hand ($kind, $picture.width wide)", (of) => {
 		const { kind, picture, count } = of;
+
 		for (const seed of [3, 8]) {
 			const dealt = { ...DEFAULT_PATTERN, kind, count, seed };
 			const [list] = placedListsOf(dealt, picture);

@@ -7,10 +7,13 @@ const kept = (page: Page) =>
 	page.evaluate(() => {
 		const key = Object.keys(localStorage).find((one) => /pattern/i.test(one) && /page/i.test(one));
 		const link = key ? localStorage.getItem(key) : null;
+
 		if (!link) {
 			return null;
 		}
+
 		const json = atob(link.replaceAll("-", "+").replaceAll("_", "/"));
+
 		return { link, ...JSON.parse(json) } as {
 			link: string;
 			pattern: { kind: string; seed: number; colors: string[]; size: number };
@@ -114,12 +117,14 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await expect(page.getByText("Colors held")).toBeVisible();
 	const start = await kept(page);
+
 	for (const name of ["Randomize", "Randomize", "Remix"]) {
 		const before = await linkOf(page);
 		await page.getByRole("button", { name, exact: true }).click();
 		await expect.poll(() => linkOf(page)).not.toBe(before);
 		expect((await kept(page))?.pattern.colors).toEqual(start?.pattern.colors);
 	}
+
 	// The moods of colors are held with them; those of the layout aren't.
 	await showMoods(page);
 	await expect(page.getByRole("slider", { name: "Quiet to loud" })).toBeDisabled();
@@ -148,9 +153,11 @@ test("what's held stays through throws, says so, and is greyed for a grid", asyn
 	// Reset starts over: it lets go of the rest too.
 	await expect(colors).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: /^Reset to the starting settings/ }).click();
+
 	for (const name of ["Hold kind", "Hold colors", "Hold layout"]) {
 		await expect(holds.getByRole("button", { name })).toHaveAttribute("aria-pressed", "false");
 	}
+
 	await page.reload();
 	await expect(colors).toHaveAttribute("aria-pressed", "false");
 });
@@ -165,15 +172,19 @@ test("a mood dragged changes many settings in one step, and undo puts them all b
 	const mood = page.getByRole("slider", { name: "Calm to busy" });
 	const was = Number(await mood.inputValue());
 	const thumb = await mood.locator("xpath=..").boundingBox();
+
 	if (!thumb) {
 		throw new Error("no slider");
 	}
+
 	const [x, y] = [thumb.x + thumb.width / 2, thumb.y + thumb.height / 2];
 	await page.mouse.move(x, y);
 	await page.mouse.down();
+
 	for (const by of [6, 12, 18, 24]) {
 		await page.mouse.move(x + by, y);
 	}
+
 	await page.mouse.up();
 	await expect.poll(async () => (await kept(page))?.pattern.size ?? size).toBeLessThan(size);
 	expect(Number(await mood.inputValue())).toBeGreaterThan(was);
@@ -198,12 +209,14 @@ test("on a phone the six are round the one in hand, each large enough for a fing
 	await open(page);
 	await show(page, "Variations");
 	await settled(page);
+
 	for (const place of await six(page).getByRole("button").all()) {
 		const box = await place.boundingBox();
 		expect(box?.width ?? 0).toBeGreaterThan(56);
 		expect(box?.height ?? 0).toBeGreaterThan(56);
 		expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
 	}
+
 	await expect(page.getByRole("button", { name: "Six more" })).toBeInViewport();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -223,6 +236,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 	await expect(menu).toBeVisible();
 	const picture = page.locator("main canvas").first();
 	const settings = page.locator("aside");
+
 	for (const [width, height] of [
 		[320, 568],
 		[390, 844],
@@ -238,6 +252,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 				[...document.querySelectorAll("header button, header a, aside button[data-block]")]
 					.filter((one) => {
 						const { left, right } = one.getBoundingClientRect();
+
 						return left < 0 || right > window.innerWidth;
 					})
 					.map((one) => one.textContent),
@@ -247,6 +262,7 @@ test("nothing is cut off on any phone, and one held sideways has the settings be
 		const isBeside = !!drawn && !!column && column.x + column.width <= drawn.x + 1;
 		expect(isBeside, `${width} × ${height}`).toBe(width > height);
 	}
+
 	// Back in a wide window every button has its words again.
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await expect(page.getByText("Support Linjal")).toBeVisible();

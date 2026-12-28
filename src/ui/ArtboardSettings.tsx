@@ -58,6 +58,7 @@ const useArtboard = () => {
 	const height = useEditor((s) => s.doc.height);
 	const options = useEditor((s) => s.toolOptions);
 	const hasSelection = useEditor((s) => s.selection.shapeIds.length > 0);
+
 	return { width, height, options, hasSelection };
 };
 
@@ -68,6 +69,7 @@ const setLinked = (artboardKeepsProportion: boolean) =>
 export const ArtboardFields = () => {
 	const { width, height, options, hasSelection } = useArtboard();
 	const preset = PRESETS.find((size) => size.width === width && size.height === height);
+
 	return (
 		<>
 			<VectorField
@@ -98,6 +100,7 @@ export const ArtboardFields = () => {
 				]}
 				onChange={(label) => {
 					const size = PRESETS.find((candidate) => candidate.label === label);
+
 					if (size) {
 						setArtboardSize({ width: size.width, height: size.height }, false);
 						// Picked from a list, it can be many times what it was, or a fraction. (One that's typed or dragged
@@ -146,6 +149,7 @@ export const ArtboardFields = () => {
 /** The Artboard tool's settings in the options bar. */
 export const ArtboardOptions = () => {
 	const { width, height, options, hasSelection } = useArtboard();
+
 	return (
 		<>
 			<span className={styles.size}>

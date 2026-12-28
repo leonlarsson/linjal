@@ -18,9 +18,11 @@ export const useParts = (enabled: boolean) => {
 		const parts = partsShown();
 		const at = parts.findIndex((part) => part.contains(document.activeElement));
 		const next = parts[(at < 0 && step < 0 ? 0 : at) + step] ?? parts.at(step > 0 ? 0 : -1);
+
 		if (!next) {
 			return;
 		}
+
 		const stops = focusablesIn(next);
 		// Where a part has a chosen one (the tool in hand, the open tab), that's the way in.
 		const chosen = stops.find((stop) =>

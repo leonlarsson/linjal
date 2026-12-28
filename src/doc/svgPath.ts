@@ -51,9 +51,11 @@ const arcPieces = (
 ): IPiece[] => {
 	let rx = Math.abs(radiusX);
 	let ry = Math.abs(radiusY);
+
 	if (rx === 0 || ry === 0 || (from[0] === to[0] && from[1] === to[1])) {
 		return [{ to, c1: null, c2: null }];
 	}
+
 	const phi = degToRad(turnDegrees);
 	const cos = Math.cos(phi);
 	const sin = Math.sin(phi);
@@ -63,10 +65,12 @@ const arcPieces = (
 	const y1 = -sin * dx + cos * dy;
 	// Radii too small to reach are grown until they do.
 	const reach = (x1 * x1) / (rx * rx) + (y1 * y1) / (ry * ry);
+
 	if (reach > 1) {
 		rx *= Math.sqrt(reach);
 		ry *= Math.sqrt(reach);
 	}
+
 	const top = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
 	const bottom = rx * rx * y1 * y1 + ry * ry * x1 * x1;
 	const factor = (isLarge === isSweep ? -1 : 1) * Math.sqrt(Math.max(top / bottom, 0));
@@ -77,11 +81,13 @@ const arcPieces = (
 	const angleOfVector = (x: number, y: number) => Math.atan2(y, x);
 	const start = angleOfVector((x1 - cx1) / rx, (y1 - cy1) / ry);
 	let sweep = angleOfVector((-x1 - cx1) / rx, (-y1 - cy1) / ry) - start;
+
 	if (isSweep && sweep < 0) {
 		sweep += Math.PI * 2;
 	} else if (!isSweep && sweep > 0) {
 		sweep -= Math.PI * 2;
 	}
+
 	// A quarter turn at most per cubic keeps it within a hair of the true arc.
 	const count = Math.max(Math.ceil(Math.abs(sweep) / (Math.PI / 2) - 1e-9), 1);
 	const step = sweep / count;
@@ -95,6 +101,7 @@ const arcPieces = (
 		-rx * Math.sin(angle) * sin + ry * Math.cos(angle) * cos,
 	];
 	const pieces: IPiece[] = [];
+
 	for (let i = 0; i < count; i++) {
 		const a = start + step * i;
 		const b = a + step;
@@ -108,6 +115,7 @@ const arcPieces = (
 			to: p3,
 		});
 	}
+
 	return pieces;
 };
 
@@ -130,19 +138,24 @@ const argumentsOf = (command: string, text: string): number[] => {
 	if (command !== "A") {
 		return numbersIn(text);
 	}
+
 	const values: number[] = [];
 	let rest = text;
 	const take = (pattern: RegExp) => {
 		const match = rest.match(pattern);
+
 		if (!match) {
 			return false;
 		}
+
 		values.push(Number.parseFloat(match[1]));
 		rest = rest.slice(match[0].length);
+
 		return true;
 	};
 	const number = /^[\s,]*([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/;
 	const flag = /^[\s,]*([01])/;
+
 	for (;;) {
 		const ok =
 			take(number) &&
@@ -152,10 +165,12 @@ const argumentsOf = (command: string, text: string): number[] => {
 			take(flag) &&
 			take(number) &&
 			take(number);
+
 		if (!ok) {
 			break;
 		}
 	}
+
 	return values;
 };
 
@@ -174,6 +189,7 @@ export const parsePathData = (d: string): ISubpath[] => {
 			current = { start: at, pieces: [], isClosed: false };
 			subpaths.push(current);
 		}
+
 		return current;
 	};
 	const lineTo = (to: TVec) => {
@@ -191,21 +207,25 @@ export const parsePathData = (d: string): ISubpath[] => {
 		const isRelative = letter !== command;
 		const values = argumentsOf(command, match[2]);
 		const size = ARGUMENT_COUNT[command];
+
 		if (command === "Z") {
 			if (current) {
 				(current as ISubpath).isClosed = true;
 			}
+
 			at = start;
 			current = null;
 			lastCubic = null;
 			lastQuad = null;
 			continue;
 		}
+
 		for (let i = 0; i + size <= values.length; i += size) {
 			const v = values.slice(i, i + size);
 			const point = (x: number, y: number): TVec => (isRelative ? [at[0] + x, at[1] + y] : [x, y]);
 			let nextCubic: TVec | null = null;
 			let nextQuad: TVec | null = null;
+
 			if (command === "M" && i === 0) {
 				at = point(v[0], v[1]);
 				start = at;
@@ -244,21 +264,26 @@ export const parsePathData = (d: string): ISubpath[] => {
 			} else if (command === "A") {
 				const to = point(v[5], v[6]);
 				const from = at;
+
 				for (const piece of arcPieces(from, v[0], v[1], v[2], v[3] === 1, v[4] === 1, to)) {
 					open().pieces.push(piece);
 				}
+
 				at = to;
 			}
+
 			lastCubic = nextCubic;
 			lastQuad = nextQuad;
 		}
 	}
+
 	return subpaths.filter((subpath) => subpath.pieces.length > 0);
 };
 
 /** An ellipse as four cubic quarter turns. */
 export const ellipseSubpath = (cx: number, cy: number, rx: number, ry: number): ISubpath => {
 	const k = 0.5522847498;
+
 	return {
 		start: [cx + rx, cy],
 		isClosed: true,
@@ -282,6 +307,7 @@ export const rectSubpath = (
 ): ISubpath => {
 	const rx = Math.min(Math.max(radiusX, 0), width / 2);
 	const ry = Math.min(Math.max(radiusY, 0), height / 2);
+
 	if (rx === 0 || ry === 0) {
 		return {
 			start: [x, y],
@@ -293,6 +319,7 @@ export const rectSubpath = (
 			],
 		};
 	}
+
 	const d = [
 		`M${x + rx} ${y}`,
 		`H${x + width - rx}`,
@@ -305,6 +332,7 @@ export const rectSubpath = (
 		`A${rx} ${ry} 0 0 1 ${x + rx} ${y}`,
 		"Z",
 	].join(" ");
+
 	return parsePathData(d)[0];
 };
 
@@ -321,14 +349,17 @@ export const polySubpath = (spots: TVec[], isClosed: boolean): ISubpath | null =
 /** A `transform` attribute ("translate(4 2) rotate(45)") as one matrix. */
 export const parseTransform = (text: string): TMatrix => {
 	let matrix = IDENTITY;
+
 	for (const match of text.matchAll(/(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)/g)) {
 		const v = numbersIn(match[2]);
 		let next: TMatrix = IDENTITY;
+
 		switch (match[1]) {
 			case "matrix":
 				if (v.length >= 6) {
 					next = [v[0], v[1], v[2], v[3], v[4], v[5]];
 				}
+
 				break;
 			case "translate":
 				next = translation(v[0] ?? 0, v[1] ?? 0);
@@ -351,9 +382,11 @@ export const parseTransform = (text: string): TMatrix => {
 				next = [1, Math.tan(degToRad(v[0] ?? 0)), 0, 1, 0, 0];
 				break;
 		}
+
 		// Written left to right, the last one applies to the geometry first.
 		matrix = multiply(matrix, next);
 	}
+
 	return matrix;
 };
 
@@ -371,6 +404,7 @@ export const transformSubpath = (subpath: ISubpath, matrix: TMatrix): ISubpath =
 export const flattenSubpath = (subpath: ISubpath, piecesPerCurve = 12): TVec[] => {
 	const spots: TVec[] = [subpath.start];
 	let from = subpath.start;
+
 	for (const piece of subpath.pieces) {
 		if (piece.c1 && piece.c2) {
 			for (let i = 1; i <= piecesPerCurve; i++) {
@@ -390,19 +424,23 @@ export const flattenSubpath = (subpath: ISubpath, piecesPerCurve = 12): TVec[] =
 		} else {
 			spots.push(piece.to);
 		}
+
 		from = piece.to;
 	}
+
 	return spots;
 };
 
 /** How many times polygons wind around a point: what SVG's `nonzero` fill rule asks. */
 export const windingNumber = (polygons: TVec[][], p: TVec) => {
 	let winding = 0;
+
 	for (const polygon of polygons) {
 		for (let i = 0; i < polygon.length; i++) {
 			const a = polygon[i];
 			const b = polygon[(i + 1) % polygon.length];
 			const side = (b[0] - a[0]) * (p[1] - a[1]) - (p[0] - a[0]) * (b[1] - a[1]);
+
 			if (a[1] <= p[1] && b[1] > p[1] && side > 0) {
 				winding += 1;
 			} else if (a[1] > p[1] && b[1] <= p[1] && side < 0) {
@@ -410,6 +448,7 @@ export const windingNumber = (polygons: TVec[][], p: TVec) => {
 			}
 		}
 	}
+
 	return winding;
 };
 
@@ -426,6 +465,7 @@ export const networkOfSubpaths = (subpaths: ISubpath[], options: INetworkOptions
 	const points: TPoint[] = [];
 	const edges: TEdge[] = [];
 	const isSame = (a: TVec, b: TVec) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+
 	for (const subpath of subpaths) {
 		const first = makePoint(subpath.start);
 		points.push(first);
@@ -434,14 +474,18 @@ export const networkOfSubpaths = (subpaths: ISubpath[], options: INetworkOptions
 		subpath.pieces.forEach((piece, i) => {
 			const isLast = i === subpath.pieces.length - 1;
 			const isStraight = !piece.c1 || !piece.c2;
+
 			if (isStraight && isSame(piece.to, lastAt)) {
 				return;
 			}
+
 			const endsAtStart = isLast && isSame(piece.to, subpath.start) && subpath.pieces.length > 1;
 			const next = endsAtStart ? first : makePoint(piece.to);
+
 			if (!endsAtStart) {
 				points.push(next);
 			}
+
 			edges.push(
 				makeEdge(
 					last.id,
@@ -455,12 +499,14 @@ export const networkOfSubpaths = (subpaths: ISubpath[], options: INetworkOptions
 		});
 		// Two points have one line between them: there's nothing to close.
 		const hasRoom = points.length - points.indexOf(first) > 2;
+
 		if (last !== first && hasRoom && (subpath.isClosed || options.closesOpenSubpaths)) {
 			const closing = makeEdge(last.id, first.id);
 			closing.isHidden = !subpath.isClosed;
 			edges.push(closing);
 		}
 	}
+
 	// A curve from a point back to itself (a full circle in one piece) can't be an edge.
 	return { points, edges: edges.filter((edge) => edge.a !== edge.b) };
 };
@@ -481,15 +527,19 @@ export const fillByRule = (
 	const surfaces = freshTopologyOf(shape).surfaces;
 	const inside = surfaces.filter((surface) => {
 		const spot = pointInsidePolygons(polygonsOfSurface(surface, index));
+
 		if (!spot) {
 			return true;
 		}
+
 		const winding = windingNumber(outlines, spot);
+
 		return isEvenOdd ? Math.abs(winding) % 2 === 1 : winding !== 0;
 	});
 	// One fill for the shape, with the surfaces the rule calls outside kept empty.
 	shape.fill = fill;
 	const filled = new Set(inside.map((surface) => surface.key));
+
 	for (const surface of surfaces) {
 		if (!filled.has(surface.key)) {
 			shape.surfaces[surface.key] = null;
@@ -501,21 +551,26 @@ export const fillByRule = (
 export const filledShapeFromPathData = (d: string, name: string, fill: TPaint): TShape | null => {
 	const subpaths = parsePathData(d);
 	const { points, edges } = networkOfSubpaths(subpaths, { closesOpenSubpaths: true });
+
 	if (edges.length === 0) {
 		return null;
 	}
+
 	let minX = Number.POSITIVE_INFINITY;
 	let minY = Number.POSITIVE_INFINITY;
 	let maxX = Number.NEGATIVE_INFINITY;
 	let maxY = Number.NEGATIVE_INFINITY;
+
 	for (const point of points) {
 		minX = Math.min(minX, point.x);
 		minY = Math.min(minY, point.y);
 		maxX = Math.max(maxX, point.x);
 		maxY = Math.max(maxY, point.y);
 	}
+
 	const shape = newShape({ name, points, edges, origin: [(minX + maxX) / 2, (minY + maxY) / 2] });
 	shape.stroke.enabled = false;
 	fillByRule(shape, subpaths, fill, false);
+
 	return shape;
 };

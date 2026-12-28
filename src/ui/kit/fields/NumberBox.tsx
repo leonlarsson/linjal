@@ -46,9 +46,11 @@ const onStep = (value: number, step: number) =>
  */
 const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>) => {
 	const input = event.currentTarget;
+
 	if (event.button !== 0 || document.activeElement === input || input.disabled) {
 		return;
 	}
+
 	event.preventDefault();
 	input.setPointerCapture(event.pointerId);
 	const startX = event.clientX;
@@ -57,9 +59,11 @@ const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>)
 	let isDragging = false;
 	const onMove = (move: globalThis.PointerEvent) => {
 		const by = move.clientX - startX;
+
 		if (!isDragging && Math.abs(by) < DRAG_AFTER) {
 			return;
 		}
+
 		isDragging = true;
 		const each = move.shiftKey ? step * 10 : move.altKey ? step / 10 : step;
 		const next = onStep(start + Math.round(by / PX_PER_STEP) * each, Math.min(each, step));
@@ -74,6 +78,7 @@ const dragOnBox = (drag: INumberDrag) => (event: PointerEvent<HTMLInputElement>)
 		input.removeEventListener("pointermove", onMove);
 		input.removeEventListener("pointerup", onUp);
 		input.removeEventListener("pointercancel", onUp);
+
 		if (!isDragging) {
 			input.focus();
 		}
@@ -121,6 +126,7 @@ export const NumberBox = ({
 			onFocus={(event) => event.currentTarget.select()}
 		/>
 	);
+
 	return (
 		<BaseNumberField.Group className={styles.well} data-number-box="">
 			{prefix}

@@ -44,6 +44,7 @@ const between = (a: TVec, b: TVec, share: number): TVec =>
 	add(a, [b[0] - a[0], b[1] - a[1]], share);
 const unit = (v: TVec): TVec => {
 	const length = Math.hypot(v[0], v[1]) || 1;
+
 	return [v[0] / length, v[1] / length];
 };
 const distance = (a: TVec, b: TVec) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -55,6 +56,7 @@ const refract = (going: TVec, normal: TVec, ratio: number): TVec => {
 	const facing: TVec = dot(going, normal) > 0 ? [-normal[0], -normal[1]] : normal;
 	const cos = -dot(going, facing);
 	const inside = 1 - ratio * ratio * (1 - cos * cos);
+
 	return unit(
 		add([going[0] * ratio, going[1] * ratio], facing, ratio * cos - Math.sqrt(Math.max(inside, 0))),
 	);
@@ -65,6 +67,7 @@ const meet = (from: TVec, going: TVec, a: TVec, b: TVec): TVec => {
 	const along: TVec = [b[0] - a[0], b[1] - a[1]];
 	const cross = going[0] * along[1] - going[1] * along[0];
 	const t = ((a[0] - from[0]) * along[1] - (a[1] - from[1]) * along[0]) / cross;
+
 	return add(from, going, t);
 };
 
@@ -99,6 +102,7 @@ const fading = (
 		Math.round(alpha * 255)
 			.toString(16)
 			.padStart(2, "0");
+
 	return {
 		kind: "linear",
 		stops: [
@@ -149,8 +153,10 @@ export const createSpectrumDoc = (): TDoc => {
 		lightIds: string[],
 	) => {
 		const grid: TPoint[][] = [];
+
 		for (let i = 0; i <= ROWS; i++) {
 			grid.push([]);
+
 			for (let j = 0; j <= ROWS - i; j++) {
 				const at = add(between(a, b, i / ROWS), [c[0] - a[0], c[1] - a[1]], j / ROWS);
 				// Those inside stray a little, so the facets differ; the three faces stay straight.
@@ -158,7 +164,9 @@ export const createSpectrumDoc = (): TDoc => {
 				grid[i].push(makePoint(strayed(at, isOnFace ? 0 : 7)));
 			}
 		}
+
 		const edges: TEdge[] = [];
+
 		for (let i = 0; i < ROWS; i++) {
 			for (let j = 0; j < ROWS - i; j++) {
 				edges.push(
@@ -168,6 +176,7 @@ export const createSpectrumDoc = (): TDoc => {
 				);
 			}
 		}
+
 		const middle: TVec = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
 		const facets = newShape({
 			name: `${name} facets`,
@@ -211,6 +220,7 @@ export const createSpectrumDoc = (): TDoc => {
 			stroke: { ...noStroke, enabled: true, paint: { kind: "solid", color: "#dfe8ff" }, width: 2 },
 			glow: { enabled: true, color: "#8fb0ff", radius: 10, strength: 0.6 },
 		});
+
 		return { back: facets, front: [front, rim] };
 	};
 
@@ -219,6 +229,7 @@ export const createSpectrumDoc = (): TDoc => {
 	const turned = (point: TVec): TVec => {
 		const angle = degToRad(-6);
 		const [x, y] = [point[0] - pivot[0], point[1] - pivot[1]];
+
 		return [
 			pivot[0] + x * Math.cos(angle) - y * Math.sin(angle),
 			pivot[1] + x * Math.sin(angle) + y * Math.cos(angle),
@@ -241,6 +252,7 @@ export const createSpectrumDoc = (): TDoc => {
 		const inGlass = refract(coming, normalOf(top, left), 1 / bend);
 		const exit = meet(entry, inGlass, top, right);
 		const leaving = refract(inGlass, normalOf(top, right), bend);
+
 		return { exit, landing: meet(exit, leaving, second[0], second[1]) };
 	};
 	const bendAt = (share: number) => BEND[0] + (BEND[1] - BEND[0]) * share;
@@ -270,6 +282,7 @@ export const createSpectrumDoc = (): TDoc => {
 		const along = unit([to[0] - from[0], to[1] - from[1]]);
 		const half: TVec = [(-along[1] * width) / 2, (along[0] * width) / 2];
 		const corners = [add(from, half), add(to, half), add(to, half, -1), add(from, half, -1)];
+
 		return polylineShape(corners, true, {
 			name,
 			groupId: groups.beams.id,
@@ -295,6 +308,7 @@ export const createSpectrumDoc = (): TDoc => {
 		alphas: [number, number],
 	) => {
 		const corners = [tip, a, b];
+
 		return polylineShape(corners, true, {
 			name,
 			groupId: groups.inGlass.id,
@@ -305,6 +319,7 @@ export const createSpectrumDoc = (): TDoc => {
 	};
 	const inside = BANDS.flatMap((color, i) => {
 		const [a, b] = [fanEdges[i], fanEdges[i + 1]];
+
 		return [
 			// Coming apart: its colour shows only towards where it leaves.
 			wedge(`${NAMES[i]} splitting`, entry, a.exit, b.exit, color, [0, 0.75]),
@@ -331,6 +346,7 @@ export const createSpectrumDoc = (): TDoc => {
 	const bands = BANDS.map((color, i) => {
 		const [a, b] = [fanEdges[i], fanEdges[i + 1]];
 		const corners = [a.exit, a.landing, b.landing, b.exit];
+
 		return polylineShape(corners, true, {
 			name: `${NAMES[i]} band`,
 			groupId: groups.rainbow.id,
@@ -359,6 +375,7 @@ export const createSpectrumDoc = (): TDoc => {
 	const pathOut = pathOf("White path out", gathered, end);
 	const middles = BANDS.map((_, i) => {
 		const one = through(bendAt((i + 0.5) / BANDS.length));
+
 		// Each colour's way starts where the white light goes in and ends where it comes out
 		// whole, so the light is seen crossing both glasses instead of jumping over them.
 		return pathOf(`${NAMES[i]} path`, entry, one.exit, one.landing, gathered);
@@ -412,6 +429,7 @@ export const createSpectrumDoc = (): TDoc => {
 			value,
 			ease: "linear" as const,
 		});
+
 		return {
 			id: newId(),
 			shapeId: sparks[i + 1].id,
@@ -461,8 +479,10 @@ export const createSpectrumDoc = (): TDoc => {
 	const columns = Math.ceil((WIDTH + 80) / WALL_CELL);
 	const rows = Math.ceil((HEIGHT + 80) / WALL_CELL);
 	const wallPoints: TPoint[][] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		wallPoints.push([]);
+
 		for (let column = 0; column <= columns; column++) {
 			const isOnEdge = row % rows === 0 || column % columns === 0;
 			// Every other row is shifted half a cell: triangles, not squares cut in two.
@@ -477,15 +497,20 @@ export const createSpectrumDoc = (): TDoc => {
 			);
 		}
 	}
+
 	const wallEdges: TEdge[] = [];
+
 	for (let row = 0; row <= rows; row++) {
 		for (let column = 0; column <= columns; column++) {
 			const here = wallPoints[row][column];
+
 			if (column < columns) {
 				wallEdges.push(makeEdge(here.id, wallPoints[row][column + 1].id));
 			}
+
 			if (row < rows) {
 				wallEdges.push(makeEdge(here.id, wallPoints[row + 1][column].id));
+
 				// The diagonal leans the way that row's shift leaves the shorter one.
 				if (row % 2 === 0 && column < columns) {
 					wallEdges.push(makeEdge(here.id, wallPoints[row + 1][column + 1].id));
@@ -495,6 +520,7 @@ export const createSpectrumDoc = (): TDoc => {
 			}
 		}
 	}
+
 	const wall = newShape({
 		name: "Wall",
 		points: wallPoints.flat(),
@@ -518,6 +544,7 @@ export const createSpectrumDoc = (): TDoc => {
 		glassOf("Glass", groups.glass.id, [top, left, right], lightIds),
 		glassOf("Second glass", groups.glass.id, second, lightIds),
 	];
+
 	return newDoc({
 		name: "Spectrum",
 		width: WIDTH,

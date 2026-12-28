@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/pixel-examples/")({
 		handlers: {
 			GET: async () => {
 				const { listExamples } = await import("#/server/answers/pixelExamples");
+
 				return listExamples();
 			},
 		},

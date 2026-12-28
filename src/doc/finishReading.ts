@@ -38,6 +38,7 @@ const eachPiece = (
 		visit(last, to, false);
 		last = to;
 	};
+
 	for (const segment of path) {
 		if (segment[0] === "M") {
 			close(true);
@@ -49,23 +50,27 @@ const eachPiece = (
 			goTo(at);
 		} else if (segment[0] === "C") {
 			const [, ax, ay, bx, by, x, y] = segment;
+
 			for (let i = 1; i <= PIECES; i++) {
 				const t = i / PIECES;
 				const u = 1 - t;
 				const [k0, k1, k2, k3] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
 				goTo([k0 * at[0] + k1 * ax + k2 * bx + k3 * x, k0 * at[1] + k1 * ay + k2 * by + k3 * y]);
 			}
+
 			at = [x, y];
 		} else if (segment[0] === "Z") {
 			close(false);
 		} else if (segment[0] === "R") {
 			const [, rows] = segment;
+
 			for (let i = 0; i < rows.length; i += 3) {
 				const [from, to, y] = [rows[i], rows[i + 1], rows[i + 2]];
 				visit(applyMatrix(matrix, [from, y]), applyMatrix(matrix, [to, y]), false);
 			}
 		}
 	}
+
 	close(true);
 };
 
@@ -73,6 +78,7 @@ const isNear = ([x, y]: TVec, from: TVec, to: TVec, far: number) => {
 	const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
 	const whole = dx * dx + dy * dy || 1;
 	const t = Math.min(Math.max(((x - from[0]) * dx + (y - from[1]) * dy) / whole, 0), 1);
+
 	return (x - from[0] - dx * t) ** 2 + (y - from[1] - dy * t) ** 2 <= far * far;
 };
 
@@ -80,8 +86,10 @@ const isNear = ([x, y]: TVec, from: TVec, to: TVec, far: number) => {
 const alongOf = (paint: TResolvedPaint, [x, y]: TVec): number => {
 	if (paint.kind === "linear") {
 		const [dx, dy] = [paint.x2 - paint.x1, paint.y2 - paint.y1];
+
 		return ((x - paint.x1) * dx + (y - paint.y1) * dy) / (dx * dx + dy * dy || 1);
 	}
+
 	return paint.kind === "radial" ? Math.hypot(x - paint.cx, y - paint.cy) / (paint.r || 1) : 0.5;
 };
 
@@ -102,13 +110,16 @@ const countedAt = (
 	if (paint.kind === "solid") {
 		return { ...countOf(paint.color), between: [paint.color, paint.color, 0] };
 	}
+
 	if (paint.kind === "pixels") {
 		// Plain lines by now (`withFlatPixels()`).
 		return { value: 0, alpha: 0, between: ["#000000", "#000000", 0] };
 	}
+
 	if (paint.kind === "grain" || paint.kind === "specks") {
 		return { value: 0, alpha: 0, between: [paint.color, paint.color, 0] };
 	}
+
 	const along = alongOf(paint, spot());
 	const stops = [...paint.stops].sort((a, b) => a.offset - b.offset);
 	const after = stops.findIndex((stop) => stop.offset >= along);
@@ -119,6 +130,7 @@ const countedAt = (
 	const t = last.offset > first.offset ? (along - first.offset) / (last.offset - first.offset) : 0;
 	const [from, to] = [countOf(first.color), countOf(last.color)];
 	const share = Math.min(Math.max(t, 0), 1);
+
 	return {
 		value: from.value + (to.value - from.value) * share,
 		alpha: from.alpha + (to.alpha - from.alpha) * share,
@@ -154,6 +166,7 @@ const lookOver = (
 	const counted = (color: string) => {
 		const made = known.get(color) ?? countOf(color);
 		known.set(color, made);
+
 		return made;
 	};
 	const placeOf = (value: number, from: number, by: number, count: number) =>
@@ -163,11 +176,14 @@ const lookOver = (
 		if (x1 < minX || y1 < minY || x0 > maxX || y0 > maxY) {
 			return;
 		}
+
 		const [fromX, toX] = [placeOf(x0, minX, wide, ACROSS), placeOf(x1, minX, wide, ACROSS)];
 		const [fromY, toY] = [placeOf(y0, minY, high, DOWN), placeOf(y1, minY, high, DOWN)];
+
 		for (let row = fromY; row <= toY; row++) {
 			for (let column = fromX; column <= toX; column++) {
 				const i = row * ACROSS + column;
+
 				if (left[i] > 0.02) {
 					visit(i);
 				}
@@ -179,6 +195,7 @@ const lookOver = (
 			const [a, b, c, d, e, f] = item.matrix;
 			const by = a * d - b * c || 1;
 			const [x, y] = [spots[i][0] - e, spots[i][1] - f];
+
 			return [(d * x - c * y) / by, (a * y - b * x) / by];
 		});
 		take(value, left[i] * alpha * opacity, between);
@@ -190,11 +207,13 @@ const lookOver = (
 			if (segment[0] !== "D" && segment[0] !== "O") {
 				continue;
 			}
+
 			const [far, places] =
 				segment[0] === "O" ? [segment[3], [segment[1], segment[2]]] : [segment[2] / 2, segment[3]];
 			// How many times as tall as wide each is: only a pill isn't as much of both.
 			const tall = segment[0] === "D" && segment[4] ? segment[4] / segment[2] : 1;
 			const reach = far * scaleOf(item.matrix);
+
 			for (let k = 0; k < places.length; k += 2) {
 				const [x, y] = applyMatrix(item.matrix, [places[k], places[k + 1]]);
 				each(x - reach, y - reach * tall, x + reach, y + reach * tall, (i) => {
@@ -209,10 +228,12 @@ const lookOver = (
 	// to the right crosses its outline an odd number of times.
 	const onLine = new Uint8Array(CELL_COUNT);
 	const inside = new Uint8Array(CELL_COUNT);
+
 	for (const { items, opacity, blend } of [...groups].reverse()) {
 		if (blend === "multiply" || blend === "overlay") {
 			continue;
 		}
+
 		for (let k = items.length - 1; k >= 0; k--) {
 			const item = items[k];
 			const { fill, stroke } = item;
@@ -223,6 +244,7 @@ const lookOver = (
 			eachPiece(item.path, item.matrix, (from, to, isAdded) => {
 				const [x0, x1] = from[0] < to[0] ? [from[0], to[0]] : [to[0], from[0]];
 				const [y0, y1] = from[1] < to[1] ? [from[1], to[1]] : [to[1], from[1]];
+
 				if (stroke && !isAdded) {
 					each(x0 - far, y0 - far, x1 + far, y1 + far, (i) => {
 						if (isNear(spots[i], from, to, far)) {
@@ -231,9 +253,11 @@ const lookOver = (
 						}
 					});
 				}
+
 				if (fill && y1 > y0) {
 					each(minX, y0, x1, y1, (i) => {
 						const [x, y] = spots[i];
+
 						if (
 							from[1] > y !== to[1] > y &&
 							x < ((to[0] - from[0]) * (y - from[1])) / (to[1] - from[1]) + from[0]
@@ -244,19 +268,23 @@ const lookOver = (
 					});
 				}
 			});
+
 			for (let i = 0; isMet && i < CELL_COUNT; i++) {
 				if (stroke && onLine[i]) {
 					see(item, stroke.paint, i, opacity);
 				}
+
 				if (fill && inside[i]) {
 					see(item, fill.paint, i, opacity);
 				}
 			}
+
 			if (fill) {
 				seeMarks(item, fill.paint, opacity);
 			}
 		}
 	}
+
 	return left.reduce((sum, one) => sum + one, 0) / CELL_COUNT;
 };
 
@@ -270,6 +298,7 @@ export const shareSeen = (
 	const bare = lookOver(withFlatPixels(groups), bounds, countOf, (value, share) => {
 		seen += share * value;
 	});
+
 	return { seen: seen / CELL_COUNT, bare };
 };
 
@@ -299,5 +328,6 @@ export const colorsSeen = (
 			add(to, share * along);
 		},
 	);
+
 	return { colors: [...shares].map(([color, share]) => ({ color, share })), bare };
 };

@@ -29,8 +29,10 @@ type TRgb = [number, number, number];
 /** A seeded random number from 0 to 1, so the portrait is the same every time it's made. */
 const randomFrom = (seed: number) => {
 	let state = seed;
+
 	return () => {
 		state = (state * 16807) % 2147483647;
+
 		return state / 2147483647;
 	};
 };
@@ -70,8 +72,10 @@ const smoothed = (spots: TUv[], isClosed: boolean): TUv[] => {
 		isClosed ? spots[((i % count) + count) % count] : spots[Math.min(Math.max(i, 0), count - 1)];
 	const dense: TUv[] = [];
 	const last = isClosed ? count : count - 1;
+
 	for (let i = 0; i < last; i++) {
 		const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+
 		for (let s = 0; s < 8; s++) {
 			const t = s / 8;
 			const t2 = t * t;
@@ -88,9 +92,11 @@ const smoothed = (spots: TUv[], isClosed: boolean): TUv[] => {
 			);
 		}
 	}
+
 	if (!isClosed) {
 		dense.push(spots[count - 1]);
 	}
+
 	return dense;
 };
 
@@ -99,12 +105,14 @@ const boxes = new WeakMap<TUv[], [number, number, number, number]>();
 
 const boxOf = (outline: TUv[]) => {
 	let box = boxes.get(outline);
+
 	if (!box) {
 		const us = outline.map(([u]) => u);
 		const vs = outline.map(([, v]) => v);
 		box = [Math.min(...us), Math.min(...vs), Math.max(...us), Math.max(...vs)];
 		boxes.set(outline, box);
 	}
+
 	return box;
 };
 
@@ -116,40 +124,52 @@ const crossingsByRow = new WeakMap<TUv[], Map<number, number[]>>();
 
 const crossingsAt = (outline: TUv[], row: number) => {
 	let rows = crossingsByRow.get(outline);
+
 	if (!rows) {
 		rows = new Map();
 		crossingsByRow.set(outline, rows);
 	}
+
 	let crossings = rows.get(row);
+
 	if (!crossings) {
 		const v = row / HEIGHT;
 		crossings = [];
+
 		for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
 			const [ui, vi] = outline[i];
 			const [uj, vj] = outline[j];
+
 			if (vi > v !== vj > v) {
 				crossings.push(((uj - ui) * (v - vi)) / (vj - vi) + ui);
 			}
 		}
+
 		crossings.sort((a, b) => a - b);
 		rows.set(row, crossings);
 	}
+
 	return crossings;
 };
 
 /** Whether a spot is inside an outline (even-odd), read on the pixel row it's on. */
 const isInside = (outline: TUv[], u: number, v: number) => {
 	const [minU, minV, maxU, maxV] = boxOf(outline);
+
 	if (u < minU || u > maxU || v < minV || v > maxV) {
 		return false;
 	}
+
 	let inside = false;
+
 	for (const crossing of crossingsAt(outline, Math.round(v * HEIGHT))) {
 		if (crossing > u) {
 			break;
 		}
+
 		inside = !inside;
 	}
+
 	return inside;
 };
 
@@ -158,6 +178,7 @@ const ellipse = (cx: number, cy: number, rx: number, ry: number, turn = 0): TUv[
 		const a = (i / 48) * Math.PI * 2;
 		const x = Math.cos(a) * rx;
 		const y = Math.sin(a) * ry;
+
 		return [
 			cx + x * Math.cos(turn) - y * Math.sin(turn),
 			cy + x * Math.sin(turn) + y * Math.cos(turn),
@@ -330,6 +351,7 @@ const FAR_HAND = smoothed(
 // The folds of the lit sleeve, across the forearm.
 const FOLDS: TUv[][] = [0, 1, 2, 3, 4, 5].map((i) => {
 	const u = 0.66 + i * 0.045;
+
 	return smoothed(
 		[
 			[u, 0.7],
@@ -420,9 +442,11 @@ const ridgeAt = (ridge: TUv[], u: number) => {
 		if (ridge[i][0] >= u) {
 			const [u0, v0] = ridge[i - 1];
 			const [u1, v1] = ridge[i];
+
 			return v0 + ((v1 - v0) * (u - u0)) / (u1 - u0 || 1);
 		}
 	}
+
 	return ridge[ridge.length - 1][1];
 };
 const ROAD = smoothed(
@@ -452,6 +476,7 @@ const PARAPET = { top: 0.6, bottom: 0.625 };
 
 const distanceToPolyline = (line: TUv[], u: number, v: number) => {
 	let best = Number.POSITIVE_INFINITY;
+
 	for (let i = 1; i < line.length; i++) {
 		const [ax, ay] = [line[i - 1][0] * WIDTH, line[i - 1][1] * HEIGHT];
 		const [bx, by] = [line[i][0] * WIDTH, line[i][1] * HEIGHT];
@@ -464,6 +489,7 @@ const distanceToPolyline = (line: TUv[], u: number, v: number) => {
 		);
 		best = Math.min(best, Math.hypot(px - ax - dx * t, py - ay - dy * t));
 	}
+
 	return best;
 };
 
@@ -471,21 +497,26 @@ const distanceToPolyline = (line: TUv[], u: number, v: number) => {
 const brightnessAt = (u: number, v: number) => {
 	let light: number;
 	const horizon = horizonAt(u);
+
 	if (v < horizon) {
 		// Darker high up, a pale haze at the horizon, and blue mountains in the distance.
 		light = 0.34 + 0.3 * (v / horizon);
 		const ridge = ridgeAt(u < 0.5 ? RIDGE_LEFT : RIDGE_RIGHT, u);
+
 		if (v > ridge) {
 			light = 0.5 - (v - ridge) * 0.8;
 		}
 	} else {
 		light = 0.42 - Math.min((v - horizon) / 0.35, 1) * 0.2;
+
 		if (isInside(LAKE, u, v)) {
 			light = 0.46;
 		}
+
 		if (distanceToPolyline(ROAD, u, v) < 12) {
 			light = 0.56;
 		}
+
 		if (u > BRIDGE.left && u < BRIDGE.right && v > BRIDGE.top && v < BRIDGE.bottom) {
 			// Its arches let the light through.
 			light =
@@ -494,12 +525,14 @@ const brightnessAt = (u: number, v: number) => {
 					? 0.55
 					: 0.16;
 		}
+
 		if (v > PARAPET.top && v < PARAPET.bottom) {
 			light = 0.4;
 		} else if (v >= PARAPET.bottom) {
 			light = 0.14;
 		}
 	}
+
 	// The corners fall into shadow.
 	light -= Math.max(0, Math.hypot((u - 0.5) * 1.1, v - 0.45) - 0.42) * 0.7;
 
@@ -507,9 +540,11 @@ const brightnessAt = (u: number, v: number) => {
 		// Pleats run down from the neckline.
 		light = 0.07 + (Math.sin(u * 150 - v * 18) > 0.75 && v < 0.7 ? 0.04 : 0);
 	}
+
 	if (isInside(FAR_ARM, u, v)) {
 		light = 0.16 + (Math.sin(u * 60 + v * 90) > 0.4 ? 0.07 : 0);
 	}
+
 	if (isInside(SLEEVE, u, v)) {
 		// Gathered folds of a lit sleeve.
 		// Each fold lit on one side, in shadow on the other.
@@ -523,6 +558,7 @@ const brightnessAt = (u: number, v: number) => {
 		light = 0.22 + [0.15, 0.05, 0.12, 0.02, 0.16, 0.07, 0.11][fold < 0 ? FOLDS.length : fold];
 		light += Math.sin(v * 70 + u * 20) * 0.03;
 	}
+
 	if (isInside(NECK, u, v)) {
 		// In the chin's shadow at the top, lit across the chest, falling away to her left.
 		light =
@@ -530,15 +566,18 @@ const brightnessAt = (u: number, v: number) => {
 			Math.max(0, 0.43 - v) * 3.2 -
 			Math.max(0, u - 0.5) * 1.1 -
 			Math.max(0, v - 0.505) * 2.4;
+
 		// The embroidered hem of the neckline.
 		if (!isInside(NECK, u, v + 0.009)) {
 			light = 0.3;
 		}
 	}
+
 	if (isInside(HAIR, u, v) && !isInside(HAIR_OPENING, u, v)) {
 		// Dark, with a little light along the waves on the lit side.
 		light = 0.1 + (u < 0.5 ? 0.05 : 0) + (Math.sin(v * 140 + u * 30) > 0.6 ? 0.05 : 0);
 	}
+
 	if (isInside(FACE, u, v)) {
 		// In planes, lit from the left: forehead and near cheek bright, the far side and the jaw
 		// falling into shadow.
@@ -548,39 +587,50 @@ const brightnessAt = (u: number, v: number) => {
 			Math.max(0, v - 0.335) * 3.4 +
 			(Math.hypot((u - 0.455) * WIDTH, (v - 0.29) * HEIGHT) < 42 ? 0.06 : 0) -
 			(u > 0.585 ? 0.08 : 0);
+
 		if (Math.hypot((u - 0.512) * WIDTH * 0.8, (v - 0.318) * HEIGHT) < 14) {
 			light -= 0.14;
 		}
+
 		// The sockets of the eyes, soft.
 		if (EYES.some((eye) => Math.hypot((u - eye.cx) * WIDTH, (v - eye.cy) * HEIGHT) < 34)) {
 			light -= 0.1;
 		}
+
 		if (BROWS.some((brow) => isInside(brow, u, v))) {
 			light -= 0.18;
 		}
+
 		if (isInside(NOSE_SHADOW, u, v)) {
 			light -= 0.2;
 		}
+
 		if (EYES.some((eye) => isInside(eye.outline, u, v))) {
 			light = 0.12;
 		}
+
 		if (isInside(MOUTH, u, v)) {
 			light -= 0.3;
 		}
+
 		// The shadow under the lower lip, and the one under the chin.
 		if (Math.hypot((u - 0.507) * WIDTH, (v - 0.348) * HEIGHT * 1.6) < 16) {
 			light -= 0.12;
 		}
 	}
+
 	if (isInside(FAR_HAND, u, v)) {
 		light = 0.66 - (v - 0.82) * 2;
 	}
+
 	if (isInside(NEAR_HAND, u, v)) {
 		light = 0.86 - Math.max(0, u - 0.45) * 0.6 - Math.max(0, v - 0.8) * 2;
+
 		if (FINGERS.some((finger) => distanceToPolyline(finger, u, v) < 3.5)) {
 			light -= 0.25;
 		}
 	}
+
 	return Math.min(Math.max(light, 0), 1);
 };
 
@@ -592,30 +642,38 @@ const GLASS = ["#040a1f", "#0a1c45", "#113c75", "#1d66aa", "#3d97d4", "#84cbee",
 const glassOf = (brightness: number): TRgb => {
 	const at = Math.min(Math.max(brightness, 0), 1) * (GLASS.length - 1);
 	const below = Math.min(Math.floor(at), GLASS.length - 2);
+
 	return mixRgb(GLASS[below], GLASS[below + 1], at - below);
 };
 
 /** How close together the mesh's points sit at a point, in pixels: finest where the face is read. */
 const spacingAt = (u: number, v: number) => {
 	const [fx, fy] = FACE_MIDDLE;
+
 	if (EYES.some((eye) => Math.hypot((u - eye.cx) * WIDTH, (v - eye.cy) * HEIGHT) < 40)) {
 		return 11;
 	}
+
 	if (Math.hypot((u - fx) * WIDTH * 0.95, (v - fy) * HEIGHT * 0.62) < 125) {
 		return 23;
 	}
+
 	if (isInside(NEAR_HAND, u, v) || isInside(FAR_HAND, u, v) || (isInside(NECK, u, v) && v > 0.43)) {
 		return 21;
 	}
+
 	if (isInside(SLEEVE, u, v) || isInside(NECK, u, v)) {
 		return 26;
 	}
+
 	if (isInside(HAIR, u, v) || isInside(BODY, u, v)) {
 		return 34;
 	}
+
 	if (u > BRIDGE.left - 0.02 && u < BRIDGE.right + 0.02 && Math.abs(v - 0.5) < 0.03) {
 		return 16;
 	}
+
 	return 58;
 };
 
@@ -623,17 +681,21 @@ const spacingAt = (u: number, v: number) => {
 const alongPath = (path: TUv[], spacing: number): TVec[] => {
 	const spots: TVec[] = [];
 	let carried = 0;
+
 	for (let i = 1; i < path.length; i++) {
 		const [ax, ay] = [path[i - 1][0] * WIDTH, path[i - 1][1] * HEIGHT];
 		const [bx, by] = [path[i][0] * WIDTH, path[i][1] * HEIGHT];
 		const length = Math.hypot(bx - ax, by - ay);
 		let at = spacing - carried;
+
 		while (at <= length) {
 			spots.push([ax + ((bx - ax) * at) / length, ay + ((by - ay) * at) / length]);
 			at += spacing;
 		}
+
 		carried = length - (at - spacing);
 	}
+
 	return spots;
 };
 
@@ -700,6 +762,7 @@ const meshPoints = (): TVec[] => {
 		const reach = Math.ceil(room / bucket);
 		const bx = Math.floor(x / bucket);
 		const by = Math.floor(y / bucket);
+
 		for (let j = by - reach; j <= by + reach; j++) {
 			for (let i = bx - reach; i <= bx + reach; i++) {
 				for (const [px, py] of buckets.get(j * columns + i) ?? []) {
@@ -709,32 +772,39 @@ const meshPoints = (): TVec[] => {
 				}
 			}
 		}
+
 		return true;
 	};
 	const add = (x: number, y: number) => {
 		points.push([x, y]);
 		const key = Math.floor(y / bucket) * columns + Math.floor(x / bucket);
 		const list = buckets.get(key);
+
 		if (list) {
 			list.push([x, y]);
 		} else {
 			buckets.set(key, [[x, y]]);
 		}
 	};
+
 	for (const [x, y] of outlines) {
 		const at: TVec = [Math.min(Math.max(x, 0), WIDTH), Math.min(Math.max(y, 0), HEIGHT)];
+
 		if (isRoomAt(at[0], at[1], 4.5)) {
 			add(at[0], at[1]);
 		}
 	}
+
 	for (let tries = 0; tries < 50000; tries++) {
 		const x = 4 + random() * (WIDTH - 8);
 		const y = 4 + random() * (HEIGHT - 8);
 		const room = spacingAt(x / WIDTH, y / HEIGHT) * 0.8;
+
 		if (isRoomAt(x, y, room)) {
 			add(x, y);
 		}
 	}
+
 	return points;
 };
 
@@ -763,18 +833,23 @@ const triangulate = (points: TVec[]): [number, number, number][] => {
 				(bx * bx + by * by) * (ax - cx) +
 				(cx * cx + cy * cy) * (bx - ax)) /
 			d;
+
 		return { a, b, c, x: ux, y: uy, r2: (ax - ux) ** 2 + (ay - uy) ** 2 };
 	};
 	let triangles: TTriangle[] = [make(n, n + 1, n + 2)];
+
 	for (let i = 0; i < n; i++) {
 		const [x, y] = all[i];
 		const broken: TTriangle[] = [];
 		const kept: TTriangle[] = [];
+
 		for (const triangle of triangles) {
 			((x - triangle.x) ** 2 + (y - triangle.y) ** 2 < triangle.r2 ? broken : kept).push(triangle);
 		}
+
 		// The hole's rim: the broken triangles' sides that only one of them has.
 		const sides = new Map<string, [number, number]>();
+
 		for (const { a, b, c } of broken) {
 			for (const [p, q] of [
 				[a, b],
@@ -782,6 +857,7 @@ const triangulate = (points: TVec[]): [number, number, number][] => {
 				[c, a],
 			]) {
 				const key = p < q ? `${p},${q}` : `${q},${p}`;
+
 				if (sides.has(key)) {
 					sides.delete(key);
 				} else {
@@ -789,11 +865,14 @@ const triangulate = (points: TVec[]): [number, number, number][] => {
 				}
 			}
 		}
+
 		for (const [p, q] of sides.values()) {
 			kept.push(make(p, q, i));
 		}
+
 		triangles = kept;
 	}
+
 	return triangles.filter(({ a, b, c }) => a < n && b < n && c < n).map(({ a, b, c }) => [a, b, c]);
 };
 
@@ -818,6 +897,7 @@ export const createMonaLisaDoc = (): TDoc => {
 	const points = spots.map((spot) => makePoint(spot));
 	const edgeIds = new Map<string, string>();
 	const edges = [];
+
 	for (const [a, b, c] of corners) {
 		for (const [p, q] of [
 			[a, b],
@@ -825,6 +905,7 @@ export const createMonaLisaDoc = (): TDoc => {
 			[c, a],
 		]) {
 			const key = p < q ? `${p},${q}` : `${q},${p}`;
+
 			if (!edgeIds.has(key)) {
 				const edge = makeEdge(points[p].id, points[q].id);
 				edgeIds.set(key, edge.id);
@@ -832,6 +913,7 @@ export const createMonaLisaDoc = (): TDoc => {
 			}
 		}
 	}
+
 	// The mesh trembles: the same wiggle on every layer of it moves each point alike.
 	const tremble = () => ({ ...newEffect("wiggle"), amount: 1.6 });
 	const middle: TVec = [WIDTH / 2, HEIGHT / 2];
@@ -847,11 +929,14 @@ export const createMonaLisaDoc = (): TDoc => {
 	// Each facet the painting's color under it, as light: sampled at its corners and middle.
 	const byId = new Map(points.map((point) => [point.id, point]));
 	const light = randomFrom(77);
+
 	for (const surface of topologyOf(facets).surfaces) {
 		const around = surface.boundary.flatMap((half) => byId.get(half.from) ?? []);
+
 		if (around.length === 0) {
 			continue;
 		}
+
 		const cx = around.reduce((sum, point) => sum + point.x, 0) / around.length;
 		const cy = around.reduce((sum, point) => sum + point.y, 0) / around.length;
 		const samples = [[cx, cy], ...around.map((point) => [(point.x + cx) / 2, (point.y + cy) / 2])];
@@ -939,6 +1024,7 @@ export const createMonaLisaDoc = (): TDoc => {
 			],
 		},
 	];
+
 	for (const swept of [glowBand, scanLine]) {
 		tracks.push({
 			id: newId(),
@@ -1073,6 +1159,7 @@ export const createMonaLisaDoc = (): TDoc => {
 			`Eye glint ${i + 1}`,
 		);
 		flare(glint, 1.6 + i * 0.12, 1.4);
+
 		return glint;
 	});
 	const sparkle = randomFrom(31);
@@ -1080,17 +1167,21 @@ export const createMonaLisaDoc = (): TDoc => {
 		const point = points[Math.floor(sparkle() * points.length)];
 		const spark = sparkAt([point.x, point.y], 10 + sparkle() * 8, `Spark ${i + 1}`);
 		flare(spark, 0.4 + (i * (LOOP - 1)) / 9, 0.8);
+
 		return spark;
 	});
 
 	const sparksGroup = makeGroup("Sparks");
+
 	for (const spark of [...glints, ...sparks]) {
 		spark.groupId = sparksGroup.id;
 	}
+
 	const portrait = makeGroup("Portrait");
 	facets.groupId = portrait.id;
 	wires.groupId = portrait.id;
 	const scan = makeGroup("Scan");
+
 	for (const part of [litWires, glowBand, scanLine]) {
 		part.groupId = scan.id;
 	}

@@ -220,6 +220,7 @@ const TILINGS: Partial<Record<TKind, ITiling>> = {
 			const { box, count, variant, colors } = options;
 			const across =
 				variant === "classic" ? size * 1.25 : widthOf(box) / (Math.max(Math.round(count), 1) * 2);
+
 			// A turn through the colors, whose bands can differ in width.
 			return [across, size * colors.length];
 		},
@@ -257,9 +258,11 @@ export const whyNoRepeat = ({ kind, variant }: TKindAndStyle): string | null => 
 	if (kind === "contours" && variant && OLD_CONTOURS.includes(variant)) {
 		return "This older style can't repeat. Pick Lines or Bands.";
 	}
+
 	if (kind === "botanical" && variant) {
 		return whyNoPlantRepeat(variant);
 	}
+
 	return (
 		NEVER_REPEATS[kind] ??
 		(TILINGS[kind] || WRAPPED.includes(kind) ? null : "This kind can't repeat yet.")
@@ -291,6 +294,7 @@ const uprightFit = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, size
 	const { columns, rows, cell }: IFittedGrid = pairs
 		? { ...pairs, columns: pairs.columns * 2, cell: [pairs.cell[0] / 2, pairs.cell[1]] }
 		: fittedGrid(wrap, [across, down], againOf(tiling, options));
+
 	return {
 		size,
 		matrix: [cell[0] / across, 0, 0, cell[1] / down, 0, 0],
@@ -315,27 +319,34 @@ const turnedFit = (
 	const back = invert(own);
 	let best: { matrix: TMatrix; strain: number } | null = null;
 	const seen = new Set<string>();
+
 	for (let tried = -24; tried <= 24; tried++) {
 		const by = Math.exp(tried / 40);
 		const counts = wrap.steps.flatMap((step) =>
 			applyToDirection(back, step).map((count) => Math.round(count * by)),
 		);
 		const key = counts.join();
+
 		if (seen.has(key)) {
 			continue;
 		}
+
 		seen.add(key);
 		const whole: TMatrix = [counts[0], counts[1], counts[2], counts[3], 0, 0];
+
 		// None across, or mirrored: not a way to lay it.
 		if (whole[0] * whole[3] - whole[1] * whole[2] < 0.5) {
 			continue;
 		}
+
 		const matrix = multiply(steps, invert(multiply(own, whole)));
 		const strain = strainOf(matrix);
+
 		if (!best || strain < best.strain - 1e-9) {
 			best = { matrix, strain };
 		}
 	}
+
 	// So large that none fits: smaller until one does.
 	return best ? { size, matrix: best.matrix } : turnedFit(tiling, turn, options, wrap, size * 0.7);
 };
@@ -356,6 +367,7 @@ const ROOM_CORNER: TVec = [5.31371, 7.71927];
 const roomOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, fit: IFit) => {
 	const { size, matrix, counts } = fit;
 	const [across, down] = tiling.unit(size, options);
+
 	if (!counts) {
 		const { minX, minY, maxX, maxY } = boundsOf(
 			cornersOf({
@@ -367,6 +379,7 @@ const roomOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, fit: IFi
 		);
 		const more = size * 6;
 		const [x, y] = ROOM_CORNER;
+
 		return {
 			box: {
 				minX: x + minX - more,
@@ -377,6 +390,7 @@ const roomOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, fit: IFi
 			options,
 		};
 	}
+
 	const plain = plainStepsOf(againOf(tiling, options));
 	// Whole steps of it on each side, at least two cells, so the tile's own corner is a cell's.
 	const moreOf = (unit: number, by: number) => Math.ceil((size * 2.5) / unit / by) * by;
@@ -394,6 +408,7 @@ const roomOf = (tiling: ITiling, options: TPatternOptions, wrap: IWrap, fit: IFi
 	const roomColumns = inAll(counts[0], moreColumns, plain[0]);
 	const roomRows = inAll(counts[1], moreRows, plain[1]);
 	const [x, y] = ROOM_CORNER;
+
 	return {
 		box: {
 			minX: x - moreColumns * across,
@@ -413,13 +428,16 @@ const middleOfCell = (cell: TVec[]): TVec => [
 /** A size at which the room, too, holds no more cells than a generator makes. */
 const fittedAt = (tiling: ITiling, options: TPatternOptions, wrap: IWrap) => {
 	let size = sizeFor(wrap.tile, options.size, tiling.density);
+
 	for (;;) {
 		const fit = fitOf(tiling, options, wrap, size);
 		const room = roomOf(tiling, options, wrap, fit);
 		const least = sizeFor(room.box, fit.size, tiling.density);
+
 		if (least <= fit.size * (1 + 1e-9)) {
 			return { fit, room };
 		}
+
 		size = least * 1.02;
 	}
 };
@@ -445,17 +463,20 @@ const tilingCells = (
 	const onTile = made.cells.map((cell) =>
 		cell.map((at): TVec => {
 			const [x, y] = applyToDirection(fit.matrix, [at[0] - from[0], at[1] - from[1]]);
+
 			return [x + to[0], y + to[1]];
 		}),
 	);
 	const own: number[] = [];
 	onTile.forEach((cell, i) => {
 		const [dx, dy] = wayIntoTile(wrap, middleOfCell(cell));
+
 		if (dx === 0 && dy === 0 && areaOf(cell) > 0.01) {
 			own.push(i);
 		}
 	});
 	let cells = own.map((i) => onTile[i]);
+
 	if (tiling.strayReach && options.stray > 0 && fit.counts) {
 		const random = seededRandom(options.seed);
 		const nameOf = spotNames();
@@ -468,11 +489,14 @@ const tilingCells = (
 				const [dx, dy] = wayIntoTile(wrap, [x, y]);
 				const spot = nameOf([x + dx, y + dy]);
 				strays[spot] ??= [(random() - 0.5) * 2 * reach, (random() - 0.5) * 2 * reach];
+
 				return [x + strays[spot][0], y + strays[spot][1]];
 			}),
 		);
 	}
+
 	const { tilesOf, shades, canFold } = made;
+
 	return {
 		cells,
 		canFold,
@@ -481,6 +505,7 @@ const tilingCells = (
 			tilesOf &&
 			((colorCount) => {
 				const tiles = tilesOf(colorCount);
+
 				return tiles && own.map((i) => tiles[i]);
 			}),
 	};
@@ -498,10 +523,12 @@ export const meshAcross = (
 ): IMesh => {
 	const tiling = TILINGS[options.kind];
 	const made = tiling ? tilingCells(tiling, options, wrap, generate) : generate(options, wrap);
+
 	if (made.cellOf) {
 		// Made with its copies already.
 		return made;
 	}
+
 	const bounds = made.cells.map((cell) => boundsOf(cell));
 	// One more cell all round than shows: which of two is drawn first goes by their neighbours too.
 	const largest = Math.max(...bounds.map((box) => Math.max(widthOf(box), heightOf(box))));
@@ -514,6 +541,7 @@ export const meshAcross = (
 	const cellOf = copies.map(({ index }) => index);
 	const perCopy = (list: number[]) => cellOf.map((cell) => list[cell]);
 	const { tilesOf, shades, canFold } = made;
+
 	return {
 		cells: copies.map(({ one, by }) => movedBy(one.cell, by)),
 		cellOf,
@@ -523,6 +551,7 @@ export const meshAcross = (
 			tilesOf &&
 			((colorCount) => {
 				const tiles = tilesOf(colorCount);
+
 				return tiles && perCopy(tiles);
 			}),
 	};
@@ -551,6 +580,7 @@ const BY_FOURS: [TVec, TVec] = [
  */
 export const gridAcross = (options: TPatternOptions, wrap: IWrap, side: TVec): IFittedGrid => {
 	const { kind, variant, colors } = options;
+
 	switch (kind) {
 		case "arches":
 			// Quarters take turns to face each corner.
@@ -562,6 +592,7 @@ export const gridAcross = (options: TPatternOptions, wrap: IWrap, side: TVec): I
 		case "scales": {
 			// Every other row lies half a scale along, and flat ones' colors go by the row.
 			const inTurn = variant === "flat" ? Math.max(colors.length - 1, 1) : 1;
+
 			return fittedGrid(wrap, side, [
 				[2, 0],
 				[inTurn % 2, inTurn],
@@ -603,6 +634,7 @@ const stripesFit = (options: TPatternOptions, wrap: IWrap) => {
 	});
 	const length = 1 / Math.hypot(...wave.way);
 	const least = Math.max(size, length / 600, 2);
+
 	return { wave, length, bands: nearestMultiple(length / least, by), shares };
 };
 
@@ -618,27 +650,34 @@ export const colorAcross = (
 	variation: number,
 ) => {
 	const strayOf = (cell: number, by: number) => (hashToUnit(`${options.seed}_${cell}`) - 0.5) * by;
+
 	if (options.coloring === "facets") {
 		const wave = nearestWave(wrap, FACETS.lightAngle, { most: 1 });
+
 		return (cell: number, at: TVec) => {
 			const lit = (1 - Math.cos(wavesAt(wrap, wave, at) * Math.PI * 2)) / 2;
+
 			return shade(
 				options.colors[0],
 				(lit - 0.5 + strayOf(cell, FACETS.variation)) * FACETS.contrast,
 			);
 		};
 	}
+
 	if (options.gradientShape !== "linear") {
 		const middle = atShareOf(wrap.tile, options.center);
+
 		return (cell: number, at: TVec) =>
 			colorAtOffset(
 				stops,
 				Math.min(Math.max(shareFromMiddle(wrap, middle, at) + strayOf(cell, variation), 0), 1),
 			);
 	}
+
 	// Stripes run along the angle, so their colors run across it.
 	const wave =
 		options.kind === "stripes" ? stripesFit(options, wrap).wave : nearestWave(wrap, options.angle);
+
 	return (cell: number, at: TVec) =>
 		colorAtOffset(
 			stops,
@@ -664,6 +703,7 @@ export const stripesAcross = (options: TPatternOptions, wrap: IWrap): IMesh => {
 	const startOf = (at: number): TVec => {
 		const turns = Math.floor(at + 1e-9);
 		const part = at - turns;
+
 		return [
 			box.minX + (wave.way[0] / squared) * part + onward[0] * turns,
 			box.minY + (wave.way[1] / squared) * part + onward[1] * turns,
@@ -680,16 +720,19 @@ export const stripesAcross = (options: TPatternOptions, wrap: IWrap): IMesh => {
 	const cells: TVec[][] = [];
 	const cellOf: number[] = [];
 	const [low, high] = [Math.min(...reaches), Math.max(...reaches)];
+
 	for (let turn = first; turn <= last; turn++) {
 		for (let band = 0; band < bands; band++) {
 			const [from, to] = [
 				turn + starts[band],
 				band === bands - 1 ? turn + 1 : turn + starts[band + 1],
 			];
+
 			// One more stripe either way than shows, so the line along each is whole.
 			if (turn + starts[band] - 1 / bands > high + 1 / bands || to + 1 / bands < low - 1 / bands) {
 				continue;
 			}
+
 			const [a, b] = [startOf(from), startOf(to)];
 			const [back, on]: [TVec, TVec] = [
 				[-along[0] * lengths, -along[1] * lengths],
@@ -704,6 +747,7 @@ export const stripesAcross = (options: TPatternOptions, wrap: IWrap): IMesh => {
 			cellOf.push(band);
 		}
 	}
+
 	return {
 		cells,
 		cellOf,
@@ -718,15 +762,18 @@ const stripeWays = (wrap: IWrap, way: TVec) => {
 	const [m, n] = wrap.steps.map((step) => Math.round(step[0] * way[0] + step[1] * way[1]));
 	let onward: TVec = wrap.steps[0];
 	let least = Number.POSITIVE_INFINITY;
+
 	for (let i = -6; i <= 6; i++) {
 		for (let j = -6; j <= 6; j++) {
 			const by = stepped(wrap, i, j);
+
 			if (i * m + j * n === 1 && Math.hypot(...by) < least - 1e-9) {
 				least = Math.hypot(...by);
 				onward = by;
 			}
 		}
 	}
+
 	return { along: stepped(wrap, n, -m), onward };
 };
 
@@ -736,10 +783,13 @@ const stripeWays = (wrap: IWrap, way: TVec) => {
  */
 export const withWholeDashes = (stroke: TStroke, length?: number): TStroke => {
 	const period = stroke.dashLength + (stroke.dashGap || stroke.dashLength);
+
 	if (!length || stroke.dashLength <= 0 || !(period > 0)) {
 		return stroke;
 	}
+
 	const by = length / (Math.max(Math.round(length / period), 1) * period);
+
 	return {
 		...stroke,
 		dashLength: stroke.dashLength * by,
@@ -763,8 +813,10 @@ const markSizeOf = (options: TPatternOptions, wrap: IWrap): TVec | undefined => 
 	const { size, kind, variant } = options;
 	const sizeOf = (side: TVec): TVec => {
 		const { cell } = gridAcross(options, wrap, side);
+
 		return [(cell[0] / side[0]) * size, (cell[1] / side[1]) * size];
 	};
+
 	switch (kind) {
 		case "truchet":
 			return sizeOf([size, size]);
@@ -787,6 +839,7 @@ export const repeatFitOf = (options: TPatternOptions): IRepeatFit | null => {
 	if (!isRepeating(options)) {
 		return null;
 	}
+
 	const wrap = wrapOf(options.box, options.repeatLayout);
 	const { kind } = options;
 	const tiling = TILINGS[kind];
@@ -796,29 +849,39 @@ export const repeatFitOf = (options: TPatternOptions): IRepeatFit | null => {
 		options.colors.length > 1
 			? { angle: nearestWave(wrap, options.angle).angle }
 			: {};
+
 	if (tiling?.turn) {
 		const { fit } = fittedAt(tiling, options, wrap);
 		const [a, b] = fit.matrix;
 		const drawn = fit.size * scaleOf(fit.matrix);
+
 		return { size: [drawn, drawn], angle: options.angle + (Math.atan2(b, a) * 180) / Math.PI };
 	}
+
 	if (tiling) {
 		const { fit } = fittedAt(tiling, options, wrap);
 		const [across, down] = [fit.size * fit.matrix[0], fit.size * fit.matrix[3]];
+
 		return tiling.goesByCount?.(options)
 			? { size: [down, down], count: (fit.counts?.[0] ?? 0) / 2, ...ofColors() }
 			: { size: [across, down], ...ofColors() };
 	}
+
 	if (kind === "stripes") {
 		const { wave, length, bands } = stripesFit(options, wrap);
+
 		return { size: [length / bands, length / bands], angle: mod(wave.angle, 180) - 90 };
 	}
+
 	if (kind === "dots") {
 		return { size: markSizeOf(options, wrap), angle: nearestWave(wrap, options.angle).angle };
 	}
+
 	if (["waves", "peaks", "steps"].includes(kind)) {
 		return { count: bendsAcross(options, wrap).rows };
 	}
+
 	const isMesh = ["cells", "shards", "splinters"].includes(kind);
+
 	return { size: markSizeOf(options, wrap), ...(isMesh && ofColors()) };
 };

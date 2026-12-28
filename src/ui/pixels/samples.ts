@@ -53,6 +53,7 @@ const sample = (
 	const paint = newPaint(width, height);
 	paintOn(pixels, paint);
 	const inHand = isPaintLayer(layer) ? { layerId: layer.id, paint } : undefined;
+
 	return pictureUrl({ ...drawPixels(pixels, { inHand }), table: tableOf(pixels) });
 };
 
@@ -66,6 +67,7 @@ const draw = (
 ) => {
 	const tool = toolOf(toolId);
 	const [layer] = pixels.layers;
+
 	if (tool) {
 		const before = drawPixels(pixels, { inHand: { layerId: layer.id, paint } });
 		const canvas = newCanvas(paint, before, colorIdsOf(pixels), { ...OPTIONS, ...options });
@@ -76,6 +78,7 @@ const draw = (
 const toolSample = (tool: IPixelTool, dress: TDress) =>
 	sample(dress, WIDTH, HEIGHT, (pixels, paint) => {
 		const { id, sample: how = {} } = tool;
+
 		if (how.on === "wall") {
 			draw(pixels, paint, "rectangle", { texture: "brick" }, [4, how.wallTop ?? 3], [35, 24]);
 		} else if (how.on === "ball") {
@@ -83,21 +86,26 @@ const toolSample = (tool: IPixelTool, dress: TDress) =>
 			draw(pixels, paint, "ellipse", { of: "cloth", shade: 3, isLit: false }, [6, 4], [33, 23]);
 			draw(pixels, paint, "ellipse", { of: "cloth", shade: 5, isLit: false }, [13, 5], [31, 17]);
 		}
+
 		const options = {
 			of: how.of ?? "light",
 			size: how.size ?? Math.min(tool.size ?? 1, 13),
 			hardness: tool.hardness ?? 1,
 		};
+
 		if (!tool.dab) {
 			const from = how.from ?? (how.on ? [12, 14] : [3, 5]);
 			draw(pixels, paint, id, options, from, how.to ?? [36, 20]);
+
 			return;
 		}
+
 		const [layer] = pixels.layers;
 		const before = drawPixels(pixels, { inHand: { layerId: layer.id, paint } });
 		const canvas = newCanvas(paint, before, colorIdsOf(pixels), { ...OPTIONS, ...options });
 		const stroke = strokeWith(tool, canvas);
 		const level = how.level ?? (how.on ? 13 : null);
+
 		for (let i = 0; i <= 20; i++) {
 			stroke(Math.round(5 + i * 1.5), Math.round(level ?? 13 + Math.sin(i * 0.33) * 6));
 		}
@@ -119,6 +127,7 @@ const paletteSample = (dress: TDress) => {
 			drawn.at[y * MATERIALS.length + x] = x * SHADES + shade;
 		});
 	});
+
 	return pictureUrl({ ...drawn, table: tableOf(pixels) });
 };
 
@@ -129,12 +138,15 @@ const kept = (key: string, dress: TDress, make: () => string) => {
 	if (dress.palettes.some(({ id }) => id === dress.paletteId)) {
 		return make();
 	}
+
 	const name = `${dress.paletteId}:${key}`;
 	let url = made.get(name);
+
 	if (!url) {
 		url = make();
 		made.set(name, url);
 	}
+
 	return url;
 };
 
@@ -154,6 +166,7 @@ export const pictureOfBrush = (brush: TOwnBrush, dress: TDress) => {
 	const urls = ofBrushes.get(brush) ?? new Map<string, string>();
 	ofBrushes.set(brush, urls);
 	let url = urls.get(dress.paletteId);
+
 	if (!url) {
 		const [width, height] = [
 			Math.max(brush.width + 4, WIDTH / 2),
@@ -171,12 +184,15 @@ export const pictureOfBrush = (brush: TOwnBrush, dress: TDress) => {
 			stamp: { ...NO_STAMP, brush },
 		});
 		const tool = toolOf(OWN_BRUSH_ID);
+
 		if (tool) {
 			drawOnce(tool, canvas, [width >> 1, height >> 1], [width >> 1, height >> 1]);
 		}
+
 		const inHand = { layerId: pixels.layers[0].id, paint };
 		url = pictureUrl({ ...drawPixels(pixels, { inHand }), table: tableOf(pixels) });
 		urls.set(dress.paletteId, url);
 	}
+
 	return url;
 };

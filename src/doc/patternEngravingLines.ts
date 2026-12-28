@@ -33,6 +33,7 @@ const ROWS = ["xs", "ys", "widths", "depths", "alongs", "wholes"] as const;
 
 export const newCut = (): ICut => {
 	const [xs, ys, widths, depths, alongs, wholes] = ROWS.map(() => new Float64Array(512));
+
 	return { count: 0, xs, ys, widths, depths, alongs, wholes, line: 0, flicksRound: 0 };
 };
 
@@ -58,14 +59,17 @@ export const cutTo = (
 ) => {
 	const { widths } = cut;
 	let at = cut.count;
+
 	if (width <= HAIR && at > 0 && widths[at - 1] <= HAIR && (at === 1 || widths[at - 2] <= HAIR)) {
 		at--;
 	}
+
 	if (at === widths.length) {
 		for (const row of ROWS) {
 			cut[row] = withRoom(cut[row], at + 1);
 		}
 	}
+
 	cut.xs[at] = x;
 	cut.ys[at] = y;
 	cut.widths[at] = width;
@@ -80,8 +84,10 @@ const withRoom = (numbers: Float64Array, count: number) => {
 	if (count <= numbers.length) {
 		return numbers;
 	}
+
 	const more = new Float64Array(Math.max(count, numbers.length * 2));
 	more.set(numbers);
+
 	return more;
 };
 
@@ -101,9 +107,11 @@ const lineCut = newCut();
 /** Cuts such a line, so many times as wide. */
 export const cutAlong = ({ xs, ys, widths, depths }: ILine, onCut: TOnCut, wide = 1) => {
 	startCut(lineCut, 0);
+
 	for (let i = 0; i < xs.length; i++) {
 		cutTo(lineCut, xs[i], ys[i], widths[i] * wide, depths?.[i]);
 	}
+
 	onCut(lineCut);
 };
 
@@ -147,18 +155,22 @@ export const spanWithin = (
 	limits: [start: number, pace: number, low: number, high: number][],
 ): [number, number] => {
 	let [from, to] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY];
+
 	for (const [start, pace, low, high] of limits) {
 		if (Math.abs(pace) < HAIR) {
 			// Straight up is a hair aslant in some browsers.
 			if (start < low - HAIR || start > high + HAIR) {
 				return [0, -1];
 			}
+
 			continue;
 		}
+
 		const [a, b] = [(low - start) / pace, (high - start) / pace];
 		from = Math.max(from, Math.min(a, b));
 		to = Math.min(to, Math.max(a, b));
 	}
+
 	return from <= to ? [from, to] : [0, -1];
 };
 
@@ -170,11 +182,13 @@ export const rankOf = (line: number) => {
 	if (line === 0) {
 		return MOST_RANK;
 	}
+
 	return Math.min(31 - Math.clz32(line & -line), MOST_RANK);
 };
 
 export const smooth = (t: number) => {
 	const at = clamp(t, 0, 1);
+
 	return at * at * (3 - 2 * at);
 };
 
@@ -199,23 +213,30 @@ export const widthAt = (
 	dark: number,
 ) => {
 	const over = dark - startsAt;
+
 	if (over <= 0) {
 		return 0;
 	}
+
 	const closer = spacing / Math.max(apart, 1e-6);
 	const rank = rankOf(line);
+
 	// Whether it's there at all is seen without asking for a logarithm, most often.
 	if (closer > (2 << rank) * 1.0001) {
 		return 0;
 	}
+
 	let share = 1;
 	let period = spacing;
+
 	if (closer > 1) {
 		const crowding = Math.log2(closer);
 		const lowest = Math.floor(crowding);
+
 		if (rank < lowest) {
 			return 0;
 		}
+
 		const part = crowding - lowest;
 		const left = 1 - smooth((part - 0.1) / 0.8);
 		period = (2 * spacing * 2 ** -part) / (1 + left);
@@ -223,8 +244,10 @@ export const widthAt = (
 	} else {
 		period = Math.min(apart, spacing * 1.5);
 	}
+
 	const cover = Math.max(weight * (over / (1 - startsAt)), Math.min(THINNEST, weight));
 	const width = cover * period * share;
+
 	return width < LEAST * spacing ? 0 : Math.min(width, period * 0.9);
 };
 
@@ -244,6 +267,7 @@ const flickAt = (line: number, along: number, whole: number, flicksRound: number
 	const own = flicksRound > 0 ? flick - Math.floor(flick / flicksRound) * flicksRound : flick;
 	const goes = fraction(own * 0.7548776662 + line * 0.569840291);
 	const half = (whole * 1.95 - goes * 0.95) * 0.7;
+
 	return half <= 0 ? 0 : smooth((half - Math.abs(at - flick - 0.5)) / 0.2);
 };
 
@@ -270,8 +294,10 @@ export const slopesOf = (field: IField, values: Float32Array): ISlopes => {
 	const { columns, rows, step } = field;
 	const across = new Float32Array(values.length);
 	const down = new Float32Array(values.length);
+
 	for (let row = 0; row < rows; row++) {
 		const [up, low] = [Math.max(row - 1, 0), Math.min(row + 1, rows - 1)];
+
 		for (let column = 0; column < columns; column++) {
 			const [left, right] = [Math.max(column - 1, 0), Math.min(column + 1, columns - 1)];
 			const k = row * columns + column;
@@ -281,6 +307,7 @@ export const slopesOf = (field: IField, values: Float32Array): ISlopes => {
 				(values[low * columns + column] - values[up * columns + column]) / ((low - up) * step);
 		}
 	}
+
 	return { across, down };
 };
 
@@ -348,24 +375,31 @@ export const cutField = (
 	const { spacing, startsAt } = hatch;
 	roomForCorners(count);
 	const { steep, starts, ranks, lows } = field;
+
 	for (let k = 0; k < count; k++) {
 		steep[k] = Math.sqrt(across[k] * across[k] + down[k] * down[k]);
 	}
+
 	// Each side of a square holds the lines that cross it, but for those of ranks too low to show.
 	let held = 0;
+
 	for (let k = 0, column = 0; k < count; k++) {
 		const isLastColumn = column === columns - 1;
 		column = isLastColumn ? 0 : column + 1;
+
 		for (let way = 0; way < 2; way++) {
 			const side = k * 2 + way;
 			starts[side] = held;
 			const b = way === 0 ? k + 1 : k + columns;
+
 			if (way === 0 ? isLastColumn : b >= count) {
 				continue;
 			}
+
 			if (darks[k] <= startsAt && darks[b] <= startsAt) {
 				continue;
 			}
+
 			const low = Math.min(us[k], us[b]);
 			const high = Math.max(us[k], us[b]);
 			const crowded = spacing * ((steep[k] + steep[b]) / 2) + 1e-9;
@@ -379,28 +413,35 @@ export const cutField = (
 			held += Math.max(last - first + 1, 0);
 		}
 	}
+
 	const sides = 2 * count;
 	starts[sides] = held;
+
 	if (held === 0) {
 		return;
 	}
+
 	roomForSpots(held);
 	const { xs, ys, widths, alongs, wholes, lines, before, after, seen } = field;
 	before.fill(-1, 0, held);
 	after.fill(-1, 0, held);
 	seen.fill(0, 0, held);
+
 	for (let side = 0; side < sides; side++) {
 		const from = starts[side];
 		const own = starts[side + 1] - from;
+
 		if (own === 0) {
 			continue;
 		}
+
 		const a = side >> 1;
 		const isDown = (side & 1) === 1;
 		const b = isDown ? a + columns : a + 1;
 		const column = a % columns;
 		const row = (a - column) / columns;
 		const by = 1 << ranks[side];
+
 		for (let i = 0; i < own; i++) {
 			const line = (lows[side] + i) * by;
 			const t = (line - us[a]) / (us[b] - us[a]);
@@ -414,12 +455,14 @@ export const cutField = (
 			lines[spot] = line;
 		}
 	}
+
 	const join = (one: number, other: number) => {
 		if (after[one] < 0) {
 			after[one] = other;
 		} else {
 			before[one] = other;
 		}
+
 		if (after[other] < 0) {
 			after[other] = one;
 		} else {
@@ -429,10 +472,12 @@ export const cutField = (
 	// Its top, right, bottom and left side.
 	const round = [0, 0, 0, 0];
 	const found = [0, 0, 0, 0];
+
 	for (let k = 0; k + columns < count; k++) {
 		if (k % columns === columns - 1) {
 			continue;
 		}
+
 		round[0] = k * 2;
 		round[1] = (k + 1) * 2 + 1;
 		round[2] = (k + columns) * 2;
@@ -440,9 +485,11 @@ export const cutField = (
 		let low = Number.POSITIVE_INFINITY;
 		let high = Number.NEGATIVE_INFINITY;
 		let rank = MOST_RANK;
+
 		for (let i = 0; i < 4; i++) {
 			const side = round[i];
 			const own = starts[side + 1] - starts[side];
+
 			if (own > 0) {
 				const by = 1 << ranks[side];
 				low = Math.min(low, lows[side] * by);
@@ -450,28 +497,37 @@ export const cutField = (
 				rank = Math.min(rank, ranks[side]);
 			}
 		}
+
 		const by = 1 << rank;
+
 		for (let line = low; line <= high; line += by) {
 			let there = 0;
+
 			for (let i = 0; i < 4; i++) {
 				const side = round[i];
 				const own = ranks[side];
+
 				if ((line & ((1 << own) - 1)) !== 0) {
 					continue;
 				}
+
 				const spot = starts[side] + (line >> own) - lows[side];
+
 				if (spot >= starts[side] && spot < starts[side + 1]) {
 					found[there++] = spot;
 				}
 			}
+
 			if (there >= 2) {
 				join(found[0], found[1]);
 			}
+
 			if (there === 4) {
 				join(found[2], found[3]);
 			}
 		}
 	}
+
 	// Walked from their ends first; what's left goes round.
 	const add = (spot: number) => {
 		const [x, y, width] = [xs[spot], ys[spot], widths[spot]];
@@ -483,6 +539,7 @@ export const cutField = (
 		let long = 0;
 		let last = -1;
 		let here = from;
+
 		while (here >= 0 && seen[here] === 0) {
 			seen[here] = 1;
 			add(here);
@@ -491,16 +548,20 @@ export const cutField = (
 			last = here;
 			here = next;
 		}
+
 		if (here === from && long > 2) {
 			add(from);
 		}
+
 		onCut(fieldCut);
 	};
+
 	for (let spot = 0; spot < held; spot++) {
 		if (seen[spot] === 0 && (before[spot] < 0 || after[spot] < 0)) {
 			walk(spot);
 		}
 	}
+
 	for (let spot = 0; spot < held; spot++) {
 		if (seen[spot] === 0) {
 			walk(spot);
@@ -623,9 +684,11 @@ const roomInHand = (count: number) => {
  */
 export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths) => {
 	const { count, xs, ys, widths, depths, alongs, wholes, line, flicksRound } = cut;
+
 	if (count < 2) {
 		return;
 	}
+
 	const { hides, thins = THINNED } = stops;
 	const { spacing } = lengths;
 	const zone = thins.over * spacing;
@@ -634,13 +697,16 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 	/** Its width with all that's taken off it, at a share of the way over a piece of it. */
 	const thinAt = (width: number, i: number, t: number, under: number) => {
 		let own = width;
+
 		if (own > 0) {
 			const whole = wholes[i - 1] + (wholes[i] - wholes[i - 1]) * t;
+
 			if (whole < 1) {
 				const along = alongs[i - 1] + (alongs[i] - alongs[i - 1]) * t;
 				own *= flickAt(line, along * flick, whole, flicksRound);
 			}
 		}
+
 		return under > -zone ? own * (thins.to + (1 - thins.to) * smooth(-under / zone)) : own;
 	};
 	/** How many places there are in hand. */
@@ -654,12 +720,14 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 	let hy = ys[0];
 	let ht = 0;
 	let wide = thinAt(widths[0], 1, 0, nearness);
+
 	if (!isHidden && wide > HAIR) {
 		handX[0] = hx;
 		handY[0] = hy;
 		handWidth[0] = wide;
 		held = 1;
 	}
+
 	for (let i = 1; i < count; i++) {
 		const ax = xs[i - 1];
 		const ay = ys[i - 1];
@@ -671,20 +739,26 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 		const deep = depths[i] - from;
 		let lastUnder = CLEAR;
 		let isLastHidden = false;
+
 		if (bw > HAIR) {
 			lastUnder = hides ? hides(bx, by, from + deep) : CLEAR;
 			isLastHidden = lastUnder > 0 || isEnded(stops, bx, by, from + deep);
 		}
+
 		let steps = 1;
+
 		if (aw > HAIR || bw > HAIR) {
 			const isBroken = wholes[i] < 1 || wholes[i - 1] < 1;
 			const isNear = Math.max(nearness, lastUnder) > -zone - fine * 2 && !isHidden && !isLastHidden;
+
 			if (isBroken || isNear || isHidden !== isLastHidden) {
 				const long = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
 				steps = Math.max(Math.ceil(long / fine - HAIR), 1);
 			}
 		}
+
 		roomInHand(held + steps * 2 + 2);
+
 		for (let step = 1; step <= steps; step++) {
 			const t = step / steps;
 			const isLast = step === steps;
@@ -693,34 +767,42 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 			const plain = isLast ? bw : aw > HAIR && bw > HAIR ? aw + (bw - aw) * t : 0;
 			let under = lastUnder;
 			let isNextHidden = isLastHidden;
+
 			if (!isLast) {
 				under = CLEAR;
 				isNextHidden = false;
+
 				if (plain > HAIR) {
 					under = hides ? hides(x, y, from + deep * t) : CLEAR;
 					isNextHidden = under > 0 || isEnded(stops, x, y, from + deep * t);
 				}
 			}
+
 			const width = isNextHidden ? 0 : thinAt(plain, i, t, under);
+
 			if (isHidden !== isNextHidden && plain > HAIR && aw > HAIR) {
 				// Halved until it's right at the edge.
 				let low = 0;
 				let high = 1;
 				let edge = CLEAR;
+
 				for (let turn = 0; turn < 8; turn++) {
 					const middle = (low + high) / 2;
 					const at = ht + (t - ht) * middle;
 					const mx = ax + (bx - ax) * at;
 					const my = ay + (by - ay) * at;
 					edge = hides ? hides(mx, my, from + deep * at) : CLEAR;
+
 					if ((edge > 0 || isEnded(stops, mx, my, from + deep * at)) === isHidden) {
 						low = middle;
 					} else {
 						high = middle;
 					}
 				}
+
 				const at = ht + (t - ht) * low;
 				const own = thinAt(aw + (bw - aw) * at, i, at, edge);
+
 				if (own > HAIR && (isHidden || held > 0)) {
 					handX[held] = ax + (bx - ax) * at;
 					handY[held] = ay + (by - ay) * at;
@@ -728,6 +810,7 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 					held++;
 				}
 			}
+
 			if (isNextHidden) {
 				if (held > 0) {
 					printHeld(ink, held, stops, lengths);
@@ -741,6 +824,7 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 					handWidth[0] = 0;
 					held = 1;
 				}
+
 				handX[held] = x;
 				handY[held] = y;
 				handWidth[held] = width;
@@ -752,15 +836,18 @@ export const printCut = (ink: IInk, cut: ICut, stops: IStops, lengths: ILengths)
 				printHeld(ink, held + 1, stops, lengths);
 				held = 0;
 			}
+
 			hx = x;
 			hy = y;
 			ht = t;
 			wide = width;
 			isHidden = isNextHidden;
 		}
+
 		ht = 0;
 		nearness = lastUnder;
 	}
+
 	if (held > 0) {
 		printHeld(ink, held, stops, lengths);
 	}
@@ -771,11 +858,13 @@ const isLongEnough = (count: number, least: number) => {
 	if (least === 0) {
 		return true;
 	}
+
 	for (let i = 0; i < count; i++) {
 		if (Math.hypot(handX[i] - handX[0], handY[i] - handY[0]) > least + HAIR) {
 			return true;
 		}
 	}
+
 	return false;
 };
 
@@ -789,11 +878,14 @@ const printHeld = (
 	if (held < 2 || !isLongEnough(held, shortest)) {
 		return;
 	}
+
 	waver?.(handX, handY, handWidth, held);
 	const start = ink.used;
+
 	if (!printThinned(ink, held, longest, spacing)) {
 		return;
 	}
+
 	if (plate) {
 		// One laid a little off takes everything on it along.
 		for (let k = start; k < ink.used; k += PER_KNOT) {
@@ -801,11 +893,13 @@ const printHeld = (
 			ink.knots[k + 1] += plate.shiftY;
 		}
 	}
+
 	if (ink.lines === ink.ends.length) {
 		const more = new Int32Array(ink.lines * 2);
 		more.set(ink.ends);
 		ink.ends = more;
 	}
+
 	ink.ends[ink.lines++] = ink.used;
 };
 
@@ -822,11 +916,13 @@ const point = (count: number) => {
 		const step = Math.hypot(xs[i] - xs[by], ys[i] - ys[by]);
 		widths[i] = Math.min(widths[i], widths[by] + step * MOST_SWELL);
 	};
+
 	for (let i = 1; i < count; i++) {
 		if (widths[i] > widths[i - 1] + steps[i] * MOST_SWELL - SURELY) {
 			hold(i, i - 1);
 		}
 	}
+
 	for (let i = count - 2; i >= 0; i--) {
 		if (widths[i] > widths[i + 1] + steps[i + 1] * MOST_SWELL - SURELY) {
 			hold(i, i + 1);
@@ -844,19 +940,23 @@ const SHARPEST = Math.sin(0.6) * Math.sin(0.6);
  */
 const roundCorners = (count: number) => {
 	const [xs, ys] = [handX, handY];
+
 	for (let turn = 0; turn < 3; turn++) {
 		let isRound = true;
 		let ax = xs[1] - xs[0];
 		let ay = ys[1] - ys[0];
+
 		for (let i = 1; i < count - 1; i++) {
 			let cx = xs[i + 1] - xs[i];
 			let cy = ys[i + 1] - ys[i];
 			const across = ax * cy - ay * cx;
 			const long = (ax * ax + ay * ay) * (cx * cx + cy * cy) || 1;
 			const isAhead = ax * cx + ay * cy > 0;
+
 			// Most run on all but straight, which is seen without dividing.
 			if (!isAhead || across * across > long * SHARP * (1 - SURELY)) {
 				const sharp = isAhead ? (across * across) / long : 1;
+
 				if (sharp > SHARP) {
 					const by = 0.25 * Math.min((sharp - SHARP) / (SHARPEST - SHARP), 1);
 					xs[i] += (cx - ax) * by;
@@ -866,9 +966,11 @@ const roundCorners = (count: number) => {
 					isRound = false;
 				}
 			}
+
 			ax = cx;
 			ay = cy;
 		}
+
 		if (isRound) {
 			return;
 		}
@@ -880,24 +982,30 @@ const keptApart = (count: number, least: number) => {
 	const [xs, ys, widths] = [handX, handY, handWidth];
 	const near = least - HAIR;
 	let last = 0;
+
 	for (let i = 1; i < count; i++) {
 		const dx = xs[i] - xs[last];
 		const dy = ys[i] - ys[last];
 		const far = dx * dx + dy * dy;
+
 		if (far < near * near * (1 + SURELY) && Math.hypot(dx, dy) < near) {
 			if (i < count - 1 || last === 0) {
 				continue;
 			}
+
 			// The end takes the place of the one it's too close to.
 			last--;
 		}
+
 		last++;
+
 		if (last < i) {
 			xs[last] = xs[i];
 			ys[last] = ys[i];
 			widths[last] = widths[i];
 		}
 	}
+
 	return last + 1;
 };
 
@@ -919,12 +1027,14 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 	const [xs, ys, widths] = [handX, handY, handWidth];
 	const [steps, ons, kept, waiting] = [handStep, handOn, handKept, handWaiting];
 	ons[0] = 0;
+
 	for (let i = 1; i < count; i++) {
 		const dx = xs[i] - xs[i - 1];
 		const dy = ys[i] - ys[i - 1];
 		steps[i] = Math.sqrt(dx * dx + dy * dy);
 		ons[i] = ons[i - 1] + steps[i];
 	}
+
 	point(count);
 	kept[0] = 0;
 	let knots = 1;
@@ -934,12 +1044,16 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 	// The slopes a straight taper from the last point kept may have and still pass all since.
 	let low = Number.NEGATIVE_INFINITY;
 	let high = Number.POSITIVE_INFINITY;
+
 	for (let i = 1; i < count; i++) {
 		const step = ons[i] - ons[i - 1];
+
 		if (step < 1e-4) {
 			continue;
 		}
+
 		let turn = 0;
+
 		if (i + 1 < count) {
 			const sx = xs[i] - xs[i - 1];
 			const sy = ys[i] - ys[i - 1];
@@ -949,10 +1063,12 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 			const next = steps[i + 1] || 1;
 			turn = sx * bx + sy * by > 0 ? Math.abs(sx * by - sy * bx) / (step * next) : 1;
 		}
+
 		const long = ons[i] - ons[from];
 		const slope = (widths[i] - widths[from]) / long;
 		const isOff = slope < low - HAIR || slope > high + HAIR;
 		const slack = Math.max(TAPER_SLACK, widths[i] * 0.1);
+
 		if (i - 1 > from && (isOff || turned > MOST_TURN + HAIR || long > longest + HAIR)) {
 			kept[knots++] = i - 1;
 			from = i - 1;
@@ -966,15 +1082,19 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 			low = Math.max(low, slope - loose);
 			high = Math.min(high, slope + loose);
 		}
+
 		turned += turn;
 		widest = Math.max(widest, widths[i]);
 	}
+
 	if (kept[knots - 1] !== count - 1) {
 		kept[knots++] = count - 1;
 	}
+
 	if (knots < 2 || widest < 0.1) {
 		return false;
 	}
+
 	ink.knots = withRoom(ink.knots, ink.used + count * PER_KNOT);
 	const run = ink.knots;
 	const reach = spacing * WAY_OVER;
@@ -983,42 +1103,53 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 	// Which way it runs at the last knot laid.
 	let wayX = 0;
 	let wayY = 0;
+
 	for (let k = 0; k < knots; k++) {
 		waiting[0] = kept[k];
 		let left = 1;
+
 		while (left > 0) {
 			const to = waiting[left - 1];
 			// Which way it runs there, from as far before it as after.
 			const least = Math.min(reach, ons[to], ons[count - 1] - ons[to]) + HAIR;
 			let before = Math.max(to - 1, 0);
 			let after = Math.min(to + 1, count - 1);
+
 			while (before > 0 && ons[to] - ons[before - 1] <= least) {
 				before--;
 			}
+
 			while (after < count - 1 && ons[after + 1] - ons[to] <= least) {
 				after++;
 			}
+
 			const dx = xs[after] - xs[before];
 			const dy = ys[after] - ys[before];
 			const far = Math.sqrt(dx * dx + dy * dy) || 1;
 			const toX = dx / far;
 			const toY = dy / far;
+
 			if (last >= 0 && to - last >= 2 && !isTrue(last, to, wayX, wayY, toX, toY)) {
 				// First to halfway there.
 				const middle = (ons[last] + ons[to]) / 2 - HAIR;
 				let half = last + 1;
+
 				while (half < to - 1 && ons[half] < middle) {
 					half++;
 				}
+
 				waiting[left++] = half;
 				continue;
 			}
+
 			left--;
 			const third = last < 0 ? 0 : (ons[to] - ons[last]) / 3;
+
 			if (last >= 0) {
 				run[at - PER_KNOT + 2] = wayX * third;
 				run[at - PER_KNOT + 3] = wayY * third;
 			}
+
 			run[at] = xs[to];
 			run[at + 1] = ys[to];
 			run[at + 2] = 0;
@@ -1032,7 +1163,9 @@ const printThinned = (ink: IInk, held: number, longest: number, spacing: number)
 			wayY = toY;
 		}
 	}
+
 	ink.used = at;
+
 	return true;
 };
 
@@ -1044,9 +1177,11 @@ const isTrue = (from: number, to: number, wayX: number, wayY: number, toX: numbe
 	if (wayX * toX + wayY * toY < STRAIGHT_ENOUGH) {
 		return false;
 	}
+
 	const [xs, ys, ons] = [handX, handY, handOn];
 	const long = ons[to] - ons[from];
 	const by = Math.max(Math.floor((to - from) / 6), 1);
+
 	for (let i = from + by; i < to; i += by) {
 		const t = (ons[i] - ons[from]) / long;
 		const u = 1 - t;
@@ -1056,10 +1191,12 @@ const isTrue = (from: number, to: number, wayX: number, wayY: number, toX: numbe
 		const d = t * t * u * long;
 		const offX = xs[from] * a + wayX * b + xs[to] * c - toX * d - xs[i];
 		const offY = ys[from] * a + wayY * b + ys[to] * c - toY * d - ys[i];
+
 		if (offX * offX + offY * offY > COURSE_SLACK * COURSE_SLACK) {
 			return false;
 		}
 	}
+
 	return true;
 };
 
@@ -1067,6 +1204,7 @@ const noiseAt = (seed: number, x: number, y: number) => {
 	let h = Math.imul(x ^ seed, 668265263) ^ Math.imul(y + 1274126177, 2246822519);
 	h = Math.imul(h ^ (h >>> 13), 1274126177);
 	h ^= h >>> 16;
+
 	return (h >>> 0) / 2147483648 - 1;
 };
 
@@ -1078,9 +1216,11 @@ export const softNoise = (seed: number) => {
 	// Asked for all along a line, most places are in the same square as the last: where that is,
 	// and how high its corners are.
 	const square = Float64Array.of(Number.NaN, Number.NaN, 0, 0, 0, 0);
+
 	return (x: number, y: number) => {
 		const ix = Math.floor(x);
 		const iy = Math.floor(y);
+
 		if (ix !== square[0] || iy !== square[1]) {
 			square[0] = ix;
 			square[1] = iy;
@@ -1089,10 +1229,12 @@ export const softNoise = (seed: number) => {
 			square[4] = noiseAt(own, ix, iy + 1);
 			square[5] = noiseAt(own, ix + 1, iy + 1);
 		}
+
 		const tx = eased(x - ix);
 		const a = square[2];
 		const c = square[4];
 		const top = a + (square[3] - a) * tx;
+
 		return top + (c + (square[5] - c) * tx - top) * eased(y - iy);
 	};
 };
@@ -1110,11 +1252,13 @@ export const byHand = (
 	if (strength === 0) {
 		return undefined;
 	}
+
 	// Each asked for at one pace alone, so it stays in a square for a while.
 	const [near1, near2] = [softNoise(seed + 71), softNoise(seed + 72)];
 	const [far1, far2] = [softNoise(seed + 71), softNoise(seed + 72)];
 	const fine = 1 / (spacing * 2.6);
 	const far = 1 / (spacing * 17);
+
 	return (xs, ys, widths, count) => {
 		for (let i = 0; i < count; i++) {
 			const x = xs[i];

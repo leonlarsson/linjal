@@ -83,6 +83,7 @@ const overlapOf = (one: IRect, other: IRect): IRect | null => {
 	const y = Math.max(one.y, other.y);
 	const right = Math.min(one.x + one.width, other.x + other.width);
 	const bottom = Math.min(one.y + one.height, other.y + other.height);
+
 	return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
 };
 
@@ -99,19 +100,23 @@ const keptRectOf = (reach: IRect, width: number, height: number): IRect | null =
 			height: height * (1 + 2 * share),
 		};
 		const rect = overlapOf(reach, round);
+
 		if (!rect) {
 			return null;
 		}
+
 		const whole = {
 			x: Math.floor(rect.x),
 			y: Math.floor(rect.y),
 			width: Math.ceil(rect.x + rect.width) - Math.floor(rect.x),
 			height: Math.ceil(rect.y + rect.height) - Math.floor(rect.y),
 		};
+
 		if (whole.width * whole.height <= KEPT_ART_PIXELS) {
 			return whole;
 		}
 	}
+
 	return null;
 };
 
@@ -125,10 +130,13 @@ const covers = (
 	const shiftX = Math.floor(view[4]) - Math.floor(kept.view[4]);
 	const shiftY = Math.floor(view[5]) - Math.floor(kept.view[5]);
 	const shown = overlapOf(kept.reach, { x: -shiftX, y: -shiftY, width, height });
+
 	if (!shown) {
 		return true;
 	}
+
 	const { rect } = kept;
+
 	return (
 		shown.x >= rect.x &&
 		shown.y >= rect.y &&
@@ -155,11 +163,13 @@ const drawCheckerboard = (
 	ctx.fillStyle = "#14171c";
 	ctx.fillRect(x0, y0, w, h);
 	ctx.fillStyle = "#1c2027";
+
 	for (let row = 0; row * cell < h; row++) {
 		for (let column = row % 2; column * cell < w; column += 2) {
 			ctx.fillRect(x0 + column * cell, y0 + row * cell, cell, cell);
 		}
 	}
+
 	ctx.restore();
 };
 
@@ -217,9 +227,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		const element = canvas.current;
 		const holder = frame.current;
 		const ctx = element?.getContext("2d");
+
 		if (!element || !holder || !ctx) {
 			return;
 		}
+
 		let scheduled = 0;
 		let hasFitted = false;
 		// What the last frame drew, kept while what it's made from is the same, so a frame that
@@ -268,12 +280,15 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			} else if (lastHead.time !== time || lastHead.isPlaying !== isPlaying) {
 				movedAt = performance.now();
 			}
+
 			lastHead = { docId: doc.id, time, isPlaying };
 			window.clearTimeout(settling);
 			const isMoving = isPlaying || performance.now() - movedAt < SETTLE_MS;
+
 			if (isMoving && !isPlaying) {
 				settling = window.setTimeout(schedule, SETTLE_MS);
 			}
+
 			return isMoving;
 		};
 
@@ -282,16 +297,20 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			const state = useEditor.getState();
 			const ratio = window.devicePixelRatio || 1;
 			const { width, height } = state.viewportSize;
+
 			if (width === 0 || height === 0) {
 				return;
 			}
+
 			const tokens = canvasTokens();
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 			ctx.fillStyle = tokens.bg;
 			ctx.fillRect(0, 0, width, height);
+
 			if (state.doc.background.isTransparent) {
 				drawCheckerboard(ctx, state.view, state.doc.width, state.doc.height);
 			}
+
 			const shown = withPreview(shownDocOf(state), state.preview);
 			const { zoom, x, y } = state.view;
 			const { showsPixels } = state.preferences;
@@ -316,11 +335,13 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				lastBuilt.time === state.time &&
 				lastBuilt.pictures === pictures;
 			let built: IDisplayList;
+
 			if (isAsBefore && lastBuilt) {
 				built = lastBuilt.list;
 			} else {
 				const started = performance.now();
 				const list = buildDisplayList(drawn, state.time);
+
 				if (played) {
 					built = withPictures(list, played.pictures);
 				} else {
@@ -331,12 +352,14 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					);
 				}
 			}
+
 			lastBuilt = { doc: drawn, time: state.time, pictures, list: built };
 			// What marks over the artwork are drawn by: what the canvas shows under them.
 			const marked = played ? { ...state, doc: played.doc } : state;
 			// While working inside a group, everything outside it is drawn faint.
 			const inside = state.isPlaying ? null : enteredGroupOf(state);
 			let list = built;
+
 			if (inside !== null) {
 				if (lastFaint && lastFaint.built === built && lastFaint.inside === inside) {
 					list = lastFaint.list;
@@ -353,14 +376,18 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					lastFaint = { built, inside, list };
 				}
 			}
+
 			if (showsPixels) {
 				// The artboard at its own size, then enlarged with hard edges: what a sprite will look like.
 				pixelCanvas ??= document.createElement("canvas");
+
 				if (pixelCanvas.width !== list.width || pixelCanvas.height !== list.height) {
 					pixelCanvas.width = list.width;
 					pixelCanvas.height = list.height;
 				}
+
 				const pixels = pixelCanvas.getContext("2d");
+
 				if (pixels) {
 					pixels.setTransform(1, 0, 0, 1, 0, 0);
 					pixels.clearRect(0, 0, list.width, list.height);
@@ -371,6 +398,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				}
 			} else {
 				const clips = state.preferences.cropsToArtboard || viewing.current;
+
 				if (
 					keptArt &&
 					(keptArt.list !== list ||
@@ -380,19 +408,23 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				) {
 					letGoOfArt();
 				}
+
 				// Only once a frame draws what the last one did at the same zoom (the view moving,
 				// not the artwork): while it plays, is dragged or zooms, each frame's picture is
 				// new, and one kept would only be thrown away.
 				const hasRested = lastDrawnView !== null && isSameZoom(lastDrawnView, view);
 				nextLayerFrame(keptLayers, isAsBefore && hasRested);
+
 				if (!keptArt && isAsBefore && list === lastDrawnList && hasRested) {
 					const reach = reachOfList(list, view, clips);
 					const rect = reach && keptRectOf(reach, element.width, element.height);
+
 					if (reach && rect) {
 						const canvas = document.createElement("canvas");
 						canvas.width = rect.width;
 						canvas.height = rect.height;
 						const art = canvas.getContext("2d");
+
 						if (art) {
 							drawDisplayList(
 								art,
@@ -407,6 +439,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 						}
 					}
 				}
+
 				if (keptArt) {
 					ctx.setTransform(1, 0, 0, 1, 0, 0);
 					ctx.drawImage(
@@ -420,15 +453,19 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 						keptLayers,
 					});
 				}
+
 				lastDrawnList = list;
 				lastDrawnView = view;
 			}
+
 			const overlay = toolOverlay();
+
 			if (state.preferences.showsExtras && !viewing.current) {
 				// Under the line in hand, and while it plays too: lines are drawn as others turn.
 				ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
 				drawSymmetryGuides(ctx, marked);
 			}
+
 			if (overlay.drawnShape && !viewing.current) {
 				drawDisplayList(
 					ctx,
@@ -437,10 +474,13 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					{ clipsToArtboard: state.preferences.cropsToArtboard },
 				);
 			}
+
 			ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
 			if (!state.isPlaying && state.preferences.showsExtras && !viewing.current) {
 				drawOverlay(ctx, marked, overlay);
 			}
+
 			const panning = gesture.current.pan !== null;
 			const guide = guideDrag() ?? hoveredGuide();
 			element.style.cursor = panning
@@ -467,6 +507,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			const state = useEditor.getState();
 			const before = state.viewportSize;
 			state.setViewportSize(width, height);
+
 			if (!hasFitted && width > 0 && height > 0) {
 				hasFitted = true;
 				fitArtboard();
@@ -480,6 +521,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					y: view.y + (height - before.height) / 2,
 				});
 			}
+
 			// Drawn now, before the page is painted: setting its size has just cleared it.
 			cancelAnimationFrame(scheduled);
 			draw();
@@ -495,6 +537,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			const at: TVec = [event.clientX - box.left, event.clientY - box.top];
 			const isMouseWheel =
 				event.deltaX === 0 && Number.isInteger(event.deltaY) && Math.abs(event.deltaY) >= 50;
+
 			if (event.ctrlKey || event.metaKey) {
 				zoomAt(at, Math.exp(-event.deltaY * (isMouseWheel ? 0.0025 : 0.012)));
 			} else if (isMouseWheel && !event.shiftKey) {
@@ -520,6 +563,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 			schedule();
 		});
 		const stopBuilding = buildBlocksAway();
+
 		return () => {
 			stopBuilding();
 			observer.disconnect();
@@ -548,6 +592,7 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		const doc = toDoc(useEditor.getState().view, screen);
 		pointerOnCanvas.doc = doc;
 		pointerOnCanvas.isTouch = event.pointerType === "touch";
+
 		return {
 			screen,
 			doc,
@@ -566,11 +611,14 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 	/** The places a pointer was at between this move and the last: a pen says far more than one a frame. */
 	const passedOf = (event: ReactPointerEvent<HTMLCanvasElement>): IPointer["passed"] => {
 		const all = event.nativeEvent.getCoalescedEvents?.() ?? [];
+
 		if (all.length < 2) {
 			return undefined;
 		}
+
 		const box = event.currentTarget.getBoundingClientRect();
 		const { view } = useEditor.getState();
+
 		return all.slice(0, -1).map((one) => ({
 			doc: toDoc(view, [one.clientX - box.left, one.clientY - box.top]),
 			...(event.pointerType === "pen" && { pressure: one.pressure }),
@@ -581,9 +629,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 	const pressNow = () => {
 		const now = gesture.current;
 		const held = now.pending;
+
 		if (!held) {
 			return;
 		}
+
 		window.clearTimeout(held.timer);
 		now.pending = null;
 		now.isDown = true;
@@ -598,19 +648,25 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		const isToolsOwn =
 			!isViewOnly && (toolOf(state.tool).takesMenuPress?.(pointerOf(event)) ?? false);
 		keepsMenuShut.current = isToolsOwn;
+
 		if (event.button === 2 && !isToolsOwn) {
 			return;
 		}
+
 		const isTouch = event.pointerType === "touch";
+
 		if (isTouch && gesture.current.hasPen && gesture.current.isDown && state.tool === "pixels") {
 			// The hand that holds the pen, resting on the glass: it's no gesture.
 			return;
 		}
+
 		event.currentTarget.setPointerCapture(event.pointerId);
+
 		if (isTouch) {
 			const touched = gesture.current;
 			const box = event.currentTarget.getBoundingClientRect();
 			touched.touches.set(event.pointerId, [event.clientX - box.left, event.clientY - box.top]);
+
 			if (touched.touches.size === 2) {
 				// Two fingers move and zoom the view. The first finger's press is never told to
 				// the tool; if it already was (the second came late), what it began is dropped.
@@ -622,33 +678,43 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					toolOf(state.tool).onCancel?.();
 					playOnAfterPress();
 				}
+
 				touched.pinch = {
 					...spanOf(touched.touches),
 					zoom: state.view.zoom,
 					offset: [state.view.x, state.view.y],
 				};
 				touched.pan = null;
+
 				return;
 			}
+
 			if (touched.touches.size > 2 || touched.isAfterPinch) {
 				return;
 			}
 		}
+
 		if (viewing.current) {
 			gesture.current.pan = { from: pointerOf(event).screen, view: state.view };
+
 			return;
 		}
+
 		// Something else may still hold the keyboard (a number box): typing a tool's key should work now.
 		if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
 			document.activeElement.blur();
 		}
+
 		const now = gesture.current;
 		const pointer = pointerOf(event);
+
 		if (event.button === 1 || spaceHeld.current) {
 			now.pan = { from: pointer.screen, view: state.view };
 			spaceGesture.hasPanned = true;
+
 			return;
 		}
+
 		// Clicks close together in time and place count up: the second is a double click.
 		const last = now.lastDown;
 		const isRepeat =
@@ -662,31 +728,40 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 		// on it types where it is.
 		const guide =
 			!isTouch && event.button === 0 && state.tool === "select" ? guideAt(pointer.doc) : null;
+
 		if (guide) {
 			event.currentTarget.releasePointerCapture(event.pointerId);
+
 			if (count === 2) {
 				// Once let go: the press itself still takes the keyboard from what opens during it.
 				window.addEventListener("pointerup", () => typeGuidePosition(guide.id), { once: true });
 			} else {
 				startGuideDrag({ id: guide.id }, event.currentTarget, event);
 			}
+
 			return;
 		}
+
 		if (event.pointerType === "pen") {
 			now.hasPen = true;
 		}
+
 		if (isTouch && now.hasPen && state.tool === "pixels") {
 			now.pan = { from: pointer.screen, view: state.view };
+
 			return;
 		}
+
 		if (isTouch) {
 			// Held back a moment: a second finger landing makes it a pinch, not a press.
 			now.pending = {
 				pointer: { ...pointer, clickCount: count },
 				timer: window.setTimeout(pressNow, 140),
 			};
+
 			return;
 		}
+
 		now.isDown = true;
 		holdForPress(state);
 		settle.current();
@@ -706,10 +781,12 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 				? guideAt(pointer.doc)
 				: null,
 		);
+
 		if (event.pointerType === "touch") {
 			if (now.touches.has(event.pointerId)) {
 				now.touches.set(event.pointerId, pointer.screen);
 			}
+
 			if (now.pinch && now.touches.size >= 2) {
 				// The spot between the fingers stays under them as they spread and move.
 				const { zoom, offset } = pinchedTo(now.pinch, now.touches, {
@@ -717,30 +794,39 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					max: MAX_ZOOM,
 				});
 				state.setView({ zoom, x: offset[0], y: offset[1] });
+
 				return;
 			}
+
 			if (now.isAfterPinch) {
 				return;
 			}
+
 			if (now.pending && !viewing.current) {
 				const pressed = now.pending.pointer.screen;
+
 				if (Math.hypot(pointer.screen[0] - pressed[0], pointer.screen[1] - pressed[1]) < 6) {
 					return;
 				}
+
 				// The finger is dragging: the tool gets the press where it landed, then the move.
 				pressNow();
 			}
 		}
+
 		if (now.pan) {
 			state.setView({
 				zoom: now.pan.view.zoom,
 				x: now.pan.view.x + pointer.screen[0] - now.pan.from[0],
 				y: now.pan.view.y + pointer.screen[1] - now.pan.from[1],
 			});
+
 			return;
 		}
+
 		if (!viewing.current) {
 			const isResting = event.pointerType === "touch" && now.hasPen && state.tool === "pixels";
+
 			if (!isResting) {
 				const passed = now.isDown ? passedOf(event) : undefined;
 				toolOf(state.tool).onMove?.({ ...pointer, passed }, now.isDown);
@@ -750,30 +836,40 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 
 	const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
 		const now = gesture.current;
+
 		if (event.pointerType === "touch") {
 			now.touches.delete(event.pointerId);
+
 			if (now.pinch || now.isAfterPinch) {
 				now.pinch = now.touches.size >= 2 ? now.pinch : null;
 				now.isAfterPinch = now.touches.size > 0;
+
 				return;
 			}
+
 			if (now.hasPen && useEditor.getState().tool === "pixels") {
 				now.pan = null;
+
 				return;
 			}
+
 			// A tap: the press and the lift, one after the other.
 			if (!viewing.current) {
 				pressNow();
 			}
 		}
+
 		if (now.pan) {
 			now.pan = null;
 			useEditor.getState().setStatus(null);
+
 			return;
 		}
+
 		if (!now.isDown) {
 			return;
 		}
+
 		now.isDown = false;
 		toolOf(useEditor.getState().tool).onUp?.(pointerOf(event));
 		playOnAfterPress();
@@ -831,9 +927,11 @@ export const Viewport = ({ hasRulers, onContextMenu, isViewOnly = false }: IView
 					onPointerCancel={onPointerUp}
 					onContextMenu={(event) => {
 						event.preventDefault();
+
 						if (keepsMenuShut.current) {
 							return;
 						}
+
 						const box = event.currentTarget.getBoundingClientRect();
 						pointerOnCanvas.doc = toDoc(useEditor.getState().view, [
 							event.clientX - box.left,

@@ -6,6 +6,7 @@ import { act, expect, openEditor, read, showsAllPatternSettings, test } from "./
 const focused = (page: Page) =>
 	page.evaluate(() => {
 		const { activeElement } = document;
+
 		return activeElement === document.body
 			? null
 			: (activeElement?.getAttribute("aria-label") ?? activeElement?.textContent ?? "");
@@ -15,10 +16,12 @@ const focused = (page: Page) =>
 const goTo = async (page: Page, part: string) => {
 	for (let i = 0; i < 9; i++) {
 		await page.keyboard.press("F6");
+
 		if (await page.evaluate((selector) => !!document.activeElement?.closest(selector), part)) {
 			return;
 		}
 	}
+
 	throw new Error(`F6 never came to ${part}`);
 };
 
@@ -28,10 +31,12 @@ test("the editor is worked with the keyboard alone: drawing, selecting, layers",
 	await openEditor(page);
 	// Tab goes through the page as anywhere, and never into nothing.
 	const stops = new Set<string | null>();
+
 	for (let i = 0; i < 8; i++) {
 		await page.keyboard.press("Tab");
 		stops.add(await focused(page));
 	}
+
 	expect(stops.size).toBeGreaterThan(6);
 	expect(stops).not.toContain(null);
 
@@ -40,10 +45,12 @@ test("the editor is worked with the keyboard alone: drawing, selecting, layers",
 	const before = await read(page, (s) => s.doc.shapes.length);
 	await page.keyboard.press("r");
 	await page.keyboard.press("Shift+Enter");
+
 	for (let i = 0; i < 6; i++) {
 		await page.keyboard.press("Shift+ArrowRight");
 		await page.keyboard.press("Shift+ArrowDown");
 	}
+
 	await page.keyboard.press("Enter");
 	await expect.poll(() => read(page, (s) => s.doc.shapes.length)).toBe(before + 1);
 	const drawn = await read(page, (s) => s.selection.shapeIds);
@@ -119,11 +126,14 @@ test("every control of every page and dialog has a name", async ({ page }) => {
 
 	await openEditor(page);
 	await act(page, (s) => s.select({ shapeIds: [s.doc.shapes[1].id] }));
+
 	for (const tab of ["shape", "style", "motion", "effects"] as const) {
 		await act(page, (s, inspectorTab) => s.setPreferences({ inspectorTab }), tab);
 		expect(await nameless(page), `editor, ${tab}`).toEqual([]);
 	}
+
 	await expect(page.locator("h1")).toHaveCount(1);
+
 	for (const dialog of [
 		"new",
 		"export",
@@ -141,6 +151,7 @@ test("every control of every page and dialog has a name", async ({ page }) => {
 	}
 
 	await showsAllPatternSettings(page, "animate");
+
 	for (const path of ["/patterns/editor", "/patterns/weave", "/patterns"]) {
 		await page.goto(path);
 		await page.locator("h1").waitFor();

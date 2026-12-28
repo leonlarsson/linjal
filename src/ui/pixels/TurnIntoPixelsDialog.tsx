@@ -29,6 +29,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 	const setPlaying = useEditor((s) => s.setPlaying);
 	const [shapeIds] = useState(() => {
 		const picked = useEditor.getState().selection.shapeIds;
+
 		return picked.length > 0 ? picked : null;
 	});
 	const [pixelSize, setPixelSize] = useState(() => newPixelSizeOf(doc, null));
@@ -55,6 +56,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 	useEffect(() => {
 		isOpen.current = true;
 		setPlaying(false);
+
 		return () => {
 			isOpen.current = false;
 		};
@@ -67,6 +69,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 		const hidden = shapes.map((shape) =>
 			!from || from.has(shape.id) ? { ...shape, isHidden: true } : shape,
 		);
+
 		return [...hidden.slice(0, above), picture, ...hidden.slice(above)];
 	};
 
@@ -90,6 +93,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 				shapeCount: 1,
 			},
 		);
+
 		return () => setPreview(null);
 	}, [doc, time, shapeIds, pixelSize, paletteId, colorCount, dither, setPreview]);
 
@@ -97,11 +101,14 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 		setDone(0);
 		const picture = await pixelsThrough(doc, options, time, (made) => {
 			setDone(made);
+
 			return isOpen.current;
 		});
+
 		if (!isOpen.current) {
 			return;
 		}
+
 		if (picture) {
 			commit((next) => {
 				next.shapes = withPicture(doc.shapes, picture);
@@ -109,6 +116,7 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 			select({ ...NO_SELECTION, shapeIds: [picture.id] });
 			notify("Turned into pixels", "What it was made from is hidden under it in the layers.");
 		}
+
 		onClose();
 	};
 
@@ -226,5 +234,6 @@ const TurnForm = ({ onClose }: { onClose: () => void }) => {
 export const TurnIntoPixelsDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "turnIntoPixels");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	return isOpen ? <TurnForm onClose={() => setDialog(null)} /> : null;
 };

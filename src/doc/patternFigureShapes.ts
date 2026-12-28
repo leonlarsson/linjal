@@ -60,6 +60,7 @@ const isLit = (i: number, amount: number, share: number) =>
  */
 const rowOfAreas = (room: IFigureRoom, outlines: TVec[][], name: string) => {
 	const { pen, inks, accentShare } = room;
+
 	for (const isChosen of [false, true]) {
 		for (const odd of [0, 1]) {
 			pen.area(
@@ -87,6 +88,7 @@ const swayRound = (random: () => number, lobes: number) => {
 		{ often: lobes + 1, size: 0.45 },
 		{ often: Math.max(lobes - 1, 1), size: 0.35 },
 	].map((part) => ({ ...part, from: random() * TAU, laps: random() < 0.5 ? -1 : 1 }));
+
 	return (angle: number, phase: number, time: number) =>
 		parts.reduce(
 			(sum, { often, size, from, laps }) =>
@@ -105,6 +107,7 @@ const rosette: IFigure["draw"] = (room) => {
 	const lobes = room.lobeCount || 2 + Math.floor(random() * 4);
 	const skew = (random() - 0.5) * 1.6;
 	const steps = stepsOf(room, leaves);
+
 	for (let i = leaves - 1; i >= 0; i--) {
 		const angle = ((i + time * steps) / leaves) * TAU;
 		const spots = Array.from({ length: 96 }, (_, j): TVec => {
@@ -115,6 +118,7 @@ const rosette: IFigure["draw"] = (room) => {
 			// The hole takes the lobes' outline, and the rim stays round.
 			const near = 0.5 - 0.5 * Math.cos(round);
 			const pushed = Math.hypot(aside, far) + inner * bend * 0.55 * near * Math.sin(lobes * way);
+
 			return on(at, way, Math.min(pushed, reach));
 		});
 		pen.line(spots, {
@@ -123,6 +127,7 @@ const rosette: IFigure["draw"] = (room) => {
 			isClosed: true,
 		});
 	}
+
 	return [
 		{ label: "LEAVES", value: String(leaves) },
 		{ label: "LOBES", value: String(lobes) },
@@ -139,6 +144,7 @@ const rings: IFigure["draw"] = (room) => {
 	const inner = reach * lerp(0.1, 1, hole);
 	const step = (reach - inner) / Math.max(amount - 0.5, 1);
 	const room_ = 1 / (1 + bend * 0.32);
+
 	for (let i = 0; i < amount; i++) {
 		const share = i / Math.max(amount - 1, 1);
 		const middle = on(at, leans, (1 - share) * lean * reach * 0.3);
@@ -156,6 +162,7 @@ const rings: IFigure["draw"] = (room) => {
 						0.03,
 						0.96,
 					);
+
 				return on(middle, angle, Math.max(pushed + (side * thick) / 2, 0.01));
 			});
 		pen.area(
@@ -165,6 +172,7 @@ const rings: IFigure["draw"] = (room) => {
 			new Set([1]),
 		);
 	}
+
 	return [
 		{ label: "RINGS", value: String(amount) },
 		{ label: "WAVES", value: String(lobes) },
@@ -185,11 +193,13 @@ const nested: IFigure["draw"] = (room) => {
 		const far = lerp(1, least, share ** lerp(1, 0.55, swell));
 		const middle = on(at, off, (1 - far) * lean * reach * Math.cos(Math.PI / sides) * 0.96);
 		const turn = upright + turnWay * share * bend * (TAU / sides) * 1.5 + from * 0;
+
 		return Array.from({ length: sides }, (_, i) =>
 			on(middle, turn + (i / sides) * TAU, far * reach),
 		);
 	};
 	const thick = clamp(0.5 * weight, 0.04, 0.96);
+
 	for (let i = 0; i < amount; i++) {
 		pen.area(
 			[outlineOf(i / amount)],
@@ -198,6 +208,7 @@ const nested: IFigure["draw"] = (room) => {
 		);
 		pen.area([outlineOf((i + thick) / amount)], inks.ground, "Gap");
 	}
+
 	return [
 		{ label: "BANDS", value: String(amount) },
 		{ label: "SIDES", value: String(sides) },
@@ -229,6 +240,7 @@ const blocks: IFigure["draw"] = (room) => {
 		const stray = seededRandom(seed * 91 + i * 37 + j * 1009)();
 		const height = lerp(0.5 + wave / 6, stray, 0.25 + swell * 0.5);
 		const isEmpty = Math.max(Math.abs(u), Math.abs(v)) * 2 < hole * 0.85;
+
 		return isEmpty ? 0 : Math.max(height, 0.05) * highest;
 	};
 	// Its tallest reach as far up as its nearest corner does down.
@@ -240,6 +252,7 @@ const blocks: IFigure["draw"] = (room) => {
 	const width = thin * weight * 0.9;
 	const lit = Math.max(Math.round(side * side * room.accentShare), 1);
 	let [units, most] = [0, 0];
+
 	// Those one step further off than the next never hide each other, so they're drawn in one go.
 	for (let row = 0; row <= 2 * (side - 1); row++) {
 		const [backs, tops, chosen, hatches, edges]: [
@@ -249,12 +262,15 @@ const blocks: IFigure["draw"] = (room) => {
 			TVec[][],
 			TVec[][],
 		] = [[], [], [], [], []];
+
 		for (let i = Math.max(0, row - side + 1); i <= Math.min(row, side - 1); i++) {
 			const j = row - i;
 			const up = heightOf(i, j);
+
 			if (up <= 0) {
 				continue;
 			}
+
 			units++;
 			most = Math.max(most, up);
 			const [a, b] = [apart / 2, 1 - apart / 2];
@@ -271,6 +287,7 @@ const blocks: IFigure["draw"] = (room) => {
 			edges.push([left, down(left), down(front), front], [down(front), down(right), right]);
 			// One side is shaded by lines lying level, closer the heavier.
 			const lines = Math.floor(up / Math.max(wide * 0.17, width * 2.4));
+
 			for (let k = 1; k <= lines; k++) {
 				const y = (k / (lines + 1)) * up;
 				hatches.push([
@@ -279,16 +296,20 @@ const blocks: IFigure["draw"] = (room) => {
 				]);
 			}
 		}
+
 		pen.area(backs, inks.ground, "Blocks");
 		pen.area(tops, inks.ink, "Tops");
 		pen.area(chosen, inks.accent, "Tops in the accent");
+
 		for (const spots of hatches) {
 			pen.line(spots, { color: inks.ink, width: width * 0.8 });
 		}
+
 		for (const spots of edges) {
 			pen.line(spots, { color: inks.ink, width });
 		}
 	}
+
 	return [
 		{ label: "BLOCKS", value: String(units) },
 		{ label: "TALLEST", value: (most / wide).toFixed(1), isLive: true },
@@ -308,6 +329,7 @@ const dots: IFigure["draw"] = (room) => {
 		const [dx, dy] = [x - middle[0], y - middle[1]];
 		const far = Math.hypot(dx, dy);
 		const angle = Math.atan2(y, x);
+
 		return (
 			Math.cos(
 				far * round * TAU * 0.5 -
@@ -319,13 +341,16 @@ const dots: IFigure["draw"] = (room) => {
 	};
 	const [plain, lit]: { at: TVec; share: number }[][] = [[], []];
 	let amount = 0;
+
 	for (let row = 0; row < side; row++) {
 		for (let column = 0; column < side; column++) {
 			const [x, y] = [((column + 0.5) / side) * 2 - 1, ((row + 0.5) / side) * 2 - 1];
 			const far = Math.hypot(x, y);
+
 			if ((!isWhole && far > 1) || far < hole * 0.5) {
 				continue;
 			}
+
 			amount++;
 			const value = clamp(0.5 + ruleAt(x, y) * (0.3 + swell * 0.3), 0.06, 1);
 			const spot = {
@@ -335,9 +360,11 @@ const dots: IFigure["draw"] = (room) => {
 			(room.accentShare > 0 && value > 1 - room.accentShare * 0.9 ? lit : plain).push(spot);
 		}
 	}
+
 	const look = { most: step * clamp(0.96 * weight ** 0.5, 0.2, 2.4), steps: 14 };
 	pen.dots(plain, { ...look, color: inks.ink });
 	pen.dots(lit, { ...look, color: inks.accent });
+
 	return [
 		{ label: "DOTS", value: String(amount) },
 		{ label: "GRID", value: `${side}×${side}` },
@@ -356,6 +383,7 @@ const pleats: IFigure["draw"] = (room) => {
 	const xAt = (share: number) => {
 		// Folds are wider on one side, by as much as Swell says.
 		const eased = lerp(share, share ** 1.9, swell);
+
 		return at[0] + (eased * 2 - 1) * reach;
 	};
 	const depth = ((reach * 2) / folds) * 0.32;
@@ -369,6 +397,7 @@ const pleats: IFigure["draw"] = (room) => {
 		(isFront ? depth : -depth);
 	const width = thin * weight;
 	const plates: { corners: TVec[]; isLight: boolean; i: number }[] = [];
+
 	for (let i = 0; i < folds * 2; i++) {
 		const isFront = i % 2 === 0;
 		plates.push({
@@ -382,6 +411,7 @@ const pleats: IFigure["draw"] = (room) => {
 			i,
 		});
 	}
+
 	const light = plates.filter(({ isLight }) => isLight);
 	const chosen = (i: number) => isLit(i / 2, folds, room.accentShare);
 	pen.area(
@@ -395,8 +425,10 @@ const pleats: IFigure["draw"] = (room) => {
 		"Folds in the accent",
 	);
 	const lines = amountOf(8, 60, 1 - hole * 0.8);
+
 	for (const { corners } of plates.filter(({ isLight }) => !isLight)) {
 		const [a, b, c, d] = corners;
+
 		for (let k = 0; k <= lines; k++) {
 			const share = k / lines;
 			pen.line(
@@ -408,6 +440,7 @@ const pleats: IFigure["draw"] = (room) => {
 			);
 		}
 	}
+
 	return [
 		{ label: "FOLDS", value: String(folds) },
 		{ label: "LINES", value: String((lines + 1) * folds) },
@@ -429,6 +462,7 @@ const orb: IFigure["draw"] = (room) => {
 		const half = Math.sqrt(Math.max(1 - y * y, 0));
 		const pieces = Math.max(Math.round(half * 70), 6);
 		const [over, under]: TVec[][] = [[], []];
+
 		for (let j = 0; j <= pieces; j++) {
 			const x = lerp(-half, half, j / pieces);
 			const z = Math.sqrt(Math.max(1 - x * x - y * y, 0));
@@ -443,9 +477,11 @@ const orb: IFigure["draw"] = (room) => {
 			over.push([at[0] + x * reach, middle - thick / 2]);
 			under.push([at[0] + x * reach, middle + thick / 2]);
 		}
+
 		return [...over, ...under.reverse()];
 	});
 	rowOfAreas(room, strips, "Lines");
+
 	return [
 		{ label: "LINES", value: String(amount) },
 		{ label: "LIT", value: `${Math.round(50 + 50 * deep)}%`, isLive: true },
@@ -480,6 +516,7 @@ const knot: IFigure["draw"] = (room) => {
 		const other = share * TAU * round;
 		const far = 1 - tube * (1 - Math.cos(other)) * (0.75 + bend * 0.5);
 		const wide = lerp(0.3, 0.75, swell) * tube;
+
 		return on(at, angle + turned, (far * (1 - wide * 0.5) + aside * wide) * reach);
 	};
 	const heights = (share: number) => Math.sin(share * TAU * round);
@@ -490,6 +527,7 @@ const knot: IFigure["draw"] = (room) => {
 	const crossings: { over: number; step: number; slant: number }[] = [];
 	const side = (p: TVec, q: TVec, r: TVec) =>
 		(q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+
 	for (let i = 0; i < pieces; i++) {
 		for (let j = i + 4; j < pieces - (i < 4 ? 4 : 0); j++) {
 			const [a, b, c, d] = [
@@ -498,9 +536,11 @@ const knot: IFigure["draw"] = (room) => {
 				middle[j],
 				middle[(j + 1) % pieces],
 			];
+
 			if (side(a, b, c) * side(a, b, d) >= 0 || side(c, d, a) * side(c, d, b) >= 0) {
 				continue;
 			}
+
 			const [ux, uy, vx, vy] = [b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]];
 			const [first, second] = [Math.hypot(ux, uy), Math.hypot(vx, vy)];
 			const isFirst = heights(i / pieces) > heights(j / pieces);
@@ -511,6 +551,7 @@ const knot: IFigure["draw"] = (room) => {
 			});
 		}
 	}
+
 	const strandsOver = (from: number, to: number, isClosed: boolean) => {
 		for (let strand = 0; strand < strands; strand++) {
 			const aside = strands === 1 ? 0 : strand / (strands - 1) - 0.5;
@@ -534,19 +575,24 @@ const knot: IFigure["draw"] = (room) => {
 				: [Math.abs(mod(other.over - over + pieces / 2, pieces) - pieces / 2)],
 		);
 		const far = Math.ceil((wide * 1.05) / Math.max(slant, 0.4) / Math.max(step, 1e-6));
+
 		return { over, far: Math.max(Math.min(far, Math.floor(Math.min(...others, pieces) * 0.6)), 2) };
 	});
 	pen.lift();
+
 	for (const { over, far } of stretches) {
 		pen.line(
 			Array.from({ length: far * 2 + 1 }, (_, i) => place(mod(over - far + i, pieces) / pieces, 0)),
 			{ color: inks.ground, width: wide },
 		);
 	}
+
 	pen.lift();
+
 	for (const { over, far } of stretches) {
 		strandsOver(over - far - 1, over + far + 2, false);
 	}
+
 	return [
 		{ label: "CROSSINGS", value: String(crossings.length) },
 		{ label: "STRANDS", value: String(strands) },
@@ -571,11 +617,14 @@ const whorl: IFigure["draw"] = (room) => {
 				const far = lerp(inner, 1, share);
 				const taper = lerp(1, Math.sin(share * Math.PI) ** 0.8, swell);
 				const wide = (TAU / arms) * clamp(0.5 * weight * taper, 0.015, 0.97);
+
 				return on(at, from + wound * share ** curl + (side * wide) / 2, far * reach);
 			});
+
 		return [...edge(1), ...edge(-1).reverse()];
 	});
 	rowOfAreas(room, outlines, "Arms");
+
 	return [
 		{ label: "ARMS", value: String(arms) },
 		{ label: "WOUND", value: `${Math.round(Math.abs((wound / Math.PI) * 180))}°` },
@@ -612,6 +661,7 @@ const burst: IFigure["draw"] = (room) => {
 			Math.min(wide * reach * lerp(0.9, 0.04, swell), far * free),
 		];
 		const aside = ([x, y]: TVec, by: number): TVec => [x + across[0] * by, y + across[1] * by];
+
 		return [
 			aside(root, rootWide),
 			aside(end, endWide),
@@ -620,6 +670,7 @@ const burst: IFigure["draw"] = (room) => {
 		];
 	});
 	rowOfAreas(room, outlines, "Rays");
+
 	return [
 		{ label: "RAYS", value: String(rays) },
 		{ label: "LONGEST", value: longest.toFixed(2), isLive: true },
@@ -639,8 +690,10 @@ const stack: IFigure["draw"] = (room) => {
 		const wave =
 			Math.sin(share * lobes * TAU + from + time * TAU) * 0.6 +
 			Math.sin(share * (lobes + 1.5) * TAU + second - time * TAU) * 0.4;
+
 		return reach * clamp(0.6 + bend * 0.62 * wave, 0.08, 0.98);
 	};
+
 	for (let i = 0; i < plates; i++) {
 		const radius = radiusAt(i);
 		const share = i / Math.max(plates - 1, 1);
@@ -663,6 +716,7 @@ const stack: IFigure["draw"] = (room) => {
 			width,
 			isClosed: true,
 		});
+
 		// A ring on top, as far in as Hole says.
 		if (hole > 0.02) {
 			pen.line(arcOf([x, top], [radius * hole, flat * hole]), {
@@ -672,6 +726,7 @@ const stack: IFigure["draw"] = (room) => {
 			});
 		}
 	}
+
 	return [
 		{ label: "PLATES", value: String(plates) },
 		{ label: "WAISTS", value: String(lobes) },
@@ -694,6 +749,7 @@ const slats: IFigure["draw"] = (room) => {
 		const [x, y, z] = [Math.cos(angle) * far, Math.sin(angle) * far, up];
 		const [y1, z1] = [y * cosO - z * sinO, y * sinO + z * cosO];
 		const near = 1 / (1 - z1 * 0.22);
+
 		return { at: [at[0] + x * reach * near * 0.94, at[1] + y1 * reach * near * 0.94], z: z1 };
 	};
 	const each = TAU / amount;
@@ -709,15 +765,19 @@ const slats: IFigure["draw"] = (room) => {
 		const spots = corners.map((one) => one.at);
 		const turn = spots.reduce((sum, [x, y], k) => {
 			const [nx, ny] = spots[(k + 1) % 4];
+
 			return sum + x * ny - nx * y;
 		}, 0);
+
 		return { i, spots, z: corners.reduce((sum, one) => sum + one.z, 0) / 4, isFront: turn > 0 };
 	}).sort((a, b) => a.z - b.z);
+
 	for (const { i, spots, isFront } of all) {
 		const color = isLit(i, amount, room.accentShare) ? inks.accent : inks.ink;
 		pen.area([spots], isFront ? color : inks.ground, "Slat");
 		pen.line(spots, { color, width: thin * weight * 0.8, isClosed: true });
 	}
+
 	return [
 		{ label: "SLATS", value: String(amount) },
 		{ label: "HALF TURNS", value: String(turns) },
@@ -738,8 +798,10 @@ const moire: IFigure["draw"] = (room) => {
 	[0, 1].forEach((side) => {
 		const middle = on(at, from + side * Math.PI + time * TAU, apart / 2);
 		const color = side === 1 && room.accentShare > 0 ? inks.accent : inks.ink;
+
 		for (let i = 0; i < amount; i++) {
 			const share = (i + 1) / amount;
+
 			if (isFan) {
 				const angle = (i / amount) * TAU;
 				const bent = Array.from({ length: 17 }, (_, k) =>
@@ -752,16 +814,19 @@ const moire: IFigure["draw"] = (room) => {
 				pen.line(bent, { color, width: thin * weight });
 				continue;
 			}
+
 			const radius = lerp(hole, 1, share) * far;
 			pen.line(
 				Array.from({ length: 120 }, (_, k) => {
 					const angle = (k / 120) * TAU;
+
 					return on(middle, angle, radius * sway(angle + (side === 0 ? 0 : from), share));
 				}),
 				{ color, width: thin * weight, isClosed: true },
 			);
 		}
 	});
+
 	return [
 		{ label: isFan ? "LINES" : "CIRCLES", value: String(amount * 2) },
 		{ label: "APART", value: (lean * 0.42).toFixed(2) },
@@ -822,22 +887,26 @@ const emblem: IFigure["draw"] = (room) => {
 	const thick = clamp(0.42 * weight, 0.06, 0.94);
 	const [ink, lit]: TVec[][][] = [[], []];
 	let amount = 0;
+
 	for (let row = 0; row < half; row++) {
 		for (let column = row; column < half; column++) {
 			const random = seededRandom(seed * 401 + row * 53 + column * 7);
 			const [picked, chance, chosen] = [random(), random(), random()];
 			const far = Math.hypot(row + 0.5, column + 0.5) / half;
+
 			if (
 				Math.max(row, column) / half < hole * 0.7 - 0.05 ||
 				(far > 1.06 && chance < 0.4 + bend * 0.6)
 			) {
 				continue;
 			}
+
 			// Tiles turn over one after another, from the middle out: narrow, and wide again.
 			const flip = Math.abs(Math.cos(Math.PI * clamp(mod(time - far * 0.45, 1) * 4, 0, 1)));
 			const index = 1 + Math.floor(picked * (TILES.length - 1));
 			const outlines = TILES[index](thick);
 			const spare = lerp(0, 0.16, swell);
+
 			// The same in each of eight parts, so it's whole whichever way it's turned.
 			for (const [sx, sy, isTurned] of [
 				[1, 1, false],
@@ -852,7 +921,9 @@ const emblem: IFigure["draw"] = (room) => {
 				if (isTurned && row === column) {
 					continue;
 				}
+
 				amount++;
+
 				for (const outline of outlines) {
 					(room.accentShare > 0 && chosen < room.accentShare ? lit : ink).push(
 						outline.map(([x, y]) => {
@@ -860,6 +931,7 @@ const emblem: IFigure["draw"] = (room) => {
 								(column + 0.5 + (x - 0.5) * (1 - spare) * Math.max(flip, 0.02)) * tile,
 								(row + 0.5 + (y - 0.5) * (1 - spare)) * tile,
 							];
+
 							return isTurned ? [at[0] + sx * v, at[1] + sy * u] : [at[0] + sx * u, at[1] + sy * v];
 						}),
 					);
@@ -867,8 +939,10 @@ const emblem: IFigure["draw"] = (room) => {
 			}
 		}
 	}
+
 	pen.area(ink, inks.ink, "Tiles");
 	pen.area(lit, inks.accent, "Tiles in the accent");
+
 	return [
 		{ label: "TILES", value: String(amount) },
 		{ label: "FOLDS", value: "8" },
@@ -964,6 +1038,7 @@ export const FIGURE_SHAPES: Record<TFigure, IFigure> = {
 
 export const figureTurnOf = (degrees: number, [cx, cy]: TVec, scale: number) => {
 	const [cos, sin] = [Math.cos(degToRad(degrees)) * scale, Math.sin(degToRad(degrees)) * scale];
+
 	return ([x, y]: TVec): TVec => [
 		cx + (x - cx) * cos - (y - cy) * sin,
 		cy + (x - cx) * sin + (y - cy) * cos,

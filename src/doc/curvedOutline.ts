@@ -19,9 +19,11 @@ const headingsOf = ([p0, p1, p2, p3]: TCurve): [TVec, TVec] => {
 	const towards = (from: TVec, ...others: TVec[]): TVec => {
 		const to = others.find(([x, y]) => Math.hypot(x - from[0], y - from[1]) > 1e-6) ?? from;
 		const long = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+
 		return [(to[0] - from[0]) / long, (to[1] - from[1]) / long];
 	};
 	const [x, y] = towards(p3, p2, p1, p0);
+
 	return [towards(p0, p1, p2, p3), [-x, -y]];
 };
 
@@ -30,6 +32,7 @@ const bendAtStart = (p0: TVec, p1: TVec, p2: TVec) => {
 	const [ax, ay] = [p1[0] - p0[0], p1[1] - p0[1]];
 	const [bx, by] = [p2[0] - p1[0], p2[1] - p1[1]];
 	const long = Math.hypot(ax, ay);
+
 	return long < 1e-6 ? 0 : ((2 / 3) * (ax * by - ay * bx)) / long ** 3;
 };
 
@@ -37,9 +40,11 @@ const bendAtStart = (p0: TVec, p1: TVec, p2: TVec) => {
 const slopesOf = (halves: number[], isClosed: boolean) => {
 	const last = halves.length - 1;
 	const stepAfter = (i: number) => halves[i + 1] - halves[i];
+
 	return halves.map((_, i) => {
 		const before = i > 0 ? stepAfter(i - 1) : isClosed ? stepAfter(last - 1) : stepAfter(0);
 		const after = i < last ? stepAfter(i) : isClosed ? stepAfter(0) : stepAfter(last - 1);
+
 		return before * after <= 0
 			? 0
 			: Math.sign(before) *
@@ -49,10 +54,12 @@ const slopesOf = (halves: number[], isClosed: boolean) => {
 
 export const curvedOutline = (chains: IChain[], width: number, cap: string): TPath => {
 	const path: TPath = [];
+
 	for (const { curves, isClosed, shares = [] } of chains) {
 		if (curves.length === 0) {
 			continue;
 		}
+
 		const halves = shares.map((share) => (share * width) / 2);
 		const slopes = slopesOf(halves, isClosed);
 		const headings = curves.map(headingsOf);
@@ -68,6 +75,7 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 				const first = Math.max(1 + side * bendAtStart(p0, p1, p2) * h0, 0.05);
 				const second = Math.max(1 - side * bendAtStart(p3, p2, p1) * h1, 0.05);
 				const [m0, m1] = [(side * slopes[i]) / 3, (side * slopes[i + 1]) / 3];
+
 				return [
 					start,
 					[
@@ -88,6 +96,7 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 			} else if (Math.hypot(to[0] - at[0], to[1] - at[1]) > 1e-3) {
 				path.push(["L", to[0], to[1]]);
 			}
+
 			at = to;
 		};
 		const along = (side: TCurve[], isBack: boolean) => {
@@ -97,10 +106,12 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 				goTo(isBack ? d : a);
 				const [p0, p1, p2, p3] = curves[i];
 				const isStraight = p0[0] === p1[0] && p0[1] === p1[1] && p2[0] === p3[0] && p2[1] === p3[1];
+
 				if (isStraight) {
 					goTo(isBack ? a : d);
 					continue;
 				}
+
 				const to = isBack ? a : d;
 				const [one, two] = isBack ? [c, b] : [b, c];
 				path.push(["C", one[0], one[1], two[0], two[1], to[0], to[1]]);
@@ -112,18 +123,23 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 			if (half < 0.01 || cap === "butt") {
 				return;
 			}
+
 			const [left, right]: TVec[] = [
 				[hy * half, -hx * half],
 				[-hy * half, hx * half],
 			];
 			const out: TVec = [hx * half, hy * half];
+
 			if (cap === "square") {
 				goTo([x + left[0] + out[0], y + left[1] + out[1]]);
 				goTo([x + right[0] + out[0], y + right[1] + out[1]]);
+
 				return;
 			}
+
 			const k = QUARTER;
 			goTo([x + left[0], y + left[1]]);
+
 			for (const [from, to] of [
 				[left, out],
 				[out, right],
@@ -138,10 +154,12 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 					y + to[1],
 				]);
 			}
+
 			at = [x + right[0], y + right[1]];
 		};
 		const [left, right] = [sideOf(1), sideOf(-1)];
 		along(left, false);
+
 		if (isClosed) {
 			path.push(["Z"]);
 			at = null;
@@ -153,7 +171,9 @@ export const curvedOutline = (chains: IChain[], width: number, cap: string): TPa
 			const [hx, hy] = headings[0][0];
 			capAt(curves[0][0], [-hx, -hy], halves[0]);
 		}
+
 		path.push(["Z"]);
 	}
+
 	return path;
 };

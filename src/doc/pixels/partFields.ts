@@ -24,5 +24,6 @@ export const COMMON_FIELDS =
 /** What a part keeps when it becomes another kind of part: the fields that kind has too. */
 export const keptAs = (kind: string) => {
 	const { needs = "", may = "" } = PART_FIELDS[kind] ?? {};
+
 	return [...COMMON_FIELDS, ...`${needs} ${may}`.split(" ")];
 };

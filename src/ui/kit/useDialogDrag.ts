@@ -34,6 +34,7 @@ const keepOnScreen = (popup: HTMLElement) => {
 		Math.min(0, window.innerHeight - EDGE_MARGIN - rect.bottom),
 		EDGE_MARGIN - rect.top,
 	);
+
 	if (x !== 0 || y !== 0) {
 		moveTo(popup, offset.x + x, offset.y + y);
 	}
@@ -65,6 +66,7 @@ export const useDialogDrag = () => {
 			}
 		};
 		window.addEventListener("resize", onResize);
+
 		return () => window.removeEventListener("resize", onResize);
 	}, []);
 
@@ -72,11 +74,13 @@ export const useDialogDrag = () => {
 		if (drag.current) {
 			delete drag.current.popup.dataset.dragging;
 		}
+
 		drag.current = null;
 	};
 
 	const onPointerDown = (event: PointerEvent<HTMLElement>) => {
 		const popup = popupOf(event.currentTarget);
+
 		if (
 			event.button !== 0 ||
 			!popup ||
@@ -84,6 +88,7 @@ export const useDialogDrag = () => {
 		) {
 			return;
 		}
+
 		event.preventDefault();
 		event.currentTarget.setPointerCapture(event.pointerId);
 		const rect = popup.getBoundingClientRect();
@@ -106,9 +111,11 @@ export const useDialogDrag = () => {
 
 	const onPointerMove = (event: PointerEvent<HTMLElement>) => {
 		const current = drag.current;
+
 		if (!current) {
 			return;
 		}
+
 		const { limits } = current;
 		const dx = clamp(
 			event.clientX - current.startX,

@@ -44,8 +44,10 @@ const RepeatForm = ({ onClose }: { onClose: () => void }) => {
 				linksCopies: false,
 			}),
 		});
+
 		return () => setOverlay({ lines: [] });
 	}, [arrangement, totalCount, centerX, centerY, turnsCopies, stepX, stepY]);
+
 	return (
 		<Dialog
 			open
@@ -127,6 +129,7 @@ const RepeatForm = ({ onClose }: { onClose: () => void }) => {
 export const RepeatDialog = () => {
 	const isOpen = useEditor((s) => s.dialog === "repeat");
 	const setDialog = useEditor((s) => s.setDialog);
+
 	// Mounted only while open, so it starts from the same values every time.
 	return isOpen ? <RepeatForm onClose={() => setDialog(null)} /> : null;
 };

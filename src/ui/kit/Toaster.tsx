@@ -12,6 +12,7 @@ import styles from "./Toaster.module.css";
 
 const ToastList = () => {
 	const { toasts } = Toast.useToastManager();
+
 	return toasts.map((toast) => (
 		<Toast.Root key={toast.id} toast={toast} className={styles.toast}>
 			<Toast.Content className={styles.content}>
@@ -49,6 +50,7 @@ const ToastList = () => {
 /** What's said to a screen reader and shows elsewhere on screen (see `announce` in editor/announce.ts). */
 const Announcer = () => {
 	const text = useSyncExternalStore(watchAnnounced, announced, () => "");
+
 	return (
 		<div role="status">
 			<Unseen>{text}</Unseen>

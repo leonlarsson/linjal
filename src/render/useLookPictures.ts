@@ -39,6 +39,7 @@ export const useLookPictures = (
 				},
 			]
 		: [];
+
 	return useTilePictures(
 		JSON.stringify({ ...settings, finishes: [], repeats: false }),
 		size,

@@ -39,10 +39,12 @@ export const guessedRows = async (
 	const [plain, toLeft, toUp, toMiddle, toNearest] = tried;
 	// A byte that's off by 255 is off by one the other way.
 	const sizes = Uint8Array.from({ length: 256 }, (_, off) => (off < 128 ? off : 256 - off));
+
 	for (let y = 0; y < height; y++) {
 		const start = y * rowLength;
 		const above = start - rowLength;
 		let [sum0, sum1, sum2, sum3, sum4] = [0, 0, 0, 0, 0];
+
 		for (let x = 0; x < rowLength; x++) {
 			const value = bytes[start + x];
 			const left = x >= channels ? bytes[start + x - channels] : 0;
@@ -64,12 +66,14 @@ export const guessedRows = async (
 			sum3 += sizes[toMiddle[x]];
 			sum4 += sizes[toNearest[x]];
 		}
+
 		const sums = [sum0, sum1, sum2, sum3, sum4];
 		const best = sums.indexOf(Math.min(...sums));
 		out[y * (rowLength + 1)] = best;
 		out.set(tried[best], y * (rowLength + 1) + 1);
 		await breathe();
 	}
+
 	return out;
 };
 
@@ -91,6 +95,7 @@ const addMask = async (
 /** A picture that's one color, as strong at each place as its mask says. */
 const addTinted = (file: PdfFile, color: string, mask: TPdfRef) => {
 	const { r, g, b } = parseColor(color);
+
 	return file.addStream(
 		`/Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceRGB/BitsPerComponent 8/SMask ${refText(mask)}`,
 		Uint8Array.from([r, g, b]),
@@ -105,9 +110,11 @@ const addTinted = (file: PdfFile, color: string, mask: TPdfRef) => {
 const halvedColors = async ({ width, height, data }: IPixels, breathe: TBreathe) => {
 	const [across, down] = [Math.ceil(width / 2), Math.ceil(height / 2)];
 	const bytes = new Uint8Array(across * down * 3);
+
 	for (let y = 0; y < down; y++) {
 		for (let x = 0; x < across; x++) {
 			let [red, green, blue, alphas] = [0, 0, 0, 0];
+
 			for (let row = y * 2; row < Math.min(y * 2 + 2, height); row++) {
 				for (let column = x * 2; column < Math.min(x * 2 + 2, width); column++) {
 					const from = (row * width + column) * 4;
@@ -118,7 +125,9 @@ const halvedColors = async ({ width, height, data }: IPixels, breathe: TBreathe)
 					alphas += alpha;
 				}
 			}
+
 			const at = (y * across + x) * 3;
+
 			if (alphas > 0) {
 				bytes[at] = Math.round(red / alphas);
 				bytes[at + 1] = Math.round(green / alphas);
@@ -128,8 +137,10 @@ const halvedColors = async ({ width, height, data }: IPixels, breathe: TBreathe)
 				bytes.copyWithin(at, at - 3, at);
 			}
 		}
+
 		await breathe();
 	}
+
 	return { width: across, height: down, bytes };
 };
 
@@ -141,14 +152,19 @@ export const addPicture = async (
 	breathe: TBreathe,
 ): Promise<TPdfRef> => {
 	const alphas = new Uint8Array(width * height);
+
 	for (let i = 0; i < alphas.length; i++) {
 		alphas[i] = data[i * 4 + 3];
 	}
+
 	const mask = await addMask(file, alphas, width, height, breathe);
+
 	if (tint) {
 		return addTinted(file, tint, mask);
 	}
+
 	const colors = await halvedColors({ width, height, data }, breathe);
+
 	return file.addStream(
 		`/Type/XObject/Subtype/Image/Width ${colors.width}/Height ${colors.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Interpolate true/DecodeParms<</Predictor 15/Colors 3/Columns ${colors.width}>>/SMask ${refText(mask)}`,
 		await guessedRows(colors.bytes, colors.width, 3, breathe),
@@ -168,18 +184,22 @@ export const addPixels = async (file: PdfFile, picture: IPixelPicture, breathe: 
 		// Each row starts with how it's guessed: 0 as it is, 2 as how far off it is from the one above.
 		const length = across * channels.length + 1;
 		const bytes = new Uint8Array(length * down);
+
 		for (let y = 0; y < height; y++) {
 			const start = y * times * length;
+
 			for (let x = 0; x < across; x++) {
 				const from = (y * width + Math.floor(x / times)) * 4;
 				channels.forEach((channel, i) => {
 					bytes[start + 1 + x * channels.length + i] = data[from + channel];
 				});
 			}
+
 			for (let again = 1; again < times; again++) {
 				bytes[start + again * length] = 2;
 			}
 		}
+
 		return bytes;
 	};
 	const shape = `/Type/XObject/Subtype/Image/Width ${across}/Height ${down}/BitsPerComponent 8/Interpolate false`;
@@ -188,6 +208,7 @@ export const addPixels = async (file: PdfFile, picture: IPixelPicture, breathe: 
 		rows([3]),
 	);
 	await breathe();
+
 	return file.addStream(
 		`${shape}/ColorSpace/DeviceRGB/DecodeParms<</Predictor 15/Colors 3/Columns ${across}>>/SMask ${refText(mask)}`,
 		rows([0, 1, 2]),
@@ -201,6 +222,7 @@ export const addSpecks = async (file: PdfFile, look: ISpeckLook, detail: 1 | 2) 
 		`/Type/XObject/Subtype/Image/Width ${side}/Height ${side}/ColorSpace/DeviceGray/BitsPerComponent ${bits}/Interpolate true/DecodeParms<</Predictor 15/Colors 1/BitsPerComponent ${bits}/Columns ${side}>>`,
 		rows,
 	);
+
 	return addTinted(file, look.color, mask);
 };
 
@@ -217,10 +239,12 @@ const smoothedStrengths = (seed: number, times: number) => {
 	const bytes = new Uint8Array(side * side);
 	const at = (x: number, y: number) =>
 		strengths[((y + GRAIN_TILE) % GRAIN_TILE) * GRAIN_TILE + ((x + GRAIN_TILE) % GRAIN_TILE)];
+
 	for (let y = 0; y < side; y++) {
 		const down = (y + 0.5) / times - 0.5;
 		const row = Math.floor(down);
 		const low = down - row;
+
 		for (let x = 0; x < side; x++) {
 			const across = (x + 0.5) / times - 0.5;
 			const column = Math.floor(across);
@@ -230,6 +254,7 @@ const smoothedStrengths = (seed: number, times: number) => {
 			bytes[y * side + x] = Math.round((upper * (1 - low) + lower * low) * 255);
 		}
 	}
+
 	return bytes;
 };
 
@@ -247,6 +272,7 @@ export class GrainPictures {
 	private once(key: string, make: () => Promise<TPdfRef>) {
 		const known = this.made.get(key) ?? make();
 		this.made.set(key, known);
+
 		return known;
 	}
 
@@ -257,6 +283,7 @@ export class GrainPictures {
 	of(grain: { color: string; seed: number; size: number }, density: number): Promise<TPdfRef> {
 		const color = grain.color.slice(0, 7);
 		const times = Math.min(Math.max(Math.round((grain.size * density) / 1.5), 1), FINEST_GRAIN);
+
 		return this.once(`${color}|${grain.seed}|${times}`, async () => {
 			const side = GRAIN_TILE * times;
 			const mask = await this.once(`${grain.seed}|${times}`, () =>
@@ -269,6 +296,7 @@ export class GrainPictures {
 					times === 1,
 				),
 			);
+
 			return addTinted(this.file, color, mask);
 		});
 	}

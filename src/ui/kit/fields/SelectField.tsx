@@ -39,6 +39,7 @@ export const SelectBox = <TValue extends string>({
 	const description = useDescription();
 	const trigger = useRef<HTMLButtonElement>(null);
 	const letsGo = useRef(false);
+
 	return (
 		<Select.Root
 			items={options}
@@ -119,6 +120,7 @@ export const SelectField = <TValue extends string>({
 	hint,
 }: ISelectFieldProps<TValue>) => {
 	const id = useId();
+
 	return (
 		<Field label={label} htmlFor={id} action={action} hint={hint} disabled={disabled}>
 			<SelectBox id={id} value={value} options={options} onChange={onChange} disabled={disabled} />

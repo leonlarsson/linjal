@@ -38,6 +38,7 @@ export const Brand = ({ keepsName = false, linksHome = false }: IBrandProps) => 
 			<span className={styles.name}>{APP_NAME}</span>
 		</>
 	);
+
 	if (!linksHome) {
 		return (
 			<div className={styles.brand} data-keeps-name={keepsName || undefined}>
@@ -45,6 +46,7 @@ export const Brand = ({ keepsName = false, linksHome = false }: IBrandProps) => 
 			</div>
 		);
 	}
+
 	return (
 		<Tooltip label="Go to the start page" side="bottom">
 			<Link to="/" className={styles.brand} data-keeps-name={keepsName || undefined}>

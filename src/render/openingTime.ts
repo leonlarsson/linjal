@@ -23,9 +23,11 @@ const apartAt = (a: Uint8ClampedArray, b: Uint8ClampedArray, i: number) =>
 
 const placesOf = (picture: Uint8ClampedArray, isCounted: (i: number) => boolean) => {
 	let count = 0;
+
 	for (let i = 0; i < picture.length; i += 4) {
 		count += isCounted(i) ? 1 : 0;
 	}
+
 	return count;
 };
 
@@ -38,16 +40,19 @@ export const openingTimeOf = (doc: TDoc): number => {
 	if (!docMoves(doc)) {
 		return 0;
 	}
+
 	const { duration } = doc.animation;
 	const scale = Math.min(LOOKED_AT / Math.max(doc.width, doc.height), 1);
 	const pictureOf = (of: TDoc, time: number) => {
 		const canvas = renderToCanvas(buildDisplayList(of, time), scale);
+
 		return canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
 	};
 	const bare = { ...doc, shapes: [], groups: [] };
 	const lookedAt = (share: number) => {
 		const time = share * duration;
 		const [picture, ground] = [pictureOf(doc, time), pictureOf(bare, time)];
+
 		return picture && ground
 			? [
 					{
@@ -64,19 +69,24 @@ export const openingTimeOf = (doc: TDoc): number => {
 	// takes long to draw isn't looked at further: it opens at its start, but it opens at once.
 	const began = performance.now();
 	const [start] = lookedAt(0);
+
 	if (!start || performance.now() - began > LONGEST_LOOK) {
 		return 0;
 	}
+
 	if (start.seen >= enoughOf([1 / 4, 1 / 2, 3 / 4].flatMap(lookedAt))) {
 		return 0;
 	}
+
 	const moments = Array.from({ length: MOMENTS }, (_, at) => at / MOMENTS).flatMap(lookedAt);
 	const enough = enoughOf(moments);
 	const full = moments.flatMap(({ time, picture, seen }, at) => {
 		const next = moments[(at + 1) % moments.length].picture;
+
 		return seen < enough
 			? []
 			: [{ time, change: placesOf(picture, (i) => apartAt(picture, next, i) > LEAST_SEEN) }];
 	});
+
 	return full.reduce((calmest, one) => (one.change < calmest.change ? one : calmest)).time;
 };

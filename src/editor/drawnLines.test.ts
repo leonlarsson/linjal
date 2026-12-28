@@ -23,6 +23,7 @@ const SIZE = { width: 600, height: 400 };
 describe("lines drawn on the start page", () => {
 	it("has six color sets, and every ready line one of them", () => {
 		expect(DRAWING_COLOR_SETS).toHaveLength(6);
+
 		for (const { id, set, spots } of FIRST_LINES) {
 			expect(
 				DRAWING_COLOR_SETS.map(({ name }) => name),
@@ -30,6 +31,7 @@ describe("lines drawn on the start page", () => {
 			).toContain(set);
 			expect(spots.length, id).toBeGreaterThan(2);
 		}
+
 		expect(DRAWING_COLOR_SETS.flatMap((one) => one.colors).every(isColor)).toBe(true);
 	});
 
@@ -37,6 +39,7 @@ describe("lines drawn on the start page", () => {
 		let tint = 1;
 		const dealt = colors.map(() => {
 			tint = tintAfter(tint, colors);
+
 			return tint;
 		});
 		expect(dealt).not.toContain(0);
@@ -54,6 +57,7 @@ describe("lines drawn on the start page", () => {
 
 	it("is there as often as its copies say, on any artboard", () => {
 		const [first] = FIRST_LINES;
+
 		for (const copyCount of [1, 2, 6, 12]) {
 			const line = {
 				...{ id: 1, spots: fittedTo(first.spots, SIZE), drawnAs: first.spots },

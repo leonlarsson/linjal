@@ -27,6 +27,7 @@ type TComplex = TVec;
 const times = ([a, b]: TComplex, [c, d]: TComplex): TComplex => [a * c - b * d, a * d + b * c];
 const over = ([a, b]: TComplex, [c, d]: TComplex): TComplex => {
 	const size = c * c + d * d || 1e-12;
+
 	return [(a * c + b * d) / size, (b * c - a * d) / size];
 };
 const logOf = ([a, b]: TComplex): TComplex => [
@@ -39,6 +40,7 @@ const boardAt = (ends: TVec[], [x, y]: TVec): TComplex =>
 	ends.reduce<TComplex>(
 		(sum, [ex, ey]) => {
 			const [out, round] = logOf([x - ex, y - ey]);
+
 			return [sum[0] + out, sum[1] + round];
 		},
 		[0, 0],
@@ -47,11 +49,13 @@ const boardAt = (ends: TVec[], [x, y]: TVec): TComplex =>
 /** How far on the page a small step on the board goes at a place: the step over how the board runs there. */
 const stepAt = (ends: TVec[], [x, y]: TVec, step: TComplex): TComplex => {
 	const slope: TComplex = [0, 0];
+
 	for (const [ex, ey] of ends) {
 		const one = over([1, 0], [x - ex, y - ey]);
 		slope[0] += one[0];
 		slope[1] += one[1];
 	}
+
 	return over(step, slope);
 };
 
@@ -63,6 +67,7 @@ const stepAt = (ends: TVec[], [x, y]: TVec, step: TComplex): TComplex => {
  */
 const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 	let [x, y] = from;
+
 	for (let i = 0; i < 90; i++) {
 		let nowOut = 0;
 		let nowRound = 0;
@@ -70,6 +75,7 @@ const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 		let slopeY = 0;
 		let bendX = 0;
 		let bendY = 0;
+
 		for (const [ex, ey] of ends) {
 			const dx = x - ex;
 			const dy = y - ey;
@@ -83,13 +89,16 @@ const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 			bendX -= oneX * oneX - oneY * oneY;
 			bendY -= oneX * oneY + oneY * oneX;
 		}
+
 		// What's left to go on the board, the short way round.
 		const out = to[0] - nowOut;
 		const round = mod(to[1] - nowRound + Math.PI, TAU) - Math.PI;
 		const left = Math.hypot(out, round);
+
 		if (left < 1e-10) {
 			break;
 		}
+
 		const steep = slopeX ** 2 + slopeY ** 2;
 		const safe = (0.3 * steep) / (Math.hypot(bendX, bendY) || 1e-12);
 		const by = Math.min(1, Math.max(safe, 1e-7) / left);
@@ -97,6 +106,7 @@ const followed = (ends: TVec[], from: TVec, to: TComplex): TVec => {
 		x += (out * by * slopeX + round * by * slopeY) / size;
 		y += (round * by * slopeX - out * by * slopeY) / size;
 	}
+
 	return [x, y];
 };
 
@@ -105,6 +115,7 @@ const placesAt = (ends: TVec[], [out, round]: TComplex, guess: TVec[]): TVec[] =
 	const size = Math.exp(out);
 	const target: TComplex = [size * Math.cos(round), size * Math.sin(round)];
 	const places = guess.map((one): TVec => [...one]);
+
 	for (let turn = 0; turn < 60; turn++) {
 		let moved = 0;
 		places.forEach((place, i) => {
@@ -120,10 +131,12 @@ const placesAt = (ends: TVec[], [out, round]: TComplex, guess: TVec[]): TVec[] =
 			places[i] = [place[0] - dx, place[1] - dy];
 			moved = Math.max(moved, Math.hypot(dx, dy));
 		});
+
 		if (moved < 1e-9) {
 			break;
 		}
 	}
+
 	return places;
 };
 
@@ -135,18 +148,23 @@ const clearOf = (ends: TVec[], end: TVec, least: number): TVec => {
 	const roomAt = ([x, y]: TVec) => Math.min(...ends.map(([ex, ey]) => Math.hypot(x - ex, y - ey)));
 	const isClear = (at: TVec) => roomAt(at) > least * 0.999;
 	const near = ends.find(([x, y]) => Math.hypot(end[0] - x, end[1] - y) < least);
+
 	if (!near || isClear(end)) {
 		return end;
 	}
+
 	const way = Math.atan2(end[1] - near[1], end[0] - near[0]);
+
 	// Each turned on from the last by the golden angle; few ends can't fill so much room.
 	for (let i = 0; i < 200; i++) {
 		const [out, round] = [least * (1 + i * 0.05), way + i * 2.4];
 		const at: TVec = [near[0] + Math.cos(round) * out, near[1] + Math.sin(round) * out];
+
 		if (isClear(at)) {
 			return at;
 		}
 	}
+
 	return end;
 };
 
@@ -181,6 +199,7 @@ export const tunnelIn = (
 	if (opArt.tunnels.length === 0) {
 		return null;
 	}
+
 	// In shares of half the shorter side, so no number gets out of hand, and from the picture's middle.
 	const [middleX, middleY] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2];
 	const unit = Math.min(box.maxX - box.minX, box.maxY - box.minY) / 2;
@@ -195,15 +214,18 @@ export const tunnelIn = (
 	const cell = TAU / around;
 	const hole = (SMALLEST * around) / TAU / unit;
 	const ends: TVec[] = [];
+
 	for (const { x, y } of opArt.tunnels) {
 		// Where the warps carry what comes to lie there, so its hole is where it was put.
 		const [px, py] = bentTo(sheet.bends, ...atShareOf(box, [x, y]), true);
 		ends.push(clearOf(ends, [(px - middleX) / unit, (py - middleY) / unit], hole * 4));
 	}
+
 	const placeAt = ([x, y]: TVec) => bentTo(sheet.bends, x * unit + middleX, y * unit + middleY);
 	const spotAt = ([x, y]: TVec): ITunnelSpot => {
 		const [atX, atY] = [x * unit + middleX, y * unit + middleY];
 		const [px, py, xu, yu, xv, yv] = bentPlace(sheet.bends, atX, atY);
+
 		return {
 			at: [px, py] as TVec,
 			stepOf: ([dx, dy]: TVec): TVec => [(xu * dx + xv * dy) * unit, (yu * dx + yv * dy) * unit],
@@ -234,11 +256,15 @@ export const tunnelIn = (
 		const isLost = Math.max(Math.hypot(...out), Math.hypot(...into)) > reach;
 		const isClose = Math.hypot(offOn(0), offOn(1)) < CLOSE_ENOUGH;
 		const isTiny = halvings <= 0 && reach < CLOSE_ENOUGH * 10;
+
 		if (isLost ? isTiny || halvings === -MORE_HALVINGS : isClose || halvings <= 0) {
 			pieces.push({ to: stop.at, handles: isLost ? null : [out, into] });
+
 			return { place: end, spot: stop };
 		}
+
 		const halfway = sideOf(pieces, { place: from, spot: start }, a, half, halvings - 1);
+
 		return sideOf(pieces, halfway, half, b, halvings - 1);
 	};
 	// How deep each hole starts on the board, and how far out the box's corners lie.
@@ -281,12 +307,15 @@ export const tunnelIn = (
 			const spot = spotAt([end[0] + x * hole, end[1] + y * hole]);
 			// A curve's handles for an eighth of a circle.
 			const by = hole * (4 / 3) * Math.tan(TAU / 32);
+
 			return { at: spot.at, on: spot.stepOf([-y * by, x * by]) };
 		};
 		const pieces = Array.from({ length: 8 }, (_, i): IPiece => {
 			const [from, to] = [onRim(i), onRim(i + 1)];
+
 			return { to: to.at, handles: [from.on, [-to.on[0], -to.on[1]]] };
 		});
+
 		// Over the squares, which its rim runs across.
 		return { loop: null, over: { start: onRim(0).at, pieces }, turn: 0, middle: placeAt(end) };
 	};
@@ -294,33 +323,41 @@ export const tunnelIn = (
 	const deepest = Math.min(...depths);
 	const last = Math.ceil((furthest - gone * cell) / cell) + 1;
 	const first = Math.floor((deepest - gone * cell) / cell) - 2;
+
 	for (let j = 0; j < around; j++) {
 		// Far out they lie evenly round the middle of them all.
 		const size = Math.exp(outAt(last) / count);
 		let guess = ends.map((_, i): TVec => {
 			const round = (lineAt(j) + turned + TAU * i) / count + 0.01;
+
 			return [size * Math.cos(round), size * Math.sin(round)];
 		});
+
 		for (let k = last; k >= first; k--) {
 			const [round, nextRound] = [lineAt(j) + inset + turned, lineAt(j + 1) - inset + turned];
 			const [out, nextOut] = [outAt(k) + inset, outAt(k + 1) - inset];
 			// From the outer corner in, so a square cut short by its hole starts where there's page.
 			const places = placesAt(ends, [nextOut, round], guess);
 			guess = places;
+
 			if (mod(j + k, 2) === 1) {
 				continue;
 			}
+
 			const isTaken = places.map(() => false);
 			places.forEach((place, i) => {
 				if (isTaken[i]) {
 					return;
 				}
+
 				const near = nearestTo(place, ends);
 				const isIn = Math.hypot(place[0] - ends[near][0], place[1] - ends[near][1]) < hole * 3;
 				const from = isIn ? Math.max(out, depths[near]) : out;
+
 				if (from >= nextOut) {
 					return;
 				}
+
 				const corners: TComplex[] = [
 					[nextOut, round],
 					[nextOut, nextRound],
@@ -331,6 +368,7 @@ export const tunnelIn = (
 				const start: ISideEnd = { place, spot: spotAt(place) };
 				let at = start;
 				let middle: TVec = [0, 0];
+
 				// Round a place between two ends a square goes round twice before it's back at its start.
 				for (let lap = 0; lap < count; lap++) {
 					isTaken[nearestTo(at.place, places)] = true;
@@ -338,13 +376,17 @@ export const tunnelIn = (
 						if (lap === 0) {
 							middle = [middle[0] + at.place[0] / 4, middle[1] + at.place[1] / 4];
 						}
+
 						at = sideOf(pieces, at, corner, corners[(c + 1) % 4]);
 					});
+
 					if (isTaken[nearestTo(at.place, places)]) {
 						break;
 					}
 				}
+
 				const loop: ILoop = { start: start.spot.at, pieces };
+
 				if (isInBox(loop, box)) {
 					inked.push({
 						loop,
@@ -355,5 +397,6 @@ export const tunnelIn = (
 			});
 		}
 	}
+
 	return hasDarkInk ? [...inked, ...ends.map(holeAt)] : inked;
 };

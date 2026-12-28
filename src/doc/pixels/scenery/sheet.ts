@@ -41,6 +41,7 @@ export const newSheet = (width: number, height: number): ISheet => {
 		lamps: [],
 	};
 	const isIn = (x: number, y: number) => x >= 0 && y >= 0 && x < width && y < height;
+
 	return {
 		width,
 		height,
@@ -65,11 +66,13 @@ export const newSheet = (width: number, height: number): ISheet => {
 export const layeredNoise = (x: number, y: number, salt: number, octaves = 4) => {
 	let sum = 0;
 	let most = 0;
+
 	for (let i = 0; i < octaves; i++) {
 		const by = 0.5 ** i;
 		sum += noiseAt(x * 2 ** i, y * 2 ** i, salt + i) * by;
 		most += by;
 	}
+
 	return sum / most;
 };
 
@@ -78,6 +81,7 @@ export const ridgedNoise = (x: number, y: number, salt: number, octaves = 5) => 
 	let sum = 0;
 	let most = 0;
 	let last = 1;
+
 	for (let i = 0; i < octaves; i++) {
 		const by = 0.52 ** i;
 		// Turned a little each time, so the crests don't lie along the noise's own rows.
@@ -89,6 +93,7 @@ export const ridgedNoise = (x: number, y: number, salt: number, octaves = 5) => 
 		last = Math.min(crest * 1.4, 1);
 		most += by;
 	}
+
 	return sum / most;
 };
 

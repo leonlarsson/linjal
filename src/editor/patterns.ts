@@ -38,6 +38,7 @@ const keptSettings = (): TPatternSettings => {
 		const kept = PatternSchema.omit({ box: true }).safeParse(
 			JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null"),
 		);
+
 		return kept.success ? kept.data : DEFAULT_PATTERN;
 	} catch {
 		return DEFAULT_PATTERN;
@@ -55,6 +56,7 @@ export const lastPatternSettings = (): TPatternSettings => ({
 
 const rememberSettings = (settings: TPatternSettings) => {
 	last.settings = settings;
+
 	try {
 		localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 	} catch {
@@ -73,6 +75,7 @@ export type TPatternSettingsMode = "simple" | "all" | "animate";
 export const readSettingsMode = (): TPatternSettingsMode => {
 	try {
 		const kept = localStorage.getItem(SETTINGS_MODE_KEY);
+
 		return kept === "all" || kept === "animate" ? kept : "simple";
 	} catch {
 		return "simple";
@@ -105,6 +108,7 @@ export const patternOfSelection = (
 	if (shapeIds.length === 0 || !doc.groups.some((group) => group.pattern)) {
 		return null;
 	}
+
 	const ids = new Set(shapeIds);
 	const groupIds = new Set(
 		doc.shapes.filter((shape) => ids.has(shape.id)).map((shape) => shape.groupId),
@@ -118,11 +122,13 @@ export const patternOfSelection = (
 		),
 	);
 	const [only = null] = patternIds;
+
 	return patternIds.size === 1 ? only : null;
 };
 
 const selectedPatternId = (): string | null => {
 	const { doc, selection } = editor();
+
 	return patternOfSelection(doc, selection.shapeIds);
 };
 
@@ -135,6 +141,7 @@ export const usePatternCommandName = () => {
 	const shapes = useEditor((s) => s.doc.shapes);
 	const groups = useEditor((s) => s.doc.groups);
 	const shapeIds = useEditor((s) => s.selection.shapeIds);
+
 	return useMemo(
 		() => patternCommandName({ shapes, groups }, shapeIds),
 		[shapes, groups, shapeIds],
@@ -152,10 +159,13 @@ export const openPatternDialog = (
 	startsFrom: TPatternSettings | null = null,
 ) => {
 	const groupId = target === "artboard" ? selectedPatternId() : null;
+
 	if (groupId) {
 		useEditor.setState({ patternGroupId: groupId, dialog: "pattern" });
+
 		return;
 	}
+
 	asked.target = target;
 	asked.startsFrom = startsFrom;
 	editor().setDialog("pattern");
@@ -177,10 +187,13 @@ export const whyNoPatternInside = (shapes: TShape[], shapeIds: string[]): string
 	if (shapeIds.length !== 1) {
 		return "Select only one shape";
 	}
+
 	const shape = shapes.find((one) => one.id === shapeIds[0]);
+
 	if (shape?.text) {
 		return "Not for text";
 	}
+
 	return shape && topologyOf(shape).surfaces.length > 0
 		? null
 		: "Only a closed shape can hold a pattern";
@@ -190,12 +203,14 @@ export const whyNoPatternInside = (shapes: TShape[], shapeIds: string[]): string
 export const useWhyNoPatternInside = () => {
 	const shapes = useEditor((s) => s.doc.shapes);
 	const shapeIds = useEditor((s) => s.selection.shapeIds);
+
 	return useMemo(() => whyNoPatternInside(shapes, shapeIds), [shapes, shapeIds]);
 };
 
 /** The one selected shape, when it encloses something a pattern could go inside. */
 export const outlineForPattern = (): TShape | null => {
 	const { doc, selection } = editor();
+
 	return whyNoPatternInside(doc.shapes, selection.shapeIds) === null
 		? (doc.shapes.find((one) => one.id === selection.shapeIds[0]) ?? null)
 		: null;
@@ -204,6 +219,7 @@ export const outlineForPattern = (): TShape | null => {
 export const patternBox = (target: TPatternTarget): IBounds => {
 	const state = editor();
 	const selected = target === "artboard" ? null : gizmoOf(state)?.bounds;
+
 	return selected ?? { minX: 0, minY: 0, maxX: state.doc.width, maxY: state.doc.height };
 };
 
@@ -233,6 +249,7 @@ export const patternPreview = (
 ): IPreview => {
 	const options = optionsAt(settings, place);
 	const outline = place.target === "outline" ? outlineForPattern() : null;
+
 	return {
 		apply: (doc) => made(doc, options, place, outline, motion),
 		// Counted when it's asked for: that makes the pattern once more.
@@ -261,6 +278,7 @@ const made = (
 		? withPatternRemade(doc, place.groupId, options)
 		: withPatternAdded(doc, options, place.isBehind, outline);
 	const groupId = place.groupId ?? addedGroupId(doc, next);
+
 	return motion && groupId ? { ...next, animation: withMotionOf(doc, groupId, motion) } : next;
 };
 
@@ -281,6 +299,7 @@ export const applyPattern = (
 		groupId ??= addedGroupId(doc, next);
 		doc.shapes = next.shapes;
 		doc.groups = next.groups;
+
 		if (next.animation) {
 			doc.animation = next.animation;
 		}
@@ -298,6 +317,7 @@ export const editPattern = (groupId: string) => {
 /** Another throw of a pattern's own settings. */
 export const shufflePattern = (groupId: string) => {
 	const pattern = editor().doc.groups.find((group) => group.id === groupId)?.pattern;
+
 	if (pattern) {
 		const { box, ...settings } = pattern;
 		applyPattern(

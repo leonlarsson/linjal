@@ -44,6 +44,7 @@ export const useHistoryOf = <TPicture>(
 			if (!isPrimary) {
 				return;
 			}
+
 			pointer.current = {
 				press: pointer.current.press + 1,
 				isDown: true,
@@ -60,6 +61,7 @@ export const useHistoryOf = <TPicture>(
 		window.addEventListener("pointerdown", press, { capture: true });
 		window.addEventListener("pointerup", letGo);
 		window.addEventListener("pointercancel", letGo);
+
 		return () => {
 			window.removeEventListener("pointerdown", press, { capture: true });
 			window.removeEventListener("pointerup", letGo);
@@ -75,6 +77,7 @@ export const useHistoryOf = <TPicture>(
 		};
 		setHistory((now) => withStep(now, picture, hand, changedOf));
 	};
+
 	return {
 		/** All of it as it is. */
 		now: history,
@@ -103,11 +106,13 @@ export const usePictureHistory = (
 	kept?: { history: IPictureHistory | null },
 ) => {
 	const history = useHistoryOf(opening, changedBetween, kept);
+
 	return {
 		...history,
 		/** A crop that began at this picture is over: `otherwise` is what puts it back, step or not. */
 		endCrop: (from: IPatternPicture, isKept: boolean, otherwise?: () => void) => {
 			const over = croppedSince(history.now, from, isKept);
+
 			if (over) {
 				history.goOnFrom(over);
 			} else {

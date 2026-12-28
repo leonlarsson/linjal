@@ -46,6 +46,7 @@ export const BasicSettings = ({
 }: IBasicSettingsProps) => {
 	const [isOpen, setIsOpen] = useState(false);
 	const inUse = { finish: finishSummaryOf(moves.base.finishes), motion: motionSummaryOf(moves) };
+
 	return (
 		<Popover
 			focusesPanel
