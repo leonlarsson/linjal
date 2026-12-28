@@ -1,9 +1,13 @@
-import type { ReactElement, ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 
 import type { TPatternSettings } from "#/editor/patterns";
 
-import { Button, Popover } from "../kit";
-import { PatternSettings } from "../PatternSettings";
+import { Button, Field, Popover } from "../kit";
+import { motionSummaryOf } from "../MotionPresets";
+import { finishSummaryOf } from "../PatternFinishes";
+import { type IPatternMoves, PatternSettings } from "../PatternSettings";
+
+import { SHELVES, type TShelf } from "./shelves";
 
 import styles from "./BasicSettings.module.css";
 
@@ -15,6 +19,10 @@ interface IBasicSettingsProps {
 	swatches: string[];
 	/** The picture's own size, after what the pattern goes by. */
 	sizeFields: ReactNode;
+	/** The pattern at rest and what moves it. */
+	moves: IPatternMoves;
+	/** Shows the finishes or the motions, which have the room under the picture. */
+	onShowShelf: (shelf: TShelf) => void;
 	/** To every setting, with the same pattern in hand. */
 	onGoToEditor: () => void;
 	/** The button that opens it. */
@@ -31,26 +39,60 @@ export const BasicSettings = ({
 	pictureSize,
 	swatches,
 	sizeFields,
+	moves,
+	onShowShelf,
 	onGoToEditor,
 	trigger,
-}: IBasicSettingsProps) => (
-	<Popover focusesPanel label="Pattern settings" side="top" align="end" trigger={trigger}>
-		<div className={styles.fields}>
-			<PatternSettings
-				isBasics
-				settings={settings}
-				onChange={onChange}
-				pictureSize={pictureSize}
-				swatches={swatches}
-			/>
+}: IBasicSettingsProps) => {
+	const [isOpen, setIsOpen] = useState(false);
+	const inUse = { finish: finishSummaryOf(moves.base.finishes), motion: motionSummaryOf(moves) };
+	return (
+		<Popover
+			focusesPanel
+			open={isOpen}
+			onOpenChange={setIsOpen}
+			label="Pattern settings"
+			side="top"
+			align="end"
+			trigger={trigger}
+		>
+			<div className={styles.fields}>
+				<PatternSettings
+					isBasics
+					settings={settings}
+					onChange={onChange}
+					pictureSize={pictureSize}
+					swatches={swatches}
+				/>
 
-			{sizeFields}
+				{SHELVES.map(
+					({ id, name, icon }) =>
+						id !== "examples" && (
+							<Field key={id} label={name}>
+								<Button
+									size="sm"
+									block
+									icon={icon}
+									aria-label={`${name}: ${inUse[id]}`}
+									onClick={() => {
+										setIsOpen(false);
+										onShowShelf(id);
+									}}
+								>
+									{inUse[id]}
+								</Button>
+							</Field>
+						),
+				)}
 
-			<div className={styles.more}>
-				<span>Want more settings?</span>
+				{sizeFields}
 
-				<Button onClick={onGoToEditor}>Go to the pattern editor</Button>
+				<div className={styles.more}>
+					<span>Want more settings?</span>
+
+					<Button onClick={onGoToEditor}>Go to the pattern editor</Button>
+				</div>
 			</div>
-		</div>
-	</Popover>
-);
+		</Popover>
+	);
+};

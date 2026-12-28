@@ -1,4 +1,4 @@
-import { Link, useHydrated, useNavigate } from "@tanstack/react-router";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { type ComponentPropsWithRef, useEffect, useMemo, useRef, useState } from "react";
 
 import { linkToExample, PATTERN_KIND_PAGES } from "#/doc/patternPages";
@@ -19,7 +19,6 @@ import { ExamplePicture, StillPicture } from "./ExamplePicture";
 import { generatorLinkTo } from "./generatorLink";
 import { Button, PageButton, TooltipProvider } from "./kit";
 import { PageMenu } from "./PageMenu";
-import { isPlainClick } from "./plainClick";
 import { SupportLink } from "./SupportLink";
 import { TopBar } from "./TopBar";
 import { useIsNear, useIsSeen } from "./useIsNear";
@@ -99,27 +98,20 @@ interface IPictureLinkProps extends Omit<ComponentPropsWithRef<"a">, "href" | "o
 }
 
 /**
- * A picture that a click opens in the generator. An example's address is its own page, which is
- * what a copy of its link and a new tab open; the same picture anywhere on the site.
+ * A picture of the kind: an example's leads to its own page, where it's seen large, and one thrown
+ * for this page, which has none, to the generator.
  */
-const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) => {
-	const navigate = useNavigate();
-	return example ? (
+const PictureLink = ({ link, example, ...passedDown }: IPictureLinkProps) =>
+	example ? (
 		<Link
 			{...passedDown}
 			{...linkToExample(example)}
+			state={{ openedFrom: example.kind }}
 			draggable={false}
-			onClick={(event) => {
-				if (isPlainClick(event)) {
-					event.preventDefault();
-					void navigate(link);
-				}
-			}}
 		/>
 	) : (
 		<Link {...passedDown} {...link} draggable={false} />
 	);
-};
 
 interface IShownTileProps {
 	shown: IShownPattern;
@@ -128,7 +120,7 @@ interface IShownTileProps {
 	onPlay: (id: string | null) => void;
 }
 
-/** A pattern of the kind as a large tile: a click opens the generator on it. */
+/** A pattern of the kind as a large tile, which leads to it. */
 const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 	const tile = useRef<HTMLAnchorElement>(null);
 	const isNear = useIsNear(tile);
@@ -145,7 +137,9 @@ const ShownTile = ({ shown, isPlaying, onPlay }: IShownTileProps) => {
 			className={styles.tile}
 			data-example={id}
 			data-moves={moves || undefined}
-			aria-label={`Make your own from ${name}${moves ? ", which moves" : ""}`}
+			aria-label={
+				shownExample ? `${name}${moves ? ", which moves" : ""}` : `Make your own from ${name}`
+			}
 			onPointerEnter={(event) => {
 				if (event.pointerType !== "touch" && moves) {
 					resting.current = window.setTimeout(() => onPlay(id), REST_MS);
@@ -228,8 +222,8 @@ const KindTile = ({ kind, slug }: { kind: TPatternKind; slug: string }) => {
 };
 
 /**
- * The page about one kind of pattern (`/patterns/weave`): what it can be, picture first, and the
- * way to the generator, which every picture here opens. Its words and links are there without
+ * The page about one kind of pattern (`/patterns/weave`): what it can be, picture first, each
+ * leading to its own page, and the way to the generator. Its words and links are there without
  * scripts; its pictures are drawn in the browser, each once it's near.
  */
 export const KindPage = ({ kind }: { kind: TPatternKind }) => {
@@ -263,13 +257,11 @@ export const KindPage = ({ kind }: { kind: TPatternKind }) => {
 
 			<main className={styles.page}>
 				<div ref={hero} className={styles.hero} style={{ background: opening.example.groundColor }}>
-					{/* The same way in as the button under it, which is the one read out. */}
 					<PictureLink
 						link={link}
 						example={opening.example}
 						className={styles.heroLink}
-						tabIndex={-1}
-						aria-hidden
+						aria-label={opening.example.name}
 					>
 						{isInBrowser && <LargePicture shown={opening} isPlaying={isPlaying} />}
 					</PictureLink>

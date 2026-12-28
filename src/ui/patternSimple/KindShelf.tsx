@@ -8,6 +8,7 @@ import { NoKindFound } from "../NoKindFound";
 import { kindPictureOf } from "../patternsHome/pictures";
 
 import styles from "./KindShelf.module.css";
+import shelves from "./Shelves.module.css";
 
 /** By name, since here they're all in one place and not under the tabs of their families. */
 const KINDS_BY_NAME = [...PATTERN_KINDS]
@@ -25,7 +26,7 @@ interface IKindShelfProps {
  * its own beside the picture and stays open, so one kind after another can be tried.
  */
 export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
-	const shelf = useRef<HTMLFieldSetElement>(null);
+	const shelf = useRef<HTMLDivElement>(null);
 	const inHand = useRef<HTMLButtonElement>(null);
 	const [query, setQuery] = useState("");
 	const found = kindsFound(KINDS_BY_NAME, query);
@@ -44,8 +45,8 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 		}
 	}, []);
 	return (
-		<div id={id} className={styles.shelf}>
-			<div className={styles.search}>
+		<div id={id} className={shelves.shelf}>
+			<div className={shelves.search}>
 				<SearchField
 					isBoxed
 					label="Search the patterns"
@@ -56,29 +57,31 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 				/>
 			</div>
 
-			<fieldset ref={shelf} className={styles.kinds} aria-label="Patterns" data-tour="kinds">
-				{found.map((one) => (
-					<PictureTile
-						key={one}
-						ref={one === kind ? inHand : undefined}
-						name={patternKindOf(one).name}
-						isPicked={one === kind}
-						onPick={() => onPick(one)}
-					>
-						<img
-							className={styles.picture}
-							src={kindPictureOf(one)}
-							width={540}
-							height={338}
-							alt=""
-							loading="lazy"
-							draggable={false}
-						/>
-					</PictureTile>
-				))}
+			<div ref={shelf} className={`${shelves.list} ${styles.list}`} data-tour="kinds">
+				<fieldset className={styles.kinds} aria-label="Patterns">
+					{found.map((one) => (
+						<PictureTile
+							key={one}
+							ref={one === kind ? inHand : undefined}
+							name={patternKindOf(one).name}
+							isPicked={one === kind}
+							onPick={() => onPick(one)}
+						>
+							<img
+								className={styles.picture}
+								src={kindPictureOf(one)}
+								width={540}
+								height={338}
+								alt=""
+								loading="lazy"
+								draggable={false}
+							/>
+						</PictureTile>
+					))}
 
-				{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
-			</fieldset>
+					{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
+				</fieldset>
+			</div>
 		</div>
 	);
 };
