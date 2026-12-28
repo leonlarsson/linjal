@@ -16,7 +16,7 @@ import {
 	useFieldFilter,
 } from "../kit";
 
-import { GradientEditor } from "./GradientEditor";
+import { GradientEditor } from "./gradient/GradientEditor";
 
 import styles from "./GradientStops.module.css";
 

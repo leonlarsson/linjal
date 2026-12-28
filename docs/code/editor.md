@@ -76,7 +76,7 @@ Nothing else reads it, so panels, commands and exports work on the real document
 
 ## Gradient stops in the panel
 
-Where: `ui/inspector/GradientStops.tsx`) and the gradient editor (`ui/inspector/GradientEditor.tsx`.
+Where: `ui/inspector/GradientStops.tsx`) and the gradient editor (`ui/inspector/gradient/GradientEditor.tsx`.
 
 The panel's strip zooms, steps and drags stops; its expand button (or a double click on it) opens the editor, a wide dialog beside the artwork with a strip to zoom with the wheel, an overview, a list of every stop, several stops picked at once (`pickedStop` in the store is the main one, the one the canvas shows), and the tools in `doc/look/gradientStops.ts` (`simplifyStops()`, `spreadStops()`, `moveStops()`, `adjustColor()`, `recolorStops()`, which is what the colour picker does to several picked stops: each takes the hue chosen and the main stop's change of saturation, brightness and opacity, worked from the stops as they were when the drag began, `colorAtOffset()`, which blends as canvas and SVG draw, channel by channel).
 Its edits go through the same `onChange` as the panel, so one visit is one undo step.
