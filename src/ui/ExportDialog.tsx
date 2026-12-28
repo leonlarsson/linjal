@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { clipTimesOf } from "#/doc/clips";
 import { buildDisplayList } from "#/doc/displayList";
-import { hasScreenFinish } from "#/doc/finishSettings";
+import { isDrawnOver } from "#/doc/finishSettings";
 import { pixelSizeIn } from "#/doc/pixels/shape";
 import { retimeDoc } from "#/doc/retime";
 import type { TDoc } from "#/doc/schema";
@@ -791,10 +791,11 @@ export const ExportDocDialog = ({
 									</Hint>
 								)}
 
-								{(format.id === "gif" || format.id === "animatedSvg") && hasScreenFinish(doc) && (
+								{(format.id === "gif" || format.id === "animatedSvg") && isDrawnOver(doc) && (
 									<Hint>
-										The Screen finish makes {format.id === "gif" ? "a GIF" : "an animated SVG"}{" "}
-										large. {canExportVideo() && "A video is smaller."}
+										A Screen or ASCII finish makes{" "}
+										{format.id === "gif" ? "a GIF" : "an animated SVG"} large.{" "}
+										{canExportVideo() && "A video is smaller."}
 									</Hint>
 								)}
 

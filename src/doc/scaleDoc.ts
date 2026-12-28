@@ -149,6 +149,13 @@ const FINISH_NUMBERS = [
 	"strokes.*.width",
 	"strokes.*.drop",
 	"strokes.*.strength",
+	"fade",
+	"backlight",
+	"edgeStrength",
+	"unrest",
+	"characterScale",
+	"letterSpacing",
+	"lineSpacing",
 ];
 const finishNumbersIn = (list: string) => FINISH_NUMBERS.map((path) => `${list}.*.${path}`);
 

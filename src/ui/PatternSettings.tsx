@@ -3958,6 +3958,7 @@ const MOTION_ICONS: Record<TMotionPresetId, TIconName> = {
 	pulse: "zap",
 	grain: "spray",
 	light: "sun",
+	typing: "text",
 	grow: "sprout",
 	roll: "arrowDown",
 	fault: "scissors",

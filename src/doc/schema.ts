@@ -788,6 +788,57 @@ export const ScreenFinishSchema = FinishIdSchema.extend({
 	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
+/** The characters it can be typed with, each set from the one with least ink to the one with most. */
+export const ASCII_SETS = [
+	"classic",
+	"code",
+	"dots",
+	"blocks",
+	"binary",
+	"numbers",
+	"letters",
+	"slashes",
+	"brackets",
+	"arrows",
+	"cards",
+	"stars",
+] as const;
+
+/** The picture typed in characters: each place of it gets one with as much ink as it stands out. */
+export const AsciiFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("ascii"),
+	/** How tall a character is. */
+	size: z.number().min(5).max(300).default(18),
+	characters: z.enum(ASCII_SETS).default("classic"),
+	isBold: z.boolean().default(true),
+	/** Whether characters take the picture's colors, each its place's, or are all of one ink. */
+	inks: z.enum(["own", "one"]).default("own"),
+	/** What the one ink is. */
+	color: ColorSchema.default("#8dffb0"),
+	/** What it's typed on; null is the picture's own ground. */
+	paperColor: ColorSchema.nullable().default(null),
+	brightness: z.number().min(-1).max(1).default(0),
+	contrast: z.number().min(0.2).max(4).default(1),
+	/** How far faint places sink into the paper; at none each has its color at its strongest. */
+	fade: z.number().min(0).max(1).default(0.4),
+	/** How much of a character's color its cell has behind it. */
+	backlight: z.number().min(0).max(1).default(0.16),
+	/** Lines along what's drawn, with characters that lean as it does. */
+	edgeStrength: z.number().min(0).max(1).default(0),
+	/** How much larger strong characters are than faint ones. */
+	swell: z.number().min(0).max(2).default(0),
+	/** How often a place takes a character a little lighter or heavier than its own. */
+	unrest: z.number().min(0).max(1).default(0.2),
+	/** How large a character is in its cell, and how far apart cells are across and down. */
+	characterScale: z.number().min(0.3).max(3).default(1),
+	letterSpacing: z.number().min(0.5).max(3).default(1),
+	lineSpacing: z.number().min(0.4).max(3).default(1),
+	/** Which throw of strays it is. */
+	seed: z.number().int().min(0).max(9999).default(1),
+	/** How far it's been typed over: at each whole one it's back where it started. */
+	shift: z.number().min(-100).max(100).default(0),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -797,6 +848,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	FoldsFinishSchema,
 	InkFinishSchema,
 	ScreenFinishSchema,
+	AsciiFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];
@@ -3381,22 +3433,6 @@ export const ASCII_SCENES = [
 	"eye",
 	"ripples",
 	"head",
-] as const;
-
-/** The characters it can be typed with, each set from the one with least ink to the one with most. */
-export const ASCII_SETS = [
-	"classic",
-	"code",
-	"dots",
-	"blocks",
-	"binary",
-	"numbers",
-	"letters",
-	"slashes",
-	"brackets",
-	"arrows",
-	"cards",
-	"stars",
 ] as const;
 
 export const MOST_ASCII_SCENES = 12;
