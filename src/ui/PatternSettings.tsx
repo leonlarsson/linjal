@@ -268,6 +268,7 @@ import {
 	ColorSwatch,
 	Field,
 	FieldRow,
+	FoldAllButton,
 	FoldedFieldsContext,
 	Hint,
 	Icon,
@@ -282,6 +283,7 @@ import {
 	Popover,
 	SearchField,
 	Section,
+	SectionFolds,
 	Segmented,
 	SegmentedField,
 	SelectField,
@@ -681,18 +683,44 @@ interface IGroupProps {
 	/** The switch of what the whole group is about, in its header (the kit `Section`'s). */
 	toggle?: ComponentProps<typeof Section>["toggle"];
 	/** What's inside, said after the title while it's folded. */
-	summary?: string;
+	summary?: ReactNode;
 	/** Other words the search finds it by, whole (the kit `Section`'s). */
 	keywords?: string;
 	children: ReactNode;
 }
+
+/** How many of something are in the picture, as a folded section says it. */
+const countInWords = (count: number) => (count === 0 ? "None" : `${count} in the picture`);
+
+/** What a folded Frame says: its margin and how many borders. */
+const frameInWords = ({ margin, borders }: TPatternSettings) =>
+	[
+		...(margin > 0 ? [`${round(margin, 1)} px`] : []),
+		...(borders.length > 0
+			? [borders.length === 1 ? "1 border" : `${borders.length} borders`]
+			: []),
+	].join(", ") || "None";
+
+/** What folded lines say: how they're drawn and how wide. */
+const linesInWords = ({ lineStyle, lineWidth }: TPatternSettings) =>
+	`${LINE_STYLES.find(({ value }) => value === lineStyle)?.label}, ${round(lineWidth, 1)} px`;
+
+/** The colors in use, side by side: what a folded Colors shows. */
+const ColorStrip = ({ colors }: { colors: string[] }) => (
+	<span className={styles.colorStrip}>
+		{colors.map((color, index) => (
+			// biome-ignore lint/suspicious/noArrayIndexKey: a color is known by its place alone.
+			<span key={index} style={{ background: color }} />
+		))}
+	</span>
+);
 
 /** A group of the settings: a section that folds under All, just its fields under Simple. */
 const Group = ({
 	title,
 	isFolding,
 	foldId = title.toLowerCase(),
-	isOpenAtFirst = true,
+	isOpenAtFirst = false,
 	toggle,
 	summary,
 	keywords,
@@ -2322,7 +2350,6 @@ export const Finishes = (props: IFinishesProps) => {
 			title="Finish"
 			foldId={isAll ? "finish" : "simple.finish"}
 			isFolding
-			isOpenAtFirst={isAll}
 			summary={finishSummaryOf(base.finishes)}
 			keywords="look effect print paper texture film noise grain vignette shadow bloom"
 		>
@@ -3938,19 +3965,17 @@ export const SettingsShown = ({
 		<BottomBar
 			className={styles.foot}
 			start={
-				<Tooltip
-					label={`${hasSimple ? "Simple shows the settings most patterns need, " : ""}All shows every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.`}
-				>
+				value === "simple" || disabledReason ? (
 					<span className={styles.footLabel}>
 						{disabledReason || moreCount === undefined
 							? "Settings"
-							: value === "simple"
-								? `${moreCount} more settings under All`
-								: value === "animate"
-									? "Every setting, and what moves it"
-									: "Every setting shown"}
+							: `${moreCount} more settings under All`}
 					</span>
-				</Tooltip>
+				) : (
+					<span className={styles.footAction}>
+						<FoldAllButton />
+					</span>
+				)
 			}
 			end={
 				disabledReason ? (
@@ -3958,7 +3983,11 @@ export const SettingsShown = ({
 						<span className={styles.refused}>{strip}</span>
 					</Tooltip>
 				) : (
-					<span data-tour="shown">{strip}</span>
+					<Tooltip
+						label={`${hasSimple ? "Simple shows the settings most patterns need, " : ""}All shows every one, and Animate every one with what moves it: speeds, the loop's length and keyframes.`}
+					>
+						<span data-tour="shown">{strip}</span>
+					</Tooltip>
 				)
 			}
 		/>
@@ -4391,6 +4420,7 @@ export const PatternSettings = ({
 					checked: settings.hasLines,
 					onChange: (hasLines: boolean) => change({ hasLines }),
 					hint: lineSwitch.hint,
+					keepsArrow: true,
 				}
 			: undefined;
 	const linesOff =
@@ -4515,8 +4545,19 @@ export const PatternSettings = ({
 			.filter((one) => !one.ownerPath && isOwnShown(one) && ownValueOf(settings, one.path) !== 0)
 			.map(({ name }) => name)
 			.join(", ") || "None";
+	/** What a group holds, said while it's folded, so it needn't be opened to find a setting. */
+	const whatIsIn = (group: IOwnGroup) =>
+		group.settings
+			.filter((one) => !one.ownerPath && isOwnShown(one))
+			.map((one) => one.label ?? one.name)
+			.filter((name) => name !== group.title)
+			.join(", ");
 	const placedLists = allPlacedOf(settings, pictureSize);
 	const listOf = (id: IPlacedList["id"]) => placedLists.find((one) => one.id === id);
+	/** Whether any section is about this kind alone. */
+	const hasOwnSections =
+		lines !== "none" || placedLists.length > 0 || ownGroupsOf(kind.id).some(hasShown);
+	const howManyIn = (id: IPlacedList["id"]) => countInWords(listOf(id)?.items.length ?? 0);
 	const placedHotspots = listOf("hotspots");
 	/** A list of what's placed on the picture, where the kind has it. */
 	const placedListIn = (id: keyof typeof PLACED_LISTS, isFolded = false) => {
@@ -4542,8 +4583,7 @@ export const PatternSettings = ({
 			title={placedThings.names}
 			foldId={isAll ? "pixelLand-things" : "pixelLand-things-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedThings.items.length} in the picture`}
+			summary={countInWords(placedThings.items.length)}
 			keywords="sun moon cloud birds mountain island tree house boat place"
 		>
 			{placedListIn("things", !isAll)}
@@ -4555,8 +4595,7 @@ export const PatternSettings = ({
 			title={placedSounds.names}
 			foldId={isAll ? "spectrogram-sounds" : "spectrogram-sounds-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedSounds.items.length} in the picture`}
+			summary={countInWords(placedSounds.items.length)}
 			keywords="call voice glide string beat hiss signal data bird whale drum note place"
 		>
 			{placedListIn("voices", !isAll)}
@@ -4568,7 +4607,6 @@ export const PatternSettings = ({
 			title={placedPictures.names}
 			foldId={isAll ? "scanlines-pictures" : "scanlines-pictures-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
 			summary={`${placedPictures.items.length} on the screen`}
 			keywords="screen sun moon ball globe cross star heart letter boxes wireframe floor grid hills trace bars place"
 		>
@@ -4581,8 +4619,7 @@ export const PatternSettings = ({
 			title={placedTuring.names}
 			foldId={isAll ? "turing-places-list" : "turing-places-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedTuring.items.length} in the picture`}
+			summary={countInWords(placedTuring.items.length)}
 			keywords="more less ink coarse fine whorl place add move"
 		>
 			{placedListIn("turingPlaces", !isAll)}
@@ -4594,8 +4631,7 @@ export const PatternSettings = ({
 			title={placedCircuit.names}
 			foldId={isAll ? "circuit-parts-list" : "circuit-parts-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedCircuit.items.length} in the picture`}
+			summary={countInWords(placedCircuit.items.length)}
 			keywords="chip round connector hole place add move"
 		>
 			{placedListIn("circuitParts", !isAll)}
@@ -4607,8 +4643,7 @@ export const PatternSettings = ({
 			title={placedCoral.names}
 			foldId={isAll ? "coral-pieces-list" : "coral-pieces-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedCoral.items.length} in the picture`}
+			summary={countInWords(placedCoral.items.length)}
 			keywords="coral stone circle ring heart star place add move"
 		>
 			{placedListIn("coralPieces", !isAll)}
@@ -4620,8 +4655,7 @@ export const PatternSettings = ({
 			title={placedMap.names}
 			foldId={isAll ? "map-pieces-list" : "map-pieces-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedMap.items.length} in the picture`}
+			summary={countInWords(placedMap.items.length)}
 			keywords="hill volcano crater town airfield flag cross x target zone compass place add move"
 		>
 			{placedListIn("mapPieces", !isAll)}
@@ -4633,8 +4667,7 @@ export const PatternSettings = ({
 			title={placedFigureCards.names}
 			foldId={isAll ? "figure-cards-list" : "figure-cards-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedFigureCards.items.length} in the picture`}
+			summary={countInWords(placedFigureCards.items.length)}
 			keywords="card panel figure chart add place move ground"
 		>
 			{placedListIn("figureCards", !isAll)}
@@ -4646,8 +4679,7 @@ export const PatternSettings = ({
 			title={placedReadoutCards.names}
 			foldId={isAll ? "readout-cards-list" : "readout-cards-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedReadoutCards.items.length} in the picture`}
+			summary={countInWords(placedReadoutCards.items.length)}
 			keywords="card panel instrument chart add place move ground"
 		>
 			{placedListIn("readoutCards", !isAll)}
@@ -4659,8 +4691,7 @@ export const PatternSettings = ({
 			title={placedAsciiScenes.names}
 			foldId={isAll ? "ascii-scenes-list" : "ascii-scenes-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedAsciiScenes.items.length} in the picture`}
+			summary={countInWords(placedAsciiScenes.items.length)}
 			keywords="planet fire rain moon combine add place move second"
 		>
 			{placedListIn("asciiScenes", !isAll)}
@@ -4672,8 +4703,7 @@ export const PatternSettings = ({
 			title={placedGlassLights.names}
 			foldId={isAll ? "glass-lights-list" : "glass-lights-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedGlassLights.items.length} in the picture`}
+			summary={countInWords(placedGlassLights.items.length)}
 			keywords="bubble ring orb size place add move"
 		>
 			{placedListIn("glassLights", !isAll)}
@@ -4685,8 +4715,7 @@ export const PatternSettings = ({
 			title={placedLightRows.names}
 			foldId={isAll ? "light-rows-list" : "light-rows-list-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedLightRows.items.length} in the picture`}
+			summary={countInWords(placedLightRows.items.length)}
 			keywords="light bars row fan bloom nested wave spiral place"
 		>
 			{placedListIn("lightRows", !isAll)}
@@ -4698,8 +4727,7 @@ export const PatternSettings = ({
 			title={placedFigures.names}
 			foldId={isAll ? "split-figures" : "split-figures-simple"}
 			isFolding
-			isOpenAtFirst={isAll}
-			summary={`${placedFigures.items.length} in the picture`}
+			summary={countInWords(placedFigures.items.length)}
 			keywords="split color figure object solid ring cube heart letter place"
 		>
 			{placedListIn("figures", !isAll)}
@@ -4732,8 +4760,7 @@ export const PatternSettings = ({
 			keywords="feel feeling look"
 			isFolding
 			foldId={isAll ? "mood" : "simple.mood"}
-			isOpenAtFirst={isAll}
-			summary={isAll ? undefined : "Calm or busy, dark or light"}
+			summary="Calm or busy, dark or light"
 		>
 			<PatternMoods
 				settings={base}
@@ -4867,7 +4894,7 @@ export const PatternSettings = ({
 		);
 	}
 	return (
-		<>
+		<SectionFolds>
 			<Throws
 				settings={settings}
 				onRandomize={() => throwSettings(thrownApart(base, pictureSize))}
@@ -4884,7 +4911,13 @@ export const PatternSettings = ({
 
 			<div className={styles.found} data-tour="settings">
 				<PanelFilter query={query}>
-					<Group title="Pattern" isFolding={isAll} keywords="kind type shape tiling">
+					<Group
+						title="Pattern"
+						isFolding={isAll}
+						isOpenAtFirst
+						summary={kind.name}
+						keywords="kind type shape tiling"
+					>
 						<Searchable words={KIND_WORDS}>
 							<fieldset className={styles.kinds} aria-label="Pattern" data-tour="kinds">
 								{!foundKindsShown && (
@@ -4936,7 +4969,15 @@ export const PatternSettings = ({
 						/>
 
 						{before}
+					</Group>
 
+					<Group
+						title="Layout"
+						isFolding={isAll}
+						isOpenAtFirst
+						summary={kind.variants?.find(({ value }) => value === variantOf(settings))?.label}
+						keywords="style size seed variety"
+					>
 						{styleField}
 
 						{!isAll && kind.id === "weave" && variantOf(settings) === "own" && draftFields}
@@ -5066,11 +5107,11 @@ export const PatternSettings = ({
 						<RepeatFields settings={settings} tile={pictureSize} onChange={change} />
 					</Group>
 
-					{isAll && moodGroup}
-
 					<Group
 						title="Colors"
 						isFolding={isAll}
+						isOpenAtFirst
+						summary={<ColorStrip colors={settings.colors} />}
 						keywords="colour colours palette gradient shading"
 					>
 						<HeldNote of="colors" />
@@ -5258,11 +5299,16 @@ export const PatternSettings = ({
 						)}
 					</Group>
 
+					{isAll && moodGroup}
+
+					{isAll && !isSearched && hasOwnSections && <p className={styles.chapter}>{kind.name}</p>}
+
 					{isAll && kind.id === "heatmap" && placedHotspots && (
 						<Group
 							title="Hotspots"
 							foldId="heat-hotspots"
 							isFolding
+							summary={howManyIn("hotspots")}
 							keywords="center points coordinates attractors weight focus place"
 						>
 							<Hotspots
@@ -5295,6 +5341,7 @@ export const PatternSettings = ({
 							title={listOf("landforms")?.names ?? ""}
 							foldId="ridgelines-landforms"
 							isFolding
+							summary={howManyIn("landforms")}
 							keywords="mountain summit hill crater hollow center height place"
 						>
 							{placedListIn("landforms")}
@@ -5306,6 +5353,7 @@ export const PatternSettings = ({
 							title={listOf("cityPlaces")?.names ?? ""}
 							foldId="city-places"
 							isFolding
+							summary={howManyIn("cityPlaces")}
 							keywords="center downtown skyline tower landmark park lake water place height reach"
 						>
 							{placedListIn("cityPlaces")}
@@ -5317,6 +5365,7 @@ export const PatternSettings = ({
 							title="Shapes in the line"
 							foldId="one-line-shapes"
 							isFolding
+							summary={howManyIn("shapes")}
 							keywords="heart star ball disc ring moon band hills focus density finer picture pull lens place"
 						>
 							{placedListIn("shapes")}
@@ -5328,6 +5377,7 @@ export const PatternSettings = ({
 							title={listOf("tunnels")?.names ?? ""}
 							foldId="op-art-tunnels"
 							isFolding
+							summary={howManyIn("tunnels")}
 							keywords="end hole vortex vanishing point center place"
 						>
 							{placedListIn("tunnels")}
@@ -5365,7 +5415,6 @@ export const PatternSettings = ({
 							title={strokeListOf(settings).names}
 							foldId="scanlines-cell"
 							isFolding
-							isOpenAtFirst={false}
 							keywords="cell triad phosphor red green blue subpixel mask color drop"
 						>
 							<CellStrokes settings={settings} keyOf={keyOf} onChange={change} />
@@ -5486,6 +5535,7 @@ export const PatternSettings = ({
 							title={listOf("forms")?.names ?? ""}
 							foldId="engraving-forms"
 							isFolding
+							summary={howManyIn("forms")}
 							keywords="things ball sphere ring torus shell snail knot cloud solid still life place"
 						>
 							{placedListIn("forms")}
@@ -5497,6 +5547,7 @@ export const PatternSettings = ({
 							title={listOf("engravingLights")?.names ?? ""}
 							foldId="engraving-lights"
 							isFolding
+							summary={howManyIn("engravingLights")}
 							keywords="sun moon lamp rays shine direction place"
 						>
 							{placedListIn("engravingLights")}
@@ -5534,8 +5585,7 @@ export const PatternSettings = ({
 									title={group.title}
 									foldId={group.id}
 									isFolding
-									isOpenAtFirst={!group.isFoldedAtFirst}
-									summary={group.isFoldedAtFirst ? whatIsOnIn(group) : undefined}
+									summary={group.saysWhatIsOn ? whatIsOnIn(group) : whatIsIn(group)}
 									keywords={group.keywords}
 								>
 									{group.id === "weave-structure" && draftFields}
@@ -5606,7 +5656,6 @@ export const PatternSettings = ({
 								title={CITY_LISTS[list].names}
 								foldId={`city-${list}`}
 								isFolding
-								isOpenAtFirst={false}
 								summary={
 									[
 										...new Set(
@@ -5632,7 +5681,6 @@ export const PatternSettings = ({
 							title="Lines beside it"
 							foldId="one-line-beside"
 							isFolding
-							isOpenAtFirst={false}
 							summary={settings.oneLine.companions.map(companionNameOf).join(", ") || "None"}
 							keywords="second line inline casing shadow track road tube outline"
 						>
@@ -5645,7 +5693,6 @@ export const PatternSettings = ({
 							title="Waves"
 							foldId="ridgelines-waves"
 							isFolding
-							isOpenAtFirst={false}
 							summary={`${settings.ridgelines.waves.length || "None"}`}
 							keywords="wave water sea swell pulse sine swing crest trough length height speed step pendulum direction angle place"
 						>
@@ -5658,7 +5705,6 @@ export const PatternSettings = ({
 							title="Rims"
 							foldId="ridgelines-rims"
 							isFolding
-							isOpenAtFirst={false}
 							summary={`${settings.ridgelines.rims.length || "None"}`}
 							keywords="rim edge outline border slab table block plinth front sides"
 						>
@@ -5671,6 +5717,7 @@ export const PatternSettings = ({
 							title={listOf("orbs")?.names ?? ""}
 							foldId="ridgelines-orbs"
 							isFolding
+							summary={howManyIn("orbs")}
 							keywords="sun moon planet orb disk disc circle sky eclipse reflection water place"
 						>
 							{placedListIn("orbs")}
@@ -5683,6 +5730,7 @@ export const PatternSettings = ({
 							foldId="lines"
 							isFolding={isAll}
 							toggle={linesToggle}
+							summary={linesOff ? "Off" : linesInWords(settings)}
 							keywords="lines stroke outline dashes"
 						>
 							{/* Lines of its own are drawn whether or not it's on: a setting among theirs. */}
@@ -5834,8 +5882,15 @@ export const PatternSettings = ({
 						</Group>
 					)}
 
+					{isAll && !isSearched && <p className={styles.chapter}>Whole picture</p>}
+
 					{isAll && (
-						<Group title="Frame" isFolding keywords="border margin edge">
+						<Group
+							title="Frame"
+							isFolding
+							summary={frameInWords(settings)}
+							keywords="border margin edge"
+						>
 							<SliderField
 								label="Margin"
 								action={keyOf("margin", "margin")}
@@ -5968,7 +6023,6 @@ export const PatternSettings = ({
 						<Group
 							title="Crop"
 							isFolding
-							isOpenAtFirst={false}
 							keywords="reposition move zoom rotate turn pan position frame"
 							summary={cropInWords(settings.crop, pictureSize)}
 						>
@@ -6007,8 +6061,8 @@ export const PatternSettings = ({
 							title="Motion"
 							keywords="animate animation animated move moving play loop keyframes speed"
 							isFolding
-							foldId={isAll ? "motion" : "simple.motion"}
-							isOpenAtFirst={isAll}
+							foldId={isAnimate ? "animate.motion" : isAll ? "motion" : "simple.motion"}
+							isOpenAtFirst={isAnimate}
 							summary={motionSummaryOf(moves)}
 						>
 							<MotionSettings
@@ -6047,6 +6101,6 @@ export const PatternSettings = ({
 				moreCount={moreCount}
 				animateOff={moves ? undefined : "Only one pattern moves, not a grid's tiles yet."}
 			/>
-		</>
+		</SectionFolds>
 	);
 };

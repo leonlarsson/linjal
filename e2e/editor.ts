@@ -14,8 +14,31 @@ declare global {
 	var __editorStore: typeof useEditor;
 }
 
-/** A test that fails when the page throws an uncaught error or logs one. */
-export const test = base.extend<{ pageErrors: string[] }>({
+/**
+ * A test that fails when the page throws an uncaught error or logs one. The pattern settings'
+ * sections start open in it, as after Unfold all, unless `hasPatternSectionsOpen` is off.
+ */
+export const test = base.extend<{
+	pageErrors: string[];
+	hasPatternSectionsOpen: boolean;
+	openSections: undefined;
+}>({
+	hasPatternSectionsOpen: [true, { option: true }],
+	openSections: [
+		async ({ page, hasPatternSectionsOpen }, use) => {
+			if (hasPatternSectionsOpen) {
+				// A fold nobody has touched is kept nowhere, and which there are is the kinds' to say.
+				await page.addInitScript((folds) => {
+					const getItem = Storage.prototype.getItem;
+					Storage.prototype.getItem = function (key) {
+						return getItem.call(this, key) ?? (key.startsWith(folds) ? "1" : null);
+					};
+				}, `${APP_NAME.toLowerCase()}:section:patterns.`);
+			}
+			await use(undefined);
+		},
+		{ auto: true },
+	],
 	pageErrors: [
 		async ({ page }, use) => {
 			const errors: string[] = [];

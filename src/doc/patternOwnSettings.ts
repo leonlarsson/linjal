@@ -359,8 +359,8 @@ export interface IOwnGroup {
 	/** Other words a search finds it by. */
 	keywords: string;
 	settings: TOwnSetting[];
-	/** Folded until it's opened, saying which of its settings are on. */
-	isFoldedAtFirst?: boolean;
+	/** Folded, it says which of its settings are on, not which it has. */
+	saysWhatIsOn?: boolean;
 }
 
 /** A share, shown in percent. */
@@ -2127,7 +2127,7 @@ const ONE_LINE_GROUPS: IOwnGroup[] = [
 		id: "one-line-bends",
 		title: "Sway and swell",
 		keywords: "bend warp waves thick thin even drift calligraphy nib pen angle",
-		isFoldedAtFirst: true,
+		saysWhatIsOn: true,
 		settings: [
 			percent(
 				"oneLine.sways.*.strength",
@@ -3107,7 +3107,7 @@ const SPECTROGRAM_GROUPS: IOwnGroup[] = [
 		id: "spectrogram-sweep",
 		title: "Sweep",
 		keywords: "spectrogram line playhead scan radar",
-		isFoldedAtFirst: true,
+		saysWhatIsOn: true,
 		settings: [
 			percent(
 				"spectrogram.sweeps.*.at",

@@ -69,6 +69,11 @@
 	white-space: nowrap;
 }
 
+/* Beside one, the title keeps its room: it's what the section is found by. */
+.title:has(+ .summary) {
+	flex: none;
+}
+
 .trigger[data-panel-open] .summary {
 	display: none;
 }

@@ -21,6 +21,12 @@
 	border-bottom: 1px solid var(--border);
 }
 
+/* The last of its section, whose own line is just under it. */
+.examples:last-child {
+	margin-bottom: -10px;
+	border-bottom: 0;
+}
+
 .head {
 	display: flex;
 	align-items: center;

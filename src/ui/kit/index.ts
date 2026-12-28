@@ -81,7 +81,7 @@ export { PictureTile } from "./PictureTile";
 export { Popover } from "./Popover";
 export { type IRailTab, RailTabs } from "./RailTabs";
 export { ResizeHandle } from "./ResizeHandle";
-export { More, Section } from "./Section";
+export { FoldAllButton, More, Section, SectionFolds } from "./Section";
 export { type ISettingsPage, SettingsDialog } from "./SettingsDialog";
 export { TabPanel, Tabs } from "./Tabs";
 export { TitleButton } from "./TitleButton";

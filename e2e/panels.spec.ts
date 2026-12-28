@@ -415,7 +415,9 @@ test("a pattern goes inside the selected shape, which masks it", async ({ page }
 	const fill = page.getByRole("button", { name: "Fill with pattern…" });
 	await fill.click();
 	// It opens set to go inside; another place is picked and Inside again.
-	const inside = page.getByRole("button", { name: "Inside", exact: true });
+	const inside = page
+		.getByRole("group", { name: "Fills" })
+		.getByRole("button", { name: "Inside", exact: true });
 	await expect(inside).toHaveAttribute("aria-pressed", "true");
 	await page.getByRole("button", { name: "Box", exact: true }).click();
 	await inside.click();
