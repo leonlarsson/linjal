@@ -17,8 +17,7 @@
 }
 
 .examples,
-.looks,
-.motions {
+.looks {
 	--tile-radius: var(--radius-md);
 
 	box-sizing: border-box;
@@ -40,11 +39,14 @@
 }
 
 .looks {
-	--look-columns: repeat(auto-fill, minmax(148px, 1fr));
+	--tile-columns: repeat(auto-fill, minmax(148px, 1fr));
 }
 
-.motions {
-	--motion-columns: repeat(auto-fill, minmax(112px, 1fr));
+/* A pattern has few that move it, so there's room to see what each does. */
+@media (min-width: 901px) and (min-height: 501px) {
+	.motions {
+		--tile-columns: repeat(auto-fill, minmax(216px, 1fr));
+	}
 }
 
 .example {
@@ -93,8 +95,7 @@
 	}
 
 	.examples,
-	.looks,
-	.motions {
+	.looks {
 		padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
 		touch-action: pan-y;
 	}
@@ -104,11 +105,7 @@
 	}
 
 	.looks {
-		--look-columns: repeat(auto-fill, minmax(98px, 1fr));
-	}
-
-	.motions {
-		--motion-columns: repeat(auto-fill, minmax(76px, 1fr));
+		--tile-columns: repeat(auto-fill, minmax(98px, 1fr));
 	}
 }
 
@@ -119,8 +116,7 @@
 	}
 
 	.examples,
-	.looks,
-	.motions {
+	.looks {
 		padding: 8px 14px;
 	}
 }

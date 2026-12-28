@@ -11,6 +11,7 @@ import {
 	withPreset,
 } from "#/doc/patternMotion";
 
+import { ImageCanvas } from "./ImageCanvas";
 import { Hint, Icon, type TIconName, Tooltip } from "./kit";
 import type { IPatternMoves } from "./PatternSettings";
 
@@ -67,19 +68,53 @@ export const presetSetter = (moves: IPatternMoves) => {
 
 interface IMotionPresetsProps {
 	moves: IPatternMoves;
-	/** Those that can move this pattern come first, where few show at once. */
-	listsMovingFirst?: boolean;
+	/** Each as a picture of what it does to the pattern, and only those that do something to it. */
+	pictures?: {
+		of: (preset: IPatternMotionPreset | null) => ImageBitmap | undefined;
+		/** Whether it's shown moving just now. */
+		plays: (preset: IPatternMotionPreset | null) => boolean;
+		/** Which one is pointed at, or none. */
+		onPoint: (preset: IPatternMotionPreset | null) => void;
+	};
 }
 
+/** Those that can move a pattern, or already do. */
+export const presetsMoving = ({ motion, base }: IPatternMoves) => {
+	const on = presetsOn(base, motion);
+	return PATTERN_MOTIONS.filter((one) => on.has(one.id) || one.whyOff(base) === null);
+};
+
+interface IFaceProps {
+	icon: TIconName;
+	pictures: IMotionPresetsProps["pictures"];
+	preset: IPatternMotionPreset | null;
+}
+
+/**
+ * What a tile shows over its name: its icon, large over its picture where it has one, since a still
+ * can't tell a small movement from none. Played, the picture has the tile to itself.
+ */
+const Face = ({ icon, pictures, preset }: IFaceProps) =>
+	pictures ? (
+		<span className={styles.pictured} data-plays={pictures.plays(preset) || undefined}>
+			<ImageCanvas image={pictures.of(preset)} className={styles.picture} />
+
+			<span className={styles.mark}>
+				<Icon name={icon} size={24} />
+			</span>
+		</span>
+	) : (
+		<span className={styles.motionIcon}>
+			<Icon name={icon} size={16} />
+		</span>
+	);
+
 /** Still and the presets, a click each: greyed with why where one can't move this pattern. */
-export const MotionPresets = ({ moves, listsMovingFirst }: IMotionPresetsProps) => {
+export const MotionPresets = ({ moves, pictures }: IMotionPresetsProps) => {
 	const { motion, base } = moves;
 	const on = presetsOn(base, motion);
 	const setPreset = presetSetter(moves);
-	const [can, cannot] = [false, true].map((isOff) =>
-		PATTERN_MOTIONS.filter((one) => (one.whyOff(base) !== null) === isOff),
-	);
-	const listed = listsMovingFirst ? [...can, ...cannot] : PATTERN_MOTIONS;
+	const listed = pictures ? presetsMoving(moves) : PATTERN_MOTIONS;
 	return (
 		<>
 			{/* Still stops everything; the rest are switches, so several can move it at once. */}
@@ -91,9 +126,7 @@ export const MotionPresets = ({ moves, listsMovingFirst }: IMotionPresetsProps) 
 						aria-pressed={motion.tracks.length === 0}
 						onClick={() => moves.onChange({ ...motion, tracks: [] })}
 					>
-						<span className={styles.motionIcon}>
-							<Icon name="pause" size={16} />
-						</span>
+						<Face icon="pause" pictures={pictures} preset={null} />
 
 						<span className={styles.name}>Still</span>
 					</button>
@@ -108,6 +141,12 @@ export const MotionPresets = ({ moves, listsMovingFirst }: IMotionPresetsProps) 
 								type="button"
 								className={styles.motion}
 								aria-pressed={isOn}
+								onPointerEnter={(event) => {
+									if (event.pointerType === "mouse") {
+										pictures?.onPoint(preset);
+									}
+								}}
+								onPointerLeave={() => pictures?.onPoint(null)}
 								// One that's on can always be turned off, whatever became of the settings.
 								aria-disabled={off && !isOn ? true : undefined}
 								onClick={() => {
@@ -116,9 +155,7 @@ export const MotionPresets = ({ moves, listsMovingFirst }: IMotionPresetsProps) 
 									}
 								}}
 							>
-								<span className={styles.motionIcon}>
-									<Icon name={MOTION_ICONS[preset.id]} size={16} />
-								</span>
+								<Face icon={MOTION_ICONS[preset.id]} pictures={pictures} preset={preset} />
 
 								<span className={styles.name}>{preset.name}</span>
 							</button>

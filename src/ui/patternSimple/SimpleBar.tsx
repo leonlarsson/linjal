@@ -117,7 +117,7 @@ export const SimpleBar = ({
 				<FinishShelf settings={moves.base} pictureSize={basics.pictureSize} onChange={onFinish} />
 			)}
 
-			{shelf === "motion" && <MotionShelf moves={moves} />}
+			{shelf === "motion" && <MotionShelf moves={moves} pictureSize={basics.pictureSize} />}
 
 			<div className={styles.rows}>
 				{!isTabbed && (
