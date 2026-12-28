@@ -1,4 +1,5 @@
 import { newEffect } from "#/doc/animation/effects";
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import { newId } from "#/doc/ids";
 import { ellipseShape, makeEdge, makeGroup, makePoint, newShape, polygonShape } from "#/doc/makers";
 import { type TGroup } from "#/doc/schema";
@@ -6,7 +7,7 @@ import { type TTrack } from "#/doc/schema/animation";
 import { type TFollow, TrailSchema, type TShape, type TTrail } from "#/doc/schema/shape";
 import { hundredths, TAU, type TVec } from "#/lib/math";
 
-import { along, CX, CY, fading, HEIGHT, LOOP, onOrbit, profile, WIDTH } from "../solarKit";
+import { along, CX, CY, fading, HEIGHT, LOOP, onOrbit, WIDTH } from "../solarKit";
 import { curves, glow, NO_STROKE, parts, stroke, track } from "../streetKit";
 
 import { CORAL, CREAM, CYAN, GOLD, INK, ORANGE, VIOLET } from "./colors";
@@ -269,7 +270,7 @@ export const sun = (): IMade => {
 			origin: from,
 			stroke: stroke(i % 2 === 0 ? GOLD : ORANGE, i % 2 === 0 ? 10 : 7, {
 				cap: "round",
-				widthProfile: profile("taperEnd"),
+				widthProfile: stopsOfProfile("taperEnd"),
 			}),
 		});
 	});
@@ -348,7 +349,7 @@ export const sun = (): IMade => {
 				{
 					groupId: flares.id,
 					stroke: {
-						...stroke(ORANGE, 4, { cap: "round", widthProfile: profile("taperBoth") }),
+						...stroke(ORANGE, 4, { cap: "round", widthProfile: stopsOfProfile("taperBoth") }),
 						paint: along([0, 0], [1, 1], CORAL, GOLD, CORAL),
 					},
 					effects: [{ ...newEffect("draw"), amount: 0.25, cycleCount: 5 + i, phase: i * 0.27 }],
@@ -459,7 +460,7 @@ export const meteors = (): IMade => {
 			],
 			origin: [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2],
 			stroke: {
-				...stroke(CREAM, width, { cap: "round", widthProfile: profile("taperStart") }),
+				...stroke(CREAM, width, { cap: "round", widthProfile: stopsOfProfile("taperStart") }),
 				paint: along([0, 0], [1, 1], `${colors[0]}00`, colors[0], colors[1]),
 			},
 			glow: glow(colors[0], 14, 1.4),

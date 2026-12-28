@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CARD_SHAPE } from "#/doc/patterns/shared/cardSchema";
 import { ItemIdSchema } from "#/doc/schema/values";
 
 /** What Figures can draw. */
@@ -86,15 +87,7 @@ export const MOST_FIGURE_CARDS = 36;
 export const FigureCardSchema = z.object({
 	id: ItemIdSchema,
 	figure: z.enum(FIGURES).default("rosette"),
-	/** Where its middle is and how large it is, as shares of the picture. */
-	x: z.number().min(-1).max(2).default(0.5),
-	y: z.number().min(-1).max(2).default(0.5),
-	width: z.number().min(0.03).max(2).default(0.5),
-	height: z.number().min(0.03).max(2).default(0.5),
-	/** Its ground: the picture's paper, its ink turned round, or its own accent. */
-	ground: z.enum(["paper", "ink", "accent"]).default("paper"),
-	/** Which throw of its figure it has. */
-	reading: z.number().int().min(0).max(999).default(0),
+	...CARD_SHAPE,
 	word: z.enum(["auto", "none", ...FIGURE_WORDS]).default("auto"),
 	/** Which accent it takes, counted from the first one. */
 	colorShift: z.number().int().min(0).max(5).default(0),

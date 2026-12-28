@@ -1,9 +1,10 @@
+import { MATERIAL_NUMBERS } from "#/doc/pixels/paint/ramps";
 import { dot3, unit3 } from "#/lib/vector3";
 
 import type { IBlockImage } from "../block/block";
 import { wayOf } from "../block/turnedBlock";
 import { clamp, ditherAt, noiseAt } from "../paint/field";
-import { MATERIALS, type TMaterial } from "../paint/ramps";
+import { type TMaterial } from "../paint/ramps";
 import { type ITexel, type ITexture, texelAt } from "../paint/textures";
 import { keepLately } from "../picture/keep";
 
@@ -151,8 +152,6 @@ const findFacing = (solid: TSolid, face: number, x: number, y: number, z: number
 	const by = Math.sqrt(1 - rise * rise) / (Math.sqrt(u * u + v * v + w * w) || 1);
 	faces(u * by + axis[0] * rise, v * by + axis[1] * rise, w * by + axis[2] * rise, way);
 };
-
-const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 
 /** The pixels of the textures that walls and roofs had lately, by pieces so many a side. */
 const PIECE = 64;
@@ -614,7 +613,7 @@ export const photograph = (
 				shade = snow.shade + (noiseAt(u * 0.25, v * 0.25, 93) - 0.5) * 0.8;
 			}
 
-			image.of[to] = placeOf.get(of) ?? 0;
+			image.of[to] = MATERIAL_NUMBERS.get(of) ?? 0;
 			near[to] = nearest;
 			upward[to] = soft[2];
 

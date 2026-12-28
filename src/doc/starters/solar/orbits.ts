@@ -1,5 +1,6 @@
 import { newEffect } from "#/doc/animation/effects";
 import { matrixOfShape } from "#/doc/display/posed";
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import { ellipseShape, makeEdge, makeGroup, makePoint, newShape } from "#/doc/makers";
 import { type TGroup } from "#/doc/schema";
 import { type TTrack } from "#/doc/schema/animation";
@@ -17,7 +18,6 @@ import {
 	onOrbit,
 	orbitPath,
 	paceOnOrbit,
-	profile,
 	TILT,
 	turnedFromSun,
 } from "../solarKit";
@@ -186,7 +186,7 @@ export const plane = (): IMade => {
 				stroke: {
 					...stroke(GOLD, i % 5 === 0 ? 150 : 90, {
 						cap: "butt",
-						widthProfile: profile("taperStart"),
+						widthProfile: stopsOfProfile("taperStart"),
 					}),
 					paint: {
 						kind: "radial",
@@ -302,7 +302,7 @@ export const plane = (): IMade => {
 
 		const arc = curves(`${words}: line`, [spots], {
 			groupId: group.id,
-			stroke: stroke(`${INK}1f`, 1, { cap: "round", widthProfile: profile("taperBoth") }),
+			stroke: stroke(`${INK}1f`, 1, { cap: "round", widthProfile: stopsOfProfile("taperBoth") }),
 		});
 		const text = textOnLine(arc, {
 			content: words,

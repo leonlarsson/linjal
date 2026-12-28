@@ -1,3 +1,5 @@
+import { blankPixels } from "#/doc/pixels/block/blankPixels";
+
 import type { IBlockImage } from "./block";
 
 /**
@@ -57,19 +59,13 @@ export const turnedImage = (image: IBlockImage, degrees: number): IBlockImage =>
 	const top = Math.floor(Math.min(...down) + 1e-6);
 	const width = Math.max(1, Math.ceil(Math.max(...across) - 1e-6) - left);
 	const height = Math.max(1, Math.ceil(Math.max(...down) - 1e-6) - top);
-	const size = width * height;
 	const made: IBlockImage = {
+		...image,
+		...blankPixels(width * height, image),
 		width,
 		height,
 		footX: -left,
 		footY: -top,
-		of: new Int16Array(size).fill(-1),
-		shade: new Float32Array(size),
-		nx: new Float32Array(size),
-		ny: new Float32Array(size),
-		glows: new Uint8Array(size),
-		darkens: image.darkens && new Float32Array(size),
-		lit: image.lit && new Float32Array(size),
 		lamps: image.lamps.map((lamp) => {
 			const [x, y] = [lamp.x + 0.5 - footX, lamp.y + 0.5 - footY];
 
@@ -86,7 +82,7 @@ export const turnedImage = (image: IBlockImage, degrees: number): IBlockImage =>
 	const places = new Int32Array(looks * looks);
 	const counts = new Uint8Array(looks * looks);
 
-	for (let to = 0; to < size; to++) {
+	for (let to = 0; to < width * height; to++) {
 		const [x, y] = [(to % width) + left, Math.floor(to / width) + top];
 		let kindCount = 0;
 

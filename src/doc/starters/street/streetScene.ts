@@ -1,4 +1,5 @@
-import { effect, scaleShare } from "#/doc/starters/street/streetPlan";
+import { effect } from "#/doc/starters/street/streetPlan";
+import { scaleAt } from "#/doc/starters/streetKit";
 import { withAlpha } from "#/lib/color";
 import { seededRandom, type TVec } from "#/lib/math";
 
@@ -70,7 +71,7 @@ export const newStreet = () => {
 		reach = 1,
 	) => {
 		const [, top] = spot(0, 0, depth);
-		const length = Math.min((PAGE_HEIGHT - top) * 0.9, 70 + 200 * scaleShare(depth)) * reach;
+		const length = Math.min((PAGE_HEIGHT - top) * 0.9, 70 + 200 * scaleAt(depth)) * reach;
 		const half = Math.max(width / 2, 3);
 		const outline: TVec[] = [];
 		const count = 6;

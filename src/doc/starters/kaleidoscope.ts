@@ -1,3 +1,4 @@
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import { TAU, type TVec } from "#/lib/math";
 
 import { newEffect } from "../animation/effects";
@@ -14,7 +15,7 @@ import type { TDoc, TGroup } from "../schema";
 import type { TTrack } from "../schema/animation";
 import type { TShape, TSymmetry } from "../schema/shape";
 
-import { along, fading, profile } from "./solarKit";
+import { along, fading } from "./solarKit";
 import { curves, glow, NO_STROKE, patch, stroke, track } from "./streetKit";
 
 const SIZE = 512;
@@ -132,7 +133,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 			edges: [makeEdge(spike.id, spikeEnd.id)],
 			origin: CENTER,
 			stroke: {
-				...stroke(MINT, 7, { cap: "round", widthProfile: profile("taperEnd") }),
+				...stroke(MINT, 7, { cap: "round", widthProfile: stopsOfProfile("taperEnd") }),
 				paint: along([0.5, 0], [0.5, 1], MINT, `${MINT}00`),
 			},
 			symmetry: around(24),
@@ -174,14 +175,14 @@ export const createKaleidoscopeDoc = (): TDoc => {
 	const long = petal("Petals", 30, 172, 56, {
 		groupId: flower.id,
 		fill: along([0.5, 1], [0.5, 0], `${CORAL}00`, `${CORAL}d0`, `${AMBER}e6`),
-		stroke: stroke(AMBER, 3, { cap: "round", join: "round", widthProfile: profile("lens") }),
+		stroke: stroke(AMBER, 3, { cap: "round", join: "round", widthProfile: stopsOfProfile("lens") }),
 		glow: glow(null, 8, 0.9),
 		symmetry: around(12, true),
 	});
 	const short = petal("Inner petals", 26, 104, 34, {
 		groupId: flower.id,
 		fill: along([0.5, 1], [0.5, 0], `${VIOLET}00`, `${PINK}cc`),
-		stroke: stroke(PINK, 2, { cap: "round", join: "round", widthProfile: profile("lens") }),
+		stroke: stroke(PINK, 2, { cap: "round", join: "round", widthProfile: stopsOfProfile("lens") }),
 		symmetry: around(12, true),
 		transform: { x: 0, y: 0, rotation: 15, scaleX: 1, scaleY: 1 },
 	});
@@ -212,7 +213,7 @@ export const createKaleidoscopeDoc = (): TDoc => {
 		curves("Rays", [spots], {
 			origin: CENTER,
 			stroke: {
-				...stroke(MINT, 4, { cap: "round", widthProfile: profile("taperBoth") }),
+				...stroke(MINT, 4, { cap: "round", widthProfile: stopsOfProfile("taperBoth") }),
 				paint: along([0.5, 1], [0.5, 0], WHITE, MINT, `${MINT}66`),
 			},
 			glow: glow(MINT, 8, 1.2),

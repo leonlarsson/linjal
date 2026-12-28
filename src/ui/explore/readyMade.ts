@@ -1,4 +1,3 @@
-import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import type { IMoodStep } from "#/doc/patterns/variations";
 import {
 	type IExploreStep,
@@ -9,7 +8,8 @@ import {
 	wallKeyOf,
 } from "#/editor/explore/explore";
 import wall from "#/editor/explore/exploreWall.json";
-import { DEFAULT_GRID, type IPatternPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
+import { PATTERN_FALLBACK } from "#/editor/patterns/patternFallback";
+import { type IPatternPicture, pictureOfHeld } from "#/editor/patterns/patternLink";
 import type { IReadyMade } from "#/render/pictures/exploreStudio";
 
 /** What Explore opens on, by `scripts/bake-explore.mjs`: the first wall. */
@@ -17,14 +17,8 @@ const FILES = import.meta.glob<string>("./pictures/*/*.webp", { eager: true, imp
 
 const fileOf = (path: string) => FILES[`./pictures/${path}.webp`];
 
-const FALLBACK: IPatternPicture = {
-	settings: DEFAULT_PATTERN,
-	grid: DEFAULT_GRID,
-	width: 1920,
-	height: 1080,
-};
-
-const pictureOf = (held: unknown): IPatternPicture => pictureOfHeld(held, FALLBACK) ?? FALLBACK;
+const pictureOf = (held: unknown): IPatternPicture =>
+	pictureOfHeld(held, PATTERN_FALLBACK) ?? PATTERN_FALLBACK;
 
 /** By `stepOf()`'s id for one of the wall, and `idAt()`'s for one round it on its first wall. */
 const ON_WALL = /^wall-(\w+)$/;

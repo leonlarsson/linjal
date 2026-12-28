@@ -2,60 +2,33 @@ import { lightnessOf } from "#/lib/color";
 import { seededRandom } from "#/lib/math";
 
 import { asciiLook } from "./ascii/ascii";
-import { AsciiSchema } from "./ascii/asciiSchema";
 import { botanicalLook } from "./botanical/botanicalLooks";
-import { BotanicalSchema } from "./botanical/botanicalSchema";
-import { CircuitBoardSchema } from "./circuitBoard/circuitSchema";
 import { circuitLook } from "./circuitBoard/circuitStyles";
 import { cityLook } from "./city/cityPlaces";
-import { CitySchema } from "./city/citySchema";
 import { PATTERN_COLOR_SETS } from "./colors";
-import { CoralSchema } from "./coral/coralSchema";
 import { coralLook } from "./coral/coralStyles";
 import { DEFAULT_PATTERN } from "./defaults";
-import { DitherSchema } from "./dither/ditherSchema";
 import { engravingLook } from "./engraving/engravingLook";
-import { EngravingSchema } from "./engraving/engravingSchema";
-import { FiguresSchema } from "./figures/figureSchema";
 import { figuresLook } from "./figures/figures";
 import { glassLightsLook } from "./glassLights/glassLayout";
-import { GlassLightsSchema } from "./glassLights/glassLightSchema";
-import { GrowthSchema } from "./growth/growthSchema";
 import { guillocheLook } from "./guilloche/guillocheLook";
-import { HeatSchema } from "./heatMap/heatSchema";
 import { PATTERN_KINDS, patternKindOf } from "./kinds/kinds";
 import { PATTERN_FAMILIES, type TPatternKind } from "./kinds/kindTypes";
-import { LightBarsSchema } from "./lightBars/lightBarSchema";
 import { lightBarsLook } from "./lightBars/lightLook";
 import { drawsLines, linesOf } from "./lines";
 import { mapLook } from "./map/map";
-import { MapSchema } from "./map/mapSchema";
-import { NuIndustrialSchema } from "./nuIndustrial/nuIndustrialSchema";
 import { withOneLineLook } from "./oneLine/oneLineLooks";
-import { OneLineSchema } from "./oneLine/oneLineSchema";
 import { opArtLook } from "./opArt/opArtLook";
-import { OpArtSchema } from "./opArt/opArtSchema";
 import type { TPattern } from "./patternSchema";
-import { PixelLandSchema } from "./pixelLand/pixelLandSchema";
 import { pixelLandLook } from "./pixelLand/pixelLook";
-import { ReadoutsSchema } from "./readouts/readoutSchema";
 import { readoutsLook } from "./readouts/readouts";
-import { RidgelinesSchema } from "./ridgelines/ridgelineSchema";
 import { ridgelinesLook } from "./ridgelines/ridgelineThrows";
-import { SashikoSchema } from "./sashiko/sashikoSchema";
-import { ScanlinesSchema } from "./scanlines/scanlineSchema";
 import { scanlinesLook } from "./scanlines/scanlinesLook";
 import { ownSettingsOf, withOwnThrown } from "./settings/ownSettings";
-import { WHOLE_PATTERN } from "./shared/crop";
 import { spectrogramLook } from "./spectrogram/spectrogramLook";
-import { SpectrogramSchema } from "./spectrogram/spectrogramSchema";
-import { SplitSchema } from "./splitColor/splitColorSchema";
 import { splitColorLook } from "./splitColor/splitLook";
-import { TruchetSchema } from "./tilings/truchetSchema";
 import { turingLook } from "./turing/turing";
-import { TuringSchema } from "./turing/turingSchema";
 import { withWeaveLook } from "./weave/weaveLooks";
-import { WeaveSchema } from "./weave/weaveSchema";
 
 /** How many a random pattern has, from the fewest: bands drawn as lines alone want many more of them. */
 export const thrownCountsOf = (options: Pick<TPattern, "kind" | "variant">): [number, number] => {
@@ -106,6 +79,7 @@ export const randomPattern = (
 			: ["outlines", "leaves", "contours"].includes(linesOf({ kind: kind.id, variant })) &&
 				random() < 0.12;
 	const settings: Omit<TPattern, "box"> = {
+		...DEFAULT_PATTERN,
 		kind: kind.id,
 		size,
 		stray: share(0, 1),
@@ -138,52 +112,6 @@ export const randomPattern = (
 		seed: between(1, 9999),
 		// Now and then one colour takes much more of it than the rest.
 		colorShares: random() < 0.25 ? colors.map(() => pick([1, 1, 1, 3, 5])) : [],
-		shadeStrength: 1,
-		marginPaint: null,
-		borders: [],
-		clipsToMargin: false,
-		lineOpacity: 1,
-		heavyLineEvery: 5,
-		lineEnds: "auto",
-		lineGapScale: 1,
-		lineDashScale: 1,
-		linePosition: "center",
-		lineDashOffset: 0,
-		colorOffset: 0,
-		fieldShift: 0,
-		fieldShiftReach: 0.25,
-		flowShift: 0,
-		heat: HeatSchema.parse({}),
-		dither: DitherSchema.parse({}),
-		nuIndustrial: NuIndustrialSchema.parse({}),
-		truchet: TruchetSchema.parse({}),
-		sashiko: SashikoSchema.parse({}),
-		ridgelines: RidgelinesSchema.parse({}),
-		city: CitySchema.parse({}),
-		weave: WeaveSchema.parse({}),
-		oneLine: OneLineSchema.parse({}),
-		opArt: OpArtSchema.parse({}),
-		pixelLand: PixelLandSchema.parse({}),
-		guilloche: DEFAULT_PATTERN.guilloche,
-		botanical: BotanicalSchema.parse({}),
-		engraving: EngravingSchema.parse({}),
-		spectrogram: SpectrogramSchema.parse({}),
-		scanlines: ScanlinesSchema.parse({}),
-		growth: GrowthSchema.parse({}),
-		split: SplitSchema.parse({}),
-		lightBars: LightBarsSchema.parse({}),
-		glassLights: GlassLightsSchema.parse({}),
-		ascii: AsciiSchema.parse({}),
-		readouts: ReadoutsSchema.parse({}),
-		figures: FiguresSchema.parse({}),
-		turing: TuringSchema.parse({}),
-		circuitBoard: CircuitBoardSchema.parse({}),
-		coral: CoralSchema.parse({}),
-		map: MapSchema.parse({}),
-		repeats: false,
-		repeatLayout: "straight",
-		finishes: [],
-		crop: WHOLE_PATTERN,
 		...(hasLines
 			? picked?.thrownOutlinedAs
 				? { variant: picked.thrownOutlinedAs }

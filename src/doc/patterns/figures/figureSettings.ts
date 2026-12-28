@@ -1,10 +1,11 @@
 import { FIGURE_WORDS, MOST_FIGURE_CARDS } from "#/doc/patterns/figures/figureSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { thousandths } from "#/lib/math";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
+import { cardFields, cardGroundField } from "#/doc/patterns/settings/sharedFields";
 import { FULL_HD } from "#/lib/size";
 
 import { oneColor } from "../sashiko/sashikoSettings";
-import { freeIdIn, type IPlacedList, percent } from "../settings/items";
+import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { FIGURE_SHAPES } from "./figureShapes";
@@ -27,18 +28,7 @@ export const FIGURE_CARD_SETTINGS: TOwnSetting<TFigureCard>[] = [
 		options: FIGURE_NAMES,
 		thrown: ["rosette"],
 	},
-	{
-		type: "choice",
-		path: "ground",
-		name: "Ground",
-		hint: "What it's drawn on.",
-		options: [
-			{ value: "paper", label: "Paper", hint: "Color 1, as the picture's." },
-			{ value: "ink", label: "Ink", hint: "Color 2, written on in color 1." },
-			{ value: "accent", label: "Accent", hint: "The card's own accent." },
-		],
-		thrown: ["paper"],
-	},
+	cardGroundField(),
 	{
 		type: "number",
 		path: "reading",
@@ -79,40 +69,7 @@ export const FIGURE_CARD_SETTINGS: TOwnSetting<TFigureCard>[] = [
 		suffix: "°",
 		isUnderAll: true,
 	},
-	percent("width", "Width", "How wide it is: 100% is the whole picture.", { min: 3, max: 200 }),
-	percent("height", "Height", "How tall it is: 100% is the whole picture.", { min: 3, max: 200 }),
-	{
-		type: "number",
-		path: "colorShift",
-		name: "Accent",
-		hint: "Which of the colors after the second it takes, counted from 0.",
-		min: 0,
-		max: 5,
-		step: 1,
-		suffix: "",
-		isUnderAll: true,
-	},
-	{
-		type: "number",
-		path: "pace",
-		name: "Flow speed",
-		hint: "How many times it goes round while Flow goes once, below 0 the other way.",
-		min: -8,
-		max: 8,
-		step: 1,
-		suffix: "",
-		isUnderAll: true,
-	},
-	percent("x", "Across", "How far across the picture its middle is.", {
-		min: -100,
-		max: 200,
-		isUnderAll: true,
-	}),
-	percent("y", "Down", "How far down the picture its middle is.", {
-		min: -100,
-		max: 200,
-		isUnderAll: true,
-	}),
+	...cardFields<TFigureCard>(),
 ];
 
 /** The cards. Those the style lays out are taken over once one is changed or another is added. */
@@ -128,23 +85,13 @@ export const placedFigureCardsOf = (settings: TPatternSettings, picture = FULL_H
 		names: "Cards",
 		items: cards.map(({ id, x, y }) => ({ id, x, y })),
 		most: MOST_FIGURE_CARDS,
-		withAdded: (at, _what, pickedId) => {
-			const id = freeIdIn(cards, "c");
-			const like = cards.find((one) => one.id === pickedId);
-			const added: TFigureCard = like
-				? { ...like, id, reading: (like.reading + 1) % 1000 }
-				: { ...newFigureCard(id), width: 0.4, height: 0.5 };
-			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
-
-			return { patch: withThem([...cards, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(
-				cards.map((one) =>
-					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
-				),
-			),
-		without: (id) => withThem(cards.filter((one) => one.id !== id)),
+		...placedEdits({
+			items: cards,
+			letter: "c",
+			withThem,
+			newOne: (id) => ({ ...newFigureCard(id), width: 0.4, height: 0.5 }),
+			changesInCopy: ({ reading }) => ({ reading: (reading + 1) % 1000 }),
+		}),
 	};
 };
 

@@ -1,9 +1,10 @@
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
+import { isSameRow } from "#/lib/isSameRow";
 import { distance, type TMatrix, type TVec } from "#/lib/math";
 
 import { type IDrawItem, type IDrawLayer } from "../display/drawList";
 
-import { boxOfShot, type IGroupTrack, type IShot, type ISlot, isSameRow, paintRow } from "./tracks";
+import { boxOfShot, type IGroupTrack, type IShot, type ISlot, paintRow } from "./tracks";
 import { FEWEST_STRIPES } from "./wholeMove";
 
 export const middleOf = (shot: IShot, [a, b, c, d, e, f]: TMatrix): TVec => {

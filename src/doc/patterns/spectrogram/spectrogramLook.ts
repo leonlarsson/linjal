@@ -1,11 +1,13 @@
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import type { TThrows } from "#/doc/patterns/shared/throws";
+import { throwsOf } from "#/doc/patterns/shared/throws";
 import {
 	MOST_SPECTROGRAM_VOICES,
 	SPECTROGRAM_SOUNDS,
 	SpectrogramSchema,
 	SpectrogramVoiceSchema,
 } from "#/doc/patterns/spectrogram/spectrogramSchema";
-import { clamp, seededRandom, thousandths } from "#/lib/math";
+import { clamp, thousandths } from "#/lib/math";
 
 import type { TPattern } from "../patternSchema";
 
@@ -13,18 +15,6 @@ import type { TSpectrogramVoice } from "./spectrogramSound";
 
 type TSpectrogram = TPattern["spectrogram"];
 type TWanted = Partial<Omit<TSpectrogramVoice, "id">>;
-
-const throwsOf = (seed: number) => {
-	const random = seededRandom(seed);
-	const between = (from: number, to: number) => thousandths(from + random() * (to - from));
-	const whole = (from: number, to: number) => Math.floor(from + random() * (to - from + 1));
-	const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
-	const chance = (share: number) => random() < share;
-
-	return { between, whole, pick, chance };
-};
-
-type TThrows = ReturnType<typeof throwsOf>;
 
 const lasting = (from: number, length: number) => ({
 	x: thousandths(from + length / 2),

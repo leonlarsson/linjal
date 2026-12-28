@@ -3,7 +3,6 @@ import { hundredths, TAU, type TVec } from "#/lib/math";
 import { easeAlongCurve } from "../animation/easing";
 import { combineShapes } from "../geometry/boolean";
 import { freshTopologyOf } from "../geometry/topology/findSurfaces";
-import { WIDTH_PROFILES } from "../geometry/widthProfiles";
 import { newId } from "../ids";
 import { makeEdge, makePoint, newShape } from "../makers";
 import type { TKeyframe, TTrack } from "../schema/animation";
@@ -23,8 +22,6 @@ export const CY = 540;
 export const TILT = 0.44;
 /** A quarter circle's handle length, as a share of its radius. */
 export const QUARTER = 0.5523;
-
-export const profile = (id: string) => WIDTH_PROFILES.find((each) => each.id === id)?.stops ?? [];
 
 /** A gradient along a line placed by hand: from one spot of the shape's box to another. */
 export const along = (from: TVec, to: TVec, ...colors: string[]): TStrokePaint & TPaint => ({

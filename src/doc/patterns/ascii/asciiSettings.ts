@@ -1,9 +1,11 @@
 import { CHARACTER_SET_NAMES } from "#/doc/finishes/asciiCharacters";
 import { MOST_ASCII_SCENES } from "#/doc/patterns/ascii/asciiSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
+import { paceField, placeFields } from "#/doc/patterns/settings/sharedFields";
 import { thousandths } from "#/lib/math";
 
-import { freeIdIn, type IPlacedList, percent } from "../settings/items";
+import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -39,27 +41,8 @@ export const ASCII_SCENE_SETTINGS: TOwnSetting<TAsciiScene>[] = [
 		step: 1,
 		suffix: "°",
 	},
-	{
-		type: "number",
-		path: "pace",
-		name: "Flow speed",
-		hint: "How many times it goes round while Flow goes once, below 0 the other way.",
-		min: -8,
-		max: 8,
-		step: 1,
-		suffix: "",
-		isUnderAll: true,
-	},
-	percent("x", "Across", "How far across the picture its middle is.", {
-		min: -100,
-		max: 200,
-		isUnderAll: true,
-	}),
-	percent("y", "Down", "How far down the picture its middle is.", {
-		min: -100,
-		max: 200,
-		isUnderAll: true,
-	}),
+	paceField(),
+	...placeFields<TAsciiScene>(),
 ];
 
 /** The scenes. The one the style has is taken over once it's changed or another is added. */
@@ -82,18 +65,14 @@ export const placedAsciiScenesOf = (settings: TPatternSettings): IPlacedList => 
 		names: "Scenes",
 		items: scenes.map(({ id, x, y }) => ({ id, x: x + across, y: y + down })),
 		most: MOST_ASCII_SCENES,
-		withAdded: (at, _what, pickedId) => {
-			const id = freeIdIn(scenes, "s");
-			const like = scenes.find((one) => one.id === pickedId);
+		...placedEdits({
+			items: scenes,
+			letter: "s",
+			withThem,
+			keptAt,
 			// A smaller one beside what's there, so that both are seen.
-			const added = like ? { ...like, id } : { ...newAsciiScene(id), size: 0.5, x: 0.78, y: 0.28 };
-			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
-
-			return { patch: withThem([...scenes, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(scenes.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
-		without: (id) => withThem(scenes.filter((one) => one.id !== id)),
+			newOne: (id) => ({ ...newAsciiScene(id), size: 0.5, x: 0.78, y: 0.28 }),
+		}),
 	};
 };
 

@@ -168,8 +168,8 @@ export const turingField = (wants: IFieldWants): ITuringField => {
 	const led = new Float64Array(count);
 	const read = (field: Float64Array, x: number, y: number) => {
 		// Asked eight times a place in every round, so without a list or a call it could do without.
-		const cx = x < 0 ? 0 : x > columns - 1.001 ? columns - 1.001 : x;
-		const cy = y < 0 ? 0 : y > rows - 1.001 ? rows - 1.001 : y;
+		const cx = x < 0 ? 0 : Math.min(x, columns - 1.001);
+		const cy = y < 0 ? 0 : Math.min(y, rows - 1.001);
 		const c = cx | 0;
 		const r = cy | 0;
 		const u = cx - c;

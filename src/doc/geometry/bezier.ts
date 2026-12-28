@@ -249,7 +249,7 @@ export const isOnPolygon = (polygon: TVec[], [x, y]: TVec, tolerance = 1e-6) => 
 		const dy = polygon[i][1] - ay;
 		const long = dx * dx + dy * dy;
 		const share = long > 0 ? ((x - ax) * dx + (y - ay) * dy) / long : 0;
-		const at = share < 0 ? 0 : share > 1 ? 1 : share;
+		const at = share < 0 ? 0 : Math.min(share, 1);
 
 		if (Math.abs(ax + dx * at - x) < tolerance && Math.abs(ay + dy * at - y) < tolerance) {
 			return true;

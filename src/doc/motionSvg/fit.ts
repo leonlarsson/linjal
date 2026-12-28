@@ -1,3 +1,4 @@
+import { farthestFit } from "#/lib/farthestFit";
 import { clamp01 } from "#/lib/math";
 
 import { easeAlongCurve } from "../animation/easing";
@@ -77,37 +78,6 @@ const isEven = (rows: IRows, from: number, to: number, options: IFitOptions) => 
 	}
 
 	return true;
-};
-
-/** The farthest row that `fits` from one on, looked for in steps that double and then halve. */
-const farthest = (from: number, last: number, fits: (to: number) => boolean) => {
-	let good = Math.min(from + 1, last);
-	let step = 2;
-	let bad = last + 1;
-
-	while (good < last) {
-		const next = Math.min(from + step, last);
-
-		if (!fits(next)) {
-			bad = next;
-			break;
-		}
-
-		good = next;
-		step *= 2;
-	}
-
-	while (bad - good > 1) {
-		const middle = (good + bad) >> 1;
-
-		if (fits(middle)) {
-			good = middle;
-		} else {
-			bad = middle;
-		}
-	}
-
-	return good;
 };
 
 /** How well a curve from (0, 0) to (1, 1) goes through some places: the farthest it's off. */
@@ -316,7 +286,7 @@ const evenPlaces = (rows: IRows, options: IFitOptions) => {
 	const places = [0];
 
 	for (let at = 0; at < last; ) {
-		at = farthest(at, last, (to) => isEven(rows, at, to, options));
+		at = farthestFit(at, last, (to) => isEven(rows, at, to, options), 1);
 		places.push(at);
 	}
 
@@ -578,8 +548,8 @@ export const easedKeys = (rows: IRows, options: IFitOptions): IKey[] => {
 	const keys: IKey[] = [sampled(rows, options, 0)];
 
 	for (let at = 0; at < last; ) {
-		const even = farthest(at, last, (to) => isEven(rows, at, to, options));
-		let to = farthest(at, last, (end) => alongOneWay(rows, at, end, options) !== null);
+		const even = farthestFit(at, last, (to) => isEven(rows, at, to, options), 1);
+		let to = farthestFit(at, last, (end) => alongOneWay(rows, at, end, options) !== null, 1);
 		let curve: TEaseCurve | null = null;
 		const least = even + Math.max(Math.round((even - at) / 2), 1);
 

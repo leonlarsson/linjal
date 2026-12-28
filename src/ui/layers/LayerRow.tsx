@@ -8,6 +8,8 @@ import { NO_SELECTION, useEditor } from "#/editor/store/store";
 
 import { Icon, IconButton, InlineText, releaseFocusAfterPointerClick, Tooltip } from "../kit";
 
+import { rowDrop } from "./rowDrop";
+
 import styles from "./LayersPanel.module.css";
 
 /** Which row of the whole list one is, for a screen reader: only those in view are in the page. */
@@ -117,21 +119,13 @@ export const LayerRow = ({
 				event.dataTransfer.setData("text/plain", `shape:${shape.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const dragged = draggedFrom(event.dataTransfer.getData("text/plain"));
-				onDragOver(null);
+			{...rowDrop(onDragOver, (data) => {
+				const dragged = draggedFrom(data);
 
 				if (dragged && dropSide) {
 					dropInLayers(dragged, { besideShapeId: shape.id, side: dropSide });
 				}
-			}}
+			})}
 		>
 			{shape.text ? (
 				// Text says so by a letter in its colour, where other shapes have a dot.

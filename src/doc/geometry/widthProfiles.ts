@@ -117,3 +117,7 @@ export const sharesOfEdge = (
 
 	return a === 1 && b === 1 ? null : [a, b];
 };
+
+/** A named profile's stops. */
+export const stopsOfProfile = (id: string) =>
+	WIDTH_PROFILES.find((each) => each.id === id)?.stops ?? [];

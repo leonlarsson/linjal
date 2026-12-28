@@ -68,7 +68,7 @@ export const finelyBetween = (ys: Float64Array, from: number, to: number, fine: 
 		for (let i = from; i < to; i++) {
 			const [a, b] = [ys[i], ys[i + 1]];
 			const leanA = (b - ys[i === 0 ? 0 : i - 1]) / 2;
-			const leanB = (ys[i + 2 > last ? last : i + 2] - a) / 2;
+			const leanB = (ys[Math.min(i + 2, last)] - a) / 2;
 			fine[i * FINER + k] = a * ofA + leanA * ofLeanA + b * ofB + leanB * ofLeanB;
 		}
 	}

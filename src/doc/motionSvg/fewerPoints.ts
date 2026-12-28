@@ -1,3 +1,4 @@
+import { farthestFit } from "#/lib/farthestFit";
 /** Paths drawn with fewer points where nobody can see the difference. */
 
 /** A path's letters and its numbers at each of its moments. */
@@ -7,37 +8,6 @@ export interface IMade {
 }
 
 const PLACES = [0.25, 0.5, 0.75, 1];
-
-/** The farthest piece one after `from` that `fits` from there, tried in steps that double. */
-const farthestPiece = (from: number, last: number, fits: (to: number) => boolean) => {
-	let good = from;
-	let step = 1;
-	let bad = last + 1;
-
-	while (good < last) {
-		const next = Math.min(from + step, last);
-
-		if (!fits(next)) {
-			bad = next;
-			break;
-		}
-
-		good = next;
-		step *= 2;
-	}
-
-	while (bad - good > 1) {
-		const middle = (good + bad) >> 1;
-
-		if (fits(middle)) {
-			good = middle;
-		} else {
-			bad = middle;
-		}
-	}
-
-	return good;
-};
 
 /** Whether the ends of lines `at` one to `to` another lie on the way from a place to the last. */
 const isOneLine = (
@@ -282,7 +252,7 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 			const own = start + (i - first) * size;
 
 			if (letter === "L") {
-				const to = farthestPiece(i, end, (piece) =>
+				const to = farthestFit(i, end, (piece) =>
 					rows.every((row, j) =>
 						isOneLine(row, pens[j][0], pens[j][1], own, start + (piece - first) * size, allowed),
 					),
@@ -295,7 +265,7 @@ export const withFewerPoints = (made: IMade, allowed: number): IMade => {
 				i = to + 1;
 			} else {
 				let handles: THandles[] = [];
-				const to = farthestPiece(i, end, (piece) => {
+				const to = farthestFit(i, end, (piece) => {
 					const found = curvesOver(rows, (row, j) =>
 						alongCurves(row, pens[j][0], pens[j][1], own, start + (piece - first) * size),
 					);

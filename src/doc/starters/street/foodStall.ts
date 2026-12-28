@@ -1,10 +1,10 @@
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import {
 	effect,
 	INK,
 	LEFT_WALL,
 	m,
 	PAPER,
-	profile,
 	RIGHT_WALL,
 	roofLeft,
 	roofRight,
@@ -169,7 +169,7 @@ export const drawStall = ({ between, put }: TStreet) => {
 			[wisp(-2.6, 1.32, 1.95, 0.1), wisp(-2.45, 1.32, 2.0, -0.06), wisp(-2.1, 1.22, 1.85, 0.08)],
 			{
 				stroke: stroke("#fff6e0", 7, {
-					widthProfile: profile("taperBoth"),
+					widthProfile: stopsOfProfile("taperBoth"),
 					paint: {
 						kind: "linear",
 						stops: [

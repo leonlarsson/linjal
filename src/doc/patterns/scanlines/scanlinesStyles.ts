@@ -4,7 +4,9 @@ import {
 	ScanlinesPictureSchema,
 	ScanlinesSchema,
 } from "#/doc/patterns/scanlines/scanlineSchema";
-import { seededRandom, thousandths } from "#/lib/math";
+import type { TThrows } from "#/doc/patterns/shared/throws";
+import { throwsOf } from "#/doc/patterns/shared/throws";
+import { thousandths } from "#/lib/math";
 
 import { type TPattern } from "../patternSchema";
 
@@ -13,18 +15,6 @@ import { type TScanlinesPicture } from "./scanlinePictures";
 export type TScanlines = TPattern["scanlines"];
 
 export type TWanted = Partial<Omit<TScanlinesPicture, "id">>;
-
-export const throwsOf = (seed: number) => {
-	const random = seededRandom(seed);
-	const between = (from: number, to: number) => thousandths(from + random() * (to - from));
-	const whole = (from: number, to: number) => Math.floor(from + random() * (to - from + 1));
-	const pick = <T>(items: readonly T[]) => items[Math.floor(random() * items.length)];
-	const chance = (share: number) => random() < share;
-
-	return { between, whole, pick, chance };
-};
-
-type TThrows = ReturnType<typeof throwsOf>;
 
 type TDeals = (throws: TThrows) => TWanted[];
 

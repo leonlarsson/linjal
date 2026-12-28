@@ -1,3 +1,5 @@
+import { NUMBERS_TAKEN } from "#/doc/motionSvg/numbersTaken";
+
 import { PathTrack } from "./tracks";
 
 /**
@@ -17,8 +19,6 @@ interface IStarts {
 	numbers: number[];
 }
 
-const COUNTS: Record<string, number> = { M: 2, L: 2, C: 6, Z: 0, O: 3 };
-
 const startsOf = (make: string): IStarts | null => {
 	const starts: IStarts = { letters: [], numbers: [] };
 	let at = 0;
@@ -31,7 +31,7 @@ const startsOf = (make: string): IStarts | null => {
 			starts.numbers.push(at);
 		}
 
-		at += COUNTS[letter] ?? Number.NaN;
+		at += NUMBERS_TAKEN[letter] ?? Number.NaN;
 	}
 
 	if (Number.isNaN(at) || starts.letters[0] !== 0) {

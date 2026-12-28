@@ -1,3 +1,5 @@
+import { isSameRow } from "#/lib/isSameRow";
+
 import { withFewerPoints } from "../fewerPoints";
 import { evenKeys, looseKeys } from "../fit";
 import { type ILoopTrack, LoopFinder, type TApart } from "../loops";
@@ -7,7 +9,7 @@ import { type INode, node, nodeText, saidOnce } from "../nodes";
 import { slidesAlong } from "../outline";
 import { marksData, pathData } from "../pathWords";
 import { joinedRuns, joiningWork } from "../stretches";
-import { type IPathRun, type ISlot, isSameRow, PathTrack, Rows } from "../tracks";
+import { type IPathRun, type ISlot, PathTrack, Rows } from "../tracks";
 
 import { MotionMoves } from "./motionMoves";
 import { decimalsFor, FITTED, pathDecimalsFor } from "./precision";

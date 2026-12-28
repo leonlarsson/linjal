@@ -38,6 +38,7 @@ import {
 	SwitchField,
 	Tooltip,
 } from "../kit";
+import { rowDrop } from "../layers/rowDrop";
 import { useIsNear } from "../shell/useIsNear";
 
 import rows from "../layers/LayersPanel.module.css";
@@ -193,21 +194,11 @@ export const PixelLayerRow = ({
 				event.dataTransfer.setData("text/plain", `${DRAGGED}${layer.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const data = event.dataTransfer.getData("text/plain");
-				onDragOver(null);
-
+			{...rowDrop(onDragOver, (data) => {
 				if (data.startsWith(DRAGGED) && dropSide) {
 					dropLayer(shape, data.slice(DRAGGED.length), { besideId: layer.id, side: dropSide });
 				}
-			}}
+			})}
 		>
 			{isOpen === null ? (
 				hasFolds && <span className={rows.foldRoom} />
@@ -346,24 +337,14 @@ export const BlockRow = ({
 				event.dataTransfer.setData("text/plain", `${DRAGGED_BLOCK}${placed.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const data = event.dataTransfer.getData("text/plain");
-				onDragOver(null);
-
+			{...rowDrop(onDragOver, (data) => {
 				if (data.startsWith(DRAGGED_BLOCK) && dropSide && whyNot === null) {
 					dropBlock(shape, data.slice(DRAGGED_BLOCK.length), {
 						besideId: placed.id,
 						side: dropSide,
 					});
 				}
-			}}
+			})}
 		>
 			{whyNot ? <Tooltip label={whyNot}>{button}</Tooltip> : button}
 		</div>

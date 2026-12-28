@@ -1,5 +1,6 @@
 import type { IDisplayList, IDrawGroup, IDrawLayer } from "#/doc/display/drawList";
 import type { IBounds } from "#/lib/math";
+import { boxCanvas } from "#/render/canvas/boxCanvas";
 
 import { drawDisplayList } from "../canvas/drawCanvas";
 
@@ -21,15 +22,13 @@ export const pictureOfLayer = (
 	scale: number,
 ) => {
 	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.max(Math.round(width * scale), 1);
-	canvas.height = Math.max(Math.round(height * scale), 1);
-	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	const made = boxCanvas(box, scale);
 
-	if (!ctx) {
+	if (!made) {
 		return null;
 	}
 
+	const { canvas, ctx } = made;
 	const layer = { id: "as-a-picture", opacity: 1, blend: "normal" as const, blur, glass };
 	const list: IDisplayList = {
 		width,

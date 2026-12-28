@@ -1,3 +1,4 @@
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import {
 	AMBER,
 	CORNER,
@@ -6,7 +7,6 @@ import {
 	GREEN,
 	INK,
 	LEFT_WALL,
-	profile,
 	RED,
 	WARM,
 } from "#/doc/starters/street/streetPlan";
@@ -272,7 +272,7 @@ export const drawCat = ({ put }: TStreet) => {
 				{ stroke: stroke("#ffb15c88", 1.2) },
 			),
 			curves("Cat's tail", [[cat(0.1, 0.03), cat(0.22, 0.02), cat(0.3, 0.1), cat(0.27, 0.22)]], {
-				stroke: stroke(INK, 6.5, { cap: "round", widthProfile: profile("taperEnd") }),
+				stroke: stroke(INK, 6.5, { cap: "round", widthProfile: stopsOfProfile("taperEnd") }),
 				origin: cat(0.1, 0.03),
 				effects: [effect("sway", { amount: 9, cycleCount: 3 })],
 			}),

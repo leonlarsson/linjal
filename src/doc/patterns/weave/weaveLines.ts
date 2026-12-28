@@ -1,5 +1,5 @@
 import { newId } from "#/doc/ids";
-import { newShape } from "#/doc/makers";
+import { plainShapeOf } from "#/doc/plainShape";
 import { type TStroke } from "#/doc/schema/look";
 import { type TGradientStop } from "#/doc/schema/paint";
 import { type TEdge, type TPoint, type TShape } from "#/doc/schema/shape";
@@ -155,18 +155,6 @@ export const partsOfLines = (
 	});
 
 	return { points, edges };
-};
-
-let plainShape: TShape | null = null;
-
-/**
- * Everything about a shape that's the same for all of a weave's.
- * Read through the schema once, since there can be hundreds.
- */
-const plainShapeOf = () => {
-	plainShape ??= newShape({ fill: null });
-
-	return plainShape;
 };
 
 export const lineShape = (

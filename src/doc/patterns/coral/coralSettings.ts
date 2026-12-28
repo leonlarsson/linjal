@@ -4,9 +4,9 @@ import {
 	type TCoralPiece,
 } from "#/doc/patterns/coral/coralSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { thousandths } from "#/lib/math";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
 
-import { freeIdIn, type IPlacedList, percent } from "../settings/items";
+import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { canRepeat } from "./coralBed";
@@ -68,21 +68,13 @@ export const placedCoralOf = ({ coral }: TPatternSettings): IPlacedList => {
 		})),
 		most: MOST_CORAL_PIECES,
 		adds: CORAL_PIECES.map((value) => ({ value, label: CORAL_PIECE_NAMES[value] })),
-		withAdded: (at, what, pickedId) => {
-			const id = freeIdIn(pieces, "c");
-			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
-			const added = like ? { ...like, id } : newCoralPiece(id, what as TCoralPiece["kind"]);
-			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
-
-			return { patch: withThem([...pieces, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(
-				pieces.map((one) =>
-					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
-				),
-			),
-		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
+		...placedEdits({
+			items: pieces,
+			letter: "c",
+			withThem,
+			newOne: (id, what) => newCoralPiece(id, what as TCoralPiece["kind"]),
+			isLike: (one, what) => one.kind === what,
+		}),
 	};
 };
 

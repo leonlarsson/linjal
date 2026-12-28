@@ -1,8 +1,8 @@
 import { MAP_PIECES, MOST_MAP_PIECES, type TMapPiece } from "#/doc/patterns/map/mapSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { thousandths } from "#/lib/math";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
 
-import { freeIdIn, type IPlacedList, percent } from "../settings/items";
+import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { MAP_PIECE_NAMES, mapHas, newMapPiece } from "./map";
@@ -57,21 +57,13 @@ export const placedMapOf = ({ map }: TPatternSettings): IPlacedList => {
 		})),
 		most: MOST_MAP_PIECES,
 		adds: MAP_PIECES.map((value) => ({ value, label: MAP_PIECE_NAMES[value] })),
-		withAdded: (at, what, pickedId) => {
-			const id = freeIdIn(pieces, "m");
-			const like = pieces.find((one) => one.id === pickedId && one.kind === what);
-			const added = like ? { ...like, id } : newMapPiece(id, what as TMapPiece["kind"]);
-			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
-
-			return { patch: withThem([...pieces, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(
-				pieces.map((one) =>
-					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
-				),
-			),
-		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
+		...placedEdits({
+			items: pieces,
+			letter: "m",
+			withThem,
+			newOne: (id, what) => newMapPiece(id, what as TMapPiece["kind"]),
+			isLike: (one, what) => one.kind === what,
+		}),
 	};
 };
 

@@ -1,10 +1,10 @@
 import { MOST_GLASS_PIECES } from "#/doc/patterns/glassLights/glassLightSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { thousandths } from "#/lib/math";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
 import type { ISize } from "#/lib/size";
 import { FULL_HD } from "#/lib/size";
 
-import { freeIdIn, type IPlacedList, insideMargin, percent } from "../settings/items";
+import { type IPlacedList, insideMargin, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { glassLightsIn, newGlassLight, type TGlassLight } from "./glassLayout";
@@ -99,21 +99,7 @@ export const placedGlassLightsOf = (settings: TPatternSettings, picture: ISize):
 		names: "Pieces",
 		items: pieces.map(({ id, x, y }) => ({ id, x, y })),
 		most: MOST_GLASS_PIECES,
-		withAdded: (at, _what, pickedId) => {
-			const id = freeIdIn(pieces, "b");
-			const like = pieces.find((one) => one.id === pickedId);
-			const added = like ? { ...like, id } : newGlassLight(id);
-			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
-
-			return { patch: withThem([...pieces, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(
-				pieces.map((one) =>
-					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
-				),
-			),
-		without: (id) => withThem(pieces.filter((one) => one.id !== id)),
+		...placedEdits({ items: pieces, letter: "b", withThem, newOne: (id) => newGlassLight(id) }),
 	};
 };
 

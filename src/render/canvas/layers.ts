@@ -1,4 +1,5 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/display/drawList";
+import { eachPlaceOf } from "#/doc/display/eachPlaceOf";
 import type { TPath } from "#/doc/geometry/path";
 import { applyMatrix, type IBounds, IDENTITY, multiply, scaleOf, type TMatrix } from "#/lib/math";
 
@@ -43,31 +44,7 @@ export const reachOf = (
 		};
 
 		// A clipped item reaches no further than its clip, however large the pattern in it.
-		for (const segment of item.clip ?? item.path) {
-			if (segment[0] === "M" || segment[0] === "L") {
-				include(segment[1], segment[2]);
-			} else if (segment[0] === "C") {
-				include(segment[1], segment[2]);
-				include(segment[3], segment[4]);
-				include(segment[5], segment[6]);
-			} else if (segment[0] === "O") {
-				include(segment[1], segment[2], segment[3]);
-			} else if (segment[0] === "D") {
-				const [, outline, size, spots, height = size] = segment;
-				const radius = (Math.max(size, height) / 2) * (outline === "square" ? Math.SQRT2 : 1);
-
-				for (let i = 0; i < spots.length; i += 2) {
-					include(spots[i], spots[i + 1], radius);
-				}
-			} else if (segment[0] === "R") {
-				const [, rows] = segment;
-
-				for (let i = 0; i < rows.length; i += 3) {
-					include(rows[i], rows[i + 2]);
-					include(rows[i + 1], rows[i + 2]);
-				}
-			}
-		}
+		eachPlaceOf(item.clip ?? item.path, include);
 	}
 
 	const glow = group.glow ? group.glow.radius * 2 * viewScale + 2 : 0;

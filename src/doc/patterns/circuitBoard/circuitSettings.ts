@@ -4,9 +4,9 @@ import {
 	type TCircuitPart,
 } from "#/doc/patterns/circuitBoard/circuitSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
-import { thousandths } from "#/lib/math";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
 
-import { freeIdIn, type IPlacedList, percent } from "../settings/items";
+import { type IPlacedList, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import { CIRCUIT_PART_NAMES, newCircuitPart, styleOfCircuit } from "./circuitStyles";
@@ -61,21 +61,13 @@ export const placedCircuitOf = ({ circuitBoard }: TPatternSettings): IPlacedList
 		})),
 		most: MOST_CIRCUIT_PARTS,
 		adds: CIRCUIT_PARTS.map((value) => ({ value, label: CIRCUIT_PART_NAMES[value] })),
-		withAdded: (at, what, pickedId) => {
-			const id = freeIdIn(parts, "c");
-			const like = parts.find((one) => one.id === pickedId && one.kind === what);
-			const added = like ? { ...like, id } : newCircuitPart(id, what as TCircuitPart["kind"]);
-			const placed = at ? { ...added, x: thousandths(at.x), y: thousandths(at.y) } : added;
-
-			return { patch: withThem([...parts, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(
-				parts.map((one) =>
-					one.id === id ? { ...one, x: thousandths(x), y: thousandths(y) } : one,
-				),
-			),
-		without: (id) => withThem(parts.filter((one) => one.id !== id)),
+		...placedEdits({
+			items: parts,
+			letter: "c",
+			withThem,
+			newOne: (id, what) => newCircuitPart(id, what as TCircuitPart["kind"]),
+			isLike: (one, what) => one.kind === what,
+		}),
 	};
 };
 

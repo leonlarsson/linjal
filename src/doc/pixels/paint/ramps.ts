@@ -330,3 +330,8 @@ export const rampsOf = ({ ramps }: IPixelPalette): TRamps => {
 
 	return MATERIALS.map((material) => rampOf((ramps as Record<TMaterial, TRampRecipe>)[material]));
 };
+
+/** Each material by its place in the list, which is what a pixel holds. */
+export const MATERIAL_NUMBERS = new Map<TMaterial, number>(
+	MATERIALS.map((material, i) => [material, i]),
+);

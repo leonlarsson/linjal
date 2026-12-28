@@ -1,11 +1,5 @@
-import {
-	DURATION,
-	effect,
-	LEFT_WALL,
-	profile,
-	roofLeft,
-	STALL,
-} from "#/doc/starters/street/streetPlan";
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
+import { DURATION, effect, LEFT_WALL, roofLeft, STALL } from "#/doc/starters/street/streetPlan";
 import type { TStreet } from "#/doc/starters/street/streetScene";
 import { type TVec } from "#/lib/math";
 
@@ -179,7 +173,7 @@ export const drawGrating = ({ put }: TStreet) => {
 			curves("Steam from the grating", [plume(-0.1, -0.5), plume(0.02, 0.2), plume(0.14, 0.7)], {
 				stroke: stroke("#ffffff", 22, {
 					cap: "round",
-					widthProfile: profile("taperStart"),
+					widthProfile: stopsOfProfile("taperStart"),
 					paint: {
 						kind: "linear",
 						stops: [

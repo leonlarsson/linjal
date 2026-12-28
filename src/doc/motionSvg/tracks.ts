@@ -1,4 +1,5 @@
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
+import { NUMBERS_TAKEN } from "#/doc/motionSvg/numbersTaken";
 import { parseColor } from "#/lib/color";
 import { round } from "#/lib/math";
 
@@ -104,17 +105,6 @@ export class Rows {
 	}
 }
 
-/** Whether two rows hold the same numbers. */
-export const isSameRow = (one: ArrayLike<number>, other: ArrayLike<number>) => {
-	for (let i = 0; i < one.length; i++) {
-		if (one[i] !== other[i]) {
-			return false;
-		}
-	}
-
-	return one.length === other.length;
-};
-
 /** Rows worked out from others, one for each that's kept. */
 export const eachRow = (
 	rows: Rows,
@@ -140,8 +130,6 @@ export interface IShot {
 	make: string;
 	row: TNumbers;
 }
-
-const SIZES: Record<string, number> = { M: 2, L: 2, C: 6, Z: 0, O: 3 };
 
 export const shotOf = (given: TPath): IShot => {
 	const [mark] = given;
@@ -179,7 +167,7 @@ export const shotOf = (given: TPath): IShot => {
 
 	for (const segment of path) {
 		make += segment[0];
-		size += SIZES[segment[0]] ?? 0;
+		size += NUMBERS_TAKEN[segment[0]] ?? 0;
 	}
 
 	const row = new Float64Array(size);
@@ -497,12 +485,12 @@ export const boxOfShot = ({ make, row }: IShot) => {
 			if (letter === "O") {
 				include(row[at], row[at + 1], row[at + 2]);
 			} else {
-				for (let i = 0; i < SIZES[letter]; i += 2) {
+				for (let i = 0; i < NUMBERS_TAKEN[letter]; i += 2) {
 					include(row[at + i], row[at + i + 1], 0);
 				}
 			}
 
-			at += SIZES[letter];
+			at += NUMBERS_TAKEN[letter];
 		}
 	} else {
 		for (let i = 0; i < row.length; i += 2) {

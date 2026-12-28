@@ -1,7 +1,6 @@
 import { GRAIN_TILE, grainPixels, type IGrainLook } from "#/doc/look/grain";
 import type { TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { type ISpeckLook, SPECK_TILE, speckKey, speckPixels } from "#/doc/look/specks";
-import { parseColor } from "#/lib/color";
 import { keepOnHotReload } from "#/lib/hot";
 import { scaleOf } from "#/lib/math";
 
@@ -135,18 +134,4 @@ export const styleOf = (
 	}
 
 	return gradient;
-};
-
-export const isOpaque = (paint: TResolvedPaint) => {
-	switch (paint.kind) {
-		case "solid":
-			return parseColor(paint.color).a >= 0.999;
-		case "grain":
-			return paint.backgroundColor !== null && parseColor(paint.backgroundColor).a >= 0.999;
-		case "specks":
-		case "pixels":
-			return false;
-		default:
-			return paint.stops.every((stop) => parseColor(stop.color).a >= 0.999);
-	}
 };

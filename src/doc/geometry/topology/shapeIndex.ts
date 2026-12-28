@@ -55,7 +55,8 @@ export const indexShape = (
 	};
 };
 
-const curveTo = (path: TPath, curve: TCurve) => {
+/** Takes a path on along a curve, as a line where it's straight. */
+export const curveTo = (path: TPath, curve: TCurve) => {
 	if (isStraightCurve(curve)) {
 		path.push(["L", curve[3][0], curve[3][1]]);
 	} else {

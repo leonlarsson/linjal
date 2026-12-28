@@ -1,8 +1,9 @@
+import { MATERIAL_NUMBERS } from "#/doc/pixels/paint/ramps";
+
 import type { IBlockImage } from "../block/block";
 import { ditherAt, hashAt, noiseAt } from "../paint/field";
-import { MATERIALS, type TMaterial } from "../paint/ramps";
+import { type TMaterial } from "../paint/ramps";
 
-const placeOf = new Map<TMaterial, number>(MATERIALS.map((material, i) => [material, i]));
 const DOTS = 0.75;
 
 export interface ISheet {
@@ -45,7 +46,7 @@ export const newSheet = (width: number, height: number): ISheet => {
 		put: (x, y, of, shade, { isExact = false } = {}) => {
 			if (isIn(x, y)) {
 				const at = y * width + x;
-				image.of[at] = placeOf.get(of) ?? 0;
+				image.of[at] = MATERIAL_NUMBERS.get(of) ?? 0;
 				image.shade[at] = isExact ? shade : shade + (ditherAt(x, y) - 0.5) * DOTS;
 			}
 		},

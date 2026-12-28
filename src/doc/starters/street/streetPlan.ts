@@ -1,4 +1,3 @@
-import { WIDTH_PROFILES } from "#/doc/geometry/widthProfiles";
 import { mixColors } from "#/lib/color";
 import { type TVec } from "#/lib/math";
 
@@ -32,14 +31,10 @@ export const RIGHT_WALL = 2.63;
 
 export const CORNER = 1.2;
 
-export const profile = (id: string) => WIDTH_PROFILES.find((each) => each.id === id)?.stops ?? [];
-
 export const effect = (kind: TEffectKind, rest: Partial<TEffect> = {}): TEffect => ({
 	...newEffect(kind),
 	...rest,
 });
-
-export const scaleShare = (depth: number) => 1 / (1 + depth);
 
 export const tube = (
 	name: string,

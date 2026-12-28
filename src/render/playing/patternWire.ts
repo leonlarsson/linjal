@@ -1,5 +1,6 @@
 import type { IDisplayList, IDrawGroup, IDrawItem } from "#/doc/display/drawList";
 import type { TPath } from "#/doc/geometry/path";
+import { isSameRow } from "#/lib/isSameRow";
 
 type TNumbers = Float64Array<ArrayBuffer> | Float32Array<ArrayBuffer>;
 
@@ -203,16 +204,6 @@ const MOST_COMPARED = 2048;
 /** What several workers' outlines are told apart by: each makes every other frame of one loop. */
 export type TOutlinePool = Map<string, TFlatPath>;
 
-const isSameRun = (one: TFlatPath, other: TFlatPath) => {
-	for (let i = 0; i < one.length; i++) {
-		if (one[i] !== other[i]) {
-			return false;
-		}
-	}
-
-	return one.length === other.length;
-};
-
 const BYTES_OF_ONE = 400;
 
 const bytesOf = (path: TPath) =>
@@ -232,7 +223,7 @@ const pooled = (pool: TOutlinePool, path: TFlatPath): TFlatPath => {
 	const key = [path.length, ...path.subarray(0, 6), ...path.subarray(middle, middle + 6)].join();
 	const known = pool.get(key);
 
-	if (known && isSameRun(known, path)) {
+	if (known && isSameRow(known, path)) {
 		seenAgain(known);
 
 		return known;

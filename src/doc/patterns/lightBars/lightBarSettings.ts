@@ -1,10 +1,11 @@
 import { MOST_LIGHT_ROWS } from "#/doc/patterns/lightBars/lightBarSchema";
 import type { TPatternSettings } from "#/doc/patterns/patternSchema";
+import { placedEdits } from "#/doc/patterns/settings/placedEdits";
 import { thousandths } from "#/lib/math";
 import type { ISize } from "#/lib/size";
 import { FULL_HD } from "#/lib/size";
 
-import { freeIdIn, type IPlacedList, insideMargin, percent } from "../settings/items";
+import { type IPlacedList, insideMargin, percent } from "../settings/items";
 import type { IOwnGroup, TOwnSetting } from "../settings/kinds";
 
 import {
@@ -138,18 +139,14 @@ export const placedLightRowsOf = (settings: TPatternSettings, picture: ISize): I
 		}),
 		most: MOST_LIGHT_ROWS,
 		adds: LIGHT_ROW_ADDS,
-		withAdded: (at, what, pickedId) => {
-			const id = freeIdIn(rows, "r");
-			const like = rows.find((one) => one.id === pickedId && one.layout === what);
-			const layout = what as TLightRow["layout"];
-			const added = like ? { ...like, id } : newLightRow(id, layout, rows[0]?.shape ?? "bar");
-			const placed = at ? { ...added, ...keptAt(at.x, at.y) } : added;
-
-			return { patch: withThem([...rows, placed]), id };
-		},
-		withMoved: (id, x, y) =>
-			withThem(rows.map((one) => (one.id === id ? { ...one, ...keptAt(x, y) } : one))),
-		without: (id) => withThem(rows.filter((one) => one.id !== id)),
+		...placedEdits({
+			items: rows,
+			letter: "r",
+			withThem,
+			keptAt,
+			newOne: (id, what) => newLightRow(id, what as TLightRow["layout"], rows[0]?.shape ?? "bar"),
+			isLike: (one, what) => one.layout === what,
+		}),
 	};
 };
 

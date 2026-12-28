@@ -1,3 +1,4 @@
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import {
 	AMBER,
 	CORNER,
@@ -7,14 +8,13 @@ import {
 	GREEN,
 	LEFT_WALL,
 	PINK,
-	profile,
 	RED,
 	RIGHT_WALL,
-	scaleShare,
 	tube,
 	VIOLET,
 } from "#/doc/starters/street/streetPlan";
 import type { TStreet } from "#/doc/starters/street/streetScene";
+import { scaleAt } from "#/doc/starters/streetKit";
 import { mixColors, withAlpha } from "#/lib/color";
 import { type TVec } from "#/lib/math";
 
@@ -364,7 +364,7 @@ export const drawFarSigns = ({ random, pick, put, reflect }: TStreet) => {
 		const size = Math.min(short * 0.62, (long * 0.86) / (count * 1.14));
 		const words = Array.from({ length: count }, () => pick(KANA_CHARACTERS)).join("");
 		const writing = kanaStrokes(words, [(x0 + x1) / 2, (y0 + y1) / 2], size, isTall);
-		const reach = Math.max(18 * scaleShare(depth), 3);
+		const reach = Math.max(18 * scaleAt(depth), 3);
 		const name = `Sign ${i + 1}`;
 		const shapes: TShape[] = [];
 
@@ -483,7 +483,7 @@ export const drawSignpost = ({ tracks, put, bloom, reflect }: TStreet) => {
 					fish(0.88, -0.5),
 				],
 			],
-			{ stroke: stroke(withAlpha(PINK, 0.25), 1, { widthProfile: profile("taperBoth") }) },
+			{ stroke: stroke(withAlpha(PINK, 0.25), 1, { widthProfile: stopsOfProfile("taperBoth") }) },
 		);
 		const words = textOnLine(arc, {
 			content: "GRILLED EEL",

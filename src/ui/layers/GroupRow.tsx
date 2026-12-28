@@ -9,6 +9,7 @@ import { enteredGroupOf, useEditor } from "#/editor/store/store";
 import { Icon, IconButton, InlineText, releaseFocusAfterPointerClick } from "../kit";
 
 import { draggedFrom, type IRowPlace, MotionMarks, STEP_IN } from "./LayerRow";
+import { rowDrop } from "./rowDrop";
 
 import styles from "./LayersPanel.module.css";
 
@@ -67,16 +68,8 @@ export const GroupRow = ({
 				event.dataTransfer.setData("text/plain", `group:${group.id}`);
 				event.dataTransfer.effectAllowed = "move";
 			}}
-			onDragOver={(event) => {
-				event.preventDefault();
-				const box = event.currentTarget.getBoundingClientRect();
-				onDragOver(event.clientY < box.top + box.height / 2 ? "above" : "below");
-			}}
-			onDragLeave={() => onDragOver(null)}
-			onDrop={(event) => {
-				event.preventDefault();
-				const dragged = draggedFrom(event.dataTransfer.getData("text/plain"));
-				onDragOver(null);
+			{...rowDrop(onDragOver, (data) => {
+				const dragged = draggedFrom(data);
 
 				if (!dragged || !dropSide || ("groupId" in dragged && dragged.groupId === group.id)) {
 					return;
@@ -87,7 +80,7 @@ export const GroupRow = ({
 				} else {
 					dropInLayers(dragged, { besideGroupId: group.id, side: dropSide });
 				}
-			}}
+			})}
 		>
 			<button
 				type="button"

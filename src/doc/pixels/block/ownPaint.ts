@@ -1,4 +1,5 @@
 import { newId } from "#/doc/ids";
+import { blankPixels } from "#/doc/pixels/block/blankPixels";
 
 import { CHANNELS } from "../layers/paint";
 import {
@@ -153,21 +154,14 @@ export const withOwnPaint = (
 	const top = Math.min(-image.footY, fitted.top);
 	const width = Math.max(image.width - image.footX, fitted.left + paint.width) - left;
 	const height = Math.max(image.height - image.footY, fitted.top + paint.height) - top;
-	const size = width * height;
 	const [across, down] = [-image.footX - left, -image.footY - top];
 	const made: IBlockImage = {
 		...image,
+		...blankPixels(width * height, image),
 		width,
 		height,
 		footX: -left,
 		footY: -top,
-		of: new Int16Array(size).fill(-1),
-		shade: new Float32Array(size),
-		nx: new Float32Array(size),
-		ny: new Float32Array(size),
-		glows: new Uint8Array(size),
-		darkens: image.darkens && new Float32Array(size),
-		lit: image.lit && new Float32Array(size),
 		lamps: image.lamps.map((lamp) => ({ ...lamp, x: lamp.x + across, y: lamp.y + down })),
 	};
 

@@ -1,11 +1,11 @@
 import type { IChain } from "#/doc/geometry/chain";
+import { curveTo } from "#/doc/geometry/topology/shapeIndex";
 import { type IBounds, lerp, type TVec } from "#/lib/math";
 
 import {
 	curveLength,
 	curveOfEdge,
 	curveTimeAtLength,
-	isStraightCurve,
 	partOfCurve,
 	reverseCurve,
 	type TCurve,
@@ -217,19 +217,7 @@ export const chainPath = (chains: IChain[]): TPath => {
 				path.push(["M", curve[0][0], curve[0][1]]);
 			}
 
-			if (isStraightCurve(curve)) {
-				path.push(["L", curve[3][0], curve[3][1]]);
-			} else {
-				path.push([
-					"C",
-					curve[1][0],
-					curve[1][1],
-					curve[2][0],
-					curve[2][1],
-					curve[3][0],
-					curve[3][1],
-				]);
-			}
+			curveTo(path, curve);
 
 			end = curve[3];
 		}

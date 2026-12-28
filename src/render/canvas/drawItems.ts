@@ -1,16 +1,15 @@
 import { type IDrawGroup, type IDrawItem, MITER_LIMIT } from "#/doc/display/drawList";
+import { hasSeam } from "#/doc/display/hasSeam";
+import { isOpaque } from "#/doc/display/isOpaque";
 import type { TPath } from "#/doc/geometry/path";
 import { multiply, scaleOf, type TMatrix } from "#/lib/math";
 
 import type { TContext } from "./context";
-import { isOpaque, styleOf } from "./fillStyles";
+import { styleOf } from "./fillStyles";
 import { drawPicture, drawPixelPicture, type IPicturedItem } from "./pixelPictures";
 import { clipTo, keptPathOf, rowPartsOf, trace } from "./tracePaths";
 
 const SEAM_WIDTH = 1.5;
-
-const hasSeam = (item: IDrawItem) =>
-	!!item.fill?.hasSeam && !item.stroke && !item.clip && isOpaque(item.fill.paint);
 
 const drawSeam = (ctx: TContext, item: IDrawItem, view: TMatrix) => {
 	if (!item.fill) {

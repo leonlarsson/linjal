@@ -1,8 +1,8 @@
 import { checkDoc } from "#/doc/checking/check";
 import { repairDoc } from "#/doc/checking/repair";
-import { DEFAULT_PATTERN } from "#/doc/patterns/defaults";
 import { PATTERN_KINDS } from "#/doc/patterns/kinds/kinds";
-import { DEFAULT_GRID, patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
+import { PATTERN_FALLBACK } from "#/editor/patterns/patternFallback";
+import { patternFromLink, patternToLink } from "#/editor/patterns/patternLink";
 import { safeJson } from "#/lib/safeJson";
 import { isShareId, PERMANENT, SHARE_KINDS, type TShareKind } from "#/lib/shares";
 import { sizeInWords } from "#/lib/size";
@@ -102,14 +102,6 @@ const keptDocument = (text: string): IKept => {
 	}
 
 	return { text: JSON.stringify(doc), title: doc.name };
-};
-
-/** What a pattern posted without its own size is read at. */
-const PATTERN_FALLBACK = {
-	settings: DEFAULT_PATTERN,
-	grid: DEFAULT_GRID,
-	width: 1920,
-	height: 1080,
 };
 
 /** A pattern is sent as `{ "link". */

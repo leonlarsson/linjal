@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { CARD_SHAPE } from "#/doc/patterns/shared/cardSchema";
 import { ItemIdSchema } from "#/doc/schema/values";
 
 /** What a card of Readouts can show, each an instrument drawn from numbers of its own. */
@@ -37,15 +38,7 @@ export const MOST_READOUT_CARDS = 48;
 export const ReadoutCardSchema = z.object({
 	id: ItemIdSchema,
 	instrument: z.enum(READOUT_INSTRUMENTS).default("trace"),
-	/** Where its middle is and how large it is, as shares of the picture. */
-	x: z.number().min(-1).max(2).default(0.5),
-	y: z.number().min(-1).max(2).default(0.5),
-	width: z.number().min(0.03).max(2).default(0.5),
-	height: z.number().min(0.03).max(2).default(0.5),
-	/** Its ground: the picture's paper, its ink turned round, or its own accent. */
-	ground: z.enum(["paper", "ink", "accent"]).default("paper"),
-	/** Which reading of its instrument it has. */
-	reading: z.number().int().min(0).max(999).default(0),
+	...CARD_SHAPE,
 	/** Which accent it takes, counted from the first one. */
 	colorShift: z.number().int().min(0).max(5).default(0),
 	/** How many times it goes round its loop while Flow goes once, below 0 the other way. */

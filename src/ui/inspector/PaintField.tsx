@@ -13,9 +13,9 @@ import {
 	SelectField,
 	SliderField,
 	SwitchField,
-	VectorField,
 } from "../kit";
 
+import { GradientCenterField } from "./GradientCenterField";
 import { GradientStops } from "./GradientStops";
 
 type TChoice = TPaintKind | "none";
@@ -217,17 +217,7 @@ export const PaintField = ({
 
 			{value?.kind === "conic" && (
 				<>
-					<VectorField
-						label="Center"
-						action={action}
-						value={[
-							Math.round(value.gradientCenter[0] * 100),
-							Math.round(value.gradientCenter[1] * 100),
-						]}
-						step={1}
-						suffix="%"
-						onChange={([x, y]) => onChange({ ...value, gradientCenter: [x / 100, y / 100] })}
-					/>
+					<GradientCenterField value={value} action={action} onChange={onChange} />
 
 					<SliderField
 						label="Angle"
@@ -271,17 +261,7 @@ export const PaintField = ({
 
 			{value?.kind === "radial" && (
 				<>
-					<VectorField
-						label="Center"
-						action={action}
-						value={[
-							Math.round(value.gradientCenter[0] * 100),
-							Math.round(value.gradientCenter[1] * 100),
-						]}
-						step={1}
-						suffix="%"
-						onChange={([x, y]) => onChange({ ...value, gradientCenter: [x / 100, y / 100] })}
-					/>
+					<GradientCenterField value={value} action={action} onChange={onChange} />
 
 					<SliderField
 						label="Radius"

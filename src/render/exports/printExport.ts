@@ -12,6 +12,7 @@ import { POINTS_PER_MM, type TPrintSettings } from "#/doc/print/paper";
 import { floorOf, type IPrintLayout, layOutPrint } from "#/doc/print/printLayout";
 import type { TDoc } from "#/doc/schema";
 import type { IBounds, TMatrix } from "#/lib/math";
+import { boxCanvas } from "#/render/canvas/boxCanvas";
 
 import { drawDisplayList } from "../canvas/drawCanvas";
 import { glowPixelsOf } from "../canvas/layers";
@@ -39,16 +40,13 @@ export interface IPrintable {
 
 /** The drawing in a box of the page's px, small, on white as paper is. */
 const lookAt = (list: IDisplayList, box: IBounds, scale: number) => {
-	const [width, height] = [box.maxX - box.minX, box.maxY - box.minY];
-	const canvas = document.createElement("canvas");
-	canvas.width = Math.max(Math.round(width * scale), 1);
-	canvas.height = Math.max(Math.round(height * scale), 1);
-	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	const made = boxCanvas(box, scale);
 
-	if (!ctx) {
+	if (!made) {
 		return null;
 	}
 
+	const { canvas, ctx } = made;
 	ctx.fillStyle = "#ffffff";
 	ctx.fillRect(0, 0, canvas.width, canvas.height);
 	drawDisplayList(ctx, list, [scale, 0, 0, scale, -box.minX * scale, -box.minY * scale], {

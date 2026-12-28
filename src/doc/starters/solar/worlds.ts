@@ -1,4 +1,5 @@
 import { newEffect } from "#/doc/animation/effects";
+import { stopsOfProfile } from "#/doc/geometry/widthProfiles";
 import { ellipseShape, makeEdge, makeGroup, makePoint, newShape } from "#/doc/makers";
 import { type TGroup } from "#/doc/schema";
 import { type TTrack } from "#/doc/schema/animation";
@@ -6,7 +7,7 @@ import { type TPaint } from "#/doc/schema/paint";
 import { type TShape } from "#/doc/schema/shape";
 import { hundredths, type TVec } from "#/lib/math";
 
-import { along, ball, halfRing, type IOrbit, LOOP, profile } from "../solarKit";
+import { along, ball, halfRing, type IOrbit, LOOP } from "../solarKit";
 import { curves, glow, NO_STROKE, patch, stroke, track } from "../streetKit";
 import { textOnLine } from "../textOnLine";
 
@@ -45,7 +46,7 @@ const bands = (
 		return curves(`Band ${i + 1}`, [spots], {
 			stroke: stroke(color, width * radius, {
 				cap: "round",
-				widthProfile: profile(i % 2 === 0 ? "pinch" : "lens"),
+				widthProfile: stopsOfProfile(i % 2 === 0 ? "pinch" : "lens"),
 			}),
 			transform: { x: 0, y: 0, rotation: turn, scaleX: 1, scaleY: 1 },
 			origin: center,
@@ -142,7 +143,7 @@ export const caption = (
 		edges: [makeEdge(a.id, b.id)],
 		origin: [x, y],
 		transform: { x: 0, y: size * 0.28, rotation: 0, scaleX: 1, scaleY: 1 },
-		stroke: stroke(`${INK}26`, 1, { cap: "round", widthProfile: profile("taperBoth") }),
+		stroke: stroke(`${INK}26`, 1, { cap: "round", widthProfile: stopsOfProfile("taperBoth") }),
 	});
 	const text = textOnLine(line, {
 		content: words,
@@ -182,7 +183,7 @@ const saturnRings = (center: TVec, isNear: boolean): TShape[] =>
 	].map(({ name, size, width, color, opacity }) =>
 		halfRing(`${name}, ${isNear ? "near" : "far"} half`, center, size, -18, isNear, {
 			stroke: {
-				...stroke(color, isNear ? width : width * 0.85, { widthProfile: profile("lens") }),
+				...stroke(color, isNear ? width : width * 0.85, { widthProfile: stopsOfProfile("lens") }),
 				paint: along(
 					[0, 0.5],
 					[1, 0.5],
@@ -418,7 +419,7 @@ export const WORLDS: IWorld[] = [
 				-18,
 			),
 			halfRing("Ring shadow", [center[0], center[1] - 5], [34, 7], -18, false, {
-				stroke: stroke("#3a240ea0", 4, { widthProfile: profile("lens") }),
+				stroke: stroke("#3a240ea0", 4, { widthProfile: stopsOfProfile("lens") }),
 			}),
 		],
 		behind: (center) => ({ shapes: saturnRings(center, false) }),
@@ -453,10 +454,10 @@ export const WORLDS: IWorld[] = [
 		behind: (center) => ({
 			shapes: [
 				halfRing("Outer ring, far half", center, [35, 8], 76, false, {
-					stroke: stroke("#d8ffff88", 1.4, { widthProfile: profile("lens") }),
+					stroke: stroke("#d8ffff88", 1.4, { widthProfile: stopsOfProfile("lens") }),
 				}),
 				halfRing("Inner ring, far half", center, [29, 6], 76, false, {
-					stroke: stroke("#d8ffff66", 1, { widthProfile: profile("lens") }),
+					stroke: stroke("#d8ffff66", 1, { widthProfile: stopsOfProfile("lens") }),
 				}),
 			],
 		}),
@@ -465,10 +466,10 @@ export const WORLDS: IWorld[] = [
 				{
 					shapes: [
 						halfRing("Inner ring, near half", center, [29, 6], 76, true, {
-							stroke: stroke("#eaffffaa", 1.2, { widthProfile: profile("lens") }),
+							stroke: stroke("#eaffffaa", 1.2, { widthProfile: stopsOfProfile("lens") }),
 						}),
 						halfRing("Outer ring, near half", center, [35, 8], 76, true, {
-							stroke: stroke("#eaffff", 2, { widthProfile: profile("lens") }),
+							stroke: stroke("#eaffff", 2, { widthProfile: stopsOfProfile("lens") }),
 						}),
 					],
 				},

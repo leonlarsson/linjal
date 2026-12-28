@@ -1,6 +1,5 @@
 import { surfaceKeyOf } from "#/doc/geometry/topology/findSurfaces";
 import { newId } from "#/doc/ids";
-import { newShape } from "#/doc/makers";
 import {
 	GuillocheBorderSchema,
 	GuillocheFieldSchema,
@@ -8,6 +7,7 @@ import {
 	GuillocheRingSchema,
 	GuillocheRosetteSchema,
 } from "#/doc/patterns/guilloche/guillocheSchema";
+import { plainShapeOf } from "#/doc/plainShape";
 import { type TStroke } from "#/doc/schema/look";
 import { type TShape } from "#/doc/schema/shape";
 import { lightnessOf, mixColors } from "#/lib/color";
@@ -402,15 +402,6 @@ export const withRibbonTip = (
 });
 
 export type TShine = TPattern["guilloche"]["shines"][number];
-
-let plainShape: TShape | null = null;
-
-/** A shape as they all start, made when it's first asked for: nothing with an id may be made as code loads. */
-const plainShapeOf = () => {
-	plainShape ??= newShape({ fill: null });
-
-	return plainShape;
-};
 
 export interface IMaking {
 	options: TPattern;

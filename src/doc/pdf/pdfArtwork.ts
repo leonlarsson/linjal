@@ -1,3 +1,5 @@
+import { hasSeam } from "#/doc/display/hasSeam";
+import { isOpaque } from "#/doc/display/isOpaque";
 import type { ISpecksPaint, TResolvedPaint } from "#/doc/look/paint/resolvedPaint";
 import { parseColor, splitAlpha, toHex } from "#/lib/color";
 import {
@@ -156,23 +158,6 @@ export const picturesIn = ({ groups }: IDisplayList) => {
 
 	return new Set(inLayers).size + glowing.length;
 };
-
-const isOpaque = (paint: TResolvedPaint) => {
-	switch (paint.kind) {
-		case "solid":
-			return splitAlpha(paint.color).alpha >= 0.999;
-		case "specks":
-		case "pixels":
-			return false;
-		case "grain":
-			return paint.backgroundColor !== null && splitAlpha(paint.backgroundColor).alpha >= 0.999;
-		default:
-			return evenAlphaOf(paint) === 1;
-	}
-};
-
-const hasSeam = (item: IDrawItem) =>
-	!!item.fill?.hasSeam && !item.stroke && !item.clip && isOpaque(item.fill.paint);
 
 const isSameDrawing = (one: IDrawItem, other: IDrawItem) =>
 	one.path === other.path &&
