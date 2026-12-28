@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+
 import { act, expect, onCanvas, openEditor, read, test } from "./editor";
 
 test("a text is found by the words it says", async ({ page }) => {
@@ -94,27 +96,44 @@ test("a layer's row says whether it has keyframes or effects, and a folded group
 	await expect(group.getByRole("img")).toHaveAccessibleName("Keyframes and effects in this group");
 });
 
+/** How many pixels two pictures of the page plainly differ in, past what rounding does to a color. */
+const pixelsApart = (page: Page, pictures: string[]) =>
+	page.evaluate(async (pictures) => {
+		const [one, other] = await Promise.all(
+			pictures.map(async (picture) => {
+				const bitmap = await createImageBitmap(
+					await (await fetch(`data:image/png;base64,${picture}`)).blob(),
+				);
+				const ink = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+				ink?.drawImage(bitmap, 0, 0);
+
+				return ink?.getImageData(0, 0, bitmap.width, bitmap.height).data ?? new Uint8ClampedArray();
+			}),
+		);
+		let apart = 0;
+
+		for (let at = 0; at < one.length; at += 4) {
+			const isApart = [0, 1, 2].some((part) => Math.abs(one[at + part] - other[at + part]) > 16);
+			apart += isApart ? 1 : 0;
+		}
+
+		return apart;
+	}, pictures);
+
 test("pointing at a layer outlines it on the canvas", async ({ page }) => {
 	await openEditor(page, "/template/neon-street");
 	await page.keyboard.press("Control+f");
 	await page.keyboard.type("karaoke frame");
 	const canvas = page.locator("canvas").first().locator("..");
 	const seen = async () => (await canvas.screenshot()).toString("base64");
-	// The pointer somewhere that outlines nothing, and the picture once it's drawn as fine as it gets.
+	// The pointer somewhere that outlines nothing, and the picture once it has rested.
 	await page.mouse.move(5, 5);
-	let plain = "";
-	await expect
-		.poll(async () => {
-			const last = plain;
-			plain = await seen();
-
-			return plain === last;
-		})
-		.toBe(true);
+	await page.waitForTimeout(600);
+	const plain = await seen();
 	await page.locator("[data-layer-row]").filter({ hasText: "Karaoke frame" }).hover();
-	await expect.poll(async () => (await seen()) === plain).toBe(false);
+	await expect.poll(async () => pixelsApart(page, [plain, await seen()])).toBeGreaterThan(200);
 	await page.mouse.move(5, 5);
-	await expect.poll(async () => (await seen()) === plain).toBe(true);
+	await expect.poll(async () => pixelsApart(page, [plain, await seen()])).toBeLessThan(20);
 });
 
 test("drawn shapes are told apart by number, and one name names several", async ({ page }) => {

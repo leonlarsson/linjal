@@ -82,6 +82,8 @@ test("the pages menu goes to the editor and back to the pattern last shown", asy
 	await page.waitForTimeout(600);
 	await goToPage(page, "Editor");
 	await page.waitForURL((url) => url.pathname === "/");
+	// The address changes a moment before the page does.
+	await expect(page.getByRole("button", { name: "Start page" })).toBeVisible();
 	// Neither way loads the page again: something left on it is still there after.
 	await page.evaluate(() => {
 		(window as { stayed?: boolean }).stayed = true;
