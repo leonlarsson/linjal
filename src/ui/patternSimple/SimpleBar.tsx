@@ -134,13 +134,14 @@ export const SimpleBar = ({
 				)}
 
 				<div className={styles.shelves}>
-					{(isTabbed ? [KINDS_SHELF, ...SHELVES] : SHELVES).map(({ id, name, icon }) => (
+					{(isTabbed ? [KINDS_SHELF, ...SHELVES] : SHELVES).map(({ id, name, icon, hint }) => (
 						<Button
 							key={id}
 							variant={shelf === id ? "soft" : "ghost"}
 							icon={isLow ? icon : undefined}
 							isCompact={isLow}
 							mark={wordsOf[id]}
+							hint={hint}
 							aria-expanded={shelf === id}
 							aria-controls={shelf === id ? SHELF_ID : undefined}
 							// The one that's out is put away by Done, as a tab is by none.

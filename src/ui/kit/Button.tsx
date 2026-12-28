@@ -53,6 +53,8 @@ interface IButtonProps extends TPassedDownProps {
 	isCompact?: boolean;
 	/** What's set in what it opens, in a few words: a dot after its own, which its tooltip explains. */
 	mark?: string | null;
+	/** What it's for, in a few words: its tooltip, before what's set. */
+	hint?: string;
 	/** Why it's disabled, shown as its tooltip, with a cursor that says it can't be pressed. */
 	disabledReason?: string;
 }
@@ -72,6 +74,7 @@ export const Button = ({
 	isActive,
 	isCompact,
 	mark,
+	hint,
 	disabledReason,
 	...passedDown
 }: IButtonProps) => {
@@ -93,7 +96,7 @@ export const Button = ({
 			disabled={disabled}
 			// Still reachable when it says why it can't be pressed.
 			focusableWhenDisabled={Boolean(disabledReason)}
-			aria-description={(disabled && disabledReason) || mark || undefined}
+			aria-description={(disabled && disabledReason) || mark || hint || undefined}
 			onClick={(event) => {
 				if (!isBusy) {
 					onClick?.(event);
@@ -118,10 +121,11 @@ export const Button = ({
 			</Tooltip>
 		);
 	}
-	if (!isCompact && !mark) {
+	if (!isCompact && !mark && !hint) {
 		return button;
 	}
-	const said = isCompact && mark ? `${children}: ${mark}` : (mark ?? children);
+	const about = [hint, mark && hint ? `Now: ${mark}` : mark].filter(Boolean).join(". ");
+	const said = isCompact && about ? `${children}: ${about}` : about || children;
 	return <Tooltip label={said}>{button}</Tooltip>;
 };
 
