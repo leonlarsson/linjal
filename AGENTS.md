@@ -31,6 +31,7 @@ Asked to **draw something** (make a document, a template, an example) rather tha
 | `pnpm doc:check <file.json>` | Says whether a document file opens, and what in it would be dropped or never drawn |
 | `pnpm doc:build <builder.ts> <out.json>` | Runs a builder (a file exporting `build`, which returns a document) and writes its document |
 | `pnpm doc:render <file.json> <out.png>` | Draws a document file to PNG as an export would (`--times 0,2,4`, `--scale 2`), or with an `<out.gif>` the whole loop as a GIF; needs the dev server |
+| `pnpm film <film.ts> <out.mp4>` | Makes a film of patterns and finishes for social media (`docs/films/finish.ts` is one), or with an `<out.png>` a sheet of its frames; needs the dev server and ffmpeg. `docs/making-films.md` says how to make a new one and what makes a good one |
 
 Before finishing a change, run `pnpm check && pnpm typecheck && pnpm test`, and for UI changes look at it in a real browser (see *Verifying visually*), adding or updating tests for what changed.
 
@@ -49,7 +50,7 @@ src/
   ui/         DOM UI: the kit in `ui/kit/` (Button, fields, Menu, Dialog, Tooltip, ColorPicker, toasts) and the app's own panels (AppShell, AppMenuBar, OptionsBar, ToolRail, LayersPanel, Inspector, Timeline, StatusBar, the dialogs, the guide)
   routes/     TanStack Start file routes (_editor = the editor, ssr: "data-only" (its page only in the browser), around the start page's address `_editor.index`, the open document's `_editor.editor` and the links it opens, `_editor.template.$id` and `_editor.d.$id`; p.$id = a pattern's short link, its view; _patterns = the patterns' start page, drawn round its two addresses, `_patterns.patterns` and `_patterns.patterns_.examples.index`, the same with all the examples out, _making = where a pattern is made, drawn round its two addresses, `_making.patterns_.generator`, the simple one, and `_making.patterns_.editor`, every setting (patterns_.edit, its address at first, redirects to them), patterns_.overprint = patterns printed over each other, patterns_.explore = patterns to go into, each with others like it round it, patterns_.$kind = the page about each kind of pattern (the start page and these are the only ones whose words the server draws), with mönster, patterns in Swedish, a redirect to the start page; patterns_.examples.$id = an example's page, the view a short link has; kit = dev-only UI kit page; llms.txt, guide.md, schema.json and api/ = what a program that writes documents reads, answered by the server)
   styles.css  design tokens + base styles
-scripts/      repo tooling (jsx-spacing check, bake-lettering, bake-mark, bake-explore, bake-previews, bake-start-page)
+scripts/      repo tooling (jsx-spacing check, bake-lettering, bake-mark, bake-explore, bake-previews, bake-start-page, make-film)
 e2e/          end-to-end tests (Playwright) and their shared helpers (editor.ts)
 ```
 
