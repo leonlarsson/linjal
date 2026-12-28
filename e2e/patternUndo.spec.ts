@@ -10,14 +10,15 @@ const kept = (page: Page) =>
 		return key ? localStorage.getItem(key) : null;
 	});
 
+/** The picture a kind is picked by: a setting can have a choice of the same name. */
+const kindTile = (page: Page, name: string) =>
+	page.getByRole("group", { name: "Pattern" }).getByRole("button", { name, exact: true });
+
 /** Opens the page on one pattern, not a random one: a few of those can't be turned. */
 const openOnSquares = async (page: Page) => {
 	const picture = { v: 4, pattern: { kind: "squares", seed: 5 }, width: 480, height: 300 };
 	await page.goto(`/patterns/editor#${Buffer.from(JSON.stringify(picture)).toString("base64url")}`);
-	await expect(page.getByRole("button", { name: "Squares", exact: true })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-	);
+	await expect(kindTile(page, "Squares")).toHaveAttribute("aria-pressed", "true");
 };
 
 const undo = (page: Page) => page.getByRole("button", { name: "Undo", exact: true });
@@ -46,7 +47,7 @@ test("the patterns page undoes and redoes throws, drags and typing, a step each"
 	await expect.poll(() => kept(page)).toBe(first);
 
 	await page.getByRole("tab", { name: "Tilings" }).click();
-	await page.getByRole("button", { name: "Squares", exact: true }).click();
+	await kindTile(page, "Squares").click();
 	const before = await kept(page);
 	const slider = page.getByRole("slider", { name: "Size", exact: true });
 	const box = await slider.locator("xpath=..").boundingBox();

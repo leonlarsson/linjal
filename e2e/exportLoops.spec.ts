@@ -333,7 +333,7 @@ test("an animated SVG is as smooth at any frame rate, and moves between its fram
 test("a loop is said to jump only when its ends look different", async ({ page }) => {
 	await openEditor(page);
 	const starters = await page.evaluate(async () => {
-		const { closesOnItself } = await import("/src/render/exports/index.ts" as string);
+		const { closesOnItself } = await import("/src/render/exports/spans.ts" as string);
 		const { STARTERS } = await import("/src/doc/starters/index.ts" as string);
 
 		return (STARTERS as { id: string; create: () => TDoc }[]).map(({ id, create }) => {
@@ -396,9 +396,9 @@ test("a part played back and forth comes home the way it went, in every format",
 	expect(gif.frames.slice(11)).toEqual(gif.frames.slice(1, 10).reverse());
 	expect(gif.frames[10]).not.toBe(gif.frames[0]);
 	const others = await page.evaluate(async (range) => {
-		const { exportDoc, sheetLayoutOf, spanOf } = await import(
-			"/src/render/exports/index.ts" as string
-		);
+		const { exportDoc } = await import("/src/render/exports/index.ts" as string);
+		const { spanOf } = await import("/src/render/exports/spans.ts" as string);
+		const { sheetLayoutOf } = await import("/src/render/exports/exportSpriteSheet.ts" as string);
 		const { doc } = globalThis.__editorStore.getState();
 		const options = { scale: 1, time: 0, framesPerSecond: 10, range };
 		const svg: Blob = await exportDoc(doc, { ...options, format: "animatedSvg" });

@@ -141,8 +141,8 @@ const mark = readFileSync(`${ROOT}public/favicon.svg`, "utf8").replace(/<rect[^>
 const sliceIn = (app, { which = 0, width, height, across, type = "image/png", quality = 0.72 }) =>
 	app.evaluate(
 		async (of) => {
-			const { composedSlice } = await import("/src/editor/slice/slices.ts");
-			const { docOfSlice } = await import("/src/doc/slice/slice.ts");
+			const { composedSlice } = await import("/src/editor/slice/slicesComposed.ts");
+			const { docOfSlice } = await import("/src/doc/slice/docOfSlice.ts");
 			const { exportDoc } = await import("/src/render/exports/index.ts");
 			const doc = docOfSlice(composedSlice(of.which, { width: of.width, height: of.height }));
 			// Twice as large and then brought down, so fine lines are as smooth as the page has them.
@@ -178,7 +178,7 @@ const saveSliceStills = async (app) => {
 const printIn = (app, id, width, type) =>
 	app.evaluate(
 		async (of) => {
-			const { OFFERED_PRINTS } = await import("/src/editor/overprint/overprints.ts");
+			const { OFFERED_PRINTS } = await import("/src/editor/overprint/offeredPrints.ts");
 			const { docOfOverprint } = await import("/src/doc/print/overprint.ts");
 			const { buildDisplayList } = await import("/src/doc/display/buildDisplayList.ts");
 			const { renderToCanvas } = await import("/src/render/canvas/drawCanvas.ts");
@@ -285,7 +285,8 @@ try {
 	await app.goto(`${baseURL}/patterns`);
 	const { name, url, pages, examples } = await app.evaluate(async () => {
 		const { APP_NAME, APP_URL } = await import("/src/lib/app.ts");
-		const { PATTERN_KIND_PAGES, addressOfExample } = await import("/src/doc/patterns/pages.ts");
+		const { PATTERN_KIND_PAGES } = await import("/src/doc/patterns/kindPages.ts");
+		const { addressOfExample } = await import("/src/doc/patterns/pages.ts");
 		const { patternKindOf } = await import("/src/doc/patterns/kinds/kinds.ts");
 		const { openingOfKind, ownPreviewOfKind } = await import(
 			"/src/editor/patterns/kindShowcase.ts"

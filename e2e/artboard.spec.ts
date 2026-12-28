@@ -189,7 +189,7 @@ test("a resized document exports the same picture, pixel by pixel", async ({ pag
 		const load = (path: string) => import(/* @vite-ignore */ path);
 		const { STARTERS } = await load("/src/doc/starters/index.ts");
 		const { everything } = await load("/src/doc/patterns/shared/pictureTesting.ts");
-		const { scaleDoc } = await load("/src/doc/scaleDoc.ts");
+		const { scaleDoc } = await load("/src/doc/scale/scaleDoc.ts");
 		const { withArtboard } = await load("/src/doc/artboard.ts");
 		const { exportDoc } = await load("/src/render/exports/index.ts");
 		const pixelsOf = async (doc: unknown, scale: number, time: number) => {

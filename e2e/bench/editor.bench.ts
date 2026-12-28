@@ -64,7 +64,7 @@ test("editor", async ({ page }) => {
 		const json = readFileSync(path, "utf8");
 		await page.evaluate(async (json) => {
 			const { repairDoc } = await import("/src/doc/checking/repair.ts" as string);
-			const { startDoc } = await import("/src/editor/keeping/persistence.ts" as string);
+			const { startDoc } = await import("/src/editor/keeping/saving.ts" as string);
 			await startDoc(repairDoc(JSON.parse(json)));
 		}, json);
 		await page.waitForTimeout(1500);
