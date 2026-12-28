@@ -1,26 +1,40 @@
-/* Every kind, as many to a row as there's room for, scrolled in a room of its own. */
+/* Over the picture's lower part, which stays where it is. */
 .shelf {
-	--tour-room: -2px;
-	--tile-radius: var(--radius-md);
-
-	/* Over the picture's lower part, which stays where it is. */
 	position: absolute;
 	right: 0;
 	bottom: 100%;
 	left: 0;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	border-top: 1px solid var(--divider);
+	background: var(--panel-header);
+}
+
+.search {
+	flex: none;
+	box-sizing: border-box;
+	width: min(320px, 100%);
+	padding: 12px 20px 0;
+}
+
+/* Every kind, as many to a row as there's room for, scrolled in a room of its own. */
+.kinds {
+	--tour-room: -2px;
+	--tile-radius: var(--radius-md);
+
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
 	align-content: start;
 	gap: 12px;
 	box-sizing: border-box;
 	min-width: 0;
-	max-height: min(52dvh, 412px);
+	/* As tall however few are found, so what's typed in stays where it is. */
+	height: min(46dvh, 368px);
 	margin: 0;
 	padding: 14px 20px;
 	overflow: hidden auto;
 	border: 0;
-	border-top: 1px solid var(--divider);
-	background: var(--panel-header);
 	overscroll-behavior: contain;
 }
 
@@ -38,23 +52,39 @@
 	.shelf {
 		position: relative;
 		inset: auto;
+		border: 0;
+	}
+
+	.search {
+		width: 100%;
+		padding: 6px 16px;
+	}
+
+	/* A phone zooms in on what's typed in, if it's any smaller. */
+	.search input {
+		font-size: 16px;
+	}
+
+	.kinds {
 		grid-template-columns: repeat(auto-fill, minmax(98px, 1fr));
 		gap: 12px 10px;
-		max-height: none;
-		height: 46dvh;
+		height: 40dvh;
 		padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
-		border: 0;
 		touch-action: pan-y;
 	}
 }
 
 /* A phone held sideways has no height to give: one row, swiped along. */
 @media (min-width: 540px) and (max-height: 500px) {
-	.shelf {
+	.search {
+		padding: 8px 14px 0;
+	}
+
+	.kinds {
 		grid-auto-columns: 92px;
 		grid-auto-flow: column;
 		grid-template-columns: none;
-		max-height: none;
+		height: auto;
 		padding: 8px 14px;
 		overflow: auto hidden;
 		scrollbar-width: none;

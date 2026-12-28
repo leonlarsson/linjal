@@ -17,6 +17,14 @@ test("the generator is a pattern, its colors and the throws, and every setting a
 	await expect(name).toContainText("Hexagons");
 	await shelf.getByRole("button", { name: "Waves", exact: true }).click();
 	await expect(name).toContainText("Waves");
+	// A word finds some. Escape empties the search first, then leaves it, and then puts them away.
+	const search = bar.getByRole("textbox", { name: "Search the patterns" });
+	await search.fill("banknotes");
+	await expect(shelf.getByRole("button")).toHaveText(["Guilloche"]);
+	await search.press("Escape");
+	await expect(search).toHaveValue("");
+	await expect(shelf).toBeVisible();
+	await page.keyboard.press("Escape");
 	await page.keyboard.press("Escape");
 	await expect(shelf).toBeHidden();
 	// Its colors: the set pressed is the one in use, and Shuffle leaves both alone.

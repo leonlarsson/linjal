@@ -1,23 +1,39 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { PATTERN_KIND_PAGES } from "#/doc/patternPages";
 import { patternKindOf } from "#/doc/patterns";
+import { kindsFound } from "#/editor/kindSearch";
 import { FIRST_KINDS, KINDS_IN_ORDER } from "#/editor/patternsHome";
 
-import { Button } from "../kit";
+import { Button, SearchField, Unseen } from "../kit";
+import { NoKindFound } from "../NoKindFound";
 
 import { kindPictureOf } from "./pictures";
 
 import shelf from "../home/Shelf.module.css";
 import styles from "./Tiles.module.css";
 
-/** Whether every kind was out when the page was left, so coming back to it finds the one looked at. */
-const lastSeen = { showsAll: false };
+/** What was out when the page was left, so coming back to it finds the one looked at. */
+const lastSeen = { showsAll: false, query: "" };
 
-/** The kinds of pattern, each a link to its own page: a dozen, and the rest at a press. */
+/** The kinds of pattern, each a link to its own page: a dozen, and the rest at a press or by a search. */
 export const KindTiles = () => {
 	const [showsAll, setShowsAll] = useState(lastSeen.showsAll);
+	const [query, setQuery] = useState(lastSeen.query);
+	const isSearched = query.trim() !== "";
+	const found = kindsFound(KINDS_IN_ORDER, query);
+	const search = (value: string) => {
+		lastSeen.query = value;
+		setQuery(value);
+	};
+	const field = useRef<HTMLInputElement>(null);
+	useEffect(() => {
+		// A word typed before the page's scripts were there is looked for once they are.
+		if (field.current?.value) {
+			search(field.current.value);
+		}
+	}, []);
 	const toggle = () => {
 		lastSeen.showsAll = !showsAll;
 		setShowsAll(!showsAll);
@@ -31,16 +47,30 @@ export const KindTiles = () => {
 
 				<p className={shelf.about}>Each has a page of its own, with patterns to start from.</p>
 
-				<div className={styles.action}>
-					<Button aria-expanded={showsAll} aria-controls="all-kinds" onClick={toggle}>
-						{showsAll ? "Show fewer" : `Show all ${KINDS_IN_ORDER.length}`}
-					</Button>
+				<div className={`${styles.action} ${styles.actions}`}>
+					<div className={`${styles.fields} ${styles.kindSearch}`}>
+						<SearchField
+							isBoxed
+							label="Search the kinds"
+							placeholder="Search kinds"
+							value={query}
+							note={`${found.length}`}
+							inputRef={field}
+							onChange={search}
+						/>
+					</div>
+
+					{!isSearched && (
+						<Button aria-expanded={showsAll} aria-controls="all-kinds" onClick={toggle}>
+							{showsAll ? "Show fewer" : `Show all ${KINDS_IN_ORDER.length}`}
+						</Button>
+					)}
 				</div>
 			</div>
 
 			<ul id="all-kinds" className={styles.kinds}>
-				{KINDS_IN_ORDER.map((kind, index) => (
-					<li key={kind} hidden={!showsAll && index >= FIRST_KINDS.length}>
+				{found.map((kind, index) => (
+					<li key={kind} hidden={!showsAll && !isSearched && index >= FIRST_KINDS.length}>
 						<Link
 							to="/patterns/$kind"
 							params={{ kind: PATTERN_KIND_PAGES[kind].slug }}
@@ -66,9 +96,15 @@ export const KindTiles = () => {
 				))}
 			</ul>
 
+			{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
+
+			<span role="status">
+				<Unseen>{isSearched && `${found.length} of ${KINDS_IN_ORDER.length} kinds`}</Unseen>
+			</span>
+
 			{/* Without scripts nothing can show the rest, so there they're out from the start. */}
 			<noscript>
-				<style>{"#all-kinds > li[hidden] { display: list-item; }"}</style>
+				<style>{`#all-kinds > li[hidden] { display: list-item; } .${styles.kindSearch} { display: none; }`}</style>
 			</noscript>
 		</section>
 	);

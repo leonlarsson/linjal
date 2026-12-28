@@ -1,14 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { PATTERN_KINDS, type TPatternKind } from "#/doc/patterns";
+import { PATTERN_KINDS, patternKindOf, type TPatternKind } from "#/doc/patterns";
+import { kindsFound } from "#/editor/kindSearch";
 
-import { PictureTile } from "../kit";
+import { PictureTile, SearchField } from "../kit";
+import { NoKindFound } from "../NoKindFound";
 import { kindPictureOf } from "../patternsHome/pictures";
 
 import styles from "./KindShelf.module.css";
 
 /** By name, since here they're all in one place and not under the tabs of their families. */
-const KINDS_BY_NAME = [...PATTERN_KINDS].sort((one, other) => one.name.localeCompare(other.name));
+const KINDS_BY_NAME = [...PATTERN_KINDS]
+	.sort((one, other) => one.name.localeCompare(other.name))
+	.map(({ id }) => id);
 
 interface IKindShelfProps {
 	id: string;
@@ -23,6 +27,12 @@ interface IKindShelfProps {
 export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 	const shelf = useRef<HTMLFieldSetElement>(null);
 	const inHand = useRef<HTMLButtonElement>(null);
+	const [query, setQuery] = useState("");
+	const found = kindsFound(KINDS_BY_NAME, query);
+	const search = (value: string) => {
+		setQuery(value);
+		shelf.current?.scrollTo({ left: 0, top: 0 });
+	};
 	// Opened, it shows the one in hand, wherever in the row of them that is.
 	useEffect(() => {
 		const [box, tile] = [shelf.current, inHand.current];
@@ -34,26 +44,41 @@ export const KindShelf = ({ id, kind, onPick }: IKindShelfProps) => {
 		}
 	}, []);
 	return (
-		<fieldset ref={shelf} id={id} className={styles.shelf} aria-label="Patterns" data-tour="kinds">
-			{KINDS_BY_NAME.map((one) => (
-				<PictureTile
-					key={one.id}
-					ref={one.id === kind ? inHand : undefined}
-					name={one.name}
-					isPicked={one.id === kind}
-					onPick={() => onPick(one.id)}
-				>
-					<img
-						className={styles.picture}
-						src={kindPictureOf(one.id)}
-						width={540}
-						height={338}
-						alt=""
-						loading="lazy"
-						draggable={false}
-					/>
-				</PictureTile>
-			))}
-		</fieldset>
+		<div id={id} className={styles.shelf}>
+			<div className={styles.search}>
+				<SearchField
+					isBoxed
+					label="Search the patterns"
+					placeholder="Search patterns"
+					value={query}
+					note={`${found.length} of ${KINDS_BY_NAME.length}`}
+					onChange={search}
+				/>
+			</div>
+
+			<fieldset ref={shelf} className={styles.kinds} aria-label="Patterns" data-tour="kinds">
+				{found.map((one) => (
+					<PictureTile
+						key={one}
+						ref={one === kind ? inHand : undefined}
+						name={patternKindOf(one).name}
+						isPicked={one === kind}
+						onPick={() => onPick(one)}
+					>
+						<img
+							className={styles.picture}
+							src={kindPictureOf(one)}
+							width={540}
+							height={338}
+							alt=""
+							loading="lazy"
+							draggable={false}
+						/>
+					</PictureTile>
+				))}
+
+				{found.length === 0 && <NoKindFound onShowAll={() => search("")} />}
+			</fieldset>
+		</div>
 	);
 };
