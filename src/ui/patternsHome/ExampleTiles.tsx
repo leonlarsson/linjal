@@ -31,6 +31,8 @@ interface IExampleTileProps {
 	example: IListedExample;
 	/** One of many: its picture is fetched once it's near. */
 	isLazy: boolean;
+	/** Among all of them, which its page then leads back to. */
+	isAmongAll: boolean;
 	tabIndex?: number;
 	onFocus?: () => void;
 }
@@ -39,11 +41,12 @@ interface IExampleTileProps {
  * An example by its own preview, which it has for links to it, or a small one of it. Its ground is
  * there before that is.
  */
-const ExampleTile = ({ example, isLazy, ...ofLink }: IExampleTileProps) => (
+const ExampleTile = ({ example, isLazy, isAmongAll, ...ofLink }: IExampleTileProps) => (
 	<li>
 		<Link
 			{...ofLink}
 			{...linkToExample(example)}
+			state={isAmongAll ? { openedFrom: "all" } : undefined}
 			className={`${shelf.tile} ${styles.example}`}
 			data-example={example.id}
 			draggable={false}
@@ -190,6 +193,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 							key={example.id}
 							example={example}
 							isLazy={isOpen}
+							isAmongAll={isOpen}
 							tabIndex={hasKeys && example.id !== stopId ? -1 : undefined}
 							onFocus={() => onStop(example.id)}
 						/>

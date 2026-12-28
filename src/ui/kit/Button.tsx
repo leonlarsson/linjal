@@ -141,31 +141,42 @@ interface IPageButtonProps {
 	children: ReactNode;
 	/** The page of this site it goes to, what comes after its `#`, and what that page is told of it. */
 	to: LinkProps["to"];
+	params?: LinkProps["params"];
 	hash?: string;
 	state?: LinkProps["state"];
-	variant?: "primary" | "secondary";
-	/** `lg` for the one main action of a page to read, `md` elsewhere. */
-	size?: "md" | "lg";
+	variant?: "primary" | "secondary" | "ghost";
+	/** `lg` for the one main action of a page to read, `sm` in a line of small text, `md` elsewhere. */
+	size?: "sm" | "md" | "lg";
+	icon?: TIconName;
+	/** What a click does before it goes there. */
+	onClick?: (event: MouseEvent) => void;
 }
 
 /** A link to another page of this site that looks like a button. */
 export const PageButton = ({
 	children,
 	to,
+	params,
 	hash,
 	state,
 	variant = "secondary",
 	size = "md",
+	icon,
+	onClick,
 }: IPageButtonProps) => (
 	<Link
 		className={styles.button}
 		data-variant={variant}
 		data-size={size}
 		to={to}
+		params={params}
 		hash={hash}
 		state={state}
 		activeOptions={{ exact: true }}
+		onClick={onClick}
 	>
+		{icon && <Icon name={icon} size={ICON_SIZES[size]} />}
+
 		<span className={styles.text}>{children}</span>
 	</Link>
 );
@@ -252,18 +263,29 @@ interface IIconPageButtonProps {
 	/** The page of this site it goes to, and what fills the places in its address. */
 	to: LinkProps["to"];
 	params: LinkProps["params"];
-	size?: "sm" | "md";
+	/** What the page that's come to is told of how, and whether it takes this one's place in the history. */
+	state?: LinkProps["state"];
+	replace?: boolean;
+	size?: "sm" | "md" | "xl";
+	/** The key that does the same, shown in the tooltip. */
+	shortcut?: string;
 }
 
 /** A link to another page of this site that looks like a square button with just an icon. */
-export const IconPageButton = ({ icon, label, to, params, size = "md" }: IIconPageButtonProps) => (
-	<Tooltip label={label}>
+export const IconPageButton = ({
+	icon,
+	label,
+	size = "md",
+	shortcut,
+	...link
+}: IIconPageButtonProps) => (
+	<Tooltip label={label} shortcut={shortcut}>
 		<Link
 			className={styles.iconButton}
 			data-size={size}
 			aria-label={label}
-			to={to}
-			params={params}
+			aria-keyshortcuts={shortcut && ariaKeysOf(shortcut)}
+			{...link}
 			draggable={false}
 		>
 			<Icon name={icon} size={ICON_SIZES[size]} />

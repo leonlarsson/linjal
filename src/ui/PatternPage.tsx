@@ -423,7 +423,14 @@ interface IPreviewProps {
 	isBare?: boolean;
 	/** It fills its room, whatever falls outside: a peek at it while there's little of that. */
 	isPeek?: boolean;
+	/** A finger swept over it while it's seen whole: on to the next (1) or the one before. */
+	onSwipe?: (by: -1 | 1) => void;
+	/** What's over the picture at its sides. */
+	beside?: ReactNode;
 }
+
+/** How far a finger goes along, in px, and how much further than up or down, for it to be a swipe. */
+const SWIPE = { least: 48, straighter: 1.5 };
 
 /** How much of a picture has to show for it to fill its room: a little may fall outside. */
 const LEAST_SHOWN = 0.8;
@@ -458,6 +465,8 @@ const Preview = ({
 	tiles: tilesLook,
 	isBare = false,
 	isPeek = false,
+	onSwipe,
+	beside,
 }: IPreviewProps) => {
 	const stage = useRef<HTMLDivElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
@@ -471,6 +480,8 @@ const Preview = ({
 		x: number;
 		y: number;
 		moved: boolean;
+		/** A finger on a picture that's seen whole, which goes on to another. */
+		isSwipe: boolean;
 	} | null>(null);
 	const own = wholeSizeOf(picture);
 	// A tile with its copies is looked at as one picture of three by three, or as one without end.
@@ -793,6 +804,7 @@ const Preview = ({
 							x: view.x,
 							y: view.y,
 							moved: false,
+							isSwipe: !!onSwipe && isFitted && event.pointerType === "touch",
 						};
 					}}
 					onPointerMove={(event) => {
@@ -817,8 +829,18 @@ const Preview = ({
 							drag.current = null;
 							return;
 						}
-						const wasDrag = drag.current?.moved;
+						const dragged = drag.current;
+						const wasDrag = dragged?.moved;
 						drag.current = null;
+						if (dragged?.isSwipe) {
+							const [dx, dy] = [event.clientX - dragged.fromX, event.clientY - dragged.fromY];
+							if (Math.abs(dx) > Math.max(SWIPE.least, Math.abs(dy) * SWIPE.straighter)) {
+								onSwipe?.(dx < 0 ? 1 : -1);
+							} else {
+								fit();
+							}
+							return;
+						}
 						if (wasDrag || (!isGrid && !placing)) {
 							return;
 						}
@@ -917,8 +939,10 @@ const Preview = ({
 					/>
 				)}
 
+				{beside}
+
 				{isBare && !isFitted && (
-					<span className={styles.fitAgain}>
+					<span className={`${styles.onPicture} ${styles.fitAgain}`}>
 						<IconButton icon="fit" label="Fit picture" size="xl" onClick={fit} />
 					</span>
 				)}
@@ -1012,9 +1036,9 @@ interface ISharedArrival {
 
 /**
  * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is: the picture
- * alone under a bar with its name, a line on where it's from, and Close, Export and Edit a copy.
- * Nothing is kept in this browser until Edit a copy, which opens the patterns page on it as a long
- * link would (so Back to link brings it back); Close goes to the page as it was.
+ * alone under a bar with its name, a line on where it's from, and Export and Open in generator.
+ * Nothing is kept in this browser until Open in generator, which opens it there as a long
+ * link would (so Back to link brings it back).
  */
 const SharedPatternView = ({ id }: { id: string }) => {
 	const navigate = useNavigate();
@@ -1074,9 +1098,8 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			picture={picture}
 			name={nameOfPicture(picture)}
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
-			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
-			onClose={close}
-			onEdit={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
+			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you open it in the generator.`}
+			onOpen={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
 		/>
 	);
 };
@@ -1089,13 +1112,15 @@ interface IPatternViewProps {
 	/** The link it was opened by, from the slash: what Copy link copies. */
 	address: string;
 	/** Where it's from, on the line under the bar. */
-	note: ReactNode;
-	/** At the end of that line: the ways on to others like it. */
-	steps?: ReactNode;
+	note?: ReactNode;
+	/** The way to the page it belongs to, on that line, where there is one. */
+	back?: ReactNode;
+	/** The ways on to others like it, one at either side of the picture; a swipe goes there too. */
+	steps?: { previous: ReactNode; next: ReactNode; onStep: (by: -1 | 1) => void };
 	/** How many seconds into its loop it opens, still. */
 	startsAt?: number;
-	onClose: () => void;
-	onEdit: () => void;
+	/** To the generator, with it in hand. */
+	onOpen: () => void;
 }
 
 /**
@@ -1108,10 +1133,10 @@ export const PatternView = ({
 	fileName,
 	address,
 	note,
+	back,
 	steps,
 	startsAt,
-	onClose: close,
-	onEdit: edit,
+	onOpen,
 }: IPatternViewProps) => {
 	// The bar gives way as the window narrows: its name goes to the line under it and the coffee
 	// link loses its words, then the buttons do, then the app's name.
@@ -1145,10 +1170,6 @@ export const PatternView = ({
 						<>
 							{!isTiny && <SupportLink isCompact={isNarrow} />}
 
-							<Button variant="ghost" onClick={close}>
-								Close
-							</Button>
-
 							<Button
 								variant="ghost"
 								icon="link"
@@ -1168,14 +1189,14 @@ export const PatternView = ({
 								onHold={setHeld}
 							/>
 
-							<Button variant="primary" icon="pen" onClick={edit}>
-								Edit a copy
+							<Button variant="primary" icon="wand" aria-label="Open in generator" onClick={onOpen}>
+								{isSmall ? "Generator" : "Open in generator"}
 							</Button>
 						</>
 					}
 				/>
 
-				<ViewNote name={isNarrow ? name : undefined} steps={steps}>
+				<ViewNote back={back} name={isNarrow ? name : undefined}>
 					{note}
 				</ViewNote>
 
@@ -1190,6 +1211,18 @@ export const PatternView = ({
 							isPlaying={isPlaying}
 							isHeld={isHeld}
 							tiles={look}
+							onSwipe={steps?.onStep}
+							beside={
+								steps && (
+									<nav aria-label="Other examples">
+										<span className={`${styles.onPicture} ${styles.previous}`}>
+											{steps.previous}
+										</span>
+
+										<span className={`${styles.onPicture} ${styles.next}`}>{steps.next}</span>
+									</nav>
+								)
+							}
 						/>
 					</PictureBoundary>
 				</main>
