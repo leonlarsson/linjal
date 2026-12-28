@@ -43,8 +43,9 @@ import { curvedOutline } from "./curvedOutline";
 import { applyEffects, worksOnGroupAsOne } from "./effects";
 import { facetColorsOf, facetPiecesOf, type IFacetLightSpot } from "./facets";
 import { withFinishes } from "./finishes";
-import { atRestOf, type IInkReading, inkReadingOf, type TAtRest } from "./finishInk";
+import { atRestOf, goesByRest, type IInkReading, inkReadingOf, type TAtRest } from "./finishInk";
 import { grownBox, type IFinishSheet, unitOf } from "./finishParts";
+import { shadesIn } from "./finishPixels";
 import { unfinishedMarginOf } from "./finishSheet";
 import { distanceOfShare, type ITrailRun, isHeadingBack, shareAlong, trailRuns } from "./follow";
 import { groupIdsUnder, masksOf, membersOf, pathOfGroup } from "./groups";
@@ -74,6 +75,7 @@ import {
 	type TBlend,
 	type TDoc,
 	type TEdge,
+	type TFinish,
 	type TFinishSheet,
 	type TFollow,
 	type TGroup,
@@ -2189,15 +2191,33 @@ const MOST_PATTERNS_READ = 12;
 /** And what's under a document's sheets, where it's something else that moves; null where nothing does. */
 const docsRead = new WeakMap<TDoc, Map<string, IInkReading | null>>();
 
-const patternAtRest = (settings: TAtRest, box: IBounds, sheet: IFinishSheet): IInkReading => {
-	const key = JSON.stringify([settings, box]);
+/** What the finishes that go by a picture at rest have to know of it. */
+const readingOf = (
+	groups: IDrawGroup[],
+	sheet: IFinishSheet,
+	finishes: TFinish[],
+): IInkReading => ({
+	...(finishes.some(({ kind }) => kind === "ink")
+		? inkReadingOf(groups, sheet)
+		: { colors: [], bare: 0 }),
+	...(finishes.some(({ kind }) => kind === "pixels") && { shades: shadesIn(groups, sheet) }),
+});
+
+const patternAtRest = (
+	settings: TAtRest,
+	box: IBounds,
+	sheet: IFinishSheet,
+	finishes: TFinish[],
+): IInkReading => {
+	const kinds = finishes.filter(goesByRest).map(({ kind }) => kind);
+	const key = JSON.stringify([settings, box, kinds]);
 	const known = patternsRead.get(key);
 	if (known) {
 		return known;
 	}
 	const { shapes, groups } = makePattern({ ...settings, box });
 	const drawn = buildDisplayList(newDocOf({ shapes, groups }), 0).groups;
-	const read = inkReadingOf(drawn, { ...sheet, matrix: IDENTITY });
+	const read = readingOf(drawn, { ...sheet, matrix: IDENTITY }, finishes);
 	patternsRead.set(key, read);
 	if (patternsRead.size > MOST_PATTERNS_READ) {
 		patternsRead.delete([...patternsRead.keys()][0]);
@@ -2218,23 +2238,29 @@ const docAtRest = (doc: TDoc, sheet: TShape): IInkReading | null => {
 	const from = lowest ? still.shapes.indexOf(lowest) : 0;
 	const to = still.shapes.findIndex(({ id }) => id === sheet.id);
 	const under = { ...still, shapes: still.shapes.slice(from, to) };
-	return inkReadingOf(buildDisplayList(under, 0).groups, sheetOf(posed, sheet.finish, []));
+	const { finishes } = sheet.finish;
+	return readingOf(buildDisplayList(under, 0).groups, sheetOf(posed, sheet.finish, []), finishes);
 };
 
 /**
- * What a picture's one ink is chosen by when it moves (`inOneInk()`): how it is at rest, however it
- * is just now. A pattern whose settings move takes those along (`withInkAtRest()`); anything else
+ * What a picture's one ink and the colors of its pixels are chosen by when it moves: how it is at
+ * rest, however it is just now. A pattern whose settings move takes those along (`withRestKept()`); anything else
  * under the sheet is seen without its keyframes and effects. Null for a picture that's still.
  */
-const inkAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading | null => {
+const pictureAtRest = (doc: TDoc, sheet: TShape, own: IFinishSheet): IInkReading | null => {
 	const finishes = sheet.finish?.finishes ?? [];
-	if (!finishes.some(({ kind }) => kind === "ink")) {
+	if (!finishes.some(goesByRest)) {
 		return null;
 	}
 	const settings = atRestOf(finishes);
 	if (settings) {
 		const box = doc.groups.find(({ id }) => id === sheet.groupId)?.pattern?.box;
-		return patternAtRest(settings, box ?? grownBox(own.box, unfinishedMarginOf(settings)), own);
+		return patternAtRest(
+			settings,
+			box ?? grownBox(own.box, unfinishedMarginOf(settings)),
+			own,
+			finishes,
+		);
 	}
 	const known = docsRead.get(doc) ?? new Map<string, IInkReading | null>();
 	docsRead.set(doc, known);
@@ -2262,7 +2288,7 @@ export const finishedList = (list: IDisplayList, shape: TShape): IDisplayList =>
 		groups: withFinishes(
 			list.groups,
 			finishes,
-			settings ? { ...sheet, atRest: patternAtRest(settings, box, sheet) } : sheet,
+			settings ? { ...sheet, atRest: patternAtRest(settings, box, sheet, finishes) } : sheet,
 		),
 	};
 };
@@ -2360,7 +2386,7 @@ export const buildDisplayList = (given: TDoc, time: number, reach = 0): IDisplay
 				const from = lowest ? (startOf.get(lowest.id) ?? 0) : 0;
 				const under = groups.splice(from);
 				const sheet = sheetOf(posed, shape.finish, backdrop);
-				const still = inkAtRest(given, shape, sheet);
+				const still = pictureAtRest(given, shape, sheet);
 				groups.push(
 					...withFinishes(
 						under,

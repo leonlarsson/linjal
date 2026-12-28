@@ -446,7 +446,8 @@ describe("animated SVG", () => {
 			it(`writes ${name}`, () => {
 				const svg = animatedSvgOf(withFinishes(id, "none", [0, 1]), 2);
 				expect(svg).not.toMatch(/NaN|Infinity|undefined/);
-				expect(svg).toContain("mix-blend-mode");
+				// Pixels are plain rows, with nothing to blend with.
+				expect(svg.includes("mix-blend-mode")).toBe(id !== "pixels");
 			});
 		}
 	});

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { readPath, settingOfProperty, writePath } from "./animatable";
-import { withInkAtRest, withoutInkAtRest } from "./finishInk";
+import { withoutRest, withRestKept } from "./finishInk";
 import { lampsOf } from "./finishSettings";
 import { newId } from "./ids";
 import { movesOf } from "./patternEngravingLook";
@@ -90,7 +90,7 @@ export const posePatternOf = (
 	time: number,
 ): TPatternOptions | null => {
 	const { pattern } = poseGroup(doc, group, time);
-	return pattern && group.pattern && withInkAtRest(inSteps(pattern), group.pattern);
+	return pattern && group.pattern && withRestKept(inSteps(pattern), group.pattern);
 };
 
 /**
@@ -274,7 +274,7 @@ export const settingsAt = <T extends Omit<TPatternOptions, "box">>(
 	const group = { id: PICTURE_PATTERN, parentId: null, pattern: settings } as unknown as TGroup;
 	const animation = { tracks: tracksOfMotion(motion, PICTURE_PATTERN) } as TDoc["animation"];
 	const posed = poseGroup({ animation }, group, time).pattern as unknown as T & TPatternOptions;
-	return withInkAtRest<Omit<TPatternOptions, "box">>(inSteps(posed), settings) as T;
+	return withRestKept<Omit<TPatternOptions, "box">>(inSteps(posed), settings) as T;
 };
 
 /** A setting's value in the settings, by its path. */
@@ -417,7 +417,7 @@ export const withSettingsEdit = <T extends Omit<TPatternOptions, "box">>(
 	edited: T,
 	time: number,
 ): { settings: T; motion: TPatternMotion } => {
-	const next = withoutInkAtRest(edited);
+	const next = withoutRest(edited);
 	let moved = motion;
 	let base = next;
 	for (const { property } of motion.tracks) {
@@ -503,6 +503,7 @@ export type TMotionPresetId =
 	| "draw"
 	| "pulse"
 	| "grain"
+	| "shimmer"
 	| "light"
 	| "grow"
 	| "roll"
@@ -868,6 +869,9 @@ const grainTurnsIn = (duration: number) => Math.max(Math.round(duration), 1);
 
 const FLICKER = "scanlines.flickerShift";
 const flickerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
+
+/** How often dithered dots go round in a loop: checks change eight times a second. */
+const shimmerTurnsIn = (duration: number) => Math.max(Math.round(duration / 2), 1);
 
 /** The first lamp there is, and the setting that says how far across it is. */
 const firstLampOf = ({ finishes }: TSettings) => {
@@ -1480,6 +1484,39 @@ export const PATTERN_MOTIONS: IPatternMotionPreset[] = [
 		},
 		tuneOf: (track, _settings, duration) => {
 			const speed = lapsOf(track, duration, grainTurnsIn(duration));
+			return speed === null ? null : { speed, amount: 0 };
+		},
+	},
+	{
+		id: "shimmer",
+		name: "Shimmer",
+		hint: "The dots between two colors keep changing places.",
+		property: "finishes.pixels1.shift",
+		propertyIn: ({ finishes }) => {
+			const pixels = finishes.find(({ kind }) => kind === "pixels");
+			return pixels ? `finishes.${pixels.id}.shift` : null;
+		},
+		whyOff: (settings) => {
+			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+			return isRepeating(settings)
+				? "A tile that repeats has no finishes."
+				: !pixels
+					? "Needs pixels: add them under Finish."
+					: pixels.dither === 0
+						? "Needs dither: turn Dither up under Finish."
+						: null;
+		},
+		trackFor: (settings, duration, { speed }) => {
+			const pixels = settings.finishes.find((one) => one.kind === "pixels");
+			return evenly(
+				`finishes.${pixels?.id}.shift`,
+				pixels?.shift ?? 0,
+				speed * shimmerTurnsIn(duration),
+				duration,
+			);
+		},
+		tuneOf: (track, _settings, duration) => {
+			const speed = lapsOf(track, duration, shimmerTurnsIn(duration));
 			return speed === null ? null : { speed, amount: 0 };
 		},
 	},

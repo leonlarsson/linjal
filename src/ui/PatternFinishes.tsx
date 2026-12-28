@@ -71,6 +71,7 @@ const KIND_ICONS: Record<TFinishKind, TIconName> = {
 	wear: "eraser",
 	folds: "folds",
 	screen: "screen",
+	pixels: "grid",
 };
 
 /** What a finish does, as its row's small picture. */
@@ -94,14 +95,14 @@ export const FinishColors = <T extends object>({
 	swatches,
 	onChange,
 }: IFinishColorsProps<T>) =>
-	colors.map(({ path, name, hint, auto }) => {
+	colors.map(({ path, name, hint, auto, autoColor }) => {
 		const color = item[path as keyof T] as string | null;
 		return (
 			<ColorField
 				key={path}
 				label={name}
 				hint={auto && color === null ? `${hint} ${auto}` : hint}
-				value={color ?? "#fbf8f1"}
+				value={color ?? autoColor ?? "#fbf8f1"}
 				isAuto={auto !== undefined && color === null}
 				onAuto={auto === undefined ? undefined : () => onChange({ ...item, [path]: null })}
 				swatches={swatches}

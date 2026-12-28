@@ -788,6 +788,58 @@ export const ScreenFinishSchema = FinishIdSchema.extend({
 	strokes: z.array(ScreenFinishStrokeSchema).max(6).refine(hasOwnIds, OWN_IDS).default([]),
 });
 
+/** What a picture made of pixels can be drawn in: its own colors, the pattern's alone, or a palette of `doc/pixels/ramps.ts`. */
+export const PIXEL_FINISH_PALETTES = [
+	"own",
+	"set",
+	"morning",
+	"golden-hour",
+	"dusk",
+	"autumn",
+	"night",
+	"winter",
+	"winter-night",
+	"desert",
+	"neon",
+	"faded",
+	"four-greens",
+	"four-grays",
+	"three-inks",
+	"blueprint",
+] as const;
+
+/** The picture in large pixels and few colors, each pixel the color most of its place has. */
+export const PixelsFinishSchema = FinishIdSchema.extend({
+	kind: z.literal("pixels"),
+	/** How high a pixel is, and how wide next to that. */
+	size: z.number().min(3).max(300).default(8),
+	stretch: z.number().min(0.25).max(4).default(1),
+	palette: z.enum(PIXEL_FINISH_PALETTES).default("own"),
+	/** The most of its own colors it's drawn in. */
+	colorCount: z.number().min(2).max(64).default(16),
+	/** How far a color between two there are is made of dots of both, and how those dots lie. */
+	dither: z.number().min(0).max(1).default(0.6),
+	ditherStyle: z.enum(["checks", "rows", "slants", "specks"]).default("checks"),
+	brightness: z.number().min(-1).max(1).default(0),
+	contrast: z.number().min(0.2).max(4).default(1),
+	saturation: z.number().min(0).max(3).default(1),
+	/** How slight an edge still gets a line along it, and the line's color; null is the darkest there is. */
+	outline: z.number().min(0).max(1).default(0),
+	outlineColor: ColorSchema.nullable().default(null),
+	/** Pixels alone among others take the color round them. */
+	isTidied: z.boolean().default(false),
+	shape: z.enum(["square", "circle", "diamond"]).default("square"),
+	/** How large each is in its place, and what's between them; null is the picture's own ground. */
+	pixelScale: z.number().min(0.2).max(1).default(1),
+	paperColor: ColorSchema.nullable().default(null),
+	/** Every other row half a pixel along, as bricks lie. */
+	isStaggered: z.boolean().default(false),
+	/** How far each stands out, lit from the top left. */
+	relief: z.number().min(0).max(1).default(0),
+	/** How far its dots have changed places: at each whole one they're back where they started. */
+	shift: z.number().min(-100).max(100).default(0),
+});
+
 export const FinishSchema = z.discriminatedUnion("kind", [
 	GrainFinishSchema,
 	MisprintFinishSchema,
@@ -797,6 +849,7 @@ export const FinishSchema = z.discriminatedUnion("kind", [
 	FoldsFinishSchema,
 	InkFinishSchema,
 	ScreenFinishSchema,
+	PixelsFinishSchema,
 ]);
 export type TFinish = z.output<typeof FinishSchema>;
 export type TFinishKind = TFinish["kind"];

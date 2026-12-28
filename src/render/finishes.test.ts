@@ -53,6 +53,7 @@ const KINDS: TFinishKind[] = [
 	"folds",
 	"ink",
 	"screen",
+	"pixels",
 ];
 
 const pictureOf = (finishes: TFinish[], more: Partial<IPatternPicture> = {}): IPatternPicture => ({
@@ -73,8 +74,20 @@ const drawnOf = (list: IDisplayList) =>
 		})),
 	});
 
-const drawn = (finishes: TFinish[]) =>
-	drawnOf(listOfPicture(pictureOf(finishes, { width: 1280, height: 720 })));
+/** With pixels over soft light, since dots are only for colors that change little by little. */
+const drawn = (finishes: TFinish[]) => {
+	const { settings } = pictureOf(finishes);
+	const isSoft = finishes.some(({ kind }) => kind === "pixels");
+	return drawnOf(
+		listOfPicture(
+			pictureOf(finishes, {
+				width: 1280,
+				height: 720,
+				settings: isSoft ? { ...settings, kind: "wash" } : settings,
+			}),
+		),
+	);
+};
 
 const finishOf = (kind: TFinishKind, more: object = {}) =>
 	FinishSchema.parse({ ...newFinish([], kind), ...more });
@@ -167,6 +180,36 @@ const PINNED: [string, object, string, Partial<TPatternSettings>?][] = [
 	],
 	["glow over a pale picture", { kind: "glow" }, "97b8adbad315a7c8", { colors: PALE }],
 	["wear over a dark picture", { kind: "wear" }, "fe4ad709ce3ea3b9", { colors: DARK }],
+	["pixels", { kind: "pixels" }, "c15c7836bbd8ef42"],
+	[
+		"bricks of a palette, with lines and relief",
+		{
+			kind: "pixels",
+			palette: "dusk",
+			size: 30,
+			stretch: 2,
+			isStaggered: true,
+			relief: 0.6,
+			outline: 0.7,
+			dither: 1,
+			ditherStyle: "specks",
+			shift: 0.3,
+		},
+		"6bb128c664004e42",
+	],
+	[
+		"circles on paper, few and vivid",
+		{
+			kind: "pixels",
+			shape: "circle",
+			pixelScale: 0.8,
+			colorCount: 5,
+			saturation: 1.6,
+			isTidied: true,
+		},
+		"e4bad87fda0f6d55",
+		{ colors: PALE },
+	],
 ];
 
 /** The colors of what's filled plainly, each in its three channels. */
@@ -209,6 +252,7 @@ describe("finishes", () => {
 			kind === "light" ? { texture: "dots" } : kind === "ink" ? { prints: "light" } : {},
 		]),
 		["screen", " of one color", { tube: "mono" }],
+		["pixels", " in lines and circles", { shape: "circle", outline: 1 }],
 	])("every setting of %s%s changes the picture", (kind, _, more) => {
 		const start = finishOf(kind, more);
 		const before = drawn([start]);
@@ -444,10 +488,14 @@ describe("finishes", () => {
 		});
 	});
 
-	test("grain that lives and light that moves are back where they began", () => {
-		const settings = pictureOf([newFinish([], "light"), newFinish([], "grain")]).settings;
+	test("grain that lives, dots that shimmer and light that moves are back where they began", () => {
+		const settings = pictureOf([
+			newFinish([], "light"),
+			newFinish([], "grain"),
+			newFinish([], "pixels"),
+		]).settings;
 		let motion: TPatternMotion = { duration: 4, tracks: [] };
-		for (const id of ["grain", "light"]) {
+		for (const id of ["grain", "light", "shimmer"]) {
 			const preset = PATTERN_MOTIONS.find((one) => one.id === id);
 			expect(preset?.whyOff?.(settings) ?? null).toBeNull();
 			if (preset) {
@@ -455,7 +503,7 @@ describe("finishes", () => {
 				expect(presetsOn(settings, motion).get(preset.id)?.speed).toBe(1);
 			}
 		}
-		expect(motion.tracks).toHaveLength(2);
+		expect(motion.tracks).toHaveLength(3);
 		// Another look keeps what moves, on its own finishes, and drops what it has nothing to move by.
 		const moving = (id: string) => {
 			const finishes = FINISH_LOOKS.find((look) => look.id === id)?.finishes ?? [];
