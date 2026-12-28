@@ -175,7 +175,7 @@ export const ExampleTiles = ({ examples: sent, search }: IExampleTilesProps) => 
 			</div>
 
 			{isOpen && (
-				<div className={styles.filters}>
+				<div className={`${styles.fields} ${styles.filters}`}>
 					<ExampleFilters
 						lookedFor={lookedFor}
 						onChange={find}
