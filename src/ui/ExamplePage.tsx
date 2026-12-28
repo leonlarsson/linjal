@@ -97,7 +97,7 @@ const ExampleView = ({ example }: { example: IPatternExample }) => {
 				onStep: step,
 			}}
 			onClose={close}
-			onEdit={() => void navigate(generatorLinkTo(picture, opensAt))}
+			onOpen={() => void navigate(generatorLinkTo(picture, opensAt))}
 		/>
 	);
 };

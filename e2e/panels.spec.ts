@@ -3839,14 +3839,14 @@ test("a pattern's short link opens it to look at, listed in the share dialog and
 			() => Object.entries(localStorage).find(([key]) => key.endsWith(":patternPage"))?.[1] ?? "",
 		);
 	await visitor.goto(new URL(url ?? "").pathname);
-	await expect(visitor.getByRole("button", { name: "Edit a copy" })).toBeVisible({
+	await expect(visitor.getByRole("button", { name: "Open in generator" })).toBeVisible({
 		timeout: 20_000,
 	});
 	await expect(visitor.getByText(/Shared by link/)).toBeVisible();
 	await expect(visitor.getByRole("button", { name: "Randomize" })).toHaveCount(0);
 	expect(await visitorsLink()).toBe("");
-	await visitor.getByRole("button", { name: "Edit a copy" }).click();
-	await expect(visitor).toHaveURL(/\/patterns\/editor$/);
+	await visitor.getByRole("button", { name: "Open in generator" }).click();
+	await expect(visitor).toHaveURL(/\/patterns\/generator$/);
 	await expect.poll(visitorsLink).toBe(before);
 	await expect(visitor.getByRole("button", { name: "Back to link" })).toBeDisabled();
 	await other.close();

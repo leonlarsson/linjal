@@ -1035,8 +1035,8 @@ interface ISharedArrival {
 
 /**
  * A short link's pattern (`/p/<id>`), open to be looked at as a shared document is: the picture
- * alone under a bar with its name, a line on where it's from, and Close, Export and Edit a copy.
- * Nothing is kept in this browser until Edit a copy, which opens the patterns page on it as a long
+ * alone under a bar with its name, a line on where it's from, and Close, Export and Open in generator.
+ * Nothing is kept in this browser until Open in generator, which opens it there as a long
  * link would (so Back to link brings it back); Close goes to the page as it was.
  */
 const SharedPatternView = ({ id }: { id: string }) => {
@@ -1097,9 +1097,9 @@ const SharedPatternView = ({ id }: { id: string }) => {
 			picture={picture}
 			name={nameOfPicture(picture)}
 			address={`/${SHARE_KINDS.pattern.address}/${id}`}
-			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you edit a copy.`}
+			note={`${sharedByLinkWords(expiresAt)} Not kept in this browser until you open it in the generator.`}
 			onClose={close}
-			onEdit={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
+			onOpen={() => void navigate({ to: "/patterns/generator", hash: patternToLink(picture) })}
 		/>
 	);
 };
@@ -1118,7 +1118,8 @@ interface IPatternViewProps {
 	/** How many seconds into its loop it opens, still. */
 	startsAt?: number;
 	onClose: () => void;
-	onEdit: () => void;
+	/** To the generator, with it in hand. */
+	onOpen: () => void;
 }
 
 /**
@@ -1134,7 +1135,7 @@ export const PatternView = ({
 	steps,
 	startsAt,
 	onClose: close,
-	onEdit: edit,
+	onOpen,
 }: IPatternViewProps) => {
 	// The bar gives way as the window narrows: its name goes to the line under it and the coffee
 	// link loses its words, then the buttons do, then the app's name.
@@ -1191,8 +1192,8 @@ export const PatternView = ({
 								onHold={setHeld}
 							/>
 
-							<Button variant="primary" icon="pen" onClick={edit}>
-								Edit a copy
+							<Button variant="primary" icon="wand" aria-label="Open in generator" onClick={onOpen}>
+								{isSmall ? "Generator" : "Open in generator"}
 							</Button>
 						</>
 					}
