@@ -41,8 +41,10 @@ import { atRest } from "../shell/atRest";
 import { useMediaQuery, useTinyLayout } from "../shell/useMediaQuery";
 
 import { isShapedAs, SliceBar } from "./SliceBar";
-import { SliceStage, sharpnessOf, type TSliceNote, type TSlicePicked } from "./SliceStage";
+import { SliceStage } from "./SliceStage";
 import { SliceTop } from "./SliceTop";
+import type { TSliceNote, TSlicePicked } from "./stage/inHand";
+import { sharpnessOf } from "./stage/useStageCanvases";
 
 import styles from "./SlicePage.module.css";
 

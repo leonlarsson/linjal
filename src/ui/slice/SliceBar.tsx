@@ -36,7 +36,7 @@ import { ColorSets } from "../patterns/settings/ColorSets";
 import { ColorsInRow } from "../patterns/settings/ColorsInRow";
 
 import { PieceTile, SliceShelf } from "./SliceShelf";
-import type { TSliceNote, TSlicePicked } from "./SliceStage";
+import type { TSliceNote, TSlicePicked } from "./stage/inHand";
 
 import styles from "./SliceBar.module.css";
 
